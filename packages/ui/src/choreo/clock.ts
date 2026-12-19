@@ -20,6 +20,7 @@ export const KEYED_HOLD_KINDS = new Set([
 import { getChoreoConfig, beatDelay } from './choreoConfig';
 import { tagEntranceMs } from './channels/duosHandoffTiming';
 import { QUEST_FX, isQuestEvolveForm } from '../questFx/questFxConfig';
+import { ECHO_AGAIN } from '../sylusEcho/echoTiming';
 import { HAND_SUMMON_LEAD_MS, handSummonBeatMs } from '../handSummonConfig';
 
 /**
@@ -83,6 +84,8 @@ export function holdMs(next: Moment, shown: Moment | undefined, combatSpeed: num
   if (hand != null) return hand;
   const quest = questHoldMs(next, shown, spd);
   if (quest != null) return quest;
+  // SYLUS'S REPEAT (R-SYLUS-ECHO-AGAIN-01): the Echo goes off again exactly as the ring closes, whatever kind of beat that is.
+  if (shown?.kind === 'echoAgain') return ECHO_AGAIN.payout / spd;
   const base = baseHoldMs(next, shown, combatSpeed);
   return shown && next.kind === 'handSummon' ? Math.max(base, HAND_SUMMON_LEAD_MS / spd) : base;
 }

@@ -1,0 +1,143 @@
+import type { RunState } from '@game/sim';
+import { CHAIN_LINK_PACING } from '../choreographer/compileTimeline';
+import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from '../sylusEcho/echoTiming';
+import { releaseSotGain, type SotHolds } from '../sotBeats';
+import { SHOP_CHAIN_SLOT_MS, type ShoutLink } from './shoutChain';
+
+/**
+ * SYLUS'S ECHO AGAIN IN THE SHOP (R-SYLUS-ECHO-AGAIN-01). A Shop action commits everything at once, so the sim's `echoAgainFx`
+ * records say which numbers and which new cards each repeat gave, and this plans them one repeat after another: the Echo itself
+ * plays as ever, then for each repeat Sylus stirs, and what that repeat gave lands as its ring closes. Until then its gains are
+ * held off the shown stats and its new cards out of their rows (the Start of Turn holds, `sotBeats.ts`).
+ *
+ * PURE: no DOM, no clock. Presentation only: the run has already committed.
+ */
+export type EchoRepeat = NonNullable<RunState['echoAgainFx']>[number];
+type BuffFx = RunState['recruitBuffFx'][number];
+
+/** An Echo's own skull has popped and burst. */
+export const ECHO_SKULL_READ_MS = 480;
+
+export type ShopEchoCue =
+  | { at: number; kind: 'stir'; repeat: EchoRepeat }
+  | { at: number; kind: 'pay'; repeat: EchoRepeat }
+  | { at: number; kind: 'gain'; uid: string; attack: number; health: number }
+  | { at: number; kind: 'arrive'; uid: string; zone: 'board' | 'hand' };
+
+export interface ShopEchoPlan {
+  cues: ShopEchoCue[];
+  /** The buff records that wait for a repeat (or for the last one to end), and when each plays. */
+  buffAt: Map<BuffFx, number>;
+  /** When each Shout link of this action leaves, in or out of a repeat. */
+  linkAt: Map<ShoutLink, number>;
+  /** When each held new card lands. */
+  arriveAt: Map<string, number>;
+  endMs: number;
+}
+
+export interface ShopEchoInput {
+  repeats: readonly EchoRepeat[];
+  buffs: readonly BuffFx[];
+  links: readonly ShoutLink[];
+  /** Is this new card on the board or in hand (null = gone again, or it has an arrival of its own). */
+  zoneOf: (uid: string) => 'board' | 'hand' | null;
+  /** The destroy beat this action reserved. */
+  leadMs?: number;
+  /** A record whose number lands later than its cue (an Imp's grin, an Undead's blades). */
+  landsAfter?: (b: BuffFx) => number;
+  /** A minion whose numbers another effect already holds (a Ruby's cascade): never held twice. */
+  ownedElsewhere?: (uid: string) => boolean;
+}
+
+export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, ownedElsewhere }: ShopEchoInput): ShopEchoPlan {
+  const cues: ShopEchoCue[] = [], buffAt = new Map<BuffFx, number>(), linkAt = new Map<ShoutLink, number>(), arriveAt = new Map<string, number>();
+  /** The innermost repeat this slot of the action's buff log belongs to (a nested repeat is recorded after the one it sits in). */
+  const ownerOf = (from: number, to = from + 1): number => {
+    let at = -1;
+    repeats.forEach((r, i) => { if (r.fxStart <= from && to <= r.fxEnd) at = i; });
+    return at;
+  };
+  // An empty link sits on a boundary: it belongs to the repeat that ends there before the one that starts there.
+  const linkOwner = new Map(links.map((l) => [l, ownerOf(l.fxStart, l.fxEnd)]));
+  const first = repeats[0]?.fxStart ?? 0;
+  const base = links.filter((l) => linkOwner.get(l) === -1 && l.fxStart <= first);
+  const late = links.filter((l) => linkOwner.get(l) === -1 && l.fxStart > first);
+  const runLinks = (list: readonly ShoutLink[], from: number): number => {
+    list.forEach((l, k) => linkAt.set(l, from + k * SHOP_CHAIN_SLOT_MS));
+    return from + list.length * SHOP_CHAIN_SLOT_MS;
+  };
+  let t = Math.max(ECHO_SKULL_READ_MS, leadMs + ECHO_AGAIN_AFTER_MS, base.length ? runLinks(base, leadMs) : 0);
+  const linkOf = (index: number): ShoutLink | undefined => links.find((l) => l.fxStart <= index && index < l.fxEnd);
+  const held = (b: BuffFx): boolean => !b.damage && !ownedElsewhere?.(b.targetUid);
+  repeats.forEach((repeat, i) => {
+    const pay = t + ECHO_AGAIN.payout;
+    cues.push({ at: t, kind: 'stir', repeat });
+    const mine = links.filter((l) => linkOwner.get(l) === i);
+    const end = Math.max(pay + ECHO_AGAIN_AFTER_MS, mine.length ? runLinks(mine, pay) : 0);
+    const left = new Map(repeat.gains.filter((g) => !ownedElsewhere?.(g.uid)).map((g) => [g.uid, { attack: g.attack, health: g.health }]));
+    for (let k = repeat.fxStart; k < repeat.fxEnd; k++) {
+      const b = buffs[k];
+      if (!b || ownerOf(k) !== i) continue;
+      const link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : pay;
+      buffAt.set(b, at);
+      const g = left.get(b.targetUid);
+      if (!g || !held(b)) continue;
+      const attack = Math.min(g.attack, Math.max(0, b.attack)), health = Math.min(g.health, Math.max(0, b.health));
+      g.attack -= attack;
+      g.health -= health;
+      if (attack > 0 || health > 0) cues.push({ at: at + (landsAfter?.(b) ?? 0), kind: 'gain', uid: b.targetUid, attack, health });
+    }
+    cues.push({ at: pay, kind: 'pay', repeat });
+    // What it gave that no record names lands with the ring.
+    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay, kind: 'gain', uid, ...g });
+    for (const uid of repeat.arrivals) {
+      const zone = zoneOf(uid);
+      if (!zone || arriveAt.has(uid)) continue;
+      arriveAt.set(uid, pay);
+      cues.push({ at: pay, kind: 'arrive', uid, zone });
+    }
+    t = end;
+  });
+  // Whatever this action did after the repeats waits for the last of them.
+  if (repeats.length) {
+    if (late.length) runLinks(late, t);
+    const done = Math.max(...repeats.map((r) => r.fxEnd));
+    for (let k = done; k < buffs.length; k++) {
+      const b = buffs[k]!, link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : t;
+      buffAt.set(b, at);
+      if (held(b) && (b.attack > 0 || b.health > 0)) cues.push({ at: at + (landsAfter?.(b) ?? 0), kind: 'gain', uid: b.targetUid, attack: Math.max(0, b.attack), health: Math.max(0, b.health) });
+    }
+  }
+  cues.sort((a, b) => a.at - b.at);
+  return { cues, buffAt, linkAt, arriveAt, endMs: Math.max(t, ...cues.map((c) => c.at)) };
+}
+
+/** Hold back everything a plan will land: its gains off the shown stats, its new cards out of their rows. */
+export function holdShopEchoes(prev: SotHolds, plan: ShopEchoPlan): SotHolds {
+  const stats: Record<string, { attack: number; health: number }> = { ...(prev.stats ?? {}) };
+  const rows = { board: new Set(prev.board ?? []), hand: new Set(prev.hand ?? []) };
+  for (const c of plan.cues) {
+    if (c.kind === 'gain') stats[c.uid] = { attack: (stats[c.uid]?.attack ?? 0) + c.attack, health: (stats[c.uid]?.health ?? 0) + c.health };
+    else if (c.kind === 'arrive') rows[c.zone].add(c.uid);
+  }
+  return { ...prev, stats: Object.keys(stats).length ? stats : null, board: rows.board.size ? rows.board : null, hand: rows.hand.size ? rows.hand : null };
+}
+
+/** Land one held cue (the same object back when it held nothing, so a render can bail out). */
+export function releaseShopEcho(prev: SotHolds, c: ShopEchoCue): SotHolds {
+  if (c.kind === 'gain') {
+    const stats = releaseSotGain(prev.stats, c.uid, c.attack, c.health);
+    return stats === prev.stats ? prev : { ...prev, stats };
+  }
+  if (c.kind !== 'arrive' || !prev[c.zone]?.has(c.uid)) return prev;
+  const row = new Set(prev[c.zone]);
+  row.delete(c.uid);
+  return { ...prev, [c.zone]: row.size ? row : null };
+}
+
+/** How long a destroyed body's slot stays open for the repeats: until the first new card takes a place, or the last ring closes. */
+export function shopSlotOpenMs(plan: ShopEchoPlan, slideMs: number): number {
+  const arrive = plan.cues.find((c) => c.kind === 'arrive' && c.zone === 'board')?.at ?? Infinity;
+  const pays = plan.cues.filter((c) => c.kind === 'pay');
+  return Math.max(0, Math.min(arrive - slideMs, pays.length ? pays[pays.length - 1]!.at : 0));
+}

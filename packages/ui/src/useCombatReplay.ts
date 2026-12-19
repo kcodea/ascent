@@ -49,6 +49,9 @@ import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
 import { clearThaneClangs, thaneClang } from './thaneClang/clangFx';
+import { echoAgainAheadOf, echoAgainOf, fallenAt, lastEchoAgainOf, nextEchoAgain } from './choreo/channels/echoAgain';
+import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
+import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -89,7 +92,7 @@ import { measureSolarSwing, playSolarWave } from './sunWave/waveFx';
 import { carriedAfter, clearSunArcs, dropSunArc, flareSunArc, landSunArc, rebuildSunArcs, sunArcOf } from './sunWave/arcStore';
 import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
-import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
+import { isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
 import { anchorsForUnits, anchorsFromRectToUnit } from './fx/combatAnchors';
 import { startTravelledWards, launchWardsGiven } from './fx/wardGivenLaunch';
@@ -1000,6 +1003,9 @@ function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart
   // reopened. A gone body that still SOURCES damage at or after this beat keeps its slot until then.
   const lastDealt = lastDealtOf(events);
   for (const [uid, li] of lastDealt) if (li >= beatStart && gone(uid)) dealingSources.add(uid);
+  // …AND UNTIL SYLUS HAS CALLED ITS ECHO BACK FOR THE LAST TIME (R-SYLUS-ECHO-AGAIN-01): the smoke reaches for its empty
+  // place. Not when a minion it summoned stands there.
+  for (const [uid, li] of lastEchoAgainOf(events)) if (li >= beatStart && gone(uid) && !slotSummonsOf(events).has(uid)) dealingSources.add(uid);
   const risingHeld = new Set<string>();
   if (risePending.size > 0) {
     // The body's NEXT life event at or after the cursor decides: a `reborn` holds the slot, another death does not.
@@ -1284,6 +1290,7 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'tagIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)]));
     case 'flyIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)])); // DUOS: the same entrance (R-DUOS-FLYIN-01)
     case 'rally': return { [e.source]: 'sccast', [e.target]: 'flare' }; // Deathsayer pulses; the Deathrattle minion flares
+    case 'echoAgain': return {}; // drawn by `sylusEcho/`
     case 'shout': return { [e.target]: 'sccast' }; // the Shout's owner flashes as it fires; the re-trigger source pulses per proc from `onShoutProc`
     // transform: the new card pops in under the flash bloom (fired by onAscend). A QUEST evolve is a flip on the
     // card itself (`questFx.ts` `playEvolve`), so it does not also wear Tara's CSS pop.
@@ -1319,6 +1326,7 @@ function narrateLog(e: CombatEvent, names: Map<string, string>): { text: string;
     case 'keywordLost': return { text: `${n(e.target)} loses ${KW_FLOAT[e.keyword] ?? e.keyword}${e.source ? ` to ${n(e.source)}` : ''}.`, kind: 'dmg' };
     case 'maxGold': return { text: `${n(e.target)}'s Avenge raises ${whose(e.side)} max Gold by ${e.amount}.`, kind: 'buff' };
     case 'rally': return { text: `${n(e.source)}'s Rally triggers ${n(e.target)}'s Echo.`, kind: 'sc' };
+    case 'echoAgain': return { text: `${n(e.source)} triggers ${n(e.target)}'s Echo again.`, kind: 'sc' };
     case 'shout': return { text: `${n(e.source)} triggers ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}.`, kind: 'sc' };
     case 'toHand': return { text: `${cardName(e.cardId)} is added to ${whose(e.side)} hand.`, kind: 'summon' };
     case 'handBuff': return { text: `${cardName(e.cardId)} in ${whose(e.side)} hand grows +${e.attack}/+${e.health}.`, kind: 'buff' };
@@ -1347,6 +1355,7 @@ function narrate(e: CombatEvent, names: Map<string, string>): string | null {
     case 'keywordLost': return `${n(e.target)} loses ${KW_FLOAT[e.keyword] ?? e.keyword}!`;
     case 'maxGold': return `${n(e.target)} raises ${whose(e.side)} max Gold by ${e.amount}!`;
     case 'rally': return `${n(e.source)}'s Rally fires ${n(e.target)}'s Echo!`;
+    case 'echoAgain': return `${n(e.source)} triggers ${n(e.target)}'s Echo again!`;
     case 'shout': return `${n(e.source)} triggers ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}!`;
     case 'toHand': return `${cardName(e.cardId)} is added to ${whose(e.side)} hand.`;
     case 'handBuff': return `${cardName(e.cardId)} in ${whose(e.side)} hand grows +${e.attack}/+${e.health}.`;
@@ -1587,6 +1596,12 @@ export function deathConsequenceLead(
   recent: Moment[] = [],
 ): number {
   if (!shown) return 0;
+  // SYLUS stirs once the skull of the Echo he repeats has gone off (R-SYLUS-ECHO-AGAIN-01).
+  if (next.primary.type === 'echoAgain') {
+    const { target } = next.primary;
+    for (let i = shown.start; i < shown.end; i++) { const e = events[i]; if (e?.type === 'death' && e.target === target) return ECHO_AGAIN_AFTER_DEATH_MS[target === attackerUid ? 'attacker' : 'defender']; }
+    return 0;
+  }
   const summon = next.primary.type === 'summon';
   const reborn = next.primary.type === 'reborn';
   const buff = next.primary.type === 'buff';
@@ -1823,7 +1838,7 @@ export function unsignalledEchoLaunch(
   for (let i = next.start - 1; i >= 0; i--) {
     const ev = events[i];
     if (ev?.type === 'dmg' && ev.wave !== undefined && ev.source === src) break; // an earlier, finished burst
-    if (ev?.type === 'rally' && ev.target === src) return null;
+    if ((ev?.type === 'rally' || ev?.type === 'echoAgain') && ev.target === src) return null;
   }
   for (let i = 0; i < next.start; i++) {
     const ev = events[i];
@@ -1865,6 +1880,8 @@ export function echoDeliveryLead(shown: Moment | undefined, next: Moment, events
     // A sprayer that died on its own swing is pulled home first and launches from there, so its hold covers that too.
     if (e?.type === 'death' && e.target === src) return (src === atkUid ? PULL_HOME_MS : 0) + ECHO_LAUNCH_DELAY_MS + impactReadMs(binding.def);
     if (e?.type === 'rally' && e.target === src) return rallyLaunchDelayMs(shown) + impactReadMs(binding.def);
+    // SYLUS'S REPEAT (R-SYLUS-ECHO-AGAIN-01): the spikes leave as the ring closes.
+    if (e?.type === 'echoAgain' && e.target === src) return ECHO_AGAIN.payout + impactReadMs(binding.def);
   }
   // A forced Echo with no launch signal (Rune of the Herald): the volley launches from the living body as `shown`
   // plays (see the cue effect), exactly like a rally-forced one, so hold for the same launch + travel.
@@ -1918,7 +1935,7 @@ export const volleySpeed = (defId: string, combatSpeed: number): number => (defI
 function rallyBurstEnd(events: CombatEvent[], at: number, src: string): number {
   for (let j = at + 1; j < events.length; j++) {
     const n = events[j];
-    if (n?.type === 'attack' || ((n?.type === 'rally' || n?.type === 'death') && n.target === src)) return j;
+    if (n?.type === 'attack' || ((n?.type === 'rally' || n?.type === 'death' || n?.type === 'echoAgain') && n.target === src)) return j;
   }
   return events.length;
 }
@@ -2801,6 +2818,7 @@ export function useCombatReplay(
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
+    clearEchoAgain(); // …and Sylus's repeats
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
@@ -4157,7 +4175,7 @@ export function useCombatReplay(
       const pulsed = new Set<string>();
       for (let i = beat.start; i < beat.end; i++) {
         for (const uid of epicFiresOf(events[i])) {
-          if (pulsed.has(uid)) continue;
+          if (pulsed.has(uid) || cardIds.get(uid) === SYLUS_ID) continue; // Sylus shows each repeat itself, below
           pulsed.add(uid);
           const eb = bindingFor(cardIds.get(uid) ?? null, 'watcher');
           const a = eb ? anchorsForUnits(uid, uid) : null;
@@ -4210,9 +4228,29 @@ export function useCombatReplay(
       if (r && echoBinding?.launchOnDeath) {
         // Combat-lifetime registry, NOT `timers`: later volleys fire after the beat advances, so the per-beat
         // cleanup must not clear them (see `echoVolleyTimersRef`). A seek/reset cancels them via cancelPendingRolls.
-        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
+        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), nextEchoAgain(events, i, e.target), undefined, echoContactsRef.current);
       }
     } });
+    // SYLUS MAKES AN ECHO GO OFF AGAIN (R-SYLUS-ECHO-AGAIN-01): this beat IS the repeat. The smoke runs from his place to the
+    // place of the minion whose Echo it is: the body itself, or (a summon has already taken its slot) the one standing there.
+    const again = echoAgainOf(beat);
+    if (again) {
+      const dead = fallenAt(events, beat.start, again.target), taker = dead && !findEl(again.target) ? slotSummonsOf(events).get(again.target) : undefined;
+      const standing = taker && taker.summon < beat.start ? events[taker.summon] : undefined;
+      const end = (uid: string, stand: string | null = null): EchoEnd => {
+        const unit = findEl(uid) ?? (stand ? findEl(stand) : null);
+        return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null };
+      };
+      playEchoAgain({
+        sylus: end(again.source), body: end(again.target, standing?.type === 'summon' ? standing.minion.uid : null),
+        ghost: dead && findEl(again.target) !== null, enemy: !!frameRef.current?.enemy.some((u) => u.uid === again.source || u.uid === again.target), speed: combatSpeedRef.current,
+      });
+      // …and what a Fel Spikes throws in it leaves as the ring closes. (A forced Echo's volley rides its `rally`, just after.)
+      const spray = echoSprayBinding(cardIds.get(again.target)), after = events[beat.start + 1];
+      if (spray?.launchOnDeath && !(after?.type === 'rally' && after.target === again.target)) {
+        scheduleEchoVolleys(spray.def, again.target, beat.start, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), rallyBurstEnd(events, beat.start, again.target), ECHO_AGAIN.payout, echoContactsRef.current);
+      }
+    }
     // FORCED Echo trigger (Echohorn's Rally / Hawkus / Spots): the sprayer is ALIVE — there is no death to hang
     // the volley on — so launch its spikes from the LIVING body when its rally fires. Same combat-lifetime
     // registry + same `echoDeliveryLead` hold as the death path, so travel + the climbing numbers read
@@ -4409,7 +4447,7 @@ export function useCombatReplay(
             // a seek/reset still cancels them.
             const echoBinding = echoSprayBinding(cardIds.get(impactAtk));
             if (echoBinding?.launchOnDeath) {
-              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
+              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), nextEchoAgain(events, i, impactAtk), undefined, echoContactsRef.current);
             }
           });
         }
@@ -4581,6 +4619,8 @@ export function useCombatReplay(
         // A WAVE VOLLEY the swing's own wind-up sprayed (Gasket's Rally, one wave per pass) parks it the same way:
         // the volleys play as their own beats while the attacker holds, then it strikes (see `windupWaves.ts`).
         if (!heldWindup && wavesAheadOf(cur, events, atkUid)) heldWindup = true;
+        // An Echo a rune set off in the wind-up, that Sylus repeats: each repeat is its own beat (R-SYLUS-ECHO-AGAIN-01).
+        if (!heldWindup && echoAgainAheadOf(cur, events, atkUid)) heldWindup = true;
         // A WARD the wind-up gave that this very hit breaks (Rossler's Charming) is its own beat too: park through it
         // (R-FX-WARD-GAIN-THEN-BREAK-01, `wardGainAheadOf`).
         if (!heldWindup && wardGainAheadOf(cur, events, atkUid)) heldWindup = true;
@@ -5224,7 +5264,8 @@ export function useCombatReplay(
           // Only when that summon lands in a LATER beat: a death and its own summon in the same beat close and open
           // together, or the row is a slot too wide for the beat and snaps.
           const pair = held?.byDead.get(uid);
-          if (pair?.death === i && pair.summon >= currentBeat.end && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
+          const calledBack = (lastEchoAgainOf(events).get(uid) ?? -1) >= currentBeat.end && !slotSummonsOf(events).has(uid); // R-SYLUS-ECHO-AGAIN-01
+          if ((calledBack || (pair?.death === i && pair.summon >= currentBeat.end)) && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
           continue;
         }
         const heldDeath = cls === 'summoned' ? held?.bySummon.get(i) : undefined;

@@ -4474,7 +4474,7 @@ export function useCombatReplay(
         const atkUnit = frameRef.current?.player.find((u) => u.uid === atkUid) ?? frameRef.current?.enemy.find((u) => u.uid === atkUid);
         let rallies = !!atkUnit?.keywords.includes('RL') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('RL');
         if (!rallies) for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'rally' && e.source === atkUid) { rallies = true; break; } }
-        // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the spreading Rally's buffs (engine-stamped `rallyStack`) are told
+        // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the spreading Rally's buffs (engine-marked `rallySpread`) are told
         // by the wave, after the attack starts. A log from before the stamp has none, and plays as it always did.
         const sunWaves = solarWavesIn(cur, events);
         // The wave IS this Rally's effect, so the stock On Rally effect stands down for it; a card's own authored one
@@ -4621,7 +4621,7 @@ export function useCombatReplay(
             let list = gains.get(t.uid);
             if (!list) gains.set(t.uid, list = []);
             list.push({ gain: Math.max(0, t.attack), atMs });
-            echoVolleyTimersRef.current.push(window.setTimeout(() => landSunArc(t.uid, t.stack, carriedAfter(t.uid, t.attack)), atMs));
+            echoVolleyTimersRef.current.push(window.setTimeout(() => landSunArc(t.uid, carriedAfter(t.uid, t.attack)), atMs));
           }));
           for (const [uid, list] of gains) {
             if (list.length > 1) scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
@@ -4730,7 +4730,7 @@ export function useCombatReplay(
     if (cur && !sunHandled) {
       for (let i = cur.start; i < cur.end; i++) {
         const e = events[i];
-        if (e?.type === 'buff' && e.rallyStack !== undefined) landSunArc(e.target, e.rallyStack, carriedAfter(e.target, e.attack));
+        if (e?.type === 'buff' && e.rallySpread) landSunArc(e.target, carriedAfter(e.target, e.attack));
       }
     }
 

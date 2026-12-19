@@ -5,29 +5,29 @@ import { SUNPONY_FLAG, WAVE, hitAt, planSwing, solarWavesIn, waveBuffIndices, wa
 import { sunArcsAt } from './arcStore';
 
 const atk = (attacker: string): CombatEvent => ({ type: 'attack', attacker, defender: 'e1' } as CombatEvent);
-const buff = (source: string, target: string, attack: number, rallyStack?: number): CombatEvent =>
-  ({ type: 'buff', source, target, attack, health: 0, ...(rallyStack !== undefined ? { rallyStack } : {}) } as CombatEvent);
+const buff = (source: string, target: string, attack: number, spread = false): CombatEvent =>
+  ({ type: 'buff', source, target, attack, health: 0, ...(spread ? { rallySpread: true } : {}) } as CombatEvent);
 const rune = (): CombatEvent => ({ type: 'questTrigger', flag: SUNPONY_FLAG, side: 'player' } as CombatEvent);
 
 describe('solarWavesIn', () => {
-  it('reads one wave off a carrier swing, and nothing off a log from before the stamp', () => {
-    const ev = [atk('s'), buff('s', 'a', 3, 1), buff('s', 'b', 3, 2)];
+  it('reads one wave off a carrier swing, and nothing off a log from before the mark', () => {
+    const ev = [atk('s'), buff('s', 'a', 3, true), buff('s', 'b', 3, true)];
     expect(solarWavesIn({ start: 0, end: 3 }, ev)).toEqual([
-      { source: 's', fromRune: false, targets: [{ uid: 'a', stack: 1, attack: 3 }, { uid: 'b', stack: 2, attack: 3 }] },
+      { source: 's', fromRune: false, targets: [{ uid: 'a', attack: 3 }, { uid: 'b', attack: 3 }] },
     ]);
     const old = [atk('s'), buff('s', 'a', 3), buff('s', 'b', 3)];
     expect(solarWavesIn({ start: 0, end: 3 }, old)).toEqual([]);
     expect(waveBuffIndices({ start: 0, end: 3 }, old).size).toBe(0);
   });
   it('the rune opens a wave of its own, after the carrier wave, and other buffs ride no wave', () => {
-    const ev = [atk('s'), buff('s', 'a', 3, 1), buff('w', 'a', 1), rune(), buff('s', 's', 1, 1), buff('s', 'a', 1, 2)];
+    const ev = [atk('s'), buff('s', 'a', 3, true), buff('w', 'a', 1), rune(), buff('s', 's', 1, true), buff('s', 'a', 1, true)];
     const waves = solarWavesIn({ start: 0, end: ev.length }, ev);
     expect(waves.map((w) => [w.fromRune, w.targets.map((t) => t.uid)])).toEqual([[false, ['a']], [true, ['s', 'a']]]);
     expect(waves[1]!.triggerIdx).toBe(3);
     expect([...waveBuffIndices({ start: 0, end: ev.length }, ev)]).toEqual([1, 4, 5]);
   });
   it('a Beast reached again starts a new wave (a Rally that fired twice)', () => {
-    const ev = [atk('s'), buff('s', 'a', 3, 1), buff('s', 'a', 3, 2)];
+    const ev = [atk('s'), buff('s', 'a', 3, true), buff('s', 'a', 3, true)];
     expect(solarWavesIn({ start: 0, end: 3 }, ev)).toHaveLength(2);
   });
 });
@@ -38,7 +38,7 @@ describe('the timing', () => {
     expect(hitAt({ x: 0, y: 0 }, { x: 340, y: 0 })).toBe(WAVE.go + 100);
   });
   it('the strike waits for the first Beast + 150 (and the attacker\'s own gain + 90); the rune leaves 110 after the last', () => {
-    const ev = [atk('s'), buff('s', 'a', 3, 1), buff('s', 'b', 3, 1), rune(), buff('s', 's', 1, 1)];
+    const ev = [atk('s'), buff('s', 'a', 3, true), buff('s', 'b', 3, true), rune(), buff('s', 's', 1, true)];
     const waves = solarWavesIn({ start: 0, end: ev.length }, ev);
     const plan = planSwing(waves, [
       { src: { x: 0, y: 0 }, apexes: [{ x: 340, y: 0 }, { x: 640, y: 0 }] },
@@ -65,11 +65,11 @@ describe('the timing', () => {
 });
 
 describe('sunArcsAt (the arcs a seek rebuilds)', () => {
-  it('keeps the last count per unit and what it carries, and a death clears it', () => {
-    const ev = [buff('s', 'a', 3, 1), buff('s', 'a', 3, 2), buff('s', 'b', 3, 1), { type: 'death', target: 'b' } as CombatEvent];
+  it('sums what each unit carries, and a death clears it', () => {
+    const ev = [buff('s', 'a', 3, true), buff('s', 'a', 3, true), buff('s', 'b', 3, true), { type: 'death', target: 'b' } as CombatEvent];
     const m = sunArcsAt(ev, ev.length);
-    expect(m.get('a')).toEqual({ stack: 2, carried: 6 });
+    expect(m.get('a')).toBe(6);
     expect(m.has('b')).toBe(false);
-    expect(sunArcsAt(ev, 3).get('b')).toEqual({ stack: 1, carried: 3 });
+    expect(sunArcsAt(ev, 3).get('b')).toBe(3);
   });
 });

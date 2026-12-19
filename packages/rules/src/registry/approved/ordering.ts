@@ -1188,10 +1188,10 @@ export const ORDERING_RULES: GameRule[] = [
       + '150 ms after the first Beast lit, and no sooner than 90 ms after the attacker\'s own gain (the rune). The rune\'s wave '
       + 'leaves 110 ms after the carrier\'s own wave lit its last Beast. '
       + 'The arc is a tapered sliver on top of the oval frame, 58 degrees each side, thicker at +4 and at +9, on every Beast '
-      + 'carrying the Rally in combat, on both sides; Sunmane itself has none. It flares when its carrier attacks. A small navy '
-      + 'plate with a gold rim on the arc counts how many times the Beast was given the Rally this fight ("x2"), and the same '
-      + 'count pops beside the Beast on each landing. The count is the engine\'s: each receiving buff carries its rallyStack, '
-      + 'combat only, deterministic, never saved. A log from before the stamp plays the old Rally. '
+      + 'carrying the Rally in combat, on both sides; Sunmane itself has none. It flares when its carrier attacks. No count is '
+      + 'shown, on the arc or on a hit: the arc alone says the minion has it, and the Attack number shows the gain. The engine '
+      + 'marks each buff the spreading Rally gives (rallySpread, presentation only, no state kept); a log from before the mark '
+      + 'plays the old Rally. '
       + 'Sound: Sunmane\'s call on the launch (softer and a touch higher from a carrier or the rune), a soft whoosh as the ring '
       + 'leaves, and a punch as each Beast lights, a step higher and a little quieter each time. Every other Rally is unchanged.',
     domain: 'ordering',
@@ -1199,7 +1199,8 @@ export const ORDERING_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking the round 5 concept ("Solar Wave, clean")', quote: 'Yea the solar wave one is good. Build it' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the order of the attack and the Rally', quote: 'Have the attack start then the rally animation go off, not the animation before the attack' },
-      { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallySpreadTribeBuff (rallyStack); packages/ui/src/sunWave/wavePlan.ts; packages/ui/src/sunWave/waveFx.ts; packages/ui/src/sunWave/arcStore.ts; packages/ui/src/sunWave/SunArc.tsx; packages/ui/src/choreo/channels/lunge.ts (onSpreadLaunch); packages/ui/src/useCombatReplay.ts' },
+      { kind: 'owner-chat', ref: 'Owner and Mike, 2026-12-18, relayed: remove the stack count numbers (no plate, no hit tag); the arc alone is the carrier signal', quote: 'REMOVE the stack count numbers entirely' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallySpreadTribeBuff (rallySpread mark); packages/ui/src/sunWave/wavePlan.ts; packages/ui/src/sunWave/waveFx.ts; packages/ui/src/sunWave/arcStore.ts; packages/ui/src/sunWave/SunArc.tsx; packages/ui/src/choreo/channels/lunge.ts (onSpreadLaunch); packages/ui/src/useCombatReplay.ts' },
     ],
     contentIds: ['b2_sunmane', 'rune_sunpony'],
     currentBehaviour:
@@ -1209,6 +1210,6 @@ export const ORDERING_RULES: GameRule[] = [
       + 'the beat starts, not as the rune\'s wave leaves, and the rune keeps its own trigger sound instead of the concept\'s '
       + 'trigger pulse. The arc is drawn on oval frames only (a Taunt shield has no oval rim to sit on). The stock On '
       + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
-    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveStacks.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
 ];

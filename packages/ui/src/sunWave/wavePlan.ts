@@ -5,10 +5,10 @@
  * The spreading Rally (Sunmane, every Beast it grafted, Rune of the Sunpony) no longer holds the wind-up while a ribbon
  * flies to each Beast. The attack STARTS first; at the top of the wind-up a soft sun forms on the attacker's arc (or on
  * the rune's socket) and one clean ring of daylight rolls out at 3 px a ms. Each Beast lights as the ring reaches it:
- * its number goes up, its arc draws on, a thin ring and a soft wash of light, and an "x2" tag. The strike connects once
+ * its number goes up, its arc draws on, a thin ring and a soft wash of light (no count tag: owner + Mike 2026-12-18). The strike connects once
  * the first Beast has lit (and, for the rune, once the attacker's own +1 is in), and the spread finishes after the hit.
  *
- * Everything here is PURE: which waves a swing carries (read off the engine's `rallyStack` stamp, so a log from before
+ * Everything here is PURE: which waves a swing carries (read off the engine's `rallySpread` mark, so a log from before
  * 2026-12-18 has none and plays as it always did), and the concept's timing in CONCEPT PIXELS (a 190 px minion frame;
  * `waveFx.ts` scales to the real one). Time 0 is the Rally: the concept's `R`.
  */
@@ -57,8 +57,6 @@ export const SUN_LAUNCH_AT_MS = 120 - WAVE.lead;
 /** One Beast a wave reaches. */
 export interface WaveTarget {
   uid: string;
-  /** How many times it now carries the Rally (the "x2"). */
-  stack: number;
   /** What it was given. */
   attack: number;
 }
@@ -73,7 +71,7 @@ export interface SpreadWave {
 }
 
 /**
- * The spreading Rally's waves in an attack moment, in log order. A wave is the run of `rallyStack` buffs one
+ * The spreading Rally's waves in an attack moment, in log order. A wave is the run of `rallySpread` buffs one
  * `rallySpreadTribeBuff` call made: a new one starts at the rune's trigger, at a change of source, or when a Beast
  * already reached comes round again (a Rally that fired twice). Other buffs in between (a watcher answering the gain)
  * belong to no wave and keep their own presentation.
@@ -86,29 +84,29 @@ export function solarWavesIn(moment: Pick<Moment, 'start' | 'end'>, events: read
     const e = events[i];
     if (!e) continue;
     if (e.type === 'questTrigger' && e.flag === SUNPONY_FLAG) { rune = i; cur = null; continue; }
-    if (e.type !== 'buff' || e.rallyStack === undefined) continue;
+    if (e.type !== 'buff' || !e.rallySpread) continue;
     if (!cur || rune !== null || cur.source !== e.source || cur.targets.some((t) => t.uid === e.target)) {
       cur = { source: e.source, fromRune: rune !== null, targets: [], ...(rune !== null ? { triggerIdx: rune } : {}) };
       out.push(cur);
       rune = null;
     }
-    cur.targets.push({ uid: e.target, stack: e.rallyStack, attack: e.attack });
+    cur.targets.push({ uid: e.target, attack: e.attack });
   }
   return out;
 }
 
-/** The event indices of every `rallyStack` buff in a moment: the buffs the wave delivers, so the stock ribbon skips them. */
+/** The event indices of every `rallySpread` buff in a moment: the buffs the wave delivers, so the stock ribbon skips them. */
 export function waveBuffIndices(moment: Pick<Moment, 'start' | 'end'>, events: readonly CombatEvent[]): Set<number> {
   const out = new Set<number>();
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
-    if (e?.type === 'buff' && e.rallyStack !== undefined) out.add(i);
+    if (e?.type === 'buff' && e.rallySpread) out.add(i);
   }
   return out;
 }
 
 /** Is `e` a buff the Solar Wave delivers? */
-export const isWaveBuff = (e: CombatEvent | undefined): boolean => e?.type === 'buff' && e.rallyStack !== undefined;
+export const isWaveBuff = (e: CombatEvent | undefined): boolean => e?.type === 'buff' && !!e.rallySpread;
 
 export interface Pt { x: number; y: number }
 /** When the ring reaches an arc at `apex`, from the wave's start (the concept's `WC.hit`). */

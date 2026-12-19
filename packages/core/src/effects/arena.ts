@@ -52,9 +52,6 @@ export interface ArenaBody {
   /** RALLY FAMILY — Sunmane Herald's per-instance accrued rally Attack (what this body passes on when it
    *  rallies). The escalation IS this number; it carries with the body in both phases. */
   rallySpreadAtk?: number;
-  /** RALLY FAMILY — how many times this body has been given Sunmane's spreading Rally this fight (combat only; the
-   *  presentation's "x2" plate, R-FX-SUNMANE-WAVE-01). Never read by resolution. */
-  rallySpreadStacks?: number;
   /** SC FAMILY — combat's live Ward flag (Mirrorhide's copy inherits it). Shop bodies carry the `DS`
    *  keyword instead and leave this undefined; adapters that can't express it simply ignore it. */
   divineShield?: boolean;
@@ -1865,11 +1862,9 @@ export const ARENA_EFFECTS = {
     const includeSelf = params.includeSelf === true;
     for (const m of arena.friends()) {
       if ((!includeSelf && m.uid === arena.self.uid) || !arena.isTribe(m, tribe)) continue; // never the attacker — see above (the rune excepted)
-      // THE STACK (R-FX-SUNMANE-WAVE-01): one more receive of the spreading Rally, stamped on this buff's event for the
-      // presentation's "x2" plate. Counted in combat only (the Shop never runs this body: `combatOnly`).
-      const stack = arena.phase === 'combat' ? (m.rallySpreadStacks ?? 0) + 1 : undefined;
-      if (stack !== undefined) m.rallySpreadStacks = stack;
-      arena.buff(m, value, 0, stack !== undefined ? { rallyStack: stack } : undefined);
+      // R-FX-SUNMANE-WAVE-01: marks this buff's event as the spreading Rally, so the presentation draws the Solar Wave
+      // for it (resolution never reads the mark; the Shop never runs this body: `combatOnly`).
+      arena.buff(m, value, 0, arena.phase === 'combat' ? { rallySpread: true } : undefined);
       // Clamped: the growth is exponential in a long fight and would otherwise reach Infinity and poison
       // every downstream stat as NaN. The ceiling is far past any reachable board strength.
       m.rallySpreadAtk = Math.min((m.rallySpreadAtk ?? 0) + value, RALLY_SPREAD_CAP);

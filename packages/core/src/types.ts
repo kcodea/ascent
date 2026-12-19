@@ -3621,11 +3621,6 @@ export interface Minion {
    *  carrier attacks — both owner rules (2026-07-25), and both fall out of living on the instance.
    *  Absent = "use the printed base". Never carried back to the run. */
   rallySpreadAtk?: number;
-  /** SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01, owner 2026-12-18): how many times this body has been GIVEN the spreading
-   *  Rally this fight (each receive from Sunmane, a carrier or Rune of the Sunpony is one stack). Presentation only: it is
-   *  stamped on the receiving `buff` event (`rallyStack`) for the "x2" plate, and never read by resolution. Per-INSTANCE and
-   *  combat-only like `rallySpreadAtk` (a Rise resets it), never carried back to the run. */
-  rallySpreadStacks?: number;
   /** Mage-Pup: the spell it was taught — display-only, so the combat card names the spell its Shout cast
    *  instead of the "the spell this was taught" placeholder. */
   taughtSpellId?: string;
@@ -3925,7 +3920,7 @@ export type CombatEvent = (
   // Idol / Reflector spread. Presentation-only provenance like `ruby`: the UI plays the `ruby-bounce` /
   // `spell-bounce` ribbon from `bounce.from` to `target`. Only stamped for CROSS-target hops (a same-target
   // recast — Mirrorwing, Resonance's extra Ruby — carries none; owner ruling 2026-09-15). Never read by the sim.
-  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string; /** PRESENTATION ONLY (R-FX-SUNMANE-WAVE-01): this buff is the spreading Rally (Sunmane, a carrier, Rune of the Sunpony) and the recipient now carries it this many times this fight (1 = the first). Absent on every other buff, and on logs from before 2026-12-18. */ rallyStack?: number } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
+  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string; /** PRESENTATION ONLY (R-FX-SUNMANE-WAVE-01): this buff is the spreading Rally (Sunmane, a carrier, Rune of the Sunpony), drawn as the Solar Wave. Absent on every other buff, and on logs from before 2026-12-18. */ rallySpread?: true } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
   | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; side?: Side } // an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
   | { type: 'epicFire'; source: string } // PRESENTATION ONLY (R-FX-EPIC-FIRE-01): an EPIC multiplier on the board (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve) just added fires / scaled a Ruby: `source` = that minion, which plays its On Watcher effect. No RNG, no step, no state.
   | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
@@ -3971,9 +3966,9 @@ export type CombatEvent = (
 export type BounceKind = 'spell' | 'ruby';
 /** Presentation-only provenance for a buff that is a cross-target re-cast: `from` = the uid the ORIGINAL cast
  *  landed on (the hop's source), `kind` = spell or Ruby. Optional and additive on the `buff` event. */
-/** PRESENTATION-ONLY facts a buff's caller stamps on its `buff` event (resolution never reads them). `rallyStack`: the
- *  spreading Rally's stack count on the recipient after this receive (R-FX-SUNMANE-WAVE-01). */
-export interface BuffRider { rallyStack?: number }
+/** PRESENTATION-ONLY facts a buff's caller stamps on its `buff` event (resolution never reads them). `rallySpread`: the
+ *  buff is the spreading Rally, drawn as the Solar Wave (R-FX-SUNMANE-WAVE-01). */
+export interface BuffRider { rallySpread?: true }
 
 export interface BounceProvenance { from: string; kind: BounceKind }
 

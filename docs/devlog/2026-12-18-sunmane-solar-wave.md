@@ -7,8 +7,8 @@ attack"*. Rule: **R-FX-SUNMANE-WAVE-01** (`packages/rules/src/registry/approved/
 **What the player sees.** When the spreading Rally goes off (Sunmane, a Beast it grafted, or the Rune of the Sunpony),
 the attacker starts its wind-up first. 120 ms in, a soft sun forms on the attacker's arc (or beside the rune's socket)
 and one ring of daylight rolls out at 3 px a ms. Each Beast lights as the ring reaches it: its Attack rolls up right
-then, a soft wash of light, a thin ring out from its frame, a small pop, an "x2" tag beside its Attack, and the arc
-draws on along the top of its frame. The strike connects no sooner than 150 ms after the first Beast lit (and 90 ms
+then, a soft wash of light, a thin ring out from its frame, a small pop, and the arc draws on along the top of its
+frame. The strike connects no sooner than 150 ms after the first Beast lit (and 90 ms
 after the attacker's own +1 for the rune); with the game's 540 ms wind-up that rarely needs a hold at all. The rune's
 wave leaves 110 ms after the carrier's own wave lit its last Beast. Sound: Sunmane's call on the launch (`vo-b2-sunmane`,
 softer and a touch higher from a carrier or the rune), a soft `flurry-whoosh` as the ring leaves, and a `combo-punch`
@@ -17,16 +17,20 @@ per Beast, a step higher and a little quieter each time.
 **The arc.** A tapered sliver on top of the oval frame (58 degrees each side), thicker at +4 and +9 carried, on every
 Beast carrying the Rally in combat, both sides; Sunmane has none. Painted once at boot (`sunWave/arcArt.ts`, three
 weights + the flare, as `:root` custom properties) and shown as a static background inside the card's frame box
-(`sunWave/SunArc.tsx`, `.sunarc` in styles.css). A small navy plate with a gold rim (`.cplate`, the Avenge plate)
-counts the stacks. One-shot cues only: draw-on (clip-path, 160 ms), flare when its carrier attacks (opacity + 6%
-scale), the tag, the plate pop. It reads its own slot in a unit-keyed store (`sunWave/arcStore.ts`,
+(`sunWave/SunArc.tsx`, `.sunarc` in styles.css). One-shot cues only: draw-on (clip-path, 160 ms), flare when its
+carrier attacks (opacity + 6% scale).
+
+**No count (owner + Mike, same day).** The first build showed the concept's stack count, an "x2" plate on the arc and a
+tag on each hit. Removed on review: the arc already says the minion has it, the count got confusing between a gilded
+and a plain Sunmane, and a "+" repeats the Attack badge. The arc alone is the carrier signal; its thickness by what it
+carries stays. It reads its own slot in a unit-keyed store (`sunWave/arcStore.ts`,
 `useSyncExternalStore`), so only the card whose arc changed re-renders.
 
-**The count is the engine's.** `rallySpreadTribeBuff` keeps `Minion.rallySpreadStacks` (combat instance only, reset on
-Rise, never persisted) and stamps `rallyStack` on each receiving `buff` event (`BuffRider` through `ctx.buff`). The UI
-reads only the stamp, so a replay from before this change shows no wave and no plate and plays the old Rally exactly.
+**The mark is the engine's.** `rallySpreadTribeBuff` marks each buff it gives in combat with `rallySpread: true`
+(`BuffRider` through `ctx.buff`, presentation only, no state kept). The UI reads only the mark, so a replay from before
+this change shows no wave and no arc and plays the old Rally exactly.
 
-**The order change is scoped.** `solarWavesIn` finds the stamped buffs in an attack moment; the stock tendril and
+**The order change is scoped.** `solarWavesIn` finds the marked buffs in an attack moment; the stock tendril and
 self-buff cues skip those indices (`groupBuffCasts` / `groupSelfBuffs` take a `skip` set); the stock On Rally effect
 stands down for that swing (a card's own authored one still plays); and the lunge gets `onSpreadLaunch` /
 `spreadAtMs` / `spreadGateMs` (`choreo/channels/lunge.ts`), which launches inside the wind-up and holds only as long as
@@ -49,5 +53,5 @@ holds more of the fight.
 
 **Not 1:1 with the concept.** The game's wind-up is 540 ms (the concept pulled back for 110 ms), so the sun forms while
 the attacker is still pulling back. The rune badge still bounces as the beat starts, not as its wave leaves, and keeps
-its own trigger sound instead of the concept's trigger pulse. No arc on a Taunt shield (no oval rim). Carrier card text
+its own trigger sound instead of the concept's trigger pulse. No arc on a Taunt shield (no oval rim). No stack count anywhere (the concept's plate and hit tag were cut). Carrier card text
 is unchanged (`rallySpreadText` only matches Sunmane's own def; a follow-up).

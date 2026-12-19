@@ -16610,16 +16610,15 @@ body.playline-preview .playline-guides { display: block; }
 
 /* ── SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01, owner 2026-12-18 "the solar wave one is good. Build it") ──────────────────────
    The carrier mark Sunmane's Rally leaves on a Beast in combat: a tapered sliver on the top of the oval frame, green with
-   a gold core, and a small navy plate counting how many times it has been given the Rally this fight. The box is the
+   a gold core. No count is shown (owner + Mike 2026-12-18: the arc alone is the signal). The box is the
    frame's own (`.cinner`), so everything inside is in frame percent: the picture (`arcArt.ts`, painted once at boot) is
    200 x 240 board px around the rim's centre, 6.2 px below the frame's. STATIC: the only animations are one-shot,
-   transform and opacity (draw-on, flare, tag, plate pop). Oval frames only. */
+   transform and opacity (draw-on, flare). Oval frames only. */
 .card.compact.stdframe .sunarc {
   position: absolute; z-index: 5; pointer-events: none;
   width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
   left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
-  font-size: calc(var(--ccw) * 1.6914 * var(--sh) * 0.085);
 }
 .card.compact.stdframe.classicframe .sunarc {
   width: calc(var(--ccw) * 1.6931 * var(--sh));
@@ -16639,27 +16638,6 @@ body.playline-preview .playline-guides { display: block; }
 .sunarc-hot { background-image: var(--sunarc-hot); opacity: 0; mix-blend-mode: screen; animation: sunarc-flare calc(400ms / var(--combat-speed, 1)) linear both; }
 @keyframes sunarc-flare { 0% { opacity: 0; } 20% { opacity: 0.85; } 50% { opacity: 0.85; } 100% { opacity: 0; } }
 @keyframes sunarc-bump { 0% { transform: scale(1); } 20%, 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
-/* The count on the arc: the Avenge plate's navy, a gold rim, cream text. */
-.sunarc-plate.cplate {
-  position: absolute; left: 50%; top: 5.74%; transform: translate(-50%, -50%);
-  min-height: 0; padding: 0.06em 0.42em; border-radius: 0.6em; border-color: #ffc94a;
-  font-family: var(--font-ui); font-weight: 900; font-size: 1em; line-height: 1.1; color: #ffe9b8; white-space: nowrap;
-}
-.sunarc-plate.pop { animation: sunarc-plate-pop calc(260ms / var(--combat-speed, 1)) ease-out both; }
-@keyframes sunarc-plate-pop { from { transform: translate(-50%, -50%) scale(1.25); } to { transform: translate(-50%, -50%) scale(1); } }
-/* The tag on a landing, beside the Attack: gold, a dark outline, pops in and fades by 620 ms. */
-.sunarc-tag {
-  position: absolute; left: 14.6%; top: 64.9%; transform: translate(-50%, -50%);
-  font-family: var(--font-ui); font-weight: 900; font-size: 1.3em; line-height: 1; color: #ffd45a;
-  -webkit-text-stroke: 0.14em #2a1508; paint-order: stroke fill; white-space: nowrap;
-  animation: sunarc-tag calc(620ms / var(--combat-speed, 1)) linear both;
-}
-@keyframes sunarc-tag {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); }
-  18% { transform: translate(-50%, -50%) scale(1); }
-  71% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .sunarc-mark.drawon, .sunarc-art.flare, .sunarc-hot, .sunarc-plate.pop, .sunarc-tag { animation-duration: 1ms; }
+  .sunarc-mark.drawon, .sunarc-art.flare, .sunarc-hot { animation-duration: 1ms; }
 }

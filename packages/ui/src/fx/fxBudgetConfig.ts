@@ -83,7 +83,12 @@ export interface FxBudgetConfig {
    * per play, every play still fires — `admit`'s `particleScale`) rather than cut.
    */
   maxParticlesShop: number;
+  /** Ceiling on concurrent one-shot plays of ANY def: the oldest goes first. Absent = none (desktop). */
+  maxPlays?: number;
+  /** At most this many plays may START within `START_WINDOW_MS`; the rest of that burst plays its sound only. Absent = none. */
+  maxStarts?: number;
 }
+export const START_WINDOW_MS = 200;
 
 const DEFAULTS: FxBudgetConfig = {
   maxParticles: 4000,
@@ -97,16 +102,23 @@ const DEFAULTS: FxBudgetConfig = {
  * PHONE BUDGETS (mobile perf pass, 2026-10-18). A phone runs the same def sim + Pixi render on a CPU several times
  * slower than the desktop the caps above were sized on (the headless iPhone audit is 4x throttled), so the same
  * 0.66 us per live particle is ~2.6 us there and a 4,000-particle pile-up is a ~10 ms frame of FX alone. Phones
- * (`deviceClass.ts`) get ceilings at 60% of the desktop ones. Like every cap here they only bite in a pile-up:
+ * (`deviceClass.ts`) get ceilings well under the desktop ones. Like every cap here they only bite in a pile-up:
  * the oldest, most-faded plays are trimmed first and a wide fan is THINNED (every play still fires), so an
  * ordinary moment looks exactly as on desktop. Desktop, laptops and tablets keep `DEFAULTS` untouched.
+ *
+ * TIGHTER, AND COUNTED (R-PHONE-LATE-ROUND-01, owner 2026-12-18: "we are still getting major slowdowns by the end of a
+ * match (if we need to cut effects, or limit how many effects can occur at once or in a period of time, lets do that)").
+ * Roughly two of the biggest single moments at once. `maxPlays` and `maxStarts` bound what the particle count does not
+ * see: each play also costs its own layers, filters and update, and a late board fires dozens in a blink.
  */
 const PHONE_DEFAULTS: FxBudgetConfig = {
-  maxParticles: 2400,
-  maxPerDef: 24,
-  maxFilters: 32,
-  maxParticlesDiscover: 1200,
-  maxParticlesShop: 900,
+  maxParticles: 1000,
+  maxPerDef: 8,
+  maxFilters: 10,
+  maxParticlesDiscover: 500,
+  maxParticlesShop: 600,
+  maxPlays: 16,
+  maxStarts: 8,
 };
 
 /** The shipped budgets for this device: `PHONE_DEFAULTS` on a phone, the desktop `DEFAULTS` everywhere else. */
@@ -121,6 +133,8 @@ export const FXBUDGET_RANGES: Record<keyof FxBudgetConfig, [number, number, numb
   maxFilters: [4, 200, 1],
   maxParticlesDiscover: [500, 20_000, 100],
   maxParticlesShop: [500, 20_000, 100],
+  maxPlays: [1, 200, 1],
+  maxStarts: [1, 200, 1],
 };
 
 /** The shipped values, exported so a tuner can mark which controls have moved away from them. */

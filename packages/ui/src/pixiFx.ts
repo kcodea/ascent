@@ -439,7 +439,7 @@ function sampleLut(lut: Float32Array, t: number): number {
  * stack of the heaviest ones and keeps the sprite sim + batch near 0.3 ms (measured: 0.29 ms mean at 1,500).
  * Over it the OLDEST particles are recycled first (see `updateInner`).
  */
-export const MAX_SPRITE_PARTICLES = 1200;
+export const MAX_SPRITE_PARTICLES = LITE_ART ? 400 : 1200; // a phone: a third (R-PHONE-LATE-ROUND-01)
 
 /** Consecutive main-render faults before the overlay rebuilds itself (see `renderOver`). ~0.1 s at 240 Hz. */
 const RENDER_FAULT_REBUILD_STREAK = 24;

@@ -214,6 +214,10 @@ html, body { overscroll-behavior: none; touch-action: manipulation; }
    whole window: `inset: 0` overlays still reach every edge. */
 #stage { display: contents; }
 :root[data-stage-scaled] #stage { display: block; position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+/* A phone's stage has no transform, so fixed overlays measured themselves against the browser's rounded window and ended a hair short of
+   the board. `contain` makes the stage their box, as it already is on every other scaled window (R-PHONE-DIM-EDGE-01, stage.ts). */
+:root[data-page-scale] #stage { contain: layout; }
+:root[data-page-scale] #stage > #root { height: var(--lvh); } /* the game itself is still centred in the real screen */
 /* The Pixi canvases keep a SCREEN-space renderer (sized to the window, at device resolution, so FX positions
    measured with getBoundingClientRect need no conversion). Their CSS box is the layout viewport, so the stage's
    transform lays them back exactly over the window. `!important` beats Pixi's autoDensity inline size. */

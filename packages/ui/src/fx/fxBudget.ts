@@ -1,7 +1,7 @@
 import { perfMonitor } from '../perfMonitor';
 import type { FxDef } from './def';
 import { fxActiveFilters, fxLiveParticles } from './fxRuntime';
-import { DEF_PARTICLE_BUDGETS, getFxBudgetConfig, type FxBudgetConfig } from './fxBudgetConfig';
+import { DEF_PARTICLE_BUDGETS, START_WINDOW_MS, getFxBudgetConfig, type FxBudgetConfig } from './fxBudgetConfig';
 import { getPrimitive } from './registry';
 
 /**
@@ -101,6 +101,8 @@ let culled = 0;
 let thinned = 0;
 /** Fires dropped or refreshed by a per-key dedupe since load (see `admit`'s `key`): the `fx:deduped` level. */
 let deduped = 0;
+/** When the latest plays started (the `maxStarts` window). */
+let starts: number[] = [];
 
 /**
  * The SCENE a spawn is admitted into. A scene may carry its own, lower particle ceiling
@@ -280,6 +282,8 @@ export interface FxAdmission {
   /** True when the incoming play should NOT spawn at all: a same-key play of this def is younger than the caller's
    *  `coalesceMs`, so the moment is already on screen (see `admit`'s `key`). */
   skip?: boolean;
+  /** True when that is because too many effects started at once: the caller still owes the moment its sound. */
+  crowded?: boolean;
   /** How much of its authored particle LIFE the incoming play keeps (1 = as authored). Below 1 only when a per-def
    *  live budget (`DEF_PARTICLE_BUDGETS`) thinned it: see `defLifeScale`. */
   lifeScale?: number;
@@ -331,6 +335,8 @@ export function admit(
     /** How much of its AUTHORED particle count the incoming load already is (a caller's fan `intensity`): the
      *  per-def life shortening is taken off the product of this and the budget's own scale. Default 1. */
     authoredScale?: number;
+    /** A one-shot nobody sequences on: it may be dropped when too many start at once (`maxStarts`). */
+    droppable?: boolean;
   } = {},
   cfg: FxBudgetConfig = getFxBudgetConfig(),
   readers: FxBudgetReaders = RUNTIME_READERS,
@@ -384,6 +390,24 @@ export function admit(
   // relieve a per-def cap.
   while (livePlayCount(id) >= cfg.maxPerDef) {
     const victim = pickVictim(id, (p) => p.id === id);
+    if (!victim) break;
+    trim(victim);
+    n++;
+  }
+  // TOO MANY AT ONCE (phones, R-PHONE-LATE-ROUND-01). First the rate: past `maxStarts` in the window the rest of the burst is
+  // not drawn. Then the total: the oldest one-shot makes room. A play that only makes sound counts for neither.
+  const draws = load.particles > 0 || load.filters > 0 || opts.droppable === true;
+  if (draws && cfg.maxStarts !== undefined && now !== undefined) {
+    starts = starts.filter((t) => now - t < START_WINDOW_MS);
+    if (opts.droppable === true && starts.length >= cfg.maxStarts) {
+      culled++;
+      perfMonitor.count('fx:culled');
+      return { trimmed: n, particleScale: 1, skip: true, crowded: true };
+    }
+    starts.push(now);
+  }
+  while (draws && cfg.maxPlays !== undefined && livePlayCount() >= cfg.maxPlays) {
+    const victim = pickVictim(id, (p) => p.load.particles > 0 || p.load.filters > 0);
     if (!victim) break;
     trim(victim);
     n++;
@@ -477,6 +501,7 @@ export function livePlaysSnapshot(): { id: string; particles: number; filters: n
 
 /** Test-only: forget every registered play (without retiring it), zero the cull total, leave any scene. */
 export function resetFxBudget(): void {
+  starts = [];
   plays.length = 0;
   culled = 0;
   thinned = 0;

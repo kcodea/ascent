@@ -35,9 +35,13 @@ each Beast. The numbers go up as the shards land.
 - **His sounds load with his card** (`CARD_FX_CLIPS`), not for every game: as shared clips they pushed a phone's sound
   memory 1% over budget. `grim-eyes-ignite` is the first 0.3 s of `fireworks-ignite`, the only part he uses.
 
+- **The concept's sound levels were too loud for the game** (owner: "all of these new effects that we've added so far feel a bit
+  loud"). Bone and Bell measured -18.2 dB against about -20 to -27 for the other special effects, so all four gains in
+  `skullMix.ts` are 0.46 of the first build (about -24.3 dB). The balance and the timing are the picked ones.
+
 ## Not covered
 
 - Destroyed in the Shop, his card leaves with the Shop's own destroy pop instead of burning away in green.
-- Nobody has heard the sounds in the game yet; the levels come from the concept's mix.
+- Nobody has listened to the new sound level in the game yet.
 - A Sylus repeat at End of Turn is reported as one total per Beast, so it is one mask there.
 - Armadiyo gives the same kind of gift and keeps the stock ribbon.

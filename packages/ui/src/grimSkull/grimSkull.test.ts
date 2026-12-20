@@ -34,6 +34,7 @@ import { echoOfDeath, firesIn, grimBuffsIn, grimHold, grimWindupExtraMs, planGri
 import { heldFor, holdStat, releaseStat, scheduleFor } from '../fx/statHold';
 import { slideHome } from '../rowSlide';
 import { isGrimGift, planShopFires, playShopSkulls, type ShopGift } from './shopSkulls';
+import { GRIM_SKULL_MIX } from './skullMix';
 import { askSkull, breakSkull, burnGrim, clearGrimSkulls, echoSkull, noteEchoSkull, skullsLive } from './skullFx';
 import { ECHO_BURST_MS, GRIM_ID, SKULL, SKULL_EMPTY_MS, SKULL_READ_MS } from './skullTiming';
 
@@ -146,6 +147,15 @@ describe('playing it', () => {
     run(SKULL.end);
     expect(fx.sounds).toEqual([true]);
     expect([skullsLive(), fx.layers]).toEqual([0, 0]);
+  });
+  it('Bone and Bell sits at the level of the other special effects: the four gains are pinned', () => {
+    // Owner 2026-12-19: "a bit loud". 0.46 of the first build, all four together, so the picked balance holds.
+    expect(GRIM_SKULL_MIX.map(([at, clip, gain, rate]) => [at, clip, gain, rate])).toEqual([
+      [20, 'fx/rise-low-bell', 0.196, 0.8],
+      [250, 'fx/grim-eyes-ignite', 0.17, 1.3],
+      [380, 'skullburst', 0.159, 1],
+      [520, 'fx/ancient-tendril-death-hit', 0.241, 1],
+    ]);
   });
   it('with nobody to give to the mask still breaks, without the hit sound', () => {
     breakSkull('u0', at, []);

@@ -1961,8 +1961,9 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 ];
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
-/** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. */
-const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.178, 1.1], [115, 0.297, 0.9]] as const } as const;
+/** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
+ *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
+const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
 let lastDrakkoBeatAt = -Infinity;
 
 export const sfx = {

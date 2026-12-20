@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fx = vi.hoisted(() => ({ ticks: new Set<(dt: number) => void>(), layers: 0, sounds: 0, aura: [] as number[][] }));
@@ -146,6 +148,13 @@ type Buff = RunState['recruitBuffFx'][number];
 type Link = NonNullable<RunState['shoutLinkFx']>[number];
 const buff = (targetUid: string, attack = 1, health = 0): Buff => ({ targetUid, attack, health, sourceCardId: 'd2_broodfire', sourceTribe: 'dragon', kind: 'minion' }) as Buff;
 const repeat = (o: Partial<ShoutRepeat>): ShoutRepeat => ({ sourceUid: 'd', targetUid: 's', cardId: 'd2_broodfire', fx: [], gains: [], arrivals: [], link: 0, discovers: 0, ...o });
+
+describe('his drum', () => {
+  it('is no louder than the game\'s other special effects: the two hits stay at the measured gains (owner 2026-12-19)', () => {
+    const src = readFileSync(join(__dirname, '../sfx.ts'), 'utf8');
+    expect(src).toContain("const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;");
+  });
+});
 
 describe('in the Shop', () => {
   const buffs = [buff('a'), buff('a'), buff('a')];

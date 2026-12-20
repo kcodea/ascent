@@ -38,6 +38,7 @@ and travels with it, then the Shout again in its own effect, 330 ms in.
 
 ## Not covered
 
-- Nobody has heard the sound in the game yet; its level was converted from the sketch.
+- The sound's level was set by measurement: Mike found the new effects "a bit loud", so both hits came down by a quarter, from -23.6 dB to
+  about -26, inside the -20 to -27 of the game's other special effects.
 - In the Shop, Gold, Rubies and Shop offer numbers from a repeat still show at once.
 - Humphry has no lunge in the game today. The ring follows combat strikes and row slides; a future leap moved by GSAP is followed as is.

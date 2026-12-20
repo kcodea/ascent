@@ -1953,13 +1953,13 @@ function playDuosCue(layers: readonly DuosCueLayer[], category: string): void {
  * LIEUTENANT THANE'S CLANG (R-THANE-CLANG-01), one swing: [ms after the Rally, clip, level, seconds into the clip, seconds
  * played, fade in ms]. The owner's picks (2026-12-18): the metal swoosh for the swing and the heavy clang, once, for the blow.
  */
-const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, number, number]> = [
-  [0, 'equipmentsheen', 1.75, 0, 0.9, 0], // the gold running up the blade
-  [75, 'fx/metal-woosh', 0.68, 0, 0.75, 0],
-  [288, 'fx/lode-clang', 0.52, 0, 0.8, 0],
-  [265, 'fx/rune-buff-trail-cast', 0.34, 0.86, 0.75, 50], // the wave
+export const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, number, number]> = [
+  [0, 'equipmentsheen', 0.84, 0, 0.9, 0], // the gold running up the blade
+  [75, 'fx/metal-woosh', 0.326, 0, 0.75, 0],
+  [288, 'fx/lode-clang', 0.25, 0, 0.8, 0],
+  [265, 'fx/rune-buff-trail-cast', 0.163, 0.86, 0.75, 50], // the wave
 ];
-const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
+export const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.216, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
 
 export const sfx = {

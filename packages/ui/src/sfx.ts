@@ -26,6 +26,7 @@ import {
 import { shopDealVariation } from './shopDeal';
 import { getShopDealConfig } from './shopDealConfig';
 import { familyOf } from './audio/clipFamily';
+import { FLASHOVER_FUSE_MIX } from './flashoverFuse/fuseSound';
 import { requestAssetTask } from './artPreload';
 import type { Lane } from './assetQueue';
 import { LITE_ART } from './phoneArt';
@@ -1983,6 +1984,9 @@ export const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, num
 ];
 let lastEchoAgainAt = -Infinity;
 
+// FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): its mix is `FLASHOVER_FUSE_MIX` (flashoverFuse/fuseSound.ts).
+let lastFlashoverFuseAt = -Infinity;
+
 export const sfx = {
   buy: () => {
     // One of the 2 sourced buy clips at random (buy1/buy2); synth blip until they decode / if absent.
@@ -2163,6 +2167,21 @@ export const sfx = {
   cleanCutOpen: (speed = 1): SfxHandle | null => playCut(CUT_OPEN, 0, speed),
   /** One more ally joins a swing that has already begun: only its own hit, `at` ms from now. */
   thaneClangHit: (at: number): SfxHandle | null => playFxSound(THANE_HIT.clip, { gain: THANE_HIT.gain * 0.75, delayMs: Math.max(0, at - THANE_HIT.lead), fadeOutMs: 250 }),
+  /** Boot: have the fuse's four sounds decoded before the first one. */
+  warmFlashoverFuse: (): void => { for (const m of FLASHOVER_FUSE_MIX) loadSample(m[1]); },
+  /** One fuse burst at this playback speed. Many Dragons lit at once (Matriarch) ring once: a second burst inside 120 ms is
+   *  silent. */
+  flashoverFuse: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastFlashoverFuseAt < 120) return null;
+    lastFlashoverFuseAt = now;
+    const voices: FxSoundHandle[] = [];
+    for (const [at, clip, gain] of FLASHOVER_FUSE_MIX) {
+      const v = playFxSound(clip, { gain, delayMs: at / speed });
+      if (v) voices.push(v);
+    }
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   /** One Echo of Grim's, from the moment the purple skull bursts. `lands`: his shards have someone to strike. */
   grimSkull: (speed = 1, lands = true): SfxHandle | null => {
     const voices: FxSoundHandle[] = [];

@@ -63,7 +63,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/wrestle-thud',
 ];
 
-/** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose). */
+/** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose; a folder can belong to several cards). */
 export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   dw_brakka: [
     'fx/combo-heavy',
@@ -75,6 +75,8 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/universfield-ground-impact-352053',
     'fx/wrestle-bigslam',
   ],
+  d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
+  d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
   grim: [
     'fx/ancient-tendril-death-hit',
     'fx/grim-eyes-ignite',

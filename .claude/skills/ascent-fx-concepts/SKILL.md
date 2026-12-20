@@ -27,10 +27,12 @@ seconds. Nothing in the game changes until one of them picks.
 6. **Both sides look the same**, turned over where direction matters.
 7. **No sparks or stars on the art.** On a hit the card itself goes white hot for a moment, then cools through the
    effect's own color. Everything else leaves the rim on the table, under the card.
-8. **A minion that makes another one go off again** (Sylus, Drakko, Chronos) reacts on ITSELF, sends one small mark to the other minion, and then
+8. The bar is the Griff summon, the quest complete and the evolve effects.
+9. **Never darken the board** or anything behind the cards, unless the owner asks for it on that effect
+   (R-FX-NO-DARKEN-01): no dimming, no shade, no dark smoke. Dust is pale.
+10. **A minion that makes another one go off again** (Sylus, Drakko, Chronos) reacts on ITSELF, sends one small mark to the other minion, and then
    that minion's OWN effect plays again, unchanged, once per repeat. Keep it light: it can happen many times in a fight.
-9. **Subtle and arcane over literal.** Lean on smoky tendrils, wisps and soft light. Use few image cutouts.
-10. The bar is the Griff summon, the quest complete and the evolve effects.
+11. **Subtle and arcane over literal.** Lean on smoky tendrils, wisps and soft light. Use few image cutouts.
 
 ## Steps
 

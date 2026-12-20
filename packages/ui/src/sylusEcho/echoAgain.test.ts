@@ -33,7 +33,7 @@ import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, shopSl
 import { SHOP_CHAIN_SLOT_MS } from '../choreo/shoutChain';
 import { normalizePresentationBatch } from '../choreographer/adapters/presentationBatchAdapter';
 import { compileTimeline } from '../choreographer/compileTimeline';
-import { FireBuf, MAX_PICTURES } from '../felFire/fireMesh';
+import { FireBuf, K, MAX_PICTURES } from '../felFire/fireMesh';
 import { NO_SOT_HOLDS, planSotBeats, sotHolding, type SotCue } from '../sotBeats';
 import { drawEchoAgain, ghostPose, SmokePath, sylusPose } from './echoDraw';
 import { clearEchoAgain, echoesLive, playEchoAgain } from './echoFx';
@@ -54,6 +54,12 @@ describe('the picture (R-SYLUS-ECHO-AGAIN-01)', () => {
     expect([...draw(300).v.subarray(0, 400)]).toEqual([...draw(300).v.subarray(0, 400)]);
     expect([draw(-1).n, draw(ECHO_AGAIN.end).n]).toEqual([0, 0]);
     for (let b = 0; b < ECHO_AGAIN.end; b += 10) for (const x of [300, 490, 1600]) expect(draw(b, x).n).toBeLessThan(MAX_PICTURES);
+  });
+  it('draws no dark picture at any moment (R-FX-NO-DARKEN-01)', () => {
+    for (let b = 0; b < ECHO_AGAIN.end; b += 10) {
+      const e = draw(b);
+      for (let i = 0; i < e.n; i++) expect(e.v[i * (e.v.length / MAX_PICTURES) + 4]).not.toBe(K.DARK);
+    }
   });
   it('the smoke goes round the middle of the table, for either side', () => {
     const p = new SmokePath(), C = { x: 900, y: 800 }, at = { x: 0, y: 0 };

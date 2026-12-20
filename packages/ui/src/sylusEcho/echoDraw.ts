@@ -142,10 +142,8 @@ export function ghostPose(b: number): { s: number; alpha: number; warp: number; 
 export function drawEchoAgain(e: FireBuf, b: number, S: Pt, C: Pt, path: SmokePath): void {
   if (b < 0 || b >= ECHO_AGAIN.end) return;
   const al = bump(b, 0, 640);
-  e.q(K.DARK, S.x, S.y, 160, 185, 0, 0, 0.5 * al, 0);
   halo(e, S, 1.5, 0.35, 0.55 * al);
   breathe(e, b, S, 11, 19, 0.62, 640, 34, 1);
   tendril(e, b, path);
-  e.q(K.DARK, C.x, C.y, 130, 150, 0, 0, 0.5 * sst(120, 260, b) * (1 - sst(TELL + 60, TELL + 420, b)), 0);
   close(e, b, C);
 }

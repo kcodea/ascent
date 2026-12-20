@@ -37,6 +37,7 @@ import { runCleanCutCues } from './cutCues';
 import { brakkaPath, brakkaPose, type CutScene, drawLine, drawOpen, drawUnder, halfPose } from './cutDraw';
 import { clearCleanCuts, cleanCutsLive } from './cutFx';
 import { BRAKKA_ID, CUT, cutBlow, cutHits, cutterOf, sameBlow } from './cutPlan';
+import { CUT_COIL, CUT_OPEN, CUT_SHUT, CUT_STRIKE } from './cutSound';
 
 const tick = (ms: number): void => { for (let t = 0; t < ms; t += 16) for (const fn of [...fx.ticks]) fn(16); };
 function card(uid: string, x: number, y: number): HTMLElement {
@@ -156,6 +157,10 @@ describe('the picture', () => {
     for (const b of [under, over]) for (let i = 0; i < b.n; i++) left += b.v[i * 20 + 6]!;
     expect(left).toBeLessThan(0.02);
   });
+});
+
+it('its sounds stay level with the game\'s other special effects, about -24 dB as measured (owner 2026-12-19)', () => {
+  expect([CUT_COIL, CUT_STRIKE, CUT_OPEN, CUT_SHUT].map((part) => part.map((c) => c[2]))).toEqual([[0.34], [0.22, 0.076, 0.452], [0.128, 0.084], [0.104]]);
 });
 
 describe('playing it in place of the lunge', () => {

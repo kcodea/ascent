@@ -39,11 +39,14 @@ It also sets the look rule that no effect darkens the board unless the owner ask
   kick ring and streaks follow the line too. The test fails on a frame that is off the line, jumps, slows or goes backwards.
 - The blow lands at 650 ms. A normal lunge lands at about 700 to 890, so nothing else on the board waits longer than before.
 
+- **It was too loud.** Owner, 2026-12-19: "all of these new effects that we've added so far feel a bit loud". The mix measured
+  -15.9 dB where the game's special effects sit at about -20 to -27. Every level is now 0.40 of what it was, about -24, with the
+  same balance and timing.
 - **Its sounds are Brakka's own** (`CARD_FX_CLIPS`, `cleanCut/cutSound.ts`): a phone decodes them ahead only while Brakka is in play.
   Listed as shared clips they put the phone sound budget 0.4 MB over. The budget test also counted the always-held `common` clips
   as part of the on-demand cache, which holds them outside it; that is corrected.
 
 ## Not covered
 
-- Nobody has heard the mix in the game. "Silence, then boom" and "Glass" are the alternatives on the concept page.
+- The mix has not been listened to again since it was turned down. "Silence, then boom" and "Glass" are the alternatives on the concept page.
 - Effects from before the ruling that still darken are listed in R-FX-NO-DARKEN-01 and were left alone.

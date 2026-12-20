@@ -1243,4 +1243,23 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Not measured on the perf rig or filmed yet.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-19' },
   },
+  {
+    id: 'R-FX-FLASHOVER-FUSE-02',
+    title: 'A Dragon that buffs itself in the Shop gets Flashover\'s fuse too (Matriarch)',
+    statement:
+      'In the Shop, a Dragon whose own effect gave it Health (Matriarch\'s "When you cast a spell, give your minions +4 Health" includes Matriarch) burns '
+      + 'Flashover\'s fuse like every other Dragon that gained Health in that moment, and its Attack lands at the ignite.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report, 2026-12-19, screenshot of a Shop board with Matriarch and Flashover', quote: 'the flashover effect isnt working on the matriarch for some reason' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (the destroy-beat hold pass and the self-buff pulse effect); packages/sim/src/recruit.ts (captureBuffFx skips the source\'s own gain)' },
+    ],
+    contentIds: ['d2_flashover_lit', 'd3_matriarch'],
+    currentBehaviour:
+      'Fixed 2026-12-19 (feat/flashover-fuse). `captureBuffFx` records no self-buff (a source\'s own gain is the pulse channel\'s), so Matriarch\'s own +Health '
+      + 'and the Attack Flashover gave her had no record and the fuse never lit on her. The Shop now reads that gain off the board diff: the hold pass holds the '
+      + 'Attack for the ignite and the self-buff pulse lights the fuse. Combat was not affected (its buff events carry Flashover as the source).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

@@ -6163,6 +6163,17 @@ export function Recruit() {
     // The new source→target FX (tendril/descend) already lands on any target captured in `recruitBuffFx` this
     // action — skip the self-buff cue for those so it doesn't double up with the FX.
     const fxTargets = new Set(run.recruitBuffFx.map((e) => e.targetUid));
+    // FLASHOVER'S FUSE on a SELF-buff (R-FX-FLASHOVER-FUSE-02): Matriarch's own +Health has no record (a self-buff is this
+    // pulse's, not a tendril's), so the fuse is lit from the diff here. The layout pass above already holds its Attack;
+    // `askFuse` moves that hold to the real ignite.
+    if (hasFuseGiver(run.board)) {
+      for (const uid of newly) {
+        if (fxTargets.has(uid)) continue;
+        const c = run.board.find((b) => b.uid === uid);
+        const p = prev.get(uid);
+        if (c && p) shopFuse(run.board, uid, c.attack - p.a, c.health - p.h)?.();
+      }
+    }
     // WELD (owner 2026-07-18): an Attachment fusing on gets its OWN cue — the converging ring + wiggle — so
     // the generic self-buff cue is suppressed for the minions this weld just landed on. Self-contained seq
     // check: only the render carrying a FRESH weld stamp suppresses, so a LATER buff on the same minion
@@ -6610,6 +6621,19 @@ export function Recruit() {
       const o = fz ? holdOrigin(uid) : null;
       if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
       else if (startAt > 0 && shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt });
+    }
+    // …and a Dragon that buffed ITSELF (Matriarch's "+4 Health to your minions" includes her): `captureBuffFx` records no
+    // self-buff, so its gain is read off the board diff (`prevStatsRef` still holds the last render's numbers here; the
+    // pulse effect below moves it on). Its fuse is lit there (R-FX-FLASHOVER-FUSE-02).
+    if (fuseBoard && lead <= 0) {
+      for (const c of run.board) {
+        if (gains.has(c.uid)) continue;
+        const p = prevStatsRef.current.get(c.uid);
+        if (!p) continue;
+        const fz = shopFuseShare(run.board, c.uid, { attack: c.attack - p.a, health: c.health - p.h });
+        const o = fz ? holdOrigin(c.uid) : null;
+        if (fz && (o === null || o === 'intrinsic')) holdStat(c.uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
+      }
     }
   }, [run.recruitFxSeq]);
 

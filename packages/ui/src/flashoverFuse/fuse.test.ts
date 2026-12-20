@@ -186,6 +186,18 @@ describe('which gains are the fuse', () => {
   });
 });
 
+describe('a Dragon that buffs itself (R-FX-FLASHOVER-FUSE-02)', () => {
+  it("Matriarch's own Health has no record, so the Shop reads her fuse off the board diff", () => {
+    const s0 = run({ tier: 6, embers: 40, board: [bc('f', FLASHOVER_ID), bc('m', 'd3_matriarch'), bc('dr', 'fz_drake')], hand: [bc('l1', 'lanternlight')] });
+    const s1 = act(s0, { type: 'play', uid: 'l1', targetUid: 'dr' });
+    const before = s0.board.find((c) => c.uid === 'm')!, after = s1.board.find((c) => c.uid === 'm')!;
+    expect(s1.recruitBuffFx.some((r) => r.targetUid === 'm'), 'a self-buff is the pulse channel, never a record').toBe(false);
+    const diff = { attack: after.attack - before.attack, health: after.health - before.health };
+    expect(diff, 'Matriarch +4 Health, Flashover +4 Attack').toEqual({ attack: 4, health: 4 });
+    expect(shopFuseShare(s1.board, 'm', diff)).toEqual({ giverUid: 'f', attack: 4 });
+  });
+});
+
 // ───────────────────────────────────────────── playing it ─────────────────────────────────────────────
 describe('playing the Fuse', () => {
   it('Matriarch lighting six Dragons at once is ONE play, ONE flare on Flashover and ONE sound, and it ends clean', () => {

@@ -149,6 +149,9 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   // …and a RISING body's return, as its own beat AFTER the death/Echo beat (owner 2026-09-10: it read as rising
   // before its Echo when both shared one beat). Reached through the same destroy path.
   { key: 'system:destroy:shopRise', users: ['graverobber', 'funeralonloan', 'deathfibrillator'] },
+  // One Echo repeat a SYLUS adds, as its own nested beat sourced on him (R-SYLUS-ECHO-AGAIN-01): opened inside whichever
+  // beat fired the Echo, so it is the engine's moment, not a printed effect.
+  { key: 'system:echoAgain:repeat', users: ['sylus'] },
   // Funeral on Loan's borrowed body ARRIVING and taking its slot — a beat of its own, so the board is seen
   // to hold it before the death beat takes it away again.
   { key: 'system:destroy:shopArrival', users: ['funeralonloan'] },

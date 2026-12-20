@@ -22,6 +22,7 @@ export function hoistDoomedDeaths(events: CombatEvent[]): CombatEvent[] {
   const lastKill = new Map<string, number>(); // uid -> index of its killing hit, while nothing else has touched it
   const touches = (e: CombatEvent): string[] => {
     const out: string[] = [];
+    if (e.type === 'echoAgain') return out; // a marker: it does nothing to the body it names
     const r = e as { target?: unknown };
     if (typeof r.target === 'string') out.push(r.target);
     return out;

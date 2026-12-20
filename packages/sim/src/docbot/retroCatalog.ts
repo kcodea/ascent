@@ -99,8 +99,8 @@ export const RETRO_CATALOG: readonly RetroCatalogEntry[] = [
     reportDate: '2026-08-07',
     // replace-ALL: the shared triggerEcho body and Deathsayer's strict reading both consult the multiplier.
     patch: [{ file: FAC, all: true,
-      find: 'const procs = (1 + (ctx.echoExtras?.(target) ?? 0)) * mul(self);',
-      replace: 'const procs = mul(self); // REINJECT: Stag consults no Echo multiplier' }],
+      find: 'const procs = fires * ',
+      replace: 'const procs = /* REINJECT: Stag consults no Echo multiplier */ ' }],
     lanes: ['packages/sim/src/docbot/interactionMatrix.test.ts', 'packages/sim/src/docbot/interactionFamilyMatrix.test.ts'],
     scope: generic,
     verifiedBy: run('2026-09-11', 'CAUGHT', ['packages/sim/src/docbot/interactionFamilyMatrix.test.ts', 'packages/sim/src/docbot/missDrivenOracles.test.ts']),

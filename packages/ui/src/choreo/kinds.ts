@@ -20,6 +20,8 @@ export type MomentKind =
   | 'minionQuestComplete'
   // A minion summoned FROM THE HAND (Griff, the Spirits): its own beat with a reserved window (R-HANDSUMMON-BEAT-01).
   | 'handSummon'
+  // SYLUS makes an Echo go off again: one moment per repeat, with its time reserved (R-SYLUS-ECHO-AGAIN-01).
+  | 'echoAgain'
   | 'pummelTrigger'
   | 'bankedCast'
   // VERSUS DUOS (R-DUOS-TAGTEAM-01): a board falls, then the teammate's board flies in.
@@ -69,6 +71,7 @@ export function momentKind(primary: CombatEvent): MomentKind {
     // branch in `compileMoments`). Paced like a narration beat; scored like a buff wave, since that is what
     // a re-fired Shout most often is.
     case 'shout': return 'shout';
+    case 'echoAgain': return 'echoAgain';
     case 'toHand': return 'toHand';
     case 'handBuff': return 'handBuff'; // R-HAND-02: a hand card grew mid-fight — its own moment, paced like a buff
     case 'maxGold': return 'maxGold';

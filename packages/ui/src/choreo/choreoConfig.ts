@@ -1,3 +1,4 @@
+import { ECHO_AGAIN_AFTER_MS } from '../sylusEcho/echoTiming';
 import type { MomentKind } from './kinds';
 
 /**
@@ -68,6 +69,9 @@ export interface ChoreoConfig {
   /** A next-combat spell's Start of Combat CAST beat (`bankedCast`): the hold between the spell card appearing
    *  and its effect landing, so the card reads first (owner ask 2026-10-07). */
   bankedCast: number;
+  /** Sylus making an Echo go off again (`echoAgain`): how long the Echo before it reads before he stirs. The repeat's own
+   *  length is fixed (`clock.ts`). */
+  echoAgain: number;
   /** VERSUS DUOS: the beat after a board is wiped, before the teammate's board flies in (the fallen board clears). */
   boardFallen: number;
   /** VERSUS DUOS: the teammate's board flying in (`.unit.tagin`, staggered) before the fight goes on. */
@@ -111,6 +115,7 @@ const DEFAULTS: ChoreoConfig = {
   dmg: 460, shield: 460, wardDowngrade: 460, shieldUp: 460, poison: 500, venomLost: 500, death: 400,
   pummelTrigger: 460, // = dmg (see the field doc) — a leading crossing reads like the hit it rode in on
   bankedCast: 620, // ×speed 1.5 ≈ 930ms: the cast preview fades in (150) and lingers before the effect behind it lands
+  echoAgain: ECHO_AGAIN_AFTER_MS / 1.5, // ×speed 1.5
   boardFallen: 260, // ×speed 1.5 = 390ms (was 380 / 570ms, a long stall after the last death; tightened 2026-11-12): the last death settles, THEN the fallen beat shows (its low hit, veil and dim: channels/duosHandoff.ts)
   teamSend: 0, // a network marker (the gift ships to the teammate), never a pause
   bonusGold: 0, // the Gold pill's forecast ticks (R-COMBAT-GOLD-EVENT-01), never a pause
@@ -168,7 +173,7 @@ const KIND_TO_KEY: Record<MomentKind, keyof ChoreoConfig> = {
   attackExchange: 'attack', damage: 'dmg', shieldPop: 'shield', shieldGain: 'shieldUp', poisonTick: 'poison',
   venomSpent: 'venomLost',
   death: 'death', riseDeath: 'death', scCast: 'sc', scNarrate: 'sc',
-  summon: 'summon', buffWave: 'buff', reborn: 'reborn', ascend: 'improve', rally: 'rally', shout: 'sc',
+  summon: 'summon', buffWave: 'buff', reborn: 'reborn', ascend: 'improve', rally: 'rally', shout: 'sc', echoAgain: 'echoAgain',
   toHand: 'toHand', handBuff: 'buff', maxGold: 'maxGold', improve: 'improve', keyword: 'buff', keywordLost: 'buff',
   hpGrant: 'hpGrant', spellProgress: 'hpGrant', reveal: 'summon',
   tribeAura: 'buff', // hold-times like a buff wave — an aura is a buff cue

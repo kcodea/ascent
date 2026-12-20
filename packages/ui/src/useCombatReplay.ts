@@ -48,7 +48,21 @@ import { clearStars } from './riftStars/starFx';
 import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
-import { clearThaneClangs, thaneClang } from './thaneClang/clangFx';
+import { clearThaneClangs, place, thaneClang } from './thaneClang/clangFx';
+import { echoOfDeath, firesIn, grimBuffsIn, grimFiresOf, grimHold, grimWindupExtraMs, planGrimFires } from './choreo/grimSkull';
+import { breakSkull, burnGrim, clearGrimSkulls, type SkullHandle, type Slot } from './grimSkull/skullFx';
+import { ECHO_BURST_MS, SKULL } from './grimSkull/skullTiming';
+import { hornBeatMs, hornFires, hornsBySource } from './choreo/captainHorn';
+import { clearHorns, soundHorn } from './captainHorn/hornFx';
+import { CAPTAIN_ID } from './captainHorn/hornTiming';
+import { echoAgainAheadOf, echoAgainOf, fallenAt, lastEchoAgainOf, nextEchoAgain } from './choreo/channels/echoAgain';
+import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
+import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
+import { runCleanCutCues } from './cleanCut/cutCues';
+import { clearCleanCuts } from './cleanCut/cutFx';
+import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
+import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
+import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -89,7 +103,7 @@ import { measureSolarSwing, playSolarWave } from './sunWave/waveFx';
 import { carriedAfter, clearSunArcs, dropSunArc, flareSunArc, landSunArc, rebuildSunArcs, sunArcOf } from './sunWave/arcStore';
 import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
-import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
+import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
 import { anchorsForUnits, anchorsFromRectToUnit } from './fx/combatAnchors';
 import { startTravelledWards, launchWardsGiven } from './fx/wardGivenLaunch';
@@ -1000,6 +1014,9 @@ function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart
   // reopened. A gone body that still SOURCES damage at or after this beat keeps its slot until then.
   const lastDealt = lastDealtOf(events);
   for (const [uid, li] of lastDealt) if (li >= beatStart && gone(uid)) dealingSources.add(uid);
+  // …AND UNTIL SYLUS HAS CALLED ITS ECHO BACK FOR THE LAST TIME (R-SYLUS-ECHO-AGAIN-01): the smoke reaches for its empty
+  // place. Not when a minion it summoned stands there.
+  for (const [uid, li] of lastEchoAgainOf(events)) if (li >= beatStart && gone(uid) && !slotSummonsOf(events).has(uid)) dealingSources.add(uid);
   const risingHeld = new Set<string>();
   if (risePending.size > 0) {
     // The body's NEXT life event at or after the cursor decides: a `reborn` holds the slot, another death does not.
@@ -1027,6 +1044,8 @@ function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart
       else handedOver.add(uid); // its summon has landed in the slot: released WITHOUT a close
     }
   }
+  // A fallen Grim's slot stays open while his mask rises out of it, to his last Echo (R-GRIM-SKULL-01).
+  for (const g of grimFiresOf(events)) if (g.died !== undefined && g.last >= beatStart && g.died < beatStart && gone(g.uid) && !handedOver.has(g.uid)) slotHeld.add(g.uid);
   const held = new Set<string>();
   for (const set of [dealingSources, risingHeld, slotHeld]) for (const uid of set) if (gone(uid)) held.add(uid);
   return { held, handedOver };
@@ -1284,6 +1303,7 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'tagIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)]));
     case 'flyIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)])); // DUOS: the same entrance (R-DUOS-FLYIN-01)
     case 'rally': return { [e.source]: 'sccast', [e.target]: 'flare' }; // Deathsayer pulses; the Deathrattle minion flares
+    case 'echoAgain': return {}; // drawn by `sylusEcho/`
     case 'shout': return { [e.target]: 'sccast' }; // the Shout's owner flashes as it fires; the re-trigger source pulses per proc from `onShoutProc`
     // transform: the new card pops in under the flash bloom (fired by onAscend). A QUEST evolve is a flip on the
     // card itself (`questFx.ts` `playEvolve`), so it does not also wear Tara's CSS pop.
@@ -1319,6 +1339,7 @@ function narrateLog(e: CombatEvent, names: Map<string, string>): { text: string;
     case 'keywordLost': return { text: `${n(e.target)} loses ${KW_FLOAT[e.keyword] ?? e.keyword}${e.source ? ` to ${n(e.source)}` : ''}.`, kind: 'dmg' };
     case 'maxGold': return { text: `${n(e.target)}'s Avenge raises ${whose(e.side)} max Gold by ${e.amount}.`, kind: 'buff' };
     case 'rally': return { text: `${n(e.source)}'s Rally triggers ${n(e.target)}'s Echo.`, kind: 'sc' };
+    case 'echoAgain': return { text: `${n(e.source)} triggers ${n(e.target)}'s Echo again.`, kind: 'sc' };
     case 'shout': return { text: `${n(e.source)} triggers ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}.`, kind: 'sc' };
     case 'toHand': return { text: `${cardName(e.cardId)} is added to ${whose(e.side)} hand.`, kind: 'summon' };
     case 'handBuff': return { text: `${cardName(e.cardId)} in ${whose(e.side)} hand grows +${e.attack}/+${e.health}.`, kind: 'buff' };
@@ -1347,6 +1368,7 @@ function narrate(e: CombatEvent, names: Map<string, string>): string | null {
     case 'keywordLost': return `${n(e.target)} loses ${KW_FLOAT[e.keyword] ?? e.keyword}!`;
     case 'maxGold': return `${n(e.target)} raises ${whose(e.side)} max Gold by ${e.amount}!`;
     case 'rally': return `${n(e.source)}'s Rally fires ${n(e.target)}'s Echo!`;
+    case 'echoAgain': return `${n(e.source)} triggers ${n(e.target)}'s Echo again!`;
     case 'shout': return `${n(e.source)} triggers ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}!`;
     case 'toHand': return `${cardName(e.cardId)} is added to ${whose(e.side)} hand.`;
     case 'handBuff': return `${cardName(e.cardId)} in ${whose(e.side)} hand grows +${e.attack}/+${e.health}.`;
@@ -1587,6 +1609,12 @@ export function deathConsequenceLead(
   recent: Moment[] = [],
 ): number {
   if (!shown) return 0;
+  // SYLUS stirs once the skull of the Echo he repeats has gone off (R-SYLUS-ECHO-AGAIN-01).
+  if (next.primary.type === 'echoAgain') {
+    const { target } = next.primary;
+    for (let i = shown.start; i < shown.end; i++) { const e = events[i]; if (e?.type === 'death' && e.target === target) return ECHO_AGAIN_AFTER_DEATH_MS[target === attackerUid ? 'attacker' : 'defender']; }
+    return 0;
+  }
   const summon = next.primary.type === 'summon';
   const reborn = next.primary.type === 'reborn';
   const buff = next.primary.type === 'buff';
@@ -1823,7 +1851,7 @@ export function unsignalledEchoLaunch(
   for (let i = next.start - 1; i >= 0; i--) {
     const ev = events[i];
     if (ev?.type === 'dmg' && ev.wave !== undefined && ev.source === src) break; // an earlier, finished burst
-    if (ev?.type === 'rally' && ev.target === src) return null;
+    if ((ev?.type === 'rally' || ev?.type === 'echoAgain') && ev.target === src) return null;
   }
   for (let i = 0; i < next.start; i++) {
     const ev = events[i];
@@ -1865,6 +1893,8 @@ export function echoDeliveryLead(shown: Moment | undefined, next: Moment, events
     // A sprayer that died on its own swing is pulled home first and launches from there, so its hold covers that too.
     if (e?.type === 'death' && e.target === src) return (src === atkUid ? PULL_HOME_MS : 0) + ECHO_LAUNCH_DELAY_MS + impactReadMs(binding.def);
     if (e?.type === 'rally' && e.target === src) return rallyLaunchDelayMs(shown) + impactReadMs(binding.def);
+    // SYLUS'S REPEAT (R-SYLUS-ECHO-AGAIN-01): the spikes leave as the ring closes.
+    if (e?.type === 'echoAgain' && e.target === src) return ECHO_AGAIN.payout + impactReadMs(binding.def);
   }
   // A forced Echo with no launch signal (Rune of the Herald): the volley launches from the living body as `shown`
   // plays (see the cue effect), exactly like a rally-forced one, so hold for the same launch + travel.
@@ -1918,7 +1948,7 @@ export const volleySpeed = (defId: string, combatSpeed: number): number => (defI
 function rallyBurstEnd(events: CombatEvent[], at: number, src: string): number {
   for (let j = at + 1; j < events.length; j++) {
     const n = events[j];
-    if (n?.type === 'attack' || ((n?.type === 'rally' || n?.type === 'death') && n.target === src)) return j;
+    if (n?.type === 'attack' || ((n?.type === 'rally' || n?.type === 'death' || n?.type === 'echoAgain') && n.target === src)) return j;
   }
   return events.length;
 }
@@ -2111,6 +2141,8 @@ export function useCombatReplay(
    * Keeping the previous beat's rect gives those procs somewhere to land.
    */
   const lastRectRef = useRef(new Map<string, { cx: number; cy: number; w: number; h: number }>());
+  /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
+  const drakkoBeatAtRef = useRef(-1);
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
@@ -2370,6 +2402,8 @@ export function useCombatReplay(
   // roll, a summon's dust, a card coalescing into hand, a coin burst, an Avenge def), so the final hold waits out
   // whatever the last beats left running before `done` hands the fight back. See `choreo/finalHold.ts`.
   const consequenceLedgerRef = useRef(new ConsequenceLedger());
+  /** Grim's masks by the log index of their Echo (R-GRIM-SKULL-01), each told when its shards land. */
+  const grimPlaysRef = useRef(new Map<number, SkullHandle>());
   // Combat-lifetime timers for a dying unit's Echo spike VOLLEYS (Fel Spikes). Each spray is launched from the
   // death beat but its later volleys fire whole beats later (one `ECHO_PASS_GAP_MS` apart), AFTER the replay has
   // advanced past the death beat — so they CANNOT live in the per-beat `timers` array, which the cue effect's
@@ -2423,6 +2457,7 @@ export function useCombatReplay(
   // Other lunges could be stranded the same way (a release path that nulls the ref without a kill), so every live
   // lunge is killed here too (`killLiveLunges`, lunge.ts).
   useEffect(() => () => {
+    clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
     cancelClatters(); // R-HIT-CLATTER-01
@@ -2800,7 +2835,14 @@ export function useCombatReplay(
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
+    clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
+    clearGrimSkulls(); // …and Grim's masks, with theirs
+    grimPlaysRef.current.clear();
+    clearHorns(); // …and Warhorn Captain's horns, with theirs
+    clearSecondBeats(); // …and Drakko's heart
+    drakkoBeatAtRef.current = -1;
+    clearEchoAgain(); // …and Sylus's repeats
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
@@ -2841,6 +2883,9 @@ export function useCombatReplay(
     for (const b of fightBodies(combat)) m.set(b.uid, b.side); // + every tagIn body (R-DUOS-FX-01)
     return m;
   }, [combat]);
+  // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01): every time his Echo goes off this fight, and the masks already up. Worked out here,
+  // during render and before the frame below is drawn, which keeps his slot by it.
+  const grimFires = useMemo(() => planGrimFires(events, cardIds, unitSides), [events, cardIds, unitSides]);
 
   // Fire a moment's buff-OTHER casts: a source→target tendril per cast (or a rain-down descend when the source is
   // a Deathrattle buffer), then roll each target's badge from its pre-buff value to the new one at the
@@ -2881,6 +2926,50 @@ export function useCombatReplay(
     return taken;
   }, [cardIds, findEl]);
 
+  /**
+   * GRIM'S ECHOES in this stretch of the log (R-GRIM-SKULL-01): each raises its own mask, `SKULL.gap` apart when one moment holds
+   * several, and each of his gains here is written to `strikes` (wall ms) at the moment its shard lands. Returns the buffs it
+   * took; every other one keeps its own effect.
+   */
+  const breakSkulls = useCallback((m: { start: number; end: number }, strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<number> => {
+    const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, plays = grimPlaysRef.current;
+    const slideOf = (el: Element | null): { slide?: () => number } => { const slide = followSlot(el); return slide ? { slide } : {}; };
+    const raise = (f: (typeof grimFires)[number], delayMs: number): SkullHandle => {
+      const el = findEl(f.uid), p = el && place(el), was = lastRectRef.current.get(f.uid);
+      const at: Slot = p && p.w > 0 ? { x: p.x, y: p.y, w: p.w, ...(f.died !== undefined ? slideOf(el) : {}) } : { x: was?.cx ?? 0, y: was?.cy ?? 0, w: was?.w ?? 0 };
+      const h = breakSkull(f.uid, at, f.gains.flatMap((g) => { const t = findEl(g.target); return t ? [{ uid: g.target, el: t }] : []; }), { speed, delayMs });
+      plays.set(f.at, h);
+      consequenceLedgerRef.current.note(performance.now(), (delayMs + SKULL.end) / speed);
+      return h;
+    };
+    firesIn(grimFires, m).forEach((f, k) => raise(f, k * SKULL.gap));
+    const took = grimBuffsIn(grimFires, m);
+    if (took.size) for (const f of grimFires) for (const g of f.gains) {
+      if (!took.has(g.i)) continue;
+      const list = strikes.get(g.target) ?? [];
+      list.push({ gain: g.gain, atMs: (plays.get(f.at) ?? raise(f, 0)).hitIn() });
+      strikes.set(g.target, list);
+    }
+    return took;
+  }, [findEl, grimFires]);
+  /** WARHORN CAPTAIN'S SHOUTS among these casts (R-CAPTAIN-HORN-01), the same way: what is struck, when, and which casts it took. */
+  const blowHorns = useCallback((casts: readonly BuffCast[], strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<string> => {
+    const taken = new Set<string>(), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    for (const [source, gains] of hornsBySource(casts, cardIds)) {
+      const el = findEl(source), dwarves = gains.flatMap((g) => { const at = findEl(g.target); return at ? [{ ...g, el: at }] : []; });
+      const hits = el ? soundHorn(el, dwarves, { speed }) : null;
+      hits?.forEach((ms, i) => {
+        const a = dwarves[i]!, list = strikes.get(a.target) ?? [], end = ms[ms.length - 1]! + STEP_ROLL_MS + COMBAT_HOLD_TTL_MS / 2;
+        for (const at of ms) list.push({ gain: a.gain / a.count, atMs: at / speed });
+        strikes.set(a.target, list);
+        taken.add(`${source}|${a.target}`);
+        const held = end > COMBAT_HOLD_TTL_MS ? heldFor(a.target) : null; // a long run outlasts the usual hold
+        if (held) replaceHold(a.target, held, { origin: 'effect', ttlMs: end / speed });
+      });
+    }
+    return taken;
+  }, [cardIds, findEl]);
+
   // `rolls: false` = draw the FX only and leave the numbers to the caller (`fireBuffChain`, which steps them per tick).
   const fireBuffCasts = useCallback((casts: BuffCast[], rolls = true, intensity = 1): void => {
     // target uid → the first landing cast's tendril flight time. A target can take several casts in one
@@ -2905,7 +2994,7 @@ export function useCombatReplay(
     const bitten = new Set<string>();
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
-    const swung = swingThane(casts, steppedStrikes);
+    const swung = new Set([...swingThane(casts, steppedStrikes), ...blowHorns(casts, steppedStrikes)]);
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -2917,7 +3006,7 @@ export function useCombatReplay(
       (c) => c.spellId === undefined && cardIds.has(c.source) && sourceBuffDefFor(cardIds.get(c.source) ?? null) !== null,
     );
     for (const c of casts) {
-      if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave lands on it
+      if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave, or Warhorn Captain's horn, lands on it
       const tEl = findEl(c.target);
       if (!tEl) continue; // target not on screen → nothing to land on
       const tr = tEl.getBoundingClientRect();
@@ -3140,7 +3229,7 @@ export function useCombatReplay(
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       scheduleRoll(target, ms);
     }
-  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane]);
+  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns]);
 
   /**
    * ONE TICK PER TRIGGER FIRE (R-DEMON-DMG-BEATS-02, owner 2026-10-13: *"every trigger of the effect should get its own
@@ -3159,8 +3248,9 @@ export function useCombatReplay(
     // INSIDE THE PERF BAR (`chainTendrilPlan`): tendrils on every tick while the ribbons alive at once fit the budget,
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
-    const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
-    const swung = swingThane(allCasts.flat(), steps); // Lieutenant Thane's swings pace themselves, over the whole chain
+    const skulls = breakSkulls({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps); // …and so do Grim's masks
+    const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events, skulls));
+    const swung = new Set([...swingThane(allCasts.flat(), steps), ...blowHorns(allCasts.flat(), steps)]); // Lieutenant Thane's swings and Warhorn Captain's horns pace themselves, over the whole chain
     const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
     const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
     const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !grins(x)).length), strideMs);
@@ -3183,7 +3273,7 @@ export function useCombatReplay(
       const gain = new Map<string, number>();
       for (let i = tk.start; i < tk.end; i++) {
         const e = events[i];
-        if (e?.type !== 'buff' || e.ruby || swung.has(`${buffOriginOf(e)}|${e.target}`)) continue;
+        if (e?.type !== 'buff' || e.ruby || skulls.has(i) || swung.has(`${buffOriginOf(e)}|${e.target}`)) continue;
         gain.set(e.target, (gain.get(e.target) ?? 0) + Math.max(0, e.attack) + Math.max(0, e.health));
       }
       for (const [uid, g] of gain) {
@@ -3205,7 +3295,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane]);
+  }, [breakSkulls, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3271,6 +3361,28 @@ export function useCombatReplay(
       scheduleRoll(s.uid, pulseHoldMs);
     }
   }, [findEl, cardIds, scheduleRoll]);
+
+  /** He has fallen: his card burns away as the purple skull over it bursts. */
+  const burnGrimCard = useCallback((uid: string): void => {
+    const el = findEl(uid), slide = followSlot(el);
+    if (el) burnGrim(uid, el, { speed: combatSpeedRef.current, ...(slide ? { slide } : {}) });
+  }, [findEl]);
+  const skullRate = (): number => Math.max(0.05, combatSpeedRef.current) / pixiFx.getTimeScale();
+  /** The same for a moment whose other buffs play as they always do: his numbers are scheduled here, and the rest are handed on. */
+  const playSkulls = useCallback((m: { start: number; end: number }): { casts: (l: BuffCast[]) => void; selfs: (l: SelfBuff[]) => void } => {
+    const strikes = new Map<string, { gain: number; atMs: number }[]>();
+    const took = breakSkulls(m, strikes), mine = new Set<string>();
+    for (const i of took) { const e = events[i]; if (e?.type === 'buff') mine.add(`${e.source}|${e.target}`); }
+    for (const [uid, list] of strikes) scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
+    return {
+      casts: (l) => {
+        const rest = mine.size ? l.filter((c) => !mine.has(`${c.source}|${c.target}`)) : l, shared = rest.filter((c) => strikes.has(c.target));
+        if (rest.length > shared.length) fireBuffCasts(rest.filter((c) => !strikes.has(c.target)));
+        if (shared.length) fireBuffCasts(shared, false); // the number is already on its way, whole
+      },
+      selfs: (l) => { const rest = l.filter((b) => !strikes.has(b.uid)); if (rest.length) fireSelfBuffs(rest); },
+    };
+  }, [breakSkulls, events, fireBuffCasts, fireSelfBuffs, scheduleSteppedRoll]);
 
   // Track tab visibility (drives the pause-while-hidden gate on the beat clock).
   useEffect(() => {
@@ -3401,10 +3513,18 @@ export function useCombatReplay(
       );
       if (lead) d += lead / combatSpeedRef.current;
     }
+    // Grim's Echo: his purple skull to its burst, the mask to its break, his numbers to their read (R-GRIM-SKULL-01).
+    if (shown) {
+      const grim = grimHold(grimFires, shown, next, atkUid);
+      if (grim.exact !== undefined) d = grim.exact / combatSpeedRef.current;
+      else if (grim.floor !== undefined && shown.primary.type !== 'attack') d = Math.max(d, grim.floor / combatSpeedRef.current);
+    }
     // A grin has to land, and its number has to start, before anything else happens to that Imp (R-IMP-GRIN-01).
     if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
     // …and Lieutenant Thane's wave has to land, when his Rally is set off without an attack (his own swing waits in its wind-up).
     if (shown && shown.primary.type !== 'attack') d = Math.max(d, clangBeatMs(clangSwings(events, shown, cardIds)) / combatSpeedRef.current);
+    // …and every horn Warhorn Captain sounds in this beat, so two Shouts are seen as two (R-CAPTAIN-HORN-01).
+    if (shown && shown.primary.type !== 'attack') d = Math.max(d, hornBeatMs(hornFires(events, shown, cardIds)) / combatSpeedRef.current);
     // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
     d += deathWaitHoldMs(shown, combatSpeedRef.current);
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
@@ -3420,6 +3540,8 @@ export function useCombatReplay(
         if (hold !== null) d = Math.max(hold * pace, handSummonRemainingMs());
       }
     }
+    // Brakka's blow lands whole: the rest of one the log splits at a Ward shows with its first part (R-BRAKKA-CUT-01).
+    if (atkUid !== null && cardIds.get(atkUid) === BRAKKA_ID && sameBlow(shown, next, events)) d = 1;
     // A PARKED swing whose own damage beat is `next`: after the stillness, RESUME the strike and let its real
     // contact advance the clock — exactly what an ordinary swing's lunge does. The clock used to advance on the
     // timer alone and the layout effect resumed the strike as the damage beat became current, so the numbers
@@ -3451,13 +3573,22 @@ export function useCombatReplay(
     // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01) shows in `d` ms: it starts drawing in now, to land with it.
     const pass = scenePassOf(next, events, cardIds, bindingFor);
     if (pass) gasketInhale(pass.wave, () => gasketBodies(pass.source, pass.struck), d, combatSpeedRef.current);
+    // DRAKKO MAKES A SHOUT GO OFF AGAIN (R-DRAKKO-BEAT-01): his heart beats through the end of this wait, once for each repeat.
+    const again = drakkoRepeatOf(next);
+    let heart: number | null = null;
+    if (again && drakkoBeatAtRef.current !== next.start) {
+      const speed = combatSpeedRef.current, lead = drakkoBeatLead(d, speed);
+      d = lead.hold;
+      const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
+      heart = window.setTimeout(() => { drakkoBeatAtRef.current = next.start; playSecondBeat({ drakko: end(again.drakko), minion: end(again.target), speed }); }, lead.at);
+    }
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => window.clearTimeout(id);
+    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
     // extra dep can only restart the timer; it can never double-advance.
-  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights]);
+  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights, grimFires]);
 
   // Hold on the final beat: once the clock reaches the end, wait FINAL_HOLD_MS before reporting `done` — so
   // the last kill's death collapse + damage float fully play before cleanup + the round-end UI take over.
@@ -3814,6 +3945,8 @@ export function useCombatReplay(
     // size stays byte-identical while its timing rides the cue offset.
     const rebornRects = new Map<string, { cx: number; cy: number; w: number; h: number } | null>();
     for (let i = beat.start; i < beat.end; i++) { const e = events[i]; if (e?.type === 'reborn') rebornRects.set(e.target, rectOf(e.target)); }
+    // His masks first (a swing raises its own from the wind-up, and a chain its own): what they deliver, no stock cue does.
+    const skulls = playSkulls(beat.kind === 'attackExchange' || (beat.ticks ?? 1) > 1 ? { start: 0, end: 0 } : beat);
     const stop = runMomentCues(beat, {
       events,
       cardIds, // lets the sfx channel play a dying unit's own death voiceline (cards/<id>.death.mp3)
@@ -3834,6 +3967,11 @@ export function useCombatReplay(
       // to decide whether the def plays (the binding resolves off the re-triggering card).
       onShoutProc: (source: string, target: string, eot?: boolean) => {
         pulseWatcher(source);
+        // Warhorn Captain with no other Dwarf to hear it blows the horn all the same (R-CAPTAIN-HORN-01).
+        if (!eot && cardIds.get(target) === CAPTAIN_ID && !hornsBySource(groupBuffCasts(beat, events), cardIds).has(target)) {
+          const el = findEl(target);
+          if (el) soundHorn(el, [], { speed: combatSpeedRef.current });
+        }
         if (!(eot ? triggerFxFor(cardIds.get(target) ?? null, 'endOfTurn') : bindingFor(cardIds.get(source) ?? null, 'shout'))) bloomFrame(target);
         // A CHAIN trigger-er (Dawnclaw / Ryme's Echo — R-SHRIEKER-BEATS-01, owner 2026-10-10: "dawnclaw and mykel
         // should also do one at a time"): its tribe tendril to the Shout it is firing, on that fire's own moment (one
@@ -3902,7 +4040,9 @@ export function useCombatReplay(
       },
       onDeathFloats: (deathsRaw) => {
         const sv = speedVars(combatSpeedRef.current);
-        const deaths = deathsRaw.map((d) => ({ ...d, sv }));
+        // The blow that fells a Grim has gone by the time his mask comes up in its place (R-GRIM-SKULL-01).
+        const fallen = (id: number): boolean => { const e = events[id]; return e?.type === 'dmg' && grimFires.some((g) => g.uid === e.target && g.died !== undefined && g.died >= beat.start && g.died < beat.end); };
+        const deaths = deathsRaw.map((d) => ({ ...d, sv: fallen(d.id) ? { ...sv, '--death-float-dur': `${Math.round((ECHO_BURST_MS + 60) / combatSpeedRef.current)}ms` } : sv }));
         setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
@@ -3926,7 +4066,7 @@ export function useCombatReplay(
         }
       },
       // buff-OTHER casts (source ≠ target) → tendril/descend + badge flash (shared with the attack-wind-up path).
-      onBuffCasts: (casts) => fireBuffCasts(casts),
+      onBuffCasts: skulls.casts,
       onBuffChain: (m) => { const n = m.ticks ?? 1; fireBuffChain(reactionTicks(events, m.start, m.end), reactionTickStrideMs(n)); },
       // "X casts Y" → the spell's card preview above X (owner ask 2026-09-23), once per (caster, spell) per
       // fight. Anchored from the SLOT reading (`rectOf`), like a float — not a mid-lunge position.
@@ -3942,7 +4082,7 @@ export function useCombatReplay(
         showBankedCastPreviews(casts, bankedCastPlayerAnchor, typeof window === 'undefined' ? 0 : window.innerWidth, combat?.enemyScalers?.spellPower);
       },
       sideOf: (uid) => unitSides.get(uid) ?? null,
-      onSelfBuffs: (selfBuffs) => fireSelfBuffs(selfBuffs),
+      onSelfBuffs: skulls.selfs,
       // An aura STRENGTHENED (Kennelmaster's Avenge bump, Mama Bear / Flowing Monk growth) → a bare in-place pulse
       // at the unit. No badge hold/flash: an `improve` grows the unit's AURA (future grants), not its own Atk/HP.
       onImprove: (uids) => {
@@ -3969,7 +4109,11 @@ export function useCombatReplay(
       // cast hit reads like a hit and not just a number. The melee pair is filtered out upstream (see `meleePair`
       // in score.ts): their hit FX rides the attack's own impact channel, fired once at contact on the defender.
       onDamageFx: (uids) => {
+        // Everyone Brakka's Clean Cut reaches has already been shown taking it (R-BRAKKA-CUT-01): no stock burst on top.
+        const swing = cutterOf(beats, beatIdx - 1, events, cardIds);
+        const cut = swing ? cutHits(events, beat.start, beat.end, swing) : [];
         for (const uid of uids) {
+          if (cut.some((h) => h.uid === uid)) continue;
           const el = findEl(uid);
           if (!el) continue;
           // SLOT, not the mid-flight rect — this cue also rides `death` moments, where a dying ATTACKER is
@@ -4085,7 +4229,8 @@ export function useCombatReplay(
           const cleaves = !!unit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(pair.attacker) ?? '']?.keywords?.includes('C');
           baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (cleaves ? getCleaveFxConfig().hitStopMs : 0));
         }
-        playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
+        // Brakka's Clean Cut moves the cards it hits itself (R-BRAKKA-CUT-01): no tumble, aftershock or kick on top of it.
+        if (cutterOf(beats, beatIdx - 1, events, cardIds) === null) playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
           findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
           extras: !turboRef.current || turboRef.current.landed === true,
           onShake: () => setCritShake((n) => n + 1),
@@ -4157,7 +4302,8 @@ export function useCombatReplay(
       const pulsed = new Set<string>();
       for (let i = beat.start; i < beat.end; i++) {
         for (const uid of epicFiresOf(events[i])) {
-          if (pulsed.has(uid)) continue;
+          const card = cardIds.get(uid);
+          if (pulsed.has(uid) || card === DRAKKO_ID || card === SYLUS_ID) continue; // each shows every repeat itself (the beat clock, and below)
           pulsed.add(uid);
           const eb = bindingFor(cardIds.get(uid) ?? null, 'watcher');
           const a = eb ? anchorsForUnits(uid, uid) : null;
@@ -4196,7 +4342,10 @@ export function useCombatReplay(
         continue;
       }
       const r = rectOf(e.target);
-      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target))); // rides the body as the row closes up
+      // A Grim whose Echo goes off: his skull keeps the fight's pace, and his card waits for its burst (R-GRIM-SKULL-01).
+      const grims = echoOfDeath(grimFires, i);
+      if (grims) burnGrimCard(e.target);
+      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims ? skullRate() : 1); // rides the body as the row closes up
       // …and an Echo that GIVES Ward (Lastlight) launches its bound effect from this slot a breath after the skull.
       if (r) launchWardsGiven(e.target, r, beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), goldenAt(e.target));
       // …and an Echo that GIVES Rise (Mumi, Wolvie, Anubis) launches its own from this slot, one after another.
@@ -4210,9 +4359,29 @@ export function useCombatReplay(
       if (r && echoBinding?.launchOnDeath) {
         // Combat-lifetime registry, NOT `timers`: later volleys fire after the beat advances, so the per-beat
         // cleanup must not clear them (see `echoVolleyTimersRef`). A seek/reset cancels them via cancelPendingRolls.
-        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
+        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), nextEchoAgain(events, i, e.target), undefined, echoContactsRef.current);
       }
     } });
+    // SYLUS MAKES AN ECHO GO OFF AGAIN (R-SYLUS-ECHO-AGAIN-01): this beat IS the repeat. The smoke runs from his place to the
+    // place of the minion whose Echo it is: the body itself, or (a summon has already taken its slot) the one standing there.
+    const again = echoAgainOf(beat);
+    if (again) {
+      const dead = fallenAt(events, beat.start, again.target), taker = dead && !findEl(again.target) ? slotSummonsOf(events).get(again.target) : undefined;
+      const standing = taker && taker.summon < beat.start ? events[taker.summon] : undefined;
+      const end = (uid: string, stand: string | null = null): EchoEnd => {
+        const unit = findEl(uid) ?? (stand ? findEl(stand) : null);
+        return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null };
+      };
+      playEchoAgain({
+        sylus: end(again.source), body: end(again.target, standing?.type === 'summon' ? standing.minion.uid : null),
+        ghost: dead && findEl(again.target) !== null, enemy: !!frameRef.current?.enemy.some((u) => u.uid === again.source || u.uid === again.target), speed: combatSpeedRef.current,
+      });
+      // …and what a Fel Spikes throws in it leaves as the ring closes. (A forced Echo's volley rides its `rally`, just after.)
+      const spray = echoSprayBinding(cardIds.get(again.target)), after = events[beat.start + 1];
+      if (spray?.launchOnDeath && !(after?.type === 'rally' && after.target === again.target)) {
+        scheduleEchoVolleys(spray.def, again.target, beat.start, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), rallyBurstEnd(events, beat.start, again.target), ECHO_AGAIN.payout, echoContactsRef.current);
+      }
+    }
     // FORCED Echo trigger (Echohorn's Rally / Hawkus / Spots): the sprayer is ALIVE — there is no death to hang
     // the volley on — so launch its spikes from the LIVING body when its rally fires. Same combat-lifetime
     // registry + same `echoDeliveryLead` hold as the death path, so travel + the climbing numbers read
@@ -4398,7 +4567,9 @@ export function useCombatReplay(
             const rEl = findEl(impactAtk);
             const rect = rEl ? layoutRectOf(rEl) : capRect;
             if (isRise) burstDeathAuras(impactAtk, rect);                       // spirit release, at home
-            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)));            // bone-skull shatter — always fires
+            const grims = echoOfDeath(grimFires, i);
+            if (grims) burnGrimCard(impactAtk);
+            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims ? skullRate() : 1);            // bone-skull shatter — always fires
             // An Echo that gives Ward (Lastlight killed mid-attack) launches from HOME, after its skull.
             if (hasDR) launchWardsGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), !!combat?.initial.player.concat(combat.initial.enemy).find((m) => m.uid === impactAtk)?.golden);
             if (hasDR) launchRisesGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
@@ -4409,7 +4580,7 @@ export function useCombatReplay(
             // a seek/reset still cancels them.
             const echoBinding = echoSprayBinding(cardIds.get(impactAtk));
             if (echoBinding?.launchOnDeath) {
-              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
+              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), nextEchoAgain(events, i, impactAtk), undefined, echoContactsRef.current);
             }
           });
         }
@@ -4436,8 +4607,11 @@ export function useCombatReplay(
       // here; the result moment's `auraBreak` skips claimed indices, so nothing plays twice.
       const hit = beats[beatIdx];
       const hitIsThisSwing = !!hit && hit.start === cur.end && RESULT_TYPES.has(hit.primary.type);
+      // Brakka's Clean Cut (R-BRAKKA-CUT-01) lands its whole blow at once, even where the log splits it in two.
+      const blow = cardIds.get(cur.primary.attacker) === BRAKKA_ID ? cutBlow(beats, beatIdx, events, cur.primary.attacker, cur.primary.defender) : null;
+      const hitEnd = hitIsThisSwing ? (blow?.start === hit.start ? blow.end : hit.end) : 0;
       if (hitIsThisSwing) {
-        for (let i = hit.start; i < hit.end; i++) {
+        for (let i = hit.start; i < hitEnd; i++) {
           const e = events[i];
           if (e?.type === 'shield') { if (!thrownWard(i)) wardTargets.push(e.target); contactWardIdxRef.current.add(i); }
         }
@@ -4448,7 +4622,7 @@ export function useCombatReplay(
       const downgrades: string[] = [];
       for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'wardDowngrade') downgrades.push(e.target); }
       if (hitIsThisSwing) {
-        for (let i = hit.start; i < hit.end; i++) {
+        for (let i = hit.start; i < hitEnd; i++) {
           const e = events[i];
           if (e?.type === 'wardDowngrade') { downgrades.push(e.target); contactWardIdxRef.current.add(i); }
         }
@@ -4488,6 +4662,7 @@ export function useCombatReplay(
         const sunSkip = sunWaves.length ? waveBuffIndices(cur, events) : undefined;
         const windupCasts = groupBuffCasts(cur, events, sunSkip);
         const windupSelfBuffs = groupSelfBuffs(cur, events, sunSkip);
+        const windupSkulls = firesIn(grimFires, cur).length; // Grim's Echoes this swing sets off (Echohorn beside him)
         /**
          * DOES THIS SWING CHANGE STATS AT ALL? — the question the wind-up pause actually turns on.
          *
@@ -4581,6 +4756,8 @@ export function useCombatReplay(
         // A WAVE VOLLEY the swing's own wind-up sprayed (Gasket's Rally, one wave per pass) parks it the same way:
         // the volleys play as their own beats while the attacker holds, then it strikes (see `windupWaves.ts`).
         if (!heldWindup && wavesAheadOf(cur, events, atkUid)) heldWindup = true;
+        // An Echo a rune set off in the wind-up, that Sylus repeats: each repeat is its own beat (R-SYLUS-ECHO-AGAIN-01).
+        if (!heldWindup && echoAgainAheadOf(cur, events, atkUid)) heldWindup = true;
         // A WARD the wind-up gave that this very hit breaks (Rossler's Charming) is its own beat too: park through it
         // (R-FX-WARD-GAIN-THEN-BREAK-01, `wardGainAheadOf`).
         if (!heldWindup && wardGainAheadOf(cur, events, atkUid)) heldWindup = true;
@@ -4629,7 +4806,12 @@ export function useCombatReplay(
           }
         } : undefined;
         const advance = () => setBeatIdx((k) => k + 1);
-        const tl = runAttackExchangeCues(cur, atkEl, findEl(cur.primary.defender), d.x - a.x, d.y - a.y, {
+        // BROAD-AXE BRAKKA (R-BRAKKA-CUT-01): the Clean Cut IS this card's attack. Same context, same timeline contract.
+        const defenderUid = cur.primary.defender;
+        const swingCues: typeof runAttackExchangeCues = cardIds.get(atkUid) === BRAKKA_ID
+          ? (m, from, to, _dx, _dy, ctx) => runCleanCutCues(m, from, to, blow ? cutHits(events, blow.start, blow.end, atkUid) : [], findEl, ctx)
+          : runAttackExchangeCues;
+        const tl = swingCues(cur, atkEl, findEl(defenderUid), d.x - a.x, d.y - a.y, {
           combatSpeed: combatSpeedRef.current, advance,
           holdAfterWindup: heldWindup,
           // The spray's first wave is the next beat, and the clock's own hold never runs for a parked swing (the engine
@@ -4666,7 +4848,8 @@ export function useCombatReplay(
           rallyProcs: rallyProcsFor(cur, events, atkUid),
           // The absorbed forced Echo's stillness before the strike — the parked swing's lead, on the wind-up.
           // …plus the card's own On Rally hold (`holdMs`): Gasket's damage pass waits for the sizzle in its Rally clip.
-          windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0) + clangWindupExtraMs(clangSwings(events, cur, cardIds)),
+          windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0) + clangWindupExtraMs(clangSwings(events, cur, cardIds))
+            + grimWindupExtraMs(windupSkulls, RALLY_PAUSE_MS + getLungeConfig().buffLeadMs + getLungeConfig().windupSettleMs),
           // Supplying this does two things: it fires the stock buff cues at the top of the wind-up, AND it is
           // what switches the wind-up PAUSE on (see `windupPauseS` in `channels/lunge.ts`). For a Ruby or an
           // aura both lists are empty and the callback fires nothing — the gem and the board wash are told by
@@ -4677,7 +4860,7 @@ export function useCombatReplay(
               // own pulse (`RALLY_PROC_STRIDE_MS` apart, the stride the wind-up already stretches by), instead of one
               // summed tendril at the first pulse (R-DEMON-DMG-BEATS-02). A cast (Dragonflame) is never chained.
               if (windupProcTicks.length > 1) fireBuffChain(windupProcTicks, RALLY_PROC_STRIDE_MS);
-              else { fireBuffCasts(windupCasts); fireSelfBuffs(windupSelfBuffs); }
+              else { const skulls = playSkulls(cur); skulls.casts(windupCasts); skulls.selfs(windupSelfBuffs); }
               // …and the Rubies' numbers, which have their own FX but no deliverer (see `windupRubyUids`).
               // Same lead the authored buff defs use, so every number on this swing lands together.
               for (const uid of windupRubyUids) scheduleRoll(uid, AUTHORED_BUFF_ROLL_MS);
@@ -4921,6 +5104,9 @@ export function useCombatReplay(
       // covered — whichever placer runs first, exactly one hold survives with the correct total — and a
       // carrying layer still claims whatever is live at its peak, so the gem keeps delivering its own number.
       // Synchronous, inside this layout effect: no frame can paint the released value.
+      // A gain of an earlier beat still counting up is shown whole here, so its counter stops too: left running, it would spend
+      // THIS beat's gain before the effect that carries it has landed (two Shouts close together, R-REALTIME-STATS-01).
+      cancelRollForUid(d.uid);
       replaceHold(d.uid, { attack: d.attack, health: netHealth }, {
         origin: 'effect',
         ttlMs: COMBAT_HOLD_TTL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1),
@@ -5227,7 +5413,10 @@ export function useCombatReplay(
           // Only when that summon lands in a LATER beat: a death and its own summon in the same beat close and open
           // together, or the row is a slot too wide for the beat and snaps.
           const pair = held?.byDead.get(uid);
-          if (pair?.death === i && pair.summon >= currentBeat.end && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
+          const calledBack = (lastEchoAgainOf(events).get(uid) ?? -1) >= currentBeat.end && !slotSummonsOf(events).has(uid); // R-SYLUS-ECHO-AGAIN-01
+          if ((calledBack || (pair?.death === i && pair.summon >= currentBeat.end)) && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
+          // …nor a fallen Grim's, until his mask has risen out of it and broken (R-GRIM-SKULL-01).
+          else if (echoOfDeath(grimFires, i) && !anims[uid]!.includes('rising')) anims[uid] += ' holdslot';
           continue;
         }
         const heldDeath = cls === 'summoned' ? held?.bySummon.get(i) : undefined;

@@ -149,6 +149,9 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   // …and a RISING body's return, as its own beat AFTER the death/Echo beat (owner 2026-09-10: it read as rising
   // before its Echo when both shared one beat). Reached through the same destroy path.
   { key: 'system:destroy:shopRise', users: ['graverobber', 'funeralonloan', 'deathfibrillator'] },
+  // One Echo repeat a SYLUS adds, as its own nested beat sourced on him (R-SYLUS-ECHO-AGAIN-01): opened inside whichever
+  // beat fired the Echo, so it is the engine's moment, not a printed effect.
+  { key: 'system:echoAgain:repeat', users: ['sylus'] },
   // Funeral on Loan's borrowed body ARRIVING and taking its slot — a beat of its own, so the board is seen
   // to hold it before the death beat takes it away again.
   { key: 'system:destroy:shopArrival', users: ['funeralonloan'] },
@@ -165,6 +168,8 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   { key: 'factory:rallyGoldNextTurn:onAttack', users: ['ancient_war_hermithank'] },
   // EQUIPMENT (owner handoff 2026-08-28): the grant as a body enters play / re-equips, and one beat per
   // Equipment TRIGGER (repeats included, each carrying its index).
+  // One Shout repeat a DRAKKO adds, as its own nested beat sourced on him (R-DRAKKO-BEAT-01).
+  { key: 'system:shoutAgain:repeat', users: ['drummer'] },
   { key: 'system:equipment:equip', users: ['e3_frank'] },
   { key: 'system:equipment:trigger', users: ['e3_frank'] },
   // Rune of Amplification's End-of-Turn beat (R-EOT-AMPLIFY-01, 2026-10-03): the rune itself is bucketed under

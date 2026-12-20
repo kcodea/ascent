@@ -116,6 +116,7 @@ const EXTRA_ART: string[] = Object.values({
   // undecoded one would pop the foil in a frame late.
   ...(import.meta.glob(['./skinFinish/maps/glitter.webp', './skinFinish/maps/aurora.webp'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   ...(import.meta.glob('./thaneClang/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Lieutenant Thane's sword (thaneClang/swordMesh.ts)
+  ...(import.meta.glob('./grimSkull/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Grim's bone mask (grimSkull/maskMesh.ts)
 });
 
 /** Every public image a stylesheet draws as a `mask` (`artPlanCoverage.test.ts` checks the list against styles.css). */

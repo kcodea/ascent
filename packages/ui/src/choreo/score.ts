@@ -206,6 +206,7 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // A real Start-of-Combat CAST (`sc` with `cast: true`) vs. mid-combat NARRATION, which classifies as
   // `scNarrate` and stays unbound so a spell-power line is silent.
   scCast: [...BASE], scNarrate: [...BASE],
+  echoAgain: [...BASE], // drawn by `sylusEcho/`, launched from the beat itself (useCombatReplay)
   // A Shout re-fire's own moment: what a buff wave / a summon show, plus `shoutFx` (in BASE) for the fire itself.
   shout: [...BASE, { ch: 'buffCast', at: 'start', offset: 0 }, { ch: 'buffSelf', at: 'start', offset: 0 }, { ch: 'rubyFx', at: 'start', offset: 0 }, { ch: 'bounceFx', at: 'start', offset: 0 }, { ch: 'summonFx', at: 'start', offset: 250 }],
   // `summonFx` = a dust poof at the arriving unit, at +250ms (scaled) to land on the `summonpop` overshoot (the

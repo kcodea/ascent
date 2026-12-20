@@ -31,6 +31,7 @@ import type { Lane } from './assetQueue';
 import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
+import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
 import { crumb, crumbOnce, registerCrashProbe } from './crashLog';
@@ -46,6 +47,7 @@ import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
+import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
   duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
@@ -1961,6 +1963,25 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 ];
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
+/** SOUND THE HORN (R-CAPTAIN-HORN-01): the approved mix "Soft thump, bright ting", and no horn. A short hit as the light leaves
+ *  (loudest at 200 ms), and one bright ting as it reaches the Dwarves (loudest at 360). `[ms at 1x, clip, gain, rate, seconds]`. */
+const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolve-land', 0.202, 1, 0]] as const;
+let lastCaptainHornAt = -Infinity;
+/** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
+ *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
+const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
+let lastDrakkoBeatAt = -Infinity;
+/**
+ * SYLUS'S ECHO AGAIN (R-SYLUS-ECHO-AGAIN-01), the owner's "Wraith" (2026-12-19): [ms after he stirs, clip, level, rate]. The rise at
+ * half its first level (owner), and the surge timed so its LOUDEST moment (380 ms into the clip) is the Echo going off again.
+ * Both then came down together (x0.70, owner 2026-12-19: the new effects "feel a bit loud"), from -23.1 to -26.2 dB, the level of
+ * the game's other special effects. Move them together: the balance between the two is approved.
+ */
+export const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, number]> = [
+  [0, 'fx/rise-wraith', 0.28, 0.9],
+  [235, 'undeadaurabuff', 0.553, 1.1],
+];
+let lastEchoAgainAt = -Infinity;
 
 /** One layer of a mix: a sample, its gain and playback rate, an optional cut (seconds) and start after the cue (ms). */
 interface MixLayer { name: string; gain: number; rate: number; len?: number; at?: number }
@@ -2114,6 +2135,24 @@ export const sfx = {
       },
     };
   },
+  warmDrakkoBeat: (): void => { loadSample(DRAKKO_BEAT.clip); },
+  /** Drakko's heart, once for each Shout he makes go off again. Two at the same moment sound once. */
+  drakkoBeat: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastDrakkoBeatAt < 60) return null;
+    lastDrakkoBeatAt = now;
+    const voices = DRAKKO_BEAT.hits.map(([at, gain, rate]) => playFxSound(DRAKKO_BEAT.clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** One Echo called back by Sylus. Two at the same moment sound once. The skull brings its own burst (`pixiFx.deathrattle`). */
+  echoAgain: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastEchoAgainAt < 60) return null;
+    lastEchoAgainAt = now;
+    const voices = ECHO_AGAIN_MIX.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmEchoAgain: (): void => { for (const m of ECHO_AGAIN_MIX) loadSample(m[1]); },
   /** Boot: have Thane's five sounds decoded before his first Rally. */
   warmThaneClang: (): void => { for (const c of [...THANE_CLANG_MIX.map((m) => m[1]), THANE_HIT.clip]) loadSample(c); },
   /** One swing of Thane's sword and its hits (`hits`: ms at 1x, one per ally struck; the farther ally is softer). A second
@@ -2132,8 +2171,39 @@ export const sfx = {
     [...hits].sort((a, b) => a - b).forEach((at, i) => cue(at - THANE_HIT.lead, THANE_HIT.clip, THANE_HIT.gain * (i > 0 ? 0.75 : 1), 0, THANE_HIT.sec, 0));
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
+  /** Boot: have the Clean Cut's sounds decoded before Brakka first swings. A phone does it when Brakka is in play. */
+  warmCleanCut: (): void => { if (!LITE_ART) for (const c of [...CUT_COIL, ...CUT_STRIKE, ...CUT_OPEN]) loadSample(c[1]); },
+  /** Brakka coils. */
+  cleanCutCoil: (speed = 1): SfxHandle | null => playCut(CUT_COIL, 0, speed),
+  /** …kicks off and draws the line. Called `lead` ms (at 1x) before the kick: whatever should already be sounding starts part way in. */
+  cleanCutStrike: (lead: number, speed = 1): SfxHandle | null => playCut(CUT_STRIKE, lead, speed),
+  /** …and the cards let go. Nothing sounds as the halves close (owner 2026-12-20: no clang). */
+  cleanCutOpen: (speed = 1): SfxHandle | null => playCut(CUT_OPEN, 0, speed),
   /** One more ally joins a swing that has already begun: only its own hit, `at` ms from now. */
   thaneClangHit: (at: number): SfxHandle | null => playFxSound(THANE_HIT.clip, { gain: THANE_HIT.gain * 0.75, delayMs: Math.max(0, at - THANE_HIT.lead), fadeOutMs: 250 }),
+  /** One Echo of Grim's, from the moment the purple skull bursts. `lands`: his shards have someone to strike. */
+  grimSkull: (speed = 1, lands = true): SfxHandle | null => {
+    const voices: FxSoundHandle[] = [];
+    GRIM_SKULL_MIX.forEach(([at, clip, gain, rate], i) => {
+      if (i === GRIM_SKULL_MIX.length - 1 && !lands) return;
+      const v = playFxSound(clip, { gain, rate, delayMs: at / speed });
+      if (v) voices.push(v);
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },
+  /** One Shout of Warhorn Captain, however many Dwarves it reaches (`heard`: any at all, else no ting). Two Captains in the same
+   *  moment sound once. */
+  captainHorn: (speed = 1, heard = true): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastCaptainHornAt < 60) return null;
+    lastCaptainHornAt = now;
+    const voices = CAPTAIN_HORN_MIX.slice(0, heard ? 2 : 1).flatMap(([at, clip, gain, rate, sec]) => {
+      const tail = sec > 0 ? { endOffsetMs: Math.max(0, (buffers.get(clip)?.duration ?? 0) - sec * rate) * 1000, fadeOutMs: sec * 400 } : {};
+      return playFxSound(clip, { gain, rate, delayMs: at / speed, ...tail }) ?? [];
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   // The locked 3rd rune slot's chains SHATTER (a hero/rune enabled a 3rd rune). Sourced `rune-chain-break` clip;
   // SILENT until the owner drops `packages/ui/src/audio/rune-chain-break.mp3` (no synth fallback — a placeholder
   // tone under a shatter FX reads worse than nothing while the take is pending).
@@ -3107,6 +3177,17 @@ function reversedBuffer(a: AudioContext, name: string, buf: AudioBuffer): AudioB
   }
   reversedBuffers.set(name, rev);
   return rev;
+}
+
+/** One part of Brakka's Clean Cut, `lead` ms (at 1x) ahead of its own moment. */
+function playCut(cues: readonly CutCue[], lead: number, speed: number): SfxHandle | null {
+  const voices: FxSoundHandle[] = [];
+  for (const [at, clip, gain, rate, from, sec, fadeOutMs] of cues) {
+    const wait = at + lead, skip = from + (Math.max(0, -wait) / 1000) * rate, len = buffers.get(clip)?.duration ?? 0;
+    const v = playFxSound(clip, { gain, rate, delayMs: Math.max(0, wait) / speed, startOffsetMs: skip * 1000, endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeInMs: wait < 0 ? 15 : 0, fadeOutMs });
+    if (v) voices.push(v);
+  }
+  return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
 }
 
 /**

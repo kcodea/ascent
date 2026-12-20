@@ -90,7 +90,7 @@ export interface AttackCueCtx {
 
 /** The Attack the defender's badge SHOWS at contact — its counterblow, which the immune shield deflects. 0 = no
  *  counter (nothing to spark off the shield). Read once, at the one-shot impact, never per frame. */
-function defenderCounter(defender: Element | null): number {
+export function defenderCounter(defender: Element | null): number {
   const t = defender?.querySelector?.('.badge.atk')?.textContent ?? '';
   const n = parseInt(t.replace(/[^0-9-]/g, ''), 10);
   return Number.isFinite(n) ? n : 0;
@@ -99,6 +99,20 @@ function defenderCounter(defender: Element | null): number {
 /** ms the lunge holds at the top of the wind-up when a Rally fires, so its bright yellow pulse has time to
  *  flare + release before the strike (a longer beat than a normal swing — the Rally is worth reading). */
 export const RALLY_PAUSE_MS = 440;
+
+/** How long a swing that carries a Rally or a wind-up buff waits at the top of its wind-up, in ms at 1x. */
+export function windupPauseMs(ctx: AttackCueCtx): number {
+  const cfg = getLungeConfig();
+  // One extra stride per extra proc. Without it a gilded Echohorn's second pulse+sparkle would spill past
+  // contact and read as detached from the swing that caused it.
+  // …plus the BUFF LEAD when this swing actually carries a buff (owner ask 2026-08-31). The existing pause
+  // is long enough to LAUNCH the tendrils; this is what makes the attacker hold its pose until the number
+  // has finished rolling, so the stats are visibly on the card before the strike leaves. Costs nothing on a
+  // swing with no buffs, and `buffLeadMs: 0` restores the old timing exactly.
+  return RALLY_PAUSE_MS + Math.max(0, (ctx.rallyProcs ?? 1) - 1) * RALLY_PROC_STRIDE_MS
+    + (ctx.onWindupBuffs ? cfg.buffLeadMs + cfg.windupSettleMs : 0)
+    + Math.max(0, ctx.windupSettleMs ?? 0);
+}
 
 /** The milestone tier the attacker's Attack badge SHOWS at contact (0..6, its `data-milestone`; see
  *  `choreo/statMilestones.ts`). Read from the DOM at impact time on purpose: the hit escalates with the badge
@@ -251,15 +265,7 @@ export function runAttackExchangeCues(
     onTimeline: ctx.charge === true
       ? (tl, m) => { playChargeFlare({ attacker, tl, releaseS: m.releaseS, contactS: m.contactS, dx: ldx, dy: ldy, hitBack: defenderCounter(defender) > 0, speed: ctx.combatSpeed }); }
       : undefined,
-    // One extra stride per extra proc. Without it a gilded Echohorn's second pulse+sparkle would spill past
-    // contact and read as detached from the swing that caused it.
-    // …plus the BUFF LEAD when this swing actually carries a buff (owner ask 2026-08-31). The existing pause
-    // is long enough to LAUNCH the tendrils; this is what makes the attacker hold its pose until the number
-    // has finished rolling, so the stats are visibly on the card before the strike leaves. Costs nothing on a
-    // swing with no buffs, and `buffLeadMs: 0` restores the old timing exactly.
-    rallyPauseMs: RALLY_PAUSE_MS + Math.max(0, (ctx.rallyProcs ?? 1) - 1) * RALLY_PROC_STRIDE_MS
-      + (ctx.onWindupBuffs ? cfg.buffLeadMs + cfg.windupSettleMs : 0)
-      + Math.max(0, ctx.windupSettleMs ?? 0),
+    rallyPauseMs: windupPauseMs(ctx),
   });
   lungeTl = built;
   return built;

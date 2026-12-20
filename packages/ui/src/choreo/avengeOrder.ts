@@ -35,6 +35,7 @@ function targetOf(e: CombatEvent): string | undefined {
     case 'rally': return e.target;
     case 'toHand':
     case 'handBuff':
+    case 'echoAgain': // a marker: it acts on nobody
     case 'questTrigger':
     case 'attack': return undefined;
     default: return (e as { target?: string }).target;
@@ -48,12 +49,13 @@ export function deferAvengeAfterSummons(events: CombatEvent[]): CombatEvent[] {
   // events preserve their relative order as they cluster after the summons.
   for (let i = work.length - 1; i >= 0; i--) {
     const e = work[i]!;
-    if (!e.avenge || e.type === 'summon') continue; // only Avenge payoffs; never reorder Avenge summons
+    if (!e.avenge || e.type === 'summon' || e.type === 'echoAgain') continue; // only Avenge payoffs; never reorder Avenge summons
     const et = targetOf(e);
     let lastSummon = -1;
     for (let j = i + 1; j < work.length; j++) {
       const f = work[j]!;
       if (f.type === 'attack') break; // a new exchange — this death's cascade ends here
+      if (f.type === 'echoAgain' && f.avenge) break; // an Echo an Avenge set off: what it did stays ahead of its repeat
       if (f.wave !== e.wave) break; // never slide an Avenge into/across a WAVE (multi-pass echo) — keep waves contiguous
       // A new uid is safe to hop, EXCEPT the payoff's own target: a grant that lands on a body before it is placed is
       // already inside that body's `summon` snapshot, so hopping it would fold the gain twice (R-REALTIME-STATS-01).

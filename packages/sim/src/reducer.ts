@@ -2340,6 +2340,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   //   · the action's own stamps still start from empty, which is what stops cues ACCUMULATING — the bug that
   //     made the fifth Alchemist Frank play the equip animation five times (owner report 2026-08-28).
   if (s.shopDeathFx?.length) s.shopDeathFx = [];
+  if (s.echoAgainFx?.length) s.echoAgainFx = [];
   if (s.equipFx?.length) s.equipFx = [];
   if (s.sotBeatFx?.length) s.sotBeatFx = []; // Start-of-Turn beats (R-SOT-BEAT-01) — same per-action contract
   s.lastCombat = lastCombat;
@@ -2358,6 +2359,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   s.lastRallyFires = 0; // transient per-action SHOP-Rally-fire count (set by fireShopRally → read by the rally quest tick)
   s.questTendrilFx = []; // transient per-action list of quest-triggered units (read by the tendril FX)
   s.shoutLinkFx = []; // transient per-action Shout chain links (Dawnclaw / Mykel, R-SHRIEKER-BEATS-01)
+  if (s.shoutAgainFx?.length) s.shoutAgainFx = []; // the Shouts a Drakko made go off again (R-DRAKKO-BEAT-01)
   s.epicFireFx = []; // transient per-action epic multiplier fires (R-FX-EPIC-FIRE-01)
   s.lastEotFires = 0; // transient per-action End-of-Turn-fire count (set by applyEndOfTurn → read by the EoT quest tick)
   // The consume swirl is a PER-ACTION payload too. It used to be cleared only by the handful of call sites that

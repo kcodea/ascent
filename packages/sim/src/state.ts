@@ -604,6 +604,9 @@ export interface BuffFxEvent {
   /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): set on its hero-power records and on a `trigger`-origin
    *  grant's minion-sourced record, so the presentation plays that Ancient's own tendril. Display only. */
   ancient?: AncientId;
+  /** The source's SHOUT gave this, and fired this many times (Drakko): `attack` / `health` are the sum of all of them, so a
+   *  presentation that shows each Shout reads the count here (R-CAPTAIN-HORN-01). Absent for every other buff. */
+  shoutFires?: number;
   /** Set 4 — a HIT, not a buff: `damage` was dealt to the target by the source (a self-damaging Beast). The UI plays
    *  the owner's damage defs for it (a ribbon from the source when it hit another body, a burst on the source when it
    *  hit itself) instead of a tendril. `attack`/`health` are 0 on a hit record. Absent on every buff. */
@@ -761,6 +764,8 @@ export interface SotBeatFx {
   /** The per-action buff-FX records this beat captured (the SAME objects `recruitBuffFx` holds), so the settle wave
    *  can leave them to the beat. */
   buffFx?: BuffFxEvent[];
+  /** Where `buffFx` starts in the turn's `recruitBuffFx`, so a repeat's slices can be read against it. Only with a repeat. */
+  buffFxAt?: number;
   /** The equip cues this beat stamped (the SAME objects `equipFx` holds): the rebuild's re-equip ring. */
   equipFx?: EquipFx[];
 }

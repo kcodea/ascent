@@ -19,7 +19,7 @@ type BuffFx = RunState['recruitBuffFx'][number];
 export type ShopBeatCue =
   | { at: number; kind: 'stir'; repeat: ShoutRepeat }
   | { at: number; kind: 'pay'; repeat: ShoutRepeat }
-  | { at: number; kind: 'gain'; uid: string; attack: number; health: number }
+  | { at: number; kind: 'gain'; uid: string; attack: number; health: number; /** Its own effect withholds the number from here (`carried`). */ carried?: true }
   | { at: number; kind: 'arrive'; uid: string; zone: 'board' | 'hand' }
   | { at: number; kind: 'buffs'; buffs: BuffFx[] };
 
@@ -45,6 +45,8 @@ export interface ShopBeatInput {
   zoneOf: (uid: string) => 'board' | 'hand' | null;
   /** A record whose number lands later than its cue (an Imp's grin, an Undead's blades). */
   landsAfter?: (b: BuffFx) => number;
+  /** A record whose effect withholds the number itself and says when it lands (Warhorn Captain's horn): let go as the effect starts. */
+  carried?: (b: BuffFx) => boolean;
   /** A minion whose numbers another effect already holds (a Ruby's cascade): never held twice. */
   ownedElsewhere?: (uid: string) => boolean;
   /** The soonest a link may leave: one of Sylus's repeats sets it off, so his beat for that Shout comes after it (`echoAgainShop.ts`). */
@@ -54,7 +56,7 @@ export interface ShopBeatInput {
 /** The buff records these repeats play on their own beats. */
 export const ownedByBeats = (repeats: readonly ShoutRepeat[], buffs: readonly BuffFx[]): Set<BuffFx> => new Set(repeats.flatMap((r) => r.fx.flatMap(([a, b]) => buffs.slice(a, b))));
 
-export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, ownedElsewhere, linkFrom }: ShopBeatInput): ShopBeatPlan {
+export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, carried, ownedElsewhere, linkFrom }: ShopBeatInput): ShopBeatPlan {
   const after = (b: BuffFx | undefined): number => (b ? landsAfter?.(b) ?? 0 : 0);
   /** The innermost repeat a record belongs to (one nested in another is listed after it), -1 = the Shout's own fire. */
   const ownerOf = (k: number): number => {
@@ -117,7 +119,7 @@ export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, owned
       const attack = Math.min(g.attack, Math.max(0, b.attack)), health = Math.min(g.health, Math.max(0, b.health));
       g.attack -= attack;
       g.health -= health;
-      if (attack > 0 || health > 0) cues.push({ at: pay + after(b), kind: 'gain', uid: b.targetUid, attack, health });
+      if (attack > 0 || health > 0) cues.push({ at: carried?.(b) ? pay : pay + after(b), kind: 'gain', uid: b.targetUid, attack, health, ...(carried?.(b) ? { carried: true as const } : {}) });
     }
     // What it gave that no record names lands with the ring.
     for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay, kind: 'gain', uid, ...g });

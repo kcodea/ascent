@@ -79,7 +79,7 @@ export function recordSotBeat(s: RunState, source: SotBeatSource, run: () => voi
     ...(hasProcs ? { procs } : {}),
     ...(shoutAgain.length ? { shoutAgain } : {}),
     ...(echoAgain.length ? { echoAgain } : {}),
-    ...(buffFx.length ? { buffFx } : {}),
+    ...(buffFx.length ? { buffFx, ...(shoutAgain.length || echoAgain.length ? { buffFxAt: buffStart } : {}) } : {}),
     ...(equipFx.length ? { equipFx } : {}),
   });
 }

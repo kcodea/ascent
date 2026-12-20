@@ -2,6 +2,8 @@ import { PRESENTATION_POLICIES } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import type { RunState } from '@game/sim';
 import { CHAIN_LINK_PACING } from '../choreographer/compileTimeline';
+import { hornReadMs } from '../captainHorn/hornTiming';
+import { isHornFx } from './captainHorn';
 
 /**
  * SHOUT CHAIN IN THE SHOP (R-SHRIEKER-BEATS-01, owner 2026-10-10: "dawnclaw and mykel should also do one at a time").
@@ -10,6 +12,8 @@ import { CHAIN_LINK_PACING } from '../choreographer/compileTimeline';
  * from the sim's `shoutLinkFx` records: link k starts at `k × slot`, the trigger-er's tribe tendril flies to the
  * Shout's owner, and that fire's own buff records (`recruitBuffFx[fxStart, fxEnd)`) play at the link's delivery.
  * The slot and delivery are the compiler's `CHAIN_LINK_PACING`, so a Shop chain and an End-of-Turn chain read alike.
+ *
+ * Warhorn Captain's link lasts as long as its horn (once per fire, R-CAPTAIN-HORN-01): the next link waits for it.
  *
  * PURE: no DOM, no clock. The caller schedules the times and draws.
  */
@@ -32,9 +36,12 @@ export interface PlannedShoutLink {
  *  a repeat gave is left to its own beat. */
 export function planShoutChain(links: readonly ShoutLink[], recruitBuffFx: readonly BuffFx[], beats?: { linkAt: ReadonlyMap<ShoutLink, number>; owned: ReadonlySet<BuffFx> } | null): { links: PlannedShoutLink[]; claimed: Set<BuffFx> } {
   const claimed = new Set<BuffFx>();
-  const out = links.map((link, k) => {
-    const buffs = recruitBuffFx.slice(link.fxStart, link.fxEnd).filter((b) => !beats?.owned.has(b)), linkAtMs = beats?.linkAt.get(link) ?? k * SHOP_CHAIN_SLOT_MS;
+  let at = 0;
+  const out = links.map((link) => {
+    const buffs = recruitBuffFx.slice(link.fxStart, link.fxEnd).filter((b) => !beats?.owned.has(b)), linkAtMs = beats?.linkAt.get(link) ?? at;
     for (const b of buffs) claimed.add(b);
+    const horn = hornReadMs(buffs.reduce((n, b) => (isHornFx(b) ? Math.max(n, b.shoutFires!) : n), 0));
+    at = linkAtMs + Math.max(SHOP_CHAIN_SLOT_MS, horn > 0 ? CHAIN_LINK_PACING.deliveryMs + horn : 0);
     return { link, linkAtMs, buffAtMs: linkAtMs + CHAIN_LINK_PACING.deliveryMs, buffs };
   });
   return { links: out, claimed };

@@ -1510,6 +1510,7 @@ export const ORDERING_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it from the concept page (voice typing: "Jensen and fee" = Jensen & Fi)', quote: 'For Jensen and fee, the A parting gift option is fantastic, and let\'s keep that one.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, handing over his own picture of the bundle (Reference Art/dynamite.webp), shipped cropped and small as packages/ui/src/jensenGift/dynamite.webp with its painted spark taken out so the live one burns there', quote: 'i created a new dynamite image to use instead of the one you cut out' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effect sounds', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... bring down volume to be in line with some of the sound effects that exist already today' },
       { kind: 'code', ref: 'packages/ui/src/jensenGift/giftFx.ts; packages/ui/src/jensenGift/giftDraw.ts; packages/ui/src/jensenGift/giftMix.ts; packages/ui/src/jensenGift/dynamiteArt.ts; packages/ui/src/choreo/partingGift.ts; packages/ui/src/choreo/compile.ts + combatBeats.ts (the blast is its own beat); packages/ui/src/choreo/doomedDeaths.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/styles.css (data-blown)' },
     ],

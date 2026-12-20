@@ -33,7 +33,7 @@ import { sameBlow } from '../cleanCut/cutPlan';
 import { FireBuf } from '../felFire/fireMesh';
 import { ECHO_BURST_MS } from '../grimSkull/skullTiming';
 import { ECHO_AGAIN } from '../sylusEcho/echoTiming';
-import { blownPose, drawGift, dynamitePose, killerPose } from './giftDraw';
+import { blownPose, drawGift, dynamitePose, fuseAt, killerPose } from './giftDraw';
 import { clearGifts, giftsLive, throwGift } from './giftFx';
 import { GIFT_BOOM, GIFT_FUSE } from './giftMix';
 import { GIFT, GIFT_KEY, isGiftHit, JENSEN_ID } from './giftTiming';
@@ -134,12 +134,17 @@ describe('the picture (R-JENSEN-GIFT-01)', () => {
   it('the dynamite leaves at 30, bounces once just short, lands on the killer at 440, and is gone as it blows', () => {
     expect(dynamitePose(20, S, C)).toBeNull();
     expect(dynamitePose(GIFT.blow, S, C)).toBeNull();
-    const up = dynamitePose(180, S, C)!, short = dynamitePose(GIFT.bounce + 1, S, C)!, on = dynamitePose(GIFT.land + 1, S, C)!;
+    const up = dynamitePose(180, S, C)!, short = dynamitePose(GIFT.bounce, S, C)!, on = dynamitePose(GIFT.land + 1, S, C)!;
     expect(up.lift).toBeGreaterThan(1);
     expect(up.s).toBeGreaterThan(1.1);
     expect(short.y).toBeCloseTo(300 * 0.14, 0);
-    expect(on.x).toBeCloseTo(0, 0);
-    expect(on.y).toBeCloseTo(-4, 0);
+    expect(on.x).toBeCloseTo(8, 0);
+    expect(on.y).toBeCloseTo(-32, 0);
+    // Mike's picture: the lit end is the rope's tip, lower left; at rest it sits on the card, above the badge row (Attack at ~-77, +99).
+    const tip = fuseAt(dynamitePose(GIFT.blow - 20, S, C)!);
+    expect(tip.x).toBeLessThan(-40);
+    expect(tip.x).toBeGreaterThan(-80);
+    expect(tip.y).toBeLessThan(25);
     expect(dynamitePose(GIFT.blow - 2, S, C)!.flash).toBeGreaterThan(0.6);
   });
   it('the killer is pressed in as it lands, trembles, and is still once it has gone', () => {

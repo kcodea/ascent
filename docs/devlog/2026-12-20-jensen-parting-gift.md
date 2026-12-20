@@ -23,7 +23,13 @@ empty place, bounces once, lands on the killer, the fuse burns down, and it blow
 ## Look
 
 - The picture is a pure function of time (`giftDraw.ts`), drawn on the shared fire surface with four shapes of its own (`giftFuel.ts`).
-  The dynamite is Jensen & Fi's own painting, cut out (`dynamite.webp`), with a soft shadow painted once from it.
+  The dynamite is Mike's own picture of it (owner 2026-12-20: "i created a new dynamite image to use instead of the one you cut
+  out"), cropped to the bundle and shrunk to 400 x 277 (`dynamite.webp`, 31 KB), with a soft shadow painted once from it. The spark
+  he painted at the fuse, its rays and its glow are taken out of the shipped copy (the sticks, bands and rope are his, untouched;
+  two faint rays over a stick end were painted over from the paint around them), because the effect draws a live, burning spark
+  there. His bundle is chunkier and its lit end is the rope's tip at the lower left, so it is drawn 178 x 124 (the bundle itself
+  as long on the table as the sketch's, 187), turns and lands on the bundle's middle, lies at -30 degrees, and comes to rest a
+  little up and right of the card's middle so the spark stays clear of the Attack badge (`giftDraw.ts` `LAND`, `fuseAt`).
 - The sketch's dark smoke and scorch and its `dim` are left out (R-FX-NO-DARKEN-01): the dust is pale.
 - The outer fire and the card's pieces lie under the other cards, so no number is covered; only the fireball's heart, the fuse and
   the dynamite are above them.

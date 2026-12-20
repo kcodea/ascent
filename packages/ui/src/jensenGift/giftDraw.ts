@@ -16,8 +16,19 @@ import { GIFT } from './giftTiming';
 /** A card's frame width in this file's units. */
 export const GIFT_CARD_W = 190;
 const RX = 90, RY = 108, PI = Math.PI, TAU = PI * 2;
-/** The dynamite's own size, and how it lies when it stops. */
-const DW = 196, DH = 101, REST = -0.35;
+/**
+ * Mike's own picture of the bundle (`dynamite.webp`, 400 x 277, its painted spark taken out). Drawn this size, the bundle itself is
+ * as long on the table as the approved sketch's (187, measured along the sticks). At rest it lies across the card at -30 degrees, the
+ * angle he painted it at (the picture already leans -24, so it turns -0.1 more), which keeps the lit end clear of the Attack badge.
+ * `DYN_ANCHOR` is the middle of the bundle in the picture, so the bundle, not the picture's empty corners, turns and lands on the
+ * card. `FUSE` is the rope's loose end (lower left), from that middle.
+ */
+const DW = 178, DH = 124, REST = -0.1;
+export const DYN_ANCHOR = { x: 0.436, y: 0.467 };
+const FUSE = { x: -0.425, y: 0.31 };
+/** Where its middle comes to rest on the killer: a little up and right of the card's middle, so the lit end (lower left) stays clear of
+ *  the Attack badge and both numbers read the whole time it burns. */
+const LAND = { x: 8, y: -32 };
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const seg = (t: number, a: number, b: number): number => clamp((t - a) / (b - a));
@@ -43,11 +54,11 @@ export function dynamitePose(t: number, S: Pt, C: Pt): Dynamite | null {
     lift = Math.sin(PI * u) * 1.25; s = lerp(0.65, 1, u) + 0.42 * lift; rot = REST - TAU * 1.5 * (1 - v) * 0.9 - 0.5;
   } else if (t < GIFT.land) {
     const u = seg(t, GIFT.bounce, GIFT.land);
-    x = lerp(S.x + dx * 0.86, C.x, u); y = lerp(S.y + dy * 0.86, C.y - 4, u);
+    x = lerp(S.x + dx * 0.86, C.x + LAND.x, u); y = lerp(S.y + dy * 0.86, C.y + LAND.y, u);
     lift = 0.42 * Math.sin(PI * u); s = 1 + 0.3 * lift; rot = lerp(REST - 0.5, REST, u);
   } else {
     const q = sst(500, 680, t);
-    x = C.x + 2.5 * q * Math.sin(t * 0.6); y = C.y - 4 + 2.5 * q * Math.cos(t * 0.47);
+    x = C.x + LAND.x + 2.5 * q * Math.sin(t * 0.6); y = C.y + LAND.y + 2.5 * q * Math.cos(t * 0.47);
     lift = 0.04; s = punch(t - GIFT.land, 0.1) * (1 + 0.14 * eIn(seg(t, 600, 680))); rot = REST;
   }
   return { x, y, w: DW * s, h: DH * s, rot, lift, flash: 0.75 * eIn(seg(t, 590, GIFT.blow)), s };
@@ -110,10 +121,14 @@ function dust(e: FireBuf, b: number, T: Pt, r: number, size: number, sd: number)
     e.q(DUST, T.x + Math.cos(a) * RX * r * g, T.y + Math.sin(a) * RY * r * g, s, s, R(z, sd + 3) * 6, 0.55, 0.6 * (1 - p), 0, R(z, sd + 4), p * 0.8, 0, -p * 0.1);
   }
 }
+/** The rope's loose end, where it burns: turns and lands with the bundle. */
+export function fuseAt(d: Dynamite): Pt {
+  const c = Math.cos(d.rot), q = Math.sin(d.rot), fx = d.w * FUSE.x, fy = d.h * FUSE.y;
+  return { x: d.x + fx * c - fy * q, y: d.y + fx * q + fy * c };
+}
 /** The lit end of the fuse: a small hot light throwing sparks. `left` = how much of it there still is. */
 function fuse(e: FireBuf, t: number, d: Dynamite): void {
-  const c = Math.cos(d.rot), q = Math.sin(d.rot), fx = d.w * 0.47, fy = -d.h * 0.3, left = 1 - seg(t, 60, 660), s = d.s * 1.1 * (0.75 + 0.35 * left);
-  const x = d.x + fx * c - fy * q, y = d.y + fx * q + fy * c;
+  const left = 1 - seg(t, 60, 660), s = d.s * 1.1 * (0.75 + 0.35 * left), { x, y } = fuseAt(d);
   glow(e, K.GLOW, x, y, 34 * s, 0.6, 0.8, 0.8);
   for (let k = 0; k < 9; k++) {
     const L = 110 + 60 * R(k, 3), n = Math.floor((t + R(k, 1) * L) / L), u = ((t + R(k, 1) * L) % L) / L, a = R(k + n * 13, 5) * TAU, g = (6 + 44 * eOut(u) * (0.4 + 0.8 * R(k + n, 6))) * s;

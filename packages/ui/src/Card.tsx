@@ -468,11 +468,13 @@ export const inspectViewOf = (card: CardView, scopeSkin: string | undefined): Ca
  * jump over several milestones flies once, straight to the last. Each milestone flies once per badge on screen: a stat
  * that is knocked down and buffed back over the same line mid-fight only swaps its frame.
  *
+ * A minion on OFFER in the Shop never flies (owner 2026-12-19): its frame swaps at once, with the number.
+ *
  * It decides in a MICROTASK, after React has settled the commit: a Shop buff first commits its final number and only
  * then is the hold placed (`Card`'s own layout effect runs after this child's), so deciding in the layout effect would
  * fly on a number nobody has seen. A microtask still runs before the browser paints.
  */
-function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, screen, fight }: {
+function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, screen, fight, offer }: {
   popRef: RefObject<HTMLSpanElement>;
   stat: 'attack' | 'health';
   uid?: string;
@@ -482,6 +484,7 @@ function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, scr
   text: string;
   screen: string;
   fight: boolean;
+  offer: boolean;
 }): number {
   const key = `${uid ?? ''}|${screen}`;
   const was = useRef({ key, tier: settled, best: settled, text });
@@ -498,10 +501,10 @@ function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, scr
       const up = n.worn > w.best;
       was.current = { key: n.key, tier: n.worn, best: Math.max(w.best, n.worn), text: n.text };
       const badge = popRef.current;
-      if (!up || uid === undefined || !badge || settledQuietly(uid)) return;
+      if (!up || offer || uid === undefined || !badge || settledQuietly(uid)) return;
       fireStatMilestone({ cardId, stat, badge, tier: n.worn, from: from.tier, fromText: from.text, speed: fight ? useGame.getState().combatSpeed : 1 });
     });
-  }, [key, worn, text, popRef, stat, uid, cardId, fight]);
+  }, [key, worn, text, popRef, stat, uid, cardId, fight, offer]);
   return worn;
 }
 
@@ -520,7 +523,7 @@ function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, scr
  * an AUTHORED `react` layer sets `reel` by hand in a def, and a mid-roll frame may overshoot, but it may not print a
  * negative stat.
  */
-const StatBadge = memo(function StatBadge({ stat, uid, cardId, value, base, floor, ms, screen, fight, popRef }: {
+const StatBadge = memo(function StatBadge({ stat, uid, cardId, value, base, floor, ms, screen, fight, offer, popRef }: {
   stat: 'attack' | 'health';
   uid?: string;
   cardId: string | null;
@@ -533,6 +536,8 @@ const StatBadge = memo(function StatBadge({ stat, uid, cardId, value, base, floo
   screen: string;
   /** In a fight: a milestone plays at the fight's speed. */
   fight: boolean;
+  /** On offer in the Shop: a milestone only swaps the frame. */
+  offer: boolean;
   /** Owned by `Card`: the milestone FX measures this element. */
   popRef: RefObject<HTMLSpanElement>;
 }) {
@@ -543,7 +548,7 @@ const StatBadge = memo(function StatBadge({ stat, uid, cardId, value, base, floo
   const text = formatStat(shown);
   // Each badge pops independently, so a buff that only moves attack leaves the health badge alone.
   useBadgePop(popRef, shown, screen, uid);
-  const worn = useWornMilestone({ popRef, stat, uid, cardId, shown, settled: ms, text, screen, fight });
+  const worn = useWornMilestone({ popRef, stat, uid, cardId, shown, settled: ms, text, screen, fight, offer });
   const short = stat === 'attack' ? 'atk' : 'hp';
   return (
     <span ref={popRef} data-milestone={worn} data-ms-wait={worn < ms ? '' : undefined} className={`badge ${short}${statCls(shown, base, floor)}`}>
@@ -612,6 +617,7 @@ export const Card = memo(function Card({
   plated,
   onBoard,
   shopWarband,
+  offer,
   autoRoll = true,
   own = true,
   align,
@@ -717,6 +723,9 @@ export const Card = memo(function Card({
    *  the only board card the "Board tier medallions" setting dresses (R-TIER-BADGE-BOARD-02, owner 2026-12-02: "just in
    *  shop on the players warband when they play them"). Combat, the foe and the end screens keep the bare seat. */
   shopWarband?: boolean;
+  /** This card is a minion on offer in the Shop: a stat milestone swaps its medallion at once, with no flight
+   *  (R-MILESTONE-LOCKIN-01, owner 2026-12-19). The same card in your warband or hand still flies. */
+  offer?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
    *  passes `false`: a combat badge's changes are either damage (instant by decision) or buffs (driven by the
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
@@ -1509,8 +1518,8 @@ export const Card = memo(function Card({
             {/* Stat badges — three nodes each so FX can target them separately (docs/fx-vocabulary.md):
                 the `.badge` wrapper seats the pair, `.plate` is the shape, `.value` is the digit. Plate and
                 value are SIBLINGS, not nested, so the plate can scale without dragging the number. */}
-            <StatBadge stat="attack" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.attack} base={card.baseAttack} floor={card.floorAttack} ms={atkMs} screen={screen} popRef={atkPopRef} />
-            <StatBadge stat="health" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.health} base={card.baseHealth} floor={card.floorHealth} ms={hpMs} screen={screen} popRef={hpPopRef} />
+            <StatBadge stat="attack" uid={uid} cardId={card.cardId} fight={!autoRoll} offer={offer === true} value={card.attack} base={card.baseAttack} floor={card.floorAttack} ms={atkMs} screen={screen} popRef={atkPopRef} />
+            <StatBadge stat="health" uid={uid} cardId={card.cardId} fight={!autoRoll} offer={offer === true} value={card.health} base={card.baseHealth} floor={card.floorHealth} ms={hpMs} screen={screen} popRef={hpPopRef} />
             {/* mechanic medallion — the card's primary mechanic glyph, eclipsing the arch's base centre. Rendered
                 ONLY when a mechanic resolves: no icon → no gem at all (owner ask 2026-09-22), never an empty circle.
                 Epic units wear the epic badge INSTEAD of a mechanic gem, so suppress the gem for them (owner ask

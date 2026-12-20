@@ -185,15 +185,6 @@
       }
     },
     "dm_butcher": {
-      "scNarrate": {
-        "def": "shop-buff-shout"
-      },
-      "shopBuffAll": {
-        "def": "shop-buff-shout"
-      },
-      "shout": {
-        "def": "shop-buff-shout"
-      },
       "minionPlayed": {
         "def": "sfx-vo-dm-butcher",
         "gain": 0.3
@@ -235,9 +226,6 @@
       }
     },
     "dm_jumbo": {
-      "shopBuffAll": {
-        "def": "shop-buff-shout"
-      },
       "minionPlayed": {
         "def": "sfx-vo-dm-jumbo",
         "gain": 0.3
@@ -248,12 +236,6 @@
       }
     },
     "dm_tormentor": {
-      "scNarrate": {
-        "def": "shop-buff-shout"
-      },
-      "shout": {
-        "def": "shop-buff-shout"
-      },
       "minionPlayed": {
         "def": "sfx-vo-dm-tormentor",
         "gain": 0.3
@@ -362,7 +344,7 @@
     },
     "sp_picnic": {
       "spellCast": {
-        "def": "shop-buff-shout"
+        "def": "shop-buff-purple"
       }
     },
     "sparkplug": {

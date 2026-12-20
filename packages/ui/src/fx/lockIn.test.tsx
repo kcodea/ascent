@@ -268,6 +268,31 @@ describe('on a real card', () => {
       await act(async () => r.unmount());
     }
   }, 30000);
+  it('on offer in the Shop it never flies: the medallion swaps at once, with the number', async () => {
+    const { Card } = await import('../Card');
+    const { CARD_INDEX } = await import('@game/content');
+    const def = Object.values(CARD_INDEX).find((c) => c.tribe === 'beast' && c.health > 0)!;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect);
+    const view = (attack: number, health: number): JSX.Element => <Card offer uid="offer" card={{ ...def, cardId: def.id, attack, health } as never} />;
+    h.plays = []; h.sounds = [];
+    const box = document.body.appendChild(document.createElement('div'));
+    const r = createRoot(box);
+    await act(async () => { r.render(view(49, 149)); });
+    await act(async () => { await new Promise((x) => setTimeout(x, 20)); });
+    await act(async () => { r.render(view(152, 620)); });
+    await act(async () => { for (let i = 0; i < 12; i++) { await new Promise((x) => setTimeout(x, 60)); stepHolds(); } });
+    run(LOCK_IN_END_MS + 100);
+    const [atk, hp] = [box.querySelector('.badge.atk')!, box.querySelector('.badge.hp')!];
+    expect([atk.getAttribute('data-milestone'), hp.getAttribute('data-milestone')]).toEqual([String(tierOf('attack', 152)), String(tierOf('health', 620))]);
+    expect([atk, hp].some((b) => b.hasAttribute('data-ms-fly'))).toBe(false);
+    expect(document.querySelectorAll('.mscoin, .mscoin-seat')).toHaveLength(0);
+    expect([h.plays.length, h.sounds.length]).toEqual([0, 0]);
+    await act(async () => r.unmount());
+    // The Shop row is the one place that says so; the warband and the hand keep the flight.
+    const recruit = readFileSync('packages/ui/src/Recruit.tsx', 'utf8');
+    expect(recruit.match(/<Card\s+offer\b/g)).toHaveLength(1);
+    expect(recruit).toMatch(/<Card\s+offer\s+uid=\{o\.uid\}\s+slideDir=\{shopSlide\(i\)\}/);
+  }, 30000);
 });
 
 describe('what it must not cost', () => {

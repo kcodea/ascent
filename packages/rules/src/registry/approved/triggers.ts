@@ -2266,4 +2266,22 @@ export const TRIGGERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-18. PARTIAL by choice: a minion that consumes or collapses the STARFORM itself keeps its own authored pull (`starform-pull`) and the old gulp, since no card shatters there. Phones and very large meals draw fewer sparks and less mist. With reduced motion the cards do not move; the pictures and the timing are the same.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shardStream/shard.test.ts', 'packages/ui/src/choreographer/shopMadnessBeats.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-FX-SHOP-BUFF-RING-01',
+    title: 'A buff on the Shop never draws a dark ring round its minions',
+    statement:
+      'When a card, rune or spell buffs minions in the Shop, the Shop shows its one shared buff effect (a soft purple wash of light), whoever '
+      + 'the source is. No source draws a dark ring, or dark smoke, round or behind the minions it buffs.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, screenshot of a dark purple oval round a Shop slot', quote: 'also what is this dark ring occurring behind the units? that should be removed entirely.' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/bindings.json (dm_butcher, dm_jumbo, dm_tormentor, sp_picnic); packages/ui/src/fx/defs/shop-buff-purple.json' },
+    ],
+    contentIds: ['dm_butcher', 'dm_jumbo', 'dm_tormentor', 'sp_picnic'],
+    currentBehaviour:
+      'Conforms from 2026-12-19 (fix/shop-milestone-instant). Before, Contract Butcher, Market Tormentor, Enigma and Picnic played `shop-buff-shout` '
+      + '(324 dark purple shards laid out as a card-sized oval, plus two dark smoke rings). That effect is deleted. Their Shop buffs and Picnic play the shared effect; their Shouts play the shared Shout pulse.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/bindings.test.ts', 'packages/ui/src/fx/picnicCastFx.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

@@ -49,15 +49,16 @@ export const slant = (u: number): number => -0.16 * u;
 interface Path { x: number; y: number; /** 0..1: how far back it has coiled. */ w: number; tremble: number }
 /** How close Brakka runs to the one in the middle, and where it stops after the bump (centre to centre). */
 const TOUCH = 158, SETTLE = 17;
-/** Brakka's path: coil away, kick off, rush along the row into the one in the middle, stop, walk home. */
+/** Brakka's path: coil away, kick off, run straight into the one in the middle, gathering speed all the way, stop, walk home. One
+ *  smooth line with no step back or sideways at the kick: a jump there reads as a warp (owner 2026-12-19). */
 export function brakkaPath(t: number, sc: CutScene): Path {
   const dx = sc.C.x - sc.S.x, dy = sc.C.y - sc.S.y, far = Math.abs(dy), way = dy < 0 ? -1 : 1;
-  const w = eOut(seg(t, 0, 230)) * (1 - eIn(seg(t, CUT.hold, 330))), tremble = sst(150, 270, t) * (1 - sst(290, 305, t));
-  const g = seg(t, 295, 405), q = g < 0.5 ? 2 * g * g : 1 - (1 - g) ** 2.4 * 2 ** 1.4;
-  const on = g > 0 ? 1 - eIO(seg(t, CUT.home, CUT.homeBy)) : 0, sl = eOut(seg(t, 405, 540));
-  const reach = Math.max(far * 0.3, far - TOUCH), run = 0.577 * Math.sin((PI / 2) * clamp(q * 1.5)) + 0.423 * eIn(seg(t, 350, 405));
+  const w = eOut(seg(t, 0, 230)) * (1 - eIn(seg(t, CUT.hold, CUT.kick + 70))), tremble = sst(150, 270, t) * (1 - sst(290, 305, t));
+  const g = seg(t, CUT.kick - 5, CUT.bump + 5), q = g ** 1.55;
+  const on = g > 0 ? 1 - eIO(seg(t, CUT.home, CUT.homeBy)) : 0, sl = eOut(seg(t, CUT.bump + 5, CUT.bump + 140));
+  const reach = Math.max(far * 0.3, far - TOUCH), run = lerp(q, Math.sin((PI / 2) * g), 0.25);
   return {
-    x: (dx * q - 150 * (1 - q) * sst(0, 0.22, g)) * on - 74 * w + 2.2 * tremble * Math.sin(t * 0.55),
+    x: dx * q * on - 74 * w + 2.2 * tremble * Math.sin(t * 0.55),
     y: way * ((reach * run - SETTLE * sl) * on - Math.min(46, far * 0.13) * w),
     w, tremble,
   };
@@ -65,8 +66,8 @@ export function brakkaPath(t: number, sc: CutScene): Path {
 export interface CardPose { x: number; y: number; rot: number; s: number; flash: number }
 /** Brakka's own card: its path, the tip back and into the rush, and how hot it glows. At rest from `CUT.free` on. */
 export function brakkaPose(t: number, sc: CutScene): CardPose {
-  const p = brakkaPath(t, sc), go = bump(t, 295, 425), brake = sst(405, 440, t) * (1 - sst(600, 820, t)), r = t - CUT.open;
-  const shiver = r > 0 ? 0.02 * Math.exp(-r * 0.01) * Math.sin(r * 0.05) + jolt(t - CUT.homeBy, 0.02) * (1 - sst(960, CUT.free, t)) : 0;
+  const p = brakkaPath(t, sc), go = bump(t, CUT.kick - 5, CUT.bump + 25), brake = sst(CUT.bump + 5, CUT.bump + 40, t) * (1 - sst(CUT.open + 40, CUT.open + 260, t)), r = t - CUT.open;
+  const shiver = r > 0 ? 0.02 * Math.exp(-r * 0.01) * Math.sin(r * 0.05) + jolt(t - CUT.homeBy, 0.02) * (1 - sst(CUT.free - 100, CUT.free, t)) : 0;
   return {
     x: p.x, y: p.y, s: 1 + 0.10 * p.w + 0.07 * go, rot: sc.u * (-0.17 * p.w + 0.20 * go - 0.06 * brake) + shiver,
     flash: 0.30 * p.tremble + 0.22 * go,
@@ -115,16 +116,16 @@ export const SHAKE_MS = 420;
 export const kickShake = (b: number): Pt => shake(b, 5, 2);
 export const openShake = (b: number): Pt => shake(b, 10, 0);
 /** The view leaning in while Brakka coils: how much further from the middle of the table everything sits. */
-export const lean = (t: number): number => 0.016 * eIO(seg(t, 60, 280)) * (1 - eOut(seg(t, CUT.open, 760)));
+export const lean = (t: number): number => 0.016 * eIO(seg(t, 60, 280)) * (1 - eOut(seg(t, CUT.open, CUT.open + 200)));
 
 /** Brakka's gold copies left along the rush: when each was left, and how it looks `b` ms later. */
 export const GHOSTS = 7;
-export const ghostAt = (k: number): number => 312 + k * 15;
+export const ghostAt = (k: number): number => CUT.kick + 12 + (k * (CUT.bump - CUT.kick)) / 6.7;
 export function ghostPose(k: number, t: number, sc: CutScene): HalfPose | null {
   const m = ghostAt(k), b = t - m;
   if (b < 0 || b > 210) return null;
   const p = brakkaPath(m, sc), v = 1 - b / 210;
-  return { x: sc.S.x + p.x, y: sc.S.y + p.y, rot: sc.u * 0.18 * bump(m, 295, 425), s: 1.04 + 0.05 * (1 - v), alpha: 0.62 * v * v, flash: 0, edge: 0.02 + 0.09 * (1 - v) };
+  return { x: sc.S.x + p.x, y: sc.S.y + p.y, rot: sc.u * 0.18 * bump(m, CUT.kick - 5, CUT.bump + 25), s: 1.04 + 0.05 * (1 - v), alpha: 0.62 * v * v, flash: 0, edge: 0.02 + 0.09 * (1 - v) };
 }
 export { PIC_H, PIC_W };
 
@@ -167,13 +168,13 @@ export function drawUnder(buf: FireBuf, t: number, sc: CutScene): void {
   ring(buf, k, { x: S.x - 50, y: S.y + u * 18 }, 1.55, 300, 0.9);
   dust(buf, k, { x: S.x - 66, y: S.y + u * 34 }, 15, 23, 1.35, 60, 0.5, u * PI * 0.62, 0.8);
   if (e > 0) {
-    const p = brakkaPath(Math.min(t, 430), sc);
+    const p = brakkaPath(Math.min(t, CUT.bump + 30), sc);
     dust(buf, e, { x: S.x + p.x, y: S.y + p.y + u * 30 }, 11, 63, 1.15, 50, 0.42, u > 0 ? 0.25 : -0.25, 0.7);
     ring(buf, e, C, 1.45, 300, 0.9);
     if (e < 420) halo(buf, C, 1.7, 0.45, 0.7 * Math.exp(-e * 0.01));
   }
-  if (t > 296 && t < 640) { // five streaks of air along the path
-    const head = Math.min(t, 425), fade = 1 - sst(425, 620, t), from = Math.max(298, head - 105);
+  if (t > CUT.kick - 4 && t < CUT.open + 80) { // five streaks of air along the path
+    const head = Math.min(t, CUT.bump + 25), fade = 1 - sst(CUT.bump + 25, CUT.open + 60, t), from = Math.max(CUT.kick - 2, head - 130);
     for (let j = -2; j <= 2; j++) {
       for (let i = 0; i <= 26; i++) {
         const v = i / 26, p = brakkaPath(lerp(from, head, v), sc);
@@ -188,22 +189,22 @@ export function drawUnder(buf: FireBuf, t: number, sc: CutScene): void {
 const OVER = 110;
 /** The line: one thin stroke of gold across the row, a held breath, a glint back along it. */
 export function drawLine(buf: FireBuf, t: number, sc: CutScene): void {
-  const al = sst(343, 355, t) * (1 - sst(600, CUT.end - 540, t)), a = sc.row[0], z = sc.row[sc.row.length - 1];
+  const al = sst(CUT.lineFrom - 2, CUT.lineFrom + 10, t) * (1 - sst(CUT.open + 40, CUT.open + 200, t)), a = sc.row[0], z = sc.row[sc.row.length - 1];
   if (al <= 0 || !a || !z) return;
   const raw = seg(t, CUT.lineFrom, CUT.lineTo), cut = eIO(raw) * 0.35 + raw * 0.65, x0 = a.x - OVER, x1 = z.x + OVER, hum = 0.8 + 0.2 * Math.sin(t * 0.06);
-  const wide = t < CUT.open ? 3.4 * hum + 8 * Math.exp(-Math.max(0, t - 405) * 0.03) * sst(CUT.lineFrom, 405, t) : 5 + 22 * Math.exp(-(t - CUT.open) * 0.02);
+  const wide = t < CUT.open ? 3.4 * hum + 8 * Math.exp(-Math.max(0, t - CUT.lineTo + 10) * 0.03) * sst(CUT.lineFrom, CUT.lineTo - 10, t) : 5 + 22 * Math.exp(-(t - CUT.open) * 0.02);
   const arc = (v: number): number => lerp(a.y, z.y, v) - Math.sin(PI * v) * 10 * sc.u;
   for (let i = 0; i <= 40; i++) {
     const v = (i / 40) * cut;
     put(i, lerp(x0, x1, v), arc(v), wide * Math.sin(PI * clamp(v * 0.98 + 0.01)) ** 0.35 + 0.5, v);
   }
   buf.ribbon(STRAND, pts, 41, 1.1, al, 0.5, 0, 0.01, 0);
-  if (t < 470) {
+  if (t < CUT.lineTo + 55) {
     const x = lerp(x0, x1, cut), y = arc(cut);
-    buf.q(K.SPARK, x, y, 100, 9, 0, 1, 1 - sst(400, 440, t), 0.4);
-    glow(buf, x, y, 60, 60, 0.9, 0.8 * (1 - sst(412, 470, t)), 0.5);
+    buf.q(K.SPARK, x, y, 100, 9, 0, 1, 1 - sst(CUT.lineTo - 15, CUT.lineTo + 25, t), 0.4);
+    glow(buf, x, y, 60, 60, 0.9, 0.8 * (1 - sst(CUT.lineTo - 3, CUT.lineTo + 55, t)), 0.5);
   }
-  const g = seg(t, 470, CUT.open);
+  const g = seg(t, CUT.lineTo + 55, CUT.open);
   if (g > 0 && g < 1) buf.q(K.SPARK, lerp(x1 - 40, x0 + 40, eIO(g)), lerp(a.y, z.y, 0.5) - Math.sin(PI * g) * 10 * sc.u, 110, 6, 0, 1, 0.9 * Math.sin(PI * g), 0.4);
 }
 

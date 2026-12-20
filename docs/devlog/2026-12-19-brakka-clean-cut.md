@@ -27,7 +27,11 @@ It also sets the look rule that no effect darkens the board unless the owner ask
 - **A Ward can split one blow into two moments.** The log gives a Ward broken before the first wound a moment of its own, which
   put the next number half a second late. `cutBlow` joins them and the clock shows the second part at once, for Brakka only.
 - **A dying card's own CSS animation is the clock for its halves**, so every kind of death (plain, Echo, Rise) keeps its timing.
-- The blow lands at 560 ms. A normal lunge lands at 700 to 900, so nothing else on the board waits longer than before.
+- **The first run was a warp.** Owner, 2026-12-19, testing it: "the lunge for brakka's cleave is not showing correctly. it looks
+  like he is warping at the opponent". Brakka jerked
+  about 100 px away at the kick, then crossed the board in about 110 ms, 3 or 4 frames. The run now takes 250 ms, in one straight line
+  gathering speed, and everything after it moved 150 ms later. The test fails on any frame that jumps or goes backwards.
+- The blow lands at 710 ms. A normal lunge lands at about 700 to 890, so nothing else on the board waits longer than before.
 
 - **Its sounds are Brakka's own** (`CARD_FX_CLIPS`, `cleanCut/cutSound.ts`): a phone decodes them ahead only while Brakka is in play.
   Listed as shared clips they put the phone sound budget 0.4 MB over. The budget test also counted the always-held `common` clips

@@ -12,13 +12,13 @@ export const BRAKKA_ID = 'dw_brakka';
 /** Every time in it, in ms at 1x from the start of the attack (the owner's approved concept, 2026-12-19). */
 export const CUT = {
   /** Coiled right back. A Rally, a wind-up buff or a parked swing waits here. */ hold: 285,
-  kick: 300, /** The line starts across the row, and meets its far end. */ lineFrom: 345, lineTo: 415,
-  /** Brakka runs into the one in the middle. */ bump: 400,
-  /** The cards let go, and every number lands. */ open: 560, openBy: 640,
-  /** The halves stop hovering, and are back together. */ close: 945, shut: 1010,
-  /** Brakka walks home. */ home: 610, homeBy: 880,
-  /** Brakka's card belongs to the board again. */ free: 1060,
-  end: 1300,
+  /** The kick, and the run into the one in the middle: a quarter of a second, like any long lunge, so the eye can follow it (R-BRAKKA-CUT-01). */
+  kick: 300, bump: 550, /** The line starts across the row, and meets its far end. */ lineFrom: 495, lineTo: 565,
+  /** The cards let go, and every number lands. */ open: 710, openBy: 790,
+  /** The halves stop hovering, and are back together. */ close: 1095, shut: 1160,
+  /** Brakka walks home. */ home: 760, homeBy: 1030,
+  /** Brakka's card belongs to the board again. */ free: 1210,
+  end: 1450,
 } as const;
 
 /** One minion this swing reaches. `ward`: a Ward took it, so it is never cut. `dies`: its halves never close. */

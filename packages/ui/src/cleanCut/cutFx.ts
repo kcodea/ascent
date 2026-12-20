@@ -349,7 +349,7 @@ export function playCleanCut(o: CleanCutCues): gsap.core.Timeline {
   if (o.onWindupBuffs) call(o.onWindupBuffs, coil);
   if (o.onHeld) tl.addPause(coil + hold, once(o.onHeld));
   // The blade's own clip peaks as the line is drawn, so it starts before the kick, unless the swing is parked there.
-  if (drawn) { const lead = o.onHeld ? 14 : 188; call(() => sound(sfx.cleanCutStrike(lead, speed)), (CUT.kick - lead) / 1000 + hold); }
+  if (drawn) { const lead = o.onHeld ? 14 : 38; call(() => sound(sfx.cleanCutStrike(lead, speed)), (CUT.kick - lead) / 1000 + hold); }
   call(() => {
     o.onKick?.();
     if (!play) return;

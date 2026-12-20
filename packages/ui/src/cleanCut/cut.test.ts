@@ -99,7 +99,22 @@ describe('the picture', () => {
       expect([home.s, Math.abs(home.rot) < 0.002]).toEqual([1, true]);
     }
   });
-  it('a survivor\'s halves open at 560 and are one card again at 1010; a dying one\'s never close', () => {
+  it('the rush is a run, not a warp: one smooth line at the target, with no jump at the kick (owner 2026-12-19)', () => {
+    for (const dx of [-900, 0, 900]) for (const dy of [-330, 330]) {
+      const sc = scene(dx, dy), far = Math.hypot(dx, dy), frame = 1000 / 60;
+      let was = brakkaPath(CUT.hold, sc);
+      const from = Math.hypot(dx - was.x, dy - was.y);
+      let left = from;
+      for (let t = CUT.hold + frame; t < CUT.bump + 5; t += frame) {
+        const p = brakkaPath(t, sc), now = Math.hypot(dx - p.x, dy - p.y);
+        expect(Math.hypot(p.x - was.x, p.y - was.y), `one frame at ${Math.round(t)}`).toBeLessThan(far * 0.12 + 14);
+        expect(now, `never away from the target, at ${Math.round(t)}`).toBeLessThan(left + 3);
+        left = now; was = p;
+      }
+    }
+    expect(CUT.bump - CUT.kick).toBeGreaterThanOrEqual(240);
+  });
+  it('a survivor\'s halves open as the cut does and are one card again when it shuts; a dying one\'s never close', () => {
     const gap = (t: number, gone: number | null): number => Math.hypot(halfPose(t, 1, 1, gone).x - halfPose(t, -1, 1, gone).x, halfPose(t, 1, 1, gone).y - halfPose(t, -1, 1, gone).y);
     expect(gap(CUT.open, null)).toBeLessThan(0.01);
     expect(gap(CUT.openBy, null)).toBeGreaterThan(70);
@@ -148,7 +163,7 @@ describe('playing it in place of the lunge', () => {
     expect(advance).toHaveBeenCalledTimes(1);
     expect(els.b.style.transform).toBe('');
   });
-  it('a survivor is whole again at 1010; a dying one never closes, and goes with its own death', () => {
+  it('a survivor is whole again as the cut shuts; a dying one never closes, and goes with its own death', () => {
     const { to, els } = setup();
     to(CUT.open + 1);
     els.r.classList.add('dying');
@@ -159,7 +174,7 @@ describe('playing it in place of the lunge', () => {
     expect([cut(els.r), cleanCutsLive(), fx.layers]).toEqual([false, 0, 0]);
   });
   it('skipping or stopping midway leaves every card whole and nothing behind', () => {
-    for (const ms of [150, 380, 600]) {
+    for (const ms of [150, CUT.lineFrom + 35, CUT.open + 40]) {
       const { to, els } = setup();
       to(ms);
       clearCleanCuts();

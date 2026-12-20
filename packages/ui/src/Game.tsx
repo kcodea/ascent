@@ -11,6 +11,7 @@ import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
 import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
+import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -302,6 +303,7 @@ export function Game() {
     warmHitClatter(); // a massive hit's thud
     warmCaptainHorn(); // Warhorn Captain's Shout: its shaders linked and its sounds decoded before the first one
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
+    warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its seven sounds decoded before the first swing
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

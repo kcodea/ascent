@@ -246,7 +246,8 @@ describe('which buffs are his, and how long they take', () => {
     expect(out).toContainEqual(expect.objectContaining({ sourceUid: 'c', attack: 9, health: 6, shoutFires: 3 }));
   });
   it('a Shout chain waits for his horn before the next link, and other links keep their slot', () => {
-    const link = (toUid: string, fxStart: number, fxEnd: number) => ({ fromUid: 'd', fromCardId: 'b2_dawnclaw', toUid, fxStart, fxEnd });
+    // Mykel's links go one at a time (Dawnclaw's share a call since R-DAWNCLAW-WRAP-01).
+    const link = (toUid: string, fxStart: number, fxEnd: number) => ({ fromUid: 'd', fromCardId: 'dw_brisbane', toUid, fxStart, fxEnd });
     const at = (buffs: object[]): number => planShoutChain([link('c', 0, 1), link('x', 1, 1)] as never, buffs as never).links[1]!.linkAtMs;
     expect(at([gave('a', { sourceCardId: 'dw_gangplank', shoutFires: undefined })])).toBe(SHOP_CHAIN_SLOT_MS);
     expect(at([gave('a', { shoutFires: 2 })])).toBe(CHAIN_LINK_PACING.deliveryMs + hornReadMs(2));

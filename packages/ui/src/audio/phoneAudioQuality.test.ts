@@ -160,6 +160,12 @@ describe('clip index (the shipped defs + bindings)', () => {
     expect(prewarmList(idx, { heroChoices: ['h'], attackStyles: ['soccer'] })).toEqual([]);
   });
 
+  it('Grim\'s own clips come with Grim, not with every game (R-GRIM-SKULL-01)', () => {
+    const idx = realIndex();
+    expect(idx.forCard('grim')).toEqual(expect.arrayContaining(CARD_FX_CLIPS.grim!.filter((c) => !idx.common.has(c))));
+    for (const c of CARD_FX_CLIPS.grim!) expect(idx.code).not.toContain(c);
+  });
+
   it('a card\'s own clips named in code are decoded ahead for that card, and not for every game (R-BRAKKA-CUT-01)', () => {
     const idx = realIndex();
     const ready = new Set([...idx.common, ...idx.forCard('dw_brakka')]);

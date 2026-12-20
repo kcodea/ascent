@@ -20,6 +20,7 @@ import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
 import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
+import { ECHO_BURST_MS, GRIM_ID, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
 import { CAPTAIN_ID, hornReadMs } from '../captainHorn/hornTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
@@ -256,6 +257,11 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
         beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + CLANG_READ_MS);
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
       }
+      // …AND GRIM'S ECHO UNTIL HIS MASK HAS BROKEN and its shards have landed (R-GRIM-SKULL-01).
+      if (node.source.id === GRIM_ID && (c.kind === 'statsChanged' || c.kind === 'echoFired') && beat.mode !== 'silent' && !beat.pace) {
+        beat.completionMs = Math.max(beat.completionMs, base + ECHO_BURST_MS + (c.kind === 'statsChanged' ? SKULL_READ_MS : SKULL_EMPTY_MS));
+        beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
+      }
       // WARHORN CAPTAIN'S SHOUT HOLDS ITS BEAT UNTIL EVERY HORN HAS SOUNDED (R-CAPTAIN-HORN-01), whatever set it off.
       if (c.kind === 'statsChanged' && beat.mode !== 'silent' && !beat.pace) {
         const fires = ((c.runtimeRef as Partial<StatsChangedConsequence> | null)?.shouts ?? []).reduce((n, s) => (s.cardId === CAPTAIN_ID ? Math.max(n, s.fires) : n), 0);
@@ -307,7 +313,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
         for (let k = 0; k < deliveries.length; k++) {
           const d = deliveries[k]!;
           if (k < ownFrom && (d.beatId !== parentBeat.id || d.consequence.sequence > child.sequence)) continue;
-          if (d.beatId === parentBeat.id || repeatEnd === 0) start = Math.max(start, d.atMs + (d.consequence.kind === 'echoFired' ? ECHO_SKULL_READ_MS : ECHO_AGAIN_AFTER_MS) * parentScale);
+          if (d.beatId === parentBeat.id || repeatEnd === 0) start = Math.max(start, d.atMs + echoReadMs(d.consequence) * parentScale);
         }
       }
       // What a repeat's own Shout or Echo triggers goes off with it, as the ring closes.
@@ -321,6 +327,11 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       if (link >= 0) siblingCursor = Math.max(siblingCursor, beat.recoveryEndMs);
       if (echoRepeat) {
         repeatEnd = beat.recoveryEndMs;
+        // GRIM'S MASK BREAKS AGAIN with the repeat (R-GRIM-SKULL-01). The next repeat overlaps it; the beat itself ends once it has landed.
+        if (!parentBeat.pace && child.consequences.some((c) => c.kind === 'echoAgain' && (c.payload as { cardId?: string }).cardId === GRIM_ID)) {
+          parentBeat.completionMs = Math.max(parentBeat.completionMs, beat.deliveryMs + (child.consequences.some((c) => c.kind === 'statsChanged') ? SKULL_READ_MS : SKULL_EMPTY_MS));
+          parentBeat.recoveryEndMs = Math.max(parentBeat.recoveryEndMs, parentBeat.completionMs + parentBeat.config.recoveryMs);
+        }
         for (const d of deliveries) if (d.beatId === parentBeat.id && d.consequence.sequence > child.sequence && !isBoardDestroy(d.consequence)) d.atMs = Math.max(d.atMs, repeatEnd);
       }
       if (value.mode !== 'silent' && beat.completionMs > parentBeat.completionMs) {
@@ -425,6 +436,11 @@ function shoutAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
 const ECHO_AGAIN_TRIGGER = 'echoAgain';
 /** An Echo's skull has popped, held and burst. */
 const ECHO_SKULL_READ_MS = 480;
+/** How long one of these reads before Sylus stirs. A Grim's skull is followed by his mask (R-GRIM-SKULL-01). */
+const echoReadMs = (c: TimelineSourceNode['consequences'][number]): number => {
+  if ((c.kind === 'echoFired' || c.kind === 'cardDestroyed') && (c.payload as { cardId?: string }).cardId === GRIM_ID) return SKULL_AGAIN_MS;
+  return c.kind === 'echoFired' ? ECHO_SKULL_READ_MS : ECHO_AGAIN_AFTER_MS;
+};
 function echoAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
   const markers: Record<string, number> = {};
   for (const [key, ms] of Object.entries(v.deliveryMarkers)) markers[key] = ms + ECHO_AGAIN.payout - v.deliveryOffsetMs;

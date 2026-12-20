@@ -277,6 +277,10 @@ import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
+import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkulls';
+import { askSkull, echoSkull, echoSkullAgain, noteEchoSkull } from './grimSkull/skullFx';
+import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
+import { ECHO_AGAIN } from './sylusEcho/echoTiming';
 import { askHorn, hornAlone } from './captainHorn/hornFx';
 import { bringToHorn, expectHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
 import { CAPTAIN_ID, HORN, hornHitAt, hornLastAt } from './captainHorn/hornTiming';
@@ -432,6 +436,7 @@ const VISTA_BEHIND = VISTA_LAYERS.filter((n) => (PHONE_GPU ? n === 'shop' : n !=
 const VISTA_ARRIVAL_MS = 800; // 0.85 s -> 0.75 s -> 0.8 s (owner 2026-10-23: "adjust the arrival to .75 s", then "the arrival to .8"); the CSS arrival is scaled to match
 /** How long after its cue this buff's number lands: an effect that has to arrive first (the same ones the Shop's withheld numbers wait for). */
 function shopLandDelay(run: RunState, e: RunState['recruitBuffFx'][number]): number {
+  if (isGrimGift(e)) return SKULL.hit; // his shard (R-GRIM-SKULL-01)
   if (e.spellId === 'sp_dragonflame') return BREATH.land;
   if (e.spellId === 'growth') return SEED_HOLD_MS;
   if (e.spellId === 'sparkplug') return STAR_HOLD_MS;
@@ -2911,6 +2916,8 @@ export function Recruit() {
         repeats, buffs: run.recruitBuffFx, links: run.shoutLinkFx ?? [], leadMs: echoLead,
         zoneOf: (uid) => (board.has(uid) ? (fromHand ? null : 'board') : hand.has(uid) ? 'hand' : null),
         landsAfter: (b) => shopLandDelay(run, b), carried: isHornFx, ownedElsewhere: (uid) => ruby.has(uid), taken: ownedByBeats(beatsNow, run.recruitBuffFx),
+        readMs: repeats[0]!.cardId === GRIM_ID ? SKULL_AGAIN_MS : 0,
+        ownShareAfter: (uid) => (board.has(uid) && run.shopDeathFx?.some((d) => d.kind === 'echo' && d.uid === uid && d.cardId === GRIM_ID) ? SKULL.hit : undefined),
       });
       setSotHolds((prev) => holdShopEchoes(prev, plan));
       setEchoAct({ run, plan, takers: shopSlotTakers(committedRunRef.current.board, run.board, plan).filter((u) => !beatsNow.some((r) => r.arrivals.includes(u))) });
@@ -3402,6 +3409,7 @@ export function Recruit() {
         if (!el) return; // gone early (an interrupting action settled the death) — the cue effect covers it
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(pendingDeathUid);
+        if (runRef.current.board.find((c) => c.uid === pendingDeathUid)?.cardId === GRIM_ID) noteEchoSkull(pendingDeathUid);
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
       }, ms - lead));
     }
@@ -6671,6 +6679,7 @@ export function Recruit() {
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
     const gains = new Map<string, { attack: number; health: number }>();
     for (const e of run.recruitBuffFx) {
+      if (isGrimGift(e)) continue; // below, shard by shard
       if (e.damage || rubyOwned.has(e.targetUid) || sotOwned?.has(e) || drakkoPlan?.owned.has(e) || echoPlan?.buffAt.has(e)) continue;
       const g = gains.get(e.targetUid) ?? { attack: 0, health: 0 };
       g.attack += Math.max(0, e.attack);
@@ -6695,6 +6704,31 @@ export function Recruit() {
       if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else holdStat(uid, g, { origin: 'cue', startAt }); }
     }
   }, [run.recruitFxSeq]);
+
+  // GRIM'S ECHO IN A SHOP ACTION (R-GRIM-SKULL-01): every mask it raises and every number those deliver, in the commit that
+  // raised them. One with no Beast to give to still breaks. Under the fight or the curtain it waits with the rest of the wave.
+  const prevGrimSeqs = useSwapRef(`${run.recruitFxSeq}|${run.shopFxSeq}`, swapped);
+  const grimPlayedRef = useRef(-1);
+  const grimStatsRef = useSwapRef<Map<string, { attack: number; health: number }>>(new Map(), swapped);
+  useLayoutEffect(() => {
+    const was = grimStatsRef.current, seqs = `${run.recruitFxSeq}|${run.shopFxSeq}`;
+    grimStatsRef.current = new Map(run.board.filter((c) => c.cardId === GRIM_ID).map((c) => [c.uid, { attack: c.attack, health: c.health }]));
+    if (seqs === prevGrimSeqs.current) return;
+    const buffed = prevGrimSeqs.current.split('|')[0] !== String(run.recruitFxSeq);
+    prevGrimSeqs.current = seqs;
+    if (inCombat || wipe !== 'idle') return;
+    const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
+    const all = buffed ? run.recruitBuffFx.filter((e) => isGrimGift(e) && !sotOwned?.has(e)) : [];
+    if (all.length) grimPlayedRef.current = run.recruitFxSeq;
+    // An Echo a Sylus or a Drakko made go off again has its own moment, and that plan holds its numbers: only the mask is raised here.
+    const { gifts, later, held } = splitShopGifts(all, echoPlan, drakkoPlan, drakkoPlan ? shopDestroyBeatRemainingMs() : 0);
+    playShopSkulls(gifts, (uid) => departedCentreRef.current.get(uid), (uid) => {
+      const a = was.get(uid), b = grimStatsRef.current.get(uid);
+      if (!a || !b) return null;
+      const theirs = held(uid);
+      return { attack: b.attack - a.attack - theirs.attack, health: b.health - a.health - theirs.health };
+    }, later);
+  }, [run.recruitFxSeq, run.shopFxSeq, run.board]);
 
   // Shop-phase buff FX: when the sim captured buff-others this action (recruitFxSeq bumped), replay them.
   useEffect(() => {
@@ -6721,7 +6755,8 @@ export function Recruit() {
     // A record a START OF TURN beat captured is presented BY that beat, after the wipe (R-SOT-BEAT-01): the same
     // objects ride `sotBeatFx[i].buffFx`, so they are left out of this wave rather than played twice.
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
-    const events = sotOwned?.size || drakkoPlan ? owned0.filter((e) => !sotOwned?.has(e) && !drakkoPlan?.owned.has(e)) : owned0; // …and Drakko's repeats play theirs on their own beat
+    const grimPlayed = grimPlayedRef.current === run.recruitFxSeq; // his masks are already up (above)
+    const events = sotOwned?.size || drakkoPlan || grimPlayed ? owned0.filter((e) => !sotOwned?.has(e) && !drakkoPlan?.owned.has(e) && !(grimPlayed && isGrimGift(e))) : owned0; // …and Drakko's repeats play theirs on their own beat
     if (events.length === 0) return;
     // A BUFF CAPTURED UNDER THE ARENA WAITS FOR THE SHOP (owner report 2026-09-19: Gangplank buffed Han Gover —
     // "the stats went up but the animation didn't play"). A card a COMBAT grants to hand (Han Gover's Ale at
@@ -6879,7 +6914,7 @@ export function Recruit() {
         if (!acted.shoutLinkFx?.some((l) => l.toUid === c.repeat.targetUid)) runRecruitMomentCues(shoutMoment(c.repeat.targetUid, c.repeat.cardId), { ...ctx, muteSound: acted.rubyPowerFxUid === c.repeat.targetUid });
       }
       else if (c.kind === 'buffs') {
-        replayBuffFxEvents(c.buffs, 0, 0, impWave);
+        replayBuffFxEvents(c.buffs.filter((b) => !isGrimGift(b)), 0, 0, impWave); // Grim's masks are raised on their own (R-GRIM-SKULL-01)
         for (const m of recruitMomentsSince({ ...acted, recruitBuffFx: c.buffs }, { ...recruitSeqsOf(acted), recruitFx: undefined })) runRecruitMomentCues(m, ctx);
         const souls = c.buffs.filter((e) => soulsInShop(acted.auraFx, e)).map((e) => e.targetUid);
         if (souls.length) fireAuraWave('undead', undefined, souls);
@@ -8430,12 +8465,23 @@ export function Recruit() {
     let tickFxIntensity = 1;
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
-    let clangHeld = false; // Lieutenant Thane's swing or Warhorn Captain's horn placed a hold in this tick (R-THANE-CLANG-01)
+    let clangHeld = false; // Lieutenant Thane's swing (R-THANE-CLANG-01), Warhorn Captain's horn or Grim's mask placed a hold in this tick
+    /** Grim's Echo gives this minion its share: its number waits for the shard (R-GRIM-SKULL-01). False: he is nowhere on screen. */
+    const grimGain = (from: string, at: { x: number; y: number } | null, uid: string, attack: number, health: number): boolean => {
+      const ms = askSkull(from, at, uid);
+      if (ms === null) return false;
+      holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: ms });
+      clangHeld = true;
+      return true;
+    };
     const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
     // …or of an Undead Aura rise's (R-UNDEAD-SOUL-EDGE-01)?
     let soulBeat = false;
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
+    // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
+    const echoOwners = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'echoAgain' && p.target.uid ? [[d.beatId, { uid: p.target.uid, cardId: p.cardId }] as const] : []; }));
     const presenterCtx: PresenterContext = {
+      echoOwner: (beatId) => echoOwners.get(beatId),
       // A spell the beat's RUNE or MINION cast (owner ask 2026-09-23): its card preview above the caster, on the
       // beat. A hero / quest / spell-sourced beat has no badge or body to hang it on and is skipped.
       spellCast: (cardId, source) => {
@@ -8537,6 +8583,8 @@ export function Recruit() {
           clangHeld = true;
           return;
         }
+        // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01), and the number waits for its shard.
+        if (from.cardId === GRIM_ID && grimGain(from.uid, source, uid, attack, health)) return;
         fireBuffFx({
           source: source ?? undefined, target, cardId: from.cardId, tribe: CARD_INDEX[from.cardId]?.tribe ?? 'neutral', sourceless: !source,
           uids: { source: from.uid, target: uid },
@@ -8557,6 +8605,7 @@ export function Recruit() {
         fireBuffFx({ source, target, cardId: '', tribe: 'neutral', sourceless: !source, uids: { source: null, target: uid }, ancient: ancientOfLabel(label, pickedAncientOf(runRef.current)) });
         if (source) sfx.heroPower(heroId);
       },
+      selfGain: (uid, cardId, attack, health) => cardId === GRIM_ID && grimGain(uid, restingOf(uid), uid, attack, health),
       selfBuff: (uid) => {
         // A self-buff on this beat plays the minion's own authored self-buff def, mirroring the per-action
         // `minionSelfBuffed` path: routed through the same recruit cue runner, keyed by the minion's own card.
@@ -8644,7 +8693,7 @@ export function Recruit() {
       // A minion an End-of-Turn beat summoned: the landing dust + summon sound every other arrival gets (owner
       // 2026-09-24, every source). The body is injected onto the displayed board by the beat itself.
       cardSummoned: (cardId, uid) => { puffOnBoard(uid); sfx.summon(cardId); },
-      echoFired: (uid) => {
+      echoFired: (uid, cardId) => {
         // The skull-shatter ON ITS BEAT, on the Echo minion — the same `pixiFx.deathrattle` the shop destroy
         // and combat play. Marked pre-fired so the legacy commit-time `shopDeathFx` stamp for this uid (still
         // written at the chokepoint) does not play it a second time at the phase flip.
@@ -8654,10 +8703,14 @@ export function Recruit() {
         if (!cfg.echoEnabled) return;
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(uid);
+        if (cardId === GRIM_ID) echoSkull(uid);
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
       },
       shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
-      echoAgain: (sylusUid, uid, speed) => { playEchoAgain({ sylus: echoEndOf(sylusUid), body: echoEndOf(uid), ghost: false, speed }); },
+      echoAgain: (sylusUid, uid, speed, cardId) => {
+        playEchoAgain({ sylus: echoEndOf(sylusUid), body: echoEndOf(uid), ghost: false, speed });
+        if (cardId === GRIM_ID) echoSkullAgain(uid, departedCentreRef.current.get(uid), ECHO_AGAIN.payout / speed);
+      },
       cardDestroyed: (uid, zone, cardId, rise) => {
         // A shop offer consumed on its beat (Bob Blart's End of Turn) leaves the row NOW — so the minion
         // disappears as the eater procs, not at commit (owner report 2026-08-14). The crumble choreography
@@ -8680,6 +8733,7 @@ export function Recruit() {
         // on the new body), so `rise` no longer short-circuits to a bloom in place.
         void rise;
         const hasEcho = !!cardId && !!CARD_INDEX[cardId]?.effects?.some(isEchoEffect);
+        if (cardId === GRIM_ID) echoSkull(uid);
         if (hasEcho) { pixiFx.deathrattle(r.left + r.width / 2, r.top + r.height / 2, r.width); return; }
         if (!canPlayDefs()) return;
         const a = anchorsForUnits(null, uid); // no source: the anchors fold onto the dying unit
@@ -11143,6 +11197,7 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
       if (fx.kind === 'echo' && !cfg.echoEnabled) continue;
       if (fx.kind === 'death' && !cfg.deathEnabled) continue;
       const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + RISE_REFORM_MS : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : 0);
+      if (fx.kind === 'echo' && fx.cardId === GRIM_ID) noteEchoSkull(fx.uid, Math.max(0, delay)); // his mask rises out of it
       if (delay > 0) window.setTimeout(fire, delay); else fire();
     }
   }, [shopFxSeq, shopDeathFx, findEl]);

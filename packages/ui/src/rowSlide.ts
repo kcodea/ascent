@@ -74,6 +74,15 @@ export function slideHome(els: readonly HTMLElement[], deltas: readonly number[]
   }
 }
 
+/** Is this card waiting to slide, or sliding? Its `translate` is taken until it is home. */
+export const isSliding = (el: Element): boolean => live.has(el);
+
+/** Keep a slide that was started this commit waiting until `ms` from now: something is still playing in the gap it closes
+ *  (R-GRIM-SKULL-01). A later commit that moves these cards starts its own slide, as ever. */
+export function holdSlides(els: Iterable<Element>, ms: number): void {
+  for (const el of els) live.get(el)?.effect?.updateTiming({ delay: ms });
+}
+
 /** How far from its new slot a sliding card still is, in stage px (0 = not sliding). Read off the animation, never from layout. */
 export function slideLeft(el: Element): number {
   const anim = live.get(el);

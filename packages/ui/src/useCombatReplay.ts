@@ -48,7 +48,10 @@ import { clearStars } from './riftStars/starFx';
 import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
-import { clearThaneClangs, thaneClang } from './thaneClang/clangFx';
+import { clearThaneClangs, place, thaneClang } from './thaneClang/clangFx';
+import { echoOfDeath, firesIn, grimBuffsIn, grimFiresOf, grimHold, grimWindupExtraMs, planGrimFires } from './choreo/grimSkull';
+import { breakSkull, burnGrim, clearGrimSkulls, type SkullHandle, type Slot } from './grimSkull/skullFx';
+import { ECHO_BURST_MS, SKULL } from './grimSkull/skullTiming';
 import { hornBeatMs, hornFires, hornsBySource } from './choreo/captainHorn';
 import { clearHorns, soundHorn } from './captainHorn/hornFx';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
@@ -1041,6 +1044,8 @@ function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart
       else handedOver.add(uid); // its summon has landed in the slot: released WITHOUT a close
     }
   }
+  // A fallen Grim's slot stays open while his mask rises out of it, to his last Echo (R-GRIM-SKULL-01).
+  for (const g of grimFiresOf(events)) if (g.died !== undefined && g.last >= beatStart && g.died < beatStart && gone(g.uid) && !handedOver.has(g.uid)) slotHeld.add(g.uid);
   const held = new Set<string>();
   for (const set of [dealingSources, risingHeld, slotHeld]) for (const uid of set) if (gone(uid)) held.add(uid);
   return { held, handedOver };
@@ -2397,6 +2402,8 @@ export function useCombatReplay(
   // roll, a summon's dust, a card coalescing into hand, a coin burst, an Avenge def), so the final hold waits out
   // whatever the last beats left running before `done` hands the fight back. See `choreo/finalHold.ts`.
   const consequenceLedgerRef = useRef(new ConsequenceLedger());
+  /** Grim's masks by the log index of their Echo (R-GRIM-SKULL-01), each told when its shards land. */
+  const grimPlaysRef = useRef(new Map<number, SkullHandle>());
   // Combat-lifetime timers for a dying unit's Echo spike VOLLEYS (Fel Spikes). Each spray is launched from the
   // death beat but its later volleys fire whole beats later (one `ECHO_PASS_GAP_MS` apart), AFTER the replay has
   // advanced past the death beat — so they CANNOT live in the per-beat `timers` array, which the cue effect's
@@ -2830,6 +2837,8 @@ export function useCombatReplay(
     clearEdges(); // …and the Undead Aura's blades
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
+    clearGrimSkulls(); // …and Grim's masks, with theirs
+    grimPlaysRef.current.clear();
     clearHorns(); // …and Warhorn Captain's horns, with theirs
     clearSecondBeats(); // …and Drakko's heart
     drakkoBeatAtRef.current = -1;
@@ -2874,6 +2883,9 @@ export function useCombatReplay(
     for (const b of fightBodies(combat)) m.set(b.uid, b.side); // + every tagIn body (R-DUOS-FX-01)
     return m;
   }, [combat]);
+  // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01): every time his Echo goes off this fight, and the masks already up. Worked out here,
+  // during render and before the frame below is drawn, which keeps his slot by it.
+  const grimFires = useMemo(() => planGrimFires(events, cardIds, unitSides), [events, cardIds, unitSides]);
 
   // Fire a moment's buff-OTHER casts: a source→target tendril per cast (or a rain-down descend when the source is
   // a Deathrattle buffer), then roll each target's badge from its pre-buff value to the new one at the
@@ -2914,6 +2926,32 @@ export function useCombatReplay(
     return taken;
   }, [cardIds, findEl]);
 
+  /**
+   * GRIM'S ECHOES in this stretch of the log (R-GRIM-SKULL-01): each raises its own mask, `SKULL.gap` apart when one moment holds
+   * several, and each of his gains here is written to `strikes` (wall ms) at the moment its shard lands. Returns the buffs it
+   * took; every other one keeps its own effect.
+   */
+  const breakSkulls = useCallback((m: { start: number; end: number }, strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<number> => {
+    const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, plays = grimPlaysRef.current;
+    const slideOf = (el: Element | null): { slide?: () => number } => { const slide = followSlot(el); return slide ? { slide } : {}; };
+    const raise = (f: (typeof grimFires)[number], delayMs: number): SkullHandle => {
+      const el = findEl(f.uid), p = el && place(el), was = lastRectRef.current.get(f.uid);
+      const at: Slot = p && p.w > 0 ? { x: p.x, y: p.y, w: p.w, ...(f.died !== undefined ? slideOf(el) : {}) } : { x: was?.cx ?? 0, y: was?.cy ?? 0, w: was?.w ?? 0 };
+      const h = breakSkull(f.uid, at, f.gains.flatMap((g) => { const t = findEl(g.target); return t ? [{ uid: g.target, el: t }] : []; }), { speed, delayMs });
+      plays.set(f.at, h);
+      consequenceLedgerRef.current.note(performance.now(), (delayMs + SKULL.end) / speed);
+      return h;
+    };
+    firesIn(grimFires, m).forEach((f, k) => raise(f, k * SKULL.gap));
+    const took = grimBuffsIn(grimFires, m);
+    if (took.size) for (const f of grimFires) for (const g of f.gains) {
+      if (!took.has(g.i)) continue;
+      const list = strikes.get(g.target) ?? [];
+      list.push({ gain: g.gain, atMs: (plays.get(f.at) ?? raise(f, 0)).hitIn() });
+      strikes.set(g.target, list);
+    }
+    return took;
+  }, [findEl, grimFires]);
   /** WARHORN CAPTAIN'S SHOUTS among these casts (R-CAPTAIN-HORN-01), the same way: what is struck, when, and which casts it took. */
   const blowHorns = useCallback((casts: readonly BuffCast[], strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<string> => {
     const taken = new Set<string>(), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
@@ -3210,7 +3248,8 @@ export function useCombatReplay(
     // INSIDE THE PERF BAR (`chainTendrilPlan`): tendrils on every tick while the ribbons alive at once fit the budget,
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
-    const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
+    const skulls = breakSkulls({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps); // …and so do Grim's masks
+    const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events, skulls));
     const swung = new Set([...swingThane(allCasts.flat(), steps), ...blowHorns(allCasts.flat(), steps)]); // Lieutenant Thane's swings and Warhorn Captain's horns pace themselves, over the whole chain
     const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
     const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
@@ -3234,7 +3273,7 @@ export function useCombatReplay(
       const gain = new Map<string, number>();
       for (let i = tk.start; i < tk.end; i++) {
         const e = events[i];
-        if (e?.type !== 'buff' || e.ruby || swung.has(`${buffOriginOf(e)}|${e.target}`)) continue;
+        if (e?.type !== 'buff' || e.ruby || skulls.has(i) || swung.has(`${buffOriginOf(e)}|${e.target}`)) continue;
         gain.set(e.target, (gain.get(e.target) ?? 0) + Math.max(0, e.attack) + Math.max(0, e.health));
       }
       for (const [uid, g] of gain) {
@@ -3256,7 +3295,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
+  }, [breakSkulls, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3322,6 +3361,28 @@ export function useCombatReplay(
       scheduleRoll(s.uid, pulseHoldMs);
     }
   }, [findEl, cardIds, scheduleRoll]);
+
+  /** He has fallen: his card burns away as the purple skull over it bursts. */
+  const burnGrimCard = useCallback((uid: string): void => {
+    const el = findEl(uid), slide = followSlot(el);
+    if (el) burnGrim(uid, el, { speed: combatSpeedRef.current, ...(slide ? { slide } : {}) });
+  }, [findEl]);
+  const skullRate = (): number => Math.max(0.05, combatSpeedRef.current) / pixiFx.getTimeScale();
+  /** The same for a moment whose other buffs play as they always do: his numbers are scheduled here, and the rest are handed on. */
+  const playSkulls = useCallback((m: { start: number; end: number }): { casts: (l: BuffCast[]) => void; selfs: (l: SelfBuff[]) => void } => {
+    const strikes = new Map<string, { gain: number; atMs: number }[]>();
+    const took = breakSkulls(m, strikes), mine = new Set<string>();
+    for (const i of took) { const e = events[i]; if (e?.type === 'buff') mine.add(`${e.source}|${e.target}`); }
+    for (const [uid, list] of strikes) scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
+    return {
+      casts: (l) => {
+        const rest = mine.size ? l.filter((c) => !mine.has(`${c.source}|${c.target}`)) : l, shared = rest.filter((c) => strikes.has(c.target));
+        if (rest.length > shared.length) fireBuffCasts(rest.filter((c) => !strikes.has(c.target)));
+        if (shared.length) fireBuffCasts(shared, false); // the number is already on its way, whole
+      },
+      selfs: (l) => { const rest = l.filter((b) => !strikes.has(b.uid)); if (rest.length) fireSelfBuffs(rest); },
+    };
+  }, [breakSkulls, events, fireBuffCasts, fireSelfBuffs, scheduleSteppedRoll]);
 
   // Track tab visibility (drives the pause-while-hidden gate on the beat clock).
   useEffect(() => {
@@ -3452,6 +3513,12 @@ export function useCombatReplay(
       );
       if (lead) d += lead / combatSpeedRef.current;
     }
+    // Grim's Echo: his purple skull to its burst, the mask to its break, his numbers to their read (R-GRIM-SKULL-01).
+    if (shown) {
+      const grim = grimHold(grimFires, shown, next, atkUid);
+      if (grim.exact !== undefined) d = grim.exact / combatSpeedRef.current;
+      else if (grim.floor !== undefined && shown.primary.type !== 'attack') d = Math.max(d, grim.floor / combatSpeedRef.current);
+    }
     // A grin has to land, and its number has to start, before anything else happens to that Imp (R-IMP-GRIN-01).
     if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
     // …and Lieutenant Thane's wave has to land, when his Rally is set off without an attack (his own swing waits in its wind-up).
@@ -3521,7 +3588,7 @@ export function useCombatReplay(
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
     // extra dep can only restart the timer; it can never double-advance.
-  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights]);
+  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights, grimFires]);
 
   // Hold on the final beat: once the clock reaches the end, wait FINAL_HOLD_MS before reporting `done` — so
   // the last kill's death collapse + damage float fully play before cleanup + the round-end UI take over.
@@ -3878,6 +3945,8 @@ export function useCombatReplay(
     // size stays byte-identical while its timing rides the cue offset.
     const rebornRects = new Map<string, { cx: number; cy: number; w: number; h: number } | null>();
     for (let i = beat.start; i < beat.end; i++) { const e = events[i]; if (e?.type === 'reborn') rebornRects.set(e.target, rectOf(e.target)); }
+    // His masks first (a swing raises its own from the wind-up, and a chain its own): what they deliver, no stock cue does.
+    const skulls = playSkulls(beat.kind === 'attackExchange' || (beat.ticks ?? 1) > 1 ? { start: 0, end: 0 } : beat);
     const stop = runMomentCues(beat, {
       events,
       cardIds, // lets the sfx channel play a dying unit's own death voiceline (cards/<id>.death.mp3)
@@ -3971,7 +4040,9 @@ export function useCombatReplay(
       },
       onDeathFloats: (deathsRaw) => {
         const sv = speedVars(combatSpeedRef.current);
-        const deaths = deathsRaw.map((d) => ({ ...d, sv }));
+        // The blow that fells a Grim has gone by the time his mask comes up in its place (R-GRIM-SKULL-01).
+        const fallen = (id: number): boolean => { const e = events[id]; return e?.type === 'dmg' && grimFires.some((g) => g.uid === e.target && g.died !== undefined && g.died >= beat.start && g.died < beat.end); };
+        const deaths = deathsRaw.map((d) => ({ ...d, sv: fallen(d.id) ? { ...sv, '--death-float-dur': `${Math.round((ECHO_BURST_MS + 60) / combatSpeedRef.current)}ms` } : sv }));
         setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
@@ -3995,7 +4066,7 @@ export function useCombatReplay(
         }
       },
       // buff-OTHER casts (source ≠ target) → tendril/descend + badge flash (shared with the attack-wind-up path).
-      onBuffCasts: (casts) => fireBuffCasts(casts),
+      onBuffCasts: skulls.casts,
       onBuffChain: (m) => { const n = m.ticks ?? 1; fireBuffChain(reactionTicks(events, m.start, m.end), reactionTickStrideMs(n)); },
       // "X casts Y" → the spell's card preview above X (owner ask 2026-09-23), once per (caster, spell) per
       // fight. Anchored from the SLOT reading (`rectOf`), like a float — not a mid-lunge position.
@@ -4011,7 +4082,7 @@ export function useCombatReplay(
         showBankedCastPreviews(casts, bankedCastPlayerAnchor, typeof window === 'undefined' ? 0 : window.innerWidth, combat?.enemyScalers?.spellPower);
       },
       sideOf: (uid) => unitSides.get(uid) ?? null,
-      onSelfBuffs: (selfBuffs) => fireSelfBuffs(selfBuffs),
+      onSelfBuffs: skulls.selfs,
       // An aura STRENGTHENED (Kennelmaster's Avenge bump, Mama Bear / Flowing Monk growth) → a bare in-place pulse
       // at the unit. No badge hold/flash: an `improve` grows the unit's AURA (future grants), not its own Atk/HP.
       onImprove: (uids) => {
@@ -4271,7 +4342,10 @@ export function useCombatReplay(
         continue;
       }
       const r = rectOf(e.target);
-      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target))); // rides the body as the row closes up
+      // A Grim whose Echo goes off: his skull keeps the fight's pace, and his card waits for its burst (R-GRIM-SKULL-01).
+      const grims = echoOfDeath(grimFires, i);
+      if (grims) burnGrimCard(e.target);
+      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims ? skullRate() : 1); // rides the body as the row closes up
       // …and an Echo that GIVES Ward (Lastlight) launches its bound effect from this slot a breath after the skull.
       if (r) launchWardsGiven(e.target, r, beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), goldenAt(e.target));
       // …and an Echo that GIVES Rise (Mumi, Wolvie, Anubis) launches its own from this slot, one after another.
@@ -4493,7 +4567,9 @@ export function useCombatReplay(
             const rEl = findEl(impactAtk);
             const rect = rEl ? layoutRectOf(rEl) : capRect;
             if (isRise) burstDeathAuras(impactAtk, rect);                       // spirit release, at home
-            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)));            // bone-skull shatter — always fires
+            const grims = echoOfDeath(grimFires, i);
+            if (grims) burnGrimCard(impactAtk);
+            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims ? skullRate() : 1);            // bone-skull shatter — always fires
             // An Echo that gives Ward (Lastlight killed mid-attack) launches from HOME, after its skull.
             if (hasDR) launchWardsGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), !!combat?.initial.player.concat(combat.initial.enemy).find((m) => m.uid === impactAtk)?.golden);
             if (hasDR) launchRisesGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
@@ -4586,6 +4662,7 @@ export function useCombatReplay(
         const sunSkip = sunWaves.length ? waveBuffIndices(cur, events) : undefined;
         const windupCasts = groupBuffCasts(cur, events, sunSkip);
         const windupSelfBuffs = groupSelfBuffs(cur, events, sunSkip);
+        const windupSkulls = firesIn(grimFires, cur).length; // Grim's Echoes this swing sets off (Echohorn beside him)
         /**
          * DOES THIS SWING CHANGE STATS AT ALL? — the question the wind-up pause actually turns on.
          *
@@ -4771,7 +4848,8 @@ export function useCombatReplay(
           rallyProcs: rallyProcsFor(cur, events, atkUid),
           // The absorbed forced Echo's stillness before the strike — the parked swing's lead, on the wind-up.
           // …plus the card's own On Rally hold (`holdMs`): Gasket's damage pass waits for the sizzle in its Rally clip.
-          windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0) + clangWindupExtraMs(clangSwings(events, cur, cardIds)),
+          windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0) + clangWindupExtraMs(clangSwings(events, cur, cardIds))
+            + grimWindupExtraMs(windupSkulls, RALLY_PAUSE_MS + getLungeConfig().buffLeadMs + getLungeConfig().windupSettleMs),
           // Supplying this does two things: it fires the stock buff cues at the top of the wind-up, AND it is
           // what switches the wind-up PAUSE on (see `windupPauseS` in `channels/lunge.ts`). For a Ruby or an
           // aura both lists are empty and the callback fires nothing — the gem and the board wash are told by
@@ -4782,7 +4860,7 @@ export function useCombatReplay(
               // own pulse (`RALLY_PROC_STRIDE_MS` apart, the stride the wind-up already stretches by), instead of one
               // summed tendril at the first pulse (R-DEMON-DMG-BEATS-02). A cast (Dragonflame) is never chained.
               if (windupProcTicks.length > 1) fireBuffChain(windupProcTicks, RALLY_PROC_STRIDE_MS);
-              else { fireBuffCasts(windupCasts); fireSelfBuffs(windupSelfBuffs); }
+              else { const skulls = playSkulls(cur); skulls.casts(windupCasts); skulls.selfs(windupSelfBuffs); }
               // …and the Rubies' numbers, which have their own FX but no deliverer (see `windupRubyUids`).
               // Same lead the authored buff defs use, so every number on this swing lands together.
               for (const uid of windupRubyUids) scheduleRoll(uid, AUTHORED_BUFF_ROLL_MS);
@@ -5334,6 +5412,8 @@ export function useCombatReplay(
           const pair = held?.byDead.get(uid);
           const calledBack = (lastEchoAgainOf(events).get(uid) ?? -1) >= currentBeat.end && !slotSummonsOf(events).has(uid); // R-SYLUS-ECHO-AGAIN-01
           if ((calledBack || (pair?.death === i && pair.summon >= currentBeat.end)) && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
+          // …nor a fallen Grim's, until his mask has risen out of it and broken (R-GRIM-SKULL-01).
+          else if (echoOfDeath(grimFires, i) && !anims[uid]!.includes('rising')) anims[uid] += ' holdslot';
           continue;
         }
         const heldDeath = cls === 'summoned' ? held?.bySummon.get(i) : undefined;

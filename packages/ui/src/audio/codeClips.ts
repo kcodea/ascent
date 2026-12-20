@@ -72,6 +72,11 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/reaping-slash',
     'fx/universfield-ground-impact-352053',
   ],
+  grim: [
+    'fx/ancient-tendril-death-hit',
+    'fx/grim-eyes-ignite',
+    'fx/rise-low-bell',
+  ],
 };
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */

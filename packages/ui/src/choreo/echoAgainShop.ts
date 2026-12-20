@@ -51,9 +51,14 @@ export interface ShopEchoInput {
   ownedElsewhere?: (uid: string) => boolean;
   /** Records a Drakko repeat of the same action plays on its own beat (`drakkoBeatShop.ts`): not these repeats', nor what waits for them. */
   taken?: ReadonlySet<BuffFx>;
+  /** How long the Echo itself takes to read, when it has an effect longer than its skull (a Grim's mask). */
+  readMs?: number;
+  /** A standing minion that takes a share of its own Echo, which lands this long after the ring with the rest of it (a Grim's shard).
+   *  The record that sums up what a spell did to it says the same gain again, so that one holds nothing. */
+  ownShareAfter?: (uid: string) => number | undefined;
 }
 
-export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, carried, ownedElsewhere, taken }: ShopEchoInput): ShopEchoPlan {
+export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, carried, ownedElsewhere, taken, readMs = 0, ownShareAfter }: ShopEchoInput): ShopEchoPlan {
   const land = (b: BuffFx, at: number): { at: number; carried?: true } => (carried?.(b) ? { at, carried: true } : { at: at + (landsAfter?.(b) ?? 0) });
   const cues: ShopEchoCue[] = [], buffAt = new Map<BuffFx, number>(), linkAt = new Map<ShoutLink, number>(), arriveAt = new Map<string, number>();
   /** The innermost repeat this slot of the action's buff log belongs to (a nested repeat is recorded after the one it sits in). */
@@ -71,7 +76,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
     list.forEach((l, k) => linkAt.set(l, from + k * SHOP_CHAIN_SLOT_MS));
     return from + list.length * SHOP_CHAIN_SLOT_MS;
   };
-  let t = Math.max(ECHO_SKULL_READ_MS, leadMs + ECHO_AGAIN_AFTER_MS, base.length ? runLinks(base, leadMs) : 0);
+  let t = Math.max(ECHO_SKULL_READ_MS, readMs, leadMs + ECHO_AGAIN_AFTER_MS, base.length ? runLinks(base, leadMs) : 0);
   const linkOf = (index: number): ShoutLink | undefined => links.find((l) => l.fxStart <= index && index < l.fxEnd);
   const held = (b: BuffFx): boolean => !b.damage && !ownedElsewhere?.(b.targetUid);
   repeats.forEach((repeat, i) => {
@@ -94,7 +99,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
     }
     cues.push({ at: pay, kind: 'pay', repeat });
     // What it gave that no record names lands with the ring.
-    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay, kind: 'gain', uid, ...g });
+    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay + ((uid === repeat.targetUid ? ownShareAfter?.(uid) : 0) ?? 0), kind: 'gain', uid, ...g });
     for (const uid of repeat.arrivals) {
       const zone = zoneOf(uid);
       if (!zone || arriveAt.has(uid)) continue;
@@ -112,6 +117,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
       if (taken?.has(b)) continue;
       const link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : t;
       buffAt.set(b, at);
+      if (b.sourceUid === undefined && b.kind === 'spell' && ownShareAfter?.(b.targetUid) !== undefined) continue;
       if (held(b) && (b.attack > 0 || b.health > 0)) cues.push({ ...land(b, at), kind: 'gain', uid: b.targetUid, attack: Math.max(0, b.attack), health: Math.max(0, b.health) });
     }
   }

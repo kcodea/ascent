@@ -55,6 +55,12 @@ export interface PresenterContext {
   /** A minion buffed ITSELF this beat — the authored self-buff def (`self-buff-gold`), the richer twin of the
    *  green `statGain` burst. Matches the per-action path so a self-buff looks the same on any beat. */
   selfBuff: (uid: string) => void;
+  /** …and a gain its own effect delivers (a Grim whose Echo goes off while he stands, R-GRIM-SKULL-01): true = the number is on
+   *  its way and nothing else plays. Optional. */
+  selfGain?: (uid: string, cardId: string, attack: number, health: number) => boolean;
+  /** The minion whose Echo this beat repeats, when the beat is one of Sylus's (R-SYLUS-ECHO-AGAIN-01): what the beat gives comes from
+   *  THAT minion, in its own effect, not from Sylus. Optional. */
+  echoOwner?: (beatId: string) => { uid: string; cardId: string } | undefined;
   /** Rubies landing on a board minion — the bound gem cascade. */
   rubyLanded: (uid: string, count: number) => void;
   /** Spell power rose: flourish on the source + pop the held spells whose printed values just changed. */
@@ -82,7 +88,7 @@ export interface PresenterContext {
   shoutAgain: (drakkoUid: string, uid: string, speed: number) => void;
   /** A Sylus makes this minion's Echo go off again (R-SYLUS-ECHO-AGAIN-01): his smoke, the ghost and the skull. What the Echo
    *  does follows on the same beat, as the ring closes. `speed` > 1 in a paced repeat tick. */
-  echoAgain: (sylusUid: string, uid: string, speed: number) => void;
+  echoAgain: (sylusUid: string, uid: string, speed: number, cardId: string) => void;
   /** A card left play — Fodder eaten, a shop offer consumed, a BOARD minion destroyed in the shop
    *  (Graverobber, Funeral on Loan). `cardId` and `rise` let the board case pick the same death visual combat
    *  picks: the Echo skull when the card has an onDeath effect, the authored dissolve when it does not, and
@@ -165,7 +171,9 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // A SELF-buff — the minion that triggered this beat is the one gaining stats — gets the authored self-buff
     // def (the beat twin of the per-action `minionSelfBuffed` path). Everything else (a buff FROM another minion,
     // an aura, a rune/quest reward whose ribbon already drew above) keeps the generic green burst.
-    if (beat.source.kind === 'minion' && beat.source.uid && beat.source.uid === c.target.uid) {
+    const giver = ctx.echoOwner?.(beat.id) ?? (beat.source.kind === 'minion' && beat.source.uid ? { uid: beat.source.uid, cardId: beat.source.id } : undefined);
+    if (giver && giver.uid === c.target.uid) {
+      if (ctx.selfGain?.(c.target.uid, giver.cardId, c.attack, c.health)) return;
       ctx.selfBuff(c.target.uid);
       return;
     }
@@ -178,8 +186,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // spell's effect REPLACES the caster's tendril, owner ruling 2026-09-24: "the growth and waking rift effects
     // should replace the tendril for a card that carried those effects, like fatecarver as an example". The stat
     // change itself still lands through the projection; only the ribbon is dropped.)
-    ctx.statGain(c.target.uid, c.target.zone, c.attack, c.health,
-      beat.source.kind === 'minion' && beat.source.uid ? { uid: beat.source.uid, cardId: beat.source.id } : undefined);
+    ctx.statGain(c.target.uid, c.target.zone, c.attack, c.health, giver);
   },
   rubyPlayed: ({ consequence: c, beat, ctx, index = 0 }) => {
     if (c.type !== 'rubyPlayed' || !c.target.uid) return;
@@ -218,7 +225,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
   },
   echoAgain: ({ consequence: c, beat, ctx }) => {
     if (c.type !== 'echoAgain' || !c.target.uid || !beat.source.uid) return;
-    ctx.echoAgain(beat.source.uid, c.target.uid, 1 / (beat.pace?.scale ?? 1));
+    ctx.echoAgain(beat.source.uid, c.target.uid, 1 / (beat.pace?.scale ?? 1), c.cardId);
   },
   cardDestroyed: ({ consequence: c, ctx }) => {
     if (c.type !== 'cardDestroyed') return;

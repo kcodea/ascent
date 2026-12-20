@@ -121,8 +121,8 @@ export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, carri
       g.health -= health;
       if (attack > 0 || health > 0) cues.push({ at: carried?.(b) ? pay : pay + after(b), kind: 'gain', uid: b.targetUid, attack, health, ...(carried?.(b) ? { carried: true as const } : {}) });
     }
-    // What it gave that no record names lands with the ring.
-    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay, kind: 'gain', uid, ...g });
+    // What it gave that no record names lands with the ring; a giver's own share (the records leave it out) with what it gave.
+    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay + Math.max(0, ...mine.map((b) => (b.sourceUid === uid ? after(b) : 0))), kind: 'gain', uid, ...g });
     for (const uid of repeat.arrivals) {
       const zone = zoneOf(uid);
       if (!zone || arriveAt.has(uid)) continue;

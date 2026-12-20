@@ -10,7 +10,7 @@ import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
  *  so a phone decodes their clips when they first play there, not ahead of every fight. */
 const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progression', 'packOpening')];
 /** Folders that are ONE card's effect: the clips they name are that card's own (R-BRAKKA-CUT-01). */
-const CARD_DIRS: Readonly<Record<string, string>> = { cleanCut: 'dw_brakka' };
+const CARD_DIRS: Readonly<Record<string, string>> = { cleanCut: 'dw_brakka', grimSkull: 'grim' };
 function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: Record<string, string[]> } {
   const root = path.join(__dirname, '..');
   const bank = new Set(fs.readdirSync(path.join(__dirname, 'fx')).map((f) => f.replace(/\.(mp3|wav)$/, '')));

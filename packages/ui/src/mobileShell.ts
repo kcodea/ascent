@@ -12,11 +12,13 @@
  *  - `confirmShellBoot()`: tells the shell this pack started. A downloaded pack that never says so within the shell's
  *    timeout is rolled back to the one before it, so this is called first thing in `apps/web/src/main.tsx`, long
  *    before the loading gate.
+ *  - `setShellPlaying()`: tells the shell a game is on screen (R-MOBILE-PLAYING-01). An iPhone then needs two swipes up
+ *    to leave the app, and the screen stays on. A shell from before runtime 2 has no such plugin: nothing happens.
  */
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
-  Plugins?: Record<string, { notifyAppReady?: () => Promise<unknown> } | undefined>;
+  Plugins?: Record<string, { notifyAppReady?: () => Promise<unknown>; setPlaying?: (o: { playing: boolean }) => Promise<unknown> } | undefined>;
 }
 
 const capacitor = (): CapacitorGlobal | undefined => {
@@ -41,4 +43,10 @@ export function mobileShellPlatform(): 'ios' | 'android' | null {
 export function confirmShellBoot(): void {
   if (!isMobileShell()) return;
   try { void capacitor()?.Plugins?.CapacitorUpdater?.notifyAppReady?.()?.catch(() => {}); } catch { /* a shell without the updater: nothing to confirm */ }
+}
+
+/** Tell the shell whether a game is on screen. Say it for `false` too: the shell outlives a page reload. */
+export function setShellPlaying(playing: boolean): void {
+  if (!isMobileShell()) return;
+  try { void capacitor()?.Plugins?.GameScreen?.setPlaying?.({ playing })?.catch(() => {}); } catch { /* an older shell */ }
 }

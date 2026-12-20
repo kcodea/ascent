@@ -24,7 +24,10 @@ export const NATIVE_INPUTS = [
   'android/app/src/main/AndroidManifest.xml',
   'android/app/src/main/java/com/kcodea/ascent/MainActivity.java',
   'ios/App/App/Info.plist',
+  'android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java',
   'ios/App/App/AppDelegate.swift',
+  'ios/App/App/App.swift',
+  'ios/App/App/CapacitorView.swift',
   'ios/ExportOptions.plist',
 ] as const;
 
@@ -61,6 +64,20 @@ describe('the mobile runtime lock', () => {
     expect(cfg).toContain("androidScheme: 'https'");
     expect(cfg).toContain("hostname: 'ascent'");
     expect(read('./android/app/build.gradle')).toContain('applicationId "com.kcodea.ascent"');
+  });
+
+  it('the app holds back the swipe home and keeps the screen on only while a game says so (R-MOBILE-PLAYING-01)', () => {
+    const ios = read('./ios/App/App/CapacitorView.swift');
+    const android = read('./android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java');
+    expect(ios).toContain('.defersSystemGestures(on: screen.playing ? .bottom : [])');
+    expect(ios).toContain('UIApplication.shared.isIdleTimerDisabled = on');
+    expect(ios).not.toContain('prefersHomeIndicatorAutoHidden'); // iOS ignores the deferral when the bar hides itself
+    expect(android).toContain('clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)');
+    // the name and method the game calls (packages/ui/src/mobileShell.ts)
+    expect(ios).toContain('let jsName = "GameScreen"');
+    expect(android).toContain('@CapacitorPlugin(name = "GameScreen")');
+    for (const src of [ios, android]) expect(src).toContain('setPlaying');
+    expect(read('./android/app/src/main/java/com/kcodea/ascent/MainActivity.java')).toContain('registerPlugin(GameScreenPlugin.class)');
   });
 
   it('the update plugin talks to nobody but our release feed', () => {

@@ -147,6 +147,7 @@ import { syncPhoneSfxPrewarm } from './audio/phonePrewarm';
 import { anyPageOpen, useGame, isPreRun, inGameScreen } from './store';
 import { RankedGate } from './rankedGate/RankedGate';
 import { installStage, onStageChange, setStageInRun, setStageMenuZoom, stageFit, stageScale, stageViewport } from './stage';
+import { setShellPlaying } from './mobileShell';
 import { installTouchInput } from './touchInput';
 import { installPointedBoards } from './pointedBoard';
 import { installTouchUi, touchUi } from './touchUi';
@@ -602,6 +603,9 @@ export function Game() {
   useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the phone zoom (R-PHONE-ZOOM-01) only once a run is on screen: hero select keeps the plain fit.
   useEffect(() => { setStageInRun(!preRun && !heroPicking && !menuScale); }, [preRun, heroPicking, menuScale]);
+  // The phone app needs two swipes to leave, and stays awake, while a game is on screen; menus leave on one (R-MOBILE-PLAYING-01).
+  const playing = !preRun && !heroPicking && !gameMenuOpen;
+  useEffect(() => { setShellPlaying(playing); }, [playing]);
   // …and the screen-wipe's Pixi canvas the same way (perf 2026-10-10). Recruit warms it on mount, which put its
   // WebGL context creation (~200-450 ms, `getContext`) in the FIRST SHOP of the session as an unlabelled long task.
   // On idle at the title it is paid before any run; Recruit's own `warm()` then finds it ready (idempotent).

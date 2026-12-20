@@ -22812,4 +22812,18 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Combat and the hand were not named by the owner: combat follows because it uses the same two rows, the hand was left alone. The retired phone composition (phonelayout switch) keeps its own badge sizes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-MOBILE-PLAYING-01',
+    title: 'Dragging a card never swipes a phone player out of the game',
+    statement: 'In the phone app, while a game is on screen, a swipe up from the bottom edge goes to the game and only a second swipe leaves the app, where the phone allows that; and the screen does not dim or lock. In every menu, hero select included, the phone behaves as usual.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19 (the iPhone app)', quote: 'when I swipe cards from the bottom, the iPhone treats it like I\'m swiping out of the app. Is there a way to make that feature not work that way while in game? I\'m okay with it if it\'s in the main menu or any other menu screens' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, asked whether to build the two-swipe exit and keep-awake', quote: 'Build it' },
+      { kind: 'code', ref: 'apps/mobile/ios/App/App/CapacitorView.swift; apps/mobile/android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java; packages/ui/src/mobileShell.ts (setShellPlaying); packages/ui/src/Game.tsx' },
+    ],
+    currentBehaviour: 'Built 2026-12-19 (feat/phone-swipe-guard), app runtime 2. PARTIAL: compiled in CI, not yet felt on an iPhone. Android keeps the screen on but has no way to hold back the swipe home.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { confirmShellBoot, isMobileShell, mobileShellPlatform } from './mobileShell';
+import { confirmShellBoot, isMobileShell, mobileShellPlatform, setShellPlaying } from './mobileShell';
 import { detectLiteArt } from './phoneArt';
 import { HUB_PAGE_ORIGINS } from './friends/dm/hubUrl';
 
@@ -39,6 +39,27 @@ describe('detecting the shell', () => {
     expect(mobileShellPlatform()).toBe('ios');
     g.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'electron' };
     expect(mobileShellPlatform()).toBeNull();
+  });
+});
+
+describe('telling the shell a game is on screen (R-MOBILE-PLAYING-01)', () => {
+  it('passes on and off inside the app, does nothing outside it, and survives an older app without the plugin', () => {
+    const setPlaying = vi.fn(() => Promise.reject(new Error('x')));
+    g.Capacitor = { isNativePlatform: () => false, Plugins: { GameScreen: { setPlaying } } };
+    setShellPlaying(true);
+    expect(setPlaying).not.toHaveBeenCalled();
+    g.Capacitor = { isNativePlatform: () => true, Plugins: { GameScreen: { setPlaying } } };
+    setShellPlaying(true);
+    setShellPlaying(false);
+    expect(setPlaying.mock.calls).toEqual([[{ playing: true }], [{ playing: false }]]);
+    g.Capacitor = { isNativePlatform: () => true, Plugins: {} };
+    expect(() => setShellPlaying(true)).not.toThrow();
+  });
+
+  it('a game is on only past the menus and hero select, with the in-game menu closed', () => {
+    const src = here('./Game.tsx');
+    expect(src).toContain('const playing = !preRun && !heroPicking && !gameMenuOpen;');
+    expect(src).toContain('useEffect(() => { setShellPlaying(playing); }, [playing]);');
   });
 });
 

@@ -20,6 +20,9 @@ the install path and the update path the same code.
 
 The game's side is one small file, `packages/ui/src/mobileShell.ts`.
 
+One small plugin of our own, `GameScreen` (`CapacitorView.swift`, `GameScreenPlugin.java`, R-MOBILE-PLAYING-01): the game
+tells it when a game is on screen. iPhone then needs two swipes to leave the app, and both keep the screen on.
+
 ## The release feed
 
 Each release publishes two more files beside the desktop pack:
@@ -79,6 +82,6 @@ bump `MOBILE_RUNTIME`. `runtime.test.ts` fails until you do and prints the new l
 
 - The game checking for a newer pack while it runs, and the "update ready" notice.
 - Signing, TestFlight and the Play internal track.
-- Native niceties: keep-awake in combat, pausing music in the background, the Android back button, haptics, real
+- Native niceties: pausing music in the background, the Android back button, haptics, real
   icons and splash art, native storage for the sign-in session.
 - Nothing has run on a real phone. iOS has only been compiled.

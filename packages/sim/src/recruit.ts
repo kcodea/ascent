@@ -1137,6 +1137,17 @@ export function captureBuffFx(
   }
 }
 
+/** Capture `fires` fires of a SHOUT effect and mark what they gave with that count: the board only shows the sum, and every Shout
+ *  is shown on its own (R-CAPTAIN-HORN-01). A repeat Drakko adds is a capture of its own (`shoutFires`). Display only. */
+function captureShoutFx(state: RunState, card: BoardCard, fires: number, run: () => void): void {
+  const from = state.recruitBuffFx.length;
+  captureBuffFx(state, card, 'minion', run);
+  for (let i = from; i < state.recruitBuffFx.length; i++) {
+    const rec = state.recruitBuffFx[i]!;
+    if (rec.sourceUid === card.uid && !rec.fromHeroPower) rec.shoutFires = fires;
+  }
+}
+
 /**
  * Whether a board card belongs to `tribe`, counting BOTH its tribes — a dual-type matches on either
  * (Bane is Dragon/Demon → `isTribe(bane, 'demon')` is true). `card.tribe` carries only the primary
@@ -13905,7 +13916,7 @@ function shoutFireCount(state: RunState, def: CardDef, _uid?: string): number {
  * The fires of a Shout are identical, so the last ones are called Drakko's and the order nothing but the record sees is
  * unchanged. READ-ONLY round the fire: it snapshots and diffs, so the run is the same with or without it.
  */
-function shoutFires(ctx: RecruitContext, card: BoardCard, repeats: number): (once: () => void, wrap?: (run: () => void) => void) => void {
+function shoutFires(ctx: RecruitContext, card: BoardCard, repeats: number): (once: () => void, wrap?: (run: () => void, fires: number) => void) => void {
   const { state } = ctx, def = CARD_INDEX[card.cardId];
   const again: ShoutAgainFx[] = [];
   if (repeats > 1 && def && hasBattlecry(def)) for (let r = 1, n = drummerRepeats(state); r < n; r++) {
@@ -13913,8 +13924,8 @@ function shoutFires(ctx: RecruitContext, card: BoardCard, repeats: number): (onc
     if (sourceUid) again.push({ sourceUid, targetUid: card.uid, cardId: card.cardId, fx: [], gains: [], arrivals: [], link: 0, discovers: 0 });
   }
   return (once, wrap = (run) => run()) => {
-    wrap(() => { for (let r = again.length; r < repeats; r++) once(); });
-    again.forEach((entry, k) => recordShoutAgain(ctx, entry, k, again.length, () => wrap(once)));
+    wrap(() => { for (let r = again.length; r < repeats; r++) once(); }, repeats - again.length);
+    again.forEach((entry, k) => recordShoutAgain(ctx, entry, k, again.length, () => wrap(once, 1)));
   };
 }
 
@@ -14210,7 +14221,7 @@ export function applyBattlecryTarget(state: RunState, card: BoardCard, target: B
     // BEAT CONSERVATION (2026-09-11): the aimed Shout was the one `onPlay` path with no trigger scope — Toxin
     // Tender / Emissary resolved their buff with an EMPTY batch, so the beat system had nothing to schedule
     // (Doc Bot `beatConservation`, the "missing beat" half). Same scope `playCard` opens for untargeted Shouts.
-    withPlayTrigger(ctx, card, effect, () => fires(() => fn(ctx, card, effect.params ?? {}, { minion: card, target }), (run) => captureBuffFx(ctx.state, card, 'minion', run)));
+    withPlayTrigger(ctx, card, effect, () => fires(() => fn(ctx, card, effect.params ?? {}, { minion: card, target }), (run, n) => captureShoutFx(ctx.state, card, n, run)));
   }
   fires(() => fireBattlecryTriggered(state, card)); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
@@ -14437,7 +14448,7 @@ export function replayBattlecry(state: RunState, card: BoardCard): boolean {
   for (const effect of onPlay) {
     const fn = RECRUIT_FACTORIES[effect.do];
     if (!fn) continue;
-    fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run) => captureBuffFx(ctx.state, card, 'minion', run));
+    fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run, n) => captureShoutFx(ctx.state, card, n, run));
   }
   fires(() => fireBattlecryTriggered(state, card)); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
@@ -15339,7 +15350,7 @@ export function triggerBorrowedEcho(state: RunState, card: BoardCard): void {
     for (const effect of onPlay) {
       const fn = RECRUIT_FACTORIES[effect.do];
       if (!fn) continue;
-      fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run) => captureBuffFx(ctx.state, card, 'minion', run));
+      fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run, n) => captureShoutFx(ctx.state, card, n, run));
     }
     fires(() => fireBattlecryTriggered(state, card)); // each Battlecry fire procs Karwind
     if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
@@ -18389,6 +18400,7 @@ function withRecruitTrigger(
     const rb = state.rubyBonus ?? { attack: 0, health: 0 };
     const tavernBefore = shopWideTotals(state);
     const castStart = (state.castFx ?? []).length; // a spell THIS beat's minion casts tags its buffs (see below)
+    const buffStart = state.recruitBuffFx.length; // the Shouts THIS beat set off mark what they gave (see below)
     // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01: "make sure when we have end of turn things that they have
     // beats"): the Shop resources an End-of-Turn trigger moves, diffed like everything else so ANY source (a card, a
     // rune recurrence, an Ancient of Time entry) carries its own `resourceChanged` on its own beat. Before this, a
@@ -18432,7 +18444,8 @@ function withRecruitTrigger(
             : castActor ? spec.source.id : undefined;
           const castByRune = castSpellId && castActor?.kind === 'rune' ? castActor.id : undefined;
           const castByUid = castSpellId && castActor?.kind === 'minion' ? castActor.uid : undefined;
-          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}) });
+          const shouts = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.targetUid === uid && r.shoutFires && r.sourceUid ? [{ uid: r.sourceUid, cardId: r.sourceCardId, fires: r.shoutFires }] : []));
+          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}) });
         }
         // Cards this trigger put in hand (conjures / grants), in arrival order.
         for (const c of state.hand) {
@@ -18776,7 +18789,7 @@ export function playCard(state: RunState, played: BoardCard): void {
     // trigger scope, and the stat changes it produces are emitted as consequences (diffed here, not by the UI).
     // Zero overhead when no collector is capturing: `withPlayTrigger` short-circuits to a bare call for NOOP.
     withPlayTrigger(ctx, played, effect, () => {
-      fires(() => fn(ctx, played, effect.params ?? {}, { minion: played }), (run) => captureBuffFx(ctx.state, played, 'minion', run));
+      fires(() => fn(ctx, played, effect.params ?? {}, { minion: played }), (run, n) => captureShoutFx(ctx.state, played, n, run));
     });
   }
   conductorOnPlayed(state, played); // after its own Shout: a Conductor grants the CURRENT value, then improves them all

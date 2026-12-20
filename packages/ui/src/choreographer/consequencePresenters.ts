@@ -46,6 +46,9 @@ export interface PresenterContext {
    *  wired to play whenever a spell or minion is cast/played from any source"). Returns whether it drew; false keeps
    *  the ordinary path. Optional. */
   castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number, gain: { attack: number; health: number }) => boolean;
+  /** A gain a minion's own SHOUT gave (`statsChanged.shouts`), whatever set the Shout off: its card may present it itself
+   *  (Warhorn Captain's horn, R-CAPTAIN-HORN-01). Returns whether it did; false keeps the ordinary path. Optional. */
+  shoutGain?: (shouts: readonly { uid: string; cardId: string; fires: number }[], uid: string, gain: { attack: number; health: number }) => boolean;
   /** The run-wide shop buff rose this beat (Staff of Guel, however it was cast): the shop-wide effect
    *  (`shopBuffAll`, the same cue the Shop and the legacy End of Turn play). Optional. */
   shopBuffAll?: (attack: number, health: number, sourceCardId: string | undefined) => void;
@@ -147,6 +150,8 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // A CAST of a spell with its own effect, by a card OR A RUNE (owner rulings 2026-09-24): the effect plays on the
     // cast's beat (`spellResolved`) and replaces every ribbon for the gains it produced, the rail's included.
     if (c.spellId && ctx.spellHasCastFx?.(c.spellId)) return;
+    // Ahead of the rune's and the hero power's ribbons: a Shout one of them set off is still that minion's Shout.
+    if (c.shouts && c.target.zone === 'board' && ctx.shoutGain?.(c.shouts, c.target.uid, { attack: c.attack, health: c.health })) return;
     // A RUNE'S cast of any other spell (Rune of Recurrence re-casting an Ale): the gain lands under the spell's own
     // child beat, with no body to ribbon from, so it stems from the rune's node instead of drawing nothing.
     if (c.castByRune && c.target.zone === 'board' && ctx.runeCastGain) {

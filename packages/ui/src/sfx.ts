@@ -1963,6 +1963,10 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 ];
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
+/** SOUND THE HORN (R-CAPTAIN-HORN-01): the approved mix "Soft thump, bright ting", and no horn. A short hit as the light leaves
+ *  (loudest at 200 ms), and one bright ting as it reaches the Dwarves (loudest at 360). `[ms at 1x, clip, gain, rate, seconds]`. */
+const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolve-land', 0.202, 1, 0]] as const;
+let lastCaptainHornAt = -Infinity;
 /** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
@@ -2166,6 +2170,19 @@ export const sfx = {
       if (i === GRIM_SKULL_MIX.length - 1 && !lands) return;
       const v = playFxSound(clip, { gain, rate, delayMs: at / speed });
       if (v) voices.push(v);
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },
+  /** One Shout of Warhorn Captain, however many Dwarves it reaches (`heard`: any at all, else no ting). Two Captains in the same
+   *  moment sound once. */
+  captainHorn: (speed = 1, heard = true): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastCaptainHornAt < 60) return null;
+    lastCaptainHornAt = now;
+    const voices = CAPTAIN_HORN_MIX.slice(0, heard ? 2 : 1).flatMap(([at, clip, gain, rate, sec]) => {
+      const tail = sec > 0 ? { endOffsetMs: Math.max(0, (buffers.get(clip)?.duration ?? 0) - sec * rate) * 1000, fadeOutMs: sec * 400 } : {};
+      return playFxSound(clip, { gain, rate, delayMs: at / speed, ...tail }) ?? [];
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },

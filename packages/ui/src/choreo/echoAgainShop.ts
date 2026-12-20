@@ -21,7 +21,7 @@ export const ECHO_SKULL_READ_MS = 480;
 export type ShopEchoCue =
   | { at: number; kind: 'stir'; repeat: EchoRepeat }
   | { at: number; kind: 'pay'; repeat: EchoRepeat }
-  | { at: number; kind: 'gain'; uid: string; attack: number; health: number }
+  | { at: number; kind: 'gain'; uid: string; attack: number; health: number; /** Its own effect withholds the number from here (`carried`). */ carried?: true }
   | { at: number; kind: 'arrive'; uid: string; zone: 'board' | 'hand' };
 
 export interface ShopEchoPlan {
@@ -45,6 +45,8 @@ export interface ShopEchoInput {
   leadMs?: number;
   /** A record whose number lands later than its cue (an Imp's grin, an Undead's blades). */
   landsAfter?: (b: BuffFx) => number;
+  /** A record whose effect withholds the number itself and says when it lands (Warhorn Captain's horn): let go as the effect starts. */
+  carried?: (b: BuffFx) => boolean;
   /** A minion whose numbers another effect already holds (a Ruby's cascade): never held twice. */
   ownedElsewhere?: (uid: string) => boolean;
   /** Records a Drakko repeat of the same action plays on its own beat (`drakkoBeatShop.ts`): not these repeats', nor what waits for them. */
@@ -56,7 +58,8 @@ export interface ShopEchoInput {
   ownShareAfter?: (uid: string) => number | undefined;
 }
 
-export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, ownedElsewhere, taken, readMs = 0, ownShareAfter }: ShopEchoInput): ShopEchoPlan {
+export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, carried, ownedElsewhere, taken, readMs = 0, ownShareAfter }: ShopEchoInput): ShopEchoPlan {
+  const land = (b: BuffFx, at: number): { at: number; carried?: true } => (carried?.(b) ? { at, carried: true } : { at: at + (landsAfter?.(b) ?? 0) });
   const cues: ShopEchoCue[] = [], buffAt = new Map<BuffFx, number>(), linkAt = new Map<ShoutLink, number>(), arriveAt = new Map<string, number>();
   /** The innermost repeat this slot of the action's buff log belongs to (a nested repeat is recorded after the one it sits in). */
   const ownerOf = (from: number, to = from + 1): number => {
@@ -92,7 +95,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
       const attack = Math.min(g.attack, Math.max(0, b.attack)), health = Math.min(g.health, Math.max(0, b.health));
       g.attack -= attack;
       g.health -= health;
-      if (attack > 0 || health > 0) cues.push({ at: at + (landsAfter?.(b) ?? 0), kind: 'gain', uid: b.targetUid, attack, health });
+      if (attack > 0 || health > 0) cues.push({ ...land(b, at), kind: 'gain', uid: b.targetUid, attack, health });
     }
     cues.push({ at: pay, kind: 'pay', repeat });
     // What it gave that no record names lands with the ring.
@@ -115,7 +118,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
       const link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : t;
       buffAt.set(b, at);
       if (b.sourceUid === undefined && b.kind === 'spell' && ownShareAfter?.(b.targetUid) !== undefined) continue;
-      if (held(b) && (b.attack > 0 || b.health > 0)) cues.push({ at: at + (landsAfter?.(b) ?? 0), kind: 'gain', uid: b.targetUid, attack: Math.max(0, b.attack), health: Math.max(0, b.health) });
+      if (held(b) && (b.attack > 0 || b.health > 0)) cues.push({ ...land(b, at), kind: 'gain', uid: b.targetUid, attack: Math.max(0, b.attack), health: Math.max(0, b.health) });
     }
   }
   cues.sort((a, b) => a.at - b.at);

@@ -21,6 +21,7 @@ import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './re
 import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
 import { ECHO_BURST_MS, GRIM_ID, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
+import { CAPTAIN_ID, hornReadMs } from '../captainHorn/hornTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -33,7 +34,7 @@ import type {
   TimelineDiagnostic,
   TimelineSourceNode,
 } from './timelineTypes';
-import type { TriggerSourceRef } from '@game/core';
+import type { StatsChangedConsequence, TriggerSourceRef } from '@game/core';
 import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
 import { BEAT, BEAT_AFTER_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
 import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from '../sylusEcho/echoTiming';
@@ -260,6 +261,14 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       if (node.source.id === GRIM_ID && (c.kind === 'statsChanged' || c.kind === 'echoFired') && beat.mode !== 'silent' && !beat.pace) {
         beat.completionMs = Math.max(beat.completionMs, base + ECHO_BURST_MS + (c.kind === 'statsChanged' ? SKULL_READ_MS : SKULL_EMPTY_MS));
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
+      }
+      // WARHORN CAPTAIN'S SHOUT HOLDS ITS BEAT UNTIL EVERY HORN HAS SOUNDED (R-CAPTAIN-HORN-01), whatever set it off.
+      if (c.kind === 'statsChanged' && beat.mode !== 'silent' && !beat.pace) {
+        const fires = ((c.runtimeRef as Partial<StatsChangedConsequence> | null)?.shouts ?? []).reduce((n, s) => (s.cardId === CAPTAIN_ID ? Math.max(n, s.fires) : n), 0);
+        if (fires > 0) {
+          beat.completionMs = Math.max(beat.completionMs, beat.startMs + (markerOffset ?? value.deliveryOffsetMs) + hold + hornReadMs(fires));
+          beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
+        }
       }
     }
   };

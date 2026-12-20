@@ -14,6 +14,9 @@ import { askClang } from './thaneClang/clangFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askSkull } from './grimSkull/skullFx';
 import { GRIM_ID } from './grimSkull/skullTiming';
+import { askHorn } from './captainHorn/hornFx';
+import { hornNumber } from './captainHorn/hornNumber';
+import { CAPTAIN_ID } from './captainHorn/hornTiming';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -125,6 +128,8 @@ export function fireBuffFx(o: {
   /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): its own `ancient-tendril-<id>` def plays in place of
    *  the stock trail once one is saved (`fx/ancientTendrils.ts`). Unsaved, or absent, the stock path runs as before. */
   ancient?: AncientId;
+  /** The source's Shout gave it, this many times (`BuffFxEvent.shoutFires`), `gain` Attack and Health in all (R-CAPTAIN-HORN-01). */
+  shout?: { fires: number; gain: number };
 }): number {
   if (o.sourceless || !o.source) {
     return tunedDescend(DESCEND_PRESETS[descendPreset(o.cardId, o.tribe)]!).dropMs;
@@ -186,6 +191,12 @@ export function fireBuffFx(o: {
       if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
       return landMs;
     }
+  }
+  // WARHORN CAPTAIN SOUNDS THE HORN instead of throwing a ribbon (R-CAPTAIN-HORN-01), once for every time its Shout fired, and
+  // each part of the number waits for its own Shout.
+  if (o.cardId === CAPTAIN_ID && o.shout && !o.ancient && o.uids?.source && o.uids.target) {
+    const hits = askHorn(o.uids.source, o.uids.target, o.shout.fires);
+    if (hits !== null) { hornNumber(o.uids.target, hits, o.shout.gain / hits.length); return hits[0]!; }
   }
   // PER-TRIBE RIBBON: the BUFFER's tribe picks its variant (Warhorn Captain = dwarf → `tendril-trail-dwarf`).
   // Each variant is a palette-swap of the generic, so its ribbon travelMs is unchanged and the roll still lands

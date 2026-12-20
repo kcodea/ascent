@@ -1346,6 +1346,38 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/drakkoBeat/discoverStays.test.tsx'], lastVerifiedAt: '2026-12-19' },
   },
   {
+    id: 'R-CAPTAIN-HORN-01',
+    title: 'Warhorn Captain sounds the horn: one full, separate effect for every time his Shout fires',
+    statement:
+      'When Warhorn Captain\'s Shout gives the other Dwarves stats he rears back and sounds his horn: a shiny golden impact leaves him '
+      + '200 ms in, and a short streak of gold light runs beneath the cards to each Dwarf it buffs. The nearest Dwarf is struck first, '
+      + 'and each Dwarf\'s number goes up as its own light lands. It replaces the Dwarf ribbon (never both) in every phase, from every '
+      + 'source that sets his Shout off, and looks the same on both sides. A Shout that fires more than once (Drakko, a rune, Dawnclaw) '
+      + 'shows that many full horns, with the stats going up once for each. They overlap and never queue: the next horn starts as the '
+      + 'light of the one before lands its numbers, it plays at the same time as whatever set it off (Drakko\'s beat), and what comes next '
+      + 'waits only for the last Dwarf to be struck. A number never goes up before its own light. '
+      + 'One soft thump and one bright ting per Shout, however many Dwarves hear it, and never the sound of a horn. Dwarf gold light '
+      + 'only: no runes, no dimmed board, no shake, nothing over the stat numbers. Other Dwarves keep their own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the concept page: the shiny impact as the effect leaves him', quote: 'For Warhorn Captain, let\'s do soft bump, but then add a little kind of shiny impact effect as well. As the effect is let out from Captain.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the sound', quote: 'lets not use horns in the sound effect, more of a simple impact sound' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, approving the concept', quote: 'Build it' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, playing it together with Drakko\'s beat (relayed by the session running the five effects)', quote: 'there is a lot of overall time that it takes for both effects to go off at the same time. We can\'t have them waiting for each other in order, and instead we need them to be able to pair with each other to happen more at the same time.' },
+      { kind: 'code', ref: 'packages/ui/src/captainHorn/hornFx.ts; packages/ui/src/captainHorn/hornDraw.ts; packages/ui/src/captainHorn/hornNumber.ts; packages/ui/src/choreo/captainHorn.ts; packages/ui/src/choreo/shoutChain.ts; packages/ui/src/useCombatReplay.ts; packages/sim/src/recruit.ts captureShoutFx (shoutFires, display only)' },
+    ],
+    contentIds: ['dw_ironlung'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/captain-horn); overlapping since 2026-12-20 (400 ms from one horn to the next, a beat held 450 ms). PARTIAL: '
+      + 'the drawing, the strike times, the repeat count and stepped numbers, the overlap, the joining of a Shout already under way, the '
+      + 'room each Shout gets in a chain, a beat and a fight, a second gain staying withheld until its own light, and Drakko\'s heart '
+      + 'starting while the horn before still plays, with the next horn as his ring closes (400 ms apart), are pinned by the tests. The Shop and combat '
+      + 'hooks (Recruit, useCombatReplay) were checked on filmed frames of the real game, not by a test. With no other Dwarf on the board he '
+      + 'still blows the horn in the Shop and in a fight, without the ting; at Start and End of Turn nothing plays then.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/captainHorn/horn.test.ts', 'packages/ui/src/captainHorn/hornBeats.test.ts', 'packages/ui/src/captainHorn/hornRolls.test.tsx', 'packages/sim/src/captainHornStamp.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
     id: 'R-GRIM-SKULL-01',
     title: 'Grim\'s Echo is the Skull Breaks: his bone mask rises, shatters, and a shard carries the stats to each Beast',
     statement:

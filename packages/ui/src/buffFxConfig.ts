@@ -1,3 +1,4 @@
+import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import type { DescendPresetCfg } from './descendPresets';
 
 /**
@@ -152,16 +153,24 @@ export function waveGapFor(waveCount: number): number {
  * spell's own buff and Earthbreaker's both land on the Dragon — collapsing to the spell's sourceless descend
  * SWALLOWS Earthbreaker's tendril, which is the more informative read (it shows WHO buffed). So among a key's
  * events we keep the first source-attributed one if any, else the first. Ordering is otherwise preserved.
+ *
+ * WARHORN CAPTAIN's Shouts (R-CAPTAIN-HORN-01) are each shown, so one Captain's gains to a target are ADDED into one record (the
+ * fires with them) and never swallow, or are swallowed by, anyone else's.
  */
-export function coalesceBuffFxByTarget<T extends { targetUid: string; fxWave?: number; sourceUid?: string; sourceRuneId?: string; fromHeroPower?: true }>(events: readonly T[]): T[] {
+export function coalesceBuffFxByTarget<T extends { targetUid: string; fxWave?: number; sourceUid?: string; sourceRuneId?: string; fromHeroPower?: true; sourceCardId?: string; shoutFires?: number; attack?: number; health?: number }>(events: readonly T[]): T[] {
   const best = new Map<string, T>();
   const order: string[] = [];
   for (const ev of events) {
     // A HERO POWER's grant (`fromHeroPower`, Hunch × Bonds) is a separate presentation from the cast that set it off:
     // it keeps its own key, so a stat spell buffing the same minion can never swallow its tendril (owner 2026-09-30,
     // "ancient of bonds doesnt have tendrils": Growth's record won the target and the Bonds ribbon was dropped).
-    const k = `${ev.fxWave ?? 'u'}:${ev.targetUid}${ev.fromHeroPower ? ':hp' : ''}`;
+    const horn = ev.sourceCardId === CAPTAIN_ID && ev.shoutFires !== undefined;
+    const k = `${horn ? 'u' : ev.fxWave ?? 'u'}:${ev.targetUid}${ev.fromHeroPower ? ':hp' : ''}${horn ? `:horn:${ev.sourceUid}` : ''}`;
     const cur = best.get(k);
+    if (horn && cur) {
+      best.set(k, { ...cur, attack: (cur.attack ?? 0) + (ev.attack ?? 0), health: (cur.health ?? 0) + (ev.health ?? 0), shoutFires: cur.shoutFires! + ev.shoutFires! });
+      continue;
+    }
     if (cur === undefined) { best.set(k, ev); order.push(k); }
     // Upgrade a sourceless winner to a source-attributed tendril for the same key; a tendril already held stays.
     // A rune-cast buff (`sourceRuneId`) has a source too: its rune's node (owner ruling 2026-09-24).

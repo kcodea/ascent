@@ -269,7 +269,7 @@ import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, shopSl
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
-import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
+import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotHornsOn, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
 import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
 import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
@@ -281,6 +281,10 @@ import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkul
 import { askSkull, echoSkull, echoSkullAgain, noteEchoSkull } from './grimSkull/skullFx';
 import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
 import { ECHO_AGAIN } from './sylusEcho/echoTiming';
+import { askHorn, hornAlone } from './captainHorn/hornFx';
+import { bringToHorn, expectHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
+import { CAPTAIN_ID, HORN, hornHitAt, hornLastAt } from './captainHorn/hornTiming';
+import { isHornFx } from './choreo/captainHorn';
 import { soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { EDGE } from './soulEdge/edgeDraw';
 import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
@@ -437,6 +441,10 @@ function shopLandDelay(run: RunState, e: RunState['recruitBuffFx'][number]): num
   if (e.spellId === 'growth') return SEED_HOLD_MS;
   if (e.spellId === 'sparkplug') return STAR_HOLD_MS;
   if ((run.auraFx ?? []).some((a) => a.tribe === 'demon') && grinsInShop(run.board, e)) return GRIN.hit;
+  if (isHornFx(e)) { // …and a Dwarf's waits for Warhorn Captain's light: the farther, the later (cards stand about 210 apart)
+    const at = (uid: string | undefined): number => run.board.findIndex((c) => c.uid === uid);
+    return hornLastAt(e.shoutFires!) + hornHitAt((at(e.targetUid) - at(e.sourceUid)) * 210);
+  }
   return soulsInShop(run.auraFx, e) ? EDGE.hit : 0;
 }
 
@@ -2907,7 +2915,7 @@ export function Recruit() {
       const plan = echoNow = planShopEchoes({
         repeats, buffs: run.recruitBuffFx, links: run.shoutLinkFx ?? [], leadMs: echoLead,
         zoneOf: (uid) => (board.has(uid) ? (fromHand ? null : 'board') : hand.has(uid) ? 'hand' : null),
-        landsAfter: (b) => shopLandDelay(run, b), ownedElsewhere: (uid) => ruby.has(uid), taken: ownedByBeats(beatsNow, run.recruitBuffFx),
+        landsAfter: (b) => shopLandDelay(run, b), carried: isHornFx, ownedElsewhere: (uid) => ruby.has(uid), taken: ownedByBeats(beatsNow, run.recruitBuffFx),
         readMs: repeats[0]!.cardId === GRIM_ID ? SKULL_AGAIN_MS : 0,
         ownShareAfter: (uid) => (board.has(uid) && run.shopDeathFx?.some((d) => d.kind === 'echo' && d.uid === uid && d.cardId === GRIM_ID) ? SKULL.hit : undefined),
       });
@@ -2924,7 +2932,7 @@ export function Recruit() {
       const plan = planShopBeats({
         repeats: beatsNow, buffs: run.recruitBuffFx, links: run.shoutLinkFx ?? [],
         zoneOf: (uid) => (board.has(uid) ? (fromHand ? null : 'board') : hand.has(uid) ? 'hand' : null),
-        landsAfter: (b) => shopLandDelay(run, b), ownedElsewhere: (uid) => ruby.has(uid),
+        landsAfter: (b) => shopLandDelay(run, b), carried: isHornFx, ownedElsewhere: (uid) => ruby.has(uid),
         linkFrom: echoNow ? (l) => (echoNow!.linkAt.get(l) ?? 0) - echoLead : undefined,
       });
       setSotHolds((prev) => holdShopBeats(prev, plan.cues));
@@ -6568,6 +6576,7 @@ export function Recruit() {
         uids: { source: ev.sourceUid, target: ev.targetUid },
         // A `trigger`-origin Ancient grant: still leaves the minion, plays the Ancient's own tendril (R-FX-ANCIENT-TENDRIL-02).
         ancient: ev.ancient,
+        ...(isHornFx(ev) ? { shout: { fires: ev.shoutFires!, gain: ev.attack + ev.health } } : {}),
       });
     };
     // THE BUFFER'S ON WATCHER EFFECT, from EVERY buffer to each minion it buffs (R-FX-BUFF-WATCHER-01). Played off the
@@ -6660,9 +6669,12 @@ export function Recruit() {
     const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
-    if ((lead <= 0 && !impWave && !breathed && !soulWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
-    const links = (impWave || soulWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan).links : [];
+    // …and a Dwarf's number waits for Warhorn Captain's horn (R-CAPTAIN-HORN-01); the horn itself then says exactly when.
+    const hornWave = run.recruitBuffFx.some(isHornFx);
+    if ((lead <= 0 && !impWave && !breathed && !soulWave && !hornWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    const links = (impWave || soulWave || hornWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan).links : [];
     const grinAt = new Map<string, number>();
+    const horned = new Set<string>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
     const gains = new Map<string, { attack: number; health: number }>();
@@ -6675,6 +6687,7 @@ export function Recruit() {
       gains.set(e.targetUid, g);
       if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
       if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
+      if (hornWave && !grinAt.has(e.targetUid) && isHornFx(e)) { grinAt.set(e.targetUid, HORN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0)); horned.add(e.targetUid); }
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
       if (breathed && e.spellId === 'growth' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
@@ -6682,9 +6695,13 @@ export function Recruit() {
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
     }
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
+    for (const uid of horned) { // a chain (Dawnclaw's Echo) can set the horn off more than once: each link brings its own part
+      const given = links.map((l) => ({ at: l.buffAtMs, gain: l.buffs.reduce((n, e) => n + (e.targetUid === uid && isHornFx(e) ? e.attack + e.health : 0), 0) })).filter((l) => l.gain > 0);
+      expectHorns(uid, given.map((l) => l.gain), lead + (given[given.length - 1]?.at ?? 0) + HORN.end);
+    }
     for (const [uid, g] of gains) {
       const startAt = lead + (grinAt.get(uid) ?? 0);
-      if (startAt > 0 && shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt });
+      if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else holdStat(uid, g, { origin: 'cue', startAt }); }
     }
   }, [run.recruitFxSeq]);
 
@@ -6787,6 +6804,14 @@ export function Recruit() {
     const selfDamage = rest.some((e) => e.damage);
     replayBuffFxEvents(rest, taggedWaves > 1 ? (selfDamage ? reactionTickStrideMs(taggedWaves) : waveGapFor(Math.min(taggedWaves, getBuffFxConfig().waveMaxCount))) : 0, destroyLead, impWave);
   }, [run.recruitFxSeq]);
+  // WARHORN CAPTAIN WITH NO OTHER DWARF TO HEAR HIM blows the horn all the same (R-CAPTAIN-HORN-01): nothing above has a gain to
+  // draw. The tally is new on every action that set a Shout off, and a second Captain would have been given stats.
+  useEffect(() => {
+    const fires = run.lastShoutFiresBy?.[CAPTAIN_ID] ?? 0;
+    if (fires === 0 || inCombat || wipe !== 'idle' || run.phase !== 'recruit' || run.recruitBuffFx.some(isHornFx)) return;
+    const captain = run.board.find((c) => c.cardId === CAPTAIN_ID);
+    if (captain) hornAlone(captain.uid, fires);
+  }, [run.lastShoutFiresBy]);
   // …and the chain's LINKS: the trigger-er's tribe tendril (Dawnclaw's beast ribbon, Mykel's dwarf ribbon) to each
   // Shout's owner, one per fire, `SHOP_CHAIN_SLOT_MS` apart, left neighbour first. Skipped under the arena or the
   // curtain, exactly where the wave above parks instead of chaining (the records then play in the settle wave).
@@ -6901,7 +6926,11 @@ export function Recruit() {
     for (const c of plan.cues) (at.get(c.at) ?? at.set(c.at, []).get(c.at)!).push(c);
     drakkoTimersRef.current = [...at].map(([ms, cues]) => window.setTimeout(() => {
       drakkoLeftRef.current = drakkoLeftRef.current.filter((x) => !cues.includes(x));
-      cues.forEach(play);
+      // The horn this repeat sounds takes its numbers over, in the one frame that lets them go (R-CAPTAIN-HORN-01).
+      const horned = cues.filter((c) => c.kind === 'gain' && c.carried);
+      for (const c of horned) if (c.kind === 'gain') bringToHorn(c.uid, { attack: c.attack, health: c.health }, HORN.hit);
+      if (horned.length) flushSync(() => setSotHolds((prev) => horned.reduce(releaseShopBeat, prev)));
+      for (const c of cues) if (!horned.includes(c)) play(c);
     }, lead + ms));
   }, [drakkoAct]);
   // The player is acting fast, or has left the Shop: nothing waits.
@@ -6947,6 +6976,11 @@ export function Recruit() {
     echoLeftRef.current = echoAct.plan.cues;
     echoTimersRef.current = echoAct.plan.cues.map((c) => window.setTimeout(() => {
       echoLeftRef.current = echoLeftRef.current.filter((x) => x !== c);
+      if (c.kind === 'gain' && c.carried) { // the horn about to sound takes the number over (R-CAPTAIN-HORN-01)
+        bringToHorn(c.uid, { attack: c.attack, health: c.health }, HORN.hit);
+        flushSync(() => setSotHolds((prev) => releaseShopEcho(prev, c)));
+        return;
+      }
       if (c.kind !== 'stir') { setSotHolds((prev) => releaseShopEcho(prev, c)); return; }
       const gone = bodies.get(c.repeat.targetUid), slot = gone?.slot ?? null;
       // What the Echo itself summoned stands there now: the smoke goes to it, as in a fight, with no ghost.
@@ -7080,6 +7114,22 @@ export function Recruit() {
       }
       if (cue.kind === 'shoutAgain') { playSecondBeat({ drakko: beatEndOf(cue.repeat.sourceUid), minion: beatEndOf(cue.repeat.targetUid) }); return; }
       if (cue.kind === 'echoAgain') { playEchoAgain({ sylus: echoEndOf(cue.repeat.sourceUid), body: echoEndOf(cue.repeat.targetUid), ghost: false }); return; }
+      // WARHORN CAPTAIN'S SHOUT, set off by an Ancient: the horn sounds from him, and the number waits for it (R-CAPTAIN-HORN-01).
+      if (cue.kind === 'gain') {
+        const horns = sotHornsOn(beats[cue.beat]!, cue.uid, cue.repeat), each = (Math.max(0, cue.attack) + Math.max(0, cue.health)) / horns.reduce((n, h) => n + h.fires, 0);
+        let horned = false;
+        for (const h of horns) {
+          const hits = askHorn(h.uid, cue.uid, h.fires);
+          if (!hits) continue;
+          if (!horned) {
+            bringToHorn(cue.uid, { attack: Math.max(0, cue.attack), health: Math.max(0, cue.health) }, hits[0]!);
+            flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+          }
+          horned = true;
+          hornNumber(cue.uid, hits, each);
+        }
+        if (horned) return;
+      }
       setSotHolds((prev) => releaseSotCue(prev, cue));
       if (cue.kind === 'arrive') {
         sotArrivedRef.current.add(cue.uid); // materialised by the layout pass below once the row renders it
@@ -8415,7 +8465,7 @@ export function Recruit() {
     let tickFxIntensity = 1;
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
-    let clangHeld = false; // Lieutenant Thane's swing placed a hold in this tick (R-THANE-CLANG-01), or Grim's mask did
+    let clangHeld = false; // Lieutenant Thane's swing (R-THANE-CLANG-01), Warhorn Captain's horn or Grim's mask placed a hold in this tick
     /** Grim's Echo gives this minion its share: its number waits for the shard (R-GRIM-SKULL-01). False: he is nowhere on screen. */
     const grimGain = (from: string, at: { x: number; y: number } | null, uid: string, attack: number, health: number): boolean => {
       const ms = askSkull(from, at, uid);
@@ -8479,6 +8529,20 @@ export function Recruit() {
         if (!target) return false;
         if (spellId === 'sp_dragonflame') holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: BREATH.land });
         return playCastFanOutBuffFx({ spellId, from: casterUid ? restingOf(casterUid) : null, target, targetUid: uid, index });
+      },
+      // WARHORN CAPTAIN SOUNDS THE HORN (R-CAPTAIN-HORN-01), once for every time its Shout fired, also when a rune or an Ancient
+      // set it off. Each part of the number waits for its own Shout.
+      shoutGain: (shouts, uid, gain) => {
+        const mine = shouts.filter((s) => s.cardId === CAPTAIN_ID), each = (Math.max(0, gain.attack) + Math.max(0, gain.health)) / mine.reduce((n, s) => n + s.fires, 0);
+        let played = false;
+        for (const s of mine) {
+          const hits = askHorn(s.uid, uid, s.fires);
+          if (!hits) continue;
+          if (!played) bringToHorn(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, hits[0]!);
+          played = clangHeld = true;
+          hornNumber(uid, hits, each);
+        }
+        return played;
       },
       statGain: (uid, _zone, attack, health, from) => {
         if (!from || from.uid === uid) return;
@@ -8860,7 +8924,7 @@ export function Recruit() {
           const d = p.boardStats.get(uid) ?? p.handStats.get(uid);
           stats[uid] = d ? { attack: floor.attack + d.attack, health: floor.health + d.health } : floor;
         }
-        // The number Thane's swing withholds and the total it is withheld from go up in ONE frame, or the badge dips for one.
+        // The number Thane's swing (or the Captain's horn) withholds and the total it is withheld from go up in ONE frame, or the badge dips for one.
         if (clangHeld) { clangHeld = false; flushSync(() => setEotAnimStats(stats)); } else setEotAnimStats(stats);
         if (allRefills.length) {
           const key = p.shopRefills.map((r) => r.uid).join(',');

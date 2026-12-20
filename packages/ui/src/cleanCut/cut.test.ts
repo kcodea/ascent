@@ -37,7 +37,7 @@ import { runCleanCutCues } from './cutCues';
 import { brakkaPath, brakkaPose, type CutScene, drawLine, drawOpen, drawUnder, halfPose } from './cutDraw';
 import { clearCleanCuts, cleanCutsLive } from './cutFx';
 import { BRAKKA_ID, CUT, cutBlow, cutHits, cutterOf, sameBlow } from './cutPlan';
-import { CUT_COIL, CUT_OPEN, CUT_SHUT, CUT_STRIKE } from './cutSound';
+import { CUT_COIL, CUT_OPEN, CUT_STRIKE } from './cutSound';
 
 const tick = (ms: number): void => { for (let t = 0; t < ms; t += 16) for (const fn of [...fx.ticks]) fn(16); };
 function card(uid: string, x: number, y: number): HTMLElement {
@@ -159,8 +159,23 @@ describe('the picture', () => {
   });
 });
 
-it('its sounds stay level with the game\'s other special effects, about -24 dB as measured (owner 2026-12-19)', () => {
-  expect([CUT_COIL, CUT_STRIKE, CUT_OPEN, CUT_SHUT].map((part) => part.map((c) => c[2]))).toEqual([[0.34], [0.22, 0.076, 0.452], [0.128, 0.084], [0.104]]);
+describe('its sound', () => {
+  const all = [...CUT_COIL, ...CUT_STRIKE.map(([at, ...c]) => [CUT.kick + at, ...c] as const), ...CUT_OPEN.map(([at, ...c]) => [CUT.open + at, ...c] as const)];
+  it('stays level with the game\'s other special effects: the levels as measured (owner 2026-12-19)', () => {
+    expect([CUT_COIL, CUT_STRIKE, CUT_OPEN].map((part) => part.map((c) => c[2]))).toEqual([[0.34], [0.22, 0.076, 0.452, 0.12, 0.296, 0.212], [0.128, 0.084]]);
+  });
+  it('is the slice and, as Brakka reaches them, the axe\'s heavy blow (owner 2026-12-20)', () => {
+    expect(all.find((c) => c[1] === 'fx/execute-slice')?.slice(0, 3)).toEqual([CUT.kick - 38, 'fx/execute-slice', 0.22]);
+    // Each clip's own loudest moment (seconds in) lands on the bump.
+    for (const [clip, peak] of [['fx/wrestle-bigslam', 0.02], ['fx/combo-punch', 0.01]] as const) {
+      const c = all.find((x) => x[1] === clip)!;
+      expect(Math.abs(c[0] + (peak / c[3]) * 1000 - CUT.bump), clip).toBeLessThan(2);
+    }
+  });
+  it('ends with no metal clang: nothing starts after the cards let go (owner 2026-12-20)', () => {
+    for (const c of all) expect(c[0], c[1]).toBeLessThan(CUT.open + 10);
+    expect(all.map((c) => c[1])).not.toContain('equipclang');
+  });
 });
 
 describe('playing it in place of the lunge', () => {

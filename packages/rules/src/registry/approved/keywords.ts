@@ -509,7 +509,7 @@ export const KEYWORDS_RULES: GameRule[] = [
   {
     id: "R-MINIONQUEST-01",
     title: "Quest (minion keyword): one goal counted on the copy on your board, one Reward paid once",
-    statement: "A Quest minion tracks one behaviour toward a printed count and pays its Reward one time. Progress belongs to the copy: it starts at 0 when the minion enters your board, counts only while that minion is on your board (never in hand, never in the Shop), and persists across turns and fights. The minion never counts its own arrival: its own play, its own Shout and the buffs it received on the way in do not count. Another copy of the card starts its own Quest at 0. Once it has paid, more of the same behaviour pays nothing. Both sides work the same way: an enemy Quest minion counts, completes and evolves in a fight exactly like yours. This is not the run-level quest system.",
+    statement: "A Quest minion tracks one behaviour toward a printed count and pays its Reward when it completes. Progress belongs to the copy: it starts at 0 when the minion enters your board, counts only while that minion is on your board (never in hand, never in the Shop), and persists across turns and fights. The minion never counts its own arrival: its own play, its own Shout and the buffs it received on the way in do not count. Another copy of the card starts its own Quest at 0. Once it has paid, more of the same behaviour pays nothing until the Quest resets at the next Start of Turn (R-MINIONQUEST-RESET-01, since 2026-12-19; it was one-time before). Both sides work the same way: an enemy Quest minion counts, completes and evolves in a fight exactly like yours. This is not the run-level quest system.",
     domain: "keywords",
     status: "approved",
     evidence: [
@@ -554,7 +554,7 @@ export const KEYWORDS_RULES: GameRule[] = [
   {
     id: "R-MINIONQUEST-04",
     title: "Evolve keeps the body: stats, buffs, Gilded and keywords stay, and it happens mid-fight",
-    statement: "A Quest evolve changes the card and keeps the body. Current stats, buffs, Gilded and keywords stay; the new form's printed keywords and text are added. It happens where the Quest completes, mid-fight included, on the fighting body, and the board card follows. A Reward that changes what the minion does is always an evolve and is worded \"**Reward:** **Evolve** into **X**.\" (R-EVOLVE-TEXT-01), never \"becomes\"; it plays the evolve animation like any other. The evolved card carries no Quest.",
+    statement: "A Quest evolve changes the card and keeps the body. Current stats, buffs, Gilded and keywords stay; the new form's printed keywords and text are added. It happens where the Quest completes, mid-fight included, on the fighting body, and the board card follows. A change to what the minion does is always an evolve and is worded \"When <goal>, **Evolve** into **X**.\" (R-EVOLVE-TEXT-01; an Evolve minion is not a Quest, R-EVOLVE-NOT-QUEST-01), never \"becomes\"; it plays the evolve animation like any other. The evolved card carries no Quest.",
     domain: "keywords",
     status: "approved",
     evidence: [
@@ -571,7 +571,7 @@ export const KEYWORDS_RULES: GameRule[] = [
   {
     id: "R-MINIONQUEST-05",
     title: "A \"minions of its type\" Quest rolls its type when the card shows up",
-    statement: "A Quest that counts \"minions of its type\" (Triple Seeker) rolls its type when the copy shows up: on its Shop offer, where the type is printed before you buy, or the moment it reaches your hand another way. The type comes from the types in the game, on the seeded run cursor. Each copy rolls its own. The roll survives the buy, the hand, the board and a save, is never rolled again, and does not change the minion's own type. Only minions of that type played from hand count.",
+    statement: "A Quest that counts \"minions of its type\" (Triple Seeker) rolls its type when the copy shows up: on its Shop offer, where the type is printed before you buy, or the moment it reaches your hand another way. The type comes from the types in the game, on the seeded run cursor. Each copy rolls its own. The roll survives the buy, the hand, the board and a save, is not rolled again while the Quest is open (each reset re-rolls it, R-MINIONQUEST-REROLL-01), and does not change the minion's own type. Only minions of that type played from hand count.",
     domain: "keywords",
     status: "approved",
     evidence: [
@@ -616,19 +616,81 @@ export const KEYWORDS_RULES: GameRule[] = [
   },
   {
     id: "R-EVOLVE-TEXT-01",
-    title: "An evolve Reward prints only \"Evolve into X\"; Evolve is a keyword pill and the evolved card is the hover reference",
-    statement: "Every Quest minion whose Reward is an evolve prints exactly \"**Quest:** <goal>. **Reward:** **Evolve** into **<Name>**.\" (any keyword it already has, such as Taunt, stays in front). The Reward never restates what the evolved form does, on the plain or the Gilded card: the evolved card shows as the hover reference beside the Quest minion and carries that text. The live Quest counter and countdown still print as before. Evolve is a keyword: its pill and its Compendium glossary row read \"The minion permanently changes into the referenced evolution.\"",
+    title: "An Evolve minion prints only \"When <goal>, Evolve into X\"; Evolve is a keyword pill and the evolved card is the hover reference",
+    statement: "Every Evolve minion prints exactly \"When <goal>, **Evolve** into **<Name>**.\" (any keyword it already has, such as Taunt, stays in front; until 2026-12-19 it read \"**Quest:** <goal>. **Reward:** **Evolve** into **<Name>**.\", R-EVOLVE-NOT-QUEST-01). The Reward never restates what the evolved form does, on the plain or the Gilded card: the evolved card shows as the hover reference beside the Quest minion and carries that text. The live Quest counter and countdown still print as before. Evolve is a keyword: its pill and its Compendium glossary row read \"The minion permanently changes into the referenced evolution.\"",
     domain: "keywords",
     status: "approved",
     evidence: [
+      { kind: "owner-chat", ref: "Owner design 2026-12-18/19 (Quest / Evolve split): Evolve minions are no longer Quests; text \"When <goal>, Evolve into X.\" with the approved wording per card" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "all evolve minions should just say Reward: Evolve into X. and then the reference is the evolution. Evolve should be a keyword that says 'The minion permanently changes into the referenced evolution.'" },
       { kind: "card-text", ref: "b2_silverback", quote: "**Quest:** trigger **10 Rallies**. **Reward:** **Evolve** into **Kong**." },
       { kind: "code", ref: "packages/content/src/cards/set5/*.ts (the seven evolve Quest texts); packages/ui/src/keywordGlossary.ts (the evolve entry); packages/ui/src/rulesWiki/kwBuild.ts (the evolve answer)" },
     ],
-    currentBehaviour: "Conforms as of 2026-12-03. Every evolve Quest minion is Cascades (Set 5, not live): Silverback, Sparky, Earphones, Suulo, Young Thane, Vault Guard and Pocket Watch.",
-    example: "Suulo reads \"Quest: cast 12 Shop spells in combat. Reward: Evolve into Flashover.\" Hovering it shows the Flashover card beside it and an Evolve pill.",
-    contentIds: ["b2_silverback", "dm_sparky", "d2_towncrier", "d2_flashover", "dw_youngthane", "dw_vaultguard", "n2_stopwatch"],
+    currentBehaviour: "Conforms as of 2026-12-19 (the When wording). Every Evolve minion is Cascades: Silverback, Sparky, Earphones, Suulo, Young Thane, Vault Guard, Little Batty and Pocket Watch.",
+    example: "Suulo reads \"When you cast 12 Shop spells in combat, Evolve into Flashover.\" Hovering it shows the Flashover card beside it and an Evolve pill.",
+    contentIds: ["b2_silverback", "dm_sparky", "d2_towncrier", "d2_flashover", "dw_youngthane", "dw_vaultguard", "k_littlebatty", "n2_stopwatch"],
     enforcement: { kind: "scenario", refs: ["packages/ui/src/detectCardKeywords.test.ts"], lastVerifiedAt: "2026-12-03" },
+  },
+  // ── THE QUEST / EVOLVE SPLIT (owner design 2026-12-18/19) ──
+  {
+    id: "R-MINIONQUEST-RESET-01",
+    title: "A Quest resets at the start of the next turn after it completes, and can complete again",
+    statement: "After a Quest minion completes and pays, its Quest resets at the start of the next turn: the count goes back to 0 and it can complete and pay again. A Quest that completes in the Shop stays complete for the rest of that turn and resets at the next Start of Turn. One that a fight or End of Turn fills is paid at the next Start of Turn and resets on that same Start of Turn, so it counts again that turn. A Quest that a Start of Turn count fills (Time Capsule) completes that turn and resets at the next one. A paid Gilded copy a triple made resets the same way, in hand or on the board. Bounty Board pays again on every completion. Evolve minions never reset.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner design 2026-12-18/19 (Quest / Evolve split), item 2", quote: "after completing, the Quest resets at the start of the next turn" },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts startOfTurnMinionQuests, resetMinionQuests; packages/sim/src/reducer.ts (the Start of Turn quest pass)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-19. Before, a Quest paid once and the Again! spell (now archived) reset it. Builder reading the owner has not confirmed: a Quest a fight fills resets on the Start of Turn that pays it (not one turn later).",
+    example: "Piggy (\"Sell 6 minions. Reward: +1 max Gold.\") completes on the sixth sale: +1 max Gold, and it reads complete for the rest of the turn. At the next Start of Turn it reads 0/6, and six more sales pay +1 max Gold again.",
+    contentIds: ["b2_packmother", "b2_hibernator", "dm_smallprint", "dm_moshmellows", "dw_piggy", "dw_goldminer", "k_rookieminer", "n2_timecapsule", "n2_tripleseeker", "n2_whitebeltwalter", "n2_gilligan"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/questEvolveSplit.test.ts"], lastVerifiedAt: "2026-12-19" },
+  },
+  {
+    id: "R-MINIONQUEST-OVERFLOW-01",
+    title: "Progress after a Quest completes and before it resets is lost",
+    statement: "A completed Quest counts nothing until it resets: more of the same behaviour in the meantime (the rest of that turn, its fight) does not count, and nothing past the goal carries into the reset. The reset always starts at 0.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner design 2026-12-18/19 (Quest / Evolve split), item 2", quote: "Progress after completion and before the reset is lost" },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts minionQuestArmed (a paid Quest does not count), resetMinionQuests (back to 0)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-19.",
+    example: "Piggy at 5 of 6 sells four minions in one turn: the first sale completes it, the other three count nothing, and at the next Start of Turn it reads 0/6.",
+    contentIds: ["b2_packmother", "dw_piggy"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/questEvolveSplit.test.ts"], lastVerifiedAt: "2026-12-19" },
+  },
+  {
+    id: "R-EVOLVE-NOT-QUEST-01",
+    title: "Evolve minions are not Quests: \"When <goal>, Evolve into X\", and nothing that reads Quests counts them",
+    statement: "A minion that evolves when it reaches a goal is an Evolve minion, not a Quest minion. Its text is \"When <goal>, **Evolve** into **X**.\" (R-EVOLVE-TEXT-01). It does not count as a Quest for anything: completing it pays no Bounty Board Gold, Questie never Discovers it, and it never resets. Its tally under the card still shows the live count.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner design 2026-12-18/19 (Quest / Evolve split), items 1, 3 and 4", quote: "Evolve minions do NOT count as Quests for anything" },
+      { kind: "code", ref: "packages/core/src/types.ts isQuestMinion / isEvolveMinion; packages/sim/src/minionQuest.ts settleMinionQuests (Bounty Board); packages/sim/src/recruit.ts discoverFilter('quest') (Questie)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-19. Before, an evolve completion paid Bounty Board and Questie could offer an Evolve minion.",
+    example: "With Bounty Board, Pocket Watch evolves into Stopwatch on the fourth sale: no Gold. Piggy completing on its sixth sale gives 3 Gold.",
+    contentIds: ["b2_silverback", "dm_sparky", "d2_towncrier", "d2_flashover", "dw_youngthane", "dw_vaultguard", "k_littlebatty", "n2_stopwatch", "rune_bounty_board", "rune_questie"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/questEvolveSplit.test.ts", "packages/sim/src/cascadesNeutrals.test.ts", "packages/ui/src/detectCardKeywords.test.ts"], lastVerifiedAt: "2026-12-19" },
+  },
+  {
+    id: "R-MINIONQUEST-REROLL-01",
+    title: "Triple Seeker re-rolls its type each time its Quest resets",
+    statement: "A \"minions of its type\" Quest (Triple Seeker) rolls a new type each time its Quest resets: a plain random pick from the same pool as its first roll (the run's types), on the seeded run cursor. It can roll the same type twice in a row. An open Quest never re-rolls. The printed text shows the current type.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner design 2026-12-18/19 (Quest / Evolve split), item 8", quote: "re-rolls each time its Quest resets, so it isn't the same tribe every time" },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts resetMinionQuests (ownTypePool)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-19. Before, the type never changed after the first roll.",
+    example: "A Triple Seeker that wanted Beasts pays its Triple Reward. At the next Start of Turn it reads 0/5 and wants Dragons (or Beasts again).",
+    contentIds: ["n2_tripleseeker"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/questEvolveSplit.test.ts"], lastVerifiedAt: "2026-12-19" },
   },
   {
     id: "R-RICOCHET-01",

@@ -57,7 +57,8 @@ describe('the Quest minions print no counter in their text (the tally carries it
     for (const [id, progress, count] of rows) {
       const text = liveCardText(id, { ...base, minionQuestProgress: progress }).text;
       expect(text, id).not.toContain(`${progress}/${count}`);
-      expect(text, id).toContain('**Reward:**');
+      // Silverback is an Evolve minion since 2026-12-19 (R-EVOLVE-NOT-QUEST-01): "When ..., Evolve into Kong.", no Reward line.
+      expect(text, id).toContain(id === 'b2_silverback' ? '**Evolve** into **Kong**' : '**Reward:**');
     }
     expect(liveCardText('b2_hibernator', { ...base, minionQuestProgress: 6, minionQuestDone: true }).text).toBe('**Quest:** complete.');
   });

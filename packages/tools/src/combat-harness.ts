@@ -102,6 +102,8 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ☠ ${n(ev.source)}'s Rally fires ${n(ev.target)}'s Deathrattle`;
     case 'epicFire':
       return `   ✦ ${n(ev.source)} multiplies the trigger`;
+    case 'echoAgain':
+      return `   ☠ ${n(ev.source)} makes ${n(ev.target)}'s Echo go off again`;
     case 'shout':
       return `   📣 ${n(ev.source)} triggers ${n(ev.target)}'s Shout`;
     case 'toHand':

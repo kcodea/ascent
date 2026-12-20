@@ -80,7 +80,7 @@ import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
 import { tallyAfter } from './displayTally';
-import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, startOfTurnMinionQuests, syncMinionQuests, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -2340,6 +2340,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   //   · the action's own stamps still start from empty, which is what stops cues ACCUMULATING — the bug that
   //     made the fifth Alchemist Frank play the equip animation five times (owner report 2026-08-28).
   if (s.shopDeathFx?.length) s.shopDeathFx = [];
+  if (s.echoAgainFx?.length) s.echoAgainFx = [];
   if (s.equipFx?.length) s.equipFx = [];
   if (s.sotBeatFx?.length) s.sotBeatFx = []; // Start-of-Turn beats (R-SOT-BEAT-01) — same per-action contract
   s.lastCombat = lastCombat;
@@ -2358,6 +2359,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   s.lastRallyFires = 0; // transient per-action SHOP-Rally-fire count (set by fireShopRally → read by the rally quest tick)
   s.questTendrilFx = []; // transient per-action list of quest-triggered units (read by the tendril FX)
   s.shoutLinkFx = []; // transient per-action Shout chain links (Dawnclaw / Mykel, R-SHRIEKER-BEATS-01)
+  if (s.shoutAgainFx?.length) s.shoutAgainFx = []; // the Shouts a Drakko made go off again (R-DRAKKO-BEAT-01)
   s.epicFireFx = []; // transient per-action epic multiplier fires (R-FX-EPIC-FIRE-01)
   s.lastEotFires = 0; // transient per-action End-of-Turn-fire count (set by applyEndOfTurn → read by the EoT quest tick)
   // The consume swirl is a PER-ACTION payload too. It used to be cleared only by the handful of call sites that
@@ -7099,8 +7101,8 @@ function advanceCombat(s: RunState): void {
   // QUEST (minion keyword): every Quest minion has stood on the board one more turn ("stay on your board for N
   // turns"), then every full Quest pays as its OWN Start of Turn beat, left to right. This is where a Quest that
   // filled at End of Turn or mid-fight hands over its Discover / card / max Gold / Shop buff / Triple Reward.
-  tickMinionQuestTurns(s);
-  settleMinionQuests(s, {
+  // Then (owner 2026-12-19) every Quest that completed before this turn RESETS and counts from 0 (`startOfTurnMinionQuests`).
+  startOfTurnMinionQuests(s, {
     shop: true,
     tripleReward: grantGoldenDiscover,
     wrap: (card, pay) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, pay, { always: true }),

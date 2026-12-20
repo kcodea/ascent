@@ -7,6 +7,8 @@
  * `hero<Style>/` folder), always decoded ahead; `ATTACK_FX_CLIPS` are each hero-attack style's own (named inside its
  * `hero<Style>/` folder), decoded ahead only for the styles actually in play (yours and your current opponent's).
  *
+ * `CARD_FX_CLIPS` are one card's own, named inside its effect's folder, decoded ahead only while that card can act.
+ *
  * A committed SNAPSHOT of a scan of `packages/ui/src` (every `'fx/<slug>'` literal in a non-test .ts/.tsx file whose
  * clip is in `audio/fx/`). `codeClips.test.ts` re-runs the scan and fails, printing the lists, when this drifts. The pack
  * shop and pack opener (`progression/packShop`, `progression/packOpening`) are left out: menu screens, never in a fight.
@@ -35,6 +37,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/djartmusic-christmas-sparkle-whoosh-1-275404',
   'fx/duos-drop-whoosh',
   'fx/duos-land',
+  'fx/evolve-land',
   'fx/flurry-whoosh',
   'fx/glass-pop',
   'fx/heavy-rock-impact',
@@ -44,6 +47,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/multicast-shimmer',
   'fx/quest-arrive',
   'fx/quest-shimmer',
+  'fx/rise-wraith',
   'fx/rune-buff-trail-cast',
   'fx/sonic-thump',
   'fx/soumages-magic-spell-333896',
@@ -54,27 +58,31 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',
   'fx/vo-b2-sunmane',
+  'fx/warhost-drum',
   'fx/whoosh-03',
   'fx/wrestle-thud',
 ];
 
-/**
- * A CARD'S OWN code-named clips (R-FX-FLASHOVER-FUSE-01): clips named in code that only one card's effect plays, so a phone
- * decodes them ahead with that card's other clips (while it can act) instead of in every game. Keyed by the top folder the
- * code lives in; `CARD_FX_DIRS` names the cards each folder belongs to. `codeClips.test.ts` scans these folders too.
- */
-export const CARD_FX_DIRS: Readonly<Record<string, readonly string[]>> = {
-  flashoverFuse: ['d2_flashover', 'd2_flashover_lit'], // Flashover's fuse; Suulo evolves into it mid-fight
-};
+/** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose; a folder can belong to several cards). */
 export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
-  flashoverFuse: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'],
+  dw_brakka: [
+    'fx/combo-heavy',
+    'fx/combo-punch',
+    'fx/crit-shing',
+    'fx/execute-slice',
+    'fx/reaping-slash',
+    'fx/taunt-whoosh',
+    'fx/universfield-ground-impact-352053',
+    'fx/wrestle-bigslam',
+  ],
+  d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
+  d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
+  grim: [
+    'fx/ancient-tendril-death-hit',
+    'fx/grim-eyes-ignite',
+    'fx/rise-low-bell',
+  ],
 };
-/** `CARD_FX_CLIPS` by card id. */
-export function cardCodeClips(): Record<string, readonly string[]> {
-  const out: Record<string, string[]> = {};
-  for (const [dir, cards] of Object.entries(CARD_FX_DIRS)) for (const id of cards) (out[id] ??= []).push(...(CARD_FX_CLIPS[dir] ?? []));
-  return out;
-}
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */
 export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {

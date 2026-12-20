@@ -136,8 +136,8 @@ export const SET5_BEASTS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'rally', count: 8 }, reward: { kind: 'evolve', into: 'b2_kong' } }, // 8 since 2026-12-11 (was 10)
-    text: '**Quest:** trigger **8 Rallies**. **Reward:** **Evolve** into **Kong**.',
-    goldenText: '**Quest:** trigger **8 Rallies**. **Reward:** **Evolve** into **Kong**.',
+    text: 'When you trigger **8 Rallies**, **Evolve** into **Kong**.',
+    goldenText: 'When you trigger **8 Rallies**, **Evolve** into **Kong**.',
   },
   {
     // "After a friendly Beast attacks" (this one included): once the swing has resolved, every living friendly Beast

@@ -1230,7 +1230,7 @@ export const ORDERING_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving concept B "Fuse" on the Flashover concept page (artifact KW3yX1cXWG7WPzYWrR1B87), relayed by the session that ran the review', quote: 'APPROVED CONCEPT: concept B "Fuse"' },
       { kind: 'owner-chat', ref: 'Owner ruling, 2026-12-19, relayed by the session that ran the review', quote: 'a Gilded Flashover or two Flashovers burn ONE fuse with the FULL Attack amount (e.g. +8), not two shares' },
-      { kind: 'code', ref: 'packages/ui/src/flashoverFuse/fuseDraw.ts; packages/ui/src/flashoverFuse/fuseFx.ts; packages/ui/src/flashoverFuse/fuseShare.ts; packages/ui/src/flashoverFuse/fuseSound.ts; packages/ui/src/audio/codeClips.ts (CARD_FX_DIRS); packages/ui/src/useCombatReplay.ts (fireBuffCasts, scheduleRoll); packages/ui/src/Recruit.tsx (per-action replay + hold pass, statGain, castFanOutGain, Start of Turn gain cue); packages/ui/src/sfx.ts (flashoverFuse)' },
+      { kind: 'code', ref: 'packages/ui/src/flashoverFuse/fuseDraw.ts; packages/ui/src/flashoverFuse/fuseFx.ts; packages/ui/src/flashoverFuse/fuseShare.ts; packages/ui/src/flashoverFuse/fuseSound.ts; packages/ui/src/audio/codeClips.ts (CARD_FX_CLIPS); packages/ui/src/useCombatReplay.ts (fireBuffCasts, scheduleRoll); packages/ui/src/Recruit.tsx (per-action replay + hold pass, statGain, castFanOutGain, Start of Turn gain cue); packages/ui/src/sfx.ts (flashoverFuse)' },
     ],
     contentIds: ['d2_flashover_lit'],
     currentBehaviour:
@@ -1261,5 +1261,199 @@ export const ORDERING_RULES: GameRule[] = [
       + 'and the Attack Flashover gave her had no record and the fuse never lit on her. The Shop now reads that gain off the board diff: the hold pass holds the '
       + 'Attack for the ignite and the self-buff pulse lights the fuse. Combat was not affected (its buff events carry Flashover as the source).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-SYLUS-ECHO-AGAIN-01',
+    title: 'Every Echo repeat a Sylus adds is its own moment: his smoke calls the dead minion back, the skull bursts again, and that Echo goes off again',
+    statement:
+      'When a Sylus makes an Echo go off again, each repeat is shown on its own, after the Echo itself has read. Pale green smoke breathes off that Sylus and one curling thread runs '
+      + 'to the place of the minion whose Echo it is. Its purple Echo skull pops up there again, a faint green ghost of the minion shows through, and a smoke ring closes round it. As the ring closes '
+      + 'the skull bursts and the minion\'s OWN Echo effect plays again, with its own numbers, summons and hits landing then and not before. One whole round per repeat: a Gilded Sylus shows two, and each '
+      + 'Sylus marks the repeats he adds. It is the same on both sides, lies under the cards, never darkens the board, and works wherever an Echo can go off (combat, the Shop, End of Turn, Start of Turn). '
+      + 'The dead minion\'s place stays open until its last repeat; if a summon already stands there the smoke goes to that minion with no ghost, and a living minion gets no ghost either. '
+      + 'It is presentation only: the order, results and randomness of the fight are unchanged, and a Skip or rapid Shop play ends on the same numbers. '
+      + 'Its sound sits at the level of the game\'s other special effects, never above them.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'build Echo Again for Sylus into the game with Wraith sound' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the skull', quote: 'I think it actually makes sense to have the purple skull echo effect occur the second time when Silas\'s effect goes off too.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sketch', quote: 'The echo again effect for Silas is such a good spot.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effects', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/core/src/simulate.ts (echoAgain); packages/sim/src/recruit.ts (fireEchoAgain); packages/ui/src/sylusEcho/; packages/ui/src/choreo/echoAgainShop.ts; packages/ui/src/choreo/channels/echoAgain.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['sylus'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/sylus-echo-again). PARTIAL: the signal per repeat, the picture, its times, the fight holds, the Shop plan, Start of Turn and End of Turn are pinned by the tests. The screen hooks (useCombatReplay, '
+      + 'Recruit) were checked on filmed frames of the real game (plain, Gilded, enemy side, far end of the row, an attacker\'s death, summons, Jensen & Fi, Fel Spikes, 2x, a Shop destroy, End of Turn); Start of Turn was not filmed. '
+      + 'In the Shop, numbers a repeat gives through Rubies follow the Ruby effect\'s own timing instead of waiting for the ring. Extra Echoes from other sources (runes, quests) keep their old look. '
+      + 'The sound plays at -26.2 dB (it was -23.1; both gains x0.70, the rise 0.28 and the surge 0.553), measured beside the game\'s other special effects at about -20 to -27 dB; the test pins the two gains, not the measured level.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sylusEcho/echoAgain.test.ts', 'packages/sim/src/sylusEchoAgain.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-BRAKKA-CUT-01',
+    title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
+    statement:
+      'Broad-Axe Brakka\'s whole attack is the Clean Cut, in place of the standard lunge and Cleave and never on top of them. In ms '
+      + 'from the start of the attack at normal speed: Brakka winds up straight back from the middle minion (0 to 190), stands still for a breath (to 310), kicks off at 320 and is on it at 490: a fast lunge aimed at that minion from the first frame, gathering speed all the way, quick but never a warp. From the side Brakka stops at its near shoulder, clear of the card beside it. As Brakka arrives one '
+      + 'thin gold line is drawn across everyone the blow reaches, all holds still, and at 650 they all come apart along the line. Every damage number, broken Ward, '
+      + 'critical strike and counter lands exactly then, and the fight moves on from there. A survivor\'s halves are one card '
+      + 'again at 1100; Brakka is home by 970. A dying minion\'s halves never close: its normal death takes them. A minion whose Ward takes the '
+      + 'hit is never cut; its Ward breaks as usual. Attack and Health stay whole, readable and on top throughout. A Rally or a '
+      + 'wind-up buff holds the coil exactly as long as it holds a lunge. It scales with combat speed, looks the same from both '
+      + 'sides, and however it ends (a skip, a stop, a death) every card is whole. It sounds like an axe: the slice, with a heavy swing and thud as Brakka reaches them, and no metal clang as the halves close. Its sound is no louder than the game\'s other special effects. Only who was hit, who was Warded and who died, as the '
+      + 'engine logged them, decide what is shown. It is this card\'s alone: another minion with Cleave keeps the Cleave it has.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving Brakka\'s Clean Cut once its darkening was gone ("Braca" is voice typing)', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the first build in the game: the run took about 110 ms', quote: 'the lunge for brakka\'s cleave is not showing correctly. it looks like he is warping at the opponent' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the 250 ms run', quote: 'the brakka lunge now feels a bit slow, can we have him wind up, pause briefly and then attack with a faster lunge?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the same lunge', quote: 'lets make sure the lunge looks like its accurately headed for the center target of the swipe as well' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sound levels of the new effects, this one included', quote: "all of these new effects that we've added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-20, on the attack having only the slice for a sound', quote: "there isn't any sort of impact sound. It's more of just the slice sound, which I want to keep, but I would also like there to be like a heavy swipe thud type sound, like he's striking with an axe across." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-20, picking from five versions played for them', quote: "Let's do B body slam, but there's a metal clang at the way end of the sound effect that I want to make sure is not part of this." },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/ (cutPlan, cutDraw, cutMesh, cutFx, cutCues); packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts cleanCutCoil / cleanCutStrike / cleanCutOpen' },
+    ],
+    contentIds: ['dw_brakka'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/brakka-clean-cut). The lunge takes 170 ms after a 120 ms pause; the first build took about 110 after a jerk backwards (a warp), the second 250 with no pause (slow). PARTIAL: who is cut, the times, the still pause, that the lunge is aimed at the middle minion and never jumps, slows or turns back, the holds for a Rally or a buff, the halves, and the clean end after a stop are pinned by the test. '
+      + 'The hook in useCombatReplay was checked on filmed frames of the real game (three, two at the edge, kills, Wards, the enemy side, a Rally, Flurry, Gilded, 4x), not by a test. '
+      + 'The log puts a Ward broken before the first wound in a moment of its own; for Brakka the rest of that blow now follows at once, where other attackers still wait a beat. '
+      + 'Above 8x (a Skip) or with nothing to draw on, Brakka still swings and the numbers still land, with no cut drawn. The sound ("Sword song") was picked by the builder from the concept\'s three. It measured -15.9 dB; every level was cut to 0.40 of what it was, about -24, where the game\'s special effects sit at -20 to -27. The test pins the levels, not the loudness itself. '
+      + 'From 2026-12-20 the blow is a whoosh, a body slam and a punch peaking at 490, and the clang at 1069 is gone. Its loudest moment is about 1 dB up, near -20, the top of that range. The test pins when the blow lands and that nothing starts after the cards let go.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-FX-NO-DARKEN-01',
+    title: 'No effect darkens the board unless the owner asks for it on that effect',
+    statement:
+      'A card, rune or spell effect never darkens the board, the cards or anything behind them: no dimming, no shade, no dark smoke. It reads '
+      + 'by its own light. Dust is pale. The one exception is an effect the owner has asked to darken, by name.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on Brakka\'s Clean Cut and every effect after it', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/cutDraw.ts; .claude/skills/ascent-fx-concepts/SKILL.md look rule 9' },
+    ],
+    currentBehaviour:
+      'PARTIAL: from 2026-12-19 it holds for new effects, and the test pins it for the Clean Cut only. Effects made before the ruling were left as they are. Those that still darken: '
+      + 'Gasket\'s pull (felFire/felFireDraw.ts) and the Imp grin (impGrin/grinDraw.ts) darken the card they are on; Waking Rift\'s falling stars (riftStars/starDraw.ts) cast a shadow on the table; '
+      + 'and the board dims behind many hero attack styles on their bigger hits (the Dim dial in each hero*/ config, drawn by heroAttack/damageFormation.ts; strongest in Combo\'s cut-in, Fireworks, Arcana and Written in the Stars). '
+      + 'Found by searching the code on 2026-12-19, so an authored def whose own colours are dark may be missing from this list.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-DRAKKO-BEAT-01',
+    title: 'Drakko\'s Second Beat: his heart beats twice, a ring closes on the minion, and its Shout goes off again',
+    statement:
+      'Each time a Drakko makes a Shout go off again, his heart beats twice first, and the Shout goes off on the second beat\'s tail, 330 ms after it began. '
+      + 'His card punches at 0 and, bigger, at 115 ms. From each beat a rose and red oval aura rings out, over his own card art but under his numbers, with one small '
+      + 'breath of smoke. From 185 ms a thin red ring closes onto the minion whose Shout repeats. The ring stays with that minion wherever it goes (a lunge, a leap, '
+      + 'a slide along the row) until it fades. Then the Shout plays in that minion\'s own normal effect, with nothing of Drakko\'s added, and its numbers go up with '
+      + 'it, not before. The effects overlap, they never queue: his heart beats while the fire before is still playing, and no effect makes his beat wait for it to finish, though a '
+      + 'repeat\'s numbers never land before those of the fire before it. One beat for each repeat he causes: one for a Drakko, two for a Gilded one, and two Drakkos still beat once, on the one that counts. A Shout '
+      + 'that goes off again because of something else (a rune, a hero, another minion) never makes him beat: the engine names the Drakko that caused a repeat. It '
+      + 'plays in the Shop, at Start and End of Turn and in combat, on both sides, at the fight\'s speed, and never makes a fight longer. A Skip draws nothing and ends '
+      + 'on the same board. His drum sounds twice, soft then harder, at the level of the game\'s other special effects, never above them.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the Second Beat concept ("Draco" is voice typing for Drakko)', quote: 'For second beat, let\'s make that the aura follows the unit. For example, Humphrey\'s lunge, it should follow him during that animation while it is around. Let\'s also have the aura that comes out of Draco be on top of his unit art and not below it.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving the build', quote: 'once thats done, build drakko\'s' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Warhorn Captain (then made general for all the new effects)', quote: 'there is a lot of overall time that it takes for both effects to go off at the same time. We can\'t have them waiting for each other in order, and instead we need them to be able to pair with each other to happen more at the same time.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sound of all the new effects', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/core/src/types.ts (drakkoOfFire); packages/core/src/effects/factories.ts (fireShout); packages/sim/src/recruit.ts (recordShoutAgain); packages/ui/src/drakkoBeat/beatFx.ts; packages/ui/src/drakkoBeat/beatDraw.ts; packages/ui/src/choreo/drakkoBeatShop.ts; packages/ui/src/choreo/channels/drakkoRepeat.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts' },
+    ],
+    contentIds: ['drummer'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/drakko-second-beat). Before, a repeat looked like a second copy of the Shout, with nothing on Drakko but his stock pulse in combat. PARTIAL: the engine mark, '
+      + 'the picture\'s times, the following, the clearing, the Shop, Start of Turn and End of Turn plans are pinned by the tests. The combat hook (useCombatReplay) and the Shop '
+      + 'screen (Recruit) were checked on filmed frames of the real game, not by a test. In combat the beat plays inside the wait that already stood between two fires, so it starts '
+      + 'while the fire before it is still finishing. In the Shop and at Start and End of Turn his heart starts 70 ms after the fire before goes off, so a repeat goes off 400 ms after it (later only where that fire\'s '
+      + 'own numbers land later), and a long run of repeats is squeezed to share three seconds. '
+      + 'In the Shop, what a repeat does to a Shop offer\'s numbers, to Gold or to Rubies shows at once; a minion\'s numbers and new cards wait for their beat. '
+      + 'A Discover a repeat gives does not wait: it comes up with his beat, which plays behind the menu (R-DISCOVER-STAYS-01). '
+      + 'His drum plays at about -26 dB (it was -23.6; the game\'s special effects measure -20 to -27): the test pins its two gains, 0.134 and 0.223, not the loudness itself.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/drakkoSecondBeat.test.ts', 'packages/ui/src/drakkoBeat/secondBeat.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-DISCOVER-STAYS-01',
+    title: 'The Discover menu stays on screen from one pick to the next',
+    statement:
+      'When one pick leads straight to another Discover (a Shout that Drakko makes go off again, a Gilded Discover, any queue of them), the menu stays on screen from one pick '
+      + 'to the next and only its cards change. It never closes and opens again in between. An effect that belongs to the next offer plays behind the open menu, never in front of it, '
+      + 'and never holds the offer back. The only waits that still close the menu are for a death, for a finishing Quest and for a curtain.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Muckslinger ("Draco" is voice typing for Drakko)', quote: 'shout units that cause discovers with Draco cause a delay where the discover menu disappears and then reappears briefly after because they\'re technically discovering two different minions from the shout because they\'re being doubled by Draco. We want that discover menu to stay up. It shouldn\'t blink out and then blink again.' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (discoverDeathHold, DiscoverOverlay); packages/ui/src/discoverEntrance/DiscoverDialog.tsx' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3260' },
+    ],
+    contentIds: ['drummer', 'n2_muckslinger'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/drakko-second-beat). While Drakko\'s Second Beat was being built, the second offer waited 330 ms for his heart, with the menu gone. Every Discover '
+      + 'shares one menu and one hold, so any queue behaves the same. PARTIAL: the test mounts the real Shop and picks through a Muckslinger beside a Drakko and a Gilded Drakko; '
+      + 'other queues have no test of their own. That his beat is behind the menu comes from the page\'s layers (the effects at 110, the menu at 160), not from a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drakkoBeat/discoverStays.test.tsx'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-CAPTAIN-HORN-01',
+    title: 'Warhorn Captain sounds the horn: one full, separate effect for every time his Shout fires',
+    statement:
+      'When Warhorn Captain\'s Shout gives the other Dwarves stats he rears back and sounds his horn: a shiny golden impact leaves him '
+      + '200 ms in, and a short streak of gold light runs beneath the cards to each Dwarf it buffs. The nearest Dwarf is struck first, '
+      + 'and each Dwarf\'s number goes up as its own light lands. It replaces the Dwarf ribbon (never both) in every phase, from every '
+      + 'source that sets his Shout off, and looks the same on both sides. A Shout that fires more than once (Drakko, a rune, Dawnclaw) '
+      + 'shows that many full horns, with the stats going up once for each. They overlap and never queue: the next horn starts as the '
+      + 'light of the one before lands its numbers, it plays at the same time as whatever set it off (Drakko\'s beat), and what comes next '
+      + 'waits only for the last Dwarf to be struck. A number never goes up before its own light. '
+      + 'One soft thump and one bright ting per Shout, however many Dwarves hear it, and never the sound of a horn. Dwarf gold light '
+      + 'only: no runes, no dimmed board, no shake, nothing over the stat numbers. Other Dwarves keep their own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the concept page: the shiny impact as the effect leaves him', quote: 'For Warhorn Captain, let\'s do soft bump, but then add a little kind of shiny impact effect as well. As the effect is let out from Captain.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the sound', quote: 'lets not use horns in the sound effect, more of a simple impact sound' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, approving the concept', quote: 'Build it' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, playing it together with Drakko\'s beat (relayed by the session running the five effects)', quote: 'there is a lot of overall time that it takes for both effects to go off at the same time. We can\'t have them waiting for each other in order, and instead we need them to be able to pair with each other to happen more at the same time.' },
+      { kind: 'code', ref: 'packages/ui/src/captainHorn/hornFx.ts; packages/ui/src/captainHorn/hornDraw.ts; packages/ui/src/captainHorn/hornNumber.ts; packages/ui/src/choreo/captainHorn.ts; packages/ui/src/choreo/shoutChain.ts; packages/ui/src/useCombatReplay.ts; packages/sim/src/recruit.ts captureShoutFx (shoutFires, display only)' },
+    ],
+    contentIds: ['dw_ironlung'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/captain-horn); overlapping since 2026-12-20 (400 ms from one horn to the next, a beat held 450 ms). PARTIAL: '
+      + 'the drawing, the strike times, the repeat count and stepped numbers, the overlap, the joining of a Shout already under way, the '
+      + 'room each Shout gets in a chain, a beat and a fight, a second gain staying withheld until its own light, and Drakko\'s heart '
+      + 'starting while the horn before still plays, with the next horn as his ring closes (400 ms apart), are pinned by the tests. The Shop and combat '
+      + 'hooks (Recruit, useCombatReplay) were checked on filmed frames of the real game, not by a test. With no other Dwarf on the board he '
+      + 'still blows the horn in the Shop and in a fight, without the ting; at Start and End of Turn nothing plays then.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/captainHorn/horn.test.ts', 'packages/ui/src/captainHorn/hornBeats.test.ts', 'packages/ui/src/captainHorn/hornRolls.test.tsx', 'packages/sim/src/captainHornStamp.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-GRIM-SKULL-01',
+    title: 'Grim\'s Echo is the Skull Breaks: his bone mask rises, shatters, and a shard carries the stats to each Beast',
+    statement:
+      'When Grim\'s Echo goes off, the game\'s purple Echo skull plays first. On its burst his card burns away in green and the bone mask from his own art rises out of his slot to about card size. '
+      + 'Green fire lights its eyes, it trembles and cracks, and 380 ms after the burst it shatters. One shard flies to each Beast under a thin green thread and strikes them all at 520 ms, with a green ring out '
+      + 'from the card and a small jolt, and each number goes up as its shard lands, not before. It is gone by 1100 ms. The board is never darkened, nothing is drawn on the stat badges, and the shake is small. '
+      + 'It plays in place of the Beast ribbon for Grim only. Every time his Echo goes off is one full effect of its own, one after another (a Sylus, a rune, two Grims). When a Sylus makes it go off again, the next mask rises as his ring closes, with that repeat\'s own shards and numbers, never late and never twice. With no Beast to give to, the mask still breaks and no shard flies. '
+      + 'When he falls his slot stays open until the last shards have landed, so the mask never covers another card. A Grim that has not died stays where he is: the mask rises over his card, and his own share lands with the rest. A Beast that arrives later and inherits the gift never raises the mask again. Cut in two by Brakka\'s Clean Cut, the halves are how his card leaves: it does not come back whole to burn. '
+      + 'It is the same in combat, the Shop and at End of Turn, on both sides, and at the fight\'s speed. A Skip draws nothing and ends on the same numbers. '
+      + 'Sound, Bone and Bell: a low bell as the mask rises, the fire in its eyes, the break, and one soft hit for all the Beasts together, played no louder than the game\'s other special effects. Grim\'s voice lines are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'For Grim, let\'s use the skull breaks with Bone and Bell, and let\'s reduce the overall effect size and intensity by about 30%. And let\'s reduce the sound of the bell by about 50%. And then we can start a session and build this in game.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effect sounds', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/ui/src/grimSkull/skullMix.ts; packages/ui/src/grimSkull/skullDraw.ts; packages/ui/src/grimSkull/skullFx.ts; packages/ui/src/grimSkull/maskMesh.ts; packages/ui/src/grimSkull/shopSkulls.ts; packages/ui/src/choreo/grimSkull.ts; packages/ui/src/useCombatReplay.ts (breakSkulls); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (grimGain, splitShopGifts); packages/ui/src/choreographer/consequencePresenters.ts (echoOwner)' },
+    ],
+    contentIds: ['grim'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/grim-skull-breaks). PARTIAL: which fight events are his Echo, the beat waits, the plays and their cleanup, the Shop plan, the landing times and the four sound gains are pinned by the test. '
+      + 'The sound was measured at -18.2 dB as first built, against about -20 to -27 dB for the game\'s other special effects; every gain is now 0.46 of that, which puts it at about -24.3 dB with the same balance. '
+      + 'The combat and Shop hooks were checked on filmed frames of the real game, not by a test. From 2026-12-20 a Sylus repeat breaks its own mask in a fight, the Shop and at End of Turn, and the shown numbers were read off every filmed frame. A Shout repeated by a Drakko that sets him off is pinned on its plan only, not filmed. '
+      + 'Destroyed in the Shop, his card leaves with the Shop\'s own destroy pop instead of burning. Armadiyo gives the same kind of gift and keeps the stock ribbon.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/grimSkull/grimSkull.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
 ];

@@ -2,19 +2,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HERO_ATTACK_STYLES } from '../heroBlast/heroAttackStyle';
-import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CARD_FX_DIRS, CODE_FX_CLIPS } from './codeClips';
+import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 
 /** Re-run the scan `codeClips.ts` is a snapshot of: every `'fx/<slug>'` literal in a non-test source file whose clip
  *  is in `audio/fx/`, split by where it is named: inside a `hero<Style>/` folder (that attack style's own clips), inside a
- *  card's own folder (`CARD_FX_DIRS`) or anywhere else (shared). The pack shop and pack opener are skipped (`MENU_ONLY_DIRS`): menu screens that never run in a fight,
+ *  card's own folder (`CARD_DIRS`) or anywhere else (shared). The pack shop and pack opener are skipped (`MENU_ONLY_DIRS`): menu screens that never run in a fight,
  *  so a phone decodes their clips when they first play there, not ahead of every fight. */
 const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progression', 'packOpening')];
+/** Folders that are one card's effect: the clips they name are that card's own (R-BRAKKA-CUT-01). A folder can belong to
+ *  more than one card id (Flashover's fuse also plays on the Flashover Suulo evolves into, R-FX-FLASHOVER-FUSE-01). */
+const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
+  cleanCut: ['dw_brakka'],
+  grimSkull: ['grim'],
+  flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
+};
 function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: Record<string, string[]> } {
   const root = path.join(__dirname, '..');
   const bank = new Set(fs.readdirSync(path.join(__dirname, 'fx')).map((f) => f.replace(/\.(mp3|wav)$/, '')));
   const shared = new Set<string>();
-  const by: Record<string, Set<string>> = {};
-  const card: Record<string, Set<string>> = {};
+  const by: Record<string, Set<string>> = {}, card: Record<string, Set<string>> = {};
   const walk = (d: string): void => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
@@ -25,15 +31,15 @@ function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: 
         for (const m of fs.readFileSync(p, 'utf8').matchAll(/['"`]fx\/([A-Za-z0-9_-]+)['"`]/g)) {
           if (!bank.has(m[1]!)) continue;
           if (style) (by[style] ??= new Set()).add(`fx/${m[1]}`);
-          else if (Object.prototype.hasOwnProperty.call(CARD_FX_DIRS, top)) (card[top] ??= new Set()).add(`fx/${m[1]}`);
+          else if (Object.prototype.hasOwnProperty.call(CARD_DIRS, top)) for (const id of CARD_DIRS[top]!) (card[id] ??= new Set()).add(`fx/${m[1]}`);
           else shared.add(`fx/${m[1]}`);
         }
       }
     }
   };
   walk(root);
-  const sorted = (o: Record<string, Set<string>>): Record<string, string[]> => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v].sort()]));
-  return { shared: [...shared].sort(), byStyle: sorted(by), byCard: sorted(card) };
+  const lists = (r: Record<string, Set<string>>): Record<string, string[]> => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, [...v].sort()]));
+  return { shared: [...shared].sort(), byStyle: lists(by), byCard: lists(card) };
 }
 
 describe('CODE_FX_CLIPS / ATTACK_FX_CLIPS (R-TOUCH-AUDIO-QUALITY-01, R-AUDIO-PREWARM-ATTACKS-01)', () => {
@@ -41,7 +47,7 @@ describe('CODE_FX_CLIPS / ATTACK_FX_CLIPS (R-TOUCH-AUDIO-QUALITY-01, R-AUDIO-PRE
     const s = scan();
     expect([...CODE_FX_CLIPS].sort()).toEqual(s.shared);
     expect(Object.fromEntries(Object.entries(ATTACK_FX_CLIPS).map(([k, v]) => [k, [...v].sort()]))).toEqual(s.byStyle);
-    expect(Object.fromEntries(Object.entries(CARD_FX_CLIPS).map(([k, v]) => [k, [...v].sort()]))).toEqual(s.byCard);
+    expect(CARD_FX_CLIPS).toEqual(s.byCard);
   });
 
   it('every attack folder with clips is a real hero-attack style (so the prewarm can find it by style)', () => {

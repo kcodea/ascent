@@ -19,8 +19,8 @@ export const SET5_NEUTRALS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'sell', count: 4 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } }, // owner balance 2026-12-15 (was 6)
-    text: '**Quest:** **Sell 4** minions. **Reward:** **Evolve** into **Stopwatch**.',
-    goldenText: '**Quest:** **Sell 4** minions. **Reward:** **Evolve** into **Stopwatch**.',
+    text: 'When you **Sell 4** minions, **Evolve** into **Stopwatch**.',
+    goldenText: 'When you **Sell 4** minions, **Evolve** into **Stopwatch**.',
   },
   {
     // Stopwatch's reward form. OWNER BALANCE 2026-12-11: "Start of Turn: Get a random minion of your most common type"
@@ -50,9 +50,9 @@ export const SET5_NEUTRALS: CardDef[] = [
     health: 3,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'turns', count: 1 }, reward: { kind: 'discover', aboveShopTier: 1 } },
-    text: '**Quest:** survive a turn. **Reward:** **Discover** a minion from the tier above you.',
-    goldenText: '**Quest:** survive a turn. **Reward:** **Discover 2** minions from the tier above you.',
+    quest: { goal: { kind: 'turns', count: 2 }, reward: { kind: 'discover', aboveShopTier: 1 } }, // owner 2026-12-19: 2 turns (was 1)
+    text: '**Quest:** survive **2** turns. **Reward:** **Discover** a minion from the tier above you.',
+    goldenText: '**Quest:** survive **2** turns. **Reward:** **Discover 2** minions from the tier above you.',
   },
   {
     // TRIPLE SEEKER: its type is rolled when the card SHOWS UP (a Shop offer, or the moment it reaches your hand any

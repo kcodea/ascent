@@ -9,8 +9,13 @@ import { warmStars } from './riftStars/starFx';
 import { warmEdge } from './soulEdge/edgeFx';
 import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
+import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
+import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmEchoAgain } from './sylusEcho/echoFx';
+import { warmCleanCut } from './cleanCut/cutFx';
+import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -300,8 +305,13 @@ export function Game() {
     warmSolarWave(); // Sunmane's Solar Wave: its textures painted, one stage built, its three sounds decoded
     paintSunArcs(); // …and the arc's three weights + its flare, painted once for the cards' CSS
     warmHitClatter(); // a massive hit's thud
+    warmCaptainHorn(); // Warhorn Captain's Shout: its shaders linked and its sounds decoded before the first one
+    warmEchoAgain(); // Sylus's repeats: the same, for his smoke and the ghost
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
+    warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
+    warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
+    warmSecondBeat(); // Drakko's heartbeat: the same
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

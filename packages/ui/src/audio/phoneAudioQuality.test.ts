@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
 import { buildClipIndex, clipsOfDef, prewarmList } from './clipIndex';
-import { ATTACK_FX_CLIPS, CODE_FX_CLIPS, cardCodeClips } from './codeClips';
+import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 import { createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, phoneDecodeRate, phoneMono } from './phoneAudio';
 
 const prewarmSpy = vi.hoisted(() => vi.fn(() => 0));
@@ -39,7 +39,7 @@ function shippedDefs(): Record<string, unknown> {
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   return out;
 }
-const realIndex = () => buildClipIndex(shippedDefs(), rawBindings, Object.keys(DIRECT_CALL_SITES), bankNames(), CODE_FX_CLIPS, ATTACK_FX_CLIPS, cardCodeClips());
+const realIndex = () => buildClipIndex(shippedDefs(), rawBindings, Object.keys(DIRECT_CALL_SITES), bankNames(), CODE_FX_CLIPS, ATTACK_FX_CLIPS, CARD_FX_CLIPS);
 
 /** Seconds of audio in an MP3 (frame headers) or a WAV (data chunk). */
 function clipSeconds(file: string): number {
@@ -160,6 +160,19 @@ describe('clip index (the shipped defs + bindings)', () => {
     expect(prewarmList(idx, { heroChoices: ['h'], attackStyles: ['soccer'] })).toEqual([]);
   });
 
+  it('Grim\'s own clips come with Grim, not with every game (R-GRIM-SKULL-01)', () => {
+    const idx = realIndex();
+    expect(idx.forCard('grim')).toEqual(expect.arrayContaining(CARD_FX_CLIPS.grim!.filter((c) => !idx.common.has(c))));
+    for (const c of CARD_FX_CLIPS.grim!) expect(idx.code).not.toContain(c);
+  });
+
+  it('a card\'s own clips named in code are decoded ahead for that card, and not for every game (R-BRAKKA-CUT-01)', () => {
+    const idx = realIndex();
+    const ready = new Set([...idx.common, ...idx.forCard('dw_brakka')]);
+    for (const c of CARD_FX_CLIPS.dw_brakka!) expect(ready.has(c), c).toBe(true);
+    expect(idx.code).not.toContain('fx/combo-heavy');
+  });
+
   it('a busy game\'s working set fits the phone LRU with room to spare', () => {
     const idx = realIndex();
     // The worst case: the 31 cards with the most clip audio (7 board + 10 hand + 7 Shop + 7 foes), the biggest hero,
@@ -169,7 +182,7 @@ describe('clip index (the shipped defs + bindings)', () => {
     // the most UNIQUE clip audio: picked greedily by what each adds over the clips already counted (R-FX-SELL-01's
     // shared `sell` clip on 15 cards is one clip, not fifteen).
     // Every card with clips of its own: the bound ones and the ones whose coded effect names clips (CARD_FX_CLIPS).
-    const perCard = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(cardCodeClips())])].map((id) => new Set(idx.forCard(id)));
+    const perCard = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(CARD_FX_CLIPS)])].map((id) => new Set(idx.forCard(id)));
     const counted = new Set<string>();
     let cards = 0;
     for (let k = 0; k < 31; k++) {
@@ -186,7 +199,9 @@ describe('clip index (the shipped defs + bindings)', () => {
     const [a1 = 0, a2 = 0] = Object.keys(ATTACK_FX_CLIPS).map(attackBytes).sort((a, b) => b - a);
     // A code clip a counted card already plays is that same cached clip (once by name), so it is not counted twice
     // (Sunmane's call is both his card clip and the Solar Wave's launch, R-FX-SUNMANE-WAVE-01).
-    const code = idx.code.filter((c) => !counted.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
+    // Nor is one of the `common` clips: those are held for the whole session OUTSIDE this cache (sfx.ts `isResidentClip`)
+    // and have their own budget above.
+    const code = idx.code.filter((c) => !counted.has(c) && !idx.common.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
     const working = cards + heroes + code;
     expect(working).toBeGreaterThan(0);
     expect(working).toBeLessThan(PHONE_AUDIO_LRU_BYTES * 0.9);

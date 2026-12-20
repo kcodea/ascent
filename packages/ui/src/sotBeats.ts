@@ -24,7 +24,11 @@
  * Presentation only — the run state committed at `resolveCombat`; skipping or missing a beat changes nothing.
  */
 import type { SotBeatFx } from '@game/sim';
+import { BEAT, BEAT_AFTER_MS } from './drakkoBeat/beatTiming';
+import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from './sylusEcho/echoTiming';
 import type { WipeState } from './wipeMachine';
+import { hornReadMs } from './captainHorn/hornTiming';
+import { isHornFx } from './choreo/captainHorn';
 
 /** Breath between the return wipe coming fully to rest and the first Start-of-Turn beat. */
 export const SOT_POST_WIPE_PAD_MS = 300;
@@ -51,11 +55,14 @@ export const SOT_QUIET_TAIL_MS = 380;
 export type SotArrivalZone = 'hand' | 'board' | 'shop';
 
 type Source = SotBeatFx['source'];
+type SotRepeat = NonNullable<SotBeatFx['shoutAgain']>[number] | NonNullable<SotBeatFx['echoAgain']>[number];
 export type SotCue =
   | { at: number; kind: 'pulse'; beat: number; source: Source; procs?: SotBeatFx['procs']; equipFx?: SotBeatFx['equipFx'] }
-  | { at: number; kind: 'gain'; beat: number; source: Source; uid: string; attack: number; health: number }
+  | { at: number; kind: 'gain'; beat: number; source: Source; uid: string; attack: number; health: number; /** The repeat of Drakko's or Sylus's that gave it. */ repeat?: SotRepeat }
   | { at: number; kind: 'keyword'; beat: number; source: Source; uid: string; keyword: string; index: number }
-  | { at: number; kind: 'arrive'; beat: number; source: Source; zone: SotArrivalZone; uid: string };
+  | { at: number; kind: 'arrive'; beat: number; source: Source; zone: SotArrivalZone; uid: string }
+  | { at: number; kind: 'shoutAgain'; beat: number; source: Source; repeat: NonNullable<SotBeatFx['shoutAgain']>[number] }
+  | { at: number; kind: 'echoAgain'; beat: number; source: Source; repeat: NonNullable<SotBeatFx['echoAgain']>[number] };
 
 /** A beat's new cards, in the order they land: board first (next to the gains), then the hand, then the shop. */
 export function sotArrivals(b: SotBeatFx): { zone: SotArrivalZone; uid: string }[] {
@@ -64,6 +71,18 @@ export function sotArrivals(b: SotBeatFx): { zone: SotArrivalZone; uid: string }
     ...(b.handGrants ?? []).map((uid) => ({ zone: 'hand' as const, uid })),
     ...(b.shopAdds ?? []).map((uid) => ({ zone: 'shop' as const, uid })),
   ];
+}
+
+/** Warhorn Captain's Shouts behind this gain, one entry per Captain (R-CAPTAIN-HORN-01: an Ancient can set his Shout off here).
+ *  With `repeat`, the ones that repeat made go off; without, the ones no repeat did. */
+export function sotHornsOn(b: SotBeatFx, uid: string, repeat?: SotRepeat): { uid: string; fires: number }[] {
+  const by = new Map<string, number>(), spans = [...(b.shoutAgain ?? []), ...(b.echoAgain ?? [])].flatMap((r) => ('fx' in r ? r.fx : [[r.fxStart, r.fxEnd] as const]).map(([from, to]) => ({ r, from, to })));
+  (b.buffFx ?? []).forEach((e, i) => {
+    if (e.targetUid !== uid || !isHornFx(e)) return;
+    const k = (b.buffFxAt ?? 0) + i, owner = spans.filter((s) => s.from <= k && k < s.to).sort((x, y) => x.to - x.from - (y.to - y.from))[0]?.r;
+    if (owner === repeat) by.set(e.sourceUid!, (by.get(e.sourceUid!) ?? 0) + e.shoutFires!);
+  });
+  return [...by].map(([source, fires]) => ({ uid: source, fires }));
 }
 
 /** The cue list for a batch of Start-of-Turn beats, in ms from the moment the wipe came to rest. Every cue sits at or
@@ -80,7 +99,16 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
     const lead = Math.max(SOT_PULSE_LEAD_MS, leadOf?.(b) ?? 0);
     const first = t + lead;
     let last = -1;
-    b.gains.forEach((g, j) => {
+    // What each repeat a Drakko (R-DRAKKO-BEAT-01) or a Sylus (R-SYLUS-ECHO-AGAIN-01) added gave is that repeat's own: it lands after
+    // his beat or his smoke, below. No two repeats claim the same gain (the sim credits the innermost one).
+    const repeats = [...(b.shoutAgain ?? []).map((repeat) => ({ kind: 'shoutAgain' as const, repeat })), ...(b.echoAgain ?? []).map((repeat) => ({ kind: 'echoAgain' as const, repeat }))];
+    const theirs = new Set(repeats.flatMap((r) => r.repeat.arrivals));
+    const gains = repeats.length === 0 ? b.gains : b.gains.map((g) => {
+      const mine = repeats.flatMap((r) => r.repeat.gains).filter((x) => x.uid === g.uid);
+      return { ...g, attack: Math.max(0, g.attack - mine.reduce((n, x) => n + x.attack, 0)), health: Math.max(0, g.health - mine.reduce((n, x) => n + x.health, 0)) };
+    }).filter((g) => g.attack > 0 || g.health > 0);
+    const arrivals = sotArrivals(b);
+    gains.forEach((g, j) => {
       last = first + j * SOT_GAIN_STAGGER_MS;
       cues.push({ at: last, kind: 'gain', beat: i, source: b.source, uid: g.uid, attack: g.attack, health: g.health });
     });
@@ -91,11 +119,22 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
       cues.push({ at: last, kind: 'keyword', beat: i, source: b.source, uid: k.uid, keyword: k.keyword, index: j });
     });
     const arriveFrom = last < 0 ? first : last + SOT_GAIN_STAGGER_MS;
-    sotArrivals(b).forEach((a, k) => {
+    arrivals.filter((a) => !theirs.has(a.uid)).forEach((a, k) => {
       last = arriveFrom + k * SOT_ARRIVE_STAGGER_MS;
       cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid });
     });
+    for (const r of repeats) {
+      const { repeat } = r, shout = r.kind === 'shoutAgain';
+      const stir = last < 0 ? first : last + (shout ? BEAT_AFTER_MS : ECHO_AGAIN_AFTER_MS), pay = stir + (shout ? BEAT : ECHO_AGAIN).payout;
+      last = pay;
+      cues.push({ at: stir, beat: i, source: b.source, ...r });
+      repeat.gains.forEach((g, j) => { last = pay + j * SOT_GAIN_STAGGER_MS; cues.push({ at: last, kind: 'gain', beat: i, source: b.source, ...g, repeat }); });
+      const from = last;
+      arrivals.filter((a) => repeat.arrivals.includes(a.uid)).forEach((a, k) => { last = from + k * SOT_ARRIVE_STAGGER_MS; cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid }); });
+    }
     t = last < 0 ? t + Math.max(SOT_QUIET_TAIL_MS, lead + (lead > SOT_PULSE_LEAD_MS ? SOT_GAIN_STAGGER_MS : 0)) : last + SOT_BEAT_TAIL_MS;
+    // …and the beat stays up until every horn in it has sounded.
+    for (const c of cues) if (c.beat === i && c.kind === 'gain') t = Math.max(t, c.at + hornReadMs(Math.max(0, ...sotHornsOn(b, c.uid, c.repeat).map((h) => h.fires))));
   });
   return { cues, durationMs: beats.length ? t : 0 };
 }

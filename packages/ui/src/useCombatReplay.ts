@@ -4903,6 +4903,9 @@ export function useCombatReplay(
           spreadGateMs: sunPlan ? WAVE.lead + sunPlan.gate : undefined,
           // IMMUNE WHILE ATTACKING: the engine flagged this swing as one its immunity covers (a spent charge never is).
           immune: cur.primary.immune === true,
+          // CHARGE / DECOY (R-CHARGE-01 / R-DECOY-01): the engine's own marks on the swing.
+          charge: cur.primary.charge === true,
+          decoyFrom: cur.primary.decoyFrom ? findEl(cur.primary.decoyFrom) : null,
           hitDamage: hitDamageOf(events, cur.start),
           onCritImpact: cur.primary.crit ? () => setCritShake((n) => n + 1) : undefined,
           // Flurry (W): the engine fires the wind-slash gust on the EXTRA swing (swing ≥ 1). Check the unit's

@@ -448,6 +448,8 @@ const KEYWORD_CONTRACTS: ReadonlyArray<{ code: Keyword; name: string; semantics:
   { code: 'EG', name: 'Engraved', semantics: 'stat gains during combat carry back to the run board permanently' },
   { code: 'RW', name: 'Resilient Ward', semantics: 'a Ward that takes 2 hits to break: the first hit is absorbed and leaves a plain Ward, the second breaks it; carried alongside Ward (DS)' },
   { code: 'RC', name: 'Ricochet', semantics: 'when this attacks, half the damage it deals its target (rounded up) is also dealt to 2 random other enemy minions, in the same clash; never the hero' },
+  { code: 'CH', name: 'Charge', semantics: 'takes half damage (rounded down) from the hit back of the minion it attacks, during its own attack only; never from being attacked or from effects' },
+  { code: 'DY', name: 'Decoy', semantics: 'when summoned in combat, the next enemy attack at its side hits it instead; if that kills it, the attacker then makes a separate attack at its first target' },
   { code: 'RB', name: 'Rebirth', semantics: 'when this dies it returns once with its FULL current body — stats, buffs, keywords and effects (Rise returns the printed body at 1 Health); resolved before Rise, spent on the return' },
 ];
 

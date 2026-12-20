@@ -68,7 +68,7 @@ const nameOf = (id: string): string => CARD_INDEX[id]?.name ?? id;
 /** Player-facing names of the keywords an Engraved minion can keep (`ENGRAVE_KEEPS_KEYWORDS`), the renamed terms. */
 const KEPT_KEYWORD_NAME: Partial<Record<Keyword, string>> = {
   T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave',
-  IMM: 'Immune', ST: 'Stealth', CR: 'Critical Strike',
+  IMM: 'Immune', ST: 'Stealth', CR: 'Critical Strike', CH: 'Charge', DY: 'Decoy',
 };
 /** "+Ward +Taunt": the chip for keywords an Engraved minion kept. A Resilient Ward rides beside its Ward, so the pair
  *  prints once, as the Resilient Ward. */

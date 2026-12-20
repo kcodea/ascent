@@ -22,7 +22,7 @@ export interface FuzzPool {
   tribes: readonly Tribe[];
 }
 
-const EXTRA_KEYWORDS: Keyword[] = ['T', 'DS', 'W', 'R', 'RB', 'EG', 'CR', 'C', 'RC', 'V', 'RW', 'IMM'];
+const EXTRA_KEYWORDS: Keyword[] = ['T', 'DS', 'W', 'R', 'RB', 'EG', 'CR', 'C', 'RC', 'V', 'RW', 'IMM', 'CH', 'DY'];
 
 /** Every boolean combat flag in `QuestCombatMods` (the rune / quest / hero switchboard). */
 const BOOL_FLAGS = (

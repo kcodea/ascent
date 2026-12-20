@@ -2054,7 +2054,7 @@ export function seedEchoNote(stacks: number | undefined): string {
 /** The keyword a granted summon Echo's token gets, as cards print it. */
 const ECHO_TOKEN_KEYWORD: Readonly<Record<string, string>> = {
   T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave',
-  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter',
+  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter', CH: 'Charge', DY: 'Decoy',
 };
 const pluralName = (name: string): string => (/[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`);
 

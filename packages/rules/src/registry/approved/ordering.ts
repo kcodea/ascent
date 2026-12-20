@@ -1406,4 +1406,33 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Destroyed in the Shop, his card leaves with the Shop\'s own destroy pop instead of burning. Armadiyo gives the same kind of gift and keeps the stock ribbon.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/grimSkull/grimSkull.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-RACHEL-HORNS-01',
+    title: 'Rad Rachel\'s Lightning Horns: her gift runs down the row as lightning, and each number goes up as it is struck',
+    statement:
+      'When Rad Rachel gives your minions stats (a Demon dealt damage), two horns of lightning curl up from behind her card, past her top edge on your side and turned over on the enemy side, '
+      + 'and their tips strike her neighbours. The lightning jumps minion to minion, about 47 ms each, out to both ends of her row, on the table around the cards and never over the art or the stat numbers. '
+      + 'Each minion it reaches flashes white hot for a moment and two soft, slightly blurred rings leave its card, white at the centre and fading into a faint purple haze; its number goes up on that strike, not before and not after. '
+      + 'Rachel is struck at 90 ms, the last minion of a full row by about 280, and everything is gone by about 500; a small shake goes with the strike. The board is never darkened. '
+      + 'It replaces the Demon ribbon for Rachel only (Ruinous Lord, Impossible Todd and every other card keep theirs) and plays where the game already shows her reaction, so a fight is no longer for it. '
+      + 'Several triggers on one hit (two Rachels, or a Gasket Rally striking many minions) show one set of horns and one run with the numbers combined; a new trigger while her horns are still up sends a lighter run of lightning without horns. '
+      + 'It is the same in combat, the Shop and at End of Turn, on both sides, at every combat speed, and a Skip ends on the same numbers. '
+      + 'Sound, Electric, softer: a short wind-up, a soft electric zap and a touch of a heavy hit, once per trigger; a repeat plays only a quieter zap, two triggers on one moment are heard once, and a pile of them is softened and capped so it never grates over a long fight.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page, picking it', quote: 'For Rad Rachel, I really like the lightning horns option' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the rings (the Softer Rings version)', quote: 'the two rings that burst out from each unit are slightly subdued and maybe slightly blurred just a little bit, but we still have that light, bright, white, hot energy feel' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the sound', quote: 'this effect will be triggering multiple times each combat? So I want to make sure that the sound isn\'t too grating over time' },
+      { kind: 'code', ref: 'packages/ui/src/rachelHorns/hornsPlan.ts; packages/ui/src/rachelHorns/hornsDraw.ts; packages/ui/src/rachelHorns/hornsFx.ts; packages/ui/src/rachelHorns/hornsMix.ts; packages/ui/src/useCombatReplay.ts (stormRachels); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (End of Turn); packages/ui/src/sfx.ts (rachelHorns)' },
+    ],
+    contentIds: ['dm_radrachel'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/rachel-lightning-horns). PARTIAL: which buffs are hers, the hit times, the row distances, the horns\' height and direction, the lighter repeat, the picture budget, the Shop run, '
+      + 'the routing away from the stock ribbon and the sound mix and pile limits are pinned by the test. The combat and Shop hooks were checked on filmed frames of the real game (her in the middle, at an end, '
+      + 'on the enemy side, a Gasket burst and a full row of seven), not by a test. The horns reach 72% of the concept\'s height, because the game\'s two rows sit closer together than the concept\'s and the tips '
+      + 'went under the other row\'s cards. Fight length measured unchanged (about 20.4 s and 16.6 s for two seeded Demon fights, with and without it). The sound measures about -33 LUFS integrated, '
+      + 'about 3 dB under Drakko\'s heartbeat, at the level approved on the concept page.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rachelHorns/rachelHorns.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
 ];

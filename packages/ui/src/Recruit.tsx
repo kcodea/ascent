@@ -277,6 +277,7 @@ import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
+import { stormHold } from './rachelHorns/hornsFx';
 import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkulls';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoSkull } from './grimSkull/skullFx';
 import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
@@ -8583,6 +8584,7 @@ export function Recruit() {
           clangHeld = true;
           return;
         }
+        if (stormHold(from, uid, attack, health)) { clangHeld = true; return; }
         // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01), and the number waits for its shard.
         if (from.cardId === GRIM_ID && grimGain(from.uid, source, uid, attack, health)) return;
         fireBuffFx({

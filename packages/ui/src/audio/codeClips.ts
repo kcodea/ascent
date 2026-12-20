@@ -75,6 +75,10 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/universfield-ground-impact-352053',
     'fx/wrestle-bigslam',
   ],
+  dm_radrachel: [
+    'fx/combo-heavy',
+    'fx/rr-zap',
+  ],
   grim: [
     'fx/ancient-tendril-death-hit',
     'fx/grim-eyes-ignite',

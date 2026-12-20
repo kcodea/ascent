@@ -47,9 +47,11 @@ export interface ShopEchoInput {
   landsAfter?: (b: BuffFx) => number;
   /** A minion whose numbers another effect already holds (a Ruby's cascade): never held twice. */
   ownedElsewhere?: (uid: string) => boolean;
+  /** Records a Drakko repeat of the same action plays on its own beat (`drakkoBeatShop.ts`): not these repeats', nor what waits for them. */
+  taken?: ReadonlySet<BuffFx>;
 }
 
-export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, ownedElsewhere }: ShopEchoInput): ShopEchoPlan {
+export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, ownedElsewhere, taken }: ShopEchoInput): ShopEchoPlan {
   const cues: ShopEchoCue[] = [], buffAt = new Map<BuffFx, number>(), linkAt = new Map<ShoutLink, number>(), arriveAt = new Map<string, number>();
   /** The innermost repeat this slot of the action's buff log belongs to (a nested repeat is recorded after the one it sits in). */
   const ownerOf = (from: number, to = from + 1): number => {
@@ -77,7 +79,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
     const left = new Map(repeat.gains.filter((g) => !ownedElsewhere?.(g.uid)).map((g) => [g.uid, { attack: g.attack, health: g.health }]));
     for (let k = repeat.fxStart; k < repeat.fxEnd; k++) {
       const b = buffs[k];
-      if (!b || ownerOf(k) !== i) continue;
+      if (!b || ownerOf(k) !== i || taken?.has(b)) continue;
       const link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : pay;
       buffAt.set(b, at);
       const g = left.get(b.targetUid);
@@ -103,7 +105,9 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
     if (late.length) runLinks(late, t);
     const done = Math.max(...repeats.map((r) => r.fxEnd));
     for (let k = done; k < buffs.length; k++) {
-      const b = buffs[k]!, link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : t;
+      const b = buffs[k]!;
+      if (taken?.has(b)) continue;
+      const link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : t;
       buffAt.set(b, at);
       if (held(b) && (b.attack > 0 || b.health > 0)) cues.push({ at: at + (landsAfter?.(b) ?? 0), kind: 'gain', uid: b.targetUid, attack: Math.max(0, b.attack), health: Math.max(0, b.health) });
     }

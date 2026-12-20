@@ -28,12 +28,14 @@ export interface PlannedShoutLink {
   buffs: BuffFx[];
 }
 
-export function planShoutChain(links: readonly ShoutLink[], recruitBuffFx: readonly BuffFx[]): { links: PlannedShoutLink[]; claimed: Set<BuffFx> } {
+/** `beats`: the plan of the repeats a Drakko added this action (`drakkoBeatShop.ts`): the links leave room for them, and what
+ *  a repeat gave is left to its own beat. */
+export function planShoutChain(links: readonly ShoutLink[], recruitBuffFx: readonly BuffFx[], beats?: { linkAt: ReadonlyMap<ShoutLink, number>; owned: ReadonlySet<BuffFx> } | null): { links: PlannedShoutLink[]; claimed: Set<BuffFx> } {
   const claimed = new Set<BuffFx>();
   const out = links.map((link, k) => {
-    const buffs = recruitBuffFx.slice(link.fxStart, link.fxEnd);
+    const buffs = recruitBuffFx.slice(link.fxStart, link.fxEnd).filter((b) => !beats?.owned.has(b)), linkAtMs = beats?.linkAt.get(link) ?? k * SHOP_CHAIN_SLOT_MS;
     for (const b of buffs) claimed.add(b);
-    return { link, linkAtMs: k * SHOP_CHAIN_SLOT_MS, buffAtMs: k * SHOP_CHAIN_SLOT_MS + CHAIN_LINK_PACING.deliveryMs, buffs };
+    return { link, linkAtMs, buffAtMs: linkAtMs + CHAIN_LINK_PACING.deliveryMs, buffs };
   });
   return { links: out, claimed };
 }

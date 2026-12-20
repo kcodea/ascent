@@ -24,6 +24,7 @@
  * Presentation only — the run state committed at `resolveCombat`; skipping or missing a beat changes nothing.
  */
 import type { SotBeatFx } from '@game/sim';
+import { BEAT, BEAT_AFTER_MS } from './drakkoBeat/beatTiming';
 import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from './sylusEcho/echoTiming';
 import type { WipeState } from './wipeMachine';
 
@@ -57,6 +58,7 @@ export type SotCue =
   | { at: number; kind: 'gain'; beat: number; source: Source; uid: string; attack: number; health: number }
   | { at: number; kind: 'keyword'; beat: number; source: Source; uid: string; keyword: string; index: number }
   | { at: number; kind: 'arrive'; beat: number; source: Source; zone: SotArrivalZone; uid: string }
+  | { at: number; kind: 'shoutAgain'; beat: number; source: Source; repeat: NonNullable<SotBeatFx['shoutAgain']>[number] }
   | { at: number; kind: 'echoAgain'; beat: number; source: Source; repeat: NonNullable<SotBeatFx['echoAgain']>[number] };
 
 /** A beat's new cards, in the order they land: board first (next to the gains), then the hand, then the shop. */
@@ -82,10 +84,12 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
     const lead = Math.max(SOT_PULSE_LEAD_MS, leadOf?.(b) ?? 0);
     const first = t + lead;
     let last = -1;
-    // What each repeat a Sylus added gave is that repeat's own (R-SYLUS-ECHO-AGAIN-01): it lands after his smoke, below.
-    const repeats = b.echoAgain ?? [], theirs = new Set(repeats.flatMap((r) => r.arrivals));
+    // What each repeat a Drakko (R-DRAKKO-BEAT-01) or a Sylus (R-SYLUS-ECHO-AGAIN-01) added gave is that repeat's own: it lands after
+    // his beat or his smoke, below. No two repeats claim the same gain (the sim credits the innermost one).
+    const repeats = [...(b.shoutAgain ?? []).map((repeat) => ({ kind: 'shoutAgain' as const, repeat })), ...(b.echoAgain ?? []).map((repeat) => ({ kind: 'echoAgain' as const, repeat }))];
+    const theirs = new Set(repeats.flatMap((r) => r.repeat.arrivals));
     const gains = repeats.length === 0 ? b.gains : b.gains.map((g) => {
-      const mine = repeats.flatMap((r) => r.gains).filter((x) => x.uid === g.uid);
+      const mine = repeats.flatMap((r) => r.repeat.gains).filter((x) => x.uid === g.uid);
       return { ...g, attack: Math.max(0, g.attack - mine.reduce((n, x) => n + x.attack, 0)), health: Math.max(0, g.health - mine.reduce((n, x) => n + x.health, 0)) };
     }).filter((g) => g.attack > 0 || g.health > 0);
     const arrivals = sotArrivals(b);
@@ -104,11 +108,12 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
       last = arriveFrom + k * SOT_ARRIVE_STAGGER_MS;
       cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid });
     });
-    for (const repeat of repeats) {
-      const stir = last < 0 ? first : last + ECHO_AGAIN_AFTER_MS;
-      last = stir + ECHO_AGAIN.payout;
-      cues.push({ at: stir, kind: 'echoAgain', beat: i, source: b.source, repeat });
-      repeat.gains.forEach((g, j) => { last = stir + ECHO_AGAIN.payout + j * SOT_GAIN_STAGGER_MS; cues.push({ at: last, kind: 'gain', beat: i, source: b.source, ...g }); });
+    for (const r of repeats) {
+      const { repeat } = r, shout = r.kind === 'shoutAgain';
+      const stir = last < 0 ? first : last + (shout ? BEAT_AFTER_MS : ECHO_AGAIN_AFTER_MS), pay = stir + (shout ? BEAT : ECHO_AGAIN).payout;
+      last = pay;
+      cues.push({ at: stir, beat: i, source: b.source, ...r });
+      repeat.gains.forEach((g, j) => { last = pay + j * SOT_GAIN_STAGGER_MS; cues.push({ at: last, kind: 'gain', beat: i, source: b.source, ...g }); });
       const from = last;
       arrivals.filter((a) => repeat.arrivals.includes(a.uid)).forEach((a, k) => { last = from + k * SOT_ARRIVE_STAGGER_MS; cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid }); });
     }

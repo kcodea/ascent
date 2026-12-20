@@ -1962,6 +1962,10 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 ];
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
+/** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
+ *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
+const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
+let lastDrakkoBeatAt = -Infinity;
 /**
  * SYLUS'S ECHO AGAIN (R-SYLUS-ECHO-AGAIN-01), the owner's "Wraith" (2026-12-19): [ms after he stirs, clip, level, rate]. The rise at
  * half its first level (owner), and the surge timed so its LOUDEST moment (380 ms into the clip) is the Echo going off again.
@@ -2107,6 +2111,15 @@ export const sfx = {
         setTimeout(() => { for (const n of srcs) { try { n.stop(); } catch { /* ended */ } } release(); }, SKIP_FADE_S * 1000 + 60);
       },
     };
+  },
+  warmDrakkoBeat: (): void => { loadSample(DRAKKO_BEAT.clip); },
+  /** Drakko's heart, once for each Shout he makes go off again. Two at the same moment sound once. */
+  drakkoBeat: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastDrakkoBeatAt < 60) return null;
+    lastDrakkoBeatAt = now;
+    const voices = DRAKKO_BEAT.hits.map(([at, gain, rate]) => playFxSound(DRAKKO_BEAT.clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** One Echo called back by Sylus. Two at the same moment sound once. The skull brings its own burst (`pixiFx.deathrattle`). */
   echoAgain: (speed = 1): SfxHandle | null => {

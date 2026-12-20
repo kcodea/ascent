@@ -138,6 +138,18 @@ export interface EchoFiredConsequence extends ConsequenceBase {
   cardId: string;
 }
 /**
+ * A DRAKKO MAKES A SHOUT GO OFF AGAIN (R-DRAKKO-BEAT-01). Emitted once per repeat he adds, first inside that repeat's own
+ * nested trigger (trigger `shoutAgain`, source = the minion whose Shout it is, so what it gives is that minion's); what the repeat does follows as ordinary consequences, in
+ * one nested trigger per effect of the Shout, all with the same `repeatIndex`.
+ */
+export interface ShoutAgainConsequence extends ConsequenceBase {
+  type: 'shoutAgain';
+  /** That Drakko. */
+  drakkoUid: string;
+  target: ZoneTargetRef;
+  cardId: string;
+}
+/**
  * A SYLUS MAKES AN ECHO GO OFF AGAIN (R-SYLUS-ECHO-AGAIN-01). Emitted first inside the repeat's own nested trigger
  * (source = that Sylus, trigger `echoAgain`), one per repeat he adds; the repeat's effects follow as that trigger's
  * ordinary consequences. `target` is the body whose Echo it is, which may already have left the board.
@@ -263,6 +275,7 @@ export type ConsequenceEvent =
   | AuraChangedConsequence
   | CounterChangedConsequence
   | RubyPlayedConsequence
+  | ShoutAgainConsequence
   | FodderEatenConsequence
   | EchoFiredConsequence
   | EchoAgainConsequence;
@@ -292,6 +305,7 @@ export type ConsequenceDraft =
   | Omit<AuraChangedConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<CounterChangedConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<RubyPlayedConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
+  | Omit<ShoutAgainConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<FodderEatenConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<EchoFiredConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<EchoAgainConsequence, 'id' | 'sequence' | 'step' | 'parentId'>;

@@ -206,6 +206,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:deathrattleReplayAdjacentBattlecry:onDeath': { policy: 'ownBeat', family: 'echo', children: 'sequential' },
   'factory:deathrattleRubyStatGain:onDeath': { policy: 'ownBeat', family: 'echo' },
   'factory:deathrattleSummon:onDeath': { policy: 'ownBeat', family: 'echo' },
+  'system:echoAgain:repeat': { policy: 'ownBeat', family: 'echo' }, // one Echo repeat a Sylus adds (R-SYLUS-ECHO-AGAIN-01)
   'factory:deathrattleBuffRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Noggin (set 3)
   'factory:deathrattleBuffSpellPower:onDeath': { policy: 'ownBeat', family: 'echo' }, // Adeptus (set 3) / Skullblade
   'factory:deathrattleSummonOverflowBuff:onDeath': { policy: 'ownBeat', family: 'echo' },

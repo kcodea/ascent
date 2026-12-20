@@ -114,3 +114,40 @@ describe('in the Shop', () => {
     expect(reduce(after, { type: 'freeze' }).shoutAgainFx ?? []).toEqual([]);
   });
 });
+
+describe('with a Sylus on the board too (R-SYLUS-ECHO-AGAIN-01): one action can hold both kinds of repeat', () => {
+  const both = (x: Partial<RunState>): RunState => shop({ board: [bc('dr', 'd2_broodfire'), bc('dr2', 'd2_broodfire'), bc('d', 'drummer'), bc('s', 'sylus')], ...x });
+  const owner = (after: RunState, k: number): number => (after.shoutAgainFx ?? []).filter((r) => r.fx.some(([a, b]) => a <= k && k < b)).length;
+  /** Nothing is credited twice: each card arrived with one repeat, and no minion's repeats add up to more than it gained. */
+  const sound = (before: RunState, after: RunState): void => {
+    const all = [...(after.shoutAgainFx ?? []), ...(after.echoAgainFx ?? [])], came = all.flatMap((r) => r.arrivals);
+    expect(new Set(came).size).toBe(came.length);
+    for (const was of before.board) {
+      const now = after.board.find((c) => c.uid === was.uid), mine = all.flatMap((r) => r.gains).filter((g) => g.uid === was.uid);
+      if (!now) continue;
+      expect(mine.reduce((n, g) => n + g.attack, 0)).toBeLessThanOrEqual(now.attack - was.attack);
+      expect(mine.reduce((n, g) => n + g.health, 0)).toBeLessThanOrEqual(now.health - was.health);
+    }
+  };
+  it('a Shout that sets off an Echo (Crypt Broker): what Sylus\'s repeat gave is his, not also Drakko\'s', () => {
+    let inside = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = both({ rngCursor: seed * 7919, hand: [bc('cb', 'cryptbroker')] }), after = reduce(s, { type: 'play', uid: 'cb' } as Action);
+      expect(after.shoutAgainFx).toHaveLength(1);
+      sound(s, after);
+      for (const e of after.echoAgainFx ?? []) for (let k = e.fxStart; k < e.fxEnd; k++) { inside++; expect(owner(after, k)).toBe(0); }
+    }
+    expect(inside).toBeGreaterThan(0); // some of those Echoes did buff the board
+  });
+  it('an Echo that sets off Shouts (Dawnclaw): what Drakko\'s repeat gave is his, not also Sylus\'s', () => {
+    const s = both({ hand: [bc('gr', 'graverobber')] });
+    s.board.splice(1, 0, bc('dawn', 'b2_dawnclaw'));
+    const played = reduce(s, { type: 'play', uid: 'gr' } as Action), aimed = reduce(played, { type: 'battlecryTarget', targetUid: 'dawn' } as Action);
+    const after = reduce(aimed, { type: 'resolveShopDeath' } as Action); // the death, and its Echo, land as their own action
+    const echo = (after.echoAgainFx ?? []).find((e) => e.targetUid === 'dawn')!;
+    const within = after.shoutAgainFx!.filter((r) => r.fx.some(([a, b]) => echo.fxStart <= a && b <= echo.fxEnd));
+    expect(within.length).toBeGreaterThan(0);
+    expect(within.some((r) => r.gains.length > 0)).toBe(true);
+    sound(aimed, after);
+  });
+});

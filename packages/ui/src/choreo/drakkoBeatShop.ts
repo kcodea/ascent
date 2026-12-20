@@ -47,9 +47,14 @@ export interface ShopBeatInput {
   landsAfter?: (b: BuffFx) => number;
   /** A minion whose numbers another effect already holds (a Ruby's cascade): never held twice. */
   ownedElsewhere?: (uid: string) => boolean;
+  /** The soonest a link may leave: one of Sylus's repeats sets it off, so his beat for that Shout comes after it (`echoAgainShop.ts`). */
+  linkFrom?: (l: ShoutLink) => number;
 }
 
-export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, ownedElsewhere }: ShopBeatInput): ShopBeatPlan {
+/** The buff records these repeats play on their own beats. */
+export const ownedByBeats = (repeats: readonly ShoutRepeat[], buffs: readonly BuffFx[]): Set<BuffFx> => new Set(repeats.flatMap((r) => r.fx.flatMap(([a, b]) => buffs.slice(a, b))));
+
+export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, ownedElsewhere, linkFrom }: ShopBeatInput): ShopBeatPlan {
   const after = (b: BuffFx | undefined): number => (b ? landsAfter?.(b) ?? 0 : 0);
   /** The innermost repeat a record belongs to (one nested in another is listed after it), -1 = the Shout's own fire. */
   const ownerOf = (k: number): number => {
@@ -79,7 +84,7 @@ export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, owned
     let fired = 0, landed = landOf(-1), link = -Infinity, prev = -1, spent = 0;
     for (const step of order) {
       if ('link' in step) {
-        const at = Math.max(link + SHOP_CHAIN_SLOT_MS, prev >= 0 ? Math.max(fired + BEAT_AFTER_MS * k, landed - CHAIN_LINK_PACING.deliveryMs) : 0, 0);
+        const at = Math.max(link + SHOP_CHAIN_SLOT_MS, prev >= 0 ? Math.max(fired + BEAT_AFTER_MS * k, landed - CHAIN_LINK_PACING.deliveryMs) : 0, linkFrom?.(step.link) ?? 0, 0);
         linkAt.set(step.link, at);
         link = at;
         fired = at + CHAIN_LINK_PACING.deliveryMs;

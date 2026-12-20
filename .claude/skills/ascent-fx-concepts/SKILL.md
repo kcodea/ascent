@@ -31,6 +31,9 @@ seconds. Nothing in the game changes until one of them picks.
 8. The bar is the Griff summon, the quest complete and the evolve effects.
 9. **Never darken the board** or anything behind the cards, unless the owner asks for it on that effect
    (R-FX-NO-DARKEN-01): no dimming, no shade, no dark smoke. Dust is pale.
+10. **A minion that makes another one go off again** (Sylus, Drakko, Chronos) reacts on ITSELF, sends one small mark to the other minion, and then
+   that minion's OWN effect plays again, unchanged, once per repeat. Keep it light: it can happen many times in a fight.
+11. **Subtle and arcane over literal.** Lean on smoky tendrils, wisps and soft light. Use few image cutouts.
 
 ## Steps
 

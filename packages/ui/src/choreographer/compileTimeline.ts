@@ -35,6 +35,7 @@ import type {
 import type { TriggerSourceRef } from '@game/core';
 import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
 import { BEAT, BEAT_AFTER_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
+import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from '../sylusEcho/echoTiming';
 
 export interface CompileOptions {
   config?: BeatConfigSnapshot;
@@ -140,8 +141,9 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     const { value: authored, provenance } = resolved.get(node.id)!;
     // A chain link (R-SHRIEKER-BEATS-01) takes the chain's slot shape first: its delivery waits for the link cue
     // to land, and its hold and recovery are trimmed so a wide board stays snappy.
-    // One of Drakko's repeats (R-DRAKKO-BEAT-01) has its own shape: his heart beats at once, and the Shout goes off as the ring closes.
-    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : chainLink ? chainLinkTiming(authored) : authored;
+    // A repeat has its own shape. Drakko's (R-DRAKKO-BEAT-01): his heart beats at once, and the Shout goes off as the ring closes. Sylus's
+    // (R-SYLUS-ECHO-AGAIN-01): he stirs at once, and the Echo pays as the ring closes.
+    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : node.trigger === ECHO_AGAIN_TRIGGER ? echoAgainTiming(authored) : chainLink ? chainLinkTiming(authored) : authored;
     // A paced repeat tick (R-REPEAT-04) plays the same beat SHAPE, scaled: every offset shrinks by one factor,
     // so the delivery still lands inside the beat and the stagger still reads as a wave.
     const value = pace && pace.scale !== 1 ? scaleTiming(linkedValue, pace.scale) : linkedValue;
@@ -277,26 +279,41 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     const shoutAgainAt = new Map<number, number>();
     let landedMs = siblingCursor;
     for (const d of deliveries) if (d.beatId === parentBeat.id && !isBoardDestroy(d.consequence)) landedMs = Math.max(landedMs, d.atMs);
+    // SYLUS'S REPEATS (R-SYLUS-ECHO-AGAIN-01) play one after another, each once what came before it has landed and read, and
+    // whatever the Echo's own trigger does after them waits for the last one.
+    const ownFrom = deliveries.length, parentScale = parentBeat.pace?.scale ?? 1;
+    let repeatEnd = 0;
     for (const child of children) {
       const { value } = resolved.get(child.id)!;
       const link = sequential && value.mode !== 'silent' ? linked.indexOf(child) : -1;
-      const repeat = child.trigger === SHOUT_AGAIN_TRIGGER && value.mode !== 'silent', parentScale = parentBeat.pace?.scale ?? 1;
-      let start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
-      if (repeat) {
+      const anchored = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
+      const shoutRepeat = child.trigger === SHOUT_AGAIN_TRIGGER && value.mode !== 'silent', echoRepeat = child.trigger === ECHO_AGAIN_TRIGGER && value.mode !== 'silent';
+      let start = Math.max(anchored, repeatEnd);
+      if (shoutRepeat) {
         const index = child.repeat?.index ?? 0, scale = parentScale * shoutAgainScale;
         const at = opensShoutAgain(child) ? undefined : shoutAgainAt.get(index);
-        start = at ?? landedMs + BEAT_AFTER_MS * scale;
+        start = at ?? Math.max(landedMs + BEAT_AFTER_MS * scale, repeatEnd);
         if (at === undefined) { shoutAgainAt.set(index, start); landedMs = start + BEAT.payout * scale; }
+      } else if (echoRepeat) {
+        for (let k = 0; k < deliveries.length; k++) {
+          const d = deliveries[k]!;
+          if (k < ownFrom && (d.beatId !== parentBeat.id || d.consequence.sequence > child.sequence)) continue;
+          if (d.beatId === parentBeat.id || repeatEnd === 0) start = Math.max(start, d.atMs + (d.consequence.kind === 'echoFired' ? ECHO_SKULL_READ_MS : ECHO_AGAIN_AFTER_MS) * parentScale);
+        }
       }
-      // What a repeat's own Shout triggers goes off with it, as the ring closes.
-      else if (parentNode.trigger === SHOUT_AGAIN_TRIGGER && link < 0) start = Math.max(parentBeat.startMs, start - value.deliveryOffsetMs * parentScale);
+      // What a repeat's own Shout or Echo triggers goes off with it, as the ring closes.
+      else if ((parentNode.trigger === SHOUT_AGAIN_TRIGGER || parentNode.trigger === ECHO_AGAIN_TRIGGER) && link < 0) start = Math.max(parentBeat.startMs, start - value.deliveryOffsetMs * parentScale);
       // A silent reaction still delivers its consequences (the projection must update) but occupies no time.
       // A reaction inside a PACED repeat tick is paced with it, or it would stretch the tick back out.
-      const pace = repeat && shoutAgainScale < 1 ? { accent: true, sharesSlot: false, ...parentBeat.pace, scale: parentScale * shoutAgainScale } : parentBeat.pace;
+      const pace = shoutRepeat && shoutAgainScale < 1 ? { accent: true, sharesSlot: false, ...parentBeat.pace, scale: parentScale * shoutAgainScale } : parentBeat.pace;
       const beat = makeBeat(child, start, 'reaction', parentBeat.id, pace, link >= 0 ? { index: link, count: linked.length, from: parentNode.source } : undefined);
       placeConsequences(child, beat);
       placeChildren(child, beat);
       if (link >= 0) siblingCursor = Math.max(siblingCursor, beat.recoveryEndMs);
+      if (echoRepeat) {
+        repeatEnd = beat.recoveryEndMs;
+        for (const d of deliveries) if (d.beatId === parentBeat.id && d.consequence.sequence > child.sequence && !isBoardDestroy(d.consequence)) d.atMs = Math.max(d.atMs, repeatEnd);
+      }
       if (value.mode !== 'silent' && beat.completionMs > parentBeat.completionMs) {
         parentBeat.completionMs = beat.completionMs;
         parentBeat.recoveryEndMs = beat.completionMs + parentBeat.config.recoveryMs;
@@ -393,6 +410,16 @@ function shoutAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
   const markers: Record<string, number> = {};
   for (const [key, ms] of Object.entries(v.deliveryMarkers)) markers[key] = ms + BEAT.payout - v.deliveryOffsetMs;
   return { ...v, deliveryOffsetMs: BEAT.payout, completionOffsetMs: BEAT.payout + 120, recoveryMs: 60, deliveryMarkers: { ...markers, 'shoutAgain.start': 0 } };
+}
+
+/** The trigger gameplay stamps on each Echo repeat a Sylus adds (`fireEchoAgain`, recruit.ts). */
+const ECHO_AGAIN_TRIGGER = 'echoAgain';
+/** An Echo's skull has popped, held and burst. */
+const ECHO_SKULL_READ_MS = 480;
+function echoAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
+  const markers: Record<string, number> = {};
+  for (const [key, ms] of Object.entries(v.deliveryMarkers)) markers[key] = ms + ECHO_AGAIN.payout - v.deliveryOffsetMs;
+  return { ...v, deliveryOffsetMs: ECHO_AGAIN.payout, completionOffsetMs: ECHO_AGAIN.payout + ECHO_AGAIN_AFTER_MS, recoveryMs: 60, deliveryMarkers: { ...markers, 'echoAgain.start': 0 } };
 }
 
 /** The quiet after one bite lands before the next one starts (the approved page's own gap). */

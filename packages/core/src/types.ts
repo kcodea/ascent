@@ -275,6 +275,24 @@ export function drakkoOfFire<M extends { uid: string; cardId: string; golden?: b
   return best && r % factor !== 0 ? best.uid : null;
 }
 
+/** The card whose added Echo fires each announce themselves (R-SYLUS-ECHO-AGAIN-01). */
+export const SYLUS_ID = 'sylus';
+
+/**
+ * WHICH Sylus makes each extra Echo fire: one uid per repeat he adds (two for a gilded one), in board order. The extra
+ * fires of one Echo are identical, so the first of them are called his and any others (Uron, a rune) stay unmarked.
+ * Presentation only: never changes a count.
+ */
+export function echoRepeatSources(minions: readonly { uid: string; cardId: string; golden?: boolean }[]): string[] {
+  const out: string[] = [];
+  for (const m of minions) {
+    if (m.cardId !== SYLUS_ID) continue;
+    out.push(m.uid);
+    if (m.golden) out.push(m.uid);
+  }
+  return out;
+}
+
 /** The board minions whose Shout aura (`shoutExtraAura`, Orivax) adds fires: the `boardShoutExtras` credit list. */
 export function boardShoutContributors<M extends { uid: string; cardId: string }>(
   minions: readonly M[],
@@ -3955,6 +3973,7 @@ export type CombatEvent = (
   | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string; /** PRESENTATION ONLY (R-FX-SUNMANE-WAVE-01): this buff is the spreading Rally (Sunmane, a carrier, Rune of the Sunpony), drawn as the Solar Wave. Absent on every other buff, and on logs from before 2026-12-18. */ rallySpread?: true } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
   | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; side?: Side } // an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
   | { type: 'epicFire'; source: string } // PRESENTATION ONLY (R-FX-EPIC-FIRE-01): an EPIC multiplier on the board (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve) just added fires / scaled a Ruby: `source` = that minion, which plays its On Watcher effect. No RNG, no step, no state.
+  | { type: 'echoAgain'; source: string; target: string } // PRESENTATION ONLY (R-SYLUS-ECHO-AGAIN-01): `source` (a Sylus) is about to make `target`'s Echo go off one more time. One event per repeat, logged right before that repeat's own events, so each repeat is its own counted moment. No RNG, no step, no state.
   | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true; /** PRESENTATION ONLY (R-DRAKKO-BEAT-01): the Drakko that added THIS fire (`drakkoOfFire`). Absent on every other fire. */ drakko?: string } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
   | { type: 'rally'; source: string; target: string } // Deathsayer's Rally fires `target`'s Deathrattle
   | { type: 'maxGold'; target: string; side: Side; amount: number } // Soulsman's Avenge raises your max Gold
@@ -4989,6 +5008,9 @@ export interface CombatContext {
    *  NOTE: this CONSUMES the once-per-combat first-Echo bonus, which is correct — a proc'd Echo is an Echo
    *  firing — so call it once per proc batch, not speculatively. */
   echoExtras?(minion: Minion): number;
+  /** PRESENTATION ONLY (R-SYLUS-ECHO-AGAIN-01): which Sylus adds each of those extra fires, see `echoRepeatSources`.
+   *  Read it right after `echoExtras`, on the same board. Consumes nothing. */
+  echoRepeatSources?(minion: Minion): string[];
   /** Run `fn` as ONE ECHO TRIGGER, through the same chokepoint a real death uses. Every "an Echo fired"
    *  payoff hangs off this — Rune of Aftershocks (+4/+4 to the board), Rune of the Burrow (a free refresh on
    *  a Beast Echo) — so a FORCED trigger (Echohorn Stag / Hawkus / Spots, Rune of the Herald, Rune of

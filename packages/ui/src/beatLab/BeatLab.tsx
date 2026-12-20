@@ -41,6 +41,7 @@ function describe(c: ConsequenceEvent): string {
     case 'cardSummoned': return `summon ${c.cardId} → ${t}`;
     case 'echoFired': return `echo fires ${c.cardId} @ ${t}`;
     case 'shoutAgain': return `Drakko: ${c.cardId}'s Shout again @ ${t}`;
+    case 'echoAgain': return `echo again ${c.cardId} @ ${t}`;
     case 'cardDestroyed': return `destroy ${t}`;
     case 'cardTransformed': return `transform ${t} → ${c.toCardId}`;
     case 'cardGranted': return `grant ${c.cardId} → ${t}`;

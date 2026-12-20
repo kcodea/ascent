@@ -42,3 +42,8 @@ and travels with it, then the Shout again in its own effect, 330 ms in.
   about -26, inside the -20 to -27 of the game's other special effects.
 - In the Shop, Gold, Rubies and Shop offer numbers from a repeat still show at once.
 - Humphry has no lunge in the game today. The ring follows combat strikes and row slides; a future leap moved by GSAP is followed as is.
+
+**Drakko and Sylus in one action.** A Shout can set off an Echo (Crypt Broker) and an Echo can set off Shouts (Dawnclaw), so one action can
+hold both kinds of repeat. The sim credits a gain or an arrival to the innermost repeat only, whichever kind it is (`recordShoutAgain`,
+`fireEchoAgain`), so the UI never holds a number twice. In the Shop Sylus's plan is made first: a Shout his repeat sets off leaves with it,
+and Drakko's beat for that Shout comes after.

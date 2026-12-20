@@ -30,12 +30,14 @@ import { createRun, reduceWithPresentation, type BoardCard, type RunState } from
 import { drakkoBeatLead, drakkoRepeatOf } from '../choreo/channels/drakkoRepeat';
 import { holdMs } from '../choreo/clock';
 import { compileMoments } from '../choreo/compile';
-import { holdShopBeats, offerBeat, planShopBeats, releaseShopBeat, type ShoutRepeat } from '../choreo/drakkoBeatShop';
+import { holdShopBeats, offerBeat, ownedByBeats, planShopBeats, releaseShopBeat, type ShoutRepeat } from '../choreo/drakkoBeatShop';
+import { holdShopEchoes, planShopEchoes, releaseShopEcho } from '../choreo/echoAgainShop';
 import { SHOP_CHAIN_SLOT_MS } from '../choreo/shoutChain';
 import { normalizePresentationBatch } from '../choreographer/adapters/presentationBatchAdapter';
 import { compileTimeline } from '../choreographer/compileTimeline';
 import { FireBuf, MAX_PICTURES } from '../felFire/fireMesh';
 import { NO_SOT_HOLDS, planSotBeats, sotHolding, type SotCue } from '../sotBeats';
+import { ECHO_AGAIN } from '../sylusEcho/echoTiming';
 import { auraAt, drakkoScale, drawBeat, newAura } from './beatDraw';
 import { beatsLive, clearSecondBeats, playSecondBeat } from './beatFx';
 import { BEAT, BEAT_AFTER_MS, BEATS_MAX_MS } from './beatTiming';
@@ -243,5 +245,40 @@ describe('at End of Turn', () => {
       for (const d of mine.filter((x) => x.consequence.kind !== 'shoutAgain')) expect(d.atMs).toBeGreaterThanOrEqual(b.startMs + BEAT.payout);
     }
     expect(two.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  });
+});
+
+describe('with Sylus on the board too (R-SYLUS-ECHO-AGAIN-01): an Echo that sets off Shouts holds both kinds of repeat', () => {
+  const mk = (id: string, uid: string): BoardCard => { const d = CARD_INDEX[id]!; return { uid, cardId: id, tribe: d.tribe, attack: d.attack, health: d.health, keywords: [...d.keywords], golden: false } as BoardCard; };
+  const board = (): BoardCard[] => [mk('d2_broodfire', 'e1'), mk('b2_dawnclaw', 'dawn'), mk('d2_broodfire', 'e2'), mk('drummer', 'd'), mk('sylus', 's')];
+  it('in the Shop, every number is held once, and no Shout goes off again before it went off', () => {
+    let run = { ...createRun(1, 'warden'), wave: 6, phase: 'recruit', tier: 6, embers: 40, board: board(), hand: [mk('graverobber', 'gr')] } as unknown as RunState;
+    for (const a of [{ type: 'play', uid: 'gr' }, { type: 'battlecryTarget', targetUid: 'dawn' }, { type: 'resolveShopDeath' }]) run = reduceWithPresentation(run, a as never, false).state;
+    const shouts = run.shoutAgainFx!, buffs = run.recruitBuffFx, links = run.shoutLinkFx!, zoneOf = (): null => null;
+    expect([shouts.length, run.echoAgainFx!.length]).toEqual([4, 1]);
+    const echo = planShopEchoes({ repeats: run.echoAgainFx!, buffs, links, zoneOf, taken: ownedByBeats(shouts, buffs) });
+    const beats = planShopBeats({ repeats: shouts, buffs, links, zoneOf, linkFrom: (l) => echo.linkAt.get(l) ?? 0 });
+    expect(buffs.filter((b) => echo.buffAt.has(b) && beats.owned.has(b))).toEqual([]);
+    const held = holdShopBeats(holdShopEchoes(NO_SOT_HOLDS, echo), beats.cues), given = [...shouts, ...run.echoAgainFx!].flatMap((r) => r.gains);
+    for (const uid of ['e1', 'e2']) {
+      const was = CARD_INDEX['d2_broodfire']!, now = run.board.find((c) => c.uid === uid)!, sum = given.filter((g) => g.uid === uid).reduce((n, g) => n + g.attack, 0);
+      expect(held.stats![uid]!.attack).toBe(sum);
+      expect(sum).toBeLessThanOrEqual(now.attack - was.attack); // never shown below what it was
+    }
+    for (const r of shouts) {
+      const link = links.find((l) => r.fx.some(([a, b]) => l.fxStart <= a && b <= l.fxEnd))!, stir = beats.cues.find((c) => c.kind === 'stir' && c.repeat === r)!;
+      expect(stir.at).toBeGreaterThan(echo.linkAt.get(link) ?? 0);
+    }
+    expect(echo.cues.reduce(releaseShopEcho, beats.cues.reduce(releaseShopBeat, held)).stats ?? null).toBeNull(); // and all of it lands
+  });
+  it('at End of Turn, each repeat opens inside its own Echo and every consequence is delivered', () => {
+    const s = { ...createRun(1, 'warden'), wave: 6, phase: 'recruit', questRecurringEndOfTurn: ['triggerLeftmostEcho'], board: board() } as unknown as RunState;
+    const t = compileTimeline(normalizePresentationBatch(reduceWithPresentation(s, { type: 'faceOmen' }, true).batch!));
+    const of = (trigger: string): typeof t.beats => t.beats.filter((b) => b.trigger === trigger).sort((a, b) => a.startMs - b.startMs);
+    const opens = t.consequenceDeliveries.filter((d) => d.consequence.kind === 'shoutAgain'), smoke = of('echoAgain');
+    expect([opens.length, smoke.length]).toEqual([4, 1]);
+    expect(opens.filter((d) => d.atMs < smoke[0]!.startMs)).toHaveLength(2); // the Echo's own two first, then his repeat's
+    expect(opens.filter((d) => d.atMs >= smoke[0]!.startMs + ECHO_AGAIN.payout)).toHaveLength(2);
+    expect(t.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   });
 });

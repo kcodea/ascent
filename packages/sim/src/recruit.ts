@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -43,7 +43,7 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
-import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -4008,7 +4008,11 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
   const extra = hasDR
     ? foldEchoExtraFires({ reaperExtras: reaper, beastRitualExtra, echoExtraAlways: ctx.state.echoExtraAlways ?? 0, firstEchoBonus })
     : 0;
-  for (let r = 0; r < extra; r++) fireOnce(); // re-fires read the same tally (value at death)
+  // Each repeat a Sylus adds is presented as its own (R-SYLUS-ECHO-AGAIN-01); the fires themselves are identical.
+  const again = extra > 0 ? echoRepeatSources(ctx.state.board.filter((c) => c.uid !== minion.uid)) : [];
+  for (let r = 0; r < extra; r++) { // re-fires read the same tally (value at death)
+    if (again[r] !== undefined) fireEchoAgain(ctx, again[r]!, minion, fireOnce); else fireOnce();
+  }
   if (hasDR) {
     ctx.state.deathrattlesTriggered += extra; // …then the extra triggers count for the quest/Grim tally
     // Record the Echo triggers (base + every extra fire) so the reducer's `deathrattle` quest tick counts this
@@ -4021,6 +4025,47 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
     // RUNE OF THE GUIDING STAR (Set 3 design pass): each Celestial Echo trigger casts a Star Crash on a random OTHER
     // friendly Celestial (the dying body is still on the board, vacating).
     if (ctx.state.questFlags?.runeGuidingStar && isTribe(minion, 'celestial')) runeGuidingStarShop(ctx.state, minion, 1 + extra);
+  }
+}
+
+/**
+ * Run ONE Echo repeat a Sylus adds, recorded as its own moment (R-SYLUS-ECHO-AGAIN-01): a nested trigger sourced on that
+ * Sylus for the beat system, and an `echoAgainFx` entry for the Shop, with what this repeat gave. READ-ONLY around
+ * `fire`: it snapshots and diffs, so the run is the same with or without it.
+ */
+function fireEchoAgain(ctx: RecruitContext, sylusUid: string, minion: BoardCard, fire: () => void): void {
+  const { state } = ctx;
+  const stats = new Map(state.board.map((c) => [c.uid, { attack: c.attack, health: c.health }]));
+  const had = new Set([...state.board, ...state.hand].map((c) => c.uid));
+  const shouts = (state.shoutAgainFx ?? []).length;
+  const list = (state.echoAgainFx ??= []);
+  const entry: EchoAgainFx = { sourceUid: sylusUid, targetUid: minion.uid, cardId: minion.cardId, fxStart: state.recruitBuffFx.length, fxEnd: 0, gains: [], arrivals: [] };
+  const inner = list.push(entry);
+  state.echoAgainFxSeq = (state.echoAgainFxSeq ?? 0) + 1;
+  withRecruitTrigger(
+    ctx,
+    {
+      phase: endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit',
+      source: { kind: 'minion', id: SYLUS_ID, uid: sylusUid, side: 'player', label: CARD_INDEX[SYLUS_ID]?.name },
+      trigger: 'echoAgain',
+      ...beatIdentity('system:echoAgain:repeat'),
+    },
+    () => {
+      if (ctx.collector.enabled) ctx.collector.emit({ type: 'echoAgain', target: { zone: 'board', uid: minion.uid, cardId: minion.cardId, side: 'player' }, cardId: minion.cardId, deliveryKey: 'echoAgain.start' });
+      fire();
+    },
+  );
+  entry.fxEnd = state.recruitBuffFx.length;
+  // A repeat nested in this one (an Echo that sets off another Echo, or a Shout Drakko repeats) owns what it gave.
+  const nested = [...list.slice(inner), ...(state.shoutAgainFx ?? []).slice(shouts)];
+  const taken = new Set(nested.flatMap((n) => n.arrivals));
+  entry.arrivals = [...state.board, ...state.hand].filter((c) => !had.has(c.uid) && !taken.has(c.uid)).map((c) => c.uid);
+  for (const c of state.board) {
+    const was = stats.get(c.uid);
+    if (!was) continue;
+    let attack = c.attack - was.attack, health = c.health - was.health;
+    for (const n of nested) for (const g of n.gains) if (g.uid === c.uid) { attack -= g.attack; health -= g.health; }
+    if (attack > 0 || health > 0) entry.gains.push({ uid: c.uid, attack: Math.max(0, attack), health: Math.max(0, health) });
   }
 }
 
@@ -13878,7 +13923,7 @@ function recordShoutAgain(ctx: RecruitContext, entry: ShoutAgainFx, index: numbe
   const { state } = ctx, list = (state.shoutAgainFx ??= []);
   const first = !list.includes(entry);
   if (first) { entry.link = state.shoutLinkFx?.length ?? 0; list.push(entry); state.shoutAgainFxSeq = (state.shoutAgainFxSeq ?? 0) + 1; }
-  const inner = list.length, fxStart = state.recruitBuffFx.length, asked = (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0);
+  const inner = list.length, echoStart = (state.echoAgainFx ?? []).length, fxStart = state.recruitBuffFx.length, asked = (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0);
   const stats = new Map(state.board.map((c) => [c.uid, { attack: c.attack, health: c.health }]));
   const had = new Set([...state.board, ...state.hand].map((c) => c.uid));
   withRecruitTrigger(
@@ -13897,10 +13942,12 @@ function recordShoutAgain(ctx: RecruitContext, entry: ShoutAgainFx, index: numbe
     },
     { discardIfEmpty: true },
   );
-  if (state.recruitBuffFx.length > fxStart) entry.fx.push([fxStart, state.recruitBuffFx.length]);
+  // A repeat nested in this one (a Shout that sets off another Shout, or an Echo Sylus repeats) owns what it gave, its records too.
+  const echoes = (state.echoAgainFx ?? []).slice(echoStart), nested = [...list.slice(inner), ...echoes], taken = new Set(nested.flatMap((n) => n.arrivals));
+  let from = fxStart;
+  for (const e of echoes) { if (e.fxStart > from) entry.fx.push([from, e.fxStart]); from = Math.max(from, e.fxEnd); }
+  if (state.recruitBuffFx.length > from) entry.fx.push([from, state.recruitBuffFx.length]);
   entry.discovers += Math.max(0, (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0) - asked);
-  // A repeat nested in this one (a Shout that sets off another Shout) owns what it gave.
-  const nested = list.slice(inner), taken = new Set(nested.flatMap((n) => n.arrivals));
   for (const c of [...state.board, ...state.hand]) if (!had.has(c.uid) && !taken.has(c.uid)) entry.arrivals.push(c.uid);
   for (const c of state.board) {
     const was = stats.get(c.uid);

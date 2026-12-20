@@ -172,6 +172,7 @@ function foldUndelivered(base: PresentationProjection, c: ConsequenceEvent): Pre
       };
     case 'echoFired':
     case 'shoutAgain':
+    case 'echoAgain':
       return base; // the fire itself changes no projected state — its effects arrive as their own consequences
     case 'cardSummoned':
       // A summon is a BOARD arrival — tagged so the UI shows it on the board, not in the hand preview.

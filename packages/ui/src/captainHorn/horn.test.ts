@@ -92,14 +92,23 @@ describe('playing it', () => {
     expect(fx.horns).toEqual([true]);
     expect([hornsLive(), fx.layers]).toEqual([0, 0]);
   });
-  it('fired twice (Drakko) he blows twice, each Shout whole before the next, and every card moves twice', () => {
+  it('fired twice (Drakko) he blows twice, the next horn leaving as the light of the one before lands, and every card moves twice', () => {
     const captain = card(0), dwarf = card(1), hits = soundHorn(captain, [{ el: dwarf, count: 2 }])!;
     expect(hits[0]![1]! - hits[0]![0]!).toBe(HORN.gap);
-    expect(HORN.gap).toBeGreaterThanOrEqual(HORN.card);
-    run(hornReadMs(2) + 300);
+    expect(HORN.gap).toBeLessThanOrEqual(hornHitAt(900)); // they overlap, they never queue (owner 2026-12-20)
+    expect(HORN.gap).toBeGreaterThanOrEqual(HORN.hit); // …and the first is struck before the second leaves
+    run(HORN.gap + HORN.end + 200);
     expect(fx.horns).toEqual([true, true]);
     for (const el of [captain, dwarf]) expect((el.querySelector('.card') as HTMLElement).animate).toHaveBeenCalledTimes(2);
     expect(hornsLive()).toBe(0);
+  });
+  it('blown again while he is still leaning, he goes on from there: never a jump to flat', () => {
+    const captain = card(0), el = captain.querySelector('.card') as HTMLElement;
+    soundHorn(captain, [{ el: card(1), count: 2 }]);
+    run(HORN.gap + 60);
+    const second = vi.mocked(el.animate).mock.calls[1]![0] as Keyframe[], was = captainPose(HORN.gap);
+    expect(Math.abs(Number(second[0]!.scale) - was.s)).toBeLessThan(0.02);
+    expect(Number(second.at(-1)!.scale)).toBe(1);
   });
   it('a long run closes up, but each Shout keeps its own start', () => {
     expect(hornGap(4)).toBe(HORN.gap);
@@ -227,7 +236,7 @@ describe('which buffs are his, and how long they take', () => {
   it('a Start of Turn beat an Ancient set him off in stays up for every Shout', () => {
     const beat = (buffFx: object[]) => ({ source: { kind: 'hero', label: 'Time' }, gains: [{ uid: 'a', attack: 6, health: 4 }], buffFx });
     const ms = (b: object): number => planSotBeats([b] as never).durationMs;
-    expect(ms(beat([gave('a', { shoutFires: 2 })])) - ms(beat([]))).toBeGreaterThan(500);
+    expect(ms(beat([gave('a', { shoutFires: 2 })])) - ms(beat([]))).toBeGreaterThanOrEqual(HORN.gap); // room for the second one
   });
   it('the card it is bound to is still Warhorn Captain, and his Shout still gives Attack and Health to the other Dwarves', () => {
     const c = CARD_INDEX[CAPTAIN_ID]!;

@@ -4947,6 +4947,9 @@ export function useCombatReplay(
       // covered — whichever placer runs first, exactly one hold survives with the correct total — and a
       // carrying layer still claims whatever is live at its peak, so the gem keeps delivering its own number.
       // Synchronous, inside this layout effect: no frame can paint the released value.
+      // A gain of an earlier beat still counting up is shown whole here, so its counter stops too: left running, it would spend
+      // THIS beat's gain before the effect that carries it has landed (two Shouts close together, R-REALTIME-STATS-01).
+      cancelRollForUid(d.uid);
       replaceHold(d.uid, { attack: d.attack, health: netHealth }, {
         origin: 'effect',
         ttlMs: COMBAT_HOLD_TTL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1),

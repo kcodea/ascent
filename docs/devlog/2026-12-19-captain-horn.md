@@ -21,8 +21,21 @@ short streak of light runs to each Dwarf he buffs. Each Dwarf's number goes up a
   display only. A fight already logs one `shout` per fire.
 - **The number steps.** A hold covers the whole committed gain, so each Shout reveals its own share of it (`steppedRevealPlan`). A
   chain (Gilded Dawnclaw beside him) plays link by link, so the share still to come is announced up front (`expectHorns`).
-- **The Shop and beat timelines had to give him room.** A chain link and a beat last until every horn has sounded (620 ms apart).
-- **Gains in a beat arrive 45 to 70 ms apart**, so a Dwarf asked for within 440 ms joins the Shout already under way.
+- **The Shop and beat timelines had to give him room.** A chain link and a beat last until every horn has sounded (400 ms apart).
+- **Gains in a beat arrive 45 to 70 ms apart**, so a Dwarf asked for within 370 ms joins the Shout already under way.
+
+## Overlap, not a queue (2026-12-20)
+
+Mike, testing the horn with Drakko's beat: "We can't have them waiting for each other in order, and instead we need them to be able to
+pair with each other to happen more at the same time." He made it the rule for all the new effects: the flow of a fight stays close to
+what it was before them.
+
+- Horns start 400 ms apart (was 620), so the next one leaves as the one before lands its numbers. A beat is held 450 ms per horn, not 620.
+- Blown again while still leaning, the Captain goes on from that pose (`begin` blends out of it) instead of jumping to flat.
+- **The second gain went up before its light.** The first number's counter was still running when the second beat placed its hold,
+  and it spent that one too. A unit's old counters now stop when a new hold is placed (`useCombatReplay`, `cancelRollForUid`);
+  `hornRolls.test.tsx` fails without it.
+- Drakko's beat must not wait for the horn when both are on main: they play over each other.
 
 ## Not covered
 

@@ -19,10 +19,10 @@ import { HORN, hornGap, hornHitAt } from './hornTiming';
 /** Above this playback speed (a Skip) nothing is drawn; the numbers still land on time. */
 const MAX_SPEED = 8;
 const POOL_MAX = 2;
-/** A Shout asked for while the last is still going waits its turn, but never longer than this (1x): a long chain lets go. */
+/** A Shout asked for before the last one's light has landed waits for it, but never longer than this (1x): a long chain lets go. */
 const MAX_WAIT_MS = 3 * HORN.gap;
 /** A Shout takes on another Dwarf until this long (ms at 1x) after it began: a beat hands its gains out one by one. */
-const JOIN_MS = 440;
+const JOIN_MS = 370;
 
 /** A card that is lit: its gold hot copy, and where it is in the play's units. */
 interface Lit { el: Element; x: number; y: number; k: number; tilt: number; cut: CutCard; painted: boolean }
@@ -30,7 +30,7 @@ interface Lit { el: Element; x: number; y: number; k: number; tilt: number; cut:
 interface Target { d: Struck; lit: Lit; fires: number; moved: number }
 /** Shouts going off one after another, `gap` apart. `begun`: how many have started. */
 interface Volley { from: number; fires: number; gap: number; S: Pt; captain: Lit; targets: Target[]; begun: number; sounds: (SfxHandle | null)[] }
-interface Play { key: Element; shop: boolean; stage: HornStage; t: number; scale: number; speed: number; volleys: Volley[]; lits: Map<Element, Lit>; end: () => void }
+interface Play { key: Element; shop: boolean; stage: HornStage; t: number; scale: number; speed: number; volleys: Volley[]; lits: Map<Element, Lit>; /** When the Captain last began to blow. */ blew: number; end: () => void }
 
 /** One play's drawing surface: the fire's two layers, with the lit cards under the glint. Pooled. */
 class HornStage {
@@ -99,7 +99,7 @@ function open(key: Element, scale: number, speed: number, shop: boolean): Play {
   const rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
   let done = false, wall: ReturnType<typeof setTimeout> | null = null;
   const play: Play = {
-    key, shop, stage, t: 0, scale, speed, volleys: [], lits: new Map(),
+    key, shop, stage, t: 0, scale, speed, volleys: [], lits: new Map(), blew: -Infinity,
     end: () => {
       if (done) return;
       done = true;
@@ -144,8 +144,13 @@ function open(key: Element, scale: number, speed: number, shop: boolean): Play {
 function begin(play: Play, v: Volley, k: number): void {
   v.begun = k + 1;
   v.sounds.push(sfx.captainHorn(play.speed, v.targets.length > 0));
-  const ms = Math.min(HORN.card, v.gap), late = (HORN.card - HORN.blow) / (ms - HORN.blow); // a long run hurries him home
-  moveCard(v.captain.el, keys(ms, play.scale, (t) => captainPose(t < HORN.blow ? t : HORN.blow + (t - HORN.blow) * late)), ms, play.speed);
+  // He rears back again out of whatever is left of the Shout before: never a jump to flat.
+  const was = captainPose(play.t - play.blew);
+  play.blew = play.t;
+  moveCard(v.captain.el, keys(HORN.card, play.scale, (t) => {
+    const p = captainPose(t), left = Math.max(0, 1 - t / 130) ** 2;
+    return { ...p, rot: p.rot + was.rot * left, x: p.x + was.x * left, y: p.y + was.y * left, s: p.s + (was.s - 1) * left };
+  }), HORN.card, play.speed);
 }
 
 /** The cards themselves lighting up. One card is copied per frame, well before its light is due. */

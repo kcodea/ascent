@@ -1,5 +1,6 @@
 import type { CombatEvent } from '@game/core';
 import { hitReactionStart, wardGainSplitEnd } from './choreo/hitReactions';
+import { isJoinedShout } from './choreo/dawnclawCalls';
 import { isQuestBeat } from './choreo/questBeats';
 
 /**
@@ -169,7 +170,8 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
       i++;
       while (i < events.length && events[i]!.wave === undefined
         && !isQuestBeat(events[i]!)
-        && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast))) i++;
+        && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast)
+          || isJoinedShout(events[i]))) i++;
     } else {
       i++; // a single action (sc, a lone summon, toHand, maxGold, …)
     }

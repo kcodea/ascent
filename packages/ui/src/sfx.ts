@@ -48,6 +48,7 @@ import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
+import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
@@ -2015,6 +2016,7 @@ export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'd
 };
 // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): its mix is `FLASHOVER_FUSE_MIX` (flashoverFuse/fuseSound.ts).
 let lastFlashoverFuseAt = -Infinity;
+let lastDawnclawCallAt = -Infinity;
 
 export const sfx = {
   buy: () => {
@@ -2229,6 +2231,14 @@ export const sfx = {
       const v = playFxSound(clip, { gain, rate, delayMs: at / speed });
       if (v) voices.push(v);
     });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** One call of Dawnclaw's, however many neighbours it reaches (R-DAWNCLAW-WRAP-01). Two in the same moment sound once. */
+  dawnclawCall: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastDawnclawCallAt < 60) return null;
+    lastDawnclawCallAt = now;
+    const voices = WRAP_MIX.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },

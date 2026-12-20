@@ -13,6 +13,7 @@ import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmWrap } from './dawnclawWrap/wrapFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
@@ -313,6 +314,7 @@ export function Game() {
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
+    warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same

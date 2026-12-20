@@ -13,6 +13,7 @@ const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progres
  *  more than one card id (Flashover's fuse also plays on the Flashover Suulo evolves into, R-FX-FLASHOVER-FUSE-01). */
 const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   cleanCut: ['dw_brakka'],
+  dawnclawWrap: ['b2_dawnclaw'],
   grimSkull: ['grim'],
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
 };

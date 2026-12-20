@@ -261,7 +261,9 @@ import { playBuySlide, type BuyFrom } from './buySlide';
 import { clearHandSummonFx, isHandSummonInFlight, launchHandSummonFlights, playerGrantUidsOf, setPlayerGrantUids, shopHandSummonFlights } from './handSummonFx';
 import { fireBuffFx, playRuneBuffTrail } from './buffFxRender';
 import { buffTotalsByLabel, runesThatBuffed } from './fx/runeBuffLabel';
-import { planShoutChain } from './choreo/shoutChain';
+import { planShoutChain, wrapLeadOn } from './choreo/shoutChain';
+import { playWrapCall } from './dawnclawWrap/wrapFx';
+import { DAWNCLAW_ID } from './dawnclawWrap/wrapTiming';
 import { holdShopBeats, offerBeat, ownedByBeats, planShopBeats, releaseShopBeat, type ShopBeatCue, type ShopBeatPlan, type ShoutRepeat } from './choreo/drakkoBeatShop';
 import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
 import { BEAT } from './drakkoBeat/beatTiming';
@@ -6692,8 +6694,12 @@ export function Recruit() {
     const fuseBoard = hasFuseGiver(run.board);
     // …and a Dwarf's number waits for Warhorn Captain's horn (R-CAPTAIN-HORN-01); the horn itself then says exactly when.
     const hornWave = run.recruitBuffFx.some(isHornFx);
-    if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard && !hornWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
-    const links = (impWave || soulWave || hornWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan).links : [];
+    // …and what a Dawnclaw's call sets off waits for its rings to close (R-DAWNCLAW-WRAP-01).
+    const wrapWave = !!run.shoutLinkFx?.some((l) => l.fromCardId === DAWNCLAW_ID);
+    if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard && !hornWave && !wrapWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    const links = (impWave || soulWave || hornWave || wrapWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links : [];
+    // When a buff's link delivers, from the end of the destroy window (a Dawnclaw call's times are from the action).
+    const linkAt = (e: RunState['recruitBuffFx'][number]): number => { const l = links.find((x) => x.buffs.includes(e)); return l ? (l.wrap ? Math.max(0, l.buffAtMs - lead) : l.buffAtMs) : 0; };
     const grinAt = new Map<string, number>();
     const horned = new Set<string>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
@@ -6706,9 +6712,10 @@ export function Recruit() {
       g.attack += Math.max(0, e.attack);
       g.health += Math.max(0, e.health);
       gains.set(e.targetUid, g);
-      if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
-      if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
-      if (hornWave && !grinAt.has(e.targetUid) && isHornFx(e)) { grinAt.set(e.targetUid, HORN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0)); horned.add(e.targetUid); }
+      if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + linkAt(e));
+      if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + linkAt(e));
+      if (hornWave && !grinAt.has(e.targetUid) && isHornFx(e)) { grinAt.set(e.targetUid, HORN.hit + linkAt(e)); horned.add(e.targetUid); }
+      if (wrapWave && !grinAt.has(e.targetUid) && links.some((l) => l.wrap && l.buffs.includes(e))) grinAt.set(e.targetUid, linkAt(e));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
       if (breathed && e.spellId === 'growth' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
@@ -6814,7 +6821,7 @@ export function Recruit() {
     // A SHOUT CHAIN this action (Dawnclaw / Ryme Echo, High King Mykel — R-SHRIEKER-BEATS-01): each fire's buffs
     // play on ITS link, after the trigger-er's tendril lands (drawn by the `shoutLinkFxSeq` watcher below), one
     // fire at a time. Everything else this action captured plays as before.
-    const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan) : null;
+    const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)) : null;
     // The destroy beat this action reserved (0 when it destroyed nothing): the whole wave waits for it.
     const destroyLead = shopDestroyBeatRemainingMs();
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
@@ -6833,7 +6840,7 @@ export function Recruit() {
       const playing = new Set(events);
       for (const p of chain.links) {
         const mine = p.buffs.filter((b) => playing.has(b));
-        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine, 0, 0, impWave), echoPlan?.linkAt.has(p.link) ? echoPlan.linkAt.get(p.link)! + p.buffAtMs - p.linkAtMs : p.buffAtMs + destroyLead));
+        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine, 0, 0, impWave), echoPlan?.linkAt.has(p.link) ? echoPlan.linkAt.get(p.link)! + p.buffAtMs - p.linkAtMs : p.buffAtMs + (p.wrap ? 0 : destroyLead)));
       }
     }
     if (rest.length === 0) return;
@@ -6861,7 +6868,17 @@ export function Recruit() {
     if (links.length === 0 || inCombat || wipe !== 'idle') return;
     const departedAtLink = departedCentreRef.current;
     const beatsLead = drakkoPlan ? shopDestroyBeatRemainingMs() : 0;
-    for (const p of planShoutChain(links, run.recruitBuffFx, drakkoPlan).links) {
+    // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): one call per pair of links, instead of a tendril each. A destroyed
+    // one calls as a spirit of its card, from where it stood: its picture is taken now, while its ghost is still on the board.
+    const wrapCalls = new Map<string, { at: number; from: string; to: string[] }>();
+    const spiritOf = new Map<string, HTMLCanvasElement | null>();
+    for (const p of planShoutChain(links, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links) {
+      if (p.wrap) {
+        const at = echoPlan?.linkAt.get(p.link) ?? p.linkAtMs, key = `${p.link.fromUid}@${at}`;
+        (wrapCalls.get(key) ?? wrapCalls.set(key, { at, from: p.link.fromUid, to: [] }).get(key)!).to.push(p.link.toUid);
+        if (!spiritOf.has(p.link.fromUid) && !findEl(p.link.fromUid)) { const g = shopDestroyGhostOf(p.link.fromUid); spiritOf.set(p.link.fromUid, g && cardReady(g) ? paintCard(g) : null); }
+        continue;
+      }
       const fire = (): void => {
         if (!canPlayDefs()) return;
         const tEl = findEl(p.link.toUid);
@@ -6883,7 +6900,23 @@ export function Recruit() {
       if (linkAt <= 0) fire();
       else shoutChainTimersRef.current.push(shopFxLater(fire, linkAt));
     }
+    for (const c of wrapCalls.values()) {
+      const call = (): void => shopWrapCall(c.from, c.to, departedAtLink.get(c.from), spiritOf.get(c.from) ?? null);
+      if (c.at <= 0) call();
+      else shoutChainTimersRef.current.push(shopFxLater(call, c.at));
+    }
   }, [run.shoutLinkFxSeq]);
+  /** One of Dawnclaw's calls in the Shop (R-DAWNCLAW-WRAP-01): its card calls, or its spirit where it stood. */
+  const shopWrapCall = (fromUid: string, toUids: readonly string[], gone: { x: number; y: number; w: number } | undefined, picture: HTMLCanvasElement | null): void => {
+    if (!canPlayDefs()) return;
+    const el = findEl(fromUid);
+    if (!el && !gone) return;
+    playWrapCall({
+      key: fromUid, spirit: !el, picture: el ? null : picture,
+      caller: el ? { unit: el } : { unit: null, slot: { cx: gone!.x, cy: gone!.y, w: gone!.w } },
+      targets: toUids.map((u) => ({ unit: findEl(u) })),
+    });
+  };
   useEffect(() => {
     if (run.epicFireFxSeq === prevEpicFireSeq.current) return;
     prevEpicFireSeq.current = run.epicFireFxSeq;
@@ -8883,6 +8916,7 @@ export function Recruit() {
       },
     };
     const beatsById = new Map<string, CompiledBeat>();
+    const wrapCalled = new Set<string>(); // Dawnclaw's calls already played (R-DAWNCLAW-WRAP-01)
 
     const player = createTimelinePlayer(timeline, {
       onConsequence: (delivery) => {
@@ -8923,7 +8957,15 @@ export function Recruit() {
         // time. The tendril is the trigger-er's tribe ribbon (`tendril-trail-dragon` for Shrieker) through the shared
         // `fireBuffFx`; the compiler holds the link's consequences until it lands (`CHAIN_LINK_PACING.linkLeadMs`).
         const link = beat.chainLink;
-        if (link && link.from.kind === 'minion' && link.from.uid && uid && link.from.uid !== uid && canPlayDefs()) {
+        // Dawnclaw calls both neighbours at once (R-DAWNCLAW-WRAP-01): one call for the links that start together, no tendril.
+        if (link?.from.id === DAWNCLAW_ID && link.from.uid) {
+          const from = link.from.uid, key = `${from}@${beat.startMs}`;
+          if (!wrapCalled.has(key)) {
+            wrapCalled.add(key);
+            const to = timeline.beats.filter((b) => b.chainLink?.from.uid === from && b.startMs === beat.startMs && b.source.uid).map((b) => b.source.uid!);
+            shopWrapCall(from, to, departedCentreRef.current.get(from), null);
+          }
+        } else if (link && link.from.kind === 'minion' && link.from.uid && uid && link.from.uid !== uid && canPlayDefs()) {
           const from = restingOf(link.from.uid);
           const to = restingOf(uid);
           if (from && to) {

@@ -67,10 +67,13 @@ export const CODE_FX_CLIPS: readonly string[] = [
 export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   dw_brakka: [
     'fx/combo-heavy',
+    'fx/combo-punch',
     'fx/crit-shing',
     'fx/execute-slice',
     'fx/reaping-slash',
+    'fx/taunt-whoosh',
     'fx/universfield-ground-impact-352053',
+    'fx/wrestle-bigslam',
   ],
   grim: [
     'fx/ancient-tendril-death-hit',

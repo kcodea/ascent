@@ -31,7 +31,7 @@ import type { Lane } from './assetQueue';
 import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
-import { CUT_COIL, CUT_OPEN, CUT_SHUT, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
+import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
 import { crumb, crumbOnce, registerCrashProbe } from './crashLog';
@@ -2153,14 +2153,14 @@ export const sfx = {
     [...hits].sort((a, b) => a - b).forEach((at, i) => cue(at - THANE_HIT.lead, THANE_HIT.clip, THANE_HIT.gain * (i > 0 ? 0.75 : 1), 0, THANE_HIT.sec, 0));
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
-  /** Boot: have the Clean Cut's seven sounds decoded before Brakka first swings. A phone does it when Brakka is in play. */
-  warmCleanCut: (): void => { if (!LITE_ART) for (const c of [...CUT_COIL, ...CUT_STRIKE, ...CUT_OPEN, ...CUT_SHUT]) loadSample(c[1]); },
+  /** Boot: have the Clean Cut's sounds decoded before Brakka first swings. A phone does it when Brakka is in play. */
+  warmCleanCut: (): void => { if (!LITE_ART) for (const c of [...CUT_COIL, ...CUT_STRIKE, ...CUT_OPEN]) loadSample(c[1]); },
   /** Brakka coils. */
   cleanCutCoil: (speed = 1): SfxHandle | null => playCut(CUT_COIL, 0, speed),
   /** …kicks off and draws the line. Called `lead` ms (at 1x) before the kick: whatever should already be sounding starts part way in. */
   cleanCutStrike: (lead: number, speed = 1): SfxHandle | null => playCut(CUT_STRIKE, lead, speed),
-  /** …and the cards let go; `shut`: at least one of them comes back together. */
-  cleanCutOpen: (speed = 1, shut = true): SfxHandle | null => playCut(shut ? [...CUT_OPEN, ...CUT_SHUT] : CUT_OPEN, 0, speed),
+  /** …and the cards let go. Nothing sounds as the halves close (owner 2026-12-20: no clang). */
+  cleanCutOpen: (speed = 1): SfxHandle | null => playCut(CUT_OPEN, 0, speed),
   /** One more ally joins a swing that has already begun: only its own hit, `at` ms from now. */
   thaneClangHit: (at: number): SfxHandle | null => playFxSound(THANE_HIT.clip, { gain: THANE_HIT.gain * 0.75, delayMs: Math.max(0, at - THANE_HIT.lead), fadeOutMs: 250 }),
   /** One Echo of Grim's, from the moment the purple skull bursts. `lands`: his shards have someone to strike. */

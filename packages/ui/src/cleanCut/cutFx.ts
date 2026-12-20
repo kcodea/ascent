@@ -365,7 +365,7 @@ export function playCleanCut(o: CleanCutCues): gsap.core.Timeline {
   call(() => {
     if (play) {
       letGo(play, o);
-      sound(sfx.cleanCutOpen(speed, play.struck.some((c) => c.hidden && !c.dies)));
+      sound(sfx.cleanCutOpen(speed));
     }
     o.onOpen();
   }, at(CUT.open));

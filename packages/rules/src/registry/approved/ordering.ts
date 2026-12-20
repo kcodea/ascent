@@ -1240,7 +1240,29 @@ export const ORDERING_RULES: GameRule[] = [
       + 'screen (Recruit) were checked on filmed frames of the real game, not by a test. In combat the beat plays inside the wait that already stood between two fires, so it starts '
       + 'while the fire before it is still finishing. In the Shop and at Start and End of Turn his heart starts 70 ms after the fire before goes off, so a repeat goes off 400 ms after it (later only where that fire\'s '
       + 'own numbers land later), and a long run of repeats is squeezed to share three seconds. '
-      + 'In the Shop, what a repeat does to a Shop offer\'s numbers, to Gold or to Rubies shows at once; a minion\'s numbers, new cards and Discovers wait for their beat.',
+      + 'In the Shop, what a repeat does to a Shop offer\'s numbers, to Gold or to Rubies shows at once; a minion\'s numbers and new cards wait for their beat. '
+      + 'A Discover a repeat gives does not wait: it comes up with his beat, which plays behind the menu (R-DISCOVER-STAYS-01).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/drakkoSecondBeat.test.ts', 'packages/ui/src/drakkoBeat/secondBeat.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-DISCOVER-STAYS-01',
+    title: 'The Discover menu stays on screen from one pick to the next',
+    statement:
+      'When one pick leads straight to another Discover (a Shout that Drakko makes go off again, a Gilded Discover, any queue of them), the menu stays on screen from one pick '
+      + 'to the next and only its cards change. It never closes and opens again in between. An effect that belongs to the next offer plays behind the open menu, never in front of it, '
+      + 'and never holds the offer back. The only waits that still close the menu are for a death, for a finishing Quest and for a curtain.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Muckslinger ("Draco" is voice typing for Drakko)', quote: 'shout units that cause discovers with Draco cause a delay where the discover menu disappears and then reappears briefly after because they\'re technically discovering two different minions from the shout because they\'re being doubled by Draco. We want that discover menu to stay up. It shouldn\'t blink out and then blink again.' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (discoverDeathHold, DiscoverOverlay); packages/ui/src/discoverEntrance/DiscoverDialog.tsx' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3260' },
+    ],
+    contentIds: ['drummer', 'n2_muckslinger'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/drakko-second-beat). While Drakko\'s Second Beat was being built, the second offer waited 330 ms for his heart, with the menu gone. Every Discover '
+      + 'shares one menu and one hold, so any queue behaves the same. PARTIAL: the test mounts the real Shop and picks through a Muckslinger beside a Drakko and a Gilded Drakko; '
+      + 'other queues have no test of their own. That his beat is behind the menu comes from the page\'s layers (the effects at 110, the menu at 160), not from a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drakkoBeat/discoverStays.test.tsx'], lastVerifiedAt: '2026-12-19' },
   },
 ];

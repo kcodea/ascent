@@ -153,7 +153,7 @@ export function releaseShopBeat(prev: SotHolds, c: ShopBeatCue): SotHolds {
 
 /**
  * A DISCOVER SHOUT'S repeats each queue an offer. `offers` = those repeats, in order. Once a pick brings the queue from `was` to
- * `now`, the repeat whose offer is the one coming up (its beat plays first), or null when that offer is not Drakko's.
+ * `now`, the repeat whose offer is the one coming up (his heart beats as it opens), or null when that offer is not Drakko's.
  */
 export function offerBeat(offers: readonly ShoutRepeat[], was: number, now: number): ShoutRepeat | null {
   return now === was - 1 ? offers[offers.length - 1 - now] ?? null : null;

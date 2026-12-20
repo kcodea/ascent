@@ -3105,8 +3105,7 @@ export function Recruit() {
   const [postDeathHold, setPostDeathHold] = useSwapState(false, swapped);
   const discoverOpen = !!run.discover;
   // …and for the QUEST that opened it (a Quest's Discover reward): the completion plays on the minion first.
-  // …and for Drakko's heartbeat, when the offer comes from a Shout he made go off again (R-DRAKKO-BEAT-01).
-  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold || questFxBusy || !!drakkoOffers.beat);
+  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold || questFxBusy);
   const discoverHeld = overlaysHeld || discoverDeathHold;
   const deathHoldPendingUid = run.pendingDeath?.uid;
   const shopDeathFxRef = useRef(run.shopDeathFx);
@@ -6832,7 +6831,8 @@ export function Recruit() {
     clearSecondBeats();
   }, [run]);
   useEffect(() => () => { drakkoTimersRef.current.forEach(window.clearTimeout); drakkoTimersRef.current = []; drakkoLeftRef.current = []; clearSecondBeats(); }, [screenId]);
-  // A Discover a repeat queued: his heart beats as the offer before it is answered, then this one opens.
+  // A Discover a repeat queued: his heart beats while that offer comes up. It never holds the offer back: the menu stays up from one
+  // pick to the next (R-DISCOVER-STAYS-01).
   useEffect(() => {
     const beat = drakkoOffers.beat;
     if (!beat) return undefined;

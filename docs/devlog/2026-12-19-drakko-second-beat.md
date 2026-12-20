@@ -27,6 +27,9 @@ and travels with it, then the Shout again in its own effect, 330 ms in.
   still never land before the ones of the fire before. Measured at 1x with a Captain: a fight 0.88 s from the first Shout to the next swing (1.44
   when his beat waited for the horn, 0.81 before either effect), the Shop about 1.0 s in all (was 1.47). **Do not make his beat wait for the
   Captain's horn** when both are on `main`.
+- **The Discover menu never closes for his beat** (R-DISCOVER-STAYS-01; owner: "We want that discover menu to stay up. It shouldn't blink out and
+  then blink again"). A Discover Shout he repeats queues a second offer. It used to wait 330 ms for his heart with the menu gone; now the cards
+  change at once and his heart beats behind the open menu.
 - **The Shop commits every fire at once**, so a repeat's gains are held off the shown numbers and its new cards out of their rows until
   its beat pays (the Start of Turn holds, reused). Long runs share three seconds (`BEATS_MAX_MS`).
 - **At End of Turn a repeat is its own nested trigger, sourced on the minion whose Shout it is**, with the Drakko named on the

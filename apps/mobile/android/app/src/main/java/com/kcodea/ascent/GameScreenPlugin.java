@@ -8,7 +8,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * WHILE A GAME IS ON (R-MOBILE-PLAYING-01), the Android twin of GameScreenPlugin in CapacitorView.swift: the screen does
- * not dim or lock. Android does not let an app hold back its swipe home, so that half is iPhone only.
+ * not dim or lock. Android does not let an app hold back its swipe home, so the two-swipe exit is iPhone only.
  */
 @CapacitorPlugin(name = "GameScreen")
 public class GameScreenPlugin extends Plugin {

@@ -66,10 +66,10 @@ describe('the mobile runtime lock', () => {
     expect(read('./android/app/build.gradle')).toContain('applicationId "com.kcodea.ascent"');
   });
 
-  it('the app holds back the swipe home and keeps the screen on only while a game says so (R-MOBILE-PLAYING-01)', () => {
+  it('the app always holds back the swipe home, and keeps the screen on only while a game says so (R-MOBILE-PLAYING-01)', () => {
     const ios = read('./ios/App/App/CapacitorView.swift');
     const android = read('./android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java');
-    expect(ios).toContain('.defersSystemGestures(on: screen.playing ? .bottom : [])');
+    expect(ios).toContain('.defersSystemGestures(on: .bottom)');
     expect(ios).toContain('UIApplication.shared.isIdleTimerDisabled = on');
     expect(ios).not.toContain('prefersHomeIndicatorAutoHidden'); // iOS ignores the deferral when the bar hides itself
     expect(android).toContain('clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)');

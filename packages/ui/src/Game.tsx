@@ -603,7 +603,7 @@ export function Game() {
   useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the phone zoom (R-PHONE-ZOOM-01) only once a run is on screen: hero select keeps the plain fit.
   useEffect(() => { setStageInRun(!preRun && !heroPicking && !menuScale); }, [preRun, heroPicking, menuScale]);
-  // The phone app needs two swipes to leave, and stays awake, while a game is on screen; menus leave on one (R-MOBILE-PLAYING-01).
+  // The phone app keeps the screen on while a game is on it, never in the menus (R-MOBILE-PLAYING-01).
   const playing = !preRun && !heroPicking && !gameMenuOpen;
   useEffect(() => { setShellPlaying(playing); }, [playing]);
   // …and the screen-wipe's Pixi canvas the same way (perf 2026-10-10). Recruit warms it on mount, which put its

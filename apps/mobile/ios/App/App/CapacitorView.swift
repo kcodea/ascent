@@ -1,22 +1,20 @@
 import SwiftUI
 import Capacitor
 
-/// WHILE A GAME IS ON (R-MOBILE-PLAYING-01). The game says when a game is on screen (packages/ui/src/mobileShell.ts,
-/// `setShellPlaying`). Until it ends, the first swipe up from the bottom edge goes to the cards and only a second one
-/// leaves the app, and the screen does not dim or lock. Menus keep the normal single swipe.
+/// TWO SWIPES TO LEAVE (R-MOBILE-PLAYING-01). Everywhere in the app, the first swipe up from the bottom edge goes to
+/// the game and only a second one leaves.
 ///
 /// Never hide the home indicator as well: iOS then takes the first swipe for itself and ignores the deferral.
-final class GameScreen: ObservableObject {
-    static let shared = GameScreen()
-    @Published private(set) var playing = false
-
-    /// Main thread only.
-    func set(_ on: Bool) {
-        UIApplication.shared.isIdleTimerDisabled = on
-        if playing != on { playing = on }
+class GameViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(GameScreenPlugin())
     }
+
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .bottom }
 }
 
+/// THE SCREEN STAYS ON WHILE A GAME IS ON (same rule). The game says when one is on screen
+/// (packages/ui/src/mobileShell.ts, `setShellPlaying`); in the menus the phone dims and locks as usual.
 @objc(GameScreenPlugin)
 class GameScreenPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "GameScreenPlugin"
@@ -28,20 +26,9 @@ class GameScreenPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setPlaying(_ call: CAPPluginCall) {
         let on = call.getBool("playing", false)
         DispatchQueue.main.async {
-            GameScreen.shared.set(on)
-            (self.bridge?.viewController as? GameViewController)?.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
+            UIApplication.shared.isIdleTimerDisabled = on
             call.resolve()
         }
-    }
-}
-
-class GameViewController: CAPBridgeViewController {
-    override func capacitorDidLoad() {
-        bridge?.registerPluginInstance(GameScreenPlugin())
-    }
-
-    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge {
-        GameScreen.shared.playing ? .bottom : []
     }
 }
 
@@ -55,11 +42,9 @@ private struct GameViewHost: UIViewControllerRepresentable {
 
 /// SwiftUI owns the window, so iOS asks SwiftUI, not the game's own controller, which edges to hold back.
 struct CapacitorView: View {
-    @ObservedObject private var screen = GameScreen.shared
-
     var body: some View {
         GameViewHost()
             .ignoresSafeArea()
-            .defersSystemGestures(on: screen.playing ? .bottom : [])
+            .defersSystemGestures(on: .bottom)
     }
 }

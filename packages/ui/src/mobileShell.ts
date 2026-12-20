@@ -12,8 +12,8 @@
  *  - `confirmShellBoot()`: tells the shell this pack started. A downloaded pack that never says so within the shell's
  *    timeout is rolled back to the one before it, so this is called first thing in `apps/web/src/main.tsx`, long
  *    before the loading gate.
- *  - `setShellPlaying()`: tells the shell a game is on screen (R-MOBILE-PLAYING-01). An iPhone then needs two swipes up
- *    to leave the app, and the screen stays on. A shell from before runtime 2 has no such plugin: nothing happens.
+ *  - `setShellPlaying()`: tells the shell a game is on screen (R-MOBILE-PLAYING-01). The screen then
+ *    stays on; in the menus it dims and locks as usual. A shell from before runtime 2 has no such plugin: nothing happens.
  */
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;

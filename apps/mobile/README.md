@@ -21,7 +21,7 @@ the install path and the update path the same code.
 The game's side is one small file, `packages/ui/src/mobileShell.ts`.
 
 One small plugin of our own, `GameScreen` (`CapacitorView.swift`, `GameScreenPlugin.java`, R-MOBILE-PLAYING-01): the game
-tells it when a game is on screen. iPhone then needs two swipes to leave the app, and both keep the screen on.
+tells it when a game is on screen, and the screen then stays on. On iPhone it always takes two swipes to leave the app.
 
 ## The release feed
 

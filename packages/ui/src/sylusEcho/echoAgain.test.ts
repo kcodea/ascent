@@ -210,3 +210,10 @@ describe('at End of Turn', () => {
     expect(two.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   });
 });
+
+describe('the sound (R-SYLUS-ECHO-AGAIN-01)', () => {
+  it('plays the Wraith pair at the level of the game\'s other special effects', async () => {
+    const { ECHO_AGAIN_MIX } = await vi.importActual<typeof import('../sfx')>('../sfx');
+    expect(ECHO_AGAIN_MIX).toEqual([[0, 'fx/rise-wraith', 0.28, 0.9], [235, 'undeadaurabuff', 0.553, 1.1]]);
+  });
+});

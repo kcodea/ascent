@@ -16,6 +16,7 @@ smoke runs to the fallen minion, its purple skull pops up again over a faint gre
 - `choreo/echoAgainShop.ts`: a Shop action commits everything at once, so this plans which numbers and cards wait for which ring.
 - `compileTimeline.ts`: End of Turn repeats run one after another, and whatever the Echo's own trigger does later waits for them.
 - `sfx.echoAgain`: the Wraith pair (the rise at half the sketch's first level, and the Undead aura swell peaking on the burst).
+  Both gains x0.70 after the owner found the new effects "a bit loud": -23.1 to -26.2 dB, beside the game's other special effects (about -20 to -27).
 
 ## The non-obvious parts
 

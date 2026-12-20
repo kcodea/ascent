@@ -1221,20 +1221,23 @@ export const ORDERING_RULES: GameRule[] = [
       + 'the skull bursts and the minion\'s OWN Echo effect plays again, with its own numbers, summons and hits landing then and not before. One whole round per repeat: a Gilded Sylus shows two, and each '
       + 'Sylus marks the repeats he adds. It is the same on both sides, lies under the cards, never darkens the board, and works wherever an Echo can go off (combat, the Shop, End of Turn, Start of Turn). '
       + 'The dead minion\'s place stays open until its last repeat; if a summon already stands there the smoke goes to that minion with no ghost, and a living minion gets no ghost either. '
-      + 'It is presentation only: the order, results and randomness of the fight are unchanged, and a Skip or rapid Shop play ends on the same numbers.',
+      + 'It is presentation only: the order, results and randomness of the fight are unchanged, and a Skip or rapid Shop play ends on the same numbers. '
+      + 'Its sound sits at the level of the game\'s other special effects, never above them.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'build Echo Again for Sylus into the game with Wraith sound' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the skull', quote: 'I think it actually makes sense to have the purple skull echo effect occur the second time when Silas\'s effect goes off too.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sketch', quote: 'The echo again effect for Silas is such a good spot.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effects', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
       { kind: 'code', ref: 'packages/core/src/simulate.ts (echoAgain); packages/sim/src/recruit.ts (fireEchoAgain); packages/ui/src/sylusEcho/; packages/ui/src/choreo/echoAgainShop.ts; packages/ui/src/choreo/channels/echoAgain.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
     ],
     contentIds: ['sylus'],
     currentBehaviour:
       'From 2026-12-19 (feat/sylus-echo-again). PARTIAL: the signal per repeat, the picture, its times, the fight holds, the Shop plan, Start of Turn and End of Turn are pinned by the tests. The screen hooks (useCombatReplay, '
       + 'Recruit) were checked on filmed frames of the real game (plain, Gilded, enemy side, far end of the row, an attacker\'s death, summons, Jensen & Fi, Fel Spikes, 2x, a Shop destroy, End of Turn); Start of Turn was not filmed. '
-      + 'In the Shop, numbers a repeat gives through Rubies follow the Ruby effect\'s own timing instead of waiting for the ring. Extra Echoes from other sources (runes, quests) keep their old look.',
+      + 'In the Shop, numbers a repeat gives through Rubies follow the Ruby effect\'s own timing instead of waiting for the ring. Extra Echoes from other sources (runes, quests) keep their old look. '
+      + 'The sound plays at -26.2 dB (it was -23.1; both gains x0.70, the rise 0.28 and the surge 0.553), measured beside the game\'s other special effects at about -20 to -27 dB; the test pins the two gains, not the measured level.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/sylusEcho/echoAgain.test.ts', 'packages/sim/src/sylusEchoAgain.test.ts'], lastVerifiedAt: '2026-12-19' },
   },
 ];

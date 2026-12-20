@@ -15,6 +15,7 @@ import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
+import { warmDrawingInTime } from './chronosDraw/drawFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -310,6 +311,7 @@ export function Game() {
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its seven sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
+    warmDrawingInTime(); // Chronos drawing in time: the same
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

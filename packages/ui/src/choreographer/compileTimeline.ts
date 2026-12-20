@@ -164,6 +164,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       family: node.family,
       policyKey: node.policyKey,
       repeat: node.repeat ? { ...node.repeat, mode: value.repeatMode } : undefined,
+      ...(node.chronos ? { chronos: node.chronos } : {}),
       config: value,
       provenance,
       runtimeRef: node.runtimeRef,

@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -16732,6 +16732,13 @@ function applyEndOfTurnBody(state: RunState): void {
   // the board, the recurring entries, Coffers, Shopkeep and Tempest. Re-Pete's Second Hand (the reducer's tail) reads
   // the same `endOfTurnRepeats`.
   const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
+  // DRAWING IN TIME (R-CHRONOS-DRAW-01): which of those repeats are a Chronos's own, read once with them, so every beat of one
+  // of his repeats names him and the UI can show him drawing it in. Presentation only: never changes what fires.
+  const chronosAt = Array.from({ length: repeats }, (_, r) => (collector.enabled ? chronosOfFire(state.board, (id) => CARD_INDEX[id], r) : null));
+  const chronosMark = (r: number, tick = 0): { chronos?: { uid: string; tick: number } } => {
+    const uid = chronosAt[r];
+    return uid ? { chronos: { uid, tick } } : {};
+  };
   let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // Rune of the Coffers: every End of Turn raises the ceiling by 1 — before the EoT effects run, so anything
   // that reads maxEmbers this tick already sees the raise. BEAT SYSTEM (PR 5): these two economy runes changed
@@ -16749,7 +16756,7 @@ function applyEndOfTurnBody(state: RunState): void {
     state.maxGoldBonus = (state.maxGoldBonus ?? 0) + cf;
     state.runeCoffersGold = (state.runeCoffersGold ?? 0) + cf; // the running total its badge prints
     if (collector.enabled) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn'), repeatIndex: r, repeatCount: repeats },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
       () => collector.emit({ type: 'resourceChanged', resource: 'maxGold', amount: cf, valueAfter: state.maxEmbers + (state.maxGoldBonus ?? 0) }),
     );
     fires++;
@@ -16765,7 +16772,7 @@ function applyEndOfTurnBody(state: RunState): void {
     const afterPrice = tradesUpgradeCost(state);
     const delta = afterPrice - beforePrice;
     if (collector.enabled && delta !== 0) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn'), repeatIndex: r, repeatCount: repeats },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
       () => collector.emit({ type: 'resourceChanged', resource: 'upgradeCost', amount: delta, valueAfter: afterPrice }),
     );
     fires++;
@@ -16805,7 +16812,7 @@ function applyEndOfTurnBody(state: RunState): void {
         for (let t = 0; t < ticks; t++) {
           withRecruitTrigger(
             ctx,
-            { phase: 'endOfTurn', source: beatSource('minion', card.cardId, def.name, card.uid), trigger: 'endOfTurn', ...identity, repeatIndex: r * ticks + t, repeatCount: repeats * ticks },
+            { phase: 'endOfTurn', source: beatSource('minion', card.cardId, def.name, card.uid), trigger: 'endOfTurn', ...identity, repeatIndex: r * ticks + t, repeatCount: repeats * ticks, ...chronosMark(r, t) },
             () => fn(ctx, card, effect.params ?? {}, { minion: card, proc: r, tick: t }),
           );
         }
@@ -16828,10 +16835,10 @@ function applyEndOfTurnBody(state: RunState): void {
     for (let r = 0; r < repeats; r++) {
       // A SELF_BEAT effect (the Reliquary) opens one beat per acting minion itself — no outer scope, or the
       // outer diff would emit every delta twice and an Echo-less board would leave an empty rune beat.
-      if (SELF_BEAT_RECURRING.has(eff)) runRecurringEndOfTurn(state, eff, false, { repeatIndex: r, repeatCount: repeats });
+      if (SELF_BEAT_RECURRING.has(eff)) runRecurringEndOfTurn(state, eff, false, { repeatIndex: r, repeatCount: repeats, ...chronosMark(r) });
       else for (let t = 0; t < ticks; t++) withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', ...recurringBeatSpec(eff), repeatIndex: r * ticks + t, repeatCount: repeats * ticks },
+        { phase: 'endOfTurn', ...recurringBeatSpec(eff), repeatIndex: r * ticks + t, repeatCount: repeats * ticks, ...chronosMark(r, t) },
         () => runRecurringEndOfTurn(state, eff, false, undefined, ticks > 1 ? t : undefined),
       );
       fires++; // one End-of-Turn TRIGGER per Chronos repeat, never one per tick (R-REPEAT-01)
@@ -16843,10 +16850,10 @@ function applyEndOfTurnBody(state: RunState): void {
   if (limited?.length) {
     for (const entry of limited) {
       for (let r = 0; r < repeats; r++) {
-        if (SELF_BEAT_RECURRING.has(entry.effect)) runRecurringEndOfTurn(state, entry.effect, false, { repeatIndex: r, repeatCount: repeats });
+        if (SELF_BEAT_RECURRING.has(entry.effect)) runRecurringEndOfTurn(state, entry.effect, false, { repeatIndex: r, repeatCount: repeats, ...chronosMark(r) });
         else withRecruitTrigger(
           ctx,
-          { phase: 'endOfTurn', ...recurringBeatSpec(entry.effect), repeatIndex: r, repeatCount: repeats },
+          { phase: 'endOfTurn', ...recurringBeatSpec(entry.effect), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
           () => runRecurringEndOfTurn(state, entry.effect),
         );
         fires++;
@@ -16862,8 +16869,12 @@ function applyEndOfTurnBody(state: RunState): void {
   // five summons, five Ruby cascades and five stat climbs landing in the same frame. Each rally instead emits
   // its own source-attributed trigger, so the choreographer allots it a real window and the TRIGGERING MINION
   // is the beat's source: it pulses, its FX play, and the projection reserves a step for it.
+  // Each Rally's entries run one End of Turn repeat after another, every copy of the rune inside each (R-CHRONOS-DRAW-01).
+  const cadenceSeen = new Map<string, number>(), cadenceCopies = Math.max(1, runeStacksOf(state, 'rune_lasting_cadence'));
   for (const card of runeLastingCadenceBeats(state)) {
     const def = CARD_INDEX[card.cardId];
+    const k = cadenceSeen.get(card.uid) ?? 0;
+    cadenceSeen.set(card.uid, k + 1);
     // A PLAIN trigger scope (no consequence diff): `fireShopRally` now opens one NESTED `withRecruitTrigger`
     // per (watcher × effect) — the per-effect identities the authored FX bind to — and those nested scopes
     // emit every consequence. Diffing here as well would emit each delta TWICE (once per nesting level) and
@@ -16875,6 +16886,7 @@ function applyEndOfTurnBody(state: RunState): void {
         source: beatSource('minion', card.cardId, def?.name ?? card.cardId, card.uid),
         trigger: 'endOfTurn',
         ...beatIdentity('rune:rune_lasting_cadence:endOfTurn'),
+        ...chronosMark(Math.floor(k / cadenceCopies)),
       },
       () => { procRuneId(state, 'rune_lasting_cadence'); fireShopRally(state, card); },
     );
@@ -16887,14 +16899,21 @@ function applyEndOfTurnBody(state: RunState): void {
   // own-beat trigger sourced on the ACTING minion (owner's room-for-the-beat requirement), with the real
   // per-effect identity emitted by the NESTED trigger `fireShopStartOfCombat` opens — a plain scope here
   // (no consequence diff) for exactly the double-emission reason the Lasting Cadence block documents.
-  for (const { card, effect } of runeCombatProwessBeats(state)) {
+  // Each (minion x effect)'s entries run one End of Turn repeat after another (`runeCombatProwessBeats`), so a repeat is
+  // its fires per repeat long (R-CHRONOS-DRAW-01).
+  const prowessBeats = runeCombatProwessBeats(state), prowessSeen = new Map<BoardCard, Map<EffectDef, number>>();
+  const prowessPerRepeat = Math.max(1, Math.round(prowessBeats.length / Math.max(1, socBoardEffects(state).length) / repeats));
+  for (const { card, effect } of prowessBeats) {
     const def = CARD_INDEX[card.cardId];
+    const seen = prowessSeen.get(card) ?? prowessSeen.set(card, new Map()).get(card)!, k = seen.get(effect) ?? 0;
+    seen.set(effect, k + 1);
     collector.withTrigger(
       {
         phase: 'endOfTurn',
         source: beatSource('minion', card.cardId, def?.name ?? card.cardId, card.uid),
         trigger: 'endOfTurn',
         ...beatIdentity('rune:rune_combat_prowess:endOfTurn'),
+        ...chronosMark(Math.floor(k / prowessPerRepeat)),
       },
       () => { procRuneId(state, 'rune_combat_prowess'); fireShopStartOfCombat(state, card, effect); },
     );
@@ -16917,6 +16936,7 @@ function applyEndOfTurnBody(state: RunState): void {
           trigger: 'endOfTurn',
           ...beatIdentity('rune:rune_combat_prowess:endOfTurn'),
           repeatIndex: r, repeatCount: prowessReps,
+          ...chronosMark(r % repeats),
         };
         const go = (): void => { procRuneId(state, 'rune_combat_prowess'); replay.fire(state); };
         if (replay.nested) collector.withTrigger(spec, go);
@@ -16945,7 +16965,7 @@ function applyEndOfTurnBody(state: RunState): void {
     for (let r = 0; r < repeats; r++) {
       withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats },
+        { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
         fire,
       );
       fires++;
@@ -16961,7 +16981,7 @@ function applyEndOfTurnBody(state: RunState): void {
       if (!def || NO_COPY_SPELLS.has(def.id) || state.hand.length >= handCap(state)) break;
       withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', 'Intelligent'), trigger: 'endOfTurn', ...beatIdentity('hero:rossler:rosslerCharm'), repeatIndex: r, repeatCount: repeats },
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', 'Intelligent'), trigger: 'endOfTurn', ...beatIdentity('hero:rossler:rosslerCharm'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
         () => { conjureToHand(state, [def], 1); },
       );
       fires++;
@@ -16974,7 +16994,7 @@ function applyEndOfTurnBody(state: RunState): void {
       if (state.hand.length >= handCap(state) || !state.shop.some((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; })) break;
       withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', ANCIENTS.genesis.name), trigger: 'endOfTurn', policy: 'ownBeat', repeatIndex: r, repeatCount: repeats },
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', ANCIENTS.genesis.name), trigger: 'endOfTurn', policy: 'ownBeat', repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
         () => { ancientRunRosslerGenesis(state); },
       );
       fires++;
@@ -17466,7 +17486,7 @@ function runRecurringEndOfTurn(
   effect: NonNullable<RunState['questRecurringEndOfTurn']>[number],
   itemizeFx = false,
   /** The Chronos repeat this fire belongs to — forwarded onto the per-source beats a SELF_BEAT effect opens. */
-  beat?: { repeatIndex: number; repeatCount: number },
+  beat?: { repeatIndex: number; repeatCount: number; chronos?: { uid: string; tick: number } },
   /** ONE tick of a REPEAT recurrence (`recurringTickCount` > 1); absent = run every tick (the replay paths). */
   tick?: number,
 ): void {
@@ -18361,7 +18381,7 @@ function emitEconDiff(collector: PresentationCollector, was: EconSnapshot, now: 
 
 function withRecruitTrigger(
   ctx: RecruitContext,
-  spec: { source: TriggerSourceRef; trigger: string; policy: PresentationPolicy; phase: PresentationPhase; repeatIndex?: number; repeatCount?: number; policyKey?: string; family?: string; occurrence?: number },
+  spec: { source: TriggerSourceRef; trigger: string; policy: PresentationPolicy; phase: PresentationPhase; repeatIndex?: number; repeatCount?: number; policyKey?: string; family?: string; occurrence?: number; chronos?: { uid: string; tick: number } },
   run: () => void,
   /** `discardIfEmpty`: drop the trigger from the batch if the effect recorded NOTHING — for broadcast
    *  dispatches (the shop rally) where the effect's own guard decides after the scope is already open. */

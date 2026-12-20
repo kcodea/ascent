@@ -1,7 +1,7 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
 import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
-import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
+import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
@@ -1085,7 +1085,9 @@ export function replayCombatEndOfTurn(ctx: CombatContext, source: Minion, target
     if (target.dead || target.health <= 0) return;
     // A counted `shout` moment, not `sc` narration: narration is absorbed silently, so the fire needs this signal to
     // get its own beat, its link to the target, and a frame commit for what it does.
-    ctx.log({ type: 'shout', source: source.uid, target: target.uid, eot: true });
+    // R-CHRONOS-DRAW-01: a repeat a Chronos on its side added names him, so the replay shows him drawing it in.
+    const chronos = r > 0 ? chronosOfFire(ctx.living(target.side), (id) => ctx.getCard(id), r) : null;
+    ctx.log({ type: 'shout', source: source.uid, target: target.uid, eot: true, ...(chronos ? { chronos } : {}) });
     for (const eff of target.effects) {
       if (eff.on !== 'endOfTurn' || !alignAllows(eff, target.align)) continue;
       if (SHOP_ONLY_END_OF_TURN[eff.do] || eotCastNeedsShop(ctx, target, eff)) continue;

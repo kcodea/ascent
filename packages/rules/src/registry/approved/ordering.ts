@@ -1403,4 +1403,42 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Destroyed in the Shop, his card leaves with the Shop\'s own destroy pop instead of burning. Armadiyo gives the same kind of gift and keeps the stock ribbon.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/grimSkull/grimSkull.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-CHRONOS-DRAW-01',
+    title: 'Chronos draws in time: he channels every End of Turn repeat he adds, and the minion owns its own effect',
+    statement:
+      'Before each End of Turn repeat a Chronos adds, he rises a little, glows softly and sways slowly (four or five times a second, '
+      + 'about two units) for the whole time the repeat is his: a soft blue aura opens on the table under him, which does not sway, and '
+      + 'small wisps curl in. Second selves of the repeating minion slide out from under it and fold back home in four steps, each '
+      + 'with a soft oval ring out from its card, the last one brightest. As the last one lands the minion\'s own End of Turn effect '
+      + 'plays again exactly as its first fire did: the effect belongs to the minion, Chronos only draws it in. He lets go 600 ms after '
+      + 'the repeat starts, or when what it set off is done if that is later, with one soft ring, and is gone 130 ms after that. '
+      + 'A Gilded Chronos channels through both his repeats and lets go once. He rests while each first fire plays. '
+      + 'Only the repeats a Chronos adds get it: a repeat from Chrono Staff, Parliament of Flame, Uron, a rune or an Ancient plays as it '
+      + 'did. Two Chronos never add up, so only the best one (Gilded first, then the left-most) draws. A repeat from a rune, the hero or a '
+      + 'quest has no card to draw selves from, so only Chronos channels. It is the same in the Shop\'s End of Turn and for an End of '
+      + 'Turn fired in a fight, on both sides, at every speed; a Skip draws nothing and ends on the same numbers. It never makes End of '
+      + 'Turn longer: the lead-in plays over the end of what came before. Soft blue that never reads as Ward, nothing over the stat '
+      + 'badges, and the board is never darkened. Sound, Drawn In: a soft swell of air that peaks as the repeat starts and four quiet '
+      + 'clock ticks, rising, as the selves come home; no hum and no held note, no louder than the game\'s other special effects.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page: the moment to show', quote: 'focusing on the moment in which Chronos triggers it the second time, while the end of turn effect should be owned by the character itself' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page: the channel', quote: "let's have Chronos glowing and shaking the entire time his effect is active. So it looks like he is channeling the additional end of turn effect." },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it', quote: 'For Chronos, I really like the drawing in time' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the sound', quote: 'I do not like the hum sound at all' },
+      { kind: 'code', ref: 'packages/core/src/types.ts chronosOfFire; packages/sim/src/recruit.ts applyEndOfTurnBody (chronosMark, display only); packages/core/src/effects/factories.ts replayCombatEndOfTurn; packages/ui/src/chronosDraw/*; packages/ui/src/Recruit.tsx playEndOfTurnAuthoritative; packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts CHRONOS_DRAW_MIX' },
+    ],
+    contentIds: ['chronos'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/chronos-drawing-in-time). PARTIAL: which fires are his (plain, Gilded, two Chronos, Uron, Chrono Staff), '
+      + 'the mark on every tick of a repeat, the channels and their lead-ins at End of Turn, the fight lead-in, the picture, the play and '
+      + 'its cleanup, the sound times and gains, and that End of Turn is exactly as long with him (6816 ms on a board of four End of Turn '
+      + 'minions and a Gilded Chronos, before and after) are pinned by the tests. The sound was measured offline at about -25.4 dB at its '
+      + 'loudest, beside Drakko (-24.4) and Sylus (-24.6) measured the same way. The Shop and fight hooks were checked on headless frames, '
+      + 'not by a test. Not covered: Djinn\'s Cadence and a Shout that replays an End of Turn run all his repeats inside one beat, so '
+      + 'nothing draws there yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/chronosDraw/chronosDraw.test.ts', 'packages/sim/src/chronosDraw.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
 ];

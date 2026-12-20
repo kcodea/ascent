@@ -267,6 +267,8 @@ import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/bea
 import { BEAT } from './drakkoBeat/beatTiming';
 import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, shopSlotTakers, type ShopEchoCue, type ShopEchoPlan } from './choreo/echoAgainShop';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
+import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
+import { planEotChannels, withDrawingInTime } from './chronosDraw/eotChannels';
 import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
 import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotHornsOn, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
@@ -9039,10 +9041,15 @@ export function Recruit() {
       },
     });
 
-    const cancel = runTimeline(player, { speed: recorded?.speed ?? 1 });
+    // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): each run of his repeats starts its lead-in before the repeat, over what plays before it.
+    const eotSpeed = recorded?.speed ?? 1;
+    const drawn = withDrawingInTime(player, planEotChannels(timeline.beats), ({ plan }, from) => {
+      playDrawingInTime({ chronos: beatEndOf(plan.chronos), repeats: plan.repeats.map((r) => ({ at: r.at, lead: r.lead, minion: r.minion ? beatEndOf(r.minion) : null })), release: plan.release, speed: eotSpeed, from });
+    });
+    const cancel = runTimeline(drawn, { speed: eotSpeed });
     // Unmount safety net (§5.6): cancel the loop and COMMIT — never leave End Turn locked with a prepared
     // action stranded. `finish()` delivers everything remaining, so a skip lands the same state as watching.
-    eotCancelRef.current = () => { cancel(); player.finish(); };
+    eotCancelRef.current = () => { cancel(); player.finish(); clearDrawingInTime(); };
     return true;
   };
 

@@ -28,6 +28,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/ancient-stone-slide-5',
   'fx/ancient-stone-slide-6',
   'fx/ancient-tendril-fortune-hit',
+  'fx/ch-draw',
   'fx/chess-crash',
   'fx/chess-knock',
   'fx/chess-rumble',

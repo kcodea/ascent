@@ -14,7 +14,7 @@ export class FireStage {
   readonly under: FireLayer;
   /** Everything drawn in front of the minions, so an effect can add its own picture to it. */
   readonly overBox = new Container();
-  private readonly underBox = new Container();
+  readonly underBox = new Container();
   private offs: Array<() => void> = [];
   constructor(fuel: Fuel = FEL) {
     this.over = new FireLayer(fuel);

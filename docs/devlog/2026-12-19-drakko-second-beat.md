@@ -21,6 +21,12 @@ and travels with it, then the Shout again in its own effect, 330 ms in.
   `drakkoOfFire` in core says which; `shout` / `sc` events carry `drakko`, the Shop gets `RunState.shoutAgainFx`. The UI never guesses.
 - **Combat got no longer.** The beat plays during the hold that already stood before the next fire (`drakkoBeatLead`). On a fast fight the
   hold shrinks, so the beat speeds up to fit.
+- **The effects overlap, they never queue** (owner, testing him with Warhorn Captain: "We can't have them waiting for each other in order, and
+  instead we need them to be able to pair with each other to happen more at the same time"). His heart beats 70 ms after the fire before goes off
+  (`BEAT_AFTER_MS`, was 180 after it had landed), so a repeat goes off 400 ms after it, close to the 450 a fight always left. A repeat's numbers
+  still never land before the ones of the fire before. Measured at 1x with a Captain: a fight 0.88 s from the first Shout to the next swing (1.44
+  when his beat waited for the horn, 0.81 before either effect), the Shop about 1.0 s in all (was 1.47). **Do not make his beat wait for the
+  Captain's horn** when both are on `main`.
 - **The Shop commits every fire at once**, so a repeat's gains are held off the shown numbers and its new cards out of their rows until
   its beat pays (the Start of Turn holds, reused). Long runs share three seconds (`BEATS_MAX_MS`).
 - **At End of Turn a repeat is its own nested trigger, sourced on the minion whose Shout it is**, with the Drakko named on the

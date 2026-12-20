@@ -6,10 +6,10 @@
  */
 export const BEAT = { second: 115, close: 185, payout: 330, end: 680 } as const;
 
-/** How long the fire before gets to read before his heart beats, where the clock has no length of its own for it. */
-export const BEAT_AFTER_MS = 180;
-/** From one beat to the next, when they are for different minions' Shouts: the next begins in the last one's tail. */
-export const BEAT_STEP_MS = 430;
+/** His heart beats WHILE the fire before still plays, this long after that one went off, so each repeat goes off
+ *  `BEAT_AFTER_MS + payout` (400) after the one before: about the 450 a fight always left between two fires. Never after it has
+ *  finished (owner 2026-12-19: "we can't have them waiting for each other in order"). */
+export const BEAT_AFTER_MS = 70;
 
 /** However many Shouts he makes go off again in one Shop action or one End of Turn, together they take no longer than this. */
 export const BEATS_MAX_MS = 3000;

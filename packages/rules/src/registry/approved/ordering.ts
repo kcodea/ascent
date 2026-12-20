@@ -1220,7 +1220,8 @@ export const ORDERING_RULES: GameRule[] = [
       + 'His card punches at 0 and, bigger, at 115 ms. From each beat a rose and red oval aura rings out, over his own card art but under his numbers, with one small '
       + 'breath of smoke. From 185 ms a thin red ring closes onto the minion whose Shout repeats. The ring stays with that minion wherever it goes (a lunge, a leap, '
       + 'a slide along the row) until it fades. Then the Shout plays in that minion\'s own normal effect, with nothing of Drakko\'s added, and its numbers go up with '
-      + 'it, not before. One beat for each repeat he causes: one for a Drakko, two for a Gilded one, and two Drakkos still beat once, on the one that counts. A Shout '
+      + 'it, not before. The effects overlap, they never queue: his heart beats while the fire before is still playing, and no effect makes his beat wait for it to finish, though a '
+      + 'repeat\'s numbers never land before those of the fire before it. One beat for each repeat he causes: one for a Drakko, two for a Gilded one, and two Drakkos still beat once, on the one that counts. A Shout '
       + 'that goes off again because of something else (a rune, a hero, another minion) never makes him beat: the engine names the Drakko that caused a repeat. It '
       + 'plays in the Shop, at Start and End of Turn and in combat, on both sides, at the fight\'s speed, and never makes a fight longer. A Skip draws nothing and ends '
       + 'on the same board.',
@@ -1229,6 +1230,7 @@ export const ORDERING_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the Second Beat concept ("Draco" is voice typing for Drakko)', quote: 'For second beat, let\'s make that the aura follows the unit. For example, Humphrey\'s lunge, it should follow him during that animation while it is around. Let\'s also have the aura that comes out of Draco be on top of his unit art and not below it.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving the build', quote: 'once thats done, build drakko\'s' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Warhorn Captain (then made general for all the new effects)', quote: 'there is a lot of overall time that it takes for both effects to go off at the same time. We can\'t have them waiting for each other in order, and instead we need them to be able to pair with each other to happen more at the same time.' },
       { kind: 'code', ref: 'packages/core/src/types.ts (drakkoOfFire); packages/core/src/effects/factories.ts (fireShout); packages/sim/src/recruit.ts (recordShoutAgain); packages/ui/src/drakkoBeat/beatFx.ts; packages/ui/src/drakkoBeat/beatDraw.ts; packages/ui/src/choreo/drakkoBeatShop.ts; packages/ui/src/choreo/channels/drakkoRepeat.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts' },
     ],
     contentIds: ['drummer'],
@@ -1236,7 +1238,8 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-19 (feat/drakko-second-beat). Before, a repeat looked like a second copy of the Shout, with nothing on Drakko but his stock pulse in combat. PARTIAL: the engine mark, '
       + 'the picture\'s times, the following, the clearing, the Shop, Start of Turn and End of Turn plans are pinned by the tests. The combat hook (useCombatReplay) and the Shop '
       + 'screen (Recruit) were checked on filmed frames of the real game, not by a test. In combat the beat plays inside the wait that already stood between two fires, so it starts '
-      + 'while the fire before it is still finishing. In the Shop and at Start and End of Turn it takes its own 330 ms, and a long run of repeats is squeezed to share three seconds. '
+      + 'while the fire before it is still finishing. In the Shop and at Start and End of Turn his heart starts 70 ms after the fire before goes off, so a repeat goes off 400 ms after it (later only where that fire\'s '
+      + 'own numbers land later), and a long run of repeats is squeezed to share three seconds. '
       + 'In the Shop, what a repeat does to a Shop offer\'s numbers, to Gold or to Rubies shows at once; a minion\'s numbers, new cards and Discovers wait for their beat.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/drakkoSecondBeat.test.ts', 'packages/ui/src/drakkoBeat/secondBeat.test.ts'], lastVerifiedAt: '2026-12-19' },
   },

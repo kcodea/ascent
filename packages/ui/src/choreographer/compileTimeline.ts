@@ -272,8 +272,8 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // A reaction to a beat that destroyed something waits for the death to land (`destroyBeat.ts`).
     const destroyHold = destroyHoldOf.get(parentBeat.id) ?? 0;
     let siblingCursor = parentBeat.deliveryMs + destroyHold;
-    // DRAKKO'S REPEATS (R-DRAKKO-BEAT-01) play one after another, each once the fire before it has landed. A Shout with several
-    // parts records one node for each part of each repeat: the parts of one repeat share its beat.
+    // DRAKKO'S REPEATS (R-DRAKKO-BEAT-01) go off one after another, his heart beating while the fire before still plays. A Shout with
+    // several parts records one node for each part of each repeat: the parts of one repeat share its beat.
     const shoutAgainAt = new Map<number, number>();
     let landedMs = siblingCursor;
     for (const d of deliveries) if (d.beatId === parentBeat.id && !isBoardDestroy(d.consequence)) landedMs = Math.max(landedMs, d.atMs);

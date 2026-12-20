@@ -1,13 +1,14 @@
 import type { RunState } from '@game/sim';
 import { CHAIN_LINK_PACING } from '../choreographer/compileTimeline';
-import { BEAT, BEAT_AFTER_MS, BEAT_STEP_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
+import { BEAT, BEAT_AFTER_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
 import { releaseSotGain, type SotHolds } from '../sotBeats';
 import { SHOP_CHAIN_SLOT_MS, type ShoutLink } from './shoutChain';
 
 /**
  * DRAKKO'S SECOND BEAT IN THE SHOP (R-DRAKKO-BEAT-01). A Shop action commits everything at once, so the sim's `shoutAgainFx`
  * records say which numbers and which new cards each repeat gave, and this plans them one after another: the Shout itself
- * plays as ever, then for each repeat his heart beats and what that repeat gave lands as the ring closes. Until then its gains
+ * plays as ever, and for each repeat his heart beats WHILE the fire before still plays, so the repeat goes off as that one's
+ * numbers land (they overlap, they never queue). What the repeat gave lands as the ring closes. Until then its gains
  * are held off the shown stats and its new cards out of their rows (the Start of Turn holds, `sotBeats.ts`).
  *
  * PURE: no DOM, no clock. Presentation only: the run has already committed.
@@ -57,7 +58,9 @@ export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, owned
     return at;
   };
   const owner = buffs.map((_, k) => ownerOf(k));
-  const landOf = (i: number): number => Math.max(0, ...buffs.map((b, k) => (owner[k] === i ? after(b) : 0)));
+  const linkOf = buffs.map((_, k) => links.find((l) => l.fxStart <= k && k < l.fxEnd));
+  /** How long after a fire goes off its last number lands: a repeat's, or (-1) a Shout's own, set off by `link` or just played. */
+  const landOf = (i: number, link?: ShoutLink): number => Math.max(0, ...buffs.map((b, k) => (owner[k] === i && (i >= 0 || linkOf[k] === link) ? after(b) : 0)));
 
   // THE ORDER: each repeat after the link whose Shout it repeats; every other link where it went off.
   const order: ({ link: ShoutLink } | { repeat: number })[] = [], placed = new Set<ShoutLink>();
@@ -72,22 +75,23 @@ export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, owned
   // THE TIMES. `k` squeezes the repeats alone; a link keeps its own pace.
   const lay = (k: number): { stir: number[]; linkAt: Map<ShoutLink, number>; spent: number } => {
     const stir: number[] = [], linkAt = new Map<ShoutLink, number>();
-    let landed = landOf(-1), link = -Infinity, prev = -1, spent = 0;
+    // `fired`: when the fire before goes off. `landed`: when its last number has gone up, which the next one never beats.
+    let fired = 0, landed = landOf(-1), link = -Infinity, prev = -1, spent = 0;
     for (const step of order) {
       if ('link' in step) {
-        const at = Math.max(link + SHOP_CHAIN_SLOT_MS, prev >= 0 ? landed + BEAT_AFTER_MS * k : 0, 0);
+        const at = Math.max(link + SHOP_CHAIN_SLOT_MS, prev >= 0 ? Math.max(fired + BEAT_AFTER_MS * k, landed - CHAIN_LINK_PACING.deliveryMs) : 0, 0);
         linkAt.set(step.link, at);
         link = at;
-        landed = at + CHAIN_LINK_PACING.deliveryMs;
+        fired = at + CHAIN_LINK_PACING.deliveryMs;
+        landed = fired + landOf(-1, step.link);
         prev = -1;
         continue;
       }
-      const i = step.repeat, r = repeats[i]!;
-      // Straight after a repeat of ANOTHER minion's Shout, his next beat begins in that one's tail.
-      const at = prev >= 0 && repeats[prev]!.targetUid !== r.targetUid ? stir[prev]! + BEAT_STEP_MS * k : landed + BEAT_AFTER_MS * k;
+      const i = step.repeat, at = Math.max(fired + BEAT_AFTER_MS * k, landed - BEAT.payout * k);
       stir[i] = at;
-      spent += at + BEAT.payout * k - landed;
-      landed = at + BEAT.payout * k + landOf(i);
+      spent += at + BEAT.payout * k - fired;
+      fired = at + BEAT.payout * k;
+      landed = fired + landOf(i);
       prev = i;
     }
     return { stir, linkAt, spent };

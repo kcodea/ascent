@@ -36,7 +36,7 @@ import { FireBuf, MAX_PICTURES } from '../felFire/fireMesh';
 import { NO_SOT_HOLDS, planSotBeats, sotHolding, type SotCue } from '../sotBeats';
 import { auraAt, drakkoScale, drawBeat, newAura } from './beatDraw';
 import { beatsLive, clearSecondBeats, playSecondBeat } from './beatFx';
-import { BEAT, BEAT_AFTER_MS, BEAT_STEP_MS, BEATS_MAX_MS } from './beatTiming';
+import { BEAT, BEAT_AFTER_MS, BEATS_MAX_MS } from './beatTiming';
 
 const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) for (const fn of [...fx.ticks]) fn(16); };
 beforeEach(() => { vi.useFakeTimers(); fx.sounds = 0; fx.aura = []; });
@@ -179,10 +179,15 @@ describe('in the Shop', () => {
     expect(y).toBeGreaterThanOrEqual(Math.max(SHOP_CHAIN_SLOT_MS, first! + BEAT.payout));
     expect(second).toBeGreaterThan(y!);
   });
-  it('for different minions with nothing between, the next beat begins in the last one\'s tail; a great many stay within the limit', () => {
+  it('his heart beats while the fire before still plays, so a repeat goes off no later than a fight always left for it; a great many stay within the limit', () => {
     const p = planShopBeats({ repeats: ['x', 'y'].map((targetUid) => repeat({ targetUid })), buffs: [], links: [], zoneOf: () => null });
     const [a, b] = p.cues.filter((c) => c.kind === 'stir').map((c) => c.at);
-    expect(b! - a!).toBe(BEAT_STEP_MS);
+    expect(a).toBe(BEAT_AFTER_MS);
+    expect(b! - a!).toBe(BEAT_AFTER_MS + BEAT.payout);
+    expect(BEAT_AFTER_MS + BEAT.payout).toBeLessThanOrEqual(450); // what two fires in a fight were apart before he had an effect (owner 2026-12-19)
+    // A Shout whose numbers land late (Warhorn Captain's horn): his heart beats under it, and the repeat goes off as they land.
+    const late = [buff('a'), buff('a')], q = planShopBeats({ repeats: [repeat({ fx: [[1, 2]], gains: [{ uid: 'a', attack: 1, health: 0 }] })], buffs: late, links: [], zoneOf: () => null, landsAfter: () => 350 });
+    expect(q.cues.map((c) => [c.kind, c.at])).toEqual([['stir', BEAT_AFTER_MS], ['pay', 400], ['buffs', 400], ['gain', 750]]);
     const many = planShopBeats({ repeats: Array.from({ length: 14 }, () => repeat({})), buffs: [], links: [], zoneOf: () => null });
     expect(many.speed).toBeGreaterThan(1);
     expect(many.cues.at(-1)!.at).toBeLessThanOrEqual(BEATS_MAX_MS + 1);

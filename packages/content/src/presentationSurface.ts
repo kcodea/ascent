@@ -168,6 +168,8 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   { key: 'factory:rallyGoldNextTurn:onAttack', users: ['ancient_war_hermithank'] },
   // EQUIPMENT (owner handoff 2026-08-28): the grant as a body enters play / re-equips, and one beat per
   // Equipment TRIGGER (repeats included, each carrying its index).
+  // One Shout repeat a DRAKKO adds, as its own nested beat sourced on him (R-DRAKKO-BEAT-01).
+  { key: 'system:shoutAgain:repeat', users: ['drummer'] },
   { key: 'system:equipment:equip', users: ['e3_frank'] },
   { key: 'system:equipment:trigger', users: ['e3_frank'] },
   // Rune of Amplification's End-of-Turn beat (R-EOT-AMPLIFY-01, 2026-10-03): the rune itself is bucketed under

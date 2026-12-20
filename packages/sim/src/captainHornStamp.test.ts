@@ -11,11 +11,12 @@ const play = (board: BoardCard[], captain: Partial<BoardCard> = {}): RunState =>
 const given = (s: RunState) => s.recruitBuffFx.filter((e) => e.sourceUid === 'cap').map((e) => [e.targetUid, e.attack, e.health, e.shoutFires]);
 
 describe('Warhorn Captain says how often his Shout fired (R-CAPTAIN-HORN-01)', () => {
-  it('once, and twice beside Drakko: the sum, with the count', () => {
+  it('once, and beside Drakko his repeat is a gain of its own, marked as one Shout each', () => {
     const dwarf = body('d', 'dw_brunni');
     expect(given(play([dwarf]))).toEqual([['d', 3, 2, 1]]);
     const twice = play([dwarf, body('k', 'drummer')]);
-    expect(given(twice)).toEqual([['d', 6, 4, 2]]);
+    expect(given(twice)).toEqual([['d', 3, 2, 1], ['d', 3, 2, 1]]);
+    expect(twice.shoutAgainFx).toMatchObject([{ targetUid: 'cap', fx: [[1, 2]], gains: [{ uid: 'd', attack: 3, health: 2 }] }]);
     expect(twice.board.find((c) => c.uid === 'd')).toMatchObject({ attack: 9, health: 7 });
   });
   it('with no other Dwarf there is nothing to show it on, and the Shout is still counted', () => {

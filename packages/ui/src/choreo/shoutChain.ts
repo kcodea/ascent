@@ -32,16 +32,17 @@ export interface PlannedShoutLink {
   buffs: BuffFx[];
 }
 
-export function planShoutChain(links: readonly ShoutLink[], recruitBuffFx: readonly BuffFx[]): { links: PlannedShoutLink[]; claimed: Set<BuffFx> } {
+/** `beats`: the plan of the repeats a Drakko added this action (`drakkoBeatShop.ts`): the links leave room for them, and what
+ *  a repeat gave is left to its own beat. */
+export function planShoutChain(links: readonly ShoutLink[], recruitBuffFx: readonly BuffFx[], beats?: { linkAt: ReadonlyMap<ShoutLink, number>; owned: ReadonlySet<BuffFx> } | null): { links: PlannedShoutLink[]; claimed: Set<BuffFx> } {
   const claimed = new Set<BuffFx>();
   let at = 0;
   const out = links.map((link) => {
-    const buffs = recruitBuffFx.slice(link.fxStart, link.fxEnd);
+    const buffs = recruitBuffFx.slice(link.fxStart, link.fxEnd).filter((b) => !beats?.owned.has(b)), linkAtMs = beats?.linkAt.get(link) ?? at;
     for (const b of buffs) claimed.add(b);
-    const planned = { link, linkAtMs: at, buffAtMs: at + CHAIN_LINK_PACING.deliveryMs, buffs };
     const horn = hornReadMs(buffs.reduce((n, b) => (isHornFx(b) ? Math.max(n, b.shoutFires!) : n), 0));
-    at += Math.max(SHOP_CHAIN_SLOT_MS, horn > 0 ? CHAIN_LINK_PACING.deliveryMs + horn : 0);
-    return planned;
+    at = linkAtMs + Math.max(SHOP_CHAIN_SLOT_MS, horn > 0 ? CHAIN_LINK_PACING.deliveryMs + horn : 0);
+    return { link, linkAtMs, buffAtMs: linkAtMs + CHAIN_LINK_PACING.deliveryMs, buffs };
   });
   return { links: out, claimed };
 }

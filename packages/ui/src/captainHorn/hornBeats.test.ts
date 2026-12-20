@@ -7,7 +7,11 @@ import { hornFires, hornsBySource } from '../choreo/captainHorn';
 import { compileMoments } from '../choreo/compile';
 import { compileTimeline } from '../choreographer/compileTimeline';
 import { normalizePresentationBatch } from '../choreographer/adapters/presentationBatchAdapter';
-import { CAPTAIN_ID, hornReadMs } from './hornTiming';
+import { BEAT, BEAT_AFTER_MS } from '../drakkoBeat/beatTiming';
+import { planShopBeats } from '../choreo/drakkoBeatShop';
+import { isHornFx } from '../choreo/captainHorn';
+import { planSotBeats, sotHornsOn } from '../sotBeats';
+import { CAPTAIN_ID, HORN, hornHitAt, hornReadMs } from './hornTiming';
 
 /** The real engine's output, through the real timeline: every Shout of Warhorn Captain gets a beat long enough to be seen. */
 const bc = (uid: string, cardId: string, over: Partial<BoardCard> = {}): BoardCard => {
@@ -34,6 +38,19 @@ describe('Warhorn Captain set off by another minion (R-CAPTAIN-HORN-01)', () => 
       expect(b.completionMs - h.atMs).toBeGreaterThanOrEqual(hornReadMs(1) - 1);
     }
   });
+  it('beside Drakko each Shout sounds its own horn, as his ring closes, and neither waits for the other', () => {
+    const { t, horns } = beats(bc('k', 'drummer')), stirs = t.consequenceDeliveries.filter((d) => d.consequence.kind === 'shoutAgain');
+    const at = [...new Set(horns.map((h) => h.atMs))].sort((a, b) => a - b);
+    for (const h of horns) expect((h.consequence.runtimeRef as { shouts: object[] }).shouts).toEqual([{ uid: 'c', cardId: CAPTAIN_ID, fires: 1 }]);
+    expect(stirs.length).toBeGreaterThan(0);
+    for (const s of stirs) {
+      const before = at.filter((x) => x <= s.atMs).pop()!, after = at.find((x) => x > s.atMs)!;
+      expect(s.atMs - before).toBe(BEAT_AFTER_MS); // his heart starts while the light of the horn before is still on its way
+      expect(s.atMs).toBeLessThan(before + HORN.hit);
+      expect(after).toBe(s.atMs + BEAT.payout);
+      expect(after - before).toBe(HORN.gap);
+    }
+  });
   it('in a fight each fire is its own moment, on both sides', () => {
     const bm = (cardId: string, attack: number, health: number): BoardMinion => ({ cardId, attack, health, keywords: [], golden: false }) as unknown as BoardMinion;
     const dwarves = [bm(CAPTAIN_ID, 1, 9999), bm('b2_dawnclaw', 1, 1), bm('dw_brunni', 1, 9999)], wall = [bm('sandbag', 50, 9999)];
@@ -47,5 +64,28 @@ describe('Warhorn Captain set off by another minion (R-CAPTAIN-HORN-01)', () => 
         expect([...m.casts.values()][0]).toEqual([expect.objectContaining({ count: 1, gain: 5 })]);
       }
     }
+  });
+});
+
+describe('Drakko repeats his Shout (R-CAPTAIN-HORN-01, R-DRAKKO-BEAT-01)', () => {
+  const gave = (attack = 3, health = 2) => ({ sourceUid: 'c', sourceCardId: CAPTAIN_ID, sourceTribe: 'dwarf', targetUid: 'd', attack, health, kind: 'minion', shoutFires: 1 });
+  const repeat = (k: number) => ({ sourceUid: 'k', targetUid: 'c', cardId: CAPTAIN_ID, fx: [[k, k + 1]] as [number, number][], gains: [{ uid: 'd', attack: 3, health: 2 }], arrivals: [], link: 0, discovers: 0 });
+  it('in the Shop the repeat\'s horn starts as the ring closes, takes its number over then, and lands after the one before', () => {
+    const buffs = [gave(), gave(), gave()] as never as RunState['recruitBuffFx'], hit = hornHitAt(210);
+    const { cues } = planShopBeats({ repeats: [repeat(1), repeat(2)], buffs, links: [], zoneOf: () => null, landsAfter: () => hit, carried: isHornFx });
+    const of = (kind: string) => cues.filter((c) => c.kind === kind).map((c) => c.at);
+    expect(of('stir')[0]).toBeLessThan(hit); // his heart beats while the first light is still on its way
+    expect(of('gain')).toEqual(of('buffs'));
+    expect(cues.filter((c) => c.kind === 'gain').every((c) => c.kind === 'gain' && c.carried)).toBe(true);
+    const horns = [0, ...of('buffs')];
+    for (let i = 1; i < horns.length; i++) {
+      expect(horns[i]! - horns[i - 1]!).toBeGreaterThanOrEqual(HORN.gap);
+      expect(horns[i]! - horns[i - 1]!).toBeLessThan(HORN.gap + 50);
+    }
+  });
+  it('at the Start of Turn each gain sounds only its own horn', () => {
+    const b = { source: { kind: 'hero', label: 'x' }, gains: [{ uid: 'd', attack: 6, health: 4 }], buffFx: [gave(), gave()], buffFxAt: 7, shoutAgain: [repeat(8)] } as never;
+    const gains = planSotBeats([b]).cues.filter((c) => c.kind === 'gain');
+    expect(gains.map((c) => (c.kind === 'gain' ? sotHornsOn(b, 'd', c.repeat) : []))).toEqual([[{ uid: 'c', fires: 1 }], [{ uid: 'c', fires: 1 }]]);
   });
 });

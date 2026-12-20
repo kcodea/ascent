@@ -194,10 +194,11 @@ export function soundHorn(captain: Element, dwarves: readonly HornDwarf[], o: Ho
   const speed = o.speed !== undefined && o.speed > 0 && Number.isFinite(o.speed) ? o.speed : 1, shop = o.shop === true;
   const at = place(captain, shop), all = dwarves.map((a) => place(a.el, shop));
   if (!at) return null;
-  const scale = (all.find((p) => p !== null) ?? at).w / HORN_CARD_W, S = { x: at.x / scale, y: at.y / scale };
+  let play = [...live].find((p) => p.key === captain && p.speed === speed) ?? null;
+  // A Shout into a picture already playing keeps its scale: a Dwarf still punching from the one before measures too wide.
+  const scale = play?.scale ?? (all.find((p) => p !== null) ?? at).w / HORN_CARD_W, S = { x: at.x / scale, y: at.y / scale };
   const counts = dwarves.map((a) => Math.max(1, a.count ?? 1)), fires = Math.max(1, o.fires ?? 1, ...counts), gap = hornGap(fires);
 
-  let play = [...live].find((p) => p.key === captain && p.speed === speed) ?? null;
   const last = play?.volleys[play.volleys.length - 1], wait = play && last ? last.from + last.fires * last.gap - play.t : 0;
   const start = Math.min(MAX_WAIT_MS, Math.max(0, wait));
   const aim = all.map((p, i) => (p ? struck(S, { x: p.x / scale, y: p.y / scale }, i) : null));

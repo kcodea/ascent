@@ -26,7 +26,8 @@
  *    layout positions, never from where the card is on screen), which is what the second GSAP tween did by writing
  *    last. The earlier animation is cancelled so two never add up.
  *
- * Nothing reads these animations: a rect read mid-slide sees the card where the animation has it, as before.
+ * A rect read mid-slide sees the card where the animation has it, as before. An effect that travels with a card reads
+ * `slideLeft` instead: the slide's own clock, no layout.
  */
 
 /** GSAP `power2.out`, exactly: `1 - (1 - t)^3`. */
@@ -42,6 +43,7 @@ export const POWER2_OUT_LINEAR = `linear(${Array.from({ length: SAMPLES + 1 }, (
 export const POWER2_OUT_BEZIER = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 
 const live = new WeakMap<Element, Animation>();
+const startOf = new WeakMap<Animation, number>();
 let liveCount = 0;
 
 /** Row slides that have not finished (a backlog counter for the bench; 0 at rest). */
@@ -64,9 +66,18 @@ export function slideHome(els: readonly HTMLElement[], deltas: readonly number[]
     try { anim = el.animate(frames, { ...timing, easing: POWER2_OUT_LINEAR }); }
     catch { anim = el.animate(frames, { ...timing, easing: POWER2_OUT_BEZIER }); }
     live.set(el, anim);
+    startOf.set(anim, from);
     liveCount++;
     const done = (): void => { if (live.get(el) === anim) { live.delete(el); liveCount--; } };
     anim.addEventListener('finish', done);
     anim.addEventListener('cancel', done);
   }
+}
+
+/** How far from its new slot a sliding card still is, in stage px (0 = not sliding). Read off the animation, never from layout. */
+export function slideLeft(el: Element): number {
+  const anim = live.get(el);
+  if (!anim) return 0;
+  const t = anim.effect?.getComputedTiming(), now = Number(anim.currentTime ?? 0) - (Number(t?.delay) || 0);
+  return (startOf.get(anim) ?? 0) * (1 - power2Out(Math.min(1, Math.max(0, now / Math.max(1, Number(t?.duration) || 1)))));
 }

@@ -15,6 +15,7 @@ seconds. Nothing in the game changes until one of them picks.
    - Flames and sparks leave the whole rim, outward. They do not rise up the screen, and sparks do not fall.
    - "Up" is toward the camera: draw it bigger, with a shadow that slides away and softens. A slam is the
      reverse, then the card squashes.
+   - An aura or ring around a minion travels WITH it while it moves (a lunge, a leap, a slide along the row). It never stays behind.
 2. **Effect style, not clip art.** Light, fire, shards, ribbons, sparks and the card's own painted art. No drawn
    props (no train, claw, glove), unless the effect is a joke on purpose.
 3. **Every concept is a different idea, not a recolor.** One sentence should say what happens and why it fits

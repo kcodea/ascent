@@ -34,7 +34,7 @@ import { heldFor, holdStat, releaseStat } from '../fx/statHold';
 import { planSotBeats } from '../sotBeats';
 import { captainPose, drawHorn, dwarfPose, struck, type Pt } from './hornDraw';
 import { askHorn, clearHorns, hornAlone, hornsLive, soundHorn } from './hornFx';
-import { expectHorns, holdForHorn, hornNumber } from './hornNumber';
+import { bringToHorn, expectHorns, holdForHorn, hornNumber } from './hornNumber';
 import { CAPTAIN_ID, HORN, hornGap, hornHitAt, hornReadMs } from './hornTiming';
 
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
@@ -109,6 +109,13 @@ describe('playing it', () => {
     const second = vi.mocked(el.animate).mock.calls[1]![0] as Keyframe[], was = captainPose(HORN.gap);
     expect(Math.abs(Number(second[0]!.scale) - was.s)).toBeLessThan(0.02);
     expect(Number(second.at(-1)!.scale)).toBe(1);
+  });
+  it('blown again while a Dwarf is still punching (so measured wider), it is drawn on the same scale: every ring stays on its card', () => {
+    const captain = card(0), dwarf = card(4), first = soundHorn(captain, [{ el: dwarf }])![0]![0]!;
+    run(HORN.gap);
+    const el = dwarf.querySelector('.card') as HTMLElement, r = el.getBoundingClientRect();
+    el.getBoundingClientRect = () => ({ left: r.left - 19, top: r.top - 23, width: r.width + 38, height: r.height + 46 }) as DOMRect;
+    expect(soundHorn(captain, [{ el: dwarf }])![0]![0]!).toBeCloseTo(first, 0); // the same distance as before, not a shorter one
   });
   it('a long run closes up, but each Shout keeps its own start', () => {
     expect(hornGap(4)).toBe(HORN.gap);
@@ -192,6 +199,17 @@ describe('outside a fight the gains arrive one at a time', () => {
     hornNumber('u1', [100], 5);
     run(800);
     expect(heldFor('u1')).toBeNull();
+  });
+  it('a repeat that comes while the number is still counting: the first part finishes, and the second waits for its own light', () => {
+    holdForHorn('u2', { attack: 6, health: 4 }, 350);
+    hornNumber('u2', [350], 10);
+    run(416); // 66 ms into the first count
+    bringToHorn('u2', { attack: 6, health: 4 }, 350);
+    hornNumber('u2', [350], 10);
+    run(304); // 720: the first one has landed whole, the second one's light has not
+    expect(heldFor('u2')).toEqual({ attack: 6, health: 4 });
+    run(800);
+    expect(heldFor('u2')).toBeNull();
   });
   it('two Captains: the second one\'s gain is withheld on top of what the first still delivers', () => {
     holdForHorn('u3', { attack: 6, health: 4 }, 100);

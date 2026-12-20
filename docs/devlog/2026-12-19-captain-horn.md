@@ -35,7 +35,20 @@ what it was before them.
 - **The second gain went up before its light.** The first number's counter was still running when the second beat placed its hold,
   and it spent that one too. A unit's old counters now stop when a new hold is placed (`useCombatReplay`, `cancelRollForUid`);
   `hornRolls.test.tsx` fails without it.
-- Drakko's beat must not wait for the horn when both are on main: they play over each other.
+- Drakko's beat never waits for the horn: they play over each other.
+
+## Together with Drakko's Second Beat (2026-12-20)
+
+Both are on `main` now, so a Shout Drakko repeats is two captures, not one sum: `shoutFires` counts only the fires inside its own
+capture. His heart starts 70 ms into the horn, his ring closes at 400 ms, and the next horn starts there.
+
+- **The horn withholds a repeat's number, not the repeat's plan.** The Shop plans (Drakko's and Sylus's) mark such a gain `carried`
+  and let it go as the horn starts; `bringToHorn` takes it over in the same frame.
+- **A second gain arrives while the first is still counting up.** `hornNumber` lets the first finish in the time it had left and puts
+  the new part on top. Before, the count froze halfway until the second light.
+- **The second horn's rings stood beside the cards.** It measured its scale on a Dwarf still punching (wider), while the picture kept
+  the first one's. Found by filming; a Shout into a picture already playing now keeps that picture's scale.
+- At Start of Turn `sotHornsOn` reads which repeat made each horn go off (`buffFxAt`), or one gain would sound them all.
 
 ## Not covered
 

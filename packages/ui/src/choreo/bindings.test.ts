@@ -230,10 +230,11 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   manasaber: { minionPlayed: { def: 'sfx-voidpanther' }, death: { def: 'sfx-vo-manasaber-death', gain: 0.3 } },
   // Paymaster Pimm's Shout pays you next turn — `coin-shout` on the card, with the max-Gold sound, which is
   // the first binding to carry an `sfx` at all (see `BINDING_SFX`).
-  dm_butcher: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, shopBuffAll: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-butcher', gain: 0.3 }, death: { def: 'sfx-vo-dm-butcher-death', gain: 0.3 } },
-  // Enigma's "when you consume, the Shop +2/+1" plays the SAME shop-buff def as the Butcher, on the shop-wide
+  dm_butcher: { minionPlayed: { def: 'sfx-vo-dm-butcher', gain: 0.3 }, death: { def: 'sfx-vo-dm-butcher-death', gain: 0.3 } },
+  // The Butcher, the Tormentor and Enigma show the Shop's own buff (`shopBuffAll`) like every other source: their dark
+  // purple ring was removed 2026-12-19 (R-FX-SHOP-BUFF-RING-01). Enigma's is on the shop-wide
   // moment — which now names its source card (owner ask 2026-09-10).
-  dm_jumbo: { shopBuffAll: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-jumbo', gain: 0.3 }, death: { def: 'sfx-vo-dm-jumbo-death', gain: 0.3 } },
+  dm_jumbo: { minionPlayed: { def: 'sfx-vo-dm-jumbo', gain: 0.3 }, death: { def: 'sfx-vo-dm-jumbo-death', gain: 0.3 } },
   // Dragonflame is bound by the SPELL, on both phases — the shop's `spellCast` (played from hand) and combat's
   // `buffWave`. `buffWave`, not `scNarrate`: the cast's ANNOUNCEMENT and its BUFFS are separate moments, and
   // the buffs are both what the def plays on and where the stock tendril it replaces lives. Every combat
@@ -244,8 +245,8 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   sparkplug: { spellCast: { def: 'waking-rift-fx' } }, // Waking Rift (id kept from Spark Plug), same one-play binding
   // Great Pot's own cast effect (owner def 2026-09-24): a per-buff travelling row like the Ales (cursor / travel / target).
   greatpot: { spellCast: { def: 'greatpot', fanOut: 'buffed' } },
-  // Picnic's cast plays the Butcher's shop-buff def ON the right-most Shop minion it buffed, every source (owner 2026-09-24).
-  sp_picnic: { spellCast: { def: 'shop-buff-shout' } },
+  // Picnic's cast plays the Shop's own buff def ON the right-most Shop minion it buffed, every source (owner 2026-09-24).
+  sp_picnic: { spellCast: { def: 'shop-buff-purple' } },
   sp_dragonflame: { spellCast: { def: 'dragonflame', fanOut: 'buffedOn', sfx: 'dragonflame' }, buffWave: { def: 'dragonflame', fanOut: 'buffedOn' } },
   w4_runebind: { spellCast: { def: 'runebind', fanOut: 'buffedOn' }, buffWave: { def: 'runebind', fanOut: 'buffedOn' } }, // owner FX export 2026-10-14: on the target of every Runebind cast
   // Gasket (owner 2026-11-12): the `gasket` def is now the effect ON Gasket himself, played once at the Rally medallion
@@ -263,7 +264,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   dm_hellfiretyrant: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // Tyrant, owner 2026-12-17
   dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // R-FELFIRE-FX-01
   dm_felspikes: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
-  dm_tormentor: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
+  dm_tormentor: { minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
   dw_pimm: { shout: { def: 'coin-shout', sfx: 'maxGold' }, death: { def: 'sfx-vo-dw-pimm-death', gain: 0.3 } }, // On Play is the coin Shout, so no line (owner 2026-09-27)
   // Golden Ale — the proof-of-path binding for the shop spell-cast site (Task 2): a placeholder def so the
   // release-point emission + generic-spark suppression can be verified end-to-end before an authored def exists.
@@ -1033,5 +1034,14 @@ describe('a bound def suppresses the stock shop tendril AND the flame flash', ()
     // Pimm is bound at `shout`, not `minionBuffed` — a Shout that also buffs others must still draw its ribbon.
     expect(bindingFor('dw_pimm', 'shout')).not.toBeNull();
     expect(bindingFor('dw_pimm', 'minionBuffed')).toBeNull();
+  });
+});
+
+describe('no source draws a dark ring round a Shop minion (R-FX-SHOP-BUFF-RING-01)', () => {
+  it('every Shop buff plays the one shared effect, and the old ring is gone', () => {
+    expect(bindingFor(null, 'shopBuffAll')?.def).toBe('shop-buff-purple');
+    for (const id of ['dm_butcher', 'dm_jumbo', 'dm_tormentor']) expect(bindingFor(id, 'shopBuffAll')?.def, id).toBe('shop-buff-purple');
+    expect(JSON.stringify(CARD_BINDINGS)).not.toContain('shop-buff-shout');
+    expect(Object.keys(import.meta.glob('../fx/defs/shop-buff-*.json'))).toEqual(['../fx/defs/shop-buff-purple.json']);
   });
 });

@@ -841,7 +841,7 @@ export interface VeinstormFx { uids: string[]; onRefresh: boolean; attack: numbe
 export interface ShopBuffAllFx {
   uids: string[]; attack: number; health: number;
   /** The card whose effect raised the channel this action, when exactly one did — so a card-authored def
-   *  (Contract Butcher's / Enigma's `shop-buff-shout`) can bind to the shop-wide moment (owner ask 2026-09-10). */
+   *  (Contract Butcher's, Enigma's) can bind to the shop-wide moment (owner ask 2026-09-10). */
   sourceCardId?: string;
 }
 

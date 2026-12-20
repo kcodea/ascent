@@ -180,7 +180,7 @@ function runShopRubiedSpan(moment: RecruitMoment, ctx: RecruitCueContext): () =>
  *    does not — `source`/`target` are best-effort extras for a future re-author, and their absence is fine.
  *  - **Card-then-kind binding.** The moment names the card whose effect raised the channel when the sim knows
  *    it (`sourceCardId` — Contract Butcher, Enigma), so a card-authored def can shadow the kind default
- *    (owner ask 2026-09-10: Enigma plays Butcher's `shop-buff-shout`); with no source it resolves `(null, kind)`.
+ *    (owner ask 2026-09-10; none does today, see R-FX-SHOP-BUFF-RING-01); with no source it resolves `(null, kind)`.
  *
  * Fires on the next frame for the same reason the cascade does: the offers re-rendered this commit, so the
  * measure (when there is one) has to wait for layout.

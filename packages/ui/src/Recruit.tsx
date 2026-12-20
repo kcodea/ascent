@@ -10810,6 +10810,7 @@ const TavernRow = memo(function TavernRow({
                 <div className="card compact dragsrc" data-uid={o.uid} aria-hidden="true" />
               ) : (
               <Card
+                offer
                 uid={o.uid}
                 slideDir={shopSlide(i)}
                 dimmed={isDragging(o.uid)}

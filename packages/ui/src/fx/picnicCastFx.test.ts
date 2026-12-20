@@ -2,8 +2,11 @@
 /**
  * PICNIC'S CAST EFFECT (owner 2026-09-24, verbatim): *"picnic should get the "shop buff shout" animation"*.
  *
+ * That def drew a dark ring round the minion and was removed 2026-12-19 ("that should be removed entirely",
+ * R-FX-SHOP-BUFF-RING-01), so Picnic now plays the Shop's own buff, `shop-buff-purple`, in the same place.
+ *
  * Picnic (`sp_picnic`, "Give the right-most Shop minion +8/+8 permanently") is bound to the existing
- * `shop-buff-shout` def through its card-level `spellCast` row, and every cast source plays it with `target` ON the
+ * `shop-buff-purple` def through its card-level `spellCast` row, and every cast source plays it with `target` ON the
  * right-most Shop minion (`spellCastShopTarget`): the player's cast from hand (the shop `spellCast` moment), a
  * rune's cast (the sim's `castFx` record, e.g. Rune of the Gilded Ledger), a minion's cast, and an End-of-Turn cast.
  */
@@ -16,7 +19,7 @@ import { spellCastMoment } from '../choreo/recruitMoments';
 
 vi.mock('./playDef', () => ({ playDef: vi.fn(() => () => {}), canPlayDefs: vi.fn(() => true) }));
 const mockPlayDef = vi.mocked(playDef);
-const shouts = (): unknown[][] => mockPlayDef.mock.calls.filter((c) => c[0] === 'shop-buff-shout');
+const shouts = (): unknown[][] => mockPlayDef.mock.calls.filter((c) => c[0] === 'shop-buff-purple');
 type Anchors = { source: { x: number; y: number }; target: { x: number; y: number } };
 type Opts = { uids: { source: string | null; target: string | null } };
 
@@ -47,9 +50,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
 
-describe('Picnic plays shop-buff-shout on the right-most Shop minion', () => {
-  it('is bound to the existing shop-buff-shout def as a single cast play, replacing the generic trail', () => {
-    expect(spellCastFxFor('sp_picnic')?.def).toBe('shop-buff-shout');
+describe('Picnic plays shop-buff-purple on the right-most Shop minion', () => {
+  it('is bound to the existing shop-buff-purple def as a single cast play, replacing the generic trail', () => {
+    expect(spellCastFxFor('sp_picnic')?.def).toBe('shop-buff-purple');
     expect(castFxReplacesTendril('sp_picnic')).toBe(true);
   });
 

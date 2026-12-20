@@ -10,6 +10,7 @@ import { warmEdge } from './soulEdge/edgeFx';
 import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
 import { warmThaneClang } from './thaneClang/clangFx';
+import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
@@ -301,6 +302,7 @@ export function Game() {
     paintSunArcs(); // …and the arc's three weights + its flare, painted once for the cards' CSS
     warmHitClatter(); // a massive hit's thud
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
+    warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its seven sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);

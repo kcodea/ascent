@@ -29,6 +29,8 @@ seconds. Nothing in the game changes until one of them picks.
 7. **No sparks or stars on the art.** On a hit the card itself goes white hot for a moment, then cools through the
    effect's own color. Everything else leaves the rim on the table, under the card.
 8. The bar is the Griff summon, the quest complete and the evolve effects.
+9. **Never darken the board** or anything behind the cards, unless the owner asks for it on that effect
+   (R-FX-NO-DARKEN-01): no dimming, no shade, no dark smoke. Dust is pale.
 
 ## Steps
 

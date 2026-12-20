@@ -1213,6 +1213,34 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-SYLUS-ECHO-AGAIN-01',
+    title: 'Every Echo repeat a Sylus adds is its own moment: his smoke calls the dead minion back, the skull bursts again, and that Echo goes off again',
+    statement:
+      'When a Sylus makes an Echo go off again, each repeat is shown on its own, after the Echo itself has read. Pale green smoke breathes off that Sylus and one curling thread runs '
+      + 'to the place of the minion whose Echo it is. Its purple Echo skull pops up there again, a faint green ghost of the minion shows through, and a smoke ring closes round it. As the ring closes '
+      + 'the skull bursts and the minion\'s OWN Echo effect plays again, with its own numbers, summons and hits landing then and not before. One whole round per repeat: a Gilded Sylus shows two, and each '
+      + 'Sylus marks the repeats he adds. It is the same on both sides, lies under the cards, never darkens the board, and works wherever an Echo can go off (combat, the Shop, End of Turn, Start of Turn). '
+      + 'The dead minion\'s place stays open until its last repeat; if a summon already stands there the smoke goes to that minion with no ghost, and a living minion gets no ghost either. '
+      + 'It is presentation only: the order, results and randomness of the fight are unchanged, and a Skip or rapid Shop play ends on the same numbers. '
+      + 'Its sound sits at the level of the game\'s other special effects, never above them.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'build Echo Again for Sylus into the game with Wraith sound' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the skull', quote: 'I think it actually makes sense to have the purple skull echo effect occur the second time when Silas\'s effect goes off too.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sketch', quote: 'The echo again effect for Silas is such a good spot.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effects', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/core/src/simulate.ts (echoAgain); packages/sim/src/recruit.ts (fireEchoAgain); packages/ui/src/sylusEcho/; packages/ui/src/choreo/echoAgainShop.ts; packages/ui/src/choreo/channels/echoAgain.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['sylus'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/sylus-echo-again). PARTIAL: the signal per repeat, the picture, its times, the fight holds, the Shop plan, Start of Turn and End of Turn are pinned by the tests. The screen hooks (useCombatReplay, '
+      + 'Recruit) were checked on filmed frames of the real game (plain, Gilded, enemy side, far end of the row, an attacker\'s death, summons, Jensen & Fi, Fel Spikes, 2x, a Shop destroy, End of Turn); Start of Turn was not filmed. '
+      + 'In the Shop, numbers a repeat gives through Rubies follow the Ruby effect\'s own timing instead of waiting for the ring. Extra Echoes from other sources (runes, quests) keep their old look. '
+      + 'The sound plays at -26.2 dB (it was -23.1; both gains x0.70, the rise 0.28 and the surge 0.553), measured beside the game\'s other special effects at about -20 to -27 dB; the test pins the two gains, not the measured level.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sylusEcho/echoAgain.test.ts', 'packages/sim/src/sylusEchoAgain.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
     id: 'R-BRAKKA-CUT-01',
     title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
     statement:
@@ -1263,13 +1291,68 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-19' },
   },
   {
+    id: 'R-DRAKKO-BEAT-01',
+    title: 'Drakko\'s Second Beat: his heart beats twice, a ring closes on the minion, and its Shout goes off again',
+    statement:
+      'Each time a Drakko makes a Shout go off again, his heart beats twice first, and the Shout goes off on the second beat\'s tail, 330 ms after it began. '
+      + 'His card punches at 0 and, bigger, at 115 ms. From each beat a rose and red oval aura rings out, over his own card art but under his numbers, with one small '
+      + 'breath of smoke. From 185 ms a thin red ring closes onto the minion whose Shout repeats. The ring stays with that minion wherever it goes (a lunge, a leap, '
+      + 'a slide along the row) until it fades. Then the Shout plays in that minion\'s own normal effect, with nothing of Drakko\'s added, and its numbers go up with '
+      + 'it, not before. The effects overlap, they never queue: his heart beats while the fire before is still playing, and no effect makes his beat wait for it to finish, though a '
+      + 'repeat\'s numbers never land before those of the fire before it. One beat for each repeat he causes: one for a Drakko, two for a Gilded one, and two Drakkos still beat once, on the one that counts. A Shout '
+      + 'that goes off again because of something else (a rune, a hero, another minion) never makes him beat: the engine names the Drakko that caused a repeat. It '
+      + 'plays in the Shop, at Start and End of Turn and in combat, on both sides, at the fight\'s speed, and never makes a fight longer. A Skip draws nothing and ends '
+      + 'on the same board. His drum sounds twice, soft then harder, at the level of the game\'s other special effects, never above them.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the Second Beat concept ("Draco" is voice typing for Drakko)', quote: 'For second beat, let\'s make that the aura follows the unit. For example, Humphrey\'s lunge, it should follow him during that animation while it is around. Let\'s also have the aura that comes out of Draco be on top of his unit art and not below it.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving the build', quote: 'once thats done, build drakko\'s' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Warhorn Captain (then made general for all the new effects)', quote: 'there is a lot of overall time that it takes for both effects to go off at the same time. We can\'t have them waiting for each other in order, and instead we need them to be able to pair with each other to happen more at the same time.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sound of all the new effects', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/core/src/types.ts (drakkoOfFire); packages/core/src/effects/factories.ts (fireShout); packages/sim/src/recruit.ts (recordShoutAgain); packages/ui/src/drakkoBeat/beatFx.ts; packages/ui/src/drakkoBeat/beatDraw.ts; packages/ui/src/choreo/drakkoBeatShop.ts; packages/ui/src/choreo/channels/drakkoRepeat.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts' },
+    ],
+    contentIds: ['drummer'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/drakko-second-beat). Before, a repeat looked like a second copy of the Shout, with nothing on Drakko but his stock pulse in combat. PARTIAL: the engine mark, '
+      + 'the picture\'s times, the following, the clearing, the Shop, Start of Turn and End of Turn plans are pinned by the tests. The combat hook (useCombatReplay) and the Shop '
+      + 'screen (Recruit) were checked on filmed frames of the real game, not by a test. In combat the beat plays inside the wait that already stood between two fires, so it starts '
+      + 'while the fire before it is still finishing. In the Shop and at Start and End of Turn his heart starts 70 ms after the fire before goes off, so a repeat goes off 400 ms after it (later only where that fire\'s '
+      + 'own numbers land later), and a long run of repeats is squeezed to share three seconds. '
+      + 'In the Shop, what a repeat does to a Shop offer\'s numbers, to Gold or to Rubies shows at once; a minion\'s numbers and new cards wait for their beat. '
+      + 'A Discover a repeat gives does not wait: it comes up with his beat, which plays behind the menu (R-DISCOVER-STAYS-01). '
+      + 'His drum plays at about -26 dB (it was -23.6; the game\'s special effects measure -20 to -27): the test pins its two gains, 0.134 and 0.223, not the loudness itself.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/drakkoSecondBeat.test.ts', 'packages/ui/src/drakkoBeat/secondBeat.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-DISCOVER-STAYS-01',
+    title: 'The Discover menu stays on screen from one pick to the next',
+    statement:
+      'When one pick leads straight to another Discover (a Shout that Drakko makes go off again, a Gilded Discover, any queue of them), the menu stays on screen from one pick '
+      + 'to the next and only its cards change. It never closes and opens again in between. An effect that belongs to the next offer plays behind the open menu, never in front of it, '
+      + 'and never holds the offer back. The only waits that still close the menu are for a death, for a finishing Quest and for a curtain.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Muckslinger ("Draco" is voice typing for Drakko)', quote: 'shout units that cause discovers with Draco cause a delay where the discover menu disappears and then reappears briefly after because they\'re technically discovering two different minions from the shout because they\'re being doubled by Draco. We want that discover menu to stay up. It shouldn\'t blink out and then blink again.' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (discoverDeathHold, DiscoverOverlay); packages/ui/src/discoverEntrance/DiscoverDialog.tsx' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3260' },
+    ],
+    contentIds: ['drummer', 'n2_muckslinger'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/drakko-second-beat). While Drakko\'s Second Beat was being built, the second offer waited 330 ms for his heart, with the menu gone. Every Discover '
+      + 'shares one menu and one hold, so any queue behaves the same. PARTIAL: the test mounts the real Shop and picks through a Muckslinger beside a Drakko and a Gilded Drakko; '
+      + 'other queues have no test of their own. That his beat is behind the menu comes from the page\'s layers (the effects at 110, the menu at 160), not from a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drakkoBeat/discoverStays.test.tsx'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
     id: 'R-GRIM-SKULL-01',
     title: 'Grim\'s Echo is the Skull Breaks: his bone mask rises, shatters, and a shard carries the stats to each Beast',
     statement:
       'When Grim\'s Echo goes off, the game\'s purple Echo skull plays first. On its burst his card burns away in green and the bone mask from his own art rises out of his slot to about card size. '
       + 'Green fire lights its eyes, it trembles and cracks, and 380 ms after the burst it shatters. One shard flies to each Beast under a thin green thread and strikes them all at 520 ms, with a green ring out '
       + 'from the card and a small jolt, and each number goes up as its shard lands, not before. It is gone by 1100 ms. The board is never darkened, nothing is drawn on the stat badges, and the shake is small. '
-      + 'It plays in place of the Beast ribbon for Grim only. Every time his Echo goes off is one full effect of its own, one after another (a Sylus, a rune, two Grims). With no Beast to give to, the mask still breaks and no shard flies. '
+      + 'It plays in place of the Beast ribbon for Grim only. Every time his Echo goes off is one full effect of its own, one after another (a Sylus, a rune, two Grims). When a Sylus makes it go off again, the next mask rises as his ring closes, with that repeat\'s own shards and numbers, never late and never twice. With no Beast to give to, the mask still breaks and no shard flies. '
       + 'When he falls his slot stays open until the last shards have landed, so the mask never covers another card. A Grim that has not died stays where he is: the mask rises over his card, and his own share lands with the rest. A Beast that arrives later and inherits the gift never raises the mask again. Cut in two by Brakka\'s Clean Cut, the halves are how his card leaves: it does not come back whole to burn. '
       + 'It is the same in combat, the Shop and at End of Turn, on both sides, and at the fight\'s speed. A Skip draws nothing and ends on the same numbers. '
       + 'Sound, Bone and Bell: a low bell as the mask rises, the fire in its eyes, the break, and one soft hit for all the Beasts together, played no louder than the game\'s other special effects. Grim\'s voice lines are unchanged.',
@@ -1278,14 +1361,14 @@ export const ORDERING_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'For Grim, let\'s use the skull breaks with Bone and Bell, and let\'s reduce the overall effect size and intensity by about 30%. And let\'s reduce the sound of the bell by about 50%. And then we can start a session and build this in game.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effect sounds', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
-      { kind: 'code', ref: 'packages/ui/src/grimSkull/skullMix.ts; packages/ui/src/grimSkull/skullDraw.ts; packages/ui/src/grimSkull/skullFx.ts; packages/ui/src/grimSkull/maskMesh.ts; packages/ui/src/grimSkull/shopSkulls.ts; packages/ui/src/choreo/grimSkull.ts; packages/ui/src/useCombatReplay.ts (breakSkulls); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (grimGain)' },
+      { kind: 'code', ref: 'packages/ui/src/grimSkull/skullMix.ts; packages/ui/src/grimSkull/skullDraw.ts; packages/ui/src/grimSkull/skullFx.ts; packages/ui/src/grimSkull/maskMesh.ts; packages/ui/src/grimSkull/shopSkulls.ts; packages/ui/src/choreo/grimSkull.ts; packages/ui/src/useCombatReplay.ts (breakSkulls); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (grimGain, splitShopGifts); packages/ui/src/choreographer/consequencePresenters.ts (echoOwner)' },
     ],
     contentIds: ['grim'],
     currentBehaviour:
       'From 2026-12-19 (feat/grim-skull-breaks). PARTIAL: which fight events are his Echo, the beat waits, the plays and their cleanup, the Shop plan, the landing times and the four sound gains are pinned by the test. '
       + 'The sound was measured at -18.2 dB as first built, against about -20 to -27 dB for the game\'s other special effects; every gain is now 0.46 of that, which puts it at about -24.3 dB with the same balance. '
-      + 'The combat and Shop hooks were checked on filmed frames of the real game, not by a test. When a Sylus repeats his Echo at End of Turn the game reports one total per Beast, so one mask plays there. '
+      + 'The combat and Shop hooks were checked on filmed frames of the real game, not by a test. From 2026-12-20 a Sylus repeat breaks its own mask in a fight, the Shop and at End of Turn, and the shown numbers were read off every filmed frame. A Shout repeated by a Drakko that sets him off is pinned on its plan only, not filmed. '
       + 'Destroyed in the Shop, his card leaves with the Shop\'s own destroy pop instead of burning. Armadiyo gives the same kind of gift and keeps the stock ribbon.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/grimSkull/grimSkull.test.ts'], lastVerifiedAt: '2026-12-19' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/grimSkull/grimSkull.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
 ];

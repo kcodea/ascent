@@ -29,14 +29,23 @@ vi.mock('pixi.js', async (real) => ({ ...(await real<typeof import('pixi.js')>()
 
 import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } from '@game/core';
 import { CARD_INDEX } from '@game/content';
+import { createRun, reduceWithPresentation, type BoardCard, type RunState } from '@game/sim';
 import { fireBuffFx } from '../buffFxRender';
+import { compileMoments } from '../choreo/compile';
+import { holdMs } from '../choreo/clock';
+import { planShopBeats, type ShoutRepeat } from '../choreo/drakkoBeatShop';
+import { planShopEchoes } from '../choreo/echoAgainShop';
+import { normalizePresentationBatch } from '../choreographer/adapters/presentationBatchAdapter';
+import { compileTimeline } from '../choreographer/compileTimeline';
+import { CONSEQUENCE_PRESENTERS, type PresenterContext } from '../choreographer/consequencePresenters';
+import { ECHO_AGAIN } from '../sylusEcho/echoTiming';
 import { echoOfDeath, firesIn, grimBuffsIn, grimHold, grimWindupExtraMs, planGrimFires, type GrimFire } from '../choreo/grimSkull';
 import { heldFor, holdStat, releaseStat, scheduleFor } from '../fx/statHold';
 import { slideHome } from '../rowSlide';
-import { isGrimGift, planShopFires, playShopSkulls, type ShopGift } from './shopSkulls';
+import { isGrimGift, planShopFires, playShopSkulls, splitShopGifts, type ShopGift } from './shopSkulls';
 import { GRIM_SKULL_MIX } from './skullMix';
-import { askSkull, breakSkull, burnGrim, clearGrimSkulls, echoSkull, noteEchoSkull, skullsLive } from './skullFx';
-import { ECHO_BURST_MS, GRIM_ID, SKULL, SKULL_EMPTY_MS, SKULL_READ_MS } from './skullTiming';
+import { askSkull, breakSkull, burnGrim, clearGrimSkulls, echoSkull, echoSkullAgain, noteEchoSkull, skullsLive } from './skullFx';
+import { ECHO_BURST_MS, GRIM_ID, SKULL, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from './skullTiming';
 
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
 const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) tick(16); };
@@ -260,5 +269,108 @@ describe('in the Shop and at End of Turn', () => {
     expect(land).toBe(SKULL.hit);
     expect(scheduleFor('u1')?.startAt).toBe(land);
     expect(heldFor('u1')).toEqual({ attack: 6, health: 5 });
+  });
+});
+
+describe('made to go off again by a Sylus or a Drakko: one mask for each time, and each number once', () => {
+  const mk = (id: string, uid: string, o: Partial<BoardCard> = {}): BoardCard => { const d = CARD_INDEX[id]!; return { uid, cardId: id, tribe: d.tribe, attack: d.attack, health: d.health, keywords: [...d.keywords], golden: false, ...o } as BoardCard; };
+  const shop = (board: BoardCard[], o: Partial<RunState> = {}): RunState => ({ ...createRun(1, 'warden'), wave: 6, tier: 6, phase: 'recruit', embers: 20, board, ...o }) as RunState;
+  /** Ossuary Rite on the Grim (`u0`): his Echo goes off while he stands. */
+  const rite = (board: BoardCard[]): { before: RunState; after: RunState } => {
+    const before = shop(board, { hand: [mk('ossuaryrite', 'h')] });
+    return { before, after: reduceWithPresentation(before, { type: 'play', uid: 'h', targetUid: 'u0' } as never).state };
+  };
+  const echoes = (run: RunState): ReturnType<typeof planShopEchoes> => planShopEchoes({
+    repeats: run.echoAgainFx ?? [], buffs: run.recruitBuffFx, links: [], zoneOf: () => null, readMs: SKULL_AGAIN_MS, landsAfter: (b) => (isGrimGift(b) ? SKULL.hit : 0), ownShareAfter: (u) => (u === 'u0' ? SKULL.hit : undefined),
+  });
+  const gain = (r: { before: RunState; after: RunState }, uid: string): { attack: number; health: number } => {
+    const a = r.before.board.find((c) => c.uid === uid)!, b = r.after.board.find((c) => c.uid === uid)!;
+    return { attack: b.attack - a.attack, health: b.health - a.health };
+  };
+
+  it('in a fight the Echo and its repeat are beats of their own, and the mask rises as the ring closes', () => {
+    const r = simulate([{ cardId: GRIM_ID, attack: 7, health: 1 }, { cardId: 'shaper', attack: 2, health: 60 }, { cardId: 'sylus', attack: 2, health: 60, golden: true }] as BoardMinion[], [{ cardId: 'trainingdummy', attack: 5, health: 60 }] as BoardMinion[], makeRng(1), CARD_INDEX, combatSide({ tier: 6, tribes: ['beast'] } as never));
+    const cards = new Map(r.initial.player.map((m) => [m.uid, m.cardId])), fires = planGrimFires(r.events, cards);
+    expect(fires.map((f) => r.events[f.at - 1]!.type === 'echoAgain')).toEqual([false, true, true]);
+    const moments = compileMoments(r.events);
+    for (const f of fires.slice(1)) {
+      const i = moments.findIndex((m) => m.start <= f.at && f.at < m.end), ring = moments[i - 1]!;
+      expect(firesIn(fires, moments[i]!)).toEqual([f]);
+      expect(ring.kind).toBe('echoAgain');
+      expect([holdMs(moments[i]!, ring, 1), grimHold(fires, ring, moments[i]!, null)]).toEqual([ECHO_AGAIN.payout, {}]);
+    }
+  });
+  it('set off by an Echohorn, the Rally told again with the repeat adds no wait between the ring and the mask', () => {
+    const r = simulate([{ cardId: GRIM_ID, attack: 7, health: 60 }, { cardId: 'b2_echohorn', attack: 3, health: 400 }, { cardId: 'shaper', attack: 3, health: 300 }, { cardId: 'sylus', attack: 1, health: 400 }] as BoardMinion[], [{ cardId: 'trainingdummy', attack: 1, health: 900 }] as BoardMinion[], makeRng(3), CARD_INDEX, combatSide({ tier: 6, tribes: ['beast'] } as never));
+    const cards = new Map(r.initial.player.map((m) => [m.uid, m.cardId])), fires = planGrimFires(r.events, cards), moments = compileMoments(r.events);
+    const again = fires.find((f) => f.again !== undefined)!, ring = moments.findIndex((m) => m.start === again.again), mask = moments.findIndex((m) => m.start <= again.at && again.at < m.end);
+    expect(moments[ring]!.kind).toBe('echoAgain');
+    expect(mask).toBeGreaterThan(ring + 1); // the Rally sits between them
+    expect(holdMs(moments[ring + 1]!, moments[ring], 1)).toBe(ECHO_AGAIN.payout);
+    for (let i = ring + 2; i <= mask; i++) expect(grimHold(fires, moments[i - 1]!, moments[i]!, null)).toEqual({ exact: 0 });
+  });
+  it('with no Beast left, a repeat belongs to the Grim the Sylus named', () => {
+    const ev = [{ type: 'death', target: 'g1' }, { type: 'tribeAura', side: 'player', tribe: 'beast', srcCard: GRIM_ID }, { type: 'death', target: 'g2' }, { type: 'echoAgain', source: 's', target: 'g1' }, { type: 'tribeAura', side: 'player', tribe: 'beast', srcCard: GRIM_ID }] as unknown as CombatEvent[];
+    expect(planGrimFires(ev, new Map([['g1', GRIM_ID], ['g2', GRIM_ID]])).map((f) => f.uid)).toEqual(['g1', 'g1']);
+  });
+
+  it('in the Shop the two plans together hold exactly what was gained, and let it all go', () => {
+    const r = rite([mk(GRIM_ID, 'u0'), mk('shaper', 'u1'), mk('sylus', 's')]), plan = echoes(r.after), gifts = r.after.recruitBuffFx.filter(isGrimGift);
+    expect(gifts).toHaveLength(2);
+    expect(plan.cues[0]!.at + ECHO_AGAIN.skull).toBeGreaterThan(ECHO_BURST_MS + SKULL.shatter); // his purple skull never pops up over a mask
+    card(0); card(1);
+    noteEchoSkull('u0');
+    const split = splitShopGifts(gifts, plan, null), own = gain(r, 'u0'), theirs = split.held('u0');
+    expect(split.later).toEqual([{ uid: 'u0', at: plan.cues.find((c) => c.kind === 'pay')!.at, targets: ['u0', 'u1'] }]);
+    playShopSkulls(split.gifts, () => undefined, () => ({ attack: own.attack - theirs.attack, health: own.health - theirs.health }), split.later);
+    for (const uid of ['u0', 'u1']) {
+      const mine = heldFor(uid)!, later = split.held(uid), all = gain(r, uid);
+      expect([uid, mine.attack + later.attack, mine.health + later.health]).toEqual([uid, all.attack, all.health]);
+      expect(mine.attack).toBe(later.attack); // half now, half with the repeat
+    }
+    // One mask each, and the second number is let go as the second mask's shards land.
+    run(1); vi.advanceTimersByTime(split.later[0]!.at);
+    run(SKULL.end + ECHO_BURST_MS + 60);
+    expect(fx.sounds).toEqual([true, true]);
+    for (const c of plan.cues) if (c.kind === 'gain') expect(c.at).toBe(split.later[0]!.at + SKULL.hit);
+  });
+  it('with no Beast but himself, and with nobody at all, a repeat still breaks its own mask', () => {
+    const r = rite([mk(GRIM_ID, 'u0'), mk('sylus', 's')]), split = splitShopGifts([], echoes(r.after), null);
+    expect(split.later.map((l) => l.targets)).toEqual([['u0']]);
+    expect(split.held('u0')).toEqual({ attack: gain(r, 'u0').attack / 2, health: gain(r, 'u0').health / 2 });
+    const bare = planShopEchoes({ repeats: [{ sourceUid: 's', targetUid: 'u0', cardId: GRIM_ID, fxStart: 0, fxEnd: 0, gains: [], arrivals: [] }], buffs: [], links: [], zoneOf: () => null });
+    expect(splitShopGifts([], bare, null).later.map((l) => l.targets)).toEqual([[]]);
+  });
+  it('a Shout a Drakko repeats that sets him off: the same', () => {
+    const g = (targetUid: string): RunState['recruitBuffFx'][number] => ({ sourceUid: 'u0', targetUid, attack: 6, health: 5, sourceCardId: GRIM_ID, sourceTribe: 'beast', kind: 'deathrattle' });
+    const buffs = [g('u1'), g('u1')], own = { uid: 'u0', attack: 6, health: 5 };
+    const again = { sourceUid: 'd', targetUid: 'x', cardId: 'x', fx: [[1, 2]], gains: [{ uid: 'u1', attack: 6, health: 5 }, own], arrivals: [], discovers: 0, link: 0 } as unknown as ShoutRepeat;
+    const plan = planShopBeats({ repeats: [again], buffs, links: [], zoneOf: () => null, landsAfter: () => SKULL.hit }), split = splitShopGifts(buffs, null, plan, 100);
+    expect(split.gifts).toEqual([buffs[0]]);
+    expect(split.later).toEqual([{ uid: 'u0', at: plan.cues.find((c) => c.kind === 'pay')!.at + 100, targets: ['u0', 'u1'] }]);
+    expect([split.held('u1').attack, split.held('u0').attack]).toEqual([6, 6]);
+  });
+
+  const endOfTurn = (...sylus: BoardCard[]): ReturnType<typeof compileTimeline> => compileTimeline(normalizePresentationBatch(reduceWithPresentation(
+    shop([mk(GRIM_ID, 'u0'), mk('shaper', 'u1'), ...sylus], { questRecurringEndOfTurn: ['triggerLeftmostEcho'] } as Partial<RunState>), { type: 'faceOmen' }, true).batch!));
+  it('at End of Turn a repeat\'s gains come from Grim, not from Sylus, and the turn waits for the last shards', () => {
+    const t = endOfTurn(mk('sylus', 's')), beat = t.beats.find((b) => b.trigger === 'echoAgain')!, from: unknown[] = [];
+    const fired = t.consequenceDeliveries.find((d) => d.consequence.kind === 'echoFired')!;
+    expect(beat.startMs + ECHO_AGAIN.skull).toBeGreaterThan(fired.atMs + ECHO_BURST_MS + SKULL.shatter); // his purple skull never pops up over a mask
+    const ctx = { echoOwner: (id: string) => (id === beat.id ? { uid: 'u0', cardId: GRIM_ID } : undefined), statGain: (_u: string, _z: string, _a: number, _h: number, by: unknown) => from.push(by), selfGain: (uid: string, cardId: string) => { from.push([uid, cardId]); return true; } } as unknown as PresenterContext;
+    for (const d of t.consequenceDeliveries) if (d.beatId === beat.id && d.consequence.kind === 'statsChanged') CONSEQUENCE_PRESENTERS.statsChanged({ consequence: d.consequence.payload as never, beat, ctx });
+    expect(from).toEqual([['u0', GRIM_ID], { uid: 'u0', cardId: GRIM_ID }]);
+    expect(t.beats.find((b) => b.id === beat.parentBeatId)!.completionMs).toBeGreaterThanOrEqual(beat.deliveryMs + SKULL_READ_MS);
+  });
+  it('…the mask rises as the ring closes, and the gains join that one', () => {
+    card(0); card(1);
+    echoSkull('u0');
+    expect(askSkull('u0', null, 'u1')).toBeCloseTo(ECHO_BURST_MS + SKULL.hit, 0);
+    run(480); // Sylus stirs
+    echoSkullAgain('u0', undefined, ECHO_AGAIN.payout);
+    run(ECHO_AGAIN.payout);
+    expect(askSkull('u0', null, 'u1')!).toBeLessThanOrEqual(SKULL.hit + 40);
+    run(SKULL.end + 60);
+    expect(fx.sounds).toEqual([true, true]);
   });
 });

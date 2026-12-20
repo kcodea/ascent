@@ -46,6 +46,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/multicast-shimmer',
   'fx/quest-arrive',
   'fx/quest-shimmer',
+  'fx/rise-wraith',
   'fx/rune-buff-trail-cast',
   'fx/sonic-thump',
   'fx/soumages-magic-spell-333896',
@@ -56,6 +57,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',
   'fx/vo-b2-sunmane',
+  'fx/warhost-drum',
   'fx/whoosh-03',
   'fx/wrestle-thud',
 ];

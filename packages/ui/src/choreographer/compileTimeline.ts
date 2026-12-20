@@ -20,7 +20,7 @@ import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
 import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
-import { ECHO_BURST_MS, GRIM_ID, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
+import { ECHO_BURST_MS, GRIM_ID, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -35,6 +35,8 @@ import type {
 } from './timelineTypes';
 import type { TriggerSourceRef } from '@game/core';
 import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
+import { BEAT, BEAT_AFTER_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
+import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from '../sylusEcho/echoTiming';
 
 export interface CompileOptions {
   config?: BeatConfigSnapshot;
@@ -140,7 +142,9 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     const { value: authored, provenance } = resolved.get(node.id)!;
     // A chain link (R-SHRIEKER-BEATS-01) takes the chain's slot shape first: its delivery waits for the link cue
     // to land, and its hold and recovery are trimmed so a wide board stays snappy.
-    const linkedValue = chainLink ? chainLinkTiming(authored) : authored;
+    // A repeat has its own shape. Drakko's (R-DRAKKO-BEAT-01): his heart beats at once, and the Shout goes off as the ring closes. Sylus's
+    // (R-SYLUS-ECHO-AGAIN-01): he stirs at once, and the Echo pays as the ring closes.
+    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : node.trigger === ECHO_AGAIN_TRIGGER ? echoAgainTiming(authored) : chainLink ? chainLinkTiming(authored) : authored;
     // A paced repeat tick (R-REPEAT-04) plays the same beat SHAPE, scaled: every offset shrinks by one factor,
     // so the delivery still lands inside the beat and the stagger still reads as a wave.
     const value = pace && pace.scale !== 1 ? scaleTiming(linkedValue, pace.scale) : linkedValue;
@@ -194,6 +198,9 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       }
     }
   };
+
+  /** Drakko's repeats share one budget, however many there are (`BEATS_MAX_MS`). */
+  const shoutAgainScale = beatSqueeze(input.nodes.filter(opensShoutAgain).length * (BEAT_AFTER_MS + BEAT.payout));
 
   /** Per beat id: the DESTROY window it reserved (R-SHOP-DESTROY-FX-01), which its nested reactions wait out. */
   const destroyHoldOf = new Map<string, number>();
@@ -273,16 +280,51 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // A reaction to a beat that destroyed something waits for the death to land (`destroyBeat.ts`).
     const destroyHold = destroyHoldOf.get(parentBeat.id) ?? 0;
     let siblingCursor = parentBeat.deliveryMs + destroyHold;
+    // DRAKKO'S REPEATS (R-DRAKKO-BEAT-01) go off one after another, his heart beating while the fire before still plays. A Shout with
+    // several parts records one node for each part of each repeat: the parts of one repeat share its beat.
+    const shoutAgainAt = new Map<number, number>();
+    let landedMs = siblingCursor;
+    for (const d of deliveries) if (d.beatId === parentBeat.id && !isBoardDestroy(d.consequence)) landedMs = Math.max(landedMs, d.atMs);
+    // SYLUS'S REPEATS (R-SYLUS-ECHO-AGAIN-01) play one after another, each once what came before it has landed and read, and
+    // whatever the Echo's own trigger does after them waits for the last one.
+    const ownFrom = deliveries.length, parentScale = parentBeat.pace?.scale ?? 1;
+    let repeatEnd = 0;
     for (const child of children) {
       const { value } = resolved.get(child.id)!;
       const link = sequential && value.mode !== 'silent' ? linked.indexOf(child) : -1;
-      const start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
+      const anchored = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
+      const shoutRepeat = child.trigger === SHOUT_AGAIN_TRIGGER && value.mode !== 'silent', echoRepeat = child.trigger === ECHO_AGAIN_TRIGGER && value.mode !== 'silent';
+      let start = Math.max(anchored, repeatEnd);
+      if (shoutRepeat) {
+        const index = child.repeat?.index ?? 0, scale = parentScale * shoutAgainScale;
+        const at = opensShoutAgain(child) ? undefined : shoutAgainAt.get(index);
+        start = at ?? Math.max(landedMs + BEAT_AFTER_MS * scale, repeatEnd);
+        if (at === undefined) { shoutAgainAt.set(index, start); landedMs = start + BEAT.payout * scale; }
+      } else if (echoRepeat) {
+        for (let k = 0; k < deliveries.length; k++) {
+          const d = deliveries[k]!;
+          if (k < ownFrom && (d.beatId !== parentBeat.id || d.consequence.sequence > child.sequence)) continue;
+          if (d.beatId === parentBeat.id || repeatEnd === 0) start = Math.max(start, d.atMs + echoReadMs(d.consequence) * parentScale);
+        }
+      }
+      // What a repeat's own Shout or Echo triggers goes off with it, as the ring closes.
+      else if ((parentNode.trigger === SHOUT_AGAIN_TRIGGER || parentNode.trigger === ECHO_AGAIN_TRIGGER) && link < 0) start = Math.max(parentBeat.startMs, start - value.deliveryOffsetMs * parentScale);
       // A silent reaction still delivers its consequences (the projection must update) but occupies no time.
       // A reaction inside a PACED repeat tick is paced with it, or it would stretch the tick back out.
-      const beat = makeBeat(child, start, 'reaction', parentBeat.id, parentBeat.pace, link >= 0 ? { index: link, count: linked.length, from: parentNode.source } : undefined);
+      const pace = shoutRepeat && shoutAgainScale < 1 ? { accent: true, sharesSlot: false, ...parentBeat.pace, scale: parentScale * shoutAgainScale } : parentBeat.pace;
+      const beat = makeBeat(child, start, 'reaction', parentBeat.id, pace, link >= 0 ? { index: link, count: linked.length, from: parentNode.source } : undefined);
       placeConsequences(child, beat);
       placeChildren(child, beat);
       if (link >= 0) siblingCursor = Math.max(siblingCursor, beat.recoveryEndMs);
+      if (echoRepeat) {
+        repeatEnd = beat.recoveryEndMs;
+        // GRIM'S MASK BREAKS AGAIN with the repeat (R-GRIM-SKULL-01). The next repeat overlaps it; the beat itself ends once it has landed.
+        if (!parentBeat.pace && child.consequences.some((c) => c.kind === 'echoAgain' && (c.payload as { cardId?: string }).cardId === GRIM_ID)) {
+          parentBeat.completionMs = Math.max(parentBeat.completionMs, beat.deliveryMs + (child.consequences.some((c) => c.kind === 'statsChanged') ? SKULL_READ_MS : SKULL_EMPTY_MS));
+          parentBeat.recoveryEndMs = Math.max(parentBeat.recoveryEndMs, parentBeat.completionMs + parentBeat.config.recoveryMs);
+        }
+        for (const d of deliveries) if (d.beatId === parentBeat.id && d.consequence.sequence > child.sequence && !isBoardDestroy(d.consequence)) d.atMs = Math.max(d.atMs, repeatEnd);
+      }
       if (value.mode !== 'silent' && beat.completionMs > parentBeat.completionMs) {
         parentBeat.completionMs = beat.completionMs;
         parentBeat.recoveryEndMs = beat.completionMs + parentBeat.config.recoveryMs;
@@ -369,6 +411,31 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     diagnostics,
     configRevision: config.revision ?? 'default',
   };
+}
+
+/** The trigger gameplay stamps on each part of each repeat a Drakko adds to a Shout (`recordShoutAgain`, recruit.ts). */
+const SHOUT_AGAIN_TRIGGER = 'shoutAgain';
+/** The first part of a repeat: the one his heart beats on. */
+const opensShoutAgain = (n: TimelineSourceNode): boolean => n.trigger === SHOUT_AGAIN_TRIGGER && n.consequences.some((c) => c.kind === 'shoutAgain');
+function shoutAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
+  const markers: Record<string, number> = {};
+  for (const [key, ms] of Object.entries(v.deliveryMarkers)) markers[key] = ms + BEAT.payout - v.deliveryOffsetMs;
+  return { ...v, deliveryOffsetMs: BEAT.payout, completionOffsetMs: BEAT.payout + 120, recoveryMs: 60, deliveryMarkers: { ...markers, 'shoutAgain.start': 0 } };
+}
+
+/** The trigger gameplay stamps on each Echo repeat a Sylus adds (`fireEchoAgain`, recruit.ts). */
+const ECHO_AGAIN_TRIGGER = 'echoAgain';
+/** An Echo's skull has popped, held and burst. */
+const ECHO_SKULL_READ_MS = 480;
+/** How long one of these reads before Sylus stirs. A Grim's skull is followed by his mask (R-GRIM-SKULL-01). */
+const echoReadMs = (c: TimelineSourceNode['consequences'][number]): number => {
+  if ((c.kind === 'echoFired' || c.kind === 'cardDestroyed') && (c.payload as { cardId?: string }).cardId === GRIM_ID) return SKULL_AGAIN_MS;
+  return c.kind === 'echoFired' ? ECHO_SKULL_READ_MS : ECHO_AGAIN_AFTER_MS;
+};
+function echoAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
+  const markers: Record<string, number> = {};
+  for (const [key, ms] of Object.entries(v.deliveryMarkers)) markers[key] = ms + ECHO_AGAIN.payout - v.deliveryOffsetMs;
+  return { ...v, deliveryOffsetMs: ECHO_AGAIN.payout, completionOffsetMs: ECHO_AGAIN.payout + ECHO_AGAIN_AFTER_MS, recoveryMs: 60, deliveryMarkers: { ...markers, 'echoAgain.start': 0 } };
 }
 
 /** The quiet after one bite lands before the next one starts (the approved page's own gap). */

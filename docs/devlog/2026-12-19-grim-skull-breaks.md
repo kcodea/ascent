@@ -39,6 +39,15 @@ each Beast. The numbers go up as the shards land.
   loud"). Bone and Bell measured -18.2 dB against about -20 to -27 for the other special effects, so all four gains in
   `skullMix.ts` are 0.46 of the first build (about -24.3 dB). The balance and the timing are the picked ones.
 
+- **A Sylus repeat is one more mask, as his ring closes** (2026-12-20, after Sylus and Drakko landed). Four things had to agree:
+  - In the Shop, Sylus's plan and Grim's both held the same numbers. Now the Sylus (or Drakko) plan owns a repeat's numbers and lets
+    them go as the shards land; Grim's side only raises the mask (`splitShopGifts`).
+  - At End of Turn a repeat's gains were credited to Sylus, so no mask broke. `echoOwner` credits them to the minion whose Echo it is,
+    for every card. The turn also waits for the last shards.
+  - Sylus's purple skull popped up over the first mask. He now stirs once that mask has broken (`SKULL_AGAIN_MS`).
+  - In a fight, a Rally that set the Echo off (Echohorn) is logged again between the ring and the gains, and its beat made the second
+    mask 350 ms late. It takes no time now (`GrimFire.again`).
+
 - **Brakka's Clean Cut can be what kills him.** The halves then are his card leaving, so `burnGrim` neither holds the card whole nor
   burns it when it finds `data-cut`; the mask rises as usual.
 
@@ -46,5 +55,5 @@ each Beast. The numbers go up as the shards land.
 
 - Destroyed in the Shop, his card leaves with the Shop's own destroy pop instead of burning away in green.
 - Nobody has listened to the new sound level in the game yet.
-- A Sylus repeat at End of Turn is reported as one total per Beast, so it is one mask there.
+- A Drakko repeat that sets him off in the Shop is tested on its plan, not filmed.
 - Armadiyo gives the same kind of gift and keeps the stock ribbon.

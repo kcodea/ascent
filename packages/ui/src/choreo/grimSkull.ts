@@ -8,15 +8,16 @@ import { ECHO_BURST_MS, GRIM_ID, SKULL, SKULL_EMPTY_MS, SKULL_READ_MS } from '..
 import type { Moment } from './compile';
 
 export interface GrimGain { i: number; target: string; gain: number }
-/** `at` = the `tribeAura`, `last` = the last event of it, `died` = the death it answers (undefined: he is alive). */
-export interface GrimFire { at: number; last: number; uid: string; died?: number; gains: GrimGain[] }
+/** `at` = the `tribeAura`, `last` = the last event of it, `died` = the death it answers (undefined: he is alive), `again` = the Sylus
+ *  repeat it belongs to. */
+export interface GrimFire { at: number; last: number; uid: string; died?: number; again?: number; gains: GrimGain[] }
 
 const memo = new WeakMap<readonly CombatEvent[], GrimFire[]>();
 /** The fight's plan once it has been worked out (the frame fold has no card index of its own). */
 export const grimFiresOf = (events: readonly CombatEvent[]): readonly GrimFire[] => memo.get(events) ?? [];
 
 /** Something else has happened: what follows is not this Echo's any more. */
-const ENDS = new Set<CombatEvent['type']>(['tribeAura', 'attack', 'dmg', 'death', 'summon', 'reborn', 'rally', 'tagIn']);
+const ENDS = new Set<CombatEvent['type']>(['tribeAura', 'attack', 'dmg', 'death', 'summon', 'reborn', 'rally', 'tagIn', 'echoAgain']);
 
 export function planGrimFires(events: readonly CombatEvent[], cardOf: ReadonlyMap<string, string>, sideOf?: ReadonlyMap<string, string>): GrimFire[] {
   const had = memo.get(events);
@@ -30,6 +31,9 @@ export function planGrimFires(events: readonly CombatEvent[], cardOf: ReadonlyMa
     if (e.type !== 'tribeAura' || e.tribe !== 'beast') return;
     const gains: GrimGain[] = [];
     let uid: string | null = null;
+    let k = at - 1; // a Sylus says whose Echo he makes go off again; a Rally that set the Echo off is logged again in between
+    while (events[k]?.type === 'rally') k--;
+    const ring = events[k], named = ring?.type === 'echoAgain' && isGrim(ring.target) ? ring.target : null;
     for (let i = at + 1; i < events.length && !ENDS.has(events[i]!.type); i++) {
       const b = events[i]!;
       if (b.type !== 'buff' || !isGrim(b.source) || (uid !== null && b.source !== uid)) continue;
@@ -37,13 +41,13 @@ export function planGrimFires(events: readonly CombatEvent[], cardOf: ReadonlyMa
       gains.push({ i, target: b.target, gain: Math.max(0, b.attack) + Math.max(0, b.health) });
     }
     if (uid === null && e.srcCard === GRIM_ID) { // no Beast to give to, so he has fallen (alive, he is one himself): which Grim?
-      const mine = [...dead.keys()].filter((u) => !sideOf || sideOf.get(u) === e.side);
+      const mine = named !== null ? [named] : [...dead.keys()].filter((u) => !sideOf || sideOf.get(u) === e.side);
       uid = mine.find((u) => !answered.has(u)) ?? mine[mine.length - 1] ?? null;
     }
     if (uid === null) return;
     answered.add(uid);
     const died = dead.get(uid);
-    out.push({ at, last: gains.length ? gains[gains.length - 1]!.i : at, uid, gains, ...(died !== undefined ? { died } : {}) });
+    out.push({ at, last: gains.length ? gains[gains.length - 1]!.i : at, uid, gains, ...(died !== undefined ? { died } : {}), ...(named === uid ? { again: k } : {}) });
   });
   memo.set(events, out);
   return out;
@@ -69,11 +73,13 @@ const PULL_HOME_MS = 340;
  *   his death          -> the mask      : the purple skull, to its burst
  *   the mask           -> the numbers   : up to the break (the shards land `SKULL.hit` after the burst, timed off the effect)
  *   the numbers        -> whatever next : until they have been read
+ *   a Sylus's ring     -> the mask      : at once, though the Rally that set the Echo off is told again in between
  */
 export function grimHold(fires: readonly GrimFire[], shown: Span, next: Span, diedSwinging: string | null): { exact?: number; floor?: number } {
   if (fires.length === 0) return {};
   const up = fires.find((f) => inside(next, f.at)), here = firesIn(fires, shown);
   if (here.length === 0 && up?.died !== undefined && inside(shown, up.died)) return { exact: ECHO_BURST_MS + (up.uid === diedSwinging ? PULL_HOME_MS : 0) };
+  if (here.length === 0 && up?.again !== undefined && shown.start > up.again) return { exact: 0 };
   let floor = 0;
   if (here.length > 0) {
     const last = here[here.length - 1]!, lead = (here.length - 1) * SKULL.gap;

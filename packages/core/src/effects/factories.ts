@@ -1,7 +1,7 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
 import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
-import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTriggerContributors, extraTriggerFires } from '../types';
+import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
@@ -676,7 +676,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       // here (the combat verb) mirrors that boundary, so every arena consumer (Embercrest, …) inherits it
       // and cannot drift flat again. One `battlecryTriggered` emit per fire, matching Ryme's convention.
       const reps = drakkoRepeats(ctx, self.side);
-      for (let r = 0; r < reps; r++) fireShout(ctx, self, m);
+      for (let r = 0; r < reps; r++) fireShout(ctx, self, m, r);
     },
     hasEcho: (t, strict) => (t as Minion).effects.some((e) => isEchoEffect(e) && (!strict || e.do.startsWith('deathrattle'))),
     triggerEchoOn: (t, strict) => {
@@ -685,8 +685,11 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       // Deathsayer's narrower reading, preserved verbatim: ONE `rally` cue, then the Echo procs a real death
       // would produce (every Echo multiplier the side has × this minion's gild), `deathrattle*` ids only.
       ctx.log({ type: 'rally', source: self.uid, target: target.uid });
-      const procs = (1 + (ctx.echoExtras?.(target) ?? 0)) * mul(self);
+      const fires = 1 + (ctx.echoExtras?.(target) ?? 0);
+      const again = ctx.echoRepeatSources?.(target) ?? [];
+      const procs = fires * mul(self);
       for (let r = 0; r < procs; r++) {
+        logEchoAgain(ctx, again, target.uid, r % fires);
         ctx.countDeathrattle?.(target.side);
         for (const effect of target.effects) {
           if (effect.on !== 'onDeath' || !effect.do.startsWith('deathrattle')) continue;
@@ -822,9 +825,22 @@ export const drakkoRepeats = (ctx: CombatContext, side: Side): number => {
   return n;
 };
 
+/** `{ drakko }` for fire `r` of a `drakkoRepeats` loop when Drakko added it, else nothing (R-DRAKKO-BEAT-01). */
+export const drakkoMark = (ctx: CombatContext, side: Side, r: number): { drakko?: string } => {
+  const uid = r > 0 ? drakkoOfFire(ctx.living(side), (id) => ctx.getCard(id), r) : null;
+  return uid ? { drakko: uid } : {};
+};
+
 /** The "epic fired" marker (R-FX-EPIC-FIRE-01): one presentation-only event per contributing epic minion. */
 export function logEpicFire(ctx: Pick<CombatContext, 'log'>, uids: readonly string[]): void {
   for (const source of uids) ctx.log({ type: 'epicFire', source });
+}
+
+/** The "Echo again" marker (R-SYLUS-ECHO-AGAIN-01): call right before fire `r` of an Echo's run (0 = the Echo itself,
+ *  1.. = its extra fires). Logs one presentation-only event when a Sylus adds that fire. */
+export function logEchoAgain(ctx: Pick<CombatContext, 'log'>, sources: readonly string[], target: string, r: number): void {
+  const source = r > 0 ? sources[r - 1] : undefined;
+  if (source !== undefined) ctx.log({ type: 'echoAgain', source, target });
 }
 
 /**
@@ -837,10 +853,11 @@ export function logEpicFire(ctx: Pick<CombatContext, 'log'>, uids: readonly stri
  * pulsed once, floated three identical numbers on one pixel, and were tallied under "Start of Combat". Like
  * `rally`, a `shout` is logged INSIDE the repeat loop so the multiplier survives to the signal; the UI's
  * `shoutFired` channel gives each fire its own beat, and the Combat Log / Procs tab name it as a Shout.
- * Callers still own the repeat loop (`drakkoRepeats` × gild), so the count they compute is the count shown.
+ * Callers still own the repeat loop (`drakkoRepeats` × gild), so the count they compute is the count shown, and they
+ * say which fire of that loop this is (`r`), so the one Drakko added is marked as Drakko's (R-DRAKKO-BEAT-01).
  */
-export function fireShout(ctx: CombatContext, source: Minion, target: Minion): void {
-  ctx.log({ type: 'shout', source: source.uid, target: target.uid });
+export function fireShout(ctx: CombatContext, source: Minion, target: Minion, r = 0): void {
+  ctx.log({ type: 'shout', source: source.uid, target: target.uid, ...drakkoMark(ctx, source.side, r) });
   replayCombatBattlecry(ctx, target, source.side); // emits `battlecryTriggered` once per fire, extras included
 }
 
@@ -1150,9 +1167,12 @@ export function replayCombatBattlecry(ctx: CombatContext, m: Minion, side: Side 
  *  this Deathrattle" visual). ANY `onDeath` effect counts, not just ids that start with "deathrattle". */
 export function triggerEcho(ctx: CombatContext, self: Minion, target: Minion, sourceMul?: number): void {
   // `sourceMul` overrides the source's gild multiplier (an Ancient firing from a minion's Rise is never gilded).
-  const procs = (1 + (ctx.echoExtras?.(target) ?? 0)) * (sourceMul ?? mul(self));
+  const fires = 1 + (ctx.echoExtras?.(target) ?? 0);
+  const again = ctx.echoRepeatSources?.(target) ?? [];
+  const procs = fires * (sourceMul ?? mul(self));
   const runProcs = (): void => {
     for (let r = 0; r < procs; r++) {
+      logEchoAgain(ctx, again, target.uid, r % fires);
       ctx.log({ type: 'rally', source: self.uid, target: target.uid });
       // Route through the ECHO-TRIGGER chokepoint (`ctx.asEcho`), so the "an Echo fired" runes — Aftershocks
       // (+4/+4 to the board), Burrow (a free refresh on a Beast Echo) — see a FORCED trigger exactly like a
@@ -4820,7 +4840,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
       repeats *= self.golden ? 2 : 1;
     }
     for (const n of neighbors) {
-      for (let r = 0; r < repeats; r++) fireShout(ctx, self, n); // one counted `shout` per fire — see `fireShout`
+      for (let r = 0; r < repeats; r++) fireShout(ctx, self, n, r); // one counted `shout` per fire — see `fireShout`
     }
   },
 
@@ -4852,7 +4872,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     for (const m of ctx.living(self.side)) {
       if (!hasBattlecry(m)) continue;
       if (tribe && !(m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe))) continue;
-      for (let r = 0; r < repeats; r++) fireShout(ctx, self, m);
+      for (let r = 0; r < repeats; r++) fireShout(ctx, self, m, r);
     }
   },
 
@@ -4877,7 +4897,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     );
     if (!target) return;
     const repeats = drakkoRepeats(ctx, self.side) * mul(self);
-    for (let r = 0; r < repeats; r++) fireShout(ctx, self, target);
+    for (let r = 0; r < repeats; r++) fireShout(ctx, self, target, r);
   },
 
   /** Karwind (combat half) — when a Battlecry is triggered on this side (Ryme re-firing an adjacent

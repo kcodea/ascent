@@ -2214,7 +2214,7 @@ class FxController {
    *  skull dissolves outward as a purple flash pulses, a smoke plume blasts out, and glowing embers scatter.
    *  `(x, y)` = the unit's viewport center; `size` ≈ its card width. No-op if the skull texture never built.
    *  `slide` (combat) = how far the unit's slot has moved since: the skull and its whole poof ride it
-   *  (R-FX-ECHO-FOLLOW-01, `followSlot`). `rate` = how fast it pops and holds: what follows its burst can keep the fight's pace. */
+   *  (R-FX-ECHO-FOLLOW-01, `followSlot`). `rate` = how fast it pops and holds: what follows its burst can keep the fight's pace (Sylus's ring, Grim's mask). */
   deathrattle(x: number, y: number, size: number, slide: (() => number) | null = null, rate = 1): void {
     if (!this.ready || !this.skullTex || !this.glowTex || !this.layer) return;
     const scale = (size * DR_SKULL_SCALE) / this.skullSrcW; // maps the padded skull texture → display px

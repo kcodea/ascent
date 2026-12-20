@@ -15,6 +15,7 @@ seconds. Nothing in the game changes until one of them picks.
    - Flames and sparks leave the whole rim, outward. They do not rise up the screen, and sparks do not fall.
    - "Up" is toward the camera: draw it bigger, with a shadow that slides away and softens. A slam is the
      reverse, then the card squashes.
+   - An aura or ring around a minion travels WITH it while it moves (a lunge, a leap, a slide along the row). It never stays behind.
 2. **Effect style, not clip art.** Light, fire, shards, ribbons, sparks and the card's own painted art. No drawn
    props (no train, claw, glove), unless the effect is a joke on purpose.
 3. **Every concept is a different idea, not a recolor.** One sentence should say what happens and why it fits
@@ -30,6 +31,9 @@ seconds. Nothing in the game changes until one of them picks.
 8. The bar is the Griff summon, the quest complete and the evolve effects.
 9. **Never darken the board** or anything behind the cards, unless the owner asks for it on that effect
    (R-FX-NO-DARKEN-01): no dimming, no shade, no dark smoke. Dust is pale.
+10. **A minion that makes another one go off again** (Sylus, Drakko, Chronos) reacts on ITSELF, sends one small mark to the other minion, and then
+   that minion's OWN effect plays again, unchanged, once per repeat. Keep it light: it can happen many times in a fight.
+11. **Subtle and arcane over literal.** Lean on smoky tendrils, wisps and soft light. Use few image cutouts.
 
 ## Steps
 

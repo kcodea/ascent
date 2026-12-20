@@ -11,7 +11,7 @@ import { FireStage, moveCard } from '../felFire/fireStage';
 import { cardReady, CutCard, levelBox, paintCard } from '../shardStream/cardCut';
 import { toStage } from '../stage';
 import { sfx, type SfxHandle } from '../sfx';
-import { shopFxLater } from '../fx/shopFxQueue';
+import { cancelShopFx, shopFxLater } from '../fx/shopFxQueue';
 import { isSliding } from '../rowSlide';
 import { place, type Placed } from '../thaneClang/clangFx';
 import { beastPose, burnPose, drawSkull, SKULL_CARD_W, viewShake } from './skullDraw';
@@ -226,6 +226,13 @@ export function breakSkull(uid: string, at: Slot, targets: readonly SkullTarget[
 }
 
 // ───────────────────────────────────────────── the Shop ─────────────────────────────────────────────
+/** Masks that go up later in this Shop action. */
+const due = new Set<number>();
+/** Raise a mask in `ms`: dropped with the rest of the action's steps under rapid input, and by a clear. */
+export function skullLater(raise: () => void, ms: number): void {
+  const id = shopFxLater(() => { due.delete(id); raise(); }, ms);
+  due.add(id);
+}
 const boardUnit = (uid: string): Element | null => document.querySelector(`[data-zone="warband"] [data-uid="${uid}"]`);
 /** When each Grim's purple Echo skull bursts in the Shop (performance.now), until it has. */
 const bursts = new Map<string, number>();
@@ -252,6 +259,13 @@ export function echoSkull(uid: string): void {
   waiting.delete(uid); // its mask is this one
   if (p) breakSkull(uid, p, [], { delayMs: ECHO_BURST_MS });
 }
+/** The gains of a repeat arrive as the ring closes; the mask starts this much after, so it knows whether it has anyone to strike. */
+const JOIN_SLACK_MS = 40;
+/** …and one that a Sylus makes go off again: the mask rises out of the skull that bursts as his ring closes, `delayMs` from now. */
+export function echoSkullAgain(uid: string, fell: Slot | undefined, delayMs: number): void {
+  const p = shopSlot(uid) ?? fell;
+  if (p) breakSkull(uid, p, [], { delayMs: delayMs + JOIN_SLACK_MS });
+}
 /** He can still be joined until this long after the burst: well before the mask breaks. */
 const JOIN_MS = 330;
 /**
@@ -274,6 +288,8 @@ export function askSkull(uid: string, from: { x: number; y: number } | null, tar
 /** End every play now, with its sound: a seek, a reset, the hard stop. */
 export function clearGrimSkulls(): void {
   for (const p of [...live]) { p.sound?.stop(); p.end(); }
+  for (const id of due) cancelShopFx(id);
+  due.clear();
   bursts.clear();
   waiting.clear();
 }

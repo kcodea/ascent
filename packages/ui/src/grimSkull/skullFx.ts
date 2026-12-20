@@ -33,7 +33,7 @@ interface Play {
   key: string; stage: SkullStage; scale: number; speed: number; S: { x: number; y: number };
   /** ms at 1x since the burst: below 0 the purple skull is still up. Null = his card is burning and no Echo has come yet. */
   t: number | null; /** Run as the shards land. */ onHit: (() => void) | null; targets: Target[]; sound: SfxHandle | null; begun: boolean; broke: boolean; hit: boolean;
-  burn: { lit: Lit; t: number; hold: Animation | null; gone: boolean } | null;
+  burn: { lit: Lit; t: number; hold: Animation | null; gone: boolean; /** Already in two (Brakka's Clean Cut): the halves are how his card leaves, so it neither stands whole nor burns. */ halves: boolean } | null;
   /** How far his slot has slid since (screen px), when the row closes up round it. */
   slide: (() => number) | null; x0: number;
   end: () => void;
@@ -161,7 +161,7 @@ function light(play: Play): void {
   const b = play.burn;
   if (b && b.t >= 0 && !b.gone) { b.gone = true; b.hold?.cancel(); b.hold = wear(b.lit.unit, 0); }
   if (b?.gone && b.hold && !dying(b.lit.unit)) { b.hold.cancel(); b.hold = null; } // the row's own ghost holds the slot now
-  if (b && ready(b.lit, true) && b.t > -40) {
+  if (b && !b.halves && ready(b.lit, true) && b.t > -40) {
     const p = burnPose(b.t);
     b.lit.cut.mesh.position.set(play.S.x, b.lit.y);
     b.lit.cut.drawBurn(0, 0, b.lit.k * p.s, b.t >= BURN_MS ? 1 : p.er, p.flash, 3);
@@ -194,7 +194,8 @@ export function burnGrim(uid: string, unit: Element, o: { speed?: number; slide?
   const speed = speedOf(o.speed), p = canDraw(speed) ? place(unit) : null;
   if (!p) return;
   const play = open(uid, { x: p.x, y: p.y, w: p.w, ...(o.slide ? { slide: o.slide } : {}) }, speed);
-  play.burn = { lit: litOf(play, unit, p, uid), t: -ECHO_BURST_MS, hold: wear(unit, 1), gone: false };
+  const halves = unit.hasAttribute('data-cut');
+  play.burn = { lit: litOf(play, unit, p, uid), t: -ECHO_BURST_MS, hold: halves ? null : wear(unit, 1), gone: false, halves };
 }
 
 export interface SkullTarget { uid: string; el: Element }

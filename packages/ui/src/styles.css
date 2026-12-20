@@ -16468,6 +16468,11 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .grinimp .tierbadge { display: none; }
 .grinimp .card { animation: none !important; }
 
+/* BRAKKA'S CLEAN CUT (R-BRAKKA-CUT-01): while a card hangs in two halves (drawn by cleanCut/cutFx.ts, under the board) the real
+   one shows its numbers and nothing else, so they stay whole, readable and on top. */
+.unit[data-cut] .card { visibility: hidden; }
+.unit[data-cut] .card .badge.atk, .unit[data-cut] .card .badge.hp { visibility: visible; }
+
 /* ── SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01, owner 2026-12-18 "the solar wave one is good. Build it") ──────────────────────
    The carrier mark Sunmane's Rally leaves on a Beast in combat: a tapered sliver on the top of the oval frame, green with
    a gold core. No count is shown (owner + Mike 2026-12-18: the arc alone is the signal). The box is the

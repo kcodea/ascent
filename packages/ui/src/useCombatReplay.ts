@@ -52,6 +52,9 @@ import { clearThaneClangs, place, thaneClang } from './thaneClang/clangFx';
 import { echoOfDeath, firesIn, grimBuffsIn, grimFiresOf, grimHold, grimWindupExtraMs, planGrimFires } from './choreo/grimSkull';
 import { breakSkull, burnGrim, clearGrimSkulls, type SkullHandle, type Slot } from './grimSkull/skullFx';
 import { ECHO_BURST_MS, SKULL } from './grimSkull/skullTiming';
+import { runCleanCutCues } from './cleanCut/cutCues';
+import { clearCleanCuts } from './cleanCut/cutFx';
+import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -2430,6 +2433,7 @@ export function useCombatReplay(
   // Other lunges could be stranded the same way (a release path that nulls the ref without a kill), so every live
   // lunge is killed here too (`killLiveLunges`, lunge.ts).
   useEffect(() => () => {
+    clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
     cancelClatters(); // R-HIT-CLATTER-01
@@ -2807,6 +2811,7 @@ export function useCombatReplay(
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
+    clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
     clearGrimSkulls(); // …and Grim's masks, with theirs
     grimPlaysRef.current.clear();
@@ -3487,6 +3492,8 @@ export function useCombatReplay(
         if (hold !== null) d = Math.max(hold * pace, handSummonRemainingMs());
       }
     }
+    // Brakka's blow lands whole: the rest of one the log splits at a Ward shows with its first part (R-BRAKKA-CUT-01).
+    if (atkUid !== null && cardIds.get(atkUid) === BRAKKA_ID && sameBlow(shown, next, events)) d = 1;
     // A PARKED swing whose own damage beat is `next`: after the stillness, RESUME the strike and let its real
     // contact advance the clock — exactly what an ordinary swing's lunge does. The clock used to advance on the
     // timer alone and the layout effect resumed the strike as the damage beat became current, so the numbers
@@ -4040,7 +4047,11 @@ export function useCombatReplay(
       // cast hit reads like a hit and not just a number. The melee pair is filtered out upstream (see `meleePair`
       // in score.ts): their hit FX rides the attack's own impact channel, fired once at contact on the defender.
       onDamageFx: (uids) => {
+        // Everyone Brakka's Clean Cut reaches has already been shown taking it (R-BRAKKA-CUT-01): no stock burst on top.
+        const swing = cutterOf(beats, beatIdx - 1, events, cardIds);
+        const cut = swing ? cutHits(events, beat.start, beat.end, swing) : [];
         for (const uid of uids) {
+          if (cut.some((h) => h.uid === uid)) continue;
           const el = findEl(uid);
           if (!el) continue;
           // SLOT, not the mid-flight rect — this cue also rides `death` moments, where a dying ATTACKER is
@@ -4156,7 +4167,8 @@ export function useCombatReplay(
           const cleaves = !!unit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(pair.attacker) ?? '']?.keywords?.includes('C');
           baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (cleaves ? getCleaveFxConfig().hitStopMs : 0));
         }
-        playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
+        // Brakka's Clean Cut moves the cards it hits itself (R-BRAKKA-CUT-01): no tumble, aftershock or kick on top of it.
+        if (cutterOf(beats, beatIdx - 1, events, cardIds) === null) playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
           findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
           extras: !turboRef.current || turboRef.current.landed === true,
           onShake: () => setCritShake((n) => n + 1),
@@ -4512,8 +4524,11 @@ export function useCombatReplay(
       // here; the result moment's `auraBreak` skips claimed indices, so nothing plays twice.
       const hit = beats[beatIdx];
       const hitIsThisSwing = !!hit && hit.start === cur.end && RESULT_TYPES.has(hit.primary.type);
+      // Brakka's Clean Cut (R-BRAKKA-CUT-01) lands its whole blow at once, even where the log splits it in two.
+      const blow = cardIds.get(cur.primary.attacker) === BRAKKA_ID ? cutBlow(beats, beatIdx, events, cur.primary.attacker, cur.primary.defender) : null;
+      const hitEnd = hitIsThisSwing ? (blow?.start === hit.start ? blow.end : hit.end) : 0;
       if (hitIsThisSwing) {
-        for (let i = hit.start; i < hit.end; i++) {
+        for (let i = hit.start; i < hitEnd; i++) {
           const e = events[i];
           if (e?.type === 'shield') { if (!thrownWard(i)) wardTargets.push(e.target); contactWardIdxRef.current.add(i); }
         }
@@ -4524,7 +4539,7 @@ export function useCombatReplay(
       const downgrades: string[] = [];
       for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'wardDowngrade') downgrades.push(e.target); }
       if (hitIsThisSwing) {
-        for (let i = hit.start; i < hit.end; i++) {
+        for (let i = hit.start; i < hitEnd; i++) {
           const e = events[i];
           if (e?.type === 'wardDowngrade') { downgrades.push(e.target); contactWardIdxRef.current.add(i); }
         }
@@ -4706,7 +4721,12 @@ export function useCombatReplay(
           }
         } : undefined;
         const advance = () => setBeatIdx((k) => k + 1);
-        const tl = runAttackExchangeCues(cur, atkEl, findEl(cur.primary.defender), d.x - a.x, d.y - a.y, {
+        // BROAD-AXE BRAKKA (R-BRAKKA-CUT-01): the Clean Cut IS this card's attack. Same context, same timeline contract.
+        const defenderUid = cur.primary.defender;
+        const swingCues: typeof runAttackExchangeCues = cardIds.get(atkUid) === BRAKKA_ID
+          ? (m, from, to, _dx, _dy, ctx) => runCleanCutCues(m, from, to, blow ? cutHits(events, blow.start, blow.end, atkUid) : [], findEl, ctx)
+          : runAttackExchangeCues;
+        const tl = swingCues(cur, atkEl, findEl(defenderUid), d.x - a.x, d.y - a.y, {
           combatSpeed: combatSpeedRef.current, advance,
           holdAfterWindup: heldWindup,
           // The spray's first wave is the next beat, and the clock's own hold never runs for a parked swing (the engine

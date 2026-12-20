@@ -1213,6 +1213,56 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-BRAKKA-CUT-01',
+    title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
+    statement:
+      'Broad-Axe Brakka\'s whole attack is the Clean Cut, in place of the standard lunge and Cleave and never on top of them. In ms '
+      + 'from the start of the attack at normal speed: Brakka winds up straight back from the middle minion (0 to 190), stands still for a breath (to 310), kicks off at 320 and is on it at 490: a fast lunge aimed at that minion from the first frame, gathering speed all the way, quick but never a warp. From the side Brakka stops at its near shoulder, clear of the card beside it. As Brakka arrives one '
+      + 'thin gold line is drawn across everyone the blow reaches, all holds still, and at 650 they all come apart along the line. Every damage number, broken Ward, '
+      + 'critical strike and counter lands exactly then, and the fight moves on from there. A survivor\'s halves are one card '
+      + 'again at 1100; Brakka is home by 970. A dying minion\'s halves never close: its normal death takes them. A minion whose Ward takes the '
+      + 'hit is never cut; its Ward breaks as usual. Attack and Health stay whole, readable and on top throughout. A Rally or a '
+      + 'wind-up buff holds the coil exactly as long as it holds a lunge. It scales with combat speed, looks the same from both '
+      + 'sides, and however it ends (a skip, a stop, a death) every card is whole. Its sound is no louder than the game\'s other special effects. Only who was hit, who was Warded and who died, as the '
+      + 'engine logged them, decide what is shown. It is this card\'s alone: another minion with Cleave keeps the Cleave it has.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving Brakka\'s Clean Cut once its darkening was gone ("Braca" is voice typing)', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the first build in the game: the run took about 110 ms', quote: 'the lunge for brakka\'s cleave is not showing correctly. it looks like he is warping at the opponent' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the 250 ms run', quote: 'the brakka lunge now feels a bit slow, can we have him wind up, pause briefly and then attack with a faster lunge?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the same lunge', quote: 'lets make sure the lunge looks like its accurately headed for the center target of the swipe as well' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sound levels of the new effects, this one included', quote: "all of these new effects that we've added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today" },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/ (cutPlan, cutDraw, cutMesh, cutFx, cutCues); packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts cleanCutCoil / cleanCutStrike / cleanCutOpen' },
+    ],
+    contentIds: ['dw_brakka'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/brakka-clean-cut). The lunge takes 170 ms after a 120 ms pause; the first build took about 110 after a jerk backwards (a warp), the second 250 with no pause (slow). PARTIAL: who is cut, the times, the still pause, that the lunge is aimed at the middle minion and never jumps, slows or turns back, the holds for a Rally or a buff, the halves, and the clean end after a stop are pinned by the test. '
+      + 'The hook in useCombatReplay was checked on filmed frames of the real game (three, two at the edge, kills, Wards, the enemy side, a Rally, Flurry, Gilded, 4x), not by a test. '
+      + 'The log puts a Ward broken before the first wound in a moment of its own; for Brakka the rest of that blow now follows at once, where other attackers still wait a beat. '
+      + 'Above 8x (a Skip) or with nothing to draw on, Brakka still swings and the numbers still land, with no cut drawn. The sound ("Sword song") was picked by the builder from the concept\'s three. It measured -15.9 dB; every level was cut to 0.40 of what it was, about -24, where the game\'s special effects sit at -20 to -27. The test pins the levels, not the loudness itself.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-FX-NO-DARKEN-01',
+    title: 'No effect darkens the board unless the owner asks for it on that effect',
+    statement:
+      'A card, rune or spell effect never darkens the board, the cards or anything behind them: no dimming, no shade, no dark smoke. It reads '
+      + 'by its own light. Dust is pale. The one exception is an effect the owner has asked to darken, by name.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on Brakka\'s Clean Cut and every effect after it', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/cutDraw.ts; .claude/skills/ascent-fx-concepts/SKILL.md look rule 9' },
+    ],
+    currentBehaviour:
+      'PARTIAL: from 2026-12-19 it holds for new effects, and the test pins it for the Clean Cut only. Effects made before the ruling were left as they are. Those that still darken: '
+      + 'Gasket\'s pull (felFire/felFireDraw.ts) and the Imp grin (impGrin/grinDraw.ts) darken the card they are on; Waking Rift\'s falling stars (riftStars/starDraw.ts) cast a shadow on the table; '
+      + 'and the board dims behind many hero attack styles on their bigger hits (the Dim dial in each hero*/ config, drawn by heroAttack/damageFormation.ts; strongest in Combo\'s cut-in, Fireworks, Arcana and Written in the Stars). '
+      + 'Found by searching the code on 2026-12-19, so an authored def whose own colours are dark may be missing from this list.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
     id: 'R-GRIM-SKULL-01',
     title: 'Grim\'s Echo is the Skull Breaks: his bone mask rises, shatters, and a shard carries the stats to each Beast',
     statement:
@@ -1220,7 +1270,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Green fire lights its eyes, it trembles and cracks, and 380 ms after the burst it shatters. One shard flies to each Beast under a thin green thread and strikes them all at 520 ms, with a green ring out '
       + 'from the card and a small jolt, and each number goes up as its shard lands, not before. It is gone by 1100 ms. The board is never darkened, nothing is drawn on the stat badges, and the shake is small. '
       + 'It plays in place of the Beast ribbon for Grim only. Every time his Echo goes off is one full effect of its own, one after another (a Sylus, a rune, two Grims). With no Beast to give to, the mask still breaks and no shard flies. '
-      + 'When he falls his slot stays open until the last shards have landed, so the mask never covers another card. A Grim that has not died stays where he is: the mask rises over his card, and his own share lands with the rest. A Beast that arrives later and inherits the gift never raises the mask again. '
+      + 'When he falls his slot stays open until the last shards have landed, so the mask never covers another card. A Grim that has not died stays where he is: the mask rises over his card, and his own share lands with the rest. A Beast that arrives later and inherits the gift never raises the mask again. Cut in two by Brakka\'s Clean Cut, the halves are how his card leaves: it does not come back whole to burn. '
       + 'It is the same in combat, the Shop and at End of Turn, on both sides, and at the fight\'s speed. A Skip draws nothing and ends on the same numbers. '
       + 'Sound, Bone and Bell: a low bell as the mask rises, the fire in its eyes, the break, and one soft hit for all the Beasts together, played no louder than the game\'s other special effects. Grim\'s voice lines are unchanged.',
     domain: 'ordering',

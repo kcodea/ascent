@@ -39,6 +39,9 @@ each Beast. The numbers go up as the shards land.
   loud"). Bone and Bell measured -18.2 dB against about -20 to -27 for the other special effects, so all four gains in
   `skullMix.ts` are 0.46 of the first build (about -24.3 dB). The balance and the timing are the picked ones.
 
+- **Brakka's Clean Cut can be what kills him.** The halves then are his card leaving, so `burnGrim` neither holds the card whole nor
+  burns it when it finds `data-cut`; the mask rises as usual.
+
 ## Not covered
 
 - Destroyed in the Shop, his card leaves with the Shop's own destroy pop instead of burning away in green.

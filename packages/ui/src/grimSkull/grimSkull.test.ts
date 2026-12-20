@@ -148,6 +148,16 @@ describe('playing it', () => {
     expect(fx.sounds).toEqual([true]);
     expect([skullsLive(), fx.layers]).toEqual([0, 0]);
   });
+  it('cut in two by Brakka, his card never comes back whole to burn; the mask still rises (R-BRAKKA-CUT-01)', () => {
+    const grim = card(0), whole = card(1);
+    grim.setAttribute('data-cut', '');
+    burnGrim('u0', grim); burnGrim('u1', whole);
+    expect([inner(grim), inner(whole)].map((x) => vi.mocked(x.animate).mock.calls.length)).toEqual([0, 1]);
+    run(ECHO_BURST_MS - 16);
+    breakSkull('u0', at, []);
+    run(100);
+    expect(fx.sounds).toEqual([false]);
+  });
   it('Bone and Bell sits at the level of the other special effects: the four gains are pinned', () => {
     // Owner 2026-12-19: "a bit loud". 0.46 of the first build, all four together, so the picked balance holds.
     expect(GRIM_SKULL_MIX.map(([at, clip, gain, rate]) => [at, clip, gain, rate])).toEqual([

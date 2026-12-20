@@ -160,12 +160,17 @@ describe('clip index (the shipped defs + bindings)', () => {
     expect(prewarmList(idx, { heroChoices: ['h'], attackStyles: ['soccer'] })).toEqual([]);
   });
 
-  it('a clip only one card\'s effect plays comes with that card, not with every game', () => {
+  it('Grim\'s own clips come with Grim, not with every game (R-GRIM-SKULL-01)', () => {
     const idx = realIndex();
-    for (const [id, clips] of Object.entries(CARD_FX_CLIPS)) {
-      expect(idx.forCard(id)).toEqual(expect.arrayContaining(clips.filter((c) => !idx.common.has(c))));
-      for (const c of clips) expect(idx.code).not.toContain(c);
-    }
+    expect(idx.forCard('grim')).toEqual(expect.arrayContaining(CARD_FX_CLIPS.grim!.filter((c) => !idx.common.has(c))));
+    for (const c of CARD_FX_CLIPS.grim!) expect(idx.code).not.toContain(c);
+  });
+
+  it('a card\'s own clips named in code are decoded ahead for that card, and not for every game (R-BRAKKA-CUT-01)', () => {
+    const idx = realIndex();
+    const ready = new Set([...idx.common, ...idx.forCard('dw_brakka')]);
+    for (const c of CARD_FX_CLIPS.dw_brakka!) expect(ready.has(c), c).toBe(true);
+    expect(idx.code).not.toContain('fx/combo-heavy');
   });
 
   it('a busy game\'s working set fits the phone LRU with room to spare', () => {
@@ -193,7 +198,9 @@ describe('clip index (the shipped defs + bindings)', () => {
     const [a1 = 0, a2 = 0] = Object.keys(ATTACK_FX_CLIPS).map(attackBytes).sort((a, b) => b - a);
     // A code clip a counted card already plays is that same cached clip (once by name), so it is not counted twice
     // (Sunmane's call is both his card clip and the Solar Wave's launch, R-FX-SUNMANE-WAVE-01).
-    const code = idx.code.filter((c) => !counted.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
+    // Nor is one of the `common` clips: those are held for the whole session OUTSIDE this cache (sfx.ts `isResidentClip`)
+    // and have their own budget above.
+    const code = idx.code.filter((c) => !counted.has(c) && !idx.common.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
     const working = cards + heroes + code;
     expect(working).toBeGreaterThan(0);
     expect(working).toBeLessThan(PHONE_AUDIO_LRU_BYTES * 0.9);

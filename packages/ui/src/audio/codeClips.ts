@@ -7,6 +7,8 @@
  * `hero<Style>/` folder), always decoded ahead; `ATTACK_FX_CLIPS` are each hero-attack style's own (named inside its
  * `hero<Style>/` folder), decoded ahead only for the styles actually in play (yours and your current opponent's).
  *
+ * `CARD_FX_CLIPS` are one card's own, named inside its effect's folder, decoded ahead only while that card can act.
+ *
  * A committed SNAPSHOT of a scan of `packages/ui/src` (every `'fx/<slug>'` literal in a non-test .ts/.tsx file whose
  * clip is in `audio/fx/`). `codeClips.test.ts` re-runs the scan and fails, printing the lists, when this drifts. The pack
  * shop and pack opener (`progression/packShop`, `progression/packOpening`) are left out: menu screens, never in a fight.
@@ -57,6 +59,22 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/whoosh-03',
   'fx/wrestle-thud',
 ];
+
+/** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose). */
+export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  dw_brakka: [
+    'fx/combo-heavy',
+    'fx/crit-shing',
+    'fx/execute-slice',
+    'fx/reaping-slash',
+    'fx/universfield-ground-impact-352053',
+  ],
+  grim: [
+    'fx/ancient-tendril-death-hit',
+    'fx/grim-eyes-ignite',
+    'fx/rise-low-bell',
+  ],
+};
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */
 export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
@@ -418,16 +436,5 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/universfield-ground-impact-352053',
     'fx/voidpanthergrowl',
     'fx/waking-rift',
-  ],
-};
-
-/** One card's own effect, named inside that effect's folder (`CARD_FX_DIRS`): decoded ahead only when the card is around, like its
- *  voice and its bound effects. */
-export const CARD_FX_DIRS: Readonly<Record<string, string>> = { grimSkull: 'grim' };
-export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
-  grim: [
-    'fx/ancient-tendril-death-hit',
-    'fx/grim-eyes-ignite',
-    'fx/rise-low-bell',
   ],
 };

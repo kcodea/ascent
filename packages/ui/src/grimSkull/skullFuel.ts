@@ -9,4 +9,4 @@ const KINDS = /* glsl */ `
     float l = exp(-pow((q - .9) / p.x, 2.)) * (.62 + .5 * st), l2 = exp(-pow((q - .9) / (p.x * 3.6), 2.)), tr = pow(clamp((q - (.9 - p.y * 1.5)) / (p.y * 1.5), 0., 1.), 1.6) * smoothstep(.94, .88, q) * (.12 + 1.05 * smoothstep(.34, .70, st));
     a = clamp(l * .85 + l2 * .30 + tr * .78, 0., 1.) * smoothstep(1., .96, d); c = ramp(h * .60 + .40 * l - .16 * (1. - tr) * (1. - l)); }
   else if (k == ${THREAD}) { float y = abs(uv.y), run = .55 + .75 * smoothstep(.45, .75, N(vec2(uv.x * p.y - p.z, seed * .37)).r), core = exp(-y * y * 26.), halo = exp(-y * y * 4.5) * smoothstep(1., .6, y); a = min((core + halo * .42) * run, 1.); c = ramp(h * .55 + .45 * core * run); }`;
-export const BEAST_GREEN: Fuel = { ramp: ['#05240c', '#16792b', '#3fd046', '#b4ff7c', '#fbffe8'], dark: 'vec3(.02, .035, .02)', kinds: KINDS };
+export const BEAST_GREEN: Fuel = { ramp: ['#05240c', '#16792b', '#3fd046', '#b4ff7c', '#fbffe8'], dark: 'vec3(.02, .035, .02)', own: KINDS };

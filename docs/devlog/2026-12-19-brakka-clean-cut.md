@@ -4,7 +4,7 @@ Owner, approving it from the concept page: "For Braca, let's remove all darkenin
 
 ## What shipped
 
-Brakka's whole attack is now its own. Brakka coils, kicks off, and runs into the middle minion while one thin gold line is drawn
+Brakka's whole attack is now its own. Brakka winds up, pauses, and lunges at the middle minion while one thin gold line is drawn
 across everyone the blow reaches. All holds still for a breath. Then every one of them slides apart along the line, all the
 numbers land, and the survivors snap back together.
 
@@ -27,11 +27,17 @@ It also sets the look rule that no effect darkens the board unless the owner ask
 - **A Ward can split one blow into two moments.** The log gives a Ward broken before the first wound a moment of its own, which
   put the next number half a second late. `cutBlow` joins them and the clock shows the second part at once, for Brakka only.
 - **A dying card's own CSS animation is the clock for its halves**, so every kind of death (plain, Echo, Rise) keeps its timing.
-- **The first run was a warp.** Owner, 2026-12-19, testing it: "the lunge for brakka's cleave is not showing correctly. it looks
-  like he is warping at the opponent". Brakka jerked
-  about 100 px away at the kick, then crossed the board in about 110 ms, 3 or 4 frames. The run now takes 250 ms, in one straight line
-  gathering speed, and everything after it moved 150 ms later. The test fails on any frame that jumps or goes backwards.
-- The blow lands at 710 ms. A normal lunge lands at about 700 to 890, so nothing else on the board waits longer than before.
+- **The lunge took three tries.** All owner, 2026-12-19, testing it in the game.
+  1. "the lunge for brakka's cleave is not showing correctly. it looks like he is warping at the opponent": Brakka jerked about
+     100 px away at the kick, then crossed the board in about 110 ms, 3 or 4 frames.
+  2. "the brakka lunge now feels a bit slow, can we have him wind up, pause briefly and then attack with a faster lunge?": that
+     was 250 ms with no pause.
+  3. Now a wind-up, 120 ms of standing still, then 170 ms. The pause is what makes it read as fast without being a warp.
+- **The swing is aimed.** "lets make sure the lunge looks like its accurately headed for the center target of the swipe as well".
+  The wind-up is straight back from the middle minion and the lunge sets off along that same line, bending only as it arrives.
+  From the side Brakka stops 62 px short of its centre, at the near shoulder, so the card beside it stays clear. The knock, dust,
+  kick ring and streaks follow the line too. The test fails on a frame that is off the line, jumps, slows or goes backwards.
+- The blow lands at 650 ms. A normal lunge lands at about 700 to 890, so nothing else on the board waits longer than before.
 
 - **Its sounds are Brakka's own** (`CARD_FX_CLIPS`, `cleanCut/cutSound.ts`): a phone decodes them ahead only while Brakka is in play.
   Listed as shared clips they put the phone sound budget 0.4 MB over. The budget test also counted the always-held `common` clips

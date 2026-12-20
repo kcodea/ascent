@@ -19,7 +19,7 @@ import { followSlot } from '../slotFollow';
 import { toScreen, toStage } from '../stage';
 import { sfx, type SfxHandle } from '../sfx';
 import {
-  besidePose, BUMP_MS, type CardPose, CUT_GOLD, type CutScene, brakkaPose, drawLine, drawOpen, drawUnder, ghostPose, GHOSTS, halfPose,
+  aimOf, besidePose, BUMP_MS, type CardPose, CUT_GOLD, type CutScene, brakkaPose, drawLine, drawOpen, drawUnder, ghostPose, GHOSTS, halfPose,
   kickShake, lean, middlePose, openShake, type Pt, SHAKE_MS, SHUT_MS, shutPose,
 } from './cutDraw';
 import { CUT } from './cutPlan';
@@ -191,7 +191,7 @@ function drawCards(play: Play, dt: number): void {
   b.lit.drawLit(0, 0, b.k * bp.s, t < CUT.open && b.litReady ? bp.flash : 0, TINT);
   play.struck.forEach((c, i) => {
     const mid = c.x === sc.C.x && c.y === sc.C.y, slid = (c.follow?.() ?? 0) / play.scale, x = c.x + slid;
-    const glow = t < CUT.open ? (mid ? middlePose(t - CUT.bump, sc.u) : besidePose(-1)) : shutPose(c.shut ? t - CUT.shut : -1);
+    const glow = t < CUT.open ? (mid ? middlePose(t - CUT.bump, aimOf(sc)) : besidePose(-1)) : shutPose(c.shut ? t - CUT.shut : -1);
     c.lit.drawLit(x + glow.x, c.y + glow.y, c.k * glow.s, c.litReady ? glow.flash : 0, TINT);
     if (!play.opened || c.over || c.ward || !c.pic) return;
     if (c.dies || c.el.classList.contains('dying')) { c.dies = true; dying(c, t, dt); }
@@ -359,7 +359,7 @@ export function playCleanCut(o: CleanCutCues): gsap.core.Timeline {
   if (play) {
     play.struck.forEach((c, i) => {
       const mid = c.el === o.defender, when = mid ? CUT.bump : CUT.lineFrom + 30 * i;
-      call(() => { moveCard(c.card, keys(BUMP_MS, scale, (b) => (mid ? middlePose(b, sc.u) : besidePose(b))), BUMP_MS, speed); }, at(when));
+      call(() => { moveCard(c.card, keys(BUMP_MS, scale, (b) => (mid ? middlePose(b, aimOf(sc)) : besidePose(b))), BUMP_MS, speed); }, at(when));
     });
   }
   call(() => {

@@ -88,31 +88,47 @@ describe('who is cut comes from the fight\'s own events (R-BRAKKA-CUT-01)', () =
 
 describe('the picture', () => {
   const scene = (dx: number, dy: number): CutScene => ({ S: { x: 0, y: 0 }, C: { x: dx, y: dy }, u: dy < 0 ? 1 : -1, row: [{ x: dx - 200, y: dy }, { x: dx, y: dy }, { x: dx + 200, y: dy }] });
-  it('Brakka reaches the middle one without covering it, from any slot and either side, and is home at the end', () => {
-    for (const dx of [-900, 0, 900]) for (const dy of [-330, 330]) {
+  it('Brakka reaches the middle one without covering it or the ones beside it, from any slot and either side, and is home at the end', () => {
+    for (const dx of [-900, -400, 0, 200, 900]) for (const dy of [-330, 330]) {
       const hit = brakkaPath(CUT.bump + 5, scene(dx, dy));
-      expect(Math.abs(hit.x - dx)).toBeLessThan(6);
-      expect(Math.abs(dy - hit.y)).toBeGreaterThan(140);
+      expect(Math.abs(hit.x - dx)).toBeLessThan(63);
+      expect(Math.abs(dy - hit.y)).toBeGreaterThan(125);
       expect(Math.abs(dy - hit.y)).toBeLessThan(200);
+      for (const side of [-200, 200]) expect(Math.hypot((dx + side - hit.x) / 180, (dy - hit.y) / 216), `clear of the one beside it, from ${dx}`).toBeGreaterThan(0.85);
       const home = brakkaPose(CUT.free, scene(dx, dy));
       expect(Math.hypot(home.x, home.y)).toBeLessThan(0.01);
       expect([home.s, Math.abs(home.rot) < 0.002]).toEqual([1, true]);
     }
   });
-  it('the rush is a run, not a warp: one smooth line at the target, with no jump at the kick (owner 2026-12-19)', () => {
+  it('the whole swing is aimed at the middle of the one it strikes: straight back from it, then straight at it (owner 2026-12-19)', () => {
+    for (const dx of [-900, -400, -200, 0, 200, 400, 900]) for (const dy of [-330, 330]) {
+      const sc = scene(dx, dy), back = brakkaPath(CUT.wound, sc), L = Math.hypot(dx, dy);
+      const off = (x: number, y: number): number => Math.abs(x * dy - y * dx) / L; // px to the side of the line to its middle
+      expect(back.x * dx + back.y * dy, 'winds up away from it').toBeLessThan(0);
+      expect(off(back.x, back.y)).toBeLessThan(2);
+      for (let t = CUT.hold; t <= CUT.kick + 85; t += 5) { const p = brakkaPath(t, sc); expect(off(p.x, p.y), `${dx},${dy} at ${t}`).toBeLessThan(30); }
+    }
+  });
+  it('winds up, stands still for a breath, then lunges: quick, but one smooth line the eye can follow, never a warp (owner 2026-12-19)', () => {
     for (const dx of [-900, 0, 900]) for (const dy of [-330, 330]) {
       const sc = scene(dx, dy), far = Math.hypot(dx, dy), frame = 1000 / 60;
       let was = brakkaPath(CUT.hold, sc);
+      const still = brakkaPath(CUT.wound, sc);
+      for (let t = CUT.wound; t <= CUT.hold; t += 10) { const p = brakkaPath(t, sc); expect(Math.hypot(p.x - still.x, p.y - still.y), `still at ${t}`).toBeLessThan(3); }
       const from = Math.hypot(dx - was.x, dy - was.y);
-      let left = from;
+      let left = from, last = 0;
       for (let t = CUT.hold + frame; t < CUT.bump + 5; t += frame) {
         const p = brakkaPath(t, sc), now = Math.hypot(dx - p.x, dy - p.y);
-        expect(Math.hypot(p.x - was.x, p.y - was.y), `one frame at ${Math.round(t)}`).toBeLessThan(far * 0.12 + 14);
+        expect(Math.hypot(p.x - was.x, p.y - was.y), `one frame at ${Math.round(t)}`).toBeLessThan(far * 0.16 + 18);
         expect(now, `never away from the target, at ${Math.round(t)}`).toBeLessThan(left + 3);
-        left = now; was = p;
+        const step = Math.hypot(p.x - was.x, p.y - was.y);
+        if (t > CUT.kick + frame && t < CUT.bump - frame) expect(step, `never slows on the way, at ${Math.round(t)}`).toBeGreaterThan(last * 0.95);
+        last = step; left = now; was = p;
       }
     }
-    expect(CUT.bump - CUT.kick).toBeGreaterThanOrEqual(240);
+    expect(CUT.hold - CUT.wound).toBeGreaterThanOrEqual(100);
+    expect(CUT.bump - CUT.kick).toBeGreaterThanOrEqual(150);
+    expect(CUT.bump - CUT.kick).toBeLessThanOrEqual(200);
   });
   it('a survivor\'s halves open as the cut does and are one card again when it shuts; a dying one\'s never close', () => {
     const gap = (t: number, gone: number | null): number => Math.hypot(halfPose(t, 1, 1, gone).x - halfPose(t, -1, 1, gone).x, halfPose(t, 1, 1, gone).y - halfPose(t, -1, 1, gone).y);

@@ -47,40 +47,53 @@ export interface CutScene { S: Pt; C: Pt; u: 1 | -1; /** Every minion the line c
 export const slant = (u: number): number => -0.16 * u;
 
 interface Path { x: number; y: number; /** 0..1: how far back it has coiled. */ w: number; tremble: number }
-/** How close Brakka runs to the one in the middle, and where it stops after the bump (centre to centre). */
+/** How close Brakka comes to the one in the middle, and how far it rocks back after the bump. */
 const TOUCH = 158, SETTLE = 17;
-/** Brakka's path: coil away, kick off, run straight into the one in the middle, gathering speed all the way, stop, walk home. One
- *  smooth line with no step back or sideways at the kick: a jump there reads as a warp (owner 2026-12-19). */
-export function brakkaPath(t: number, sc: CutScene): Path {
-  const dx = sc.C.x - sc.S.x, dy = sc.C.y - sc.S.y, far = Math.abs(dy), way = dy < 0 ? -1 : 1;
-  const w = eOut(seg(t, 0, 230)) * (1 - eIn(seg(t, CUT.hold, CUT.kick + 70))), tremble = sst(150, 270, t) * (1 - sst(290, 305, t));
-  const g = seg(t, CUT.kick - 5, CUT.bump + 5), q = g ** 1.55;
-  const on = g > 0 ? 1 - eIO(seg(t, CUT.home, CUT.homeBy)) : 0, sl = eOut(seg(t, CUT.bump + 5, CUT.bump + 140));
-  const reach = Math.max(far * 0.3, far - TOUCH), run = lerp(q, Math.sin((PI / 2) * g), 0.25);
+/** The one line the whole swing lies on: from Brakka to the middle of the one it strikes. */
+export interface Aim { /** The way there, a unit vector. */ nx: number; ny: number; /** Where Brakka stops. */ x: number; y: number; /** How far back it winds up. */ back: number; /** The tip of the card toward it, in radians. */ tip: number; /** 1 when the target is to the right (or dead ahead), -1 to the left. */ side: 1 | -1 }
+export function aimOf(sc: CutScene): Aim {
+  const dx = sc.C.x - sc.S.x, dy = sc.C.y - sc.S.y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L, way = dy < 0 ? -1 : 1;
+  // From the side Brakka stops at the near shoulder of the one it strikes, clear of the card beside it, which is cut as well.
   return {
-    x: dx * q * on - 74 * w + 2.2 * tremble * Math.sin(t * 0.55),
-    y: way * ((reach * run - SETTLE * sl) * on - Math.min(46, far * 0.13) * w),
+    nx, ny, x: dx - nx * 62, y: way * Math.max(Math.abs(dy) * 0.3, Math.abs(dy) - TOUCH + 10 * Math.abs(nx)),
+    back: 1 / Math.hypot(nx / 104, ny / 68), tip: Math.max(-0.32, Math.min(0.32, Math.atan2(dx, Math.abs(dy)) * 0.3)), side: dx < -1 ? -1 : 1,
+  };
+}
+/** Brakka's path: wind right up, stand still for a breath, kick off, lunge at the middle of the one it strikes, gathering speed all
+ *  the way, stop, walk home. The wind-up is straight back from the target and the lunge sets off straight at it, so the swing reads
+ *  as aimed (owner 2026-12-19); one smooth line with no step back or sideways at the kick: a jump there reads as a warp. */
+export function brakkaPath(t: number, sc: CutScene): Path {
+  const A = aimOf(sc), w = eOut(seg(t, 0, CUT.wound)) * (1 - eIn(seg(t, CUT.hold, CUT.kick + 60))), tremble = sst(120, CUT.wound + 20, t) * (1 - sst(CUT.hold, CUT.kick, t));
+  const g = seg(t, CUT.kick - 5, CUT.bump + 5), q = g ** 1.5;
+  const on = 1 - eIO(seg(t, CUT.home, CUT.homeBy)), sl = eOut(seg(t, CUT.bump + 5, CUT.bump + 140));
+  // The wind-up and the lunge are one move, so it never slows on the way: along the line from as far back as Brakka stands, bending only as it arrives.
+  const c = (Math.hypot(A.x, A.y) - A.back) * 0.5, m = g > 0 ? 2 * (1 - q) * q * c - (1 - q) * (1 - q) * A.back : -A.back * w;
+  return {
+    x: (m * A.nx + q * q * A.x - SETTLE * A.nx * sl) * on + 1.2 * tremble * Math.sin(t * 0.55),
+    y: (m * A.ny + q * q * A.y - SETTLE * A.ny * sl) * on,
     w, tremble,
   };
 }
+/** How Brakka's card is turned: away from the target as it winds up, then through and at it. `go`: 0..1, how far into the lunge. */
+const turn = (A: Aim, u: number, w: number, go: number): number => u * (A.side * (0.13 * go - 0.17 * w) + A.tip * go);
 export interface CardPose { x: number; y: number; rot: number; s: number; flash: number }
 /** Brakka's own card: its path, the tip back and into the rush, and how hot it glows. At rest from `CUT.free` on. */
 export function brakkaPose(t: number, sc: CutScene): CardPose {
-  const p = brakkaPath(t, sc), go = bump(t, CUT.kick - 5, CUT.bump + 25), brake = sst(CUT.bump + 5, CUT.bump + 40, t) * (1 - sst(CUT.open + 40, CUT.open + 260, t)), r = t - CUT.open;
+  const A = aimOf(sc), p = brakkaPath(t, sc), go = bump(t, CUT.kick - 5, CUT.bump + 25), brake = sst(CUT.bump + 5, CUT.bump + 40, t) * (1 - sst(CUT.open + 40, CUT.open + 260, t)), r = t - CUT.open;
   const shiver = r > 0 ? 0.02 * Math.exp(-r * 0.01) * Math.sin(r * 0.05) + jolt(t - CUT.homeBy, 0.02) * (1 - sst(CUT.free - 100, CUT.free, t)) : 0;
   return {
-    x: p.x, y: p.y, s: 1 + 0.10 * p.w + 0.07 * go, rot: sc.u * (-0.17 * p.w + 0.20 * go - 0.06 * brake) + shiver,
+    x: p.x, y: p.y, s: 1 + 0.10 * p.w + 0.07 * go, rot: turn(A, sc.u, p.w, go) - 0.06 * sc.u * A.side * brake + shiver,
     flash: 0.30 * p.tremble + 0.22 * go,
   };
 }
 
 /** How long a struck card moves before the cut opens. */
 export const BUMP_MS = 160;
-/** The one in the middle takes Brakka's weight. `b`: ms since the bump. */
-export function middlePose(b: number, u: number): CardPose {
+/** The one in the middle takes Brakka's weight, the way Brakka came. `b`: ms since the bump. */
+export function middlePose(b: number, A: Aim): CardPose {
   if (b < 0 || b > BUMP_MS) return REST;
   const k = 1 - sst(100, BUMP_MS, b);
-  return { x: 0, y: -u * 26 * Math.exp(-b * 0.014) * k, s: 1 - 0.07 * Math.exp(-b * 0.02) * k, rot: 0, flash: 0.45 * Math.exp(-b * 0.02) };
+  return { x: A.nx * 26 * Math.exp(-b * 0.014) * k, y: A.ny * 26 * Math.exp(-b * 0.014) * k, s: 1 - 0.07 * Math.exp(-b * 0.02) * k, rot: 0, flash: 0.45 * Math.exp(-b * 0.02) };
 }
 /** The ones beside it only feel the air. `b`: ms since the line went through them. */
 export function besidePose(b: number): CardPose {
@@ -125,7 +138,7 @@ export function ghostPose(k: number, t: number, sc: CutScene): HalfPose | null {
   const m = ghostAt(k), b = t - m;
   if (b < 0 || b > 210) return null;
   const p = brakkaPath(m, sc), v = 1 - b / 210;
-  return { x: sc.S.x + p.x, y: sc.S.y + p.y, rot: sc.u * 0.18 * bump(m, CUT.kick - 5, CUT.bump + 25), s: 1.04 + 0.05 * (1 - v), alpha: 0.62 * v * v, flash: 0, edge: 0.02 + 0.09 * (1 - v) };
+  return { x: sc.S.x + p.x, y: sc.S.y + p.y, rot: turn(aimOf(sc), sc.u, 0, bump(m, CUT.kick - 5, CUT.bump + 25)), s: 1.04 + 0.05 * (1 - v), alpha: 0.62 * v * v, flash: 0, edge: 0.02 + 0.09 * (1 - v) };
 }
 export { PIC_H, PIC_W };
 
@@ -153,9 +166,9 @@ const put = (i: number, x: number, y: number, w: number, v: number): void => { p
 
 /** Everything on the table, under the cards: the coil's gold, the kick, the rush, the bump. */
 export function drawUnder(buf: FireBuf, t: number, sc: CutScene): void {
-  const { S, C, u } = sc;
-  if (t < 320) {
-    const p = brakkaPath(t, sc), x = S.x + p.x, y = S.y + p.y, al = sst(40, 180, t) * (1 - sst(290, 320, t));
+  const { S, C, u } = sc, A = aimOf(sc);
+  if (t < CUT.kick + 20) {
+    const p = brakkaPath(t, sc), x = S.x + p.x, y = S.y + p.y, al = sst(40, 180, t) * (1 - sst(CUT.kick - 10, CUT.kick + 20, t));
     halo(buf, { x, y }, 1.35 + 0.35 * al, 0.4, 0.75 * al);
     for (let z = 0; z < 20; z++) { // gold drawn in from all round
       const s = 40 + R(z, 41) * 112, g = seg(t, s, s + 250 * (0.45 + 0.1 * R(z, 44)));
@@ -165,11 +178,11 @@ export function drawUnder(buf: FireBuf, t: number, sc: CutScene): void {
     }
   }
   const k = t - CUT.kick, e = t - CUT.bump;
-  ring(buf, k, { x: S.x - 50, y: S.y + u * 18 }, 1.55, 300, 0.9);
-  dust(buf, k, { x: S.x - 66, y: S.y + u * 34 }, 15, 23, 1.35, 60, 0.5, u * PI * 0.62, 0.8);
+  ring(buf, k, { x: S.x - A.nx * 50, y: S.y - A.ny * 40 }, 1.55, 300, 0.9);
+  dust(buf, k, { x: S.x - A.nx * 66, y: S.y - A.ny * 50 }, 15, 23, 1.35, 60, 0.5, Math.atan2(-A.ny, -A.nx), 0.8);
   if (e > 0) {
     const p = brakkaPath(Math.min(t, CUT.bump + 30), sc);
-    dust(buf, e, { x: S.x + p.x, y: S.y + p.y + u * 30 }, 11, 63, 1.15, 50, 0.42, u > 0 ? 0.25 : -0.25, 0.7);
+    dust(buf, e, { x: S.x + p.x, y: S.y + p.y + u * 30 }, 11, 63, 1.15, 50, 0.42, Math.atan2(-A.ny, -A.nx), 0.9);
     ring(buf, e, C, 1.45, 300, 0.9);
     if (e < 420) halo(buf, C, 1.7, 0.45, 0.7 * Math.exp(-e * 0.01));
   }
@@ -178,7 +191,7 @@ export function drawUnder(buf: FireBuf, t: number, sc: CutScene): void {
     for (let j = -2; j <= 2; j++) {
       for (let i = 0; i <= 26; i++) {
         const v = i / 26, p = brakkaPath(lerp(from, head, v), sc);
-        put(i, S.x + p.x + j * 13, S.y + p.y + j * 33 + 6 * Math.sin(v * 5 + j * 2), (j ? 9 : 22) * v ** 0.7 + 0.5, v);
+        put(i, S.x + p.x - A.ny * j * 33 + 6 * A.ny * Math.sin(v * 5 + j * 2), S.y + p.y + A.nx * j * 35 + 6 * A.nx * Math.sin(v * 5 + j * 2), (j ? 9 : 22) * v ** 0.7 + 0.5, v);
       }
       buf.ribbon(STRAND, pts, 27, j ? 0.75 : 0.6, (j ? 0.8 : 0.55) * fade, 0.6, 0.2 * j + 0.5, 0.35, 0);
     }

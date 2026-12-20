@@ -1217,10 +1217,10 @@ export const ORDERING_RULES: GameRule[] = [
     title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
     statement:
       'Broad-Axe Brakka\'s whole attack is the Clean Cut, in place of the standard lunge and Cleave and never on top of them. In ms '
-      + 'from the start of the attack at normal speed: Brakka coils back (0 to 285), kicks off at 300 and runs into the middle minion at 550, in one straight line gathering speed, a run the eye can follow and never a warp. As Brakka arrives one '
-      + 'thin gold line is drawn across everyone the blow reaches, all holds still, and at 710 they all come apart along the line. Every damage number, broken Ward, '
+      + 'from the start of the attack at normal speed: Brakka winds up straight back from the middle minion (0 to 190), stands still for a breath (to 310), kicks off at 320 and is on it at 490: a fast lunge aimed at that minion from the first frame, gathering speed all the way, quick but never a warp. From the side Brakka stops at its near shoulder, clear of the card beside it. As Brakka arrives one '
+      + 'thin gold line is drawn across everyone the blow reaches, all holds still, and at 650 they all come apart along the line. Every damage number, broken Ward, '
       + 'critical strike and counter lands exactly then, and the fight moves on from there. A survivor\'s halves are one card '
-      + 'again at 1160; Brakka is home by 1030. A dying minion\'s halves never close: its normal death takes them. A minion whose Ward takes the '
+      + 'again at 1100; Brakka is home by 970. A dying minion\'s halves never close: its normal death takes them. A minion whose Ward takes the '
       + 'hit is never cut; its Ward breaks as usual. Attack and Health stay whole, readable and on top throughout. A Rally or a '
       + 'wind-up buff holds the coil exactly as long as it holds a lunge. It scales with combat speed, looks the same from both '
       + 'sides, and however it ends (a skip, a stop, a death) every card is whole. Only who was hit, who was Warded and who died, as the '
@@ -1230,11 +1230,13 @@ export const ORDERING_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving Brakka\'s Clean Cut once its darkening was gone ("Braca" is voice typing)', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the first build in the game: the run took about 110 ms', quote: 'the lunge for brakka\'s cleave is not showing correctly. it looks like he is warping at the opponent' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the 250 ms run', quote: 'the brakka lunge now feels a bit slow, can we have him wind up, pause briefly and then attack with a faster lunge?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the same lunge', quote: 'lets make sure the lunge looks like its accurately headed for the center target of the swipe as well' },
       { kind: 'code', ref: 'packages/ui/src/cleanCut/ (cutPlan, cutDraw, cutMesh, cutFx, cutCues); packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts cleanCutCoil / cleanCutStrike / cleanCutOpen' },
     ],
     contentIds: ['dw_brakka'],
     currentBehaviour:
-      'From 2026-12-19 (feat/brakka-clean-cut). The run takes 250 ms; the first build took about 110, after a jerk backwards. PARTIAL: who is cut, the times, that the run never jumps or turns back, the pauses, the halves, and the clean end after a stop are pinned by the test. '
+      'From 2026-12-19 (feat/brakka-clean-cut). The lunge takes 170 ms after a 120 ms pause; the first build took about 110 after a jerk backwards (a warp), the second 250 with no pause (slow). PARTIAL: who is cut, the times, the still pause, that the lunge is aimed at the middle minion and never jumps, slows or turns back, the holds for a Rally or a buff, the halves, and the clean end after a stop are pinned by the test. '
       + 'The hook in useCombatReplay was checked on filmed frames of the real game (three, two at the edge, kills, Wards, the enemy side, a Rally, Flurry, Gilded, 4x), not by a test. '
       + 'The log puts a Ward broken before the first wound in a moment of its own; for Brakka the rest of that blow now follows at once, where other attackers still wait a beat. '
       + 'Above 8x (a Skip) or with nothing to draw on, Brakka still swings and the numbers still land, with no cut drawn. The sound ("Sword song") was picked by the builder from the concept\'s three and not yet heard in the game by the owner.',

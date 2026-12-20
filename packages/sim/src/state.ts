@@ -617,6 +617,25 @@ export interface BuffFxEvent {
  *  Frenzied Excavator plays two per minion, and collapsing that to a uid list (which this was) made the board
  *  under-report a doubled effect as a single one. The UI renders it as a CASCADE of N-STACKS — see
  *  docs/fx-vocabulary.md. */
+/**
+ * One Echo a SYLUS made go off again in the Shop (R-SYLUS-ECHO-AGAIN-01): the combat log's `echoAgain` for a phase with
+ * no log. Presentation only: the UI gives each entry its own moment, so this repeat's numbers and arrivals wait for it.
+ */
+export interface EchoAgainFx {
+  /** The Sylus that adds this repeat. */
+  sourceUid: string;
+  /** The body whose Echo goes off again (it may already have left the board), and its card. */
+  targetUid: string;
+  cardId: string;
+  /** This repeat's own slice of `recruitBuffFx`. */
+  fxStart: number;
+  fxEnd: number;
+  /** What this repeat alone gave the board (a repeat nested inside it keeps its own). */
+  gains: { uid: string; attack: number; health: number }[];
+  /** Cards that arrived on the board or in hand during it. */
+  arrivals: string[];
+}
+
 /** One shop cue: a body that died, or an Echo that triggered. `uid` is the minion it happened to — already
  *  gone from the board for a death, which is why the UI keeps a last-known-position cache. */
 /** One equip cue: a body granting its Equipment, on play or at the Start-of-Turn rebuild. */
@@ -714,6 +733,9 @@ export interface SotBeatFx {
   discovers?: number;
   /** Rune pulses (`runeProcs` increments) this beat made, by rune id — the badge bursts on the beat's pulse. */
   procs?: Record<string, number>;
+  /** The Echoes a Sylus made go off again inside this beat (R-SYLUS-ECHO-AGAIN-01): their gains and arrivals are also in
+   *  the lists above, and the UI lands them on their own repeat. */
+  echoAgain?: EchoAgainFx[];
   /** The per-action buff-FX records this beat captured (the SAME objects `recruitBuffFx` holds), so the settle wave
    *  can leave them to the beat. */
   buffFx?: BuffFxEvent[];
@@ -2556,6 +2578,9 @@ export interface RunState {
   /** Monotonic gate for `equipFx` — the UI plays a batch when this changes, never on payload identity. */
   equipFxSeq?: number;
   shopDeathFx?: ShopDeathFx[];
+  /** The Echoes a Sylus made go off again this action, in order (R-SYLUS-ECHO-AGAIN-01). Same per-action contract. */
+  echoAgainFx?: EchoAgainFx[];
+  echoAgainFxSeq?: number;
   /** Monotonic gate for `shopDeathFx` — the UI plays a batch when this changes, never on payload identity. */
   shopFxSeq?: number;
   /** Transient per-action scratch: the offers Veinstorm just gemmed (set by `stampVeinstormRubies`'s callers,

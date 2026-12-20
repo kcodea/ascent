@@ -140,6 +140,16 @@ export interface EchoFiredConsequence extends ConsequenceBase {
   target: ZoneTargetRef;
   cardId: string;
 }
+/**
+ * A SYLUS MAKES AN ECHO GO OFF AGAIN (R-SYLUS-ECHO-AGAIN-01). Emitted first inside the repeat's own nested trigger
+ * (source = that Sylus, trigger `echoAgain`), one per repeat he adds; the repeat's effects follow as that trigger's
+ * ordinary consequences. `target` is the body whose Echo it is, which may already have left the board.
+ */
+export interface EchoAgainConsequence extends ConsequenceBase {
+  type: 'echoAgain';
+  target: ZoneTargetRef;
+  cardId: string;
+}
 export interface CardDestroyedConsequence extends ConsequenceBase {
   type: 'cardDestroyed';
   target: ZoneTargetRef;
@@ -257,7 +267,8 @@ export type ConsequenceEvent =
   | CounterChangedConsequence
   | RubyPlayedConsequence
   | FodderEatenConsequence
-  | EchoFiredConsequence;
+  | EchoFiredConsequence
+  | EchoAgainConsequence;
 
 export type GamePresentationEvent = SourceTriggerEvent | ConsequenceEvent;
 
@@ -285,7 +296,8 @@ export type ConsequenceDraft =
   | Omit<CounterChangedConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<RubyPlayedConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<FodderEatenConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
-  | Omit<EchoFiredConsequence, 'id' | 'sequence' | 'step' | 'parentId'>;
+  | Omit<EchoFiredConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
+  | Omit<EchoAgainConsequence, 'id' | 'sequence' | 'step' | 'parentId'>;
 
 /** What a mutation site hands the collector to open a trigger scope. */
 export interface BeginTriggerSpec {

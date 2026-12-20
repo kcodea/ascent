@@ -1966,6 +1966,17 @@ let lastThaneClangAt = -Infinity;
  *  (loudest at 200 ms), and one bright ting as it reaches the Dwarves (loudest at 360). `[ms at 1x, clip, gain, rate, seconds]`. */
 const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolve-land', 0.202, 1, 0]] as const;
 let lastCaptainHornAt = -Infinity;
+/**
+ * SYLUS'S ECHO AGAIN (R-SYLUS-ECHO-AGAIN-01), the owner's "Wraith" (2026-12-19): [ms after he stirs, clip, level, rate]. The rise at
+ * half its first level (owner), and the surge timed so its LOUDEST moment (380 ms into the clip) is the Echo going off again.
+ * Both then came down together (x0.70, owner 2026-12-19: the new effects "feel a bit loud"), from -23.1 to -26.2 dB, the level of
+ * the game's other special effects. Move them together: the balance between the two is approved.
+ */
+export const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, number]> = [
+  [0, 'fx/rise-wraith', 0.28, 0.9],
+  [235, 'undeadaurabuff', 0.553, 1.1],
+];
+let lastEchoAgainAt = -Infinity;
 
 export const sfx = {
   buy: () => {
@@ -2101,6 +2112,15 @@ export const sfx = {
       },
     };
   },
+  /** One Echo called back by Sylus. Two at the same moment sound once. The skull brings its own burst (`pixiFx.deathrattle`). */
+  echoAgain: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastEchoAgainAt < 60) return null;
+    lastEchoAgainAt = now;
+    const voices = ECHO_AGAIN_MIX.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmEchoAgain: (): void => { for (const m of ECHO_AGAIN_MIX) loadSample(m[1]); },
   /** Boot: have Thane's five sounds decoded before his first Rally. */
   warmThaneClang: (): void => { for (const c of [...THANE_CLANG_MIX.map((m) => m[1]), THANE_HIT.clip]) loadSample(c); },
   /** One swing of Thane's sword and its hits (`hits`: ms at 1x, one per ally struck; the farther ally is softer). A second

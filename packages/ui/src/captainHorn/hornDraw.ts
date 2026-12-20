@@ -105,7 +105,7 @@ function shine(under: FireBuf, over: FireBuf, b: number, S: Pt): void {
     put(0, S.x + cx * from, S.y + cy * from, 0.6, 0);
     put(1, S.x + cx * (from + l * 0.5), S.y + cy * (from + l * 0.5), 4.2, 0.5);
     put(2, S.x + cx * (from + l), S.y + cy * (from + l), 0.5, 1);
-    under.ribbon(K.STREAK, line, 3, 1, 0.95, 0.25, k * 0.1, 0.35, 0);
+    under.ribbon(K.THREAD, line, 3, 1, 0.95, 0.25, k * 0.1, 0.35, 0);
   }
   const x = S.x + 88, y = S.y - 72, g = eOut(clamp(b / 70)) * (1 - sst(90, 300, b));
   if (g <= 0.01) return;
@@ -125,7 +125,7 @@ function streak(e: FireBuf, t: number, S: Pt, d: Struck): void {
     const v = q / (n - 1), p = at(lerp(tail, head, v));
     put(q, p.x, p.y, 15 * (0.12 + 0.88 * v) * Math.sqrt(1 - v ** 14), v);
   }
-  e.ribbon(K.STREAK, line, n, 0.8, al, 0.25, d.i * 0.1, 0.35, 0);
+  e.ribbon(K.THREAD, line, n, 0.8, al, 0.25, d.i * 0.1, 0.35, 0);
   const p = at(head);
   glow(e, p.x, p.y, 39, 0.6, 0.8 * al, 0.8);
   glow(e, p.x, p.y, 15, 1, al, 0.5);

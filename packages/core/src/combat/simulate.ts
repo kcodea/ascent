@@ -27,7 +27,7 @@ import type {
   Tribe,
 } from '../types';
 import { CASCADES_DK_RUNES } from '../cascadesDwarvesKobolds';
-import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, BROODPIT_AVENGE, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
+import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, echoRepeatSources, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, BROODPIT_AVENGE, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
 import { SET2_BASIC_NEUTRAL } from '../set2RunesBasicNeutral';
 import { makeRng, type Rng } from '../rng';
 import { CombatBus } from '../events';
@@ -36,7 +36,7 @@ import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared with the card text (R-GRIFF-TEXT-01)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
-import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
+import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEchoAgain, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
@@ -2115,6 +2115,7 @@ export function simulate(
     },
     // The one Echo-multiplier read, shared with the Rally-proc factories (see the CombatContext doc).
     echoExtras: (minion) => playerEchoExtras(minion),
+    echoRepeatSources: (minion) => sylusRepeats(minion),
     grantToHand: (cardId, side, sourceUid) => {
       // Combat can't touch the recruit hand directly; record player-side grants so the
       // run loop can add them after the replay (Arcane Weaver → a Spirit Fire copy), and log a
@@ -3842,6 +3843,9 @@ export function simulate(
     return foldEchoExtraFires({ reaperExtras, beastRitualExtra, echoExtraAlways: mods.echoExtraAlways ?? 0, firstEchoBonus }) + reclaimExtra;
   }
 
+  /** The Sylus behind each extra fire `playerEchoExtras` just counted (the same bodies it reads). Presentation only. */
+  const sylusRepeats = (minion: Minion): string[] => echoRepeatSources(boards[minion.side].filter((m) => !m.dead));
+
   // How many EXTRA times a player minion's Rally (on-attack effects) fires beyond the base trigger — every
   // Rally doubler folded in ADDITIVELY: Law of Teeth (Beast RL) + Rallying Offensive (`playerRallyDouble`) +
   // Infinite Assembly (`rallyExtraAlways`) + Spark Permit / Overclocked Core (`rallyFirstEachCombat`, the FIRST
@@ -3911,7 +3915,8 @@ export function simulate(
       fireOnce();
       if (!minion.effects.some(isEchoEffect)) return; // no Echo → no extra fires / tally to spend
       const extra = playerEchoExtras(minion);
-      for (let r = 0; r < extra; r++) fireOnce();
+      const again = extra > 0 ? sylusRepeats(minion) : [];
+      for (let r = 0; r < extra; r++) { logEchoAgain({ log: emit }, again, minion.uid, r + 1); fireOnce(); }
       // Doubler re-triggers count as extra Echo triggers (Reborn / Echoing Coop / Bone Throne). The caller
       // already counted the base trigger; add the extras (player only — enemy Echoes don't feed quests).
       bumpDeathrattles(extra, minion.side);
@@ -4629,7 +4634,9 @@ export function simulate(
       // first-echo-each-combat bonus, all folded additively in `playerEchoExtras` (see its note). Only for a
       // minion that actually has a Deathrattle (so the first-echo bonus isn't spent on a rattle-less body).
       const extra = hasDeathrattle ? playerEchoExtras(minion) : 0;
+      const again = extra > 0 ? sylusRepeats(minion) : [];
       for (let r = 0; r < extra; r++) {
+        logEchoAgain({ log: emit }, again, minion.uid, r + 1);
         // One wrap around the whole re-trigger: a body with two Echo effects is still ONE Echo triggering.
         asEcho(minion.side, () => {
           for (const effect of minion.effects) {
@@ -5797,9 +5804,12 @@ export function simulate(
           // the marked body's gild — like every other forced-Echo path (Rune of the Herald, `triggerEcho`).
           // One `asEcho` wrap PER PROC (a two-Echo body is still one trigger; each multiplier proc is its
           // own), deaths deferred across all procs to mirror the death-fired path's scope.
-          const procs = (1 + playerEchoExtras(echo)) * (attacker.golden ? 2 : 1);
+          const fires = 1 + playerEchoExtras(echo);
+          const again = sylusRepeats(echo);
+          const procs = fires * (attacker.golden ? 2 : 1);
           withEchoDefer(() => {
             for (let r = 0; r < procs; r++) {
+              logEchoAgain({ log: emit }, again, echo.uid, r % fires);
               asEcho(attacker.side, () => {
                 for (const effect of echo.effects) {
                   if (!isEchoEffect(effect)) continue;
@@ -7275,8 +7285,11 @@ export function simulate(
         const heraldReps = flagCopiesOf(rside, 'runeHerald');
         for (const target of echoes) {
           // Every Echo multiplier the side has, either side (R-SYMMETRY-01: the enemy's Herald used to fold none).
-          const procs = (1 + playerEchoExtras(target)) * heraldReps;
+          const fires = 1 + playerEchoExtras(target);
+          const again = sylusRepeats(target);
+          const procs = fires * heraldReps;
           for (let r = 0; r < procs; r++) {
+            logEchoAgain({ log: emit }, again, target.uid, r % fires);
             // ONE wrap per proc: each re-fire is its own Echo TRIGGER, and everything hanging off `asEcho`
             // (Aftershocks, Burrow) must see a Herald-forced Echo exactly like a death-fired one.
             asEcho(rside, () => {
@@ -7308,7 +7321,9 @@ export function simulate(
             if (m.dead || m.health <= 0) break;
             nextStep(); fireTrigger('runeDawnclaw', rside);
             const procs = 1 + playerEchoExtras(m);
+            const again = sylusRepeats(m);
             for (let r = 0; r < procs; r++) {
+              logEchoAgain({ log: emit }, again, m.uid, r);
               // A Dawnclaw firing its own Echo without dying is still an Echo TRIGGER (see `asEcho`): one wrap per proc.
               asEcho(rside, () => {
                 // The card's OWN params (both neighbours since 2026-11-29), never a copy that can drift from the print.

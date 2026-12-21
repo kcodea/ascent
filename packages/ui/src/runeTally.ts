@@ -2,7 +2,7 @@ import { RETURN_CUSTOMERS_PER_TURN, CLEAR_VOICES_DISTINCT, SPELL_TEMPERING_PER, 
 import { countedGoldSpentThisTurn } from '@game/sim';
 import { requiemLeftThisTurn } from '@game/sim';
 import { CARD_INDEX } from '@game/content';
-import { CASCADES_DK_RUNES, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE, BROODPIT_AVENGE, SET2_BASIC_NEUTRAL, SET2_TRIBAL_RUNES, ROYAL_TREASURY_PER, SEQUENCING_DISTINCT, SET3_UNDEAD_RUNES, WIZENED_GEMS } from '@game/core';
+import { CASCADES_DK_RUNES, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE, BROODPIT_AVENGE, SET2_BASIC_NEUTRAL, SET2_TRIBAL_RUNES, ROYAL_TREASURY_PER, SEQUENCING_DISTINCT, SET3_UNDEAD_RUNES, WIZENED_GEMS, isCardOrFork } from '@game/core';
 
 /**
  * LIVE RUNE TALLIES (owner ask 2026-08-03: "make sure our runes/quests all have tally trackers like the
@@ -274,7 +274,7 @@ export function runeTally(run: RunState, runeId: string): string | null {
   // `chefGrantedLast`, summed across the board (two Chefs each pay their own Dwarf, so the total is what the
   // rune pays this combat). Nothing banked → no pill, which correctly reads as "this fight pays nothing".
   if (runeId === 'rune_chef' && run.questFlags?.runeChef) {
-    const banked = run.board.reduce((n, c) => n + (c.cardId === 'dw_chef' ? (c.chefGranted ?? 0) : 0), 0);
+    const banked = run.board.reduce((n, c) => n + (isCardOrFork(c.cardId, 'dw_chef') ? (c.chefGranted ?? 0) : 0), 0);
     return banked > 0 ? `+${banked}/+${banked}` : null;
   }
   // RUNE OF BEASTIAL SWARM (owner ask 2026-08-24): show the CURRENT per-death buff, not just the Avenge (2)

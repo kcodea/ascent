@@ -1,5 +1,5 @@
 import type { CombatEvent } from '@game/core';
-import { DAWNCLAW_ID } from '../dawnclawWrap/wrapTiming';
+import { isDawnclaw as isDawnclawCard } from '../dawnclawWrap/wrapTiming';
 import { isQuestBeat } from './questBeats';
 
 /**
@@ -103,12 +103,12 @@ function dawnclawsOf(events: readonly CombatEvent[]): Set<string> {
   const dawn = new Set<string>(), seen = new Set<string>(), targeted = new Set<string>();
   let rune = false;
   for (const e of events) {
-    if (e.type === 'summon' && e.minion.cardId === DAWNCLAW_ID) dawn.add(e.minion.uid);
+    if (e.type === 'summon' && isDawnclawCard(e.minion.cardId)) dawn.add(e.minion.uid);
     else if (e.type === 'questTrigger' && e.flag === 'runeDawnclaw') rune = true;
     else if (e.type === 'attack') rune = false;
     else if (isShout(e)) {
       targeted.add(e.target);
-      if (rune || e.srcCard === DAWNCLAW_ID) seen.add(e.source);
+      if (rune || isDawnclawCard(e.srcCard)) seen.add(e.source);
       rune = false;
     }
   }

@@ -22842,4 +22842,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'On a first ever launch, with no shader cache, the 4 s splash cap can run out first and the uploads then land in the title\'s first moments, as the shader links already did (R-PERF-BOOT-WARM-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/imagePrewarm.test.ts', 'packages/ui/src/fx/primitives/prewarm.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-S6-FORK-BASE-01',
+    title: 'A Season 1 fork keeps everything keyed on its base card, through one helper',
+    statement:
+      'A Season 1 fork (id s6_<base>) keeps every effect, sound, voice line, announcer line, related-card link and rune '
+      + 'payout that is keyed on its base card\'s id, unless the fork has its own entry there or its own rules say otherwise. '
+      + 'Every such check asks the one helper (forkBaseId / isCardOrFork in core, season1ForkBase in content), never the '
+      + 'shipped id alone.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 fork id audit)', quote: 'route them through one shared "base id of a fork" helper so forks behave like their base' },
+      { kind: 'code', ref: 'packages/core/src/forkBase.ts; packages/core/src/combat/simulate.ts (runeChef); packages/sim/src/recruit.ts + reducer.ts (High King); packages/ui/src/choreo/bindings.ts (cardLayer); packages/ui/src/grimSkull/skullTiming.ts (isGrim); packages/ui/src/dawnclawWrap/wrapTiming.ts (isDawnclaw); packages/ui/src/sfx.ts (cardClipName); packages/ui/src/audio/clipIndex.ts; announcer.ts; announcerCombat.ts; runeTally.ts; cardRefs.ts' },
+    ],
+    example: 'Season 1 Grim dies: its skull breaks over each Beast and the Grim payout line plays, as for the shipped Grim. Before, the fork drew no skull, no play or death effect, and no line.',
+    currentBehaviour:
+      'Conforms since 2026-12-21 (fix/s1-fork-base-ids). Balance bots, docbot, tutorials and generated pool data still name base ids on purpose and were left alone. '
+      + 'Overflowing Crypt\'s banked Start of Combat cast still shows the base spell, not the fork.',
+    contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1ForkBase.test.ts', 'packages/sim/src/season1ForkBase.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

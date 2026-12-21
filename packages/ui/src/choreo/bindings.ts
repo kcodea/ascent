@@ -110,6 +110,7 @@ export function statMilestoneKind(tier: number): StatMilestoneBindingKind {
 export type BindingKind = MomentKind | RecruitMomentKind | HudBindingKind | StatMilestoneBindingKind | AttackHitMilestoneBindingKind | WatcherBindingKind | CombatMechanicBindingKind | ShopActionBindingKind;
 import rawBindings from './bindings.json';
 import { isAncientBuffLabel } from '@game/sim';
+import { forkBaseId } from '@game/core';
 
 /**
  * WHICH authored FX def plays at a moment — the single answer to that question, for the cue runner, the FX
@@ -724,8 +725,7 @@ export function heroPowerBuffLabelFor(source: string): { heroId?: string } | nul
  */
 export function spellCastFxFor(spellId: string | null | undefined): FxBinding | null {
   if (!spellId) return null;
-  const overridden = patch.cards[spellId]?.spellCast;
-  const b = overridden !== undefined ? overridden : COMMITTED.cards[spellId]?.spellCast;
+  const b = cardLayer(spellId, 'spellCast');
   if (!b || (b.fanOut !== undefined && b.fanOut !== 'primary')) return null;
   return b;
 }
@@ -752,8 +752,7 @@ export function castFxReplacesTendril(spellId: string | null | undefined): boole
  */
 export function spellCastFanOutFor(spellId: string | null | undefined): FxBinding | null {
   if (!spellId) return null;
-  const overridden = patch.cards[spellId]?.spellCast;
-  const b = overridden !== undefined ? overridden : COMMITTED.cards[spellId]?.spellCast;
+  const b = cardLayer(spellId, 'spellCast');
   if (!b || (b.fanOut !== 'buffed' && b.fanOut !== 'buffedOn')) return null;
   return b;
 }
@@ -792,14 +791,31 @@ export function shopSourceBuffDefFor(cardId: string | null): string | null {
   return b?.fanOut === 'buffed' && b.inShop === true ? b.def : null;
 }
 
+/**
+ * A card's own row at `kind` (session patch, then file), and then, for a Season 1 fork (`s6_<base>`) that has no row of
+ * its own there, its BASE card's row (R-S6-FORK-BASE-01: a fork keeps every effect, sound and voice its base was bound
+ * to, until someone binds the fork itself). `undefined` means "no opinion, keep looking"; an explicit `null` is a
+ * tombstone that STOPS here — falling through to the kind layer would make "play nothing" impossible to express.
+ * `seeThroughDraft`: a live preview draft counts as no opinion (`bindingBeneathDraft`).
+ *
+ * Reads only. Every write and the unbind panel (`bindingAt`) still address the EXACT row, so binding a fork never
+ * edits its base.
+ */
+function cardLayer(cardId: string, kind: BindingKind, seeThroughDraft = false): FxBinding | null | undefined {
+  const base = forkBaseId(cardId);
+  for (const id of base === cardId ? [cardId] : [cardId, base]) {
+    const overridden = patch.cards[id]?.[kind];
+    if (overridden !== undefined && !(seeThroughDraft && overridden?.def === DRAFT_DEF_ID)) return overridden;
+    const fromFile = COMMITTED.cards[id]?.[kind];
+    if (fromFile !== undefined) return fromFile;
+  }
+  return undefined;
+}
+
 export function bindingFor(cardId: string | null, kind: BindingKind): FxBinding | null {
   if (cardId !== null) {
-    // `undefined` means "no opinion, keep looking"; an explicit `null` is a tombstone that STOPS here —
-    // falling through to the kind layer would make "play nothing" impossible to express.
-    const overridden = patch.cards[cardId]?.[kind];
-    if (overridden !== undefined) return overridden;
-    const fromFile = COMMITTED.cards[cardId]?.[kind];
-    if (fromFile !== undefined) return fromFile;
+    const own = cardLayer(cardId, kind);
+    if (own !== undefined) return own;
   }
   const overriddenKind = patch.kinds[kind];
   if (overriddenKind !== undefined) return overriddenKind;
@@ -822,10 +838,8 @@ export function bindingBeneathDraft(cardId: string | null, kind: BindingKind): F
   const notDraft = (b: FxBinding | null | undefined): boolean => b === undefined || b?.def !== DRAFT_DEF_ID;
   if (cardId !== null) {
     // A tombstone (`null`) still STOPS here, exactly as in `bindingFor` — only the draft is see-through.
-    const overridden = patch.cards[cardId]?.[kind];
-    if (overridden !== undefined && notDraft(overridden)) return overridden;
-    const fromFile = COMMITTED.cards[cardId]?.[kind];
-    if (fromFile !== undefined) return fromFile;
+    const own = cardLayer(cardId, kind, true);
+    if (own !== undefined) return own;
   }
   const overriddenKind = patch.kinds[kind];
   if (overriddenKind !== undefined && notDraft(overriddenKind)) return overriddenKind;
@@ -982,6 +996,8 @@ export function bindingAt(cardId: string | null, kind: BindingKind): BindingEntr
  */
 export function bindingWithout(cardId: string | null, kind: BindingKind): FxBinding | null {
   if (cardId === null) return null;
+  const base = forkBaseId(cardId);
+  if (base !== cardId) { const under = cardLayer(base, kind, true); if (under !== undefined) return under; } // a fork falls back to its base's row
   const overriddenKind = patch.kinds[kind];
   if (overriddenKind !== undefined && overriddenKind?.def !== DRAFT_DEF_ID) return overriddenKind;
   return COMMITTED.kinds[kind] ?? null;

@@ -1,4 +1,4 @@
-import type { Tribe } from '@game/core';
+import { forkBaseId, type Tribe } from '@game/core';
 import { playDef } from './fx/playDef';
 import runeBuffTrail from './fx/defs/rune-buff-trail.json';
 import tendrilTrailSpirit from './fx/defs/tendril-trail-spirit.json';
@@ -13,7 +13,7 @@ import { heldFor, holdOrigin, replaceHold } from './fx/statHold';
 import { askClang } from './thaneClang/clangFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askSkull } from './grimSkull/skullFx';
-import { GRIM_ID } from './grimSkull/skullTiming';
+import { GRIM_ID, isGrim } from './grimSkull/skullTiming';
 import { askHorn } from './captainHorn/hornFx';
 import { hornNumber } from './captainHorn/hornNumber';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
@@ -122,7 +122,7 @@ const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
 /** The tribe effect this giver's buff plays (R-TRIBE-BUFF-01), or null: it has one of its own, it is an Ancient's grant, its tribe
  *  keeps the ribbon, or it is not a minion. */
 export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown } = {}): TribeLook | null {
-  if (o.ancient || OWN_EFFECT.has(cardId) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
+  if (o.ancient || OWN_EFFECT.has(forkBaseId(cardId)) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
   return lookOf(cardId);
 }
 
@@ -203,7 +203,7 @@ export function fireBuffFx(o: {
     }
   }
   // GRIM'S SKULL BREAKS instead of throwing a ribbon (R-GRIM-SKULL-01), and the number waits for its shard.
-  if (o.cardId === GRIM_ID && !o.ancient && o.uids?.source && o.uids.target) {
+  if (isGrim(o.cardId) && !o.ancient && o.uids?.source && o.uids.target) {
     const uid = o.uids.target, landMs = askSkull(o.uids.source, o.source ?? null, uid);
     if (landMs !== null) {
       const held = heldFor(uid);

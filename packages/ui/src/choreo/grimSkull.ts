@@ -4,7 +4,7 @@
  * with no `tribeAura` before it, so it is not one of these and keeps its ribbon.
  */
 import type { CombatEvent } from '@game/core';
-import { ECHO_BURST_MS, GRIM_ID, SKULL, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
+import { ECHO_BURST_MS, isGrim, SKULL, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
 import type { Moment } from './compile';
 
 export interface GrimGain { i: number; target: string; gain: number }
@@ -23,24 +23,24 @@ export function planGrimFires(events: readonly CombatEvent[], cardOf: ReadonlyMa
   const had = memo.get(events);
   if (had) return had;
   const out: GrimFire[] = [];
-  const isGrim = (uid: string | undefined): boolean => uid !== undefined && cardOf.get(uid) === GRIM_ID;
+  const isGrimUid = (uid: string | undefined): boolean => uid !== undefined && isGrim(cardOf.get(uid));
   const dead = new Map<string, number>(), answered = new Set<string>(); // fallen Grims, and those whose Echo has gone off since
   events.forEach((e, at) => {
-    if (e.type === 'death') { if (isGrim(e.target)) { dead.set(e.target, at); answered.delete(e.target); } return; }
+    if (e.type === 'death') { if (isGrimUid(e.target)) { dead.set(e.target, at); answered.delete(e.target); } return; }
     if (e.type === 'reborn') { dead.delete(e.target); return; }
     if (e.type !== 'tribeAura' || e.tribe !== 'beast') return;
     const gains: GrimGain[] = [];
     let uid: string | null = null;
     let k = at - 1; // a Sylus says whose Echo he makes go off again; a Rally that set the Echo off is logged again in between
     while (events[k]?.type === 'rally') k--;
-    const ring = events[k], named = ring?.type === 'echoAgain' && isGrim(ring.target) ? ring.target : null;
+    const ring = events[k], named = ring?.type === 'echoAgain' && isGrimUid(ring.target) ? ring.target : null;
     for (let i = at + 1; i < events.length && !ENDS.has(events[i]!.type); i++) {
       const b = events[i]!;
-      if (b.type !== 'buff' || !isGrim(b.source) || (uid !== null && b.source !== uid)) continue;
+      if (b.type !== 'buff' || !isGrimUid(b.source) || (uid !== null && b.source !== uid)) continue;
       uid = b.source;
       gains.push({ i, target: b.target, gain: Math.max(0, b.attack) + Math.max(0, b.health) });
     }
-    if (uid === null && e.srcCard === GRIM_ID) { // no Beast to give to, so he has fallen (alive, he is one himself): which Grim?
+    if (uid === null && isGrim(e.srcCard)) { // no Beast to give to, so he has fallen (alive, he is one himself): which Grim?
       const mine = named !== null ? [named] : [...dead.keys()].filter((u) => !sideOf || sideOf.get(u) === e.side);
       uid = mine.find((u) => !answered.has(u)) ?? mine[mine.length - 1] ?? null;
     }

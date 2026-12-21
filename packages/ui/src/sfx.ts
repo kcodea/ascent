@@ -10,6 +10,7 @@
  * (see ./audio/config); this file just builds + tunes the graph from that config.
  */
 
+import { forkBaseId } from '@game/core';
 import { installAudioUnlock, needsResume } from './audioUnlock';
 import {
   DEFAULT_AUDIO_CONFIG,
@@ -667,6 +668,15 @@ export const isCoreSample = (name: string): boolean => !name.includes('/') || na
 /** Every clip name in the bank (`roll`, `cards/x`, `heroes/x`, `fx/x`). */
 let allClipNames: string[] | null = null;
 const clipNamesInBank = (): string[] => (allClipNames ??= Object.keys(SAMPLE_URLS).map(sampleName));
+let clipNameSet: ReadonlySet<string> | undefined;
+/** A card's own clip `cards/<id><suffix>`, or, for a Season 1 fork (`s6_<base>`) with no clip of its own, its base card's
+ *  (R-S6-FORK-BASE-01): the fork keeps its base's voice, effect and death sounds until it is given its own. */
+export function cardClipName(cardId: string, suffix = ''): string {
+  const own = `cards/${cardId}${suffix}`;
+  const base = forkBaseId(cardId);
+  if (base === cardId || (clipNameSet ??= new Set(clipNamesInBank())).has(own)) return own;
+  return `cards/${base}${suffix}`;
+}
 /** Which clips a game needs (audio/clipIndex.ts). Loaded (it reads every FX def and binding) when the bank starts.
  *  Null until then. */
 let clipIndex: ClipIndex | null = null;
@@ -2318,11 +2328,11 @@ export const sfx = {
   runeChainBreak: () => { playSample('rune-chain-break', 'runeBreak'); },
   // A specific card's unique voiceline/SFX — drop `audio/cards/<cardId>.mp3` and it plays when that card is
   // played, LAYERED over the general landing/cast sound. Silent (no fallback) if the card has no clip.
-  cardVoice: (cardId: string) => { playSample(`cards/${cardId}`, 'cardVoice'); },
+  cardVoice: (cardId: string) => { playSample(cardClipName(cardId), 'cardVoice'); },
   // A specific card's EFFECT proc SFX — drop `audio/cards/<cardId>.effect.mp3` and it plays when that card's
   // signature effect fires (its Battlecry landing in the shop today; combat procs later), LAYERED over the
   // action. Silent (no fallback) if the card has no effect clip.
-  cardEffect: (cardId: string) => { if (cardId === 'sp_dragonflame') sfx.dragonflame(); else playSample(`cards/${cardId}.effect`, 'cardEffect'); },
+  cardEffect: (cardId: string) => { if (cardId === 'sp_dragonflame') sfx.dragonflame(); else playSample(cardClipName(cardId, '.effect'), 'cardEffect'); },
   // MULTICAST DROP IN (R-FX-MULTICAST-DROP-01, owner-picked mix "E Reveal", 2026-12-18): a shimmer (the audible 2 s of
   // `reveal-shimmer`, mono, so it fits the phone audio budget) as the copy of the
   // spell starts down, a small glass pop as it lands again. Each further extra cast pops a little higher.
@@ -2350,7 +2360,7 @@ export const sfx = {
   chargeDecoyClips: (): string[] => [...new Set([...Object.values(CHARGE_DECOY_MIX.charge).map((m) => m.name), ...CHARGE_DECOY_MIX.decoy.map((m) => m.name)])],
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
-  cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },
+  cardDeath: (cardId: string) => { playSample(cardClipName(cardId, '.death'), 'cardDeath'); },
   // DRAGONFLAME's cast sound, for the shop half of the spell (the combat half rides the `sc` event's `spellId`
   // in `useCombatReplay`). Named in `BINDING_SFX` so the binding fires it WITH the def and the two cannot
   // drift apart — a spell has no `onPlay` effect, so `store.ts`'s per-card effect hook (minions only) never

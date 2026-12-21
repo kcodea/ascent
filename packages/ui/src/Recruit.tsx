@@ -263,7 +263,7 @@ import { fireBuffFx, playRuneBuffTrail } from './buffFxRender';
 import { buffTotalsByLabel, runesThatBuffed } from './fx/runeBuffLabel';
 import { planShoutChain, wrapLeadOn } from './choreo/shoutChain';
 import { playWrapCall } from './dawnclawWrap/wrapFx';
-import { DAWNCLAW_ID } from './dawnclawWrap/wrapTiming';
+import { isDawnclaw } from './dawnclawWrap/wrapTiming';
 import { holdShopBeats, offerBeat, ownedByBeats, planShopBeats, releaseShopBeat, type ShopBeatCue, type ShopBeatPlan, type ShoutRepeat } from './choreo/drakkoBeatShop';
 import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
 import { BEAT } from './drakkoBeat/beatTiming';
@@ -294,7 +294,7 @@ import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkul
 import { giftLandMs, isWraithGift, ownGains, playShopWraiths, wraithGain, wraithLandMs, wraithReadMs } from './overflow/shopWraiths';
 import { clearWraiths } from './overflow/overflowFx';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
-import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
+import { isGrim, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
 import { ECHO_AGAIN } from './sylusEcho/echoTiming';
 import { askHorn, hornAlone } from './captainHorn/hornFx';
 import { bringToHorn, expectHorns, expectingHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
@@ -2936,9 +2936,9 @@ export function Recruit() {
         repeats, buffs: run.recruitBuffFx, links: run.shoutLinkFx ?? [], leadMs: echoLead,
         zoneOf: (uid) => (board.has(uid) ? (fromHand ? null : 'board') : hand.has(uid) ? 'hand' : null),
         landsAfter: (b) => shopLandDelay(run, b), carried: isHornFx, ownedElsewhere: (uid) => ruby.has(uid), taken: ownedByBeats(beatsNow, run.recruitBuffFx),
-        readMs: Math.max(repeats[0]!.cardId === GRIM_ID ? SKULL_AGAIN_MS : 0, wraithReadMs(run.recruitBuffFx.slice(0, repeats[0]!.fxStart), echoLead, (e) => boardPlaces(run, e))),
+        readMs: Math.max(isGrim(repeats[0]!.cardId) ? SKULL_AGAIN_MS : 0, wraithReadMs(run.recruitBuffFx.slice(0, repeats[0]!.fxStart), echoLead, (e) => boardPlaces(run, e))),
         selfLandsAfter: (uid) => (run.recruitBuffFx.some((e) => e.sourceUid === uid && e.overflow?.own && isWraithGift(e)) ? wraithLandMs(0) : undefined),
-        ownShareAfter: (uid) => (board.has(uid) && run.shopDeathFx?.some((d) => d.kind === 'echo' && d.uid === uid && d.cardId === GRIM_ID) ? SKULL.hit : undefined),
+        ownShareAfter: (uid) => (board.has(uid) && run.shopDeathFx?.some((d) => d.kind === 'echo' && d.uid === uid && isGrim(d.cardId)) ? SKULL.hit : undefined),
       });
       setSotHolds((prev) => holdShopEchoes(prev, plan));
       setEchoAct({ run, plan, takers: shopSlotTakers(committedRunRef.current.board, run.board, plan).filter((u) => !beatsNow.some((r) => r.arrivals.includes(u))) });
@@ -3430,7 +3430,7 @@ export function Recruit() {
         if (!el) return; // gone early (an interrupting action settled the death) — the cue effect covers it
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(pendingDeathUid);
-        (runRef.current.board.find((c) => c.uid === pendingDeathUid)?.cardId === GRIM_ID ? noteEchoSkull : noteEchoBurst)(pendingDeathUid);
+        (isGrim(runRef.current.board.find((c) => c.uid === pendingDeathUid)?.cardId) ? noteEchoSkull : noteEchoBurst)(pendingDeathUid);
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
       }, ms - lead));
     }
@@ -6724,7 +6724,7 @@ export function Recruit() {
     // (The tribe buffs of a Shout chain wait the same way, each for its own link: R-TRIBE-BUFF-01.)
     const hornWave = run.recruitBuffFx.some((e) => isHornFx(e) || tribeGift(e));
     // …and what a Dawnclaw's call sets off waits for its rings to close (R-DAWNCLAW-WRAP-01).
-    const wrapWave = !!run.shoutLinkFx?.some((l) => l.fromCardId === DAWNCLAW_ID);
+    const wrapWave = !!run.shoutLinkFx?.some((l) => isDawnclaw(l.fromCardId));
     // …and what an Overflow card gives for a minion with no room waits for its wave or ribbon (R-SQUATIMUS-WRAITHS-01).
     const wraithWave = run.recruitBuffFx.some(isWraithGift);
     if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard && !hornWave && !wrapWave && !wraithWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
@@ -6799,7 +6799,7 @@ export function Recruit() {
   const grimStatsRef = useSwapRef<Map<string, { attack: number; health: number }>>(new Map(), swapped);
   useLayoutEffect(() => {
     const was = grimStatsRef.current, seqs = `${run.recruitFxSeq}|${run.shopFxSeq}`;
-    grimStatsRef.current = new Map(run.board.filter((c) => c.cardId === GRIM_ID).map((c) => [c.uid, { attack: c.attack, health: c.health }]));
+    grimStatsRef.current = new Map(run.board.filter((c) => isGrim(c.cardId)).map((c) => [c.uid, { attack: c.attack, health: c.health }]));
     if (seqs === prevGrimSeqs.current) return;
     const buffed = prevGrimSeqs.current.split('|')[0] !== String(run.recruitFxSeq);
     prevGrimSeqs.current = seqs;
@@ -8755,7 +8755,7 @@ export function Recruit() {
         if (stormHold(from, uid, attack, health)) { clangHeld = true; return; }
         if (fuse?.()) clangHeld = true; // the fuse's Attack waits
         // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01), and the number waits for its shard.
-        if (from.cardId === GRIM_ID && grimGain(from.uid, source, uid, attack, health)) return;
+        if (isGrim(from.cardId) && grimGain(from.uid, source, uid, attack, health)) return;
         // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01), and the number waits until it reaches this ally.
         if (tribeHold(from, source, target, uid, attack, health)) { clangHeld = true; return; }
         fireBuffFx({
@@ -8778,7 +8778,7 @@ export function Recruit() {
         fireBuffFx({ source, target, cardId: '', tribe: 'neutral', sourceless: !source, uids: { source: null, target: uid }, ancient: ancientOfLabel(label, pickedAncientOf(runRef.current)) });
         if (source) sfx.heroPower(heroId);
       },
-      selfGain: (uid, cardId, attack, health) => cardId === GRIM_ID && grimGain(uid, restingOf(uid), uid, attack, health),
+      selfGain: (uid, cardId, attack, health) => isGrim(cardId) && grimGain(uid, restingOf(uid), uid, attack, health),
       selfBuff: (uid) => {
         // A self-buff on this beat plays the minion's own authored self-buff def, mirroring the per-action
         // `minionSelfBuffed` path: routed through the same recruit cue runner, keyed by the minion's own card.
@@ -8876,13 +8876,13 @@ export function Recruit() {
         if (!cfg.echoEnabled) return;
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(uid);
-        if (cardId === GRIM_ID) echoSkull(uid); else noteEchoBurst(uid);
+        if (isGrim(cardId)) echoSkull(uid); else noteEchoBurst(uid);
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
       },
       shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
       echoAgain: (sylusUid, uid, speed, cardId) => {
         playEchoAgain({ sylus: echoEndOf(sylusUid), body: echoEndOf(uid), ghost: false, speed });
-        if (cardId === GRIM_ID) echoSkullAgain(uid, departedCentreRef.current.get(uid), ECHO_AGAIN.payout / speed);
+        if (isGrim(cardId)) echoSkullAgain(uid, departedCentreRef.current.get(uid), ECHO_AGAIN.payout / speed);
       },
       cardDestroyed: (uid, zone, cardId, rise) => {
         // A shop offer consumed on its beat (Bob Blart's End of Turn) leaves the row NOW — so the minion
@@ -8906,7 +8906,7 @@ export function Recruit() {
         // on the new body), so `rise` no longer short-circuits to a bloom in place.
         void rise;
         const hasEcho = !!cardId && !!CARD_INDEX[cardId]?.effects?.some(isEchoEffect);
-        if (cardId === GRIM_ID) echoSkull(uid); else if (hasEcho) noteEchoBurst(uid);
+        if (isGrim(cardId)) echoSkull(uid); else if (hasEcho) noteEchoBurst(uid);
         if (hasEcho) { pixiFx.deathrattle(r.left + r.width / 2, r.top + r.height / 2, r.width); return; }
         if (!canPlayDefs()) return;
         const a = anchorsForUnits(null, uid); // no source: the anchors fold onto the dying unit
@@ -9067,7 +9067,7 @@ export function Recruit() {
         // `fireBuffFx`; the compiler holds the link's consequences until it lands (`CHAIN_LINK_PACING.linkLeadMs`).
         const link = beat.chainLink;
         // Dawnclaw calls both neighbours at once (R-DAWNCLAW-WRAP-01): one call for the links that start together, no tendril.
-        if (link?.from.id === DAWNCLAW_ID && link.from.uid) {
+        if (link && isDawnclaw(link.from.id) && link.from.uid) {
           const from = link.from.uid, key = `${from}@${beat.startMs}`;
           if (!wrapCalled.has(key)) {
             wrapCalled.add(key);
@@ -11401,7 +11401,7 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
       if (fx.kind === 'echo' && !cfg.echoEnabled) continue;
       if (fx.kind === 'death' && !cfg.deathEnabled) continue;
       const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + RISE_REFORM_MS : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : 0);
-      if (fx.kind === 'echo') (fx.cardId === GRIM_ID ? noteEchoSkull : noteEchoBurst)(fx.uid, Math.max(0, delay)); // his mask rises out of it (and what overflowed leaps after it)
+      if (fx.kind === 'echo') (isGrim(fx.cardId) ? noteEchoSkull : noteEchoBurst)(fx.uid, Math.max(0, delay)); // his mask rises out of it (and what overflowed leaps after it)
       if (delay > 0) window.setTimeout(fire, delay); else fire();
     }
   }, [shopFxSeq, shopDeathFx, findEl]);

@@ -319,6 +319,10 @@ export interface UnitFrame {
   /** Set 3 Whispers: this unit's SIDE's per-Whisper improvement as the fight has raised it so far (a combat Runebind),
    *  stamped on every unit of that side once one lands. Tolan / a Whisper print it live; absent = the run's value. */
   whisperImproveLive?: Readonly<Record<string, number>>;
+  /** Death-count tallies (Season 1 Grim's kill tally, Spear Warden): this unit's SIDE's run-wide `cardBuffs` GAINS so
+   *  far THIS fight, by key, folded off the `death` events (one per `noteCardDeath` in the sim). Stamped only on a body
+   *  whose text reads a death tally (`readsDeathTally`); absent = nothing gained yet. Added to the frozen run value. */
+  cardBuffsLive?: Readonly<Record<string, { attack: number; health: number }>>;
   /** Set 3 Spirits: the body's per-instance tally (Forest Colossus / Festival Keeper / Aspect live text). */
   spiritTally?: number;
   /** Pummel (Han Gover, Goldvein): total damage this body has dealt this fight (the seeded snapshot value, undefined for a once-per-combat meter, plus its landed hits). */
@@ -575,10 +579,49 @@ interface FrameFold {
   // cast count (Whaloo's cap), folded from the combat Whisper casts so far.
   whisperImp: Record<'player' | 'enemy', Record<string, number> | undefined>;
   whisperCasts: Map<string, number>;
+  /** Each side's run-wide `cardBuffs` gains this fight from the `cardDeathScaler` death counts (see `cardBuffsLive`). */
+  deathTally: Record<'player' | 'enemy', Record<string, { attack: number; health: number }> | undefined>;
   attacksBy: Map<string, number>; // Immune Iggy: each body's swings so far (its immune countdown)
   whisperTriggerSeen: Set<string>;
   /** uid → how far below 0 its last hit took it (see the `dmg` branch). */
   overkill: Map<string, number>;
+}
+
+/** The `cardBuffs` step a dying body of `cardId` grants its side (its `cardDeathScaler` marker, the sim's
+ *  `noteCardDeath` rule: key = the marker's `cardId` or its own, step defaults to +1/+1), or null. Cached per card. */
+const deathTallyStepCache = new Map<string, { key: string; attack: number; health: number } | null>();
+function deathTallyStep(cardId: string): { key: string; attack: number; health: number } | null {
+  if (deathTallyStepCache.has(cardId)) return deathTallyStepCache.get(cardId)!;
+  const eff = CARD_INDEX[cardId]?.effects.find((x) => x.on === 'passive' && x.do === 'cardDeathScaler');
+  const p = eff?.params ?? {};
+  const attack = typeof p.attack === 'number' ? p.attack : 1;
+  const health = typeof p.health === 'number' ? p.health : 1;
+  const step = eff && (attack !== 0 || health !== 0)
+    ? { key: typeof p.cardId === 'string' && p.cardId ? p.cardId : cardId, attack, health }
+    : null;
+  deathTallyStepCache.set(cardId, step);
+  return step;
+}
+/** Does `cardId`'s text read a death-count tally (a `cardDeathScaler` marker, or an Echo whose grant reads `killTally`)? */
+const readsDeathTallyCache = new Map<string, boolean>();
+export function readsDeathTally(cardId: string): boolean {
+  let r = readsDeathTallyCache.get(cardId);
+  if (r === undefined) {
+    r = !!CARD_INDEX[cardId]?.effects.some((x) => (x.on === 'passive' && x.do === 'cardDeathScaler') || typeof (x.params as { killTally?: unknown } | undefined)?.killTally === 'string');
+    readsDeathTallyCache.set(cardId, r);
+  }
+  return r;
+}
+
+/** `base` with this fight's death-count gains (`UnitFrame.cardBuffsLive`) added per key. `base` itself when none. */
+export function withDeathTally(
+  base: Readonly<Record<string, { attack: number; health: number }>> | undefined,
+  live: Readonly<Record<string, { attack: number; health: number }>> | undefined,
+): Record<string, { attack: number; health: number }> | undefined {
+  if (!live) return base as Record<string, { attack: number; health: number }> | undefined;
+  const out: Record<string, { attack: number; health: number }> = { ...(base ?? {}) };
+  for (const [k, g] of Object.entries(live)) out[k] = { attack: (out[k]?.attack ?? 0) + g.attack, health: (out[k]?.health ?? 0) + g.health };
+  return out;
 }
 
 function newFrameFold(initial: { player: MinionSnapshot[]; enemy: MinionSnapshot[] }): FrameFold {
@@ -590,13 +633,13 @@ function newFrameFold(initial: { player: MinionSnapshot[]; enemy: MinionSnapshot
     player, enemy, maxHp, avengeBase: new Map(), deathAt: new Map(), risePending: new Set(),
     deaths: { player: 0, enemy: 0 }, attackCount: 0, spellCasts: { player: 0, enemy: 0 },
     shopTally: { player: undefined, enemy: undefined }, whisperImp: { player: undefined, enemy: undefined },
-    whisperCasts: new Map(), attacksBy: new Map(), whisperTriggerSeen: new Set(), overkill: new Map(),
+    whisperCasts: new Map(), deathTally: { player: undefined, enemy: undefined }, attacksBy: new Map(), whisperTriggerSeen: new Set(), overkill: new Map(),
   };
 }
 
 /** Apply event `i` of the log to the fold. See THE ONE RULE above: replace a body's nested values, never edit them. */
 function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<string, string>): void {
-  const { player, enemy, maxHp, avengeBase, deathAt, risePending, deaths, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, whisperTriggerSeen, overkill } = f;
+  const { player, enemy, maxHp, avengeBase, deathAt, risePending, deaths, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, whisperTriggerSeen, overkill, deathTally } = f;
   const find = (uid: string) => player.find((u) => u.uid === uid) ?? enemy.find((u) => u.uid === uid);
   // A RISING body (see `frameOf`): a rise-flagged death since its last return. Any `reborn` clears it.
   if (e.type === 'death' && e.rise) risePending.add(e.target);
@@ -771,6 +814,19 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     // effect — a Kennelmaster/Solaris behind a Rise minion looked stuck while its Avenge really was advancing
     // (owner report 2026-07-29). The replay must mirror the sim, not hold its own older rule.
     if (e.side === 'player' || e.side === 'enemy') deaths[e.side] += 1; // friendly-death tally → Avenge counter
+    // DEATH-COUNT TALLIES (Season 1 Grim's kill tally, Spear Warden; R-TEXT-DEATH-TALLY-COMBAT-01): the sim's
+    // `noteCardDeath` runs at exactly the sites that log a `death` (real, Rise and Rebirth deaths), and grants the dying
+    // card's `cardDeathScaler` step to the side's run-wide `cardBuffs`. That gain only reached the run at settle, so a
+    // Grim printed its pre-fight kill count all fight (owner report 2026-12-21). Fold the same step here, so the text
+    // moves on the death's beat. A new map each time (THE ONE RULE: a frame already handed out never changes).
+    if (e.side === 'player' || e.side === 'enemy') {
+      const dying = find(e.target);
+      const step = dying ? deathTallyStep(dying.cardId) : null;
+      if (step) {
+        const prev = deathTally[e.side]?.[step.key];
+        deathTally[e.side] = { ...(deathTally[e.side] ?? {}), [step.key]: { attack: (prev?.attack ?? 0) + step.attack, health: (prev?.health ?? 0) + step.health } };
+      }
+    }
     // The EARLIEST death since the body's last return: `frameOf` reads it as gone once that death is before the beat
     // on screen (a death IN the current beat is kept one beat, so the killing blow reads).
     if (!deathAt.has(e.target)) deathAt.set(e.target, i);
@@ -1109,7 +1165,7 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
       if (!held.has(uid) && !handedOver.has(uid) && gone(uid)) leaving.add(uid);
     }
   }
-  const { deaths, attackCount, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, avengeBase } = f;
+  const { deaths, attackCount, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, avengeBase, deathTally } = f;
   /** One side's bodies to draw: a fresh COPY of each (the fold's own objects are never handed out), stamped with the
    *  live step-counter tallies: its OWN side's death count (Avenge) and the global attack count (Bleed). stepProgress
    *  only reads these for the qualifying cards; others ignore them. */
@@ -1128,6 +1184,9 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
       if (CARD_INDEX[u.cardId]?.attackImmuneTurns) { const n = attacksBy.get(u.uid); if (n) u.attacksMade = n; }
       const imp = whisperImp[side];
       if (imp) u.whisperImproveLive = imp;
+      // Only the bodies whose text reads a death tally (Grim, Spear Warden), so no other unit's memo churns on a death.
+      const tally = deathTally[side];
+      if (tally && readsDeathTally(u.cardId)) u.cardBuffsLive = tally;
       if (ghost) u.ghost = true;
       if (leaving.has(u.uid)) u.ghostLeaving = true;
       out.push(u);

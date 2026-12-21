@@ -12,7 +12,7 @@ import { repeatGap } from './stirTiming';
 export type StirRecord = NonNullable<RunState['shopStirFx']>[number];
 export interface StirCueAt { rec: StirRecord; /** ms at 1x from now. */ at: number }
 
-/** A card with a Shop-wide effect of its own keeps it (Contract Butcher, Enigma: their `shopBuffAll` row). */
+/** A card with a Shop-wide effect of its own keeps it (Enigma: its `shopBuffAll` row). */
 export const ownsShopBuffFx = (cardId: string | null | undefined): boolean => !!cardId && !!bindingAt(cardId, 'shopBuffAll');
 
 /** The buffs of one action, with when each starts. Repeats from the same giver play over each other; two givers go off together.

@@ -10913,10 +10913,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Mountainbond and Chef Gary Toast (printed into the shop, tripled by buying three copies, played from hand), and the '
       + 'walk never sells those five. Every turn, with the Gold topped up, it buys and plays as many cards as it can; when the '
       + 'hand is full it sells every other unit, plays the hand and sells those units too, then carries on; a Discover takes '
-      + 'the middle option and sells the card it gave. Rounds 1-8 are fast-forwarded (played, unmeasured); rounds 9-14 are '
+      + 'the middle option and sells the card it gave, and the walk answers every choice that can refuse End Turn, the Ancient '
+      + 'awakening included (the first of the three offered). Rounds 1-8 are fast-forwarded (played, unmeasured, and never '
+      + 'using up the frame recorder, so the measured rounds always have their frames); rounds 9-14 are '
       + 'MEASURED (shop idle, refresh, drags, the buy-and-play turn, End Turn, the whole fight, the return). Each scene '
       + 'reports worst / p99 / p95 frame, long (2+ refresh intervals) and jank (3+), frames over budget, main-thread ms per '
-      + 'frame and long-animation-frame blocking. A scene PASSES only when its worst frame is within 4.17 ms (with 20% vsync '
+      + 'frame, long-animation-frame blocking, and WebGL draw calls and passes (framebuffer binds) per frame, mean and p95. A scene PASSES only when its worst frame is within 4.17 ms (with 20% vsync '
       + 'slack) and no frame went over; a display under 240 Hz or a headless run reports n/a instead. Runs alternate between '
       + 'the builds, which are shuffled into X and Y; a metric names a winner only when every run of one beats every run of '
       + 'the other AND the medians differ by a real margin (10% on frame times and work, at least one refresh on p95 / p99, '
@@ -10930,11 +10932,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'its on turns 9-14 when a LOT of cards have been played throughout the game' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'put the following on the board. a gilded edward keg hands, two gilded tapkeepers, a mountainbond, aand a chef gary toast. buy and play as many cards as you can' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'when discovering a card - simply select the middle one and sell it, whether its from a triple reward or anything else' },
-      { kind: 'code', ref: 'scripts/perf-gauntlet.mjs (build, serve, drive, report); packages/tools/src/perfGauntletStats.ts (the judging rules)' },
+      { kind: 'code', ref: 'scripts/perf-gauntlet.mjs (build, serve, drive, report); packages/tools/src/perfGauntletPage.ts (the code run in the page: frame recorder, WebGL counters, open choices); packages/tools/src/perfGauntletStats.ts (the judging rules)' },
     ],
-    currentBehaviour: 'Built 2026-10-27 (feat/perf-gauntlet). A judge for a perf loop, not a CI gate: the budget verdict never fails the exit code. Fights are against level-10 bots, not real player boards (God Mode boards need the network). The Gold top-up and the turn-1 print are bench-only state writes on a throwaway Practice run.',
+    currentBehaviour: 'Built 2026-10-27 (feat/perf-gauntlet). A judge for a perf loop, not a CI gate: the budget verdict never fails the exit code. Fights are against level-10 bots, not real player boards (God Mode boards need the network). The Gold top-up and the turn-1 print are bench-only state writes on a throwaway Practice run. From 2026-11-17 (Ancients went live) to 2026-12-20 the walk stalled at the first awakening, which is its own gate and not a modalOpen member, and the frame recorder could fill up in the fast-forward; both fixed 2026-12-20 (fix/perf-gauntlet-ancients), which also added draws and passes per scene.',
     example: 'A candidate that removes a shop-actions hitch prints "shop-actions ... worst 9.0 ... winner worst:X long:X" with X = the working tree once the key is revealed; a change that does nothing prints "~" on every metric.',
-    enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfGauntletStats.test.ts'], lastVerifiedAt: '2026-10-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfGauntletStats.test.ts', 'packages/tools/src/perfGauntletPage.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
   {
     id: 'R-PROG-SKINS-21',

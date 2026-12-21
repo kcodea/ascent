@@ -19,7 +19,12 @@ export interface SceneStats {
   /** frames over the budget (with slack) */ overBudget: number;
   /** main-thread ms per frame (all tasks / script / style + layout) */ workPerFrame: number; scriptPerFrame: number; stylePerFrame: number;
   /** long animation frames (> 50 ms) and their summed blocking ms */ loaf: number; loafBlocking: number;
+  /** WebGL draw calls per frame over every context, mean and p95 */ draws: number; drawsP95: number;
+  /** WebGL framebuffer binds per frame (each filter pass binds its own target; 0 = straight to the canvas), mean and p95 */ passes: number; passesP95: number;
 }
+
+/** One scene's WebGL counts per frame, as the page folded them (perfGauntletPage.ts PROBE). */
+export interface SceneGl { frames: number; draws: number; drawsP95: number; binds: number; bindsP95: number }
 
 export interface SceneWork { task: number; script: number; style: number; layout: number }
 
@@ -42,7 +47,7 @@ export function refreshInterval(intervals: readonly number[]): number {
 }
 
 /** Per-scene numbers from one scene's frame intervals. */
-export function sceneStats(dts: readonly number[], interval: number, work: SceneWork, loaf: readonly (readonly [number, number, number])[], budget = FRAME_BUDGET_MS): SceneStats {
+export function sceneStats(dts: readonly number[], interval: number, work: SceneWork, loaf: readonly (readonly [number, number, number])[], budget = FRAME_BUDGET_MS, gl?: SceneGl): SceneStats {
   const sorted = [...dts].sort((a, b) => a - b);
   const n = Math.max(1, dts.length);
   return {
@@ -53,6 +58,7 @@ export function sceneStats(dts: readonly number[], interval: number, work: Scene
     overBudget: dts.filter((x) => x > budget * BUDGET_SLACK).length,
     workPerFrame: work.task / n, scriptPerFrame: work.script / n, stylePerFrame: (work.style + work.layout) / n,
     loaf: loaf.length, loafBlocking: loaf.reduce((a, [, , b]) => a + b, 0),
+    draws: gl?.draws ?? 0, drawsP95: gl?.drawsP95 ?? 0, passes: gl?.binds ?? 0, passesP95: gl?.bindsP95 ?? 0,
   };
 }
 
@@ -130,6 +136,11 @@ export function budgetVerdict(s: FoldedScene | undefined, hz: number, headless: 
   if (headless) return 'n/a (headless)';
   if (hz < MIN_BUDGET_HZ) return `n/a (${Math.round(hz)} Hz display)`;
   return s.worst.med <= budget * BUDGET_SLACK && s.overBudget.med === 0 ? 'PASS' : 'FAIL';
+}
+
+/** The report's GPU line for one scene: WebGL draw calls and passes per frame. */
+export function glLine(s: FoldedScene): string {
+  return `draws/frame mean ${s.draws.med.toFixed(1)} p95 ${Math.round(s.drawsP95.med)}   passes/frame mean ${s.passes.med.toFixed(1)} p95 ${Math.round(s.passesP95.med)}`;
 }
 
 /** One `--img-census` probe row: image requests that missed Blink's memory cache this round, and process memory. */

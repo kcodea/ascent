@@ -1207,6 +1207,7 @@ export type EffectFactoryId =
   | 'tribeAttackGainAlsoHealth' // Waster (Season 1 Undead): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Attack gains that much Health (both phases; golden double; one hop, Flashover-guarded)
   | 'avengeGrantTribeMinionHeld' // Husk (Season 1 Undead): Avenge (`count`), get a random `tribe` minion (x2 golden) and REMEMBER it for this fight (combat)
   | 'deathrattleSummonHeldFromHand' // Husk (Season 1 Undead): Echo, summon a copy of each minion its Avenge got this fight, from hand (combat; the Spirit hand-summon path)
+  | 'spellBuffAllWound' // Bloodletting (Season 1 Beast spell, owner planner 2026-12-21): cast, deal `damage` to every friendly minion, then +attack/+health each (spell power folds in) through `woundAll` (never lethal). Both phases
   // ── DUOS-ONLY CARDS (owner design 2026-10-30): the team primitives (`sim/duosTeam.ts`, R-DUOS-CARDS-01) ──
   | 'teamGainMaxGold' // you AND your teammate gain +amount max Gold (Richmond). Both phases (combat carries it back)
   | 'teamUpgradeDiscount' // you AND your teammate: upgrading the Shop costs `amount` less (Spencer). Both phases
@@ -1946,7 +1947,9 @@ export type QuestReward =
   // Rune of the Vaultkeeper: your Vaultkeepers also give their per-Dragon grant to an adjacent minion.
   | { kind: 'runeVaultkeeper' }
   // Aug-11 economy runes (recruit-phase flags).
-  | { kind: 'runeSellersMarket' }   // whenever you sell a minion, give your minions +4/+3
+  | { kind: 'runeSellersMarket'; attack?: number; health?: number }   // whenever you sell a minion, give your minions +attack/+health (absent: +6/+8; the Season 1 fork prints +4/+4)
+  // Display Case (Season 1 fork, owner planner 2026-12-21): your Contract Butchers' Shout also gives your minions what it gives the Shop.
+  | { kind: 'runeButcherBoard' }
   | { kind: 'runeFreshPages' }      // Discover a Shop spell, repeated every Start of Turn
   | { kind: 'runeStrangeCaravan' }  // Start of Turn: get a random minion from a type you do NOT control
   | { kind: 'runeWindowShopping' }  // your first 4 Refreshes each turn are free

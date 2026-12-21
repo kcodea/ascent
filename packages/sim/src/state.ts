@@ -2200,6 +2200,10 @@ export interface RunState {
   runeVaultkeeper?: boolean;
   // ── Aug-11 economy runes ──
   runeSellersMarket?: boolean;   // sell → board +4/+3
+  /** Seller's Market's grant per Sell when its rune prints one (the Season 1 fork, +4/+4). Absent: the shipped +6/+8. */
+  runeSellersMarketStats?: { attack: number; health: number };
+  /** Display Case (Season 1 fork): your Contract Butchers' Shout also buffs your minions by what it gives the Shop. */
+  runeButcherBoard?: boolean;
   runeFreshPages?: boolean;      // Discover a Shop spell, repeated every Start of Turn
   runeStrangeCaravan?: boolean;  // Start of Turn: a random minion from an uncontrolled type
   runeWindowShopping?: boolean;  // first 3 Refreshes each turn are free

@@ -548,6 +548,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellDiscoverMinion:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellDiscoverShopSpell:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffPerDragonPlayed:cast': { policy: 'ownBeat', family: 'spellCast' },
+  'factory:spellBuffAllWound:cast': { policy: 'ownBeat', family: 'spellCast' }, // Bloodletting (Season 1): the hits, their reactions, then the +2/+2
   'factory:spellBuffRandomFriendlies:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffRandomPerTribe:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffHealthGrantFlurryDragon:cast': { policy: 'ownBeat', family: 'spellCast' },
@@ -670,6 +671,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_ashen_payroll:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_assembly:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_attacking_gems:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:s6_rune_attacking_gems:combat': { policy: 'foldedCue', family: 'combatModifier' }, // the Season 1 fork (set 6)
   'rune:rune_baal:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_drakko:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Rune of Drakko (2026-10-03): a Drakko + every Drakko is a Dragon / Spirit
   'rune:rune_backbeat:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -762,6 +764,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_coffers:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
   'rune:rune_collector:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_conductor:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_conductor:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_conduit:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_consumption:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   // rune_contraband archived 2026-10-07 (ARCHIVED_RUNES, owner balance batch) — entry removed so the registry carries no ghost.
@@ -776,6 +779,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_deep:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_den_mother:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_display_case:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_display_case:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_distillation:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_double_fisting:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
   'rune:rune_dragonscale:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -949,6 +953,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // rune_second_litter archived 2026-09-23 (ARCHIVED_RUNES, Balance 9/23) — entry removed so the registry carries no ghost.
   'rune:rune_second_path:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_sellers_market:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_sellers_market:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_shared_pour:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_shared_reflection:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_shared_scripture:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -986,6 +991,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_twilight:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_twin_gilding:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_unbroken_vein:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_unbroken_vein:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_underdog:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_stoked_menagerie:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_embers:recruit': { policy: 'foldedCue', family: 'shopEconomy' },

@@ -3219,7 +3219,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Both halves resolve through the same `applyChooseOne` path a picked option uses, so each keeps its
         // own golden scaling and buff-FX attribution, in printed order.
         if (chooseBothActive(s, card, coDef)) {
-          if (s.runeUnbrokenVein && card.cardId === 'k_veinbreaker') procRuneId(s, 'rune_unbroken_vein');
+          if (s.runeUnbrokenVein && card.cardId === 'k_veinbreaker') procRuneId(s, s.runeIdByKind?.runeUnbrokenVein ?? 'rune_unbroken_vein'); // the Season 1 fork has its own id
           spendChooseBothCharge(s, card, coDef); // Forked Crown / Prismpick — one card per charge
           card.chosenBoth = true; // Rune of Sold Choices repeats what it did: every branch (owner 2026-09-25)
           for (const opt of coDef.chooseOne) applyChooseOne(s, card, opt.effects);
@@ -7003,7 +7003,8 @@ function advanceCombat(s: RunState): void {
   if (s.questRecurringGrants?.length) {
     for (const id of s.questRecurringGrants) {
       recordSotBeat(s, recurringGrantSource(s, id), () => {
-        conjureToHand(s, CARD_INDEX[id] ? [CARD_INDEX[id]!] : [], 1);
+        const gid = forkedCardId(setIdOf(s), id); // the pinned set's fork when it has one (Season 1 Hoardflame, Gamble)
+        conjureToHand(s, CARD_INDEX[gid] ? [CARD_INDEX[gid]!] : [], 1);
         if (id === 'hoardflame') procRuneId(s, 'rune_hoardflame');
         if (id === 'sp_dragonflame') procRuneId(s, 'rune_dragon_breath');
         if (id === 'starcrash') procRuneId(s, 'rune_falling_embers');
@@ -7017,7 +7018,7 @@ function advanceCombat(s: RunState): void {
     g.tick += 1;
     if (g.tick < g.everyTurns) continue;
     g.tick = 0;
-    const def2 = CARD_INDEX[g.cardId];
+    const def2 = CARD_INDEX[forkedCardId(setIdOf(s), g.cardId)]; // the pinned set's fork when it has one
     if (!def2) continue;
     const src = g.sourceId ?? '';
     recordSotBeat(s, QUEST_INDEX[src] ? { kind: 'quest', id: src, label: QUEST_INDEX[src]!.name } : runeSource(src), () => {
@@ -7982,7 +7983,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
         // sub-reward of a `multi`. `def.id` survives the spread; the parameter does not.
         if (RUNE_INDEX[def.id]) {
           for (const cardId of r.cards) {
-            const cardDef = CARD_INDEX[cardId];
+            const cardDef = CARD_INDEX[forkedCardId(setIdOf(s), cardId)]; // the pinned set's fork when it has one
             if (!cardDef) continue;
             conjureToHand(s, [cardDef], 1);
             procRuneId(s, def.id); // the badge pulses for the copy it just handed over, as it does every turn
@@ -8538,7 +8539,11 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
     case 'runeVaultkeeper':
       s.runeVaultkeeper = true; // Rune of the Vaultkeeper: Vaultkeeper also buffs an adjacent minion
       break;
-    case 'runeSellersMarket': s.runeSellersMarket = true; break; // sell → board +4/+3
+    case 'runeSellersMarket':
+      s.runeSellersMarket = true; // sell → board +A/+H
+      if (r.attack !== undefined || r.health !== undefined) s.runeSellersMarketStats = { attack: r.attack ?? 0, health: r.health ?? 0 }; // the Season 1 fork's +4/+4
+      break;
+    case 'runeButcherBoard': s.runeButcherBoard = true; break; // Display Case (Season 1): Contract Butchers buff your minions too
     case 'runeFreshPages':
       s.runeFreshPages = true; // Discover a Shop spell, repeated every Start of Turn
       // Owner reword 2026-08-20 ("Discover a spell. Repeat at start of turn."), same shape as
@@ -9036,8 +9041,8 @@ function shoutMetersFor(s: RunState): QuestCombatMods['shoutMeters'] {
       : undefined;
     if (!t.grantSpell && !t.grantOneOf?.length && !t.grantCards?.length && !tribeBuff) continue;
     out.push({
-      sourceId: t.sourceId, per: t.per, tick: t.tick, grantSpell: t.grantSpell, grantOneOf: t.grantOneOf ? [...t.grantOneOf] : undefined,
-      ...(t.grantCards?.length ? { grantCards: [...t.grantCards] } : {}), // Rune of the Whelps (2026-10-07)
+      sourceId: t.sourceId, per: t.per, tick: t.tick, grantSpell: t.grantSpell, grantOneOf: t.grantOneOf ? t.grantOneOf.map((id) => forkedCardId(setIdOf(s), id)) : undefined, // the set's fork (Season 1 Hoardflame)
+      ...(t.grantCards?.length ? { grantCards: t.grantCards.map((id) => forkedCardId(setIdOf(s), id)) } : {}), // Rune of the Whelps (2026-10-07)
       ...(t.exceptShoutsFrom?.length ? { exceptShoutsFrom: [...t.exceptShoutsFrom] } : {}), // a Brood Whelp's Shout never counts (2026-12-11)
       ...(tribeBuff ? { buff: tribeBuff } : {}),
     });

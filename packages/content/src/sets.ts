@@ -18,6 +18,7 @@ import { SET3_CARDS, SET3_DWARVES, SET3_UNDEAD, SET3_NEUTRAL, SET3_SPIRITS, SET3
 import { SET4_CARDS, SET4_SPELLS } from './cards/set4';
 import { SET5_NEW_CARDS } from './cards/set5';
 import { SEASON1_FORKS, SEASON1_NEW_CARDS, SEASON1_FORK_OF } from './cards/set6';
+import { SEASON1_FORKED_RUNE_IDS } from './runes.set6';
 import { DUOS_CARDS } from './cards/duos';
 
 /**
@@ -567,7 +568,7 @@ export const SETS: Record<SetId, SetDef> = {
     rulesLike: 'set2',
     runes: {
       include: ['rune_efficient_tooling', 'rune_overcharge'],
-      exclude: ['rune_zoo', 'rune_sharpened_mugs'],
+      exclude: ['rune_zoo', 'rune_sharpened_mugs', ...SEASON1_FORKED_RUNE_IDS], // + the runes the season forks (`runes.set6.ts`)
     },
     inherits: 'set5',
     excludes: [...SEASON1_LEFT_IDS, ...Object.keys(SEASON1_FORK_OF)],

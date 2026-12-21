@@ -13,7 +13,7 @@ describe('a Ruby cast plays no spell-cast burst', () => {
     const src = readFileSync(new URL('./Recruit.tsx', import.meta.url), 'utf8');
     const at = src.indexOf("case 'cast': {");
     expect(at).toBeGreaterThan(-1);
-    const body = src.slice(at, at + 600);
+    const body = src.slice(at, at + 1400);
     const guard = body.indexOf('if (CARD_INDEX[a.cardId]?.ruby) return;');
     expect(guard, 'the Ruby guard is missing from the cast presenter').toBeGreaterThan(-1);
     expect(guard).toBeLessThan(body.indexOf('fireSpellCastFx'));

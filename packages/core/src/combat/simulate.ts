@@ -40,6 +40,7 @@ import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastabl
 import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
+import { ATTACK_TO_HEALTH_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster)
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
@@ -412,6 +413,8 @@ export function simulate(
   let healthToAttackSeen = false;
   // SUBJECT 1 (Season 1): has any body in this fight carried its `adjacentGainsOnly` marker? Same hot-path skip as above.
   let subjectSeen = false;
+  // WASTER (Season 1 Undead): has any body in this fight carried its `tribeAttackGainAlsoHealth` marker? Same hot-path skip.
+  let attackToHealthSeen = false;
   let pendingCountsLiving = false;
   // ── EXECUTE ALWAYS KILLS (R-EXECUTE-04, owner 2026-10-15) ─────────────────────────────────────────────────────
   // *"can you make sure execute full kills any minion it hits as long as it deals dmg to it"*. An Execute hit that
@@ -1977,6 +1980,17 @@ export function simulate(
         if (rate > 0) {
           const giver = living(target.side).find((m) => m.effects.some((e) => e.do === HEALTH_TO_ATTACK_EFFECT));
           withHealthToAttack(() => { ctx.buff(target, health * rate, 0, giver?.uid ?? 'Flashover'); });
+        }
+      }
+      // WASTER (Season 1 Undead, owner planner 2026-12-21): "Your Undead gain Health when they gain Attack." Flashover's
+      // mirror, read here off the LIVING bodies' live effect lists: one per copy, two for a Gilded one. One hop each way:
+      // it never answers its own grant or a Flashover grant, and its grant lands under Flashover's guard too, so the two
+      // can never feed each other. A plain combat buff: combat-only unless Engraved.
+      if (attack > 0 && attackToHealthSeen && !target.dead && !attackToHealthLanding() && !healthToAttackLanding()) {
+        const rate = attackToHealthRate(living(target.side), (m) => m.effects, (tribe) => isTribeOf(target, tribe, cards));
+        if (rate > 0) {
+          const giver = living(target.side).find((m) => m.effects.some((e) => e.do === ATTACK_TO_HEALTH_EFFECT));
+          withAttackToHealth(() => withHealthToAttack(() => { ctx.buff(target, 0, attack * rate, giver?.uid ?? 'Waster'); }));
         }
       }
       // Sable's Soulbind: a stat gain on one bound body is gained by the other, in full and ONCE. The mirrored
@@ -3730,6 +3744,7 @@ export function simulate(
   function registerEffect(minion: Minion, effect: EffectDef): void {
     if (effect.do === HEALTH_TO_ATTACK_EFFECT) healthToAttackSeen = true; // Flashover's marker is in this fight (see `ctx.buff`)
     if (effect.do === 'adjacentGainsOnly') subjectSeen = true; // Subject 1 is in this fight (see `ctx.buff`)
+    if (effect.do === ATTACK_TO_HEALTH_EFFECT) attackToHealthSeen = true; // Waster is in this fight (see `ctx.buff`)
     const fn = FACTORIES[effect.do];
     if (!fn) return; // recruit-phase effects without a combat factory are inert here
     // CELESTIAL: an alignment-gated half is inert for a body on the wrong side of the sky. Checked ONCE at

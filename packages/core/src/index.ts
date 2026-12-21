@@ -4,6 +4,7 @@ export * from './events';
 export * from './effects/factories';
 export * from './effects/arena';
 export * from './effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
+export * from './effects/season1Undead'; // Season 1 Undead (2026-12-21)
 export * from './combat/minion';
 export * from './combat/side';
 export * from './combat/bladeMastery'; // Gorun's Blade Mastery numbers (owner balance 2026-11-30)

@@ -177,6 +177,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
 
   // ── passive markers ──
   whenAttackedSummonDecoy: { phase: 'recruit', kind: 'no-surface', why: 'Isaac (Season 1 Demon, 2026-12-21): "When this is attacked, summon an Imp with Decoy"; a passive MARKER the combat attack resolver reads (simulate.ts, beside the Decoy redirect). Nothing attacks in the Shop' },
+  deathrattleSummonHeldFromHand: { phase: 'recruit', kind: 'state-missing', why: 'Husk (Season 1 Undead, 2026-12-21): "Echo: summon it from hand", where "it" is the minion its Avenge (4) got THIS fight (a per-fight memory, `huskRemember` in core/effects/season1Undead.ts). Avenge is combat-only, so a Husk destroyed in the Shop got nothing to summon' },
   anyAttacksAttackNow: { phase: 'recruit', kind: 'no-surface', why: 'Charlie (Season 1 Dwarf, 2026-12-21): "After 4 minions attack, this attacks"; counts combat swings only (factories.ts). Nothing attacks in the Shop' },
   handSummonOnTribeDeath: { phase: 'recruit', kind: 'no-surface', why: 'Griff (Cascades Beasts, 2026-11-29): a passive MARKER combat\'s death site reads off the HAND (simulate.ts `handSummonOnDeath`); its text is "(Once per combat)", so a Beast destroyed in the Shop does not summon it. The combat map holds a never-dispatched stub' },
   goldSpentScaleSelf: { phase: 'combat', kind: 'other-channel', why: 'stats are synced at shop time (syncGoldSpentScalers); combat receives the already-scaled body' },

@@ -1198,6 +1198,10 @@ export type EffectFactoryId =
   | 'onFriendlyDamagedRubyVictimAndSelf' // Theo (Season 1 Kobold, owner planner 2026-12-21): `onDamaged` on ANY friendly minion (itself included), cast `count` (x2 gilded) PERMANENT Rubies on that minion and on this. Both phases
   | 'adjacentGainsOnly' // Subject 1 (Season 1 neutral, owner planner 2026-12-21): a PASSIVE marker (never dispatched) read at both stat-gain chokepoints (`addBuff`, `ctx.buff`): this gains no stats from anything aimed at it; when a minion ADJACENT to it gains stats (the positive part) it gains the same (x2 gilded). One hop
   | 'battlecryRubiesSelfStealAdjacent' // Soulminer (Season 1 Kobold, owner planner 2026-12-21): Shout, cast `count` (x2 gilded) Rubies on this, then it takes every Ruby buff off its adjacent minions (Ruby Transfer's steal). The steal is Shop-only; a combat Shout replay casts the Rubies
+  | 'deathrattleBuffUndeadAttack' // Gulaag (Season 1 Undead, owner planner 2026-12-21): Echo, give your Undead Aura +`amount` Attack (the Deathswarmer channel), x`shopTimes` in the Shop phase; golden double (both phases)
+  | 'tribeAttackGainAlsoHealth' // Waster (Season 1 Undead): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Attack gains that much Health (both phases; golden double; one hop, Flashover-guarded)
+  | 'avengeGrantTribeMinionHeld' // Husk (Season 1 Undead): Avenge (`count`), get a random `tribe` minion (x2 golden) and REMEMBER it for this fight (combat)
+  | 'deathrattleSummonHeldFromHand' // Husk (Season 1 Undead): Echo, summon a copy of each minion its Avenge got this fight, from hand (combat; the Spirit hand-summon path)
   // ── DUOS-ONLY CARDS (owner design 2026-10-30): the team primitives (`sim/duosTeam.ts`, R-DUOS-CARDS-01) ──
   | 'teamGainMaxGold' // you AND your teammate gain +amount max Gold (Richmond). Both phases (combat carries it back)
   | 'teamUpgradeDiscount' // you AND your teammate: upgrading the Shop costs `amount` less (Spencer). Both phases
@@ -1314,6 +1318,7 @@ export type MinionQuestGoal =
  *  - `shopBuff`     minions in the Shop get +attack/+health (this Shop's row and every later offer).
  *  - `maxGold`      +`amount` max Gold.
  *  - `tripleReward` a Triple Reward (`count`, default 1).
+ *  - `summon`       summon `count` (default 1) `cardId` beside this minion. Gilded: Gilded copies. Season 1, Chelsea Grin.
  *  - `randomMinion` get `count` (default 1) random minions of a class (`filter`: a Shout minion) at or below your Shop
  *                   tier, from the run's pool. Gilded doubles the count. Season 1, Eugie (owner planner 2026-12-21).
  */
@@ -1327,7 +1332,11 @@ export type MinionQuestReward =
   | { kind: 'randomMinion'; filter: 'shout'; count?: number }
   /** Gilligan (owner 2026-12-15): your board minions get +attack/+health, then the reward IMPROVES by `improve` for
    *  every later payout of this card in the run (a second Gilligan, or the same one reset by Again!). */
-  | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number };
+  | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number }
+  /** Chelsea Grin (Season 1 Undead, owner planner 2026-12-21): "summon 3 Skeletons". `count` copies of `cardId` summoned
+   *  onto the board beside the Quest minion (a full board Overflows, like any Shop summon). A Gilded Quest minion summons
+   *  Gilded copies, one per plain copy (the `card` reward's rule). */
+  | { kind: 'summon'; cardId: string; count?: number };
 export interface MinionQuestDef {
   goal: MinionQuestGoal;
   reward: MinionQuestReward;

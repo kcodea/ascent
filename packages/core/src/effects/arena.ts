@@ -1159,6 +1159,14 @@ export const ARENA_EFFECTS = {
     const g = arena.self.golden ? 2 : 1;
     const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
     const h = (typeof params.health === 'number' ? params.health : 2) * g;
+    // `pick: 'highestHealth'` (Season 1 Loxley: "give your highest-health minion +10/+10 permanently"): only the friendly
+    // minion with the most Health right now (itself included; a tie: the left-most of the tied).
+    if (str(params.pick) === 'highestHealth') {
+      const friends = arena.friends();
+      if (friends.length === 0) return;
+      arena.buffPermanent(friends.reduce((best, m) => (m.health > best.health ? m : best), friends[0]!), a, h);
+      return;
+    }
     for (const f of arena.friends()) arena.buffPermanent(f, a, h);
   },
 
@@ -1707,11 +1715,15 @@ export const ARENA_EFFECTS = {
    *  round). In the shop a card's printed Health IS its max, so `maxHealth ?? health` reads correctly in both. */
   rallyGiveHealthToDragons(arena: EffectArena, params: Record<string, unknown> = {}): void {
     const exclude = str(params.excludeId);
+    // `tribe` (Season 1 Corporal Krane: "2 different friendly minions"): the type the targets must be; '' = any minion.
+    // Absent = Dragon (Chimerus).
+    const named = params.tribe;
+    const tribe = named === undefined ? 'dragon' : str(named);
     const amt = arena.self.maxHealth ?? arena.self.health;
     if (amt <= 0) return;
     const rng = arena.rng();
     for (let round = 0; round < gold(arena); round++) {
-      const pickable = arena.friends().filter((m) => m.uid !== arena.self.uid && (!exclude || m.cardId !== exclude) && arena.isTribe(m, 'dragon'));
+      const pickable = arena.friends().filter((m) => m.uid !== arena.self.uid && (!exclude || m.cardId !== exclude) && (!tribe || arena.isTribe(m, tribe)));
       for (let i = 0; i < 2 && pickable.length > 0; i++) {
         const m = rng.pick(pickable);
         pickable.splice(pickable.indexOf(m), 1);
@@ -1921,8 +1933,9 @@ export const ARENA_EFFECTS = {
   /** Deathsayer — Rally: fire your LEFT-MOST living Echo (itself included — the legacy reading). NARROWER than
    *  the Stag: only true `deathrattle*` effects count, not friend-death watchers like Brood Matron. The proc
    *  count (Sylus / Uron / Elderhorn / Grave Contract, × this minion's gild) lives in `triggerEchoOn`. */
-  rallyProcDeathrattle(arena: EffectArena, _params?: Record<string, unknown>): void {
-    const target = arena.friends().find((m) => arena.hasEcho(m, true));
+  rallyProcDeathrattle(arena: EffectArena, params?: Record<string, unknown>): void {
+    // `shoutOnly` (Season 1 Deathsayer: "Rally: trigger your left-most Shout"): the Echo half is dropped.
+    const target = params?.shoutOnly === true ? undefined : arena.friends().find((m) => arena.hasEcho(m, true));
     if (target) arena.triggerEchoOn(target, true);
     // Owner rework 2026-09-18: "...and Shout" — the LEFT-MOST living body with a Shout (`onPlay`) re-fires it too,
     // through the shared Shout-replay ritual (Embercrest's path: combat folds the Battlecry multipliers and emits
@@ -2069,6 +2082,19 @@ export const ARENA_EFFECTS = {
   rallyDamageRandomEnemy(arena: EffectArena, params: Record<string, unknown>): void {
     const targets = arena.enemies();
     if (targets.length === 0) return;
+    // `pick: 'highestHealth'` (Season 1 Gallows: "also deal this minion's damage to the highest-health enemy"): the living
+    // enemy with the most Health takes its Attack (a tie: the left-most of the tied). No draw. `goldenCount`: a Gilded body
+    // hits that many DIFFERENT enemies, tallest first.
+    if (str(params.pick) === 'highestHealth') {
+      const left = [...targets];
+      const n = arena.self.golden ? Math.max(1, num(params.goldenCount, 1)) : 1;
+      for (let i = 0; i < n && left.length > 0; i++) {
+        const top = left.reduce((best, m) => (m.health > best.health ? m : best), left[0]!);
+        left.splice(left.indexOf(top), 1);
+        arena.damage(top, arena.self.attack);
+      }
+      return;
+    }
     const bonus = arena.self.golden ? num(params.goldenBonus, 2) : 0;
     arena.damage(arena.rng().pick(targets), arena.self.attack + bonus);
   },
@@ -2245,9 +2271,12 @@ export const ARENA_EFFECTS = {
     const g = gold(arena);
     const a = num(params.attack, 4) * g;
     const h = num(params.health, 4) * g;
+    // `buffAll` (Season 1 Gipsie: "Whenever you summon an Undead, give your minions +3/+4"): `tribe` gates the ARRIVER
+    // only, and every friendly minion is buffed.
+    const all = params.buffAll === true;
     let hitArriver = false;
     for (const f of arena.friends()) {
-      if (tribe && !arena.isTribe(f, tribe)) continue;
+      if (!all && tribe && !arena.isTribe(f, tribe)) continue;
       if (f.uid === arriver.uid) hitArriver = true;
       arena.buff(f, a, h);
     }

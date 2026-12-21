@@ -7,9 +7,11 @@
  * `ally` / `giver` the light on one card; `pose` / `src` how that card swells (sampled once into a compositor-only move).
  */
 import { dwarf } from './looks/dwarf';
+import { demon } from './looks/demon';
 import type { TribeArt } from './tribeArt';
 import type { TribeLook } from './tribeTiming';
 
 export const TRIBE_ART: Readonly<Record<TribeLook, TribeArt>> = {
   dwarf,
+  demon,
 };

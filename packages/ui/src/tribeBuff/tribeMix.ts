@@ -21,6 +21,7 @@ const cue = (from: 'start' | 'hit', ms: number, clip: keyof typeof CLIPS, gain: 
 };
 export const TRIBE_MIX: Readonly<Record<TribeLook, readonly TribeCue[]>> = {
   dwarf: [cue('start', 40, 'equipclang', 0.2, 1.7, 0.3, true), cue('hit', 20, 'fx/evolve-land', 0.4, 1.2)],
+  demon: [cue('start', 10, 'fx/ink-brush', 0.2, 1.1, 0.35, false, 1.87), cue('hit', 0, 'fx/evolve-land', 0.45, 0.9, 0, true, 1.87)],
 };
 
 /** Plays close together: each heard within `PILE_MS` of the ones before is softer, at most `PILE_MAX` are heard in that window, and

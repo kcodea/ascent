@@ -1581,4 +1581,31 @@ export const ORDERING_RULES: GameRule[] = [
       + 'about 3 dB under Drakko\'s heartbeat, at the level approved on the concept page.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rachelHorns/rachelHorns.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-TRIBE-BUFF-01',
+    title: 'Tribe buff effects: a Dwarf, Demon, Spirit, Mech, Neutral or all-types minion that buffs its allies plays its own tribe\'s effect, once for the whole row',
+    statement:
+      'When a minion gives its allies stats and has no effect of its own, the buff plays the effect of its tribe: Dwarf "Polish", Demon "Smoke Pact", Spirit "Ribbon on Still Water", Mech "Signal Out" '
+      + '(its giver has a soft blurred pulse, not a ring), Neutral "From Below", and an all-types minion (Paragon, Standard Bearer) "Aurora Braid", which lights each ally in that ally\'s own tribe\'s color. '
+      + 'It is drawn once for each giver and moment, for the whole row, nearest ally first, about a second long, on the table under the cards: it never covers a stat number and never darkens the board. '
+      + 'Each ally\'s number goes up exactly when the effect reaches that ally, once per gift. Another gift, or another giver, plays over the first; it never waits, and a fight is no longer for it. '
+      + 'It is the same in the Shop, at Start and End of Turn and in combat, on both sides, and a minion that just died gives from its last place. A Skip ends on the same numbers. '
+      + 'Beast, Dragon, Undead, Kobold and Celestial keep the ribbon until each has an approved effect; every minion with an effect of its own keeps it, and so do Ancients. Runes, quests, hero powers and other '
+      + 'sources that are not minions keep the gold trail. A ribbon that links one Shout to the next is not a buff and stays. '
+      + 'Each play has one sound however many allies it reaches; two on one moment are heard once, and a pile of them is softened and capped.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page, with the six effects locked', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeTiming.ts (lookOf, tribeHitAt); packages/ui/src/tribeBuff/looks/ (one file per tribe); packages/ui/src/tribeBuff/tribeFx.ts (askTribe, tribeHold); packages/ui/src/tribeBuff/tribeMix.ts; packages/ui/src/buffFxRender.ts (tribeLookFor, fireBuffFx); packages/ui/src/useCombatReplay.ts (fireBuffChain); packages/ui/src/Recruit.tsx (holds); packages/ui/src/choreo/bindings.json (Paragon and Standard Bearer)' },
+    ],
+    contentIds: ['n2_paragon', 'n2_standardbearer'],
+    currentBehaviour:
+      'From 2026-12-21 (claude/tribe-buff-effects-8b1b8c). PARTIAL: which minion plays which effect, the hit times, one play per giver and moment, overlap, the picture budget, the fallen giver, Skip, the Shop path, '
+      + 'the withheld number at Start and End of Turn and the sound mix and pile limits are pinned by the test. The combat hooks were checked on filmed frames of the real game, not by a test: a fight for Dwarf, Demon, '
+      + 'Spirit, Mech and Paragon, a fallen giver and the enemy side, and the Shop for Dwarf, Neutral and Spirit. An ally in another row than its giver keeps the ribbon. The third play in a row at once is drawn '
+      + 'lighter and past six no more are drawn; the numbers are never affected. Fight length measured within 1% with and without it at 1x (four seeded fights). '
+      + 'That Neutral means minions only was the build\'s reading, reported to the owner as a choice to change.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

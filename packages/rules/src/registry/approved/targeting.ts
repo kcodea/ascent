@@ -454,6 +454,21 @@ export const TARGETING_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-15" },
   },
   {
+    id: "R-EQUIP-NO-AIM-01",
+    title: "An aimed Equipment with nothing it may aim at is not ready: the slot greys out and a press opens no aim",
+    statement: "An Equipment that needs a target can be pressed only when at least one minion is a legal aim right now (R-EQUIP-AIM-01). With none, the slot stays visible but is not ready, the same as when you cannot pay for it, and a press does nothing: no aim prompt, no aim line, no Gold, no charge. The Culling Knife with Umbra as the only Beast has no heir, so it has no legal aim (R-EQUIP-AIM-02). The same holds for the Leash with a full hand and the Napkin with no minion in the Shop. An Equipment that needs no target is unaffected.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-21 (Mike's live report, with screenshot)", quote: "the Culling Knife isn't doing anything" },
+      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to a random **Beast**." },
+      { kind: "code", ref: "packages/sim/src/equipmentAim.ts equipmentHasLegalAim; packages/ui/src/StatusBar.tsx equipReady" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-21 (fix/culling-knife-noop). Before, the slot read ready whenever you could pay: with Umbra as the only Beast the press armed the Knife, showed 'Select a non-Beast to destroy', lit nothing, and the release cancelled with nothing spent, which read as a broken Equipment. The reducer always refused it; only the slot disagreed.",
+    contentIds: ["b2_packelder", "b2_houndmaster", "dm_finedining"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/cullingKnifeNoAim.test.tsx", "packages/sim/src/equipmentAim.test.ts"], lastVerifiedAt: "2026-12-21" },
+  },
+  {
     id: "R-AMPLIFIED-SHELVED-01",
     title: "The Amplified Equipment state is shelved: nothing that grants it is offered in any set",
     statement: "No set offers a way to Amplify an Equipment. The runes Amplification, Grand Workshop and Empty Hands are archived (in neither forge, offered in no set), and the minions Calibration Master and Amplification Agnus are archived (in no pool, never drawn, offered or Discovered). All five still resolve by id, and the Amplified machinery stays in the engine, so a saved run or a replay that already holds one keeps working exactly as before. Cascades' own rune list no longer adds Empty Hands.",

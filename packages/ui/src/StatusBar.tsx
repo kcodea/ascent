@@ -20,7 +20,7 @@ import { ancientCounters, type AncientCounter, ancientContrabandEvery, ancientCo
 import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
 import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
-import { equipmentWillAmplify, equipmentCostOf, equipmentPrintedCost, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
+import { equipmentHasLegalAim, equipmentWillAmplify, equipmentCostOf, equipmentPrintedCost, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
 import { playedThisTurnFor } from '@game/sim';
 import { useEquipRailHover } from './equipRailHover';
 import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
@@ -350,7 +350,10 @@ export function StatusBar() {
   const equipDiscounted = !!selectedEquipDef && equipCost < equipmentPrintedCost(run, selectedEquipDef);
   // Visible but DISABLED when unaffordable or spent — the handoff is explicit that the slot keeps showing the
   // Equipment and explains why it cannot be used, rather than vanishing.
-  const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost;
+  // R-EQUIP-NO-AIM-01 (Mike's live report 2026-12-21): a targeted Equipment with nothing it may aim at (the Culling
+  // Knife with Umbra as the only Beast) is not ready either. It used to arm, show its prompt, light nothing and cancel.
+  const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost
+    && equipmentHasLegalAim(run);
   // The wording for the version this player actually holds — a Gilded source prints the Gilded rule, and an
   // Amplified clock-window Equipment prints the doubled window it will really open (owner 2026-09-22).
   // Treat Bag (Cascades Beasts): "Repeat for every Beast you played this turn" prints its live repeat count.

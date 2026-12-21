@@ -94,6 +94,22 @@ export function equipmentAimLegal(run: AimRun & Pick<RunState, 'equipment'>, uid
 }
 
 /**
+ * R-EQUIP-NO-AIM-01 (Mike's live report 2026-12-21: "the Culling Knife isn't doing anything"): does the SELECTED
+ * Equipment have anything to aim at right now? An untargeted one always does. A targeted one needs at least one
+ * legal first pick (and, for a two-aim one, a different legal second pick). The slot asks this before it reads as
+ * ready, so a press never opens an aim that can light nothing (Umbra as the only Beast: no heir, so no legal aim).
+ */
+export function equipmentHasLegalAim(run: AimRun & Pick<RunState, 'equipment'>): boolean {
+  const held = selectedEquipment(run);
+  const def = held ? EQUIPMENT_INDEX[held.equipmentId] : undefined;
+  if (!held || !def) return false;
+  if (def.targetMode === 'none') return !handBlocks(run, def);
+  const { first, second } = equipmentAimTargets(run, def, held.sourceUids);
+  if (!def.secondTarget) return first.length > 0;
+  return first.some((a) => second.some((b) => b !== a));
+}
+
+/**
  * Every legal aim of one Equipment, in board / Shop order: `first` are the step-one picks, `second` the bodies a
  * two-aim Equipment may take as its second pick (the caller pairs them, skipping a body with itself). The bots' view
  * carries these lists, so a bot proposes exactly what the reducer accepts.

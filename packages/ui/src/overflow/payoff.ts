@@ -1,5 +1,5 @@
 /**
- * ONE ECHO'S OVERFLOW, SETTLED (R-SQUATIMUS-WRAITHS-01): who pays, when each payout leaves, when it reaches each minion and how many
+ * ONE ECHO'S OVERFLOW, SETTLED (R-SQUATIMUS-WRAITHS-01, R-OVERFLOW-PICKS-01): who pays, when each payout leaves, when it reaches each minion and how many
  * rings that minion shows for it. Pure: the picture, the numbers and the fight's clock all read this, so they can never disagree.
  *
  * TWO RINGS A MINION for one Echo, whoever pays: a minion that was picked while Squatimus is out gives up his second wave's ring for the

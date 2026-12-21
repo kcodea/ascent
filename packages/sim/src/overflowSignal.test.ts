@@ -39,4 +39,25 @@ describe('an Overflow in the Shop names the body, the minion it came from and wh
     expect(said[0]).toContain('"body":"cryptwolf"');
     expect(said[0]).toContain('"from":"b0"');
   });
+
+  it('Bicycle Bob and Flowing Monk say whom they picked, never themselves', () => {
+    for (const [id, n] of [['u3_bicyclebob', 3], ['monk', 6]] as const) {
+      const board = run().board.map((c) => (c.uid === 'b3' ? body('b3', id) : c)), s = rite(run({ board })), his = s.recruitBuffFx.filter((r) => r.sourceUid === 'b3');
+      expect([his.length, new Set(his.map((r) => r.overflow?.n)).size], id).toEqual([n, 3]);
+      expect(his.some((r) => r.targetUid === 'b3' || r.overflow?.own), id).toBe(false);
+    }
+  });
+
+  it('a card whose Overflow buffs only itself says so too, in the Shop and at End of Turn (a made-up card: no live one does)', () => {
+    const real = CARD_INDEX.steadfast!;
+    CARD_INDEX.steadfast = { ...real, effects: [{ on: 'summonOverflow', do: 'scBuffSelf', params: { attack: 2, health: 3 } }] } as unknown as typeof real;
+    try {
+      const board = FULL.map((id, i) => body(`b${i}`, id === 'u3_squatimus' ? 'soulsman' : id)).map((c, i) => (i === 6 ? body('b6', 'soulsman') : c));
+      const s = rite(run({ board })), mine = s.recruitBuffFx.filter((r) => r.sourceUid === 'b2');
+      expect(mine.map((r) => [r.targetUid, r.attack, r.health, r.overflow?.n])).toEqual([['b2', 2, 3, 1], ['b2', 2, 3, 2], ['b2', 2, 3, 3]]);
+      expect(s.board[2]!.attack - board[2]!.attack).toBe(6);
+      const { batch } = reduceWithPresentation(run({ board, questRecurringEndOfTurn: ['triggerLeftmostEcho'] } as Partial<RunState>), { type: 'faceOmen' } as Action, true);
+      expect(JSON.stringify(batch)).toContain('"body":"cryptwolf","to":"b2"');
+    } finally { CARD_INDEX.steadfast = real; }
+  });
 });

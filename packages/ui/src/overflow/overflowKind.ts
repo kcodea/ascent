@@ -1,5 +1,5 @@
 /**
- * WHICH PAYOFF AN OVERFLOW CARD PLAYS (R-SQUATIMUS-WRAITHS-01). Pure. Every one of them shares the opening (`wraithDraw.ts`):
+ * WHICH PAYOFF AN OVERFLOW CARD PLAYS (R-SQUATIMUS-WRAITHS-01, R-OVERFLOW-PICKS-01). Pure. Every one of them shares the opening (`wraithDraw.ts`):
  *   all   Squatimus: he slams and waves of light roll along the row (`squatDraw.ts`).
  *   pick  Bicycle Bob, Flowing Monk: a ribbon of light arcs to each minion they picked (`pickDraw.ts`).
  *   self  a card whose Overflow only ever buffs ITSELF: the magic winds in round it (`pickDraw.ts`). No live card does this yet, so it

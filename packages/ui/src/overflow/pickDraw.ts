@@ -1,5 +1,5 @@
 /**
- * AN OVERFLOW CARD THAT PICKS A MINION OR TWO, OR ONLY ITSELF (R-SQUATIMUS-WRAITHS-01, owner 2026-12-21: Bicycle Bob, Flowing Monk, and
+ * AN OVERFLOW CARD THAT PICKS A MINION OR TWO, OR ONLY ITSELF (R-OVERFLOW-PICKS-01, owner 2026-12-21: Bicycle Bob, Flowing Monk, and
  * "Itself only" for a card to come). The same magic and the same soft auras as Squatimus's, without his slam and his waves.
  *   pick  it rises a little and gives off a soft aura; a ribbon of the waves' light arcs over the OPEN TABLE to each minion it picked
  *         (never along the row), and that minion gives off the same aura as it lands.

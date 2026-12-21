@@ -1620,7 +1620,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The Echo\'s own skull and the first minion to arrive come first, and when Sylus makes the Echo go off again the whole thing plays again after the first payoff. '
       + 'It is the same in combat, the Shop, Start of Turn and End of Turn, on both sides and at every combat speed, and a Skip ends on the same numbers. The board is never darkened and no effect covers a stat number. '
       + 'Sound, Grave magic: one cue as the bodies come apart and one at the slam, together with the slam\'s own two sounds, with no whoosh and no breath. '
-      + 'Every other Overflow card keeps the look it had.',
+      + 'Bicycle Bob and Flowing Monk share the opening with a payoff of their own (R-OVERFLOW-PICKS-01); every other Overflow card keeps the look it had.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -1634,6 +1634,35 @@ export const ORDERING_RULES: GameRule[] = [
       + 'against the approved concept\'s frames (him in the middle and at both ends, 1, 2 and 5 with no room, both sides, two of him, with Sylus), not by a test. '
       + 'The engine logs one display-only "overflow" event for each body with no room; a fight recorded before it has none and shows the old ribbons. '
       + 'The sound was not heard by the builder. Reduced motion takes the same path as the other new effects.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-OVERFLOW-PICKS-01',
+    title: 'An Overflow that picks a minion or two, or buffs only itself: the same magic, sent as a ribbon of light, or kept',
+    statement:
+      'Bicycle Bob and Flowing Monk open exactly like Squatimus: what had no room leaps, comes apart into teal magic and is pulled in, with the same Grave magic sound and no slam. '
+      + 'The card then rises a little and gives off a soft aura, and a ribbon of light arcs to each minion it picked over the open table toward the middle of the board: never along the row behind the minions, never over a stat number. '
+      + 'As the ribbon lands, 185 ms after it left, that minion gives off the same aura and its numbers go up. The targets are the ones the game picked. '
+      + 'AN OVERFLOW THAT ONLY BUFFS ITS OWN CARD sends nothing out: soft wisps wind in round it as it rises, and its own aura opens as its numbers go up. That is chosen by what the Overflow did, never by a card\'s name: '
+      + 'a card that normally picks or buffs others keeps its own effect even when it is the only one there to buff. '
+      + 'At most two rings a minion for one Echo, on the card and on its targets, however often one is picked and whichever cards pay; every stat gain still lands. '
+      + 'One Overflow is one beat: Flowing Monk\'s own count moves with it and never cuts it into pieces. '
+      + 'It is the same in combat, the Shop and End of Turn, on both sides, and a Skip ends on the same numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, on the concept page, about the Bicycle Bob and Flowing Monk versions', quote: 'Build them' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about their auras, which are smaller and dimmer than Squatimus\'s', quote: 'reduce their size quite a bit' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about the "Itself only" version', quote: 'Add it' },
+      { kind: 'code', ref: 'packages/ui/src/overflow/overflowKind.ts (payKind, REACHES_OTHERS), payoff.ts (settle), pickDraw.ts; packages/ui/src/choreo/overflowBodies.ts (isOverflowTally); packages/sim/src/recruit.ts (fireSummonOverflow)' },
+    ],
+    contentIds: ['u3_bicyclebob', 'monk'],
+    currentBehaviour:
+      'From 2026-12-21 (feat/squatimus-overflow). PARTIAL: which card plays which payoff, when each number goes up, the two-ring limit for every mix of cards, the arc staying off the row, one beat per Overflow, and the Shop and End of Turn signals are pinned by the tests. '
+      + 'The drawing was checked on filmed frames of the real game against the approved concept\'s frames, not by a test. '
+      + 'NO LIVE CARD buffs only itself with its Overflow, so players cannot see that version yet; it is tested and filmed with a made-up card. Cratering Hulk buffs all your Undead and keeps the look it had. '
+      + 'SEVERAL OVERFLOW CARDS ON ONE BOARD share one opening and pay in the game\'s order, 80 ms apart, with thinner ribbons (TOGETHER in payoff.ts): the owner asked to see that look and has not signed it off, so it is a choice that may change, not part of this rule. '
+      + 'The gold glow Flowing Monk used to show each time its count went up no longer plays with an Overflow, because it covered his card. The sound was not heard by the builder.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
 ];

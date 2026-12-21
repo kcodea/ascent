@@ -5,7 +5,8 @@ import type { BuffFxEvent } from '@game/sim';
 import { overflowOf } from '../choreo/overflowBodies';
 import { replayOrder } from '../choreo/replayOrder';
 import { bindingFor } from '../choreo/bindings';
-import type { Moment } from '../choreo/compile';
+import { compileMoments, type Moment } from '../choreo/compile';
+import { buildBeats } from '../combatBeats';
 import { FireBuf, K } from '../felFire/fireMesh';
 import { WRAITH_PICTURES } from './overflowFx';
 import { payersOf, payKind, REACHES_OTHERS, type Payer } from './overflowKind';
@@ -158,7 +159,7 @@ describe('Squatimus pays an Overflow with waves of light (R-SQUATIMUS-WRAITHS-01
   it('his own stock sparkle stands down for it, in the Shop too', () => { expect(bindingFor('u3_squatimus', 'minionSelfBuffed')).toBeNull(); });
 });
 
-describe('Bicycle Bob, Flowing Monk, and a card that only buffs itself (R-SQUATIMUS-WRAITHS-01)', () => {
+describe('Bicycle Bob, Flowing Monk, and a card that only buffs itself (R-OVERFLOW-PICKS-01)', () => {
   const FRIENDS = ['a', 'b', 'c', 'd'];
   /** Every ring each minion shows for one Echo: its own aura, each wave and each ribbon. */
   const ringsOf = (bodies: number, payers: Payer[], gifts: Gift[]): Map<string, number> => {
@@ -220,6 +221,15 @@ describe('Bicycle Bob, Flowing Monk, and a card that only buffs itself (R-SQUATI
     const all = fight(['monk', 'u3_squatimus', 'u3_bicyclebob', ...SACKS.slice(2)]), a = payoutsOf(all.ord, all.ids);
     expect(a.map((p) => p.payers.map((x) => x.kind).sort())).toEqual([['all', 'pick', 'pick']]);
     expect(a[0]!.buffs.map((b) => b.i)).toEqual(all.ord.flatMap((e, i) => (e.type === 'buff' && ['monk', 'u3_squatimus', 'u3_bicyclebob'].includes(all.ids.get(e.source)!) && overflowOf(e) ? [i] : [])));
+  });
+
+  it('one Overflow is one beat: the Monk\'s own count rides along with his gifts instead of cutting them apart', () => {
+    const { ord } = fight(['monk', 'soulsman', 'soulsman', ...SACKS.slice(2)]), beats = compileMoments(ord);
+    const paid = beats.filter((m) => ord.slice(m.start, m.end).some((e) => e.type === 'buff' && overflowOf(e)));
+    expect(paid.length).toBe(1);
+    expect(ord.slice(paid[0]!.start, paid[0]!.end).filter((e) => e.type === 'improve').length).toBe(2); // both counts are in it
+    expect(beats.some((m) => m.kind === 'improve')).toBe(false);
+    expect(buildBeats(ord).map((b) => [b.start, b.end])).toEqual(beats.map((b) => [b.start, b.end]));
   });
 
   it('"itself only" is chosen by what the Overflow did, never for a card that reaches others', () => {

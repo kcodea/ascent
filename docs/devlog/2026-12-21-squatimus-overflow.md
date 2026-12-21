@@ -1,4 +1,4 @@
-# 2026-12-21: Squatimus's Overflow, "Into Wraiths, with the waves" (R-SQUATIMUS-WRAITHS-01)
+# 2026-12-21: Overflow, "Into Wraiths": Squatimus, Bicycle Bob, Flowing Monk (R-SQUATIMUS-WRAITHS-01, R-OVERFLOW-PICKS-01)
 
 Owner, on the concept page: "we can start building the Squadamus version into the game with Grave Magic sound effect."
 
@@ -14,8 +14,25 @@ and slams (620 ms). A wave of light rolls out each way along the row, and every 
 - **Outside a fight** the buff records carry `overflow` (`fireSummonOverflow`), and an End of Turn gain carries `overflows`.
 - `overflow/overflowTiming.ts` is the one clock (slams, waves, the two-ripple limit), `wraithDraw.ts` the opening, `squatDraw.ts` his
   payoff, `overflowFx.ts` the pooled play, `overflowPlan.ts` / `shopWraiths.ts` which gifts belong together, `overflowMix.ts` the sound.
-- **For the next Overflow card** (Bicycle Bob, Flowing Monk...): the opening (`wraithDraw.ts`, `bodyCards.tsx`) knows nothing about
-  Squatimus, and every Overflow buff is already pinned to its body. A new card needs its own payoff and its id in the plan.
+- **For the next Overflow card**: the opening (`wraithDraw.ts`, `bodyCards.tsx`) knows nothing about any card, and every Overflow buff is
+  already pinned to its body. One line in `overflowKind.ts` gives a card one of the payoffs; a new effect that reaches other minions
+  also goes in `REACHES_OTHERS` there (a test walks every card).
+
+## Bicycle Bob, Flowing Monk, and a card that buffs only itself
+
+Same opening, same sound without the slam. `pickDraw.ts` draws a ribbon of light over the open table to each minion they picked; its
+numbers go up as it lands. "Itself only" (the owner: "Add it") is chosen by what the Overflow did, not by name. **No live card does that
+yet**, so players cannot see it; it is covered by a made-up card in the tests and was filmed the same way.
+
+`payoff.ts` (`settle`) works out a whole Echo once: who pays, when, and how many rings each minion shows. Several Overflow cards on one
+board share one opening and pay 80 ms apart, never more than two rings a minion between them. **The owner has not signed that look off
+yet**: its three numbers are `TOGETHER`, and nothing else depends on them.
+
+- **Flowing Monk's count cut one Overflow into pieces.** He logs an `improve` after each body, between his gifts, so one Echo was four
+  beats: a number went up before its ribbon and the stock gold glow covered his card. An `improve` that answers an Overflow is now a
+  silent rider (`isOverflowTally`), as banked Gold is: his counter still moves, the glow no longer plays with it.
+- **A self-buff leaves no Shop record** (`captureBuffFx`), so `fireSummonOverflow` writes one for a card that buffed only itself.
+- An End of Turn gain now carries everything the beat's Overflow gave, not only that minion's share, so any one gain can draw all of it.
 
 ## The non-obvious parts
 
@@ -31,6 +48,8 @@ and slams (620 ms). A wave of light rolls out each way along the row, and every 
   machine drew it four times over.
 
 ## Measured
+
+Bicycle Bob, Flowing Monk, and all three with a Sylus: see the numbers in the PR; the same boards with and without.
 
 Two seeded fights at 1x (dev build, headless Chrome on the GPU, one run each): 20.8 s with the effect and 21.0 s with the old look; with two
 Squatimuses and a Sylus 15.7 s and 15.8 s. Both ways end on the same board, and so does a Skip pressed while the wolves are in the air.

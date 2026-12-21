@@ -629,6 +629,8 @@ export interface ShoutAgainFx {
   cardId: string;
   /** This repeat's own slices of `recruitBuffFx`, as [start, end): one for each effect the Shout has. */
   fx: [number, number][];
+  /** This repeat's own slice of `shopStirFx`, as [start, end). Absent when it gave the Shop nothing. */
+  stir?: [number, number];
   /** What this repeat alone gave the board (a repeat nested inside it keeps its own). */
   gains: { uid: string; attack: number; health: number }[];
   /** Cards that arrived on the board or in hand during it. */
@@ -652,6 +654,8 @@ export interface EchoAgainFx {
   /** This repeat's own slice of `recruitBuffFx`. */
   fxStart: number;
   fxEnd: number;
+  /** This repeat's own slice of `shopStirFx`, as [start, end). Absent when it gave the Shop nothing. */
+  stir?: [number, number];
   /** What this repeat alone gave the board (a repeat nested inside it keeps its own). */
   gains: { uid: string; attack: number; health: number }[];
   /** Cards that arrived on the board or in hand during it. */
@@ -766,6 +770,10 @@ export interface SotBeatFx {
   buffFx?: BuffFxEvent[];
   /** Where `buffFx` starts in the turn's `recruitBuffFx`, so a repeat's slices can be read against it. Only with a repeat. */
   buffFxAt?: number;
+  /** What this beat gave the Shop's minions (the SAME objects `shopStirFx` holds). */
+  stir?: ShopStirFx[];
+  /** Where `stir` starts in the turn's `shopStirFx`, so a repeat's slice can be read against it. Only with a repeat. */
+  stirAt?: number;
   /** The equip cues this beat stamped (the SAME objects `equipFx` holds): the rebuild's re-equip ring. */
   equipFx?: EquipFx[];
 }
@@ -843,6 +851,21 @@ export interface ShopBuffAllFx {
   /** The card whose effect raised the channel this action, when exactly one did — so a card-authored def
    *  (Contract Butcher's / Enigma's `shop-buff-shout`) can bind to the shop-wide moment (owner ask 2026-09-10). */
   sourceCardId?: string;
+}
+
+/** One minion trigger or one spell cast that gave the Shop's minions stats (R-SHOP-STIR-01, `shopStir.ts`), in the order they
+ *  went off. Presentation only. Never a rune, a Quest, an Equipment or a hero power: those keep their own look. */
+export interface ShopStirFx {
+  kind: 'minion' | 'spell';
+  /** The minion that gave it (kind `minion`, it may already have left the board), or the minion that cast the spell. */
+  sourceUid?: string;
+  /** The giver's card: the minion, or the spell. */
+  cardId: string;
+  /** The rune that cast the spell. With neither this nor `sourceUid` the player cast it. */
+  runeId?: string;
+  /** Every minion in the Shop got it (one that got it alone still counts), not picked ones. */
+  all: boolean;
+  hits: { uid: string; attack: number; health: number }[];
 }
 
 /** Croupier Ayse's five rewards. Ordered as the classic suit ranking with the Ace last (owner addition
@@ -2624,6 +2647,10 @@ export interface RunState {
    *  by diffing the channel, so any future card or quest that raises it animates with no extra wiring. */
   shopBuffAllFx?: ShopBuffAllFx;
   shopBuffAllFxSeq?: number;
+  /** Who buffed which Shop minion this action (`shopStir.ts`), one record per source per fire. Per-action scratch, cleared
+   *  at the top of `reduce`; the seq says it is new. */
+  shopStirFx?: ShopStirFx[];
+  shopStirFxSeq?: number;
   /** TRANSIENT (cleared by the reducer / the End-of-Turn projection after it stamps the FX): the card id
    *  `applyRunShopBuff` was last called on behalf of this action. Presentation-only — the FX stamp is still
    *  DIFFED off `tavernBuyBonus`; this only names who did it. */

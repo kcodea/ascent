@@ -48,6 +48,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/multicast-shimmer',
   'fx/quest-arrive',
   'fx/quest-shimmer',
+  'fx/reaping-wind',
   'fx/rise-wraith',
   'fx/rune-buff-trail-cast',
   'fx/sonic-thump',

@@ -360,11 +360,6 @@
         "fanOut": "buffedOn"
       }
     },
-    "sp_picnic": {
-      "spellCast": {
-        "def": "shop-buff-shout"
-      }
-    },
     "sparkplug": {
       "spellCast": {
         "def": "waking-rift-fx"

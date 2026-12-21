@@ -26,6 +26,7 @@ const ADVANCED: Record<string, string> = {
   shopFxSeq: 'prevShopFxSeq.current = committed.shopFxSeq',
   fodderEatenSeq: 'prevFodderSeq.current = committed.fodderEatenSeq',
   aleGrantSeq: 'prevAleSeq.current = committed.aleGrantSeq',
+  shopStirFxSeq: 'prevStirSeq.current = committed.shopStirFxSeq',
   shoutLinkFxSeq: 'prevShoutLinkSeq.current = committed.shoutLinkFxSeq',
 };
 

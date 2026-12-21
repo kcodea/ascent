@@ -50,6 +50,7 @@ import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } fr
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
+import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
@@ -1972,6 +1973,7 @@ const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolv
 let lastCaptainHornAt = -Infinity;
 /** When each Lightning Horns play was heard (performance.now), newest last (R-RACHEL-HORNS-01). */
 let rachelHornsHeard: number[] = [];
+let shopStirHeard: number[] = [];
 /** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
@@ -2250,6 +2252,19 @@ export const sfx = {
     const voices = (again ? HORNS_AGAIN : HORNS_FULL).flatMap(([at, clip, gain, rate, from, sec]: HornsCue) => {
       const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
       return playFxSound(clip, { gain: gain * level, rate, delayMs: at / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** Boot: have the Shop buffs' sounds decoded before the first one. */
+  warmShopStir: (): void => { for (const c of shopStirMix()) loadSample(c[1]); },
+  /** A SHOP BUFF (R-SHOP-STIR-01): one buff's cues. Buffs close together are softened, two in the same moment sound once. */
+  shopStir: (cues: readonly StirCue[], speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, level = stirLevel(shopStirHeard, now);
+    if (level <= 0) return null;
+    shopStirHeard = [...shopStirHeard.filter((t) => now - t < 1000), now];
+    const voices = cues.flatMap(([at, clip, gain, rate, from, sec]) => {
+      const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
+      return playFxSound(clip, { gain: gain * level, rate, delayMs: Math.max(0, at) / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },

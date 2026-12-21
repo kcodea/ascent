@@ -1,0 +1,79 @@
+/**
+ * R-SHOP-STIR-01 (owner 2026-12-20): who buffed which Shop minion. One record for each time a minion or a spell gives the Shop's
+ * minions stats, naming the giver, the minions that got it and exactly what each got. A rune, an Equipment and a Ruby leave none.
+ */
+import { describe, expect, it } from 'vitest';
+import { CARD_INDEX } from '@game/content';
+import { createRun, reduce, type Action, type BoardCard, type RunState, type ShopCard } from './index';
+import { offerBuyStats } from './recruit';
+
+const unit = (uid: string, cardId: string, golden = false): BoardCard => {
+  const c = CARD_INDEX[cardId]!;
+  return { uid, cardId, tribe: c.tribe, attack: c.attack, health: c.health, keywords: [...c.keywords], golden } as BoardCard;
+};
+const offer = (uid: string, cardId = 'stray'): ShopCard => ({ uid, cardId });
+const shopOf = (n: number): ShopCard[] => Array.from({ length: n }, (_, i) => offer(`s${i + 1}`));
+const at = (x: Partial<RunState>): RunState => ({ ...createRun(1), phase: 'recruit', embers: 40, tier: 6, board: [], hand: [], shop: shopOf(3), ...x });
+const stirs = (s: RunState) => s.shopStirFx ?? [];
+
+/** The one promise the effect rests on: what the records say is what the Shop gained. */
+function addsUp(before: RunState, after: RunState): void {
+  for (const o of after.shop) {
+    const was = before.shop.find((x) => x.uid === o.uid);
+    if (!was) continue;
+    const a = offerBuyStats(before, was), b = offerBuyStats(after, o), got = stirs(after).flatMap((r) => r.hits).filter((h) => h.uid === o.uid);
+    expect([o.uid, got.reduce((n, h) => n + h.attack, 0), got.reduce((n, h) => n + h.health, 0)]).toEqual([o.uid, b.attack - a.attack, b.health - a.health]);
+  }
+}
+const act = (s: RunState, a: Action): RunState => { const n = reduce(s, a); addsUp(s, n); return n; };
+
+describe('a minion gives it', () => {
+  it('Contract Butcher: the whole Shop, from him', () => {
+    const n = act(at({ hand: [unit('b', 'dm_butcher')] }), { type: 'play', uid: 'b', toIndex: 0 });
+    expect(stirs(n)).toMatchObject([{ kind: 'minion', sourceUid: 'b', cardId: 'dm_butcher', all: true }]);
+    expect(stirs(n)[0]!.hits.map((h) => h.uid)).toEqual(['s1', 's2', 's3']);
+    expect(n.shopStirFxSeq).toBe(1);
+  });
+  it('Market Tormentor: only the right-most one', () => {
+    const n = act(at({ hand: [unit('t', 'dm_tormentor')] }), { type: 'play', uid: 't', toIndex: 0 });
+    expect(stirs(n)).toMatchObject([{ kind: 'minion', sourceUid: 't', all: false, hits: [{ uid: 's3' }] }]);
+  });
+  it('Drakko: the repeat is its own record, and his repeat says which one', () => {
+    const n = act(at({ hand: [unit('t', 'dm_tormentor')], board: [unit('d', 'drummer')] }), { type: 'play', uid: 't', toIndex: 0 });
+    expect(stirs(n)).toHaveLength(2);
+    expect(n.shoutAgainFx?.map((r) => r.stir)).toEqual([[1, 2]]);
+  });
+  it('the next action starts clean', () => {
+    const n = act(at({ hand: [unit('b', 'dm_butcher')] }), { type: 'play', uid: 'b', toIndex: 0 });
+    const m = reduce(n, { type: 'roll' });
+    expect(stirs(m)).toEqual([]);
+    expect(m.shopStirFxSeq).toBe(1);
+  });
+});
+
+describe('a spell gives it', () => {
+  const cast = (cardId: string, x: Partial<RunState> = {}, targetUid?: string): RunState =>
+    act(at({ hand: [unit('sp', cardId)], ...x }), { type: 'play', uid: 'sp', ...(targetUid ? { targetUid } : {}) } as Action);
+  it('Staff of Guel: the whole Shop, from the player', () => {
+    const n = cast('staffofguel');
+    expect(stirs(n)).toEqual([{ kind: 'spell', cardId: 'staffofguel', all: true, hits: ['s1', 's2', 's3'].map((uid) => ({ uid, attack: 3, health: 3 })) }]);
+  });
+  it('Picnic: only the right-most one', () => {
+    expect(stirs(cast('sp_picnic'))).toMatchObject([{ kind: 'spell', cardId: 'sp_picnic', all: false, hits: [{ uid: 's3' }] }]);
+  });
+  it('a Shop with one minion in it still takes a whole-Shop buff as one', () => {
+    expect(stirs(cast('staffofguel', { shop: shopOf(1) }))).toMatchObject([{ all: true, hits: [{ uid: 's1' }] }]);
+  });
+  it('a targeted spell cast on a Shop minion', () => {
+    const n = cast('spiritfire', {}, 's2');
+    expect(stirs(n)).toMatchObject([{ kind: 'spell', cardId: 'spiritfire', all: false, hits: [{ uid: 's2' }] }]);
+  });
+  it('Veinstorm\'s Rubies have their own gem: no record', () => {
+    const n = reduce(at({ hand: [unit('sp', 'veinstorm')] }), { type: 'play', uid: 'sp' });
+    expect(n.veinstormFxSeq).toBe(1);
+    expect(stirs(n)).toEqual([]);
+  });
+  it('nothing in the Shop: no record', () => {
+    expect(stirs(cast('staffofguel', { shop: [] }))).toEqual([]);
+  });
+});

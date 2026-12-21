@@ -1,5 +1,5 @@
 import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
-import { CARD_INDEX, equipmentOf } from '@game/content';
+import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
@@ -469,7 +469,7 @@ export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefine
   if (!flags) return null;
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
   if (flags.matriarch && cardId === 'b2_runebloom') return '{{Triggers twice (Matriarch).}}';
-  if (flags.earthquaking && cardId === 'd2_scalechanter') return '{{Triggers twice (Earthquaking).}}';
+  if (flags.earthquaking && season1ForkBase(cardId) === 'd2_scalechanter') return '{{Triggers twice (Earthquaking).}}';
   if (flags.symphony && cardId === 'n2_conductor') return '{{Triggers twice (Symphony).}}';
   if (flags.brokerage && cardId === 'k_rubybroker') return '{{No per-turn limit (Brokerage).}}';
   if (flags.livingTreasure && cardId === 'gemheart-shard') return '{{Rebirth (Living Treasure).}}';

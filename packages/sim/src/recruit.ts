@@ -35,7 +35,7 @@ import { gratitudeMateArmed, gratitudeView } from './goldenGratitude';
 import { receiveLinkEnd, receiveLinkGain } from './duosLinks';
 import { duosCatchFromMate, duosListen, duosOnGild, duosOnPassed, duosOnSoldHandMeDowns, duosSaleShouldPass } from './duosRunes';
 import { runTallyUnions, tribeUnionKey, tribeUnionPlaysOf } from './runTally';
-import { REVELER_IDS, RUNE_INDEX, CARD_INDEX, EQUIPMENT_INDEX, STAR_DESTROYER, equipmentOf, recurringEotOwner, type EquipmentDefinition } from '@game/content';
+import { REVELER_IDS, RUNE_INDEX, CARD_INDEX, season1ForkBase, EQUIPMENT_INDEX, STAR_DESTROYER, equipmentOf, recurringEotOwner, type EquipmentDefinition } from '@game/content';
 import { equipIsNews, equipmentParams as equipmentParamsFor, grantEquipment as grantEquipmentToPlayer, armCalibration, unusedEquipmentCount } from './equipment';
 import { currentCollector } from './activeCollector';
 import { alignmentOf } from './alignment';
@@ -2535,6 +2535,28 @@ function spellCastsWithout(state: RunState, def: CardDef, card: Pick<BoardCard, 
 export function shopSpellBoardExtra(state: Pick<RunState, 'board'>, def: Pick<CardDef, 'spell' | 'gift' | 'ruby' | 'giftMulticast'>): number {
   if (!def.spell || def.gift || def.ruby || def.giftMulticast) return 0;
   return state.board.reduce((n, c) => n + (CARD_INDEX[c.cardId]?.shopSpellExtraCast ?? 0) * (c.golden ? 2 : 1), 0);
+}
+
+/**
+ * SUULOMADES (Season 1, owner planner 2026-12-21): "Your targeted spells cast on Dragons from hand cast an additional
+ * time." +`dragonTargetExtraCast` per copy on your board (x2 Gilded), ADDED like every "additional time" source, when
+ * the spell's aim is a Dragon: a friendly board minion (`isTribe`) or a Shop offer (`offerIsTribe`); All-types and
+ * added types count. `undefined` (no aim) = 0. Read-only: nothing is spent. The from-hand cast sites (a Shop spell, a
+ * Ruby, an aimed Whisper / multicast Gift) add it to their count once they know the target; a `singleCast` spell
+ * never multiplies, so its site skips this.
+ */
+export function dragonTargetExtraCasts(
+  state: Pick<RunState, 'board' | 'cardTribes'>,
+  target: { board?: BoardCard; offer?: ShopCard } | undefined,
+): number {
+  const aimedDragon = target?.board ? isTribe(target.board, 'dragon') : target?.offer ? offerIsTribe(state, target.offer, 'dragon') : false;
+  if (!aimedDragon) return 0;
+  return state.board.reduce((n, c) => n + (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) * (c.golden ? 2 : 1), 0);
+}
+/** Suulomades pulses when it adds casts (the Yazzus beat, R-FX-EPIC-FIRE-01). Presentation only. */
+export function stampDragonTargetCasts(state: RunState, extra: number): void {
+  if (extra <= 0) return;
+  stampEpicFire(state, state.board.filter((c) => (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) > 0).map((c) => c.uid));
 }
 
 /** Implosion's cast count: once by default, plus one more per Demon you control (so 1 + your Demons). Shared by
@@ -8388,7 +8410,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (params.aleOnly === true && !ALE_IDS.includes((payload as { spellDef?: CardDef } | undefined)?.spellDef?.id ?? '')) return;
     ARENA_EFFECTS.spellCastBuffAll(shopArena(ctx.state, self), params);
     // EARTHQUAKING (owner 2026-12-10): "Your Earthbreakers trigger twice."
-    if (self.cardId === 'd2_scalechanter' && ctx.state.questFlags?.runeEarthquaking) {
+    if (season1ForkBase(self.cardId) === 'd2_scalechanter' && ctx.state.questFlags?.runeEarthquaking) { // the Season 1 fork too
       procRuneId(ctx.state, 'rune_earthquaking');
       ARENA_EFFECTS.spellCastBuffAll(shopArena(ctx.state, self), params);
     }
@@ -13302,6 +13324,8 @@ export function fireOnBuyWatchers(state: RunState, bought: BoardCard): void {
 }
 
 export function fireOnGainCard(state: RunState, cardId?: string): void {
+  // QUEST (minion keyword), `gainCard` (Eugie, Season 1): "add N cards to your hand", one per card arriving.
+  tickMinionQuests(state, 'gainCard', 1);
   // RUNE OF HEAVY PAYROLL: a DWARF arriving in hand pays your left-most minion. Rides this chokepoint — the
   // shared "a card was granted to hand" hook — rather than the buy path, because "get" is the grant verb in
   // this game (a conjured / rewarded / drip-fed Dwarf all count; a purchase is `applyOnBuy`).

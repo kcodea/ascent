@@ -283,7 +283,7 @@ import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
 import { clearStirs, playStir } from './shopStir/stirFx';
-import { eotStirOf, holdStirs, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
+import { eotStirOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
 import { tribeGift } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
@@ -1541,7 +1541,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     const sfCost = opts.freeFirstBuy ? 0 : (opts.minionCost ?? own);
     return {
       name: c.name, cardId: c.id, tribe: c.tribe, tribe2: c.tribe2, universalTribe: !!c.universalTribe,
-      attack: c.attack + (card.atk ?? 0), health: c.health + (card.hp ?? 0), keywords: [...c.keywords],
+      attack: c.attack + (card.atk ?? 0) + (opts.eotBuff?.attack ?? 0), health: c.health + (card.hp ?? 0) + (opts.eotBuff?.health ?? 0), keywords: [...c.keywords],
       text: c.text, buffs: offerBuffs.length > 0 ? offerBuffs : undefined,
       cost: sfCost, costChanged: sfCost < own, tier: c.tier, starform: true,
       baseAttack: c.attack, baseHealth: c.health,
@@ -1562,7 +1562,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     const lt = liveCardText(c.id, { ...offerLiveTextParams(golden, opts, c.id), keywords: heldKeywords, noTripleReward: h.noTripleReward, noTripleRewardInShop: true });
     return {
       name: c.name, cardId: c.id, ...tribeFace(c, undefined, opts.cardTribes), universalTribe: !!c.universalTribe,
-      attack: Math.max(0, h.attack + (card.atk ?? 0)) + gild.attack, health: h.health + (card.hp ?? 0) + gild.health,
+      attack: Math.max(0, h.attack + (card.atk ?? 0)) + gild.attack + (opts.eotBuff?.attack ?? 0), health: h.health + (card.hp ?? 0) + gild.health + (opts.eotBuff?.health ?? 0),
       keywords: heldKeywords,
       text: lt.text, goldenText: lt.goldenText ?? c.goldenText, cost: opts.minionCost ?? CONFIG.minionCost, tier: c.tier, golden,
       buffs: heldBuffs.length > 0 ? heldBuffs : undefined,
@@ -7124,7 +7124,7 @@ export function Recruit() {
       });
       return { rec, hits };
     });
-    holdStirs(landed, speed, (uid) => (runRef.current.shop.find((o) => o.uid === uid)?.golden ? 2 : 1));
+    holdStirs(landed, speed);
     return landed.map((l) => l.hits);
   }, [findEl, castAtRef]);
   const prevStirSeq = useSwapRef(run.shopStirFxSeq ?? 0, swapped); // inits to current: a resumed save replays nothing
@@ -8916,8 +8916,7 @@ export function Recruit() {
       shopBuffed: (uid, attack, health) => {
         const hit = stirNow?.hits.get(uid);
         if (!stirNow || hit === undefined) return;
-        const n = runRef.current.shop.find((o) => o.uid === uid)?.golden ? 2 : 1;
-        holdStat(uid, { attack: attack * n, health: health * n }, { origin: 'cue', startAt: Math.max(0, stirNow.at + hit / (recorded?.speed ?? 1) - performance.now()) });
+        holdStruck(uid, { attack, health }, Math.max(0, stirNow.at + hit / (recorded?.speed ?? 1) - performance.now()));
         clangHeld = true;
       },
       // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01): the number itself rides the projection

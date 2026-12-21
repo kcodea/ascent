@@ -174,7 +174,7 @@ describe('the Shop plays the beats after the wipe (source pins)', () => {
     expect(RECRUIT).toContain('const prevSotSeq = useSwapRef(run.sotBeatFxSeq ?? 0, swapped);');
     const i = RECRUIT.indexOf('if (!sotBeatsMayPlay(run.phase, wipe)');
     expect(i).toBeGreaterThan(-1);
-    const block = RECRUIT.slice(i, i + 9200);
+    const block = RECRUIT.slice(i, RECRUIT.indexOf('}, [inCombat, wipe, run.phase, sotQueued]);', i) + 60); // the whole effect, whatever its length
     expect(block).toContain('pixiFx.heroPowerBurst(');
     expect(block).toContain('sfx.heroPower(src.id)');
     expect(block).toContain('pulseUnit(src.uid)');

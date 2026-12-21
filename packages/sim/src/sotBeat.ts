@@ -33,6 +33,7 @@ export function recordSotBeat(s: RunState, source: SotBeatSource, run: () => voi
   const procsBefore = s.runeProcs ?? {};
   const buffStart = s.recruitBuffFx.length;
   const equipStart = (s.equipFx ?? []).length;
+  const stirStart = (s.shopStirFx ?? []).length;
   const shoutStart = (s.shoutAgainFx ?? []).length;
   const echoStart = (s.echoAgainFx ?? []).length;
   run();
@@ -59,11 +60,12 @@ export function recordSotBeat(s: RunState, source: SotBeatSource, run: () => voi
   }
   const buffFx = s.recruitBuffFx.slice(buffStart);
   const equipFx = (s.equipFx ?? []).slice(equipStart);
+  const stir = (s.shopStirFx ?? []).slice(stirStart);
   const echoAgain = (s.echoAgainFx ?? []).slice(echoStart);
   const shoutAgain = (s.shoutAgainFx ?? []).slice(shoutStart);
   const hasProcs = Object.keys(procs).length > 0;
   const did = gains.length > 0 || gilds.length > 0 || keywords.length > 0 || summons.length > 0 || handGrants.length > 0 || shopAdds.length > 0
-    || gold > 0 || discovered > 0 || hasProcs || equipFx.length > 0
+    || gold > 0 || discovered > 0 || hasProcs || equipFx.length > 0 || stir.length > 0
     || shoutAgain.length > 0 || echoAgain.length > 0;
   if (!did && !opts?.always) return;
   pushSotBeat(s, {
@@ -80,6 +82,7 @@ export function recordSotBeat(s: RunState, source: SotBeatSource, run: () => voi
     ...(shoutAgain.length ? { shoutAgain } : {}),
     ...(echoAgain.length ? { echoAgain } : {}),
     ...(buffFx.length ? { buffFx, ...(shoutAgain.length || echoAgain.length ? { buffFxAt: buffStart } : {}) } : {}),
+    ...(stir.length ? { stir, ...(shoutAgain.length || echoAgain.length ? { stirAt: stirStart } : {}) } : {}),
     ...(equipFx.length ? { equipFx } : {}),
   });
 }

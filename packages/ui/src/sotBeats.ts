@@ -60,6 +60,7 @@ export type SotCue =
   | { at: number; kind: 'pulse'; beat: number; source: Source; procs?: SotBeatFx['procs']; equipFx?: SotBeatFx['equipFx'] }
   | { at: number; kind: 'gain'; beat: number; source: Source; uid: string; attack: number; health: number; /** The repeat of Drakko's or Sylus's that gave it. */ repeat?: SotRepeat }
   | { at: number; kind: 'keyword'; beat: number; source: Source; uid: string; keyword: string; index: number }
+  | { at: number; kind: 'shopStir'; beat: number; source: Source; /** What this beat gave the Shop's minions (R-SHOP-STIR-01). */ stirs: NonNullable<SotBeatFx['stir']> }
   | { at: number; kind: 'arrive'; beat: number; source: Source; zone: SotArrivalZone; uid: string }
   | { at: number; kind: 'shoutAgain'; beat: number; source: Source; repeat: NonNullable<SotBeatFx['shoutAgain']>[number] }
   | { at: number; kind: 'echoAgain'; beat: number; source: Source; repeat: NonNullable<SotBeatFx['echoAgain']>[number] };
@@ -108,6 +109,10 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
       return { ...g, attack: Math.max(0, g.attack - mine.reduce((n, x) => n + x.attack, 0)), health: Math.max(0, g.health - mine.reduce((n, x) => n + x.health, 0)) };
     }).filter((g) => g.attack > 0 || g.health > 0);
     const arrivals = sotArrivals(b);
+    // What it gave the Shop's minions leaves with its first gain; what a repeat gave leaves with that repeat.
+    const stirOf = (r: SotRepeat): NonNullable<SotBeatFx['stir']> => (r.stir ? (b.stir ?? []).slice(r.stir[0] - (b.stirAt ?? 0), r.stir[1] - (b.stirAt ?? 0)) : []);
+    const repeated = new Set(repeats.flatMap((r) => stirOf(r.repeat))), stirs = (b.stir ?? []).filter((x) => !repeated.has(x));
+    if (stirs.length) { last = first; cues.push({ at: first, kind: 'shopStir', beat: i, source: b.source, stirs }); }
     gains.forEach((g, j) => {
       last = first + j * SOT_GAIN_STAGGER_MS;
       cues.push({ at: last, kind: 'gain', beat: i, source: b.source, uid: g.uid, attack: g.attack, health: g.health });
@@ -127,6 +132,8 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
       const { repeat } = r, shout = r.kind === 'shoutAgain';
       const stir = last < 0 ? first : last + (shout ? BEAT_AFTER_MS : ECHO_AGAIN_AFTER_MS), pay = stir + (shout ? BEAT : ECHO_AGAIN).payout;
       last = pay;
+      const theirs = stirOf(repeat).filter((x) => repeated.delete(x)); // a repeat inside another: each buff leaves once
+      if (theirs.length) cues.push({ at: pay, kind: 'shopStir', beat: i, source: b.source, stirs: theirs });
       cues.push({ at: stir, beat: i, source: b.source, ...r });
       repeat.gains.forEach((g, j) => { last = pay + j * SOT_GAIN_STAGGER_MS; cues.push({ at: last, kind: 'gain', beat: i, source: b.source, ...g, repeat }); });
       const from = last;
@@ -148,6 +155,10 @@ export function holdSotGains(prev: SotHeld | null, beats: readonly SotBeatFx[]):
     for (const g of b.gains) {
       const cur = out[g.uid] ?? { attack: 0, health: 0 };
       out[g.uid] = { attack: cur.attack + g.attack, health: cur.health + g.health };
+    }
+    for (const h of (b.stir ?? []).flatMap((x) => x.hits)) {
+      const cur = out[h.uid] ?? { attack: 0, health: 0 };
+      out[h.uid] = { attack: cur.attack + h.attack, health: cur.health + h.health };
     }
   }
   return Object.keys(out).length ? out : null;
@@ -197,6 +208,10 @@ export function holdSotBeats(prev: SotHolds, beats: readonly SotBeatFx[]): SotHo
 export function releaseSotCue(prev: SotHolds, cue: SotCue): SotHolds {
   if (cue.kind === 'gain') {
     const stats = releaseSotGain(prev.stats, cue.uid, cue.attack, cue.health);
+    return stats === prev.stats ? prev : { ...prev, stats };
+  }
+  if (cue.kind === 'shopStir') {
+    const stats = cue.stirs.flatMap((x) => x.hits).reduce((h, x) => releaseSotGain(h, x.uid, x.attack, x.health), prev.stats);
     return stats === prev.stats ? prev : { ...prev, stats };
   }
   if (cue.kind !== 'arrive') return prev;

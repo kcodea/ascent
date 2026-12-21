@@ -5,6 +5,7 @@ import { giftEnd } from './choreo/partingGift';
 import { isGiftHit } from './jensenGift/giftTiming';
 import { isOverflowTally } from './choreo/overflowBodies';
 import { isQuestBeat } from './choreo/questBeats';
+import { shopNoteOf } from './shopStir/shopNote';
 
 /**
  * Group the combat event log into **beats** for the replay clock. A beat is one "moment" shown for a fixed
@@ -46,8 +47,11 @@ export const RIDER_TYPES = new Set<CombatEvent['type']>([
   // exactly the beats it would have without the keyword (an `evolve` is the ordinary `ascend` that follows).
   'minionQuestProgress', 'minionQuestComplete',
 ]);
+/** A Shop buff told in a fight rides too (R-SHOP-STIR-02): an Echo's pop-up opens where the minion fell, as it falls, instead of a
+ *  beat later, and adds no time to the fight. */
 /** A Quest completion the replay STAGED as its own beat (`choreo/questBeats.ts`) is no rider: it stands alone. */
-export const isRider = (e: CombatEvent): boolean => e.wave === undefined && ((RIDER_TYPES.has(e.type) && !isQuestBeat(e)) || isOverflowTally(e));
+export const isRider = (e: CombatEvent): boolean =>
+  e.wave === undefined && ((RIDER_TYPES.has(e.type) && !isQuestBeat(e)) || isOverflowTally(e) || shopNoteOf(e) !== null);
 
 export const RESULT_TYPES = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',

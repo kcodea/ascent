@@ -51,6 +51,8 @@ import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from '
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
+import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
+import { fightStirMix } from './shopStirFight/fightMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import { TRIBE_MIX, tribeLevel } from './tribeBuff/tribeMix';
 import type { TribeLook } from './tribeBuff/tribeTiming';
@@ -912,7 +914,7 @@ const VISTA_TRIP_LAYERS: Record<VistaTripCue, readonly WipeLayer[]> = {
   portal: [{ clip: 'triggerglow', category: 'vistaportal' }, { clip: 'fx/whoosh-03', category: 'vistadive' },
     { clip: 'fx/alexis_gaming_cam-woosh-long-cartoon-370386', category: 'vistawoosh', offset: 0.25 }],
   dive: [{ clip: 'fx/djartmusic-christmas-sparkle-whoosh-1-275404', category: 'vistasparkle', offset: 1.1, duration: 0.9, fadeMs: 250 },
-    { clip: 'fx/soumages-magic-spell-333896', category: 'vistaspell', offset: 0.45, duration: 1.5, fadeInMs: 200, fadeMs: 600 }],
+    { clip: 'fx/soumages-magic-spell-333896', category: 'vistaspell', offset: 0.45, duration: 1.5, fadeInMs: 200, fadeMs: 600 }], // the file holds only its first 2.3 s: a phone kept all 6.8 s of it
   title: [{ clip: 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160', category: 'vistatitle', offset: 0.1, duration: 1, fadeMs: 300 }],
 };
 /**
@@ -1975,6 +1977,8 @@ const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolv
 let lastCaptainHornAt = -Infinity;
 /** When each Lightning Horns play was heard (performance.now), newest last (R-RACHEL-HORNS-01). */
 let rachelHornsHeard: number[] = [];
+/** When each Shop buff was heard (performance.now), newest last (R-SHOP-STIR-01). */
+let shopStirHeard: number[] = [];
 /** When each tribe buff was heard (performance.now), newest last (R-TRIBE-BUFF-01). */
 let tribeBuffsHeard: number[] = [];
 /** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
@@ -2266,6 +2270,19 @@ export const sfx = {
     const voices = (again ? HORNS_AGAIN : HORNS_FULL).flatMap(([at, clip, gain, rate, from, sec]: HornsCue) => {
       const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
       return playFxSound(clip, { gain: gain * level, rate, delayMs: at / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** Boot: have the Shop buffs' sounds decoded before the first one. */
+  warmShopStir: (): void => { if (!LITE_ART) for (const c of [...shopStirMix(), ...fightStirMix(true)]) loadSample(c[1]); },
+  /** A SHOP BUFF (R-SHOP-STIR-01): one buff's cues. Buffs close together are softened, two in the same moment sound once. */
+  shopStir: (cues: readonly StirCue[], speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, level = stirLevel(shopStirHeard, now);
+    if (level <= 0) return null;
+    shopStirHeard = [...shopStirHeard.filter((t) => now - t < 1000), now];
+    const voices = cues.flatMap(([at, clip, gain, rate, from, sec]) => {
+      const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
+      return playFxSound(clip, { gain: gain * level, rate, delayMs: Math.max(0, at) / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },

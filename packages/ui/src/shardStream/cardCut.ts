@@ -56,7 +56,7 @@ export const cardReady = (card: Element): boolean => drawable(card.querySelector
 /** Paint a card as it looks now, without its numbers. `light`: only its shape matters (it will be drawn as one flat colour),
  *  with the Attack and Health badges left out so the numbers read on top of it. `box`: for a tilted card (`levelBox`).
  *  `shape`: the frame's picture already decoded, in place of the one on the card. */
-export function paintCard(card: Element, light = false, box: Box = drawnBox, shape: ImageBitmap | null = null): HTMLCanvasElement | null {
+export function paintCard(card: Element, light = false, box: Box = drawnBox, shape: CanvasImageSource | null = null): HTMLCanvasElement | null {
   const f = frameBox(card, box);
   if (!f) return null;
   const c = document.createElement('canvas');

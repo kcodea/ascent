@@ -61,6 +61,9 @@ import { ECHO_BURST_MS, SKULL } from './grimSkull/skullTiming';
 import { hornBeatMs, hornFires, hornsBySource } from './choreo/captainHorn';
 import { clearHorns, soundHorn } from './captainHorn/hornFx';
 import { clearStorms, stormRow } from './rachelHorns/hornsFx';
+import { clearPops, playPop } from './shopStir/fightFx';
+import { CARD_FRAME, popHoldMs, popsIn } from './shopStir/fightPlan';
+import { POP, POP_HOME_MS, POP_SWING } from './shopStir/stirTiming';
 import { clearTribeBuffs, tribeReach, type TribeEnd } from './tribeBuff/tribeFx';
 import type { TribeLook } from './tribeBuff/tribeTiming';
 import { rachelFiresByTick, rowFar } from './rachelHorns/hornsPlan';
@@ -2876,6 +2879,7 @@ export function useCombatReplay(
     giftPlaysRef.current.clear();
     clearHorns(); // …and Warhorn Captain's horns, with theirs
     clearStorms(); // …and Rad Rachel's lightning
+    clearPops(); // …and the Shop buffs' pop-ups
     clearWraiths(); // …and Squatimus's Overflows, with their sound
     payoutPlaysRef.current.clear();
     clearTribeBuffs(); // …and the tribes' buff effects, with their sound
@@ -4043,36 +4047,24 @@ export function useCombatReplay(
         }
       }
     }
-    // SHOP BUFF earned mid-combat (Demon Horse and friends). Unlike the Imp buff — which already blooms the
-    // board aura-wash off its `tribeAura` event — this one accumulated with NO cue at all and only showed up in
-    // the next shop, so the moment it was earned looked like nothing happened (owner report 2026-07-31). Rides
-    // the same `sc` narration shape spell power and Ruby power use, with the identical player-side gate.
-    let shopBuffAnchor: { cx: number; cy: number; uid: string } | null = null;
-    for (let i = beat.start; i < beat.end; i++) {
-      const e = events[i];
-      if (!e || e.type !== 'sc' || !e.source || !e.text) continue;
-      const m = /^\+(-?\d+)\/\+(-?\d+) Shop$/.exec(e.text);
-      if (!m) continue;
-      const gA = Number(m[1]), gH = Number(m[2]);
-      if (gA <= 0 && gH <= 0) continue;
-      if (!playerUids.has(e.source)) continue;
-      const a = anchorOf(e.source);
-      if (!a) continue;
-      const { cx, cy, h } = a;
-      floatSpellPowerNumber(cx, cy - h * 0.3, gA, gH);
-      shopBuffAnchor = { cx, cy, uid: e.source };
-    }
-    // The authored shop-buff bloom, in the LUNGE with the number — because the `sc` is now absorbed into the
-    // attack wind-up (choreo/compile.ts), this block runs at the attack beat's presentation. Previously the
-    // bloom ONLY played later, over the shop row, on return to recruit (reducer's `tavernBuyBonus` diff) — so a
-    // Shop buff earned mid-combat had no on-attack bloom (owner report 2026-08-18). ONE camera-anchored play per
-    // beat (deduped over several shop-buffers), anchored at the last buffer for any source/target layers; the
-    // shop-row confirmation on return still fires there, a different surface. The def is the owner-authored
-    // `shop-buff-purple` (2026-09-02), which replaced the stripped stock `shop-buff-aura` on both surfaces.
-    if (shopBuffAnchor) {
-      const camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-      const at = { x: shopBuffAnchor.cx, y: shopBuffAnchor.cy };
-      playDef('shop-buff-purple', { source: at, target: at, camera }, { uids: { source: shopBuffAnchor.uid, target: shopBuffAnchor.uid }, index: 0 });
+    // SHOP BUFFS EARNED IN THE FIGHT (R-SHOP-STIR-02): the word Shop above the minion that gave it, wherever it stands, and
+    // the light along the Shop's edge of the board. Yours only, as before. A Rally's goes off in the middle of the backswing;
+    // an Echo's as its minion falls.
+    const pops = popsIn(events, beat.start, beat.end, (uid) => playerUids.has(uid));
+    if (pops.length > 0) {
+      const foes = [...swept].filter((uid) => unitSides.get(uid) === 'enemy').map((uid) => rects.get(uid)!.cy).sort((x, y) => x - y);
+      // A card's size off the whole board, so a giver caught mid-swing does not size its own pop-up.
+      const widths = [...swept].map((uid) => rects.get(uid)!.w).sort((x, y) => x - y);
+      for (const p of pops) {
+        const at = anchorOf(p.uid);
+        if (!at) continue;
+        let fell = false;
+        for (let i = beat.start; i < beat.end && !fell; i++) { const e = events[i]; fell = e?.type === 'death' && e.target === p.uid; }
+        const delayMs = beat.primary.type === 'attack' ? POP_SWING.at
+          : fell ? (beat.deathWaitMs ?? 0) + (attackerOfImpact(beats, beatIdx - 1) === p.uid ? POP_HOME_MS : 0) : 0;
+        playPop({ ...p, giver: { x: at.cx, y: at.cy }, cardW: (widths[widths.length >> 1] ?? at.w) * CARD_FRAME, foeY: foes[foes.length >> 1] ?? null, fell, speed: combatSpeedRef.current, delayMs });
+        consequenceLedgerRef.current.note(performance.now(), (delayMs + p.fires[p.fires.length - 1]!.at + POP.gone) / combatSpeedRef.current);
+      }
     }
     // RUN-WIDE TRIBE AURA rose this beat (Ryme, Anubis's Lantern of Souls, Deathswarmer, …): bloom the board
     // aura-wash, the SAME cue the recruit phase shows off `auraFxSeq`. Player side only — the wash is a
@@ -5077,7 +5069,9 @@ export function useCombatReplay(
           // The absorbed forced Echo's stillness before the strike — the parked swing's lead, on the wind-up.
           // …plus the card's own On Rally hold (`holdMs`): Gasket's damage pass waits for the sizzle in its Rally clip.
           windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0) + clangWindupExtraMs(clangSwings(events, cur, cardIds))
-            + grimWindupExtraMs(windupSkulls, RALLY_PAUSE_MS + getLungeConfig().buffLeadMs + getLungeConfig().windupSettleMs),
+            + grimWindupExtraMs(windupSkulls, RALLY_PAUSE_MS + getLungeConfig().buffLeadMs + getLungeConfig().windupSettleMs)
+            // …plus the last repeat of its own Shop buff, which must have played before the swing goes out (R-SHOP-STIR-02).
+            + (rallies ? popHoldMs(popsIn(events, cur.start, cur.end, (uid) => playerUidsOfFight.has(uid)), atkUid, getLungeConfig().windupDur * 1000, RALLY_PAUSE_MS + (windupStatChange ? getLungeConfig().buffLeadMs + getLungeConfig().windupSettleMs : 0)) : 0),
           // Supplying this does two things: it fires the stock buff cues at the top of the wind-up, AND it is
           // what switches the wind-up PAUSE on (see `windupPauseS` in `channels/lunge.ts`). For a Ruby or an
           // aura both lists are empty and the callback fires nothing — the gem and the board wash are told by

@@ -282,6 +282,8 @@ import { grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
+import { clearStirs, playStir } from './shopStir/stirFx';
+import { eotStirOf, holdStirs, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
 import { tribeGift } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
@@ -330,7 +332,7 @@ import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shieldGainMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
-import { bindingDefIds, bindingFor, castFxReplacesTendril } from './choreo/bindings';
+import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
 import { ancientOfLabel, pickedAncientOf } from './fx/ancientTendrils';
 import { triggerFxFor } from './choreo/stockTriggerFx';
 import { QUICK_SALE_ID } from './sellMedallion';
@@ -1216,6 +1218,7 @@ interface ShopViewOpts {
    *  (Moira re-firing Market Tormentor / Contract Butcher's Shout). Added to the DISPLAYED stats so the number
    *  ticks up in real time on the beat, rather than jumping only after the phase commits (owner ask 2026-08-12).
    *  In effective (post-golden, display) terms — it comes straight from `offerBuyStats` deltas. */
+  /** A number still on its way: added by an End of Turn beat, or (below zero) held back until its Start of Turn beat. */
   eotBuff?: { attack: number; health: number };
   spellCostMod?: number;
   cardBuffs?: Record<string, { attack: number; health: number }>;
@@ -2151,7 +2154,8 @@ export function Recruit() {
     // Both are no-ops when the monitor is off. See docs/performance.md §5.
     perfMonitor.count('recruit:moment scan');
     const cur = runRef.current;
-    const moments = recruitMomentsSince(drakkoPlan ? { ...cur, recruitBuffFx: cur.recruitBuffFx.filter((b) => !drakkoPlan.owned.has(b)) } : cur, prevRecruitSeqs.current); // a Drakko repeat's play on its beat
+    const moments = recruitMomentsSince(drakkoPlan ? { ...cur, recruitBuffFx: cur.recruitBuffFx.filter((b) => !drakkoPlan.owned.has(b)) } : cur, prevRecruitSeqs.current) // a Drakko repeat's play on its beat
+      .filter((m) => m.kind !== 'shopBuffAll' || ownsShopBuffFx(m.sourceCardId) || !stirsCover(cur.shopStirFx, m.attack ?? 0, m.health ?? 0)); // a minion's or a spell's own mist shows it (R-SHOP-STIR-01)
     captureRecruitSeqs(cur, prevRecruitSeqs.current);   // in place — no allocation on the per-action path
     if (moments.length === 0) return;
     perfMonitor.count('recruit:moment fired', moments.length);
@@ -4814,6 +4818,11 @@ export function Recruit() {
     () => foldShopRefills(foldLassoHolds(run.shop, lassoHolds) as ShopCard[], eotRefills),
     [run.shop, lassoHolds, eotRefills],
   );
+  // A Start of Turn buff on a Shop minion is held off its number until its beat, as a board minion's is (R-SHOP-STIR-01).
+  const shopNumbers = useMemo(() => {
+    const held = sotHeld ? run.shop.filter((o) => sotHeld[o.uid]) : [];
+    return held.length ? { ...(eotShopStats ?? {}), ...Object.fromEntries(held.map((o) => [o.uid, { attack: -sotHeld![o.uid]!.attack, health: -sotHeld![o.uid]!.health }])) } : eotShopStats;
+  }, [sotHeld, run.shop, eotShopStats]);
   const shopViewCache = useSwapRef(new Map<string, ShopViewCacheEntry<CardView>>(), swapped); // per-offer signature memo — see shopViewCache.ts
   const spellViewCache = useSwapRef<CardView | null>(null, swapped);
   const refViewCache = useSwapRef(new Map<string, CardView[]>(), swapped);
@@ -4829,7 +4838,7 @@ export function Recruit() {
       // ONE opts builder for every Shop offer (`shopOfferOpts`), the spell slot included; the live-text half is built once
       // per rebuild and shared across the row.
       const base = liveOptsFromRun(run);
-      const optsFor = (o: ShopCard): ShopViewOpts => shopOfferOpts(run, o, { cardBuffsLive, eotShopStats }, base);
+      const optsFor = (o: ShopCard): ShopViewOpts => shopOfferOpts(run, o, { cardBuffsLive, eotShopStats: shopNumbers }, base);
       const built = buildShopViews(shopWithHolds, optsFor, (o, opts) => shopView(o, opts), shopViewCache.current, (fresh, prev) => stabilizeView(fresh, prev) ?? fresh);
       shopViewCache.current = built.cache;
       return built.views;
@@ -4846,7 +4855,7 @@ export function Recruit() {
     // DEP COMPLETENESS BY CONSTRUCTION (2026-10-14): `shopOfferOpts` reads the run broadly (it is the same builder the
     // spell slot and Discover use), so the memo keys on `run` itself; `buildShopViews`' per-offer signature keeps an
     // unchanged offer's view (and its `Card` memo) when the rebuild finds nothing new.
-    [shopWithHolds, run, cardBuffsLive, eotShopStats],
+    [shopWithHolds, run, cardBuffsLive, shopNumbers],
   );
   const spellView = useMemo(
     () => {
@@ -7102,6 +7111,38 @@ export function Recruit() {
   }, [run]);
   useEffect(() => () => { echoTimersRef.current.forEach(window.clearTimeout); echoTimersRef.current = []; echoLeftRef.current = []; clearEchoAgain(); }, [screenId]);
 
+  /* A BUFF ON THE SHOP'S MINIONS (R-SHOP-STIR-01): purple mist from the pointer (a spell) or from just above the minion that gives
+     it, round each Shop minion that gets it. Each number goes up as the mist lands on that minion. */
+  const castAtRef = useSwapRef<{ x: number; y: number } | null>(null, swapped); // where the player let the last spell go
+  const playShopStirs = useCallback((cues: readonly StirCueAt[], speed = 1): ReadonlyMap<string, number>[] => {
+    const landed = cues.map(({ rec, at }) => {
+      const giver = rec.sourceUid ? findEl(rec.sourceUid) as HTMLElement | null : null, gone = rec.sourceUid && !giver ? departedCentreRef.current.get(rec.sourceUid) : undefined;
+      const hits = playStir({
+        from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : castAtRef.current,
+        giver, giverAt: giver ? restingCenterOf(giver) : gone ?? null, all: rec.all, speed, delayMs: at,
+        to: rec.hits.map((h) => ({ uid: h.uid, el: document.querySelector(`[data-zone="tavern"] .row .card[data-uid="${CSS.escape(h.uid)}"]`) })),
+      });
+      return { rec, hits };
+    });
+    holdStirs(landed, speed, (uid) => (runRef.current.shop.find((o) => o.uid === uid)?.golden ? 2 : 1));
+    return landed.map((l) => l.hits);
+  }, [findEl, castAtRef]);
+  const prevStirSeq = useSwapRef(run.shopStirFxSeq ?? 0, swapped); // inits to current: a resumed save replays nothing
+  useLayoutEffect(() => {
+    if ((run.shopStirFxSeq ?? 0) === prevStirSeq.current) return;
+    prevStirSeq.current = run.shopStirFxSeq ?? 0;
+    if (run.phase !== 'recruit' || inCombat || wipe !== 'idle') return; // a Start of Turn beat plays its own after the wipe
+    const all = run.shopStirFx ?? [], sotOwned = new Set((run.sotBeatFx ?? []).flatMap((b) => b.stir ?? []));
+    // A repeat Drakko or Sylus adds pays on its own beat; what a fallen minion's Echo gives waits for its skull.
+    const lead = shopDestroyBeatRemainingMs();
+    const beats = [...(drakkoPlan?.cues ?? []).map((c) => ({ c, lead })), ...(echoPlan?.cues ?? []).map((c) => ({ c, lead: 0 }))]
+      .flatMap(({ c, lead: from }) => (c.kind === 'pay' && c.repeat.stir ? [{ at: from + c.at, stir: c.repeat.stir }] : []));
+    const beatAt = (i: number): number | null => beats.filter((b) => b.stir[0] <= i && i < b.stir[1]).sort((a, b) => (a.stir[1] - a.stir[0]) - (b.stir[1] - b.stir[0]))[0]?.at ?? null;
+    const cues = planStirs(all, beatAt).filter((c) => !sotOwned.has(c.rec));
+    playShopStirs(cues.map((c) => (lead > 0 && beatAt(all.indexOf(c.rec)) === null && c.rec.sourceUid && !run.board.some((b) => b.uid === c.rec.sourceUid) ? { ...c, at: c.at + lead } : c)));
+  }, [run.shopStirFxSeq]);
+  useEffect(() => clearStirs, [screenId]);
+
   const prevSotSeq = useSwapRef(run.sotBeatFxSeq ?? 0, swapped); // inits to current: a resumed save never replays a stale beat
   const sotQueueRef = useSwapRef<NonNullable<RunState['sotBeatFx']>>([], swapped);
   const sotTimersRef = useRef<number[]>([]);
@@ -7219,6 +7260,12 @@ export function Recruit() {
       }
       if (cue.kind === 'shoutAgain') { playSecondBeat({ drakko: beatEndOf(cue.repeat.sourceUid), minion: beatEndOf(cue.repeat.targetUid) }); return; }
       if (cue.kind === 'echoAgain') { playEchoAgain({ sylus: echoEndOf(cue.repeat.sourceUid), body: echoEndOf(cue.repeat.targetUid), ghost: false }); return; }
+      // The mist takes each Shop number over in the one frame that lets it go (R-SHOP-STIR-01).
+      if (cue.kind === 'shopStir') {
+        playShopStirs(planStirs(cue.stirs));
+        flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+        return;
+      }
       // WARHORN CAPTAIN'S SHOUT, set off by an Ancient: the horn sounds from him, and the number waits for it (R-CAPTAIN-HORN-01).
       if (cue.kind === 'gain') {
         const horns = sotHornsOn(beats[cue.beat]!, cue.uid, cue.repeat), each = (Math.max(0, cue.attack) + Math.max(0, cue.health)) / horns.reduce((n, h) => n + h.fires, 0);
@@ -8579,6 +8626,9 @@ export function Recruit() {
     let tickFxIntensity = 1;
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
+    // The buff the current beat gives the Shop's minions, and when its mist left (R-SHOP-STIR-01).
+    const stirByBeat = new Map<string, { rec: StirRecord; at: number; hits: ReadonlyMap<string, number> } | null>();
+    let stirNow: { rec: StirRecord; at: number; hits: ReadonlyMap<string, number> } | null = null;
     let clangHeld = false; // Lieutenant Thane's swing (R-THANE-CLANG-01), Warhorn Captain's horn, Grim's mask or Flashover's fuse placed a hold in this tick
     /** Grim's Echo gives this minion its share: its number waits for the shard (R-GRIM-SKULL-01). False: he is nowhere on screen. */
     const grimGain = (from: string, at: { x: number; y: number } | null, uid: string, attack: number, health: number): boolean => {
@@ -8630,6 +8680,7 @@ export function Recruit() {
       // The RUN-WIDE shop buff (Staff of Guel, Soul Defiler's cast of it) on its beat: the same shop-wide cue the Shop and
       // the legacy End-of-Turn path play; the authoritative path drew nothing (owner 2026-09-24, every source).
       shopBuffAll: (attack, health, sourceCardId) => {
+        if (stirNow?.rec.all) return; // that minion's mist shows it (R-SHOP-STIR-01)
         runRecruitMomentCues(
           { kind: 'shopBuffAll', recipients: runRef.current.shop.map((o) => ({ uid: o.uid, count: 1 })), attack, health, ...(sourceCardId ? { sourceCardId } : {}) },
           {
@@ -8861,7 +8912,14 @@ export function Recruit() {
         const a = anchorsForUnits(null, uid); // no source: the anchors fold onto the dying unit
         if (a) playDef('death-dissolve', a, { uids: { source: null, target: uid } });
       },
-      shopBuffed: () => { /* the shop climb is driven by the projection's shopStats */ },
+      // The climb is the projection's `shopStats`; a minion's own buff withholds each number until its mist lands (R-SHOP-STIR-01).
+      shopBuffed: (uid, attack, health) => {
+        const hit = stirNow?.hits.get(uid);
+        if (!stirNow || hit === undefined) return;
+        const n = runRef.current.shop.find((o) => o.uid === uid)?.golden ? 2 : 1;
+        holdStat(uid, { attack: attack * n, health: health * n }, { origin: 'cue', startAt: Math.max(0, stirNow.at + hit / (recorded?.speed ?? 1) - performance.now()) });
+        clangHeld = true;
+      },
       // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01): the number itself rides the projection
       // (`eotResources` → the Tier / Refresh / Gold props below), and THIS is the moment it moves: the authored
       // `self-buff-burst` on the control that owns the number (Rune of Shopkeep and Tradesman × Time on the Tier
@@ -8976,6 +9034,11 @@ export function Recruit() {
         // A sped-up accent tick draws its ribbons lighter (R-REPEAT-05); the chain's first tick plays as authored.
         tickFxIntensity = repeatTickFxIntensity(beat.pace);
         impBeat = impBeats.has(delivery.beatId);
+        if (!stirByBeat.has(beat.id) && (consequence.type === 'shopChanged' || consequence.type === 'auraChanged')) {
+          const rec = beat.pace && !beat.pace.accent ? null : eotStirOf(beat, timeline.consequenceDeliveries, runRef.current.shop.filter((o) => !CARD_INDEX[o.cardId]?.spell).length);
+          stirByBeat.set(beat.id, rec && { rec, at: performance.now(), hits: playShopStirs([{ rec, at: 0 }], recorded?.speed ?? 1)[0]! });
+        }
+        stirNow = stirByBeat.get(beat.id) ?? null;
         soulBeat = soulBeats.has(delivery.beatId);
         try { presentConsequence({ consequence, beat, ctx: presenterCtx }); } finally { tickFxIntensity = 1; }
       },
@@ -9144,6 +9207,7 @@ export function Recruit() {
         prevFodderHoldSeq.current = committed.fodderEatenSeq;
         prevRubyLandedSeq.current = committed.rubyLandedFxSeq;
         prevAleSeq.current = committed.aleGrantSeq;
+        prevStirSeq.current = committed.shopStirFxSeq ?? 0; // buffs on the Shop's minions left on their beats (R-SHOP-STIR-01)
         setDrakkoSeqSeen(committed.shoutAgainFxSeq ?? 0); // Drakko's repeats played on their beats (R-DRAKKO-BEAT-01)
         setEchoSeqSeen(committed.echoAgainFxSeq ?? 0); // Sylus's repeats played on their beats (R-SYLUS-ECHO-AGAIN-01)
         prevShoutLinkSeq.current = committed.shoutLinkFxSeq; // Dawnclaw / Mykel chains played on their beats (R-SHRIEKER-BEATS-01)
@@ -9843,6 +9907,9 @@ export function Recruit() {
         // A RUBY plays no spell-cast burst: its gem landing (`ruby-gem-apply`) IS its cast effect (owner 2026-11-10:
         // "remove it for all ruby target spells").
         if (CARD_INDEX[a.cardId]?.ruby) return;
+        castAtRef.current = a.at;
+        // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
+        if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (a.targetUid) {
           const target = a.targetUid;
           if (bindingFor(a.cardId, 'spellCast')) fireSpellCastFx(a.cardId, a.at, a.card);

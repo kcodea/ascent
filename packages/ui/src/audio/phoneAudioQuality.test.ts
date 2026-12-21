@@ -201,13 +201,14 @@ describe('clip index (the shipped defs + bindings)', () => {
     const heroes = [...new Set(bankNames().filter((n) => n.startsWith('heroes/')).map((n) => n.slice(7).split('.')[0]!))]
       .map((h) => idx.forHero(h).reduce((s, c) => s + phoneBytes(c), 0)).sort((a, b) => b - a).slice(0, 4).reduce((s, x) => s + x, 0);
     const shared = new Set(idx.code);
-    const attackBytes = (style: string): number => idx.forAttack(style).filter((c) => !shared.has(c)).reduce((s, c) => s + phoneBytes(c), 0);
-    const [a1 = 0, a2 = 0] = Object.keys(ATTACK_FX_CLIPS).map(attackBytes).sort((a, b) => b - a);
+    // The two styles' clips are cached once by name too: a clip both styles play, or one a counted card plays, is one clip.
+    const styles = Object.keys(ATTACK_FX_CLIPS).map((style) => idx.forAttack(style).filter((c) => !shared.has(c) && !counted.has(c)));
+    const attacks = Math.max(...styles.flatMap((x, i) => styles.slice(i).map((y) => [...new Set([...x, ...y])].reduce((s, c) => s + phoneBytes(c), 0))));
     // A code clip a counted card already plays is that same cached clip (once by name), so it is not counted twice
     // (Sunmane's call is both his card clip and the Solar Wave's launch, R-FX-SUNMANE-WAVE-01).
     // Nor is one of the `common` clips: those are held for the whole session OUTSIDE this cache (sfx.ts `isResidentClip`)
     // and have their own budget above.
-    const code = idx.code.filter((c) => !counted.has(c) && !idx.common.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
+    const code = idx.code.filter((c) => !counted.has(c) && !idx.common.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + attacks;
     const working = cards + heroes + code;
     expect(working).toBeGreaterThan(0);
     expect(working).toBeLessThan(PHONE_AUDIO_LRU_BYTES * 0.9);

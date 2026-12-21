@@ -2482,9 +2482,11 @@ export function simulate(
       // NO `sc` telegraph here on purpose: the `tribeAura` emit above ALREADY drives the board aura-wash in the
       // replay, so adding one would double-cue the same gain. The Imp path was never silent — only the Shop one.
     },
-    grantRightmostSlotBuff: (attack, health, side) => {
+    grantRightmostSlotBuff: (attack, health, side, sourceUid) => {
       // Player-side only — the enemy shop is regenerated each wave, so its slot buff would never be read.
       rightmostSlotGain[side].attack += attack; rightmostSlotGain[side].health += health;
+      // Told like the whole-Shop buff (`gainTavernBuy`), so the replay can show who gave it and how much (R-SHOP-STIR-02).
+      if (sourceUid && (attack > 0 || health > 0)) emit({ type: 'sc', source: sourceUid, side, text: `+${attack}/+${health} right-most Shop minion` });
     },
     queueNextSummonBuff: (side, tribe, attack, health, sourceUid) => {
       if (attack > 0 || health > 0) nextSummonBuffs[side].push({ tribe, attack, health, sourceUid });

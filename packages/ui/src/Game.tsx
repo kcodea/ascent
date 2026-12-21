@@ -12,6 +12,8 @@ import { warmShardStream } from './shardStream/shardFx';
 import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
 import { warmRachelHorns } from './rachelHorns/hornsFx';
+import { warmShopStir } from './shopStir/stirFx';
+import { warmPops } from './shopStir/fightFx';
 import { warmWraiths } from './overflow/overflowFx';
 import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
@@ -318,6 +320,8 @@ export function Game() {
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
     warmTribeBuffs(); // the tribes' buff effects: both shaders linked, one surface built, their sounds decoded
     warmRachelHorns(); // Rad Rachel's Lightning Horns: its shaders linked and one stage built before her first trigger
+    warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
+    warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)

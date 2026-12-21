@@ -43,6 +43,7 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
+import { captureShopStir } from './shopStir';
 import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
@@ -1085,7 +1086,11 @@ export function captureBuffFx(
   const selfStart = SELF_SHARES.length; // R-FX-ANCIENT-ORIGIN-01: `self` grants made inside are the recipient's own
   const triggerStart = TRIGGER_GRANTS.length; // R-FX-ANCIENT-TENDRIL-02: `trigger` grants made inside name their Ancient
   CAPTURE_DEPTH += 1;
-  try { run(); } finally { CAPTURE_DEPTH -= 1; }
+  try {
+    // What a minion gives the Shop's own minions is recorded on its own channel (R-SHOP-STIR-01); an Equipment keeps its own cue.
+    if (source && kind !== 'spell' && equipmentCastDepth === 0) captureShopStir(state, { kind: 'minion', sourceUid: source.uid, cardId: source.cardId }, run);
+    else run();
+  } finally { CAPTURE_DEPTH -= 1; }
   // A minion that CAST a spell in this capture (Mage-Pup's taught Growth, a shop Rally's "cast Growth"): its buffs
   // carry the spell, so the UI can let that spell's own effect replace the tendril (owner ruling 2026-09-24).
   const castSpellId = kind === 'minion' || kind === 'deathrattle' ? spellCastBySince(state, castStart, source?.uid) : cardCastSpellId;
@@ -4061,6 +4066,7 @@ function fireEchoAgain(ctx: RecruitContext, sylusUid: string, minion: BoardCard,
   const stats = new Map(state.board.map((c) => [c.uid, { attack: c.attack, health: c.health }]));
   const had = new Set([...state.board, ...state.hand].map((c) => c.uid));
   const shouts = (state.shoutAgainFx ?? []).length;
+  const stirStart = (state.shopStirFx ?? []).length;
   const list = (state.echoAgainFx ??= []);
   const entry: EchoAgainFx = { sourceUid: sylusUid, targetUid: minion.uid, cardId: minion.cardId, fxStart: state.recruitBuffFx.length, fxEnd: 0, gains: [], arrivals: [] };
   const inner = list.push(entry);
@@ -4079,6 +4085,7 @@ function fireEchoAgain(ctx: RecruitContext, sylusUid: string, minion: BoardCard,
     },
   );
   entry.fxEnd = state.recruitBuffFx.length;
+  if ((state.shopStirFx ?? []).length > stirStart) entry.stir = [stirStart, state.shopStirFx!.length];
   // A repeat nested in this one (an Echo that sets off another Echo, or a Shout Drakko repeats) owns what it gave.
   const nested = [...list.slice(inner), ...(state.shoutAgainFx ?? []).slice(shouts)];
   const taken = new Set(nested.flatMap((n) => n.arrivals));
@@ -12867,6 +12874,16 @@ export function chooseOneBranchText(cardId: string, index: number, golden: boole
   return chooseOneBranchTextFor(CARD_INDEX[cardId], index, golden, bonusA, bonusH);
 }
 
+/** Record what one spell cast gives the Shop's minions, and who cast it (R-SHOP-STIR-01). An Equipment's cast keeps its own cue. */
+function stirCast(state: RunState, spellDef: CardDef, run: () => void): void {
+  if (equipmentCastDepth > 0) { run(); return; }
+  const actor = castActorStack[castActorStack.length - 1];
+  captureShopStir(state, {
+    kind: 'spell', cardId: spellDef.id,
+    ...(actor?.kind === 'minion' ? { sourceUid: actor.uid } : actor?.kind === 'rune' ? { runeId: actor.id } : {}),
+  }, run);
+}
+
 /** Apply a spell's `cast` effects to its chosen target. The spell's name is injected as `_source`
  *  so target buffs (Spirit Fire) record it for the inspect breakdown. */
 export function applyCastEffects(ctx: RecruitContext, spellDef: CardDef, target?: BoardCard, origin?: string): void {
@@ -12924,7 +12941,7 @@ export function applyCastEffects(ctx: RecruitContext, spellDef: CardDef, target?
       // Gifts read `payload.target`, copying the Battlecry-target call shape, and this site never sent it —
       // so Unbridled Might / Ironclad Favor / Champion's Regalia / Parting Gifts consumed the card, counted the
       // cast, and changed nothing (Bug Board 9852e16f, 2026-09-09).
-      () => captureBuffFx(ctx.state, undefined, 'spell', () => fn(ctx, target as BoardCard, params, { minion: target as BoardCard, target: target as BoardCard }), cardCastSpellId, castRuneId, castByUid),
+      () => stirCast(ctx.state, spellDef, () => captureBuffFx(ctx.state, undefined, 'spell', () => fn(ctx, target as BoardCard, params, { minion: target as BoardCard, target: target as BoardCard }), cardCastSpellId, castRuneId, castByUid)),
     );
   }
   } finally { if (cardCastSpellId) castTagStack.pop(); }
@@ -13957,6 +13974,7 @@ function recordShoutAgain(ctx: RecruitContext, entry: ShoutAgainFx, index: numbe
   const { state } = ctx, list = (state.shoutAgainFx ??= []);
   const first = !list.includes(entry);
   if (first) { entry.link = state.shoutLinkFx?.length ?? 0; list.push(entry); state.shoutAgainFxSeq = (state.shoutAgainFxSeq ?? 0) + 1; }
+  const stirStart = (state.shopStirFx ?? []).length;
   const inner = list.length, echoStart = (state.echoAgainFx ?? []).length, fxStart = state.recruitBuffFx.length, asked = (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0);
   const stats = new Map(state.board.map((c) => [c.uid, { attack: c.attack, health: c.health }]));
   const had = new Set([...state.board, ...state.hand].map((c) => c.uid));
@@ -13981,6 +13999,8 @@ function recordShoutAgain(ctx: RecruitContext, entry: ShoutAgainFx, index: numbe
   let from = fxStart;
   for (const e of echoes) { if (e.fxStart > from) entry.fx.push([from, e.fxStart]); from = Math.max(from, e.fxEnd); }
   if (state.recruitBuffFx.length > from) entry.fx.push([from, state.recruitBuffFx.length]);
+  const stirEnd = (state.shopStirFx ?? []).length;
+  if (stirEnd > stirStart) entry.stir = [entry.stir?.[0] ?? stirStart, stirEnd];
   entry.discovers += Math.max(0, (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0) - asked);
   for (const c of [...state.board, ...state.hand]) if (!had.has(c.uid) && !taken.has(c.uid)) entry.arrivals.push(c.uid);
   for (const c of state.board) {
@@ -16052,8 +16072,9 @@ export function castSpellOnOffer(state: RunState, spellDef: CardDef, offer: Shop
   const ledgerSum = (o: ShopCard): { a: number; h: number } =>
     (o.buffs ?? []).reduce((acc, b) => ({ a: acc.a + b.attack, h: acc.h + b.health }), { a: 0, h: 0 });
   const pre = { atk: offer.atk ?? 0, hp: offer.hp ?? 0, ...ledgerSum(offer) };
-  castSpell(state, spellDef, temp);
-  foldOfferCast(state, spellDef, offer, card, temp, held, pre);
+  // One record for the whole cast: the stand-in's gains reach the offer in the fold (a Ruby has its own gem).
+  const cast = (): void => { castSpell(state, spellDef, temp); foldOfferCast(state, spellDef, offer, card, temp, held, pre); };
+  if (spellDef.ruby) cast(); else stirCast(state, spellDef, cast);
   // THE OFFER HEARS THE CAST (player report 2026-10-23, "when in shop mirrorwing doesnt procc"; cross-phase by
   // default): a targeted Shop spell resolving on an offer fires that minion's `spellCastOnThis` reactions exactly as
   // it does on the board (Mirrorwing's re-cast, Crash Course's named re-cast), through the SAME dispatcher. Fired

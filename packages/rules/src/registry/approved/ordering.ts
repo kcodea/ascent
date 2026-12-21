@@ -1665,4 +1665,48 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The gold glow Flowing Monk used to show each time its count went up no longer plays with an Overflow, because it covered his card. The sound was not heard by the builder.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-SHOP-STIR-01',
+    title: 'A Shop minion buffed by a spell or a minion is struck by purple mist, and its numbers go up as it is',
+    statement:
+      'While you shop, a spell or a warband minion that gives Attack or Health to minions in the Shop sends tendrils of purple mist to them: from your pointer for a spell, from just above the minion for a minion. '
+      + 'One minion: two tendrils go round its card in opposite directions and pull in. The whole Shop: a pair for each card, the middle ones struck first. The card draws a breath, flashes and cools, and one faded ring rolls off. '
+      + 'Each minion\'s numbers go up at the moment it is struck, once, and no effect covers a stat number. It is the same from a Shout, a cast, Start of Turn and End of Turn. '
+      + 'Repeats (a Gilded giver, Drakko, a second cast) play over each other at most 170 ms apart and never queue. '
+      + 'A source that is neither a spell nor a minion (a Quest reward, a rune, an Ancient, a hero power, Equipment) keeps its own look, and so does a card with its own Shop effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts (Spell: one, Spell: all, Shop: one, Shop: all, Fight: one, Fight: all)', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
+    ],
+    contentIds: ['dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],
+    currentBehaviour:
+      'From 2026-12-20 (claude/shop-buff-effects-c5798c). PARTIAL: which buffs count, who gave them, when each minion is struck, the repeats, the withheld numbers and the sound limits are pinned by the tests; '
+      + 'the look was checked on filmed frames of the real game beside the approved sketch. Contract Butcher and Enigma keep their own Shop burst.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStir.test.ts', 'packages/ui/src/shopStir/shopStir.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-SHOP-STIR-02',
+    title: 'A Shop buff given in a fight pops up directly above the minion that gave it, with a light along the Shop\'s edge of the board',
+    statement:
+      'In a fight, a minion of yours that buffs the Shop (Right Hand Hank\'s Echo, Demon Horse\'s Rally, Malphas\'s Echo) shows the word Shop with one glowing circle under it, or three when the whole Shop gets it, '
+      + 'and under those an Attack and a Health medallion as big as a card\'s own with the real amounts gained. '
+      + 'The pop-up is ALWAYS directly above the minion that gives the buff, wherever it stands, never in the centre of the board or off to one side; only a giver at the very end of the row moves it in, just enough to stay on the board. '
+      + 'It never covers an opponent\'s stat numbers. As the buff lands, a light runs from the point of the top gem around the Shop\'s half of the board and glows inward, under the opponent\'s minions, which never react; it stays on the art at every window size and on phones. '
+      + 'On a Rally it goes off in the middle of the backswing and the swing leaves after it has played. On an Echo it comes from where the minion fell, as it falls. '
+      + 'Repeats by one giver join its pop-up and count the numbers up. A single buff makes no fight longer. Only your own Shop buffs are shown.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts; the placement above the giver, the medallion size, the edge light and the backswing timing are his rulings in the same review', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (grantRightmostSlotBuff); packages/ui/src/combatBeats.ts (isRider); packages/ui/src/shopStir/fightPlan.ts; fightDraw.ts; fightFx.ts; edgeLight.ts; popArt.ts; packages/ui/src/shopStirFight/fightMix.ts; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['dm_hank', 'dm_hungerling', 'dm_malphas'],
+    currentBehaviour:
+      'From 2026-12-21 (claude/shop-buff-effects-c5798c). PARTIAL: where the pop-up stands, its size, the amounts, the repeats, the beat it joins, the hold on a repeated Rally, the box the edge light covers and Hank\'s signal are pinned by the tests; '
+      + 'the look and the light\'s place on the board were checked on filmed frames of the real game (giver in the middle and at both ends, 1, 4 and 7 opponents, 1920x1080, 1366x768 and a phone). '
+      + 'The real rows stand closer together than the sketch\'s, so the pop-up overlaps the top of a giver that is still standing. Its medallions are drawn over the skull burst and the damage number.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopStir/fightPops.test.ts', 'packages/core/src/combat/shopSlotSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

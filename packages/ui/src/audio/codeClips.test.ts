@@ -19,6 +19,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
   overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk'],
   rachelHorns: ['dm_radrachel'],
+  shopStirFight: ['dm_hank', 'dm_hungerling', 'dm_malphas'], // the minions that buff the Shop in a fight (R-SHOP-STIR-02)
 };
 function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: Record<string, string[]> } {
   const root = path.join(__dirname, '..');

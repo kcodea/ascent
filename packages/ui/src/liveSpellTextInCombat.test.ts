@@ -246,7 +246,7 @@ describe('no card-text surface may go back to the raw run counters', () => {
     // an escalation change; the hand's builder reads the Live Health half itself.
     expect(src).toMatch(/frontToBackBonus: spellEscalationLive\(run\)\.attack/);
     expect(src).toContain('frontToBackBonusH: spellEscalationLive(run).health');
-    expect(src).toContain('[shopWithHolds, run, cardBuffsLive, eotShopStats');
+    expect(src).toContain('[shopWithHolds, run, cardBuffsLive, shopNumbers');
     expect(src).toContain('[run, cardBuffsLive, eotShopStats');
     expect(src).toContain('}, [run, cardBuffsLive]);');
   });

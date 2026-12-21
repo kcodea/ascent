@@ -7,6 +7,7 @@
  * The picture alone, as a pure function of `t` (ms at 1x, 0 = the buff goes off). Units: a card's frame is 190 wide. Every path
  * is laid once (`buildStir`); a frame only samples it. Everything is drawn UNDER the cards, so no stat is ever covered.
  */
+import { type Home, moved, span } from '../cardCarry';
 import { type FireBuf, type Fuel, K, R } from '../felFire/fireMesh';
 import { pairHitAt, PAIRS, TWIN } from './stirTiming';
 
@@ -33,8 +34,8 @@ type Knot = readonly [number, number];
 // ───────────────────────────────────────────── paths ─────────────────────────────────────────────
 
 /** A smooth line through points (Catmull-Rom), kept at even lengths so a frame reads it with no search. */
-export interface Track { len: number; n: number; xs: Float32Array; ys: Float32Array }
-export function track(P: readonly Knot[], n: number): Track {
+export interface Track { len: number; n: number; xs: Float32Array; ys: Float32Array; /** How far along (0..1) knot `mark` is. */ mark: number }
+export function track(P: readonly Knot[], n: number, mark = 0): Track {
   const q: Knot[] = [], m = P.length - 1;
   for (let i = 0; i <= n; i++) {
     const u = (i / n) * m, k = Math.min(m - 1, Math.floor(u)), f = u - k;
@@ -51,7 +52,7 @@ export function track(P: readonly Knot[], n: number): Track {
     const f = (s - L[k - 1]!) / (L[k]! - L[k - 1]! || 1);
     xs[i] = lerp(q[k - 1]![0], q[k]![0], f); ys[i] = lerp(q[k - 1]![1], q[k]![1], f);
   }
-  return { len, n, xs, ys };
+  return { len, n, xs, ys, mark: L[Math.round((mark / m) * n)]! / (len || 1) };
 }
 
 // ───────────────────────────────────────────── the mist ─────────────────────────────────────────────
@@ -85,16 +86,18 @@ export function motes(e: FireBuf, b: number, cx: number, cy: number, n: number, 
 }
 
 /** One tendril: its path, how wide and how hot, and how it is dressed. */
-export interface Tendril { P: Track; w: number; heat: number; sd: number; puff: number; n: number; al: number }
+export interface Tendril { P: Track; w: number; heat: number; sd: number; puff: number; n: number; al: number; /** It leaves this card, and from `P.mark` on it is round that one. */ from?: Home; to?: Home }
+const STAYS: Home = { x: 0, y: 0 };
 /** Draw a tendril from `tl` to `hd` (0..1 along its path): a soft body, a thin bright core and a glowing head. */
 export function tendril(e: FireBuf, t: number, T: Tendril, tl: number, hd: number, al: number): void {
   if (hd - tl < 0.01 || al <= 0.01) return;
-  const { P, w, heat, sd, puff, n } = T;
+  const { P, w, heat, sd, puff, n } = T, from = T.from ?? STAYS, to = T.to ?? STAYS, go = moved(from.off) || moved(to.off);
   for (let j = 0; j <= n; j++) {
     const v = j / n, s = clamp(lerp(tl, hd, v)) * P.n, i = Math.min(P.n - 1, Math.floor(s)), f = s - i, o = j * 4;
     const half = w * Math.sin(PI * (0.05 + 0.86 * v)) ** 0.7;
     core[o] = pts[o] = lerp(P.xs[i]!, P.xs[i + 1]!, f) + 3 * Math.cos(j * 0.32 + t * 0.01 + sd);
     core[o + 1] = pts[o + 1] = lerp(P.ys[i]!, P.ys[i + 1]!, f) + 3 * Math.sin(j * 0.35 + t * 0.011 + sd);
+    if (go) { const p = span(from, to, sst(0, P.mark, s / P.n), pts[o]!, pts[o + 1]!); core[o] = pts[o] = p.x; core[o + 1] = pts[o + 1] = p.y; }
     pts[o + 2] = half; core[o + 2] = half * 0.24;
     core[o + 3] = pts[o + 3] = v;
   }
@@ -121,9 +124,9 @@ export function mistRing(e: FireBuf, b: number, x: number, y: number, rx: number
 
 // ───────────────────────────────────────────── one buff ─────────────────────────────────────────────
 
-export interface Struck extends Pt { hit: number }
+export interface Struck extends Home { hit: number }
 interface Pair { T: Tendril; /** ms it is round its minion, and lands. */ round: number; hit: number; /** When its tail lets go, and how it follows. */ from: number; pow: number }
-export interface Stir { all: boolean; from: Pt; to: Struck[]; pairs: Pair[]; end: number }
+export interface Stir { all: boolean; from: Pt; /** The minion that gives it (its slot): the mist leaves with it. */ giver: Home; to: Struck[]; pairs: Pair[]; end: number }
 
 const every4 = (lap: Knot[]): Knot[] => lap.filter((_, j) => j % 4 === 0);
 /** Two tendrils round ONE minion: they leave about 45 degrees off the straight line, or by an upper and a lower lane when it is
@@ -141,7 +144,7 @@ function twin(G: Pt, c: Pt, seed = 0): Pair[] {
     const lead: Knot[] = wide
       ? (ny * d < 0 ? [[G.x, G.y], [G.x + s * 34, c.y + 140], [G.x + dx * 0.34, c.y + 128], [c.x - s * 168, c.y + 116]] : [[G.x, G.y], [G.x + s * 48, c.y + 222], [G.x + dx * 0.42, c.y + 236], [c.x - s * 104, c.y + 202]])
       : [[G.x, G.y], at(0.12, 0.8), at(0.36, 1.25)];
-    return { T: { P: track([...lead, ...every4(lap)], 150), w: 33 * (d > 0 ? 1 : 0.86), heat: d > 0 ? 0.74 : 0.5, sd: (d > 0 ? 1 : 2) + seed, puff: 16, n: 54, al: d > 0 ? 1 : 0.92 }, round: TWIN.round, hit: TWIN.hit, from: 135, pow: 1.1 };
+    return { T: { P: track([...lead, ...every4(lap)], 150, lead.length), w: 33 * (d > 0 ? 1 : 0.86), heat: d > 0 ? 0.74 : 0.5, sd: (d > 0 ? 1 : 2) + seed, puff: 16, n: 54, al: d > 0 ? 1 : 0.92 }, round: TWIN.round, hit: TWIN.hit, from: 135, pow: 1.1 };
   });
 }
 /** A small pair for each minion: two thick tendrils leave, one for each half of the Shop, and fork under every minion. */
@@ -156,17 +159,20 @@ function forks(G: Pt, row: readonly Struck[], mid: number): Pair[] {
         const v = j / 44, a = PI * 0.5 - d * (0.1 + 0.96 * v * TAU), q = lerp(d > 0 ? 1.3 : 1.16, 1, v * v);
         lap.push([c.x + Math.cos(a) * RX * q * 1.04, c.y + Math.sin(a) * RY * q]);
       }
-      return { T: { P: track([...lead, ...every4(lap)], 110), w: (many ? 19 : 22) * (d > 0 ? 1 : 0.86), heat: d > 0 ? 0.74 : 0.5, sd: (d > 0 ? 1 : 2) + i, puff: many ? 6 : 8, n: many ? 36 : 44, al: d > 0 ? 1 : 0.9 }, round: c.hit - 30, hit: c.hit, from: 110, pow: 1.15 };
+      return { T: { P: track([...lead, ...every4(lap)], 110, lead.length), w: (many ? 19 : 22) * (d > 0 ? 1 : 0.86), heat: d > 0 ? 0.74 : 0.5, sd: (d > 0 ? 1 : 2) + i, puff: many ? 6 : 8, n: many ? 36 : 44, al: d > 0 ? 1 : 0.9 }, round: c.hit - 30, hit: c.hit, from: 110, pow: 1.15 };
     });
   });
 }
 
-/** Lay out a buff from `from` to the Shop minions at `row` (left to right). `all`: every minion of the Shop. */
-export function buildStir(from: Pt, row: readonly Pt[], all: boolean): Stir {
+/** Lay out a buff from `from` to the Shop minions at `row` (left to right). `all`: every minion of the Shop. `giver`: the minion it
+ *  leaves. `hits`: when each is struck, where that has been told already. */
+export function buildStir(from: Pt, row: readonly Home[], all: boolean, giver: Home = STAYS, hits?: readonly number[]): Stir {
   const mid = row.length ? (row[0]!.x + row[row.length - 1]!.x) / 2 : 0;
-  const to: Struck[] = row.map((c) => ({ x: c.x, y: c.y, hit: all ? pairHitAt(c.x - mid) : TWIN.hit }));
+  const to: Struck[] = row.map((c, i) => ({ x: c.x, y: c.y, off: c.off, hit: hits?.[i] ?? (all ? pairHitAt(c.x - mid) : TWIN.hit) }));
+  const pairs = all ? forks(from, to, mid) : to.flatMap((c, i) => twin(from, c, i * 3));
+  pairs.forEach((p, i) => { p.T.from = giver; p.T.to = to[i >> 1]!; });
   return {
-    all, from, to, pairs: all ? forks(from, to, mid) : to.flatMap((c, i) => twin(from, c, i * 3)),
+    all, from, giver, to, pairs,
     end: Math.max(0, ...to.map((c) => c.hit)) + PAIRS.end,
   };
 }
@@ -209,13 +215,15 @@ function struck(aura: FireBuf, ring: FireBuf, b: number, c: Pt, i: number, m: nu
 /** Everything one buff shows at `t`: the mist, and what leaves the minions it lands on (two buffers: a whole Shop fills them). */
 export function drawStir(mist: FireBuf, aura: FireBuf, ring: FireBuf, t: number, s: Stir): void {
   if (t < 0 || t > s.end) return;
+  mist.on(s.giver);
   glow(mist, s.from.x, s.from.y, 46, 0.55, 0.6 * sst(0, 50, t) * (1 - sst(90, 200, t)), 0.5);
+  mist.free();
   for (const p of s.pairs) {
     const u = seg(t, 0, p.round), h = lerp(u, eIO(u), 0.5), tl = seg(t, p.from, p.hit) ** p.pow;
     const last = s.all ? 12 : 15, al = sst(0, 45, t) * (1 - sst(p.hit - last, p.hit + 36, t));
     tendril(mist, t, p.T, Math.min(tl, h - 0.02), h, al * p.T.al);
   }
-  s.to.forEach((c, i) => struck(aura, ring, t - c.hit, c, i, s.all ? 0.62 : 1));
+  s.to.forEach((c, i) => { aura.on(c); ring.on(c); struck(aura, ring, t - c.hit, c, i, s.all ? 0.62 : 1); });
 }
 
 // ───────────────────────────────────────────── the cards ─────────────────────────────────────────────

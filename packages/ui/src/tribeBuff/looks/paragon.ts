@@ -13,7 +13,9 @@ export const paragon: TribeArt = {
   draw(e, t, X) {
     const S = X.S;
     e.set = SET.dragon;
+    e.on(S);
     halo(e, S, 1.5, 0.6, 0.5 * bump(t, 0, 360));
+    e.along(X);
     for (const d of [-1, 1]) {
       const L = sideOf(X, d);
       if (!L.length) continue;
@@ -32,7 +34,7 @@ export const paragon: TribeArt = {
         e.rib(K.SILK, 0.6, f * (own ? 0.8 : 0.55), 0.25, k * 0.13, 4, t * 0.016);
       });
     }
-    for (const c of X.T) { e.set = c.set; curtain(e, t, c); struck(e, t - c.hit, c, X.lite); }
+    for (const c of X.T) { e.set = c.set; e.on(c); curtain(e, t, c); struck(e, t - c.hit, c, X.lite); }
   },
   ally(l, b) {
     hot(l, b, 0.3);

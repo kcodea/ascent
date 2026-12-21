@@ -10,6 +10,7 @@
  * Nothing here knows about time or the game: `felFireDraw.ts` fills a `FireBuf` from scratch every frame.
  */
 import { Buffer, BufferImageSource, BufferUsage, Geometry, Mesh, Shader, type Renderer } from 'pixi.js';
+import { along, carry, type Home, moved } from '../cardCarry';
 import { linkShader } from '../fx/shaderPool';
 
 /** The shapes the one shader draws. */
@@ -39,11 +40,23 @@ export class FireBuf {
   n = 0;
   /** `max`: how many pictures it holds. One layer that carries a whole row of minions needs more than one minion's worth. */
   constructor(readonly max: number = MAX_PICTURES) { this.v = new Float32Array(STRIDE * max); }
-  reset(): void { this.n = 0; }
+  reset(): void { this.n = 0; this.free(); }
+
+  // ── with a card that has moved (cardCarry.ts, R-FX-CARD-FOLLOW-01) ──
+  private card: Home | null = null;
+  private row: readonly Home[] | null = null;
+  /** What is drawn next is on or around this card, and goes with it. */
+  on(c: Home): void { this.row = null; this.card = moved(c.off) ? c : null; }
+  /** What is drawn next runs along the row past these cards (left to right), and stays attached to each. */
+  along(row: readonly Home[]): void { this.card = null; this.row = row.some((c) => moved(c.off)) ? row : null; }
+  /** What is drawn next lies on the board. */
+  free(): void { this.card = null; this.row = null; }
 
   /** One picture: centre, half sizes, turn, then heat (0 dark .. 1 white hot), alpha, how additive, and shape dials. */
   q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, seed = 0, p0 = 0, p1 = 1, p2 = 0): void {
     if (alpha <= 0.003 || w <= 0 || h <= 0 || this.n >= this.max) return;
+    if (this.card) { const { s, tilt } = this.card.off!, p = carry(this.card, x, y); x = p.x; y = p.y; w *= s; h *= s; rot += tilt; }
+    else if (this.row) { const p = along(this.row, x, y); x = p.x; y = p.y; }
     const v = this.v, o = this.n * STRIDE;
     this.n += 1;
     v[o] = x; v[o + 1] = y; v[o + 2] = w; v[o + 3] = h;
@@ -81,6 +94,7 @@ export class FireBuf {
    *  them (two numbers a point: heat, alpha). `p1` and `p2` are its two shape dials. */
   ribbon(kind: number, pts: Float32Array, count: number, heat: number, alpha: number, add: number, seed: number, p1: number, p2: number, fade: Float32Array | null = null): void {
     if (count < 2 || alpha <= 0.004) return;
+    if (this.card || this.row) pts = this.carried(pts, count);
     const v = this.v, tag = kind + Math.min(0.49, add * 0.5);
     let nx0 = 0, ny0 = 0;
     for (let i = 0; i < count; i++) {
@@ -101,7 +115,17 @@ export class FireBuf {
       nx0 = nx; ny0 = ny;
     }
   }
+  private carried(pts: Float32Array, count: number): Float32Array {
+    if (CARRIED.length < count * 4) CARRIED = new Float32Array(count * 4);
+    const wide = this.card ? this.card.off!.s : 1;
+    for (let i = 0; i < count; i++) {
+      const o = i * 4, p = this.card ? carry(this.card, pts[o]!, pts[o + 1]!) : along(this.row!, pts[o]!, pts[o + 1]!);
+      CARRIED[o] = p.x; CARRIED[o + 1] = p.y; CARRIED[o + 2] = pts[o + 2]! * wide; CARRIED[o + 3] = pts[o + 3]!;
+    }
+    return CARRIED;
+  }
 }
+let CARRIED = new Float32Array(4 * 128);
 
 const VERT = /* glsl */ `#version 300 es
 precision highp float;

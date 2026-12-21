@@ -6,10 +6,11 @@
  * numbers step up. Nothing waits for it and no outcome depends on it.
  */
 import { Container, type Renderer } from 'pixi.js';
+import { CardFollow } from '../cardFollow';
 import { pixiFx } from '../pixiFx';
 import { FireLayer } from '../felFire/fireMesh';
 import { sfx, type SfxHandle } from '../sfx';
-import { STIR_PURPLE } from './stirDraw';
+import { RY, STIR_PURPLE } from './stirDraw';
 import { buildPop, drawPop, type Pop, popEnd } from './fightDraw';
 import { FELT, popSpot, type PopPlan, type Rect } from './fightPlan';
 import { PopArt, popFont } from './popArt';
@@ -37,8 +38,9 @@ class PopStage {
     this.overBox.addChild(this.mid.mesh, this.art.word, this.front.mesh);
     this.topBox.addChild(this.art.medals);
   }
+  at(x: number, y: number, scale: number): void { for (const b of [this.underBox, this.overBox, this.topBox]) { b.position.set(x, y); b.scale.set(scale); } }
   mount(x: number, y: number, scale: number): void {
-    for (const b of [this.underBox, this.overBox, this.topBox]) { b.position.set(x, y); b.scale.set(scale); }
+    this.at(x, y, scale);
     this.offs = [pixiFx.mountLayer(this.underBox, 'under'), pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.topBox, 'above')];
   }
   /** Compile and draw once on this canvas, off the play path. */
@@ -78,6 +80,8 @@ function boardArt(): Rect | null {
 export interface PopAsk extends PopPlan {
   /** The giver's place on the board (screen px), or where it fell, and the width of a card's frame there. */
   giver: { x: number; y: number }; cardW: number;
+  /** The giver on the board: the pop-up stays above it wherever it goes. None for one that has fallen: it stays where that was. */
+  unit?: Element | null;
   /** The middle of the opponent's row, or null with nobody left. */
   foeY: number | null;
   /** It gave this as it died. */
@@ -97,7 +101,8 @@ export function playPop(o: PopAsk): void {
     return;
   }
   if (live.size >= LIVE_MAX) return;
-  const art = boardArt(), spot = popSpot(o.giver, o.cardW / 190, o.foeY, o.one, art && { left: art.x + art.w * FELT.left, right: art.x + art.w * FELT.right });
+  const art = boardArt(), felt = art && { left: art.x + art.w * FELT.left, right: art.x + art.w * FELT.right };
+  const spot = popSpot(o.giver, o.cardW / 190, o.foeY, o.one, felt), giver = CardFollow.of(o.unit);
   const stage = pool.pop() ?? new PopStage();
   stage.mount(spot.x, spot.y, spot.scale);
   const rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
@@ -121,6 +126,12 @@ export function playPop(o: PopAsk): void {
     const { t } = play;
     if (t < 0) return;
     if (t > popEnd(play.fires[play.fires.length - 1]!.at)) { play.end(); return; }
+    if (giver) {
+      // As far over the top of its card as it began, wherever the card is and however big it is drawn.
+      const { now, x0, y0 } = giver.update(), dx = now.x - x0, s = popSpot({ x: o.giver.x + dx, y: o.giver.y }, o.cardW / 190, o.foeY, o.one, felt);
+      stage.at(s.x, spot.y + now.y - y0 - ((now.s - 1) * RY * o.cardW) / 190, s.scale);
+      play.pop.giver.off!.dx = (s.from.x - s.x) / s.scale - play.pop.from.x; // held in by the edge of the board, the mist still leaves the card
+    }
     let attack = 0, health = 0;
     for (const f of play.fires) {
       if (!f.begun && t >= f.at) { f.begun = true; hits++; const s = sfx.shopStir(fightStirMix(o.one), speed); if (s) play.sounds.push(s); }

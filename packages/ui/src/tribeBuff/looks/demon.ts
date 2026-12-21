@@ -12,6 +12,7 @@ export const demon: TribeArt = {
   draw(e, t, X) {
     const L = [X.S, ...X.T], S = X.S, g = eIn(seg(t, 250, 400)), u = eIO(seg(t, 0, 270)), f = 1 - sst(430, 640, t);
     if (f > 0) {
+      e.along(X);
       const x0 = Math.min(...L.map((c) => c.x)) - RX * 1.42, x1 = Math.max(...L.map((c) => c.x)) + RX * 1.42;
       const hug = (x: number): number => { let m = 0; for (const c of L) { const q = (x - c.x) / (RX * 1.1); if (Math.abs(q) < 1) m = Math.max(m, RY * 1.1 * Math.sqrt(1 - q * q)); } return m; };
       const wide = (x: number): number => { const q = Math.min(1, (x - x0) / 70, (x1 - x) / 70); return RY * 1.28 * Math.sqrt(Math.max(0, 1 - (1 - q) * (1 - q))); };
@@ -38,8 +39,9 @@ export const demon: TribeArt = {
         if (u < 1) { glow(e, xAt(LINE), ys[LINE]!, 46, 0.5, 0.6, 0.5); head(e, xAt(LINE), ys[LINE]!, 9, 0.75); }
       }
     }
-    for (const c of L) { halo(e, c, 1.5, 0.36, 0.26 * bump(t, 300, 760)); aura(e, t - 415, c, 0.24, 520, 0.36, 0.42); }
-    for (const c of X.T) { soften(e, t - 400, c, X.lite ? 0 : 4); plume(e, t - 400, c, X.lite); }
+    for (const c of L) { e.on(c); halo(e, c, 1.5, 0.36, 0.26 * bump(t, 300, 760)); aura(e, t - 415, c, 0.24, 520, 0.36, 0.42); }
+    for (const c of X.T) { e.on(c); soften(e, t - 400, c, X.lite ? 0 : 4); plume(e, t - 400, c, X.lite); }
+    e.on(S);
     if (t > 400) halo(e, S, 1.3, 0.4, 0.4 * Math.exp(-(t - 400) * 0.008));
   },
   ally(l, b) { hot(l, b, 0.3); },

@@ -6,6 +6,7 @@ import { Buffer, BufferUsage, Geometry, Mesh, Shader, Texture, type Renderer } f
 import { linkShader } from '../fx/shaderPool';
 import { type FireBuf, type Fuel, glslColour, K as F, noiseSource, type Ramp, RAMP_STEP } from '../felFire/fireMesh';
 import { PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
+import type { Node, Row } from './tribeKit';
 import { TRIBE_SETS } from './tribeTiming';
 
 /** The approved colours, dark to white hot. */
@@ -65,6 +66,10 @@ export class Pen {
   private readonly fade = new Float32Array(PTS * 2);
   private n = 0;
   private faded = false;
+  /** What is drawn next is on or around this card, and goes with it (R-FX-CARD-FOLLOW-01). */
+  on(c: Node): void { this.buf.on(c); }
+  /** What is drawn next runs between the cards of the row, and stays attached to each. */
+  along(X: Row): void { this.buf.along([X.S, ...X.T].sort((a, b) => a.x - b.x)); }
   q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, seed = 0, p0 = 0, p1 = 1, p2 = 0): void {
     this.buf.q(kind, x, y, w, h, rot, heat, alpha, add, (seed % RAMP_STEP) + this.set * RAMP_STEP, p0, p1, p2);
   }

@@ -5,12 +5,13 @@
  * TWO ripples a minion for one Echo, never more: one from each of two slams, or both from the only one (`slamsFor`).
  * A pure function of `t` (ms at 1x from the leap). It all lies on the table, under the cards. Units: a card's frame is 190 wide.
  */
+import type { Home } from '../cardCarry';
 import { type FireBuf, K, R } from '../felFire/fireMesh';
 import { eIn, eOut, glow, halo, LINE, lerp, motes, PI, pulse, put, rimSparks, RX, RY, seg, sst, TAU, WIDE, wisps } from './strokes';
 import { OVERFLOW, type Slam, waveAt } from './overflowTiming';
 
 const V = OVERFLOW.wave;
-export interface Payoff { /** The minions of the row, left to right. */ row: readonly number[]; y: number; /** Which of them are the Squatimuses, in the order they pay. */ givers: readonly number[]; slams: readonly Slam[]; /** How many rings slam `s` gives minion `j` (its crests, unless other Overflow cards share the row: `payoff.ts`). */ rings?: (s: number, j: number) => number }
+export interface Payoff { /** The minions of the row, left to right. */ row: readonly number[]; y: number; /** Which of them are the Squatimuses, in the order they pay. */ givers: readonly number[]; slams: readonly Slam[]; /** How many rings slam `s` gives minion `j` (its crests, unless other Overflow cards share the row: `payoff.ts`). */ rings?: (s: number, j: number) => number; /** Where each of the row really is: its light goes with it. The waves stay on the board. */ cards?: readonly Home[] }
 
 export const payoffEnd = (p: Payoff): number => {
   const l = p.row[0] ?? 0, r = p.row[p.row.length - 1] ?? 0;
@@ -101,6 +102,7 @@ export function drawPayoff(e: FireBuf, t: number, p: Payoff): void {
   p.slams.forEach((s, i) => {
     const b = t - s.at, me = p.givers[s.giver]!, x = p.row[me]!, T = { x, y: p.y };
     if (b < 0 || b > OVERFLOW.tail) return;
+    if (p.cards) e.on(p.cards[me]!);
     halo(e, T, 1.5, 0.6, 0.8 * s.power * Math.exp(-b * 0.012));
     pulse(e, b, T, 1.9, 330, 0.8);
     if (s.crests > 1) pulse(e, b - 70, T, 1.6, 320, 0.45, 0.035);
@@ -110,11 +112,13 @@ export function drawPayoff(e: FireBuf, t: number, p: Payoff): void {
       const a = (((z + 0.5 * R(z, i + 4)) / 7) * 2 - 1) * PI, r = 0.95 + eOut(q) * (0.5 + 0.6 * R(z, i + 5)), size = 44 * (0.5 + 0.8 * eOut(q));
       e.q(K.PUFF, x + Math.cos(a) * RX * r, p.y + Math.sin(a) * RY * r, size, size, (R(z, i + 6) * TAU), 0.42 * (1 - q), 0.16 * (1 - q), 0.2, z + i, q * 0.8, 1, -q * 0.1);
     }
+    e.free();
     wave(e, b, x, left, p.y, i, s.power, s.crests);
     wave(e, b, x, right, p.y, i, s.power, s.crests);
   });
   p.slams.forEach((s, i) => {
     const me = p.givers[s.giver]!; // his own slam has already given him his ripples
-    p.row.forEach((x, j) => aura(e, t - waveAt(s, x - p.row[me]!), x, p.y, i * 3 + j, s.aura, j === me ? 0 : p.rings ? p.rings(i, j) : s.crests));
+    p.row.forEach((x, j) => { if (p.cards) e.on(p.cards[j]!); aura(e, t - waveAt(s, x - p.row[me]!), x, p.y, i * 3 + j, s.aura, j === me ? 0 : p.rings ? p.rings(i, j) : s.crests); });
   });
+  e.free();
 }

@@ -1716,4 +1716,28 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The real rows stand closer together than the sketch\'s, so the pop-up overlaps the top of a giver that is still standing. Its medallions are drawn over the skull burst and the damage number.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopStir/fightPops.test.ts', 'packages/ui/src/shopStir/fightSources.test.ts', 'packages/core/src/combat/shopSlotSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-FX-CARD-FOLLOW-01',
+    title: 'A card effect moves with its card: what is drawn on a card stays on it, and what joins two cards stays on both',
+    statement:
+      'An effect that belongs to a card is drawn where that card is on screen at that moment, not where it stood when the effect began. Rims, auras, rings, gleams, light on the card and landings go with their card '
+      + 'through a lunge and its return, a knock-back, a close-up, a slide of the row, a lift under the pointer, a reorder and a drag in the Shop, with its lean and its size. It holds for the giver and for every minion it reaches, on both sides. '
+      + 'A ribbon, tendril, trail or wisp between two cards keeps an end on each while either moves, and a pop-up over a card stays over it. '
+      + 'What belongs to the board stays put, such as the light on the Shop\'s side of the board and Squatimus\'s waves along the row. '
+      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, after playing the build with the tribe buff effects', quote: 'i noticed that the new dwarf tribe effect doesnt move with the card. this is a must on all of these effects' },
+      { kind: 'code', ref: 'packages/ui/src/cardFollow.ts (CardFollow); packages/ui/src/cardMoves.ts (noteMove); packages/ui/src/cardCarry.ts (carry, span, along); packages/ui/src/felFire/fireMesh.ts (FireBuf.on, along, free)' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeFx.ts; packages/ui/src/shopStir/stirFx.ts; packages/ui/src/shopStir/fightFx.ts; packages/ui/src/overflow/overflowFx.ts; packages/ui/src/dawnclawWrap/wrapFx.ts; packages/ui/src/jensenGift/giftFx.ts; packages/ui/src/sylusEcho/echoFx.ts; packages/ui/src/drakkoBeat/beatFx.ts; packages/ui/src/chronosDraw/drawFx.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-21 (claude/fx-move-with-card). PARTIAL. It covers the six tribe buffs, the Shop mist and its pop-up in a fight, Overflow, and the earlier effects of Dawnclaw, Jensen & Fi, Sylus, Drakko and Chronos. '
+      + 'The tests pin where the helper says a card is (lunge, lean, size, drag, a card that left, no layout read once it has its place), that every picture of the tribe, mist and Overflow effects goes with a moved card, and that Squatimus\'s waves do not. '
+      + 'The rest was checked in the real game: the helper against the browser\'s own answer on every frame of a fight (within 3 px) and of a hover, a reorder and a drag in the Shop (within 1 px), and films of a Dwarf giver and target lunging, '
+      + 'a target knocked back, a row closing up, both sides, an Overflow payment, the pop-up and a Shop minion dragged as the mist lands. Brakka\'s cut is his attack: it moves his card itself and places its picture by that. '
+      + 'Effects authored in the workbench are not covered: they aim at the settled slot (R-BUFFFX-02).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardFollow.test.ts', 'packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

@@ -1,5 +1,6 @@
 /** The small pieces the six tribe buffs are built from (R-TRIBE-BUFF-01), as the approved sketches had them. Pure: time in, pictures
  *  out. Every picture lies on the table UNDER the cards; the light on a card is `CardLight`. Units: a card's frame is 190 wide. */
+import type { Off } from '../cardCarry';
 import { R } from '../felFire/fireMesh';
 import { K, type Pen } from './tribeMesh';
 
@@ -19,7 +20,7 @@ export const SPREAD = 0.74;
 export const spread = (r: number): number => (r > 1 ? 1 + (r - 1) * SPREAD : r);
 
 /** One minion of a play. `hit`: when the effect reaches it (ms). `d`, `gap`: which side of the giver, and how far along the row. */
-export interface Node { x: number; y: number; k: number; i: number; hit: number; d: number; gap: number; /** Its colour set (`setOf`). */ set: number }
+export interface Node { x: number; y: number; k: number; i: number; hit: number; d: number; gap: number; /** Its colour set (`setOf`). */ set: number; /** Where its card really is, from its slot; absent: in it. */ off?: Off }
 /** One giver's buff to its row. `ln`: the table's side of the row a ribbon runs along (-1 on yours, 1 on the enemy's). `lite`: the
  *  loose sparks and motes are left out (many plays at once, a phone). `key` changes whenever a minion joins or moves. */
 export interface Row { S: Node; T: Node[]; ln: number; lite: boolean; key: number }

@@ -17,6 +17,7 @@ import { SET2_SPELLS, SET2_SPELLS_RETURNED_1202 } from './cards/set2/spells';
 import { SET3_CARDS, SET3_DWARVES, SET3_UNDEAD, SET3_NEUTRAL, SET3_SPIRITS, SET3_SPELLS, SET3_DRAGONS } from './cards/set3';
 import { SET4_CARDS, SET4_SPELLS } from './cards/set4';
 import { SET5_NEW_CARDS } from './cards/set5';
+import { SEASON1_FORKS, SEASON1_NEW_CARDS, SEASON1_FORK_OF } from './cards/set6';
 import { DUOS_CARDS } from './cards/duos';
 
 /**
@@ -179,6 +180,19 @@ const CASCADES_JOINED: readonly CardDef[] = CASCADES_JOINED_IDS.map((id) => {
   const def = CASCADES_JOINED_SOURCES.find((c) => c.id === id);
   if (!def) throw new Error(`CASCADES_JOINED_IDS names '${id}', which no source list provides`);
   return def;
+});
+/**
+ * SEASON 1 (set 6, owner 2026-12-21), built from the owner's planner board. LEAVING: the Cascades cards the season drops
+ * (they stay Cascades cards). JOINING: cards it brings in from other sets, the Undead above all (The Underbelly's list).
+ * Forked cards are excluded through `SEASON1_FORK_OF` and come back as their forks. Spec: `.local/season1/season1.spec.json`.
+ */
+const SEASON1_LEFT_IDS: readonly string[] = ["impoverseer", "dm_hank", "dm_tormentor", "dm_curator", "dm_feastmaster", "dm_todd", "d2_scrollrunt", "d2_grimoire", "dw_ironlung", "dw_billings", "b2_fetch", "b2_warcolt", "b2_houndmaster", "b2_beastmaster", "b2_derenor", "b2_florida", "n2_gilligan", "k_beggy", "k_geode", "k_stormchaser", "k_lapidary", "k_crownvein"];
+const SEASON1_JOINED_IDS: readonly string[] = ["d3_gravus", "deathswarmer", "u3_poochy", "u3_adeptus", "u3_noggin", "knit", "u3_bicyclebob", "deathlesshand", "mumi", "soulsman", "wolvesden", "u3_cagebreaker", "deathsayer", "u3_ems", "profgreg", "u3_robinson", "u3_revenant", "sergeant", "u3_squatimus", "u3_rodrick", "forsakenweaver", "u3_ending", "dw3_salezarsails", "k3_kaura", "lanternofsouls", "sp_overflowingcrypt"];
+const SEASON1_JOINED: readonly CardDef[] = SEASON1_JOINED_IDS.flatMap((id) => {
+  if (SEASON1_FORK_OF[id]) return []; // it joins as its fork
+  const def = [...SET3_UNDEAD, ...UNDEAD, ...SET3_DWARVES, ...SET3_DRAGONS, ...SET3_CARDS, ...SPELLS, ...SET3_SPELLS].find((c) => c.id === id);
+  if (!def) throw new Error(`SEASON1_JOINED_IDS names '${id}', which no source list provides`);
+  return [def];
 });
 /** Set 1's drawable neutral spells that carry over into Set 2 (drops the tribe-locked ones + reward tokens). */
 const SET1_SPELLS_IN_SET2: readonly CardDef[] = SPELLS.filter((s) => !s.token && !SET2_DROPPED_SPELLS.has(s.id));
@@ -376,7 +390,7 @@ const SET2_NEUTRALS_IN_SET3: readonly CardDef[] = SET2_NEUTRAL.filter((c) =>
  * Quests, runes and heroes are NOT set-scoped yet — they have their own toggles. `SetDef` has room to grow
  * those fields when a set needs its own.
  */
-export type SetId = 'set1' | 'set2' | 'set3' | 'set4' | 'set5';
+export type SetId = 'set1' | 'set2' | 'set3' | 'set4' | 'set5' | 'set6';
 
 export interface SetDef {
   id: SetId;
@@ -434,7 +448,7 @@ export interface SetDef {
  * single card (2026-09-16 — the fork became the permanent `yazzus`; the old id resolves via `LEGACY_CARD_IDS`).
  * The mechanism stays for the next set that genuinely needs a fork.
  */
-export const SET_FORKS: Partial<Record<SetId, Readonly<Record<string, string>>>> = {};
+export const SET_FORKS: Partial<Record<SetId, Readonly<Record<string, string>>>> = { set6: SEASON1_FORK_OF };
 /** The id a rune / quest grant should actually deliver in `setId`. */
 export const forkedCardId = (setId: SetId, cardId: string): string => SET_FORKS[setId]?.[cardId] ?? cardId;
 
@@ -541,6 +555,23 @@ export const SETS: Record<SetId, SetDef> = {
     snapshotFallback: { setId: 'set2', rank: 'Bronze' },
     excludes: [...CASCADES_LEFT_IDS, ...CASCADES_LEFT_SPELL_IDS],
     own: [...CASCADES_JOINED, ...SET5_NEW_CARDS],
+  },
+  set6: {
+    id: 'set6',
+    name: 'Season 1',
+    location: 'Season 1',
+    blurb: 'In development.',
+    // DEV ONLY (owner 2026-12-21). Never flip on while set5 is live: first-enabled-wins.
+    enabled: false,
+    tribes: ['beast', 'demon', 'dragon', 'dwarf', 'kobold', 'undead'], // a run draws five of the six
+    rulesLike: 'set2',
+    runes: {
+      include: ['rune_efficient_tooling', 'rune_overcharge'],
+      exclude: ['rune_zoo', 'rune_sharpened_mugs'],
+    },
+    inherits: 'set5',
+    excludes: [...SEASON1_LEFT_IDS, ...Object.keys(SEASON1_FORK_OF)],
+    own: [...SEASON1_JOINED, ...SEASON1_FORKS, ...SEASON1_NEW_CARDS],
   },
 };
 

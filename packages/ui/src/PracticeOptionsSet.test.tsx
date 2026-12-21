@@ -35,7 +35,7 @@ const press = (b: HTMLElement): void => { act(() => { b.dispatchEvent(new MouseE
 describe('the Practice screen: dev-only Locations row', { timeout: 120_000 }, () => {
   it('offers the locations by name (owner 2026-11-24), the live one lit by default', () => {
     const el = open();
-    expect(buttons(el, 'Locations').map((b) => b.textContent)).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers', 'Cascades']);
+    expect(buttons(el, 'Locations').map((b) => b.textContent)).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers', 'Cascades', 'Season 1']);
     expect(lit(el, 'Locations')).toEqual(['Cascades']); // the live one since the Cascades release (owner 2026-12-14)
     expect(el.textContent).not.toMatch(/Set \d/);
   });

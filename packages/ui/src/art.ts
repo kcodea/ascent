@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { ART_ALIAS } from './artAlias';
+import { season1ForkBase } from '@game/content';
 import { phoneAssetUrl, phoneThumbAssetUrl } from './phoneArt';
 
 /**
@@ -128,6 +129,9 @@ export const artFor = (cardId?: string, uid?: string, chosenOption?: number): st
   }
   const alias = ART_ALIAS[cardId];
   if (alias && MINION_ART[alias]) return MINION_ART[alias];
+  // A Season 1 fork (`s6_<id>`, set 6) wears its base card's art until it gets its own file.
+  const forkBase = season1ForkBase(cardId);
+  if (forkBase !== cardId && !MINION_ART[cardId] && !SPELL_ART[cardId]) return MINION_ART[forkBase] ?? SPELL_ART[forkBase];
   // Minions first, then spells/Rubies. Ids are globally unique, so a card should only ever live in ONE of the
   // two directories and the order shouldn't matter. When it does matter, something is misfiled — a spell's art
   // sitting in `minions/` silently wins and the spells/ copy never renders. That's exactly what happened when

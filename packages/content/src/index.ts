@@ -13,6 +13,7 @@ import { EQUIPMENT_INDEX } from './equipment';
 import { DUOS_WHISPERS } from './cards/duos';
 
 export * from './sets';
+export { forkBaseId as season1ForkBase, SEASON1_FORK_PREFIX } from './cards/set6';
 export { HENCHMEN } from './cards/henchmen';
 export { GIFTS, GIFT_IDS } from './cards/gifts'; // a card class of its own — member of no set (see gifts.ts)
 export { SET3_HAND_SPELLS } from './cards/set3/handSpells';

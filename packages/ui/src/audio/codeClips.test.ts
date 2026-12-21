@@ -5,12 +5,18 @@ import { HERO_ATTACK_STYLES } from '../heroBlast/heroAttackStyle';
 import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 
 /** Re-run the scan `codeClips.ts` is a snapshot of: every `'fx/<slug>'` literal in a non-test source file whose clip
- *  is in `audio/fx/`, split by where it is named: inside a `hero<Style>/` folder (that attack style's own clips) or
- *  anywhere else (shared). The pack shop and pack opener are skipped (`MENU_ONLY_DIRS`): menu screens that never run in a fight,
+ *  is in `audio/fx/`, split by where it is named: inside a `hero<Style>/` folder (that attack style's own clips), inside a
+ *  card's own folder (`CARD_DIRS`) or anywhere else (shared). The pack shop and pack opener are skipped (`MENU_ONLY_DIRS`): menu screens that never run in a fight,
  *  so a phone decodes their clips when they first play there, not ahead of every fight. */
 const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progression', 'packOpening')];
-/** Folders that are ONE card's effect: the clips they name are that card's own (R-BRAKKA-CUT-01). */
-const CARD_DIRS: Readonly<Record<string, string>> = { cleanCut: 'dw_brakka', grimSkull: 'grim', rachelHorns: 'dm_radrachel' };
+/** Folders that are one card's effect: the clips they name are that card's own (R-BRAKKA-CUT-01). A folder can belong to
+ *  more than one card id (Flashover's fuse also plays on the Flashover Suulo evolves into, R-FX-FLASHOVER-FUSE-01). */
+const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
+  cleanCut: ['dw_brakka'],
+  grimSkull: ['grim'],
+  flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
+  rachelHorns: ['dm_radrachel'],
+};
 function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: Record<string, string[]> } {
   const root = path.join(__dirname, '..');
   const bank = new Set(fs.readdirSync(path.join(__dirname, 'fx')).map((f) => f.replace(/\.(mp3|wav)$/, '')));
@@ -26,7 +32,7 @@ function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: 
         for (const m of fs.readFileSync(p, 'utf8').matchAll(/['"`]fx\/([A-Za-z0-9_-]+)['"`]/g)) {
           if (!bank.has(m[1]!)) continue;
           if (style) (by[style] ??= new Set()).add(`fx/${m[1]}`);
-          else if (CARD_DIRS[top]) (card[CARD_DIRS[top]] ??= new Set()).add(`fx/${m[1]}`);
+          else if (Object.prototype.hasOwnProperty.call(CARD_DIRS, top)) for (const id of CARD_DIRS[top]!) (card[id] ??= new Set()).add(`fx/${m[1]}`);
           else shared.add(`fx/${m[1]}`);
         }
       }

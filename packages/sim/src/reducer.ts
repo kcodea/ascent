@@ -1,5 +1,5 @@
 import { ROSSLER_CHARMING, ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME, ROSSLER_HANDSOME_FLAG, rosslerActiveFace, rosslerFaceOf, rosslerOfferDue, rosslerOfferIds } from './rossler'; // Rossler's turn-4 Choose One + faces
-import { isEchoEffect, extraTriggerContributors } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { isEchoEffect, extraTriggerContributors, chronosOfFire } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './turnCountdown'; // the badge reads the same numbers (R-TEXT-TURN-PIPS-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
@@ -1354,7 +1354,7 @@ function emitHeroPowerDiff(collector: PresentationCollector, before: RunState, a
  *
  * Zero-cost when nothing is capturing (the NOOP collector short-circuits before any object is built).
  */
-function heroBeat(state: RunState, powerKind: string, label: string, run: () => void): void {
+function heroBeat(state: RunState, powerKind: string, label: string, run: () => void, chronos?: { uid: string; tick: number }): void {
   const collector = currentCollector();
   if (!collector.enabled) { run(); return; }
   collector.withTrigger(
@@ -1363,6 +1363,7 @@ function heroBeat(state: RunState, powerKind: string, label: string, run: () => 
       source: { kind: 'hero', id: state.heroId, label, side: 'player' },
       trigger: powerKind,
       ...beatIdentity(`hero:${state.heroId}:${powerKind}`),
+      ...(chronos ? { chronos } : {}),
     },
     run,
   );
@@ -5381,6 +5382,7 @@ function endRecruitTurn(s: RunState): void {
     const eotReps = endOfTurnRepeats(s);
     if (eotReps > 1) stampEpicFire(s, extraTriggerContributors('endOfTurn', s.board, (id) => CARD_INDEX[id]));
     for (let rep = 0; rep < eotReps; rep++) {
+      const chronos = chronosOfFire(s.board, (id) => CARD_INDEX[id], rep); // R-CHRONOS-DRAW-01: one of his own repeats
       heroBeat(s, 'secondHand', heroDef.name, () => {
         const made: BoardCard[] = [];
         const lastOf: BoardCard[] = []; // each source's last copy: its `cardGranted` arrival (Bonds' two edges get one each)
@@ -5397,7 +5399,7 @@ function endRecruitTurn(s: RunState): void {
         if (c.enabled) {
           for (const m of lastOf) c.emit({ type: 'cardGranted', target: { zone: 'hand', uid: m.uid, cardId: m.cardId, side: 'player' }, cardId: m.cardId });
         }
-      });
+      }, chronos ? { uid: chronos, tick: 0 } : undefined);
     }
     s.lastEotFires = (s.lastEotFires ?? 0) + eotReps; // Parliament of Flame counts End-of-Turn triggers
   }

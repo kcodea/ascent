@@ -181,7 +181,8 @@ describe('clip index (the shipped defs + bindings)', () => {
     // A clip is cached ONCE by name, however many cards play it (clipLru), so the worst case is the 31 cards that add
     // the most UNIQUE clip audio: picked greedily by what each adds over the clips already counted (R-FX-SELL-01's
     // shared `sell` clip on 15 cards is one clip, not fifteen).
-    const perCard = Object.keys(rawBindings.cards).map((id) => new Set(idx.forCard(id)));
+    // Every card with clips of its own: the bound ones and the ones whose coded effect names clips (CARD_FX_CLIPS).
+    const perCard = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(CARD_FX_CLIPS)])].map((id) => new Set(idx.forCard(id)));
     const counted = new Set<string>();
     let cards = 0;
     for (let k = 0; k < 31; k++) {

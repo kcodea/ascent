@@ -49,6 +49,9 @@ import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
 import { clearThaneClangs, place, thaneClang } from './thaneClang/clangFx';
+import { claimFuseNumber, clearFuses, flashoverFuse, fuseLater, fuseOwnsRoll, showAllButAttack } from './flashoverFuse/fuseFx';
+import { isFuseCast } from './flashoverFuse/fuseShare';
+import { FUSE } from './flashoverFuse/fuseDraw';
 import { echoOfDeath, firesIn, grimBuffsIn, grimFiresOf, grimHold, grimWindupExtraMs, planGrimFires } from './choreo/grimSkull';
 import { breakSkull, burnGrim, clearGrimSkulls, type SkullHandle, type Slot } from './grimSkull/skullFx';
 import { ECHO_BURST_MS, SKULL } from './grimSkull/skullTiming';
@@ -66,6 +69,9 @@ import { clearCleanCuts } from './cleanCut/cutFx';
 import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
 import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
 import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
+import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
+import { chronosLeadIn, chronosRepeatOf } from './chronosDraw/combatDraw';
+import { DRAW } from './chronosDraw/drawTiming';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -2146,6 +2152,8 @@ export function useCombatReplay(
   const lastRectRef = useRef(new Map<string, { cx: number; cy: number; w: number; h: number }>());
   /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
   const drakkoBeatAtRef = useRef(-1);
+  /** …and the repeat Chronos last drew in (R-CHRONOS-DRAW-01). */
+  const chronosDrawAtRef = useRef(-1);
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
@@ -2515,6 +2523,7 @@ export function useCombatReplay(
   }, []);
 
   const scheduleRoll = useCallback((uid: string, ms: number): void => {
+    if (fuseOwnsRoll(uid, ms)) return; // Flashover's fuse delivers this number at its ignite (R-FX-FLASHOVER-FUSE-01)
     // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
     consequenceLedgerRef.current.note(performance.now(), ms + COMBAT_ROLL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
     const id = ++rollRegistryIdRef.current;
@@ -2840,12 +2849,15 @@ export function useCombatReplay(
     clearEdges(); // …and the Undead Aura's blades
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
+    clearFuses(); // …and Flashover's fuses (R-FX-FLASHOVER-FUSE-01)
     clearGrimSkulls(); // …and Grim's masks, with theirs
     grimPlaysRef.current.clear();
     clearHorns(); // …and Warhorn Captain's horns, with theirs
     clearStorms(); // …and Rad Rachel's lightning
     clearSecondBeats(); // …and Drakko's heart
     drakkoBeatAtRef.current = -1;
+    clearDrawingInTime(); // …and Chronos drawing in time
+    chronosDrawAtRef.current = -1;
     clearEchoAgain(); // …and Sylus's repeats
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
@@ -3029,6 +3041,8 @@ export function useCombatReplay(
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const swung = new Set([...swingThane(casts, steppedStrikes), ...blowHorns(casts, steppedStrikes)]);
+    // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): target → when its Attack ignites (1x) and how much Attack the fuse carries.
+    const fused = new Map<string, { at: number; attack: number }>();
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -3041,6 +3055,17 @@ export function useCombatReplay(
     );
     for (const c of casts) {
       if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave, or Warhorn Captain's horn, lands on it
+      // FLASHOVER'S FUSE replaces the Dragon ribbon for the Attack Flashover gives (R-FX-FLASHOVER-FUSE-01), for either side.
+      // One buff per Dragon carries the full amount (a Gilded one or two Flashovers burn ONE fuse). Not drawn: the stock path.
+      if (isFuseCast(c, cardIds)) {
+        const dEl = findEl(c.target);
+        const at = dEl ? flashoverFuse(findEl(c.source), dEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1) : null;
+        if (at !== null) {
+          const had = fused.get(c.target);
+          fused.set(c.target, { at: Math.max(had?.at ?? 0, at), attack: (had?.attack ?? 0) + c.attack });
+          continue;
+        }
+      }
       const tEl = findEl(c.target);
       if (!tEl) continue; // target not on screen → nothing to land on
       const tr = tEl.getBoundingClientRect();
@@ -3241,9 +3266,20 @@ export function useCombatReplay(
       if (!perTarget.has(c.target)) perTarget.set(c.target, strikeMs);
     }
     if (!rolls) return;
+    for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
+    // THE FUSE'S NUMBERS: the Health (and whatever else this moment gave the Dragon) goes up as the spark lights the fuse,
+    // and the Attack Flashover gave waits for the ignite. A Dragon whose gains already step one by one adds the ignite as
+    // one more step.
+    for (const [target, f] of fused) {
+      const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+      const stepped = steppedStrikes.get(target);
+      if (stepped) { stepped.push({ gain: f.attack, atMs: f.at / speed }); continue; }
+      perTarget.set(target, f.at);
+      claimFuseNumber(target, performance.now() + f.at / speed);
+      fuseLater(() => showAllButAttack(target, f.attack, COMBAT_HOLD_TTL_MS / speed), Math.min(FUSE.light, f.at) / speed);
+    }
     const unitOf = (uid: string) =>
       frameRef.current?.player.find((u) => u.uid === uid) ?? frameRef.current?.enemy.find((u) => u.uid === uid);
-    for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;
@@ -3616,8 +3652,19 @@ export function useCombatReplay(
       const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
       heart = window.setTimeout(() => { drakkoBeatAtRef.current = next.start; playSecondBeat({ drakko: end(again.drakko), minion: end(again.target), speed }); }, lead.at);
     }
+    // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): an End of Turn he repeats mid-fight; his lead-in plays through the end of this wait.
+    const drawnIn = chronosRepeatOf(next);
+    let drawing: number | null = null;
+    if (drawnIn && chronosDrawAtRef.current !== next.start) {
+      const speed = combatSpeedRef.current, lead = chronosLeadIn(d, speed);
+      const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
+      drawing = window.setTimeout(() => {
+        chronosDrawAtRef.current = next.start;
+        playDrawingInTime({ chronos: end(drawnIn.chronos), repeats: [{ at: lead.lead, lead: lead.lead, minion: end(drawnIn.target) }], release: lead.lead + DRAW.out, speed });
+      }, lead.at);
+    }
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); };
+    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); if (drawing !== null) window.clearTimeout(drawing); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
@@ -4908,6 +4955,9 @@ export function useCombatReplay(
           spreadGateMs: sunPlan ? WAVE.lead + sunPlan.gate : undefined,
           // IMMUNE WHILE ATTACKING: the engine flagged this swing as one its immunity covers (a spent charge never is).
           immune: cur.primary.immune === true,
+          // CHARGE / DECOY (R-CHARGE-01 / R-DECOY-01): the engine's own marks on the swing.
+          charge: cur.primary.charge === true,
+          decoyFrom: cur.primary.decoyFrom ? findEl(cur.primary.decoyFrom) : null,
           hitDamage: hitDamageOf(events, cur.start),
           onCritImpact: cur.primary.crit ? () => setCritShake((n) => n + 1) : undefined,
           // Flurry (W): the engine fires the wind-slash gust on the EXTRA swing (swing ≥ 1). Check the unit's

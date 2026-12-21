@@ -69,6 +69,9 @@ export interface SourceTriggerEvent {
   simultaneousGroupId?: string;
   repeatIndex?: number;
   repeatCount?: number;
+  /** A repeat CHRONOS added to this End of Turn effect (R-CHRONOS-DRAW-01): his uid, and which tick of that repeat this is
+   *  (an effect that repeats per tick opens one trigger each). Presentation only, stamped by the engine (`chronosOfFire`). */
+  chronos?: { uid: string; tick: number };
 }
 
 interface ConsequenceBase {
@@ -324,6 +327,9 @@ export interface BeginTriggerSpec {
   simultaneousGroupId?: string;
   repeatIndex?: number;
   repeatCount?: number;
+  /** A repeat CHRONOS added to this End of Turn effect (R-CHRONOS-DRAW-01): his uid, and which tick of that repeat this is
+   *  (an effect that repeats per tick opens one trigger each). Presentation only, stamped by the engine (`chronosOfFire`). */
+  chronos?: { uid: string; tick: number };
   /** CHOREOGRAPHER: stable identity, copied verbatim onto the event (see SourceTriggerEvent). The emitting
    *  gameplay code is the ONLY place that knows these — presentation must not re-derive them. */
   policyKey?: string;

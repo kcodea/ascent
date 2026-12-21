@@ -267,6 +267,8 @@ import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/bea
 import { BEAT } from './drakkoBeat/beatTiming';
 import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, shopSlotTakers, type ShopEchoCue, type ShopEchoPlan } from './choreo/echoAgainShop';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
+import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
+import { planEotChannels, withDrawingInTime } from './chronosDraw/eotChannels';
 import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
 import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotHornsOn, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
@@ -278,6 +280,9 @@ import { grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
+import { shopFuse } from './flashoverFuse/fuseFx';
+import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
+import { FUSE } from './flashoverFuse/fuseDraw';
 import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkulls';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoSkull } from './grimSkull/skullFx';
 import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
@@ -324,7 +329,7 @@ import { triggerFxFor } from './choreo/stockTriggerFx';
 import { QUICK_SALE_ID } from './sellMedallion';
 import { buffSourceDelayMs, buffSourceRanks, oneBitePerTarget, playBuffSourceWatcher } from './choreo/buffWatcher';
 import { cascade, scheduleLands, waves as asWaves } from './fx/land';
-import { holdStat, releaseAllStats, releaseStat } from './fx/statHold';
+import { holdOrigin, holdStat, releaseAllStats, releaseStat } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { shopInputRapid } from './fx/actionPressure';
 import { planShopDestroys, playShopDestroyGhost, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
@@ -6252,6 +6257,17 @@ export function Recruit() {
     // The new source→target FX (tendril/descend) already lands on any target captured in `recruitBuffFx` this
     // action — skip the self-buff cue for those so it doesn't double up with the FX.
     const fxTargets = new Set(run.recruitBuffFx.map((e) => e.targetUid));
+    // FLASHOVER'S FUSE on a SELF-buff (R-FX-FLASHOVER-FUSE-02): Matriarch's own +Health has no record (a self-buff is this
+    // pulse's, not a tendril's), so the fuse is lit from the diff here. The layout pass above already holds its Attack;
+    // `askFuse` moves that hold to the real ignite.
+    if (hasFuseGiver(run.board)) {
+      for (const uid of newly) {
+        if (fxTargets.has(uid)) continue;
+        const c = run.board.find((b) => b.uid === uid);
+        const p = prev.get(uid);
+        if (c && p) shopFuse(run.board, uid, c.attack - p.a, c.health - p.h)?.();
+      }
+    }
     // WELD (owner 2026-07-18): an Attachment fusing on gets its OWN cue — the converging ring + wiggle — so
     // the generic self-buff cue is suppressed for the minions this weld just landed on. Self-contained seq
     // check: only the render carrying a FRESH weld stamp suppresses, so a LATER buff on the same minion
@@ -6511,6 +6527,9 @@ export function Recruit() {
         playDef(hit.def, { source: from, target: at, cursor: at }, { uids: { source: ev.sourceUid ?? null, target: ev.targetUid } });
         return;
       }
+      // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): the Attack Flashover gave burns in along the Dragon's bottom edge. The rest
+      // of this gain (its Health) keeps whatever presents it below.
+      shopFuse(runRef.current.board, ev.targetUid, ev.attack, ev.health);
       // Its bite plays off the moment cues and its On Watcher effect in the pre-pass below: no tendril.
       if (bindingFor(ev.sourceCardId, 'minionBuffed')) return;
       // A SPELL'S OWN EFFECT REPLACES THE CASTER'S TENDRIL (owner ruling 2026-09-24: "the growth and waking rift
@@ -6670,9 +6689,11 @@ export function Recruit() {
     const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
+    // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
+    const fuseBoard = hasFuseGiver(run.board);
     // …and a Dwarf's number waits for Warhorn Captain's horn (R-CAPTAIN-HORN-01); the horn itself then says exactly when.
     const hornWave = run.recruitBuffFx.some(isHornFx);
-    if ((lead <= 0 && !impWave && !breathed && !soulWave && !hornWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard && !hornWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
     const links = (impWave || soulWave || hornWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan).links : [];
     const grinAt = new Map<string, number>();
     const horned = new Set<string>();
@@ -6702,7 +6723,25 @@ export function Recruit() {
     }
     for (const [uid, g] of gains) {
       const startAt = lead + (grinAt.get(uid) ?? 0);
-      if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else holdStat(uid, g, { origin: 'cue', startAt }); }
+      // With nothing else timing this number, only the fuse's Attack waits (its Health lands as it always has). Moved to the
+      // real ignite when the fuse is lit (`askFuse`).
+      const fz = fuseBoard && startAt <= 0 && shown.has(uid) ? shopFuseShare(run.board, uid, g) : null;
+      const o = fz ? holdOrigin(uid) : null;
+      if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
+      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else holdStat(uid, g, { origin: 'cue', startAt }); }
+    }
+    // …and a Dragon that buffed ITSELF (Matriarch's "+4 Health to your minions" includes her): `captureBuffFx` records no
+    // self-buff, so its gain is read off the board diff (`prevStatsRef` still holds the last render's numbers here; the
+    // pulse effect below moves it on). Its fuse is lit there (R-FX-FLASHOVER-FUSE-02).
+    if (fuseBoard && lead <= 0) {
+      for (const c of run.board) {
+        if (gains.has(c.uid)) continue;
+        const p = prevStatsRef.current.get(c.uid);
+        if (!p) continue;
+        const fz = shopFuseShare(run.board, c.uid, { attack: c.attack - p.a, health: c.health - p.h });
+        const o = fz ? holdOrigin(c.uid) : null;
+        if (fz && (o === null || o === 'intrinsic')) holdStat(c.uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
+      }
     }
   }, [run.recruitFxSeq]);
 
@@ -7140,6 +7179,7 @@ export function Recruit() {
       const target = el ? restingCenterOf(el) : null;
       if (!target) return;
       const source = sourceAt(cue.source);
+      shopFuse(runRef.current.board, cue.uid, cue.attack, cue.health)?.(); // Flashover's fuse, its Attack at the ignite (R-FX-FLASHOVER-FUSE-01)
       const srcCard = cue.source.kind === 'minion' ? CARD_INDEX[cue.source.cardId] : undefined;
       fireBuffFx({
         source, target, cardId: srcCard?.id ?? '', tribe: srcCard?.tribe ?? 'neutral', sourceless: !source,
@@ -8466,7 +8506,7 @@ export function Recruit() {
     let tickFxIntensity = 1;
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
-    let clangHeld = false; // Lieutenant Thane's swing (R-THANE-CLANG-01), Warhorn Captain's horn or Grim's mask placed a hold in this tick
+    let clangHeld = false; // Lieutenant Thane's swing (R-THANE-CLANG-01), Warhorn Captain's horn, Grim's mask or Flashover's fuse placed a hold in this tick
     /** Grim's Echo gives this minion its share: its number waits for the shard (R-GRIM-SKULL-01). False: he is nowhere on screen. */
     const grimGain = (from: string, at: { x: number; y: number } | null, uid: string, attack: number, health: number): boolean => {
       const ms = askSkull(from, at, uid);
@@ -8526,6 +8566,7 @@ export function Recruit() {
         );
       },
       castFanOutGain: (spellId, casterUid, uid, index, gain) => {
+        shopFuse(runRef.current.board, uid, gain.attack, gain.health); // Flashover's fuse; the spell's own row holds the number
         const target = restingOf(uid);
         if (!target) return false;
         if (spellId === 'sp_dragonflame') holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: BREATH.land });
@@ -8546,7 +8587,8 @@ export function Recruit() {
         return played;
       },
       statGain: (uid, _zone, attack, health, from) => {
-        if (!from || from.uid === uid) return;
+        const fuse = shopFuse(runRef.current.board, uid, attack, health); // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
+        if (!from || from.uid === uid) { if (fuse?.()) clangHeld = true; return; }
         // RESTING centres at both ends (owner ask 2026-09-15, the rule #1483 set for the per-action replay): the
         // beat's source is mid-pulse (`eotAnimTick` scales it) and a card can still be settling into a slot a
         // summon shifted, so the raw rect can put either end of the ribbon off the card.
@@ -8585,6 +8627,7 @@ export function Recruit() {
           return;
         }
         if (stormHold(from, uid, attack, health)) { clangHeld = true; return; }
+        if (fuse?.()) clangHeld = true; // the fuse's Attack waits
         // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01), and the number waits for its shard.
         if (from.cardId === GRIM_ID && grimGain(from.uid, source, uid, attack, health)) return;
         fireBuffFx({
@@ -9041,10 +9084,15 @@ export function Recruit() {
       },
     });
 
-    const cancel = runTimeline(player, { speed: recorded?.speed ?? 1 });
+    // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): each run of his repeats starts its lead-in before the repeat, over what plays before it.
+    const eotSpeed = recorded?.speed ?? 1;
+    const drawn = withDrawingInTime(player, planEotChannels(timeline.beats), ({ plan }, from) => {
+      playDrawingInTime({ chronos: beatEndOf(plan.chronos), repeats: plan.repeats.map((r) => ({ at: r.at, lead: r.lead, minion: r.minion ? beatEndOf(r.minion) : null })), release: plan.release, speed: eotSpeed, from });
+    });
+    const cancel = runTimeline(drawn, { speed: eotSpeed });
     // Unmount safety net (§5.6): cancel the loop and COMMIT — never leave End Turn locked with a prepared
     // action stranded. `finish()` delivers everything remaining, so a skip lands the same state as watching.
-    eotCancelRef.current = () => { cancel(); player.finish(); };
+    eotCancelRef.current = () => { cancel(); player.finish(); clearDrawingInTime(); };
     return true;
   };
 

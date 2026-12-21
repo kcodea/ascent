@@ -7,8 +7,9 @@
  *
  *  - COMMON: the clips of every FX def bound to a generic moment kind (`choreo/bindings.json` `kinds`) or played
  *    straight from code (`fx/directCalls.ts`). They play in every game, so a phone keeps them with the core bank.
- *  - PER CARD: the card's own voice clips (`cards/<id>`, `.effect`, `.death`) and the clips of every FX def bound to
- *    it (`bindings.json` `cards[<id>]`: its Shout, Rally, death, cast, ...).
+ *  - PER CARD: the card's own voice clips (`cards/<id>`, `.effect`, `.death`), the clips of every FX def bound to
+ *    it (`bindings.json` `cards[<id>]`: its Shout, Rally, death, cast, ...) and the clips its own coded effect names
+ *    (`CARD_FX_CLIPS`, e.g. Flashover's fuse).
  *  - PER HERO: the hero's lines (`heroes/<id>`, `heroes/<id>.power`).
  *  - CODE: the shared `fx/` clips named in code (the Discover and Ancients entrances, the crate, the lobby reveal),
  *    listed in audio/codeClips.ts and pinned by its scan test.
@@ -70,6 +71,7 @@ export function buildClipIndex(
   clipNames: readonly string[],
   codeClips: readonly string[] = [],
   attackClips: Readonly<Record<string, readonly string[]>> = {},
+  /** A card's own code-named clips (`CARD_FX_CLIPS` by card id): decoded with that card's other clips. */
   cardClips: Readonly<Record<string, readonly string[]>> = {},
 ): ClipIndex {
   const bank = new Set(clipNames);

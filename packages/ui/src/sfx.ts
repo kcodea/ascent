@@ -26,6 +26,7 @@ import {
 import { shopDealVariation } from './shopDeal';
 import { getShopDealConfig } from './shopDealConfig';
 import { familyOf } from './audio/clipFamily';
+import { FLASHOVER_FUSE_MIX } from './flashoverFuse/fuseSound';
 import { requestAssetTask } from './artPreload';
 import type { Lane } from './assetQueue';
 import { LITE_ART } from './phoneArt';
@@ -1985,6 +1986,38 @@ export const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, num
   [235, 'undeadaurabuff', 0.553, 1.1],
 ];
 let lastEchoAgainAt = -Infinity;
+/**
+ * CHRONOS, DRAWING IN TIME (R-CHRONOS-DRAW-01), the owner's "Drawn in" (2026-12-20): before each repeat he adds, a soft swell
+ * of air that peaks as the repeat starts, and four quiet clock ticks as the second selves come home. No held note and no hum
+ * (owner: "I do not like the hum sound at all"). `[clip, gain]` and `[clip, gain, rate]`: the page's levels x .358, each clip
+ * evened out as the page did (.17 / its loudness), then x1.3, measured leaving the game at about -27 dB, the quiet end of the
+ * -20 to -27 of the game's other special effects.
+ */
+export const CHRONOS_DRAW_MIX = {
+  swell: ['fx/ch-draw', 0.283],
+  ticks: [['turntick-1', 0.0554, 1], ['turntick-2', 0.0679, 1.12], ['turntick-3', 0.0917, 1.24], ['turntick-4', 0.1187, 1.36]],
+} as const;
+let lastChronosDrawAt = -Infinity;
+
+/** One layer of a mix: a sample, its gain and playback rate, an optional cut (seconds) and start after the cue (ms). */
+interface MixLayer { name: string; gain: number; rate: number; len?: number; at?: number }
+/**
+ * CHARGE + DECOY sounds (R-CHARGE-01 / R-DECOY-01). Candidate "A" is wired, all game clips: Charge is the concept's
+ * "Flare" mix; Decoy is the trigger glow pitched low and warm plus a soft swish as the wind-up turns onto it (clips the
+ * game already decodes, so the phone audio budget does not move). Candidates B (other
+ * game clips) and C (new ElevenLabs clips) were rendered for the owner to audition (see the PR); swap one in here.
+ */
+export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'deflect', MixLayer>; decoy: MixLayer[] } = {
+  charge: {
+    build: { name: 'triggerglow', gain: 0.8, rate: 1.2 },
+    flare: { name: 'shieldgain', gain: 1, rate: 1.2 },
+    swish: { name: 'fx/metal-woosh', gain: 0.6, rate: 1.3 },
+    deflect: { name: 'fx/lode-clang', gain: 0.8, rate: 1.25 },
+  },
+  decoy: [{ name: 'triggerglow', gain: 0.45, rate: 0.85 }, { name: 'fx/flurry-whoosh', gain: 0.25, rate: 1.4, at: 60 }],
+};
+// FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): its mix is `FLASHOVER_FUSE_MIX` (flashoverFuse/fuseSound.ts).
+let lastFlashoverFuseAt = -Infinity;
 
 export const sfx = {
   buy: () => {
@@ -2138,6 +2171,16 @@ export const sfx = {
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   warmEchoAgain: (): void => { for (const m of ECHO_AGAIN_MIX) loadSample(m[1]); },
+  /** Boot: have Chronos's swell and ticks decoded before his first repeat. */
+  warmChronosDraw: (): void => { loadSample(CHRONOS_DRAW_MIX.swell[0]); for (const t of CHRONOS_DRAW_MIX.ticks) loadSample(t[0]); },
+  /** One run of repeats Chronos draws in: `[ms from now at 1x, clip, gain, rate]` (`drawSounds`). Two at the same moment sound once. */
+  chronosDraw: (cues: ReadonlyArray<readonly [number, string, number, number]>, speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastChronosDrawAt < 60) return null;
+    lastChronosDrawAt = now;
+    const voices = cues.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: Math.max(0, at) / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   /** Boot: have Thane's five sounds decoded before his first Rally. */
   warmThaneClang: (): void => { for (const c of [...THANE_CLANG_MIX.map((m) => m[1]), THANE_HIT.clip]) loadSample(c); },
   /** One swing of Thane's sword and its hits (`hits`: ms at 1x, one per ally struck; the farther ally is softer). A second
@@ -2166,6 +2209,21 @@ export const sfx = {
   cleanCutOpen: (speed = 1): SfxHandle | null => playCut(CUT_OPEN, 0, speed),
   /** One more ally joins a swing that has already begun: only its own hit, `at` ms from now. */
   thaneClangHit: (at: number): SfxHandle | null => playFxSound(THANE_HIT.clip, { gain: THANE_HIT.gain * 0.75, delayMs: Math.max(0, at - THANE_HIT.lead), fadeOutMs: 250 }),
+  /** Boot: have the fuse's four sounds decoded before the first one. */
+  warmFlashoverFuse: (): void => { for (const m of FLASHOVER_FUSE_MIX) loadSample(m[1]); },
+  /** One fuse burst at this playback speed. Many Dragons lit at once (Matriarch) ring once: a second burst inside 120 ms is
+   *  silent. */
+  flashoverFuse: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastFlashoverFuseAt < 120) return null;
+    lastFlashoverFuseAt = now;
+    const voices: FxSoundHandle[] = [];
+    for (const [at, clip, gain] of FLASHOVER_FUSE_MIX) {
+      const v = playFxSound(clip, { gain, delayMs: at / speed });
+      if (v) voices.push(v);
+    }
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   /** One Echo of Grim's, from the moment the purple skull bursts. `lands`: his shards have someone to strike. */
   grimSkull: (speed = 1, lands = true): SfxHandle | null => {
     const voices: FxSoundHandle[] = [];
@@ -2224,6 +2282,19 @@ export const sfx = {
     const name = clip === 'vo' ? 'fx/vo-b2-sunmane' : clip === 'whoosh' ? 'fx/flurry-whoosh' : 'fx/combo-punch';
     playSample(name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= g; });
   },
+  // CHARGE "Flare" + DECOY "Warm Outline" (R-CHARGE-01 / R-DECOY-01, owner picks 2026-12-19). The wired mix is
+  // `CHARGE_DECOY_MIX` below (the candidates the owner auditions are rendered from the same table). Charge: a build as
+  // the cone lights, the flare and a metal swish at the release, a clang as the hit back meets the cone (the swing's own
+  // wind-up and smack already play). Decoy: a soft warm cue and a light swish as the wind-up turns onto it.
+  chargeFlare: (clip: 'build' | 'flare' | 'swish' | 'deflect') => {
+    const m = CHARGE_DECOY_MIX.charge[clip];
+    if (m) playSample(m.name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = m.rate; gain.gain.value *= m.gain; }, m.len ? { offset: 0, duration: m.len } : undefined);
+  },
+  decoyWarm: () => {
+    for (const m of CHARGE_DECOY_MIX.decoy) playSample(m.name, 'cardEffect', (m.at ?? 0) / 1000, ({ src, gain }) => { src.playbackRate.value = m.rate; gain.gain.value *= m.gain; }, m.len ? { offset: 0, duration: m.len } : undefined);
+  },
+  /** Every clip the Charge and Decoy mixes use (warmed at boot). */
+  chargeDecoyClips: (): string[] => [...new Set([...Object.values(CHARGE_DECOY_MIX.charge).map((m) => m.name), ...CHARGE_DECOY_MIX.decoy.map((m) => m.name)])],
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
   cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },

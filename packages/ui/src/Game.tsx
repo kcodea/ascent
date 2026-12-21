@@ -12,13 +12,16 @@ import { warmShardStream } from './shardStream/shardFx';
 import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
 import { warmRachelHorns } from './rachelHorns/hornsFx';
+import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
+import { warmDrawingInTime } from './chronosDraw/drawFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
+import { warmChargeDecoyFx } from './chargeDecoy/chargeDecoyFx';
 import './styles.css';
 // The shared tooltip look (owner 2026-10-02) + its DEV size dials. After styles.css so the skin owns the paint.
 import './uiTheme.css'; // the shared colour tokens (--ui-*) for tooltips + HUD pills
@@ -293,6 +296,7 @@ export function Game() {
   useEffect(() => {
     void ensureDefsReady();
     warmRicochetFx(); // RICOCHET (keyword): textures painted and uploaded, one scene built, before the first bounce
+    warmChargeDecoyFx(); // CHARGE + DECOY (keywords): the flare and the warm outline, painted and pooled before the first swing
     warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
     warmFelFire(); // Backdraft and Gasket: the fire's noise painted and its shader compiled before the first one plays
     warmGrin(); // an Imp buff: the same fire in purple, ready before the first one plays
@@ -309,9 +313,11 @@ export function Game() {
     warmEchoAgain(); // Sylus's repeats: the same, for his smoke and the ghost
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
     warmRachelHorns(); // Rad Rachel's Lightning Horns: its shaders linked and one stage built before her first trigger
+    warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
+    warmDrawingInTime(); // Chronos drawing in time: the same
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

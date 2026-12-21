@@ -1,15 +1,24 @@
 /**
  * THE TRIBE BUFF EFFECTS, who plays which and when each ally is reached (R-TRIBE-BUFF-01, owner 2026-12-20: "I want to build all of
- * those into the game now"). Six looks took over from the shared recoloured ribbon: Dwarf, Demon, Spirit, Mech, Neutral minions and
- * the all-types minions ("Paragon"). Beast, Dragon, Undead, Kobold and Celestial keep the ribbon.
+ * those into the game now"). These took over from the shared recoloured ribbon for Dwarf, Demon, Spirit, Mech and Neutral minions and
+ * the all-types ones ("Paragon"), then (2026-12-21) for Dragons. Beast, Undead, Kobold and Celestial keep the ribbon.
  *
  * Pure and picture-free: the beat clocks, the numbers and the tests read it with nothing drawn behind it.
  */
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon';
-const LOOKS: ReadonlySet<string> = new Set<TribeLook>(['dwarf', 'demon', 'spirit', 'mech', 'neutral']);
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath';
+
+// ── WHO PLAYS WHAT: the one place that decides it ──
+/** What every minion of a tribe plays. A tribe that is not here keeps the ribbon.
+ *  To switch all Dragons to the spare: `dragon: 'softBreath'`. */
+export const TRIBE_LOOK: Readonly<Partial<Record<Tribe, TribeLook>>> = {
+  dwarf: 'dwarf', demon: 'demon', spirit: 'spirit', mech: 'mech', neutral: 'neutral', dragon: 'uncoil',
+};
+/** A card that plays another look than its tribe's. To give one Dragon the spare: `d2_someone: 'softBreath'`. Any look fits any card. */
+export const CARD_LOOK: Readonly<Record<string, TribeLook>> = {
+};
 
 /** The look a minion's buff plays, or null (its tribe keeps the ribbon, or the giver is not a minion). A minion printed as EVERY type is
  *  a Paragon; one an effect turned into every type (Anomaly Reactor, Rune of Unity) keeps its own tribe's look. */
@@ -17,7 +26,7 @@ export function lookOf(cardId: string | null | undefined): TribeLook | null {
   const def = cardId ? CARD_INDEX[cardId] : undefined;
   if (!def || def.spell || def.ruby) return null;
   if (def.universalTribe) return 'paragon';
-  return LOOKS.has(def.tribe) ? (def.tribe as TribeLook) : null;
+  return CARD_LOOK[def.id] ?? TRIBE_LOOK[def.tribe] ?? null;
 }
 
 /** A card's frame width in the units everything here is measured in (the approved sketches'). */
@@ -31,6 +40,8 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   mech: [350, 0.07],
   neutral: [270, 0.12],
   paragon: [190, 0.34],
+  uncoil: [300, 0.15],
+  softBreath: [170, 0.24],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -43,6 +54,8 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   mech: 740,
   neutral: 580,
   paragon: 660,
+  uncoil: 690,
+  softBreath: 480,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 

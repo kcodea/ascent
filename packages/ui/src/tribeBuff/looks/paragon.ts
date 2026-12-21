@@ -6,8 +6,10 @@ import {
 import { K, type Pen } from '../tribeMesh';
 
 const FILL = [SET.celestial, SET.spirit, SET.mech];
+/** The wave's colour is the ally's own tribe's: only the thin line on it is near white (Mike 2026-12-21: "its hard to see the colors
+ *  coming through"). `v`: how far through it is. */
+const waveHeat = (v: number): number => lerp(0.58, 0.4, v);
 /** How far the wave from an ally's middle has rolled (card radii), `b` ms after it is struck. */
-const waveHeat = (v: number): number => lerp(0.58, 0.4, v); // the ally's own colour; only the thin line on it is near white
 const waveAt = (b: number): number => { const v = b / 430; return spread(lerp(0.06, 1.52, eOut(clamp(v)) * 0.55 + v * 0.45)); };
 export const paragon: TribeArt = {
   set: SET.neutral,

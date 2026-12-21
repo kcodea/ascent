@@ -9,7 +9,7 @@
  *
  * Nothing here knows about time or the game: `felFireDraw.ts` fills a `FireBuf` from scratch every frame.
  */
-import { Buffer, BufferImageSource, BufferUsage, Geometry, Mesh, Shader, type Renderer } from 'pixi.js';
+import { Buffer, BufferImageSource, BufferUsage, Geometry, Mesh, Shader, UniformGroup, type Renderer } from 'pixi.js';
 import { along, carry, type Home, moved } from '../cardCarry';
 import { linkShader } from '../fx/shaderPool';
 
@@ -135,10 +135,10 @@ uniform mat3 uProjectionMatrix;
 uniform mat3 uWorldTransformMatrix;
 uniform mat3 uTransformMatrix;
 out vec2 uv; out float heat; out float alpha; out vec3 p;
-flat out float kind; flat out float add; flat out float seed;
+flat out float kind; flat out float add; flat out float seed; out vec2 at;
 void main() {
   vec2 q; seed = aC.x; float strip = floor(aB.x + .001);
-  if (strip == 6. || (strip > 11.5 && strip < 15.5)) {
+  if (strip == 6. || (strip > 11.5 && strip < 15.5) || (strip > 18.5 && strip < 20.5)) {
     float s = aPosition.x * .5 + .5;
     q = mix(aA.xy, aA.zw, s) + mix(aD.xy, aD.zw, s) * aPosition.y;
     uv = vec2(mix(aE.x, aE.y, s), aPosition.y);
@@ -150,6 +150,7 @@ void main() {
     q = aA.xy + vec2(z.x * c - z.y * s, z.x * s + z.y * c);
     uv = aPosition; heat = aB.y; alpha = aB.z; p = aC.yzw; kind = aB.x; add = aB.w;
   }
+  at = q;
   gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(q, 1.)).xy, 0., 1.);
 }`;
 
@@ -157,9 +158,11 @@ void main() {
  *  can also draw AURA, SILK, WAVE, THREAD and SHOCK (light on the table), a `smoky` one WISP, THREAD, PUFF and SHOCK (smoke curling over
  *  it); no other fuel's program carries them. `own` is the same for one effect: its own shapes for kind 11 (a picture) and 12 and
  *  13 (ribbons), compiled only into its program. `ramps`: many colour sets in ONE program (the tribe buffs), so a play can mix them
- *  in one draw: a picture picks its set by adding `RAMP_STEP` times the set's index to its seed (seeds stay under `RAMP_STEP`). */
+ *  in one draw: a picture picks its set by adding `RAMP_STEP` times the set's index to its seed (seeds stay under `RAMP_STEP`).
+ *  `own` may also use ribbons 19 and 20, and `at`, where on the board a pixel is. `holes`: how many round places (`FireLayer.holes`) this
+ *  layer is never drawn on: it lies over the minions, and their Attack and Health must stay readable. */
 export type Ramp = readonly [string, string, string, string, string];
-export interface Fuel { ramp: Ramp; dark: string; holy?: true; smoky?: true; own?: string; ramps?: readonly Ramp[] }
+export interface Fuel { ramp: Ramp; dark: string; holy?: true; smoky?: true; own?: string; ramps?: readonly Ramp[]; holes?: number; /** Functions `own` calls. */ head?: string }
 export const RAMP_STEP = 64;
 /** Fel green: a Demon's attack. */
 export const FEL: Fuel = { ramp: ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'], dark: 'vec3(.02, .03, .025)' };
@@ -228,12 +231,13 @@ const oneRamp = (C: readonly string[]): string => `vec3 ramp(float h) {
 }`;
 const frag = (fuel: Fuel): string => /* glsl */ `#version 300 es
 precision highp float;
-in vec2 uv; in float heat; in float alpha; in vec3 p;
+in vec2 uv; in float heat; in float alpha; in vec3 p; in vec2 at;
 flat in float kind; flat in float add; flat in float seed;
-uniform sampler2D uNz;
+uniform sampler2D uNz;${fuel.holes ? ` uniform vec4 uHoles[${fuel.holes}];` : ''}
 out vec4 finalColor;
 ${rampGlsl(fuel)}
-vec4 N(vec2 q) { return texture(uNz, q); }
+vec4 N(vec2 q) { return texture(uNz, q); }${fuel.head ? `
+${fuel.head}` : ''}
 void main() {${fuel.ramps ? `
   setAt = int(floor(seed / ${RAMP_STEP}.)); sd = seed - float(setAt) * ${RAMP_STEP}.; setAt *= 5;
 #define seed sd` : ''}
@@ -256,7 +260,8 @@ void main() {${fuel.ramps ? `
   else if (k == 8) { float an = atan(uv.y, uv.x), n = N(vec2(an * .6366 + s.x, s.y)).g, r = pow(max(0., 1. - d / (.25 + n * .95)), 1.7); a = clamp(r * 1.5 + exp(-d * d * 22.), 0., 1.) * smoothstep(1., .8, d); c = ramp(h - .25 * d); }
   else if (k == 10) { vec2 q = uv * .11 * p.y + s + vec2(0., p.z); float n = N(q + (N(q * 1.6 + .3).rg - .5) * .10).r, w = smoothstep(.22, .78, n); a = exp(-d * d * 2.6) * smoothstep(1., .55, d) * mix(.12, 1., w); c = ramp(h + .22 * (w - .5)); }${fuel.holy ? HOLY_KINDS : fuel.smoky ? SMOKE_KINDS : fuel.own ?? ''}
   else { a = exp(-d * d * 3.4) * smoothstep(1., .7, d); c = ${fuel.dark}; }
-  a *= alpha;
+  a *= alpha;${fuel.holes ? `
+  for (int i = 0; i < ${fuel.holes}; i++) { vec4 o = uHoles[i]; if (o.z <= 0.) break; a *= smoothstep(o.z * .94, o.z * 1.08, distance(at, o.xy)); }` : ''}
   finalColor = vec4(c * a, a * (1. - add));
 }`;
 
@@ -295,12 +300,15 @@ export function noiseSource(): BufferImageSource {
 /** One layer of a play: its pictures and the mesh that draws them all at once. Pooled, never rebuilt. */
 export class FireLayer {
   readonly buf: FireBuf;
+  /** Four numbers each: x, y, radius, nothing. The first with no radius ends the list (`Fuel.holes`). */
+  readonly holes: Float32Array | null;
   readonly mesh: Mesh<Geometry, Shader>;
   private readonly inst: Buffer;
   private readonly geometry: Geometry;
   private readonly shader: Shader;
   constructor(fuel: Fuel = FEL, max?: number) {
     this.buf = new FireBuf(max);
+    this.holes = fuel.holes ? new Float32Array(fuel.holes * 4) : null;
     this.inst = new Buffer({ data: this.buf.v, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST, shrinkToFit: false });
     const at = (i: number): { buffer: Buffer; format: 'float32x4'; stride: number; offset: number; instance: true } =>
       ({ buffer: this.inst, format: 'float32x4', stride: STRIDE * 4, offset: i * 16, instance: true });
@@ -308,7 +316,7 @@ export class FireLayer {
       attributes: { aPosition: { buffer: new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), format: 'float32x2' }, aA: at(0), aB: at(1), aC: at(2), aD: at(3), aE: at(4) },
       indexBuffer: new Uint16Array([0, 1, 2, 1, 3, 2]), instanceCount: 0,
     });
-    this.shader = Shader.from({ gl: { vertex: VERT, fragment: frag(fuel) }, resources: { uNz: noiseSource() } });
+    this.shader = Shader.from({ gl: { vertex: VERT, fragment: frag(fuel) }, resources: { uNz: noiseSource(), ...(fuel.holes ? { holes: new UniformGroup({ uHoles: { value: this.holes!, type: 'vec4<f32>', size: fuel.holes } }) } : {}) } });
     this.mesh = new Mesh({ geometry: this.geometry, shader: this.shader });
     this.mesh.visible = false;
   }

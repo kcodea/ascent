@@ -6,16 +6,16 @@ description: Write prompts for and generate ASCENT card art (minions, heroes, sk
 # ASCENT Card Art
 
 The contract is [`docs/art-direction.md`](../../../docs/art-direction.md), locked 2026-12-21 from the owner's and Mike's
-votes on all 174 minion pictures. Read it before writing a prompt. Never write a new rendering block: every rewrite
-after 2026-10-28 made results worse.
+votes on all 174 minion pictures and five test rounds the same day. Read it before writing a prompt. Change the
+rendering block only with the owner, and test it on the same cards against the last round before locking it.
 
 ## Every prompt
 
 1. Start from the prompt shape in §5 of the contract.
 2. Paste the tribe block from §3 into SUBJECT. Undead has no block yet: ask the owner first.
 3. One character, one absurd BODY feature that IS the mechanic, one calm action. Eye-level or low camera.
-4. Name the main colour, then a background opposite in value AND hue. Vary background colours across a batch. No
-   yellow or gold unless nothing else contrasts.
+4. Say the main colours twice. The background is the creature's real habitat in natural colours, never a tinted
+   colour field. Night or a darker background is a per-card option.
 5. Paste the rendering block and negatives verbatim.
 6. Make 3 versions per card. The owner picks.
 
@@ -25,8 +25,9 @@ after 2026-10-28 made results worse.
   `{id, name, tribe, subject}`. It adds the tribe block, the rendering block and the locked references for you, so
   `subject` holds only the card's own lines (identity, mechanic feature, action, camera, background colour).
 - `codex-art.ps1` is the lower-level runner: one fresh Codex session per image, refs attached as style references.
-- Locked references: `C:\Game Assets\Ascent Art\Art References\Locked 2026-12-21\<tribe>\` (5 per tribe), listed in
-  `refs-<tribe>.txt` beside the scripts.
+- References: the same 5 for every tribe, in `C:\Game Assets\Ascent Art\Art References\Natural 2026-12-21\`, listed
+  in `refs-<tribe>.txt` beside the scripts. Test a new block with `-BlocksFile` and `-RefsFile` without touching the
+  live ones.
 - The PC loses power under load. Run one batch at a time.
 
 ## Owner rules that keep coming up

@@ -90,7 +90,9 @@ describe('Doc Bot — play differential', () => {
     // pool (R-ALL-TYPES-EVERYWHERE-01), so the set has an Undead-counting card to conjure.
     // 19 → 20 on 2026-11-29 (Cascades): Tune-Up needs an Equipment in the slot (`needsEquipment`), and the fixture
     // holds none; its cast is driven in cascadesNeutrals.test.ts.
-    const PIN = 20;
+    // 20 → 23 on 2026-12-21 (Season 1): the forks of three spells already here, Tune-Up, Facetwright and Mend. Same guards,
+    // same reasons as their bases.
+    const PIN = 23;
     expect(scan.refusedSpells.length, `${scan.refusedSpells.length} spell(s) the fixture cannot cast (pin ${PIN}): ${scan.refusedSpells.join(', ')} — above the pin: a NEW spell the differential can't reach; extend playFixture so it can, or the spell ships untested by this lane.`).toBeLessThanOrEqual(PIN);
     expect(scan.refusedSpells.length, `only ${scan.refusedSpells.length} refused now (pin ${PIN}) — the fixture improved; lower the pin.`).toBeGreaterThanOrEqual(PIN);
   });

@@ -16,11 +16,15 @@ import { EQUIPMENT_INDEX, CARD_INDEX, EPIC_RUNES, QUEST_DEFS, RUNES } from '@gam
  *  widening this set never means "unchecked" — it means "checked somewhere else". */
 const NOT_A_CARD_ID = new Set(['sourceId', 'equipmentId']);
 
+/** `cardId` values that are run-wide TALLY keys, not cards: Season 1 Grim's kill count (`S6_GRIM_KILL_TALLY`), read only by
+ *  the `cardDeathScaler` / `killTally` pair and never looked up as a card. Exact keys only, so a typo still fails. */
+const TALLY_KEYS = new Set(['s6_grim:killed']);
+
 function unresolved(owner: string, obj: unknown, out: string[]): void {
   if (!obj || typeof obj !== 'object') return;
   for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
     if (/Id$/.test(k) && typeof v === 'string' && !NOT_A_CARD_ID.has(k)) {
-      if (!CARD_INDEX[v]) out.push(`${owner}: ${k}='${v}' does not resolve in CARD_INDEX`);
+      if (!CARD_INDEX[v] && !TALLY_KEYS.has(v)) out.push(`${owner}: ${k}='${v}' does not resolve in CARD_INDEX`);
     } else if (typeof v === 'object') {
       unresolved(owner, v, out);
     }

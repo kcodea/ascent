@@ -352,6 +352,8 @@ function extractCard(def: CardDef): ContentContract {
     // states its own gilded form, `fixed` pins the count, and `goldenTokens` gilds the token INSTEAD of
     // doubling it (owner rulings 2026-08-28 — the gilded-token shape). Any of those and the count is unstated.
     const countDoubles = !def.goldenText && !countIsPinned(e.do, params);
+    // An Avenge summoner's `count` is its Avenge threshold; what it summons is `summon` (Brood Matron: Avenge (2), one Imp).
+    const summonCount = (typeof params?.summon === 'number' ? params.summon : params?.count) as number;
     effects.push({
       kind: e.do,
       ...(ex.amount ? { amount: ex.amount } : {}),
@@ -360,7 +362,7 @@ function extractCard(def: CardDef): ContentContract {
         ? {
             summons: {
               cardId: params!.tokenId as string,
-              count: { plain: params!.count as number, ...(countDoubles ? { gilded: (params!.count as number) * 2 } : {}) },
+              count: { plain: summonCount, ...(countDoubles ? { gilded: summonCount * 2 } : {}) },
             },
           }
         : {}),

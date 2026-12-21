@@ -15,7 +15,7 @@
  * VERIFY-BEFORE-ALARM — investigate every mismatch before it may stand; a verified real bug ships as
  * 'confirmed-bug-pending-fix' with a repro in its `why`, never as a red suite.
  */
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion, type CardDef } from '@game/core';
 import { createRun } from './../state';
 import { reduce } from './../reducer';
@@ -366,7 +366,7 @@ export const SUMMON_ARM: Readonly<Record<string, { fodder?: boolean; survive?: b
  */
 export function runSummonCombatLane(def: CardDef, printed: PrintedSummon, golden: boolean, on: string, repeatable: boolean): SummonLaneOutcome {
   const mult = golden ? 2 : 1;
-  const arm = SUMMON_ARM[def.id];
+  const arm = SUMMON_ARM[def.id] ?? SUMMON_ARM[season1ForkBase(def.id)]; // a Season 1 fork is armed like its base
   const bm = (cardId: string, uid: string, attack: number, health: number, g = false, keywords: string[] = []): BoardMinion =>
     ({ cardId, attack, health, sourceUid: uid, keywords, golden: g } as BoardMinion);
   const survives = (on !== 'onDeath') || !!arm?.survive;

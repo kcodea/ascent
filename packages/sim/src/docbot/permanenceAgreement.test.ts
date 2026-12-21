@@ -69,8 +69,10 @@ describe('Doc Bot — printed permanence matches the channel the effect buffs th
     .map((f) => [f] as const))('the %s factory actually reads params.permanent', (factoryId) => {
     // Anchored on the factory's own body rather than the whole file, so a DIFFERENT factory reading the param
     // cannot vouch for this one.
-    const start = FACTORY_SOURCE.indexOf(`${factoryId}(arena: EffectArena`);
-    expect(start, `${factoryId} is not an arena factory — widen this lane if a new shape needs the param`).toBeGreaterThan(-1);
+    // An arena body, or a combat factory (Phil's `onFriendlyDamagedBuffVictim`; its Shop half is permanent by rule, R-BUFF-PHASE-01).
+    const arenaAt = FACTORY_SOURCE.indexOf(`${factoryId}(arena: EffectArena`);
+    const start = arenaAt > -1 ? arenaAt : FACTORY_SOURCE.indexOf(`${factoryId}: (ctx, self, params`);
+    expect(start, `${factoryId} is neither an arena body nor a combat factory — widen this lane if a new shape needs the param`).toBeGreaterThan(-1);
     const open = FACTORY_SOURCE.indexOf('{', start);
     let depth = 0;
     let i = open;

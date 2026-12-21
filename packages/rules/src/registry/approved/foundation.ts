@@ -22854,13 +22854,31 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 fork id audit)', quote: 'route them through one shared "base id of a fork" helper so forks behave like their base' },
-      { kind: 'code', ref: 'packages/core/src/forkBase.ts; packages/core/src/combat/simulate.ts (runeChef); packages/sim/src/recruit.ts + reducer.ts (High King); packages/ui/src/choreo/bindings.ts (cardLayer); packages/ui/src/grimSkull/skullTiming.ts (isGrim); packages/ui/src/dawnclawWrap/wrapTiming.ts (isDawnclaw); packages/ui/src/sfx.ts (cardClipName); packages/ui/src/audio/clipIndex.ts; announcer.ts; announcerCombat.ts; runeTally.ts; cardRefs.ts' },
+      { kind: 'code', ref: 'packages/core/src/forkBase.ts; packages/core/src/combat/simulate.ts (runeChef); packages/sim/src/recruit.ts + reducer.ts (High King); packages/ui/src/choreo/bindings.ts (cardLayer); packages/ui/src/grimSkull/skullTiming.ts (isGrim); packages/ui/src/dawnclawWrap/wrapTiming.ts (isDawnclaw); packages/ui/src/sfx.ts (cardClipName); packages/ui/src/audio/clipIndex.ts; announcer.ts; announcerCombat.ts; runeTally.ts; cardRefs.ts; growthSeeds/seedDraw.ts (isGrowth); rubyAim.ts; art.ts (runeArt, artVariantKey)' },
     ],
     example: 'Season 1 Grim dies: its skull breaks over each Beast and the Grim payout line plays, as for the shipped Grim. Before, the fork drew no skull, no play or death effect, and no line.',
     currentBehaviour:
-      'Conforms since 2026-12-21 (fix/s1-fork-base-ids). Balance bots, docbot, tutorials and generated pool data still name base ids on purpose and were left alone. '
+      'Conforms since 2026-12-21 (fix/s1-fork-base-ids, then feat/season-1: Growth\'s seed timing, Ruby Transfer\'s aim line, rune badge art, art framing). Balance bots, docbot, tutorials and generated pool data still name base ids on purpose and were left alone. '
       + 'Overflowing Crypt\'s banked Start of Combat cast still shows the base spell, not the fork.',
-    contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood'],
+    contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood', 's6_growth', 's6_rubytransfer', 's6_rune_attacking_gems'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1ForkBase.test.ts', 'packages/sim/src/season1ForkBase.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-SUBJECT1-01',
+    title: 'Subject 1 gains stats only when an adjacent minion does, once per gain',
+    statement:
+      'A stat gain aimed at Subject 1 does nothing. When a minion beside it gains stats, Subject 1 gains the same (double if '
+      + 'Gilded). Adjacent Subject 1s pass a gain on to each other, and each takes any one gain at most once. In combat its '
+      + 'gains last for that fight, unless it is Engraved: then it keeps its combat stats like any Engraved minion.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'they should feed each other once per instance' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'if he is engraved he keeps any combat stats as normal' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts addBuff (the Shop gate and mirror); packages/core/src/combat/simulate.ts ctx.buff' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Season 1 (Set 6) is developers only.',
+    contentIds: ['s6_n_subject1'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
 ];

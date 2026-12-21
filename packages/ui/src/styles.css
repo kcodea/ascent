@@ -16472,6 +16472,9 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
    one shows its numbers and nothing else, so they stay whole, readable and on top. */
 .unit[data-cut] .card { visibility: hidden; }
 .unit[data-cut] .card .badge.atk, .unit[data-cut] .card .badge.hp { visibility: visible; }
+/* JENSEN & FI'S PARTING GIFT (R-JENSEN-GIFT-01): blown up, the killer's card flies in pieces (jensenGift/giftFx.ts) and the real one is
+   gone, numbers and all. Only while it is dying: one that Rises is itself again at once. */
+.unit.dying[data-blown] .card { visibility: hidden; }
 
 /* ── SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01, owner 2026-12-18 "the solar wave one is good. Build it") ──────────────────────
    The carrier mark Sunmane's Rally leaves on a Beast in combat: a tapered sliver on the top of the oval frame, green with

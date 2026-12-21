@@ -207,13 +207,13 @@ export class CutCard {
     PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, er, flash, 1, -tint));
     this.buffer.update();
   }
-  /** Its pieces: `pose(j, out)` places piece `j`, or returns false when it is gone. */
-  drawPieces(pose: (j: number, out: PiecePose) => boolean): void {
+  /** Its pieces: `pose(j, out)` places piece `j`, or returns false when it is gone. `tint`: the fuel's colour they are lit in. */
+  drawPieces(pose: (j: number, out: PiecePose) => boolean, tint = 2): void {
     let any = false;
     for (let j = 0; j < PIECES.length; j++) {
       const on = pose(j, scratch);
       any ||= on;
-      this.put(j, scratch.x, scratch.y, scratch.r, on ? scratch.s : 0, scratch.er, scratch.flash, on ? 1 : 0, 2);
+      this.put(j, scratch.x, scratch.y, scratch.r, on ? scratch.s : 0, scratch.er, scratch.flash, on ? 1 : 0, tint);
     }
     this.mesh.visible = this.ready && any;
     if (this.mesh.visible) this.buffer.update();

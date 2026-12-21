@@ -49,6 +49,7 @@ import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
+import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
   duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
@@ -2231,6 +2232,12 @@ export const sfx = {
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
+  /** Boot: Jensen & Fi's dynamite, decoded before the first one is thrown. A phone does it when they are in play. */
+  warmGift: (): void => { if (!LITE_ART) for (const c of [...GIFT_FUSE, ...GIFT_BOOM]) loadSample(c[1]); },
+  /** Jensen & Fi's dynamite, from the moment the purple skull bursts: thrown, lit, dropped on the killer. */
+  giftFuse: (speed = 1): SfxHandle | null => playCut(GIFT_FUSE, 0, speed),
+  /** …and it goes off. */
+  giftBoom: (speed = 1): SfxHandle | null => playCut(GIFT_BOOM, 0, speed),
   warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },
   /** One Shout of Warhorn Captain, however many Dwarves it reaches (`heard`: any at all, else no ting). Two Captains in the same
    *  moment sound once. */

@@ -1494,4 +1494,32 @@ export const ORDERING_RULES: GameRule[] = [
       + 'nothing draws there yet.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/chronosDraw/chronosDraw.test.ts', 'packages/sim/src/chronosDraw.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-JENSEN-GIFT-01',
+    title: 'Jensen & Fi\'s Deathrattle is the Parting Gift: their dynamite lands on the killer, and the killer leaves the board exactly as it blows',
+    statement:
+      'When Jensen & Fi\'s Deathrattle destroys the minion that killed them, the game\'s purple Echo skull plays first. On its burst a soft gold ring pulses out of their empty place, and their bundle of dynamite, fuse lit, '
+      + 'tumbles across the table toward the killer, rising toward the viewer (bigger, its shadow sliding away). It bounces once just short with a puff of pale dust at 330 ms, drops onto the killer at 440 ms '
+      + 'with a second puff and a small jolt, and sits there while the fuse burns down and the killer trembles more and more in a growing warm glow. At 682 ms it blows: a fireball, the killer\'s card goes white '
+      + 'hot and bursts into pieces, the other cards are knocked away a little and settle, and it is all gone by about 1350 ms. The killer\'s card and its numbers stay on the board until that blast and leave '
+      + 'with it, never before; no damage number is shown for it. Jensen & Fi\'s place stays open until it has gone off. The board is never darkened, the dust and smoke are pale, and the blast and the pieces '
+      + 'lie under the other cards so no stat badge is covered. Whatever the killer does when it dies (its own Deathrattle, a Rise or Rebirth) plays after the blast, in the engine\'s order. '
+      + 'With no killer left to destroy (no killer, or it fell too) nothing is thrown and the fight looks as it did. It is the same on both sides and at every combat speed; a Skip draws nothing and ends on the same board. '
+      + 'Sound, Fuse and big bang: a throw, the lit fuse, a bounce, a thud as it lands, then fireworks and a big boom at the blast, no louder than the game\'s other special effects. Their voice lines are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it from the concept page (voice typing: "Jensen and fee" = Jensen & Fi)', quote: 'For Jensen and fee, the A parting gift option is fantastic, and let\'s keep that one.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, handing over his own picture of the bundle (Reference Art/dynamite.webp), shipped cropped and small as packages/ui/src/jensenGift/dynamite.webp with its painted spark taken out so the live one burns there', quote: 'i created a new dynamite image to use instead of the one you cut out' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effect sounds', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/ui/src/jensenGift/giftFx.ts; packages/ui/src/jensenGift/giftDraw.ts; packages/ui/src/jensenGift/giftMix.ts; packages/ui/src/jensenGift/dynamiteArt.ts; packages/ui/src/choreo/partingGift.ts; packages/ui/src/choreo/compile.ts + combatBeats.ts (the blast is its own beat); packages/ui/src/choreo/doomedDeaths.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/styles.css (data-blown)' },
+    ],
+    contentIds: ['jenkins'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/jensen-parting-gift). PARTIAL: which hits are a gift and who threw it, the blast as its own moment in both compilers, the beat clock waiting for the fuse, the pose times, '
+      + 'the cleanup and the six sound gains are pinned by the test. The fight hooks were checked on filmed frames of the real game (killer across, far corner, enemy side, a Sylus repeat, a Warded and a Rising killer), '
+      + 'not by a test. The engine only destroys the killer once: a Sylus repeat after it has gone (even one that came back) throws nothing more. The sound was not heard by the builder. Its level: every gain is the approved mix times 0.38, '
+      + 'which renders exactly as loud as Grim\'s Bone and Bell over its loudest 400 ms (the blast; the fuse before it is about 6 dB quieter), so about -24 dB in the game. Phones and reduced motion take the same path as the other new effects: reduced motion keeps the cards still, a Skip draws nothing.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/jensenGift/gift.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
 ];

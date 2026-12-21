@@ -4,6 +4,7 @@ import { deferClashBuffs } from './clashOrder';
 import { hoistDoomedDeaths } from './doomedDeaths';
 import { compileMoments, type Moment } from './compile';
 import { groupMirrorHits } from './mirrorOrder';
+import { noteGiftThrowers } from './partingGift';
 import { stageQuestBeats } from './questBeats';
 
 /**
@@ -18,6 +19,7 @@ import { stageQuestBeats } from './questBeats';
  * wrong, which is the failure mode a shared helper removes by construction.
  */
 export function replayOrder(events: CombatEvent[]): CombatEvent[] {
+  noteGiftThrowers(events); // who throws each of Jensen & Fi's gifts, read off the engine's own order (R-JENSEN-GIFT-01)
   // Last: a Quest completion is staged as its own beat at the next clean boundary (questBeats.ts).
   // First: a body already at 0 dies before anything is summoned beside it, so a row never draws more than its 7
   // (R-COMBAT-ROW-CAP-01, doomedDeaths.ts).

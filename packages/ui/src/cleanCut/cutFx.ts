@@ -110,7 +110,7 @@ export const cleanCutsLive = (): number => live.size;
 const num = (el: Element, p: string): number => Number(gsap.getProperty(el, p)) || 0;
 const cardOf = (unit: Element): Element => unit.querySelector?.('.card') ?? unit;
 /** Where a unit's card rests on screen (any move GSAP has it in taken back out), its frame's width, and its tilt right now. */
-function place(unit: Element): { x: number; y: number; w: number; tilt: number } | null {
+export function place(unit: Element): { x: number; y: number; w: number; tilt: number } | null {
   const card = cardOf(unit), tilt = num(unit, 'rotation') / DEG, f = frameBox(card, levelBox(card, tilt));
   if (!f) return null;
   const s = num(unit, 'scaleX') || 1, c = cardCentre(f), r = unit.getBoundingClientRect(), ux = r.left + r.width / 2, uy = r.top + r.height / 2;

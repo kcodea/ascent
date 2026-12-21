@@ -83,6 +83,11 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/grim-eyes-ignite',
     'fx/rise-low-bell',
   ],
+  jenkins: [
+    'fx/combo-boom',
+    'fx/fireworks-boom',
+    'fx/fireworks-fuse',
+  ],
 };
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */

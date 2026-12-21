@@ -1595,8 +1595,8 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0);
   const addHp = (card.hp ?? 0) + cb.health + tavernHp + (grimOffer?.health ?? 0) + impH
     + (undead ? opts.undeadHp ?? 0 : 0) + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0);
-  // Golden Touch: a gilded offer shows doubled stats + the golden frame (offer stores base + a flag; the buy
-  // bakes the doubling in, mirrored here for display).
+  // Golden Touch: a gilded offer shows its printed BASE doubled + the golden frame. The base ONLY: every Shop buff
+  // counts once, as `offerBuyStats` and the buy pay it (R-GILD-SHOP-STATS-01).
   const goldMul = card.golden ? 2 : 1;
   // Every scaling offer (Grim, Guel, Taragosa, Spirit Worgen, …) shows its live value in the tavern, not just
   // on the board — the same live-text chain the board uses (instView), via the shared liveCardText.
@@ -1619,14 +1619,14 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     restA -= v.atk; restH -= v.hp;
   }
   pushBuff('Shop Stats', restA, restH);
-  pushBuff('Tribe Bond',
-    impA + (undead ? (opts.undeadAtk ?? 0) + (opts.undeadBuyAtk ?? 0) : 0) + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0),
-    impH + (undead ? opts.undeadHp ?? 0 : 0) + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0));
+  pushBuff('Tribe Bond', // the Grim Toast Dwarf's share of the Undead Aura included, or the lines fall short of the stats
+    (grimOffer?.attack ?? 0) + impA + (undead ? (opts.undeadAtk ?? 0) + (opts.undeadBuyAtk ?? 0) : 0) + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0),
+    (grimOffer?.health ?? 0) + impH + (undead ? opts.undeadHp ?? 0 : 0) + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0));
   if (card.golden) pushBuff('Golden Touch', c.attack, c.health); // gilded doubles the base stats
   return {
     name: c.name, cardId: c.id, ...tribeFace(c, undefined, opts.cardTribes), universalTribe: !!c.universalTribe,
     chooseBothKey: offerChoosesBoth(c.id, !!card.golden, opts) ? card.uid : undefined, // (Both) marker hook
-    attack: (c.attack + addAtk) * goldMul + (opts.eotBuff?.attack ?? 0), health: (c.health + addHp) * goldMul + (opts.eotBuff?.health ?? 0),
+    attack: c.attack * goldMul + addAtk + (opts.eotBuff?.attack ?? 0), health: c.health * goldMul + addHp + (opts.eotBuff?.health ?? 0),
     keywords: offerKeywords,
     text: lt.text,
     goldenText: lt.goldenText ?? c.goldenText,

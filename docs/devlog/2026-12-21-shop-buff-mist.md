@@ -26,8 +26,9 @@ Every buff a spell or a minion gives to Shop minions, replacing the `shop-buff-p
 - **The edge light samples three baked maps** (75 KB together) over one box of the board art, and works in the sketch's own 1920x1080
   frame, so only the box is measured (once a play, off `.boardbg--combat`'s own CSS variables). If `playingboard-combat.webp` is ever
   redrawn, the maps must be baked again.
-- **Kept as they were**: Quest rewards, runes, Ancients, hero powers, Equipment, and the cards with their own Shop burst (Contract
-  Butcher, Enigma).
+- **Kept as they were**: Quest rewards, runes, Ancients, hero powers, Equipment, and Enigma, which has its own Shop burst.
+- **Contract Butcher** kept its burst at first and switched to the mist the same day (owner: "Switch Butcher"). Its three
+  `shop-buff-shout` rows are gone, so its Shout now has the ordinary Shout glow, and the pop-up when it fires in a fight.
 - **The first play of a session.** Linking a shader is not enough: the graphics card finishes it at the first real draw, so
   `warmDraw.ts` draws each stage once into a 16 px texture at boot. The struck card's flash copied the tribe's own frame picture, about
   25 ms for the first of each tribe; `frameShape.ts` keeps one small outline per shape instead. What is left on a fresh browser is

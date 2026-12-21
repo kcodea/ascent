@@ -711,6 +711,8 @@ export type EffectFactoryId =
   | 'equipmentTargetConsumesShopAll' // Soul Jar (Jargus): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
   | 'equipmentDiscoverShopSpellOfTier' // Hoard (Keeper Crumb): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
   | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
+  | 'onFriendlyDamagedBuffImps' // Angie (Season 1 Demon, 2026-12-21): `onDamaged` on ANY friendly minion (itself included, a landed hit), your Imps +a/+h run-wide (`grantImpAura`); gilded x2 (both phases)
+  | 'whenAttackedSummonDecoy' // Isaac (Season 1 Demon, 2026-12-21): MARKER (`on: 'passive'`) the attack resolver runs when an enemy swing is aimed at this body: summon `count` `tokenId` (default Imp) with Decoy, which then takes that swing (combat)
   | 'onFriendlyDamagedBuffVictim' // Backdraft (rework 2026-11-30): `onDamaged` on ANY friendly minion (itself included, any source), THAT minion +a/+h PERMANENTLY, before the hit's death check (both phases)
   | 'onTribeDeathDamageRandomEnemy' // Backdraft (rework 2026-12-10): `onDeath` of ANOTHER friendly `tribe` minion, this deals `amount` to `targets` (x2 Gilded) different random enemy minions (combat; the Shop has no enemies)
   | 'onTribeDamagedRetaliate' // Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
@@ -1277,6 +1279,9 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `play`         minions you play from hand. `tribe` narrows it; `ownType` narrows it to the type this copy rolled
  *                   when it showed up: in the Shop row, or on reaching the hand or board (`minionQuestTribe`).
  *  - `summonCombat` minions summoned on your side during combat (`tribe` narrows it).
+ *  - `summon`       minions summoned on your side in EVERY phase (`tribe` narrows it): each Shop `onSummon` (a minion
+ *                   played from hand and a token summoned in the Shop alike, the same arrivals Shop summon watchers hear)
+ *                   and each combat summon. Season 1 Moshmellows (2026-12-21: "summon 6 Demons").
  *  - `rally`        Rally triggers on your side (every fire, re-fires included), Shop Rallies too.
  *  - `consume`      minions you Consume (Fodder and Shop minions).
  *  - `damageDealt`  damage THIS minion deals in combat.
@@ -1294,6 +1299,7 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
 export type MinionQuestGoal =
   | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
   | { kind: 'summonCombat'; count: number; tribe?: Tribe }
+  | { kind: 'summon'; count: number; tribe?: Tribe }
   | { kind: 'sell'; count: number; tribe?: Tribe }
   | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment' | 'gainCard'; count: number };
 /**
@@ -1330,7 +1336,7 @@ export interface MinionQuestDef {
  *  The ONE tribe rule; each phase applies it with its own "is this body that type" predicate. */
 export function minionQuestTribe(goal: MinionQuestGoal, rolled?: Tribe): Tribe | false | undefined {
   if (goal.kind === 'play' && goal.ownType) return rolled ?? false;
-  return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'sell' ? goal.tribe : undefined;
+  return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'summon' || goal.kind === 'sell' ? goal.tribe : undefined;
 }
 /**
  * QUEST vs EVOLVE (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01). Both ride `CardDef.quest` (one counter, one tally, one

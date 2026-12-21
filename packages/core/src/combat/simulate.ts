@@ -3357,6 +3357,7 @@ export function simulate(
     {
       bumpQuestTally('summonCombat', minion, side); // "Summon N minions in combat" quests
       tickMinionQuests(side, 'summonCombat', 1, minion); // QUEST (minion keyword): the same summons, per Quest minion
+      tickMinionQuests(side, 'summon', 1, minion); // QUEST (minion keyword): "summon N" counts in every phase (Season 1 Moshmellows)
       // Rune of the Remains / Rune of Reinvestment both key off friendly summons. Counted here, at the single
       // entry chokepoint, so a token, a Rise and a resummon all count exactly once each.
       if (minion.side === side) {
@@ -5569,6 +5570,21 @@ export function simulate(
       if (!forcedTarget && !followUp) {
         const decoy = takeDecoy(defenderSide);
         if (decoy && decoy !== target) { decoyFrom = target; target = decoy; }
+      }
+      // WHEN THIS IS ATTACKED (Isaac, Season 1, 2026-12-21: "When this is attacked, summon an Imp with Decoy"): a swing
+      // aimed at a body carrying the marker runs it now, before the swing lands, and then looks for a Decoy again, so the
+      // Imp it summoned takes THIS swing (and, if it dies, the attacker follows up onto the body it was aimed at). A
+      // swing an older Decoy already took never reached the body; a follow-up is the same attack, so neither fires it.
+      if (!followUp && !decoyFrom && !target.dead && target.health > 0 && target.effects.some((e) => e.do === 'whenAttackedSummonDecoy')) {
+        nextStep();
+        const victim = target;
+        for (const e of victim.effects.filter((x) => x.do === 'whenAttackedSummonDecoy')) {
+          withEffect(victim, e, () => FACTORIES.whenAttackedSummonDecoy?.(ctx, victim, e.params ?? {}, { minion: victim, side: victim.side, attacker }));
+        }
+        if (!forcedTarget) {
+          const decoy = takeDecoy(defenderSide);
+          if (decoy && decoy !== target) { decoyFrom = target; target = decoy; }
+        }
       }
       /** Set by the vanguard block below when its swing killed the target — including a death a Rise undid. */
       let vanguardKilled = false;

@@ -541,10 +541,16 @@ export const ARENA_EFFECTS = {
     if (hp <= 0) return;
     const count = (typeof params.count === 'number' ? params.count : 1) * (arena.self.golden ? 2 : 1);
     const rng = arena.rng();
+    // `distinct` (Season 1 Livapool, 2026-12-21: "give this minion's maximum Health to 2 friendly minions"): the grants
+    // go to DIFFERENT friends, drawn without replacement; fewer friends than grants = every friend once.
+    const distinct = params.distinct === true;
+    const left = distinct ? arena.friends().filter((m) => m.uid !== arena.self.uid) : [];
     for (let i = 0; i < count; i++) {
-      const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
+      const pool = distinct ? left : arena.friends().filter((m) => m.uid !== arena.self.uid);
       if (pool.length === 0) break;
-      arena.buff(pool[rng.int(pool.length)]!, 0, hp);
+      const k = rng.int(pool.length);
+      arena.buff(pool[k]!, 0, hp);
+      if (distinct) pool.splice(k, 1);
     }
   },
 
@@ -1829,12 +1835,23 @@ export const ARENA_EFFECTS = {
     arena.logImprove(inc);
   },
 
-  /** Errand Fiend — Rally: summon an Imp AND enchant your Imps run-wide (golden doubles both). */
+  /** Errand Fiend — Rally: summon an Imp AND enchant your Imps run-wide (golden doubles both). `attack` / `health`
+   *  split the enchant when the two stats differ (Season 1 Jorge, 2026-12-21: "+1/+2"); absent, both read `amount`. */
   rallySummonImpBuffImps(arena: EffectArena, params: Record<string, unknown>): void {
     const g = gold(arena);
     for (let i = 0; i < g; i++) arena.summonToken('impscrap');
-    const n = num(params.amount, 1) * g;
-    arena.grantImpAura(n, n);
+    const n = num(params.amount, 1);
+    arena.grantImpAura(num(params.attack, n) * g, num(params.health, n) * g);
+  },
+
+  /** Angie (Season 1 Demon, owner planner 2026-12-21): "When a friendly minion takes damage, give your Imps +3/+4 this
+   *  game." One landed hit on any friendly body (itself included) = one run-wide Imp enchant (`grantImpAura`: the living
+   *  Imps now, every later Imp, carried home from combat). Gilded doubles. The wrappers own the "friendly, landed" guard. */
+  onFriendlyDamagedBuffImps(arena: EffectArena, params: Record<string, unknown>): void {
+    const g = gold(arena);
+    const a = num(params.attack, 0) * g;
+    const h = num(params.health, 0) * g;
+    if (a || h) arena.grantImpAura(a, h);
   },
 
   /** Sunmane Herald — Rally: give your OTHER `tribe` minions +Attack and GRAFT this rally onto them, so every

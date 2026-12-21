@@ -5489,7 +5489,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (params.aleOnly === true && !(spellId && ALE_IDS.includes(spellId))) return;
     ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
     // EARTHQUAKING (owner 2026-12-10): this side's Earthbreakers trigger twice.
-    if (self.cardId === 'd2_scalechanter' && !self.dead && ctx.runeHeldFor?.(self.side, 'runeEarthquaking')) {
+    // `s6_d2_scalechanter` is the Season 1 fork of Earthbreaker (core cannot read content's fork map, so it is named).
+    if ((self.cardId === 'd2_scalechanter' || self.cardId === 's6_d2_scalechanter') && !self.dead && ctx.runeHeldFor?.(self.side, 'runeEarthquaking')) {
       ctx.runePulse?.(self.side, 'runeEarthquaking');
       ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
     }

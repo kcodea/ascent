@@ -663,6 +663,20 @@ export const ROYAL_EDICT: EquipmentDefinition = {
   gildedParams: { attack: 4, health: 4, count: 1, extra: 2 },
 };
 
+/** ROYAL EDICT, SEASON 1 (owner planner 2026-12-21): the Season 1 Vellum fork's Equipment (`s6_d3_vellum`). The same
+ *  effect as `ROYAL_EDICT`, cheaper and bigger: "Equip Royal Edict (1): Improve your Shop spells by +3/+3. Your next
+ *  Shop spell this turn casts twice." Gilded keeps the shipped gilding rule (double the improve, 2 additional times).
+ *  A separate def so the shipped Vellum stays exactly as it is. */
+export const ROYAL_EDICT_S6: EquipmentDefinition = {
+  ...ROYAL_EDICT,
+  id: 's6_royal_edict',
+  text: 'Improve your **Shop spells** by **+3/+3**. Your next **Shop spell** this turn casts twice.',
+  goldenText: 'Improve your **Shop spells** by **+6/+6**. Your next **Shop spell** this turn casts **3** times.',
+  baseCost: 1,
+  params: { attack: 3, health: 3, count: 1, extra: 1 },
+  gildedParams: { attack: 6, health: 6, count: 1, extra: 2 },
+};
+
 /** GOLD GIFTER — the Gold Gifts Duos rune (owner design 2026-10-30, R-DUOS-RUNES-01): "Equip Gold Gifter (1): Give your
  *  teammate 3 gold." The "(1)" is the Gold cost (the Equip convention); one use per turn like every Equipment. The Gold
  *  rides the team channel (`giftTeammateGold`, landed by the teammate's run, a Gold gain like any other). Never gilded
@@ -930,6 +944,7 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER
   CONTRACT, // Cascades, Neutrals (2026-11-29)
   RECOLLECTION, // Recaller, every set (owner balance 2026-12-11)
   S6_POURMANS_KEG, // Season 1 (set 6, dev only): the Pourman fork's Keg
+  ROYAL_EDICT_S6, // Season 1 Vellum (owner planner 2026-12-21)
 ];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =

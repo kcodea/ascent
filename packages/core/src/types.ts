@@ -1279,12 +1279,14 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `rubies`       Rubies you get, Shop and combat (a fight's Ruby counts on its `onGetRuby`, not again at settle).
  *  - `sell`         minions you Sell (`tribe` narrows it).
  *  - `turns`        turns this minion starts on your board.
+ *  - `gainCard`     cards added to your hand, any card from any source (the `fireOnGainCard` chokepoint; a card a fight
+ *                   hands you counts when it reaches the hand at settle). Season 1, Eugie (owner planner 2026-12-21).
  */
 export type MinionQuestGoal =
   | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
   | { kind: 'summonCombat'; count: number; tribe?: Tribe }
   | { kind: 'sell'; count: number; tribe?: Tribe }
-  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment'; count: number };
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment' | 'gainCard'; count: number };
 /**
  * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the
  * Shop buff, Triple Rewards), never the goal; its `card` reward is ONE Gilded copy per plain copy it would have
@@ -1296,6 +1298,8 @@ export type MinionQuestGoal =
  *  - `shopBuff`     minions in the Shop get +attack/+health (this Shop's row and every later offer).
  *  - `maxGold`      +`amount` max Gold.
  *  - `tripleReward` a Triple Reward (`count`, default 1).
+ *  - `randomMinion` get `count` (default 1) random minions of a class (`filter`: a Shout minion) at or below your Shop
+ *                   tier, from the run's pool. Gilded doubles the count. Season 1, Eugie (owner planner 2026-12-21).
  */
 export type MinionQuestReward =
   | { kind: 'card'; cardId: string; count?: number }
@@ -1304,6 +1308,7 @@ export type MinionQuestReward =
   | { kind: 'shopBuff'; attack: number; health: number }
   | { kind: 'maxGold'; amount: number }
   | { kind: 'tripleReward'; count?: number }
+  | { kind: 'randomMinion'; filter: 'shout'; count?: number }
   /** Gilligan (owner 2026-12-15): your board minions get +attack/+health, then the reward IMPROVES by `improve` for
    *  every later payout of this card in the run (a second Gilligan, or the same one reset by Again!). */
   | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number };
@@ -1524,6 +1529,10 @@ export interface CardDef {
   /** Queen Morro (owner 2026-12-10): while on your board, every SHOP spell you cast from hand casts this many more
    *  times (x2 Gilded), added like every "additional time" source. Never a Ruby, a Gift or a Whisper. Recruit-only. */
   shopSpellExtraCast?: number;
+  /** Suulomades (Season 1, owner planner 2026-12-21): while on your board, a TARGETED spell you cast from hand on a
+   *  DRAGON casts this many more times (x2 Gilded), added like every "additional time" source. Shop spells, Rubies and
+   *  aimed Whispers / Gifts alike (the Yazzus reach). Recruit-only; read by `dragonTargetExtraCasts`. */
+  dragonTargetExtraCast?: number;
   /** Heckbinder: passive Fodder aura — while this (or a host it magnetized into) is on the board, every
    *  NEW Fodder (tavern offer, conjure, steal) gets +attack/+health more (golden doubles). Recruit-only;
    *  folded into `cardBuff` via `fodderAuraLiveBonus`. */

@@ -1,5 +1,6 @@
 import type { BoardMinion, CardDef, CombatEvent, Keyword, MinionSnapshot, QuestCombatMods, Side } from '../types';
 import { socTwilightExtraFires } from '../types';
+import { SEASON1_FORK_PREFIX } from '../forkBase';
 
 /**
  * NEXT-COMBAT SPELL BANKS, FOR BOTH SIDES (owner rulings 2026-10-07).
@@ -38,6 +39,14 @@ export const BANKED_SPELL_OF = {
   stolenInitiative: 'sp_stoleninitiative',
   attackFirstNext: 'preemptive',
 } as const satisfies Partial<Record<keyof QuestCombatMods, string>>;
+
+/** The spell a bank's cast beat shows for a side: the run's own Season 1 fork of it when the side's pinned pool holds
+ *  one (Overflowing Crypt, Rally Offensive in set 6), else the shipped spell. `poolIds` absent or empty (the harness,
+ *  procedural threats) keeps the shipped id (R-S6-FORK-BASE-01). Display only: the bank itself resolves the same. */
+export function bankedSpellIdIn(poolIds: readonly string[] | undefined, spellId: string): string {
+  const fork = `${SEASON1_FORK_PREFIX}${spellId}`;
+  return poolIds?.includes(fork) ? fork : spellId;
+}
 
 /** The per-minion one-combat spell marks, and the spell that set each. */
 export const BANKED_MARK_SPELL_OF = {

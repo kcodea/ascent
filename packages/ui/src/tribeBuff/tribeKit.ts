@@ -65,7 +65,7 @@ export function aura(e: Pen, b: number, c: Node, far: number, ms: number, al: nu
 }
 /** Where the sketch bent the table under a ring, a faint pale swell of light rides with it instead. `amt`: the sketch's bend. */
 export function swell(e: Pen, c: Node, amt: number, r: number, w: number, turn: number): void {
-  e.q(K.SWELL, c.x, c.y, RX * 2 * c.k, RY * 2 * c.k, 0, 0.85, 0.16 * amt, 0.85, 0.13 + c.i * 0.21, spread(r), w, turn);
+  e.q(K.SWELL, c.x, c.y, RX * 2 * c.k, RY * 2 * c.k, 0, 0.42, 0.07 * amt, 0.6, 0.13 + c.i * 0.21, spread(r), w, turn);
 }
 /** Sparks that leave the whole rim. */
 export function rimSparks(e: Pen, b: number, c: Node, count: number, sd: number, far: number, life: number, size: number, heat: number, al: number): void {

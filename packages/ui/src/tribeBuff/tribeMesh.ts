@@ -133,7 +133,8 @@ void main() {
     float r = length(at / vec2(90., 108.)), y = (r - fa.w) * 99. / fb.x;
     float j = floor(fb.y / 2.), wh = fb.y - j * 2., n = texture(uNz, vec2(0., .3 + fract((.3 + j * .1) * 3.71) + y * .05)).r * .6 + texture(uNz, vec2(0., .7 + fract((.3 + j * .1) * 7.13) - y * .07)).g * .4, q = y + (n - .5) * .35, b = exp(-q * q * 4.2) * smoothstep(1., .55, abs(y));
     o = lay(o, ramp(wh * (.80 + .35 * b)), b * (.55 + .75 * smoothstep(.3, .7, n)) * fb.z, .45);
-    float l = abs(r - fa.w) * 99. / fb.w; o = lay(o, ramp(.97), (exp(-l * l * 26.) + .42 * exp(-l * l * 4.5) * smoothstep(1., .6, l)) * fb.z * .75, .25);
+    float l = abs(r - fa.w) * 99. / fb.w, run = .55 + .75 * smoothstep(.45, .75, texture(uNz, vec2(fract(atan(at.y / 108., at.x / 90.) / 6.2832 + .75) * .35, .37 * (.1 + j * .13))).r), core = exp(-l * l * 26.);
+    o = lay(o, ramp(.52 + .45 * core * run), min((core + .42 * exp(-l * l * 4.5) * smoothstep(1., .6, l)) * run, 1.) * fb.z * .75, .25);
   }
   finalColor = o * texture(uTex, uv).a;
 }`;

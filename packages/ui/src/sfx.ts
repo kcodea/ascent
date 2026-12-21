@@ -50,6 +50,7 @@ import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } fr
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
+import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
   duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
@@ -1969,6 +1970,8 @@ let lastThaneClangAt = -Infinity;
  *  (loudest at 200 ms), and one bright ting as it reaches the Dwarves (loudest at 360). `[ms at 1x, clip, gain, rate, seconds]`. */
 const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolve-land', 0.202, 1, 0]] as const;
 let lastCaptainHornAt = -Infinity;
+/** When each Lightning Horns play was heard (performance.now), newest last (R-RACHEL-HORNS-01). */
+let rachelHornsHeard: number[] = [];
 /** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
@@ -2238,6 +2241,18 @@ export const sfx = {
   giftFuse: (speed = 1): SfxHandle | null => playCut(GIFT_FUSE, 0, speed),
   /** …and it goes off. */
   giftBoom: (speed = 1): SfxHandle | null => playCut(GIFT_BOOM, 0, speed),
+  /** RAD RACHEL'S LIGHTNING HORNS (R-RACHEL-HORNS-01), "Electric, softer", once per play: `again` = the lightning sent down the
+   *  line while her horns are still up (only a quieter zap). Plays close together are softened and thinned (`pileLevel`). */
+  rachelHorns: (speed = 1, again = false): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, level = pileLevel(rachelHornsHeard, now);
+    if (level <= 0) return null;
+    rachelHornsHeard = [...rachelHornsHeard.filter((t) => now - t < 1000), now];
+    const voices = (again ? HORNS_AGAIN : HORNS_FULL).flatMap(([at, clip, gain, rate, from, sec]: HornsCue) => {
+      const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
+      return playFxSound(clip, { gain: gain * level, rate, delayMs: at / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },
   /** One Shout of Warhorn Captain, however many Dwarves it reaches (`heard`: any at all, else no ting). Two Captains in the same
    *  moment sound once. */

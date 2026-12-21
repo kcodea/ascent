@@ -60,6 +60,9 @@ import { GIFT } from './jensenGift/giftTiming';
 import { ECHO_BURST_MS, SKULL } from './grimSkull/skullTiming';
 import { hornBeatMs, hornFires, hornsBySource } from './choreo/captainHorn';
 import { clearHorns, soundHorn } from './captainHorn/hornFx';
+import { clearStorms, stormRow } from './rachelHorns/hornsFx';
+import { rachelFiresByTick, rowFar } from './rachelHorns/hornsPlan';
+import { stormHitAt } from './rachelHorns/hornsTiming';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import { echoAgainAheadOf, echoAgainOf, fallenAt, lastEchoAgainOf, nextEchoAgain } from './choreo/channels/echoAgain';
 import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
@@ -2859,6 +2862,7 @@ export function useCombatReplay(
     clearGifts(); // …and Jensen & Fi's dynamite, with its own
     giftPlaysRef.current.clear();
     clearHorns(); // …and Warhorn Captain's horns, with theirs
+    clearStorms(); // …and Rad Rachel's lightning
     clearSecondBeats(); // …and Drakko's heart
     drakkoBeatAtRef.current = -1;
     clearDrawingInTime(); // …and Chronos drawing in time
@@ -2992,6 +2996,36 @@ export function useCombatReplay(
     }
     return taken;
   }, [cardIds, findEl]);
+
+  /**
+   * RAD RACHEL'S LIGHTNING HORNS in these ticks (R-RACHEL-HORNS-01): every Rachel that fired on one landed hit sends ONE run of
+   * lightning down her row (two on the same hit share it), `strideMs` (1x) apart from tick to tick, and each of her gains is written
+   * to `strikes` (wall ms) at the moment the lightning reaches that minion, hers included. Positions are the SLOTS (a Rachel mid-lunge
+   * keeps her place in the row). Returns the buffs it took; every other one keeps its own effect.
+   */
+  const stormRachels = useCallback((ticks: readonly { start: number; end: number }[], strideMs: number, strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<number> => {
+    const took = new Set<number>(), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    rachelFiresByTick(events, ticks, cardIds).forEach((fires, k) => {
+      for (const side of ['player', 'enemy'] as const) {
+        const mine = fires.filter((f) => (unitSides.get(f.source) ?? 'player') === side);
+        if (!mine.length) continue;
+        const gain = new Map<string, number>(), rachels = mine.map((f) => f.source);
+        for (const f of mine) for (const g of f.gifts) { gain.set(g.target, (gain.get(g.target) ?? 0) + g.gain); took.add(g.i); }
+        const row = [...new Set([...rachels, ...gain.keys()])].map((uid) => {
+          const el = findEl(uid), r = el ? layoutRectOf(el) : null, was = lastRectRef.current.get(uid);
+          return { uid, el, at: r ? { x: r.cx, y: r.cy } : was ? { x: was.cx, y: was.cy } : undefined };
+        });
+        const order = row.filter((c) => c.at).sort((a, b) => a.at!.x - b.at!.x), far = rowFar(order.map((c) => c.uid), rachels);
+        const hits = stormRow(order.map((c) => ({ uid: c.uid, el: c.el, at: c.at, far: far.get(c.uid) ?? 1 })), { rachels, enemy: side === 'enemy', speed, delayMs: k * strideMs });
+        for (const [uid, g] of gain) {
+          const list = strikes.get(uid) ?? [];
+          list.push({ gain: g, atMs: (hits.get(uid) ?? k * strideMs + stormHitAt(1)) / speed });
+          strikes.set(uid, list);
+        }
+      }
+    });
+    return took;
+  }, [events, cardIds, unitSides, findEl]);
 
   // `rolls: false` = draw the FX only and leave the numbers to the caller (`fireBuffChain`, which steps them per tick).
   const fireBuffCasts = useCallback((casts: BuffCast[], rolls = true, intensity = 1): void => {
@@ -3295,7 +3329,7 @@ export function useCombatReplay(
     // INSIDE THE PERF BAR (`chainTendrilPlan`): tendrils on every tick while the ribbons alive at once fit the budget,
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
-    const skulls = breakSkulls({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps); // …and so do Grim's masks
+    const skulls = new Set([...breakSkulls({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps), ...stormRachels(ticks, strideMs, steps)]); // …and so do Grim's masks and Rad Rachel's lightning
     const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events, skulls));
     const swung = new Set([...swingThane(allCasts.flat(), steps), ...blowHorns(allCasts.flat(), steps)]); // Lieutenant Thane's swings and Warhorn Captain's horns pace themselves, over the whole chain
     const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
@@ -3342,7 +3376,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [breakSkulls, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
+  }, [breakSkulls, stormRachels, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3418,7 +3452,7 @@ export function useCombatReplay(
   /** The same for a moment whose other buffs play as they always do: his numbers are scheduled here, and the rest are handed on. */
   const playSkulls = useCallback((m: { start: number; end: number }): { casts: (l: BuffCast[]) => void; selfs: (l: SelfBuff[]) => void } => {
     const strikes = new Map<string, { gain: number; atMs: number }[]>();
-    const took = breakSkulls(m, strikes), mine = new Set<string>();
+    const took = new Set([...breakSkulls(m, strikes), ...stormRachels([m], 0, strikes)]), mine = new Set<string>(); // …and Rad Rachel's lightning
     for (const i of took) { const e = events[i]; if (e?.type === 'buff') mine.add(`${e.source}|${e.target}`); }
     for (const [uid, list] of strikes) scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     return {
@@ -3429,7 +3463,7 @@ export function useCombatReplay(
       },
       selfs: (l) => { const rest = l.filter((b) => !strikes.has(b.uid)); if (rest.length) fireSelfBuffs(rest); },
     };
-  }, [breakSkulls, events, fireBuffCasts, fireSelfBuffs, scheduleSteppedRoll]);
+  }, [breakSkulls, stormRachels, events, fireBuffCasts, fireSelfBuffs, scheduleSteppedRoll]);
 
   // Track tab visibility (drives the pause-while-hidden gate on the beat clock).
   useEffect(() => {

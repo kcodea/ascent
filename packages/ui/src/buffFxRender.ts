@@ -17,6 +17,8 @@ import { GRIM_ID } from './grimSkull/skullTiming';
 import { askHorn } from './captainHorn/hornFx';
 import { hornNumber } from './captainHorn/hornNumber';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
+import { askStorm } from './rachelHorns/hornsFx';
+import { RACHEL_ID } from './rachelHorns/hornsTiming';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -186,6 +188,16 @@ export function fireBuffFx(o: {
   // GRIM'S SKULL BREAKS instead of throwing a ribbon (R-GRIM-SKULL-01), and the number waits for its shard.
   if (o.cardId === GRIM_ID && !o.ancient && o.uids?.source && o.uids.target) {
     const uid = o.uids.target, landMs = askSkull(o.uids.source, o.source ?? null, uid);
+    if (landMs !== null) {
+      const held = heldFor(uid);
+      if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      return landMs;
+    }
+  }
+  // RAD RACHEL'S LIGHTNING HORNS instead of a ribbon (R-RACHEL-HORNS-01): one run of lightning down her row, and each number waits
+  // for it to reach that minion. Her only Shop gift is her Demon-damage reaction; a spell or an Ancient's grant leaving her keeps its own.
+  if (o.cardId === RACHEL_ID && !o.ancient && !o.shout && o.uids?.source && o.uids.target) {
+    const uid = o.uids.target, landMs = askStorm(o.uids.source, uid);
     if (landMs !== null) {
       const held = heldFor(uid);
       if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });

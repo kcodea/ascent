@@ -1,6 +1,6 @@
 ---
 name: ascent-art
-description: Write prompts for and generate ASCENT card art (minions, heroes, skins) in the locked art direction — per-tribe look blocks, the frozen rendering block, locked style references, and the board-art / codex-art scripts. Use when making, redoing or reviewing card pictures. Not for wiring finished art into the game (use ascent-content).
+description: Write prompts for and generate ASCENT card art (minions, heroes, skins) in the locked art direction — per-tribe look blocks, the locked habitat + backlight rendering block, the shared style references, and the board-art / codex-art scripts. Use when making, redoing or reviewing card pictures. Not for wiring finished art into the game (use ascent-content).
 ---
 
 # ASCENT Card Art
@@ -23,7 +23,7 @@ rendering block only with the owner, and test it on the same cards against the l
 
 - `C:\Users\kevin\ascent-art-tools\board-art.ps1 -Jobs <json>` makes Location Builder art. Each job is
   `{id, name, tribe, subject}`. It adds the tribe block, the rendering block and the locked references for you, so
-  `subject` holds only the card's own lines (identity, mechanic feature, action, camera, background colour).
+  `subject` holds only the card's own lines (identity and colours, mechanic feature, action, habitat).
 - `codex-art.ps1` is the lower-level runner: one fresh Codex session per image, refs attached as style references.
 - References: the same 5 for every tribe, in `C:\Game Assets\Ascent Art\Art References\Natural 2026-12-21\`, listed
   in `refs-<tribe>.txt` beside the scripts. Test a new block with `-BlocksFile` and `-RefsFile` without touching the

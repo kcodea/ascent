@@ -6,6 +6,7 @@ import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../ra
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
+import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
@@ -432,6 +433,12 @@ function friendlyTribeHit(ctx: CombatContext, self: Minion, params: Record<strin
   if (!p?.minion || p.minion.side !== self.side || (p.amount ?? 1) <= 0) return false;
   const tribe = str(params.tribe) || 'beast';
   return combatArena(ctx, self).isTribe(p.minion, tribe);
+}
+
+/** Season 1 Grim: the per-death step its `cardDeathScaler` marker adds to the `tally` key (0 when the card has none). */
+function killTallyStep(ctx: CombatContext, tally: string, cardId: string): { attack: number; health: number } {
+  const eff = ctx.getCard(cardId)?.effects.find((e) => e.on === 'passive' && e.do === 'cardDeathScaler' && e.params?.cardId === tally);
+  return eff ? { attack: num(eff.params?.attack, 1), health: num(eff.params?.health, 1) } : { attack: 0, health: 0 };
 }
 
 /** Grant a Divine Shield to a living minion (Mechs). Idempotent; logs a `shieldUp`. */
@@ -1740,7 +1747,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
     // GOOD BOY (owner 2026-12-10): this side's Kennelmasters also give Health.
-    const goodBoy = self.cardId === 'kennel' && !!ctx.runeHeldFor?.(self.side, 'runeGoodBoy');
+    // `s6_kennel` is the Season 1 fork (core cannot read content's fork map, so it is named).
+    const goodBoy = (self.cardId === 'kennel' || self.cardId === 's6_kennel') && !!ctx.runeHeldFor?.(self.side, 'runeGoodBoy');
     ARENA_EFFECTS.buffOnSummon(combatArena(ctx, self), { ...params, arriver: minion, ...(goodBoy ? { alsoHealth: true } : {}) });
   },
 
@@ -1761,6 +1769,16 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ── ARENA-MIGRATED (2026-08-20): one body in arena.ts serves both phases.
   deathrattleBuffTribe: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
+    // Season 1 Grim (`killTally`): the side's Grim-kill tally, run + this fight. Combat counts a death BEFORE its Echo
+    // fires (R-AVWIN-02), so a Grim that DIED has already added its own step: take it back off, so it pays what its
+    // text printed (the Shop counts after the Echo, so both phases agree). A forced Echo on a living Grim adds nothing.
+    if (typeof params.killTally === 'string' && params.killTally) {
+      const run = ctx.cardBuffOf?.(params.killTally, self.side);
+      const own = self.dead ? killTallyStep(ctx, params.killTally, self.cardId) : { attack: 0, health: 0 };
+      const bonus = grimKillBonus(params, run ? { [params.killTally]: { attack: run.attack - own.attack, health: run.health - own.health } } : undefined);
+      ARENA_EFFECTS.deathrattleBuffTribe(combatArena(ctx, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
+      return;
+    }
     ARENA_EFFECTS.deathrattleBuffTribe(combatArena(ctx, self), params);
   },
 
@@ -1958,10 +1976,15 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const p = payload as MinionPayload & { amount?: number };
     const target = p?.minion;
     if (!target || target.side !== self.side || target.dead || (p.amount ?? 1) <= 0) return;
+    // `tribe` (Season 1 Phil, "When a friendly Beast takes damage, give it +3/+3"): only that type's hits count.
+    const tribe = str(params.tribe);
+    if (tribe && !combatArena(ctx, self).isTribe(target, tribe)) return;
     const a = num(params.attack, 0) * mul(self);
     const h = num(params.health, 0) * mul(self);
     if (!a && !h) return;
-    combatArena(ctx, self).buffPermanent(target, a, h);
+    // `permanent: false` (Phil): a plain combat buff, this fight only (R-BUFF-PHASE-01). Default: permanent (Backdraft).
+    if (params.permanent === false) ctx.buff(target, a, h, self.uid);
+    else combatArena(ctx, self).buffPermanent(target, a, h);
   },
   /** Angie (Season 1 Demon, owner planner 2026-12-21): "When a friendly minion takes damage, give your Imps +3/+4 this
    *  game." `onDamaged` on ANY of this side's minions (Angie included, any source); a Ward-absorbed or 0-damage hit never
@@ -5879,6 +5902,37 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Griff's passive marker, never dispatched: combat's death site (`handSummonOnDeath`, simulate.ts) scans the HAND
    *  for it. Declared here so the card stays data-driven and a Griff on the board resolves to a no-op. */
   handSummonOnTribeDeath: () => {},
+
+  // ── SEASON 1 BEASTS (owner planner 2026-12-21, set 6): combat halves of `SEASON1_BEAST_EFFECTS` ──
+  /** Spinetail (a combat Shout replay): 1 damage to your minions, then +1/+1 each (never lethal), combat-only. */
+  shoutWoundBuffAll: (ctx, self, params) => {
+    if (self.dead) return;
+    SEASON1_BEAST_EFFECTS.shoutWoundBuffAll(combatArena(ctx, self), params);
+  },
+  /** Bloodmoon (Season 1): AFTER a friendly Beast attacks (`afterSwing`, Bloodmoon's own timing), 1 damage to your
+   *  minions and +4/+4 each, combat-only. Dropped if Bloodmoon died in the swing. */
+  afterTribeAttackWoundBuffAll: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion.side !== self.side) return;
+    const pay = (): void => {
+      if (self.dead || self.health <= 0) return;
+      SEASON1_BEAST_EFFECTS.afterTribeAttackWoundBuffAll(combatArena(ctx, self), { ...params, attacker: minion });
+    };
+    if (ctx.afterSwing) ctx.afterSwing(pay); else pay();
+  },
+  /** Xavier: a friendly `tribe` minion took a landed hit (Apua's gate, R-WOUND-01 aware) -> all friendly and summoned
+   *  `tribe` minions +a/+h for this fight. */
+  onTribeDamagedBuffAllTribe: (ctx, self, params, payload) => {
+    if (!friendlyTribeHit(ctx, self, params, payload)) return;
+    SEASON1_BEAST_EFFECTS.onTribeDamagedBuffAllTribe(combatArena(ctx, self), params);
+  },
+  /** Glowhorn: a friendly `tribe` minion attacks (this one included) -> all friendly and summoned `tribe` minions +a/+h
+   *  for this fight, at once (before the swing lands). */
+  onTribeAttackBuffAllTribe: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0 || !minion || minion.side !== self.side) return;
+    SEASON1_BEAST_EFFECTS.onTribeAttackBuffAllTribe(combatArena(ctx, self), { ...params, attacker: minion });
+  },
 };
 
 /**

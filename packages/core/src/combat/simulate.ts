@@ -2320,6 +2320,11 @@ export function simulate(
       if (e) { e.attack += attack; e.health += health; }
       else cardBuffGains[side].push({ cardId, attack, health });
     },
+    cardBuffOf: (cardId, side) => {
+      const run = stateOf(side).cardBuffs?.[cardId];
+      const gain = cardBuffGains[side].find((g) => g.cardId === cardId);
+      return { attack: (run?.attack ?? 0) + (gain?.attack ?? 0), health: (run?.health ?? 0) + (gain?.health ?? 0) };
+    },
     grantTavernFodder: (count, side) => {
       fodderGrants[side] += count;
     },
@@ -7430,7 +7435,7 @@ export function simulate(
     // printed-text membership rule (a rune whose text does not begin "Start of Combat:" fires once per pass set).
     if (base && rmods.runeDawnclaw) {
       const socBoard = (): Minion[] => boards[rside].filter((x) => !x.dead && x.health > 0);
-      const dawnclaws = socBoard().filter((x) => x.cardId === 'b2_dawnclaw');
+      const dawnclaws = socBoard().filter((x) => x.cardId === 'b2_dawnclaw' || x.cardId === 's6_b2_dawnclaw'); // the Season 1 fork too
       if (dawnclaws.length > 0) {
         const uronReps = 1 + extraTriggerFires('startOfCombat', socBoard(), (id) => cards[id]);
         if (uronReps > 1) logEpicFire({ log: emit }, extraTriggerContributors('startOfCombat', socBoard(), (id) => cards[id])); // R-FX-EPIC-FIRE-01

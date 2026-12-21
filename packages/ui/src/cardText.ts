@@ -1,4 +1,4 @@
-import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { grimKillBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -1169,6 +1169,29 @@ export function spellPowerEchoText(cardId: string, golden: boolean, spellBonusAt
   const h = (Number(p?.health ?? 0) + spellBonusHealth) * g;
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`);
+}
+
+/**
+ * Season 1 Grim ("Improves for every Grim killed this game"): an Echo tribe buff whose base grows by the run's Grim-kill
+ * tally (`killTally` on `deathrattleBuffTribe`, read through `grimKillBonus`, the effect's own read; Gilded doubles the
+ * total). Prints the grant the Echo would make RIGHT NOW in place of the printed "+3/+3", plus how many Grims died, on
+ * both chains (each side's own run `cardBuffs`). Null for other cards, and with no Grim killed yet (the print is exact).
+ */
+export function grimKillText(cardId: string, golden: boolean, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'deathrattleBuffTribe' && typeof (e.params as { killTally?: unknown } | undefined)?.killTally === 'string');
+  if (!def || !eff) return null;
+  const bonus = grimKillBonus(eff.params, cardBuffs);
+  if (bonus.attack <= 0 && bonus.health <= 0) return null;
+  const p = eff.params as { attack?: number; health?: number; killTally?: string };
+  const step = def.effects.find((e) => e.do === 'cardDeathScaler' && (e.params as { cardId?: string } | undefined)?.cardId === p.killTally)?.params as { attack?: number; health?: number } | undefined;
+  const per = Number(step?.attack ?? 0) || Number(step?.health ?? 0);
+  const killed = per > 0 ? Math.round((Number(step?.attack ?? 0) > 0 ? bonus.attack : bonus.health) / per) : 0;
+  const g = golden ? 2 : 1;
+  const a = (Number(p.attack ?? 0) + bonus.attack) * g;
+  const h = (Number(p.health ?? 0) + bonus.health) * g;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return `${src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`)} {{${killed} killed so far}}`;
 }
 
 /**

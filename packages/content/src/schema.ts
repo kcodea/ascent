@@ -677,6 +677,11 @@ export const EffectFactoryIdSchema = z.enum([
   'onFriendlyDamagedRubyVictimAndSelf',   // Theo (Season 1): a friendly minion takes damage, a permanent Ruby on it and this
   'adjacentGainsOnly',                    // Subject 1 (Season 1): passive marker, only gains stats when adjacent minions do
   'battlecryRubiesSelfStealAdjacent',     // Soulminer (Season 1): Shout, 2 Rubies on this, then steal adjacent Ruby buffs
+  'shoutWoundBuffAll',            // Spinetail (Season 1): Shout, 1 damage to all your minions, then +1/+1 each
+  'afterTribeAttackWoundBuffAll', // Bloodmoon (Season 1 fork): after a friendly Beast attacks, 1 damage to your minions and +4/+4
+  'onTribeDamagedBuffAllTribe',   // Xavier (Season 1): a friendly Beast takes damage, all friendly and summoned Beasts +3/+2
+  'onTribeAttackBuffAllTribe',    // Glowhorn (Season 1): a friendly Beast attacks, all friendly and summoned Beasts +6 Attack
+  'equipmentGrantKeywordsNextCombat', // Poop (Pupu's Equipment, Season 1): a friendly Beast gains Taunt and Rise next combat
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
   'dealtDamageGrantRandomTribe',  // Maestro Lux (2026-09-24): Pummel (N) — the same meter, a random-tribe-minion body
   'dealtDamageGoldNextTurn',      // Goldvein: Pummel (N) — Han Gover's damage-dealt meter with a Gold-next-turn body, once per combat

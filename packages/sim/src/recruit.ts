@@ -6,6 +6,7 @@ import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
+import { SEASON1_BEAST_EFFECTS, grimKillBonus } from '@game/core'; // Season 1 Beasts (set 6)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny (Season 1): Rubies cast on this cast an additional time
@@ -304,6 +305,16 @@ export function fireShopDamaged(state: RunState, victim: BoardCard, amount: numb
       );
     }
   }
+}
+
+/** Bank a keyword on board minion `card` for the NEXT combat only (Last Stand, Field Maneuvers, Season 1's Poop):
+ *  `faceOmen` stamps it onto that minion's combat instance, then clears the bank. Shows the promise on the minion until
+ *  combat spends it (owner ask 2026-07-31): the label lands gold-parenthesized in the card text (via `tempGrants` →
+ *  instView) and as a 0/0 entry in the buff list, and the keyword badge previews. Parentheses = temporary. */
+function bankNextCombatKeyword(state: RunState, card: BoardCard, keyword: Keyword, label: string, critChance?: number): void {
+  (state.pendingCombatKeywords ??= []).push({ uid: card.uid, keyword, ...(critChance !== undefined ? { critChance } : {}) });
+  (card.tempGrants ??= []).push({ label, keyword });
+  (card.buffs ??= []).push({ source: `(${label})`, attack: 0, health: 0, count: 1 });
 }
 
 /** The run's seeded cursor as an `Rng`, written back on every draw. */
@@ -1919,7 +1930,7 @@ export function sellValueWithBonus(card: BoardCard, state: Pick<RunState, 'runeB
 //
 // A TRIPLE used to read this set too (R-GILD-SUM-01, 2026-10-25: the half-sum of the two highest copies). Since
 // 2026-12-01 (R-GILD-SUM-02) a triple sums EVERY copy's growth through `gildedAccrualMerge`, for every accruing card.
-export const GOLD_SCALED_ACCRUAL_CARDS: ReadonlySet<string> = new Set(['kennel', 'd2_sovereign', 'packleader', 'dm_broodwright', 'b2_groveweaver', 'b2_florida', 'b2_beardsley', 'trophystalker', 'k_alchemist']);
+export const GOLD_SCALED_ACCRUAL_CARDS: ReadonlySet<string> = new Set(['kennel', 'd2_sovereign', 'packleader', 'dm_broodwright', 'b2_groveweaver', 'b2_florida', 'b2_beardsley', 'trophystalker', 'k_alchemist', 's6_kennel']);
 
 /** Effects whose per-instance `summonBonus` is stored at FACE VALUE: the read is `base x golden + accrual` and each
  *  improve is already x golden (Karthus, Crypt Drake, Thundeer, Muster General). Every other accruing effect reads
@@ -7223,7 +7234,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   buffOnSummon: (ctx, self, params, { minion }) => {
     if (!minion || minion === self) return;
     // GOOD BOY (owner 2026-12-10): "Your Kennelmasters also give Health."
-    const goodBoy = self.cardId === 'kennel' && !!ctx.state.questFlags?.runeGoodBoy;
+    const goodBoy = season1ForkBase(self.cardId) === 'kennel' && !!ctx.state.questFlags?.runeGoodBoy; // the Season 1 fork too
     ARENA_EFFECTS.buffOnSummon(shopArena(ctx.state, self), { ...params, arriver: minion, ...(goodBoy ? { alsoHealth: true } : {}) });
   },
 
@@ -9413,6 +9424,13 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  rattle fires (every shop death path splices first), so it still never buffs a corpse. */
   // ── ARENA-MIGRATED (2026-08-20): one body in arena.ts serves both phases.
   deathrattleBuffTribe: (ctx, self, params) => {
+    // Season 1 Grim (`killTally`): the run's Grim-kill tally. A Shop death is counted AFTER its Echo (`afterShopDestroy`),
+    // so the dying Grim never counts itself here, the same number combat pays (see the combat wrapper).
+    if (typeof params.killTally === 'string' && params.killTally) {
+      const bonus = grimKillBonus(params, ctx.state.cardBuffs);
+      ARENA_EFFECTS.deathrattleBuffTribe(shopArena(ctx.state, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
+      return;
+    }
     ARENA_EFFECTS.deathrattleBuffTribe(shopArena(ctx.state, self), params);
   },
 
@@ -10901,17 +10919,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   spellGrantKeywordNextCombat: (ctx, self, params) => {
     const keyword = str(params.keyword) as Keyword;
     if (!keyword) return;
-    (ctx.state.pendingCombatKeywords ??= []).push({
-      uid: self.uid,
-      keyword,
-      ...(typeof params.critChance === 'number' ? { critChance: params.critChance } : {}),
-    });
-    // Show the promise on the minion until combat spends it (owner ask 2026-07-31): the granting spell's name
-    // lands gold-parenthesized in the card text (via `tempGrants` → instView) and as a 0/0 entry in the buff
-    // list, and the keyword badge previews. Parentheses = temporary; cleared in `faceOmen` with the real bank.
-    const label = str(params.label) || 'Next combat';
-    (self.tempGrants ??= []).push({ label, keyword });
-    (self.buffs ??= []).push({ source: `(${label})`, attack: 0, health: 0, count: 1 });
+    bankNextCombatKeyword(ctx.state, self, keyword, str(params.label) || 'Next combat', typeof params.critChance === 'number' ? params.critChance : undefined);
   },
 
   /** Channeling the Devourer — cast: devour the targeted friendly minion (`self`, removed from the
@@ -11757,9 +11765,14 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const target = payload.target;
     // The heir: an aimed / random second body, else (`heir: 'source'`, Culling Knife since 2026-12-10) the granting
     // body itself, else the left-most other copy of it on the board (the granter was sold: a fire outside the slot).
+    // `heir: 'leftmost'` (Season 1 Umbra, owner planner 2026-12-21: "give its stats to your left-most Beast"): the
+    // left-most friendly `heirTribe` minion on the board other than the aim, the granting Umbra included.
+    const heirTribe = str(params.heirTribe) as Tribe | '';
     const heir = payload.target2 ?? (str(params.heir) === 'source'
       ? ctx.state.board.find((c) => c.uid === self.uid) ?? ctx.state.board.find((c) => c.cardId === self.cardId && c.uid !== target?.uid)
-      : undefined);
+      : str(params.heir) === 'leftmost'
+        ? ctx.state.board.find((c) => c.uid !== target?.uid && (!heirTribe || isTribe(c, heirTribe)))
+        : undefined);
     if (!target || !heir || target.uid === heir.uid) return;
     if (!ctx.state.board.some((c) => c.uid === target.uid) || !ctx.state.board.some((c) => c.uid === heir.uid)) return;
     const tribe = str(params.tribe) as Tribe | '';
@@ -11770,6 +11783,41 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const mult = Math.max(1, num(params.mult, 1));
     addBuff(heir, nameOf(self), Math.max(0, target.attack) * mult, Math.max(0, target.health) * mult);
     ctx.state.pendingDeath = { uid: target.uid, kind: 'destroy' };
+  },
+
+  // ── SEASON 1 BEASTS (owner planner 2026-12-21, set 6): Shop halves of `SEASON1_BEAST_EFFECTS` ──
+  /** Spinetail (Shout): 1 damage to all your minions (each hit wakes the Shop's damage watchers, `fireShopDamaged`),
+   *  then +1/+1 each, permanent. Never lethal: the +1 Health heals the hit inside the same `woundAll` step. */
+  shoutWoundBuffAll: (ctx, self, params) => {
+    SEASON1_BEAST_EFFECTS.shoutWoundBuffAll(shopArena(ctx.state, self), params);
+  },
+  /** Bloodmoon (Season 1): a friendly Beast "attacked" in the Shop (its Rally fired): 1 damage to your minions and
+   *  +4/+4 each, at once (no swing to wait for), permanent like every Shop buff. */
+  afterTribeAttackWoundBuffAll: (ctx, self, params, payload) => {
+    if (!payload.minion || !ctx.state.board.some((c) => c.uid === self.uid)) return;
+    SEASON1_BEAST_EFFECTS.afterTribeAttackWoundBuffAll(shopArena(ctx.state, self), { ...params, attacker: payload.minion });
+  },
+  /** Xavier (Shop): a friendly `tribe` board minion took a landed hit -> your `tribe` minions +a/+h, permanent. */
+  onTribeDamagedBuffAllTribe: (ctx, self, params, payload) => {
+    if (!shopTribeHit(ctx.state, self, params, payload)) return;
+    SEASON1_BEAST_EFFECTS.onTribeDamagedBuffAllTribe(shopArena(ctx.state, self), params);
+  },
+  /** Glowhorn (Shop): a friendly `tribe` minion "attacked" (its Rally fired) -> your `tribe` minions +a/+h, permanent. */
+  onTribeAttackBuffAllTribe: (ctx, self, params, payload) => {
+    if (!payload.minion || !ctx.state.board.some((c) => c.uid === self.uid)) return;
+    SEASON1_BEAST_EFFECTS.onTribeAttackBuffAllTribe(shopArena(ctx.state, self), { ...params, attacker: payload.minion });
+  },
+  /** POOP (Pupu's Equipment, Season 1): the aimed friendly `tribe` board minion gains every keyword in `keywords`
+   *  (comma-separated: Taunt and Rise) for the NEXT combat only, Last Stand's bank (`bankNextCombatKeyword`). A wrong-type
+   *  or absent aim is a no-op (the slot refuses it before paying; this guards the free fires). */
+  equipmentGrantKeywordsNextCombat: (ctx, self, params, payload) => {
+    const target = payload.target;
+    const tribe = str(params.tribe) as Tribe | '';
+    if (!target || !ctx.state.board.some((c) => c.uid === target.uid) || (tribe && !isTribe(target, tribe))) return;
+    const label = str(params.label) || nameOf(self);
+    for (const k of str(params.keywords).split(',').map((x) => x.trim()).filter(Boolean)) {
+      bankNextCombatKeyword(ctx.state, target, k as Keyword, label);
+    }
   },
 };
 
@@ -16764,7 +16812,7 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
     const ctx = makeContext(st);
     for (const m of [...st.board]) {
       // The card's OWN Echo effect (both neighbours since 2026-11-29), never a copy that can drift from the print.
-      if (m.cardId === 'b2_dawnclaw') fireRecruitDeathrattles(ctx, m, (CARD_INDEX['b2_dawnclaw']?.effects ?? []).filter((e) => e.on === 'onDeath' && e.do === 'deathrattleReplayAdjacentBattlecry'));
+      if (season1ForkBase(m.cardId) === 'b2_dawnclaw') fireRecruitDeathrattles(ctx, m, (CARD_INDEX[m.cardId]?.effects ?? []).filter((e) => e.on === 'onDeath' && e.do === 'deathrattleReplayAdjacentBattlecry')); // the Season 1 fork too
     }
   } });
   // Rune of Sylus: your Sylus double their own Health. SEVERE COMPOUNDING (exponential per turn).

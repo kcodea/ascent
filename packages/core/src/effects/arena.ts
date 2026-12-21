@@ -790,8 +790,10 @@ export const ARENA_EFFECTS = {
     // the BASE grant, per stat, read live when the Echo fires (`arena.spellPower()`, the fold every cast-a-spell minion
     // uses: Taragosa, Watcher, Ashen Broodlord). Gilded doubles the whole grant, so (base + spell power) x 2.
     const sp = params.spellPower === true ? arena.spellPower() : { attack: 0, health: 0 };
-    const a = (num(params.attack) + sp.attack) * g;
-    const h = (num(params.health) + sp.health) * g;
+    // `bonusAttack` / `bonusHealth` (Season 1 Grim's kill tally, `grimKillBonus`): an improvement the phase WRAPPER read
+    // off its own run state, added to the base like spell power. Absent = 0, so every other caller is unchanged.
+    const a = (num(params.attack) + sp.attack + num(params.bonusAttack)) * g;
+    const h = (num(params.health) + sp.health + num(params.bonusHealth)) * g;
     const many = Array.isArray(params.tribes) ? (params.tribes as string[]) : null;
     if (many) {
       const hit = new Set<ArenaBody>();

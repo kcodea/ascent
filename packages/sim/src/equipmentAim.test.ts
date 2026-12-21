@@ -46,8 +46,8 @@ describe('the fixtures are what the cases below assume', () => {
   });
   it('one `targetTribe` field carries both batches, and only friendly-aimed Equipment use it', () => {
     const gated = EQUIPMENT.filter((e) => e.targetTribe).map((e) => [e.id, e.targetMode, e.targetTribe]);
-    expect(gated).toEqual([['treat_bag', 'friendly', 'beast'], ['leash', 'friendly', 'beast'], ['napkin', 'friendly', 'demon'], ['soul_jar', 'friendly', 'demon']]);
-    expect(EQUIPMENT.filter((e) => e.targetNotTribe).map((e) => [e.id, e.targetMode, e.targetNotTribe]), 'a non-Beast (owner 2026-12-10)').toEqual([['culling_knife', 'friendly', 'beast']]);
+    expect(gated).toEqual([['treat_bag', 'friendly', 'beast'], ['leash', 'friendly', 'beast'], ['napkin', 'friendly', 'demon'], ['soul_jar', 'friendly', 'demon'], ['s6_poop', 'friendly', 'beast']]); // + Season 1 Pupu's Poop (set 6)
+    expect(EQUIPMENT.filter((e) => e.targetNotTribe).map((e) => [e.id, e.targetMode, e.targetNotTribe]), 'a non-Beast (owner 2026-12-10)').toEqual([['culling_knife', 'friendly', 'beast'], ['s6_culling_knife', 'friendly', 'beast']]); // + the Season 1 Umbra fork's Knife
     expect(EQUIPMENT.filter((e) => e.targetMode === 'shop').map((e) => e.id), 'Napkin aims at a Demon since 2026-12-11').toEqual([]);
     expect(EQUIPMENT.filter((e) => e.secondTarget).map((e) => e.id), 'no two-aim Equipment since 2026-11-30').toEqual([]);
     expect(EQUIPMENT.filter((e) => e.randomSecond).map((e) => e.id), 'the Culling Knife gives to a random Beast (owner 2026-12-15)').toEqual(['culling_knife']);

@@ -74,9 +74,11 @@ describe('when it plays', () => {
     expect(planStirs([rec(), rec()], (i) => (i === 1 ? 900 : null)).map((c) => c.at)).toEqual([0, 900]);
   });
   it('a card with a Shop effect of its own keeps it, and the stock burst goes only when the mist shows the buff', () => {
-    const butcher = rec({ cardId: 'dm_butcher' });
-    expect(planStirs([butcher, rec()])).toHaveLength(1);
-    expect(stirsCover([butcher], 8, 8)).toBe(false);
+    const enigma = rec({ cardId: 'dm_jumbo' }), butcher = rec({ cardId: 'dm_butcher' });
+    expect(planStirs([enigma, rec()])).toHaveLength(1);
+    expect(stirsCover([enigma], 8, 8)).toBe(false);
+    expect(planStirs([butcher, rec()]), 'Contract Butcher has the mist (owner 2026-12-21)').toHaveLength(2);
+    expect(stirsCover([butcher], 8, 8)).toBe(true);
     expect(stirsCover([rec()], 8, 8)).toBe(true);
     expect(stirsCover([rec()], 10, 10), 'a rune gave the rest').toBe(false);
     expect(stirsCover(undefined, 2, 2)).toBe(false);

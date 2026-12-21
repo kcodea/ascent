@@ -1678,19 +1678,21 @@ export const ORDERING_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts (Spell: one, Spell: all, Shop: one, Shop: all, Fight: one, Fight: all)', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, asked whether Contract Butcher should have the mist or keep its own burst', quote: 'Switch Butcher' },
       { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
     ],
-    contentIds: ['dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],
+    contentIds: ['dm_butcher', 'dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],
     currentBehaviour:
       'From 2026-12-20 (claude/shop-buff-effects-c5798c). PARTIAL: which buffs count, who gave them, when each minion is struck, the repeats, the withheld numbers and the sound limits are pinned by the tests; '
-      + 'the look was checked on filmed frames of the real game beside the approved sketch. Contract Butcher and Enigma keep their own Shop burst.',
+      + 'the look was checked on filmed frames of the real game beside the approved sketch. '
+      + 'Contract Butcher kept its own Shop burst until later on 2026-12-21 (feat/butcher-shop-mist) and now has the mist. Enigma is the one card with its own Shop burst.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStir.test.ts', 'packages/ui/src/shopStir/shopStir.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-SHOP-STIR-02',
     title: 'A Shop buff given in a fight pops up directly above the minion that gave it, with a light along the Shop\'s edge of the board',
     statement:
-      'In a fight, a minion of yours that buffs the Shop (Right Hand Hank\'s Echo, Demon Horse\'s Rally, Malphas\'s Echo) shows the word Shop with one glowing circle under it, or three when the whole Shop gets it, '
+      'In a fight, a minion of yours that buffs the Shop (Right Hand Hank\'s Echo, Demon Horse\'s Rally, Malphas\'s Echo, Contract Butcher\'s Shout when something triggers it) shows the word Shop with one glowing circle under it, or three when the whole Shop gets it, '
       + 'and under those an Attack and a Health medallion as big as a card\'s own with the real amounts gained. '
       + 'The pop-up is ALWAYS directly above the minion that gives the buff, wherever it stands, never in the centre of the board or off to one side; only a giver at the very end of the row moves it in, just enough to stay on the board. '
       + 'It never covers an opponent\'s stat numbers. As the buff lands, a light runs from the point of the top gem around the Shop\'s half of the board and glows inward, under the opponent\'s minions, which never react; it stays on the art at every window size and on phones. '
@@ -1702,7 +1704,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts; the placement above the giver, the medallion size, the edge light and the backswing timing are his rulings in the same review', quote: 'Okay, I want to build all of those into the game now.' },
       { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (grantRightmostSlotBuff); packages/ui/src/combatBeats.ts (isRider); packages/ui/src/shopStir/fightPlan.ts; fightDraw.ts; fightFx.ts; edgeLight.ts; popArt.ts; packages/ui/src/shopStirFight/fightMix.ts; packages/ui/src/useCombatReplay.ts' },
     ],
-    contentIds: ['dm_hank', 'dm_hungerling', 'dm_malphas'],
+    contentIds: ['dm_butcher', 'dm_hank', 'dm_hungerling', 'dm_malphas'],
     currentBehaviour:
       'From 2026-12-21 (claude/shop-buff-effects-c5798c). PARTIAL: where the pop-up stands, its size, the amounts, the repeats, the beat it joins, the hold on a repeated Rally, the box the edge light covers and Hank\'s signal are pinned by the tests; '
       + 'the look and the light\'s place on the board were checked on filmed frames of the real game (giver in the middle and at both ends, 1, 4 and 7 opponents, 1920x1080, 1366x768 and a phone). '

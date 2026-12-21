@@ -229,8 +229,9 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   manasaber: { minionPlayed: { def: 'sfx-voidpanther' }, death: { def: 'sfx-vo-manasaber-death', gain: 0.3 } },
   // Paymaster Pimm's Shout pays you next turn — `coin-shout` on the card, with the max-Gold sound, which is
   // the first binding to carry an `sfx` at all (see `BINDING_SFX`).
-  dm_butcher: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, shopBuffAll: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-butcher', gain: 0.3 }, death: { def: 'sfx-vo-dm-butcher-death', gain: 0.3 } },
-  // Enigma's "when you consume, the Shop +2/+1" plays the SAME shop-buff def as the Butcher, on the shop-wide
+  // Contract Butcher's Shop burst gave way to the mist (R-SHOP-STIR-01, owner 2026-12-21: "Switch Butcher"); the voice lines stay.
+  dm_butcher: { minionPlayed: { def: 'sfx-vo-dm-butcher', gain: 0.3 }, death: { def: 'sfx-vo-dm-butcher-death', gain: 0.3 } },
+  // Enigma's "when you consume, the Shop +2/+1" plays the shop-buff def the Butcher used to have, on the shop-wide
   // moment — which now names its source card (owner ask 2026-09-10).
   dm_jumbo: { shopBuffAll: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-jumbo', gain: 0.3 }, death: { def: 'sfx-vo-dm-jumbo-death', gain: 0.3 } },
   // Dragonflame is bound by the SPELL, on both phases — the shop's `spellCast` (played from hand) and combat's

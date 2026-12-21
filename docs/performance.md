@@ -531,7 +531,7 @@ npm run perf:gauntlet -- --base <ref>         # another baseline; --a <dist> --b
     start once per run. Real mouse input through CDP; every request off 127.0.0.1 is blocked.
 - **Numbers per scene:** worst / p99 / p95 frame, long (2+ refresh intervals), jank (3+), frames over budget,
   main-thread ms per frame (`Performance.getMetrics`), long-animation-frame blocking, and **WebGL draw calls and passes** per frame (mean and
-  p95, every context; a pass is one framebuffer bind: each filter pass binds its own target, a frame drawn straight to the canvas binds none). The
+  p95, every context; a pass is one framebuffer bind: each filter pass binds its own target and switching back counts too, so it runs above the number of filters; a frame drawn straight to the canvas binds none). The
   fast-forward's frames are not recorded, so a long one cannot fill the recorder. Judged in the §0 order: worst,
   then long / jank, then p95.
 - **Verdict.** A scene **PASSES** only when its worst frame is within 4.17 ms (20% vsync slack) and no frame went

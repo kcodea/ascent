@@ -20,7 +20,8 @@ export const UNMEASURED_SCENES = ['ff', 'end'] as const;
  *
  * WEBGL. Draw calls and framebuffer binds over every context (Pixi FX, the gate, the wipe), folded per scene in the
  * page into a count histogram. Only the folded numbers leave it: a multi-MB `dump()` hangs the final Runtime.evaluate.
- * Each filter pass binds its own framebuffer; a frame drawn straight to the canvas binds none.
+ * Each filter pass binds its own framebuffer and switching back binds again, so binds are a measure of filter work, not a
+ * filter count; a frame drawn straight to the canvas binds none.
  */
 export const PROBE = `(() => {
   const cap = ${FRAME_CAP}; const unmeasured = ${JSON.stringify(UNMEASURED_SCENES)};

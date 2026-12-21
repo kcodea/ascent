@@ -1231,7 +1231,7 @@ function report(folded, hz, names) {
   p(`Per scene, the median across runs. Winner: X / Y = better on EVERY run AND by a real margin (10% on times/work, 25% on counts, 1 refresh on p95/p99); ~ = noise; worst never decides (·).`);
   if (RUNS === 1) p('ONE run a build: a quick screen (a single odd run fakes a win ~1 time in 9 on the target scene); confirm a win with --runs 2.');
   p(`Order of judgement (docs/performance.md §0): worst, then long/jank, then p95. work = main-thread ms per frame.`);
-  p(`WebGL, all contexts, per frame: draws = draw calls; passes = framebuffer binds (each filter pass binds its own target; 0 = drawn straight to the canvas).`);
+  p(`WebGL, all contexts, per frame: draws = draw calls; passes = framebuffer binds (each filter pass binds its own target, and switching back counts too, so this is above the number of filters; 0 = drawn straight to the canvas).`);
   p();
   const cols = [['worst', 1], ['long', 0], ['jank', 0], ['p95', 1], ['p99', 1], ['workPerFrame', 2], ['loafBlocking', 0]];
   for (const s of SCENES) {

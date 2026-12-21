@@ -89,9 +89,9 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
   d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
-  dm_hank: ['fx/evolve-land', 'fx/rise-wisp', 'fx/shop-mist-gather'], // a Shop buff given in a fight (R-SHOP-STIR-02): these three can
-  dm_hungerling: ['fx/evolve-land', 'fx/rise-wisp', 'fx/shop-mist-gather'],
-  dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/shop-mist-gather'],
+  dm_hank: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // a Shop buff given in a fight (R-SHOP-STIR-02): these three can
+  dm_hungerling: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_radrachel: [
     'fx/combo-heavy',
     'fx/rr-zap',

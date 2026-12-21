@@ -1268,4 +1268,18 @@ export const TEXT_RULES: GameRule[] = [
     contentIds: ['b2_griff', 'rune_griffs_nest'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/griffCapText.test.tsx', 'packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-RECALLER-TEXT-01',
+    title: 'Recaller\'s live text keeps its Equip wording once a Shop spell is cast',
+    statement: 'Recaller is an Equip minion (Equip Recollection). Once a Shop spell has been cast this turn, its text names that spell inside the same Equip wording, Gilded included, on every surface that prints live text. It never falls back to the old Shout wording. When the last Shop spell this turn is Tune-Up, which Recollection never copies, the text shows the printed rule with no spell name.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'The text on Recaller is the old shout text but it is giving the equipment (player report on Discord, shared by the owner)' },
+      { kind: 'code', ref: 'packages/ui/src/cardText.ts copyCastSpellText; packages/content/src/equipment.ts RECOLLECTION' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-21. Before: from the first Shop spell of a turn on, Recaller read "Shout: get a copy of X", left over from before the 2026-12-11 change to an Equip minion.',
+    contentIds: ['d2_recaller'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/recallerLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

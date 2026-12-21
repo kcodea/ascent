@@ -19,6 +19,8 @@ import { hornNumber } from './captainHorn/hornNumber';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import { askStorm } from './rachelHorns/hornsFx';
 import { RACHEL_ID } from './rachelHorns/hornsTiming';
+import { askTribe, askTribeShop, type TribeEnd } from './tribeBuff/tribeFx';
+import { lookOf, type TribeLook } from './tribeBuff/tribeTiming';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -115,6 +117,15 @@ export function defImpactMs(defId: string): number {
   return at;
 }
 
+/** The minions whose buffs have an effect of their own in code; the rest of the bespoke ones are bindings, resolved before this. */
+const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
+/** The tribe effect this giver's buff plays (R-TRIBE-BUFF-01), or null: it has one of its own, it is an Ancient's grant, its tribe
+ *  keeps the ribbon, or it is not a minion. */
+export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown } = {}): TribeLook | null {
+  if (o.ancient || OWN_EFFECT.has(cardId) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
+  return lookOf(cardId);
+}
+
 export function fireBuffFx(o: {
   source?: { x: number; y: number };
   target: { x: number; y: number };
@@ -132,6 +143,12 @@ export function fireBuffFx(o: {
   ancient?: AncientId;
   /** The source's Shout gave it, this many times (`BuffFxEvent.shoutFires`), `gain` Attack and Health in all (R-CAPTAIN-HORN-01). */
   shout?: { fires: number; gain: number };
+  /** What this buff gives (Attack and Health together), in the Shop: its part of a number that several buffs bring waits for its own. */
+  gain?: number;
+  /** One minion setting ANOTHER'S trigger off (a Shout chain), not a buff: always the ribbon. */
+  link?: true;
+  /** In a fight: the playback speed, whose side it is, and the two minions at their slots (R-TRIBE-BUFF-01). */
+  fight?: { speed: number; enemy: boolean; from: TribeEnd; to: TribeEnd };
 }): number {
   if (o.sourceless || !o.source) {
     return tunedDescend(DESCEND_PRESETS[descendPreset(o.cardId, o.tribe)]!).dropMs;
@@ -209,6 +226,21 @@ export function fireBuffFx(o: {
   if (o.cardId === CAPTAIN_ID && o.shout && !o.ancient && o.uids?.source && o.uids.target) {
     const hits = askHorn(o.uids.source, o.uids.target, o.shout.fires);
     if (hits !== null) { hornNumber(o.uids.target, hits, o.shout.gain / hits.length); return hits[0]!; }
+  }
+  // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01, owner 2026-12-20): a Dwarf, Demon, Spirit, Mech, Neutral or all-types minion with no
+  // effect of its own. One play for the giver's whole row; each number waits until the effect reaches that ally. The other tribes,
+  // and a giver that is not in the row (its ally is elsewhere), keep the ribbon.
+  const look = o.link ? null : tribeLookFor(o.cardId, o);
+  if (look) {
+    const uid = o.uids?.target, landMs = o.fight ? askTribe({ look, ...o.fight }) : askTribeShop(look, o.source, o.target, o.uids ?? {});
+    if (landMs !== null) {
+      if (!o.fight && uid) {
+        const held = heldFor(uid);
+        if (o.gain) hornNumber(uid, [landMs], o.gain);
+        else if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      }
+      return landMs;
+    }
   }
   // PER-TRIBE RIBBON: the BUFFER's tribe picks its variant (Warhorn Captain = dwarf → `tendril-trail-dwarf`).
   // Each variant is a palette-swap of the generic, so its ribbon travelMs is unchanged and the roll still lands

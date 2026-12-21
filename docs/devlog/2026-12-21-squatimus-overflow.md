@@ -32,7 +32,9 @@ and slams (620 ms). A wave of light rolls out each way along the row, and every 
 
 ## Measured
 
-FIGHTS
+Two seeded fights at 1x (dev build, headless Chrome on the GPU, one run each): 20.8 s with the effect and 21.0 s with the old look; with two
+Squatimuses and a Sylus 15.7 s and 15.8 s. Both ways end on the same board, and so does a Skip pressed while the wolves are in the air.
+Frames over 17 ms per fight: 20 to 23 with it, 31 to 35 without.
 
 The sound measures about -31 to -32 LUFS integrated (Rachel's lightning -33, Drakko's heartbeat -30). It could not be heard here.
 

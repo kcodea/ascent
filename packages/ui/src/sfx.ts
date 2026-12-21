@@ -53,6 +53,8 @@ import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { GRAVE_AGAIN, GRAVE_MAGIC } from './overflow/overflowMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
+import { TRIBE_MIX, tribeLevel } from './tribeBuff/tribeMix';
+import type { TribeLook } from './tribeBuff/tribeTiming';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
   duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
@@ -1974,6 +1976,8 @@ const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolv
 let lastCaptainHornAt = -Infinity;
 /** When each Lightning Horns play was heard (performance.now), newest last (R-RACHEL-HORNS-01). */
 let rachelHornsHeard: number[] = [];
+/** When each tribe buff was heard (performance.now), newest last (R-TRIBE-BUFF-01). */
+let tribeBuffsHeard: number[] = [];
 /** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
@@ -2263,6 +2267,19 @@ export const sfx = {
     const voices = (again ? HORNS_AGAIN : HORNS_FULL).flatMap(([at, clip, gain, rate, from, sec]: HornsCue) => {
       const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
       return playFxSound(clip, { gain: gain * level, rate, delayMs: at / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmTribeBuffs: (): void => { if (!LITE_ART) for (const mix of Object.values(TRIBE_MIX)) for (const c of mix) loadSample(c[2]); },
+  /** A TRIBE'S BUFF (R-TRIBE-BUFF-01), once per play however many allies it reaches; `hit`: when the first of them is (ms at 1x).
+   *  Plays close together are softened and thinned (`tribeLevel`). */
+  tribeBuff: (look: TribeLook, speed = 1, hit = 0): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, level = tribeLevel(tribeBuffsHeard, now);
+    if (level <= 0) return null;
+    tribeBuffsHeard = [...tribeBuffsHeard.filter((t) => now - t < 1000), now];
+    const voices = TRIBE_MIX[look].flatMap(([from, at, clip, gain, rate, into, sec]) => {
+      const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - into - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
+      return playFxSound(clip, { gain: gain * level, rate, delayMs: Math.max(0, at + (from === 'hit' ? hit : 0)) / speed, startOffsetMs: into * 1000, ...tail }) ?? [];
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },

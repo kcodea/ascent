@@ -18,6 +18,9 @@ export function expectHorns(uid: string, gains: readonly number[], ms: number): 
   if (gains.length > 1) coming.set(uid, { gains: [...gains], until: performance.now() + ms });
 }
 
+/** Is a chain still to bring this minion more of its number? */
+export const expectingHorns = (uid: string): boolean => (coming.get(uid)?.until ?? 0) > performance.now();
+
 /** Withhold a gain from the badge until the horn delivers it, on top of one it is still delivering. */
 export function holdForHorn(uid: string, gain: StatDelta, startAt: number): void {
   const mine = holdOrigin(uid) === 'effect' && (due.get(uid)?.until ?? 0) > performance.now();

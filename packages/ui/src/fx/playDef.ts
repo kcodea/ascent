@@ -531,8 +531,8 @@ export function whenFxPrewarmed(): Promise<void> {
  * `detach()` included — is warmed again, because its predecessor's programs died with it.
  */
 function schedulePrewarm(
-  steps: (renderer: Renderer | null) => Array<() => void>,
-  slotSteps: (renderer: Renderer | null) => Array<() => void>,
+  steps: (renderer: Renderer | null) => Array<() => void | Promise<void>>,
+  slotSteps: (renderer: Renderer | null) => Array<() => void | Promise<void>>,
 ): void {
   if (typeof window === 'undefined') return;
   pixiFx.onRendererReady((renderer, slot) => {
@@ -545,8 +545,10 @@ function schedulePrewarm(
       // already swallows a failed link.
       // Labelled (perf 2026-10-10): each step is ONE blocking program link (30-800 ms cold), and unlabelled they
       // showed up in the perf monitor as anonymous long tasks blamed on whatever input came last.
-      if (pixiFx.rendererFor(slot) === renderer) perfMonitor.measure(`fx:prewarm:${slot}`, step);
-      window.setTimeout(next, 0);
+      const again = (): void => { window.setTimeout(next, 0); };
+      const waits = pixiFx.rendererFor(slot) === renderer ? perfMonitor.measure(`fx:prewarm:${slot}`, step) : undefined;
+      if (waits) void waits.then(again, again); // a picture still decoding: the next step waits its turn
+      else again();
     };
     window.setTimeout(next, 0);
     if (slot !== 'over' || PHONE_GPU) return; // a phone brings them up as the run starts (PixiFxLayer)

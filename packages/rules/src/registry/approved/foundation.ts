@@ -2082,7 +2082,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms as of 2026-09-24 for a MINION\x27s authored buff def (the `buffWave`/`buffed` source-authored path in '
-      + '`fireBuffCasts`: King Oona, Karwind, Paragon, Standard Bearer). The target is the unit\x27s SETTLED slot, '
+      + '`fireBuffCasts`: King Oona, Karwind; Paragon and Standard Bearer play a tribe buff since 2026-12-21, which follows its cards: R-TRIBE-BUFF-01). The target is the unit\x27s SETTLED slot, '
       + 'computed from its row (centre + index x pitch, a growing slot counted at full width, a dying one dropped), '
       + 're-measured every 100ms for the flight only (never per frame), and the effect eases onto each new goal. '
       + 'PARTIAL: the stock buff tendril and spell-authored buff defs still aim at the fire-time rect. The pin '
@@ -22821,5 +22821,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-18 (feat/row-units-95). Measured in Chrome at 1920 x 1080: a row card 149.1 to 141.7 px wide, the rows within 0.01 px of where they were, the hand unchanged, combat units equal to the Shop. '
       + 'Combat and the hand were not named by the owner: combat follows because it uses the same two rows, the hand was left alone. The retired phone composition (phonelayout switch) keeps its own badge sizes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-PERF-FX-IMAGE-HELD-01',
+    title: 'On desktop an effect\'s picture is on the GPU before its first play, and stays there',
+    statement:
+      'On desktop every picture a committed effect draws is uploaded to its canvas during the boot warm-up and is never '
+      + 'dropped while that canvas lives, so no play, first or later, uploads a picture in the middle of the game. A picture is '
+      + 'also no bigger than its drawn size needs: the spell aim\'s orb, drawn at 48 px, ships as 128 px frames. Phones and '
+      + 'iPads (LITE_ART) keep decoding a picture on its first use and handing it back when idle.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-20 (after the frame-cost measurement named the upload)', quote: 'fix the drag hitch from test-orb.png' },
+      { kind: 'code', ref: 'packages/ui/src/fx/imagePrewarm.ts; packages/ui/src/fx/primitives/index.ts (fxPrewarmSteps, slotPrewarmSteps); packages/ui/src/fx/playDef.ts (schedulePrewarm waits on a step)' },
+    ],
+    example: 'Prod bench build, headless Chrome on the real GPU, a returning player: the first spell aim blocked 18 ms uploading the orb, and 19 ms again after 95 s of other effects (Pixi drops an unused picture after 60 s). Now neither aim uploads anything.',
+    currentBehaviour:
+      'Conforms from 2026-12-20 (fix/fx-image-first-upload). About 32 MB of GPU memory is held on desktop for the 12 pictures. '
+      + 'On a first ever launch, with no shader cache, the 4 s splash cap can run out first and the uploads then land in the title\'s first moments, as the shader links already did (R-PERF-BOOT-WARM-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/imagePrewarm.test.ts', 'packages/ui/src/fx/primitives/prewarm.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
 ];

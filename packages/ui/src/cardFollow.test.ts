@@ -17,7 +17,7 @@ import { buildStir, drawStir } from './shopStir/stirDraw';
 import { TRIBE_ART } from './tribeBuff/tribeDraw';
 import type { Node, Row } from './tribeBuff/tribeKit';
 import { Pen } from './tribeBuff/tribeMesh';
-import { setOf, type TribeLook } from './tribeBuff/tribeTiming';
+import type { TribeLook } from './tribeBuff/tribeTiming';
 
 const W = 190, H = 230;
 /** A card with a box where its slot is. jsdom lays nothing out, so its size and its place are given. */
@@ -111,13 +111,14 @@ describe('what is drawn goes with it', () => {
   });
 
   it('every tribe effect: the giver\'s light, the way to each ally and the landing', () => {
-    const node = (i: number, hit: number, look: TribeLook, off: boolean): Node => ({ x: 200 + i * 212, y: 700, k: 1, i, hit, d: Math.sign(i - 1) || 1, gap: Math.abs(i - 1), set: setOf(look === 'paragon' ? 'neutral' : look), off: off ? { ...D, s: 1, tilt: 0 } : atHome() });
+    const node = (i: number, hit: number, look: TribeLook, off: boolean): Node => ({ x: 200 + i * 212, y: 700, k: 1, i, hit, d: Math.sign(i - 1) || 1, gap: Math.abs(i - 1), set: TRIBE_ART[look].set, off: off ? { ...D, s: 1, tilt: 0 } : atHome() });
     for (const look of Object.keys(TRIBE_ART) as TribeLook[]) {
       const pic = (all: boolean, t: number, who = [all, all, all, all]): FireBuf => {
         const r: Row = { S: node(1, 0, look, who[1]!), T: [node(0, 340, look, who[0]!), node(2, 340, look, who[2]!), node(3, 420, look, who[3]!)], ln: -1, lite: false, key: 1 };
         const pen = new Pen();
         pen.buf = new FireBuf(6000); pen.set = TRIBE_ART[look].set;
         TRIBE_ART[look].draw(pen, t, r);
+        TRIBE_ART[look].over?.(pen, t, r);
         return pen.buf;
       };
       let most = 0, near = 0;

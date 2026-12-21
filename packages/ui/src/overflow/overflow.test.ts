@@ -26,7 +26,7 @@ function fight(mine: string[], foes = [wall(20, 25)], flip = false): { log: Comb
   const r = flip ? simulate(foes, a, makeRng(7), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 6 })) : simulate(a, foes, makeRng(7), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 6 }));
   const ids = new Map([...r.initial.player, ...r.initial.enemy].map((m) => [m.uid, m.cardId]));
   for (const e of r.events) if (e.type === 'summon') ids.set(e.minion.uid, e.minion.cardId);
-  return { log: r.events, ord: replayOrder(r.events, ids), ids };
+  return { log: r.events, ord: replayOrder(r.events), ids };
 }
 const SACKS = ['sandbag', 'sandbag', 'sandbag', 'sandbag', 'sandbag'];
 
@@ -84,7 +84,7 @@ describe('Squatimus pays an Overflow with waves of light (R-SQUATIMUS-WRAITHS-01
     expect(bob.ord.some((e) => overflowOf(e) !== undefined)).toBe(true); // the opening is there for the next card…
     expect(payoutsOf(bob.ord, bob.ids)).toEqual([]); // …and nothing plays it yet
     const { log, ids } = fight(['u3_squatimus', ...SACKS]);
-    const old = log.filter((e) => e.type !== 'overflow').map((e) => ({ ...e }) as CombatEvent), ord = replayOrder(old, ids);
+    const old = log.filter((e) => e.type !== 'overflow').map((e) => ({ ...e }) as CombatEvent), ord = replayOrder(old);
     expect(payoutsOf(ord, ids)).toEqual([]);
     expect(ord.filter((e) => e.type === 'buff')).toHaveLength(old.filter((e) => e.type === 'buff').length);
   });

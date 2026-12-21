@@ -1581,4 +1581,32 @@ export const ORDERING_RULES: GameRule[] = [
       + 'about 3 dB under Drakko\'s heartbeat, at the level approved on the concept page.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rachelHorns/rachelHorns.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-SQUATIMUS-WRAITHS-01',
+    title: 'Squatimus\'s Overflow: what had no room becomes magic, and he sends it down the row in waves',
+    statement:
+      'When minions are summoned with no space on a board where a Squatimus stands, they leap up over the row together, are seen for a blink, then come apart into motes and thin strands of teal magic, and Squatimus pulls the magic in. '
+      + 'They are never squeezed into the row and the row never moves aside. He rears up and slams 620 ms after they leap, and a wave of light rolls out from him along the row each way (one way only when he stands at an end) and stops at the last minion. '
+      + 'As a wave passes under a minion its aura pulses out and its numbers go up: on the wave, not before it and not after it. '
+      + 'TWO ripples a minion for one Echo, never more, however many had no room: two slams 90 ms apart with one ring each, or one slam with two rings when only one had no room; any further payouts join the second slam, so no stat is lost. '
+      + 'Several Squatimuses on one board answer the same bodies together and share that limit. '
+      + 'The Echo\'s own skull and the first minion to arrive come first, and when Sylus makes the Echo go off again the whole thing plays again after the first payoff. '
+      + 'It is the same in combat, the Shop, Start of Turn and End of Turn, on both sides and at every combat speed, and a Skip ends on the same numbers. The board is never darkened and no effect covers a stat number. '
+      + 'Sound, Grave magic: one cue as the bodies come apart and one at the slam, together with the slam\'s own two sounds, with no whoosh and no breath. '
+      + 'Every other Overflow card keeps the look it had.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it from the concept page ("Squadamus" = Squatimus): "Into Wraiths, with the waves"', quote: 'we can start building the Squadamus version into the game with Grave Magic sound effect.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (overflowed) and packages/core/src/types.ts (overflow); packages/sim/src/recruit.ts (fireSummonOverflow, captureBuffFx); packages/ui/src/choreo/overflowBodies.ts; packages/ui/src/overflow/ (overflowPlan.ts, overflowTiming.ts, wraithDraw.ts, squatDraw.ts, overflowFx.ts, shopWraiths.ts, overflowMix.ts); packages/ui/src/useCombatReplay.ts (payOverflow); packages/ui/src/Recruit.tsx; packages/ui/src/choreographer/compileTimeline.ts' },
+    ],
+    contentIds: ['u3_squatimus'],
+    currentBehaviour:
+      'From 2026-12-21 (feat/squatimus-overflow). PARTIAL: the two-ripple limit, when each number goes up, which gifts belong to which Echo (both sides, two Squatimuses, a Sylus repeat), how long the next beat waits, '
+      + 'the picture budget, that nothing in it is dark, the sound cues, and what the engine tells the Shop and End of Turn are pinned by the tests. The drawing and the fight, Shop and End of Turn hooks were checked on filmed frames of the real game '
+      + 'against the approved concept\'s frames (him in the middle and at both ends, 1, 2 and 5 with no room, both sides, two of him, with Sylus), not by a test. '
+      + 'The engine logs one display-only "overflow" event for each body with no room; a fight recorded before it has none and shows the old ribbons. '
+      + 'The sound was not heard by the builder. Reduced motion takes the same path as the other new effects.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

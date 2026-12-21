@@ -38,3 +38,5 @@ export function slamsFor(bodies: number, givers: number): Slam[] {
 export const slamOf = (body: number, giver: number, bodies: number, givers: number): number => (givers > 1 ? Math.min(giver, 1) : bodies === 1 ? 0 : Math.min(body, OVERFLOW.cap - 1));
 /** When a slam's wave reaches a minion `dx` concept px away. */
 export const waveAt = (slam: Slam, dx: number): number => slam.at + Math.abs(dx) / OVERFLOW.wave;
+/** From the leap until his waves have rolled out along a full row, for a clock that cannot see where he stands. */
+export const WAVES_OUT_MS = Math.round(OVERFLOW.slam + OVERFLOW.step + (4 * 212) / OVERFLOW.wave);

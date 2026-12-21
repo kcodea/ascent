@@ -12,7 +12,7 @@ import { repeatGap } from './stirTiming';
 export type StirRecord = NonNullable<RunState['shopStirFx']>[number];
 export interface StirCueAt { rec: StirRecord; /** ms at 1x from now. */ at: number }
 
-/** A card with a Shop-wide effect of its own keeps it (Contract Butcher, Enigma: their `shopBuffAll` row). */
+/** A card with a Shop-wide effect of its own keeps it (Enigma: its `shopBuffAll` row). */
 export const ownsShopBuffFx = (cardId: string | null | undefined): boolean => !!cardId && !!bindingAt(cardId, 'shopBuffAll');
 
 /** The buffs of one action, with when each starts. Repeats from the same giver play over each other; two givers go off together.
@@ -51,8 +51,8 @@ export function eotStirOf(beat: CompiledBeat, deliveries: readonly CompiledConse
 }
 
 /** Withhold what these buffs give until each lands: a minion struck more than once starts up on the first and keeps climbing.
- *  `shown`: how many times over the Shop prints a buff on this minion (a Gilded one doubles it). */
-export function holdStirs(landed: readonly { rec: StirRecord; hits: ReadonlyMap<string, number> }[], speed = 1, shown: (uid: string) => number = () => 1): void {
+ *  The amounts are the real gains: the Shop shows a buff once, on a Gilded minion too (R-GILD-SHOP-STATS-01). */
+export function holdStirs(landed: readonly { rec: StirRecord; hits: ReadonlyMap<string, number> }[], speed = 1): void {
   const by = new Map<string, { attack: number; health: number; first: number; last: number }>();
   for (const { rec, hits } of landed) {
     for (const h of rec.hits) {
@@ -64,7 +64,9 @@ export function holdStirs(landed: readonly { rec: StirRecord; hits: ReadonlyMap<
     }
   }
   for (const [uid, x] of by) {
-    const n = shown(uid);
-    holdStat(uid, { attack: x.attack * n, health: x.health * n }, { origin: 'cue', startAt: x.first / speed, ...(x.last > x.first ? { rollMs: (x.last - x.first) / speed + DEFAULT_ROLL_MS } : {}) });
+    holdStat(uid, { attack: x.attack, health: x.health }, { origin: 'cue', startAt: x.first / speed, ...(x.last > x.first ? { rollMs: (x.last - x.first) / speed + DEFAULT_ROLL_MS } : {}) });
   }
 }
+
+/** Withhold one minion's gain until `startAt` (End of Turn, where each number comes from its own delivery). */
+export const holdStruck = (uid: string, gain: { attack: number; health: number }, startAt: number): void => holdStat(uid, gain, { origin: 'cue', startAt });

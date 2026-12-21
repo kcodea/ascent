@@ -89,9 +89,16 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
   d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
-  dm_hank: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // a Shop buff given in a fight (R-SHOP-STIR-02): these three can
+  ce3_accretionwarden: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // a Shop buff given in a fight (R-SHOP-STIR-02): this one,
+  ce3_orbitkeeper: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // and the ones below with the same three clips
+  ce3_shootingstar: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_butcher: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_curator: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_hank: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_hungerling: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_tormentor: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dw_aleus: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_radrachel: [
     'fx/combo-heavy',
     'fx/rr-zap',

@@ -1291,11 +1291,14 @@ export function rougeRogueText(cardId: string, golden: boolean, summonBonus: num
 export function copyCastSpellText(cardId: string, golden: boolean, names: {
   firstThisTurn?: string; lastThisTurn?: string; keeperFirst?: string;
 }): string | null {
-  if (cardId === 'd2_recaller' && names.lastThisTurn) {
+  // Recaller is an Equip minion since the 2026-12-11 balance (Equip Recollection). Its live text kept the old Shout
+  // wording, so it read "Shout" from the first Shop spell of a turn on (Discord report 2026-12-21, R-RECALLER-TEXT-01).
+  // Tune-Up is never copied (`except`), so a turn whose last spell is Tune-Up prints the rule, not a name.
+  if (cardId === 'd2_recaller' && names.lastThisTurn && names.lastThisTurn !== 'Tune-Up') {
     const n = `{{${names.lastThisTurn}}}`;
     return golden
-      ? `**Shout:** get **2** copies of ${n}, the last **Shop spell** you cast this turn.`
-      : `**Shout:** get a copy of ${n}, the last **Shop spell** you cast this turn.`;
+      ? `**Equip Recollection (1):** get **2** copies of ${n}, the last **Shop spell** you cast this turn. (Except Tune-Up)`
+      : `**Equip Recollection (1):** get a copy of ${n}, the last **Shop spell** you cast this turn. (Except Tune-Up)`;
   }
   if (cardId === 'd2_runefire' && names.lastThisTurn) {
     const n = `{{${names.lastThisTurn}}}`;

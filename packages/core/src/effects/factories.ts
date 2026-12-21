@@ -880,14 +880,15 @@ export function fireShout(ctx: CombatContext, source: Minion, target: Minion, r 
  * factory, acting as the re-fired body's own run card. Everything NOT listed here has a combat factory.
  * `combatShoutsRealtime.test.ts` fails when an onPlay id is in neither place.
  */
-export const SHOP_ONLY_SHOUTS: Readonly<Record<string, { why: string; line: string }>> = {
+export const SHOP_ONLY_SHOUTS: Readonly<Record<string, { why: string; line: string; /** Said instead of `line`, with the amounts the Shop will really get, so the fight can show them (R-SHOP-STIR-02). */ gives?: (m: Minion, params: Record<string, unknown>) => string }>> = {
   armChooseBoth: { why: "Double Dealer arms her 'first Choose One card you play' latch on her own card; Choose One cards are only played in the Shop (and Start of Turn re-arms her anyway)", line: 'arms for the next Choose One' },
   battlecryAllDemonsConsume: { why: 'Consume is a Shop action: each friendly Demon eats a created Fodder PERMANENTLY through the onConsume pipeline and the Fodder tally, which only run in the Shop', line: 'feeds your Demons when the Shop opens' },
   battlecryConsumeShopRandom: { why: 'the meal is a random Shop minion; no Shop stands mid-fight', line: 'eats from the Shop when it opens' },
   battlecryCreateStarformOrBuff: { why: 'the Starform is a Shop token (created in, and fed from, the Shop row)', line: 'feeds the Starform when the Shop opens' },
   battlecryStarformConsumeShop: { why: 'the Starform (a Shop token) eats a Shop minion', line: 'feeds the Starform when the Shop opens' },
   battlecryTargetConsumesShop: { why: 'the meal is a random Shop minion; no Shop stands mid-fight', line: 'feeds a Demon from the Shop when it opens' },
-  buffRightmostSlotPermanent: { why: 'enchants a Shop SLOT (and, with Display Case, the left-most slot too), landing on the offer standing there', line: 'enchants the Shop when it opens' },
+  buffRightmostSlotPermanent: { why: 'enchants a Shop SLOT (and, with Display Case, the left-most slot too), landing on the offer standing there', line: 'enchants the Shop when it opens',
+    gives: (m, p) => `+${num(p.attack, 4) * mul(m)}/+${num(p.health, 4) * mul(m)} right-most Shop minion` },
   triggerAdjacentOrbits: { why: "Orbit is a Shop mechanic (TRIGGER_PHASES.orbit = recruit); the neighbours' Orbit text runs on the Shop board", line: "wakes its neighbours' Orbits when the Shop opens" },
 };
 
@@ -1129,7 +1130,7 @@ export function deferShopOnlyShout(ctx: CombatContext, m: Minion): void {
   for (const eff of m.effects) {
     if (eff.on !== 'onPlay' || COMBAT_REPLAYABLE_BATTLECRIES.has(eff.do)) continue;
     const only = SHOP_ONLY_SHOUTS[eff.do];
-    if (only) ctx.log({ type: 'sc', source: m.uid, text: `${m.name} ${only.line}`, side: m.side });
+    if (only) ctx.log({ type: 'sc', source: m.uid, text: only.gives?.(m, eff.params ?? {}) ?? `${m.name} ${only.line}`, side: m.side });
     shopOnly = true;
   }
   if (shopOnly) ctx.deferBattlecry(m.cardId, m.golden, m.side, m.sourceUid);
@@ -1408,8 +1409,12 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
       // the cast still pays its refresh forward rather than silently vanishing.
       case 'spellRefreshToSpells': case 'spellRefreshToTribe': case 'spellRefreshTierUp':
         ctx.grantFreeRolls(1, side); did = true; break;
-      case 'spellBuffShop': case 'spellBuffTavern': case 'spellBuffNextShop':
-        ctx.gainNextShopBuff?.(num(eff.params?.attack, 2), num(eff.params?.health, 2), side); did = true; break;
+      case 'spellBuffShop': case 'spellBuffTavern': case 'spellBuffNextShop': {
+        const sa = num(eff.params?.attack, 2), sh = num(eff.params?.health, 2);
+        ctx.gainNextShopBuff?.(sa, sh, side);
+        ctx.log({ type: 'sc', source: self.uid, side, text: `+${sa}/+${sh} next Shop` }); // shown above the caster (R-SHOP-STIR-02)
+        did = true; break;
+      }
       // ── cards + Rubies ──
       case 'getRubies': ctx.mintRubies(num(eff.params?.count, 1), side, self.uid); did = true; break;
       case 'getRandomRubies': ctx.grantRandomRubies(num(eff.params?.count, 1), side, self.uid); did = true; break;

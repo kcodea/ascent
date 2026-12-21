@@ -48,7 +48,7 @@ export interface EquipmentDefinition {
   targetMode: EquipmentTargetMode;
   /** A RANDOM second pick (`randomSecond`) may land on the body that granted the Equipment. Default (absent) = the
    *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
-   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). No Equipment sets it today. */
+   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). Set by the Culling Knife (owner 2026-12-21). */
   mayTargetSelf?: true;
   /** An AIM may never land on a body that granted this Equipment: the one exception to R-EQUIP-AIM-03. Only the Leash sets
    *  it (owner 2026-12-15): every Equip minion played adds a charge, so a Houndmaster that Leashed itself and was replayed
@@ -808,6 +808,9 @@ export const CULLING_KNIFE: EquipmentDefinition = {
   targetNotTribe: 'beast',
   randomSecond: 'friendly',
   randomSecondTribe: 'beast',
+  // The granting Umbra may be the random Beast (owner 2026-12-21: "Umbra can take them"), so the Knife always has
+  // an heir while Umbra stands.
+  mayTargetSelf: true,
   aimPrompt: ['Select a non-Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
   params: { notTribe: 'beast', mult: 1 },

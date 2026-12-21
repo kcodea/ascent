@@ -15192,7 +15192,7 @@ function fodderMultiplier(consumer: BoardCard): number {
  * The CURRENT (buffed) stats of a tavern offer — exactly what it's worth if bought: a Displacement-stashed
  * minion (`held`) keeps its full preserved body, otherwise base + the persistent per-card run buff
  * (Ritualist / Staff via the Fodder enchant) + the Undead buy-attack + the per-offer buff (Apples / Shatter /
- * Fortify, stored on `atk`/`hp`) + Staff of Guel's tavern-buy bonus, all ×2 for a Golden Touch offer.
+ * Fortify, stored on `atk`/`hp`) + Staff of Guel's tavern-buy bonus; a Golden Touch offer adds its printed base once more (buffs stay single).
  * The single source of truth for every CONSUME path (Acid, the Consume / Cupcakes spells, a Demon eating
  * Fodder) so a consumed minion grants its current value, not its base. Mirrors the reducer's buy case;
  * excludes only the Lantern of Souls live aura, which the buy path also doesn't bake (it re-applies to actual

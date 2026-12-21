@@ -2164,6 +2164,9 @@
         "fanOut": "struck",
         "launchOnDeath": true
       }
+    },
+    "u3_squatimus": {
+      "minionSelfBuffed": null
     }
   }
 }

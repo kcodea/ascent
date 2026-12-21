@@ -151,6 +151,7 @@ export class CutCard {
   private readonly geometry: Geometry;
   private readonly shader: Shader;
   private tex: Texture | null = null;
+  private lent = false;
   constructor(fuel: Fuel) {
     const still = new Float32Array(VERTS * 5);
     PIECES.forEach((p, j) => {
@@ -178,7 +179,8 @@ export class CutCard {
   get ready(): boolean { return this.tex !== null; }
   /** Give it a card's picture and send it to the GPU now, so the frame that first draws it does not pay for that. */
   setCard(picture: HTMLCanvasElement | null, renderer: Renderer | null): void {
-    const old = this.tex;
+    const old = this.lent ? null : this.tex;
+    this.lent = false;
     this.tex = picture ? Texture.from(picture, true) : null;
     this.shader.resources.uTex = (this.tex ?? Texture.WHITE).source;
     old?.destroy(true); // only once the shader has let go of it: a source destroyed while bound kills the shader's bindings
@@ -186,6 +188,8 @@ export class CutCard {
     const system = (renderer as unknown as { texture?: { initSource?: (s: unknown) => void } } | null)?.texture;
     try { system?.initSource?.(this.tex.source); } catch { /* a lost context: the first draw uploads it */ }
   }
+  /** Give it a picture that belongs to someone else (one card shown several times): it is never destroyed here. */
+  lendCard(tex: Texture): void { this.setCard(null, null); this.tex = tex; this.lent = true; this.shader.resources.uTex = tex.source; }
   private put(j: number, x: number, y: number, r: number, s: number, er: number, flash: number, alpha: number, tint: number): void {
     const p = PIECES[j]!, C = Math.cos(r) * s, Z = Math.sin(r) * s, d = this.data;
     for (let i = 0; i < 3; i++) {
@@ -213,6 +217,13 @@ export class CutCard {
     this.mesh.visible = this.ready && er < 1;
     if (!this.mesh.visible) return;
     PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, er, flash, 1, -tint));
+    this.buffer.update();
+  }
+  /** The whole card burning away while it is also see-through: `drawBurn` at `alpha`. */
+  drawWraith(x: number, y: number, s: number, er: number, flash: number, alpha: number, tint: number): void {
+    this.mesh.visible = this.ready && alpha > 0.003 && er < 1;
+    if (!this.mesh.visible) return;
+    PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, er, flash, alpha, -tint));
     this.buffer.update();
   }
   /** Its pieces: `pose(j, out)` places piece `j`, or returns false when it is gone. `tint`: the fuel's colour they are lit in. */

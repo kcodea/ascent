@@ -8,6 +8,7 @@ import { handoffsIn, playHandoffFx } from './channels/duosHandoff';
 import { spawnFloats, type Float, type DeathFloat } from './channels/float';
 import { groupBuffCasts } from './channels/buffCast';
 import { groupSelfBuffs } from './channels/buffSelf';
+import { wraithGivers } from '../overflow/overflowPlan';
 import { rubiedLandsIn, RUBY_BEAT_MS, RUBY_GAP_MS } from './channels/rubyLanded';
 import { bouncesIn } from './channels/bounce';
 import {
@@ -1161,7 +1162,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         at(cue, () => {
           // Both ends are the same unit: a self-buff has no pair to travel between, so `source` and `target`
           // resolve to the same card and a travelling layer simply stays put on it.
+          const waves = wraithGivers(moment, ctx.events, ctx.cardIds); // an Overflow card's own effect lifts it too (R-SQUATIMUS-WRAITHS-01)
           for (const sb of groupSelfBuffs(moment, ctx.events)) {
+            if (waves.has(sb.uid)) continue;
             const selfAnchors = anchorsForUnits(sb.uid, sb.uid);
             if (selfAnchors) playDef(binding.def, selfAnchors, { uids: { source: sb.uid, target: sb.uid }, gain: binding.gain });
           }

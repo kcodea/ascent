@@ -3,6 +3,7 @@ import { hitReactionStart, wardGainSplitEnd } from './choreo/hitReactions';
 import { isJoinedShout } from './choreo/dawnclawCalls';
 import { giftEnd } from './choreo/partingGift';
 import { isGiftHit } from './jensenGift/giftTiming';
+import { isOverflowTally } from './choreo/overflowBodies';
 import { isQuestBeat } from './choreo/questBeats';
 
 /**
@@ -46,7 +47,7 @@ export const RIDER_TYPES = new Set<CombatEvent['type']>([
   'minionQuestProgress', 'minionQuestComplete',
 ]);
 /** A Quest completion the replay STAGED as its own beat (`choreo/questBeats.ts`) is no rider: it stands alone. */
-export const isRider = (e: CombatEvent): boolean => e.wave === undefined && RIDER_TYPES.has(e.type) && !isQuestBeat(e);
+export const isRider = (e: CombatEvent): boolean => e.wave === undefined && ((RIDER_TYPES.has(e.type) && !isQuestBeat(e)) || isOverflowTally(e));
 
 export const RESULT_TYPES = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',

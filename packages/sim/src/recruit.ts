@@ -1110,6 +1110,18 @@ export function captureBuffFx(
     t.a += r.a; t.h += r.h;
     heroShare.set(r.uid, t);
   }
+  // An OVERFLOW inside this capture (R-SQUATIMUS-WRAITHS-01): its picture starts at the minion whose effect it was, and what a Squatimus
+  // gave himself is his own, not a gift from that minion.
+  const paid = new Set<string>();
+  for (const r of state.recruitBuffFx.slice(fxStart)) {
+    if (!r.overflow || !r.sourceUid || r.sourceUid === source?.uid) continue;
+    if (source && (kind === 'minion' || kind === 'deathrattle')) r.overflow.from ??= source.uid;
+    const key = `${r.sourceUid}|${r.overflow.n}`, own = r.sourceCardId === 'u3_squatimus' && !paid.has(key) ? r.overflow.own : undefined;
+    if (!own) continue;
+    paid.add(key);
+    const t = heroShare.get(r.sourceUid) ?? { a: 0, h: 0 };
+    heroShare.set(r.sourceUid, { a: t.a + own.attack, h: t.h + own.health });
+  }
   const ancientOf = new Map<string, AncientId>();
   for (let i = triggerStart; i < TRIGGER_GRANTS.length; i++) ancientOf.set(TRIGGER_GRANTS[i]!.uid, TRIGGER_GRANTS[i]!.ancient);
   if (CAPTURE_DEPTH === 0) { SELF_SHARES.length = 0; TRIGGER_GRANTS.length = 0; }
@@ -4429,7 +4441,7 @@ function growCardDeathTally(state: RunState, cardId: string, params: Record<stri
 function riseReturn(state: RunState, target: BoardCard, slot: number, summonedFrom: number): BoardCard | undefined {
   // The Echo resolved FIRST and its summons took the freed room (owner 2026-09-18); a return with no room
   // COUNTS AS AN OVERFLOW (owner 2026-09-09, unchanged), the same event a summon with no room fires.
-  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state); return undefined; }
+  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state, target); return undefined; }
   const def = CARD_INDEX[target.cardId];
   const mul = target.golden ? 2 : 1;
   // THE PRINTED BODY, with the run's Auras re-applied on top — combat's Rise exactly (base Attack × golden, 1
@@ -4489,7 +4501,7 @@ function riseReturn(state: RunState, target: BoardCard, slot: number, summonedFr
  * watchers (`fireOnRise`) stay quiet.
  */
 function rebirthReturn(state: RunState, target: BoardCard, slot: number, summonedFrom: number): BoardCard | undefined {
-  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state); return undefined; }
+  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state, target); return undefined; }
   const reborn: BoardCard = { ...target, uid: `r${state.uidSeq++}`, keywords: target.keywords.filter((k) => k !== 'RB') };
   const grew = state.board.length - summonedFrom;
   const at = Math.min(state.board.length, slot + Math.max(0, grew));
@@ -4502,8 +4514,9 @@ function rebirthReturn(state: RunState, target: BoardCard, slot: number, summone
 /**
  * A summon (or a Rise return — owner 2026-09-09) found no room: the board's `summonOverflow` watchers pay off
  * (Flowing Monk, Squatimus). The one shop dispatcher for the event, shared by the summon path and `riseReturn`.
+ * `body` = the one that had no room, for its picture only (R-SQUATIMUS-WRAITHS-01).
  */
-export function fireSummonOverflow(state: RunState): void {
+export function fireSummonOverflow(state: RunState, body?: { cardId: string; golden?: boolean }): void {
   // RUNE OF THE CROWDED CRYPT (Set 3 batch 2): the shop half — "+1/+1 permanently … triggers TWICE in the Shop",
   // `times` × copies held. The combat half is the `runeOverflow` flag (amount 1) the simulator already reads.
   const cc = state.runeCrowdedCrypt;
@@ -4516,13 +4529,23 @@ export function fireSummonOverflow(state: RunState): void {
   }
   deadWeightOnOverflow(state, raiseUndeadAuraShop); // Set 3 Undead rune Dead Weight: the Undead Aura +2 Attack
   const ctx = makeContext(state);
+  const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1;
   for (const c of [...state.board]) {
     const def = CARD_INDEX[c.cardId];
     if (!def) continue;
     for (const effect of def.effects) {
       if (effect.on !== 'summonOverflow') continue;
       const fn = RECRUIT_FACTORIES[effect.do];
-      if (fn) captureBuffFx(state, c, 'minion', () => fn(ctx, c, effect.params ?? {}, { minion: c }));
+      if (!fn) continue;
+      const from = state.recruitBuffFx.length, was = { attack: c.attack, health: c.health };
+      captureBuffFx(state, c, 'minion', () => fn(ctx, c, effect.params ?? {}, { minion: c }));
+      if (!body) continue;
+      const own = { attack: Math.max(0, c.attack - was.attack), health: Math.max(0, c.health - was.health) };
+      const overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), ...(own.attack > 0 || own.health > 0 ? { own } : {}) };
+      const given = state.recruitBuffFx.slice(from).filter((rec) => rec.sourceUid === c.uid);
+      for (const rec of given) rec.overflow = overflow;
+      // It buffed only ITSELF: `captureBuffFx` records no self-buff, so this one does (display only; no live card does this yet).
+      if (given.length === 0 && overflow.own) state.recruitBuffFx.push({ sourceUid: c.uid, targetUid: c.uid, ...overflow.own, sourceCardId: c.cardId, sourceTribe: c.tribe, kind: 'minion', overflow });
     }
   }
 }
@@ -13778,7 +13801,7 @@ function makeContext(state: RunState): RecruitContext {
       const vacating = state.vacatingUid && state.board.some((c) => c.uid === state.vacatingUid) ? 1 : 0;
       if (state.board.length - vacating >= CONFIG.boardMax) {
         // Overflow — the summon can't fit the full board. Flowing Monk pays off on the wasted body.
-        fireSummonOverflow(state);
+        fireSummonOverflow(state, { cardId: card.id });
         return undefined;
       }
       const buff = cardBuff(state, card.id); // a conjured Fodder carries Ritualist's run buff
@@ -18439,6 +18462,13 @@ function withRecruitTrigger(
     // begin/end rather than withTrigger so the handle survives for the empty-scope discard below.
     // CHOREOGRAPHER PR 1: forward the identity fields verbatim (the primitive must not drop them).
     return (): void => {
+        // Everything an Overflow inside this trigger gave (R-SQUATIMUS-WRAITHS-01): a watcher's gift to itself rides on its first record.
+        const overflowGifts = state.recruitBuffFx.slice(buffStart).flatMap((r) => {
+          const o = r.overflow, uid = r.sourceUid;
+          if (!o || !uid) return [];
+          const gift = (to: string) => ({ uid, cardId: r.sourceCardId, n: o.n, body: o.cardId, to, ...(o.golden ? { golden: true as const } : {}), ...(o.from ? { from: o.from } : {}) });
+          return o.own ? [gift(r.targetUid), gift(uid)] : [gift(r.targetUid)];
+        }).filter((o, i, all) => all.findIndex((x) => x.uid === o.uid && x.n === o.n && x.to === o.to) === i);
         for (const [uid, was] of before) {
           const now = state.board.find((c) => c.uid === uid) ?? state.hand.find((c) => c.uid === uid);
           if (!now) continue;
@@ -18465,7 +18495,8 @@ function withRecruitTrigger(
           const castByRune = castSpellId && castActor?.kind === 'rune' ? castActor.id : undefined;
           const castByUid = castSpellId && castActor?.kind === 'minion' ? castActor.uid : undefined;
           const shouts = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.targetUid === uid && r.shoutFires && r.sourceUid ? [{ uid: r.sourceUid, cardId: r.sourceCardId, fires: r.shoutFires }] : []));
-          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}) });
+          const overflows = overflowGifts.some((o) => o.to === uid) ? overflowGifts : [];
+          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}), ...(overflows.length ? { overflows } : {}) });
         }
         // Cards this trigger put in hand (conjures / grants), in arrival order.
         for (const c of state.hand) {

@@ -1,4 +1,5 @@
 import type { CombatEvent } from '@game/core';
+import { keepOverflow } from './overflowBodies';
 import { RESULT_TYPES, isRider } from '../combatBeats';
 import { isReactionTailEvent } from './hitReactions';
 
@@ -52,6 +53,7 @@ function tagMoved(run: readonly CombatEvent[], pulled: readonly CombatEvent[]): 
     if (!share) continue;
     const copy = { ...b };
     PREFOLDED.set(copy, share);
+    keepOverflow(b, copy);
     swap.set(b, copy);
   }
   return swap;

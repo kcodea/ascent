@@ -102,6 +102,21 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/fireworks-boom',
     'fx/fireworks-fuse',
   ],
+  monk: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  u3_bicyclebob: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  u3_squatimus: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
 };
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */

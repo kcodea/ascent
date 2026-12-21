@@ -16475,6 +16475,8 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 /* JENSEN & FI'S PARTING GIFT (R-JENSEN-GIFT-01): blown up, the killer's card flies in pieces (jensenGift/giftFx.ts) and the real one is
    gone, numbers and all. Only while it is dying: one that Rises is itself again at once. */
 .unit.dying[data-blown] .card { visibility: hidden; }
+/* SQUATIMUS REARS UP (R-SQUATIMUS-WRAITHS-01): over his neighbours while he is up, for that moment only. */
+.unit[data-rearing], .card[data-rearing] { z-index: 14; }
 
 /* ── SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01, owner 2026-12-18 "the solar wave one is good. Build it") ──────────────────────
    The carrier mark Sunmane's Rally leaves on a Beast in combat: a tapered sliver on the top of the oval frame, green with

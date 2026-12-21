@@ -55,9 +55,11 @@ export interface ShopEchoInput {
   /** A standing minion that takes a share of its own Echo, which lands this long after the ring with the rest of it (a Grim's shard).
    *  The record that sums up what a spell did to it says the same gain again, so that one holds nothing. */
   ownShareAfter?: (uid: string) => number | undefined;
+  /** What a minion gave ITSELF in a repeat, with an effect that lands it later than the ring (Squatimus's own wave). */
+  selfLandsAfter?: (uid: string) => number | undefined;
 }
 
-export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, carried, ownedElsewhere, taken, readMs = 0, ownShareAfter }: ShopEchoInput): ShopEchoPlan {
+export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, landsAfter, carried, ownedElsewhere, taken, readMs = 0, ownShareAfter, selfLandsAfter }: ShopEchoInput): ShopEchoPlan {
   const land = (b: BuffFx, at: number): { at: number; carried?: true } => (carried?.(b) ? { at, carried: true } : { at: at + (landsAfter?.(b) ?? 0) });
   const cues: ShopEchoCue[] = [], buffAt = new Map<BuffFx, number>(), linkAt = new Map<ShoutLink, number>(), arriveAt = new Map<string, number>();
   /** The innermost repeat this slot of the action's buff log belongs to (a nested repeat is recorded after the one it sits in). */
@@ -99,7 +101,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
     }
     cues.push({ at: pay, kind: 'pay', repeat });
     // What it gave that no record names lands with the ring.
-    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay + ((uid === repeat.targetUid ? ownShareAfter?.(uid) : 0) ?? 0), kind: 'gain', uid, ...g });
+    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay + ((uid === repeat.targetUid ? ownShareAfter?.(uid) : undefined) ?? selfLandsAfter?.(uid) ?? 0), kind: 'gain', uid, ...g });
     for (const uid of repeat.arrivals) {
       const zone = zoneOf(uid);
       if (!zone || arriveAt.has(uid)) continue;

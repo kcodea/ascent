@@ -8,8 +8,8 @@
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech';
-const LOOKS: ReadonlySet<string> = new Set<TribeLook>(['dwarf', 'demon', 'spirit', 'mech']);
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral';
+const LOOKS: ReadonlySet<string> = new Set<TribeLook>(['dwarf', 'demon', 'spirit', 'mech', 'neutral']);
 
 /** The look a minion's buff plays, or null (its tribe keeps the ribbon, or the giver is not a minion). A minion printed as EVERY type is
  *  a Paragon; one an effect turned into every type (Anomaly Reactor, Rune of Unity) keeps its own tribe's look. */
@@ -29,6 +29,7 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   demon: [400, 0],
   spirit: [90, 0.42],
   mech: [350, 0.07],
+  neutral: [270, 0.12],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -39,6 +40,7 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   demon: 720,
   spirit: 790,
   mech: 740,
+  neutral: 580,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 

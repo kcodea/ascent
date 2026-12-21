@@ -440,23 +440,24 @@ export const TARGETING_RULES: GameRule[] = [
   {
     id: "R-EQUIP-AIM-02",
     title: "The Culling Knife aims only a friendly non-Beast; a random other friendly Beast takes the stats",
-    statement: "Using the Culling Knife you pick one friendly minion that is not a Beast, nothing else. A Beast is never a legal aim: that includes an All-types minion, a dual-type Beast and a minion with Beast added, and Umbra itself. One random friendly Beast takes the picked minion's current Attack and Health (double when Gilded): one seeded pick per use, from every Beast on your board except the picked minion and the Umbra that granted the Knife (R-TARGET-03: a random pick never lands on its source). All-types minions and added types count as Beasts. With no such Beast, or no non-Beast, nothing lights and nothing is paid. A fire outside the slot names no granter, so any Beast on the board may be the pick. The stats land first, then the picked minion dies a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).",
+    statement: "Using the Culling Knife you pick one friendly minion that is not a Beast, nothing else. A Beast is never a legal aim: that includes an All-types minion, a dual-type Beast and a minion with Beast added, and Umbra itself. One random friendly Beast takes the picked minion's current Attack and Health (double when Gilded): one seeded pick per use, from every Beast on your board except the picked minion. The Umbra that granted the Knife is one of them (owner 2026-12-21, an exception to R-TARGET-03), so while Umbra stands the Knife always has a Beast to give to. All-types minions and added types count as Beasts. With no Beast left, or no non-Beast, nothing lights and nothing is paid. The stats land first, then the picked minion dies a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).",
     domain: "targeting",
     status: "approved",
     evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-21 (asked: can Umbra itself take the stats?)", quote: "Umbra can take them" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (balance / adjustments)", quote: "culling knife - destroy a friendly non-Beast and give its stats to a random Beast." },
       { kind: "owner-chat", ref: "Claude Code session, 2026-12-10 (asked: is the chosen minion destroyed?)", quote: "Destroyed (Recommended)" },
       { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to a random **Beast**." },
       { kind: "code", ref: "packages/content/src/equipment.ts CULLING_KNIFE (targetNotTribe, randomSecond, randomSecondTribe); packages/sim/src/equipmentAim.ts equipmentAimStepLegal + equipmentRandomSecondPool; packages/sim/src/recruit.ts equipmentDestroyGiveStats" },
     ],
-    currentBehaviour: "Conforms from 2026-12-15. Before (2026-12-10) the granting Umbra took the stats; before that (2026-11-30) a random other friendly minion of any type did. Builder reading the owner has not confirmed: the random Beast is never the granting Umbra (the standing R-TARGET-03), so the Knife needs another Beast on the board. Cascades (Set 5) is not live.",
+    currentBehaviour: "Conforms from 2026-12-15. Before (2026-12-10) the granting Umbra took the stats; before that (2026-11-30) a random other friendly minion of any type did. From 2026-12-21 the granting Umbra may be the random Beast (`mayTargetSelf`). Cascades (Set 5) is not live.",
     contentIds: ["b2_packelder"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-15" },
   },
   {
     id: "R-EQUIP-NO-AIM-01",
     title: "An aimed Equipment with nothing it may aim at is not ready: the slot greys out and a press opens no aim",
-    statement: "An Equipment that needs a target can be pressed only when at least one minion is a legal aim right now (R-EQUIP-AIM-01). With none, the slot stays visible but is not ready, the same as when you cannot pay for it, and a press does nothing: no aim prompt, no aim line, no Gold, no charge. The Culling Knife with Umbra as the only Beast has no heir, so it has no legal aim (R-EQUIP-AIM-02). The same holds for the Leash with a full hand and the Napkin with no minion in the Shop. An Equipment that needs no target is unaffected.",
+    statement: "An Equipment that needs a target can be pressed only when at least one minion is a legal aim right now (R-EQUIP-AIM-01). With none, the slot stays visible but is not ready, the same as when you cannot pay for it, and a press does nothing: no aim prompt, no aim line, no Gold, no charge. The Culling Knife with no Beast on the board (the Umbra sold) has no heir, so it has no legal aim (R-EQUIP-AIM-02). The same holds for the Leash with a full hand and the Napkin with no minion in the Shop. An Equipment that needs no target is unaffected.",
     domain: "targeting",
     status: "approved",
     evidence: [

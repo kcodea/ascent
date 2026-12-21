@@ -2,12 +2,12 @@
 /**
  * THE CULLING KNIFE THAT "ISN'T DOING ANYTHING" (Mike's live report 2026-12-21, R-EQUIP-NO-AIM-01).
  *
- * Umbra's Culling Knife destroys a friendly non-Beast and gives its stats to a random OTHER Beast (never the Umbra
- * that granted it, R-TARGET-03). With Umbra as the only Beast there is no heir, so the aim rule refuses every
- * minion and the reducer would spend nothing. But the slot still read "ready": the press armed it, the prompt
+ * Umbra's Culling Knife then gave its stats to a random OTHER Beast. With Umbra as the only Beast there was no heir,
+ * so the aim rule refused every minion and the reducer spent nothing. But the slot still read "ready": the press armed it, the prompt
  * "Select a non-Beast to destroy" showed, the line followed the cursor onto a Demon, nothing lit, and the release
  * cancelled. That reads as a broken Equipment. The fix: a targeted Equipment with no legal aim on the table is not
- * ready, exactly like an unaffordable one. It stays visible and greyed, and a press does nothing.
+ * ready, exactly like an unaffordable one. It stays visible and greyed, and a press does nothing. Since the owner's
+ * 2026-12-21 ruling ("Umbra can take them") Umbra is an heir too, so the Knife greys out only with no non-Beast.
  */
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { act } from 'react';
@@ -52,12 +52,11 @@ beforeEach(() => { ui = mount(<div />); });
 afterEach(() => { ui.unmount(); });
 
 describe('Culling Knife with no legal aim (R-EQUIP-NO-AIM-01)', () => {
-  it('Umbra is the only Beast: the slot is not ready and a press does not arm the aim', () => {
+  it('Umbra is the only Beast: Umbra is the heir, so the slot is ready and arms (Mike\'s board)', () => {
     show(holdingKnife([card('b2_packelder', 'e'), card('dm_hydraskus', 'h')]));
-    expect(button(), 'the slot still shows').not.toBeNull();
-    expect(button().disabled, 'no heir, so no legal aim').toBe(true);
+    expect(button().disabled).toBe(false);
     press();
-    expect(useGame.getState().equipArmed, 'the prompt never opens').toBe(false);
+    expect(useGame.getState().equipArmed).toBe(true);
   });
 
   it('with another Beast on the board the same slot is ready and arms', () => {
@@ -67,8 +66,11 @@ describe('Culling Knife with no legal aim (R-EQUIP-NO-AIM-01)', () => {
     expect(useGame.getState().equipArmed).toBe(true);
   });
 
-  it('with no non-Beast to destroy it is not ready either', () => {
+  it('with no non-Beast to destroy the slot is not ready and a press does not arm the aim', () => {
     show(holdingKnife([card('b2_packelder', 'e'), card('b2_trex', 't')]));
+    expect(button(), 'the slot still shows').not.toBeNull();
     expect(button().disabled).toBe(true);
+    press();
+    expect(useGame.getState().equipArmed, 'the prompt never opens').toBe(false);
   });
 });

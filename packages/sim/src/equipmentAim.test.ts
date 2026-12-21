@@ -136,21 +136,23 @@ describe('the bots propose exactly what the rule allows, and the reducer accepts
 });
 
 describe('R-EQUIP-NO-AIM-01: the slot is ready only when the Equipment has something to aim at (Mike 2026-12-21)', () => {
-  it('Culling Knife with Umbra as the only Beast: no legal aim anywhere, and the reducer agrees (nothing paid)', () => {
+  it('Culling Knife with Umbra as the only Beast: Umbra is the heir, so the Demon is a legal aim (owner 2026-12-21)', () => {
     const s = holding('b2_packelder', [card(DEMON, 'h'), card(OTHER, 'n')]);
-    expect(equipmentHasLegalAim(s), 'no heir: the knife cannot be used').toBe(false);
-    expect(lit(s, ['h', 'n', 'e'])).toEqual([false, false, false]);
-    expect(use(s, 'h')).toBe(s);
+    expect(equipmentHasLegalAim(s)).toBe(true);
+    expect(lit(s, ['h', 'n', 'e'])).toEqual([true, true, false]);
+    expect(use(s, 'h')).not.toBe(s);
   });
   it('Culling Knife with another Beast: legal, and the Demon really dies for it', () => {
     const s = holding('b2_packelder', [card(BEAST, 't'), card(DEMON, 'h')]);
     expect(equipmentHasLegalAim(s)).toBe(true);
     const mid = use(s, 'h');
     expect(mid.pendingDeath).toEqual({ uid: 'h', kind: 'destroy' });
-    const t0 = s.board.find((c) => c.uid === 't')!;
     const h = s.board.find((c) => c.uid === 'h')!;
-    const t1 = mid.board.find((c) => c.uid === 't')!;
-    expect([t1.attack, t1.health]).toEqual([t0.attack + h.attack, t0.health + h.health]);
+    const grown = ['t', 'e'].filter((u) => mid.board.find((c) => c.uid === u)!.attack !== s.board.find((c) => c.uid === u)!.attack);
+    expect(grown.length, 'one Beast took it: the T-Rex or Umbra').toBe(1);
+    const b0 = s.board.find((c) => c.uid === grown[0])!;
+    const b1 = mid.board.find((c) => c.uid === grown[0])!;
+    expect([b1.attack, b1.health]).toEqual([b0.attack + h.attack, b0.health + h.health]);
     expect(act(mid, { type: 'resolveShopDeath' }).board.some((c) => c.uid === 'h')).toBe(false);
   });
   it('Culling Knife with no non-Beast: nothing to destroy, no legal aim', () => {

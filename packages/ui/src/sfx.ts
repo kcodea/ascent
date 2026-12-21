@@ -49,6 +49,7 @@ import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
+import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
@@ -2234,6 +2235,12 @@ export const sfx = {
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
+  /** Boot: Jensen & Fi's dynamite, decoded before the first one is thrown. A phone does it when they are in play. */
+  warmGift: (): void => { if (!LITE_ART) for (const c of [...GIFT_FUSE, ...GIFT_BOOM]) loadSample(c[1]); },
+  /** Jensen & Fi's dynamite, from the moment the purple skull bursts: thrown, lit, dropped on the killer. */
+  giftFuse: (speed = 1): SfxHandle | null => playCut(GIFT_FUSE, 0, speed),
+  /** …and it goes off. */
+  giftBoom: (speed = 1): SfxHandle | null => playCut(GIFT_BOOM, 0, speed),
   /** RAD RACHEL'S LIGHTNING HORNS (R-RACHEL-HORNS-01), "Electric, softer", once per play: `again` = the lightning sent down the
    *  line while her horns are still up (only a quieter zap). Plays close together are softened and thinned (`pileLevel`). */
   rachelHorns: (speed = 1, again = false): SfxHandle | null => {

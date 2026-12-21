@@ -1,4 +1,5 @@
 import type { CombatEvent } from '@game/core';
+import { isGiftHit } from '../jensenGift/giftTiming';
 
 /**
  * A BODY ALREADY AT 0 HEALTH DIES BEFORE ANYTHING IS SUMMONED BESIDE IT (R-COMBAT-ROW-CAP-01, Mike's report
@@ -13,11 +14,12 @@ import type { CombatEvent } from '@game/core';
  * Presentation only (the sim's order is the truth for gameplay): a `death` whose target's LAST touch was a killing
  * `dmg` (`remainingHp <= 0`) moves up to just before the first `summon` on its side that lands after that hit.
  * Conservative: any other event naming the body in between (a heal, a buff, a Ward, a reborn) leaves it where it
- * is. Hoisted deaths keep their relative order, and their own consequences stay where the sim put them.
+ * is. The same in front of Jensen & Fi's blast (R-JENSEN-GIFT-01), which waits for its fuse: whatever the clash already
+ * killed falls with it, not after the bang. Hoisted deaths keep their relative order, and their own consequences stay where the sim put them.
  */
 export function hoistDoomedDeaths(events: CombatEvent[]): CombatEvent[] {
-  if (!events.some((e) => e.type === 'summon')) return events;
-  // death index -> the summon index it moves in front of
+  if (!events.some((e) => e.type === 'summon' || isGiftHit(e))) return events;
+  // death index -> the summon (or blast) index it moves in front of
   const moveTo = new Map<number, number>();
   const lastKill = new Map<string, number>(); // uid -> index of its killing hit, while nothing else has touched it
   const touches = (e: CombatEvent): string[] => {
@@ -40,7 +42,7 @@ export function hoistDoomedDeaths(events: CombatEvent[]): CombatEvent[] {
       if (k === undefined || e.side === undefined) continue;
       for (let j = k + 1; j < i; j++) {
         const s = events[j]!;
-        if (s.type === 'summon' && s.side === e.side) { moveTo.set(i, j); break; }
+        if ((s.type === 'summon' && s.side === e.side) || (isGiftHit(s) && s.target !== e.target)) { moveTo.set(i, j); break; }
       }
       continue;
     }

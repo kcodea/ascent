@@ -14,6 +14,7 @@ const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progres
 const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   cleanCut: ['dw_brakka'],
   grimSkull: ['grim'],
+  jensenGift: ['jenkins'],
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
   rachelHorns: ['dm_radrachel'],
 };

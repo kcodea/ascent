@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRng } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { createRun, offerBuyStats, reduce, type RunState, type ShopCard } from '@game/sim';
-import { shopOfferOpts, shopView } from './Recruit';
+import { handCardView, handLiveOf, shopOfferOpts, shopView } from './Recruit';
 
 const view = (s: RunState, o: ShopCard, eot?: Record<string, { attack: number; health: number }>) =>
   shopView(o, shopOfferOpts(s, o, { cardBuffsLive: s.cardBuffs ?? {}, eotShopStats: eot }));
@@ -87,5 +87,29 @@ describe('a Gilded Shop offer shows what its buy pays', () => {
     const gain = { attack: offerBuyStats(s1, after).attack - offerBuyStats(s0, before).attack, health: offerBuyStats(s1, after).health - offerBuyStats(s0, before).health };
     expect(shown(view(s1, after, { x: { attack: -gain.attack, health: -gain.health } })), 'Start of Turn, held').toEqual(offerBuyStats(s0, before));
     expect(shown(view(s0, before, { x: gain })), 'End of Turn, landed').toEqual(offerBuyStats(s1, after));
+  });
+});
+
+describe('a card the run gave a type (`cardTribes`, the Rune of Drakko channel) counts as it in the Shop', () => {
+  // The live rune gives Dragon and Spirit, which have no buy Aura. The channel takes any type, and the buy reads it.
+  const AURAS: Partial<RunState> = { undeadAttackBonus: 2, undeadHealthBonus: 3, undeadBuyAtk: 4, beastBuyAtk: 5, beastBuyHp: 6, questFlags: { runeGrimToast: true } };
+  const inHand = (s: RunState) => handCardView(s, s.hand.find((c) => c.cardId === 'drummer')!, handLiveOf(s, s.cardBuffs ?? {}, {}));
+  it.each([
+    ['undead', { attack: 6, health: 3 }], ['beast', { attack: 5, health: 6 }], ['dwarf', { attack: 6, health: 3 }],
+    ['dragon', { attack: 0, health: 0 }], ['spirit', { attack: 0, health: 0 }],
+  ] as const)('a %s Drakko shows that type\'s Auras, plain and Gilded, and the same number once bought', (tribe, aura) => {
+    const def = CARD_INDEX['drummer']!;
+    for (const golden of [false, true]) {
+      const offer: ShopCard = { uid: 'x', cardId: 'drummer', golden, atk: 1, hp: 1 };
+      const s = runWith(offer, { ...AURAS, cardTribes: { drummer: [tribe] } }), v = shown(view(s, offer)), n = golden ? 2 : 1;
+      expect(v).toEqual({ attack: def.attack * n + 1 + aura.attack, health: def.health * n + 1 + aura.health });
+      expect(itemized(s, offer), 'the inspect lines').toEqual(v);
+      expect(shown(inHand(reduce(s, { type: 'buy', uid: 'x' }))), 'the bought card').toEqual(v);
+    }
+  });
+  it('two given types at once: the row is `offerBuyStats`', () => {
+    const offer: ShopCard = { uid: 'x', cardId: 'drummer' };
+    const s = runWith(offer, { undeadBuyAtk: 4, beastBuyAtk: 5, beastBuyHp: 6, cardTribes: { drummer: ['undead', 'beast'] } });
+    expect(shown(view(s, offer))).toEqual(offerBuyStats(s, offer));
   });
 });

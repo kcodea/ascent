@@ -2,7 +2,7 @@
  * SEASON 1 UNDEAD (set 6, owner planner board 2026-12-21). Every changed Undead is a fork (`s6_<base>`) and the season adds
  * Husk, Gulaag, Corporal Krane, Gallows, Chelsea Grin, Gipsie, Loxley, Mort, Waster and Quote. One block per card, through
  * the real reducer / `simulate` in every phase the card works in, plus the pool: `poolFor('set6')` holds the forks and the
- * new cards and never their bases. Revenant (Black Ice) is not built yet: its shipped card stays in the pool.
+ * new cards and never their bases. Revenant and Black Ice are pinned in season1UndeadBlackIce.test.ts.
  */
 import { describe, expect, it } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type CardDef, type CombatEvent } from '@game/core';
@@ -66,8 +66,8 @@ describe('the Season 1 pool', () => {
     expect(poolFor('set5').all.some((c) => c.id.startsWith('s6_u'))).toBe(false);
     expect(SETS.set6.enabled).toBe(false);
   });
-  it('Revenant (not built yet) and the kept Undead are still in, unforked', () => {
-    for (const id of ['u3_revenant', 'u3_noggin', 'knit', 'mumi', 'sergeant', 'u3_ending']) {
+  it('the kept Undead are still in, unforked (Revenant is forked: season1UndeadBlackIce.test.ts)', () => {
+    for (const id of ['u3_noggin', 'knit', 'mumi', 'sergeant', 'u3_ending']) {
       expect(pool.all.some((c) => c.id === id), id).toBe(true);
       expect(CARD_INDEX[`s6_${id}`], id).toBeUndefined();
     }

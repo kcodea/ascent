@@ -40,7 +40,7 @@ import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastabl
 import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
-import { ATTACK_TO_HEALTH_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster)
+import { ATTACK_TO_HEALTH_EFFECT, WARD_TAUNT_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster, Black Ice)
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
@@ -482,7 +482,17 @@ export function simulate(
   const engraveKwLost: Record<Side, Map<string, Set<Keyword>>> = sideReset(() => ({ player: new Map(), enemy: new Map() }));
   const engraveKwGained: Record<Side, Map<string, Keyword[]>> = sideReset(() => ({ player: new Map(), enemy: new Map() }));
   let engraveKwScan: (() => void) | undefined;
-  const emit = (e: CombatEvent): void => { events.push({ ...e, step: stepN, ...(inAvenge ? { avenge: true as const } : {}), ...(effectCtx ? { key: effectCtx.key, srcCard: effectCtx.srcCard } : {}), ...(waveN !== undefined ? { wave: waveN } : {}) }); if (engraveKwScan) engraveKwScan(); };
+  // BLACK ICE (Season 1 Undead): "this minion has Taunt while Warded". Every Ward change in the sim is logged (`shield` =
+  // a break, `shieldUp` = a gain, a granted `DS` keyword), so the sync rides the one place they all pass: `emit`. Unset
+  // until a body with the `tauntWhileWarded` marker registers, so other fights pay nothing. `wardTauntOwned` = the bodies
+  // whose Taunt came from this rule (a Taunt from anywhere else is never taken away, and never Engraved home).
+  let wardTauntScan: ((uid: string) => void) | undefined;
+  const wardTauntOwned = new Set<string>();
+  const emit = (e: CombatEvent): void => {
+    events.push({ ...e, step: stepN, ...(inAvenge ? { avenge: true as const } : {}), ...(effectCtx ? { key: effectCtx.key, srcCard: effectCtx.srcCard } : {}), ...(waveN !== undefined ? { wave: waveN } : {}) });
+    if (engraveKwScan) engraveKwScan();
+    if (wardTauntScan && (e.type === 'shield' || e.type === 'shieldUp' || (e.type === 'keyword' && e.keyword === 'DS'))) wardTauntScan(e.target);
+  };
   // A completed quest / owned rune's COMBAT effect just fired — emit a marker the UI folds into a badge pulse
   // (the `flag` maps to the quest/rune id via content). Purely cosmetic; zero effect on resolution.
   const fireTrigger = (flag: string, side: Side, from?: string): void => emit({ type: 'questTrigger', flag, side, ...(from !== undefined ? { from } : {}) });
@@ -960,6 +970,7 @@ export function simulate(
         let engraved: boolean | undefined;
         for (const k of m.keywords) {
           if (!ENGRAVE_KEEPS_KEYWORDS.has(k) || perm?.has(k)) continue;
+          if (k === 'T' && wardTauntOwned.has(m.uid)) continue; // Black Ice's Ward-Taunt is a state, not a gained keyword
           if (base.has(k) && !lost?.has(k)) continue;
           const got = gained.get(su);
           if (got && got.includes(k)) continue;
@@ -3750,6 +3761,10 @@ export function simulate(
     if (effect.do === HEALTH_TO_ATTACK_EFFECT) healthToAttackSeen = true; // Flashover's marker is in this fight (see `ctx.buff`)
     if (effect.do === 'adjacentGainsOnly') subjectSeen = true; // Subject 1 is in this fight (see `ctx.buff`)
     if (effect.do === ATTACK_TO_HEALTH_EFFECT) attackToHealthSeen = true; // Waster is in this fight (see `ctx.buff`)
+    if (effect.do === WARD_TAUNT_EFFECT) { // Black Ice: arm the Ward-Taunt sync (see `emit`); a body that arrives Warded has Taunt from its first frame
+      wardTauntScan ??= (uid) => { for (const s of SIDES) { const m = boards[s].find((b) => b.uid === uid); if (m) { syncWardTaunt(m, false); return; } } };
+      syncWardTaunt(minion, true);
+    }
     const fn = FACTORIES[effect.do];
     if (!fn) return; // recruit-phase effects without a combat factory are inert here
     // CELESTIAL: an alignment-gated half is inert for a body on the wrong side of the sky. Checked ONCE at
@@ -3821,6 +3836,20 @@ export function simulate(
         }
       }
     });
+  }
+  /** Black Ice: Warded → it has Taunt (marked as this rule's); not Warded → the Taunt this rule gave goes. `quiet` at
+   *  registration, where the body's snapshot (the `initial` board, its `summon` event) already carries the keyword. */
+  function syncWardTaunt(m: Minion, quiet: boolean): void {
+    if (!m.effects.some((e) => e.do === WARD_TAUNT_EFFECT)) return;
+    if (m.divineShield && !m.dead) {
+      if (m.keywords.includes('T')) return;
+      m.keywords.push('T');
+      wardTauntOwned.add(m.uid);
+      if (!quiet) emit({ type: 'keyword', target: m.uid, keyword: 'T', source: m.uid });
+    } else if (wardTauntOwned.delete(m.uid)) {
+      m.keywords = m.keywords.filter((k) => k !== 'T');
+      if (!quiet) emit({ type: 'keywordLost', target: m.uid, keyword: 'T', source: m.uid });
+    }
   }
   function registerEffects(minion: Minion): void {
     for (const effect of minion.effects) registerEffect(minion, effect);

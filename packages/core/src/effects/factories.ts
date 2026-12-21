@@ -1980,6 +1980,20 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if ((payload as MinionPayload).minion !== self) return;
     for (const uid of huskHeldOf(self)) ctx.summonCopyFromHand(self.side, uid, self.uid, false);
   },
+  /** Black Ice — Avenge (N): gain a Ward (the `shieldUp` path, so the sim's Ward-Taunt sync hears it). Already Warded:
+   *  nothing. A Gilded body has the same rule (a Ward cannot stack). */
+  avengeGainWard: (ctx, self, params, payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    if (self.dead || side !== self.side) return;
+    const x = Math.max(1, num(params.count, 5));
+    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
+    if (seen <= 0 || seen % x !== 0) return;
+    grantShield(ctx, self);
+  },
+  /** Black Ice: a passive marker the combat sim reads on every Ward change (`syncWardTaunt`), never dispatched. */
+  tauntWhileWarded: () => {
+    // read by simulate, nothing to run here
+  },
   /** Sparkscale (Rally): cast the named spell (Lantern Light) on this minion. Its own attack (or forced Rally) only. */
   rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;

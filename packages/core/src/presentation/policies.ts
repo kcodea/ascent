@@ -355,6 +355,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:avengeGrantTribeMinionHeld:avenge': { policy: 'ownBeat', family: 'avenge' }, // Husk (Season 1): Avenge (4), a random Undead to hand
   'factory:deathrattleSummonHeldFromHand:onDeath': { policy: 'ownBeat', family: 'echo' }, // Husk (Season 1): Echo, summon that Undead from hand
   'factory:onSummonBuffTribeAll:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gipsie (Season 1): an Undead arrives, your minions +3/+4 (rides the summon, like Flat)
+  'factory:avengeGainWard:avenge': { policy: 'ownBeat', family: 'avenge' }, // Black Ice (Season 1): Avenge (5), gain Ward
+  'factory:tauntWhileWarded:passive': { policy: 'passive', family: 'passive' }, // Black Ice (Season 1): a marker the sim reads on every Ward change, never dispatched
   'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light

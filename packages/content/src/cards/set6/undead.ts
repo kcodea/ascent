@@ -13,9 +13,8 @@ const base = (id: string): CardDef => {
  * Season 1 undead: forks of shipped cards (`fork()`, id `s6_<base>`) and the season's new cards. Spec: the owner's
  * planner board (2026-12-21). APPEND only.
  *
- * NOT BUILT (open questions in the builder's report): Revenant's evolve into Black Ice (Black Ice has no card on the
- * board yet, so the shipped Revenant stays in the pool unforked) and Mort's "a friendly Mort dies twice" scaling (the
- * owner's wording is not final; Mort is built as its first sentence only).
+ * NOT BUILT (open question in the builder's report): Mort's "a friendly Mort dies twice" scaling (the owner's wording
+ * is not final; Mort is built as its first sentence only). Revenant's evolve into Black Ice landed in a second pass.
  */
 export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
   // DEATHSWARMER: 0/3 -> 1/3.
@@ -53,6 +52,17 @@ export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
   }),
   // WARDEN RODRICK: renamed Keeper Rodrick. Nothing else changes.
   fork(base('u3_rodrick'), { name: 'Keeper Rodrick' }),
+  // REVENANT: Tier 5 5/7 -> Tier 4 5/6, and its Rise watcher becomes an Evolve: summon 10 Undead in combat (the minion
+  // Quest `summonCombat` counter, carried across fights) and it becomes Black Ice in place. A Gilded Revenant evolves
+  // into a Gilded Black Ice (the evolve keeps the card's Gilded flag).
+  fork(base('u3_revenant'), {
+    tier: 4,
+    health: 6,
+    effects: [],
+    quest: { goal: { kind: 'summonCombat', count: 10, tribe: 'undead' }, reward: { kind: 'evolve', into: 's6_u_blackice' } },
+    text: 'When you summon **10 Undead** minions in combat, **Evolve** into **Black Ice**.',
+    goldenText: 'When you summon **10 Undead** minions in combat, **Evolve** into a **Gilded Black Ice**.',
+  }),
 ];
 
 const SKELETON = 'u3_skeleton';
@@ -204,5 +214,25 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     effects: [{ on: 'startOfCombat', do: 'scGrantReborn', params: { tribe: 'undead' } }],
     text: '**Rise. Start of Combat:** give a friendly **Undead** **Rise**.',
     goldenText: '**Rise. Start of Combat:** give **two** friendly **Undead** **Rise**.',
+  },
+  {
+    // BLACK ICE: Revenant's evolved form (a token, never drawn). Avenge (5) gains a Ward (`avengeGainWard`), and
+    // `tauntWhileWarded` is a passive marker the combat sim reads on every Ward change: while this has a Ward it has
+    // Taunt; when the Ward breaks that Taunt goes (a Taunt it had from anything else stays). Gilded: the same rule on a
+    // 10/12 body (a Ward cannot be doubled, and the Avenge threshold is read off `params.count` in several places).
+    id: 's6_u_blackice',
+    name: 'Black Ice',
+    tribe: 'undead',
+    tier: 4,
+    attack: 5,
+    health: 6,
+    keywords: [],
+    token: true, // reached only through Revenant's Evolve
+    effects: [
+      { on: 'avenge', do: 'avengeGainWard', params: { count: 5 } },
+      { on: 'passive', do: 'tauntWhileWarded' },
+    ],
+    text: '**Avenge (5):** gain **Ward**. This minion has **Taunt** while **Warded**.',
+    goldenText: '**Avenge (5):** gain **Ward**. This minion has **Taunt** while **Warded**.',
   },
 ];

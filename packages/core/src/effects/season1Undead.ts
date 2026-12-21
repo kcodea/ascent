@@ -70,3 +70,6 @@ export const SEASON1_UNDEAD_EFFECTS = {
     if (a > 0) arena.grantUndeadAttackAura(a);
   },
 };
+
+/** Black Ice's passive marker: "this minion has Taunt while Warded" (read by the combat sim's Ward-Taunt sync). */
+export const WARD_TAUNT_EFFECT = 'tauntWhileWarded';

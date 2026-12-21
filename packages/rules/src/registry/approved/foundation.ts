@@ -22854,13 +22854,14 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 fork id audit)', quote: 'route them through one shared "base id of a fork" helper so forks behave like their base' },
-      { kind: 'code', ref: 'packages/core/src/forkBase.ts; packages/core/src/combat/simulate.ts (runeChef); packages/sim/src/recruit.ts + reducer.ts (High King); packages/ui/src/choreo/bindings.ts (cardLayer); packages/ui/src/grimSkull/skullTiming.ts (isGrim); packages/ui/src/dawnclawWrap/wrapTiming.ts (isDawnclaw); packages/ui/src/sfx.ts (cardClipName); packages/ui/src/audio/clipIndex.ts; announcer.ts; announcerCombat.ts; runeTally.ts; cardRefs.ts; growthSeeds/seedDraw.ts (isGrowth); rubyAim.ts; art.ts (runeArt, artVariantKey)' },
+      { kind: 'code', ref: 'packages/core/src/forkBase.ts; packages/core/src/combat/simulate.ts (runeChef); packages/sim/src/recruit.ts + reducer.ts (High King); packages/ui/src/choreo/bindings.ts (cardLayer); packages/ui/src/grimSkull/skullTiming.ts (isGrim); packages/ui/src/dawnclawWrap/wrapTiming.ts (isDawnclaw); packages/ui/src/sfx.ts (cardClipName); packages/ui/src/audio/clipIndex.ts; announcer.ts; announcerCombat.ts; runeTally.ts; cardRefs.ts; packages/core/src/combat/bankedOpeners.ts (bankedSpellIdIn); growthSeeds/seedDraw.ts (isGrowth); rubyAim.ts; art.ts (runeArt, artVariantKey); reducer.ts (Living Growth, Veinstorm grants)' },
     ],
     example: 'Season 1 Grim dies: its skull breaks over each Beast and the Grim payout line plays, as for the shipped Grim. Before, the fork drew no skull, no play or death effect, and no line.',
     currentBehaviour:
-      'Conforms since 2026-12-21 (fix/s1-fork-base-ids, then feat/season-1: Growth\'s seed timing, Ruby Transfer\'s aim line, rune badge art, art framing). Balance bots, docbot, tutorials and generated pool data still name base ids on purpose and were left alone. '
-      + 'Overflowing Crypt\'s banked Start of Combat cast still shows the base spell, not the fork.',
-    contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood', 's6_growth', 's6_rubytransfer', 's6_rune_attacking_gems'],
+      'Conforms since 2026-12-21 (fix/s1-fork-base-ids). A next-combat bank\'s Start of Combat cast names the side\'s own fork when its pinned pool holds one '
+      + '(Overflowing Crypt, Rally Offensive). Rune grants of a single spell use the pinned set\'s fork (Red Storm and Storming Veins give the set 6 Veinstorm). A fork wearing its base\'s picture keeps its framing, and rune forks show the base rune\'s badge art. '
+      + 'Balance bots, docbot, tutorials, generated pool data and Ancient grants still name base ids on purpose and were left alone.',
+    contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood', 's6_sp_overflowingcrypt', 's6_rallyoffensive', 's6_growth', 's6_rubytransfer', 's6_veinstorm', 's6_rune_attacking_gems'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1ForkBase.test.ts', 'packages/sim/src/season1ForkBase.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {

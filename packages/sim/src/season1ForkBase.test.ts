@@ -60,3 +60,39 @@ describe('Rune of the High King: the fork Brill', () => {
     expect(s.runeProcs?.['rune_high_king'] ?? 0).toBe(before + 1);
   });
 });
+
+describe('next-combat banks: the cast beat names the run\'s own fork', () => {
+  const casts = (questMods: CombatSideState['questMods'], poolIds?: string[]) => {
+    const r = simulate(
+      [{ cardId: 'dw_soldier', attack: 1, health: 400 }],
+      [{ cardId: 'sandbag', attack: 0, health: 40000 }], makeRng(3), CARD_INDEX,
+      combatSide({ tier: 6, questMods, ...(poolIds ? { poolIds } : {}) }), combatSide({ tier: 1 }));
+    return r.events.filter((e) => e.type === 'bankedCast').map((e) => (e.type === 'bankedCast' ? e.spellId : ''));
+  };
+  it('Overflowing Crypt (cast inline at Start of Combat)', () => {
+    expect(CARD_INDEX['s6_sp_overflowingcrypt']).toBeDefined();
+    expect(casts({ bankedSkeletons: 3 }, ['s6_sp_overflowingcrypt', 'dw_soldier'])).toEqual(['s6_sp_overflowingcrypt']);
+    expect(casts({ bankedSkeletons: 2 })).toEqual(['sp_overflowingcrypt']); // no pinned pool: the shipped spell
+    expect(casts({ bankedSkeletons: 2 }, ['sp_overflowingcrypt'])).toEqual(['sp_overflowingcrypt']); // a pool without the fork
+  });
+  it('Rally Offensive (cast in the opening)', () => {
+    expect(CARD_INDEX['s6_rallyoffensive']).toBeDefined();
+    expect(casts({ rallyDouble: true }, ['s6_rallyoffensive'])).toEqual(['s6_rallyoffensive']);
+    expect(casts({ rallyDouble: true })).toEqual(['rallyoffensive']);
+  });
+});
+
+describe('Veinstorm rune grants hand over the pinned set\'s fork', () => {
+  const buy = (runeId: string, setId: 'set6' | undefined) => {
+    const base = setId ? createRun(7, undefined, 'ascent', undefined, setId) : createRun(7);
+    const s = { ...base, wave: 7, phase: 'recruit', embers: 60, hand: [], board: [], runeforgeOffer: [runeId] } as RunState;
+    const after = reduce(s, { type: 'buyRune', index: 0 }) as RunState;
+    expect(after.ownedRunes, `${runeId} was bought`).toContain(runeId);
+    return after.hand.map((c) => c.cardId);
+  };
+  it.each(['rune_red_storm', 'rune_storming_veins'])('%s', (runeId) => {
+    expect(buy(runeId, 'set6')).toContain('s6_veinstorm');
+    expect(buy(runeId, 'set6')).not.toContain('veinstorm');
+    expect(buy(runeId, undefined)).toContain('veinstorm'); // a set without the fork keeps the shipped spell
+  });
+});

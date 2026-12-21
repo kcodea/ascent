@@ -51,7 +51,7 @@ import { DRAGONFLAME_ID, SET2_TRIBAL_RUNES } from '../set2TribalRunes'; // Set 2
 import { SET3_UNDEAD_RUNES, SKELETON_TOKEN_ID, SPEAR_WARDEN_ID, rankAndFileTaunts } from '../set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { advanceSequence } from '../runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { advanceWizenedGems, WIZENED_GEMS } from '../runeWizenedGems'; // Set 2 + 3 Basic (2026-11-23)
-import { applyBankedOpeners, openingEvents, BANKED_CAST_KEY, BANKED_SPELL_OF } from './bankedOpeners';
+import { applyBankedOpeners, bankedSpellIdIn, openingEvents, BANKED_CAST_KEY, BANKED_SPELL_OF } from './bankedOpeners';
 import { tallyKey } from '../effects/cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 
 /** Rune of Enchantment's combat grant (balance 9/23: +4/+6 → +6/+8, and the rune is combat-only). */
@@ -199,6 +199,9 @@ export function simulate(
   enemyState = { ...enemyState, questMods: { ...enemyState.questMods }, handMinions: cloneHand(enemyState) };
   /** This side's run-level combat context (the per-side struct). */
   const stateOf = (side: Side): CombatSideState => (side === 'player' ? playerState : enemyState);
+  /** A bank's cast beat names the side's own Season 1 fork of the spell when its pool holds one (R-S6-FORK-BASE-01). */
+  const bankedSpellOf = (side: Side, spellId: string): string => bankedSpellIdIn(stateOf(side).poolIds, spellId);
+  const forkBankedCasts = (evs: readonly CombatEvent[]): void => { for (const e of evs) if (e.type === 'bankedCast') e.spellId = bankedSpellOf(e.side, e.spellId); };
   // ── TAG-TEAM (Versus Duos, owner 2026-10-25, R-DUOS-TAGTEAM-01) ─────────────────────────────────────────────────
   // "one combat per round, team vs team. Your board fights first; when it is wiped, your teammate's board steps in
   // against whatever survived on the other side." `config.reserve[side]` is that side's SECOND board (its own run
@@ -7254,7 +7257,7 @@ export function simulate(
     if (weaken > 0) {
       // The Start of Combat cast beat, inline so the card shows right before the Health drops. No `nextStep()`:
       // a pure presentation marker must not re-number the steps after it.
-      emit({ type: 'bankedCast', side: rside, spellId: BANKED_SPELL_OF.weakenTargets, ...(weaken > 1 ? { count: weaken } : {}), key: BANKED_CAST_KEY });
+      emit({ type: 'bankedCast', side: rside, spellId: bankedSpellOf(rside, BANKED_SPELL_OF.weakenTargets), ...(weaken > 1 ? { count: weaken } : {}), key: BANKED_CAST_KEY });
       const other: Side = rside === 'player' ? 'enemy' : 'player';
       const pool = boards[other].filter((m) => !m.dead && m.health > 1);
       for (let w = 0; w < weaken && pool.length > 0; w++) {
@@ -7276,7 +7279,7 @@ export function simulate(
     const skeletonDef = cards['u3_skeleton'];
     if (skeletons > 0 && skeletonDef) {
       twilightPulse(rside, pass);
-      emit({ type: 'bankedCast', side: rside, spellId: BANKED_SPELL_OF.bankedSkeletons, key: BANKED_CAST_KEY });
+      emit({ type: 'bankedCast', side: rside, spellId: bankedSpellOf(rside, BANKED_SPELL_OF.bankedSkeletons), key: BANKED_CAST_KEY });
       for (let k = 0; k < skeletons; k++) {
         nextStep();
         summonMinion(rside, skeletonDef, undefined);
@@ -9313,6 +9316,7 @@ export function simulate(
     // 5. The step-in beat: the board as it enters (rewound to before its next-combat banks), then those banks' casts.
     const snap = { [s]: boards[s].map(snapshot), [other]: [] } as unknown as Record<Side, MinionSnapshot[]>;
     const opening = openingEvents(snap, open.records, sideMods, sideBoards, { player: false, enemy: false }, [s]);
+    forkBankedCasts(opening);
     nextStep();
     emit({ type: 'tagIn', side: s, member: activeMember[s], minions: snap[s] });
     for (const e of opening) emit(e);
@@ -9478,6 +9482,7 @@ export function simulate(
     { player: playerAttacksFirst && !enemyAttacksFirst, enemy: enemyAttacksFirst && !playerAttacksFirst },
     SIDES,
   );
+  forkBankedCasts(opening);
   if (opening.length) events.unshift(...opening);
 
   /** TAG-TEAM: per side that HAD a reserve, every member's carry-backs in order (the fallen board's, frozen when it

@@ -6839,7 +6839,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // Rune of Living Growth: the Echo half of Mushy's grant ticks the improver too (shop-side Echo — a
     // Consume or a sell). The COMBAT Echo's grants tick at settle instead (see the reducer), off the fight's
     // `toHand` events — so every Growth Mushy creates counts, whichever phase it was created in.
-    if (ctx.state.runeLivingGrowth && self.cardId === 'd2_scalefeather' && str(params.cardId) === 'growth') {
+    if (ctx.state.runeLivingGrowth && self.cardId === 'd2_scalefeather' && season1ForkBase(str(params.cardId)) === 'growth') { // the Season 1 fork too
       procRuneId(ctx.state, 'rune_living_growth');
       // +1 per copy held (recurring family, owner 2026-08-27).
       ctx.state.growthBonus = (ctx.state.growthBonus ?? 0) + gold(self) * runeStacksOf(ctx.state, 'rune_living_growth');
@@ -9103,7 +9103,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const count = num(params.count, 1) * gold(self);
     // Rune of Living Growth: every Growth MUSHY creates improves the spell run-wide, one tick per Growth —
     // a golden Mushy hands over two and ticks twice.
-    if (ctx.state.runeLivingGrowth && self.cardId === 'd2_scalefeather' && def.id === 'growth') {
+    if (ctx.state.runeLivingGrowth && self.cardId === 'd2_scalefeather' && season1ForkBase(def.id) === 'growth') { // the Season 1 fork too
       procRuneId(ctx.state, 'rune_living_growth');
       // +1 per copy held (recurring family, owner 2026-08-27).
       ctx.state.growthBonus = (ctx.state.growthBonus ?? 0) + count * runeStacksOf(ctx.state, 'rune_living_growth');

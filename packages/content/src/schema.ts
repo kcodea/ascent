@@ -669,6 +669,8 @@ export const EffectFactoryIdSchema = z.enum([
   'battlecryGrantFreeRolls',      // Boy Scout: Shout, gain N free Refreshes (x2 gilded)
   'friendlyAttacksPlayRubiesSelf', // Frack Attack: every 3 friendly attacks, cast 3 Rubies on this
   'anyAttacksAttackNow',          // Charlie (Season 1): after 4 minions attack, this attacks
+  'onFriendlyDamagedBuffImps',    // Angie (Season 1): when a friendly minion takes damage, give your Imps +3/+4 this game
+  'whenAttackedSummonDecoy',      // Isaac (Season 1): when this is attacked, summon an Imp with Decoy (a marker the attack resolver reads)
   'rubyCastGainSelfImproving',    // Rosey: when you cast a Ruby, gain +2/+1 permanently (improving)
   'shopRefreshTallySelf',         // Rosey: its Improves meter, one tick per Refresh pressed
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
@@ -1240,6 +1242,7 @@ const questCount = z.number().int().positive();
 export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('play'), count: questCount, tribe: TribeSchema.optional(), ownType: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
+  z.object({ kind: z.literal('summon'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment']), count: questCount }).strict(),
 ]);

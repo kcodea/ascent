@@ -5281,6 +5281,13 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   onFriendlyDamagedBuffVictim: (ctx, self, params, payload) => {
     cascadesDD.onFriendlyDamagedBuffVictim(ctx.state, self, params, payload.minion, payload.amount);
   },
+  /** Angie (Season 1, Shop half): a landed hit on a BOARD minion (`fireShopDamaged`) enchants your Imps run-wide. Angie
+   *  must still stand on the board; a hit on a hand card never counts. The shared arena body is combat's. */
+  onFriendlyDamagedBuffImps: (ctx, self, params, payload) => {
+    const victim = payload.minion;
+    if (!victim || (payload.amount ?? 1) <= 0 || !ctx.state.board.includes(self) || !ctx.state.board.includes(victim)) return;
+    ARENA_EFFECTS.onFriendlyDamagedBuffImps(shopArena(ctx.state, self), params);
+  },
   /** Napkin (Fine Dining): a random friendly Demon Consumes the aimed Shop minion (`payload.offerUid`). */
   equipmentDemonConsumesShopTarget: (ctx, _self, params, payload) => {
     cascadesDD.equipmentDemonConsumesShopTarget(ctx.state, params, payload.offerUid);
@@ -8076,7 +8083,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  and read adjacency at eat time so re-seating between meals re-aims it. */
   consumeShopRightmost: (ctx, self, params) => {
     const times = num(params.times, 1) * (self.golden ? 2 : 1);
-    const i = rightmostShopMinion(ctx.state);
+    // `pick: 'highestHealth'` (Season 1 Blart, 2026-12-21: "Consume the highest-health minion in the Shop").
+    const i = params.pick === 'highestHealth' ? highestHealthShopMinion(ctx.state) : rightmostShopMinion(ctx.state);
     if (i < 0) return;
     const meal = ctx.state.runeBlart ? offerBuyStats(ctx.state, ctx.state.shop[i]!) : null;
     consumeShopMinion(ctx.state, self, i, times);
@@ -12956,6 +12964,8 @@ function fire(
   event: 'onBuy' | 'onSummon' | 'onConsume',
   payload: { minion: BoardCard; shop?: boolean }, // `shop`: this consume ate a SHOP minion (Broodlord's gate)
 ): void {
+  // QUEST (minion keyword): "summon N <type>" (Season 1 Moshmellows) counts every Shop arrival, before the watchers.
+  if (event === 'onSummon') tickMinionQuests(ctx.state, 'summon', 1, minionQuestTypeOf(payload.minion), payload.minion.uid);
   // Snapshot: a handler may summon, which mutates the board.
   for (const card of [...ctx.state.board]) {
     const def = CARD_INDEX[card.cardId];
@@ -15216,6 +15226,21 @@ export function rightmostShopMinion(state: RunState): number {
     if (d && !d.spell && !d.ruby) return i;
   }
   return -1;
+}
+
+/** The Shop minion offer with the most Health, as it would be bought (`offerBuyStats`: the printed body plus every Shop
+ *  buff it carries), or -1. A tie goes to the RIGHT-most of the tied (Blart's old target, so a flat row eats the same
+ *  offer it always did). Spells and Rubies are never minions. Season 1 Bob Blart. */
+export function highestHealthShopMinion(state: RunState): number {
+  let best = -1;
+  let bestHp = -Infinity;
+  for (let i = state.shop.length - 1; i >= 0; i--) {
+    const d = CARD_INDEX[state.shop[i]!.cardId];
+    if (!d || d.spell || d.ruby) continue;
+    const hp = offerBuyStats(state, state.shop[i]!).health;
+    if (hp > bestHp) { best = i; bestHp = hp; }
+  }
+  return best;
 }
 
 /**

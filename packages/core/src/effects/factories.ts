@@ -1957,6 +1957,26 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (!a && !h) return;
     combatArena(ctx, self).buffPermanent(target, a, h);
   },
+  /** Angie (Season 1 Demon, owner planner 2026-12-21): "When a friendly minion takes damage, give your Imps +3/+4 this
+   *  game." `onDamaged` on ANY of this side's minions (Angie included, any source); a Ward-absorbed or 0-damage hit never
+   *  reaches the emit. Each landed hit = one run-wide Imp enchant through the shared arena body (both phases). */
+  onFriendlyDamagedBuffImps: (ctx, self, params, payload) => {
+    if (self.dead) return;
+    const p = payload as MinionPayload & { amount?: number };
+    if (!p?.minion || p.minion.side !== self.side || (p.amount ?? 1) <= 0) return;
+    ARENA_EFFECTS.onFriendlyDamagedBuffImps(combatArena(ctx, self), params);
+  },
+  /** Isaac (Season 1 Demon, owner planner 2026-12-21): "When this is attacked, summon an Imp with Decoy." A MARKER
+   *  (`on: 'passive'`, never on the bus): the attack resolver calls it the moment an enemy swing is aimed at THIS body
+   *  (not a Decoy's follow-up, not a swing an older Decoy already took), BEFORE it looks for a Decoy, so the Imp steps
+   *  in front of that very swing (R-DECOY-01: if the swing kills it, the attacker then hits Isaac too). Combat only:
+   *  nothing attacks in the Shop. Gilded summons two; the second waits for the next swing at this side. */
+  whenAttackedSummonDecoy: (ctx, self, params) => {
+    if (self.dead || self.health <= 0) return;
+    const token = ctx.getCard(str(params.tokenId) || 'impscrap');
+    if (!token) return;
+    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.summon(self.side, token, self.uid, ['DY'], false, false);
+  },
   /** Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
    *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the
    *  dealer, so each landed hit is Demon damage (Leech, Axeman, Rad Rachel, Pummel, Sparky's Quest), and it deals it

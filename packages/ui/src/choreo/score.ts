@@ -1162,7 +1162,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         at(cue, () => {
           // Both ends are the same unit: a self-buff has no pair to travel between, so `source` and `target`
           // resolve to the same card and a travelling layer simply stays put on it.
-          const waves = wraithGivers(moment, ctx.events, ctx.cardIds); // Squatimus's own effect lifts him too (R-SQUATIMUS-WRAITHS-01)
+          const waves = wraithGivers(moment, ctx.events, ctx.cardIds); // an Overflow card's own effect lifts it too (R-SQUATIMUS-WRAITHS-01)
           for (const sb of groupSelfBuffs(moment, ctx.events)) {
             if (waves.has(sb.uid)) continue;
             const selfAnchors = anchorsForUnits(sb.uid, sb.uid);

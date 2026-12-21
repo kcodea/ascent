@@ -10,7 +10,7 @@ import { eIn, eOut, glow, halo, LINE, lerp, motes, PI, pulse, put, rimSparks, RX
 import { OVERFLOW, type Slam, waveAt } from './overflowTiming';
 
 const V = OVERFLOW.wave;
-export interface Payoff { /** The minions of the row, left to right. */ row: readonly number[]; y: number; /** Which of them are the Squatimuses, in the order they pay. */ givers: readonly number[]; slams: readonly Slam[] }
+export interface Payoff { /** The minions of the row, left to right. */ row: readonly number[]; y: number; /** Which of them are the Squatimuses, in the order they pay. */ givers: readonly number[]; slams: readonly Slam[]; /** How many rings slam `s` gives minion `j` (its crests, unless other Overflow cards share the row: `payoff.ts`). */ rings?: (s: number, j: number) => number }
 
 export const payoffEnd = (p: Payoff): number => {
   const l = p.row[0] ?? 0, r = p.row[p.row.length - 1] ?? 0;
@@ -20,15 +20,17 @@ export const payoffEnd = (p: Payoff): number => {
 /** His own card: up toward the camera, down with a crack, and a squash as he lands. `t` against his own slams. */
 export interface Rear { sx: number; sy: number; lift: number }
 const punch = (b: number, a: number): number => (b < 0 ? 1 : 1 - a * Math.exp(-b * 0.0115) * Math.cos(b * 0.021));
-export function rearPose(t: number, slams: readonly number[]): Rear {
+/** `slams`: his own, or a picking card's payouts (`up` 0.15 and no squash: it only rises a little). `land`: when its magic is all in. */
+export function rearPose(t: number, slams: readonly number[], up = 0.26, land: number = OVERFLOW.land): Rear {
   const v = slams[0] ?? OVERFLOW.slam, u = eOut(seg(t, v - 150, v - 40)) * (1 - eIn(seg(t, v - 40, v)));
-  let sx = 1 + 0.26 * u, sy = sx;
-  const p = t >= OVERFLOW.land && t < OVERFLOW.land + 500 ? punch(t - OVERFLOW.land, 0.07) : 1; // the magic arriving
+  let sx = 1 + up * u, sy = sx;
+  const p = t >= land && t < land + 500 ? punch(t - land, 0.07) : 1; // the magic arriving
   sx *= p; sy *= p;
-  for (const s of slams) if (t >= s && t < s + 400) { const d = Math.exp(-(t - s) * 0.014); sx *= 1 + 0.1 * d; sy *= 1 - 0.09 * d; }
+  if (up > 0.2) for (const s of slams) if (t >= s && t < s + 400) { const d = Math.exp(-(t - s) * 0.014); sx *= 1 + 0.1 * d; sy *= 1 - 0.09 * d; }
   return { sx, sy, lift: u };
 }
-export const REAR_FROM = OVERFLOW.slam - 150;
+/** He starts up this long before his first slam. */
+export const REAR_LEAD = 150;
 
 /** A minion the wave has just reached (`b` ms ago): a small punch, and its card hot for a moment. */
 export const STRUCK_MS = 500;
@@ -86,13 +88,15 @@ function aura(e: FireBuf, b: number, x: number, y: number, seed: number, strong:
   motes(e, b - 30, T, strong < 1 ? 1 : 4, 80 + seed);
 }
 
+/** The magic is all in, `b` ms ago. */
+export function drawArrival(e: FireBuf, b: number, x: number, y: number): void {
+  if (b < 0 || b >= 420) return;
+  halo(e, { x, y }, 1.5, 0.45, 0.6 * Math.exp(-b * 0.009));
+  pulse(e, b, { x, y }, 1.35, 260, 0.5, 0.03);
+}
+
 export function drawPayoff(e: FireBuf, t: number, p: Payoff): void {
-  const land = t - OVERFLOW.land;
-  if (land < 0) return;
-  for (const g of p.givers) { // the magic is in
-    const T = { x: p.row[g]!, y: p.y };
-    if (land < 420) { halo(e, T, 1.5, 0.45, 0.6 * Math.exp(-land * 0.009)); pulse(e, land, T, 1.35, 260, 0.5, 0.03); }
-  }
+  if (p.slams.length === 0 || t < OVERFLOW.land) return;
   const left = p.row[0]!, right = p.row[p.row.length - 1]!;
   p.slams.forEach((s, i) => {
     const b = t - s.at, me = p.givers[s.giver]!, x = p.row[me]!, T = { x, y: p.y };
@@ -111,6 +115,6 @@ export function drawPayoff(e: FireBuf, t: number, p: Payoff): void {
   });
   p.slams.forEach((s, i) => {
     const me = p.givers[s.giver]!; // his own slam has already given him his ripples
-    p.row.forEach((x, j) => aura(e, t - waveAt(s, x - p.row[me]!), x, p.y, i * 3 + j, s.aura, j === me ? 0 : s.crests));
+    p.row.forEach((x, j) => aura(e, t - waveAt(s, x - p.row[me]!), x, p.y, i * 3 + j, s.aura, j === me ? 0 : p.rings ? p.rings(i, j) : s.crests));
   });
 }

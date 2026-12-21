@@ -1,5 +1,5 @@
 /**
- * OVERFLOW, "Into Wraiths, with the waves" (R-SQUATIMUS-WRAITHS-01, owner 2026-12-20): when everything happens, in ms at 1x from the
+ * OVERFLOW, "Into Wraiths" (R-SQUATIMUS-WRAITHS-01, owner 2026-12-20 and 21): when everything happens, in ms at 1x from the
  * moment the bodies with no room leap up. Pure, so the picture, the numbers and the fight's clock can never disagree.
  */
 export const SQUATIMUS_ID = 'u3_squatimus';
@@ -13,6 +13,8 @@ export const OVERFLOW = {
   cap: 2,
   /** Squatimus: he slams at `slam`, and his waves roll along the row this many concept px a ms (a card's frame is 190 wide). */
   slam: 620, wave: 2.7,
+  /** A card that picks a minion or two pays at `slam` too, and its ribbon of light lands this long after. */
+  send: 185,
   /** From his last slam until nothing of it is left. */
   tail: 1100,
   /** How long the last number gets to be read before the next thing happens, and how little when that is Sylus stirring (he takes his time). */
@@ -37,6 +39,6 @@ export function slamsFor(bodies: number, givers: number): Slam[] {
 /** Which slam carries what Squatimus `giver` gives for the `body`-th one with no room. */
 export const slamOf = (body: number, giver: number, bodies: number, givers: number): number => (givers > 1 ? Math.min(giver, 1) : bodies === 1 ? 0 : Math.min(body, OVERFLOW.cap - 1));
 /** When a slam's wave reaches a minion `dx` concept px away. */
-export const waveAt = (slam: Slam, dx: number): number => slam.at + Math.abs(dx) / OVERFLOW.wave;
+export const waveAt = (slam: Pick<Slam, 'at'>, dx: number): number => slam.at + Math.abs(dx) / OVERFLOW.wave;
 /** From the leap until his waves have rolled out along a full row, for a clock that cannot see where he stands. */
 export const WAVES_OUT_MS = Math.round(OVERFLOW.slam + OVERFLOW.step + (4 * 212) / OVERFLOW.wave);

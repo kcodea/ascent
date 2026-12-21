@@ -20,7 +20,8 @@ import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
 import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
-import { OVERFLOW, SQUATIMUS_ID, WAVES_OUT_MS } from '../overflow/overflowTiming';
+import { giftsOutMs } from '../overflow/payoff';
+import { OVERFLOW } from '../overflow/overflowTiming';
 import { ECHO_BURST_MS, GRIM_ID, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
 import { CAPTAIN_ID, hornReadMs } from '../captainHorn/hornTiming';
 import { DAWNCLAW_ID, WRAP } from '../dawnclawWrap/wrapTiming';
@@ -266,7 +267,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
         beat.completionMs = Math.max(beat.completionMs, base + ECHO_BURST_MS + (c.kind === 'statsChanged' ? SKULL_READ_MS : SKULL_EMPTY_MS));
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
       }
-      // …AND AN OVERFLOW SQUATIMUS PAYS until his waves have rolled out (R-SQUATIMUS-WRAITHS-01), whatever set it off.
+      // …AND AN OVERFLOW until its waves have rolled out, or its ribbons have landed (R-SQUATIMUS-WRAITHS-01), whatever set it off.
       const waves = beat.mode !== 'silent' && !beat.pace ? wraithBeatMs(c) : 0;
       if (waves > 0) {
         beat.completionMs = Math.max(beat.completionMs, base + (node.trigger === ECHO_AGAIN_TRIGGER ? 0 : ECHO_BURST_MS) + waves);
@@ -453,9 +454,9 @@ function shoutAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
 const ECHO_AGAIN_TRIGGER = 'echoAgain';
 /** An Echo's skull has popped, held and burst. */
 const ECHO_SKULL_READ_MS = 480;
-/** From his leap, how long a gain of Squatimus's Overflow needs (0: it is not one). */
+/** From the leap, how long a gain an Overflow card gave needs (0: it is not one, or its card has no effect of its own). */
 const wraithBeatMs = (c: TimelineSourceNode['consequences'][number]): number =>
-  c.kind === 'statsChanged' && (c.runtimeRef as Partial<StatsChangedConsequence> | null)?.overflows?.some((o) => o.cardId === SQUATIMUS_ID) ? WAVES_OUT_MS : 0;
+  c.kind === 'statsChanged' ? giftsOutMs((c.runtimeRef as Partial<StatsChangedConsequence> | null)?.overflows ?? []) : 0;
 /** How long one of these reads before Sylus stirs. A Grim's skull is followed by his mask (R-GRIM-SKULL-01). */
 const echoReadMs = (c: TimelineSourceNode['consequences'][number]): number => {
   if ((c.kind === 'echoFired' || c.kind === 'cardDestroyed') && (c.payload as { cardId?: string }).cardId === GRIM_ID) return SKULL_AGAIN_MS;

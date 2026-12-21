@@ -1,13 +1,15 @@
 /**
- * OVERFLOW, playing it for Squatimus (R-SQUATIMUS-WRAITHS-01, owner 2026-12-20: "Into Wraiths, with the waves", "Grave magic"). In a
- * fight, in the Shop, at Start and End of Turn, on both sides. The shared opening is `wraithDraw.ts`, his payoff `squatDraw.ts`, when
- * everything happens `overflowTiming.ts`.
+ * OVERFLOW, playing it (R-SQUATIMUS-WRAITHS-01, owner 2026-12-20 and 21: "Into Wraiths", "Grave magic"). In a fight, in the Shop, at
+ * Start and End of Turn, on both sides. The shared opening is `wraithDraw.ts`; the payoffs are `squatDraw.ts` (Squatimus's waves) and
+ * `pickDraw.ts` (Bicycle Bob and Flowing Monk's ribbons, and a card that buffs only itself); which card gets which is `overflowKind.ts`,
+ * who pays when `payoff.ts`.
  *
- * One call is one ECHO: every body it had no room for leaps at once, and every Squatimus on that board pays them out together. The answer
+ * One call is one ECHO: every body it had no room for leaps at once, and every Overflow card on that board pays them out. The answer
  * says when each payout reaches each minion (that is when its number goes up), the same answer whether or not anything can be drawn.
  * Echoes close together play over each other; nothing here ever makes anything wait.
  *
- * Another Overflow card can reuse the opening with its own payoff: `buildOpening` / `drawOpening` only need where the magic goes.
+ * Another Overflow card joins with one line in `overflowKind.ts` (one of these payoffs), or a payoff of its own beside them: the opening
+ * only needs to know where the magic goes.
  */
 import { pixiFx } from '../pixiFx';
 import { FireStage, moveCard } from '../felFire/fireStage';
@@ -19,9 +21,13 @@ import { sfx, type SfxHandle } from '../sfx';
 import { stageScale } from '../stage';
 import { bodyPicture } from './bodyCards';
 import { GRAVE_TEAL } from './overflowFuel';
-import { OVERFLOW, type Slam, slamOf, slamsFor, waveAt } from './overflowTiming';
+import { OVERFLOW, waveAt } from './overflowTiming';
+import type { Payer } from './overflowKind';
+import { graveMix } from './overflowMix';
 import { PITCH } from './overflowPlan';
-import { drawPayoff, type Payoff, payoffEnd, REAR_FROM, rearPose, struckFlash, struckScale, struckTint, STRUCK_MS } from './squatDraw';
+import { type Gift, type Settled, settle } from './payoff';
+import { arcOver, drawPicks, pickEnd, type PickScene } from './pickDraw';
+import { drawArrival, drawPayoff, type Payoff, payoffEnd, REAR_LEAD, rearPose, struckFlash, struckScale, struckTint, STRUCK_MS } from './squatDraw';
 import { CARD_W, RX, RY } from './strokes';
 import { buildOpening, drawOpening, GHOST_TINT, type GhostPose, ghostPose, type Opening } from './wraithDraw';
 
@@ -36,7 +42,7 @@ const ROWS = 333, HANG = 160;
 export interface RowCard { uid: string; el: Element | null }
 export interface NoRoomBody { cardId: string; golden: boolean }
 export interface WraithOpts {
-  /** The Squatimuses that pay, in the order they do. */ givers: readonly string[];
+  /** The Overflow cards that pay, in the order they do. */ payers: readonly Payer[]; /** Everything they give, in order. */ gifts: readonly Gift[];
   /** The bodies with no room, in order. */ bodies: readonly NoRoomBody[];
   /** Everyone standing on that side, left to right. */ row: readonly RowCard[];
   enemy: boolean; /** Where the bodies come from (screen px along the row); the middle of the row when nothing on the board made them. */ from?: number | null;
@@ -49,9 +55,13 @@ export interface WraithPlan {
 }
 
 interface Lit { el: Element; x: number; cut: CutCard; painted: boolean }
+/** A card that pays, on its feet: which of the row it is, when it goes up and when its magic is in. `up`: how far it rises. */
+interface Riser { j: number; pays: readonly number[]; land: number; up: number; self: boolean; done: boolean }
+/** Squatimus rears up over his neighbours; a card that picks only rises a little. */
+const REAR = 0.26, RISE = 0.15;
 interface Play {
-  shop: boolean; stage: WraithStage; t: number; speed: number; opening: Opening; payoff: Payoff; bodies: readonly NoRoomBody[]; lits: (Lit | null)[]; cards: (Element | null)[];
-  hits: { at: number; j: number }[]; next: number; reared: boolean; begun: boolean; raised: Element[]; sound: SfxHandle | null; end: () => void;
+  shop: boolean; stage: WraithStage; t: number; speed: number; opening: Opening; payoff: Payoff; picks: PickScene; risers: Riser[]; settled: Settled; bodies: readonly NoRoomBody[]; lits: (Lit | null)[]; cards: (Element | null)[];
+  hits: { at: number; j: number }[]; next: number; begun: boolean; raised: { el: Element; until: number }[]; sound: SfxHandle | null; end: () => void;
 }
 
 /** One play's drawing surface: the magic and the waves under the cards; over them the leaping bodies and the lit card copies. Pooled. */
@@ -74,9 +84,16 @@ export const wraithsLive = (): number => live.size;
 const STEP = 1000 / 120;
 const PUNCHES = Math.round(STRUCK_MS / STEP);
 const PUNCH: Keyframe[] = Array.from({ length: PUNCHES + 1 }, (_, i) => ({ scale: i === PUNCHES ? '1' : struckScale(i * STEP).toFixed(4) }));
-function rearKeys(slams: readonly number[]): { frames: Keyframe[]; ms: number } {
-  const ms = slams[slams.length - 1]! + 420 - REAR_FROM, n = Math.round(ms / STEP);
-  return { ms, frames: Array.from({ length: n + 1 }, (_, i) => { const p = rearPose(REAR_FROM + (ms * i) / n, slams); return { scale: i === n ? '1 1' : `${p.sx.toFixed(4)} ${p.sy.toFixed(4)}` }; }) };
+/** How big a card that pays is drawn, with a punch of its own for each hit when it is itself what gets buffed. */
+function riserPose(r: Riser, t: number): { sx: number; sy: number; lift: number } {
+  const p = rearPose(t, r.pays, r.up, r.land);
+  if (r.self) { const h = r.pays.reduce((m, a) => (t >= a ? a : m), -1); if (h >= 0) { const k = struckScale(t - h); p.sx *= k; p.sy *= k; } }
+  if (r.up < REAR) p.lift *= 0.6;
+  return p;
+}
+function rearKeys(r: Riser): { frames: Keyframe[]; ms: number } {
+  const from = r.pays[0]! - REAR_LEAD, ms = r.pays[r.pays.length - 1]! + (r.self ? STRUCK_MS : 420) - from, n = Math.round(ms / STEP);
+  return { ms, frames: Array.from({ length: n + 1 }, (_, i) => { const p = riserPose(r, from + (ms * i) / n); return { scale: i === n ? '1 1' : `${p.sx.toFixed(4)} ${p.sy.toFixed(4)}` }; }) };
 }
 
 interface Laid { scale: number; y: number; xs: number[]; cards: (Element | null)[]; home: boolean[] }
@@ -110,17 +127,26 @@ function hangOf(scale: number): number {
   return Math.min(HANG, Math.max(90, (gap * HANG) / ROWS));
 }
 
-function open(o: WraithOpts, laid: Laid, slams: readonly Slam[], givers: readonly number[], speed: number, delay: number): Play {
+function open(o: WraithOpts, laid: Laid, settled: Settled, idx: ReadonlyMap<string, number>, speed: number, delay: number): Play {
   const stage = pool.pop() ?? new WraithStage(), { xs, y, scale } = laid, inw = o.enemy ? 1 : -1;
   const left = xs[0]!, right = xs[xs.length - 1]!, from = o.from !== undefined && o.from !== null && Number.isFinite(o.from) ? o.from / scale : (left + right) / 2;
-  const payoff: Payoff = { row: xs, y, givers, slams };
-  const opening = buildOpening({ bodies: o.bodies.length, from, left, right, y, inw, hang: hangOf(scale), into: givers.map((g) => xs[g]!) });
+  const { slams } = settled, at = (uid: string): number => idx.get(uid)!, hang = hangOf(scale), uids = o.row.map((c) => c.uid);
+  const payoff: Payoff = { row: xs, y, givers: settled.squats.map(at), slams, rings: (s, j) => settled.waveRings(s, uids[j]!) };
+  const picks: PickScene = {
+    y, shared: settled.shared, own: settled.own.map((a) => ({ ...a, x: xs[at(a.uid)]! })),
+    picks: settled.picks.filter((p) => idx.has(p.to)).map((p) => ({ ...p, x: xs[at(p.to)]!, arc: arcOver(xs[at(p.giver)]!, xs[at(p.to)]!, y, inw, hang / HANG) })),
+  };
+  const risers = settled.payers.map((p): Riser => ({ j: at(p.uid), pays: paysOf(settled, p), land: settled.arrive.get(p.uid)!, up: p.kind === 'all' ? REAR : RISE, self: p.kind === 'self', done: false }));
+  const opening = buildOpening({ bodies: o.bodies.length, from, left, right, y, inw, hang, into: risers.map((r) => xs[r.j]!) });
   stage.fire.mount(scale);
-  const until = payoffEnd(payoff), rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
+  const until = Math.max(payoffEnd(payoff), pickEnd(picks)), rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
   let done = false;
-  const hits = slams.flatMap((s) => xs.map((x, j) => ({ at: waveAt(s, x - xs[givers[s.giver]!]!), j }))).sort((a, b) => a.at - b.at);
+  const hits = [
+    ...slams.flatMap((s) => xs.map((x, j) => ({ at: waveAt(s, x - xs[payoff.givers[s.giver]!]!), j }))),
+    ...picks.picks.map((p) => ({ at: p.hit, j: at(p.to) })), ...settled.own.filter((a) => a.kind === 'self').map((a) => ({ at: a.at, j: at(a.uid) })),
+  ].sort((a, b) => a.at - b.at);
   const play: Play = {
-    shop: o.shop === true, stage, t: -delay, speed, opening, payoff, bodies: o.bodies, cards: laid.cards, hits, next: 0, reared: false, begun: false, raised: [], sound: null,
+    shop: o.shop === true, stage, t: -delay, speed, opening, payoff, picks, risers, settled, bodies: o.bodies, cards: laid.cards, hits, next: 0, begun: false, raised: [], sound: null,
     lits: laid.cards.map((el, i) => (el && laid.home[i] ? { el, x: xs[i]!, cut: stage.cut(), painted: false } : null)),
     end: () => {
       if (done) return;
@@ -128,7 +154,7 @@ function open(o: WraithOpts, laid: Laid, slams: readonly Slam[], givers: readonl
       clearTimeout(wall);
       stop();
       live.delete(play);
-      for (const u of play.raised) u.removeAttribute('data-rearing');
+      for (const u of play.raised) u.el.removeAttribute('data-rearing');
       stage.release();
       if (pool.length < POOL_MAX) pool.push(stage); else stage.destroy();
     },
@@ -150,10 +176,10 @@ function frame(play: Play, ghosts: readonly CutCard[], shown: boolean[]): void {
   if (t < 0) return;
   beats(play);
   buf.reset();
-  play.payoff.givers.forEach((g, i) => { // the shadow that slides away as he rears
-    const u = rearPose(t, mine(payoff, i)).lift;
-    if (u > 0.01) buf.q(K.DARK, payoff.row[g]! + 46 * u, payoff.y + 62 * u, RX * 1.9, RY * 1.85, 0, 0, 0.85 * Math.min(1, u * 1.6), 0);
-  });
+  for (const r of play.risers) { // the shadow that slides away as it goes up
+    const u = riserPose(r, t).lift;
+    if (u > 0.01) buf.q(K.DARK, payoff.row[r.j]! + 46 * u, payoff.y + 62 * u, RX * 1.9, RY * 1.85, 0, 0, 0.85 * Math.min(1, u * 1.6), 0);
+  }
   play.bodies.forEach((b, i) => {
     const c = opening.bodies[i]!, g = ghosts[i]!, on = ghostPose(t, c, opening, pose);
     if (on && !shown[i]) { const tex = bodyPicture(b.cardId, b.golden); if (tex) { g.lendCard(tex); shown[i] = true; } }
@@ -161,39 +187,43 @@ function frame(play: Play, ghosts: readonly CutCard[], shown: boolean[]): void {
     g.drawWraith(pose.x, pose.y, pose.s, pose.er, pose.flash, on ? pose.al : 0, GHOST_TINT);
   });
   drawOpening(buf, t, opening);
+  for (const r of play.risers) if (!r.self) drawArrival(buf, t - r.land, payoff.row[r.j]!, payoff.y);
   drawPayoff(buf, t, payoff);
+  drawPicks(buf, t, play.picks);
   stage.fire.under.commit();
   light(play);
 }
-/** The slams that are this Squatimus's own. With more than two, the rest rear with the second. */
-const mine = (p: Payoff, giver: number): number[] => {
-  const own = p.slams.filter((s) => s.giver === giver).map((s) => s.at);
-  return own.length ? own : [p.slams[p.slams.length - 1]!.at];
-};
+/** When this card pays: a Squatimus's own slams (with more than two of them, the rest rear with the second), else its own auras. */
+function paysOf(s: Settled, p: Payer): number[] {
+  if (p.kind !== 'all') return s.own.filter((a) => a.uid === p.uid).map((a) => a.at);
+  const g = s.squats.indexOf(p.uid), own = s.slams.filter((x) => x.giver === g).map((x) => x.at);
+  return own.length ? own : [s.slams[s.slams.length - 1]!.at];
+}
 
-/** What happens once, on its moment: the sound, his rear and slam, and each card's punch as the wave passes under it. */
+/** What happens once, on its moment: the sound, each payer going up, and each card's punch as its buff gets there. */
 function beats(play: Play): void {
-  const { t, payoff } = play;
-  if (!play.begun) { play.begun = true; play.sound = sfx.graveMagic(play.speed, payoff.slams.length > 1); }
-  if (!play.reared && t >= REAR_FROM) {
-    play.reared = true;
-    payoff.givers.forEach((g, i) => {
-      const card = play.cards[g], unit = card?.closest('.unit'), k = rearKeys(mine(payoff, i));
-      if (!card) return;
-      const up = unit ?? card; // outside a fight the card is its own slot
-      up.setAttribute('data-rearing', ''); // over his neighbours while he is up (styles.css)
-      play.raised.push(up);
-      moveCard(card, k.frames, k.ms, play.speed);
-    });
+  const { t } = play;
+  if (!play.begun) { play.begun = true; play.sound = sfx.graveMagic(play.speed, graveMix(play.settled)); }
+  for (const r of play.risers) {
+    if (r.done || t < r.pays[0]! - REAR_LEAD) continue;
+    r.done = true;
+    const card = play.cards[r.j], k = rearKeys(r);
+    if (!card) continue;
+    if (r.up >= REAR) {
+      const el = card.closest('.unit') ?? card; // outside a fight the card is its own slot
+      el.setAttribute('data-rearing', ''); // over his neighbours while he is up (styles.css)
+      play.raised.push({ el, until: r.pays[r.pays.length - 1]! + 420 });
+    }
+    moveCard(card, k.frames, k.ms, play.speed);
   }
-  if (play.raised.length && t >= payoff.slams[payoff.slams.length - 1]!.at + 420) { for (const u of play.raised) u.removeAttribute('data-rearing'); play.raised = []; }
+  if (play.raised.some((u) => t >= u.until)) play.raised = play.raised.filter((u) => { if (t < u.until) return true; u.el.removeAttribute('data-rearing'); return false; });
   for (; play.next < play.hits.length && play.hits[play.next]!.at <= t; play.next++) {
     const { j } = play.hits[play.next]!, el = play.cards[j];
-    if (el && !payoff.givers.includes(j)) moveCard(el, PUNCH, STRUCK_MS, play.speed);
+    if (el && !play.risers.some((r) => r.j === j)) moveCard(el, PUNCH, STRUCK_MS, play.speed);
   }
 }
 
-/** The cards flashing as the wave reaches them, never their numbers. One card is copied a frame, well before its light is due. */
+/** The cards flashing as their buff reaches them, never their numbers. One card is copied a frame, well before its light is due. */
 function light(play: Play): void {
   let painting = play.t > 200;
   play.lits.forEach((l, j) => {
@@ -201,24 +231,24 @@ function light(play: Play): void {
     if (painting && !l.painted && cardReady(l.el)) { painting = false; l.painted = true; l.cut.setCard(paintCard(l.el, true, levelBox(l.el, 0)), pixiFx.renderer); }
     let b = -1;
     for (const h of play.hits) if (h.j === j && play.t >= h.at) b = play.t - h.at;
-    const s = play.payoff.givers.includes(j) ? rearPose(play.t, mine(play.payoff, play.payoff.givers.indexOf(j))).sx : struckScale(b);
+    const r = play.risers.find((x) => x.j === j), s = r ? riserPose(r, play.t).sx : struckScale(b);
     l.cut.drawLit(l.x, play.payoff.y, s, b < STRUCK_MS ? struckFlash(b) : 0, struckTint(b));
   });
 }
 
-/** One Echo's Overflow, paid out by every Squatimus on that board. */
+/** One Echo's Overflow, paid out by every Overflow card on that board. */
 export function playWraiths(o: WraithOpts): WraithPlan {
   const speed = o.speed !== undefined && o.speed > 0 && Number.isFinite(o.speed) ? o.speed : 1, delay = Math.max(0, o.delayMs ?? 0);
-  const slams = slamsFor(o.bodies.length, o.givers.length), idx = new Map(o.row.map((c, i) => [c.uid, i]));
-  const givers = o.givers.map((g) => idx.get(g) ?? -1);
-  const laid = typeof document === 'undefined' || slams.length === 0 ? null : layOut(o.row);
+  const s = settle(o.bodies.length, o.payers, o.gifts), idx = new Map(o.row.map((c, i) => [c.uid, i]));
+  const laid = typeof document === 'undefined' || o.bodies.length === 0 || o.payers.length === 0 ? null : layOut(o.row);
   const x = (uid: string): number | null => { const i = idx.get(uid); return i === undefined ? null : laid ? laid.xs[i]! : i * PITCH; };
   const at = (body: number, giver: string, uid: string): number => {
-    const g = o.givers.indexOf(giver), s = slams[slamOf(body, Math.max(0, g), o.bodies.length, o.givers.length)] ?? { at: OVERFLOW.slam }, a = x(o.givers[(s as Slam).giver ?? 0] ?? giver), b = x(uid);
-    return delay + (a === null || b === null ? s.at : waveAt(s as Slam, b - a));
+    // The wave that carries it may be another Squatimus's (more than two of them share two slams).
+    const by = s.squats.includes(giver) ? s.squats[Math.min(s.squats.indexOf(giver), OVERFLOW.cap - 1)]! : giver, a = x(by), b = x(uid);
+    return delay + s.at(body, giver, a === null || b === null ? 0 : b - a);
   };
-  const last = Math.max(delay + OVERFLOW.slam, ...o.row.flatMap((c) => o.bodies.flatMap((_, b) => o.givers.map((g) => at(b, g, c.uid)))));
-  if (laid && pixiFx.renderer !== null && speed <= MAX_SPEED && givers.every((g) => g >= 0)) open(o, laid, slams, givers, speed, delay);
+  const last = Math.max(delay + OVERFLOW.slam, ...o.gifts.map((g) => at(g.body, g.giver, g.to)));
+  if (laid && pixiFx.renderer !== null && speed <= MAX_SPEED && o.payers.every((p) => idx.has(p.uid))) open(o, laid, s, idx, speed, delay);
   return { at, last };
 }
 

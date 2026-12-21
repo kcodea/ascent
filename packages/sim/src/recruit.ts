@@ -4542,7 +4542,10 @@ export function fireSummonOverflow(state: RunState, body?: { cardId: string; gol
       if (!body) continue;
       const own = { attack: Math.max(0, c.attack - was.attack), health: Math.max(0, c.health - was.health) };
       const overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), ...(own.attack > 0 || own.health > 0 ? { own } : {}) };
-      for (const rec of state.recruitBuffFx.slice(from)) if (rec.sourceUid === c.uid) rec.overflow = overflow;
+      const given = state.recruitBuffFx.slice(from).filter((rec) => rec.sourceUid === c.uid);
+      for (const rec of given) rec.overflow = overflow;
+      // It buffed only ITSELF: `captureBuffFx` records no self-buff, so this one does (display only; no live card does this yet).
+      if (given.length === 0 && overflow.own) state.recruitBuffFx.push({ sourceUid: c.uid, targetUid: c.uid, ...overflow.own, sourceCardId: c.cardId, sourceTribe: c.tribe, kind: 'minion', overflow });
     }
   }
 }
@@ -18459,6 +18462,13 @@ function withRecruitTrigger(
     // begin/end rather than withTrigger so the handle survives for the empty-scope discard below.
     // CHOREOGRAPHER PR 1: forward the identity fields verbatim (the primitive must not drop them).
     return (): void => {
+        // Everything an Overflow inside this trigger gave (R-SQUATIMUS-WRAITHS-01): a watcher's gift to itself rides on its first record.
+        const overflowGifts = state.recruitBuffFx.slice(buffStart).flatMap((r) => {
+          const o = r.overflow, uid = r.sourceUid;
+          if (!o || !uid) return [];
+          const gift = (to: string) => ({ uid, cardId: r.sourceCardId, n: o.n, body: o.cardId, to, ...(o.golden ? { golden: true as const } : {}), ...(o.from ? { from: o.from } : {}) });
+          return o.own ? [gift(r.targetUid), gift(uid)] : [gift(r.targetUid)];
+        }).filter((o, i, all) => all.findIndex((x) => x.uid === o.uid && x.n === o.n && x.to === o.to) === i);
         for (const [uid, was] of before) {
           const now = state.board.find((c) => c.uid === uid) ?? state.hand.find((c) => c.uid === uid);
           if (!now) continue;
@@ -18485,8 +18495,7 @@ function withRecruitTrigger(
           const castByRune = castSpellId && castActor?.kind === 'rune' ? castActor.id : undefined;
           const castByUid = castSpellId && castActor?.kind === 'minion' ? castActor.uid : undefined;
           const shouts = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.targetUid === uid && r.shoutFires && r.sourceUid ? [{ uid: r.sourceUid, cardId: r.sourceCardId, fires: r.shoutFires }] : []));
-          const overflows = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.overflow && r.sourceUid && (r.targetUid === uid || r.sourceUid === uid) ? [{ uid: r.sourceUid, cardId: r.sourceCardId, n: r.overflow.n, body: r.overflow.cardId, ...(r.overflow.golden ? { golden: true as const } : {}), ...(r.overflow.from ? { from: r.overflow.from } : {}) }] : []))
-            .filter((o, i, all) => all.findIndex((x) => x.uid === o.uid && x.n === o.n) === i); // a watcher's own gain reads every record it made
+          const overflows = overflowGifts.some((o) => o.to === uid) ? overflowGifts : [];
           collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}), ...(overflows.length ? { overflows } : {}) });
         }
         // Cards this trigger put in hand (conjures / grants), in arrival order.

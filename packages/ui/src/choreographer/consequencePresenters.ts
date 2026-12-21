@@ -51,7 +51,7 @@ export interface PresenterContext {
   shoutGain?: (shouts: readonly { uid: string; cardId: string; fires: number }[], uid: string, gain: { attack: number; health: number }) => boolean;
   /** A gain an OVERFLOW minion gave because a summoned one had no room (`statsChanged.overflows`): its card may present it itself
    *  (Squatimus, R-SQUATIMUS-WRAITHS-01). Returns whether it did; false keeps the ordinary path. Optional. */
-  overflowGain?: (overflows: readonly { uid: string; cardId: string; n: number; body: string; golden?: true; from?: string }[], uid: string, gain: { attack: number; health: number }) => boolean;
+  overflowGain?: (overflows: readonly { uid: string; cardId: string; n: number; body: string; to: string; golden?: true; from?: string }[], uid: string, gain: { attack: number; health: number }) => boolean;
   /** The run-wide shop buff rose this beat (Staff of Guel, however it was cast): the shop-wide effect
    *  (`shopBuffAll`, the same cue the Shop and the legacy End of Turn play). Optional. */
   shopBuffAll?: (attack: number, health: number, sourceCardId: string | undefined) => void;

@@ -1,46 +1,56 @@
-/** WHAT SQUATIMUS PAYS OUT IN A FIGHT (R-SQUATIMUS-WRAITHS-01), read off the replay's own events: one `Payout` for each Echo. Pure. */
+/** WHAT AN OVERFLOW PAYS OUT IN A FIGHT (R-SQUATIMUS-WRAITHS-01), read off the replay's own events: one `Payout` for each Echo. Pure. */
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../choreo/compile';
 import { type NoRoom, overflowOf } from '../choreo/overflowBodies';
-import { OVERFLOW, slamsFor, SQUATIMUS_ID, waveAt } from './overflowTiming';
+import { type Payer, payersOf } from './overflowKind';
+import { type Settled, settle } from './payoff';
+import { OVERFLOW } from './overflowTiming';
 
 export interface PaidBuff { /** Its place in the log. */ i: number; body: number; giver: string; target: string; gain: number }
-export interface Payout { echo: number; side: 'player' | 'enemy'; bodies: NoRoom[]; givers: string[]; buffs: PaidBuff[]; /** Its first buff. */ start: number }
+export interface Payout { echo: number; side: 'player' | 'enemy'; bodies: NoRoom[]; /** The cards that pay, in the game's own order. */ payers: Payer[]; buffs: PaidBuff[]; /** Its first buff. */ start: number }
 
-/** Every Echo that had no room for a body while a Squatimus stood on that board, in the order they happen. */
+/** Every Echo that had no room for a body while a card with a payoff here stood on that board, in the order they happen. */
 export function payoutsOf(events: readonly CombatEvent[], cardIds: ReadonlyMap<string, string>): Payout[] {
-  const by = new Map<number, Payout>();
+  const by = new Map<number, { i: number; b: NoRoom; giver: string; to: string; cardId: string | undefined; gain: number }[]>();
   events.forEach((e, i) => {
     const b = e.type === 'buff' ? overflowOf(e) : undefined;
-    if (!b || e.type !== 'buff' || cardIds.get(e.source) !== SQUATIMUS_ID) return;
-    let p = by.get(b.echo);
-    if (!p) by.set(b.echo, (p = { echo: b.echo, side: b.side, bodies: [], givers: [], buffs: [], start: i }));
-    let body = p.bodies.findIndex((x) => x.n === b.n);
-    if (body < 0) body = p.bodies.push(b) - 1;
-    if (!p.givers.includes(e.source)) p.givers.push(e.source);
-    p.buffs.push({ i, body, giver: e.source, target: e.target, gain: Math.max(0, e.attack) + Math.max(0, e.health) });
+    if (!b || e.type !== 'buff') return;
+    const l = by.get(b.echo), g = { i, b, giver: e.source, to: e.target, cardId: cardIds.get(e.source), gain: Math.max(0, e.attack) + Math.max(0, e.health) };
+    if (l) l.push(g); else by.set(b.echo, [g]);
   });
-  return [...by.values()];
+  return [...by].flatMap(([echo, all]): Payout[] => {
+    const payers = payersOf(all), ours = all.filter((g) => payers.some((p) => p.uid === g.giver));
+    if (ours.length === 0) return [];
+    const bodies: NoRoom[] = [];
+    const buffs = ours.map((g): PaidBuff => {
+      let body = bodies.findIndex((x) => x.n === g.b.n);
+      if (body < 0) body = bodies.push(g.b) - 1;
+      return { i: g.i, body, giver: g.giver, target: g.to, gain: g.gain };
+    });
+    return [{ echo, side: ours[0]!.b.side, bodies, payers, buffs, start: ours[0]!.i }];
+  });
 }
+export const settledOf = (p: Payout): Settled => settle(p.bodies.length, p.payers, p.buffs.map((b) => ({ body: b.body, giver: b.giver, to: b.target })));
 export const payoutsIn = (l: readonly Payout[], m: { start: number; end: number } | undefined): Payout[] => (m && l.length ? l.filter((p) => p.buffs.some((b) => b.i >= m.start && b.i < m.end)) : []);
 /** The payout that begins with this moment, if one does. */
 export const payoutFrom = (l: readonly Payout[], m: { start: number; end: number } | undefined): Payout | undefined => (m ? l.find((p) => p.start >= m.start && p.start < m.end) : undefined);
 
 /** How long the bodies wait after the first arrival starts to land: they leap with it. */
 export const LEAP_AFTER_ARRIVAL_MS = 80;
-/** The Squatimuses paying out in this stretch of the log. */
+/** The cards paying out an Overflow of their own in this stretch of the log. */
 export function wraithGivers(m: { start: number; end: number }, events: readonly CombatEvent[], cardIds: ReadonlyMap<string, string> | undefined): ReadonlySet<string> {
-  const out = new Set<string>();
-  for (let i = m.start; i < m.end; i++) { const e = events[i]; if (e?.type === 'buff' && overflowOf(e) && cardIds?.get(e.source) === SQUATIMUS_ID) out.add(e.source); }
-  return out;
+  const gifts: { giver: string; cardId: string | undefined; to: string }[] = [];
+  for (let i = m.start; i < m.end; i++) { const e = events[i]; if (e?.type === 'buff' && overflowOf(e)) gifts.push({ giver: e.source, cardId: cardIds?.get(e.source), to: e.target }); }
+  return new Set(gifts.length ? payersOf(gifts).map((p) => p.uid) : []);
 }
 
 /** One place along a full row, in the effect's own units. */
 export const PITCH = 212;
 /** When the last number of a payout goes up, for a full row: `playWraiths` measures the real one, this is known before anything is drawn. */
 export function payoutLast(p: Payout): number {
-  const row = [...new Set(p.buffs.map((b) => b.target))], far = Math.max(0, row.length - 1);
-  return Math.max(OVERFLOW.slam, ...slamsFor(p.bodies.length, p.givers.length).map((s) => { const g = Math.max(0, row.indexOf(p.givers[s.giver] ?? '')); return waveAt(s, Math.max(g, far - g) * PITCH); }));
+  const s = settledOf(p), row = [...new Set(p.buffs.filter((b) => s.squats.includes(b.giver)).map((b) => b.target))], far = Math.max(0, row.length - 1);
+  const reach = (uid: string): number => { const g = Math.max(0, row.indexOf(uid)); return Math.max(g, far - g) * PITCH; };
+  return Math.max(OVERFLOW.slam, ...p.buffs.map((b) => s.at(b.body, b.giver, s.squats.includes(b.giver) ? reach(b.giver) : 0)));
 }
 /** A swing may already be winding up while the last wave rolls: its hit still comes after the last number. */
 const WINDUP_OVERLAP_MS = 240;

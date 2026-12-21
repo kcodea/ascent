@@ -2432,7 +2432,7 @@ export function useCombatReplay(
   const grimPlaysRef = useRef(new Map<number, SkullHandle>());
   /** Jensen & Fi's gifts by the log index of their blast (R-JENSEN-GIFT-01), each told when the killer goes. */
   const giftPlaysRef = useRef(new Map<number, GiftHandle>());
-  /** What Squatimus is paying out, by Echo (R-SQUATIMUS-WRAITHS-01): its times, and when they started (performance.now). */
+  /** What an Overflow is paying out, by Echo (R-SQUATIMUS-WRAITHS-01): its times, and when they started (performance.now). */
   const payoutPlaysRef = useRef(new Map<number, { plan: WraithPlan; born: number }>());
   // Combat-lifetime timers for a dying unit's Echo spike VOLLEYS (Fel Spikes). Each spray is launched from the
   // death beat but its later volleys fire whole beats later (one `ECHO_PASS_GAP_MS` apart), AFTER the replay has
@@ -2929,7 +2929,7 @@ export function useCombatReplay(
   const grimFires = useMemo(() => planGrimFires(events, cardIds, unitSides), [events, cardIds, unitSides]);
   // JENSEN & FI'S PARTING GIFT (R-JENSEN-GIFT-01): every time they blow up what killed them.
   const gifts = useMemo(() => planGifts(events), [events]);
-  // SQUATIMUS'S OVERFLOWS (R-SQUATIMUS-WRAITHS-01): every Echo with no room he pays out. Their pictures are made as the fight opens.
+  // THE OVERFLOWS (R-SQUATIMUS-WRAITHS-01): every Echo with no room that Squatimus, Bicycle Bob or Flowing Monk pays out. Their pictures are made as the fight opens.
   const payouts = useMemo(() => payoutsOf(events, cardIds), [events, cardIds]);
   useEffect(() => { if (payouts.length) warmBodies(payouts.flatMap((p) => p.bodies)); }, [payouts]);
 
@@ -3047,8 +3047,8 @@ export function useCombatReplay(
   }, [events, cardIds, unitSides, findEl]);
 
   /**
-   * SQUATIMUS PAYS OUT AN OVERFLOW in this stretch of the log (R-SQUATIMUS-WRAITHS-01): the bodies with no room leap from where they
-   * were summoned, and each of his gifts is written to `strikes` (wall ms) at the moment his wave reaches that minion. One play an
+   * AN OVERFLOW IS PAID OUT in this stretch of the log (R-SQUATIMUS-WRAITHS-01): the bodies with no room leap from where they
+   * were summoned, and each gift is written to `strikes` (wall ms) at the moment its wave or ribbon reaches that minion. One play an
    * Echo, however many beats the log spreads it over. Returns the buffs it took; every other one keeps its own effect.
    */
   const payOverflow = useCallback((m: { start: number; end: number }, strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<number> => {
@@ -3057,11 +3057,12 @@ export function useCombatReplay(
       let play = payoutPlaysRef.current.get(p.echo);
       if (!play) {
         const source = p.bodies[0]?.source, el = source ? findEl(source) : null, was = source ? lastRectRef.current.get(source) : undefined;
-        const paid = new Set(p.buffs.map((b) => b.target).concat(p.givers)); // he gives to everyone still standing
+        // Squatimus gives to everyone still standing; without him, whoever is.
+        const all = p.payers.some((x) => x.kind === 'all'), paid = new Set(p.buffs.map((b) => b.target).concat(p.payers.map((x) => x.uid)));
         const row = (p.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
         play = { born: now, plan: playWraiths({
-          givers: p.givers, bodies: p.bodies, enemy: p.side === 'enemy', speed, from: was?.cx ?? (el ? layoutRectOf(el).cx : null),
-          row: row.filter((u) => paid.has(u.uid)).map((u) => ({ uid: u.uid, el: findEl(u.uid) })),
+          payers: p.payers, gifts: p.buffs.map((b) => ({ body: b.body, giver: b.giver, to: b.target })), bodies: p.bodies, enemy: p.side === 'enemy', speed, from: was?.cx ?? (el ? layoutRectOf(el).cx : null),
+          row: row.filter((u) => paid.has(u.uid) || (!all && u.health > 0 && !u.ghost && !u.ghostLeaving)).map((u) => ({ uid: u.uid, el: findEl(u.uid) })),
         }) };
         payoutPlaysRef.current.set(p.echo, play);
         consequenceLedgerRef.current.note(now, (play.plan.last + STEP_ROLL_MS) / speed);
@@ -3714,8 +3715,8 @@ export function useCombatReplay(
     if (shown && shown.primary.type !== 'attack') d = Math.max(d, clangBeatMs(clangSwings(events, shown, cardIds)) / combatSpeedRef.current);
     // …and every horn Warhorn Captain sounds in this beat, so two Shouts are seen as two (R-CAPTAIN-HORN-01).
     if (shown && shown.primary.type !== 'attack') d = Math.max(d, hornBeatMs(hornFires(events, shown, cardIds)) / combatSpeedRef.current);
-    // SQUATIMUS'S OVERFLOW (R-SQUATIMUS-WRAITHS-01): the bodies leap as the first arrival lands, and nothing follows until the last
-    // number his waves carry has gone up.
+    // AN OVERFLOW (R-SQUATIMUS-WRAITHS-01): the bodies leap as the first arrival lands, and nothing follows until the last
+    // number it carries has gone up.
     if (shown && next.kind === 'buffWave' && shown.primary.type === 'summon' && payoutFrom(payouts, next)) d = Math.min(d, LEAP_AFTER_ARRIVAL_MS / combatSpeedRef.current);
     if (shown) for (const p of payoutsIn(payouts, shown)) {
       const play = payoutPlaysRef.current.get(p.echo);
@@ -3900,7 +3901,7 @@ export function useCombatReplay(
       (cardId, on) => !!CARD_INDEX[cardId]?.effects?.some((f) => f.on === on),
       (cardId, trigger) => canPlayDefs() && triggerFxFor(cardId, trigger) !== null,
     );
-    const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.givers)); // Squatimus's own effect stands in for his pulse and its sound (R-SQUATIMUS-WRAITHS-01)
+    const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.payers.map((x) => x.uid))); // an Overflow card's own effect stands in for its pulse and its sound (R-SQUATIMUS-WRAITHS-01)
     for (const uid of pulseScan.pulse) if (!payers.has(uid)) trig.add(uid);
     const firedUids = new Set(pulseScan.fired);
     // WATCHER pulse: on an attack beat, a non-attacker unit (any side, mirroring the trigger scan) that fired

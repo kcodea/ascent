@@ -31,7 +31,7 @@ import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
-import { ALE_IDS, spellRefusesTarget } from '@game/core';
+import { ALE_IDS, forkBaseId, isCardOrFork, spellRefusesTarget } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
@@ -456,7 +456,7 @@ function shopLandDelay(run: RunState, e: RunState['recruitBuffFx'][number]): num
   if (isGrimGift(e)) return SKULL.hit; // his shard (R-GRIM-SKULL-01)
   if (isWraithGift(e)) return giftLandMs(e, boardPlaces(run, e)); // …or an Overflow's wave or ribbon (R-SQUATIMUS-WRAITHS-01)
   if (e.spellId === 'sp_dragonflame') return BREATH.land;
-  if (e.spellId === 'growth') return SEED_HOLD_MS;
+  if (isCardOrFork(e.spellId, 'growth')) return SEED_HOLD_MS;
   if (e.spellId === 'sparkplug') return STAR_HOLD_MS;
   if ((run.auraFx ?? []).some((a) => a.tribe === 'demon') && grinsInShop(run.board, e)) return GRIN.hit;
   if (isHornFx(e)) { // …and a Dwarf's waits for Warhorn Captain's light: the farther, the later (cards stand about 210 apart)
@@ -526,7 +526,7 @@ const EMPTY_LASSO_EVENTS: readonly LassoSteal[] = [];
 const RUBY_AIM_SPELL_IDS: ReadonlySet<string> = new Set(['rubytransfer']);
 function playsRubyAim(def: (typeof CARD_INDEX)[string] | undefined): boolean {
   if (!def) return false;
-  return def.ruby === true || RUBY_AIM_SPELL_IDS.has(def.id);
+  return def.ruby === true || RUBY_AIM_SPELL_IDS.has(forkBaseId(def.id)); // a Season 1 fork too
 }
 
 // Shop offers + warband minions are the cards that slide during a drag/reorder (GSAP Flip targets).
@@ -6715,7 +6715,7 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isCardOrFork(e.spellId, 'growth') || e.spellId === 'sparkplug');
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
     // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
@@ -6751,7 +6751,7 @@ export function Recruit() {
       if (wrapWave && !grinAt.has(e.targetUid) && links.some((l) => l.wrap && l.buffs.includes(e))) grinAt.set(e.targetUid, linkAt(e));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
-      if (breathed && e.spellId === 'growth' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
+      if (breathed && isCardOrFork(e.spellId, 'growth') && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
       // …and a Waking Rift: the number waits for its first star (R-WAKING-RIFT-STARFALL-01).
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
     }
@@ -9773,7 +9773,7 @@ export function Recruit() {
       }
     }
     // GROWTH: each number goes up as its seeds land, and keeps climbing while more casts follow (R-GROWTH-SEEDS-01).
-    if (cardId === 'growth') {
+    if (isCardOrFork(cardId, 'growth')) {
       for (const r of recipients) {
         const mine = spellHits.filter((e) => e.targetUid === r.uid);
         holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },

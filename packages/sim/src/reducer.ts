@@ -6300,7 +6300,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
     for (const m of result.initial.player) bodies.set(m.uid, m.cardId);
     for (const e of result.events) if (e.type === 'summon' && e.side === 'player') bodies.set(e.minion.uid, e.minion.cardId);
     const grown = result.events.filter((e) =>
-      e.type === 'toHand' && e.side === 'player' && e.cardId === 'growth'
+      e.type === 'toHand' && e.side === 'player' && season1ForkBase(e.cardId) === 'growth' // the Season 1 fork too
       && e.source && bodies.get(e.source) === 'd2_scalefeather').length;
     // +1 per Growth per copy held (recurring family, owner 2026-08-27).
     if (grown > 0) { procRuneId(s, 'rune_living_growth'); s.growthBonus = (s.growthBonus ?? 0) + grown * runeStacksOf(s, 'rune_living_growth'); }
@@ -8771,13 +8771,13 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
     case 'runeRedStorm': {
       // "Get a Veinstorm." on pickup (a rune reward is never dropped to a full hand), then the cast rider below.
       s.runeRedStorm = true;
-      const vs = CARD_INDEX['veinstorm'];
+      const vs = CARD_INDEX[forkedCardId(setIdOf(s), 'veinstorm')]; // the pinned set's fork when it has one (Season 1)
       if (vs) conjureToHand(s, [vs], 1, true);
       break;
     }
     case 'runeStormingVeins': {
       s.runeStormingVeins = (s.runeStormingVeins ?? 0) + r.extra; // +2 per copy held (repeat family)
-      const vs = CARD_INDEX['veinstorm'];
+      const vs = CARD_INDEX[forkedCardId(setIdOf(s), 'veinstorm')]; // the pinned set's fork when it has one (Season 1)
       if (vs) conjureToHand(s, [vs], 1, true);
       break;
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import {
   combatSide, makeRng, simulate, socTwilightExtraFires, stripNextCombatBanks,
   type BoardMinion, type CombatEvent, type CombatResult, type CombatSideState, type MinionSnapshot, type QuestCombatMods,
@@ -146,8 +146,10 @@ function serveAsEnemy(snap: BoardSnapshot, round = snap.wave, me: BoardMinion[] 
   return { r, side: seat.state, minions: seat.minions };
 }
 
+/** The spells cast at Start of Combat, by BASE id: a set 6 run's beat names its own fork (`s6_rallyoffensive`), which
+ *  `season1ForkBase.test.ts` checks (R-S6-FORK-BASE-01). These tests are about the bank carrying over, not which card shows. */
 const casts = (r: CombatResult, side: 'player' | 'enemy'): string[] =>
-  r.events.flatMap((e) => (e.type === 'bankedCast' && e.side === side ? [e.spellId] : []));
+  r.events.flatMap((e) => (e.type === 'bankedCast' && e.side === side ? [season1ForkBase(e.spellId)] : []));
 
 describe('next-combat spells — the PLAYER\'s own fight is unchanged (before/after, every spell)', () => {
   for (const c of CASES) {

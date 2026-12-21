@@ -3643,6 +3643,26 @@ keeps the roster and the rune pool it had.
 - The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
   set, and today only Cascades has cards that use the new ones.
 
+### Season 1 (Set 6): developers only (built 2026-12-21)
+
+**Not live.** `set6` is switched off; every player game is still a Cascades game. The full card list, the draft patch notes
+and what is left are in [`season-1.md`](season-1.md). The rules it adds:
+
+- **Changed cards are copies.** A card Season 1 changes is its own card (`s6_<base id>`), so the Cascades and Outskirts
+  versions keep their numbers and text. The copy keeps everything the game does for its base card: effects, sounds,
+  voice lines, runes that name it, art and framing (R-S6-FORK-BASE-01). A rune, quest or spell that hands out a changed
+  card hands out the Season 1 copy in a Season 1 game.
+- **Six tribes** (Beast, Demon, Dragon, Dwarf, Kobold, Undead); each game draws five. Otherwise it follows The Outskirts' rules.
+- **Subject 1 gains stats only from its neighbours** (R-S6-SUBJECT1-01). A gain aimed at it does nothing. When a minion
+  beside it gains stats, it gains the same (double if Gilded). Two or more side by side pass a gain along, each taking any
+  one gain once. In combat the gains last for that fight; an Engraved Subject 1 keeps its combat stats, as any minion does.
+- **Season 1 Grim** counts every Grim that has died this game, in the Shop and in combat, and prints the live number. A
+  dying Grim does not count itself.
+- **Suulomades** adds a cast to a targeted spell, Ruby, or aimed Whisper or Gift cast from hand on a Dragon.
+- **Isaac and Two-Tusk** summon their Decoy the moment an attack is aimed at them, so the Decoy takes that same attack.
+- **Black Ice** has Taunt only while it has Ward. **Shelly Shields** throws back the first hit it takes each combat.
+- **Grand Architect** makes your Equipment free while it is on your board.
+
 ### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
 
 **Not the run-level quests.** The archived quest system below (`QUEST_DEFS`, `activeQuests`), the hero quests and

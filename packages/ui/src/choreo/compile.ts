@@ -4,6 +4,8 @@ import { momentDeathWait } from './deathWait';
 import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart, wardGainSplitEnd } from './hitReactions';
 import { isJoinedShout } from './dawnclawCalls';
+import { giftEnd } from './partingGift';
+import { isGiftHit } from '../jensenGift/giftTiming';
 import { isQuestBeat } from './questBeats';
 
 /**
@@ -185,12 +187,15 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       if (prev.kind === 'buffWave' && !prev.hitReaction) { const n = chainTickCount(events, prev.start, prev.end); if (n > 1) prev.ticks = n; }
       continue;
     }
-    if (w !== undefined) {
+    if (giftEnd(events, start) > start) {
+      // Jensen & Fi's blast is its own beat: the killer stands until it goes off (R-JENSEN-GIFT-01). MUST mirror `buildBeats`.
+      i = giftEnd(events, start);
+    } else if (w !== undefined) {
       // A presentation WAVE (multi-pass AoE echo — Fel Spikes): the whole pass — its volley of damage, the
       // reactor buffs it fires, its deaths — shares one wave id and collapses into ONE moment regardless of
       // event type; the next pass (a new id) is its own moment (a pause between waves). MUST mirror `buildBeats`
       // (the equivalence oracle) exactly. Real logs today carry no wave tags, so equivalence is untouched.
-      while (i < events.length && events[i]!.wave === w) i++;
+      while (i < events.length && events[i]!.wave === w && !(i > start && isGiftHit(events[i]))) i++;
       // The pass's REACTIONS (a Demon's landed hits buffing through Rad Rachel / Ruinous Lord / Todd) are their own
       // beat, right after the pass (R-DEMON-DMG-BEATS-01). MUST mirror `buildBeats`.
       const split = hitReactionStart(events, start, i);
@@ -208,7 +213,7 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       // `i > start` so a run always keeps its OWN opening damage — it is only a LATER swing's first damage
       // that starts a new moment.
       while (i < events.length && events[i]!.wave === undefined && (rules.collapse.has(events[i]!.type) || isRider(events[i]!))
-        && !(i > start && opensSwing[i])) i++;
+        && !(i > start && (opensSwing[i] || isGiftHit(events[i])))) i++;
     } else if (rules.collapseRuns.has(t)) {
       while (i < events.length && events[i]!.wave === undefined && (events[i]!.type === t || isRider(events[i]!))) i++;
     } else if (t === 'attack') {

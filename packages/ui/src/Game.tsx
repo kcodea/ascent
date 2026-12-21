@@ -11,9 +11,11 @@ import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
 import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
+import { warmRachelHorns } from './rachelHorns/hornsFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
+import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
@@ -312,9 +314,11 @@ export function Game() {
     warmCaptainHorn(); // Warhorn Captain's Shout: its shaders linked and its sounds decoded before the first one
     warmEchoAgain(); // Sylus's repeats: the same, for his smoke and the ghost
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
+    warmRachelHorns(); // Rad Rachel's Lightning Horns: its shaders linked and one stage built before her first trigger
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
+    warmPartingGift(); // Jensen & Fi's dynamite: the same
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same

@@ -83,10 +83,19 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
   d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
+  dm_radrachel: [
+    'fx/combo-heavy',
+    'fx/rr-zap',
+  ],
   grim: [
     'fx/ancient-tendril-death-hit',
     'fx/grim-eyes-ignite',
     'fx/rise-low-bell',
+  ],
+  jenkins: [
+    'fx/combo-boom',
+    'fx/fireworks-boom',
+    'fx/fireworks-fuse',
   ],
 };
 

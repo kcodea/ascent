@@ -281,6 +281,7 @@ import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
+import { stormHold } from './rachelHorns/hornsFx';
 import { shopFuse } from './flashoverFuse/fuseFx';
 import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
 import { FUSE } from './flashoverFuse/fuseDraw';
@@ -8658,6 +8659,7 @@ export function Recruit() {
           clangHeld = true;
           return;
         }
+        if (stormHold(from, uid, attack, health)) { clangHeld = true; return; }
         if (fuse?.()) clangHeld = true; // the fuse's Attack waits
         // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01), and the number waits for its shard.
         if (from.cardId === GRIM_ID && grimGain(from.uid, source, uid, attack, health)) return;

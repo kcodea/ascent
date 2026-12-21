@@ -5,6 +5,7 @@
 import type { CombatEvent } from '@game/core';
 import { ownStrikeAt } from '../choreo/channels/rallyFired';
 import { type Beat, meleePairOfImpact } from '../combatBeats';
+import { isGiftHit } from '../jensenGift/giftTiming';
 
 /** The one card this belongs to. Another minion with Cleave keeps the Cleave it has. */
 export const BRAKKA_ID = 'dw_brakka';
@@ -30,7 +31,7 @@ const LANDS = new Set<CombatEvent['type']>(['dmg', 'shield', 'wardDowngrade']);
 /** Whether `b` is the rest of the blow `a` began. The log puts a Ward broken before the first wound in a moment of its own, so
  *  one swing into a Warded minion and a bare one is two moments; the Clean Cut lands them together. */
 export const sameBlow = (a: Span | undefined, b: Span | undefined, events: readonly CombatEvent[]): boolean =>
-  !!a && !!b && a.end === b.start && LANDS.has(a.primary.type) && LANDS.has(b.primary.type) && a.primary.wave === undefined && b.primary.wave === undefined
+  !!a && !!b && a.end === b.start && !isGiftHit(b.primary) && LANDS.has(a.primary.type) && LANDS.has(b.primary.type) && a.primary.wave === undefined && b.primary.wave === undefined
   && events[a.start]?.step !== undefined && events[a.start]!.step === events[b.start]?.step;
 
 /** The Brakka whose blow moment `i` is, or null. */

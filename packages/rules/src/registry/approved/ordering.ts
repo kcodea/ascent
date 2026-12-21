@@ -1524,4 +1524,61 @@ export const ORDERING_RULES: GameRule[] = [
       + 'every gain is 1.2 of those, about -26 dB, inside the -20 to -27 dB of the game\'s other special effects.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/dawnclawCalls.test.ts', 'packages/ui/src/choreographer/shoutChainDawnclawMykel.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-JENSEN-GIFT-01',
+    title: 'Jensen & Fi\'s Deathrattle is the Parting Gift: their dynamite lands on the killer, and the killer leaves the board exactly as it blows',
+    statement:
+      'When Jensen & Fi\'s Deathrattle destroys the minion that killed them, the game\'s purple Echo skull plays first. On its burst a soft gold ring pulses out of their empty place, and their bundle of dynamite, fuse lit, '
+      + 'tumbles across the table toward the killer, rising toward the viewer (bigger, its shadow sliding away). It bounces once just short with a puff of pale dust at 330 ms, drops onto the killer at 440 ms '
+      + 'with a second puff and a small jolt, and sits there while the fuse burns down and the killer trembles more and more in a growing warm glow. At 682 ms it blows: a fireball, the killer\'s card goes white '
+      + 'hot and bursts into pieces, the other cards are knocked away a little and settle, and it is all gone by about 1350 ms. The killer\'s card and its numbers stay on the board until that blast and leave '
+      + 'with it, never before; no damage number is shown for it. Jensen & Fi\'s place stays open until it has gone off. The board is never darkened, the dust and smoke are pale, and the blast and the pieces '
+      + 'lie under the other cards so no stat badge is covered. Whatever the killer does when it dies (its own Deathrattle, a Rise or Rebirth) plays after the blast, in the engine\'s order. '
+      + 'With no killer left to destroy (no killer, or it fell too) nothing is thrown and the fight looks as it did. It is the same on both sides and at every combat speed; a Skip draws nothing and ends on the same board. '
+      + 'Sound, Fuse and big bang: a throw, the lit fuse, a bounce, a thud as it lands, then fireworks and a big boom at the blast, no louder than the game\'s other special effects. Their voice lines are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it from the concept page (voice typing: "Jensen and fee" = Jensen & Fi)', quote: 'For Jensen and fee, the A parting gift option is fantastic, and let\'s keep that one.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, handing over his own picture of the bundle (Reference Art/dynamite.webp), shipped cropped and small as packages/ui/src/jensenGift/dynamite.webp with its painted spark taken out so the live one burns there', quote: 'i created a new dynamite image to use instead of the one you cut out' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effect sounds', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/ui/src/jensenGift/giftFx.ts; packages/ui/src/jensenGift/giftDraw.ts; packages/ui/src/jensenGift/giftMix.ts; packages/ui/src/jensenGift/dynamiteArt.ts; packages/ui/src/choreo/partingGift.ts; packages/ui/src/choreo/compile.ts + combatBeats.ts (the blast is its own beat); packages/ui/src/choreo/doomedDeaths.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/styles.css (data-blown)' },
+    ],
+    contentIds: ['jenkins'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/jensen-parting-gift). PARTIAL: which hits are a gift and who threw it, the blast as its own moment in both compilers, the beat clock waiting for the fuse, the pose times, '
+      + 'the cleanup and the six sound gains are pinned by the test. The fight hooks were checked on filmed frames of the real game (killer across, far corner, enemy side, a Sylus repeat, a Warded and a Rising killer), '
+      + 'not by a test. The engine only destroys the killer once: a Sylus repeat after it has gone (even one that came back) throws nothing more. The sound was not heard by the builder. Its level: every gain is the approved mix times 0.38, '
+      + 'which renders exactly as loud as Grim\'s Bone and Bell over its loudest 400 ms (the blast; the fuse before it is about 6 dB quieter), so about -24 dB in the game. Phones and reduced motion take the same path as the other new effects: reduced motion keeps the cards still, a Skip draws nothing.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/jensenGift/gift.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-RACHEL-HORNS-01',
+    title: 'Rad Rachel\'s Lightning Horns: her gift runs down the row as lightning, and each number goes up as it is struck',
+    statement:
+      'When Rad Rachel gives your minions stats (a Demon dealt damage), two horns of lightning curl up from behind her card, past her top edge on your side and turned over on the enemy side, '
+      + 'and their tips strike her neighbours. The lightning jumps minion to minion, about 47 ms each, out to both ends of her row, on the table around the cards and never over the art or the stat numbers. '
+      + 'Each minion it reaches flashes white hot for a moment and two soft, slightly blurred rings leave its card, white at the centre and fading into a faint purple haze; its number goes up on that strike, not before and not after. '
+      + 'Rachel is struck at 90 ms, the last minion of a full row by about 280, and everything is gone by about 500; a small shake goes with the strike. The board is never darkened. '
+      + 'It replaces the Demon ribbon for Rachel only (Ruinous Lord, Impossible Todd and every other card keep theirs) and plays where the game already shows her reaction, so a fight is no longer for it. '
+      + 'Several triggers on one hit (two Rachels, or a Gasket Rally striking many minions) show one set of horns and one run with the numbers combined; a new trigger while her horns are still up sends a lighter run of lightning without horns. '
+      + 'It is the same in combat, the Shop and at End of Turn, on both sides, at every combat speed, and a Skip ends on the same numbers. '
+      + 'Sound, Electric, softer: a short wind-up, a soft electric zap and a touch of a heavy hit, once per trigger; a repeat plays only a quieter zap, two triggers on one moment are heard once, and a pile of them is softened and capped so it never grates over a long fight.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page, picking it', quote: 'For Rad Rachel, I really like the lightning horns option' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the rings (the Softer Rings version)', quote: 'the two rings that burst out from each unit are slightly subdued and maybe slightly blurred just a little bit, but we still have that light, bright, white, hot energy feel' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the sound', quote: 'this effect will be triggering multiple times each combat? So I want to make sure that the sound isn\'t too grating over time' },
+      { kind: 'code', ref: 'packages/ui/src/rachelHorns/hornsPlan.ts; packages/ui/src/rachelHorns/hornsDraw.ts; packages/ui/src/rachelHorns/hornsFx.ts; packages/ui/src/rachelHorns/hornsMix.ts; packages/ui/src/useCombatReplay.ts (stormRachels); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (End of Turn); packages/ui/src/sfx.ts (rachelHorns)' },
+    ],
+    contentIds: ['dm_radrachel'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/rachel-lightning-horns). PARTIAL: which buffs are hers, the hit times, the row distances, the horns\' height and direction, the lighter repeat, the picture budget, the Shop run, '
+      + 'the routing away from the stock ribbon and the sound mix and pile limits are pinned by the test. The combat and Shop hooks were checked on filmed frames of the real game (her in the middle, at an end, '
+      + 'on the enemy side, a Gasket burst and a full row of seven), not by a test. The horns reach 72% of the concept\'s height, because the game\'s two rows sit closer together than the concept\'s and the tips '
+      + 'went under the other row\'s cards. Fight length measured unchanged (about 20.4 s and 16.6 s for two seeded Demon fights, with and without it). The sound measures about -33 LUFS integrated, '
+      + 'about 3 dB under Drakko\'s heartbeat, at the level approved on the concept page.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rachelHorns/rachelHorns.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
 ];

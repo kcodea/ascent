@@ -937,6 +937,44 @@ export const CONTRACT: EquipmentDefinition = {
   gildedParams: { tribe: 'uncontrolled', count: 2 },
 };
 
+/** CULLING KNIFE, SEASON 1 (owner planner 2026-12-21): the Season 1 Umbra fork's Equipment (`s6_b2_packelder`). "Destroy
+ *  a friendly non-Beast and give its stats to your left-most Beast." The same aim (a non-Beast) and the same real Shop
+ *  death as `CULLING_KNIFE`; the heir is no longer a seeded random Beast but the LEFT-MOST friendly Beast on the board
+ *  (`heir: 'leftmost'`), the granting Umbra included when it is the left-most. No random pick, so no `randomSecond`.
+ *  Gilded gives double the stats. A separate def so the shipped Umbra stays exactly as it is. */
+export const CULLING_KNIFE_S6: EquipmentDefinition = {
+  id: 's6_culling_knife',
+  name: 'Culling Knife',
+  text: 'Destroy a friendly non-**Beast** and give its stats to your left-most **Beast**.',
+  goldenText: 'Destroy a friendly non-**Beast** and give **double** its stats to your left-most **Beast**.',
+  baseCost: 3,
+  targetMode: 'friendly',
+  targetNotTribe: 'beast',
+  aimPrompt: ['Select a non-Beast to destroy'],
+  effectId: 'equipmentDestroyGiveStats',
+  params: { notTribe: 'beast', mult: 1, heir: 'leftmost', heirTribe: 'beast' },
+  gildedParams: { notTribe: 'beast', mult: 2, heir: 'leftmost', heirTribe: 'beast' },
+};
+
+/** POOP, Pupu's Equipment (Season 1 Beast, owner planner 2026-12-21): "Give a friendly Beast Taunt and Rise next
+ *  combat." Aimed at a friendly Beast (`targetTribe`; Pupu itself is a legal aim, R-EQUIP-AIM-03). Both keywords are
+ *  banked for the NEXT combat only, Last Stand's channel (`pendingCombatKeywords`). A keyword cannot double, so Gilded
+ *  Pupu's Poop has 2 charges each turn instead (the Gilded Loupe precedent). */
+export const POOP: EquipmentDefinition = {
+  id: 's6_poop',
+  name: 'Poop',
+  text: 'Give a friendly **Beast** **Taunt** and **Rise** next combat.',
+  goldenText: 'Give a friendly **Beast** **Taunt** and **Rise** next combat. Can be used **twice** per turn.',
+  baseCost: 1,
+  gildedCharges: 2,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  aimPrompt: ['Select a Beast to give Taunt and Rise'],
+  effectId: 'equipmentGrantKeywordsNextCombat',
+  params: { tribe: 'beast', keywords: 'T,R', label: 'Poop' },
+  gildedParams: { tribe: 'beast', keywords: 'T,R', label: 'Poop' },
+};
+
 export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
   ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)
   TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Cascades Beasts (owner 2026-11-29)
@@ -945,6 +983,7 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER
   RECOLLECTION, // Recaller, every set (owner balance 2026-12-11)
   S6_POURMANS_KEG, // Season 1 (set 6, dev only): the Pourman fork's Keg
   ROYAL_EDICT_S6, // Season 1 Vellum (owner planner 2026-12-21)
+  CULLING_KNIFE_S6, POOP, // Season 1 Beasts: Umbra fork's Knife, Pupu (owner planner 2026-12-21)
 ];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =

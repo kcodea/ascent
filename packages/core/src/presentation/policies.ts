@@ -342,6 +342,11 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onTribeDeathDamageRandomEnemy:onDeath': { policy: 'ownBeat', family: 'react' }, // Backdraft: its shot answers a friendly Demon's death, on its own beat
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Tyrant: the damaged Demon's volley is its own wave
   'factory:onFriendlyDamagedRubyVictimAndSelf:onDamaged': { policy: 'ownBeat', family: 'react' }, // Theo (Season 1): a permanent Ruby on the hurt minion and on Theo
+  'factory:shoutWoundBuffAll:onPlay': { policy: 'ownBeat', family: 'shout' }, // Spinetail (Season 1): the hits, their reactions, then the +1/+1 (Hawg's beats)
+  'factory:afterTribeAttackWoundBuffAll:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon (Season 1 fork): after a Beast's swing, 1 damage then +4/+4
+  'factory:onTribeDamagedBuffAllTribe:onDamaged': { policy: 'ownBeat', family: 'react' }, // Xavier (Season 1): a friendly Beast took damage, your Beasts +3/+2
+  'factory:onTribeAttackBuffAllTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Glowhorn (Season 1): a friendly Beast attacks, your Beasts +6 Attack
+  'factory:onFriendlyDamagedBuffVictim:onDamaged': { policy: 'ownBeat', family: 'react' }, // Phil (Season 1): a friendly Beast took damage, it gains +3/+3
   'factory:deathrattlePlayRubiesRandomFriendly:onDeath': { policy: 'ownBeat', family: 'echo' }, // Harry (Season 1): Echo, a Ruby on a random friendly minion
   'factory:battlecryRubiesSelfStealAdjacent:onPlay': { policy: 'ownBeat', family: 'shout' }, // Soulminer (Season 1): 2 Rubies on this, then the adjacent Ruby buffs move onto it
   'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm

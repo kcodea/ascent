@@ -93,7 +93,7 @@ describe('a Gilded Shop offer shows what its buy pays', () => {
 describe('a card the run gave a type (`cardTribes`, the Rune of Drakko channel) counts as it in the Shop', () => {
   // The live rune gives Dragon and Spirit, which have no buy Aura. The channel takes any type, and the buy reads it.
   const AURAS: Partial<RunState> = { undeadAttackBonus: 2, undeadHealthBonus: 3, undeadBuyAtk: 4, beastBuyAtk: 5, beastBuyHp: 6, questFlags: { runeGrimToast: true } };
-  const inHand = (s: RunState) => handCardView(s, s.hand.find((c) => c.cardId === 'drummer')!, handLiveOf(s, s.cardBuffs ?? {}, {}));
+  const inHand = (s: RunState) => handCardView(s, s.hand.find((c) => c.cardId === 'drummer')!, handLiveOf(s, s.cardBuffs ?? {}, s));
   it.each([
     ['undead', { attack: 6, health: 3 }], ['beast', { attack: 5, health: 6 }], ['dwarf', { attack: 6, health: 3 }],
     ['dragon', { attack: 0, health: 0 }], ['spirit', { attack: 0, health: 0 }],

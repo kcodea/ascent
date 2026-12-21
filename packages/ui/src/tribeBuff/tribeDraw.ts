@@ -1,0 +1,15 @@
+/**
+ * THE SIX TRIBE BUFFS, what each looks like (R-TRIBE-BUFF-01). Ported line for line from Mike's six LOCKED concepts (2026-12-20):
+ * Dwarf "Polish", Demon "Smoke Pact", Spirit "Ribbon on Still Water", Mech "Signal Out", Neutral "From Below", Paragon "Aurora
+ * Braid". The looks are approved: change nothing here without him.
+ *
+ * Pure functions of `t` (ms at 1x, 0 = the buff happens), a whole row at a time. `draw` is the light on the table under the cards;
+ * `ally` / `giver` the light on one card; `pose` / `src` how that card swells (sampled once into a compositor-only move).
+ */
+import { dwarf } from './looks/dwarf';
+import type { TribeArt } from './tribeArt';
+import type { TribeLook } from './tribeTiming';
+
+export const TRIBE_ART: Readonly<Record<TribeLook, TribeArt>> = {
+  dwarf,
+};

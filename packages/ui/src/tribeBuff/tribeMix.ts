@@ -1,0 +1,33 @@
+/**
+ * THE TRIBE BUFFS, their sounds (R-TRIBE-BUFF-01): the first sound of each approved concept (2026-12-20), once per play however
+ * many allies it reaches. `[from, ms at 1x, clip, level, rate, seconds into the clip, seconds of the clip played (0: to its end)]`:
+ * a cue counts from the play's start, or (`hit`) from the moment the first ally is reached. Each starts early enough that what is
+ * HEARD (the clip's first sound, or its loudest moment) is where the concept has it, and its level is the concept's.
+ */
+import type { TribeLook } from './tribeTiming';
+
+export type TribeCue = readonly ['start' | 'hit', number, string, number, number, number, number];
+/** clip → [first sound, loudest moment, loudness], as measured for the concepts. */
+const CLIPS = {
+  'fx/taunt-whoosh': [0, 0.34, 0.18], 'fx/evolve-land': [0, 0.02, 0.59], equipclang: [0.04, 0.04, 0.26], 'fx/ink-brush': [0, 0.28, 0.1],
+  'fx/whoosh-03': [0.52, 0.68, 0.3], 'fx/ancient-tendril-time-launch': [0, 0, 0.24], 'fel-spike-echo-land': [0.02, 0.12, 0.2],
+  'fx/evolve-whoosh': [0.14, 0.32, 0.3], 'fx/ancient-slam': [0.08, 0.3, 0.38], 'fx/pa-hit': [0, 0, 0.39],
+} as const;
+const cue = (from: 'start' | 'hit', ms: number, clip: keyof typeof CLIPS, gain: number, rate = 1, sec = 0, onLoudest = false, page = 1): TribeCue => {
+  const [first, loud, rms] = CLIPS[clip], lead = onLoudest ? loud : first, at = ms - (lead / rate) * 1000;
+  // a cue on the play's start can not begin before it: the clip is entered part way in instead
+  const into = from === 'start' && at < 0 ? (-at / 1000) * rate : 0;
+  return [from, into > 0 ? 0 : at, clip, gain * page * Math.min(3.2, 0.17 / Math.max(0.02, rms)) * 0.62, rate, into, sec * rate];
+};
+export const TRIBE_MIX: Readonly<Record<TribeLook, readonly TribeCue[]>> = {
+  dwarf: [cue('start', 40, 'equipclang', 0.2, 1.7, 0.3, true), cue('hit', 20, 'fx/evolve-land', 0.4, 1.2)],
+};
+
+/** Plays close together: each heard within `PILE_MS` of the ones before is softer, at most `PILE_MAX` are heard in that window, and
+ *  two within `SAME_MS` are heard once. Pure: `recent` are the start times (ms) of the plays heard, newest last. */
+export const PILE_MS = 700, PILE_MAX = 3, PILE_SOFT = 0.7, SAME_MS = 60;
+export function tribeLevel(recent: readonly number[], now: number): number {
+  const live = recent.filter((t) => now - t < PILE_MS);
+  if (live.length >= PILE_MAX || (live.length && now - live[live.length - 1]! < SAME_MS)) return 0;
+  return PILE_SOFT ** live.length;
+}

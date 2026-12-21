@@ -35,13 +35,15 @@ export type StripPoint = [number, number, number, number, number, number, number
 
 /** One layer's pictures for this frame. Written from empty every frame; the array is reused for ever. */
 export class FireBuf {
-  readonly v = new Float32Array(STRIDE * MAX_PICTURES);
+  readonly v: Float32Array;
   n = 0;
+  /** `max`: how many pictures it holds. One layer that carries a whole row of minions needs more than one minion's worth. */
+  constructor(readonly max: number = MAX_PICTURES) { this.v = new Float32Array(STRIDE * max); }
   reset(): void { this.n = 0; }
 
   /** One picture: centre, half sizes, turn, then heat (0 dark .. 1 white hot), alpha, how additive, and shape dials. */
   q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, seed = 0, p0 = 0, p1 = 1, p2 = 0): void {
-    if (alpha <= 0.003 || w <= 0 || h <= 0 || this.n >= MAX_PICTURES) return;
+    if (alpha <= 0.003 || w <= 0 || h <= 0 || this.n >= this.max) return;
     const v = this.v, o = this.n * STRIDE;
     this.n += 1;
     v[o] = x; v[o + 1] = y; v[o + 2] = w; v[o + 3] = h;
@@ -61,7 +63,7 @@ export class FireBuf {
       const l = Math.hypot(dx, dy) || 1;
       dx /= l; dy /= l;
       const nx = -dy * p[2], ny = dx * p[2];
-      if (i > 0 && this.n < MAX_PICTURES) {
+      if (i > 0 && this.n < this.max) {
         const o = this.n * STRIDE;
         this.n += 1;
         v[o] = a[0]; v[o + 1] = a[1]; v[o + 2] = p[0]; v[o + 3] = p[1];
@@ -87,7 +89,7 @@ export class FireBuf {
       const l = Math.hypot(dx, dy) || 1;
       dx /= l; dy /= l;
       const nx = -dy * pts[p + 2]!, ny = dx * pts[p + 2]!;
-      if (i > 0 && this.n < MAX_PICTURES) {
+      if (i > 0 && this.n < this.max) {
         const o = this.n * STRIDE;
         this.n += 1;
         v[o] = pts[a]!; v[o + 1] = pts[a + 1]!; v[o + 2] = pts[p]!; v[o + 3] = pts[p + 1]!;
@@ -130,8 +132,11 @@ void main() {
 /** What burns: five colours, dark to white hot, and the colour of its shadow. Baked into the shader. A `holy` fuel's shader
  *  can also draw AURA, SILK, WAVE, THREAD and SHOCK (light on the table), a `smoky` one WISP, THREAD, PUFF and SHOCK (smoke curling over
  *  it); no other fuel's program carries them. `own` is the same for one effect: its own shapes for kind 11 (a picture) and 12 and
- *  13 (ribbons), compiled only into its program. */
-export interface Fuel { ramp: readonly [string, string, string, string, string]; dark: string; holy?: true; smoky?: true; own?: string }
+ *  13 (ribbons), compiled only into its program. `ramps`: many colour sets in ONE program (the tribe buffs), so a play can mix them
+ *  in one draw: a picture picks its set by adding `RAMP_STEP` times the set's index to its seed (seeds stay under `RAMP_STEP`). */
+export type Ramp = readonly [string, string, string, string, string];
+export interface Fuel { ramp: Ramp; dark: string; holy?: true; smoky?: true; own?: string; ramps?: readonly Ramp[] }
+export const RAMP_STEP = 64;
 /** Fel green: a Demon's attack. */
 export const FEL: Fuel = { ramp: ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'], dark: 'vec3(.02, .03, .025)' };
 /** Rose red: Drakko's heartbeat (R-DRAKKO-BEAT-01). */
@@ -183,20 +188,31 @@ const SMOKE_KINDS = /* glsl */ `
     a = clamp(l * .85 + l2 * .30 + tr * .78, 0., 1.) * smoothstep(1., .96, d); c = ramp(h * .60 + .40 * l - .16 * (1. - tr) * (1. - l)); }`;
 export const glslColour = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;
 
-const frag = (fuel: Fuel, C = fuel.ramp.map(glslColour)): string => /* glsl */ `#version 300 es
+/** The colour ramp: one set of five, or (`ramps`) the set each picture asked for. `Nb`: the noise, softened. */
+const rampGlsl = (fuel: Fuel): string => {
+  if (!fuel.ramps) return oneRamp(fuel.ramp.map(glslColour));
+  return `const vec3 SETS[${fuel.ramps.length * 5}] = vec3[](${fuel.ramps.flat().map(glslColour).join(',')});
+int setAt = 0; float sd = 0.;
+vec3 ramp(float h) { h = clamp(h, 0., 1.) * 4.; int i = min(int(h), 3); return mix(SETS[setAt + i], SETS[setAt + i + 1], smoothstep(0., 1., h - float(i))); }
+float Nb(vec2 q, float r) { return (texture(uNz, q + vec2(r, r)).r + texture(uNz, q + vec2(-r, r)).r + texture(uNz, q + vec2(r, -r)).r + texture(uNz, q - vec2(r, r)).r) * .25; }`;
+};
+const oneRamp = (C: readonly string[]): string => `vec3 ramp(float h) {
+  h = clamp(h, 0., 1.) * 4.;
+  vec3 c = mix(${C[0]}, ${C[1]}, smoothstep(0., 1., h));
+  c = mix(c, ${C[2]}, smoothstep(1., 2., h)); c = mix(c, ${C[3]}, smoothstep(2., 3., h));
+  return mix(c, ${C[4]}, smoothstep(3., 4., h));
+}`;
+const frag = (fuel: Fuel): string => /* glsl */ `#version 300 es
 precision highp float;
 in vec2 uv; in float heat; in float alpha; in vec3 p;
 flat in float kind; flat in float add; flat in float seed;
 uniform sampler2D uNz;
 out vec4 finalColor;
-vec3 ramp(float h) {
-  h = clamp(h, 0., 1.) * 4.;
-  vec3 c = mix(${C[0]}, ${C[1]}, smoothstep(0., 1., h));
-  c = mix(c, ${C[2]}, smoothstep(1., 2., h)); c = mix(c, ${C[3]}, smoothstep(2., 3., h));
-  return mix(c, ${C[4]}, smoothstep(3., 4., h));
-}
+${rampGlsl(fuel)}
 vec4 N(vec2 q) { return texture(uNz, q); }
-void main() {
+void main() {${fuel.ramps ? `
+  setAt = int(floor(seed / ${RAMP_STEP}.)); sd = seed - float(setAt) * ${RAMP_STEP}.; setAt *= 5;
+#define seed sd` : ''}
   int k = int(kind + .5); vec2 s = vec2(fract(seed * 7.13), fract(seed * 3.71));
   float d = length(uv), a = 0., h = heat; vec3 c;
   if (k == 0) { a = exp(-d * d * 4.2) * smoothstep(1., .7, d); c = ramp(h); }
@@ -254,12 +270,13 @@ export function noiseSource(): BufferImageSource {
 
 /** One layer of a play: its pictures and the mesh that draws them all at once. Pooled, never rebuilt. */
 export class FireLayer {
-  readonly buf = new FireBuf();
+  readonly buf: FireBuf;
   readonly mesh: Mesh<Geometry, Shader>;
   private readonly inst: Buffer;
   private readonly geometry: Geometry;
   private readonly shader: Shader;
-  constructor(fuel: Fuel = FEL) {
+  constructor(fuel: Fuel = FEL, max?: number) {
+    this.buf = new FireBuf(max);
     this.inst = new Buffer({ data: this.buf.v, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST, shrinkToFit: false });
     const at = (i: number): { buffer: Buffer; format: 'float32x4'; stride: number; offset: number; instance: true } =>
       ({ buffer: this.inst, format: 'float32x4', stride: STRIDE * 4, offset: i * 16, instance: true });

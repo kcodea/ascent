@@ -61,6 +61,8 @@ import { ECHO_BURST_MS, SKULL } from './grimSkull/skullTiming';
 import { hornBeatMs, hornFires, hornsBySource } from './choreo/captainHorn';
 import { clearHorns, soundHorn } from './captainHorn/hornFx';
 import { clearStorms, stormRow } from './rachelHorns/hornsFx';
+import { clearTribeBuffs, tribeReach, type TribeEnd } from './tribeBuff/tribeFx';
+import type { TribeLook } from './tribeBuff/tribeTiming';
 import { rachelFiresByTick, rowFar } from './rachelHorns/hornsPlan';
 import { stormHitAt } from './rachelHorns/hornsTiming';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
@@ -103,7 +105,7 @@ import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
 import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
-import { fireBuffFx, playRuneBuffTrail, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
+import { fireBuffFx, playRuneBuffTrail, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
 import { cardFxScale } from './fx/cardScale';
@@ -2869,6 +2871,7 @@ export function useCombatReplay(
     giftPlaysRef.current.clear();
     clearHorns(); // …and Warhorn Captain's horns, with theirs
     clearStorms(); // …and Rad Rachel's lightning
+    clearTribeBuffs(); // …and the tribes' buff effects, with their sound
     clearSecondBeats(); // …and Drakko's heart
     drakkoBeatAtRef.current = -1;
     clearDrawingInTime(); // …and Chronos drawing in time
@@ -3033,6 +3036,17 @@ export function useCombatReplay(
     return took;
   }, [events, cardIds, unitSides, findEl]);
 
+  /** The two ends of a tribe buff (R-TRIBE-BUFF-01), each at its SLOT: a giver mid-lunge keeps its place in the row, and one that has
+   *  fallen gives from its last place. */
+  const tribeEnds = useCallback((source: string, target: string): { speed: number; enemy: boolean; from: TribeEnd; to: TribeEnd } => {
+    const end = (uid: string): TribeEnd => {
+      const el = findEl(uid), was = lastRectRef.current.get(uid), r = el ? layoutRectOf(el) : null;
+      const up = r && r.w > 0 && el?.isConnected && !el.matches('.dying') ? r : null;
+      return { uid, el: up ? el : null, x: (up ?? was)?.cx ?? 0, y: (up ?? was)?.cy ?? 0 };
+    };
+    return { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, enemy: (unitSides.get(source) ?? 'player') === 'enemy', from: end(source), to: end(target) };
+  }, [findEl, unitSides]);
+
   // `rolls: false` = draw the FX only and leave the numbers to the caller (`fireBuffChain`, which steps them per tick).
   const fireBuffCasts = useCallback((casts: BuffCast[], rolls = true, intensity = 1): void => {
     // target uid → the first landing cast's tendril flight time. A target can take several casts in one
@@ -3057,6 +3071,8 @@ export function useCombatReplay(
     const bitten = new Set<string>();
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
+    /** What the ribbon and the tribe effects bring, and which allies a tribe effect reaches (each gain then waits for its own). */
+    const giftStrikes = new Map<string, { gain: number; atMs: number }[]>(), tribeGifted = new Set<string>();
     const swung = new Set([...swingThane(casts, steppedStrikes), ...blowHorns(casts, steppedStrikes)]);
     // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): target → when its Attack ignites (1x) and how much Attack the fuse carries.
     const fused = new Map<string, { at: number; attack: number }>();
@@ -3271,6 +3287,7 @@ export function useCombatReplay(
         steppedStrikes.set(c.target, strikes);
         continue;
       }
+      const look = sourceless ? null : tribeLookFor(cardId, { ancient });
       const strikeMs = fireBuffFx({
         source: sc,
         target: tc,
@@ -3279,11 +3296,21 @@ export function useCombatReplay(
         uids: { source: c.source, target: c.target },
         ...(intensity < 1 ? { intensity } : {}),
         ancient,
+        ...(look ? { fight: tribeEnds(c.source, c.target) } : {}),
       });
+      const gifts = giftStrikes.get(c.target) ?? [];
+      gifts.push({ gain: Math.max(0, c.attack) + Math.max(0, c.health), atMs: strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1) });
+      giftStrikes.set(c.target, gifts);
+      if (look) tribeGifted.add(c.target);
       if (!perTarget.has(c.target)) perTarget.set(c.target, strikeMs);
     }
     if (!rolls) return;
     for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
+    // SEVERAL GAINS ON ONE ALLY (R-TRIBE-BUFF-01): each rolls in as its own effect reaches it.
+    for (const target of tribeGifted) {
+      const list = giftStrikes.get(target)!, stepped = steppedStrikes.get(target);
+      if (stepped) stepped.push(...list); else if (list.length > 1) steppedStrikes.set(target, list);
+    }
     // THE FUSE'S NUMBERS: the Health (and whatever else this moment gave the Dragon) goes up as the spark lights the fuse,
     // and the Attack Flashover gave waits for the ignite. A Dragon whose gains already step one by one adds the ignite as
     // one more step.
@@ -3316,7 +3343,7 @@ export function useCombatReplay(
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       scheduleRoll(target, ms);
     }
-  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns]);
+  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns, tribeEnds]);
 
   /**
    * ONE TICK PER TRIGGER FIRE (R-DEMON-DMG-BEATS-02, owner 2026-10-13: *"every trigger of the effect should get its own
@@ -3340,7 +3367,14 @@ export function useCombatReplay(
     const swung = new Set([...swingThane(allCasts.flat(), steps), ...blowHorns(allCasts.flat(), steps)]); // Lieutenant Thane's swings and Warhorn Captain's horns pace themselves, over the whole chain
     const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
     const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
-    const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !grins(x)).length), strideMs);
+    // A tribe's own effect is one light play per giver, not a fan of ribbons: it plays on every tick too (R-TRIBE-BUFF-01).
+    const lookOfCast = (c: BuffCast): TribeLook | null => {
+      const giver = cardIds.get(c.source);
+      if (!giver || c.spellId || grins(c) || isSoulBuff(c, cardIds) || sourceBuffDefFor(giver) !== null) return null;
+      return tribeLookFor(giver, { ancient: ancientOfLabel(c.label, undefined) });
+    };
+    const always = (c: BuffCast): boolean => grins(c) || lookOfCast(c) !== null;
+    const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !always(x)).length), strideMs);
     /** Each grinning Imp's face: when it started, and when its latest buff lands (1x). */
     const faces = new Map<string, { from: number; last: number }>();
     const intensity = plan.intensity;
@@ -3349,7 +3383,7 @@ export function useCombatReplay(
       // number lands with its own seeds (R-GROWTH-SEEDS-01).
       const seeded = castsPerTick[k]!.length > 0 && castsPerTick[k]!.every((c) => c.spellId === 'growth');
       const at = seeded ? (k * SEED.again) / speed : (k * strideMs) / speed;
-      const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(grins);
+      const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(always);
       const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
       if (casts.length) {
         const fire = (): void => fireBuffCasts(casts, false, intensity);
@@ -3365,7 +3399,9 @@ export function useCombatReplay(
       }
       for (const [uid, g] of gain) {
         const list = steps.get(uid) ?? [];
-        let landMs = seeded ? seedStepAt(k) : k * strideMs + TENDRIL_LAND_MS;
+        const gift = castsPerTick[k]!.find((c) => c.target === uid && lookOfCast(c) !== null);
+        const reach = gift ? tribeReach({ look: lookOfCast(gift)!, ...tribeEnds(gift.source, uid) }) : null;
+        let landMs = seeded ? seedStepAt(k) : k * strideMs + (reach ?? TENDRIL_LAND_MS);
         if (grinning.has(uid)) { // the same answer the picture gets (`grinStep`), so the number and the ring agree
           const f = faces.get(uid), step = grinStep(f ? k * strideMs - f.from : null, f?.last);
           const start = f && !step.fresh ? f.from : k * strideMs;
@@ -3382,7 +3418,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [breakSkulls, stormRachels, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
+  }, [breakSkulls, stormRachels, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns, tribeEnds]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -4128,7 +4164,7 @@ export function useCombatReplay(
           if (tr && src.center && !src.sourceless) {
             fireBuffFx({
               source: src.center, target: { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 }, cardId: srcCard,
-              tribe: CARD_INDEX[srcCard]?.tribe ?? 'neutral', sourceless: false, uids: { source, target },
+              tribe: CARD_INDEX[srcCard]?.tribe ?? 'neutral', sourceless: false, uids: { source, target }, link: true,
             });
           }
         }

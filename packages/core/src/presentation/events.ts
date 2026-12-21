@@ -111,6 +111,9 @@ export interface StatsChangedConsequence extends ConsequenceBase {
   /** The minions whose SHOUT gave this gain, and how many times each fired (Drakko): the beat's own source may be the rune or
    *  Ancient that set the Shout off, and the gain is the sum (R-CAPTAIN-HORN-01). Absent otherwise. */
   shouts?: { uid: string; cardId: string; fires: number }[];
+  /** The Overflow watchers that gave this gain, one entry for each body that had no room (R-SQUATIMUS-WRAITHS-01): the beat's own
+   *  source is whatever set the summon off, and the gain is the sum. Absent otherwise. */
+  overflows?: { uid: string; cardId: string; n: number; body: string; golden?: true; from?: string }[];
 }
 export interface KeywordChangedConsequence extends ConsequenceBase {
   type: 'keywordChanged';

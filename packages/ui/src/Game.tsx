@@ -12,6 +12,7 @@ import { warmShardStream } from './shardStream/shardFx';
 import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
 import { warmRachelHorns } from './rachelHorns/hornsFx';
+import { warmWraiths } from './overflow/overflowFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
@@ -319,6 +320,7 @@ export function Game() {
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
     warmPartingGift(); // Jensen & Fi's dynamite: the same
+    warmWraiths(); // Squatimus paying out an Overflow: the same
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same

@@ -35,13 +35,15 @@ export type StripPoint = [number, number, number, number, number, number, number
 
 /** One layer's pictures for this frame. Written from empty every frame; the array is reused for ever. */
 export class FireBuf {
-  readonly v = new Float32Array(STRIDE * MAX_PICTURES);
+  readonly v: Float32Array;
   n = 0;
+  /** `max`: how many pictures it may hold (`MAX_PICTURES` unless an effect needs more). */
+  constructor(readonly max = MAX_PICTURES) { this.v = new Float32Array(STRIDE * max); }
   reset(): void { this.n = 0; }
 
   /** One picture: centre, half sizes, turn, then heat (0 dark .. 1 white hot), alpha, how additive, and shape dials. */
   q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, seed = 0, p0 = 0, p1 = 1, p2 = 0): void {
-    if (alpha <= 0.003 || w <= 0 || h <= 0 || this.n >= MAX_PICTURES) return;
+    if (alpha <= 0.003 || w <= 0 || h <= 0 || this.n >= this.max) return;
     const v = this.v, o = this.n * STRIDE;
     this.n += 1;
     v[o] = x; v[o + 1] = y; v[o + 2] = w; v[o + 3] = h;
@@ -61,7 +63,7 @@ export class FireBuf {
       const l = Math.hypot(dx, dy) || 1;
       dx /= l; dy /= l;
       const nx = -dy * p[2], ny = dx * p[2];
-      if (i > 0 && this.n < MAX_PICTURES) {
+      if (i > 0 && this.n < this.max) {
         const o = this.n * STRIDE;
         this.n += 1;
         v[o] = a[0]; v[o + 1] = a[1]; v[o + 2] = p[0]; v[o + 3] = p[1];
@@ -87,7 +89,7 @@ export class FireBuf {
       const l = Math.hypot(dx, dy) || 1;
       dx /= l; dy /= l;
       const nx = -dy * pts[p + 2]!, ny = dx * pts[p + 2]!;
-      if (i > 0 && this.n < MAX_PICTURES) {
+      if (i > 0 && this.n < this.max) {
         const o = this.n * STRIDE;
         this.n += 1;
         v[o] = pts[a]!; v[o + 1] = pts[a + 1]!; v[o + 2] = pts[p]!; v[o + 3] = pts[p + 1]!;
@@ -254,12 +256,13 @@ export function noiseSource(): BufferImageSource {
 
 /** One layer of a play: its pictures and the mesh that draws them all at once. Pooled, never rebuilt. */
 export class FireLayer {
-  readonly buf = new FireBuf();
+  readonly buf: FireBuf;
   readonly mesh: Mesh<Geometry, Shader>;
   private readonly inst: Buffer;
   private readonly geometry: Geometry;
   private readonly shader: Shader;
-  constructor(fuel: Fuel = FEL) {
+  constructor(fuel: Fuel = FEL, max = MAX_PICTURES) {
+    this.buf = new FireBuf(max);
     this.inst = new Buffer({ data: this.buf.v, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST, shrinkToFit: false });
     const at = (i: number): { buffer: Buffer; format: 'float32x4'; stride: number; offset: number; instance: true } =>
       ({ buffer: this.inst, format: 'float32x4', stride: STRIDE * 4, offset: i * 16, instance: true });

@@ -62,6 +62,9 @@ import { hornBeatMs, hornFires, hornsBySource } from './choreo/captainHorn';
 import { clearHorns, soundHorn } from './captainHorn/hornFx';
 import { clearStorms, stormRow } from './rachelHorns/hornsFx';
 import { rachelFiresByTick, rowFar } from './rachelHorns/hornsPlan';
+import { clearWraiths, playWraiths, type WraithPlan } from './overflow/overflowFx';
+import { LEAP_AFTER_ARRIVAL_MS, payoutFrom, payoutHoldMs, payoutLast, payoutsIn, payoutsOf, stepsAt } from './overflow/overflowPlan';
+import { warmBodies } from './overflow/bodyCards';
 import { stormHitAt } from './rachelHorns/hornsTiming';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import { echoAgainAheadOf, echoAgainOf, fallenAt, lastEchoAgainOf, nextEchoAgain } from './choreo/channels/echoAgain';
@@ -2427,6 +2430,8 @@ export function useCombatReplay(
   const grimPlaysRef = useRef(new Map<number, SkullHandle>());
   /** Jensen & Fi's gifts by the log index of their blast (R-JENSEN-GIFT-01), each told when the killer goes. */
   const giftPlaysRef = useRef(new Map<number, GiftHandle>());
+  /** What Squatimus is paying out, by Echo (R-SQUATIMUS-WRAITHS-01): its times, and when they started (performance.now). */
+  const payoutPlaysRef = useRef(new Map<number, { plan: WraithPlan; born: number }>());
   // Combat-lifetime timers for a dying unit's Echo spike VOLLEYS (Fel Spikes). Each spray is launched from the
   // death beat but its later volleys fire whole beats later (one `ECHO_PASS_GAP_MS` apart), AFTER the replay has
   // advanced past the death beat — so they CANNOT live in the per-beat `timers` array, which the cue effect's
@@ -2869,6 +2874,8 @@ export function useCombatReplay(
     giftPlaysRef.current.clear();
     clearHorns(); // …and Warhorn Captain's horns, with theirs
     clearStorms(); // …and Rad Rachel's lightning
+    clearWraiths(); // …and Squatimus's Overflows, with their sound
+    payoutPlaysRef.current.clear();
     clearSecondBeats(); // …and Drakko's heart
     drakkoBeatAtRef.current = -1;
     clearDrawingInTime(); // …and Chronos drawing in time
@@ -2919,6 +2926,9 @@ export function useCombatReplay(
   const grimFires = useMemo(() => planGrimFires(events, cardIds, unitSides), [events, cardIds, unitSides]);
   // JENSEN & FI'S PARTING GIFT (R-JENSEN-GIFT-01): every time they blow up what killed them.
   const gifts = useMemo(() => planGifts(events), [events]);
+  // SQUATIMUS'S OVERFLOWS (R-SQUATIMUS-WRAITHS-01): every Echo with no room he pays out. Their pictures are made as the fight opens.
+  const payouts = useMemo(() => payoutsOf(events, cardIds), [events, cardIds]);
+  useEffect(() => { if (payouts.length) warmBodies(payouts.flatMap((p) => p.bodies)); }, [payouts]);
 
   // Fire a moment's buff-OTHER casts: a source→target tendril per cast (or a rain-down descend when the source is
   // a Deathrattle buffer), then roll each target's badge from its pre-buff value to the new one at the
@@ -3032,6 +3042,39 @@ export function useCombatReplay(
     });
     return took;
   }, [events, cardIds, unitSides, findEl]);
+
+  /**
+   * SQUATIMUS PAYS OUT AN OVERFLOW in this stretch of the log (R-SQUATIMUS-WRAITHS-01): the bodies with no room leap from where they
+   * were summoned, and each of his gifts is written to `strikes` (wall ms) at the moment his wave reaches that minion. One play an
+   * Echo, however many beats the log spreads it over. Returns the buffs it took; every other one keeps its own effect.
+   */
+  const payOverflow = useCallback((m: { start: number; end: number }, strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<number> => {
+    const took = new Set<number>(), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, now = performance.now();
+    for (const p of payoutsIn(payouts, m)) {
+      let play = payoutPlaysRef.current.get(p.echo);
+      if (!play) {
+        const source = p.bodies[0]?.source, el = source ? findEl(source) : null, was = source ? lastRectRef.current.get(source) : undefined;
+        const paid = new Set(p.buffs.map((b) => b.target).concat(p.givers)); // he gives to everyone still standing
+        const row = (p.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
+        play = { born: now, plan: playWraiths({
+          givers: p.givers, bodies: p.bodies, enemy: p.side === 'enemy', speed, from: was?.cx ?? (el ? layoutRectOf(el).cx : null),
+          row: row.filter((u) => paid.has(u.uid)).map((u) => ({ uid: u.uid, el: findEl(u.uid) })),
+        }) };
+        payoutPlaysRef.current.set(p.echo, play);
+        consequenceLedgerRef.current.note(now, (play.plan.last + STEP_ROLL_MS) / speed);
+      }
+      const gone = now - play.born, mine = new Map<string, { gain: number; atMs: number }[]>();
+      for (const b of p.buffs) {
+        if (b.i < m.start || b.i >= m.end) continue;
+        took.add(b.i);
+        const list = mine.get(b.target) ?? [];
+        list.push({ gain: b.gain, atMs: Math.max(0, play.plan.at(b.body, b.giver, b.target) / speed - gone) });
+        mine.set(b.target, list);
+      }
+      for (const [uid, list] of mine) strikes.set(uid, [...(strikes.get(uid) ?? []), ...stepsAt(list)]);
+    }
+    return took;
+  }, [payouts, findEl]);
 
   // `rolls: false` = draw the FX only and leave the numbers to the caller (`fireBuffChain`, which steps them per tick).
   const fireBuffCasts = useCallback((casts: BuffCast[], rolls = true, intensity = 1): void => {
@@ -3335,7 +3378,7 @@ export function useCombatReplay(
     // INSIDE THE PERF BAR (`chainTendrilPlan`): tendrils on every tick while the ribbons alive at once fit the budget,
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
-    const skulls = new Set([...breakSkulls({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps), ...stormRachels(ticks, strideMs, steps)]); // …and so do Grim's masks and Rad Rachel's lightning
+    const skulls = new Set([...breakSkulls({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps), ...stormRachels(ticks, strideMs, steps), ...payOverflow({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps)]); // …and so do Grim's masks, Rad Rachel's lightning and Squatimus's waves
     const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events, skulls));
     const swung = new Set([...swingThane(allCasts.flat(), steps), ...blowHorns(allCasts.flat(), steps)]); // Lieutenant Thane's swings and Warhorn Captain's horns pace themselves, over the whole chain
     const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
@@ -3382,7 +3425,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [breakSkulls, stormRachels, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
+  }, [breakSkulls, stormRachels, payOverflow, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3463,7 +3506,7 @@ export function useCombatReplay(
   /** The same for a moment whose other buffs play as they always do: his numbers are scheduled here, and the rest are handed on. */
   const playSkulls = useCallback((m: { start: number; end: number }): { casts: (l: BuffCast[]) => void; selfs: (l: SelfBuff[]) => void } => {
     const strikes = new Map<string, { gain: number; atMs: number }[]>();
-    const took = new Set([...breakSkulls(m, strikes), ...stormRachels([m], 0, strikes)]), mine = new Set<string>(); // …and Rad Rachel's lightning
+    const took = new Set([...breakSkulls(m, strikes), ...stormRachels([m], 0, strikes), ...payOverflow(m, strikes)]), mine = new Set<string>(); // …and Rad Rachel's lightning, and Squatimus's waves
     for (const i of took) { const e = events[i]; if (e?.type === 'buff') mine.add(`${e.source}|${e.target}`); }
     for (const [uid, list] of strikes) scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     return {
@@ -3474,7 +3517,7 @@ export function useCombatReplay(
       },
       selfs: (l) => { const rest = l.filter((b) => !strikes.has(b.uid)); if (rest.length) fireSelfBuffs(rest); },
     };
-  }, [breakSkulls, stormRachels, events, fireBuffCasts, fireSelfBuffs, scheduleSteppedRoll]);
+  }, [breakSkulls, stormRachels, payOverflow, events, fireBuffCasts, fireSelfBuffs, scheduleSteppedRoll]);
 
   // Track tab visibility (drives the pause-while-hidden gate on the beat clock).
   useEffect(() => {
@@ -3636,6 +3679,13 @@ export function useCombatReplay(
     if (shown && shown.primary.type !== 'attack') d = Math.max(d, clangBeatMs(clangSwings(events, shown, cardIds)) / combatSpeedRef.current);
     // …and every horn Warhorn Captain sounds in this beat, so two Shouts are seen as two (R-CAPTAIN-HORN-01).
     if (shown && shown.primary.type !== 'attack') d = Math.max(d, hornBeatMs(hornFires(events, shown, cardIds)) / combatSpeedRef.current);
+    // SQUATIMUS'S OVERFLOW (R-SQUATIMUS-WRAITHS-01): the bodies leap as the first arrival lands, and nothing follows until the last
+    // number his waves carry has gone up.
+    if (shown && next.kind === 'buffWave' && shown.primary.type === 'summon' && payoutFrom(payouts, next)) d = Math.min(d, LEAP_AFTER_ARRIVAL_MS / combatSpeedRef.current);
+    if (shown) for (const p of payoutsIn(payouts, shown)) {
+      const play = payoutPlaysRef.current.get(p.echo);
+      if (!p.buffs.some((b) => b.i >= shown.end)) d = Math.max(1, payoutHoldMs(play?.plan.last ?? payoutLast(p), next) / combatSpeedRef.current - (play ? performance.now() - play.born : 0));
+    }
     // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
     d += deathWaitHoldMs(shown, combatSpeedRef.current);
     // Jensen & Fi's gift: the killer goes as the fuse runs out, and the blast is seen before anything follows it (R-JENSEN-GIFT-01).
@@ -3723,7 +3773,7 @@ export function useCombatReplay(
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
     // extra dep can only restart the timer; it can never double-advance.
-  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights, grimFires, gifts]);
+  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights, grimFires, gifts, payouts]);
 
   // Hold on the final beat: once the clock reaches the end, wait FINAL_HOLD_MS before reporting `done` — so
   // the last kill's death collapse + damage float fully play before cleanup + the round-end UI take over.
@@ -3815,7 +3865,8 @@ export function useCombatReplay(
       (cardId, on) => !!CARD_INDEX[cardId]?.effects?.some((f) => f.on === on),
       (cardId, trigger) => canPlayDefs() && triggerFxFor(cardId, trigger) !== null,
     );
-    for (const uid of pulseScan.pulse) trig.add(uid);
+    const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.givers)); // Squatimus's own effect stands in for his pulse and its sound (R-SQUATIMUS-WRAITHS-01)
+    for (const uid of pulseScan.pulse) if (!payers.has(uid)) trig.add(uid);
     const firedUids = new Set(pulseScan.fired);
     // WATCHER pulse: on an attack beat, a non-attacker unit (any side, mirroring the trigger scan) that fired
     // an effect this beat is a watcher answering the swing (Crypt Drake, Mineral Master, …). Give it the distinct
@@ -4036,7 +4087,7 @@ export function useCombatReplay(
       }
     }
     if (firedUids.size === 0 && beatWatchers.length === 0) return;
-    sfx.triggerPulse(); // once per beat regardless of how many units pulse (the dedupe is built in too)
+    if (beatWatchers.length > 0 || [...firedUids].some((uid) => !payers.has(uid))) sfx.triggerPulse(); // once per beat regardless of how many units pulse (the dedupe is built in too)
     // Each triggering unit also plays its OWN effect voiceline (cards/<id>.effect.mp3) — the combat half of the
     // per-card effect sound (the shop half fires from store.ts on a Battlecry). Deduped by cardId so a beat with
     // several copies of one card firing plays that clip once. Silent until the clip is recorded. Watchers are

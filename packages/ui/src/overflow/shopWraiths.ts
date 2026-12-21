@@ -1,0 +1,105 @@
+/**
+ * SQUATIMUS'S OVERFLOW OUTSIDE A FIGHT (R-SQUATIMUS-WRAITHS-01): a Shop action, a Start of Turn beat, an End of Turn beat. Everything he
+ * gave is committed at once there, so it is read back out of the action's buff records (or the beat's gains) and played as one Overflow:
+ * every number is withheld until his wave reaches that minion.
+ */
+import type { BuffFxEvent } from '@game/sim';
+import { heldFor, holdOrigin, holdStat, replaceHold } from '../fx/statHold';
+import { echoBurstIn } from '../grimSkull/skullFx';
+import { ECHO_BURST_MS } from '../grimSkull/skullTiming';
+import { playWraiths, type NoRoomBody, type RowCard } from './overflowFx';
+import { PITCH } from './overflowPlan';
+import { OVERFLOW, SQUATIMUS_ID } from './overflowTiming';
+
+const ROLL_MS = 320;
+type Gain = { attack: number; health: number };
+export const isWraithGift = (e: Pick<BuffFxEvent, 'overflow' | 'sourceCardId' | 'sourceUid' | 'damage'>): boolean => e.overflow !== undefined && e.sourceCardId === SQUATIMUS_ID && e.sourceUid !== undefined && !e.damage;
+/** About when his gift lands, `places` along the row from him: for a number withheld before the effect is on screen. */
+export const wraithLandMs = (places: number): number => OVERFLOW.slam + (Math.abs(places) * PITCH) / OVERFLOW.wave;
+
+/** How long the first Overflow of an action takes before Sylus may stir: its last number is about to land. `lead` = the destroy beat. */
+export function wraithReadMs(base: readonly BuffFxEvent[], lead: number, places: (e: BuffFxEvent) => number): number {
+  const his = base.filter(isWraithGift);
+  if (his.length === 0) return 0;
+  const second = new Set(his.map((e) => e.overflow!.n)).size > 1 || new Set(his.map((e) => e.sourceUid)).size > 1 ? OVERFLOW.step : 0;
+  return Math.max(lead, ECHO_BURST_MS) + second + Math.max(...his.map((e) => wraithLandMs(places(e)))) + OVERFLOW.readAgain;
+}
+
+export interface ShopPayout { bodies: (NoRoomBody & { n: number })[]; givers: string[]; gifts: { body: number; giver: string; uid: string }[] }
+/** One Overflow out of its records. `n` tells the bodies apart; what a Squatimus gave himself rides on his first gift for each. */
+export function shopPayout(gifts: readonly BuffFxEvent[]): ShopPayout {
+  const p: ShopPayout = { bodies: [], givers: [], gifts: [] };
+  for (const e of gifts) {
+    const o = e.overflow!, giver = e.sourceUid!;
+    let body = p.bodies.findIndex((b) => b.n === o.n);
+    if (body < 0) body = p.bodies.push({ n: o.n, cardId: o.cardId, golden: !!o.golden }) - 1;
+    if (!p.givers.includes(giver)) p.givers.push(giver);
+    p.gifts.push({ body, giver, uid: e.targetUid });
+    if (o.own && !p.gifts.some((g) => g.body === body && g.giver === giver && g.uid === giver)) p.gifts.push({ body, giver, uid: giver });
+  }
+  return p;
+}
+/** What each Squatimus gave himself in these records: they only name the others (`captureBuffFx`). */
+export function ownGains(gifts: readonly BuffFxEvent[]): Map<string, Gain> {
+  const out = new Map<string, Gain>(), seen = new Set<string>();
+  for (const e of gifts) {
+    const o = e.overflow, key = `${e.sourceUid}|${o?.n}`;
+    if (!o?.own || !e.sourceUid || seen.has(key)) continue;
+    seen.add(key);
+    const g = out.get(e.sourceUid) ?? { attack: 0, health: 0 };
+    out.set(e.sourceUid, { attack: g.attack + o.own.attack, health: g.health + o.own.health });
+  }
+  return out;
+}
+
+/** Your board's minions, left to right. */
+const boardRow = (): (RowCard & { x: number })[] => (typeof document === 'undefined' ? [] : [...document.querySelectorAll('[data-zone="warband"] .row .card[data-uid]')])
+  .map((el) => ({ uid: el.getAttribute('data-uid') ?? '', el, x: el.getBoundingClientRect().left })).filter((c) => c.uid !== '').sort((a, b) => a.x - b.x);
+type Fell = (uid: string) => { x: number } | undefined;
+/** Where the bodies come from: the minion whose effect tried to summon them, where it stands or last stood. Else the middle of the row. */
+function springsFrom(row: readonly (RowCard & { x: number })[], uid: string | undefined, fell?: Fell): number | null {
+  if (uid === undefined) return null;
+  const r = row.find((c) => c.uid === uid)?.el?.getBoundingClientRect();
+  return r ? r.left + r.width / 2 : fell?.(uid)?.x ?? null;
+}
+/** An Echo's own skull goes first. */
+const afterSkull = (uid: string | undefined): number => (uid === undefined ? 0 : echoBurstIn(uid));
+
+/** Play one, and let every number it owns go as his wave gets there. */
+export function playShopWraiths(gifts: readonly BuffFxEvent[], fell?: Fell): void {
+  const p = shopPayout(gifts), row = boardRow(), from = gifts.find((e) => e.overflow?.from)?.overflow?.from;
+  if (p.gifts.length === 0) return;
+  const plan = playWraiths({ givers: p.givers, bodies: p.bodies, row, enemy: false, shop: true, from: springsFrom(row, from, fell), delayMs: afterSkull(from) });
+  for (const uid of new Set(p.gifts.map((g) => g.uid))) {
+    const held = heldFor(uid), at = p.gifts.filter((g) => g.uid === uid).map((g) => plan.at(g.body, g.giver, uid)), first = Math.min(...at);
+    if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: first, rollMs: Math.max(...at) - first + ROLL_MS });
+  }
+}
+
+interface Beat { at: number; key: string; given: Set<string>; hit: (uid: string) => { startAt: number; rollMs: number } }
+let beat: Beat | null = null;
+/** The gains of one beat arrive one at a time, in the same moment; on a slow machine drawing the first can take a while. The same Overflow
+ *  reaching a minion a second time is Sylus making it happen again. */
+const JOIN_MS = 500;
+/** END OF TURN: a gain with Overflow gifts in it. The first of a beat starts the effect, the rest join it. False when none is his. */
+export function wraithGain(overflows: readonly { uid: string; cardId: string; n: number; body: string; golden?: true; from?: string }[], uid: string, gain: Gain, fell?: Fell): boolean {
+  const mine = overflows.filter((o) => o.cardId === SQUATIMUS_ID);
+  if (mine.length === 0) return false;
+  let now = performance.now();
+  const key = mine.map((o) => `${o.uid}|${o.n}`).sort().join();
+  if (!beat || beat.key !== key || now - beat.at > JOIN_MS || beat.given.has(uid)) {
+    const ns = [...new Set(mine.map((o) => o.n))], givers = [...new Set(mine.map((o) => o.uid))];
+    const bodies = ns.map((n) => { const o = mine.find((x) => x.n === n)!; return { cardId: o.body, golden: !!o.golden }; });
+    const row = boardRow(), from = mine.find((o) => o.from)?.from;
+    const plan = playWraiths({ givers, bodies, row, enemy: false, shop: true, from: springsFrom(row, from, fell), delayMs: afterSkull(from) });
+    now = performance.now();
+    beat = { at: now, key, given: new Set(), hit: (u) => {
+      const at = bodies.flatMap((_, b) => givers.map((g) => plan.at(b, g, u))), first = Math.min(...at);
+      return { startAt: first, rollMs: Math.max(...at) - first + ROLL_MS };
+    } };
+  }
+  beat.given.add(uid);
+  const hit = beat.hit(uid);
+  holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: Math.max(1, hit.startAt - (now - beat.at)), rollMs: hit.rollMs });
+  return true;
+}

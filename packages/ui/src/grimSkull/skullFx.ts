@@ -238,8 +238,14 @@ const boardUnit = (uid: string): Element | null => document.querySelector(`[data
 const bursts = new Map<string, number>();
 /** …and those this Shop action has not played a mask for yet. */
 const waiting = new Set<string>();
-/** The game's Echo skull has just gone up over this Grim, or will in `delayMs`. */
-export function noteEchoSkull(uid: string, delayMs = 0): void { bursts.set(uid, performance.now() + delayMs + ECHO_BURST_MS); waiting.add(uid); }
+/** The game's Echo skull has just gone up over this minion, or will in `delayMs`. */
+export function noteEchoBurst(uid: string, delayMs = 0): void {
+  const now = performance.now();
+  for (const [u, at] of bursts) if (at <= now) bursts.delete(u);
+  bursts.set(uid, now + delayMs + ECHO_BURST_MS);
+}
+/** …and it is a Grim's, whose mask rises out of it. */
+export function noteEchoSkull(uid: string, delayMs = 0): void { noteEchoBurst(uid, delayMs); waiting.add(uid); }
 export function takeEchoSkulls(): string[] { const out = [...waiting]; waiting.clear(); return out; }
 /** A card on your board: where it is, and as something for a shard to strike. */
 export function shopSlot(uid: string): Slot | null { const el = boardUnit(uid), p = el && place(el); return p && { x: p.x, y: p.y, w: p.w }; }

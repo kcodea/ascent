@@ -66,6 +66,9 @@ import { clearCleanCuts } from './cleanCut/cutFx';
 import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
 import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
 import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
+import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
+import { chronosLeadIn, chronosRepeatOf } from './chronosDraw/combatDraw';
+import { DRAW } from './chronosDraw/drawTiming';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -2146,6 +2149,8 @@ export function useCombatReplay(
   const lastRectRef = useRef(new Map<string, { cx: number; cy: number; w: number; h: number }>());
   /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
   const drakkoBeatAtRef = useRef(-1);
+  /** …and the repeat Chronos last drew in (R-CHRONOS-DRAW-01). */
+  const chronosDrawAtRef = useRef(-1);
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
@@ -2847,6 +2852,8 @@ export function useCombatReplay(
     clearHorns(); // …and Warhorn Captain's horns, with theirs
     clearSecondBeats(); // …and Drakko's heart
     drakkoBeatAtRef.current = -1;
+    clearDrawingInTime(); // …and Chronos drawing in time
+    chronosDrawAtRef.current = -1;
     clearEchoAgain(); // …and Sylus's repeats
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
@@ -3611,8 +3618,19 @@ export function useCombatReplay(
       const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
       heart = window.setTimeout(() => { drakkoBeatAtRef.current = next.start; playSecondBeat({ drakko: end(again.drakko), minion: end(again.target), speed }); }, lead.at);
     }
+    // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): an End of Turn he repeats mid-fight; his lead-in plays through the end of this wait.
+    const drawnIn = chronosRepeatOf(next);
+    let drawing: number | null = null;
+    if (drawnIn && chronosDrawAtRef.current !== next.start) {
+      const speed = combatSpeedRef.current, lead = chronosLeadIn(d, speed);
+      const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
+      drawing = window.setTimeout(() => {
+        chronosDrawAtRef.current = next.start;
+        playDrawingInTime({ chronos: end(drawnIn.chronos), repeats: [{ at: lead.lead, lead: lead.lead, minion: end(drawnIn.target) }], release: lead.lead + DRAW.out, speed });
+      }, lead.at);
+    }
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); };
+    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); if (drawing !== null) window.clearTimeout(drawing); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the

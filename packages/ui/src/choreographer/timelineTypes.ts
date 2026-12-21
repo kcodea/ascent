@@ -111,6 +111,8 @@ export interface TimelineSourceNode {
   dependencyIds: string[];
   simultaneousGroupId?: string;
   repeat?: { index: number; count: number };
+  /** A repeat Chronos added (R-CHRONOS-DRAW-01): his uid and the tick of that repeat. Presentation only. */
+  chronos?: { uid: string; tick: number };
   /** The registry's `children` for this node's `policyKey`: `'sequential'` plays its nested triggers one beat
    *  at a time (R-SHRIEKER-BEATS-01). Absent = together (the reaction default). */
   childOrder?: 'sequential';
@@ -173,6 +175,8 @@ export interface CompiledBeat {
   family?: string;
   policyKey?: string;
   repeat?: { index: number; count: number; mode: RepeatMode };
+  /** A repeat Chronos added (R-CHRONOS-DRAW-01), from its node. */
+  chronos?: { uid: string; tick: number };
   /**
    * A PACED repeat tick (End of Turn, R-REPEAT-04, `repeatPacing.ts`): `scale` is the factor its timing was
    * shrunk by, `sharesSlot` means it starts with the previous tick (a batched slot), and only `accent` ticks

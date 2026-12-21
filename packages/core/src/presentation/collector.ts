@@ -101,6 +101,7 @@ export function makeCollector(actionId: string, phase: PresentationPhase): Prese
       ...(spec.simultaneousGroupId ? { simultaneousGroupId: spec.simultaneousGroupId } : {}),
       ...(spec.repeatIndex !== undefined ? { repeatIndex: spec.repeatIndex } : {}),
       ...(spec.repeatCount !== undefined ? { repeatCount: spec.repeatCount } : {}),
+      ...(spec.chronos ? { chronos: { ...spec.chronos } } : {}),
     };
     seq += 1;
     events.push(ev);

@@ -52,7 +52,7 @@ function shopSlot(el: HTMLElement): Slot | null {
  * fight, `slideLeft` in the Shop) and the move GSAP is writing on it (a lunge, a leap), each read from its own clock. Layout is read
  * again only when a card joins or leaves its Shop row, once.
  */
-class Tracked {
+export class Tracked {
   readonly spot: Spot = { x: 0, y: 0, k: 1 };
   tilt = 0;
   moving = false;

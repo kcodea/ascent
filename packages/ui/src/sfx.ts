@@ -1983,6 +1983,18 @@ export const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, num
   [235, 'undeadaurabuff', 0.553, 1.1],
 ];
 let lastEchoAgainAt = -Infinity;
+/**
+ * CHRONOS, DRAWING IN TIME (R-CHRONOS-DRAW-01), the owner's "Drawn in" (2026-12-20): before each repeat he adds, a soft swell
+ * of air that peaks as the repeat starts, and four quiet clock ticks as the second selves come home. No held note and no hum
+ * (owner: "I do not like the hum sound at all"). `[clip, gain]` and `[clip, gain, rate]`: the page's levels x .358, each clip
+ * evened out as the page did (.17 / its loudness), then x1.3, measured leaving the game at about -27 dB, the quiet end of the
+ * -20 to -27 of the game's other special effects.
+ */
+export const CHRONOS_DRAW_MIX = {
+  swell: ['fx/ch-draw', 0.283],
+  ticks: [['turntick-1', 0.0554, 1], ['turntick-2', 0.0679, 1.12], ['turntick-3', 0.0917, 1.24], ['turntick-4', 0.1187, 1.36]],
+} as const;
+let lastChronosDrawAt = -Infinity;
 
 /** One layer of a mix: a sample, its gain and playback rate, an optional cut (seconds) and start after the cue (ms). */
 interface MixLayer { name: string; gain: number; rate: number; len?: number; at?: number }
@@ -2156,6 +2168,16 @@ export const sfx = {
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   warmEchoAgain: (): void => { for (const m of ECHO_AGAIN_MIX) loadSample(m[1]); },
+  /** Boot: have Chronos's swell and ticks decoded before his first repeat. */
+  warmChronosDraw: (): void => { loadSample(CHRONOS_DRAW_MIX.swell[0]); for (const t of CHRONOS_DRAW_MIX.ticks) loadSample(t[0]); },
+  /** One run of repeats Chronos draws in: `[ms from now at 1x, clip, gain, rate]` (`drawSounds`). Two at the same moment sound once. */
+  chronosDraw: (cues: ReadonlyArray<readonly [number, string, number, number]>, speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastChronosDrawAt < 60) return null;
+    lastChronosDrawAt = now;
+    const voices = cues.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: Math.max(0, at) / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   /** Boot: have Thane's five sounds decoded before his first Rally. */
   warmThaneClang: (): void => { for (const c of [...THANE_CLANG_MIX.map((m) => m[1]), THANE_HIT.clip]) loadSample(c); },
   /** One swing of Thane's sword and its hits (`hits`: ms at 1x, one per ally struck; the farther ally is softer). A second

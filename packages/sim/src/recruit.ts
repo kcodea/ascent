@@ -832,9 +832,14 @@ let CAPTURE_DEPTH = 0;
  *  · GATE: a stat gain aimed at a Subject 1 (anything but its own mirror, `SUBJECT_GRANT`) loses its positive part. A
  *    loss still lands, and a Gild's doubled base is not a gain.
  *  · MIRROR: a positive gain on a BOARD minion is gained by each Subject 1 beside it (x2 Gilded), as its own ledger row.
- * One hop (`SUBJECT_MIRRORING`): nothing a mirrored gain sets off is mirrored again, so two Subject 1s side by side never
- * feed each other. The settle carry-back of a fight's permanent gains crosses here too, so a neighbour's kept gain is
- * mirrored for good then (combat's own mirror is a combat buff, `ctx.buff`), and a Subject 1's own carry-back is gated.
+ * ONCE PER INSTANCE (owner ruling 2026-12-21): a gain that reaches a Subject 1 passes on to an adjacent Subject 1 too, down
+ * a chain, but each Subject 1 takes any one gain instance at most once (the `fed` set), so it never bounces back or loops.
+ * Each Subject 1 takes the ORIGINAL gain (x2 if it is Gilded itself); a Gilded link does not double the next one. Nothing a
+ * copied gain sets off starts a new instance (`SUBJECT_MIRRORING`).
+ * The settle carry-back of a fight's permanent gains crosses here too, so a neighbour's kept gain is copied for good then
+ * (combat's own copy is a combat buff, `ctx.buff`), and a Subject 1's own carry-back is gated. EXCEPT an ENGRAVED one
+ * (owner ruling 2026-12-21): its kept combat stats come home like any Engraved minion's (`subjectsEngravedHome`), and it is
+ * not paid a neighbour's carry-back again (its combat copy already kept it).
  */
 let SUBJECT_GRANT: BoardCard | null = null;
 let SUBJECT_MIRRORING = false;
@@ -843,25 +848,45 @@ function isSubjectCard(card: BoardCard): boolean {
   SUBJECT_IDS ??= new Set(Object.values(CARD_INDEX).filter((d) => d.effects.some((e) => e.do === 'adjacentGainsOnly')).map((d) => d.id));
   return SUBJECT_IDS.has(card.cardId);
 }
+/** While a fight is being SETTLED: the run-board uids of the Subject 1s that fought Engraved (their kept rows are in the
+ *  result's carry-back, flagged `engraved`). Empty at any other time. */
+function subjectsEngravedHome(state: RunState): ReadonlySet<string> {
+  if (state.phase !== 'combat' || state.combatSettled) return EMPTY_UIDS;
+  const rows = state.lastCombat?.playerPermaBuffs;
+  if (!rows?.length) return EMPTY_UIDS;
+  return new Set(rows.filter((r) => r.engraved).map((r) => r.sourceUid));
+}
+const EMPTY_UIDS: ReadonlySet<string> = new Set();
 function subjectMirrorPulse(card: BoardCard, attack: number, health: number, count: number): void {
   const state = VAULT;
-  if (!state) return;
-  const i = state.board.indexOf(card);
-  if (i < 0) return;
-  for (const nb of [state.board[i - 1], state.board[i + 1]]) {
-    if (!nb || !isSubjectCard(nb)) continue;
-    const g = gold(nb);
-    SUBJECT_MIRRORING = true;
-    SUBJECT_GRANT = nb;
-    try { addBuff(nb, nameOf(nb), Math.max(0, attack) * g, Math.max(0, health) * g, count); } finally { SUBJECT_MIRRORING = false; SUBJECT_GRANT = null; }
-  }
+  if (!state || !state.board.includes(card)) return;
+  const home = subjectsEngravedHome(state);
+  const fed = new Set<BoardCard>([card]);
+  const queue: BoardCard[] = [card];
+  SUBJECT_MIRRORING = true;
+  try {
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      const i = state.board.indexOf(cur);
+      if (i < 0) continue;
+      for (const nb of [state.board[i - 1], state.board[i + 1]]) {
+        if (!nb || fed.has(nb) || !isSubjectCard(nb)) continue;
+        fed.add(nb);
+        queue.push(nb); // the instance passes on through it either way
+        if (home.has(nb.uid)) continue; // an Engraved Subject 1 already kept this gain in the fight
+        const g = gold(nb);
+        SUBJECT_GRANT = nb;
+        try { addBuff(nb, nameOf(nb), Math.max(0, attack) * g, Math.max(0, health) * g, count); } finally { SUBJECT_GRANT = null; }
+      }
+    }
+  } finally { SUBJECT_MIRRORING = false; }
 }
 
 export function addBuff(card: BoardCard, source: string, attack: number, health: number, count = 1): { attack: number; health: number } {
   // SUBJECT 1: claim the mirror's grant (only this exact call is one), then gate every other gain on a Subject 1.
   const subjectGrant = SUBJECT_GRANT === card;
   if (subjectGrant) SUBJECT_GRANT = null;
-  if ((attack > 0 || health > 0) && !subjectGrant && source !== 'Gild' && isSubjectCard(card)) {
+  if ((attack > 0 || health > 0) && !subjectGrant && source !== 'Gild' && isSubjectCard(card) && !(VAULT && subjectsEngravedHome(VAULT).has(card.uid))) {
     attack = Math.min(0, attack);
     health = Math.min(0, health);
     if (attack === 0 && health === 0) return { attack: 0, health: 0 };
@@ -935,8 +960,9 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
       try { addBuff(tail, 'Shared Spoils', attack * SPOILS.mult, health * SPOILS.mult, count); } finally { SPOILS_MIRRORING = false; }
     }
   }
-  // SUBJECT 1: a board minion's gain is gained by each Subject 1 beside it (one hop, see `subjectMirrorPulse`).
-  if (!SUBJECT_MIRRORING && (attack > 0 || health > 0) && source !== 'Gild') subjectMirrorPulse(card, attack, health, count);
+  // SUBJECT 1: a board minion's gain is gained by each Subject 1 beside it, down the chain (see `subjectMirrorPulse`). A gain
+  // ON a Subject 1 that is not a copy (an Engraved one's own carry-back) starts no instance: its neighbours had their own.
+  if (!SUBJECT_MIRRORING && (attack > 0 || health > 0) && source !== 'Gild' && !isSubjectCard(card)) subjectMirrorPulse(card, attack, health, count);
   // Sergeant: EVERY instance that grants it Attack (this buff is one such instance) permanently improves
   // its Deathrattle HP grant — in the shop here, mirrored in combat by `onGainAttackImproveHpGrant`. One
   // improvement per buff event (not scaled by the Attack amount), so two Forsaken Weavers buffing it on a

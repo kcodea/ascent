@@ -47,8 +47,9 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     // SUBJECT 1 (owner planner 2026-12-21, planner n_mxup1gb65uu3a): All types, Charge. "This minion only gains stats when
     // adjacent minions do." Built as: it cannot gain stats from anything aimed at it; whenever a minion BESIDE it gains
     // stats (Attack or Health, the positive part), it gains the same. Both phases, at the one stat-gain chokepoint of each
-    // (`addBuff` in the Shop, `ctx.buff` in combat), off the `adjacentGainsOnly` passive marker. One hop: a gain it mirrors
-    // never mirrors again (two Subject 1s side by side do not feed each other). Gilded: it gains double.
+    // (`addBuff` in the Shop, `ctx.buff` in combat), off the `adjacentGainsOnly` passive marker. Owner rulings 2026-12-21:
+    // a gain passes on down a chain of adjacent Subject 1s, each taking one gain instance at most once (no bounce back); an
+    // ENGRAVED Subject 1 keeps its combat stats like any Engraved minion. Gilded: it gains double (its own share only).
     id: 's6_n_subject1',
     name: 'Subject 1',
     tribe: 'neutral',

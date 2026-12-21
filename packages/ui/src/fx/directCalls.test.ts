@@ -239,7 +239,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'resilient-ward-shatter',
       'ruby-bounce', 'ruby-buff', 'ruby-buff-attack', 'ruby-buff-health', 'ruby-gem-apply', // 'ruby-buff' joined 2026-11-10: rides the Ruby power number (replaced pixiFx.rubyPower)
       // 'tendril-trail' joined on 2026-09-02: the owner-authored buff-other ribbon, fired from `buffFxRender.ts`.
-      // 'shop-buff-purple' joined the same day: the mid-combat Shop-buff bloom, fired from `useCombatReplay.ts`.
+      // 'shop-buff-purple' joined the same day and left 2026-12-21: a Shop buff in a fight is `shopStir/fightFx.ts` now (R-SHOP-STIR-02).
       // 'ward-lost-blast' joined on 2026-09-09: the owner-authored Ward-loss burst, fired from `choreo/channels/aura.ts`.
       // 'starform-pull' joined on 2026-09-12: the owner-authored Starform consume / collapse pull, fired from `Recruit.tsx`.
       // 'starform-create' joined on 2026-09-14: the owner-authored Starform creation cue, fired from `Recruit.tsx`.
@@ -254,7 +254,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'sfx-execute-applied', 'sfx-execute-slice',
       // 'sfx-rise-applied' + 'sfx-rise-wisp' joined on 2026-11-12: the On Rise given sounds (`fx/riseGivenLaunch.ts`).
       'sfx-rise-applied', 'sfx-rise-wisp',
-      'shop-buff-purple', 'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
+      'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
       // 'tallyanimation1' left on 2026-09-28: Classic's centre tally was replaced by the shared damage formation (DOM).
       // 'tendril-trail-spirit' joined on 2026-09-17: the Spirit ribbon fires by literal id so its hits can be staggered.
       'tendril-trail-spirit',

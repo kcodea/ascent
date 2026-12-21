@@ -14,6 +14,7 @@ import { warmThaneClang } from './thaneClang/clangFx';
 import { warmRachelHorns } from './rachelHorns/hornsFx';
 import { warmShopStir } from './shopStir/stirFx';
 import { warmPops } from './shopStir/fightFx';
+import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
@@ -316,6 +317,7 @@ export function Game() {
     warmCaptainHorn(); // Warhorn Captain's Shout: its shaders linked and its sounds decoded before the first one
     warmEchoAgain(); // Sylus's repeats: the same, for his smoke and the ghost
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
+    warmTribeBuffs(); // the tribes' buff effects: both shaders linked, one surface built, their sounds decoded
     warmRachelHorns(); // Rad Rachel's Lightning Horns: its shaders linked and one stage built before her first trigger
     warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
     warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one

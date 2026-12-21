@@ -55,8 +55,8 @@ export const cardReady = (card: Element): boolean => drawable(card.querySelector
 
 /** Paint a card as it looks now, without its numbers. `light`: only its shape matters (it will be drawn as one flat colour),
  *  with the Attack and Health badges left out so the numbers read on top of it. `box`: for a tilted card (`levelBox`).
- *  `shapeOf`: a ready-made outline to use for a frame in place of its own large picture, which is slow to decode (`frameShape.ts`). */
-export function paintCard(card: Element, light = false, box: Box = drawnBox, shapeOf?: (frame: HTMLImageElement) => CanvasImageSource): HTMLCanvasElement | null {
+ *  `shape`: the frame's picture already decoded, in place of the one on the card. */
+export function paintCard(card: Element, light = false, box: Box = drawnBox, shape: CanvasImageSource | null = null): HTMLCanvasElement | null {
   const f = frameBox(card, box);
   if (!f) return null;
   const c = document.createElement('canvas');
@@ -94,7 +94,7 @@ export function paintCard(card: Element, light = false, box: Box = drawnBox, sha
   if (drawable(frame)) {
     const r = box(frame), tone = getComputedStyle(card).getPropertyValue('--frame-tone').trim();
     if (!light && tone && tone !== 'brightness(1)') g.filter = tone; // a shared frame is toned to silver by the card
-    g.drawImage(shapeOf?.(frame) ?? frame, X(r.left), Y(r.top), r.width * S, r.height * S);
+    g.drawImage(shape ?? frame, X(r.left), Y(r.top), r.width * S, r.height * S);
     g.filter = 'none';
   }
   if (light) {

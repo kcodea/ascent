@@ -21,10 +21,11 @@ const rec = (x: Partial<StirRecord> = {}): StirRecord => ({ kind: 'minion', sour
 const row = (n: number) => Array.from({ length: n }, (_, i) => ({ x: 800 + (i - (n - 1) / 2) * 212, y: 212 }));
 
 describe('the outline of a struck card', () => {
-  it('is the frame’s own picture until a ready one is made, and always for a Gilded or Classic frame', () => {
+  it('is left to the card’s own frame until a ready one is made, and always for a Gilded or Classic frame', () => {
     for (const src of ['frames/minion/silver-demon.webp', 'frames/minion/gilded-demon.webp', 'frames/minion-classic/silver-demon.webp']) {
-      const img = document.createElement('img'); img.src = src;
-      expect(frameShape(img)).toBe(img);
+      const card = document.createElement('div');
+      card.innerHTML = `<img class="cframe-img" src="${src}">`;
+      expect(frameShape(card)).toBeNull();
     }
   });
 });

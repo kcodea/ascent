@@ -220,11 +220,10 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   // Karwind rings every Dragon it pumps — the combat `buffed` fan-out plays `flame-ring` once per cross-buffed
   // unit, and the shop's source-keyed `minionBuffed` moment plays it on each Dragon Karwind buffed in the tavern.
   karwind: { buffWave: { def: 'flame-ring', fanOut: 'buffed' }, minionBuffed: { def: 'flame-ring', critDef: 'flame-ring-crit' }, minionPlayed: { def: 'sfx-vo-karwind', gain: 0.3 }, death: { def: 'sfx-vo-karwind-death', gain: 0.3 } },
-  // Paragon's Rally buff (one minion of every tribe) throws the owner-authored `lightning-bolt-blue` bolt from
-  // Paragon to each buffed minion instead of the stock tendril (owner ask 2026-09-10). Combat only (Rally is an
-  // on-attack trigger), so `buffWave` alone — no `minionBuffed` shop twin.
-  n2_paragon: { buffWave: { def: 'lightning-bolt-blue', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-vo-n2-paragon', gain: 0.3 }, death: { def: 'sfx-vo-n2-paragon-death', gain: 0.3 } },
-  n2_standardbearer: { buffWave: { def: 'heavy-beam', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-vo-n2-standardbearer', gain: 0.3 }, death: { def: 'sfx-vo-n2-standardbearer-death', gain: 0.3 } },
+  // Paragon and Standard Bearer: their buffs play the Aurora Braid (R-TRIBE-BUFF-01, owner 2026-12-20), so the bolt and the beam
+  // they were bound to are gone; the voice lines stay.
+  n2_paragon: { minionPlayed: { def: 'sfx-vo-n2-paragon', gain: 0.3 }, death: { def: 'sfx-vo-n2-paragon-death', gain: 0.3 } },
+  n2_standardbearer: { minionPlayed: { def: 'sfx-vo-n2-standardbearer', gain: 0.3 }, death: { def: 'sfx-vo-n2-standardbearer-death', gain: 0.3 } },
   // Void Panther's played-from-hand growl — the first `minionPlayed` binding (the by-card play cue). Its def
   // is a Sound-primitive effect (`sfx-voidpanther`), so playing the card plays the sound.
   manasaber: { minionPlayed: { def: 'sfx-voidpanther' }, death: { def: 'sfx-vo-manasaber-death', gain: 0.3 } },

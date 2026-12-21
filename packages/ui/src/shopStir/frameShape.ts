@@ -11,11 +11,11 @@ import { publicArt } from '../phoneArt';
 const WIDTH = 400;
 const shapes = new Map<'oval' | 'taunt', HTMLCanvasElement>();
 
-/** The ready outline for this frame picture, or the picture itself (Gilded, Classic, or not warmed yet). */
-export function frameShape(frame: HTMLImageElement): CanvasImageSource {
-  const src = frame.currentSrc || frame.src;
-  if (/gilded|classic/.test(src)) return frame;
-  return shapes.get(frame.classList.contains('tframe-img') ? 'taunt' : 'oval') ?? frame;
+/** The ready outline for this card's frame, or null to use the card's own picture (Gilded, Classic, or not warmed yet). */
+export function frameShape(card: Element): CanvasImageSource | null {
+  const frame = card.querySelector<HTMLImageElement>('.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)');
+  if (!frame || /gilded|classic/.test(frame.currentSrc || frame.src)) return null;
+  return shapes.get(frame.classList.contains('tframe-img') ? 'taunt' : 'oval') ?? null;
 }
 
 export function warmFrameShapes(): void {

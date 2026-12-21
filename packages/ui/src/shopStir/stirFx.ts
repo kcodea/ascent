@@ -154,7 +154,7 @@ function light(play: Play, scale: number): void {
     if (painting && !c.painted && cardReady(c.el)) {
       painting = false;
       c.painted = true;
-      c.cut.setCard(paintCard(c.el, true, levelBox(c.el, c.p.tilt), frameShape), pixiFx.renderer);
+      c.cut.setCard(paintCard(c.el, true, levelBox(c.el, c.p.tilt), frameShape(c.el)), pixiFx.renderer);
       c.cut.mesh.position.set(c.p.x / scale, c.p.y / scale);
       c.cut.mesh.rotation = c.p.tilt;
     }

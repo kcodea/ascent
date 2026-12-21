@@ -2082,7 +2082,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms as of 2026-09-24 for a MINION\x27s authored buff def (the `buffWave`/`buffed` source-authored path in '
-      + '`fireBuffCasts`: King Oona, Karwind, Paragon, Standard Bearer). The target is the unit\x27s SETTLED slot, '
+      + '`fireBuffCasts`: King Oona, Karwind; Paragon and Standard Bearer play a tribe buff since 2026-12-21, which follows its cards: R-TRIBE-BUFF-01). The target is the unit\x27s SETTLED slot, '
       + 'computed from its row (centre + index x pitch, a growing slot counted at full width, a dying one dropped), '
       + 're-measured every 100ms for the flight only (never per frame), and the effect eases onto each new goal. '
       + 'PARTIAL: the stock buff tendril and spell-authored buff defs still aim at the fire-time rect. The pin '

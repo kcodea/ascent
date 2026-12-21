@@ -284,6 +284,9 @@ import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
 import { clearStirs, playStir } from './shopStir/stirFx';
 import { eotStirOf, holdStirs, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
+import { tribeHold } from './tribeBuff/tribeFx';
+import { tribeGift } from './tribeBuff/tribeGift';
+import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
 import { shopFuse } from './flashoverFuse/fuseFx';
 import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
 import { FUSE } from './flashoverFuse/fuseDraw';
@@ -292,7 +295,7 @@ import { askSkull, echoSkull, echoSkullAgain, noteEchoSkull } from './grimSkull/
 import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
 import { ECHO_AGAIN } from './sylusEcho/echoTiming';
 import { askHorn, hornAlone } from './captainHorn/hornFx';
-import { bringToHorn, expectHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
+import { bringToHorn, expectHorns, expectingHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
 import { CAPTAIN_ID, HORN, hornHitAt, hornLastAt } from './captainHorn/hornTiming';
 import { isHornFx } from './choreo/captainHorn';
 import { soulEdge, soulEdges } from './soulEdge/edgeFx';
@@ -6607,6 +6610,7 @@ export function Recruit() {
         uids: { source: ev.sourceUid, target: ev.targetUid },
         // A `trigger`-origin Ancient grant: still leaves the minion, plays the Ancient's own tendril (R-FX-ANCIENT-TENDRIL-02).
         ancient: ev.ancient,
+        gain: Math.max(0, ev.attack) + Math.max(0, ev.health),
         ...(isHornFx(ev) ? { shout: { fires: ev.shoutFires!, gain: ev.attack + ev.health } } : {}),
       });
     };
@@ -6670,6 +6674,11 @@ export function Recruit() {
       }
       return Number.isFinite(best) ? best - hitAt : SELF_DAMAGE_HOLD_MS;
     };
+    // SEVERAL TRIBE BUFFS ON ONE MINION, wave after wave (R-TRIBE-BUFF-01): each brings its own part of the number, the rest waits.
+    for (const uid of new Set(lands.map((l) => byKey.get(l.uid)?.targetUid ?? ''))) {
+      const his = lands.flatMap((l) => { const ev = byKey.get(l.uid); return ev?.targetUid === uid ? [{ ev, at: l.at }] : []; });
+      if (his.length > 1 && !expectingHorns(uid) && his.every((h) => tribeGift(h.ev))) expectHorns(uid, his.map((h) => Math.max(0, h.ev.attack) + Math.max(0, h.ev.health)), his[his.length - 1]!.at + TRIBE_LATEST_MS);
+    }
     for (const land of lands) {
       const ev = byKey.get(land.uid);
       if (!ev) continue;
@@ -6703,7 +6712,8 @@ export function Recruit() {
     // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
     const fuseBoard = hasFuseGiver(run.board);
     // …and a Dwarf's number waits for Warhorn Captain's horn (R-CAPTAIN-HORN-01); the horn itself then says exactly when.
-    const hornWave = run.recruitBuffFx.some(isHornFx);
+    // (The tribe buffs of a Shout chain wait the same way, each for its own link: R-TRIBE-BUFF-01.)
+    const hornWave = run.recruitBuffFx.some((e) => isHornFx(e) || tribeGift(e));
     // …and what a Dawnclaw's call sets off waits for its rings to close (R-DAWNCLAW-WRAP-01).
     const wrapWave = !!run.shoutLinkFx?.some((l) => l.fromCardId === DAWNCLAW_ID);
     if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard && !hornWave && !wrapWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
@@ -6725,6 +6735,7 @@ export function Recruit() {
       if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + linkAt(e));
       if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + linkAt(e));
       if (hornWave && !grinAt.has(e.targetUid) && isHornFx(e)) { grinAt.set(e.targetUid, HORN.hit + linkAt(e)); horned.add(e.targetUid); }
+      if (hornWave && !grinAt.has(e.targetUid) && tribeGift(e)) { const look = tribeGift(e)!; grinAt.set(e.targetUid, tribeHitAt(look, TRIBE_CARD_W) + linkAt(e)); horned.add(e.targetUid); }
       if (wrapWave && !grinAt.has(e.targetUid) && links.some((l) => l.wrap && l.buffs.includes(e))) grinAt.set(e.targetUid, linkAt(e));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
@@ -6734,7 +6745,7 @@ export function Recruit() {
     }
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
     for (const uid of horned) { // a chain (Dawnclaw's Echo) can set the horn off more than once: each link brings its own part
-      const given = links.map((l) => ({ at: l.buffAtMs, gain: l.buffs.reduce((n, e) => n + (e.targetUid === uid && isHornFx(e) ? e.attack + e.health : 0), 0) })).filter((l) => l.gain > 0);
+      const given = links.map((l) => ({ at: l.buffAtMs, gain: l.buffs.reduce((n, e) => n + (e.targetUid === uid && (isHornFx(e) || tribeGift(e)) ? e.attack + e.health : 0), 0) })).filter((l) => l.gain > 0);
       expectHorns(uid, given.map((l) => l.gain), lead + (given[given.length - 1]?.at ?? 0) + HORN.end);
     }
     for (const [uid, g] of gains) {
@@ -6904,6 +6915,7 @@ export function Recruit() {
         fireBuffFx({
           source: src.center, target, cardId: p.link.fromCardId, tribe: CARD_INDEX[p.link.fromCardId]?.tribe ?? 'neutral', sourceless: false,
           uids: { source: p.link.fromUid, target: p.link.toUid },
+          link: true,
         });
       };
       const linkAt = echoPlan?.linkAt.get(p.link) ?? p.linkAtMs + beatsLead;
@@ -7249,6 +7261,14 @@ export function Recruit() {
           hornNumber(cue.uid, hits, each);
         }
         if (horned) return;
+        // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01): the number waits until it reaches this ally. The hold it hands over and the
+        // one it takes go in one frame, or the badge dips for one.
+        const from = cue.source, el = unitEl(cue.uid), to = el ? restingCenterOf(el) : null;
+        if (from.kind === 'minion' && to && tribeHold({ cardId: from.cardId, uid: from.uid }, sourceAt(from) ?? null, to, cue.uid, cue.attack, cue.health)) {
+          flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+          shopFuse(runRef.current.board, cue.uid, cue.attack, cue.health)?.();
+          return;
+        }
       }
       setSotHolds((prev) => releaseSotCue(prev, cue));
       if (cue.kind === 'arrive') {
@@ -8714,6 +8734,8 @@ export function Recruit() {
         if (fuse?.()) clangHeld = true; // the fuse's Attack waits
         // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01), and the number waits for its shard.
         if (from.cardId === GRIM_ID && grimGain(from.uid, source, uid, attack, health)) return;
+        // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01), and the number waits until it reaches this ally.
+        if (tribeHold(from, source, target, uid, attack, health)) { clangHeld = true; return; }
         fireBuffFx({
           source: source ?? undefined, target, cardId: from.cardId, tribe: CARD_INDEX[from.cardId]?.tribe ?? 'neutral', sourceless: !source,
           uids: { source: from.uid, target: uid },
@@ -9037,6 +9059,7 @@ export function Recruit() {
             fireBuffFx({
               source: from, target: to, cardId: link.from.id, tribe: CARD_INDEX[link.from.id]?.tribe ?? 'neutral', sourceless: false,
               uids: { source: link.from.uid, target: uid },
+              link: true,
             });
           }
         }

@@ -261,7 +261,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   dm_hellfiretyrant: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // Tyrant, owner 2026-12-17
   dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // R-FELFIRE-FX-01
   dm_felspikes: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
-  dm_tormentor: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
+  dm_tormentor: { minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
   dw_pimm: { shout: { def: 'coin-shout', sfx: 'maxGold' }, death: { def: 'sfx-vo-dw-pimm-death', gain: 0.3 } }, // On Play is the coin Shout, so no line (owner 2026-09-27)
   // Golden Ale — the proof-of-path binding for the shop spell-cast site (Task 2): a placeholder def so the
   // release-point emission + generic-spark suppression can be verified end-to-end before an authored def exists.

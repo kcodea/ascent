@@ -668,6 +668,7 @@ export const EffectFactoryIdSchema = z.enum([
   // ── Set 3 Kobolds, owner batch 2026-10-22 ──
   'battlecryGrantFreeRolls',      // Boy Scout: Shout, gain N free Refreshes (x2 gilded)
   'friendlyAttacksPlayRubiesSelf', // Frack Attack: every 3 friendly attacks, cast 3 Rubies on this
+  'anyAttacksAttackNow',          // Charlie (Season 1): after 4 minions attack, this attacks
   'rubyCastGainSelfImproving',    // Rosey: when you cast a Ruby, gain +2/+1 permanently (improving)
   'shopRefreshTallySelf',         // Rosey: its Improves meter, one tick per Refresh pressed
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body

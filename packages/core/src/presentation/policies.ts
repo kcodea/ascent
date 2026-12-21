@@ -296,6 +296,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rubyStatGain:onSell': { policy: 'ownBeat', family: 'economy' }, // Gramps (set 3, rework 2026-10-27): Sell, your Rubies gain +1 Attack
   'factory:battlecryPlayRubiesRandomTribe:onSell': { policy: 'ownBeat', family: 'economy' }, // Gramps (set 3, rework 2026-10-27): Sell, then cast a Ruby on a friendly Kobold
   'factory:battlecryBuffTribe:onSell': { policy: 'ownBeat', family: 'economy' }, // Sailsey (set 3, 2026-10-21): Sell, give your Dwarves +2/+3
+  'factory:anyAttacksAttackNow:onAttack': { policy: 'ownBeat', family: 'rally' }, // Charlie (Season 1, 2026-12-21): its strike is its own attack beat
+  'factory:battlecryBuffTribe:minionSold': { policy: 'ownBeat', family: 'economy' }, // Sailsey (Season 1 fork): when you Sell a minion, give your Dwarves +1/+2
   'factory:friendlyAttacksPlayRubiesSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Frack Attack (2026-10-22): every 3 friendly attacks, 3 Rubies on itself
   'factory:onAllyAttackBuffAll:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:onAllyAttackCastGrowth:onAttack': { policy: 'ownBeat', family: 'rally' },

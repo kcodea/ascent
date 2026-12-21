@@ -78,7 +78,8 @@ const EQUIPMENT_ART = indexArt(
 
 /** The icon for an Equipment, or undefined — the button falls back to its glyph, as it did before any art. */
 export const equipmentArtFor = (equipmentId?: string): string | undefined =>
-  (equipmentId ? EQUIPMENT_ART[equipmentId] : undefined);
+  // A Season 1 fork's Equipment (`s6_<id>`) wears its base Equipment's icon until it gets its own file.
+  (equipmentId ? EQUIPMENT_ART[equipmentId] ?? EQUIPMENT_ART[season1ForkBase(equipmentId)] : undefined);
 
 /**
  * The illustration for one BRANCH of an Equipment's Choose One — `<equipmentId><N+1>`, so Prismatic Pick's

@@ -1703,6 +1703,19 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     playRubyOn(ctx, self, self, num(params.count, 3) * mul(self));
   },
 
+  /** Charlie (Season 1 Dwarf, owner 2026-12-19): "After 4 minions attack, this attacks." Every swing by ANOTHER minion,
+   *  on EITHER side (Flurry swings one by one, bonus strikes too), ticks the per-combat `attackSeen` meter; every
+   *  `every`-th queues an out-of-turn strike on the immediate-attack queue (`ctx.attackNow`, Solaris Fang's lane), so it
+   *  lands right after the attack that completed the count settles. Its own swings never count (no self-feed). The meter
+   *  keeps running through a Rise (a cadence, like Crypt Drake). Gilded: two strikes. Combat only: nothing attacks in the Shop. */
+  anyAttacksAttackNow: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0 || !minion || minion === self) return;
+    self.attackSeen = (self.attackSeen ?? 0) + 1;
+    if (self.attackSeen % Math.max(1, num(params.every, 4)) !== 0) return;
+    for (let i = 0; i < mul(self); i++) ctx.attackNow?.(self, false);
+  },
+
   /** Gryphon — when it takes damage, bank a free shop reroll (carried back). Once PER HIT, capped at
    *  `max` (default 4) banks per combat (the `grantedRefresh` counter), so a Taunt soaking a whole board
    *  tops out at the cap instead of rolling unlimited refreshes. Golden grants 2 per hit. */

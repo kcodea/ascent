@@ -404,6 +404,16 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
 /** Frack Attack (`friendlyAttacksPlayRubiesSelf`): a body whose `attackSeen` meter counts every FRIENDLY swing. Cached
  *  per cardId: `computeFrame` folds the whole log every beat, so the def scan runs once per card, not per attack. */
 const friendlyAttackMeter = new Map<string, boolean>();
+/** Charlie (`anyAttacksAttackNow`): a body whose `attackSeen` meter counts every OTHER swing on either side. Cached per cardId. */
+const anyAttackMeter = new Map<string, boolean>();
+export function countsAnyAttacks(cardId: string): boolean {
+  let v = anyAttackMeter.get(cardId);
+  if (v === undefined) {
+    v = !!CARD_INDEX[cardId]?.effects.some((x) => x.do === 'anyAttacksAttackNow');
+    anyAttackMeter.set(cardId, v);
+  }
+  return v;
+}
 export function countsFriendlyAttacks(cardId: string): boolean {
   let v = friendlyAttackMeter.get(cardId);
   if (v === undefined) {
@@ -600,6 +610,9 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
     // ticks on the swing's beat, and the Ruby repeat lands on its own `ownBeat` right after.
     const arr = player.some((u) => u.uid === e.attacker) ? player : enemy.some((u) => u.uid === e.attacker) ? enemy : null;
     if (arr) for (const u of arr) if (u.alive && u.health > 0 && countsFriendlyAttacks(u.cardId)) u.attackSeen = (u.attackSeen ?? 0) + 1;
+    // CHARLIE's meter (Season 1, `anyAttacksAttackNow`): every swing by ANOTHER minion, on EITHER side.
+    for (const u of player) if (u.uid !== e.attacker && u.alive && u.health > 0 && countsAnyAttacks(u.cardId)) u.attackSeen = (u.attackSeen ?? 0) + 1;
+    for (const u of enemy) if (u.uid !== e.attacker && u.alive && u.health > 0 && countsAnyAttacks(u.cardId)) u.attackSeen = (u.attackSeen ?? 0) + 1;
   }
   if (e.type === 'spellcast') spellCasts[e.side]++;
   if (e.type === 'shopSpellTally') shopTally[e.side] = e.count;

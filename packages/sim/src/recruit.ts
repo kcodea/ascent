@@ -35,7 +35,7 @@ import { gratitudeMateArmed, gratitudeView } from './goldenGratitude';
 import { receiveLinkEnd, receiveLinkGain } from './duosLinks';
 import { duosCatchFromMate, duosListen, duosOnGild, duosOnPassed, duosOnSoldHandMeDowns, duosSaleShouldPass } from './duosRunes';
 import { runTallyUnions, tribeUnionKey, tribeUnionPlaysOf } from './runTally';
-import { REVELER_IDS, RUNE_INDEX, CARD_INDEX, EQUIPMENT_INDEX, STAR_DESTROYER, equipmentOf, recurringEotOwner, type EquipmentDefinition } from '@game/content';
+import { REVELER_IDS, RUNE_INDEX, CARD_INDEX, EQUIPMENT_INDEX, STAR_DESTROYER, equipmentOf, recurringEotOwner, season1ForkBase, type EquipmentDefinition } from '@game/content';
 import { equipIsNews, equipmentParams as equipmentParamsFor, grantEquipment as grantEquipmentToPlayer, armCalibration, unusedEquipmentCount } from './equipment';
 import { currentCollector } from './activeCollector';
 import { alignmentOf } from './alignment';
@@ -6374,8 +6374,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const hp = num(params.health, num(params.attack, 3)) * gold(self);
     if (mag <= 0 && hp <= 0) return;
     let handedOut = 0;
+    // `buffTribe` (Season 1 Chef, 2026-12-21: "Whenever you play a Dwarf, give your minions +2/+3"): who RECEIVES the
+    // buff, when it differs from the tribe whose play triggers it. `'all'` = every friendly minion. Absent = `tribe`.
+    const recv = typeof params.buffTribe === 'string' ? (params.buffTribe === 'all' ? '' : params.buffTribe) : tribe;
     for (const c of ctx.state.board) {
-      if (!tribe || isTribe(c, tribe as never)) { addBuff(c, nameOf(self), mag, hp); handedOut += mag; }
+      if (!recv || isTribe(c, recv as never)) { addBuff(c, nameOf(self), mag, hp); handedOut += mag; }
     }
     // Rune of the Chef reads this: the COMBINED stats this instance handed out, summed across every recipient
     // (so a wide Dwarf board banks more than a narrow one). Per-INSTANCE, so two Chefs each keep their own.
@@ -11750,7 +11753,7 @@ export const BRILL_ID = 'dw_brill';
  */
 export function goldSpentEvery(cardId: string, printed: number, deepBond: boolean, highKing = false): number {
   if (deepBond && cardId === MOUNTAINBOND_ID) return Math.min(printed, DEEP_BOND_EVERY);
-  if (highKing && cardId === BRILL_ID) return Math.min(printed, HIGH_KING_EVERY); // the High King's Brills
+  if (highKing && season1ForkBase(cardId) === BRILL_ID) return Math.min(printed, HIGH_KING_EVERY); // the High King's Brills (a Season 1 fork too)
   return printed;
 }
 

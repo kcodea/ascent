@@ -345,6 +345,25 @@ export const POURMANS_KEG: EquipmentDefinition = {
 };
 
 /**
+ * POURMAN'S KEG, SEASON 1 (set 6, owner planner 2026-12-21: "Equip Pourman's Keg (1): get a random Dwarven Ale"). The
+ * Season 1 Pourman fork's Keg: the Ale goes to your HAND instead of being cast, so it is a card gained (Gangplank hears
+ * it) and Edward Keg-hands' from-hand double applies when you cast it. `grantRandomAle`, the Doubletap Brewer / Brunni
+ * grant (the run's Ale pool, seeded). That factory multiplies by the source body's gilding, so `gildedParams` restates
+ * the plain count (the Enlistment convention): a Gilded Pourman's Keg gets 2. Wears the Keg's icon (`equipmentArtFor`).
+ */
+export const S6_POURMANS_KEG: EquipmentDefinition = {
+  id: 's6_pourmans_keg',
+  name: "Pourman's Keg",
+  text: 'Get a random **Dwarven Ale**.',
+  goldenText: 'Get **2 random Dwarven Ales**.',
+  baseCost: 1,
+  targetMode: 'none',
+  effectId: 'grantRandomAle',
+  params: { count: 1 },
+  gildedParams: { count: 1 },
+};
+
+/**
  * THYMEPIECE — Thymes's Equipment (set-3 Dwarf roster; reworked by the owner 2026-10-21, was a −1 Gold card
  * discount): cards sell for +1 Gold for the next 8 SECONDS (gilded: the same +1 for 16 seconds).
  *
@@ -910,6 +929,7 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER
   NAPKIN, SUMMONS, SOUL_JAR, HOARD, // Cascades: Demons + Dragons (2026-11-29)
   CONTRACT, // Cascades, Neutrals (2026-11-29)
   RECOLLECTION, // Recaller, every set (owner balance 2026-12-11)
+  S6_POURMANS_KEG, // Season 1 (set 6, dev only): the Pourman fork's Keg
 ];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =

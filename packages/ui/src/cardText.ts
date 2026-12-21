@@ -1,5 +1,5 @@
 import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
-import { CARD_INDEX, equipmentOf } from '@game/content';
+import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
@@ -495,7 +495,7 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
     const every = goldSpentEvery(cardId, printed, true);
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
   }
-  if (cardId === BRILL_ID && flags.highKing) {
+  if (season1ForkBase(cardId) === BRILL_ID && flags.highKing) { // a Season 1 fork of Brill too
     const printed = Number((CARD_INDEX[cardId]?.effects.find((e) => e.on === 'goldSpent')?.params as { every?: number } | undefined)?.every ?? 10);
     const every = goldSpentEvery(cardId, printed, false, true);
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
@@ -1657,6 +1657,10 @@ export function stepProgress(
   // Frack Attack (owner 2026-10-22): its "Repeat after 3 friendly attacks" meter (`attackSeen`, per combat), N/3.
   const frack = def.effects.find((e) => e.do === 'friendlyAttacksPlayRubiesSelf');
   if (frack) return cyc(p.attackSeen ?? 0, Math.max(1, n((frack.params as { every?: number })?.every, 3)));
+  // Charlie (Season 1): "After 4 minions attack, this attacks." The per-combat `attackSeen` meter (every OTHER swing,
+  // either side), N/4, as Frack Attack's. The combat replay mirrors the sim's tick (`countsAnyAttacks`).
+  const charlie = def.effects.find((e) => e.do === 'anyAttacksAttackNow');
+  if (charlie) return cyc(p.attackSeen ?? 0, Math.max(1, n((charlie.params as { every?: number })?.every, 4)));
   const crypt = def.effects.find((e) => e.do === 'onAllyAttackBuffAll');
   if (crypt) return cyc(p.attackSeen ?? 0, Math.max(1, n((crypt.params as { every?: number })?.every, 2)));
   // Frontdrake / Money Maker / Vineweaver: cadence ticks at END OF TURN, so it's a SHOP-phase counter —

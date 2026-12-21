@@ -11998,7 +11998,7 @@ export function applyGoldSpent(state: RunState, amount: number): void {
     while (card.goldTick >= every) {
       card.goldTick -= every;
       if (card.cardId === MOUNTAINBOND_ID && state.questFlags?.runeDeepBond) procRune(state, 'runeDeepBond'); // Deep Bond's pulse, per payout
-      if (card.cardId === BRILL_ID && state.questFlags?.runeHighKing) procRune(state, 'runeHighKing'); // the High King's pulse, per payout
+      if (season1ForkBase(card.cardId) === BRILL_ID && state.questFlags?.runeHighKing) procRune(state, 'runeHighKing'); // the High King's pulse, per payout (a Season 1 fork too)
       // Captured (2026-09-16): a Gold-spent grant to OTHER minions (Billings, Coinfire Forewoman) used to land
       // with no cue at all — the only shop path that had no capture around it. Display metadata only.
       for (let r = 0; r < reps; r++) captureBuffFx(state, card, 'minion', () => fn(ctx, card, effect.params ?? {}, { minion: card }));

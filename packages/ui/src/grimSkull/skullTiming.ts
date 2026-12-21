@@ -1,6 +1,9 @@
+import { isCardOrFork } from '@game/core';
 /** Grim's Skull Breaks (R-GRIM-SKULL-01): what the beat clocks need to know, with nothing drawn behind it. All ms at 1x. */
 /** The one card this belongs to. */
 export const GRIM_ID = 'grim';
+/** Grim or his Season 1 fork (`s6_grim`): every skull check asks this, never `=== GRIM_ID` (R-S6-FORK-BASE-01). */
+export const isGrim = (cardId: string | null | undefined): boolean => isCardOrFork(cardId, GRIM_ID);
 /** Time 0 is the moment the game's own purple Echo skull bursts. `shatter`: the mask breaks. `hit`: every Beast is struck and its
  *  number goes up. `end`: the last light is gone. `gap`: from one Echo of his to the next (the number has been read). */
 export const SKULL = { shatter: 380, hit: 520, end: 1100, gap: 840 } as const;

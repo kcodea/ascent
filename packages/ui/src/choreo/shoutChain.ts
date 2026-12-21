@@ -4,7 +4,7 @@ import type { RunState } from '@game/sim';
 import { CHAIN_LINK_PACING } from '../choreographer/compileTimeline';
 import { hornReadMs } from '../captainHorn/hornTiming';
 import { isHornFx } from './captainHorn';
-import { DAWNCLAW_ID, WRAP } from '../dawnclawWrap/wrapTiming';
+import { isDawnclaw, WRAP } from '../dawnclawWrap/wrapTiming';
 import { ECHO_BURST_MS } from '../grimSkull/skullTiming';
 
 /**
@@ -46,14 +46,14 @@ export function dawnclawCallsOf(links: readonly ShoutLink[]): Map<ShoutLink, { c
   const out = new Map<ShoutLink, { call: number; calls: number; run: number }>();
   for (let i = 0; i < links.length;) {
     const first = links[i]!;
-    if (first.fromCardId !== DAWNCLAW_ID) { i++; continue; }
+    if (!isDawnclaw(first.fromCardId)) { i++; continue; }
     // The run: one neighbour's fires, then the other's, until anything else.
     let j = i, other: string | null = null;
     const seen = { [first.toUid]: 0 } as Record<string, number>;
     const run: { link: ShoutLink; k: number }[] = [];
     for (; j < links.length; j++) {
       const l = links[j]!;
-      if (l.fromCardId !== DAWNCLAW_ID || l.fromUid !== first.fromUid) break;
+      if (!isDawnclaw(l.fromCardId) || l.fromUid !== first.fromUid) break;
       if (l.toUid !== first.toUid) { if (other === null) other = l.toUid; else if (l.toUid !== other) break; }
       else if (other !== null) break; // the first neighbour again: the Echo went off again
       const k = seen[l.toUid] ?? 0;
@@ -69,7 +69,7 @@ export function dawnclawCallsOf(links: readonly ShoutLink[]): Map<ShoutLink, { c
 /** `planShoutChain`'s `wrapLead` for a Shop action: a Dawnclaw this action destroyed calls once its Echo skull has burst. */
 export const wrapLeadOn = (board: readonly { uid: string }[]) => (fromUid: string): number => (board.some((c) => c.uid === fromUid) ? 0 : ECHO_BURST_MS);
 /** When a link's Shout lands after its link leaves: a Dawnclaw call's at its hit, everyone else's when its tendril lands. */
-export const linkDeliveryMs = (link: ShoutLink): number => (link.fromCardId === DAWNCLAW_ID ? WRAP.hit : CHAIN_LINK_PACING.deliveryMs);
+export const linkDeliveryMs = (link: ShoutLink): number => (isDawnclaw(link.fromCardId) ? WRAP.hit : CHAIN_LINK_PACING.deliveryMs);
 /** The times of a run of links from `from` (Sylus's repeats lay their links out with it): each link's start, and the end. */
 export function chainLinkTimes(links: readonly ShoutLink[], from: number): { at: Map<ShoutLink, number>; end: number } {
   const calls = dawnclawCallsOf(links), at = new Map<ShoutLink, number>();

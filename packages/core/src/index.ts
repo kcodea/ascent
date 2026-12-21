@@ -19,6 +19,7 @@ export * from './presentation/collector';
 export * from './presentation/combatTrace'; // WP C — the pure post-hoc combat semantic-trace adapter
 export * from './tribeGate';
 export * from './gild'; // the one Gild guard (`noGild`)
+export * from './forkBase'; // a Season 1 fork's base id (R-S6-FORK-BASE-01)
 export * from './handSummonCap'; // Griff's per-combat cap, shared by combat and the card text (R-GRIFF-TEXT-01)
 export * from './randomPool'; // the legal random minion (R-RANDOM-POOL-01)
 export * from './whisperTier'; // Whisper tiers (owner 2026-10-16, R-WHISPER-TIER-01)

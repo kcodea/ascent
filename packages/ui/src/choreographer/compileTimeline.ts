@@ -22,9 +22,9 @@ import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
 import { giftsOutMs } from '../overflow/payoff';
 import { OVERFLOW } from '../overflow/overflowTiming';
-import { ECHO_BURST_MS, GRIM_ID, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
+import { ECHO_BURST_MS, isGrim, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
 import { CAPTAIN_ID, hornReadMs } from '../captainHorn/hornTiming';
-import { DAWNCLAW_ID, WRAP } from '../dawnclawWrap/wrapTiming';
+import { isDawnclaw, WRAP } from '../dawnclawWrap/wrapTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -149,7 +149,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // A repeat has its own shape. Drakko's (R-DRAKKO-BEAT-01): his heart beats at once, and the Shout goes off as the ring closes. Sylus's
     // (R-SYLUS-ECHO-AGAIN-01): he stirs at once, and the Echo pays as the ring closes.
     // Dawnclaw's links land as its call's rings close (R-DAWNCLAW-WRAP-01).
-    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : node.trigger === ECHO_AGAIN_TRIGGER ? echoAgainTiming(authored) : chainLink ? chainLinkTiming(authored, chainLink.from.id === DAWNCLAW_ID ? WRAP.hit : undefined) : authored;
+    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : node.trigger === ECHO_AGAIN_TRIGGER ? echoAgainTiming(authored) : chainLink ? chainLinkTiming(authored, isDawnclaw(chainLink.from.id) ? WRAP.hit : undefined) : authored;
     // A paced repeat tick (R-REPEAT-04) plays the same beat SHAPE, scaled: every offset shrinks by one factor,
     // so the delivery still lands inside the beat and the stagger still reads as a wave.
     const value = pace && pace.scale !== 1 ? scaleTiming(linkedValue, pace.scale) : linkedValue;
@@ -263,7 +263,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
       }
       // …AND GRIM'S ECHO UNTIL HIS MASK HAS BROKEN and its shards have landed (R-GRIM-SKULL-01).
-      if (node.source.id === GRIM_ID && (c.kind === 'statsChanged' || c.kind === 'echoFired') && beat.mode !== 'silent' && !beat.pace) {
+      if (isGrim(node.source.id) && (c.kind === 'statsChanged' || c.kind === 'echoFired') && beat.mode !== 'silent' && !beat.pace) {
         beat.completionMs = Math.max(beat.completionMs, base + ECHO_BURST_MS + (c.kind === 'statsChanged' ? SKULL_READ_MS : SKULL_EMPTY_MS));
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
       }
@@ -312,7 +312,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): its k-th fire on the left and its k-th on the right are one call
     // and start together; a Gilded one's second call starts `WRAP.again` after the first. A destroyed Dawnclaw calls once its Echo
     // skull has burst.
-    const wrapCall = sequential && parentNode.source.id === DAWNCLAW_ID ? dawnclawCallOfChild(linked) : null;
+    const wrapCall = sequential && isDawnclaw(parentNode.source.id) ? dawnclawCallOfChild(linked) : null;
     const grand = parentBeat.parentBeatId ? beats.find((b) => b.id === parentBeat.parentBeatId) : undefined;
     const wrapFrom = wrapCall ? Math.max(siblingCursor, grand && (destroyHoldOf.get(grand.id) ?? 0) > 0 ? grand.deliveryMs + ECHO_BURST_MS * parentScale : 0) : 0;
     for (const child of children) {
@@ -346,7 +346,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       if (echoRepeat) {
         repeatEnd = beat.recoveryEndMs;
         // GRIM'S MASK BREAKS AGAIN with the repeat (R-GRIM-SKULL-01). The next repeat overlaps it; the beat itself ends once it has landed.
-        if (!parentBeat.pace && child.consequences.some((c) => c.kind === 'echoAgain' && (c.payload as { cardId?: string }).cardId === GRIM_ID)) {
+        if (!parentBeat.pace && child.consequences.some((c) => c.kind === 'echoAgain' && isGrim((c.payload as { cardId?: string }).cardId))) {
           parentBeat.completionMs = Math.max(parentBeat.completionMs, beat.deliveryMs + (child.consequences.some((c) => c.kind === 'statsChanged') ? SKULL_READ_MS : SKULL_EMPTY_MS));
           parentBeat.recoveryEndMs = Math.max(parentBeat.recoveryEndMs, parentBeat.completionMs + parentBeat.config.recoveryMs);
         }
@@ -459,7 +459,7 @@ const wraithBeatMs = (c: TimelineSourceNode['consequences'][number]): number =>
   c.kind === 'statsChanged' ? giftsOutMs((c.runtimeRef as Partial<StatsChangedConsequence> | null)?.overflows ?? []) : 0;
 /** How long one of these reads before Sylus stirs. A Grim's skull is followed by his mask (R-GRIM-SKULL-01). */
 const echoReadMs = (c: TimelineSourceNode['consequences'][number]): number => {
-  if ((c.kind === 'echoFired' || c.kind === 'cardDestroyed') && (c.payload as { cardId?: string }).cardId === GRIM_ID) return SKULL_AGAIN_MS;
+  if ((c.kind === 'echoFired' || c.kind === 'cardDestroyed') && isGrim((c.payload as { cardId?: string }).cardId)) return SKULL_AGAIN_MS;
   const waves = wraithBeatMs(c);
   if (waves > 0) return ECHO_BURST_MS + waves + OVERFLOW.readAgain;
   return c.kind === 'echoFired' ? ECHO_SKULL_READ_MS : ECHO_AGAIN_AFTER_MS;

@@ -1,5 +1,5 @@
 import { CARD_INDEX, referencedCardIds } from '@game/content';
-import { ALE_IDS, SPECIAL_RUBY_IDS } from '@game/core';
+import { ALE_IDS, SPECIAL_RUBY_IDS, forkBaseId } from '@game/core';
 
 /** The MANUAL related-card map — Fodder/Imp cards whose references aren't effect params (Feed *consumes* Fodder).
  *  The shop's hover popup and the Compendium's both read it, on top of `referencedCardIds` (every card an effect
@@ -25,7 +25,8 @@ export function relatedCardIds(cardId: string): string[] {
   const def = CARD_INDEX[cardId];
   // "Special Ruby" is never the plain one (R-RUBY-SPECIAL-01): it previews one of its own (`relatedPickOneIds`).
   const mentionsRuby = !!def && !def.ruby && !SPECIAL_ONLY_RUBY_PREVIEW.has(cardId) && /\bRub(y|ies)\b/i.test(`${def.text} ${def.goldenText ?? ''}`.replace(/\bSpecial Rub(y|ies)\b/g, ''));
-  const named = [...(CARD_REFERENCES[cardId] ?? []), ...(def ? referencedCardIds(def) : [])];
+  // A Season 1 fork names what its base names (R-S6-FORK-BASE-01).
+  const named = [...(CARD_REFERENCES[cardId] ?? CARD_REFERENCES[forkBaseId(cardId)] ?? []), ...(def ? referencedCardIds(def) : [])];
   const namesARuby = named.some((id) => CARD_INDEX[id]?.ruby);
   return [...new Set([...named, ...(mentionsRuby && !namesARuby ? ['ruby'] : [])])].filter((id) => CARD_INDEX[id]);
 }

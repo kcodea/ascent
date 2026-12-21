@@ -26,6 +26,7 @@ import { FILTERS } from '../filterRegistry';
 import { resetShaderPools } from '../shaderPool';
 import { pixiFx } from '../../pixiFx';
 import { prewarmShapeTextures } from '../shapeTextures';
+import { imagePrewarmSteps } from '../imagePrewarm';
 import { filterPrewarmSteps } from '../filterPrewarm';
 import { linkRibbonShaderOn, prewarmRibbonShaders } from './ribbon';
 import { linkLightningShaderOn, prewarmLightningShaders } from './lightning';
@@ -50,6 +51,9 @@ import './targeting';
 import './sound';
 import './knock';
 
+/** One warm-up step. One that waits (a picture's decode) returns a promise, and the scheduler waits for it. */
+export type PrewarmStep = () => void | Promise<void>;
+
 /**
  * GL-link every FX shader source NOW, off the combat path.
  *
@@ -63,7 +67,7 @@ import './knock';
  * that isn't ready yet simply leaves the first fire to link, exactly as before.
  */
 export function prewarmFxMaterials(renderer: Renderer | null): void {
-  for (const step of fxPrewarmSteps(renderer)) step();
+  for (const step of fxPrewarmSteps(renderer)) void step();
 }
 
 /**
@@ -72,7 +76,7 @@ export function prewarmFxMaterials(renderer: Renderer | null): void {
  * FIRST: it is the link the first fire is most likely to need (every burst / emitter draws a shape), and on
  * this class of driver the first link in a context carries the compiler's own start-up cost with it.
  */
-export function fxPrewarmSteps(renderer: Renderer | null): Array<() => void> {
+export function fxPrewarmSteps(renderer: Renderer | null): PrewarmStep[] {
   if (!renderer) return [];
   return [
     () => prewarmShapeTextures(renderer), // Pixi's OWN batch shader — the 0.6 s first-play freeze
@@ -85,6 +89,7 @@ export function fxPrewarmSteps(renderer: Renderer | null): Array<() => void> {
     () => prewarmSkewer(renderer, 'over'),
     () => prewarmLandHo(renderer, 'over'),
     ...filterPrewarmSteps(renderer), // the defs' Bloom / Glow / … programs (perf 2026-10-09, `filterPrewarm.ts`)
+    ...imagePrewarmSteps(renderer, 'over'), // the defs' pictures, last: they wait on decodes (`imagePrewarm.ts`)
   ];
 }
 
@@ -101,7 +106,7 @@ export function fxPrewarmSteps(renderer: Renderer | null): Array<() => void> {
  */
 const slotWarmAnchors = new WeakMap<Renderer, Shader[]>();
 
-export function slotPrewarmSteps(renderer: Renderer | null): Array<() => void> {
+export function slotPrewarmSteps(renderer: Renderer | null): PrewarmStep[] {
   if (!renderer) return [];
   const keep = (make: (r: Renderer) => Shader) => (): void => {
     try {
@@ -123,11 +128,12 @@ export function slotPrewarmSteps(renderer: Renderer | null): Array<() => void> {
     ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmSkewer(renderer, 'under')] : []), // the fel skewer's tip is drawn there
     ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmLandHo(renderer, 'under')] : []), // Land Ho's lens, rings and shards lie there
     ...filterPrewarmSteps(renderer), // a slot canvas is its own context: its filters link cold too
+    ...imagePrewarmSteps(renderer, renderer === pixiFx.rendererFor('under') ? 'under' : 'above'),
   ];
 }
 
 export function prewarmSlotRenderer(renderer: Renderer | null): void {
-  for (const step of slotPrewarmSteps(renderer)) step();
+  for (const step of slotPrewarmSteps(renderer)) void step();
 }
 
 // Hand the eagerly-loaded half of the app a handle on the pools, now that they exist. Registering HERE (in

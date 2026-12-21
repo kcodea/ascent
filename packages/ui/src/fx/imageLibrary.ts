@@ -183,7 +183,7 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
 
 /** Build (and cache) the Texture for an id. Idempotent + de-duplicated; resolves to `null` headless, on an
  *  unresolvable id, or on a decode failure — the render path just keeps waiting / drawing nothing. */
-function ensureImageTexture(id: string): Promise<Texture | null> {
+export function ensureImageTexture(id: string): Promise<Texture | null> {
   const cached = textureCache.get(id);
   if (cached) return Promise.resolve(cached);
   const inFlight = decoding.get(id);

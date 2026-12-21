@@ -958,6 +958,10 @@ numbers and the method are in `docs/devlog/2026-10-10-gameplay-perf-recruit.md`.
   differences as the same box.
 - **Filters link their programs on first use too.** `fx/filterPrewarm.ts` pre-links every filter kind the committed
   defs switch on, alongside the primitive warm-up (a Bloom's first play was a 97-132 ms freeze).
+- **A picture's first draw uploads it, and an idle minute drops it** (R-PERF-FX-IMAGE-HELD-01). `texImage2D` on an
+  `<img>` decodes the PNG again on the main thread (12-18 ms for a detailed 1024 px sheet), and Pixi's GCSystem frees an
+  `<img>` texture unused for 60 s, so the hitch comes back. `fx/imagePrewarm.ts` uploads every committed def's pictures in
+  the same warm-up and holds them (`autoGarbageCollect = false`), desktop only. Art drawn outside a def needs its own.
 - **Tried and reverted:** holding the hover glow (`.cglow`) on its own layer permanently. It halved the hover
   re-raster but added ~10 render passes per frame at idle (a filtered layer costs a pass even at opacity 0).
 

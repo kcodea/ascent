@@ -16,6 +16,7 @@ import { warmShopStir } from './shopStir/stirFx';
 import { warmPops } from './shopStir/fightFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmWrap } from './dawnclawWrap/wrapFx';
 import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
@@ -320,6 +321,7 @@ export function Game() {
     warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
+    warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
     warmPartingGift(); // Jensen & Fi's dynamite: the same
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same

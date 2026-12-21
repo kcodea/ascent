@@ -5646,12 +5646,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Gilded Shrieker runs the whole left-to-right pass twice (A, B, C, then A, B, C), each Shout again with its own '
       + 'tendril and beat, which is the order the engine resolves them in. A repeated Shout (Orivax, Drakko) stays '
       + 'inside that minion\'s one beat. A Shout that changes nothing plays no beat. Each beat is about 480 ms, so six '
-      + 'Shouts read in under 3 seconds. The same holds for Dawnclaw\'s Echo (and Ryme\'s, the same effect) and High '
-      + 'King Mykel: each Shout they trigger is its own beat, left neighbour first, with the trigger-er\'s tribe tendril '
-      + '(beast for Dawnclaw, dwarf for Mykel). A plain Dawnclaw fires one neighbour, a gilded Dawnclaw fires both once (L, R), and a gilded Ryme fires each neighbour '
-      + 'twice in a row (L, L, R, R), the engine order in both phases. In the Shop this plays one fire per slot from the `shoutLinkFx` records; in '
-      + 'combat each fire is already its own moment and the tendril plays on it. Presentation only: no outcome or '
-      + 'order changes.',
+      + 'Shouts read in under 3 seconds. The same holds for Ryme\'s Echo and High King Mykel: each Shout they trigger is its '
+      + 'own beat, left neighbour first, with the trigger-er\'s tribe tendril (beast for Ryme, dwarf for Mykel). A gilded Ryme fires '
+      + 'each neighbour twice in a row (L, L, R, R), the engine order in both phases. In the Shop this plays one fire per slot from the '
+      + '`shoutLinkFx` records; in combat each fire is already its own moment and the tendril plays on it. DAWNCLAW IS THE EXCEPTION '
+      + '(since 2026-12-20, R-DAWNCLAW-WRAP-01): its Echo fires both neighbours (each twice when Gilded, R-CARDNOTES-1129-07), and both '
+      + 'neighbours\' Shouts of one call go off at the SAME moment, with its own call in place of the tendril. Presentation only: no '
+      + 'outcome or order changes.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5665,15 +5666,22 @@ export const FOUNDATION_RULES: GameRule[] = [
         ref: 'Owner follow-up relayed by the coordinator, 2026-10-10 (same PR)',
         quote: 'dawnclaw and mykel should also do one at a time.',
       },
+      {
+        kind: 'owner-chat',
+        ref: 'Owner (Mike), 2026-12-20, picking Dawnclaw\'s Wrapped in Sound (relayed by the session running the effect pages); replaces the Dawnclaw half of the line above',
+        quote: 'the effect needs to happen at the same time for both. Both sides need to happen.',
+      },
       { kind: 'fix-pr', ref: 'PR fix/shrieker-sequential-beats (2026-10-10)' },
+      { kind: 'fix-pr', ref: 'PR feat/dawnclaw-wrapped-in-sound (2026-12-20): Dawnclaw\'s neighbours go off together' },
       { kind: 'code', ref: 'packages/core/src/presentation/policies.ts (`children: \'sequential\'` on factory:endOfTurnTriggerShouts:endOfTurn); packages/core/src/presentation/types.ts PresentationPolicyEntry.children; packages/ui/src/choreographer/adapters/presentationBatchAdapter.ts (childOrder); packages/ui/src/choreographer/compileTimeline.ts placeChildren / CHAIN_LINK_PACING / chainLinkTiming; packages/ui/src/Recruit.tsx onBeatActivate (the chainLink tendril via fireBuffFx); packages/sim/src/recruit.ts endOfTurnTriggerShouts (one nested trigger per Shout, already left to right), replayShoutsAsChain (Dawnclaw / Ryme / Mykel: one nested trigger + one `shoutLinkFx` record per fire); packages/ui/src/choreo/shoutChain.ts planShoutChain / isShoutChainTrigger; packages/ui/src/Recruit.tsx the `shoutLinkFxSeq` watcher + the chained recruitFxSeq wave; packages/ui/src/useCombatReplay.ts onShoutProc (the combat tendril)' },
     ],
     contentIds: ['d2_shrieker', 'b2_moira', 'b2_dawnclaw', 'ryme', 'dw_brisbane'],
     currentBehaviour:
       'Conforms from 2026-10-10. The engine already resolved the Shouts left to right and emitted one nested trigger per '
       + 'Shout, but the compiler placed every nested trigger at its parent\'s delivery, so all the Shouts and their buffs '
-      + 'landed in the same moment with no tendril. A registry flag now makes this parent\'s children play as a chain.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/shriekerChainBeats.test.ts', 'packages/ui/src/choreographer/shoutChainDawnclawMykel.test.ts'], lastVerifiedAt: '2026-10-10' },
+      + 'landed in the same moment with no tendril. A registry flag now makes this parent\'s children play as a chain. From 2026-12-20 '
+      + 'Dawnclaw\'s links pair into calls instead (both neighbours at once), in the beat batch, the Shop chain and in combat.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/shriekerChainBeats.test.ts', 'packages/ui/src/choreographer/shoutChainDawnclawMykel.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
   {
     id: 'R-PRESENT-33',
@@ -22813,5 +22821,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-18 (feat/row-units-95). Measured in Chrome at 1920 x 1080: a row card 149.1 to 141.7 px wide, the rows within 0.01 px of where they were, the hand unchanged, combat units equal to the Shop. '
       + 'Combat and the hand were not named by the owner: combat follows because it uses the same two rows, the hand was left alone. The retired phone composition (phonelayout switch) keeps its own badge sizes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-PERF-FX-IMAGE-HELD-01',
+    title: 'On desktop an effect\'s picture is on the GPU before its first play, and stays there',
+    statement:
+      'On desktop every picture a committed effect draws is uploaded to its canvas during the boot warm-up and is never '
+      + 'dropped while that canvas lives, so no play, first or later, uploads a picture in the middle of the game. A picture is '
+      + 'also no bigger than its drawn size needs: the spell aim\'s orb, drawn at 48 px, ships as 128 px frames. Phones and '
+      + 'iPads (LITE_ART) keep decoding a picture on its first use and handing it back when idle.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-20 (after the frame-cost measurement named the upload)', quote: 'fix the drag hitch from test-orb.png' },
+      { kind: 'code', ref: 'packages/ui/src/fx/imagePrewarm.ts; packages/ui/src/fx/primitives/index.ts (fxPrewarmSteps, slotPrewarmSteps); packages/ui/src/fx/playDef.ts (schedulePrewarm waits on a step)' },
+    ],
+    example: 'Prod bench build, headless Chrome on the real GPU, a returning player: the first spell aim blocked 18 ms uploading the orb, and 19 ms again after 95 s of other effects (Pixi drops an unused picture after 60 s). Now neither aim uploads anything.',
+    currentBehaviour:
+      'Conforms from 2026-12-20 (fix/fx-image-first-upload). About 32 MB of GPU memory is held on desktop for the 12 pictures. '
+      + 'On a first ever launch, with no shader cache, the 4 s splash cap can run out first and the uploads then land in the title\'s first moments, as the shader links already did (R-PERF-BOOT-WARM-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/imagePrewarm.test.ts', 'packages/ui/src/fx/primitives/prewarm.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
 ];

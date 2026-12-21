@@ -69,6 +69,11 @@ export const CODE_FX_CLIPS: readonly string[] = [
 
 /** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose; a folder can belong to several cards). */
 export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  b2_dawnclaw: [
+    'fx/dc-runehit',
+    'fx/dc-runerush',
+    'fx/sonic-whoomp',
+  ],
   dw_brakka: [
     'fx/combo-heavy',
     'fx/combo-punch',

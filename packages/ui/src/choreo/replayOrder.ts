@@ -3,6 +3,7 @@ import { deferAvengeAfterSummons } from './avengeOrder';
 import { deferClashBuffs } from './clashOrder';
 import { hoistDoomedDeaths } from './doomedDeaths';
 import { compileMoments, type Moment } from './compile';
+import { pairDawnclawCalls } from './dawnclawCalls';
 import { groupMirrorHits } from './mirrorOrder';
 import { noteGiftThrowers } from './partingGift';
 import { stageQuestBeats } from './questBeats';
@@ -28,7 +29,8 @@ export function replayOrder(events: CombatEvent[]): CombatEvent[] {
     const epic = EPIC_FIRES.get(from);
     if (epic) EPIC_FIRES.set(to, epic);
   });
-  return stageQuestBeats(deferAvengeAfterSummons(deferClashBuffs(grouped)));
+  // Dawnclaw's left and right Shouts of one call share a moment (R-DAWNCLAW-WRAP-01, dawnclawCalls.ts).
+  return stageQuestBeats(pairDawnclawCalls(deferAvengeAfterSummons(deferClashBuffs(grouped))));
 }
 
 /** Epic multiplier fires carried by the event they PRECEDED (by object identity, so it survives the reorders). */

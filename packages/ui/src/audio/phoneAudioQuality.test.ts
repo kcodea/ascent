@@ -166,6 +166,12 @@ describe('clip index (the shipped defs + bindings)', () => {
     for (const c of CARD_FX_CLIPS.grim!) expect(idx.code).not.toContain(c);
   });
 
+  it('Dawnclaw\'s own clips come with Dawnclaw, not with every game (R-DAWNCLAW-WRAP-01)', () => {
+    const idx = realIndex();
+    expect(idx.forCard('b2_dawnclaw')).toEqual(expect.arrayContaining(CARD_FX_CLIPS.b2_dawnclaw!.filter((c) => !idx.common.has(c))));
+    for (const c of CARD_FX_CLIPS.b2_dawnclaw!) expect(idx.code).not.toContain(c);
+  });
+
   it('a card\'s own clips named in code are decoded ahead for that card, and not for every game (R-BRAKKA-CUT-01)', () => {
     const idx = realIndex();
     const ready = new Set([...idx.common, ...idx.forCard('dw_brakka')]);

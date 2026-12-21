@@ -143,6 +143,9 @@ import { fightBodies } from './fightRoster';
 import { useStableValue } from './combatRun';
 import { eventsOfType, makePrefixFold, type PrefixFoldSpec } from './choreo/prefixFold';
 import { COMBAT_BUFF_FOLD, COMBAT_PREVIEW_FOLD, type CombatBuffDelta, type CombatPreviewFold } from './runBuffs';
+import { isDawnclaw, lastDawnclawCallOf } from './choreo/dawnclawCalls';
+import { callingDeaths, wrapHold, type WrapPlan } from './dawnclawWrap/wrapFight';
+import { clearWraps, playWrapCall, type WrapEnd } from './dawnclawWrap/wrapFx';
 
 /** Card display name from its id (for combat-log lines about generated cards). */
 const cardName = (id: string): string => CARD_INDEX[id]?.name ?? id;
@@ -1061,6 +1064,8 @@ function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart
   }
   // A fallen Grim's slot stays open while his mask rises out of it, to his last Echo (R-GRIM-SKULL-01).
   for (const g of grimFiresOf(events)) if (g.died !== undefined && g.last >= beatStart && g.died < beatStart && gone(g.uid) && !handedOver.has(g.uid)) slotHeld.add(g.uid);
+  // …and a fallen Dawnclaw's, while its spirit calls from it, to its last call (R-DAWNCLAW-WRAP-01).
+  for (const [uid, li] of lastDawnclawCallOf(events)) if (li >= beatStart && gone(uid) && !handedOver.has(uid)) slotHeld.add(uid);
   // …and Jensen & Fi's, until what they threw out of it has gone off (R-JENSEN-GIFT-01).
   for (const g of planGifts(events)) if (g.hit >= beatStart && g.died < beatStart && gone(g.uid) && !handedOver.has(g.uid)) slotHeld.add(g.uid);
   const held = new Set<string>();
@@ -2861,6 +2866,7 @@ export function useCombatReplay(
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
     clearFuses(); // …and Flashover's fuses (R-FX-FLASHOVER-FUSE-01)
     clearGrimSkulls(); // …and Grim's masks, with theirs
+    clearWraps(); // …and Dawnclaw's calls (R-DAWNCLAW-WRAP-01)
     grimPlaysRef.current.clear();
     clearGifts(); // …and Jensen & Fi's dynamite, with its own
     giftPlaysRef.current.clear();
@@ -3453,6 +3459,11 @@ export function useCombatReplay(
     if (el) burnGrim(uid, el, { speed: combatSpeedRef.current, ...(slide ? { slide } : {}) });
   }, [findEl]);
   const skullRate = (): number => Math.max(0.05, combatSpeedRef.current) / pixiFx.getTimeScale();
+  /** One of Dawnclaw's calls, starting now (R-DAWNCLAW-WRAP-01). */
+  const callWrap = useCallback((plan: WrapPlan, speed: number): void => {
+    const end = (uid: string): WrapEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
+    playWrapCall({ key: plan.call.source, caller: end(plan.call.source), targets: plan.call.targets.map(end), spirit: plan.spirit, speed });
+  }, [findEl]);
   /** The same for a moment whose other buffs play as they always do: his numbers are scheduled here, and the rest are handed on. */
   const playSkulls = useCallback((m: { start: number; end: number }): { casts: (l: BuffCast[]) => void; selfs: (l: SelfBuff[]) => void } => {
     const strikes = new Map<string, { gain: number; atMs: number }[]>();
@@ -3681,6 +3692,15 @@ export function useCombatReplay(
     // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01) shows in `d` ms: it starts drawing in now, to land with it.
     const pass = scenePassOf(next, events, cardIds, bindingFor);
     if (pass) gasketInhale(pass.wave, () => gasketBodies(pass.source, pass.struck), d, combatSpeedRef.current);
+    // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): its spirit (or its card) calls during this wait, and both Shouts
+    // land at its end.
+    const wrap = wrapHold(events, shown ?? null, next, atkUid, d * combatSpeedRef.current);
+    let wrapCue: number | null = null;
+    if (wrap) {
+      const speed = combatSpeedRef.current;
+      d = wrap.exact / speed;
+      wrapCue = window.setTimeout(() => callWrap(wrap, speed), wrap.at / speed);
+    }
     // DRAKKO MAKES A SHOUT GO OFF AGAIN (R-DRAKKO-BEAT-01): his heart beats through the end of this wait, once for each repeat.
     const again = drakkoRepeatOf(next);
     let heart: number | null = null;
@@ -3702,7 +3722,7 @@ export function useCombatReplay(
       }, lead.at);
     }
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); if (drawing !== null) window.clearTimeout(drawing); };
+    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
@@ -4075,7 +4095,9 @@ export function useCombatReplay(
       // watcher pulse (the burst is no longer on it). Same `bindingFor(source)` check the `shoutFx` cue makes
       // to decide whether the def plays (the binding resolves off the re-triggering card).
       onShoutProc: (source: string, target: string, eot?: boolean) => {
-        pulseWatcher(source);
+        // Dawnclaw's call is its own effect: no pulse on it and no tendril to the Shout (R-DAWNCLAW-WRAP-01, `dawnclawWrap/`).
+        const wrapped = !eot && source !== target && isDawnclaw(events, source);
+        if (!wrapped) pulseWatcher(source);
         // Warhorn Captain with no other Dwarf to hear it blows the horn all the same (R-CAPTAIN-HORN-01).
         if (!eot && cardIds.get(target) === CAPTAIN_ID && !hornsBySource(groupBuffCasts(beat, events), cardIds).has(target)) {
           const el = findEl(target);
@@ -4087,7 +4109,7 @@ export function useCombatReplay(
         // moment per `shout` already, left neighbour first). An Echo's body has usually fallen, so it streams from its
         // last slot, the Echo-buffer rule (`choreo/buffSource.ts`).
         const srcCard = cardIds.get(source) ?? null;
-        if (srcCard && source !== target && (eot || isShoutChainTrigger(srcCard)) && canPlayDefs()) { // Roomworks' link to the End of Turn it fires
+        if (srcCard && source !== target && !wrapped && (eot || isShoutChainTrigger(srcCard)) && canPlayDefs()) { // Roomworks' link to the End of Turn it fires
           const tEl = findEl(target);
           const tr = tEl?.getBoundingClientRect();
           const src = resolveBuffSource({
@@ -4455,7 +4477,8 @@ export function useCombatReplay(
       // A Grim whose Echo goes off: his skull keeps the fight's pace, and his card waits for its burst (R-GRIM-SKULL-01).
       const grims = echoOfDeath(grimFires, i);
       if (grims) burnGrimCard(e.target);
-      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims || giftOfDeath(gifts, i) ? skullRate() : 1); // rides the body as the row closes up
+      // …and so does a Dawnclaw's that calls: its spirit flares up out of the burst (R-DAWNCLAW-WRAP-01).
+      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1); // rides the body as the row closes up
       // …and an Echo that GIVES Ward (Lastlight) launches its bound effect from this slot a breath after the skull.
       if (r) launchWardsGiven(e.target, r, beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), goldenAt(e.target));
       // …and an Echo that GIVES Rise (Mumi, Wolvie, Anubis) launches its own from this slot, one after another.
@@ -4679,7 +4702,7 @@ export function useCombatReplay(
             if (isRise) burstDeathAuras(impactAtk, rect);                       // spirit release, at home
             const grims = echoOfDeath(grimFires, i);
             if (grims) burnGrimCard(impactAtk);
-            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) ? skullRate() : 1);            // bone-skull shatter — always fires
+            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1);            // bone-skull shatter — always fires
             // An Echo that gives Ward (Lastlight killed mid-attack) launches from HOME, after its skull.
             if (hasDR) launchWardsGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), !!combat?.initial.player.concat(combat.initial.enemy).find((m) => m.uid === impactAtk)?.golden);
             if (hasDR) launchRisesGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
@@ -5530,6 +5553,8 @@ export function useCombatReplay(
           // …nor a fallen Grim's, until his mask has risen out of it and broken (R-GRIM-SKULL-01).
           // (and Jensen & Fi's, until their dynamite has gone off: R-JENSEN-GIFT-01)
           else if ((echoOfDeath(grimFires, i) || giftOfDeath(gifts, i)) && !anims[uid]!.includes('rising')) anims[uid] += ' holdslot';
+          // …nor a fallen Dawnclaw's, while its spirit calls (R-DAWNCLAW-WRAP-01).
+          else if (callingDeaths(events).has(i) && !anims[uid]!.includes('rising')) anims[uid] += ' holdslot';
           continue;
         }
         const heldDeath = cls === 'summoned' ? held?.bySummon.get(i) : undefined;

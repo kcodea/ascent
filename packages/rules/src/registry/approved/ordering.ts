@@ -1495,6 +1495,36 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/chronosDraw/chronosDraw.test.ts', 'packages/sim/src/chronosDraw.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
   {
+    id: 'R-DAWNCLAW-WRAP-01',
+    title: 'Dawnclaw\'s Echo is Wrapped in Sound: one call sets off both neighbours\' Shouts at the same moment',
+    statement:
+      'When Dawnclaw\'s Echo goes off, the game\'s purple Echo skull plays first. On its burst Dawnclaw comes back as a see-through turquoise spirit of its own card (no numbers, '
+      + 'never fully solid) with a soft turquoise glow behind it; its smoke stays behind the spirit. 90 ms later it calls: three turquoise waves roll out to BOTH neighbours at once, '
+      + 'curl round them and close into rings on their edges; at 320 ms the rings tighten, both neighbours flash and both Shouts go off at the same moment, each with its own '
+      + 'normal effect and sound, with a small shake. The spirit fades into its light. A Gilded Dawnclaw calls twice, 480 ms apart, both neighbours each time, and its spirit stays '
+      + 'until the second call. Waves go only to a neighbour whose Shout is really set off: with one, one; with none, only the skull plays. When the Echo goes off without a death '
+      + '(the Shop, a rune, a Sylus) the card itself glows and calls instead of a spirit. A repeat of a neighbour\'s Shout (Drakko, Orivax) follows on from the shared moment. '
+      + 'If going off together would change what a Shout does, the Shouts keep the engine\'s order, one call each. Every number shown equals the engine\'s once a call has landed; '
+      + 'a Skip draws nothing and ends on the same numbers. It is the same in combat, the Shop and at End of Turn, on both sides, at every speed. The board is never darkened '
+      + 'and nothing is drawn over the stat badges. Sound, Rune blast: a rush as it calls and a hit with a soft whoomp as the rings close, no louder than the game\'s other special '
+      + 'effects; the Shouts and the skull keep their own sounds. Ryme, Shrieker, Moira and Mykel still set Shouts off one at a time (R-SHRIEKER-BEATS-01).',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the order of Dawnclaw\'s Shouts (relayed by the session running the effect pages)', quote: 'the effect needs to happen at the same time for both. Both sides need to happen.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking the effect and its sound', quote: 'Okay, the Dawn Claw effect with Rune Blast looks awesome and sounds awesome. Let\'s lock that in.' },
+      { kind: 'fix-pr', ref: 'PR feat/dawnclaw-wrapped-in-sound (2026-12-20)' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/dawnclawCalls.ts (pairDawnclawCalls in replayOrder); packages/ui/src/choreo/compile.ts + packages/ui/src/combatBeats.ts (joined Shouts share a moment); packages/ui/src/dawnclawWrap/ (wrapTiming, wrapDraw, wrapFx, wrapFight, wrapMix); packages/ui/src/choreo/shoutChain.ts (dawnclawCallsOf, planShoutChain); packages/ui/src/choreo/echoAgainShop.ts; packages/ui/src/choreographer/compileTimeline.ts placeChildren; packages/ui/src/useCombatReplay.ts (wrapHold, callWrap, onShoutProc); packages/ui/src/Recruit.tsx (shopWrapCall); packages/ui/src/sfx.ts dawnclawCall' },
+    ],
+    contentIds: ['b2_dawnclaw'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/dawnclaw-wrapped-in-sound). PARTIAL: the pairing of the engine\'s fires into calls, that the board equals the engine at the end and after every '
+      + 'call, the cases with one neighbour, none, Ryme, and a pair that does not commute, the Shop and End of Turn call times, and the Shop clip list are pinned by tests. '
+      + 'The drawing and the combat and Shop hooks were checked on filmed frames of the real game, not by a test. The concept\'s sound levels measured about -28 dB as played; '
+      + 'every gain is 1.2 of those, about -26 dB, inside the -20 to -27 dB of the game\'s other special effects.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/dawnclawCalls.test.ts', 'packages/ui/src/choreographer/shoutChainDawnclawMykel.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
     id: 'R-JENSEN-GIFT-01',
     title: 'Jensen & Fi\'s Deathrattle is the Parting Gift: their dynamite lands on the killer, and the killer leaves the board exactly as it blows',
     statement:

@@ -201,6 +201,13 @@ export class CutCard {
     PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, 0, 1, alpha, -tint));
     this.buffer.update();
   }
+  /** The whole card, its picture lit `flash` (0 to 1) in the fuel's colour `tint` (1 to 4), at `alpha`: a see-through glowing copy. */
+  drawGlow(x: number, y: number, s: number, flash: number, alpha: number, tint: number): void {
+    this.mesh.visible = this.ready && alpha > 0.003;
+    if (!this.mesh.visible) return;
+    PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, 0, flash, alpha, -tint));
+    this.buffer.update();
+  }
   /** The whole card burning away: `er` 0 to 1 eats it, `flash` lights it in the fuel's colour `tint` (1 to 4). */
   drawBurn(x: number, y: number, s: number, er: number, flash: number, tint: number): void {
     this.mesh.visible = this.ready && er < 1;

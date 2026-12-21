@@ -20,6 +20,8 @@ export const TRIBE_LOOK: Readonly<Partial<Record<Tribe, TribeLook>>> = {
 export const CARD_LOOK: Readonly<Record<string, TribeLook>> = {
   b2_armadiyo: 'greenLights',
 };
+/** DEV ONLY (Dev menu, "Tribe buff looks"): what a tribe plays instead while it is being tried out. Always empty in a player build. */
+export const TRIAL_LOOK: Partial<Record<Tribe, TribeLook>> = {};
 
 /** The look a minion's buff plays, or null (its tribe keeps the ribbon, or the giver is not a minion). A minion printed as EVERY type is
  *  a Paragon; one an effect turned into every type (Anomaly Reactor, Rune of Unity) keeps its own tribe's look. */
@@ -27,7 +29,7 @@ export function lookOf(cardId: string | null | undefined): TribeLook | null {
   const def = cardId ? CARD_INDEX[cardId] : undefined;
   if (!def || def.spell || def.ruby) return null;
   if (def.universalTribe) return 'paragon';
-  return CARD_LOOK[def.id] ?? TRIBE_LOOK[def.tribe] ?? null;
+  return (import.meta.env?.DEV ? TRIAL_LOOK[def.tribe] : undefined) ?? CARD_LOOK[def.id] ?? TRIBE_LOOK[def.tribe] ?? null;
 }
 
 /** A card's frame width in the units everything here is measured in (the approved sketches'). */

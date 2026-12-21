@@ -439,6 +439,9 @@ export const SUMMON_EXCUSED: Readonly<Record<string, SummonExcuse>> = {
   sp3_seedling: { kind: 'conditional', why: 'Rally summons a copy of a random SPIRIT from the hand; the fixture holds no hand minions (pinned with a staged hand in set3Spirits.test.ts)' },
   sp3_dreamtide: { kind: 'conditional', why: 'Echo summons a copy of the highest-Health HAND minion; the fixture holds none (pinned in set3Spirits.test.ts)' },
   sp3_dreamingdeep: { kind: 'conditional', why: 'Echo summons a copy of the highest-Health HAND minion with Ward; the fixture holds none (pinned in set3Spirits.test.ts)' },
+  // SEASON 1 UNDEAD (2026-12-21): Husk's Echo summons the minion its OWN Avenge (4) got this fight, from hand; the fixture
+  // never fills its Avenge window, so it has nothing to summon. Pinned with four staged deaths in season1Undead.test.ts.
+  s6_u_husk: { kind: 'conditional', why: 'Echo summons the minion its Avenge (4) got this fight, from hand; the fixture never completes the Avenge (pinned in season1Undead.test.ts)' },
   // dw_exgalloper's needs-triage entry (gilded copies carried a PLAIN badge) was RESOLVED and deleted
   // 2026-08-27: owner ruling q-copy-gilded-badge — "exact copies without the echo, so they would be gilded
   // too" — echoSummonCopyNoEcho now passes the source's golden flag, matching scSummonCopy.

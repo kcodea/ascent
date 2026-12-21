@@ -350,6 +350,11 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:deathrattlePlayRubiesRandomFriendly:onDeath': { policy: 'ownBeat', family: 'echo' }, // Harry (Season 1): Echo, a Ruby on a random friendly minion
   'factory:adjacentGainsOnly:passive': { policy: 'passive', family: 'passive' }, // Subject 1 (Season 1): a marker read where stat gains land, never dispatched
   'factory:battlecryRubiesSelfStealAdjacent:onPlay': { policy: 'ownBeat', family: 'shout' }, // Soulminer (Season 1): 2 Rubies on this, then the adjacent Ruby buffs move onto it
+  'factory:deathrattleBuffUndeadAttack:onDeath': { policy: 'ownBeat', family: 'echo' }, // Gulaag (Season 1): Echo, your Undead Aura +2 Attack (double in the Shop)
+  'factory:tribeAttackGainAlsoHealth:passive': { policy: 'passive', family: 'passive' }, // Waster (Season 1): a marker read where stat gains land, never dispatched
+  'factory:avengeGrantTribeMinionHeld:avenge': { policy: 'ownBeat', family: 'avenge' }, // Husk (Season 1): Avenge (4), a random Undead to hand
+  'factory:deathrattleSummonHeldFromHand:onDeath': { policy: 'ownBeat', family: 'echo' }, // Husk (Season 1): Echo, summon that Undead from hand
+  'factory:onSummonBuffTribeAll:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gipsie (Season 1): an Undead arrives, your minions +3/+4 (rides the summon, like Flat)
   'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light

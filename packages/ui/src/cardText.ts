@@ -1412,7 +1412,7 @@ export function conductorText(cardId: string, golden: boolean, improvement: numb
 }
 
 export function soulsmanText(cardId: string, goldGained: number): string | null {
-  return cardId === 'soulsman' && goldGained > 0 ? ` {{Gained ${goldGained} Gold this run.}}` : null;
+  return season1ForkBase(cardId) === 'soulsman' && goldGained > 0 ? ` {{Gained ${goldGained} Gold this run.}}` : null;
 }
 /**
  * SPEAR WARDEN — "Has +4/+2 for every Spear Warden that died this game" (owner rework 2026-09-18).

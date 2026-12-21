@@ -10,6 +10,7 @@ import { SEASON1_BEAST_EFFECTS, grimKillBonus } from '@game/core'; // Season 1 B
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny (Season 1): Rubies cast on this cast an additional time
+import { SEASON1_UNDEAD_EFFECTS } from '@game/core'; // Season 1 Undead (Gulaag)
 import { ancientPowerParts, type AncientPowerParts, ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
 import { ancientSpoilsPassive } from './ancients'; // Mimic
@@ -52,6 +53,7 @@ import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: R
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
 import { runeStacksOf } from './runeDup';
 import * as cascadesDD from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
+import { wasterShopGain } from './season1Undead'; // Season 1 Undead (2026-12-21)
 import { defiantWingsShop, openTreasuryOnBuy, spellFedScalesOnCast, whisperCastShop } from './dragonRunesBasic';
 import { discoverOptionCount, goldenHandshakeOnGild, piggyBankTick, shieldWallShop } from './set2RunesBasicNeutral';
 import { collectionsOnSale, drunkShopkeeperOnCast, flamekeeperOnCast, impLegionGraft, roughCutShop } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal
@@ -961,6 +963,7 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   // FLASHOVER, its becomes-form (Cascades, 2026-11-29): a board Dragon's Health gain also gives it Attack. Here for
   // the same reason as the pulse above: this is the one place every Shop stat gain lands.
   if (health > 0) cascadesDD.flashoverShopGain(VAULT, card, health, source);
+  if (attack > 0) wasterShopGain(VAULT, card, attack, source); // WASTER (Season 1 Undead): a board Undead's Attack gain also gives it Health
   return slumber;
 }
 
@@ -1174,7 +1177,7 @@ export function captureBuffFx(
   for (const r of state.recruitBuffFx.slice(fxStart)) {
     if (!r.overflow || !r.sourceUid || r.sourceUid === source?.uid) continue;
     if (source && (kind === 'minion' || kind === 'deathrattle')) r.overflow.from ??= source.uid;
-    const key = `${r.sourceUid}|${r.overflow.n}`, own = r.sourceCardId === 'u3_squatimus' && !paid.has(key) ? r.overflow.own : undefined;
+    const key = `${r.sourceUid}|${r.overflow.n}`, own = season1ForkBase(r.sourceCardId ?? '') === 'u3_squatimus' && !paid.has(key) ? r.overflow.own : undefined;
     if (!own) continue;
     paid.add(key);
     const t = heroShare.get(r.sourceUid) ?? { a: 0, h: 0 };
@@ -5232,9 +5235,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (payload.minion !== self) return;
     ARENA_EFFECTS.rallyProcLeftmostEcho(shopArena(ctx.state, self));
   },
-  rallyProcDeathrattle: (ctx, self, _params, payload) => {
+  rallyProcDeathrattle: (ctx, self, params, payload) => {
     if (payload.minion !== self) return;
-    ARENA_EFFECTS.rallyProcDeathrattle(shopArena(ctx.state, self));
+    ARENA_EFFECTS.rallyProcDeathrattle(shopArena(ctx.state, self), params); // `shoutOnly`: the Season 1 Deathsayer
   },
   rallyPlayRubiesSelf: (ctx, self, params, payload) => {
     if (payload.minion !== self) return;
@@ -5420,6 +5423,15 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   /** Subject 1 (Season 1): a passive marker `addBuff` reads (the gate at its top, `subjectMirrorPulse`), never dispatched. */
   adjacentGainsOnly: () => {
     // a stub: read by `addBuff`
+  },
+  // ── SEASON 1 UNDEAD (owner planner 2026-12-21) ──
+  /** Waster (Season 1): a passive marker `addBuff` reads (`wasterShopGain`), never dispatched. */
+  tribeAttackGainAlsoHealth: () => {
+    // a stub: read by `addBuff`
+  },
+  /** Gulaag (Shop half): a Shop Echo gives your Undead Aura +2 Attack, doubled in the Shop (`shopTimes`). */
+  deathrattleBuffUndeadAttack: (ctx, self, params) => {
+    SEASON1_UNDEAD_EFFECTS.deathrattleBuffUndeadAttack(shopArena(ctx.state, self), params);
   },
   rallyBuffShopPermanent: (ctx, self, params, payload) => {
     if (payload.minion !== self) return;
@@ -17521,6 +17533,21 @@ export function fireStatGainReactors(state: RunState, before: Map<string, { atta
       for (let i = 0; i < handGainers.length; i++) for (const c of state.board) addBuff(c, 'Waking Dreams', waking.attack, waking.health);
     });
   }
+}
+
+/** SUMMON A TOKEN IN THE SHOP from outside an effect body (a minion Quest's `summon` reward, Season 1 Chelsea Grin): the
+ *  shop's one summon path (`makeContext(state).summon`: the creation auras, the rune grafts, `onSummon`, and a full board
+ *  Overflows), beside `nearUid`. `golden`: a Gilded token (the doubled base + the flag, the arena's `summonToken` rule).
+ *  Returns the body, or undefined when it did not fit. */
+export function summonTokenShop(state: RunState, cardId: string, nearUid: string | undefined, golden = false): BoardCard | undefined {
+  const def = CARD_INDEX[cardId];
+  if (!def) return undefined;
+  const before = state.board.length;
+  const made0 = makeContext(state).summon(def, nearUid ?? '');
+  if (state.board.length === before) return undefined; // board full: it Overflowed
+  const made = made0 ?? state.board[state.board.length - 1];
+  if (made && golden && markGilded(made)) { made.attack *= 2; made.health *= 2; }
+  return made;
 }
 
 export function summonCopyFromHandShop(state: RunState, uid: string, near: BoardCard | undefined, ward: boolean): BoardCard | undefined {

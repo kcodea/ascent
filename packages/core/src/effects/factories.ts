@@ -8,6 +8,7 @@ import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
+import { SEASON1_UNDEAD_EFFECTS, huskHeldOf, huskRemember } from './season1Undead'; // Season 1 Undead (2026-12-21)
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
  *  minion object + always cleared in `finally`, so it never pollutes a shared card across combats/turns. */
@@ -1947,6 +1948,37 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Subject 1 (Season 1): a passive marker `ctx.buff` reads, never dispatched. */
   adjacentGainsOnly: () => {
     // read by simulate, nothing to run here
+  },
+  // ── SEASON 1 UNDEAD (owner planner 2026-12-21) ──
+  /** Waster (Season 1): a passive marker `ctx.buff` reads, never dispatched. */
+  tribeAttackGainAlsoHealth: () => {
+    // read by simulate, nothing to run here
+  },
+  /** Gulaag — Echo: your Undead Aura +2 Attack (combat: the living Undead now, carried home). Payload-guarded. */
+  deathrattleBuffUndeadAttack: (ctx, self, params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    SEASON1_UNDEAD_EFFECTS.deathrattleBuffUndeadAttack(combatArena(ctx, self), params);
+  },
+  /** Husk — Avenge (N): get a random `tribe` minion (the side's pool at or below its tier, x2 Gilded). Each one that enters
+   *  this fight's hand (it fits) is remembered on THIS body, so its Echo can summon exactly that minion. */
+  avengeGrantTribeMinionHeld: (ctx, self, params, payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    if (self.dead || side !== self.side) return;
+    const x = Math.max(1, num(params.count, 4));
+    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
+    if (seen <= 0 || seen % x !== 0) return;
+    for (let i = 0; i < mul(self); i++) {
+      const before = new Set(ctx.handHeldFor(self.side).map((h) => h.uid));
+      ctx.grantRandomMinion(1, str(params.tribe) || 'undead', self.side, undefined, self.uid);
+      const got = ctx.handHeldFor(self.side).find((h) => !before.has(h.uid));
+      if (got) huskRemember(self, got.uid);
+    }
+  },
+  /** Husk — Echo: summon each minion its Avenge got this fight, from hand: a copy at the card's hand stats, the card
+   *  stays in hand (the Spirit hand-summon path, `summonCopyFromHand`, once per card per fight). Nothing got: nothing. */
+  deathrattleSummonHeldFromHand: (ctx, self, _params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    for (const uid of huskHeldOf(self)) ctx.summonCopyFromHand(self.side, uid, self.uid, false);
   },
   /** Sparkscale (Rally): cast the named spell (Lantern Light) on this minion. Its own attack (or forced Rally) only. */
   rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {

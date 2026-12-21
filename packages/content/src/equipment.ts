@@ -975,6 +975,12 @@ export const POOP: EquipmentDefinition = {
   gildedParams: { tribe: 'beast', keywords: 'T,R', label: 'Poop' },
 };
 
+/** SEASON 1 UNDEAD (owner planner 2026-12-21): the Robinson and EMS forks' Equipment, one Gold cheaper ("Equip Coffin Flop
+ *  (2)", "Equip Deathfibrillator (2)"). The same effects; separate defs so the shipped cards stay exactly as they are. Each
+ *  wears its base Equipment's icon (`equipmentArtFor`) and keeps its clip. */
+export const COFFIN_FLOP_S6: EquipmentDefinition = { ...COFFIN_FLOP, id: 's6_coffin_flop', text: '**Discover** an **Undead** minion.', goldenText: '**Discover** an **Undead** minion, twice.', baseCost: 2 };
+export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2 };
+
 export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
   ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)
   TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Cascades Beasts (owner 2026-11-29)
@@ -984,6 +990,7 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER
   S6_POURMANS_KEG, // Season 1 (set 6, dev only): the Pourman fork's Keg
   ROYAL_EDICT_S6, // Season 1 Vellum (owner planner 2026-12-21)
   CULLING_KNIFE_S6, POOP, // Season 1 Beasts: Umbra fork's Knife, Pupu (owner planner 2026-12-21)
+  COFFIN_FLOP_S6, DEATHFIBRILLATOR_S6, // Season 1 Robinson / EMS (owner planner 2026-12-21)
 ];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =

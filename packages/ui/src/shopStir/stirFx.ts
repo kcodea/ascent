@@ -14,9 +14,11 @@ import { onShopAction } from '../fx/actionPressure';
 import { place, type Placed } from '../thaneClang/clangFx';
 import { sfx, type SfxHandle } from '../sfx';
 import { toStage } from '../stage';
+import { frameShape, warmFrameShapes } from './frameShape';
 import { BREATH_MS, buildStir, drawStir, GIVER_MS, giverPose, RY, type Stir, STIR_CARD_W, STIR_PURPLE, struckPose, STRUCK_MS } from './stirDraw';
 import { PAIRS, TWIN } from './stirTiming';
 import { shopStirMix } from './stirMix';
+import { warmDraw } from './warmDraw';
 
 /** Above this playback speed (a Skip) nothing is drawn; the numbers still land on time. */
 const MAX_SPEED = 8;
@@ -44,7 +46,19 @@ class StirStage {
     this.underBox.scale.set(scale); this.overBox.scale.set(scale);
     this.offs = [pixiFx.mountLayer(this.underBox, 'under'), pixiFx.mountLayer(this.overBox)];
   }
-  link(renderer: Renderer, slot: string): void { if (slot === 'under') this.mist.link(renderer); else this.cuts[0]!.link(renderer); }
+  /** Compile and draw once on this canvas, off the play path. */
+  link(renderer: Renderer, slot: string): void {
+    if (slot === 'under') {
+      this.mist.link(renderer);
+      const layers = [this.mist, this.aura, this.rings], stir = buildStir({ x: 0, y: 200 }, [{ x: 0, y: 0 }], false);
+      warmDraw(renderer, this.underBox, () => { drawStir(this.mist.buf, this.aura.buf, this.rings.buf, TWIN.hit + 60, stir); for (const l of layers) l.commit(); }, () => { for (const l of layers) l.clear(); });
+      return;
+    }
+    const cut = this.cuts[0]!, c = document.createElement('canvas');
+    c.width = c.height = 16;
+    cut.link(renderer);
+    warmDraw(renderer, this.overBox, () => { cut.setCard(c, renderer); cut.drawLit(0, 0, 1, 1, 2); }, () => cut.clear());
+  }
   release(): void {
     for (const off of this.offs) off();
     this.offs = [];
@@ -140,7 +154,7 @@ function light(play: Play, scale: number): void {
     if (painting && !c.painted && cardReady(c.el)) {
       painting = false;
       c.painted = true;
-      c.cut.setCard(paintCard(c.el, true, levelBox(c.el, c.p.tilt)), pixiFx.renderer);
+      c.cut.setCard(paintCard(c.el, true, levelBox(c.el, c.p.tilt), frameShape), pixiFx.renderer);
       c.cut.mesh.position.set(c.p.x / scale, c.p.y / scale);
       c.cut.mesh.rotation = c.p.tilt;
     }
@@ -163,7 +177,7 @@ export function warmShopStir(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
   const stage = (): StirStage => { if (pool.length === 0) pool.push(new StirStage()); return pool[0]!; };
-  setTimeout(() => { stage(); sfx.warmShopStir(); }, 0);
+  setTimeout(() => { stage(); warmFrameShapes(); sfx.warmShopStir(); }, 0);
   pixiFx.onRendererReady((renderer, slot) => { if (slot !== 'above') setTimeout(() => stage().link(renderer, slot), 0); });
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearStirs); });
 }

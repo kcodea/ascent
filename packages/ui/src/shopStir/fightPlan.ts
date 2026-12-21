@@ -1,6 +1,6 @@
 /**
- * SHOP BUFFS in a fight, when and where (R-SHOP-STIR-02, owner 2026-12-20): "always directly above the minion that gives the buff,
- * wherever it stands". Pure.
+ * SHOP BUFFS in a fight, when and where (R-SHOP-STIR-02, owner 2026-12-20): always directly above the minion that gives the buff,
+ * wherever it stands. Pure.
  */
 import type { CombatEvent } from '@game/core';
 import { shopNoteOf } from './shopNote';

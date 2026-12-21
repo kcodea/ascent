@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FireBuf, MAX_PICTURES } from '../felFire/fireMesh';
 import { buildStir, drawStir, giverPose, RY, struckPose } from './stirDraw';
+import { frameShape } from './frameShape';
 import { playStir } from './stirFx';
 import { stirLevel, shopStirMix } from './stirMix';
 import { eotStirOf, holdStirs, planStirs, stirsCover, type StirRecord } from './stirShop';
@@ -18,6 +19,15 @@ afterEach(() => { document.body.innerHTML = ''; });
 
 const rec = (x: Partial<StirRecord> = {}): StirRecord => ({ kind: 'minion', sourceUid: 'g', cardId: 'dm_malphas', all: true, hits: [{ uid: 's1', attack: 8, health: 8 }, { uid: 's2', attack: 8, health: 8 }], ...x });
 const row = (n: number) => Array.from({ length: n }, (_, i) => ({ x: 800 + (i - (n - 1) / 2) * 212, y: 212 }));
+
+describe('the outline of a struck card', () => {
+  it('is the frame’s own picture until a ready one is made, and always for a Gilded or Classic frame', () => {
+    for (const src of ['frames/minion/silver-demon.webp', 'frames/minion/gilded-demon.webp', 'frames/minion-classic/silver-demon.webp']) {
+      const img = document.createElement('img'); img.src = src;
+      expect(frameShape(img)).toBe(img);
+    }
+  });
+});
 
 describe('the picture', () => {
   it('one minion is struck at 460 ms, a whole Shop from the middle out', () => {

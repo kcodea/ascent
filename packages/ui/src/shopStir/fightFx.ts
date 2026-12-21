@@ -16,6 +16,7 @@ import { PopArt, popFont } from './popArt';
 import { clearEdgeLights, lightEdge, warmEdgeLight } from './edgeLight';
 import { fightStirMix } from './stirMix';
 import { POP } from './stirTiming';
+import { warmDraw } from './warmDraw';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
 const MAX_SPEED = 8;
@@ -40,7 +41,13 @@ class PopStage {
     for (const b of [this.underBox, this.overBox, this.topBox]) { b.position.set(x, y); b.scale.set(scale); }
     this.offs = [pixiFx.mountLayer(this.underBox, 'under'), pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.topBox, 'above')];
   }
-  link(renderer: Renderer, slot: string): void { if (slot === 'under') this.back.link(renderer); else { if (slot !== 'above') this.mid.link(renderer); this.art.upload(renderer); } }
+  /** Compile and draw once on this canvas, off the play path. */
+  link(renderer: Renderer, slot: string): void {
+    if (slot === 'above') { this.art.upload(renderer); return; }
+    const layers = [this.back, this.mid, this.front], pop = buildPop(false, { x: 0, y: 43 });
+    if (slot === 'under') this.back.link(renderer); else { this.mid.link(renderer); this.art.upload(renderer); }
+    warmDraw(renderer, slot === 'under' ? this.underBox : this.overBox, () => { drawPop(this.back.buf, this.mid.buf, this.front.buf, POP.hit + 60, pop, [{ at: 0 }]); for (const l of layers) l.commit(); }, () => { for (const l of layers) l.clear(); });
+  }
   release(): void {
     for (const off of this.offs) off();
     this.offs = [];

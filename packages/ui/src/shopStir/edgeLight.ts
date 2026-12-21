@@ -14,6 +14,7 @@ import edgeUrl from './edge-map.webp';
 import alongUrl from './along-map.webp';
 import feltUrl from './felt.webp';
 import { EDGE_BOX, type Rect } from './fightPlan';
+import { warmDraw } from './warmDraw';
 
 const VERT = /* glsl */ `#version 300 es
 precision highp float;
@@ -128,7 +129,11 @@ class EdgeStage {
     this.mesh.visible = false;
     this.box.addChild(this.mesh);
   }
-  link(renderer: Renderer): void { linkShader(renderer, this.shader); }
+  /** Compile and draw once on this canvas, off the play path. */
+  link(renderer: Renderer): void {
+    linkShader(renderer, this.shader);
+    warmDraw(renderer, this.box, () => { this.at({ x: 0, y: 0, w: 16, h: 16 }, 1); this.draw(200); }, () => this.hide());
+  }
   at(r: Rect, k: number): void { this.mesh.position.set(r.x, r.y); this.mesh.scale.set(r.w, r.h); this.time.uniforms.uK = k; }
   draw(t: number): void { this.mesh.visible = t >= 0; this.time.uniforms.uTime = t; }
   hide(): void { this.mesh.visible = false; }

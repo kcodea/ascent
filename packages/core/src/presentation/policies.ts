@@ -339,6 +339,10 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
   'factory:onTribeDeathDamageRandomEnemy:onDeath': { policy: 'ownBeat', family: 'react' }, // Backdraft: its shot answers a friendly Demon's death, on its own beat
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Tyrant: the damaged Demon's volley is its own wave
+  'factory:onFriendlyDamagedRubyVictimAndSelf:onDamaged': { policy: 'ownBeat', family: 'react' }, // Theo (Season 1): a permanent Ruby on the hurt minion and on Theo
+  'factory:deathrattlePlayRubiesRandomFriendly:onDeath': { policy: 'ownBeat', family: 'echo' }, // Harry (Season 1): Echo, a Ruby on a random friendly minion
+  'factory:battlecryRubiesSelfStealAdjacent:onPlay': { policy: 'ownBeat', family: 'shout' }, // Soulminer (Season 1): 2 Rubies on this, then the adjacent Ruby buffs move onto it
+  'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
   'factory:onBattlecryBuffSelfImproving:battlecryTriggered': { policy: 'foldedCue', family: 'shoutReact' }, // Sunscale (the gain)

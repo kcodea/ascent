@@ -20,6 +20,12 @@ export function aleGrantCount(params: Record<string, unknown> | undefined, tier:
  *  read this one list. Lives in core beside `ALE_IDS` because BOTH phases draw from it (the shop mint and the
  *  combat `grantRandomRubies` carry-back). Order is load-bearing: a draw is `rng.int(length)` over it. */
 export const RUBY_TYPE_IDS: readonly string[] = ['ruby', 'warding-ruby', 'golden-ruby', 'splintered-ruby', 'ripple-ruby', 'dark-ruby'];
+/** DANNY (Season 1, owner planner 2026-12-21): how many MORE times a Ruby cast on this body casts — its def's
+ *  `rubyOnSelfExtraCast`, x2 Gilded, 0 for every other card. One function for the hand Ruby path, the Shop arena and
+ *  combat's `playRubyOn`, so the three can never disagree. */
+export function rubyOnSelfExtraCasts(body: { golden?: boolean }, def: { rubyOnSelfExtraCast?: number } | undefined): number {
+  return (def?.rubyOnSelfExtraCast ?? 0) * (body.golden ? 2 : 1);
+}
 /** The five SPECIAL Rubies (every type but the plain one): what every "Special Ruby" is drawn from, each at equal odds (owner
  *  2026-11-25, R-RUBY-SPECIAL-01; "a random Ruby" drew from all six until then). Prismatic Pick's Discover offers 3 of these. */
 export const SPECIAL_RUBY_IDS: readonly string[] = RUBY_TYPE_IDS.filter((id) => id !== 'ruby');
@@ -1186,6 +1192,9 @@ export type EffectFactoryId =
   | 'friendlyAttacksPlayRubiesSelf' // Frack Attack (owner 2026-10-22): every `every` FRIENDLY attacks this combat (each swing, itself included; per-combat `attackSeen`, reset on a Rise / Rebirth return) cast `count` (x2 gilded) plain Rubies on itself (combat)
   | 'rubyCastGainSelfImproving' // Rosey (owner 2026-10-22): passive marker the Ruby-cast chokepoints scan (`fireOnRubyPlayed` / `playRubyOn`) - per friendly Ruby cast, gain +attack/+health x (1 + floor(eotTick / every of its `shopRefreshTallySelf`)), x2 gilded, PERMANENTLY (combat gains carry back)
   | 'shopRefreshTallySelf' // Rosey: a player-pressed Refresh (`playerRoll`) while on the board ticks this copy's `eotTick` (its Improves meter, read with the sibling effect's `every`)
+  | 'deathrattlePlayRubiesRandomFriendly' // Harry (Season 1 Kobold, owner planner 2026-12-21): Echo, cast `count` (x2 gilded) plain Rubies, each on a random OTHER friendly minion (`tribe` narrows it). Both phases
+  | 'onFriendlyDamagedRubyVictimAndSelf' // Theo (Season 1 Kobold, owner planner 2026-12-21): `onDamaged` on ANY friendly minion (itself included), cast `count` (x2 gilded) PERMANENT Rubies on that minion and on this. Both phases
+  | 'battlecryRubiesSelfStealAdjacent' // Soulminer (Season 1 Kobold, owner planner 2026-12-21): Shout, cast `count` (x2 gilded) Rubies on this, then it takes every Ruby buff off its adjacent minions (Ruby Transfer's steal). The steal is Shop-only; a combat Shout replay casts the Rubies
   // ── DUOS-ONLY CARDS (owner design 2026-10-30): the team primitives (`sim/duosTeam.ts`, R-DUOS-CARDS-01) ──
   | 'teamGainMaxGold' // you AND your teammate gain +amount max Gold (Richmond). Both phases (combat carries it back)
   | 'teamUpgradeDiscount' // you AND your teammate: upgrading the Shop costs `amount` less (Spencer). Both phases
@@ -1533,6 +1542,10 @@ export interface CardDef {
    *  DRAGON casts this many more times (x2 Gilded), added like every "additional time" source. Shop spells, Rubies and
    *  aimed Whispers / Gifts alike (the Yazzus reach). Recruit-only; read by `dragonTargetExtraCasts`. */
   dragonTargetExtraCast?: number;
+  /** Danny (Season 1, owner planner 2026-12-21): "Rubies cast on this cast an additional time." Every Ruby cast ON this
+   *  minion (from hand, by a card, in the Shop or in combat) casts this many more times (x2 Gilded). Read at the Ruby
+   *  chokepoints (`rubyOnSelfExtraCasts`: the hand Ruby path, the Shop arena's `playRubiesOn`, combat's `playRubyOn`). */
+  rubyOnSelfExtraCast?: number;
   /** Heckbinder: passive Fodder aura — while this (or a host it magnetized into) is on the board, every
    *  NEW Fodder (tavern offer, conjure, steal) gets +attack/+health more (golden doubles). Recruit-only;
    *  folded into `cardBuff` via `fodderAuraLiveBonus`. */

@@ -1,7 +1,7 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
 import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
-import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
+import { ALE_IDS, rubyOnSelfExtraCasts, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
@@ -189,6 +189,8 @@ export function shopSpellGrowth(params: Record<string, unknown> | undefined, gol
 export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per: number, permanent = false, extra?: { attack: number; health: number }): void {
   if (per <= 0) return;
   const per0 = per; // the caller's Ruby count, before this landing's multipliers (Rough Cut's extra cast re-applies them)
+  // DANNY (Season 1): "Rubies cast on this cast an additional time" (x2 Gilded), read off the TARGET.
+  per += per0 * rubyOnSelfExtraCasts(target, ctx.getCard(target.cardId));
   // RUNE OF BATTLE REFRACTION: living Prismcasters repeat Rubies played during combat, exactly as they repeat
   // hand-played Rubies in the shop (`rubyExtraCast`). Folded into `per` at this single chokepoint, so every
   // combat Ruby source (Candle Conduit, Geode Guardian, Distillation) refracts identically — and since the
@@ -5385,6 +5387,36 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   onDamagedPlayRubiesSelfAndAdjacentTribe: (ctx, self, params, payload) => {
     if (self.dead || (payload as MinionPayload).minion !== self) return;
     ARENA_EFFECTS.scPlayRubiesSelfAndAdjacentTribe(combatArena(ctx, self), params);
+  },
+
+  /** THEO (Season 1 Kobold/Beast, owner planner 2026-12-21): "When a friendly minion takes damage, cast a permanent Ruby
+   *  on it and this." Backdraft's trigger (`onDamaged` on ANY of this side's minions, Theo included, before the hit's
+   *  death check; a Ward-absorbed hit never reaches the emit), with Kobe's permanent Ruby as the body: `count` (x2
+   *  Gilded) PERMANENT Rubies on the damaged minion, then the same on Theo. Theo hit itself takes both. A Ruby is not
+   *  damage, so it cannot re-trigger. */
+  onFriendlyDamagedRubyVictimAndSelf: (ctx, self, params, payload) => {
+    if (self.dead) return;
+    const p = payload as MinionPayload & { amount?: number };
+    const target = p?.minion;
+    if (!target || target.side !== self.side || target.dead || (p.amount ?? 1) <= 0) return;
+    const per = num(params.count, 1) * mul(self);
+    playRubyOn(ctx, self, target, per, true);
+    playRubyOn(ctx, self, self, per, true);
+  },
+
+  /** HARRY (Season 1 Kobold, owner planner 2026-12-21): "Echo: cast a Ruby on a friendly minion." Shardluck's arena body
+   *  (`count` x2 Gilded Rubies, each on a random OTHER living friendly minion, `tribe` narrows it), payload-guarded like
+   *  every Echo. Plain combat Rubies (temporary, the rule for every unprinted combat Ruby). */
+  deathrattlePlayRubiesRandomFriendly: (ctx, self, params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    ARENA_EFFECTS.battlecryPlayRubiesRandomTribe(combatArena(ctx, self), params);
+  },
+
+  /** SOULMINER (Season 1, owner planner 2026-12-21), combat half: a Shout replayed in a fight casts its `count` (x2
+   *  Gilded) Rubies on itself. The Ruby-buff steal is the Shop's: a fight body keeps no per-source Ruby ledger to move. */
+  battlecryRubiesSelfStealAdjacent: (ctx, self, params) => {
+    if (self.dead) return;
+    playRubyOn(ctx, self, self, num(params.count, 2) * mul(self));
   },
 
   /** Set 2 — Boulderdash (Rally): each time THIS minion attacks, play `count` PERMANENT Rubies on itself.

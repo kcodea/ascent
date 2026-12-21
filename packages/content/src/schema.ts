@@ -671,6 +671,9 @@ export const EffectFactoryIdSchema = z.enum([
   'anyAttacksAttackNow',          // Charlie (Season 1): after 4 minions attack, this attacks
   'rubyCastGainSelfImproving',    // Rosey: when you cast a Ruby, gain +2/+1 permanently (improving)
   'shopRefreshTallySelf',         // Rosey: its Improves meter, one tick per Refresh pressed
+  'deathrattlePlayRubiesRandomFriendly', // Harry (Season 1): Echo, cast a Ruby on a random friendly minion
+  'onFriendlyDamagedRubyVictimAndSelf',   // Theo (Season 1): a friendly minion takes damage, a permanent Ruby on it and this
+  'battlecryRubiesSelfStealAdjacent',     // Soulminer (Season 1): Shout, 2 Rubies on this, then steal adjacent Ruby buffs
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
   'dealtDamageGrantRandomTribe',  // Maestro Lux (2026-09-24): Pummel (N) — the same meter, a random-tribe-minion body
   'dealtDamageGoldNextTurn',      // Goldvein: Pummel (N) — Han Gover's damage-dealt meter with a Gold-next-turn body, once per combat
@@ -804,6 +807,7 @@ export const CardDefSchema = z.object({
   rubyExtraCast: z.number().int().positive().optional(),
   shopSpellExtraCast: z.number().int().positive().optional(), // Queen Morro
   dragonTargetExtraCast: z.number().int().positive().optional(), // Suulomades (Season 1)
+  rubyOnSelfExtraCast: z.number().int().positive().optional(), // Danny (Season 1)
   fodderAura: z.object({ attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict().optional(),
   chooseOne: z
     .array(z.object({ text: z.string(), goldenText: z.string().optional(), effects: z.array(EffectDefSchema), target: z.enum(['friendly', 'any']).optional() }).strict())

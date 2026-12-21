@@ -8,6 +8,7 @@ import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basi
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
+import { rubyOnSelfExtraCasts } from '@game/core'; // Danny (Season 1): Rubies cast on this cast an additional time
 import { ancientPowerParts, type AncientPowerParts, ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
 import { ancientSpoilsPassive } from './ancients'; // Mimic
@@ -5302,6 +5303,40 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   /** Backdraft (Shop): a landed hit on board minion `payload.minion` (any Shop damage, `fireShopDamaged`). */
   onFriendlyDamagedBuffVictim: (ctx, self, params, payload) => {
     cascadesDD.onFriendlyDamagedBuffVictim(ctx.state, self, params, payload.minion, payload.amount);
+  },
+  /** THEO (Season 1), Shop half: a landed hit on board minion `payload.minion` (any Shop damage, `fireShopDamaged`).
+   *  `count` (x2 Gilded) Rubies on that minion, then on Theo, through the Shop's one Ruby chokepoint. Every Shop Ruby is
+   *  permanent, so "permanent" needs nothing more here. Theo must still be on the board; a hand card never counts. */
+  onFriendlyDamagedRubyVictimAndSelf: (ctx, self, params, payload) => {
+    const victim = payload.minion;
+    if (!victim || (payload.amount ?? 1) <= 0 || !ctx.state.board.includes(self) || !ctx.state.board.includes(victim)) return;
+    const per = num(params.count, 1) * gold(self);
+    const arena = shopArena(ctx.state, self);
+    arena.playRubiesOn(victim, per);
+    arena.playRubiesOn(self, per);
+  },
+  /** HARRY (Season 1), Shop half: an Echo fired in the Shop (Funeral on Loan, a borrowed Echo) casts its Rubies on random
+   *  OTHER friendly minions, the same arena body as combat. */
+  deathrattlePlayRubiesRandomFriendly: (ctx, self, params) => {
+    ARENA_EFFECTS.battlecryPlayRubiesRandomTribe(shopArena(ctx.state, self), params);
+  },
+  /** SOULMINER (Season 1, owner planner 2026-12-21): "Shout: cast 2 Rubies on this and transfer Rubies from adjacent
+   *  minions." `count` (x2 Gilded) real Rubies on itself (the Shop's Ruby chokepoint), then Ruby Transfer's steal: every
+   *  'Ruby' buff on its board neighbours moves onto it, still labelled Ruby. Stats changing hands, not a cast, so no
+   *  Ruby watcher fires for the move (Ruby Transfer's no-rebounce reasoning). */
+  battlecryRubiesSelfStealAdjacent: (ctx, self, params) => {
+    const i = ctx.state.board.indexOf(self);
+    if (i < 0) return;
+    shopArena(ctx.state, self).playRubiesOn(self, num(params.count, 2) * gold(self));
+    let gotA = 0, gotH = 0;
+    for (const c of [ctx.state.board[i - 1], ctx.state.board[i + 1]]) {
+      const e = c?.buffs?.find((b) => b.source === 'Ruby');
+      if (!c || !e || (e.attack <= 0 && e.health <= 0)) continue;
+      const a = e.attack, h = e.health;
+      addBuff(c, 'Ruby', -a, -h);
+      gotA += a; gotH += h;
+    }
+    if (gotA !== 0 || gotH !== 0) addBuff(self, 'Ruby', gotA, gotH);
   },
   /** Napkin (Fine Dining): a random friendly Demon Consumes the aimed Shop minion (`payload.offerUid`). */
   equipmentDemonConsumesShopTarget: (ctx, _self, params, payload) => {
@@ -13446,7 +13481,24 @@ export function applyRubyRiderAction(state: RunState, target: BoardCard, def: Ca
  *  buff — and so does its keyword rider (`rubyKeyword`, a Warding Ruby's Ward), granted to THIS landing here
  *  and carried by every hop, so a bounced Ruby is the whole Ruby. The bounce uses `addBuff` directly (not
  *  this path) so it can't cascade into an infinite loop. */
+/** DANNY (Season 1, owner planner 2026-12-21): "Rubies cast on this cast an additional time." Every Shop Ruby landing
+ *  site reaches `fireOnRubyPlayed` (a bounce hop never does, and a Golem born with Rubies passes `rubies` 0), so the
+ *  extra cast lives here: once the landing has resolved, the same Ruby lands again on the same minion, `extra` more
+ *  times (x2 Gilded), each a real cast with its own watchers. The re-cast never multiplies again (`dannyRecasting`). */
+let dannyRecasting = false;
 export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1): void {
+  fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies);
+  const extra = !dannyRecasting && rubies > 0 ? rubyOnSelfExtraCasts(card, CARD_INDEX[card.cardId]) : 0;
+  if (extra <= 0) return;
+  dannyRecasting = true;
+  try {
+    for (let k = 0; k < extra; k++) {
+      addBuff(card, 'Ruby', rubyAttack, rubyHealth);
+      fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies);
+    }
+  } finally { dannyRecasting = false; }
+}
+function fireOnRubyPlayedOnce(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1): void {
   grantRubyKeyword(card, rubyKeyword);
   roseyHearsRubies(state, rubies);
   // Counted BEFORE the effects run, mirroring `fireOnSpellCastOnThis` — a spread/recast that lands another Ruby

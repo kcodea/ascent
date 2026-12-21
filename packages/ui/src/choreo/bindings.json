@@ -239,12 +239,6 @@
       }
     },
     "dm_tormentor": {
-      "scNarrate": {
-        "def": "shop-buff-shout"
-      },
-      "shout": {
-        "def": "shop-buff-shout"
-      },
       "minionPlayed": {
         "def": "sfx-vo-dm-tormentor",
         "gain": 0.3

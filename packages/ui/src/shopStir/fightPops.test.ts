@@ -21,7 +21,9 @@ describe('what the fight says', () => {
   it('reads one Shop minion and the whole Shop, with the real amounts, and nothing else', () => {
     expect(shopNoteOf(sc('h', '+6/+3 right-most Shop minion'))).toEqual({ uid: 'h', one: true, attack: 6, health: 3 });
     expect(shopNoteOf(sc('d', '+0/+4 Shop'))).toEqual({ uid: 'd', one: false, attack: 0, health: 4 });
-    for (const t of ['+0/+0 Shop', '+4/+4 next Shop', '+2/+0 Spell Power']) expect(shopNoteOf(sc('d', t))).toBeNull();
+    expect(shopNoteOf(sc('r', '+4/+3 next Shop'))).toEqual({ uid: 'r', one: false, attack: 4, health: 3 });
+    expect(shopNoteOf(sc('r', '+3/+3 next Shop (x3)')), 'Rocket Power says how many times').toEqual({ uid: 'r', one: false, attack: 9, health: 9 });
+    for (const t of ['+0/+0 Shop', '+2/+0 Spell Power', 'Star Seed feeds the Starform when the Shop opens']) expect(shopNoteOf(sc('d', t))).toBeNull();
   });
   it('one pop-up for each giver, its repeats inside it, yours only', () => {
     const ev = [sc('a', '+2/+2 Shop'), sc('b', '+4/+4 Shop'), sc('a', '+2/+2 Shop'), sc('foe', '+9/+9 Shop')];

@@ -2,9 +2,9 @@
 
 This is the contract for every new minion picture. It comes from the Art Direction board: Kevin and Mike each voted on
 all 174 minion pictures and on 40 look questions. Kevin settled the 43 places they disagreed on 2026-12-21. Where this
-file and an older doc disagree, this file wins. The look itself (sections 2 and 4) was set the same day after five test
-rounds: Kevin's references plus Mike's notes ("habitat backgrounds, true to reality, and a backlight so the subject
-pops"). Mike: "id MUCH rather this".
+file and an older doc disagree, this file wins. The rendering (section 4) is the board-art style that made the Season 1
+planner art, which Kevin called "our best art results" on 2026-12-21, plus Mike's notes on light colour and night. Five
+test rounds of other blocks the same day (pastel haze, deep colour grades, habitat plus backlight) were tried and dropped.
 
 Older background that still holds: `docs/art-restyle/STYLE-GUIDE.md` and `docs/art-prompt-system.md` §1b. Those
 two are local docs and may not be in your checkout.
@@ -14,10 +14,10 @@ two are local docs and may not be in your checkout.
 | Question | Ruling |
 |---|---|
 | Painted or 3D film look | **Painted only.** No glossy 3D toy or film-render look. |
-| Lighting | **A strong warm backlight** that throws a bright rim around the whole silhouette. The character is the brightest, most saturated, sharpest thing in the picture. |
-| Background | **The creature's real habitat**, ordinary and true to reality in natural colours (a horse in a field, an armadillo in a desert, a miner at a mine). Simple, low horizon, heavily blurred. Never tinted toward one hue, never neon, never pastel. |
-| Framing | **One character, close, whole body in frame.** Groups and close-ups are rare exceptions. |
-| Magic effect | **Not required.** At most one small glow, only when it *is* the card's mechanic. |
+| Lighting | **Warm light, a bright rim, one soft glow.** Pick a light colour per card and vary it across cards. Never default to teal or cyan-blue (Mike, 2026-12-21). |
+| Background | **A calm, believable place, out of focus,** that contrasts the character in value. Night or a darker background is fine when the card suits it (Mike: midnight for a white subject). |
+| Framing | **One character, 70 to 80 percent of the frame, whole silhouette readable.** Groups and close-ups are rare exceptions. |
+| Magic effect | **Not required.** One soft glowing accent at most, usually the card's mechanic. |
 | Mood | **Lean serious.** Characters have adult attitude. Cute is for genuinely small or young creatures. |
 | Modern-day things | **Rare exceptions only.** Fantasy world by default. |
 | Gold trim | **Only where it fits** the character. Not on every card. |
@@ -25,22 +25,33 @@ two are local docs and may not be in your checkout.
 
 ## 2. Recipe
 
-- One character with one body feature that IS the card's mechanic (a beard, ears or tail; never a giant held prop).
-- Say the character's main colours TWICE (in SUBJECT and again in ACTION). The references pull palettes toward their own
-  colours otherwise.
-- Pick the habitat for the creature: where would it actually live or work? Daylight with a blue sky by default.
-- **Per-card knob (Mike):** a card may ask for night, dusk or a darker background instead of daylight. Keep it the same
-  real habitat, just darker, and keep the backlight.
+- Build the whole design around ONE bold, inventive visual idea, like the references: one character with one feature
+  that IS the card's mechanic.
+- Name the main colours. Vary light and background colours across a batch so the board doesn't turn one hue.
+- **Per-card knob (Mike):** a card may ask for night, midnight or a darker background.
+- **Fixing a picture that's nearly right:** recolour it instead of redrawing. Attach the in-game picture and change only
+  the background and light (Theo navy and Gulaag midnight, 2026-12-21). The minion stays exactly as drawn.
 - Make 3 versions per card and let the owner pick. Never remake a picture the owner already calls a winner.
 
 ## Style references
 
-Five pictures, the same for every tribe, in `C:\Game Assets\Ascent Art\Art References\Natural 2026-12-21\`:
-Demon Horse and Armadiyo (Mike's habitat examples), Black Belt Brian, Grim and Vaultkeeper (Kevin's picks).
+Five per tribe, in `C:\Game Assets\Ascent Art\Art References\`, listed in `refs-<tribe>.txt` beside the scripts:
+
+| Tribe | References |
+|---|---|
+| Beast | Kong, Grim, Wooly, Fetch, Kennelmaster |
+| Demon | Chipper, Contract Butcher, Evolving Abomination, Monstrocity, Pit Warden |
+| Dragon | Matriarch, ImmuneIggy, Tolan, Woozy, Peeper |
+| Dwarf | Lieutenant Thane, Billings, Paymaster Pimm, Edward Keg-hands, Young Thane |
+| Kobold | Jewel, Jeweler, Hot Hands, Lapidary, Jailbreaker |
+| Neutral | Black Belt Brian, Drakko, Mercenary, Buddy Buddy, Soul Broker |
+
+The tool takes at most 5 reference pictures. To redraw an existing character in this style, swap one tribe reference
+for the character's picture (Suulomades, 2026-12-21).
 
 ## 3. Tribe blocks
 
-Paste the tribe's block into the SUBJECT part of the prompt.
+`board-art.ps1` adds the tribe's block to every prompt (from `tribe-blocks.json`).
 
 ### Beast
 > A real animal first: primal, wild and believable, imbued with the natural magic of Ascent. It carries one glowing
@@ -79,31 +90,24 @@ Paste the tribe's block into the SUBJECT part of the prompt.
 ### Undead (not voted yet)
 Undead was not on the board. Use the general recipe and don't overdo skeletons. Ask the owner before batching Undead.
 
-## 4. The rendering block (locked 2026-12-21, paste verbatim)
+## 4. The style line (locked 2026-12-21, paste verbatim)
 
 ```
-Match the attached reference cards exactly in rendering, lighting, colour and camera. A close three-quarter view: the character fills the frame, with its whole body in frame (never cropped at the shoulders, wings or tail), square 1:1. Rendering: polished painted fantasy card illustration with soft, rounded painterly shading and believable materials: fur in soft clumps, scales that read as scales, worn leather, real stone and wood. BACKGROUND IS THE HABITAT: the ordinary, real place this creature would actually live or work, chosen for it (a horse in a grassy field, an armadillo in a desert, a miner at a mine entrance), painted true to reality in its natural daylight colours, usually a bright blue sky with soft white clouds when outdoors. Keep it mundane and simple: a few big shapes, a low horizon, heavily blurred, low detail, no busy props or architecture. LIGHTING MAKES THE SUBJECT POP: a strong warm BACKLIGHT behind the character throws a bright glowing rim of light around its whole silhouette; the character is the brightest, most saturated and sharpest thing in the image, the background calmer and lighter in saturation. At most one small glowing magic accent where the card needs it.
+Style: match the attached reference cards exactly: soft matte painterly 3D, smooth simplified forms, a calm believable out-of-focus setting that contrasts the character in value, one soft glowing accent, very little ornament. The whole design is built around ONE bold, inventive visual idea, like the references. One character filling 70 to 80 percent of the frame, whole silhouette readable, square 1:1, no text, border or logo. Choose a light colour for this card and vary it across cards: never default to teal or cyan-blue lighting. Night or a darker background is fine when the subject asks for it.
 ```
 
-Negatives (verbatim):
-
-```
-No text, letters, numbers, card frame, logo, or watermark; no colour-graded, tinted or single-hue background; no neon colours; no swirling glow trails or energy ribbons; no pastel or washed-out character; no detailed or sharp-focus background; no busy architecture or furniture; no photoreal rendering; no character cropped at the shoulders, wings or tail; no chibi; no flat cel-shading or thick outlines; one character only.
-```
-
-The 2026-10-28 "frozen" block is retired. Its colour-wheel complement grade made every background one tinted hue
-(Mike: "stone is blood red or neon pink instead of just grey").
+It says "painterly 3D" and still reads as painted: soft matte shading, never glossy plastic. Keep it as written; it is
+the line that made the art the owner picked.
 
 ## 5. Prompt shape
 
 ```
-<Card Name>, one square 1:1 finished card illustration for Ascent. SUBJECT: <tribe block>. A <personality> <role>
-<species>, <main colours, in caps>, <size and build>, <the body feature that is the mechanic>. ACTION: the <main colour>
-<species> <one moment that is the card's mechanic>. Habitat: <the real place it lives or works>[, at night]. <RENDERING
-BLOCK> <NEGATIVES>
+<Card Name>, new card art. Tribe look: <tribe block> Subject: <identity and main colours>, <the one bold idea that is the
+mechanic>, <pose and camera>, <setting>[, at night]. <STYLE LINE>
 ```
 
 ## 6. Tools
 
-`C:\Users\kevin\ascent-art-tools\board-art.ps1` adds the tribe block, the rendering block and the five references for
-you. See the `ascent-art` skill.
+`C:\Users\kevin\ascent-art-tools\board-art.ps1 -Jobs <json>` builds that prompt for you: the tribe block, the style
+line and the tribe's 5 references. `-RefsFile` swaps the references for a one-off. `codex-art.ps1` restyle mode
+(`-Sources`) does recolours. See the `ascent-art` skill.

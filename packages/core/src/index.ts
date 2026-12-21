@@ -30,4 +30,5 @@ export * from './runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-
 export * from './runeWizenedGems'; // Set 2 + 3 Basic Kobold rune Wizened Gems (2026-11-23)
 export * from './effects/cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 export * from './effects/season1Beasts'; // Season 1 Beasts (owner planner 2026-12-21, set 6)
+export * from './effects/season1Spells'; // Season 1 spells (owner planner 2026-12-21, set 6)
 export * from './effects/echo'; // what counts as an Echo (R-ECHO-WATCHER-01)

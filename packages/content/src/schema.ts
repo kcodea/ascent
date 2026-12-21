@@ -688,6 +688,7 @@ export const EffectFactoryIdSchema = z.enum([
   'deathrattleSummonHeldFromHand',        // Husk (Season 1): Echo, summon the minion its Avenge got, from hand
   'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
   'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
+  'spellBuffAllWound',                    // Bloodletting (Season 1): cast, 1 damage to your minions, then +2/+2 each
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
   'dealtDamageGrantRandomTribe',  // Maestro Lux (2026-09-24): Pummel (N) — the same meter, a random-tribe-minion body
   'dealtDamageGoldNextTurn',      // Goldvein: Pummel (N) — Han Gover's damage-dealt meter with a Gold-next-turn body, once per combat
@@ -1150,7 +1151,8 @@ z.object({ kind: z.literal('consumeDoubleFirstEachTurn') }).strict(),
   z.object({ kind: z.literal('runeDisplayCase') }).strict(),
   z.object({ kind: z.literal('runeBlart') }).strict(),
   z.object({ kind: z.literal('runeVaultkeeper') }).strict(),
-  z.object({ kind: z.literal('runeSellersMarket') }).strict(),
+  z.object({ kind: z.literal('runeSellersMarket'), attack: z.number().int().nonnegative().optional(), health: z.number().int().nonnegative().optional() }).strict(),
+  z.object({ kind: z.literal('runeButcherBoard') }).strict(),
   z.object({ kind: z.literal('runeFreshPages') }).strict(),
   z.object({ kind: z.literal('runeStrangeCaravan') }).strict(),
   z.object({ kind: z.literal('runeWindowShopping') }).strict(),

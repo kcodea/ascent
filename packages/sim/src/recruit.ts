@@ -7,6 +7,7 @@ import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from '@game/core'; // Season 1 Beasts (set 6)
+import { SEASON1_SPELL_EFFECTS } from '@game/core'; // Season 1 spells (set 6)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny (Season 1): Rubies cast on this cast an additional time
@@ -38,12 +39,12 @@ import { gratitudeMateArmed, gratitudeView } from './goldenGratitude';
 import { receiveLinkEnd, receiveLinkGain } from './duosLinks';
 import { duosCatchFromMate, duosListen, duosOnGild, duosOnPassed, duosOnSoldHandMeDowns, duosSaleShouldPass } from './duosRunes';
 import { runTallyUnions, tribeUnionKey, tribeUnionPlaysOf } from './runTally';
-import { REVELER_IDS, RUNE_INDEX, CARD_INDEX, EQUIPMENT_INDEX, STAR_DESTROYER, equipmentOf, recurringEotOwner, season1ForkBase, type EquipmentDefinition } from '@game/content';
+import { REVELER_IDS, RUNE_INDEX, CARD_INDEX, EQUIPMENT_INDEX, STAR_DESTROYER, equipmentOf, forkedCardId, recurringEotOwner, season1ForkBase, type EquipmentDefinition } from '@game/content';
 import { equipIsNews, equipmentParams as equipmentParamsFor, grantEquipment as grantEquipmentToPlayer, armCalibration, unusedEquipmentCount } from './equipment';
 import { currentCollector } from './activeCollector';
 import { alignmentOf } from './alignment';
 import { lobbyOpponentBoard } from './lobby/runLobby';
-import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling } from './cardPool';
+import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling, setIdOf } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
 import { captureShopStir } from './shopStir';
@@ -629,7 +630,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       if (targets.length === 0) return;
       const eff = def.effects.find((e) => e.on === 'cast' && (e.do === 'spellBuffTarget' || e.do === 'spellBuffAll'));
       if (!eff) return;
-      const growthPlus = def.id === 'growth' ? (state.growthBonus ?? 0) : 0; // Rune of Living Growth, as combat folds it
+      const growthPlus = season1ForkBase(def.id) === 'growth' ? (state.growthBonus ?? 0) : 0; // Rune of Living Growth, as combat folds it (the Season 1 fork too)
       for (let rep = 0; rep < (self.golden ? 2 : 1); rep++) {
         noteSpellCast(state, def);
         const a = num(eff.params?.attack, 0) + growthPlus + spellAttackBonus(state);
@@ -2499,15 +2500,15 @@ function spellDoubleRuneOf(state: RunState, spellId: string): string | undefined
 export function runeExtraCasts(state: RunState, def: CardDef, card?: Pick<BoardCard, 'extraCasts' | 'castMult'>): { runeId: string; count: number }[] {
   if (def.singleCast) return [];
   const runes: string[] = [];
-  const dbl = spellDoubleRuneOf(state, def.id);
-  if (dbl && (state.runeSpellDouble ?? []).includes(def.id)) runes.push(dbl);
+  const dbl = spellDoubleRuneOf(state, season1ForkBase(def.id)); // a Season 1 fork doubles under its base's rune
+  if (dbl && (state.runeSpellDouble ?? []).includes(season1ForkBase(def.id))) runes.push(dbl);
   if (ALE_IDS.includes(def.id)) {
     if ((state.ownedRunes ?? []).includes('rune_bottomless_cask') && (state.aleExtraCasts ?? 0) > 0) runes.push('rune_bottomless_cask');
     if (state.runeSharedPour && !state.sharedPourUsedThisTurn) runes.push('rune_shared_pour');
     if (state.lastCallArmed) runes.push(LAST_CALL_ID);
   }
   if ((card?.extraCasts ?? 0) > 0 && (state.ownedRunes ?? []).includes('rune_astral_draft')) runes.push('rune_astral_draft');
-  if (def.id === 'veinstorm' && (state.runeStormingVeins ?? 0) > 0) runes.push('rune_storming_veins');
+  if (season1ForkBase(def.id) === 'veinstorm' && (state.runeStormingVeins ?? 0) > 0) runes.push('rune_storming_veins');
   // Double Tap's extra cast is the RUNE's cast (its node on the rail, the rune flourish), like the repeat runes above.
   if (doubleTapCastMult(state, !!def.target) > 1) runes.push(DOUBLE_TAP_ID);
   if (runes.length === 0) return [];
@@ -2559,8 +2560,8 @@ function spellCastsWithout(state: RunState, def: CardDef, card: Pick<BoardCard, 
   // Rune of Hoardflame / Rune of Dragon Breath: THIS spell id casts an extra time. Card-scoped (the Edward
   // Keg-hands shape below, by id rather than by Ale list) and read-only, so the UI's x N badge previews the
   // real count — which is what makes the multicast modifier show while the rune is armed.
-  const dblRune = off.size > 0 ? spellDoubleRuneOf(state, def.id) : undefined;
-  if (!dblRune || !off.has(dblRune)) for (const id of state.runeSpellDouble ?? []) if (id === def.id) mult *= 2;
+  const dblRune = off.size > 0 ? spellDoubleRuneOf(state, season1ForkBase(def.id)) : undefined;
+  if (!dblRune || !off.has(dblRune)) for (const id of state.runeSpellDouble ?? []) if (id === season1ForkBase(def.id)) mult *= 2; // the Season 1 fork too
   // Spell Thesis: the FIRST spell each turn casts twice. READ-ONLY here (so the UI can preview the count without
   // side effects) — the reducer's cast sites consume the freebie by setting `spellFirstUsedThisTurn` after casting.
   if (state.spellFirstDoubleEachTurn && !state.spellFirstUsedThisTurn) mult *= 2;
@@ -2599,7 +2600,7 @@ function spellCastsWithout(state: RunState, def: CardDef, card: Pick<BoardCard, 
   }
   // RUNE OF STORMING VEINS (owner 2026-09-25): "Veinstorms cast 2 additional times from hand" — ADDED, like every
   // "additional time" source, after the multipliers above (R-MULT-06: only the hand-cast path reads `spellCasts`).
-  if (def.id === 'veinstorm' && !off.has('rune_storming_veins')) mult += state.runeStormingVeins ?? 0;
+  if (season1ForkBase(def.id) === 'veinstorm' && !off.has('rune_storming_veins')) mult += state.runeStormingVeins ?? 0;
   // Nimbus is ADDED LAST, and added rather than multiplied, because it reads "casts an ADDITIONAL time"
   // (owner 2026-07-24). It also applies to untargeted spells, unlike Yazzus — the charge is a flat bonus on
   // whatever the spell would otherwise do.
@@ -2876,7 +2877,7 @@ function payRuneThresholdInner(state: RunState, t: NonNullable<RunState['runeThr
   // Rune of the Deep Feast: a NAMED body on a meter. `overflow` because an earned reward is never dropped to
   // a full hand — the same rule every quest/rune grant follows.
   for (const id of t.grantCards ?? []) {
-    const def = CARD_INDEX[id];
+    const def = CARD_INDEX[forkedCardId(setIdOf(state), id)]; // the pinned set's fork when it has one
     if (def) grantMinionToHandOrBoard(state, def, false, runeGrantOverflow());
   }
   // Rune of the Gilded Ledger: CAST a random stat-granting Shop spell — a real cast, so spell power, the cast
@@ -2906,7 +2907,7 @@ function payRuneThresholdInner(state: RunState, t: NonNullable<RunState['runeThr
   // Rune of Hoardcalling: ONE of the named cards, rolled off the run cursor (a Hoardflame or a Dragonflame).
   if (t.grantOneOf?.length) {
     const rng = makeRng(state.rngCursor);
-    const id = t.grantOneOf[rng.int(t.grantOneOf.length)]!;
+    const id = forkedCardId(setIdOf(state), t.grantOneOf[rng.int(t.grantOneOf.length)]!); // the set's fork, when it has one
     state.rngCursor = rng.state();
     const def = CARD_INDEX[id];
     if (def) conjureToHand(state, [def], 1, runeGrantOverflow());
@@ -8315,6 +8316,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       h = (num(params.health, 1) + bonus) * gold(self);
     }
     applyRunShopBuff(ctx.state, a, h, nameOf(self), self.cardId); // the one channel helper — names the card for the FX
+    // DISPLAY CASE (Season 1 fork): a Contract Butcher's Shop buff lands on your minions too, the same amount, permanent.
+    if (ctx.state.runeButcherBoard && season1ForkBase(self.cardId) === 'dm_butcher' && (a > 0 || h > 0)) {
+      procRuneId(ctx.state, ctx.state.runeIdByKind?.runeButcherBoard ?? 's6_rune_display_case');
+      for (const c of ctx.state.board) addBuff(c, 'Display Case', a, h);
+    }
     const step = num(params.improve, 0);
     if (step > 0) self.summonBonus = bonus + step;
   },
@@ -10087,7 +10093,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const def = id ? CARD_INDEX[id] : undefined;
     // Second Draft IS copied (owner 2026-12-06): Second Draft can't take Recaller (`targetNotCards`), so no loop.
     // `except` (Recollection, owner 2026-12-11: "Except Tune up"): the one spell this source never copies.
-    if (!def || def.id === str(params.except)) return;
+    if (!def || season1ForkBase(def.id) === str(params.except)) return; // a Season 1 fork of the excepted spell too
     conjureToHand(ctx.state, [def], num(params.count, 1) * gold(self));
   },
 
@@ -10749,7 +10755,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       health += spellHealthBonus(ctx.state);
       // Rune of Living Growth: the Growth spell itself has grown. Keyed by spell id (carried in `_spellId`),
       // so only Growth pays the accrual — the Front to Back shape, permanent instead of per-cast.
-      if (str(params._spellId) === 'growth') {
+      if (season1ForkBase(str(params._spellId)) === 'growth') { // the Season 1 fork too
         attack += ctx.state.growthBonus ?? 0;
         health += ctx.state.growthBonus ?? 0;
       }
@@ -11829,6 +11835,17 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   shoutWoundBuffAll: (ctx, self, params) => {
     SEASON1_BEAST_EFFECTS.shoutWoundBuffAll(shopArena(ctx.state, self), params);
   },
+  /** Bloodletting (Season 1 spell, cast): 1 damage to your minions, then +2/+2 each with spell power folded in (a
+   *  `spellBuff` stat spell), permanent. The spell has no body, so a stand-in named for it is the arena's source. */
+  spellBuffAllWound: (ctx, _self, params) => {
+    const id = str(params._spellId) || 'cast';
+    const caster: BoardCard = { uid: 'cast', cardId: id, tribe: CARD_INDEX[id]?.tribe ?? 'neutral', attack: 0, health: 0, keywords: [], golden: false };
+    SEASON1_SPELL_EFFECTS.spellBuffAllWound(shopArena(ctx.state, caster), {
+      damage: num(params.damage, 1),
+      attack: num(params.attack, 2) + spellAttackBonus(ctx.state),
+      health: num(params.health, 2) + spellHealthBonus(ctx.state),
+    });
+  },
   /** Bloodmoon (Season 1): a friendly Beast "attacked" in the Shop (its Rally fired): 1 damage to your minions and
    *  +4/+4 each, at once (no swing to wait for), permanent like every Shop buff. */
   afterTribeAttackWoundBuffAll: (ctx, self, params, payload) => {
@@ -12345,7 +12362,7 @@ export function chooseBothActive(
 ): boolean {
   if (!def?.chooseOne?.length) return false;
   if (card?.golden && def.chooseBothWhenGolden) return true;
-  if (state.runeFacetwright && def.id === 'facetwright') return true;
+  if (state.runeFacetwright && season1ForkBase(def.id) === 'facetwright') return true; // the Season 1 fork too
   if (state.runeUnbrokenVein && def.id === 'k_veinbreaker') return true;
   // Forked Crown / Prismpick Artificer: a charge makes the NEXT Choose One resolve both branches, whatever
   // card it is. Read-only here — the charge is spent by `spendChooseBothCharge` at the moment a play
@@ -12368,7 +12385,7 @@ export function spendChooseBothCharge(
   // A card that would resolve both ANYWAY (golden Orivax, Facetwright/Veinbreaker under their runes) must not
   // eat a charge it never needed.
   const wouldAnyway = (card?.golden && def?.chooseBothWhenGolden)
-    || (state.runeFacetwright && def?.id === 'facetwright')
+    || (state.runeFacetwright && season1ForkBase(def?.id ?? '') === 'facetwright')
     || (state.runeUnbrokenVein && def?.id === 'k_veinbreaker');
   if (wouldAnyway) return;
   if ((state.chooseBothCharges ?? 0) > 0) state.chooseBothCharges = (state.chooseBothCharges ?? 0) - 1;
@@ -12677,7 +12694,7 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   // until it became a Shop spell (R-HANDSPELL-SHOPBUFF-01, 2026-12-03).
   if (def.gift && def.effects.length > 0 && def.effects.every((e) => e.on !== 'cast' || e.params?.flat === true)) return def.text;
   // Rune of Gambling: a Gamble pays a minion AND a spell — the text must promise exactly that while the rune is armed.
-  if (def.id === 'sp_gamble' && extra?.gambleBoth) return def.text.replace('minion or spell', '{{minion AND spell}}');
+  if (season1ForkBase(def.id) === 'sp_gamble' && extra?.gambleBoth) return def.text.replace('minion or spell', '{{minion AND spell}}');
   // ANCIENTS × Juggler: a Carnival Coin prints what it gives right now: Fortune's Gold, and its buff with War's banked
   // improvement folded in (on top of spell power, like the cast).
   if (def.id === 'carnivalcoin' && extra?.carnivalCoin) {
@@ -12712,7 +12729,7 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   // Rune of Living Growth: the Growth spell's printed value must track its accrual (the live-text rule) —
   // same shape as the Ruby line above. Spell power on top is already folded in by the generic path below
   // for spells routed through bonusA; Growth's whole magnitude lives here instead, base + accrual + power.
-  if (def.id === 'growth' && (extra?.growthBonus ?? 0) > 0) {
+  if (season1ForkBase(def.id) === 'growth' && (extra?.growthBonus ?? 0) > 0) {
     // The base is read off the card's own params (owner spell batch 2026-10-10 moved it +1/+1 → +2/+2; a hardcoded
     // '+1/+1' here would have silently stopped matching the printed token).
     const p = def.effects.find((e) => e.on === 'cast' && e.do === 'spellBuffAll')?.params;
@@ -12733,7 +12750,7 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   }
   // Veinstorm: base 1/1 + the run's rubyBonus + spell power (owner ruling 2026-08-26: it folds like every
   // other stat-granting Shop spell) — green the printed +1/+1 once any part grows.
-  if (def.id === 'veinstorm') {
+  if (season1ForkBase(def.id) === 'veinstorm') {
     const rb = extra?.rubyBonus ?? { attack: 0, health: 0 };
     const a = 1 + rb.attack + bonusA;
     const h = 1 + rb.health + bonusH;
@@ -12785,7 +12802,7 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
     if (played > 0) return def.text.replace(baseTok, `{{+${perA * played}/+${perH * played}}}`);
     return bonusA > 0 || bonusH > 0 ? def.text.replace(baseTok, `{{+${perA}/+${perH}}}`) : def.text;
   }
-  if (def.id === 'hoardflame') {
+  if (season1ForkBase(def.id) === 'hoardflame') { // the Season 1 fork too (its own params)
     const eff = def.effects.find((e) => e.do === 'spellBuffPerDragonPlayed');
     const p = eff?.params as { attack?: number; health?: number; perAttack?: number; perHealth?: number; per?: number } | undefined;
     const baseA = Number(p?.attack ?? 4), baseH = Number(p?.health ?? 4);
@@ -12880,7 +12897,7 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   // Set 3 flat stat spells (2026-09-10) — Aspect's Blessing (both branches), Shared Spirit, Star Crash, Hand Soap:
   // each printed "+A/+H" is a grant that folds spell power on both stats, so each greens.
   const flat3 = allEffectsOf(def).filter((e) => e.on === 'cast'
-    && ['spellBuffRandomHand', 'spellBuffRandomBoardAndHand', 'spellBuffTargetAndRandomFriendly', 'spellBuffLeftmostHandMinion', 'spellBuffTeamLeftmost'].includes(e.do)); // + Broshake (Duos)
+    && ['spellBuffRandomHand', 'spellBuffRandomBoardAndHand', 'spellBuffTargetAndRandomFriendly', 'spellBuffLeftmostHandMinion', 'spellBuffTeamLeftmost', 'spellBuffAllWound'].includes(e.do)); // + Broshake (Duos), Bloodletting (Season 1)
   if (flat3.length > 0) {
     let t = def.text;
     for (const e of flat3) {
@@ -13964,7 +13981,13 @@ export function settleMinionSale(state: RunState, sold: BoardCard): void {
   state.soldThisTurn = [...(state.soldThisTurn ?? []), sold.cardId];
   fireOnMinionSold(state, sold);
   // Rune of the Seller's Market: every minion you sell pumps your whole board +6/+8 (balance 9/23, was +4/+3).
-  if (state.runeSellersMarket) { procRuneId(state, 'rune_sellers_market'); const sm = runeStacksOf(state, 'rune_sellers_market'); for (const c of state.board) addBuff(c, "Seller's Market", 6 * sm, 8 * sm); }
+  if (state.runeSellersMarket) {
+    // The rune that armed it (the Season 1 fork has its own id and prints +4/+4); absent stats = the shipped +6/+8.
+    const smId = state.runeIdByKind?.runeSellersMarket ?? 'rune_sellers_market';
+    const smStats = state.runeSellersMarketStats ?? { attack: 6, health: 8 };
+    procRuneId(state, smId); const sm = runeStacksOf(state, smId);
+    for (const c of state.board) addBuff(c, "Seller's Market", smStats.attack * sm, smStats.health * sm);
+  }
   // Rune of Trade-In: your FIRST sale each turn arms a 1-Gold discount on your next minion of that TYPE.
   if (state.runeTradeIn && state.soldThisTurn?.length === 1) {
   const t = CARD_INDEX[sold.cardId]?.tribe;
@@ -15915,7 +15938,7 @@ export function castSpell(state: RunState, spellDef: CardDef, target?: BoardCard
   // Wrangler's End of Turn, by any recast — your minions gain +2/+2, once per copy held (recurring family, owner
   // 2026-08-27). Hooked at the ONE cast chokepoint so every Lasso caster pays, and after the cast resolves so a
   // freshly stolen minion in hand is not on the board yet and does not collect.
-  if (spellDef.id === 'lasso' && state.runeLassoing && state.board.length > 0) {
+  if (season1ForkBase(spellDef.id) === 'lasso' && state.runeLassoing && state.board.length > 0) {
     const reps = runeStacksOf(state, 'rune_lassoing');
     procRuneId(state, 'rune_lassoing', reps);
     for (const c of state.board) addBuff(c, 'Lassoing', 2 * reps, 2 * reps);
@@ -15923,7 +15946,7 @@ export function castSpell(state: RunState, spellDef: CardDef, target?: BoardCard
   // RUNE OF THE RED STORM (owner 2026-09-25): every Veinstorm CAST, whoever casts it (hand, a Martyr's branch, a rune,
   // a repeat), also casts a Ruby on 2 random friendly Kobolds, once per copy held. `castSpell` runs once per
   // resolution, so a multicast Veinstorm (Rune of Storming Veins) pays on every cast.
-  if (spellDef.id === 'veinstorm' && state.runeRedStorm) {
+  if (season1ForkBase(spellDef.id) === 'veinstorm' && state.runeRedStorm) {
     procRuneId(state, 'rune_red_storm');
     for (let k = 0; k < runeStacksOf(state, 'rune_red_storm'); k++) rubyOnRandomKobolds(state, 2);
   }
@@ -17994,7 +18017,7 @@ function runRecurringEndOfTurn(
   } else if (effect === 'grantFacetwright') {
     // Rune of Facetwright: a Facetwright every turn. Drawn from the run's pool like every other grant,
     // so a set without the card grants nothing rather than injecting something the run cannot otherwise see.
-    const fw = runSpells(state).find((c) => c.id === 'facetwright');
+    const fw = runSpells(state).find((c) => season1ForkBase(c.id) === 'facetwright'); // the Season 1 fork in set 6
     if (fw) { procRuneId(state, 'rune_facetwright'); step(() => conjureToHand(state, [fw], 1, runeGrantOverflow())); }
   } else if (effect === 'grantRuby') {
     // MINTED, not conjured — a Ruby is base 1/1 plus the run's live `rubyBonus`, like every other Ruby source.

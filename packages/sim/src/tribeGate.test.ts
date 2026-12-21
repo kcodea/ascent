@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_INDEX, EPIC_RUNES, RUNES, SETS } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES, RUNES, SETS, season1ForkBase } from '@game/content';
 import type { QuestReward } from '@game/core';
 import type { Tribe } from '@game/core';
 import { runeforgePool } from './reducer';
@@ -89,7 +89,7 @@ const grantedTribes = (r: QuestReward | undefined): Tribe[] => {
   return [];
 };
 const namesTribe = (rune: { id?: string; text: string; reward?: QuestReward }, tribe: Tribe): boolean =>
-  (!!rune.id && OWNER_TRIBE_RULINGS[rune.id] === tribe) || WORD[tribe as Exclude<Tribe, 'neutral'>].test(rune.text) || JSON.stringify(rune).includes(`"tribe":"${tribe}"`) || JSON.stringify(rune).includes(`"randomTribe":"${tribe}"`) || grantedTribes(rune.reward).includes(tribe);
+  (!!rune.id && (OWNER_TRIBE_RULINGS[rune.id] ?? OWNER_TRIBE_RULINGS[season1ForkBase(rune.id)]) === tribe) /* a Season 1 fork keeps its base's ruling */ || WORD[tribe as Exclude<Tribe, 'neutral'>].test(rune.text) || JSON.stringify(rune).includes(`"tribe":"${tribe}"`) || JSON.stringify(rune).includes(`"randomTribe":"${tribe}"`) || grantedTribes(rune.reward).includes(tribe);
 
 describe('rune tribe tags agree with the printed text', () => {
   it('every tagged tribe is named by the text (or the reward params)', () => {

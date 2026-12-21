@@ -90,7 +90,8 @@ export function combatFlagOwner(flag: string): { key: string; kind: 'rune' | 'qu
     const scan = (reward: unknown, kind: 'rune' | 'quest', id: string, key: string): void => {
       const rw = reward as { kind: string; flag?: string; rewards?: unknown[] };
       if (rw.kind === 'multi') { for (const r of rw.rewards ?? []) scan(r, kind, id, key); return; }
-      if (rw.kind === 'combatFlag' && rw.flag) combatFlagOwners!.set(rw.flag, { key, kind, id });
+      // A Season 1 rune fork (`s6_<base id>`) never takes a flag from its base: the base stays the flag's owner.
+      if (rw.kind === 'combatFlag' && rw.flag && !(id.startsWith('s6_') && combatFlagOwners!.has(rw.flag))) combatFlagOwners!.set(rw.flag, { key, kind, id });
     };
     for (const r of [...RUNES, ...EPIC_RUNES]) scan(r.reward, 'rune', r.id, runeKey(r));
     for (const q of QUEST_DEFS) scan(q.reward, 'quest', q.id, questKey(q));

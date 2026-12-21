@@ -7,6 +7,7 @@ import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
+import { SEASON1_SPELL_EFFECTS } from './season1Spells'; // Season 1 spells (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { SEASON1_UNDEAD_EFFECTS, huskHeldOf, huskRemember } from './season1Undead'; // Season 1 Undead (2026-12-21)
 
@@ -1114,7 +1115,7 @@ export const COMBAT_END_OF_TURN_IDS: ReadonlySet<string> = new Set(Object.keys(C
 /** Spells a spell-copier never copies (Second Draft would loop the copier itself). Recaller is the exception: it copies
  *  Second Draft, and Second Draft can't target Recaller (`targetNotCards`, owner 2026-12-06). The Shop's `NO_COPY_SPELLS`
  *  is this set, so the two phases can never disagree. */
-export const NO_COPY_SPELL_IDS: ReadonlySet<string> = new Set(['seconddraft']);
+export const NO_COPY_SPELL_IDS: ReadonlySet<string> = new Set(['seconddraft', 's6_seconddraft']); // + the Season 1 fork (core cannot read content's fork map, so it is named)
 
 /**
  * The SHOP-ONLY half of ONE combat Shout fire (R-REALTIME-03): every `onPlay` effect with no combat factory (only
@@ -1273,7 +1274,7 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
   let did = false;
   // Rune of Living Growth: the Growth spell has permanently grown — the accrual rides the side state
   // (snapshot-captured, so a served board's Growth pays ITS run's value, not the player's).
-  const growthPlus = def.id === 'growth' ? (ctx.growthBonusFor?.(side) ?? 0) : 0;
+  const growthPlus = def.id === 'growth' || def.id === 's6_growth' ? (ctx.growthBonusFor?.(side) ?? 0) : 0; // + the Season 1 fork (named: core cannot read content's fork map)
   for (const eff of def.effects) {
     if (eff.on !== 'cast') continue;
     const a = num(eff.params?.attack, 0) + growthPlus;
@@ -1286,6 +1287,13 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
       }
       case 'spellBuffAll': {
         for (const t of alive()) ctx.buff(t, a + sp.attack, h + sp.health, self.uid);
+        did = true; break;
+      }
+      // BLOODLETTING (Season 1): the Shop rule (`SEASON1_SPELL_EFFECTS`), every living friendly minion takes the hit,
+      // then +a/+h with spell power folded in, through `woundAll` (never lethal).
+      case 'spellBuffAllWound': {
+        if (alive().length === 0) break;
+        SEASON1_SPELL_EFFECTS.spellBuffAllWound(combatArena(ctx, self), { damage: num(eff.params?.damage, 1), attack: a + sp.attack, health: h + sp.health });
         did = true; break;
       }
       // BEEFY (owner report 2026-08-19: "not getting spell power buffs"). The id was simply MISSING here, so a
@@ -1445,6 +1453,7 @@ const COMBAT_CASTABLE_SPELL_DOS = new Set([
   'spellGainRandomMinion', 'spellGrantTopTypeMinion', 'spellBuffRandomPerTribe', 'spellBuffHealthGrantFlurryDragon',
   'spellBuffTargetAndNeighbours', 'spellBuffByTier', // Beefy + Lantern Light (2026-08-19)
   'spellGainOfTargetTribe', // Tribes Choice in combat (Choosey Dragon, owner 2026-10-27): a random minion of the target's type
+  'spellBuffAllWound', // Bloodletting (Season 1): 1 damage to your minions, then +2/+2 (cross-phase)
 ]);
 
 /** Would `resolveCombatSpellCast` do anything with this spell? Pure — safe to gate on before castInCombat,

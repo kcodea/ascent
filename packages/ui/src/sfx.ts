@@ -51,7 +51,8 @@ import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from '
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
-import { fightStirMix, shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
+import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
+import { fightStirMix } from './shopStirFight/fightMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import { TRIBE_MIX, tribeLevel } from './tribeBuff/tribeMix';
 import type { TribeLook } from './tribeBuff/tribeTiming';
@@ -2271,7 +2272,7 @@ export const sfx = {
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** Boot: have the Shop buffs' sounds decoded before the first one. */
-  warmShopStir: (): void => { for (const c of [...shopStirMix(), ...fightStirMix(true)]) loadSample(c[1]); },
+  warmShopStir: (): void => { if (!LITE_ART) for (const c of [...shopStirMix(), ...fightStirMix(true)]) loadSample(c[1]); },
   /** A SHOP BUFF (R-SHOP-STIR-01): one buff's cues. Buffs close together are softened, two in the same moment sound once. */
   shopStir: (cues: readonly StirCue[], speed = 1): SfxHandle | null => {
     const now = typeof performance !== 'undefined' ? performance.now() : 0, level = stirLevel(shopStirHeard, now);

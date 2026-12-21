@@ -1643,7 +1643,7 @@ export const ORDERING_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts; the placement above the giver, the medallion size, the edge light and the backswing timing are his rulings in the same review', quote: 'Okay, I want to build all of those into the game now.' },
-      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (grantRightmostSlotBuff); packages/ui/src/combatBeats.ts (isRider); packages/ui/src/shopStir/fightPlan.ts; fightDraw.ts; fightFx.ts; edgeLight.ts; popArt.ts; packages/ui/src/useCombatReplay.ts' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (grantRightmostSlotBuff); packages/ui/src/combatBeats.ts (isRider); packages/ui/src/shopStir/fightPlan.ts; fightDraw.ts; fightFx.ts; edgeLight.ts; popArt.ts; packages/ui/src/shopStirFight/fightMix.ts; packages/ui/src/useCombatReplay.ts' },
     ],
     contentIds: ['dm_hank', 'dm_hungerling', 'dm_malphas'],
     currentBehaviour:

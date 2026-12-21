@@ -52,14 +52,12 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/pa-hit',
   'fx/quest-arrive',
   'fx/quest-shimmer',
-  'fx/reaping-wind',
-  'fx/rise-wisp',
   'fx/rise-wraith',
   'fx/rune-buff-trail-cast',
+  'fx/shop-mist-wind',
   'fx/sonic-thump',
   'fx/soumages-magic-spell-333896',
   'fx/stars-boom',
-  'fx/stars-implode',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160',
   'fx/taunt-whoosh',
@@ -91,6 +89,9 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
   d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
+  dm_hank: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // a Shop buff given in a fight (R-SHOP-STIR-02): these three can
+  dm_hungerling: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_radrachel: [
     'fx/combo-heavy',
     'fx/rr-zap',

@@ -9,7 +9,7 @@ import { FireBuf, MAX_PICTURES } from '../felFire/fireMesh';
 import { buildPop, drawPop, popEnd } from './fightDraw';
 import { EDGE_BOX, popHoldMs, popsIn, popSpot } from './fightPlan';
 import { shopNoteOf } from './shopNote';
-import { fightStirMix } from './stirMix';
+import { fightStirMix } from '../shopStirFight/fightMix';
 import { POP, repeatGap } from './stirTiming';
 
 const sc = (source: string, text: string): CombatEvent => ({ type: 'sc', source, side: 'player', text }) as CombatEvent;

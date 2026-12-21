@@ -14,7 +14,7 @@ import { buildPop, drawPop, type Pop, popEnd } from './fightDraw';
 import { FELT, popSpot, type PopPlan, type Rect } from './fightPlan';
 import { PopArt, popFont } from './popArt';
 import { clearEdgeLights, lightEdge, warmEdgeLight } from './edgeLight';
-import { fightStirMix } from './stirMix';
+import { fightStirMix } from '../shopStirFight/fightMix';
 import { POP } from './stirTiming';
 import { warmDraw } from './warmDraw';
 

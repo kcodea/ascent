@@ -502,8 +502,9 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
   }
   // Walk the Plank: "a random friendly Dwarf" is 3 of them.
   if (cardId === 'dw_gangplank' && flags.walkThePlank) return text.replace('a **random** friendly **Dwarf', '{{3 random}} friendly **Dwarves');
-  // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N.
-  if (cardId === 'kennel' && flags.goodBoy) return text.replace(/(?:\*\*|\{\{)\+(\d+) Attack(?:\*\*|\}\})/g, (_m, n: string) => `{{+${n}/+${n}}}`);
+  // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N. The Season 1
+  // fork too: the engine pays it +N/+N under the rune (factories.ts / recruit.ts), so its text must say so.
+  if (season1ForkBase(cardId) === 'kennel' && flags.goodBoy) return text.replace(/(?:\*\*|\{\{)\+(\d+) Attack(?:\*\*|\}\})/g, (_m, n: string) => `{{+${n}/+${n}}}`);
   if (cardId === 'k_gemstorm' && flags.uninvitedGuests) return text.replace('your **Kobolds**', 'your {{Kobolds and Beasts}}');
   if (cardId === 'n2_spellmaiden' && flags.bankedSpellPower) {
     const sp = flags.bankedSpellPower;

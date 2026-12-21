@@ -673,6 +673,7 @@ export const EffectFactoryIdSchema = z.enum([
   'shopRefreshTallySelf',         // Rosey: its Improves meter, one tick per Refresh pressed
   'deathrattlePlayRubiesRandomFriendly', // Harry (Season 1): Echo, cast a Ruby on a random friendly minion
   'onFriendlyDamagedRubyVictimAndSelf',   // Theo (Season 1): a friendly minion takes damage, a permanent Ruby on it and this
+  'adjacentGainsOnly',                    // Subject 1 (Season 1): passive marker, only gains stats when adjacent minions do
   'battlecryRubiesSelfStealAdjacent',     // Soulminer (Season 1): Shout, 2 Rubies on this, then steal adjacent Ruby buffs
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
   'dealtDamageGrantRandomTribe',  // Maestro Lux (2026-09-24): Pummel (N) — the same meter, a random-tribe-minion body

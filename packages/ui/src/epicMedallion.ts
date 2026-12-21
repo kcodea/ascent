@@ -1,3 +1,5 @@
+import { season1ForkBase } from '@game/content';
+
 /**
  * "Epic" units — those that change the NUMBER OF TIMES something happens (trigger / cast multipliers: Drakko's
  * Shouts twice, Sylus's Echoes an extra time, Chronos's End-of-Turn twice, Yazzus's targeted spells again, …).
@@ -26,7 +28,7 @@ export const EPIC_UNITS: ReadonlySet<string> = new Set([
 ]);
 
 export function isEpicUnit(cardId: string): boolean {
-  return EPIC_UNITS.has(cardId);
+  return EPIC_UNITS.has(cardId) || EPIC_UNITS.has(season1ForkBase(cardId)); // a Season 1 fork (Uron) wears its base's medallion
 }
 
 /** Per-card epic art override — a specific epic unit wears its own icon instead of the default. Keyed cardId → art id.

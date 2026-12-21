@@ -341,6 +341,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Tyrant: the damaged Demon's volley is its own wave
   'factory:onFriendlyDamagedRubyVictimAndSelf:onDamaged': { policy: 'ownBeat', family: 'react' }, // Theo (Season 1): a permanent Ruby on the hurt minion and on Theo
   'factory:deathrattlePlayRubiesRandomFriendly:onDeath': { policy: 'ownBeat', family: 'echo' }, // Harry (Season 1): Echo, a Ruby on a random friendly minion
+  'factory:adjacentGainsOnly:passive': { policy: 'passive', family: 'passive' }, // Subject 1 (Season 1): a marker read where stat gains land, never dispatched
   'factory:battlecryRubiesSelfStealAdjacent:onPlay': { policy: 'ownBeat', family: 'shout' }, // Soulminer (Season 1): 2 Rubies on this, then the adjacent Ruby buffs move onto it
   'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched

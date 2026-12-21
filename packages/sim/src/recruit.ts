@@ -813,7 +813,46 @@ const SELF_SHARES: { uid: string; a: number; h: number }[] = [];
 const TRIGGER_GRANTS: { uid: string; ancient: AncientId }[] = [];
 let CAPTURE_DEPTH = 0;
 
+/**
+ * SUBJECT 1 (Season 1 neutral, owner planner 2026-12-21): "This minion only gains stats when adjacent minions do." Read at
+ * `addBuff`, the one chokepoint every Shop stat gain crosses, off the `adjacentGainsOnly` passive marker:
+ *  · GATE: a stat gain aimed at a Subject 1 (anything but its own mirror, `SUBJECT_GRANT`) loses its positive part. A
+ *    loss still lands, and a Gild's doubled base is not a gain.
+ *  · MIRROR: a positive gain on a BOARD minion is gained by each Subject 1 beside it (x2 Gilded), as its own ledger row.
+ * One hop (`SUBJECT_MIRRORING`): nothing a mirrored gain sets off is mirrored again, so two Subject 1s side by side never
+ * feed each other. The settle carry-back of a fight's permanent gains crosses here too, so a neighbour's kept gain is
+ * mirrored for good then (combat's own mirror is a combat buff, `ctx.buff`), and a Subject 1's own carry-back is gated.
+ */
+let SUBJECT_GRANT: BoardCard | null = null;
+let SUBJECT_MIRRORING = false;
+let SUBJECT_IDS: ReadonlySet<string> | null = null;
+function isSubjectCard(card: BoardCard): boolean {
+  SUBJECT_IDS ??= new Set(Object.values(CARD_INDEX).filter((d) => d.effects.some((e) => e.do === 'adjacentGainsOnly')).map((d) => d.id));
+  return SUBJECT_IDS.has(card.cardId);
+}
+function subjectMirrorPulse(card: BoardCard, attack: number, health: number, count: number): void {
+  const state = VAULT;
+  if (!state) return;
+  const i = state.board.indexOf(card);
+  if (i < 0) return;
+  for (const nb of [state.board[i - 1], state.board[i + 1]]) {
+    if (!nb || !isSubjectCard(nb)) continue;
+    const g = gold(nb);
+    SUBJECT_MIRRORING = true;
+    SUBJECT_GRANT = nb;
+    try { addBuff(nb, nameOf(nb), Math.max(0, attack) * g, Math.max(0, health) * g, count); } finally { SUBJECT_MIRRORING = false; SUBJECT_GRANT = null; }
+  }
+}
+
 export function addBuff(card: BoardCard, source: string, attack: number, health: number, count = 1): { attack: number; health: number } {
+  // SUBJECT 1: claim the mirror's grant (only this exact call is one), then gate every other gain on a Subject 1.
+  const subjectGrant = SUBJECT_GRANT === card;
+  if (subjectGrant) SUBJECT_GRANT = null;
+  if ((attack > 0 || health > 0) && !subjectGrant && source !== 'Gild' && isSubjectCard(card)) {
+    attack = Math.min(0, attack);
+    health = Math.min(0, health);
+    if (attack === 0 && health === 0) return { attack: 0, health: 0 };
+  }
   card.attack = Math.max(0, card.attack + attack); // Attack never drops below 0
   card.health += health;
   // DEEP SLUMBER (R-SET3-NEW-SPIRIT-05): a held minion's gain is paid again HERE, the one chokepoint every run-side stat
@@ -883,6 +922,8 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
       try { addBuff(tail, 'Shared Spoils', attack * SPOILS.mult, health * SPOILS.mult, count); } finally { SPOILS_MIRRORING = false; }
     }
   }
+  // SUBJECT 1: a board minion's gain is gained by each Subject 1 beside it (one hop, see `subjectMirrorPulse`).
+  if (!SUBJECT_MIRRORING && (attack > 0 || health > 0) && source !== 'Gild') subjectMirrorPulse(card, attack, health, count);
   // Sergeant: EVERY instance that grants it Attack (this buff is one such instance) permanently improves
   // its Deathrattle HP grant — in the shop here, mirrored in combat by `onGainAttackImproveHpGrant`. One
   // improvement per buff event (not scaled by the Attack amount), so two Forsaken Weavers buffing it on a
@@ -5356,6 +5397,10 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   },
   /** Flashover (evolved): a passive marker `addBuff` reads (`flashoverShopGain`), never dispatched. */
   tribeHealthGainAlsoAttack: () => {
+    // a stub: read by `addBuff`
+  },
+  /** Subject 1 (Season 1): a passive marker `addBuff` reads (the gate at its top, `subjectMirrorPulse`), never dispatched. */
+  adjacentGainsOnly: () => {
     // a stub: read by `addBuff`
   },
   rallyBuffShopPermanent: (ctx, self, params, payload) => {

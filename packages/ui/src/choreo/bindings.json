@@ -312,10 +312,6 @@
       }
     },
     "n2_paragon": {
-      "buffWave": {
-        "def": "lightning-bolt-blue",
-        "fanOut": "buffed"
-      },
       "minionPlayed": {
         "def": "sfx-vo-n2-paragon",
         "gain": 0.3
@@ -326,10 +322,6 @@
       }
     },
     "n2_standardbearer": {
-      "buffWave": {
-        "def": "heavy-beam",
-        "fanOut": "buffed"
-      },
       "minionPlayed": {
         "def": "sfx-vo-n2-standardbearer",
         "gain": 0.3

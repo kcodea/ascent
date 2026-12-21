@@ -11,6 +11,7 @@ import { demon } from './looks/demon';
 import { spirit } from './looks/spirit';
 import { mech } from './looks/mech';
 import { neutral } from './looks/neutral';
+import { paragon } from './looks/paragon';
 import type { TribeArt } from './tribeArt';
 import type { TribeLook } from './tribeTiming';
 
@@ -20,4 +21,5 @@ export const TRIBE_ART: Readonly<Record<TribeLook, TribeArt>> = {
   spirit,
   mech,
   neutral,
+  paragon,
 };

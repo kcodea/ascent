@@ -25,6 +25,7 @@ export const TRIBE_MIX: Readonly<Record<TribeLook, readonly TribeCue[]>> = {
   spirit: [cue('start', 0, 'fel-spike-echo-land', 0.08, 1.6, 0.35, false, 3.24), cue('start', 0, 'fx/whoosh-03', 0.12, 1.1, 0.7, false, 3.24), cue('hit', 0, 'fx/evolve-land', 0.4, 1.1, 0, true, 3.24)],
   mech: [cue('start', 40, 'fx/evolve-whoosh', 0.2, 1.4, 0.35), cue('hit', -5, 'equipclang', 0.13, 1.9, 0.2, true), cue('hit', 0, 'fx/evolve-land', 0.4, 1, 0, true)],
   neutral: [cue('start', 0, 'fx/ancient-tendril-time-launch', 0.08, 0.8, 0.5), cue('hit', 0, 'fx/evolve-land', 0.45, 1, 0, true)],
+  paragon: [cue('hit', -60, 'fx/taunt-whoosh', 0.62, 1.15, 0.46, true, 0.63), cue('hit', 0, 'fx/pa-hit', 1.15, 0.9, 0, false, 0.63), cue('hit', 0, 'fx/ancient-slam', 0.3, 1.25, 0.4, false, 0.63)],
 };
 
 /** Plays close together: each heard within `PILE_MS` of the ones before is softer, at most `PILE_MAX` are heard in that window, and

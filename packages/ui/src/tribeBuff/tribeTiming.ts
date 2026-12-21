@@ -8,7 +8,7 @@
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral';
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon';
 const LOOKS: ReadonlySet<string> = new Set<TribeLook>(['dwarf', 'demon', 'spirit', 'mech', 'neutral']);
 
 /** The look a minion's buff plays, or null (its tribe keeps the ribbon, or the giver is not a minion). A minion printed as EVERY type is
@@ -16,7 +16,7 @@ const LOOKS: ReadonlySet<string> = new Set<TribeLook>(['dwarf', 'demon', 'spirit
 export function lookOf(cardId: string | null | undefined): TribeLook | null {
   const def = cardId ? CARD_INDEX[cardId] : undefined;
   if (!def || def.spell || def.ruby) return null;
-  if (def.universalTribe) return null;
+  if (def.universalTribe) return 'paragon';
   return LOOKS.has(def.tribe) ? (def.tribe as TribeLook) : null;
 }
 
@@ -30,6 +30,7 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   spirit: [90, 0.42],
   mech: [350, 0.07],
   neutral: [270, 0.12],
+  paragon: [190, 0.34],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -41,6 +42,7 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   spirit: 790,
   mech: 740,
   neutral: 580,
+  paragon: 660,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 

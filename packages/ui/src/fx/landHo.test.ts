@@ -180,8 +180,8 @@ describe('Land Ho, bound to Gangplank', () => {
     expect(shopSourceBuffDefFor('dw_gangplank')).toBe('gangplank-land-ho');
   });
 
-  it('the cards bound before keep their Shop tendril', () => {
-    for (const id of ['b2_oona', 'n2_paragon', 'n2_standardbearer']) {
+  it('a card bound before keeps its Shop tendril', () => {
+    for (const id of ['b2_oona']) {
       expect(sourceBuffDefFor(id)).not.toBeNull();
       expect(shopSourceBuffDefFor(id)).toBeNull();
     }

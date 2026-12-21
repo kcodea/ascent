@@ -50,7 +50,7 @@ import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } fr
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
-import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
+import { fightStirMix, shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
@@ -2256,7 +2256,7 @@ export const sfx = {
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** Boot: have the Shop buffs' sounds decoded before the first one. */
-  warmShopStir: (): void => { for (const c of shopStirMix()) loadSample(c[1]); },
+  warmShopStir: (): void => { for (const c of [...shopStirMix(), ...fightStirMix(true)]) loadSample(c[1]); },
   /** A SHOP BUFF (R-SHOP-STIR-01): one buff's cues. Buffs close together are softened, two in the same moment sound once. */
   shopStir: (cues: readonly StirCue[], speed = 1): SfxHandle | null => {
     const now = typeof performance !== 'undefined' ? performance.now() : 0, level = stirLevel(shopStirHeard, now);

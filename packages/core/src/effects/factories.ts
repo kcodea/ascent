@@ -3467,7 +3467,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  has no shop. Golden doubles. */
   deathrattleBuffRightmostSlot: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
-    ctx.grantRightmostSlotBuff?.(num(params.attack, 6) * mul(self), num(params.health, 3) * mul(self), self.side);
+    ctx.grantRightmostSlotBuff?.(num(params.attack, 6) * mul(self), num(params.health, 3) * mul(self), self.side, self.uid);
   },
 
   /** Deathrattle (Skullblade): permanently raise the run-wide spell power by +atk/+hp (golden doubles).

@@ -5291,7 +5291,7 @@ export interface CombatContext {
   /** Right Hand Hank (Echo) — from combat, grow the run's right-most Shop-slot buff by +atk/+hp (player only).
    *  Carried back via CombatResult.playerRightmostSlotBuff → added to RunState.rightmostSlotBuff (the same
    *  accumulator Market Tormentor grows), which applyShopRefreshed re-lands on the next roll's right-most. */
-  grantRightmostSlotBuff(attack: number, health: number, side: Side): void;
+  grantRightmostSlotBuff(attack: number, health: number, side: Side, sourceUid?: string): void;
   /** Wolvie (Echo) — queue a one-shot buff for the NEXT `tribe` minion `side` summons this combat. Consumed at
    *  the summon chokepoint (front of the queue), so two Wolvies stack as two separate next-summon grants. */
   /** `sourceUid` = the Echo minion that queued it (Wolvie), so the paid summon's buff is attributed to that

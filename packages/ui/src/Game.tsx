@@ -13,6 +13,7 @@ import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
 import { warmRachelHorns } from './rachelHorns/hornsFx';
 import { warmShopStir } from './shopStir/stirFx';
+import { warmPops } from './shopStir/fightFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmPartingGift } from './jensenGift/giftFx';
@@ -315,6 +316,7 @@ export function Game() {
     warmEchoAgain(); // Sylus's repeats: the same, for his smoke and the ghost
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
     warmRachelHorns(); // Rad Rachel's Lightning Horns: its shaders linked and one stage built before her first trigger
+    warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
     warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one

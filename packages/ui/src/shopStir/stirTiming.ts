@@ -14,3 +14,10 @@ export const repeatGap = (n: number): number => (n > 1 ? Math.min(STIR_REPEAT_MS
 
 /** When a minion `dx` (units, a card's frame is 190) from the Shop's middle is struck. */
 export const pairHitAt = (dx: number): number => PAIRS.near + Math.abs(dx) * PAIRS.spread;
+
+/** In a fight: the word is up by `up`, the buff lands at `hit`, the word leaves from `out` to `gone`. */
+export const POP = { up: 230, hit: 470, out: 820, gone: 970 } as const;
+/** A Rally's goes off this far into the attacker's 540 ms backswing, and the swing leaves this long after it at the soonest. */
+export const POP_SWING = { at: 240, leave: 710 } as const;
+/** An attacker killed by the counterblow is drawn home first (`.dying.returning`): its Echo's goes off as it lands there. */
+export const POP_HOME_MS = 360;

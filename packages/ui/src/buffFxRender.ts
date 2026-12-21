@@ -122,9 +122,10 @@ export function defImpactMs(defId: string): number {
 const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
 /** The tribe effect this giver's buff plays (R-TRIBE-BUFF-01), or null: it has one of its own, it is an Ancient's grant, its tribe
  *  keeps the ribbon, or it is not a minion. `fight`: a card's own effect may be the Shop's only (Broodfire). */
-export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown; fight?: unknown } = {}): TribeLook | null {
+export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown; fight?: unknown; arrived?: boolean } = {}): TribeLook | null {
   if (o.ancient || OWN_EFFECT.has(cardId) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
-  return buffLookOf(cardId, !o.fight);
+  const look = buffLookOf(cardId, !o.fight);
+  return look === 'greenLights' && o.arrived ? null : look; // a Beast summoned after Armadiyo's Echo: his lights are long gone, it keeps the ribbon
 }
 
 export function fireBuffFx(o: {
@@ -150,6 +151,8 @@ export function fireBuffFx(o: {
   link?: true;
   /** In a fight: the playback speed, whose side it is, and the two minions at their slots (R-TRIBE-BUFF-01). */
   fight?: { speed: number; enemy: boolean; from: TribeEnd; to: TribeEnd };
+  /** The target had only just been summoned (`BuffCast.arrived`). */
+  arrived?: boolean;
 }): number {
   if (o.sourceless || !o.source) {
     return tunedDescend(DESCEND_PRESETS[descendPreset(o.cardId, o.tribe)]!).dropMs;

@@ -54,6 +54,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/quest-arrive',
   'fx/quest-shimmer',
   'fx/reaping-wind',
+  'fx/rise-wisp',
   'fx/rise-wraith',
   'fx/rune-buff-trail-cast',
   'fx/shop-mist-wind',

@@ -15,6 +15,7 @@ import { neutral } from './looks/neutral';
 import { paragon } from './looks/paragon';
 import { uncoil } from './looks/uncoil';
 import { softBreath } from './looks/softBreath';
+import { greenLights } from './looks/greenLights';
 import type { TribeArt } from './tribeArt';
 import type { TribeLook } from './tribeTiming';
 
@@ -27,4 +28,5 @@ export const TRIBE_ART: Readonly<Record<TribeLook, TribeArt>> = {
   paragon,
   uncoil,
   softBreath,
+  greenLights,
 };

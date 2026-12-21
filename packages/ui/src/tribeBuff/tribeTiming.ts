@@ -8,7 +8,7 @@
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath';
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'greenLights';
 
 // ── WHO PLAYS WHAT: the one place that decides it ──
 /** What every minion of a tribe plays. A tribe that is not here keeps the ribbon.
@@ -18,6 +18,7 @@ export const TRIBE_LOOK: Readonly<Partial<Record<Tribe, TribeLook>>> = {
 };
 /** A card that plays another look than its tribe's. To give one Dragon the spare: `d2_someone: 'softBreath'`. Any look fits any card. */
 export const CARD_LOOK: Readonly<Record<string, TribeLook>> = {
+  b2_armadiyo: 'greenLights',
 };
 
 /** The look a minion's buff plays, or null (its tribe keeps the ribbon, or the giver is not a minion). A minion printed as EVERY type is
@@ -42,6 +43,7 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   paragon: [190, 0.34],
   uncoil: [300, 0.15],
   softBreath: [170, 0.24],
+  greenLights: [230, 0],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -56,6 +58,7 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   paragon: 660,
   uncoil: 690,
   softBreath: 480,
+  greenLights: 620,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 

@@ -9,6 +9,7 @@
 import { dwarf } from './looks/dwarf';
 import { demon } from './looks/demon';
 import { spirit } from './looks/spirit';
+import { mech } from './looks/mech';
 import type { TribeArt } from './tribeArt';
 import type { TribeLook } from './tribeTiming';
 
@@ -16,4 +17,5 @@ export const TRIBE_ART: Readonly<Record<TribeLook, TribeArt>> = {
   dwarf,
   demon,
   spirit,
+  mech,
 };

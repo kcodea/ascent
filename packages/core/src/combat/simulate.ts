@@ -33,6 +33,7 @@ import { makeRng, type Rng } from '../rng';
 import { CombatBus } from '../events';
 import { inRunTribes } from '../tribeGate';
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
+import { isCardOrFork } from '../forkBase'; // a Season 1 fork pays as its base (R-S6-FORK-BASE-01)
 import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared with the card text (R-GRIFF-TEXT-01)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
@@ -5793,7 +5794,7 @@ export function simulate(
       // over. Two Chefs CAN feed each other, since each is "another" from the other's view.
       {
         const banked = attacker.chefGrantedLast ?? 0;
-        if (banked > 0 && modsFor(attacker.side).runeChef && !attacker.dead && attacker.cardId === 'dw_chef') {
+        if (banked > 0 && modsFor(attacker.side).runeChef && !attacker.dead && isCardOrFork(attacker.cardId, 'dw_chef')) { // the Season 1 fork too
           const dwarves = boards[attacker.side].filter((m) => m !== attacker && !m.dead && m.health > 0
             && (m.tribe === 'dwarf' || m.tribe2 === 'dwarf' || (!!m.universalTribe || !!cards[m.cardId]?.universalTribe)));
           if (dwarves.length > 0) {

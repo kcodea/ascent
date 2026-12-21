@@ -20,6 +20,7 @@
  *
  * Pure apart from the two static imports and the glob, so the selection is unit-tested on the real data.
  */
+import { forkBaseId } from '@game/core';
 import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
 import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
@@ -94,9 +95,14 @@ export function buildClipIndex(
     forCard(cardId) {
       let hit = cardCache.get(cardId);
       if (!hit) {
-        const own = b.cards && Object.prototype.hasOwnProperty.call(b.cards, cardId) ? clipsOf(defIdsIn(b.cards[cardId], new Set())) : [];
-        const coded = Object.prototype.hasOwnProperty.call(cardClips, cardId) ? cardClips[cardId]!.filter((c) => bank.has(c)) : [];
-        hit = [...new Set([...voice(`cards/${cardId}`), ...[...own, ...coded].filter((c) => !common.has(c))])];
+        const one = (id: string): string[] => {
+          const own = b.cards && Object.prototype.hasOwnProperty.call(b.cards, id) ? clipsOf(defIdsIn(b.cards[id], new Set())) : [];
+          const coded = Object.prototype.hasOwnProperty.call(cardClips, id) ? cardClips[id]!.filter((c) => bank.has(c)) : [];
+          return [...voice(`cards/${id}`), ...[...own, ...coded].filter((c) => !common.has(c))];
+        };
+        // A Season 1 fork plays its base card's clips (R-S6-FORK-BASE-01), so it decodes them with its own.
+        const base = forkBaseId(cardId);
+        hit = [...new Set([...one(cardId), ...(base !== cardId ? one(base) : [])])];
         cardCache.set(cardId, hit);
       }
       return hit;

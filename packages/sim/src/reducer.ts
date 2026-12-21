@@ -39,7 +39,7 @@ import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
 import { duosMemberView } from './versus/duos';
 import type { BoardSnapshot } from './snapshot';
-import { EQUIPMENT_INDEX, forkedCardId, REVELER_IDS, STAR_DESTROYER, equipmentOf, poolFor, runeOfferedIn } from '@game/content';
+import { EQUIPMENT_INDEX, forkedCardId, season1ForkBase, REVELER_IDS, STAR_DESTROYER, equipmentOf, poolFor, runeOfferedIn } from '@game/content';
 const STAR_DESTROYER_ID = STAR_DESTROYER.id;
 import {
   equipmentChargesOf, equipmentCostOf, equipmentStandingCost, spendEquipmentDiscount, expireEquipmentTurn, rebuildEquipment, spendEquipmentCharge,
@@ -8152,7 +8152,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       // HIGH KING: the same rule for a Brill that was counting to 10.
       if (r.flag === 'runeHighKing') {
         for (const c of [...s.board, ...s.hand]) {
-          if (c.cardId === BRILL_ID && (c.goldTick ?? 0) >= HIGH_KING_EVERY) c.goldTick = HIGH_KING_EVERY - 1;
+          if (season1ForkBase(c.cardId) === BRILL_ID && (c.goldTick ?? 0) >= HIGH_KING_EVERY) c.goldTick = HIGH_KING_EVERY - 1; // a Season 1 fork too
         }
       }
       if (r.flag === 'runeDeepBond') {

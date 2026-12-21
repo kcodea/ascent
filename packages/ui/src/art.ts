@@ -105,9 +105,11 @@ export const equipmentBranchArtFor = (equipmentId: string, index: number): strin
  * of its own still falls back to the card's, so nothing changes for the cards that never needed this.
  */
 export const artVariantKey = (cardId: string, chosenOption?: number): string => {
-  if (chosenOption === undefined || chosenOption <= 0) return cardId;
+  // A Season 1 fork wearing its base card's picture is framed as that picture (R-S6-FORK-BASE-01).
+  const base = MINION_ART[cardId] ?? SPELL_ART[cardId] ? cardId : season1ForkBase(cardId);
+  if (chosenOption === undefined || chosenOption <= 0) return base;
   const key = `${cardId}${chosenOption + 1}`;
-  return MINION_ART[key] ?? SPELL_ART[key] ? key : cardId;
+  return MINION_ART[key] ?? SPELL_ART[key] ? key : base;
 };
 
 export const artFor = (cardId?: string, uid?: string, chosenOption?: number): string | undefined => {
@@ -215,7 +217,8 @@ export const questArt = (questId: string): string | undefined =>
 const RUNE_ART = indexArt(
   import.meta.glob('./art/runes/*.{png,webp}', { eager: true, query: '?url', import: 'default' }) as ArtModules,
 );
-export const runeArt = (runeId: string): string | undefined => RUNE_ART[runeId];
+/** A Season 1 rune fork (`s6_<id>`) wears its base rune's art until it gets its own file. */
+export const runeArt = (runeId: string): string | undefined => RUNE_ART[runeId] ?? RUNE_ART[season1ForkBase(runeId)];
 
 /** MODE-picker tile art — drop a PNG into `packages/ui/src/art/modes/<modeId>.png`, keyed by the run mode
  *  (`lobby.png`, `practice.png`). The tile is a square (object-fit: cover), so use a square master. Absent =

@@ -43,7 +43,7 @@ import { GRIN, grinStep } from './impGrin/grinDraw';
 import { clearBreaths } from './dragonBreath/breathFx';
 import { BREATH } from './dragonBreath/breathDraw';
 import { clearSeeds } from './growthSeeds/seedFx';
-import { SEED } from './growthSeeds/seedDraw';
+import { SEED, isGrowth } from './growthSeeds/seedDraw';
 import { clearStars } from './riftStars/starFx';
 import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
@@ -181,7 +181,7 @@ function notifyPresented(e: CombatEvent): void {
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
 /** When a spell's own per-buff effect delivers the number: Dragonflame's waits for its breath (R-DRAGONFLAME-BREATH-01). */
-const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : spellId === 'growth' ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : AUTHORED_BUFF_ROLL_MS);
+const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : isGrowth(spellId) ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : AUTHORED_BUFF_ROLL_MS);
 /** Waking Rift's number starts rolling a little before its first star lands and climbs through the second (R-WAKING-RIFT-STARFALL-01). */
 const STAR_ROLL_MS = STAR.land - 30;
 /** Growth's number starts rolling a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
@@ -3260,7 +3260,7 @@ export function useCombatReplay(
       // on the authored clock. Unbound spells fall through to the tendril.
       if (!heroGrant && castFxReplacesTendril(c.spellId)) {
         releaseCastFx(c.spellId, c.source); // Growth's seeds leave now, and the number goes up as they land (R-GROWTH-SEEDS-01)
-        if (c.spellId === 'growth') {
+        if (isGrowth(c.spellId)) {
           // Cast more than once in one moment (Queen Morro, a Gilded caster): each throw leaves `SEED.again` after the one
           // before, and each one's gain rolls in as its own seeds land. One cast keeps the plain roll below.
           const list = seedStrikes.get(c.target) ?? [], n = c.count ?? 1, each = (Math.max(0, c.attack) + Math.max(0, c.health)) / n;
@@ -3500,7 +3500,7 @@ export function useCombatReplay(
     ticks.forEach((tk, k) => {
       // A tick that is one more cast of Growth is one more throw of seeds: those leave `SEED.again` apart, and each tick's
       // number lands with its own seeds (R-GROWTH-SEEDS-01).
-      const seeded = castsPerTick[k]!.length > 0 && castsPerTick[k]!.every((c) => c.spellId === 'growth');
+      const seeded = castsPerTick[k]!.length > 0 && castsPerTick[k]!.every((c) => isGrowth(c.spellId));
       const at = seeded ? (k * SEED.again) / speed : (k * strideMs) / speed;
       const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(always);
       const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
@@ -3581,7 +3581,7 @@ export function useCombatReplay(
       }
       // …and a caster buffed by its own travelling cast (Sparkscale's Growth) gets its seeds and its number with the rest.
       if (castFxTravels(s.spellId)) {
-        const n = s.spellId === 'growth' ? s.count ?? 1 : 1, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+        const n = isGrowth(s.spellId) ? s.count ?? 1 : 1, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
         for (let k = 0; k < n; k++) releaseCastFx(s.spellId, s.uid);
         if (!unitOf(s.uid)) continue;
         // Its own number goes up once per throw too, with everyone else's.

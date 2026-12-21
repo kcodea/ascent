@@ -3,7 +3,8 @@
  * case below was a check against the SHIPPED id only, so the fork silently lost it.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CARD_INDEX } from '@game/content';
+import { readFileSync } from 'node:fs';
+import { CARD_INDEX, EPIC_RUNES, RUNES, badgeIdsForCombatFlag } from '@game/content';
 import type { CombatEvent, Keyword, MinionSnapshot } from '@game/core';
 import type { RunState } from '@game/sim';
 import { isGrim } from './grimSkull/skullTiming';
@@ -14,6 +15,10 @@ import { COMBAT_SPECIAL_CARDS as SC, newCombatScan, scanCombat } from './announc
 import { runeTally } from './runeTally';
 import { relatedCardIds } from './cardRefs';
 import { buildClipIndex } from './audio/clipIndex';
+import { artVariantKey, runeArt } from './art';
+import { castFxTravels } from './fx/spellCastFx';
+import { isGrowth } from './growthSeeds/seedDraw';
+import { playsRubyAim } from './rubyAim';
 
 beforeEach(() => resetBindings());
 
@@ -86,5 +91,30 @@ describe('audio clip index', () => {
     const idx = buildClipIndex({}, { kinds: {}, cards: {} }, [], ['cards/grim', 'cards/grim.death', 'fx/skull', 'cards/s6_grim'], [], {}, { grim: ['fx/skull'] });
     expect([...idx.forCard('s6_grim')].sort()).toEqual(['cards/grim', 'cards/grim.death', 'cards/s6_grim', 'fx/skull']);
     expect([...idx.forCard('grim')].sort()).toEqual(['cards/grim', 'cards/grim.death', 'fx/skull']);
+  });
+});
+
+describe('Growth, Ruby Transfer and the rune badges', () => {
+  it("the Growth fork throws Growth's seeds, and its number waits for them", () => {
+    expect([isGrowth('growth'), isGrowth('s6_growth'), isGrowth('s6_mend'), isGrowth(undefined)]).toEqual([true, true, false, false]);
+    expect(castFxTravels('s6_growth')).toBe(true);
+    // The timing sites live inside two components, so hold them to the helper by source.
+    for (const f of ['Recruit.tsx', 'useCombatReplay.ts']) {
+      expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).not.toMatch(/[=!]==\s*'growth'/);
+    }
+  });
+  it('the Ruby Transfer fork draws the Ruby aim line, and Veinstorm still does not', () => {
+    const aim = (id: string) => playsRubyAim(CARD_INDEX[id]);
+    expect([aim('rubytransfer'), aim('s6_rubytransfer'), aim('s6_veinstorm'), aim('s6_mend')]).toEqual([true, true, false, false]);
+  });
+  it("a fork wearing its base card's picture keeps that picture's framing; one with its own picture does not", () => {
+    expect([artVariantKey('s6_brood'), artVariantKey('brood'), artVariantKey('s6_k_harry')]).toEqual(['brood', 'brood', 's6_k_harry']);
+  });
+  it("every rune fork wears its base rune's art, and Attacking Gems pulses the fork's badge in combat", () => {
+    const forks = [...RUNES, ...EPIC_RUNES].filter((r) => r.id.startsWith('s6_'));
+    expect(forks).toHaveLength(5);
+    for (const r of forks) expect(runeArt(r.id), r.id).toBeDefined();
+    expect(runeArt('s6_rune_attacking_gems')).toBe(runeArt('rune_attacking_gems'));
+    expect(badgeIdsForCombatFlag('runeAttackingGems')).toContain('s6_rune_attacking_gems');
   });
 });

@@ -305,7 +305,8 @@ import { EDGE } from './soulEdge/edgeDraw';
 import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
 import { GRIN } from './impGrin/grinDraw';
 import { BREATH } from './dragonBreath/breathDraw';
-import { SEED } from './growthSeeds/seedDraw';
+import { SEED, isGrowth } from './growthSeeds/seedDraw';
+import { playsRubyAim } from './rubyAim';
 import { STAR } from './riftStars/starDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
@@ -456,7 +457,7 @@ function shopLandDelay(run: RunState, e: RunState['recruitBuffFx'][number]): num
   if (isGrimGift(e)) return SKULL.hit; // his shard (R-GRIM-SKULL-01)
   if (isWraithGift(e)) return giftLandMs(e, boardPlaces(run, e)); // …or an Overflow's wave or ribbon (R-SQUATIMUS-WRAITHS-01)
   if (e.spellId === 'sp_dragonflame') return BREATH.land;
-  if (e.spellId === 'growth') return SEED_HOLD_MS;
+  if (isGrowth(e.spellId)) return SEED_HOLD_MS;
   if (e.spellId === 'sparkplug') return STAR_HOLD_MS;
   if ((run.auraFx ?? []).some((a) => a.tribe === 'demon') && grinsInShop(run.board, e)) return GRIN.hit;
   if (isHornFx(e)) { // …and a Dwarf's waits for Warhorn Captain's light: the farther, the later (cards stand about 210 apart)
@@ -517,17 +518,6 @@ const EMPTY_UIDS: ReadonlySet<string> = new Set();
 /** A stable empty batch, so a run with no steals never hands `useLassoCascade` a fresh array each render. */
 const EMPTY_LASSO_EVENTS: readonly LassoSteal[] = [];
 
-/** A cast that should play the `ruby-target` aim effect instead of `spell-target`: a Ruby token (`ruby:true`)
- *  or an explicitly ruby-themed TARGETABLE spell. Kept as an explicit id set rather than an effect scan on
- *  purpose (owner 2026-09-14: include `rubytransfer`, exclude `veinstorm`, which is also ruby-themed) — the
- *  membership is a deliberate design call, so a new ruby spell is opted in here by hand. Targetability is
- *  implicit: only a targetable cast draws an aim line, so untargeted ruby spells and ruby minions never reach
- *  this. */
-const RUBY_AIM_SPELL_IDS: ReadonlySet<string> = new Set(['rubytransfer']);
-function playsRubyAim(def: (typeof CARD_INDEX)[string] | undefined): boolean {
-  if (!def) return false;
-  return def.ruby === true || RUBY_AIM_SPELL_IDS.has(def.id);
-}
 
 // Shop offers + warband minions are the cards that slide during a drag/reorder (GSAP Flip targets).
 /** Growth's number starts a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
@@ -6715,7 +6705,7 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug');
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
     // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
@@ -6751,7 +6741,7 @@ export function Recruit() {
       if (wrapWave && !grinAt.has(e.targetUid) && links.some((l) => l.wrap && l.buffs.includes(e))) grinAt.set(e.targetUid, linkAt(e));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
-      if (breathed && e.spellId === 'growth' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
+      if (breathed && isGrowth(e.spellId) && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
       // …and a Waking Rift: the number waits for its first star (R-WAKING-RIFT-STARFALL-01).
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
     }
@@ -9772,7 +9762,7 @@ export function Recruit() {
       }
     }
     // GROWTH: each number goes up as its seeds land, and keeps climbing while more casts follow (R-GROWTH-SEEDS-01).
-    if (cardId === 'growth') {
+    if (isGrowth(cardId)) {
       for (const r of recipients) {
         const mine = spellHits.filter((e) => e.targetUid === r.uid);
         holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },

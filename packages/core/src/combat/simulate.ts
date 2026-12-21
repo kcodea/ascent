@@ -3108,6 +3108,13 @@ export function simulate(
     }
   }
 
+  /** A BODY WITH NO ROOM: log which one it was (display only, R-SQUATIMUS-WRAITHS-01), then tell the Overflow watchers. The one
+   *  way an Overflow is announced, so the replay always knows whose picture to show. */
+  function overflowed(side: Side, body: { cardId: string; golden?: boolean }, source: string | undefined): void {
+    emit({ type: 'overflow', side, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), ...(source ? { source } : {}) });
+    bus.emit('summonOverflow', { side });
+  }
+
   /**
    * Land an already-instantiated summon on the board: board-cap check, splice, auras, granted keywords,
    * effect registration, the `summon` event, quest tallies, onSummon + tribe auras, the attack-on-summon
@@ -3128,7 +3135,7 @@ export function simulate(
       // Rune of the Food Chain: likewise, a deferred body that never landed was not the first summon
       // (R-FOODCHAIN-LANDED-01) — the chance re-opens for the next body that does land.
       if (foodChainTaken.delete(minion)) foodChainUsed[side] = false;
-      bus.emit('summonOverflow', { side });
+      overflowed(side, minion, nearUid);
       // Rune of Overflow: a summon that does not fit buffs your whole board PERMANENTLY. Buffed live here so it
       // matters this fight, and banked for the carry-back so it survives the settle — the word "permanently" is
       // the whole card, and a combat-only buff would silently drop it.
@@ -4329,7 +4336,7 @@ export function simulate(
       // Echo first, THEN the return (owner 2026-09-18): the Echo's summons took the freed room; no room now = an
       // overflow and the body stays dead — the same rule as a Rise.
       if (living(minion.side).length >= 7) {
-        bus.emit('summonOverflow', { side: minion.side });
+        overflowed(minion.side, minion, minion.uid);
         if (isUndeadMinion(minion)) finalGateGraves[minion.side].push({ cardId: minion.cardId, golden: !!minion.golden }); // it stayed dead
         summonReturnExtras(minion, true); // ANCIENT OF GENESIS: the extra does not fit either (a real overflow)
         handSummonOnDeath(minion); // the return was attempted first and did not fit: the board is full, so Griff is not spent
@@ -4435,7 +4442,7 @@ export function simulate(
       // fit"): the overflow watchers fire, and the body stays dead for real. Its (rise-flagged) death was
       // already emitted and tallied above, so nothing is pushed twice.
       if (living(minion.side).length >= 7) {
-        bus.emit('summonOverflow', { side: minion.side });
+        overflowed(minion.side, minion, minion.uid);
         if (isUndeadMinion(minion)) finalGateGraves[minion.side].push({ cardId: minion.cardId, golden: !!minion.golden }); // Final Gate: it stayed dead
         summonReturnExtras(minion, true); // ANCIENT OF GENESIS: the extra does not fit either (a real overflow)
         handSummonOnDeath(minion); // the return was attempted first and did not fit: the board is full, so Griff is not spent
@@ -4642,7 +4649,7 @@ export function simulate(
         let anchor: Minion = minion;
         for (const b of bank) {
           if (!cards[b.board.cardId]) continue;
-          if (occupied(minion.side) >= 7) { bus.emit('summonOverflow', { side: minion.side }); continue; }
+          if (occupied(minion.side) >= 7) { overflowed(minion.side, b.board, minion.uid); continue; }
           anchor = landResummon(anchor, { ...b.board, keywords: [...(b.board.keywords ?? [])] }, minion.side, undefined, b.live);
         }
       }

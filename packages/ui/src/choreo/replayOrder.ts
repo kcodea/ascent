@@ -5,6 +5,7 @@ import { hoistDoomedDeaths } from './doomedDeaths';
 import { compileMoments, type Moment } from './compile';
 import { pairDawnclawCalls } from './dawnclawCalls';
 import { groupMirrorHits } from './mirrorOrder';
+import { keepOverflow, stripOverflows } from './overflowBodies';
 import { noteGiftThrowers } from './partingGift';
 import { stageQuestBeats } from './questBeats';
 
@@ -25,9 +26,10 @@ export function replayOrder(events: CombatEvent[]): CombatEvent[] {
   // First: a body already at 0 dies before anything is summoned beside it, so a row never draws more than its 7
   // (R-COMBAT-ROW-CAP-01, doomedDeaths.ts).
   // Wards broken by one blow answer together (Rune of Mirror Sheen, mirrorOrder.ts).
-  const grouped = groupMirrorHits(hoistDoomedDeaths(stripEpicFires(events)), (from, to) => {
+  const grouped = groupMirrorHits(hoistDoomedDeaths(stripEpicFires(stripOverflows(events))), (from, to) => {
     const epic = EPIC_FIRES.get(from);
     if (epic) EPIC_FIRES.set(to, epic);
+    keepOverflow(from, to);
   });
   // Dawnclaw's left and right Shouts of one call share a moment (R-DAWNCLAW-WRAP-01, dawnclawCalls.ts).
   return stageQuestBeats(pairDawnclawCalls(deferAvengeAfterSummons(deferClashBuffs(grouped))));

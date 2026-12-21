@@ -17,9 +17,10 @@ export class FireStage {
   /** …and behind them. */
   readonly underBox = new Container();
   private offs: Array<() => void> = [];
-  constructor(fuel: Fuel = FEL) {
+  /** `underMax`: how many pictures the layer behind the minions may hold, for an effect that needs more than the usual. */
+  constructor(fuel: Fuel = FEL, underMax?: number) {
     this.over = new FireLayer(fuel);
-    this.under = new FireLayer(fuel);
+    this.under = new FireLayer(fuel, underMax);
     this.overBox.addChild(this.over.mesh);
     this.underBox.addChild(this.under.mesh);
   }

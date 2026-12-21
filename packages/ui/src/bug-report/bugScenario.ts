@@ -207,6 +207,7 @@ export function combatEventLines(result: CombatResult): CombatEventLine[] {
         text = `${e.minion.name} (${e.minion.attack}/${e.minion.health}, ${e.side})${e.source ? ` from ${n(e.source)}` : ''}`;
         break;
       }
+      case 'overflow': text = `${e.cardId} has no space (${e.side})${e.source ? ` from ${n(e.source)}` : ''}`; break;
       case 'buff': text = `${n(e.source)} → ${n(e.target)} +${e.attack}/+${e.health}${e.ruby ? ' (ruby)' : ''}`; break;
       case 'improve': text = `${n(e.target)} improves by ${e.display ?? e.amount}`; break;
       case 'keyword': text = `${n(e.target)} gains ${e.keyword}${e.source ? ` from ${n(e.source)}` : ''}`; break;

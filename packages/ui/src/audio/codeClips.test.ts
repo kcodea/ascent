@@ -17,6 +17,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   grimSkull: ['grim'],
   jensenGift: ['jenkins'],
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
+  overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk'],
   rachelHorns: ['dm_radrachel'],
   shopStirFight: ['dm_hank', 'dm_hungerling', 'dm_malphas'], // the minions that buff the Shop in a fight (R-SHOP-STIR-02)
 };

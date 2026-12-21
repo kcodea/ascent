@@ -6529,7 +6529,7 @@ function rayseShopSprout(state: RunState, a: AncientsState, dead: BoardCard): vo
   const def = CARD_INDEX[RAYSE_SPROUT_ID];
   if (!def) return;
   const standing = state.board.filter((c) => c.uid !== dead.uid && c.uid !== state.vacatingUid).length;
-  if (standing >= CONFIG.boardMax) { fireSummonOverflow(state); return; }
+  if (standing >= CONFIG.boardMax) { fireSummonOverflow(state, { cardId: def.id }); return; }
   const card: BoardCard = { uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: n, health: n, keywords: [...def.keywords], golden: false };
   state.board.push(card);
   fireSummonBuffs(state, card);

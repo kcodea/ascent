@@ -3,6 +3,7 @@ import { hitReactionStart, wardGainSplitEnd } from './choreo/hitReactions';
 import { isJoinedShout } from './choreo/dawnclawCalls';
 import { giftEnd } from './choreo/partingGift';
 import { isGiftHit } from './jensenGift/giftTiming';
+import { isOverflowTally } from './choreo/overflowBodies';
 import { isQuestBeat } from './choreo/questBeats';
 import { shopNoteOf } from './shopStir/shopNote';
 
@@ -49,7 +50,8 @@ export const RIDER_TYPES = new Set<CombatEvent['type']>([
 /** A Shop buff told in a fight rides too (R-SHOP-STIR-02): an Echo's pop-up opens where the minion fell, as it falls, instead of a
  *  beat later, and adds no time to the fight. */
 /** A Quest completion the replay STAGED as its own beat (`choreo/questBeats.ts`) is no rider: it stands alone. */
-export const isRider = (e: CombatEvent): boolean => e.wave === undefined && (RIDER_TYPES.has(e.type) || shopNoteOf(e) !== null) && !isQuestBeat(e);
+export const isRider = (e: CombatEvent): boolean =>
+  e.wave === undefined && ((RIDER_TYPES.has(e.type) && !isQuestBeat(e)) || isOverflowTally(e) || shopNoteOf(e) !== null);
 
 export const RESULT_TYPES = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',

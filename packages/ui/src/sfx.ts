@@ -2259,6 +2259,8 @@ export const sfx = {
   giftFuse: (speed = 1): SfxHandle | null => playCut(GIFT_FUSE, 0, speed),
   /** …and it goes off. */
   giftBoom: (speed = 1): SfxHandle | null => playCut(GIFT_BOOM, 0, speed),
+  /** AN OVERFLOW PAID OUT (R-SQUATIMUS-WRAITHS-01), "Grave magic", from the moment the bodies leap (`graveMix`). */
+  graveMagic: (speed: number, mix: readonly CutCue[]): SfxHandle | null => playCut(mix, 0, speed),
   /** RAD RACHEL'S LIGHTNING HORNS (R-RACHEL-HORNS-01), "Electric, softer", once per play: `again` = the lightning sent down the
    *  line while her horns are still up (only a quieter zap). Plays close together are softened and thinned (`pileLevel`). */
   rachelHorns: (speed = 1, again = false): SfxHandle | null => {

@@ -219,9 +219,37 @@ describe('Subject 1 (Shop): only gains stats when adjacent minions do', () => {
     const s = cast(run([plain('a', 0), card(S, 's', { golden: true, attack: 2, health: 20 }), plain('b', 1)]), 'growth');
     expect(stats(at(s, 's'))).toEqual([2 + 4, 20 + 4]);
   });
-  it('two Subject 1s side by side never feed each other (one hop)', () => {
+  it('two Subject 1s feed each other once per instance: each takes both outer gains, once each', () => {
     const s = cast(run([plain('a', 0), card(S, 's1'), card(S, 's2'), plain('c', 1)]), 'growth');
-    expect(stats(at(s, 's1'))).toEqual([2, 11]);
+    expect(stats(at(s, 's1')), "a's +1/+1, then c's passed on by s2").toEqual([3, 12]);
+    expect(stats(at(s, 's2'))).toEqual([3, 12]);
+  });
+  /** Direct `addBuff` against a stamped run: three Subject 1s on a board would make a triple on any reducer action. */
+  const gainOn = (board: BoardCard[], uid: string, a: number, h: number, over: Partial<RunState> = {}): RunState => {
+    const s = run(board, [], over);
+    const prev = stampVaultkeeper(s);
+    try { addBuff(at(s, uid), 'Test', a, h); } finally { restoreVaultkeeper(prev); }
+    return s;
+  };
+  it('a chain of three: one gain passes down it once each, and stops', () => {
+    const s = gainOn([plain('a', 0), card(S, 's1'), card(S, 's2'), card(S, 's3'), plain('z', 1)], 'a', 2, 3);
+    for (const u of ['s1', 's2', 's3']) {
+      expect(stats(at(s, u)), u).toEqual([3, 13]);
+      expect((at(s, u).buffs ?? []).find((b) => b.source === 'Subject 1')!.count, `${u} fed once`).toBe(1);
+    }
+    expect(stats(at(s, 'z')), 'a plain minion past the chain gains nothing').toEqual([CARD_INDEX[PLAIN[1]!]!.attack, CARD_INDEX[PLAIN[1]!]!.health]);
+  });
+  it('the chain from both ends: the middle one takes each instance once (no bounce back)', () => {
+    let s = gainOn([plain('a', 0), card(S, 's1'), card(S, 's2'), card(S, 's3'), plain('z', 1)], 'a', 1, 0);
+    const prev = stampVaultkeeper(s);
+    try { addBuff(at(s, 'z'), 'Test', 1, 0); } finally { restoreVaultkeeper(prev); }
+    for (const u of ['s1', 's2', 's3']) expect(stats(at(s, u)), u).toEqual([3, 10]);
+    s = gainOn([card(S, 's1'), card(S, 's2')], 's1', 5, 5);
+    expect([stats(at(s, 's1')), stats(at(s, 's2'))], 'a gain aimed at one starts nothing').toEqual([[1, 10], [1, 10]]);
+  });
+  it('a Gilded link doubles its own share only; the next one takes the original', () => {
+    const s = gainOn([plain('a', 0), card(S, 's1', { golden: true, attack: 2, health: 20 }), card(S, 's2')], 'a', 1, 1);
+    expect(stats(at(s, 's1'))).toEqual([4, 22]);
     expect(stats(at(s, 's2'))).toEqual([2, 11]);
   });
   it('in hand it gains nothing (no neighbours)', () => {
@@ -244,6 +272,21 @@ describe('Subject 1 (Shop): only gains stats when adjacent minions do', () => {
       addBuff(at(s, 'a'), 'Flowing Monk', 2, 3);
       expect(stats(at(s, 's'))).toEqual([3, 13]);
       expect(totalFrom(at(s, 's'), 'Subject 1')).toEqual([2, 3]);
+    } finally { restoreVaultkeeper(prev); }
+  });
+  it('ENGRAVED: while the fight settles, its own kept rows come home, and a neighbour carry-back does not pay it twice', () => {
+    const settling = (rows: { sourceUid: string; attack: number; health: number; engraved: boolean; label?: string }[]): Partial<RunState> =>
+      ({ phase: 'combat', combatSettled: false, lastCombat: { playerPermaBuffs: rows } } as unknown as Partial<RunState>);
+    const s = run([plain('a', 0), card(S, 'e'), card(S, 'n')], [], settling([{ sourceUid: 'e', attack: 4, health: 4, engraved: true, label: 'Subject 1' }]));
+    const prev = stampVaultkeeper(s);
+    try {
+      addBuff(at(s, 'e'), 'Subject 1', 4, 4); // the Engraved one's own carry-back
+      expect(stats(at(s, 'e'))).toEqual([5, 14]);
+      addBuff(at(s, 'n'), 'Flowing Monk', 9, 9); // a non-Engraved one's own carry-back stays gated
+      expect(stats(at(s, 'n'))).toEqual([1, 10]);
+      addBuff(at(s, 'a'), 'Flowing Monk', 2, 2); // a neighbour's kept gain: e kept it in the fight, n still takes it
+      expect(stats(at(s, 'e')), 'not paid again').toEqual([5, 14]);
+      expect(stats(at(s, 'n')), 'passed on through e').toEqual([3, 12]);
     } finally { restoreVaultkeeper(prev); }
   });
 });
@@ -274,5 +317,33 @@ describe('Subject 1 (combat): only gains stats when adjacent minions do', () => 
     const [rm, subj] = out.initial.enemy.map((m) => m.uid);
     expect(buffsBy(out.events, rm!).filter((e) => e.target === subj).length).toBe(0);
     expect(buffsOn(out.events, subj!)).toHaveLength(1);
+  });
+  it('two and three Subject 1s: each Target Dummy gain reaches every one of them exactly once, and the fight ends', () => {
+    for (const n of [2, 3]) {
+      const subs = Array.from({ length: n }, () => bm('s6_n_subject1', { attack: 0, health: 900 }));
+      const out = fight([bm('sandbag', { attack: 0, health: 900 }), ...subs], [bm('sandbag', { attack: 2, health: 900 })], 7);
+      const [dummy, ...ids] = out.initial.player.map((m) => m.uid);
+      const gains = buffsOn(out.events, dummy!).length;
+      expect(gains).toBeGreaterThan(0);
+      for (const id of ids) {
+        const got = buffsOn(out.events, id!);
+        expect(got.length, `${n} Subjects: ${id}`).toBe(gains);
+        expect(got.every((e) => e.attack === 1 && e.health === 0)).toBe(true);
+      }
+    }
+  });
+  it('the Speed Demon share passes from the first Subject 1 to the second (once)', () => {
+    const out = fight([bm('runmaw', { health: 900 }), bm('stray', { health: 900 }), bm('s6_n_subject1', { health: 900 }), bm('s6_n_subject1', { health: 900 })], [bm('sandbag', { attack: 0, health: 900 })]);
+    const [, , s1, s2] = out.initial.player.map((m) => m.uid);
+    expect(buffsOn(out.events, s1!)).toHaveLength(1);
+    expect(buffsOn(out.events, s2!)).toHaveLength(1);
+  });
+  it('ENGRAVED: it keeps its copied combat stats (they carry home); not Engraved, nothing carries', () => {
+    const board = (kw: string[]) => [bm('runmaw', { sourceUid: 'r', health: 900 }), bm('s6_n_subject1', { sourceUid: 's', health: 900, keywords: ['CH', ...kw] as BoardMinion['keywords'] }), bm('stray', { sourceUid: 'x', health: 900 })];
+    const kept = (kw: string[]) => (fight(board(kw), [bm('sandbag', { attack: 0, health: 900 })]).playerPermaBuffs ?? []).filter((p) => p.sourceUid === 's');
+    const eng = kept(['EG']);
+    expect(eng.reduce((t, p) => [t[0]! + p.attack, t[1]! + p.health], [0, 0]), "the stray's 50% share of Speed Demon (10/900)").toEqual([5, 450]);
+    expect(eng.every((p) => p.engraved)).toBe(true);
+    expect(kept([]), 'not Engraved: nothing').toEqual([]);
   });
 });

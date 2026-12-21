@@ -2093,16 +2093,27 @@ export function simulate(
           try { ctx.buff(partner, attack, health, source ?? 'Soulbind', ruby); } finally { soulbindMirroring = false; }
         }
       }
-      // SUBJECT 1: the positive part of this gain is gained by each living Subject 1 beside the target (x2 Gilded), a plain
-      // combat buff sourced from the Subject itself. One hop: nothing the mirrored gain sets off is mirrored again.
+      // SUBJECT 1: the positive part of this gain is gained by each living Subject 1 beside the target (x2 if that one is
+      // Gilded), a plain combat buff sourced from the Subject itself, kept only by an Engraved one. ONCE PER INSTANCE (owner
+      // ruling 2026-12-21): it passes on down a chain of adjacent Subject 1s, each taking the original gain at most once
+      // (`fed`), so it never bounces back. Nothing a copied gain sets off starts a new instance (`subjectMirroring`).
       if (subjectSeen && !subjectMirroring && (attack > 0 || health > 0)) {
-        for (const nb of livingNeighbours(ctx, target)) {
-          if (!isSubjectMinion(nb)) continue;
-          const g = nb.golden ? 2 : 1;
-          subjectMirroring = true;
-          subjectGrantTarget = nb;
-          try { ctx.buff(nb, Math.max(0, attack) * g, Math.max(0, health) * g, nb.uid); } finally { subjectMirroring = false; subjectGrantTarget = undefined; }
-        }
+        const fed = new Set<Minion>([target]);
+        const queue: Minion[] = [target];
+        subjectMirroring = true;
+        try {
+          while (queue.length > 0) {
+            const cur = queue.shift()!;
+            for (const nb of livingNeighbours(ctx, cur)) {
+              if (fed.has(nb) || !isSubjectMinion(nb)) continue;
+              fed.add(nb);
+              queue.push(nb);
+              const g = nb.golden ? 2 : 1;
+              subjectGrantTarget = nb;
+              try { ctx.buff(nb, Math.max(0, attack) * g, Math.max(0, health) * g, nb.uid); } finally { subjectGrantTarget = undefined; }
+            }
+          }
+        } finally { subjectMirroring = false; }
       }
       return { attack, health, kept };
     },
@@ -9016,6 +9027,14 @@ export function simulate(
         // Monk, Kindled Sprite...) and keeps the older split below. Gains are booked before losses so the run card's
         // Attack floor never clips a gain that a later debuff only partly undoes.
         const keptRows = v.permaRows ?? [];
+        // SUBJECT 1 (owner ruling 2026-12-21): only what it KEPT by being Engraved comes home (its copies of its neighbours'
+        // gains, one row per source). Every other permanent gift aimed at it was gated, so none of it carries.
+        if (isSubjectMinion(m)) {
+          const home: { sourceUid: string; attack: number; health: number; engraved: boolean; ruby?: boolean; label?: string }[] = keptRows
+            .filter((r) => r.attack !== 0 || r.health !== 0)
+            .map((r) => ({ sourceUid: m.sourceUid!, attack: r.attack, health: r.health, engraved: true, label: r.label }));
+          return home;
+        }
         let keptA = 0;
         let keptH = 0;
         for (const r of keptRows) { keptA += r.attack; keptH += r.health; }

@@ -410,6 +410,8 @@ export function simulate(
   // Has any body in this fight ever carried Flashover's marker? `ctx.buff` is the hottest path in a fight, so its
   // Flashover read is skipped outright until one has (set at effect registration, which an evolve goes through).
   let healthToAttackSeen = false;
+  // SUBJECT 1 (Season 1): has any body in this fight carried its `adjacentGainsOnly` marker? Same hot-path skip as above.
+  let subjectSeen = false;
   let pendingCountsLiving = false;
   // ── EXECUTE ALWAYS KILLS (R-EXECUTE-04, owner 2026-10-15) ─────────────────────────────────────────────────────
   // *"can you make sure execute full kills any minion it hits as long as it deals dmg to it"*. An Execute hit that
@@ -1696,6 +1698,11 @@ export function simulate(
   let sharpening = false; // Sharpened (Cascades): its own Health grant never Sharpens again (see ctx.buff)
   let xeroxBondMirroring = false; // Xerox × Ancient of Bonds: the one-hop guard (see ctx.buff)
   let duosLinkMirroring = false; // Cindy × Ancient of Bonds: the one-hop guard (see ctx.buff)
+  /** SUBJECT 1 (Season 1): `subjectGrantTarget` is the body the mirror is paying RIGHT NOW (claimed by that one `ctx.buff`
+   *  call, so nothing nested inside it counts as the mirror); `subjectMirroring` is the one-hop guard. */
+  let subjectGrantTarget: Minion | undefined;
+  let subjectMirroring = false;
+  const isSubjectMinion = (m: Minion): boolean => m.effects.some((e) => e.do === 'adjacentGainsOnly');
   /** ANCIENT OF BONDS: set while its own +Attack lands, so that grant can never trigger Bonds again. */
   let ancientBondsFiring = false;
   let ancientGildedBondsFiring = false; // Midas × Ancient of Bonds: its own grant never re-triggers it
@@ -1850,6 +1857,16 @@ export function simulate(
       return Object.values(cards).filter((c) => allow.has(c.id));
     },
     buff: (target, attack, health, source, ruby, bounce, rider) => {
+      // SUBJECT 1 (Season 1, owner planner 2026-12-21): "This minion only gains stats when adjacent minions do." A gain
+      // aimed at a Subject 1 loses its positive part unless it IS the mirror's grant (claimed here, so a reaction nested
+      // inside the grant is gated like any other). A loss still lands. Its own carry-back is gated at settle (`addBuff`).
+      const subjectGrant = subjectGrantTarget === target;
+      if (subjectGrant) subjectGrantTarget = undefined;
+      if (subjectSeen && !subjectGrant && (attack > 0 || health > 0) && isSubjectMinion(target)) {
+        attack = Math.min(0, attack);
+        health = Math.min(0, health);
+        if (attack === 0 && health === 0) return { attack: 0, health: 0, kept: false };
+      }
       // TRANSCENDANT: Engraved as a LIVE ADJACENCY AURA rather than a one-shot grant (owner respec
       // 2026-08-17). Resolved HERE, at the moment stats are gained, which is what makes "while alive and
       // adjacent" literally true: gains made beside a living Transcendant carry back, and gains made after it
@@ -2049,6 +2066,17 @@ export function simulate(
         if (partner) {
           soulbindMirroring = true;
           try { ctx.buff(partner, attack, health, source ?? 'Soulbind', ruby); } finally { soulbindMirroring = false; }
+        }
+      }
+      // SUBJECT 1: the positive part of this gain is gained by each living Subject 1 beside the target (x2 Gilded), a plain
+      // combat buff sourced from the Subject itself. One hop: nothing the mirrored gain sets off is mirrored again.
+      if (subjectSeen && !subjectMirroring && (attack > 0 || health > 0)) {
+        for (const nb of livingNeighbours(ctx, target)) {
+          if (!isSubjectMinion(nb)) continue;
+          const g = nb.golden ? 2 : 1;
+          subjectMirroring = true;
+          subjectGrantTarget = nb;
+          try { ctx.buff(nb, Math.max(0, attack) * g, Math.max(0, health) * g, nb.uid); } finally { subjectMirroring = false; subjectGrantTarget = undefined; }
         }
       }
       return { attack, health, kept };
@@ -3701,6 +3729,7 @@ export function simulate(
   const avengeDoubleSpent: Record<string, boolean> = {};
   function registerEffect(minion: Minion, effect: EffectDef): void {
     if (effect.do === HEALTH_TO_ATTACK_EFFECT) healthToAttackSeen = true; // Flashover's marker is in this fight (see `ctx.buff`)
+    if (effect.do === 'adjacentGainsOnly') subjectSeen = true; // Subject 1 is in this fight (see `ctx.buff`)
     const fn = FACTORIES[effect.do];
     if (!fn) return; // recruit-phase effects without a combat factory are inert here
     // CELESTIAL: an alignment-gated half is inert for a body on the wrong side of the sky. Checked ONCE at

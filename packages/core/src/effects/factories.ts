@@ -1926,6 +1926,10 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   tribeHealthGainAlsoAttack: () => {
     // read by simulate, nothing to run here
   },
+  /** Subject 1 (Season 1): a passive marker `ctx.buff` reads, never dispatched. */
+  adjacentGainsOnly: () => {
+    // read by simulate, nothing to run here
+  },
   /** Sparkscale (Rally): cast the named spell (Lantern Light) on this minion. Its own attack (or forced Rally) only. */
   rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
@@ -4621,7 +4625,9 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const pool = ctx.living(foe);
     if (pool.length === 0) return;
     const targets: Minion[] = [];
-    for (let i = 0; i < num(params.count, 2) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
+    // `goldenCount` (Shelly Shields, Season 1): a Gilded body throws to that many instead. Absent on Yeti (no gilded rider).
+    const count = self.golden && params.goldenCount !== undefined ? num(params.goldenCount, 2) : num(params.count, 2);
+    for (let i = 0; i < count && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
     ctx.log({ type: 'sc', source: self.uid, text: `${self.name} throws the hit back`, cast: true });
     for (const t of targets) ctx.damage(t, dmg, false, false, self);
   },

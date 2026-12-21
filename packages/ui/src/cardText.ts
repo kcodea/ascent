@@ -1160,7 +1160,8 @@ export function watcherText(_cardId: string, _golden: boolean, _spellBonusAttack
 export function spellPowerEchoText(cardId: string, golden: boolean, spellBonusAttack: number, spellBonusHealth: number): string | null {
   if (!spellBonusAttack && !spellBonusHealth) return null;
   const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'deathrattleBuffTribe' && (e.params as { spellPower?: boolean } | undefined)?.spellPower === true);
+  // Season 1 Fatecarver (`onSpellCastBuffOnePerTribe` with `spellPower: true`) folds spell power the same way.
+  const eff = def?.effects.find((e) => (e.do === 'deathrattleBuffTribe' || e.do === 'onSpellCastBuffOnePerTribe') && (e.params as { spellPower?: boolean } | undefined)?.spellPower === true);
   if (!def || !eff) return null;
   const p = eff.params as { attack?: number; health?: number };
   const g = golden ? 2 : 1;

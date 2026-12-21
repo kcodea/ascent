@@ -1,5 +1,79 @@
 import type { CardDef } from '@game/core';
+import { fork } from './fork';
+import { SET2_NEUTRAL } from '../set2/neutral';
+import { SET5_NEUTRALS } from '../set5/neutral';
+import { TIER7 } from '../set1/tier7';
 
 /** Season 1 neutral: forks of shipped cards (`fork()`, id `s6_<base>`) and the season's new cards. Spec: the owner's planner board. APPEND only. */
-export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [];
-export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [];
+
+const base = (id: string): CardDef => {
+  const def = [...SET5_NEUTRALS, ...SET2_NEUTRAL, ...TIER7].find((c) => c.id === id);
+  if (!def) throw new Error(`Season 1 neutral: no shipped card '${id}' to fork`);
+  return def;
+};
+
+export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
+  // Paragon: +3/+3 to +2/+2, and the improve step follows the grant (+2/+2 a Rally). The live grant prints through
+  // `summonBuffText` (base + this copy's accrual, x Gilded), keyed on the `improve` param, so the fork is covered.
+  fork(base('n2_paragon'), {
+    effects: [{ on: 'onAttack', do: 'onRallyBuffOnePerTribe', params: { attack: 2, health: 2, improve: 2 } }],
+    text: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+2/+2** permanently and improve this.',
+    goldenText: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+4/+4** permanently and improve this.',
+  }),
+  // Fatecarver: +7/+7 to +4/+4, and it improves with Spell Power (`spellPower: true`, Grim's rule: the side's spell power is
+  // added to the base per stat, then Gilded doubles the total). The live grant prints through `spellPowerEchoText`.
+  fork(base('n2_fatecarver'), {
+    effects: [{ on: 'spellCast', do: 'onSpellCastBuffOnePerTribe', params: { attack: 4, health: 4, spellPower: true } }],
+    text: 'When you cast a **Shop spell**, give a friendly minion of each type **+4/+4**. Improves with **Spell Power**.',
+    goldenText: 'When you cast a **Shop spell**, give a friendly minion of each type **+8/+8**. Improves with **Spell Power**.',
+  }),
+  // Grand Architect: one more charge (Gilded 2, the aura doubles `uses`), and every activation is free (`free: true`, read
+  // by `equipmentAuraOf`: the standing cost is 0 while it is on the board).
+  fork(base('n2_grandarchitect'), {
+    effects: [{ on: 'passive', do: 'equipmentUsesAndDiscount', params: { uses: 1, less: 0, free: true } }],
+    text: 'Your **Equipment** gains an additional charge, and is **free**.',
+    goldenText: 'Your **Equipment** gains **2** additional charges, and is **free**.',
+  }),
+  // Uron: End of Turns leave its families. Rallies and Start of Combats still trigger an additional time (stacking, Gilded 2).
+  fork(base('uron'), {
+    triggerMultiplier: { families: ['rally', 'startOfCombat'], extra: 1, stacks: true },
+    text: 'Your **Rallies** and **Start of Combats** trigger an additional time.',
+    goldenText: 'Your **Rallies** and **Start of Combats** trigger **2** additional times.',
+  }),
+];
+
+export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
+  {
+    // SUBJECT 1 (owner planner 2026-12-21, planner n_mxup1gb65uu3a): All types, Charge. "This minion only gains stats when
+    // adjacent minions do." Built as: it cannot gain stats from anything aimed at it; whenever a minion BESIDE it gains
+    // stats (Attack or Health, the positive part), it gains the same. Both phases, at the one stat-gain chokepoint of each
+    // (`addBuff` in the Shop, `ctx.buff` in combat), off the `adjacentGainsOnly` passive marker. One hop: a gain it mirrors
+    // never mirrors again (two Subject 1s side by side do not feed each other). Gilded: it gains double.
+    id: 's6_n_subject1',
+    name: 'Subject 1',
+    tribe: 'neutral',
+    tier: 7,
+    attack: 1,
+    health: 10,
+    keywords: ['CH'],
+    universalTribe: true,
+    effects: [{ on: 'passive', do: 'adjacentGainsOnly', params: {} }],
+    text: '**Charge.** This minion only gains stats when adjacent minions do.',
+    goldenText: '**Charge.** This minion only gains stats when adjacent minions do. It gains **double**.',
+  },
+  {
+    // SHELLY SHIELDS (owner planner 2026-12-21, planner n_mxuonnrhaje10): Taunt, and Yeti's throw-back to ONE random enemy
+    // (`onDamagedReflectRandomEnemies`, the first landed hit each combat; combat only, the Shop has no enemies).
+    // Gilded: the same hit goes to 2 random enemies (`goldenCount`).
+    id: 's6_n_shellyshields',
+    name: 'Shelly Shields',
+    tribe: 'neutral',
+    tier: 6,
+    attack: 12,
+    health: 2,
+    keywords: ['T'],
+    effects: [{ on: 'onDamaged', do: 'onDamagedReflectRandomEnemies', params: { count: 1, goldenCount: 2 } }],
+    text: '**Taunt.** When this minion takes damage, deal it to a random enemy. **(Once per combat)**',
+    goldenText: '**Taunt.** When this minion takes damage, deal it to **2** random enemies. **(Once per combat)**',
+  },
+];

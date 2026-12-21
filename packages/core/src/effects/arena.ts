@@ -876,8 +876,11 @@ export const ARENA_EFFECTS = {
   /** Fatecarver — each Shop spell buffs ONE random minion of each type (`oneOfEachType`). A Paragon takes its own slot, not every tribe's. Golden doubles. */
   onSpellCastBuffOnePerTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
-    const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
-    const h = (typeof params.health === 'number' ? params.health : 2) * g;
+    // `spellPower: true` (Season 1 Fatecarver: "Improves with Spell Power"): Grim's rule, the side's spell power added to
+    // the base per stat, read live at the cast, then Gilded doubles the total.
+    const sp = params.spellPower === true ? arena.spellPower() : { attack: 0, health: 0 };
+    const a = ((typeof params.attack === 'number' ? params.attack : 2) + sp.attack) * g;
+    const h = ((typeof params.health === 'number' ? params.health : 2) + sp.health) * g;
     if (a <= 0 && h <= 0) return;
     for (const f of oneOfEachType(arena, arena.friends())) arena.buff(f, a, h);
   },

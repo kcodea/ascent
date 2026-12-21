@@ -319,6 +319,9 @@ export function combatStampViolations(
     const e = raw as { type: string; key?: string; srcCard?: string };
     if (e.key === undefined && e.srcCard === undefined) return;
     if (e.key === undefined || e.srcCard === undefined) { out.push(`event #${i} (${e.type}) is half-stamped: key=${e.key ?? '∅'} srcCard=${e.srcCard ?? '∅'}`); return; }
+    // A KEYWORD stamp (`kw:<keyword>:<what>`: Ricochet's splash, Charge's halved hit-back) names the attacking body, not a
+    // factory: its card carries a keyword, not an effect, so there is no effect to check it against.
+    if (/^kw:[^:]+:[^:]+$/.test(e.key)) return;
     const m = /^factory:([^:]+):([^:]+)$/.exec(e.key);
     if (!m) { out.push(`event #${i} (${e.type}) carries a malformed stamp "${e.key}"`); return; }
     const def = defOf(e.srcCard);

@@ -38,6 +38,9 @@ export const RENDER_EXCUSED: Readonly<Record<string, RenderExcuse>> = {
   // gated on the effect's `improve` param). Standard Bearer carries no such param, so its grant is the flat printed +3/+3.
   n2_standardbearer: { kind: 'accurate-at-any-value', why: 'a flat +3/+3 Rally: it shares onRallyBuffOnePerTribe with Paragon but has no improve param, so no run state scales it (paragonImprove1214.test.ts pins that the helper leaves it alone)' },
   dw_warthane: { kind: 'accurate-at-any-value', why: 'a flat +4/+4 permanent Rally (owner 2026-12-15): it shares rallyBuffSelf with Cinderchef but carries no perShopSpell / repeatPerShopSpell param, so no run state scales it' },
+  // The Season 1 Fatecarver fork (`s6_n2_fatecarver`) folds spell power into `onSpellCastBuffOnePerTribe` (`spellPowerEchoText`,
+  // gated on `spellPower: true`). The shipped Fatecarver carries no such param: its +7/+7 is flat at every spell power.
+  n2_fatecarver: { kind: 'accurate-at-any-value', why: 'a flat +7/+7 per Shop spell: it shares onSpellCastBuffOnePerTribe with the Season 1 fork but has no spellPower param, so no run state scales it (season1NeutralsText.test.ts pins the fork; the helper is gated on the param)' },
   b2_armadiyo: { kind: 'accurate-at-any-value', why: 'a flat +2/+4 Echo: it shares deathrattleBuffTribe with Grim but has no spellPower param, so no run state scales it (grimSpellPowerText.test.ts pins that the helper leaves it alone)' },
   // King Oona doubles a summon's stats — the rule carries no printed magnitude that could go stale, and the
   // live surface is the Avenge meter on the card plate, not the rules text. Same exemption, same reason, as

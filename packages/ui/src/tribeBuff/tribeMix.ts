@@ -13,6 +13,7 @@ const CLIPS = {
   'fx/whoosh-03': [0.52, 0.68, 0.3], 'fx/ancient-tendril-time-launch': [0, 0, 0.24], 'fel-spike-echo-land': [0.02, 0.12, 0.2],
   'fx/evolve-whoosh': [0.14, 0.32, 0.3], 'fx/ancient-slam': [0.08, 0.3, 0.38], 'fx/pa-hit': [0, 0, 0.39], rubywhoosh: [0.12, 0.46, 0.79],
   'fx/sonic-thump': [0, 0.08, 0.33], 'fx/glass-sing': [0, 0.68, 0.28], 'fx/reaping-wind': [0.04, 0.48, 0.14], 'fx/rise-wisp': [0.04, 0.22, 0.15],
+  'fx/flurry-whoosh': [0.04, 0.12, 0.31],
 } as const;
 const cue = (from: 'start' | 'hit', ms: number, clip: keyof typeof CLIPS, gain: number, rate = 1, sec = 0, onLoudest = false, page = 1): TribeCue => {
   const [first, loud, rms] = CLIPS[clip], lead = onLoudest ? loud : first, at = ms - (lead / rate) * 1000;
@@ -29,6 +30,7 @@ export const TRIBE_MIX: Readonly<Record<TribeLook, readonly TribeCue[]>> = {
   paragon: [cue('hit', -60, 'fx/taunt-whoosh', 0.62, 1.15, 0.46, true, 0.63), cue('hit', 0, 'fx/pa-hit', 1.15, 0.9, 0, false, 0.63), cue('hit', 0, 'fx/ancient-slam', 0.3, 1.25, 0.4, false, 0.63)],
   uncoil: [cue('start', 0, 'rubywhoosh', 0.14, 1.2, 0.45, false, 2.47), cue('hit', 0, 'fx/sonic-thump', 0.16, 1.5, 0.35, false, 2.47), cue('hit', 0, 'fx/evolve-land', 0.42, 1, 0, true, 2.47), cue('hit', 60, 'fx/glass-sing', 0.1, 1.6, 0.4, true, 2.47)],
   softBreath: [cue('start', 0, 'fx/reaping-wind', 0.2, 0.8, 0.6), cue('hit', 0, 'fx/evolve-land', 0.4, 1, 0, true)],
+  packRun: [cue('start', 20, 'fx/flurry-whoosh', 0.22, 1.5), cue('hit', 10, 'fx/evolve-land', 0.45, 1.1, 0, true)], // Mike's "Before" sound
   greenLights: [cue('start', 0, 'fx/rise-wisp', 0.16, 1.2, 0.4, false, 1.9), cue('hit', 0, 'fx/evolve-land', 0.45, 1.1, 0, true, 1.9)],
 };
 

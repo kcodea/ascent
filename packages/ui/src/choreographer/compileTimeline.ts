@@ -22,6 +22,7 @@ import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
 import { ECHO_BURST_MS, GRIM_ID, SKULL_AGAIN_MS, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
 import { CAPTAIN_ID, hornReadMs } from '../captainHorn/hornTiming';
+import { DAWNCLAW_ID, WRAP } from '../dawnclawWrap/wrapTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -145,7 +146,8 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // to land, and its hold and recovery are trimmed so a wide board stays snappy.
     // A repeat has its own shape. Drakko's (R-DRAKKO-BEAT-01): his heart beats at once, and the Shout goes off as the ring closes. Sylus's
     // (R-SYLUS-ECHO-AGAIN-01): he stirs at once, and the Echo pays as the ring closes.
-    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : node.trigger === ECHO_AGAIN_TRIGGER ? echoAgainTiming(authored) : chainLink ? chainLinkTiming(authored) : authored;
+    // Dawnclaw's links land as its call's rings close (R-DAWNCLAW-WRAP-01).
+    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : node.trigger === ECHO_AGAIN_TRIGGER ? echoAgainTiming(authored) : chainLink ? chainLinkTiming(authored, chainLink.from.id === DAWNCLAW_ID ? WRAP.hit : undefined) : authored;
     // A paced repeat tick (R-REPEAT-04) plays the same beat SHAPE, scaled: every offset shrinks by one factor,
     // so the delivery still lands inside the beat and the stagger still reads as a wave.
     const value = pace && pace.scale !== 1 ? scaleTiming(linkedValue, pace.scale) : linkedValue;
@@ -299,10 +301,17 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // whatever the Echo's own trigger does after them waits for the last one.
     const ownFrom = deliveries.length, parentScale = parentBeat.pace?.scale ?? 1;
     let repeatEnd = 0;
+    // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): its k-th fire on the left and its k-th on the right are one call
+    // and start together; a Gilded one's second call starts `WRAP.again` after the first. A destroyed Dawnclaw calls once its Echo
+    // skull has burst.
+    const wrapCall = sequential && parentNode.source.id === DAWNCLAW_ID ? dawnclawCallOfChild(linked) : null;
+    const grand = parentBeat.parentBeatId ? beats.find((b) => b.id === parentBeat.parentBeatId) : undefined;
+    const wrapFrom = wrapCall ? Math.max(siblingCursor, grand && (destroyHoldOf.get(grand.id) ?? 0) > 0 ? grand.deliveryMs + ECHO_BURST_MS * parentScale : 0) : 0;
     for (const child of children) {
       const { value } = resolved.get(child.id)!;
       const link = sequential && value.mode !== 'silent' ? linked.indexOf(child) : -1;
-      const anchored = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
+      const call = link >= 0 ? wrapCall?.get(child) : undefined;
+      const anchored = call !== undefined ? wrapFrom + call * WRAP.again * parentScale : link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
       const shoutRepeat = child.trigger === SHOUT_AGAIN_TRIGGER && value.mode !== 'silent', echoRepeat = child.trigger === ECHO_AGAIN_TRIGGER && value.mode !== 'silent';
       let start = Math.max(anchored, repeatEnd);
       if (shoutRepeat) {
@@ -475,8 +484,26 @@ export const CHAIN_LINK_PACING = {
   recoveryMs: 60,
 } as const;
 
-function chainLinkTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
-  const deliveryOffsetMs = Math.max(v.deliveryOffsetMs, CHAIN_LINK_PACING.deliveryMs);
+/** Which of Dawnclaw's calls each linked child is (R-DAWNCLAW-WRAP-01): the k-th fire on one neighbour and the k-th on the other
+ *  share call k. One fire of a Shout with several parts records a node for each part: a fire ends when a part repeats. */
+function dawnclawCallOfChild(linked: readonly TimelineSourceNode[]): Map<TimelineSourceNode, number> {
+  const out = new Map<TimelineSourceNode, number>(), fires = new Map<string, number>();
+  let uid: string | undefined, parts = new Set<string>();
+  for (const n of linked) {
+    const key = n.source.uid ?? n.source.id;
+    if (key !== uid || parts.has(n.policyKey ?? n.id)) {
+      fires.set(key, (fires.get(key) ?? -1) + 1);
+      parts = new Set();
+      uid = key;
+    }
+    parts.add(n.policyKey ?? n.id);
+    out.set(n, fires.get(key)!);
+  }
+  return out;
+}
+
+function chainLinkTiming(v: ResolvedBeatConfig, deliveryMs: number = CHAIN_LINK_PACING.deliveryMs): ResolvedBeatConfig {
+  const deliveryOffsetMs = Math.max(v.deliveryOffsetMs, deliveryMs);
   const shift = deliveryOffsetMs - v.deliveryOffsetMs;
   const markers: Record<string, number> = {};
   for (const [key, ms] of Object.entries(v.deliveryMarkers)) markers[key] = ms + shift;

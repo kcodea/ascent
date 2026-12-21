@@ -1,8 +1,7 @@
 import type { RunState } from '@game/sim';
-import { CHAIN_LINK_PACING } from '../choreographer/compileTimeline';
 import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from '../sylusEcho/echoTiming';
 import { releaseSotGain, type SotHolds } from '../sotBeats';
-import { SHOP_CHAIN_SLOT_MS, type ShoutLink } from './shoutChain';
+import { chainLinkTimes, linkDeliveryMs, type ShoutLink } from './shoutChain';
 
 /**
  * SYLUS'S ECHO AGAIN IN THE SHOP (R-SYLUS-ECHO-AGAIN-01). A Shop action commits everything at once, so the sim's `echoAgainFx`
@@ -73,8 +72,9 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
   const base = links.filter((l) => linkOwner.get(l) === -1 && l.fxStart <= first);
   const late = links.filter((l) => linkOwner.get(l) === -1 && l.fxStart > first);
   const runLinks = (list: readonly ShoutLink[], from: number): number => {
-    list.forEach((l, k) => linkAt.set(l, from + k * SHOP_CHAIN_SLOT_MS));
-    return from + list.length * SHOP_CHAIN_SLOT_MS;
+    const { at, end } = chainLinkTimes(list, from); // Dawnclaw's calls: both neighbours at once (R-DAWNCLAW-WRAP-01)
+    for (const [l, ms] of at) linkAt.set(l, ms);
+    return end;
   };
   let t = Math.max(ECHO_SKULL_READ_MS, readMs, leadMs + ECHO_AGAIN_AFTER_MS, base.length ? runLinks(base, leadMs) : 0);
   const linkOf = (index: number): ShoutLink | undefined => links.find((l) => l.fxStart <= index && index < l.fxEnd);
@@ -88,7 +88,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
     for (let k = repeat.fxStart; k < repeat.fxEnd; k++) {
       const b = buffs[k];
       if (!b || ownerOf(k) !== i || taken?.has(b)) continue;
-      const link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : pay;
+      const link = linkOf(k), at = link ? linkAt.get(link)! + linkDeliveryMs(link) : pay;
       buffAt.set(b, at);
       const g = left.get(b.targetUid);
       if (!g || !held(b)) continue;
@@ -115,7 +115,7 @@ export function planShopEchoes({ repeats, buffs, links, zoneOf, leadMs = 0, land
     for (let k = done; k < buffs.length; k++) {
       const b = buffs[k]!;
       if (taken?.has(b)) continue;
-      const link = linkOf(k), at = link ? linkAt.get(link)! + CHAIN_LINK_PACING.deliveryMs : t;
+      const link = linkOf(k), at = link ? linkAt.get(link)! + linkDeliveryMs(link) : t;
       buffAt.set(b, at);
       if (b.sourceUid === undefined && b.kind === 'spell' && ownShareAfter?.(b.targetUid) !== undefined) continue;
       if (held(b) && (b.attack > 0 || b.health > 0)) cues.push({ ...land(b, at), kind: 'gain', uid: b.targetUid, attack: Math.max(0, b.attack), health: Math.max(0, b.health) });

@@ -3,6 +3,7 @@ import { RESULT_TYPES, attackerOfImpact, isRider, type Beat } from '../combatBea
 import { momentDeathWait } from './deathWait';
 import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart, wardGainSplitEnd } from './hitReactions';
+import { isJoinedShout } from './dawnclawCalls';
 import { giftEnd } from './partingGift';
 import { isGiftHit } from '../jensenGift/giftTiming';
 import { isQuestBeat } from './questBeats';
@@ -229,7 +230,8 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       i++;
       while (i < events.length && events[i]!.wave === undefined
         && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
-        && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
+        && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!)
+          || isJoinedShout(events[i]))) i++; // Dawnclaw's other neighbour Shouts in the same moment (dawnclawCalls.ts)
     } else {
       i++;
     }

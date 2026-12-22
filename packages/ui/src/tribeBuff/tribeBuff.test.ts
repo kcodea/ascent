@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const fx = vi.hoisted(() => ({ ticks: new Set<(dt: number) => void>(), layers: 0, sounds: [] as { look: string; speed: number; hit: number }[], stops: 0 }));
+const fx = vi.hoisted(() => ({ ticks: new Set<(dt: number) => void>(), layers: 0, sounds: [] as { look: string; speed: number; hit: number }[], stops: 0, surfaces: [] as { holes: Float32Array }[] }));
 vi.mock('../pixiFx', () => ({
   pixiFx: {
     renderer: {}, rendererFor: () => ({}), getTimeScale: () => 1, ensureUnderSlot: async () => null, ensureAboveSlot: async () => null, onRendererReady: () => {},
@@ -11,11 +11,11 @@ vi.mock('../pixiFx', () => ({
 }));
 vi.mock('../felFire/fireMesh', async (real) => {
   const m = await real<typeof import('../felFire/fireMesh')>();
-  class FireLayer { buf: InstanceType<typeof m.FireBuf>; mesh = {}; constructor(_f: unknown, max?: number) { this.buf = new m.FireBuf(max); } commit(): void {} clear(): void { this.buf.reset(); } link(): void {} destroy(): void {} }
+  class FireLayer { buf: InstanceType<typeof m.FireBuf>; mesh = {}; holes = new Float32Array(128); constructor(_f: unknown, max?: number) { this.buf = new m.FireBuf(max); fx.surfaces.push(this); } commit(): void {} clear(): void { this.buf.reset(); } link(): void {} destroy(): void {} }
   return { ...m, FireLayer };
 });
 vi.mock('./tribeMesh', async (real) => {
-  class CardLightMesh { mesh = { rotation: 0, visible: true }; setCard(): void {} draw(): void {} clear(): void {} link(): void {} destroy(): void {} }
+  class CardLightMesh { mesh = { rotation: 0, visible: true }; setCard(): void {} setPicture(): void {} draw(): void {} clear(): void {} link(): void {} destroy(): void {} }
   return { ...(await real<typeof import('./tribeMesh')>()), CardLightMesh };
 });
 vi.mock('../sfx', () => ({ sfx: { tribeBuff: (look: string, speed: number, hit: number) => { fx.sounds.push({ look, speed, hit: Math.round(hit) }); return { stop: () => { fx.stops++; } }; }, warmTribeBuffs: () => {} } }));
@@ -24,20 +24,23 @@ vi.mock('pixi.js', async (real) => ({ ...(await real<typeof import('pixi.js')>()
 import fs from 'node:fs';
 import path from 'node:path';
 import { CARD_INDEX } from '@game/content';
+import type { CombatEvent } from '@game/core';
 import { fireBuffFx, tribeLookFor } from '../buffFxRender';
 import { CODE_FX_CLIPS } from '../audio/codeClips';
 import { bindingFor } from '../choreo/bindings';
 import { sourceBuffDefFor } from '../choreo/bindings';
+import { groupBuffCasts } from '../choreo/channels/buffCast';
+import type { Moment } from '../choreo/compile';
 import { FireBuf } from '../felFire/fireMesh';
 import { heldFor, releaseStat } from '../fx/statHold';
 import { TRIBE_ART } from './tribeDraw';
-import { askTribe, clearTribeBuffs, FULL, MAX_PICTURES, MOST, type TribeEnd, tribeBuffsLive, tribeHold, tribeReach } from './tribeFx';
+import { askTribe, clearTribeBuffs, FULL, MAX_OVER, MAX_PICTURES, MOST, type TribeEnd, tribeBuffsLive, tribeHold, tribeReach } from './tribeFx';
 import type { Node, Row } from './tribeKit';
-import { noLight, Pen } from './tribeMesh';
+import { MOST_NUMBERS, noLight, Pen } from './tribeMesh';
 import { PILE_MAX, SAME_MS, TRIBE_MIX, tribeLevel } from './tribeMix';
-import { lookOf, TRIBE_LATEST_MS, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
+import { CARD_LOOK, lookOf, TRIAL_LOOK, TRIBE_LATEST_MS, TRIBE_LOOK, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
 
-const LOOKS: TribeLook[] = ['dwarf', 'demon', 'spirit', 'mech', 'neutral', 'paragon'];
+const LOOKS: TribeLook[] = ['dwarf', 'demon', 'spirit', 'mech', 'neutral', 'paragon', 'uncoil', 'softBreath', 'packRun', 'greenLights'];
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
 const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) { tick(16); vi.advanceTimersByTime(16); } };
 
@@ -71,12 +74,12 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'pe
 afterEach(() => { clearTribeBuffs(); fx.ticks.clear(); document.body.innerHTML = ''; vi.useRealTimers(); });
 
 describe('who plays which (R-TRIBE-BUFF-01)', () => {
-  it('each of the six by its tribe; the other tribes, spells and labels keep what they had', () => {
+  it('each by its tribe; the other tribes, spells and labels keep what they had', () => {
     expect([lookOf('dw_ironlung'), lookOf('dm_ruinouslord'), lookOf('sp3_forestcolossus'), lookOf('betterbot'), lookOf('n2_conductor')]).toEqual(['dwarf', 'demon', 'spirit', 'mech', 'neutral']);
     for (const def of Object.values(CARD_INDEX)) {
       const look = lookOf(def.id);
       if (def.spell || def.ruby) expect(look, def.id).toBeNull();
-      else if (!def.universalTribe && ['beast', 'dragon', 'undead', 'kobold', 'celestial'].includes(def.tribe)) expect(look, def.id).toBeNull();
+      else if (!def.universalTribe && ['undead', 'kobold', 'celestial'].includes(def.tribe)) expect(look, def.id).toBeNull();
     }
     expect([lookOf(''), lookOf('Rune of the Wild Hunt'), lookOf(null)]).toEqual([null, null, null]);
   });
@@ -87,6 +90,28 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
       expect(bindingFor(id, 'minionPlayed')).not.toBeNull();
       expect(bindingFor(id, 'death')).not.toBeNull();
     }
+  });
+  it('Dragons uncoil, Beasts run as a pack, Armadiyo sends his lights: one table says so, and a card can be given any other look', () => {
+    expect([lookOf('d2_broodwhelp'), lookOf('d2_scalechanter'), lookOf('b2_beev'), lookOf('b2_sunmane'), lookOf('b2_armadiyo')]).toEqual(['uncoil', 'uncoil', 'packRun', 'packRun', 'greenLights']);
+    expect([TRIBE_LOOK.dragon, TRIBE_LOOK.beast, CARD_LOOK]).toEqual(['uncoil', 'packRun', { b2_armadiyo: 'greenLights' }]);
+    expect(Object.keys(TRIAL_LOOK), 'the Dev switch is off until someone turns it on').toEqual([]);
+    TRIAL_LOOK.dragon = 'softBreath'; TRIAL_LOOK.beast = 'greenLights';
+    expect([lookOf('d2_broodwhelp'), lookOf('b2_beev'), lookOf('dw_ironlung')]).toEqual(['softBreath', 'greenLights', 'dwarf']);
+    delete TRIAL_LOOK.dragon; delete TRIAL_LOOK.beast;
+  });
+  it('a Dragon or Beast with a buff effect of its own keeps it; one that has it in the Shop only uncoils in a fight', () => {
+    for (const id of ['grim', 'kennel', 'b2_florida', 'b2_beardsley', 'karwind', 'd2_broodfire']) expect(tribeLookFor(id), id).toBeNull();
+    expect(sourceBuffDefFor('d2_broodfire')).toBeNull();
+    expect(tribeLookFor('d2_broodfire', { fight: true })).toBe('uncoil');
+  });
+  it('a Beast summoned after Armadiyo\'s Echo takes its share the way it always has; every other giver greets an arrival with its own', () => {
+    const minion = (uid: string): never => ({ uid }) as never, buff = (target: string): CombatEvent => ({ type: 'buff', source: 'arma', target, attack: 2, health: 4 });
+    const events: CombatEvent[] = [{ type: 'tribeAura', side: 'player', tribe: 'beast', attack: 2, health: 4 }, buff('a'), buff('b'), { type: 'summon', minion: minion('late'), side: 'player', index: 2 }, buff('late'), buff('a')];
+    const casts = groupBuffCasts({ start: 0, end: events.length } as Moment, events);
+    expect(casts.map((c) => [c.target, c.arrived === true])).toEqual([['a', false], ['b', false], ['late', true]]);
+    expect(tribeLookFor('b2_armadiyo', { fight: true })).toBe('greenLights');
+    expect(tribeLookFor('b2_armadiyo', { fight: true, arrived: true })).toBeNull();
+    expect(tribeLookFor('b2_beev', { fight: true, arrived: true })).toBe('packRun');
   });
   it('a minion with an effect of its own keeps it, and so does an Ancient\'s grant', () => {
     for (const id of ['dw_thane', 'dm_radrachel']) expect(tribeLookFor(id)).toBeNull();
@@ -100,6 +125,7 @@ describe('the picture', () => {
     const node = (i: number): Node => { const gap = Math.abs(i - at) * 175; return { x: 200 + i * 175, y: 500, k: 1, i, hit: tribeHitAt(look, gap), d: i >= at ? 1 : -1, gap, set: 1 }; };
     return { S: node(at), T: Array.from({ length: n }, (_, i) => i).filter((i) => i !== at).map(node), ln, lite: false, key: 0 };
   };
+  const over = (look: TribeLook, r: Row, t: number): number => { const p = new Pen(); p.buf = new FireBuf(MAX_OVER); p.set = TRIBE_ART[look].set; TRIBE_ART[look].over?.(p, t, r); return p.buf.n; };
   const drawn = (look: TribeLook, r: Row, t: number): FireBuf => { const p = new Pen(); p.buf = new FireBuf(MAX_PICTURES); p.set = TRIBE_ART[look].set; TRIBE_ART[look].draw(p, t, r); return p.buf; };
   it.each(LOOKS)('%s: nearest first, a full row of seven reached inside a second, gone at its end, and a pile of them fits one surface', (look) => {
     const r = row(7, 0, look), last = Math.max(...r.T.map((n) => n.hit));
@@ -110,6 +136,10 @@ describe('the picture', () => {
     for (let t = 0; t < tribeEndAt(look, last); t += 24) { peak = Math.max(peak, drawn(look, r, t).n); lite = Math.max(lite, drawn(look, { ...r, lite: true }, t).n); }
     expect(peak).toBeGreaterThan(0);
     expect(peak * FULL + lite * (MOST - FULL)).toBeLessThan(MAX_PICTURES);
+    let high = 0, thin = 0;
+    for (let t = 0; t < tribeEndAt(look, last); t += 24) { high = Math.max(high, over(look, r, t)); thin = Math.max(thin, over(look, { ...r, lite: true }, t)); }
+    expect(high * FULL + thin * (MOST - FULL), 'over the cards').toBeLessThan(MAX_OVER);
+    expect(over(look, r, tribeEndAt(look, last) + 1)).toBe(0);
     expect(drawn(look, r, tribeEndAt(look, last) + 1).n, 'only a last speck or two, long faded').toBeLessThan(5);
   });
   it.each(LOOKS)('%s: draws for a giver in the middle, at an end, with one ally, and on the enemy side', (look) => {
@@ -167,14 +197,28 @@ describe('in play', () => {
     clearTribeBuffs();
     expect([tribeBuffsLive(), fx.layers, fx.stops]).toEqual([0, 0, 1]);
   });
-  it('the Shop: a Dwarf\'s gift plays it through the shared buff path; a Shout-chain link and a Beast keep the ribbon', () => {
+  it('light that crosses over the cards leaves out every Attack and Health of the row, wherever its card is', () => {
+    const cards = ['g', 'a', 'by'].map((u, i) => boardCard(i, u, 'beast'));
+    cards.forEach((c, i) => ['atk', 'hp'].forEach((k, j) => {
+      const b = document.createElement('div'), left = 100 + i * 190 + j * 140;
+      b.className = `badge ${k}`;
+      b.getBoundingClientRect = () => ({ left, top: 680, width: 50, height: 50, right: left + 50, bottom: 730, x: left, y: 680, toJSON: () => ({}) });
+      c.firstElementChild!.appendChild(b);
+    }));
+    askTribe({ look: 'greenLights', from: end(cards[0]!), to: end(cards[1]!) });
+    run(140);
+    const holes = fx.surfaces.map((s) => s.holes).find((h) => h[2]! > 0)!, at = Array.from({ length: MOST_NUMBERS }, (_, i) => [...holes.slice(i * 4, i * 4 + 3)].map(Math.round));
+    expect(at.filter((h) => h[2]! > 0).slice(0, 6).sort((a, b) => a[0]! - b[0]!), 'the one that gets nothing too').toEqual([125, 265, 315, 455, 505, 645].map((x) => [x, 705, 28]));
+    expect(at[6]![2]).toBe(0);
+  });
+  it('the Shop: a Dwarf\'s gift plays it through the shared buff path; a Shout-chain link and a Kobold keep the ribbon', () => {
     ['g', 'a'].forEach((u, i) => boardCard(i, u));
     const o = { source: { x: 195, y: 615 }, target: { x: 385, y: 615 }, tribe: 'dwarf' as const, sourceless: false, uids: { source: 'g', target: 'a' } };
     expect(fireBuffFx({ ...o, cardId: 'dw_ironlung' })).toBeCloseTo(tribeHitAt('dwarf', 190), 5);
     expect(tribeBuffsLive()).toBe(1);
     clearTribeBuffs();
     fireBuffFx({ ...o, cardId: 'dw_ironlung', link: true });
-    fireBuffFx({ ...o, cardId: Object.values(CARD_INDEX).find((d) => d.tribe === 'beast' && !d.spell)!.id, tribe: 'beast' });
+    fireBuffFx({ ...o, cardId: Object.values(CARD_INDEX).find((d) => d.tribe === 'kobold' && !d.spell)!.id, tribe: 'kobold' });
     expect(tribeBuffsLive()).toBe(0);
   });
   it('Start and End of Turn: the number is withheld until the ally is reached, and a self-gift is not one', () => {

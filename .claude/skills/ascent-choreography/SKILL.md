@@ -115,6 +115,9 @@ Other rules:
   at deliberate offsets.
 - Left-to-right ordering and repeated triggers must stay inspectable in the timeline.
 - Skipping or accelerating playback must reach the **same final state**.
+- **A card effect moves with its card** (R-FX-CARD-FOLLOW-01). Never draw at a place read once. Take `CardFollow.of(el)` (`cardFollow.ts`),
+  call `update()` each frame, and hand its offset to the drawing: `buf.on(card)` for what is on a card, `buf.along(row)` or `span` for what joins
+  cards, `buf.free()` for what belongs to the board. An effect that moves its own card passes that animation to `follow.own(...)`. No layout read per frame.
 - A missing FX after adding a beat hook is acceptable. A missing gameplay consequence is not.
 - Clean up Pixi tickers, filters, containers, listeners, particles and transient textures.
 

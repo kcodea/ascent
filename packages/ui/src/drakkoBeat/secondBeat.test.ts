@@ -83,7 +83,7 @@ describe('the picture (R-DRAKKO-BEAT-01)', () => {
 });
 
 describe('playing it', () => {
-  const card = (): HTMLElement => { const el = document.createElement('div'); el.className = 'card'; document.body.append(el); return el; };
+  const card = (): HTMLElement => { const el = document.createElement('div'); el.className = 'card'; el.getBoundingClientRect = () => ({ left: 205, top: 685, width: 190, height: 230 }) as DOMRect; document.body.append(el); return el; };
   const slot = { cx: 300, cy: 800, w: 190 };
   it('one repeat: one sound, his card and the minion\'s, and nothing left behind', () => {
     expect(playSecondBeat({ drakko: { unit: card(), slot }, minion: { unit: null, slot } })).toBe(true);

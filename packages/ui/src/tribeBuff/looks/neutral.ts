@@ -14,8 +14,9 @@ function well(e: Pen, t: number, c: Node, H: number, i: number, s: number): void
 export const neutral: TribeArt = {
   set: SET.neutral,
   draw(e, t, X) {
+    e.on(X.S);
     well(e, t, X.S, 150, 9, 0.7);
-    for (const c of X.T) { well(e, t, c, c.hit, c.i, 1); motes(e, t - c.hit, c, 5, 80 + c.i, 54, 460, 0.9); }
+    for (const c of X.T) { e.on(c); well(e, t, c, c.hit, c.i, 1); motes(e, t - c.hit, c, 5, 80 + c.i, 54, 460, 0.9); }
   },
   ally(l, b) { hot(l, b, 0.36); },
   pose: { from: -150, to: 420, at: (b) => ({ s: punch(b, 0.07) * (1 + 0.045 * bump(b, -150, 240)), y: 0 }) },

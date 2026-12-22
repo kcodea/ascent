@@ -1563,9 +1563,10 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // (Ritualist's Fodder), Staff of Guel's run-wide tavern-buy buff, and the Lantern of Souls aura on
   // Undead — so a buffed offer reads its new stats (green) and carries the baked ones in when bought.
   const cb = opts.cardBuffs?.[c.id] ?? { attack: 0, health: 0 };
-  // Matches the buy path's `isUndead` (reducer): primary/second tribe OR a universalTribe card.
-  const undead = defIsTribe(c, 'undead');
-  const beast = defIsTribe(c, 'beast'); // Squirl Scout aura preview
+  // The buy's own test (`undeadBuyBonus`): primary/second tribe, an All-types card, or a type the run gave this card
+  // (`opts.cardTribes`, Rune of Drakko's channel).
+  const undead = defIsTribe(c, 'undead', opts);
+  const beast = defIsTribe(c, 'beast', opts); // Squirl Scout aura preview
   const magnetic = c.keywords.includes('M'); // Scrap Herald aura preview
   // Fodder carries Staff of Guel through its run-wide enchant (cb), not the buy-buff, so don't fold the
   // tavern-buy bonus onto a Fodder offer too (the reducer's buy path skips it the same way).
@@ -1576,7 +1577,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // Preview the run-wide buy auras a fresh minion inherits (Undead/Beast Attack, Magnetic +atk/+hp) so the
   // offer already reads the stats it'll buy in at — the reducer's buy path bakes exactly these.
   // Rune of the Grim Toast: a NON-Undead Dwarf offer shows the Undead Aura it will carry once bought.
-  const grimOffer = !undead && opts.grimToast && defIsTribe(c, 'dwarf') ? opts.grimToast : undefined;
+  const grimOffer = !undead && opts.grimToast && defIsTribe(c, 'dwarf', opts) ? opts.grimToast : undefined;
   // The Imp Aura: an Imp offer (Membrance restocking a foe's Imps) buys in carrying it (`undeadBuyBonus`), R-IMP-AURA-01.
   const impA = c.imp ? opts.impAura?.attack ?? 0 : 0;
   const impH = c.imp ? opts.impAura?.health ?? 0 : 0;

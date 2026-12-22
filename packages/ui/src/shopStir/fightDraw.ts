@@ -6,6 +6,7 @@
  *
  * The picture alone, a pure function of `t` (ms at 1x from the first buff). Units: the sketch's, from the pop-up's middle.
  */
+import { atHome, type Home } from '../cardCarry';
 import { type FireBuf, K } from '../felFire/fireMesh';
 import { eIn, eIO, eOut, glow, halo, lerp, mistRing, motes, PI, puffy, pulse, RX, RY, seg, sst, TAU, type Tendril, tendril, track } from './stirDraw';
 import { POP } from './stirTiming';
@@ -16,20 +17,20 @@ const size = (one: boolean): { hx: number; hy: number } => ({ hx: one ? 96 : 150
 /** Past this many repeats at once a buff only lands its number. */
 const DRAWN_MAX = 4;
 
-export interface Pop { one: boolean; /** Where the mist leaves the giver, from the pop-up's middle. */ from: { x: number; y: number }; tendrils: Tendril[]; /** The giver died giving it. */ fell: boolean }
+export interface Pop { one: boolean; /** Where the mist leaves the giver, from the pop-up's middle. */ from: { x: number; y: number }; tendrils: Tendril[]; /** The giver died giving it. */ fell: boolean; /** How far from there the giver has moved since: the mist's near end goes with it. */ giver: Home }
 
 export function buildPop(one: boolean, from: { x: number; y: number }, fell = false): Pop {
-  const { hx, hy } = size(one);
+  const { hx, hy } = size(one), giver: Home = { x: from.x, y: from.y, off: atHome() };
   const tendrils = [-1, 1].map((d): Tendril => {
     const lap: [number, number][] = [], o = d > 0 ? 1.14 : 1;
     for (let j = 0; j <= 64; j += 4) {
       const v = j / 64, a = PI * 0.5 - d * (0.55 + 1.04 * v * TAU), q = lerp(o, 0.9, v * v);
       lap.push([Math.cos(a) * hx * q, Math.sin(a) * hy * q]);
     }
-    const P = track([[from.x, from.y], [lerp(from.x, lap[0]![0], 0.35) + d * 30, lerp(from.y, lap[0]![1], 0.4) + 8], ...lap], 150);
-    return { P, w: d > 0 ? 21 : 18, heat: d > 0 ? 0.74 : 0.5, sd: d > 0 ? 1 : 2, puff: 16, n: 60, al: d > 0 ? 1 : 0.92 };
+    const P = track([[from.x, from.y], [lerp(from.x, lap[0]![0], 0.35) + d * 30, lerp(from.y, lap[0]![1], 0.4) + 8], ...lap], 150, 2);
+    return { from: giver, P, w: d > 0 ? 21 : 18, heat: d > 0 ? 0.74 : 0.5, sd: d > 0 ? 1 : 2, puff: 16, n: 60, al: d > 0 ? 1 : 0.92 };
   });
-  return { one, from, tendrils, fell };
+  return { one, from, tendrils, fell, giver };
 }
 
 const oval = new Float32Array(4 * 52);
@@ -70,7 +71,9 @@ export function drawPop(back: FireBuf, mid: FireBuf, front: FireBuf, t: number, 
   fires.forEach((fire, i) => {
     const u = t - fire.at, r = u - H;
     if (i < DRAWN_MAX) {
+      back.on(p.giver);
       glow(back, p.from.x, p.from.y, 44, 0.55, 0.6 * sst(0, 40, u) * (1 - sst(90, 190, u)), 0.5);
+      back.free();
       const s = seg(u, 0, 440), h = lerp(s, eIO(s), 0.5), tl = seg(u, 140, H) ** 1.1, a = sst(0, 45, u) * (1 - sst(H - 12, H + 36, u));
       for (const T of p.tendrils) tendril(front, u, T, Math.min(tl, h - 0.02), h, a * T.al);
     }

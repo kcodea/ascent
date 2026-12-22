@@ -1,5 +1,6 @@
-/** The small pieces the six tribe buffs are built from (R-TRIBE-BUFF-01), as the approved sketches had them. Pure: time in, pictures
+/** The small pieces the tribe buffs are built from (R-TRIBE-BUFF-01), as the approved sketches had them. Pure: time in, pictures
  *  out. Every picture lies on the table UNDER the cards; the light on a card is `CardLight`. Units: a card's frame is 190 wide. */
+import type { Off } from '../cardCarry';
 import { R } from '../felFire/fireMesh';
 import { K, type Pen } from './tribeMesh';
 
@@ -19,7 +20,7 @@ export const SPREAD = 0.74;
 export const spread = (r: number): number => (r > 1 ? 1 + (r - 1) * SPREAD : r);
 
 /** One minion of a play. `hit`: when the effect reaches it (ms). `d`, `gap`: which side of the giver, and how far along the row. */
-export interface Node { x: number; y: number; k: number; i: number; hit: number; d: number; gap: number; /** Its colour set (`setOf`). */ set: number }
+export interface Node { x: number; y: number; k: number; i: number; hit: number; d: number; gap: number; /** Its colour set (`setOf`). */ set: number; /** Where its card really is, from its slot; absent: in it. */ off?: Off }
 /** One giver's buff to its row. `ln`: the table's side of the row a ribbon runs along (-1 on yours, 1 on the enemy's). `lite`: the
  *  loose sparks and motes are left out (many plays at once, a phone). `key` changes whenever a minion joins or moves. */
 export interface Row { S: Node; T: Node[]; ln: number; lite: boolean; key: number }
@@ -62,9 +63,9 @@ export function aura(e: Pen, b: number, c: Node, far: number, ms: number, al: nu
   const v = b / ms, k = c.k * 1.7;
   e.q(K.AURA, c.x, c.y, RX * k, RY * k, 0, heat, 0.66 * al * sst(0, 0.14, v) * (1 - sst(0.32, 1, v)), 0.45, 0.13 + c.i * 0.21, lerp(-0.04, far * SPREAD, eOut(v)), 0.6 * sst(0.3, 1, v) + 2, b * 0.004);
 }
-/** Where the sketch bent the table under a ring, a faint pale swell of light rides with it instead. `amt`: the sketch's bend. */
+/** Where the sketch bent the table under a ring, a faint swell of light rides with it instead. `amt`: the sketch's bend. */
 export function swell(e: Pen, c: Node, amt: number, r: number, w: number, turn: number): void {
-  e.q(K.SWELL, c.x, c.y, RX * 2 * c.k, RY * 2 * c.k, 0, 0.85, 0.16 * amt, 0.85, 0.13 + c.i * 0.21, spread(r), w, turn);
+  e.q(K.SWELL, c.x, c.y, RX * 2 * c.k, RY * 2 * c.k, 0, 0.42, 0.07 * amt, 0.6, 0.13 + c.i * 0.21, spread(r), w, turn);
 }
 /** Sparks that leave the whole rim. */
 export function rimSparks(e: Pen, b: number, c: Node, count: number, sd: number, far: number, life: number, size: number, heat: number, al: number): void {
@@ -114,7 +115,7 @@ export function soften(e: Pen, b: number, c: Node, m: number): void {
 }
 
 /** A smooth line through points (Catmull-Rom), read by length. */
-export interface Curve { at: (u: number) => readonly [number, number]; ang: (u: number) => number }
+export interface Curve { len: number; at: (u: number) => readonly [number, number]; ang: (u: number) => number }
 export function curve(P: readonly (readonly [number, number])[], n: number): Curve {
   const xs = new Float32Array(n + 1), ys = new Float32Array(n + 1), L = new Float32Array(n + 1), m = P.length - 1;
   for (let i = 0; i <= n; i++) {
@@ -130,7 +131,41 @@ export function curve(P: readonly (readonly [number, number])[], n: number): Cur
     const f = (s - L[lo - 1]!) / (L[lo]! - L[lo - 1]! || 1);
     return [lerp(xs[lo - 1]!, xs[lo]!, f), lerp(ys[lo - 1]!, ys[lo]!, f)];
   };
-  return { at, ang: (u) => { const a = at(u - 0.02), b = at(u + 0.02); return Math.atan2(b[1] - a[1], b[0] - a[0]); } };
+  return { len: L[n]!, at, ang: (u) => { const a = at(u - 0.02), b = at(u + 0.02); return Math.atan2(b[1] - a[1], b[0] - a[0]); } };
+}
+
+/** A curve from the middle of one card to the middle of another, bowed `h` to one side. */
+export function arc(a: Node, b: Node, h: number): Curve {
+  const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+  return curve([[a.x, a.y], [(a.x + b.x) / 2 - (dy / l) * h, (a.y + b.y) / 2 + (dx / l) * h], [b.x, b.y]], 48);
+}
+/** A point on a card's rim (`r` card radii out). */
+export const edge = (c: Node, a: number, r = 1): [number, number] => [c.x + Math.cos(a) * RX * c.k * r, c.y + Math.sin(a) * RY * c.k * r];
+/** A path that stays in view: out of the giver, along the open table beside the row (`sd` -1 above it, 1 below), into the ally. */
+export function lane(S: Node, c: Node, sd: number, dep: number): Curve {
+  const d = c.d, gap = Math.abs(c.x - S.x), q = Math.min(150, gap * 0.44), y = S.y + sd * (RY + dep);
+  const from: [number, number][] = [[S.x + d * 22, S.y + sd * 78], [S.x + d * q * 0.42, S.y + sd * (RY + dep * 0.35)]];
+  const to: [number, number][] = [[c.x - d * q * 0.42, c.y + sd * (RY + dep * 0.35)], [c.x - d * 22, c.y + sd * 78]];
+  return curve([...from, ...(q < 110 ? [[(S.x + c.x) / 2, y] as [number, number]] : [[S.x + d * q, y], [c.x - d * q, y]] as [number, number][]), ...to], 72);
+}
+/** The angle on an ally's rim where a `lane` comes in. */
+export const enter = (c: Node, sd: number): number => Math.atan2(sd * 1.1, -c.d * 0.8);
+/** The side of the row the ally's lane runs along: they take turns, the open table first. */
+export const laneSide = (X: Row, i: number): number => (i & 1 ? -X.ln : X.ln);
+/** What a look works out once for a row, and again only when the row changes. */
+export function perRow<T>(make: (X: Row) => T): (X: Row) => T {
+  const kept = new WeakMap<Row, { key: number; v: T }>();
+  return (X) => {
+    let had = kept.get(X);
+    if (!had || had.key !== X.key) { had = { key: X.key, v: make(X) }; kept.set(X, had); }
+    return had.v;
+  };
+}
+/** A clear swell of pearl light that leaves a card's rim, spreads a short way and is gone. */
+export function pearl(e: Pen, b: number, c: Node, far: number, h: number): void {
+  if (b < 0 || b > 470) return;
+  const v = b / 470, k = c.k * 2, f = sst(0, 0.14, v) * (1 - sst(0.34, 1, v));
+  e.q(K.PEARL_RING, c.x, c.y, RX * k, RY * k, 0, h * f, 0.8 * f, 0, 0.13 + c.i * 0.21, lerp(0.98, spread(far), eOut(v)), lerp(0.1275, 0.1955, v), b * 0.003);
 }
 
 export const sideOf = (X: Row, d: number): Node[] => X.T.filter((c) => c.d === d).sort((a, b) => a.gap - b.gap);

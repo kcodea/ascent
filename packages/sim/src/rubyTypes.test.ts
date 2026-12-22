@@ -41,9 +41,9 @@ const castRuby = (s: RunState, rubyId: string, targetUid: string): RunState => {
 
 // ── 1. Warding Ruby ───────────────────────────────────────────────────────────────────────────────────────
 
-describe('Warding Ruby: "Give a minion +1/+2. If it is a Kobold, give it Ward."', () => {
+describe('Warding Ruby: "Give a friendly minion +1/+2. If it is a Kobold, give it Ward."', () => {
   it('prints and grants +1/+2; Ward only on a Kobold', () => {
-    expect(CARD_INDEX['warding-ruby']!.text).toBe('Give a minion **+1/+2**. If it is a **Kobold**, give it **Ward**.');
+    expect(CARD_INDEX['warding-ruby']!.text).toBe('Give a friendly minion **+1/+2**. If it is a **Kobold**, give it **Ward**.');
     expect(CARD_INDEX['warding-ruby']!.target, 'Ward needs a board minion').toBe('friendly');
     let s = castRuby(run({ board: [plain('k', 'kobold'), plain('n', 'neutral')] }), 'warding-ruby', 'k');
     expect(rubyBuff(at(s, 'k'))).toMatchObject({ attack: 1, health: 2 });
@@ -66,9 +66,9 @@ describe('the new Ruby tokens', () => {
   it('are set-2 Ruby tokens with the owner\'s texts and targets', () => {
     const want: Record<string, [string, 'any' | 'friendly']> = {
       'golden-ruby': ['Give a minion **+1/+1**. If it is a **Kobold**, gain **2 Gold**.', 'any'],
-      'splintered-ruby': ['Give a minion **+1/+1**. If it is a **Kobold**, it bounces once.', 'friendly'],
+      'splintered-ruby': ['Give a friendly minion **+1/+1**. If it is a **Kobold**, it bounces once.', 'friendly'],
       'ripple-ruby': ['Give a minion **+1/+1**. If it is a **Kobold**, it casts again.', 'any'],
-      'dark-ruby': ['Give a minion **+1/+1**. If it is a **Kobold**, it consumes the highest Health minion in the Shop as Rubies.', 'friendly'],
+      'dark-ruby': ['Give a friendly minion **+1/+1**. If it is a **Kobold**, it consumes the highest Health minion in the Shop as Rubies.', 'friendly'],
     };
     for (const [id, [text, target]] of Object.entries(want)) {
       const d = CARD_INDEX[id]!;

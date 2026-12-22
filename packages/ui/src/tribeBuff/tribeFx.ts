@@ -1,60 +1,68 @@
 /**
- * THE TRIBE BUFF EFFECTS, playing them (R-TRIBE-BUFF-01, owner 2026-12-20). A Dwarf, Demon, Spirit, Mech, Neutral or all-types minion
- * that buffs its allies plays its tribe's own effect instead of the shared recoloured ribbon: in a fight, in the Shop and at Start and
- * End of Turn, on both sides. What each looks like is `tribeDraw.ts`; who plays which and when each ally is reached, `tribeTiming.ts`.
+ * THE TRIBE BUFF EFFECTS, playing them (R-TRIBE-BUFF-01, owner 2026-12-20 and 2026-12-21). A Dwarf, Demon, Spirit, Mech, Neutral, Dragon,
+ * Beast or all-types minion that buffs its allies plays its tribe's own effect instead of the shared recoloured ribbon: in a fight, in the
+ * Shop and at Start and End of Turn, on both sides. Most of it lies on the table under the cards; what crosses over them goes on a
+ * second surface that leaves out every Attack and Health of the row. What each looks like is `tribeDraw.ts`; who plays which and when each ally is reached, `tribeTiming.ts`.
  *
  * Every caller asks once per ally (`askTribe`) and is told when that ally is reached: that is when its number goes up, and the answer
  * is the same whether or not anything can be drawn. The gains one giver hands out in one moment become ONE play for the whole row.
- * Plays go over each other; nothing waits for anything, and the fight's clock is never held for one.
+ * Plays go over each other; nothing waits for anything, and the fight's clock is never held for one. WHEN an ally is reached is told
+ * from the slots; WHERE everything is drawn follows the cards, whatever moves them (`cardFollow.ts`, R-FX-CARD-FOLLOW-01).
  */
 import type { Tribe } from '@game/core';
 import { Container } from 'pixi.js';
+import { atHome, offFrom } from '../cardCarry';
+import { CardFollow } from '../cardFollow';
 import { bringToHorn, hornNumber } from '../captainHorn/hornNumber';
 import { FireLayer } from '../felFire/fireMesh';
 import { moveCard } from '../felFire/fireStage';
 import { onShopAction } from '../fx/actionPressure';
+import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { isSliding, slideLeft } from '../rowSlide';
 import { sfx, type SfxHandle } from '../sfx';
 import { cardReady, levelBox, paintCard } from '../shardStream/cardCut';
-import { followSlot } from '../slotFollow';
 import { toScreen, toStage } from '../stage';
-import { place, type Placed } from '../thaneClang/clangFx';
-import { frameShape } from './frameShape';
+import { place } from '../thaneClang/clangFx';
+import { artPicture, frameShape } from './frameShape';
+import type { TribeArt } from './tribeArt';
 import { TRIBE_ART } from './tribeDraw';
+import { buffLookOf } from './buffLook';
 import { halo, type Node, pulse, type Row, RY } from './tribeKit';
-import { CardLightMesh, noLight, Pen, TRIBE_FUEL } from './tribeMesh';
-import { JOIN_MS, lookOf, setOf, TRIBE_CARD_W, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
+import { CardLightMesh, MOST_NUMBERS, noLight, OVER_FUEL, Pen, TRIBE_FUEL } from './tribeMesh';
+import { JOIN_MS, setOf, TRIBE_CARD_W, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
 
 /** Above this playback speed (a Skip) nothing is drawn; the numbers still land on time. */
 const MAX_SPEED = 8;
 const POOL_MAX = 2;
 /** One surface carries every play of a row at once. */
-export const MAX_PICTURES = 12000;
+export const MAX_PICTURES = 12000, MAX_OVER = 8000;
 /** Plays drawn in full at once. Past it a new one leaves out its loose sparks, and past `MOST` it is not drawn: it would lie exactly
  *  over the ones still up. The numbers are never affected. */
 export const FULL = 2, MOST = 6;
 
 /** One end of a buff. `x`, `y`: the centre of `el`'s box where it RESTS (screen px), so a card mid-lunge or mid-slide is still met at
- *  its slot. `el` null: a minion that has left the board (a fallen Echo); the effect leaves from its last place.
- *  `slid`: how far a Shop card still is from its new slot (screen px). */
-export interface TribeEnd { uid: string | null; el: Element | null; x: number; y: number; slid?: number }
+ *  its slot. `el` null: a minion that has left the board (a fallen Echo); the effect leaves from its last place. */
+export interface TribeEnd { uid: string | null; el: Element | null; x: number; y: number }
 export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean }
 
-/** `home`: its card is at its slot (the light on the card is left out when it is not). */
-interface Member { node: Node; el: Element | null; card: Placed | null; mesh: CardLightMesh | null; painted: boolean; moved: boolean; slide: (() => number) | null; x0: number }
+/** `follow`: where its card is right now (null: it has left the board, and its light stays where it stood). */
+interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean }
+/** An Attack or a Health on a card: where it is from the card's middle, at the card's own size. Light that crosses over cards leaves it out. */
+interface Num { follow: CardFollow; x: number; y: number; r: number }
 interface Run { look: TribeLook; key: string; from: number; asked: number; end: number; first: number; row: Row; giver: Member; allies: Map<string, Member>; gone: boolean; begun: boolean; sound: SfxHandle | null }
-interface Play { shop: boolean; stage: TribeStage; t: number; scale: number; speed: number; runs: Run[]; pictures: Map<Element, HTMLCanvasElement | null>; arm: () => void; end: () => void }
+interface Play { shop: boolean; stage: TribeStage; t: number; scale: number; speed: number; runs: Run[]; rows: Set<Element>; numbers: Num[]; pictures: Map<Element, HTMLCanvasElement | null>; arm: () => void; end: () => void }
 
-/** One row's drawing surface: the light under the cards, and the light on them. Pooled. */
+/** One row's drawing surface: the light under the cards, the light on them, and what crosses over them. Pooled. */
 class TribeStage {
   readonly under = new FireLayer(TRIBE_FUEL, MAX_PICTURES);
+  readonly over = new FireLayer(OVER_FUEL, MAX_OVER);
   private readonly underBox = new Container();
   private readonly overBox = new Container();
   private readonly free: CardLightMesh[] = [];
   private offs: (() => void)[] = [];
-  constructor() { this.underBox.addChild(this.under.mesh); this.give(this.make()); }
-  private make(): CardLightMesh { const m = new CardLightMesh(); this.overBox.addChild(m.mesh); return m; }
+  constructor() { this.underBox.addChild(this.under.mesh); this.overBox.addChild(this.over.mesh); this.give(this.make()); }
+  private make(): CardLightMesh { const m = new CardLightMesh(); this.overBox.addChildAt(m.mesh, 0); return m; } // what crosses over the cards stays on top
   take(): CardLightMesh { return this.free.pop() ?? this.make(); }
   give(m: CardLightMesh): void { m.clear(); this.free.push(m); }
   get spare(): CardLightMesh { return this.free[0]!; }
@@ -62,8 +70,8 @@ class TribeStage {
     this.underBox.scale.set(scale); this.overBox.scale.set(scale);
     this.offs = [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
   }
-  unmount(): void { for (const off of this.offs) off(); this.offs = []; this.under.clear(); }
-  destroy(): void { for (const m of this.free) m.destroy(); this.under.destroy(); this.underBox.destroy(); this.overBox.destroy(); }
+  unmount(): void { for (const off of this.offs) off(); this.offs = []; this.under.clear(); this.over.clear(); }
+  destroy(): void { for (const m of this.free) m.destroy(); this.under.destroy(); this.over.destroy(); this.underBox.destroy(); this.overBox.destroy(); }
 }
 
 const pool: TribeStage[] = [];
@@ -72,16 +80,19 @@ const live = new Set<Play>();
 export const tribeBuffsLive = (): number => [...live].reduce((n, p) => n + p.runs.length, 0);
 
 const STEP = 1000 / 120;
+type Pose = ReturnType<TribeArt['pose']['at']>;
+const HOME: Pose = { s: 1, y: 0 };
 const moves = new Map<string, { frames: Keyframe[]; ms: number }>();
 /** How a card swells, sampled once per look: `scale` and `translate` alone, so the compositor runs it. `sliding`: the row is moving
- *  the card, and owns its `translate`. */
-function moveOf(look: TribeLook, self: boolean, scale: number, sliding: boolean): { frames: Keyframe[]; ms: number } {
-  const key = `${look}|${sliding ? 's' : ''}${self ? 'giver' : scale.toFixed(3)}`, had = moves.get(key);
+ *  the card, and owns its `translate`. `d`: which side of the giver it stands on, so which way it leans. */
+function moveOf(look: TribeLook, self: boolean, scale: number, sliding: boolean, d = 1): { frames: Keyframe[]; ms: number } {
+  const key = `${look}|${sliding ? 's' : ''}${self ? 'giver' : scale.toFixed(3)}|${d}`, had = moves.get(key);
   if (had) return had;
   const art = TRIBE_ART[look], from = self ? 0 : art.pose.from, ms = self ? art.src.to : art.pose.to - from, n = Math.max(1, Math.round(ms / STEP));
   const frames = Array.from({ length: n + 1 }, (_, i): Keyframe => {
-    const b = from + (ms * i) / n, p = i === n ? { s: 1, y: 0 } : self ? { s: art.src.at(b), y: 0 } : art.pose.at(b);
-    return sliding ? { scale: p.s.toFixed(4) } : { scale: p.s.toFixed(4), translate: `0px ${toStage(p.y * scale).toFixed(2)}px` };
+    const b = from + (ms * i) / n, p: Pose = i === n ? { s: 1, y: 0, lean: self ? undefined : art.pose.at(b).lean } : self ? { s: art.src.at(b), y: 0 } : art.pose.at(b);
+    const lean = p.lean === undefined ? {} : { rotate: `${(p.lean * d).toFixed(4)}rad` };
+    return sliding ? { scale: p.s.toFixed(4), ...lean } : { scale: p.s.toFixed(4), translate: `0px ${toStage(p.y * scale).toFixed(2)}px`, ...lean };
   });
   const made = { frames, ms };
   moves.set(key, made);
@@ -95,7 +106,7 @@ function open(scale: number, speed: number, shop: boolean): Play {
   const pen = new Pen();
   let done = false, wall: ReturnType<typeof setTimeout> | null = null;
   const play: Play = {
-    shop, stage, t: 0, scale, speed, runs: [], pictures: new Map(),
+    shop, stage, t: 0, scale, speed, runs: [], rows: new Set(), numbers: [], pictures: new Map(),
     arm: () => { if (wall) clearTimeout(wall); wall = setTimeout(() => play.end(), 6000 / Math.min(1, speed)); }, // a hidden tab stops the frame clock
     end: () => {
       if (done) return;
@@ -114,51 +125,86 @@ function open(scale: number, speed: number, shop: boolean): Play {
     play.t += dt * rate;
     play.runs = play.runs.filter((r) => { if (play.t - r.from < r.end) return true; free(play, r); return false; });
     if (play.runs.length === 0) { play.end(); return; }
-    const { under } = stage;
-    under.buf.reset();
-    pen.buf = under.buf;
+    const { under, over } = stage;
+    under.buf.reset(); over.buf.reset();
     let painting = true;
     for (const r of play.runs) {
       const t = play.t - r.from, art = TRIBE_ART[r.look];
       follow(play, r);
       beats(play, r, t);
       pen.set = art.set;
+      pen.buf = under.buf;
+      pen.on(r.row.S);
       if (r.gone) { halo(pen, r.row.S, 1.6, 0.4, 0.6 * Math.exp(-t * 0.008)); pulse(pen, t, r.row.S, 1.5, 300, 0.6); }
       art.draw(pen, t, r.row);
+      if (art.over) { pen.buf = over.buf; art.over(pen, t, r.row); }
       for (const m of [r.giver, ...r.allies.values()]) {
-        const { mesh, card, node } = m;
-        if (!mesh || !card) continue;
+        const { mesh, follow: at, node } = m;
+        if (!mesh || !at) continue;
         if (!m.painted) { // one card is copied per frame, the soonest reached first; its light starts well after
-          if (!painting || !cardReady(card.el)) continue;
-          const shape = frameShape(card.el);
+          const { card } = at;
+          if (!painting || !cardReady(card)) continue;
+          const shape = frameShape(card);
           if (shape === 'loading' && t < node.hit + 80) continue; // a frame not seen lately: decoding, a frame or two
           painting = false; m.painted = true;
-          let pic = play.pictures.get(card.el);
-          if (pic === undefined) { pic = paintCard(card.el, true, levelBox(card.el, card.tilt), shape === 'loading' ? null : shape); play.pictures.set(card.el, pic); }
+          let pic = play.pictures.get(card);
+          if (pic === undefined) { pic = paintCard(card, true, levelBox(card, at.now.tilt), shape === 'loading' ? null : shape); play.pictures.set(card, pic); }
           mesh.setCard(pic, pixiFx.renderer);
+        } else if (painting && !m.pictured && m !== r.giver) { // the card's own picture, to bend: if it is not decoded in time, only light passes
+          const art = frameShape(at.card), own = artPicture(at.card);
+          if (own !== 'loading' && art !== 'loading') { painting = false; m.pictured = true; mesh.setPicture(paintCard(at.card, false, levelBox(at.card, at.now.tilt), art, own), pixiFx.renderer); }
+          else if (t > node.hit) m.pictured = true;
         }
         const l = noLight(), self = m === r.giver;
         if (self) art.giver?.(l, t); else art.ally(l, t - node.hit);
-        const b = t - node.hit, p = self ? { s: art.src.at(t), y: 0 } : b < art.pose.from || b > art.pose.to ? { s: 1, y: 0 } : art.pose.at(b);
-        mesh.mesh.rotation = card.tilt;
-        mesh.draw(node.x, node.y + p.y, node.k * p.s, self ? art.set : node.set, l, node.i);
+        const b = t - node.hit, p: Pose = self ? { s: art.src.at(t), y: 0 } : b < art.pose.from || b > art.pose.to ? HOME : art.pose.at(b);
+        const { off } = node;
+        mesh.mesh.rotation = at.now.tilt + (p.lean ?? 0) * node.d;
+        mesh.draw(node.x + off!.dx, node.y + off!.dy + p.y, node.k * off!.s * p.s, self ? art.set : node.set, l, node.i);
       }
     }
     under.commit();
+    if (over.buf.n > 0) keepNumbers(play);
+    over.commit();
   });
   live.add(play);
   return play;
 }
+/** Where every Attack and Health of the row is right now: nothing that crosses over the cards is drawn there. */
+function keepNumbers(play: Play): void {
+  const holes = play.stage.over.holes;
+  if (!holes) return;
+  let n = 0;
+  for (const { follow: f, x, y, r } of play.numbers) {
+    if (n >= MOST_NUMBERS || f.gone) continue;
+    const { now } = f.update(), k = now.s / play.scale, C = Math.cos(now.tilt) * k, S = Math.sin(now.tilt) * k;
+    holes.set([now.x / play.scale + C * x - S * y, now.y / play.scale + S * x + C * y, r * k, 0], n * 4);
+    n += 1;
+  }
+  if (n < MOST_NUMBERS) holes[n * 4 + 2] = 0;
+}
+/** The numbers of the row this card stands in, measured once. */
+function readNumbers(play: Play, el: Element | null): void {
+  const row = el?.closest('.row');
+  if (!row || play.rows.has(row)) return;
+  play.rows.add(row);
+  for (const card of row.querySelectorAll('.card')) {
+    const f = CardFollow.of(card);
+    if (!f) continue;
+    const { now } = f, box = levelBox(card, now.tilt), C = Math.cos(-now.tilt) / now.s, S = Math.sin(-now.tilt) / now.s;
+    const mid = box(card.querySelector('.cinner') ?? card), ox = mid.left + mid.width / 2 - now.x, oy = mid.top + mid.height / 2 - now.y;
+    for (const b of card.querySelectorAll('.badge.atk, .badge.hp')) {
+      const q = box(b), dx = q.left + q.width / 2 - mid.left - mid.width / 2, dy = q.top + q.height / 2 - mid.top - mid.height / 2;
+      if (q.width > 0) play.numbers.push({ follow: f, x: dx / now.s + C * ox - S * oy, y: dy / now.s + S * ox + C * oy, r: (q.width / 2 / now.s) * 1.12 });
+    }
+  }
+}
 const free = (play: Play, r: Run): void => { for (const m of [r.giver, ...r.allies.values()]) if (m.mesh) { play.stage.give(m.mesh); m.mesh = null; } };
 
-/** A row closing up over a fallen or a sold minion, or opening for a new one, carries its light along. */
+/** Every card of the buff carries its light along: a row closing up, a lunge, a knock, the pointer. */
 function follow(play: Play, r: Run): void {
   for (const m of [r.giver, ...r.allies.values()]) {
-    if (!m.slide) continue;
-    const x = m.x0 + m.slide() / play.scale;
-    if (Math.abs(x - m.node.x) < 0.5) continue;
-    m.node.x = x; r.row.key += 1;
-    if (m !== r.giver) m.node.gap = Math.abs(x - r.row.S.x);
+    if (m.follow) offFrom(m.node.off!, m.follow.update().now, m.node, play.scale);
   }
 }
 /** What happens once, on its moment: the sound and the giver's swell as it starts, and each ally's as it is reached. */
@@ -167,25 +213,25 @@ function beats(play: Play, r: Run, t: number): void {
     r.begun = true;
     r.sound = sfx.tribeBuff(r.look, play.speed, r.first);
     const el = r.giver.el;
-    if (el && TRIBE_ART[r.look].src.to > 0) { const m = moveOf(r.look, true, play.scale, isSliding(el)); moveCard(el, m.frames, m.ms, play.speed); }
+    if (el && TRIBE_ART[r.look].src.to > 0) { const m = moveOf(r.look, true, play.scale, isSliding(el)); r.giver.follow?.own(moveCard(el, m.frames, m.ms, play.speed)); }
   }
   for (const m of r.allies.values()) {
     if (m.moved || t < m.node.hit + TRIBE_ART[r.look].pose.from) continue;
     m.moved = true;
     if (!m.el) continue;
-    const v = moveOf(r.look, false, play.scale, isSliding(m.el));
-    moveCard(m.el, v.frames, v.ms, play.speed);
+    const v = moveOf(r.look, false, play.scale, isSliding(m.el), m.node.d);
+    m.follow?.own(moveCard(m.el, v.frames, v.ms, play.speed));
   }
 }
 
 const TRIBE_ATTR = (el: Element | null): Tribe => ((el?.matches('[data-tribe]') ? el : el?.querySelector('[data-tribe]'))?.getAttribute('data-tribe') ?? 'neutral') as Tribe;
-interface Spot { p: Placed | null; x: number; y: number; w: number; home: boolean }
+interface Spot { x: number; y: number; w: number }
 /** Where a card is in its slot, whatever it is doing right now. */
 function spotOf(e: TribeEnd): Spot {
   const p = e.el ? place(e.el) : null;
-  if (!e.el || !p || !(p.w > 0)) return { p: null, x: e.x, y: e.y, w: 0, home: false };
-  const r = e.el.getBoundingClientRect(), dx = r.left + r.width / 2 - e.x, dy = r.top + r.height / 2 - e.y;
-  return { p, x: p.x - dx, y: p.y - dy, w: p.w, home: Math.hypot(dx - (e.slid ?? 0), dy) < 0.12 * p.w };
+  if (!e.el || !p || !(p.w > 0)) return { x: e.x, y: e.y, w: 0 };
+  const r = e.el.getBoundingClientRect();
+  return { x: p.x - (r.left + r.width / 2 - e.x), y: p.y - (r.top + r.height / 2 - e.y), w: p.w };
 }
 /** The answer alone, from where the two stand: ms at 1x until the ally is reached. Null: they do not share a row (the ribbon plays). */
 function reach(look: TribeLook, a: Spot, b: Spot): { hit: number; scale: number } | null {
@@ -226,23 +272,29 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   const play = [...live].find((p) => p.speed === speed && p.shop === (o.shop === true) && Math.abs(p.scale - scale) / p.scale < 0.04) ?? open(scale, speed, o.shop === true);
   if (play.runs.length >= MOST) return null;
   const k = play.scale, art = TRIBE_ART[o.look];
-  const member = (e: TribeEnd, s: Spot, i: number, hit: number, d: number, set: number): Member => ({
-    node: { x: s.x / k, y: s.y / k, k: s.w > 0 ? s.w / TRIBE_CARD_W / k : 1, i, hit, d, gap: Math.abs(s.x - a.x) / k, set },
-    el: e.el, card: s.home ? s.p : null, mesh: null, painted: false, moved: false, slide: o.shop ? (e.el ? () => toScreen(slideLeft(e.el!)) : null) : followSlot(e.el), x0: s.x / k,
-  });
+  const member = (e: TribeEnd, s: Spot, i: number, hit: number, d: number, set: number): Member => {
+    const f = CardFollow.of(e.el), w = f?.w ?? s.w;
+    return {
+      node: { x: (f?.x0 ?? s.x) / k, y: (f?.y0 ?? s.y) / k, k: w > 0 ? w / TRIBE_CARD_W / k : 1, i, hit, d, gap: Math.abs(s.x - a.x) / k, set, off: atHome() },
+      el: e.el, follow: f, mesh: null, painted: false, pictured: !art.bends || play.runs.length >= FULL || LITE_ART, moved: false,
+    };
+  };
   const giver = member(o.from, a, 9, 0, 1, art.set);
-  if (giver.card && art.giver) giver.mesh = play.stage.take();
+  if (giver.follow && art.giver) giver.mesh = play.stage.take();
   const run: Run = {
     look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), gone: o.from.el === null, begun: false, sound: null,
     row: { S: giver.node, T: [], ln: o.enemy ? 1 : -1, lite: play.runs.length >= FULL, key: 0 },
   };
   play.runs.push(run);
   play.arm();
+  const cross = (el: Element | null): void => { if (art.over) readNumbers(play, el); };
+  cross(o.from.el);
   return (t, spot, hit) => {
     const uid = t.to.uid ?? `${Math.round(spot.x)}`;
     if (run.allies.has(uid) || !play.runs.includes(run)) return;
     const m = member(t.to, spot, 0, hit, spot.x >= a.x ? 1 : -1, o.look === 'paragon' ? setOf(TRIBE_ATTR(t.to.el)) : art.set);
-    if (m.card) m.mesh = play.stage.take();
+    if (m.follow) m.mesh = play.stage.take();
+    cross(t.to.el);
     // the soonest reached are painted first, and every ally keeps its number from left to right
     run.allies = new Map([...run.allies, [uid, m] as const].sort((p, q) => p[1].node.hit - q[1].node.hit));
     run.row.T = [...run.allies.values()].map((v) => v.node).sort((p, q) => p.x - q.x);
@@ -260,7 +312,7 @@ function boardEnd(uid: string | null | undefined, el: Element | null, at: { x: n
   const slid = el ? toScreen(slideLeft(el)) : 0;
   // `at` was read off the card where the slide has it, unless the card carries a transform (then it is already its slot).
   const drawn = slid !== 0 && getComputedStyle(el!).transform === 'none';
-  return { uid: uid ?? null, el, x: at.x - (drawn ? slid : 0), y: at.y, slid };
+  return { uid: uid ?? null, el, x: at.x - (drawn ? slid : 0), y: at.y };
 }
 /** A Shop gain (any Shop phase): the ends are looked up on your board. Null when the ally is not on it. */
 export function askTribeShop(look: TribeLook, source: { x: number; y: number }, target: { x: number; y: number }, uids: { source?: string | null; target?: string | null }): number | null {
@@ -271,7 +323,7 @@ export function askTribeShop(look: TribeLook, source: { x: number; y: number }, 
 /** Start and End of Turn hand each number over themselves: play the giver's effect for this ally and withhold the gain until it is
  *  reached. False when the giver has no tribe effect, or the two are not on your board (the caller plays its own). */
 export function tribeHold(from: { cardId: string; uid: string }, source: { x: number; y: number } | null, target: { x: number; y: number }, uid: string, attack: number, health: number): boolean {
-  const look = lookOf(from.cardId), a = Math.max(0, attack), h = Math.max(0, health);
+  const look = buffLookOf(from.cardId, true), a = Math.max(0, attack), h = Math.max(0, health);
   if (!look || !source || from.uid === uid || a + h <= 0) return false;
   const at = askTribeShop(look, source, target, { source: from.uid, target: uid });
   if (at === null) return false;
@@ -301,7 +353,7 @@ export function warmTribeBuffs(): void {
   sfx.warmTribeBuffs();
   pixiFx.onRendererReady((renderer, slot) => {
     if (slot === 'above') return;
-    setTimeout(() => { if (slot === 'under') stage().under.link(renderer); else stage().spare.link(renderer); }, 0);
+    setTimeout(() => { if (slot === 'under') stage().under.link(renderer); else { stage().spare.link(renderer); stage().over.link(renderer); } }, 0);
   });
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearTribeBuffs); });
 }

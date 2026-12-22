@@ -2174,12 +2174,16 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner follow-up 2026-10-03 (gate)', quote: 'if either tribe is in a set it should be offered. categorize it as a dragon and/or spirit rune' },
       { kind: 'owner-chat', ref: 'Owner follow-up 2026-10-03 (pool, name)', quote: 'Epic. Rune of Drakko' },
       { kind: 'owner-chat', ref: 'Owner rework 2026-10-03', quote: "for drakko - it SHOULD triple with regular drakkos. sorry, reword the rune a bit. It should be Get a Drakko. Drakko is a Dragon/Spirit this game. this makes all drakkos in shop and everywhere a dragon/spirit. it isnt a new minion, it's just a drakko that has new types." },
-      { kind: 'code', ref: 'packages/sim/src/state.ts RunState.cardTribes; packages/sim/src/recruit.ts defIsTribe / hasRunTribe / syncRunTribes; packages/core/src/combat/minion.ts foldTribes' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts RunState.cardTribes; packages/sim/src/recruit.ts defIsTribe / hasRunTribe / syncRunTribes; packages/core/src/combat/minion.ts foldTribes; packages/ui/src/Recruit.tsx shopView and packages/ui/src/instView.ts (the Auras a card shows)' },
+      { kind: 'owner-chat', ref: 'Owner ask 2026-12-21', quote: 'fix the Rune of Drakko buy aura display too' },
     ],
     contentIds: ['rune_drakko', 'drummer'],
     cardText: 'Get a **Drakko**. **Drakko** is a **Dragon** and a **Spirit** this game.',
-    currentBehaviour: 'Conforms (built with the rune, 2026-10-03).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeDrakko.test.ts'], lastVerifiedAt: '2026-10-03' },
+    currentBehaviour:
+      'Conforms (built with the rune, 2026-10-03). Until 2026-12-21 the Shop card, and the Undead Aura shown on the board and '
+      + 'in hand, did not read a type the run gave a card, so its Auras were paid and not shown. No player could meet it: the rune gives '
+      + 'Dragon and Spirit, which have no buy Aura (Undead and Beast do).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeDrakko.test.ts', 'packages/ui/src/goldenOfferStats.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-RUNESLOT-02',

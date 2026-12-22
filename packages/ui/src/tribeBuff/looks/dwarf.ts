@@ -20,8 +20,10 @@ function gleam(e: Pen, t: number, c: Node, H: number, i: number, d: number): voi
 export const dwarf: TribeArt = {
   set: SET.gold,
   draw(e, t, X) {
+    e.on(X.S);
     gleam(e, t, X.S, 60, 9, 1);
     for (const c of X.T) {
+      e.on(c);
       const b = t - c.hit - 140;
       aura(e, b, c, 0.2, 500, 0.58, 0.6);
       for (let z = 0; z < 2; z++) { // two soft gold bands roll out past the aura, one behind the other

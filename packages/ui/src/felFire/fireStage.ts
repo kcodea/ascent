@@ -3,6 +3,7 @@
  * compositor runs alone. Both are given back by whoever took them.
  */
 import { Container } from 'pixi.js';
+import { noteMove } from '../cardMoves';
 import { pixiFx } from '../pixiFx';
 import { FEL, FireLayer, type Fuel } from './fireMesh';
 
@@ -53,6 +54,7 @@ export function moveCard(el: Element | null, frames: Keyframe[], ms: number, spe
   if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== 'function') return null;
   try {
     const a = (el as HTMLElement).animate(frames, { duration: ms / speed, easing: 'linear', fill });
+    noteMove(el, a, frames[0]);
     hold(el as HTMLElement, 1);
     const off = (): void => { a.onfinish = a.oncancel = null; hold(el as HTMLElement, -1); };
     a.oncancel = off;

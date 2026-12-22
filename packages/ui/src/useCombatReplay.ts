@@ -3406,7 +3406,7 @@ export function useCombatReplay(
         steppedStrikes.set(c.target, strikes);
         continue;
       }
-      const look = sourceless ? null : tribeLookFor(cardId, { ancient });
+      const look = sourceless ? null : tribeLookFor(cardId, { ancient, fight: true, arrived: c.arrived });
       const strikeMs = fireBuffFx({
         source: sc,
         target: tc,
@@ -3415,6 +3415,7 @@ export function useCombatReplay(
         uids: { source: c.source, target: c.target },
         ...(intensity < 1 ? { intensity } : {}),
         ancient,
+        arrived: c.arrived,
         ...(look ? { fight: tribeEnds(c.source, c.target) } : {}),
       });
       const gifts = giftStrikes.get(c.target) ?? [];
@@ -3490,7 +3491,7 @@ export function useCombatReplay(
     const lookOfCast = (c: BuffCast): TribeLook | null => {
       const giver = cardIds.get(c.source);
       if (!giver || c.spellId || grins(c) || isSoulBuff(c, cardIds) || sourceBuffDefFor(giver) !== null) return null;
-      return tribeLookFor(giver, { ancient: ancientOfLabel(c.label, undefined) });
+      return tribeLookFor(giver, { ancient: ancientOfLabel(c.label, undefined), fight: true, arrived: c.arrived });
     };
     const always = (c: BuffCast): boolean => grins(c) || lookOfCast(c) !== null;
     const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !always(x)).length), strideMs);
@@ -4134,7 +4135,7 @@ export function useCombatReplay(
         for (let i = beat.start; i < beat.end && !fell; i++) { const e = events[i]; fell = e?.type === 'death' && e.target === p.uid; }
         const delayMs = beat.primary.type === 'attack' ? POP_SWING.at
           : fell ? (beat.deathWaitMs ?? 0) + (attackerOfImpact(beats, beatIdx - 1) === p.uid ? POP_HOME_MS : 0) : 0;
-        playPop({ ...p, giver: { x: at.cx, y: at.cy }, cardW: (widths[widths.length >> 1] ?? at.w) * CARD_FRAME, foeY: foes[foes.length >> 1] ?? null, fell, speed: combatSpeedRef.current, delayMs });
+        playPop({ ...p, giver: { x: at.cx, y: at.cy }, unit: fell ? null : findEl(p.uid), cardW: (widths[widths.length >> 1] ?? at.w) * CARD_FRAME, foeY: foes[foes.length >> 1] ?? null, fell, speed: combatSpeedRef.current, delayMs });
         consequenceLedgerRef.current.note(performance.now(), (delayMs + p.fires[p.fires.length - 1]!.at + POP.gone) / combatSpeedRef.current);
       }
     }

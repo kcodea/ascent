@@ -1583,20 +1583,32 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-TRIBE-BUFF-01',
-    title: 'Tribe buff effects: a Dwarf, Demon, Spirit, Mech, Neutral or all-types minion that buffs its allies plays its own tribe\'s effect, once for the whole row',
+    title: 'Tribe buff effects: a Dwarf, Demon, Spirit, Mech, Neutral, Dragon, Beast or all-types minion that buffs its allies plays its own tribe\'s effect, once for the whole row',
     statement:
       'When a minion gives its allies stats and has no effect of its own, the buff plays the effect of its tribe: Dwarf "Polish", Demon "Smoke Pact", Spirit "Ribbon on Still Water", Mech "Signal Out" '
-      + '(its giver has a soft blurred pulse, not a ring), Neutral "From Below", and an all-types minion (Paragon, Standard Bearer) "Aurora Braid", which lights each ally in that ally\'s own tribe\'s color. '
-      + 'It is drawn once for each giver and moment, for the whole row, nearest ally first, about a second long, on the table under the cards: it never covers a stat number and never darkens the board. '
+      + '(its giver has a soft blurred pulse, not a ring), Neutral "From Below", Dragon "Uncoil", Beast "Pack Run", and an all-types minion (Paragon, Standard Bearer) "Aurora Braid", which lights each ally in that ally\'s own tribe\'s color '
+      + 'with only a thin pale line in it, never washed out white. Armadiyo plays "Green Lights": from his last place when his Echo goes off as he dies, from where he stands when it goes off while he lives, '
+      + 'every time it goes off, and a Beast summoned after it takes its share the way it always has. "Soft Breath" (Dragon) and "Green Lights" (Beast) are spare looks: ONE table in the code says which '
+      + 'look each tribe and each named card plays, and the Dev menu can switch a tribe between its two on the developer\'s own screen; players only ever see the table. '
+      + 'Uncoil\'s coils and aura never open into points, spikes, stars or swirls, and its ripple bends the card\'s own picture softly (the table under it does not bend). '
+      + 'It is drawn once for each giver and moment, for the whole row, nearest ally first, about a second long, on the table under the cards; what crosses over the cards (Uncoil\'s tendrils, Armadiyo\'s lights) '
+      + 'is cut out round every Attack and Health of the row, so it never covers a stat number, and nothing darkens the board. '
       + 'Each ally\'s number goes up exactly when the effect reaches that ally, once per gift. Another gift, or another giver, plays over the first; it never waits, and a fight is no longer for it. '
       + 'It is the same in the Shop, at Start and End of Turn and in combat, on both sides, and a minion that just died gives from its last place. A Skip ends on the same numbers. '
-      + 'Beast, Dragon, Undead, Kobold and Celestial keep the ribbon until each has an approved effect; every minion with an effect of its own keeps it, and so do Ancients. Runes, quests, hero powers and other '
+      + 'Undead, Kobold and Celestial keep the ribbon until each has an approved effect; every minion with an effect of its own keeps it (in the Shop, a Shop buff effect such as Broodfire\'s fire or '
+      + 'Kennelmaster\'s bite; a card whose own effect is the Shop\'s only plays its tribe\'s in a fight), and so do Ancients. Runes, quests, hero powers and other '
       + 'sources that are not minions keep the gold trail. A ribbon that links one Shout to the next is not a buff and stays. '
       + 'Each play has one sound however many allies it reaches; two on one moment are heard once, and a pile of them is softened and capped.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page, with the six effects locked', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Paragon)', quote: 'the paragon effect feels extremely heavy on the glow effects, its hard to see the colors coming through' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Dragon)', quote: 'lock in uncoil and build it for dragons' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Soft Breath)', quote: 'can we also wire in soft breath as another option to use? for now we will default to uncoil, but i want to have that one avilable to use as well' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Armadiyo)', quote: 'and what about the armadiyo effect we nailed down? is that built as well? that could serve as another option for general beaset tribe buff stuff' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Beast)', quote: 'lock in pack run with the "before" sound effect' },
+      { kind: 'fix-pr', ref: 'PR #3283 (claude/fx-move-with-card): Paragon colors, Uncoil, Soft Breath, Green Lights, Pack Run, the look table and the Dev switch; packages/ui/src/tribeBuff/tribeTiming.ts (TRIBE_LOOK, CARD_LOOK, TRIAL_LOOK), looks/uncoil.ts, looks/softBreath.ts, looks/greenLights.ts, looks/packRun.ts, tribeFx.ts (over layer, numbers kept clear), choreo/channels/buffCast.ts (arrived), TribeBuffLooks.tsx' },
       { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeTiming.ts (lookOf, tribeHitAt); packages/ui/src/tribeBuff/looks/ (one file per tribe); packages/ui/src/tribeBuff/tribeFx.ts (askTribe, tribeHold); packages/ui/src/tribeBuff/tribeMix.ts; packages/ui/src/buffFxRender.ts (tribeLookFor, fireBuffFx); packages/ui/src/useCombatReplay.ts (fireBuffChain); packages/ui/src/Recruit.tsx (holds); packages/ui/src/choreo/bindings.json (Paragon and Standard Bearer)' },
     ],
     contentIds: ['n2_paragon', 'n2_standardbearer'],
@@ -1605,7 +1617,10 @@ export const ORDERING_RULES: GameRule[] = [
       + 'the withheld number at Start and End of Turn and the sound mix and pile limits are pinned by the test. The combat hooks were checked on filmed frames of the real game, not by a test: a fight for Dwarf, Demon, '
       + 'Spirit, Mech and Paragon, a fallen giver and the enemy side, and the Shop for Dwarf, Neutral and Spirit. An ally in another row than its giver keeps the ribbon. The third play in a row at once is drawn '
       + 'lighter and past six no more are drawn; the numbers are never affected. Fight length measured within 1% with and without it at 1x (four seeded fights). '
-      + 'That Neutral means minions only was the build\'s reading, reported to the owner as a choice to change.',
+      + 'That Neutral means minions only was the build\'s reading, reported to the owner as a choice to change. '
+      + 'From 2026-12-21 (PR #3283): Dragons, Beasts and Armadiyo as above, pinned by the test (who plays what, the table and the Dev switch, a Broodfire in a fight, the Beast that arrives after the Echo, '
+      + 'the numbers cut out of what crosses over the cards, the picture budget of both surfaces, the sounds); the looks were compared frame by frame with the concept strips and filmed in the real game: '
+      + 'Brood Whelp in the Shop, Dragons and Beasts in a fight, Armadiyo dying, alive, beside Sylus and on the enemy side. Soft Breath is on no card yet.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
@@ -1715,5 +1730,29 @@ export const ORDERING_RULES: GameRule[] = [
       + 'What they give the Shop, and when it gets it, did not change. With Rune of the Display Case, Market Tormentor\'s pop-up shows the right-most minion only, not the left-most as well. '
       + 'The real rows stand closer together than the sketch\'s, so the pop-up overlaps the top of a giver that is still standing. Its medallions are drawn over the skull burst and the damage number.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopStir/fightPops.test.ts', 'packages/ui/src/shopStir/fightSources.test.ts', 'packages/core/src/combat/shopSlotSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-FX-CARD-FOLLOW-01',
+    title: 'A card effect moves with its card: what is drawn on a card stays on it, and what joins two cards stays on both',
+    statement:
+      'An effect that belongs to a card is drawn where that card is on screen at that moment, not where it stood when the effect began. Rims, auras, rings, gleams, light on the card and landings go with their card '
+      + 'through a lunge and its return, a knock-back, a close-up, a slide of the row, a lift under the pointer, a reorder and a drag in the Shop, with its lean and its size. It holds for the giver and for every minion it reaches, on both sides. '
+      + 'A ribbon, tendril, trail or wisp between two cards keeps an end on each while either moves, and a pop-up over a card stays over it. '
+      + 'What belongs to the board stays put, such as the light on the Shop\'s side of the board and Squatimus\'s waves along the row. '
+      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, after playing the build with the tribe buff effects', quote: 'i noticed that the new dwarf tribe effect doesnt move with the card. this is a must on all of these effects' },
+      { kind: 'code', ref: 'packages/ui/src/cardFollow.ts (CardFollow); packages/ui/src/cardMoves.ts (noteMove); packages/ui/src/cardCarry.ts (carry, span, along); packages/ui/src/felFire/fireMesh.ts (FireBuf.on, along, free)' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeFx.ts; packages/ui/src/shopStir/stirFx.ts; packages/ui/src/shopStir/fightFx.ts; packages/ui/src/overflow/overflowFx.ts; packages/ui/src/dawnclawWrap/wrapFx.ts; packages/ui/src/jensenGift/giftFx.ts; packages/ui/src/sylusEcho/echoFx.ts; packages/ui/src/drakkoBeat/beatFx.ts; packages/ui/src/chronosDraw/drawFx.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-21 (claude/fx-move-with-card). PARTIAL. It covers the six tribe buffs, the Shop mist and its pop-up in a fight, Overflow, and the earlier effects of Dawnclaw, Jensen & Fi, Sylus, Drakko and Chronos. '
+      + 'The tests pin where the helper says a card is (lunge, lean, size, drag, a card that left, no layout read once it has its place), that every picture of the tribe, mist and Overflow effects goes with a moved card, and that Squatimus\'s waves do not. '
+      + 'The rest was checked in the real game: the helper against the browser\'s own answer on every frame of a fight (within 3 px) and of a hover, a reorder and a drag in the Shop (within 1 px), and films of a Dwarf giver and target lunging, '
+      + 'a target knocked back, a row closing up, both sides, an Overflow payment, the pop-up and a Shop minion dragged as the mist lands. Brakka\'s cut is his attack: it moves his card itself and places its picture by that. '
+      + 'Effects authored in the workbench are not covered: they aim at the settled slot (R-BUFFFX-02).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardFollow.test.ts', 'packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
 ];

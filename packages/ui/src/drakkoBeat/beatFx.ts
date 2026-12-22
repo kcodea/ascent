@@ -3,14 +3,11 @@
  * again, in a fight, in the Shop, at Start and End of Turn, on both sides. The picture is `beatDraw.ts` and `auraMesh.ts`. What
  * the Shout then does is not drawn here: it plays as it always does, `BEAT.payout` after his first thump.
  */
-import gsap from 'gsap';
+import { CardFollow } from '../cardFollow';
 import { pixiFx } from '../pixiFx';
 import { DRUM_ROSE } from '../felFire/fireMesh';
 import { FireStage, moveCard } from '../felFire/fireStage';
-import { cardCentre, cardReady, frameBox, levelBox, paintCard } from '../shardStream/cardCut';
-import { slideLeft } from '../rowSlide';
-import { followSlot } from '../slotFollow';
-import { toScreen } from '../stage';
+import { cardReady, levelBox, paintCard } from '../shardStream/cardCut';
 import { sfx, type SfxHandle } from '../sfx';
 import { AuraMesh } from './auraMesh';
 import { auraAt, drakkoScale, drawBeat, newAura, THUMP_MS, type Spot } from './beatDraw';
@@ -40,60 +37,25 @@ export interface Slot { cx: number; cy: number; w: number }
  *  of a move is found from there), or where it last stood when it is gone. */
 export interface BeatEnd { unit: Element | null; slot?: Slot | null }
 
-const num = (el: Element, p: string): number => Number(gsap.getProperty(el, p)) || 0;
-/** Where a Shop card rests, whatever is moving it right now. */
-function shopSlot(el: HTMLElement): Slot | null {
-  const p = el.offsetParent?.getBoundingClientRect();
-  return p ? { cx: p.left + toScreen(el.offsetLeft + el.offsetWidth / 2), cy: p.top + toScreen(el.offsetTop + el.offsetHeight / 2), w: toScreen(el.offsetWidth) } : null;
-}
-
-/**
- * A card, followed. It is measured ONCE; after that where it is comes from what moves it: its row's own slide (`followSlot` in a
- * fight, `slideLeft` in the Shop) and the move GSAP is writing on it (a lunge, a leap), each read from its own clock. Layout is read
- * again only when a card joins or leaves its Shop row, once.
- */
+/** A card, followed wherever it goes (`cardFollow.ts`), in the picture's own units. One that has left the board stays at its slot. */
 export class Tracked {
-  readonly spot: Spot = { x: 0, y: 0, k: 1 };
+  readonly spot: Spot;
   tilt = 0;
   moving = false;
-  private readonly slide: (() => number) | null;
-  private readonly row: Element | null;
-  private kids = 0;
-  private left = 0;
-  private constructor(readonly card: Element | null, private readonly unit: Element | null, private x: number, private readonly y: number, readonly w: number) {
-    this.row = unit?.closest('.unit') ? null : unit?.closest('.row') ?? null;
-    if (this.row) { this.kids = this.row.childElementCount; this.left = (unit as HTMLElement).offsetLeft; }
-    this.slide = this.row ? () => toScreen(slideLeft(unit!)) : followSlot(unit);
-  }
+  private constructor(readonly card: Element | null, private readonly at: CardFollow | null, private readonly rest: { x: number; y: number }, readonly w: number) { this.spot = { ...rest, k: 1 }; }
   static of({ unit, slot }: BeatEnd): Tracked | null {
-    const card = unit && (unit.querySelector('.card') ?? unit);
-    if (unit && card) {
-      const m = /^matrix\(([^,]+),([^,]+)/.exec(getComputedStyle(unit).transform), tilt = m ? Math.atan2(+m[2]!, +m[1]!) : 0;
-      const f = frameBox(card, levelBox(card, tilt));
-      if (f) {
-        const c = cardCentre(f), r = unit.getBoundingClientRect(), k = m ? Math.hypot(+m[1]!, +m[2]!) || 1 : 1;
-        // The middle of its frame sits a little off the middle of its box: that offset is the card's own, so it shrinks with it.
-        const at = slot ?? (unit.closest('.unit') ? null : shopSlot(unit as HTMLElement)) ?? { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
-        return new Tracked(card, unit, at.cx + (c.x - (r.left + r.width / 2)) / k, at.cy + (c.y - (r.top + r.height / 2)) / k, f.w / k);
-      }
-    }
-    return slot ? new Tracked(null, null, slot.cx, slot.cy, 0) : null;
+    const rest = slot ? { x: slot.cx, y: slot.cy } : null, at = CardFollow.of(unit, rest);
+    if (at) return new Tracked(at.card, at, { x: at.x0, y: at.y0 }, at.w);
+    return rest ? new Tracked(null, null, rest, 0) : null;
   }
+  /** This move of its card is the effect's own, and already in its picture. */
+  own(a: Animation | null): Animation | null { return this.at ? this.at.own(a) : a; }
   /** Bring `spot` up to now, in the picture's units. */
   update(scale: number): void {
-    const el = this.unit, own = el && (el as unknown as { _gsap?: unknown })._gsap && el.isConnected ? el : null;
-    const dx = own ? toScreen(num(own, 'x')) : 0, dy = own ? toScreen(num(own, 'y')) : 0;
-    this.spot.k = own ? Math.abs(num(own, 'scaleX')) || 1 : 1;
-    this.tilt = own ? (num(own, 'rotation') * Math.PI) / 180 : 0;
-    this.moving = Math.hypot(dx, dy) > this.w * 0.08 || Math.abs(this.spot.k - 1) > 0.04;
-    if (this.row && this.row.childElementCount !== this.kids && el!.isConnected) {
-      const left = (el as HTMLElement).offsetLeft;
-      this.x += toScreen(left - this.left);
-      this.left = left;
-      this.kids = this.row.childElementCount;
-    }
-    this.spot.x = (this.x + (this.slide?.() ?? 0) + dx) / scale;
-    this.spot.y = (this.y + dy) / scale;
+    const now = this.at?.update().now;
+    this.spot.x = (now ?? this.rest).x / scale; this.spot.y = (now ?? this.rest).y / scale;
+    this.spot.k = now?.s ?? 1; this.tilt = now?.tilt ?? 0;
+    this.moving = this.at?.moving ?? false;
   }
 }
 
@@ -147,7 +109,7 @@ export function playSecondBeat(c: SecondBeatCall): boolean {
     stage.aura.draw(S.spot.x, S.spot.y, S.spot.k * drakkoScale(t), aura);
   });
   live.add(play);
-  moveCard(S.card, thumpKeys(), THUMP_MS, speed);
+  S.own(moveCard(S.card, thumpKeys(), THUMP_MS, speed));
   return true;
 }
 

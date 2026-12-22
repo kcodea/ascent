@@ -35,22 +35,19 @@ export function slotOffset(open: readonly number[], i: number, width: number, ga
   return before + (open[i] ?? 1) * width / 2 - total / 2;
 }
 
-interface Slot { cls: string; anim: Animation | null; closing: boolean; delay: number; dur: number }
+interface Slot { cls: string; anim: Animation | null; closing: boolean }
 
 /** A slot's animation, looked up once per class change (the class is what starts and ends it). */
 function slotOf(el: Element, cache: Map<Element, Slot>): Slot {
   const cls = el.className;
   const had = cache.get(el);
   if (had && had.cls === cls) return had;
-  const slot: Slot = { cls, anim: null, closing: false, delay: 0, dur: 1 };
+  const slot: Slot = { cls, anim: null, closing: false };
   for (const a of el.getAnimations?.() ?? []) {
     const name = (a as CSSAnimation).animationName;
     if (name !== 'dyingcollapse' && name !== 'summonexpand') continue;
-    const t = a.effect?.getComputedTiming();
     slot.anim = a;
     slot.closing = name === 'dyingcollapse';
-    slot.delay = Number(t?.delay) || 0;
-    slot.dur = Math.max(1, Number(t?.duration) || 1);
   }
   cache.set(el, slot);
   return slot;
@@ -59,8 +56,10 @@ function slotOf(el: Element, cache: Map<Element, Slot>): Slot {
 function openness(s: Slot): number {
   if (!s.anim) return 1;
   const now = s.anim.currentTime;
+  // Its timing is asked for each time: the fight's speed ramps up, and that retimes a slot already on its way.
+  const t = s.anim.effect?.getComputedTiming(), delay = Number(t?.delay) || 0, dur = Math.max(1, Number(t?.duration) || 1);
   // A finished summon has no fill: its slot is simply full. A finished death stays closed.
-  const p = now === null ? 1 : cssEase((Number(now) - s.delay) / s.dur);
+  const p = now === null ? 1 : cssEase((Number(now) - delay) / dur);
   return s.closing ? 1 - p : p;
 }
 

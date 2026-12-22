@@ -6,12 +6,14 @@
  * up, the same answer whether or not anything can be drawn. Buffs play over each other and never wait.
  */
 import { Container, type Renderer } from 'pixi.js';
+import { atHome, type Home, offFrom } from '../cardCarry';
+import { CardFollow } from '../cardFollow';
 import { pixiFx } from '../pixiFx';
 import { FireLayer } from '../felFire/fireMesh';
 import { moveCard } from '../felFire/fireStage';
 import { cardReady, CutCard, levelBox, paintCard } from '../shardStream/cardCut';
 import { onShopAction } from '../fx/actionPressure';
-import { place, type Placed } from '../thaneClang/clangFx';
+import { place } from '../thaneClang/clangFx';
 import { sfx, type SfxHandle } from '../sfx';
 import { toStage } from '../stage';
 import { frameShape, warmFrameShapes } from './frameShape';
@@ -69,8 +71,9 @@ class StirStage {
   destroy(): void { this.release(); for (const c of this.cuts) c.destroy(); for (const l of [this.aura, this.mist, this.rings]) l.destroy(); this.underBox.destroy(); this.overBox.destroy(); }
 }
 
-interface Card { el: Element; p: Placed; hit: number; cut: CutCard; painted: boolean; moved: boolean }
-interface Play { stage: StirStage; stir: Stir; t: number; begun: boolean; cards: Card[]; giver: Element | null; sound: SfxHandle | null; end: () => void }
+/** `follow`: where the card is right now (`cardFollow.ts`), and `home` its slot in the picture. */
+interface Card { el: Element; follow: CardFollow | null; home: Home; hit: number; cut: CutCard; painted: boolean; moved: boolean }
+interface Play { stage: StirStage; stir: Stir; t: number; begun: boolean; cards: Card[]; giver: Element | null; follow: CardFollow | null; sound: SfxHandle | null; end: () => void }
 
 const pool: StirStage[] = [];
 const live = new Set<Play>();
@@ -105,16 +108,20 @@ export function playStir(o: StirAsk): Map<string, number> {
   const scale = placed[0]!.p.w / STIR_CARD_W, giver = o.giver ? place(o.giver) : null;
   const own = o.giverAt ?? giver;
   const from = o.from ?? (own && { x: own.x, y: own.y - RY * 1.22 * scale }) ?? { x: window.innerWidth / 2, y: placed[0]!.p.y + 180 * scale };
-  const stir = buildStir({ x: from.x / scale, y: from.y / scale }, placed.map(({ p }) => ({ x: p.x / scale, y: p.y / scale })), o.all);
-  placed.forEach((c, i) => out.set(c.uid, delay + stir.to[i]!.hit));
+  const told = buildStir({ x: from.x / scale, y: from.y / scale }, placed.map(({ p }) => ({ x: p.x / scale, y: p.y / scale })), o.all).to.map((c) => c.hit);
+  placed.forEach((c, i) => out.set(c.uid, delay + told[i]!));
   if (pixiFx.renderer === null || speed > MAX_SPEED || live.size >= LIVE_MAX) return out;
+  // The picture is laid out on the cards' slots; each frame it goes with the cards, wherever they are (R-FX-CARD-FOLLOW-01).
+  const home = (f: CardFollow | null, p: { x: number; y: number }): Home => ({ x: (f?.x0 ?? p.x) / scale, y: (f?.y0 ?? p.y) / scale, off: atHome() });
+  const lead = giver && !o.from ? CardFollow.of(giver.el, o.giverAt) : null, held = placed.map(({ p }) => CardFollow.of(p.el));
+  const stir = buildStir({ x: from.x / scale, y: from.y / scale }, placed.map(({ p }, i) => home(held[i]!, p)), o.all, lead ? home(lead, from) : undefined, told);
   const stage = pool.pop() ?? new StirStage();
   stage.mount(scale);
   const rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
   let done = false;
   const play: Play = {
-    stage, stir, t: -delay, begun: false, giver: giver?.el ?? null, sound: null,
-    cards: placed.map(({ p }, i) => ({ el: p.el, p, hit: stir.to[i]!.hit, cut: stage.cut(), painted: false, moved: false })),
+    stage, stir, t: -delay, begun: false, giver: giver?.el ?? null, follow: lead, sound: null,
+    cards: placed.map(({ p }, i) => ({ el: p.el, follow: held[i]!, home: stir.to[i]!, hit: stir.to[i]!.hit, cut: stage.cut(), painted: false, moved: false })),
     end: () => {
       if (done) return;
       done = true;
@@ -134,32 +141,34 @@ export function playStir(o: StirAsk): Map<string, number> {
     if (!play.begun) {
       play.begun = true;
       play.sound = sfx.shopStir(shopStirMix(stir.to[0]!.hit), speed);
-      moveCard(play.giver, lift(scale), GIVER_MS, speed);
+      const a = moveCard(play.giver, lift(scale), GIVER_MS, speed);
+      play.follow?.own(a);
     }
+    for (const c of [play, ...play.cards]) if (c.follow) { const h = 'home' in c ? c.home : stir.giver; offFrom(h.off!, c.follow.update().now, h, scale); }
     for (const l of [stage.mist, stage.aura, stage.rings]) l.buf.reset();
     drawStir(stage.mist.buf, stage.aura.buf, stage.rings.buf, t, stir);
     for (const l of [stage.mist, stage.aura, stage.rings]) l.commit();
-    light(play, scale);
+    light(play);
   });
   live.add(play);
   return out;
 }
 
 /** The struck cards: each draws a breath, then flashes and cools. One card is copied a frame, well before its light is due. */
-function light(play: Play, scale: number): void {
+function light(play: Play): void {
   let painting = true;
   for (const c of play.cards) {
     const b = play.t - c.hit;
-    if (!c.moved && b >= -BREATH_MS) { c.moved = true; moveCard(c.el, PUNCH, STRUCK_MS, 1); }
+    if (!c.moved && b >= -BREATH_MS) { c.moved = true; const a = moveCard(c.el, PUNCH, STRUCK_MS, 1); c.follow?.own(a); }
     if (painting && !c.painted && cardReady(c.el)) {
       painting = false;
       c.painted = true;
-      c.cut.setCard(paintCard(c.el, true, levelBox(c.el, c.p.tilt), frameShape(c.el)), pixiFx.renderer);
-      c.cut.mesh.position.set(c.p.x / scale, c.p.y / scale);
-      c.cut.mesh.rotation = c.p.tilt;
+      c.cut.setCard(paintCard(c.el, true, levelBox(c.el, c.follow?.now.tilt ?? 0), frameShape(c.el)), pixiFx.renderer);
     }
-    const pose = struckPose(b);
-    c.cut.drawLit(0, 0, pose.s, pose.flash, pose.tint);
+    const pose = struckPose(b), { x, y } = c.home, { dx, dy, s, tilt } = c.home.off!;
+    c.cut.mesh.position.set(x + dx, y + dy);
+    c.cut.mesh.rotation = tilt;
+    c.cut.drawLit(0, 0, s * pose.s, pose.flash, pose.tint);
   }
 }
 

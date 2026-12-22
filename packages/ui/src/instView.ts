@@ -475,9 +475,9 @@ export function instView(
   // is at on this beat), so its numbers visibly tick up as each effect procs. Otherwise the real stats.
   // Lantern of Souls is a run-wide Undead aura — fold it on top of the shown stats for any Undead so
   // the board/hand reflect it in the shop too (combat re-derives the same bump). Spells are never Undead.
-  const undead = !spell && (inst.tribe === 'undead' || c.tribe2 === 'undead' || !!c.universalTribe);
+  const undead = !spell && (inst.tribe === 'undead' || defIsTribe(c, 'undead', live)); // `live.cardTribes`: a type the run gave this card (as `foldedAuraOf`)
   // RUNE OF THE GRIM TOAST (Set 3 design pass): a NON-Undead Dwarf folds the whole Undead Aura too (`grimToastFold`).
-  const grim = !spell && !undead && live?.grimToast && defIsTribe(c, 'dwarf') ? live.grimToast
+  const grim = !spell && !undead && live?.grimToast && defIsTribe(c, 'dwarf', live) ? live.grimToast
     // Rune of Unity: a board body the full house made "every type" folds the whole Aura too (`unityAuraFold`).
     : !spell && !undead && live?.unityAura && (inst as { unityTribes?: boolean }).unityTribes ? live.unityAura : undefined;
   const auraAtk = undead ? undeadAtkBonus : grim?.attack ?? 0;

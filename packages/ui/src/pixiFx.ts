@@ -108,9 +108,9 @@ interface Particle {
   ride: Ride | null; // the sliding slot this particle belongs to (an Echo's poof), or null = it stays where it was born
 }
 
-/** How far a sliding slot has moved since an effect was born on it (`slotFollow.ts`), read at most once per frame and shared
+/** How far a card has moved since an effect was born on it: along the row with its slot (`slotFollow.ts`), or anywhere (`cardFollow.ts`). Read at most once per frame and shared
  *  by everything that rides it. */
-interface Ride { read: () => number; dx: number; frame: number }
+interface Ride { read: () => number | { x: number; y: number }; dx: number; dy: number; frame: number }
 
 /** A live Echo (Deathrattle) skull "pop" — the purple glowing ☠ scaling in with an elastic overshoot over an
  *  additive glow sprite; when its pop+hold elapses it POOFS into smoke + embers (see `burstSkull`). */
@@ -2215,7 +2215,7 @@ class FxController {
    *  `(x, y)` = the unit's viewport center; `size` ≈ its card width. No-op if the skull texture never built.
    *  `slide` (combat) = how far the unit's slot has moved since: the skull and its whole poof ride it
    *  (R-FX-ECHO-FOLLOW-01, `followSlot`). `rate` = how fast it pops and holds: what follows its burst can keep the fight's pace (Sylus's ring, Grim's mask). */
-  deathrattle(x: number, y: number, size: number, slide: (() => number) | null = null, rate = 1): void {
+  deathrattle(x: number, y: number, size: number, slide: Ride['read'] | null = null, rate = 1): void {
     if (!this.ready || !this.skullTex || !this.glowTex || !this.layer) return;
     const scale = (size * DR_SKULL_SCALE) / this.skullSrcW; // maps the padded skull texture → display px
     const sprite = this.pool.pop() ?? new Sprite();
@@ -2241,7 +2241,7 @@ class FxController {
     glow.visible = true;
     this.layer.addChild(glow); // behind…
     this.layer.addChild(sprite); // …the skull
-    this.skullPops.push({ sprite, glow, x, y, scale, age: 0, rate, ride: slide ? { read: slide, dx: 0, frame: -1 } : null });
+    this.skullPops.push({ sprite, glow, x, y, scale, age: 0, rate, ride: slide ? { read: slide, dx: 0, dy: 0, frame: -1 } : null });
     this.wake();
   }
 
@@ -3112,7 +3112,7 @@ class FxController {
     sprite.tint = cfg.tint;
     sprite.alpha = peakAlpha;
     sprite.x = cfg.x + (cfg.ride?.dx ?? 0);
-    sprite.y = cfg.y;
+    sprite.y = cfg.y + (cfg.ride?.dy ?? 0);
     sprite.scale.set(fromScale * (cfg.stretchX ?? 1), fromScale);
     sprite.rotation = cfg.rotation ?? 0;
     sprite.visible = true;
@@ -3155,9 +3155,9 @@ class FxController {
   };
 
   private frame = 0;
-  private rideX(r: Ride): number {
-    if (r.frame !== this.frame) { r.frame = this.frame; r.dx = r.read(); }
-    return r.dx;
+  private ridden(r: Ride): Ride {
+    if (r.frame !== this.frame) { r.frame = this.frame; const d = r.read(); r.dx = typeof d === 'number' ? d : d.x; r.dy = typeof d === 'number' ? 0 : d.y; }
+    return r;
   }
 
   private updateInner(ticker: Ticker): void {
@@ -3196,8 +3196,8 @@ class FxController {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       const s = p.sprite;
-      s.x = p.ride ? p.x + this.rideX(p.ride) : p.x;
-      s.y = p.y;
+      s.x = p.ride ? p.x + this.ridden(p.ride).dx : p.x;
+      s.y = p.ride ? p.y + p.ride.dy : p.y;
       s.rotation += p.spin * dt;
       const sc = p.fromScale + (p.toScale - p.fromScale) * t;
       s.scale.set(sc * p.stretchX, sc);
@@ -3209,13 +3209,13 @@ class FxController {
     for (let i = this.skullPops.length - 1; i >= 0; i--) {
       const sp = this.skullPops[i]!;
       sp.age += dtMs * sp.rate;
-      if (sp.ride) sp.sprite.x = sp.glow.x = sp.x + this.rideX(sp.ride);
+      if (sp.ride) sp.sprite.x = sp.glow.x = sp.x + this.ridden(sp.ride).dx;
       if (sp.age < DR_POP_MS + DR_HOLD_MS) {
         const k = Math.min(1, sp.age / DR_POP_MS);
         const e = k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k - 0.075) * (2 * Math.PI / 0.32)) + 1; // elastic-out
         const jig = sp.age > DR_POP_MS ? 1 + Math.sin((sp.age - DR_POP_MS) / DR_HOLD_MS * Math.PI) * 0.03 : 1;
         const sc = sp.scale * (0.2 + 0.8 * e) * jig;
-        const y = sp.y - k * DR_RISE; // pops upward a touch
+        const y = sp.y + (sp.ride?.dy ?? 0) - k * DR_RISE; // pops upward a touch
         sp.sprite.scale.set(sc);
         sp.sprite.y = y;
         // the glow tracks the skull's display LONG edge (glowTex is 80px wide at scale 1), so a tall

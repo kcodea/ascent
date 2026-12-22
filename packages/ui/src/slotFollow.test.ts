@@ -55,6 +55,15 @@ describe('the slot an Echo effect rides', () => {
     expect([l!(), r!()]).toEqual([-60, 60]);
   });
 
+  it('a slot already on its way that is retimed (the fight speeds up) is where the browser now has it', () => {
+    const b = row(2), f = followSlot(b.units[0])!;
+    const a = animate(b.units[1]!, 'dyingcollapse') as { currentTime: number | null; effect: { getComputedTiming: () => { delay: number; duration: number } } };
+    a.currentTime = 80;
+    f();
+    a.effect.getComputedTiming = () => ({ delay: 0, duration: 160 });
+    expect(f()).toBeCloseTo(60 * 0.8024, 1);
+  });
+
   it('several deaths at once: each waits for the delay, then closes toward the living', () => {
     const b = row(3);
     const f = b.units.map((u) => followSlot(u)!);

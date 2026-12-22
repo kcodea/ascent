@@ -1281,7 +1281,7 @@ export function copyCastSpellText(cardId: string, golden: boolean, names: {
       ? `**End of Turn:** cast ${n}, the last **Shop spell** you cast this turn, **2 additional** times.`
       : `**End of Turn:** cast ${n}, the last **Shop spell** you cast this turn, again.`;
   }
-  if (cardId === 'd2_spellvault' && names.firstThisTurn) {
+  if (cardId === 'd2_spellvault' && names.firstThisTurn && names.firstThisTurn !== CARD_INDEX['seconddraft']?.name) { // Second Draft is never copied
     const n = `{{${names.firstThisTurn}}}`;
     return golden
       ? `**End of Turn:** get **2** copies of ${n}, the first **Shop spell** you cast this turn.`

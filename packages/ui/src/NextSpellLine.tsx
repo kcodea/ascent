@@ -6,7 +6,7 @@ export function NextSpellLine({ note }: { note: NextSpellNote }): JSX.Element {
   const art = note.cardId ? artFor(note.cardId) : undefined;
   return (
     <span className="nextspell">
-      {art ? <img className="nextspell-art" src={art} alt="" draggable={false} decoding="async" /> : null}
+      {art ? <img className="nextspell-art" src={art} alt="" draggable={false} decoding="sync" /> : null}
       <span className="questbadge-tip-live nextspell-txt">{note.text}</span>
     </span>
   );

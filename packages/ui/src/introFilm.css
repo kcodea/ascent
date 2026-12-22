@@ -1,0 +1,17 @@
+/* THE INTRO FILM (IntroFilmPlayer.tsx, R-INTRO-FILM-01): black over everything, the film fitted inside, Skip bottom right.
+   Only opacity animates, once, as it leaves. */
+.introfilm { position: fixed; inset: 0; z-index: 99980; background: #000; opacity: 1; transition: opacity 450ms ease-in-out; }
+.introfilm.is-leaving { opacity: 0; pointer-events: none; }
+.introfilm-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* The Gem plate (uiTheme.css), as a pill. */
+.introfilm-btn {
+  position: absolute; border: 2px solid transparent; border-radius: 999px; padding: 12px 34px;
+  font: inherit; font-size: 22px; font-weight: 600; color: var(--ui-text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  background: var(--ui-sheen) padding-box, var(--ui-plate) padding-box, var(--ui-edge) border-box;
+  box-shadow: var(--ui-bevel), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.introfilm-btn:hover { background: var(--ui-hover-plate) padding-box, var(--ui-hover-edge) border-box; }
+.introfilm-btn:focus-visible { outline: 2px solid var(--ui-title); outline-offset: 4px; }
+.introfilm-skip { right: calc(44px + env(safe-area-inset-right, 0px)); bottom: calc(40px + env(safe-area-inset-bottom, 0px)); opacity: 0.86; }
+.introfilm-skip:hover, .introfilm-skip:focus-visible { opacity: 1; }
+.introfilm-play { left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 30px; padding: 18px 54px; }

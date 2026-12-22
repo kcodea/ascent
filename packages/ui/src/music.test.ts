@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   __setMusicDepsForTests, getMusicVolume, isMenuMusicWanted, isMusicMuted, isMusicWanted, MENU_TRACK, musicDebug,
   MUSIC_FADE_MS, MUSIC_GAP_MS,
-  MUSIC_START_DELAY_MS, MUSIC_STOP_FADE_MS, setMusicVolume, syncMusic, toggleMusicMute, type MusicElement,
+  MUSIC_START_DELAY_MS, MUSIC_STOP_FADE_MS, setMusicVolume, holdMusic, syncMusic, toggleMusicMute, type MusicElement,
   type MusicStateLike,
 } from './music';
 import { __resetMasterForTests, setMasterVolume, toggleMasterMute } from './audio/master';
@@ -451,5 +451,19 @@ describe('menu theme: every screen before a run (owner 2026-12-07)', () => {
     expect(musicDebug().phase).toBe('silent');
     await tick(MUSIC_GAP_MS * 2);
     expect(menu()!.playCalls).toBe(1);
+  });
+  it('makes way for the intro film, then starts from the top (R-INTRO-FILM-01)', async () => {
+    syncMusic(title());
+    await tick(MUSIC_FADE_MS + 50);
+    holdMusic(true);
+    await tick(MUSIC_STOP_FADE_MS + 50);
+    expect(menu()!.paused).toBe(true);
+    syncMusic(title()); // the store moving on under the film starts nothing
+    await tick(1000);
+    expect(menu()!.playCalls).toBe(1);
+    holdMusic(false);
+    await tick(10);
+    expect(menu()!.playCalls).toBe(2);
+    expect(menu()!.paused).toBe(false);
   });
 });

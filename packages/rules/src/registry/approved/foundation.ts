@@ -22842,4 +22842,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'On a first ever launch, with no shader cache, the 4 s splash cap can run out first and the uploads then land in the title\'s first moments, as the shader links already did (R-PERF-BOOT-WARM-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/imagePrewarm.test.ts', 'packages/ui/src/fx/primitives/prewarm.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-INTRO-FILM-01',
+    title: 'The intro film plays once on the way into the menu, and never holds a player up',
+    statement:
+      'A player who has not seen the intro film gets it once, right after Enter Ascent (or as the loading screen leaves), before '
+      + 'the menu. Skip is on screen from the first second and Esc skips too. A film that cannot start within a few seconds is '
+      + 'dropped and the player lands on the menu, and it does not count as seen. The menu music waits until the film ends. '
+      + 'Settings on the main menu can play it again.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (trailer session)', quote: 'how do we also have this auto play when the game loads when players havent seen it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, to "the full film without the logo, playing once after Enter Ascent, with a Skip button and a Watch intro option in Settings ... Want me to start building the intro into the game?"', quote: 'Amazing. Yes' },
+      { kind: 'code', ref: 'packages/ui/src/introFilm.ts; packages/ui/src/IntroFilmPlayer.tsx; packages/ui/src/music.ts (holdMusic); packages/ui/src/Boot.tsx and launcherBoot.ts (releaseIntro)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/intro-film). "Seen" is saved per device, when the film starts playing. It does not start by itself '
+      + 'with reduced motion on, with a Versus match to resume, on a dev server or under browser automation; those were not named by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/introFilm.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

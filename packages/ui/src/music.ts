@@ -361,9 +361,20 @@ function clearTimer(): void {
   }
 }
 
+/** HELD: something else owns the sound (the intro film, introFilm.ts). No music is wanted until it lets go; then whatever
+ *  the screen wants starts from its beginning. */
+let held = false;
+let lastState: MusicStateLike | null = null;
+export function holdMusic(on: boolean): void {
+  if (on === held) return;
+  held = on;
+  if (lastState) syncMusic(lastState);
+}
+
 /** Drive the machine from a store snapshot. Cheap enough for the store's subscriber (a handful of reads). */
 export function syncMusic(s: MusicStateLike): void {
-  const want: MusicMode | null = isMusicWanted(s) ? 'lobby' : isMenuMusicWanted(s) ? 'menu' : null;
+  lastState = s;
+  const want: MusicMode | null = held ? null : isMusicWanted(s) ? 'lobby' : isMenuMusicWanted(s) ? 'menu' : null;
   const key = want === 'lobby' ? s.run.seed : null;
   if (want === wanted && key === runKey) return;
   wanted = want;
@@ -554,6 +565,8 @@ export function resetMusicForTests(): void {
   gestureOff?.();
   gestureOff = null;
   phase = 'idle';
+  held = false;
+  lastState = null;
   wanted = null;
   runKey = null;
   stopping = null;

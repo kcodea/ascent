@@ -271,6 +271,8 @@ import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, shopSl
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
 import { planEotChannels, withDrawingInTime } from './chronosDraw/eotChannels';
+import { clearDeepBreaths, playDeepBreaths } from './hydraBreath/breathFx';
+import { feastEaters, planFeasts, withDeepBreaths } from './hydraBreath/eotFeast';
 import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
 import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotHornsOn, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
@@ -7975,7 +7977,11 @@ export function Recruit() {
     // DARK RUBY (owner Ruby batch 2026-09-24): "Ruby played -> consume effect -> Ruby played" — its consume waits
     // for the first gem to land, then the second gem lands on the Consume's hit (`spaceLands` in the cue).
     // The copy is placed NOW (its slot is measured this commit) and only the Consume waits.
-    playFodderEat(events, darkRubyDelayOf(run));
+    const delay = darkRubyDelayOf(run);
+    playFodderEat(events, delay);
+    // HYDRASKUS'S END OF TURN SET OFF MID-SHOP (Dusk's power, a Roomworks Shout): every bite lands at once and he breathes once with
+    // them (R-FX-HYDRA-BREATH-01). The End of Turn's own feast plays on its beats and never reaches here.
+    for (const feast of new Set(events.flatMap((e) => (e.feast ? [e.feast] : [])))) playDeepBreaths({ hydraskus: beatEndOf(feast), bites: [delay] });
   }, [run.shopEatenSeq]);
 
   // THE STARFORM PULL (owner-authored `starform-pull`, 2026-09-12): a warband minion CONSUMES the token (Corona
@@ -8641,6 +8647,9 @@ export function Recruit() {
     };
     const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
     // …or of an Undead Aura rise's (R-UNDEAD-SOUL-EDGE-01)?
+    // …or one of Hydraskus's bites, and who eats on it (R-FX-HYDRA-BREATH-01)? Their gain is the meal's: Consume's Shard Stream delivers it.
+    let feastNow: ReadonlySet<string> | null = null;
+    const feastBeats = feastEaters(timeline);
     let soulBeat = false;
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
     // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
@@ -8715,7 +8724,9 @@ export function Recruit() {
       overflowGain: (overflows, uid, gain) => { const his = wraithGain(overflows, uid, gain, (u) => departedCentreRef.current.get(u)); if (his) clangHeld = true; return his; },
       statGain: (uid, _zone, attack, health, from) => {
         const fuse = shopFuse(runRef.current.board, uid, attack, health); // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
-        if (!from || from.uid === uid) { if (fuse?.()) clangHeld = true; return; }
+        // A HYDRASKUS BITE (R-FX-HYDRA-BREATH-01): the Demon gains what it ate, which Consume's Shard Stream brings in and its number
+        // waits for. Nothing of his plays on the eater (the Demon tribe effect did): his part is Deep Breaths, under his own card.
+        if (!from || from.uid === uid || feastNow?.has(uid)) { if (fuse?.()) clangHeld = true; return; }
         // RESTING centres at both ends (owner ask 2026-09-15, the rule #1483 set for the per-action replay): the
         // beat's source is mid-pulse (`eotAnimTick` scales it) and a card can still be settling into a slot a
         // summon shifted, so the raw rect can put either end of the ribbon off the card.
@@ -9040,6 +9051,7 @@ export function Recruit() {
         }
         stirNow = stirByBeat.get(beat.id) ?? null;
         soulBeat = soulBeats.has(delivery.beatId);
+        feastNow = feastBeats.get(delivery.beatId) ?? null;
         try { presentConsequence({ consequence, beat, ctx: presenterCtx }); } finally { tickFxIntensity = 1; }
       },
       onBeatActivate: (beat) => {
@@ -9240,10 +9252,14 @@ export function Recruit() {
     const drawn = withDrawingInTime(player, planEotChannels(timeline.beats), ({ plan }, from) => {
       playDrawingInTime({ chronos: beatEndOf(plan.chronos), repeats: plan.repeats.map((r) => ({ at: r.at, lead: r.lead, minion: r.minion ? beatEndOf(r.minion) : null })), release: plan.release, speed: eotSpeed, from });
     });
-    const cancel = runTimeline(drawn, { speed: eotSpeed });
+    // HYDRASKUS BREATHES (R-FX-HYDRA-BREATH-01): one play for each feast, from his first Demon's bite until after the last one lands.
+    const fed = withDeepBreaths(drawn, planFeasts(timeline), (f, late) => {
+      playDeepBreaths({ hydraskus: beatEndOf(f.uid), bites: f.bites, speed: eotSpeed, from: late });
+    });
+    const cancel = runTimeline(fed, { speed: eotSpeed });
     // Unmount safety net (§5.6): cancel the loop and COMMIT — never leave End Turn locked with a prepared
     // action stranded. `finish()` delivers everything remaining, so a skip lands the same state as watching.
-    eotCancelRef.current = () => { cancel(); player.finish(); clearDrawingInTime(); };
+    eotCancelRef.current = () => { cancel(); player.finish(); clearDrawingInTime(); clearDeepBreaths(); };
     return true;
   };
 

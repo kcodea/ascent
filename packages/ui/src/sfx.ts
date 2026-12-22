@@ -48,7 +48,7 @@ import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
-import { WARD_BREAK_MIX, WARD_CRACK_MIX, WARD_GROUP_MS, WARD_WHOOSH_MIX, wardGainMix, wardGroupLevel, type WardCue } from './fx/wardMix';
+import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } from './fx/wardMix';
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
@@ -801,13 +801,15 @@ function playWardMix(mix: readonly WardCue[], category: string, level: number, s
   let any = false;
   const s = speed > 0 ? speed : 1;
   for (const c of mix) {
-    const wait = Math.max(0, delayMs + c.at) / s / 1000;
+    const start = (delayMs + c.at) / s - c.lead; // the picture runs on `speed`, a clip does not
+    const wait = Math.max(0, start) / 1000;
+    const late = Math.max(0, -start) / 1000;
     any = playSample(c.clip, category, wait, ({ src, gain }) => {
       src.playbackRate.value = c.rate;
       gain.gain.value *= c.gain * level;
       const at = src.context.currentTime + wait;
       queued?.push(() => { if (src.context.currentTime < at) { try { src.stop(); } catch { /* already over */ } } });
-    }) || any;
+    }, late > 0 ? { offset: late * c.rate, duration: 60 } : undefined) || any;
   }
   return any;
 }
@@ -2809,24 +2811,24 @@ export const sfx = {
   wardBreak: () => {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - lastShieldBreak < 60) return;
-    if (playWardMix(WARD_BREAK_MIX, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
+    if (playWardMix(WARD_MIXES[WARD_MIX].break, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
     else sfx.shieldBreak();
   },
-  /** A Resilient Ward loses its orange layer: one lighter pop. */
+  /** A Resilient Ward loses its orange layer: a lighter break. */
   wardCrack: () => {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - lastShieldBreak < 60) return;
-    if (playWardMix(WARD_CRACK_MIX, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
+    if (playWardMix(WARD_MIXES[WARD_MIX].crack, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
     else sfx.shieldBreak();
   },
-  /** A WARD ARRIVES, on its effect's clock: the light lands, the shell closes, the ring seats. A group rings once, or twice
+  /** A WARD ARRIVES, on its effect's clock: the light lands, then the shield snaps down into place. A group rings once, or twice
    *  when one minion gave them. Returns a stop for whatever has not sounded yet. */
   wardGain: (o: { given?: boolean; resilient?: boolean; speed?: number; delay?: number } = {}): (() => void) => {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - wardGroupAt > WARD_GROUP_MS) { wardGroupAt = now; wardGroupN = 0; }
     const level = wardGroupLevel(wardGroupN++, o.given === true);
     const queued: Array<() => void> = [];
-    if (level > 0 && !playWardMix(wardGainMix(o.given === true, o.resilient === true), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
+    if (level > 0 && !playWardMix(WARD_MIXES[WARD_MIX].gain(o.given === true, o.resilient === true, level < 1), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
     return () => { for (const stop of queued) stop(); };
   },
   /** The shots that carry a Ward leave their giver `delay` ms from now. */
@@ -2834,7 +2836,7 @@ export const sfx = {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - wardWhooshAt > WARD_GROUP_MS) { wardWhooshAt = now; wardWhooshN = 0; }
     const level = wardGroupLevel(wardWhooshN++, true);
-    if (level > 0) playWardMix(WARD_WHOOSH_MIX, 'shield', level, speed, delay);
+    if (level > 0) playWardMix(WARD_MIXES[WARD_MIX].whoosh, 'shield', level, speed, delay);
   },
   /**
    * A RUBY lands on a minion — one play per gem, so the ear carries the same count the eye does. A gilded

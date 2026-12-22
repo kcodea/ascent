@@ -1,10 +1,12 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLATES, SNAP_MAX_QUADS, SnapBuffer, cardSwell, glare, writeWardSnap, type WardSnapShot } from './wardSnapDraw';
-import { WARD_BREAK_END_MS, WARD_CLOSE_MS, WARD_FORM_READ_MS, WARD_GAIN_END_MS, WARD_RETURN_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, wardSnapEndMs } from './wardSnapClock';
+import { PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SnapBuffer, cardSwell, glare, shellSize, writeWardSnap, type WardSnapShot } from './wardSnapDraw';
+import { WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_FORM_READ_MS, WARD_GAIN_END_MS, WARD_GROWN_MS, WARD_HIT_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, wardSnapEndMs } from './wardSnapClock';
 import { claimWard, clearWardSnaps, releaseWard, wardInFlight, wardLands, wardLeaves, wardLost, wardSounding } from './wardSnapLive';
-import { WARD_BREAK_MIX, wardGainMix, wardGroupLevel } from './wardMix';
+import { WARD_MIX, WARD_MIXES, wardGroupLevel } from './wardMix';
 import { isWardHeld } from './wardHold';
-import { swellFrames } from './primitives/wardSnap';
+import { swellFrames, wardSnapPrimitive } from './primitives/wardSnap';
+import { Container } from 'pixi.js';
 import { bindingFor } from '../choreo/bindings';
 import { KEYWORD_BEAMS } from './keywordBeam';
 
@@ -18,7 +20,7 @@ describe('the drawing', () => {
       for (let t = 0; t <= wardSnapEndMs(mode); t += 4) {
         writeWardSnap(b, half, t, shot({ mode, resilient, seated: mode === 'gain' && t >= WARD_SEAT_MS }));
         expect(b.quads, `${mode} ${half} ${t}`).toBeLessThan(SNAP_MAX_QUADS);
-        expect(b.data.subarray(0, b.quads * 48).every(Number.isFinite), `${mode} ${half} ${t}`).toBe(true);
+        expect(b.data.subarray(0, b.quads * 4 * SNAP_FLOATS).every(Number.isFinite), `${mode} ${half} ${t}`).toBe(true);
       }
       writeWardSnap(b, half, wardSnapEndMs(mode), shot({ mode, resilient, seated: true }));
       expect(b.quads, `${mode} ${half} at its end`).toBe(0);
@@ -30,7 +32,14 @@ describe('the drawing', () => {
     for (let t = 4; t <= WARD_GAIN_END_MS - WARD_SEAT_MS; t += 4) { const v = glare(t); expect(v).toBeLessThanOrEqual(last + 1e-6); expect(last - v).toBeLessThan(0.05); last = v; }
     expect(last).toBeLessThan(0.01);
   });
-  it('the ring returns fast: about a twentieth of a second', () => { expect(WARD_SEAT_MS - WARD_RETURN_MS).toBeLessThanOrEqual(60); });
+  it('is one move: up past its size, a hang, then down into place in about a twentieth of a second', () => {
+    expect(shellSize(WARD_HIT_MS)).toBeLessThan(0.3);
+    for (let t = WARD_HIT_MS; t < WARD_GROWN_MS; t += 4) expect(shellSize(t + 4)).toBeGreaterThanOrEqual(shellSize(t));
+    expect(shellSize(WARD_GROWN_MS)).toBeGreaterThan(1.35);
+    expect(shellSize(WARD_DROP_MS)).toBeGreaterThan(1.35);
+    expect(shellSize(WARD_SEAT_MS)).toBe(1);
+    expect(WARD_SEAT_MS - WARD_DROP_MS).toBeLessThanOrEqual(60);
+  });
   it('the warded card only swells: it never leaves its place, and ends at rest', () => {
     const f = swellFrames();
     expect(f[f.length - 1]!.transform).toBe('scale(1.0000)');
@@ -64,16 +73,45 @@ describe('who has the Ward', () => {
   });
 });
 
-describe('the sounds are on the effect\'s clock', () => {
-  it('the seal lands as the shell closes and the low seal as the ring seats', () => {
-    for (const given of [false, true]) {
-      const mix = wardGainMix(given, false);
-      expect(mix[1]!.at + 60 / mix[1]!.rate).toBeCloseTo(WARD_CLOSE_MS);
-      expect(mix[2]!.at + 180 / mix[2]!.rate).toBeCloseTo(WARD_SEAT_MS);
-    }
+describe('nothing is left behind', () => {
+  const play = (mode: 'gain' | 'break', uid: string) => {
+    const container = new Container();
+    const it = wardSnapPrimitive.spawn({ container, uids: { source: null, target: uid } } as never, { mode, resilient: false });
+    it.setHead?.(300, 300);
+    return { it, drawn: () => container.children.some((m) => m.visible) };
+  };
+  beforeEach(() => { document.body.innerHTML = '<div data-zone="warband"><div data-uid="n1"></div></div>'; });
+  it('a minion that leaves while its Ward forms takes the forming Ward with it at once', () => {
+    const { it: fx, drawn } = play('gain', 'n1');
+    fx.update(300); expect(drawn()).toBe(true);
+    document.body.innerHTML = '';
+    fx.update(110); expect(drawn()).toBe(false); expect(fx.isComplete()).toBe(true);
+    fx.destroy();
   });
-  it('only the approved clips play', () => {
-    expect(new Set([...wardGainMix(true, true), ...WARD_BREAK_MIX].map((c) => c.clip))).toEqual(new Set(['fx/ward-seal1', 'fx/ward-seal2', 'fx/glass-pop']));
+  it('a Ward broken while it forms: the forming one is gone and only the break is drawn', () => {
+    const a = play('gain', 'n1');
+    a.it.update(300);
+    const b = play('break', 'n1');
+    expect(a.drawn()).toBe(false);
+    b.it.update(100); expect(b.drawn()).toBe(true);
+    a.it.destroy(); b.it.destroy();
+  });
+});
+
+describe('the sounds are on the effect\'s clock', () => {
+  it('the game\'s own Ward sounds lead: the gain peaks as the shield snaps down, the break as it bursts', () => {
+    expect(WARD_MIX).toBe('todayPlus');
+    const lead = WARD_MIXES.todayPlus.gain(false, false, false)[0]!;
+    expect([lead.clip, lead.at, lead.lead]).toEqual(['shieldgain', WARD_SEAT_MS, 540]);
+    expect(lead.gain, 'as loud as it has always been').toBeCloseTo(1);
+    const brk = WARD_MIXES.todayPlus.break[0]!;
+    expect([brk.clip, brk.at]).toEqual(['divineshieldbreak', WARD_BREAK_HOLD_MS]);
+  });
+  it('in both mixes everything that lands, lands with the shield, and the second of a pair is the quieter', () => {
+    for (const mix of Object.values(WARD_MIXES)) for (const given of [false, true]) for (const resilient of [false, true]) {
+      for (const c of mix.gain(given, resilient, false)) expect([WARD_HIT_MS, WARD_GROWN_MS, WARD_SEAT_MS]).toContain(c.at);
+    }
+    expect(WARD_MIXES.todayPlus.gain(true, false, true)[0]!.gain).toBeLessThan(WARD_MIXES.todayPlus.gain(true, false, false)[0]!.gain);
   });
   it('a group is heard once, twice when one minion gives them', () => {
     expect([0, 1, 2].map((n) => wardGroupLevel(n, false))).toEqual([1, 0, 0]);

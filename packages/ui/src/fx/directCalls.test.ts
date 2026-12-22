@@ -235,8 +235,8 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'rank-up',
       // 'rebirth-flame' joined on 2026-09-25: the Rebirth keyword's one-shot flame on a real rebirth (`choreo/channels/aura.ts`).
       'rebirth-flame',
-      // 'resilient-ward-shatter' joined on 2026-09-26: a Resilient Ward's first hit, fired from `choreo/channels/aura.ts`.
-      'resilient-ward-shatter',
+      // 'resilient-ward-burst' replaced 'resilient-ward-shatter' on 2026-12-22: a Resilient Ward's first hit, fired from `choreo/channels/aura.ts`.
+      'resilient-ward-burst',
       'ruby-bounce', 'ruby-buff', 'ruby-buff-attack', 'ruby-buff-health', 'ruby-gem-apply', // 'ruby-buff' joined 2026-11-10: rides the Ruby power number (replaced pixiFx.rubyPower)
       // 'tendril-trail' joined on 2026-09-02: the owner-authored buff-other ribbon, fired from `buffFxRender.ts`.
       // 'shop-buff-purple' joined the same day and left 2026-12-21: a Shop buff in a fight is `shopStir/fightFx.ts` now (R-SHOP-STIR-02).

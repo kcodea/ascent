@@ -1,21 +1,23 @@
 /**
- * WARD APPLIED AND WARD BROKEN: the timing (R-FX-WARD-SNAP-01), ms at 1x. The owner's pick of the concept page: "twin shot
- * snap looks good". Shared by the launch code, the sounds, the beat clock and the drawing, so they can never drift.
+ * WARD APPLIED AND WARD BROKEN: the timing (R-FX-WARD-SNAP-01), ms at 1x. The owner's pick of the concept page, "Twin Shot, one
+ * big move": "that ward animation looks great". Shared by the launch code, the sounds, the beat clock and the drawing, so they can never drift.
  */
 export type WardSnapMode = 'gain' | 'break' | 'shots';
 
 // ── a Ward arriving ─────────────────────────────────────────────────────────────────────────────────────────────────
-/** The light reaches the chest and the first plates move. */
+/** The light reaches the chest, and the shield starts to grow out of it with its ring already on the edge. */
 export const WARD_HIT_MS = 88;
-/** The plates have closed into the shell, and the ring of light leaves it. */
-export const WARD_CLOSE_MS = 415;
-/** The ring hangs until here, then slams back... */
-export const WARD_RETURN_MS = WARD_CLOSE_MS + 210;
-/** ...and seats on the shell under a white flash. The card's own Ward takes over on this frame, hidden by the flash. */
-export const WARD_SEAT_MS = WARD_CLOSE_MS + 265;
+/** Shield and ring are at their biggest, too big for the minion... */
+export const WARD_GROWN_MS = WARD_HIT_MS + 290;
+/** ...they hang for a blink... */
+export const WARD_DROP_MS = WARD_GROWN_MS + 62;
+/** ...and slam down into place under a white flash. The card's own Ward takes over on this frame, hidden by the flash. */
+export const WARD_SEAT_MS = WARD_DROP_MS + 55;
 /** The flash eases out over this long: it never drops in one frame. */
 export const WARD_GLARE_MS = 318;
-export const WARD_GAIN_END_MS = WARD_SEAT_MS + WARD_GLARE_MS + 12;
+/** One soft wave of light rolls off it under the cards for this long. */
+export const WARD_AURA_MS = 500;
+export const WARD_GAIN_END_MS = WARD_SEAT_MS + WARD_AURA_MS + 5;
 
 // ── the two shots that carry a given Ward ───────────────────────────────────────────────────────────────────────────
 /** Light gathers in the giver, then the shots leave... */
@@ -25,7 +27,8 @@ export const WARD_TRAVEL_MS = 360;
 export const WARD_MEET_MS = WARD_GATHER_MS + WARD_TRAVEL_MS;
 /** When the arrival starts: its light falls for the shots' last stretch, so the two meet on one frame. */
 export const WARD_SHOTS_ARRIVE_MS = WARD_MEET_MS - WARD_HIT_MS;
-export const WARD_SHOTS_END_MS = WARD_MEET_MS + 130;
+/** The magic they shed drifts and dies where it was dropped, the last of it this long after they leave. */
+export const WARD_SHOTS_END_MS = WARD_GATHER_MS + 1020;
 /** Several minions warded at once start one after another by this much. */
 export const WARD_STAGGER_MS = 85;
 

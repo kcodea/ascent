@@ -1,17 +1,18 @@
 /**
  * WARD APPLIED AND WARD BROKEN, as pure arithmetic (R-FX-WARD-SNAP-01; the concept page the owner picked is the spec).
  *
- * GAIN: a bead of light drops into the chest, hexagon plates race from there to the rim and close into the shell, a ring
- * of light swells out, hangs, and slams back on with a flash and a ring of sparks. The flash eases away.
- * SHOTS: what carries a Ward one minion gives another. Two bright shots swing wide of each other and meet in the chest.
+ * GAIN: the shell grows out of the chest with its ring already on the edge, too big, ripples of light running out through
+ * it. It hangs for a blink, then snaps down into place with a flash and a ring of sparks. One soft wave rolls off it.
+ * SHOTS: what carries a Ward one minion gives another. Two white hot motes swing wide of each other and meet in the chest,
+ * shedding magic that is joined to nothing: it drifts, thins, tears into holes and dies where it was let go.
  * BREAK: the shell holds white for a blink where the blow landed, then its plates burst away from that point.
  *
  * Everything is a function of the effect's own clock and holds no state, so it slows, races and scrubs with combat speed.
  * No Pixi and no DOM here, so it is unit-tested directly. Timing is `wardSnapClock.ts`.
  */
 import {
-  WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_CLOSE_MS, WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_GLARE_MS, WARD_HIT_MS, WARD_MEET_MS,
-  WARD_RETURN_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
+  WARD_AURA_MS, WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_GLARE_MS, WARD_GROWN_MS,
+  WARD_HIT_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
 } from './wardSnapClock';
 
 /** The shell in the frame the look was drawn in; everything scales by the real shell's width over this. */
@@ -27,13 +28,19 @@ const CARD_Y = -6;
 export const GLOW = 0;
 export const SPARK = 1;
 export const RING = 2;
-export const HEX = 3;
 export const PICTURE = 4;
 export const STRAND = 5;
 export const PLATE = 6;
+export const WISP = 7;
 
-export const SNAP_FLOATS = 12;
-export const SNAP_MAX_QUADS = 420;
+export const SNAP_FLOATS = 14;
+/** Where the card's two stat badges sit (art px from the shell's centre, left and right alike): a forming Ward is drawn
+ *  round them, so the numbers are never covered. */
+export const BADGE_X = 61;
+export const BADGE_Y = 71;
+/** "Nowhere near a badge". */
+const CLEAR = 9999;
+export const SNAP_MAX_QUADS = 460;
 
 const TAU = Math.PI * 2;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
@@ -42,7 +49,6 @@ const seg = (t: number, a: number, b: number): number => clamp((t - a) / (b - a)
 const smooth = (a: number, b: number, x: number): number => { const t = seg(x, a, b); return t * t * (3 - 2 * t); };
 const easeIn = (x: number): number => x * x * x;
 const easeOut = (x: number): number => 1 - Math.pow(1 - x, 3);
-const easeIO = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 /** A fixed pseudo-random lookup (0..1): the same piece flies the same way every frame. */
 function roll(a: number, b: number): number {
   let x = Math.imul((a * 7919 + b * 104729 + 17) ^ 0x9e3779b9, 0x85ebca6b);
@@ -88,22 +94,28 @@ export const PLATES: readonly Plate[] = (() => {
 
 export interface PlatePose { x: number; y: number; rot: number; scale: number; alpha: number; light: number }
 
-/** Where a plate is while the shell forms. Null before it has left the chest. It ends dead in its seat. */
+/** THE ONE MOVE: how big the shell and its ring are against the seated shell. Out fast, a hang, then hard down to 1. */
+const TOO_BIG = 1.4;
+export function shellSize(t: number): number {
+  if (t < WARD_HIT_MS) return 0.2;
+  if (t < WARD_GROWN_MS) return lerp(0.24, TOO_BIG, 1 - Math.pow(1 - seg(t, WARD_HIT_MS, WARD_GROWN_MS), 2.6));
+  if (t < WARD_DROP_MS) return TOO_BIG + 0.035 * Math.sin(Math.PI * 0.5 * seg(t, WARD_GROWN_MS, WARD_DROP_MS));
+  return lerp(TOO_BIG + 0.035, 1, Math.pow(seg(t, WARD_DROP_MS, WARD_SEAT_MS), 1.7));
+}
+
+/** Three ripples of light run out through the shell while it is up, and are gone as it drops. */
+const RIPPLES = 3;
+const rippleAt = (t: number, z: number): number => t - WARD_HIT_MS - 62 - z * 78;
+const dropping = (t: number): number => 1 - smooth(WARD_DROP_MS, WARD_SEAT_MS, t);
+
+/** Where a plate is while the shell forms, on a shell of size 1. Null before the shell has reached it. */
 export function platePoseIn(t: number, p: Plate): PlatePose | null {
-  const at = WARD_HIT_MS + 232 * Math.pow(p.rr, 0.62);
-  const u = clamp((t - at) / 112);
+  const u = clamp((t - WARD_HIT_MS - 190 * Math.pow(p.rr, 0.8)) / 130);
   if (u <= 0) return null;
-  const w = 1 - easeIO(u);
-  const l = t - at - 80;
-  const past = 0.16 * Math.pow(p.rr, 3) * Math.sin(Math.PI * u);
-  return {
-    x: -Math.cos(p.an) * 34 * w + p.dx * past,
-    y: -Math.sin(p.an) * 42 * w + p.dy * past,
-    rot: 0,
-    scale: (1 - 0.7 * w) * (1 + 0.16 * Math.sin(Math.PI * u)),
-    alpha: Math.min(1, u * 3),
-    light: l < 0 ? 0.6 : 0.6 * Math.exp(-l * 0.016),
-  };
+  const g = easeOut(u);
+  let light = 0.62 * (1 - smooth(0.2, 1, u));
+  for (let z = 0; z < RIPPLES; z++) light += 0.34 * Math.exp(-Math.pow((p.rr - rippleAt(t, z) / 210) / 0.13, 2)) * dropping(t);
+  return { x: -Math.cos(p.an) * 14 * (1 - g), y: -Math.sin(p.an) * 18 * (1 - g), rot: 0, scale: lerp(0.5, 1, g), alpha: smooth(0, 0.5, u), light };
 }
 
 /** Where a plate is while the shell breaks from a blow on its `aim` side. Null once it has gone. */
@@ -132,23 +144,15 @@ export function platePoseOut(t: number, p: Plate, i: number, aim: number): Plate
   };
 }
 
-/** The ring's size against the shell's own edge, `l` ms after it leaves: out, a hang, then hard back on. */
-export function ringSize(l: number): number {
-  const out = easeOut(clamp(l / 150));
-  const back = Math.pow(seg(l, WARD_RETURN_MS - WARD_CLOSE_MS, WARD_SEAT_MS - WARD_CLOSE_MS), 1.7);
-  return lerp(lerp(0.98, 1.5, out) + 0.07 * smooth(120, WARD_RETURN_MS - WARD_CLOSE_MS, l), 0.97, back);
-}
-
 /** THE GLARE, `q` ms after the ring seats: full, then an eased fade that reaches nothing with no step in it. */
 export const glare = (q: number): number => Math.pow(1 - smooth(0, WARD_GLARE_MS, q), 2);
 
-/** How much the warded card swells while the shell grows, and gives as the ring lands. It never leaves its place. */
+/** How much the warded card swells while the shell grows, and gives as it lands. It never leaves its place. */
 export function cardSwell(t: number): number {
   if (t < WARD_HIT_MS) return 1;
-  const l = t - WARD_CLOSE_MS;
-  const s = l < 0 ? 1 + 0.055 * Math.pow(smooth(WARD_HIT_MS, WARD_CLOSE_MS, t), 1.6) : 1 + 0.055 * Math.exp(-l * 0.013) * Math.cos(l * 0.026);
   const q = t - WARD_SEAT_MS;
-  return q < 0 ? s : s * (1 - 0.115 * Math.exp(-q * 0.014) * Math.cos(q * 0.04));
+  if (q < 0) return 1 + 0.045 * (smooth(WARD_HIT_MS, WARD_DROP_MS, t) - smooth(WARD_DROP_MS, WARD_SEAT_MS, t));
+  return 1 - 0.1 * Math.exp(-q * 0.014) * Math.cos(q * 0.04);
 }
 
 /** One effect in flight, in art px round the shell's centre. */
@@ -178,8 +182,9 @@ export class SnapBuffer {
   private oy = 0;
   private k = 1;
   private pal = 0;
+  private badges = false;
 
-  begin(x: number, y: number, k: number, resilient: boolean): void { this.quads = 0; this.ox = x; this.oy = y; this.k = k; this.pal = resilient ? 1 : 0; }
+  begin(x: number, y: number, k: number, resilient: boolean, badges = false): void { this.badges = badges; this.quads = 0; this.ox = x; this.oy = y; this.k = k; this.pal = resilient ? 1 : 0; }
 
   /** Collapse whatever the previous frame drew past this one's end. Returns how many floats changed. */
   finish(): number {
@@ -190,23 +195,24 @@ export class SnapBuffer {
     return Math.max(end, was);
   }
 
-  private vertex(i: number, x: number, y: number, u: number, v: number, kind: number, heat: number, alpha: number, add: number, a: number, b: number): void {
+  private vertex(i: number, x: number, y: number, u: number, v: number, kind: number, heat: number, alpha: number, add: number, a: number, b: number, seed = 0): void {
     const o = (this.quads * 4 + i) * SNAP_FLOATS;
     const D = this.data;
     D[o] = this.ox + x * this.k; D[o + 1] = this.oy + y * this.k; D[o + 2] = u; D[o + 3] = v;
     D[o + 4] = kind; D[o + 5] = heat; D[o + 6] = alpha; D[o + 7] = add;
-    D[o + 8] = a; D[o + 9] = b; D[o + 10] = this.pal; D[o + 11] = 0;
+    D[o + 8] = a; D[o + 9] = b; D[o + 10] = this.pal; D[o + 11] = seed;
+    D[o + 12] = this.badges ? x : CLEAR; D[o + 13] = this.badges ? y : CLEAR;
   }
 
   /** A centred quad: half sizes w, h. Its uv runs -reach..reach. */
-  shape(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, a = 0, b = 0, reach = 1): void {
+  shape(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, a = 0, b = 0, reach = 1, seed = 0): void {
     if (alpha <= 0.003 || w <= 0 || h <= 0 || this.quads >= SNAP_MAX_QUADS) return;
     const c = Math.cos(rot);
     const s = Math.sin(rot);
     for (let i = 0; i < 4; i++) {
       const u = i & 1 ? 1 : -1;
       const v = i & 2 ? 1 : -1;
-      this.vertex(i, x + u * w * c - v * h * s, y + u * w * s + v * h * c, u * reach, v * reach, kind, heat, alpha, add, a, b);
+      this.vertex(i, x + u * w * c - v * h * s, y + u * w * s + v * h * c, u * reach, v * reach, kind, heat, alpha, add, a, b, seed);
     }
     this.quads++;
   }
@@ -214,11 +220,12 @@ export class SnapBuffer {
   glow(x: number, y: number, r: number, heat: number, alpha: number, add = 0.6): void { this.shape(GLOW, x, y, r, r, 0, heat, alpha, add); }
 
   /** Light under the card, `r` times its size. */
-  halo(r: number, heat: number, alpha: number): void { this.shape(GLOW, 0, CARD_Y, 112.5 * r, 135 * r, 0, heat, alpha, 0.6); }
+  halo(r: number, heat: number, alpha: number, add = 0.6): void { this.shape(GLOW, 0, CARD_Y, 112.5 * r, 135 * r, 0, heat, alpha, add); }
 
   /** A true oval at `r` times the shell's own edge, softer inside than out. */
   ring(r: number, alpha: number, inner: number, outer: number): void {
-    this.shape(RING, 0, 0, (SNAP_SHELL_W / 2) * r * 1.2, (SNAP_SHELL_H / 2) * r * 1.2, 0, 0, clamp(alpha), 0, inner, outer, 1.2);
+    const reach = Math.min(1.5, 1 + outer * 2.6); // as far as its light goes
+    this.shape(RING, 0, 0, (SNAP_SHELL_W / 2) * r * reach, (SNAP_SHELL_H / 2) * r * reach, 0, 0, clamp(alpha), 0, inner, outer, reach);
   }
 
   /** The whole shell's picture. `white`: how white hot it is. */
@@ -253,25 +260,22 @@ export class SnapBuffer {
     }
   }
 
-  /** A strand of light along `path` from `a` to `b` (0..1), `width` at its head and nothing at its tail. */
-  strand(path: Arc, a: number, b: number, width: number, heat: number, alpha: number, seed: number): void {
-    if (alpha <= 0.004) return;
-    for (let i = 0; i < STRAND_QUADS && this.quads < SNAP_MAX_QUADS; i++) {
-      for (let j = 0; j < 4; j++) {
-        const f = (i + (j >> 1)) / STRAND_QUADS;
-        const w = width * Math.pow(f, 0.9) * (j & 1 ? -1 : 1);
-        pointOn(path, lerp(a, b, f), AT);
-        this.vertex(j, AT.x + AT.nx * w, AT.y + AT.ny * w, f, j & 1 ? -1 : 1, STRAND, heat, alpha, 0.25, seed, 0);
-      }
-      this.quads++;
+  /** One stretch of a hair of light between two points of it, each with its own width, heat and strength. */
+  hair(a: Hair, b: Hair, alpha: number, seed: number): void {
+    if (this.quads >= SNAP_MAX_QUADS) return;
+    for (let j = 0; j < 4; j++) {
+      const p = j < 2 ? a : b;
+      const side = j & 1 ? -1 : 1;
+      this.vertex(j, p.x + p.nx * p.w * side, p.y + p.ny * p.w * side, p.v, side, STRAND, p.heat, p.alpha * alpha, 0.45, seed, 0);
     }
+    this.quads++;
   }
 }
+interface Hair { x: number; y: number; nx: number; ny: number; w: number; v: number; heat: number; alpha: number }
 
-const STRAND_QUADS = 22;
 /** A curve from (x0, y0) to the shell's centre, bent through (mx, my). */
 interface Arc { x0: number; y0: number; mx: number; my: number }
-const AT = { x: 0, y: 0, nx: 0, ny: 0 };
+const AT = { x: 0, y: 0, nx: 0, ny: 0, an: 0 };
 const ARC: Arc = { x0: 0, y0: 0, mx: 0, my: 0 };
 
 function pointOn(p: Arc, t: number, out: typeof AT): void {
@@ -286,6 +290,7 @@ function pointOn(p: Arc, t: number, out: typeof AT): void {
   const l = Math.hypot(dx, dy) || 1;
   out.nx = -dy / l;
   out.ny = dx / l;
+  out.an = Math.atan2(dy, dx);
 }
 
 /** Sparks from a point: fast, then dragging to a stop. */
@@ -304,48 +309,50 @@ function sparks(b: SnapBuffer, l: number, x: number, y: number, n: number, seed:
 
 function drawGain(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
   const hit = t - WARD_HIT_MS;
-  const close = t - WARD_CLOSE_MS;
   const seat = t - WARD_SEAT_MS;
-  // The close's flash hands over to the ring's: it is gone by the time the ring's has eased out.
-  const early = 1 - smooth(WARD_CLOSE_MS + 160, WARD_CLOSE_MS + 500, t);
+  if (hit < 0) return;
+  const size = shellSize(t);
   if (half === 'under') {
-    if (hit >= 0 && hit < 300) b.halo(1.6, 0.6, 0.64 * Math.exp(-hit * 0.013));
-    if (close >= 0) b.halo(2, 0.6, 0.95 * early * Math.exp(-close * 0.0085));
-    if (seat >= 0) { b.halo(2.35, 0.7, glare(seat)); b.halo(1.6, 0.8, glare(seat * 1.25)); }
+    b.halo(1.2 + 0.9 * size, 0.5, 0.55 * smooth(0, 120, hit) * dropping(t));
+    if (seat < 0) return;
+    b.halo(2.1, 0.62, 0.8 * glare(seat));
+    // One soft breath of light, wide and with no hard edge.
+    const u = clamp(seat / WARD_AURA_MS);
+    const o = 1 - Math.pow(1 - u, 2.4);
+    const f = smooth(0, 0.06, u) * Math.pow(1 - u, 1.6);
+    for (let z = -2; z <= 2; z++) b.ring(lerp(1, 1.42, o) * (1 + z * 0.085 * (0.5 + o)), 0.38 * f * (1 - Math.abs(z) * 0.22), 0.34, 0.22);
+    b.halo(lerp(1.4, 2.7, o), 0.4, 0.36 * f, 0.45);
     return;
   }
-  const scale = cardSwell(t);
-  const plates = 1 - smooth(475, 580, t);
-  if (plates > 0) for (const p of PLATES) { const at = platePoseIn(t, p); if (at) b.plate(p, at, plates, scale); }
-  if (!s.seated) b.shell(smooth(435, 550, t), 0, scale);
-  // The bead of light that starts it.
-  if (hit < 0) b.glow(0, 0, lerp(120, 46, easeIn(t / WARD_HIT_MS)) * 1.6, 0.85, smooth(0, WARD_HIT_MS / 2, t), 0.55);
-  else {
-    b.glow(0, 0, lerp(70, 130, easeOut(clamp(hit / 120))) * 1.6, 0.8, 0.85 * Math.exp(-hit * 0.022), 0.55);
-    if (hit < 300) sparks(b, hit, 0, 0, 6, 33, 560, 240, 1.1);
-    if (close < 0) { const g = seg(t, WARD_HIT_MS, WARD_CLOSE_MS); b.glow(0, 0, lerp(60, 120, g), 0.75, 0.5 * Math.pow(g, 1.5), 0.5); }
-  }
-  if (close < 0) return;
-  b.shell(0.8 * early * Math.exp(-close * 0.009), 1, scale);
+  const plates = 1 - smooth(WARD_SEAT_MS, WARD_SEAT_MS + 10, t);
+  if (plates > 0 && !s.seated) for (const p of PLATES) { const at = platePoseIn(t, p); if (at) b.plate(p, at, plates, size); }
+  if (!s.seated) b.shell(0.55 * smooth(WARD_GROWN_MS - 150, WARD_DROP_MS, t) + 0.45 * smooth(WARD_DROP_MS, WARD_SEAT_MS, t), 0, size);
+  b.glow(0, 0, lerp(60, 150, easeOut(clamp(hit / 170))), 0.95, 0.9 * Math.exp(-hit * 0.014), 0.5);
   if (seat < 0) {
-    const back = seg(t, WARD_RETURN_MS, WARD_SEAT_MS);
-    if (back > 0) for (let z = 7; z > 0; z--) b.ring(ringSize(close - z * 5), 0.55 * (1 - z / 8), 0.09, 0.04);
-    b.ring(ringSize(close), smooth(0, 30, close), lerp(0.11, 0.08, back), lerp(0.03, 0.05, back));
-    if (back > 0) b.ring(ringSize(close), back, 0.05, 0.03);
+    for (let z = 0; z < RIPPLES; z++) {
+      const u = rippleAt(t, z) / 215;
+      if (u > 0 && u < 1) b.ring(size * lerp(0.18, 0.97, Math.pow(u, 0.85)), 0.5 * Math.sin(Math.PI * Math.pow(u, 0.7)) * dropping(t), 0.13, 0.09);
+    }
+    const down = seg(t, WARD_DROP_MS, WARD_SEAT_MS);
+    if (down > 0) for (let z = 6; z > 0; z--) b.ring(shellSize(t - z * 5), 0.42 * (1 - z / 7), 0.08, 0.04);
+    b.ring(size, smooth(0, 70, hit), 0.085, 0.04);
+    b.ring(size, (0.35 + 0.65 * down) * smooth(40, 150, hit), 0.035, 0.022);
+    if (down > 0) b.shell(0.8 * down * down, 1, size);
     return;
   }
+  // The flash sits on the card's own Ward, which gives with the card as it lands.
   const g = glare(seat);
-  b.shell(g, 1, scale);
-  b.shell(g * 0.8, 1, scale);
-  b.ring(0.98, g, 0.12, 0.05);
-  b.ring(0.98, g, 0.05, 0.03);
-  for (let z = 0; z < 26; z++) {
-    const u = seat / (150 + 130 * roll(z, 5));
+  const give = cardSwell(t);
+  b.shell(g, 1, give);
+  b.shell(g * 0.7, 1, give);
+  b.ring(0.98 * give, g, 0.09, 0.045);
+  for (let z = 0; z < 24; z++) {
+    const u = seat / (150 + 120 * roll(z, 5));
     if (u >= 1) continue;
-    const d = ((z + roll(z, 1) * 0.8) / 26) * TAU;
-    const r = (18 + 64 * roll(z, 2)) * easeOut(u);
+    const d = ((z + roll(z, 1) * 0.8) / 24) * TAU;
+    const r = (14 + 58 * roll(z, 2)) * easeOut(u);
     b.shape(SPARK, Math.cos(d) * (SNAP_SHELL_W * 0.5 + r), Math.sin(d) * (SNAP_SHELL_H * 0.5 + r),
-      (30 * (1 - u) + 4) * (0.5 + roll(z, 3)), 2.4 + 2 * roll(z, 4), d, 0.95 - 0.3 * u, 1 - u * u, 0.5);
+      (28 * (1 - u) + 4) * (0.5 + roll(z, 3)), 2.3 + 2 * roll(z, 4), d, 0.95 - 0.3 * u, 1 - u * u, 0.5);
   }
 }
 
@@ -404,11 +411,6 @@ function drawShots(b: SnapBuffer, half: 'over' | 'under', at: number, s: WardSna
     }
   }
   if (t < 0) return;
-  const T = WARD_TRAVEL_MS;
-  const size = 0.52 + 0.3 * Math.pow(clamp(t / T), 1.4);
-  const head = Math.pow(clamp(t / T), 2.15);
-  const fade = 1 - smooth(T, T + 110, t);
-  const tail = Math.max(0, head - 0.55 * (t < T ? 1 : 1 - smooth(T, T + 90, t)));
   const len = Math.hypot(s.sx, s.sy) || 1;
   for (const side of [-1, 1]) {
     const w = side * (46 + Math.abs(s.sx) * 0.2);
@@ -416,32 +418,112 @@ function drawShots(b: SnapBuffer, half: 'over' | 'under', at: number, s: WardSna
     ARC.y0 = s.sy;
     ARC.mx = s.sx / 2 + (s.sy / len) * w;
     ARC.my = s.sy / 2 - (s.sx / len) * w;
-    if (head - tail > 0.02) {
-      for (let z = 0; z < 26; z++) {
-        const v = (z + 1) / 26;
-        pointOn(ARC, lerp(tail, head, v), AT);
-        b.glow(AT.x, AT.y, (6 + 34 * Math.pow(v, 1.2)) * size, 0.45 + 0.2 * v, 0.5 * fade * v, 0.35);
+    drawMote(b, t, side > 0 ? 40 : 0, side > 0 ? 1.05 : 0.95);
+  }
+}
+
+/** How far along its path a mote is: it leaves slowly and arrives fast. */
+const MOTE_EASE = 2.15;
+/** When the mote let go of the magic at `v` along the path (ms). */
+const born = (v: number): number => WARD_TRAVEL_MS * Math.pow(v, 1 / MOTE_EASE);
+const wobble = (x: number, s: number): number => Math.sin(x * 2.1 + s) * 0.5 + Math.sin(x * 4.7 + s * 2.3) * 0.3 + Math.sin(x * 9.3 + s * 0.7) * 0.2;
+/** It is shed in uneven clumps, never as an even band. */
+const clump = (v: number, s: number): number => clamp(0.62 + 1.25 * (Math.sin(v * 23 + s * 1.7) * 0.5 + Math.sin(v * 41 + s * 3.1) * 0.35 + Math.sin(v * 11 + s) * 0.3), 0.06, 1.35);
+/** Where magic let go at `v` has drifted to `q` ms later (into AT): it keeps a little of its speed, and wanders further with age. */
+function drift(v: number, q: number, s: number, amp: number, fr = 7): void {
+  pointOn(ARC, v, AT);
+  const k = 1 - Math.exp(-q / 260);
+  const n = wobble(v * fr + q * 0.0016, s) * amp * k;
+  const f = (16 + 14 * wobble(v * 5, s + 4)) * k;
+  AT.x += AT.nx * n + AT.ny * f;
+  AT.y += AT.ny * n - AT.nx * f - 9 * k * k;
+}
+const HAIR_STEPS = 40;
+const HAIRS: [Hair, Hair] = [{ x: 0, y: 0, nx: 0, ny: 0, w: 0, v: 0, heat: 0, alpha: 0 }, { x: 0, y: 0, nx: 0, ny: 0, w: 0, v: 0, heat: 0, alpha: 0 }];
+
+/** One mote along ARC, `t` ms after it leaves, and what it has shed. `sd` picks its pieces, `g` is its size. */
+function drawMote(b: SnapBuffer, t: number, sd: number, g: number): void {
+  const T = WARD_TRAVEL_MS;
+  // A soft breath of light, thin and uneven.
+  for (let z = 0; z < 46; z++) {
+    const v = ((z + roll(z, 1 + sd)) / 46) * 0.97;
+    const q = t - born(v);
+    const u = q / ((200 + 470 * Math.pow(roll(z, 2 + sd), 1.6)) * (v > 0.82 ? 0.5 : 1));
+    if (u <= 0 || u >= 1) continue;
+    drift(v, q, sd + (z % 4) * 1.7, 46 * g);
+    const w = (13 + 19 * roll(z, 3 + sd)) * (0.6 + 0.5 * v) * g * (1 + 0.7 * u);
+    b.shape(GLOW, AT.x, AT.y, w * 1.9, w * 0.85, AT.an + (roll(z, 4 + sd) - 0.5) * u, lerp(0.62, 0.36, u),
+      (0.24 + 0.34 * roll(z, 5 + sd)) * clump(v, sd) * smooth(0, 0.08, u) * Math.pow(1 - u, 1.3), 0.35);
+  }
+  // A few torn wisps inside it.
+  for (let z = 0; z < 20; z++) {
+    const v = ((z + roll(z, 11 + sd)) / 20) * 0.93;
+    const q = t - born(v);
+    const u = q / ((300 + 380 * roll(z, 12 + sd)) * (v > 0.82 ? 0.5 : 1));
+    if (u <= 0 || u >= 1) continue;
+    drift(v, q, sd + (z % 3) * 2 + 1, 40 * g);
+    const w = (15 + 13 * roll(z, 13 + sd)) * (0.6 + 0.5 * v) * g;
+    b.shape(WISP, AT.x, AT.y, w * (1.7 - 0.3 * u), w * 0.7, AT.an + (roll(z, 14 + sd) - 0.5) * 1.5 * u, lerp(0.78, 0.5, Math.sqrt(u)),
+      0.52 * clump(v + 0.03, sd) * Math.pow(1 - u, 1.5), 0.55, 0.1 + u * 0.5, 3 + 2 * roll(z, 16 + sd), 1, roll(z, 15 + sd) * 9);
+  }
+  // Hairs of light that wander apart and break.
+  const far = Math.min(0.975, Math.pow(clamp(t / T), MOTE_EASE));
+  for (let h = 0; h < 3; h++) {
+    const s = sd + h * 1.9;
+    let open = false;
+    let from = HAIRS[0];
+    let to = HAIRS[1];
+    for (let i = 0; i <= HAIR_STEPS; i++) {
+      const v = (far * i) / HAIR_STEPS;
+      const q = t - born(v);
+      const u = q / ((330 + 90 * h) * (1 + 0.35 * wobble(v * 6, s + 2)) * (v > 0.85 ? 0.6 : 1));
+      const al = u >= 1 || u < 0 ? 0
+        : Math.pow(1 - u, 1.2) * smooth(u * 0.95 - 0.12, u * 0.95 + 0.22, 0.5 + 0.5 * wobble(v * 6 + h, s + q * 0.0008)) * smooth(0, 0.05, v + 0.02);
+      if (al < 0.02) { open = false; continue; }
+      drift(v, q, s, (40 + 20 * h) * g, 2.6);
+      to.x = AT.x; to.y = AT.y; to.nx = AT.nx; to.ny = AT.ny; to.v = v;
+      to.w = (4.2 + 3.4 * (h & 1)) * g * (1 - 0.5 * u) * (0.5 + 0.6 * v);
+      to.heat = lerp(0.98, 0.45, Math.pow(u, 0.6));
+      to.alpha = open && (i < HAIR_STEPS || t < T) ? al : 0; // a loose end fades in, never starts square
+      if (open) {
+        // Square to the way the hair itself runs here.
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const l = Math.hypot(dx, dy) || 1;
+        to.nx = -dy / l; to.ny = dx / l;
+        if (from.alpha === 0) { from.nx = to.nx; from.ny = to.ny; }
+        b.hair(from, to, 0.62, 0.2 * h + sd);
       }
-      b.strand(ARC, tail, head, 70 * size, 0.45, fade, side > 0 ? 3.3 : 0.3);
-      b.strand(ARC, lerp(tail, head, 0.15), head, 34 * size, 0.98, fade, side > 0 ? 3.7 : 0.7);
-    }
-    if (t < T) {
-      pointOn(ARC, head, AT);
-      b.glow(AT.x, AT.y, 82 * size, 0.7, 0.9);
-      b.glow(AT.x, AT.y, 36 * size, 1, 1, 0.4);
-      b.shape(HEX, AT.x, AT.y, 25 * size, 25 * size, t * 0.03, 0.75, 1, 0);
+      open = true;
+      [from, to] = [to, from];
     }
   }
-  if (t > T - 110 && t < T) { const g = seg(t, T - 110, T); b.glow(0, 0, lerp(20, 64, g), 0.7, 0.55 * g, 0.5); }
+  for (let z = 0; z < 9; z++) {
+    const v = 0.12 + (0.82 * (z + roll(z, 21 + sd))) / 9;
+    const q = t - born(v);
+    const u = q / (170 + 200 * roll(z, 22 + sd));
+    if (u <= 0 || u >= 1) continue;
+    drift(v, q, sd + z, 54 * g);
+    b.shape(SPARK, AT.x, AT.y, (11 * (1 - u) + 4) * g, 1.8 * g, AT.an + (roll(z, 24 + sd) - 0.5), 0.95 - 0.4 * u, (1 - u) * 0.8, 0.5);
+  }
+  if (t >= T) return;
+  // The mote: small, round, white hot.
+  const u = Math.pow(t / T, MOTE_EASE);
+  pointOn(ARC, u, AT);
+  const flick = 0.93 + 0.07 * Math.sin(t * 0.21 + sd);
+  const i = smooth(0, 40, t);
+  b.glow(AT.x, AT.y, 50 * g * flick, 0.55, 0.75 * i, 0.35);
+  b.glow(AT.x, AT.y, 25 * g * flick, 0.8, 0.9 * i, 0.4);
+  b.shape(GLOW, AT.x - AT.ny * 7 * u, AT.y + AT.nx * 7 * u, (13 + 11 * u) * g, 11 * g, AT.an, 1, i, 0.2);
+  b.glow(AT.x, AT.y, 9.5 * g, 1, i, 0);
+  b.glow(AT.x, AT.y, 7 * g, 1, i, 0);
 }
 
 /** Write one frame of `s` at `t` ms into `b`: the half drawn over the cards, or the light that lies under them. */
 export function writeWardSnap(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
-  b.begin(s.x, s.y, s.k, s.resilient);
+  b.begin(s.x, s.y, s.k, s.resilient, s.mode === 'gain' && half === 'over');
   if (t < 0) return;
   if (s.mode === 'gain') { if (t < WARD_GAIN_END_MS) drawGain(b, half, t, s); }
   else if (s.mode === 'break') { if (t < WARD_BREAK_END_MS) drawBreak(b, half, t, s); }
   else if (t < WARD_SHOTS_END_MS) drawShots(b, half, t, s);
 }
-/** Kept beside the drawing for its tests: when the two shots are together in the chest. */
-export const SHOTS_MEET_MS = WARD_MEET_MS;

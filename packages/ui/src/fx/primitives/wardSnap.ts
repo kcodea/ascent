@@ -3,8 +3,8 @@ import type { FxParamSpecs, ParamsOf } from '../params';
 import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import { registerPrimitive } from '../registry';
 import { linkShader } from '../shaderPool';
-import { PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SNAP_SHELL_W, SnapBuffer, cardSwell, writeWardSnap, type WardSnapShot } from '../wardSnapDraw';
-import { WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_SEAT_MS, wardSnapEndMs, type WardSnapMode } from '../wardSnapClock';
+import { BADGE_X, BADGE_Y, PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SNAP_SHELL_W, SnapBuffer, cardSwell, writeWardSnap, type WardSnapShot } from '../wardSnapDraw';
+import { WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_MEET_MS, WARD_SEAT_MS, wardSnapEndMs, type WardSnapMode } from '../wardSnapClock';
 import { claimWard, releaseWard } from '../wardSnapLive';
 import { unitElement } from '../reactTargets';
 import { Nudge } from './nudge';
@@ -19,7 +19,7 @@ import { stageScale } from '../../stage';
  * shares one shader and one picture; buffers are pooled and stocked behind the load.
  *
  * THE HAND-OVER. The card's own Ward (`WardGlass` in Card.tsx) stays hidden while this draws the forming shell. The frame
- * the ring seats, this drops its shell and the card shows its own, both under a white flash, and only the flash fades.
+ * the shell seats, this drops its shell and the card shows its own, both under a white flash, and only the flash fades.
  */
 
 const VERT = /* glsl */ `#version 300 es
@@ -27,10 +27,13 @@ in vec2 aPosition;
 in vec2 aUV;
 in vec4 aLook;
 in vec4 aMore;
+in vec2 aFrom;
+out vec2 from;
 out vec2 uv;
 out vec2 cell;
 flat out float kind;
 flat out float pal;
+flat out float seed;
 out vec3 look;
 out vec2 more;
 uniform mat3 uProjectionMatrix;
@@ -38,10 +41,10 @@ uniform mat3 uWorldTransformMatrix;
 uniform mat3 uTransformMatrix;
 void main() {
   gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
-  uv = aUV;
+  uv = aUV; from = aFrom;
   kind = aLook.x; look = aLook.yzw;
-  more = aMore.xy; pal = aMore.z;
-  cell = (aUV + vec2(pal, kind > 5.5 ? 1.0 : 0.0)) * 0.5; // the picture's quarter: Ward / Resilient, shell / plates
+  more = aMore.xy; pal = aMore.z; seed = aMore.w;
+  cell = (aUV + vec2(pal, abs(kind - 6.0) < 0.5 ? 1.0 : 0.0)) * 0.5; // the picture's quarter: Ward / Resilient, shell / plates
 }
 `;
 
@@ -50,8 +53,10 @@ const FRAG = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 uv;
 in vec2 cell;
+in vec2 from;
 flat in float kind;
 flat in float pal;
+flat in float seed;
 in vec3 look;
 in vec2 more;
 uniform sampler2D uShell;
@@ -73,11 +78,20 @@ float flow(float x, float seed) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(hash(i), hash(i + 1.0), f);
 }
+float hash2(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float cells(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + 1.0), f.x), f.y);
+}
+// Cloudy noise that fills 0..1.
+float cloud(vec2 p) { return clamp((cells(p) * 0.64 + cells(p * 2.0 + 7.3) * 0.26 + cells(p * 4.0 + 3.1) * 0.1 - 0.14) / 0.72, 0.0, 1.0); }
 
 void main() {
   int k = int(kind + 0.5);
   vec4 tex = texture(uShell, cell); // read outside the branch: its mip level needs the neighbours
   float heat = look.x, alpha = look.y, add = look.z;
+  alpha *= smoothstep(20.0, 27.0, length(vec2(abs(from.x) - ${BADGE_X}.0, from.y - ${BADGE_Y}.0))); // round the stat badges
   if (k == 4) { // the whole shell's picture, white hot by 'heat'
     finalColor = vec4(mix(tex.rgb, vec3(tex.a), clamp(heat, 0.0, 1.0)), tex.a) * alpha;
     return;
@@ -103,13 +117,15 @@ void main() {
     float q = d - 1.0;
     q /= q < 0.0 ? more.x : more.y;
     float v = exp(-q * q);
-    a = v * (1.0 - smoothstep(1.12, 1.2, d));
+    a = v * (1.0 - smoothstep(1.4, 1.5, d));
     c = pal > 0.5 ? mix(vec3(1.0, 0.431, 0.118), vec3(1.0, 0.910, 0.745), v * v * v) : mix(vec3(0.275, 0.588, 1.0), vec3(0.882, 0.949, 1.0), v * v * v);
-  } else if (k == 3) { // a spinning hexagon of glass
-    vec2 p = abs(uv);
-    float h = max(p.x, p.x * 0.5 + p.y * 0.866) / 0.8, w = max(fwidth(h), 0.001);
-    a = 1.0 - smoothstep(1.0 - w, 1.0, h);
-    c = mix(mix(ramp(0.72), ramp(0.35), clamp(0.5 + (uv.x + uv.y) * 0.45, 0.0, 1.0)), vec3(1.0), max(heat, smoothstep(0.84, 0.9, h)));
+  } else if (k == 7) { // a torn wisp: age (more.x) eats holes in it from the edges in
+    vec2 p = uv * more.y * 1.6 + seed * vec2(3.7, 7.3) + vec2(0.0, more.x * 1.9);
+    float n = cloud(p + (cells(p * 1.7 + 5.0) - 0.5) * 1.2);
+    float f = cells(uv * more.y * 8.8 + seed * 5.0);
+    float v = ((1.0 - d) * 1.2 + (n - 0.5) * 1.3 + (f - 0.5) * 0.16 - more.x * 1.45) * (1.0 - smoothstep(0.75, 1.0, d));
+    a = smoothstep(0.0, 0.3, v) * (1.0 - smoothstep(0.42, 0.8, more.x));
+    c = ramp(clamp(v * 0.85, 0.0, 0.6) + heat * 0.52 - 0.07);
   } else { // a strand of light: hot core, soft halo
     float y = abs(uv.y);
     float run = 0.55 + 0.75 * smoothstep(0.35, 0.75, flow(uv.x * 0.6, more.x));
@@ -225,7 +241,7 @@ function makeBody(): Body {
   const vertices = new Buffer({ data: quads.data, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST, shrinkToFit: false });
   const at = (offset: number, format: 'float32x2' | 'float32x4') => ({ buffer: vertices, format, stride: STRIDE, offset });
   const geometry = new Geometry({
-    attributes: { aPosition: at(0, 'float32x2'), aUV: at(8, 'float32x2'), aLook: at(16, 'float32x4'), aMore: at(32, 'float32x4') },
+    attributes: { aPosition: at(0, 'float32x2'), aUV: at(8, 'float32x2'), aLook: at(16, 'float32x4'), aMore: at(32, 'float32x4'), aFrom: at(48, 'float32x2') },
     indexBuffer: quadIndices(),
   });
   return { quads, vertices, geometry };
@@ -250,11 +266,11 @@ export function resetWardSnapPools(): void {
 const SPECS = {
   mode: {
     kind: 'enum', label: 'Moment', group: 'Shape', options: ['gain', 'shots', 'break'] as const, default: 'gain', essential: true,
-    help: 'Gain: the shell builds from the chest and the ring snaps back on. Shots: the light that carries a Ward from its giver. Break: the shell bursts.',
+    help: 'Gain: the shell grows out of the chest with its ring, too big, and snaps down into place. Shots: the light that carries a Ward from its giver. Break: the shell bursts.',
   },
   resilient: {
     kind: 'toggle', label: 'Resilient', group: 'Shape', default: false,
-    help: 'Draw it in the orange of a Resilient Ward. In a game this is read off the minion.',
+    help: 'Draw it in the orange of a Resilient Ward. In a game a gain reads this off the minion. On a break it is the orange layer alone: the plain Ward under it stays.',
   },
 } satisfies FxParamSpecs;
 
@@ -278,6 +294,8 @@ class HalfMesh {
     const floats = quads.finish();
     if (floats > 0) vertices.update(floats * 4);
   }
+
+  hide(): void { this.mesh.visible = false; }
 
   release(): void {
     this.mesh.removeFromParent();
@@ -311,7 +329,7 @@ export function shellSeat(unit: DOMRect, card: DOMRect, k: number): { w: number;
 /** Givers whose gathering light is already being drawn: one play draws it for everything that giver hands out at once. */
 const giving = new Set<string>();
 /** How often a play checks that its minion is still standing. */
-const CHECK_MS = 100;
+const CHECK_MS = 40;
 /** The longest a card's own Ward can wait on a play, whatever happens to it (real ms). */
 const HOLD_MS = 2500;
 const BROKEN_HOLD_MS = 1200;
@@ -338,7 +356,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   constructor(ctx: FxContext, params: WardSnapParams) {
     this.mode = params.mode;
     this.end = wardSnapEndMs(this.mode);
-    if (this.mode === 'gain') this.owner.cancel = () => { this.over = true; this.swell?.stop(); };
+    if (this.mode === 'gain') this.owner.cancel = () => this.stop();
     this.uid = ctx.uids?.target ?? null;
     const unit = this.uid ? unitElement(this.uid) : null;
     const card = unit ? (unit.matches('.card') ? unit : unit.querySelector<HTMLElement>('.card')) : null;
@@ -358,7 +376,9 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
       this.unmountBelow = pixiFx.mountLayer(this.below, 'under');
       this.light = new HalfMesh('under', this.below);
     }
-    if (this.uid && this.mode !== 'shots') claimWard(this.uid, this.owner, this.mode === 'break' ? BROKEN_HOLD_MS : HOLD_MS);
+    const layerOnly = this.mode === 'break' && params.resilient; // a plain Ward still stands under it: show that at once
+    if (this.uid && this.mode !== 'shots') claimWard(this.uid, this.owner, layerOnly ? 0 : this.mode === 'break' ? BROKEN_HOLD_MS : HOLD_MS);
+    if (this.uid && layerOnly) releaseWard(this.uid, this.owner);
     if (this.mode === 'gain' && unit) this.swell = new Nudge(unit, swellFrames(), WARD_GAIN_END_MS, 0, true);
   }
 
@@ -393,7 +413,8 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   update(dtMs: number): void {
     this.t += dtMs;
     if (this.over || !this.placed) return;
-    if (this.uid && this.mode !== 'break' && this.t - this.checked >= CHECK_MS) {
+    // Shots that have landed are spent light: what is left of it dies on its own.
+    if (this.uid && this.mode !== 'break' && (this.mode === 'gain' || this.t < WARD_MEET_MS) && this.t - this.checked >= CHECK_MS) {
       this.checked = this.t;
       const el = unitElement(this.uid);
       if (!el || (el.classList.contains('dying') && !el.classList.contains('rising'))) { this.finish(); return; }
@@ -408,9 +429,16 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
     this.light?.draw(this.t, this.shot);
   }
 
-  private finish(): void {
+  /** Nothing more is drawn, from this frame: the play itself may be kept a little longer by whoever started it. */
+  private stop(): void {
     this.over = true;
     this.swell?.stop();
+    this.top.hide();
+    this.light?.hide();
+  }
+
+  private finish(): void {
+    this.stop();
     if (this.uid) releaseWard(this.uid, this.owner, this.mode === 'break');
   }
 
@@ -423,7 +451,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   destroy(): void {
     if (this.gone) return;
     this.gone = true;
-    this.finish();
+    this.finish(); // before the meshes go back
     this.releaseGiver();
     this.top.release();
     this.light?.release();

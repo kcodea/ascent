@@ -46,13 +46,12 @@ export function breakShieldAura(rect: { cx: number; cy: number; w: number; h: nu
   sfx.wardBreak();
 }
 
-/** A RESILIENT Ward took its first hit and dropped to a plain Ward (`wardDowngrade`). The shell shatter itself is the
- *  card's own one-shot (`WardGlass` in Card.tsx: flash, outline kick, six angular shards, as the frame drops `RW`);
- *  this adds the `resilient-ward-shatter` spark burst off the shell's edge at the unit's `rect` (owner 2026-09-26,
- *  "a burst/shatter effect ... really clean") and the Ward-break sound (unless `quiet`), on the same beat the Ward break uses. */
-export function crackResilientWard(rect: { cx: number; cy: number; w: number; h: number } | null = null, uid: string | null = null, quiet = false): void {
-  if (rect) playDef('resilient-ward-shatter', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid }, scale: rect.w / 120 });
-  if (!quiet) sfx.wardCrack(); // `quiet`: a real Ward break in the same exchange already plays the sound
+/** A RESILIENT Ward took its first hit and dropped to a plain Ward (`wardDowngrade`): the orange layer bursts away from the
+ *  blow exactly as a Ward does, over the plain Ward the card now wears (R-FX-WARD-SNAP-01), on the same beat a break uses.
+ *  `quiet`: a real Ward break in the same exchange already plays the sound. */
+export function crackResilientWard(rect: { cx: number; cy: number; w: number; h: number } | null = null, uid: string | null = null, quiet = false, from: { cx: number; cy: number } | null = null): void {
+  if (rect) playDef('resilient-ward-burst', { ...(from ? { source: { x: from.cx, y: from.cy } } : {}), target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } });
+  if (!quiet) sfx.wardCrack();
 }
 
 /** A unit reborn → the re-form glow + sound now. The DELAY is the auraReform cue's offset (scaled:false),

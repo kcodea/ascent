@@ -4837,9 +4837,8 @@ export function useCombatReplay(
           if (e?.type === 'shield') { if (!thrownWard(i)) wardTargets.push(e.target); contactWardIdxRef.current.add(i); }
         }
       }
-      // A Resilient Ward's first hit (its orange layer shatters on the card itself — see `WardGlass`): the small
-      // `resilient-ward-shatter` sparks + the Ward-break SOUND at the same contact, and no Ward blast, since a Ward
-      // is still standing. One sound per exchange: quiet when a real Ward break (or an earlier downgrade) plays it.
+      // A Resilient Ward's first hit (its orange layer bursts off the plain Ward, `resilient-ward-burst`): at the same
+      // contact, and no Ward break, since a Ward is still standing. One sound per exchange: quiet when a real Ward break (or an earlier downgrade) plays it.
       const downgrades: string[] = [];
       for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'wardDowngrade') downgrades.push(e.target); }
       if (hitIsThisSwing) {
@@ -4860,7 +4859,7 @@ export function useCombatReplay(
       // The shell bursts away from the blow: from the other body of this swing.
       const swing = cur.primary;
       const blowFrom = (uid: string) => rectFor(uid === swing.attacker ? swing.defender : swing.attacker);
-      const breakWards = wardTargets.length || downgrades.length ? () => { for (const t of wardTargets) breakShieldAura(rectFor(t), t, blowFrom(t)); downgrades.forEach((t, i) => crackResilientWard(rectFor(t), t, wardTargets.length > 0 || i > 0)); } : undefined;
+      const breakWards = wardTargets.length || downgrades.length ? () => { for (const t of wardTargets) breakShieldAura(rectFor(t), t, blowFrom(t)); downgrades.forEach((t, i) => crackResilientWard(rectFor(t), t, wardTargets.length > 0 || i > 0, blowFrom(t))); } : undefined;
       if (atkEl && a && d) {
         setAttackUid(cur.primary.attacker);
         // A Rally firing as THIS unit attacks → the lunge pauses at the top of the wind-up and flashes the

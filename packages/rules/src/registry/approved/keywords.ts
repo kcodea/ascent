@@ -228,7 +228,7 @@ export const KEYWORDS_RULES: GameRule[] = [
       + 'shield-bypassing destroy skips both layers; each separate hit (a Flurry swing, a Cleave splash) is its own hit. '
       + 'Rebirth returns the full body with its Resilient Ward. On the run card it is permanent like Ward, and it '
       + 'serialises as a keyword in snapshots and copies. Look: the Ward shell in red and orange with an orange outline; '
-      + 'the downgrade shatters the orange layer (a flash, then sharp orange shards) on the Ward-break beat, revealing the plain Ward.',
+      + 'the downgrade bursts the orange layer off, as a Ward bursts (R-FX-WARD-SNAP-01), on the Ward-break beat, revealing the plain Ward.',
     domain: 'keywords',
     status: 'approved',
     evidence: [
@@ -293,7 +293,7 @@ export const KEYWORDS_RULES: GameRule[] = [
     id: 'R-WARDFX-01',
     title: 'A Ward that breaks from an attack bursts AT THE CONTACT of that swing, once',
     statement:
-      'When a swing breaks a Ward (on the attacker or the defender), the ward-lost-blast burst and the Ward-break '
+      'When a swing breaks a Ward (on the attacker or the defender), the Ward-break burst (ward-break-burst) and '
       + 'sound play at the lunge contact, on the same frame as the strike impact, never after the death dissolve that '
       + 'follows. The hit results of the swing sit in the beat after the attack beat, so the lunge reads that beat too; the '
       + 'result moment then skips any Ward the lunge already burst, so it plays exactly once. The first '

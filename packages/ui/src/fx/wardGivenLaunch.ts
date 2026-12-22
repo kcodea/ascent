@@ -33,7 +33,7 @@ import { sfx } from '../sfx';
  *  after the skull, matching Fel Spikes' Echo volley. */
 export const WARD_GIVEN_LAUNCH_DELAY_MS = 400 - WARD_GATHER_MS;
 /** Pause (ms at 1x) after one fire's Wards arrive before the next fire's effect starts: its shots leave as those Wards seat. */
-export const WARD_GIVEN_FIRE_GAP_MS = 480;
+export const WARD_GIVEN_FIRE_GAP_MS = WARD_SEAT_MS - WARD_GATHER_MS;
 
 /** A Ward travelled to by its giver: bound, and the giver is a known body (dying, or alive for a forced Echo). */
 export function isTravelledWard(w: WardGiven): boolean {

@@ -113,10 +113,10 @@ describe('reformReborn', () => {
 });
 
 describe('crackResilientWard (Resilient Ward first hit, owner 2026-09-26)', () => {
-  it('fires the orange resilient-ward-shatter sparks at the rect (scaled to the card) + the Ward-break sound', () => {
+  it('bursts the orange layer at the rect, and plays its sound', () => {
     const shieldSfx = vi.spyOn(sfx, 'wardCrack').mockImplementation(() => {});
     crackResilientWard(RECT, 'u9');
-    expect(playDefMock).toHaveBeenCalledWith('resilient-ward-shatter', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u9' }, scale: 80 / 120 });
+    expect(playDefMock).toHaveBeenCalledWith('resilient-ward-burst', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u9' } });
     expect(playDefMock).not.toHaveBeenCalledWith('ward-break-burst', expect.anything(), expect.anything());
     expect(shieldSfx).toHaveBeenCalledTimes(1);
   });

@@ -392,9 +392,9 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-WARD-GIVEN-01',
     title: 'A Ward given by another minion travels from the giver, and the Ward appears when it lands',
     statement:
-      'When a minion gives Ward to others and has its own "On Ward given" effect (the Echo of Lastlight), the effect flies from '
+      'When a minion gives Ward to others (the Echo of Lastlight is one), two motes of light (R-FX-WARD-SNAP-01) fly from '
       + 'the giver to each minion that gains Ward, aimed at where that minion ends up, and each Ward appears, with its sound, '
-      + 'only when the effect lands. This holds whether the Echo fires on death or is forced (Spots at Start of Combat). '
+      + 'only when they land. This holds whether the Echo fires on death or is forced (Spots at Start of Combat). '
       + 'When the Echo fires more than once (Sylus), each fire plays in turn: effect then Wards, then effect then Wards, '
       + 'never every Ward at once.',
     domain: 'ordering',
@@ -412,9 +412,9 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-WARD-GAIN-EVERY-01',
     title: 'Every Ward gained plays the Ward-gained effect, on every minion that gains it',
     statement:
-      'The Ward-gained effect (the blast of Oathshield Orin) plays on each minion at the moment its Ward appears, whatever gave '
+      'The Ward-gained effect (R-FX-WARD-SNAP-01) plays on each minion at the moment its Ward appears, whatever gave '
       + 'it: a Ward-gain of its own, an Echo, a Start of Combat grant, or another minion. One effect per minion, never one '
-      + 'for the whole group.',
+      + 'for the whole group. Several at once start one after another, 85 ms apart at 1x.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -440,6 +440,31 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour: 'Fixed 2026-12-09. Before, the Ward gain and the hit that spent it were one beat, so the frame drew the Ward already gone.',
     example: 'Rossler wears Charming. A foe swings at his minion. The foe rears back, a Ward forms on the minion, then the hit lands and the Ward breaks.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/wardGainThenBreak.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-FX-WARD-SNAP-01',
+    title: 'A Ward grows out of its minion with its ring, too big, then snaps down into place; a broken Ward bursts away from the blow',
+    statement:
+      'Gaining Ward is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
+      + 'big, ripples, hangs for a blink, then snaps down into place in about a twentieth of a second. The flash fades '
+      + 'out softly and one soft wave of light rolls off it. When another minion gives the Ward, two white hot motes leave the '
+      + 'giver, swing wide and meet in the receiver, shedding magic that drifts and dies behind them. Breaking a Ward: the '
+      + 'shield holds white for a blink where the blow landed, then its plates burst away from that point. A Resilient Ward does '
+      + 'the same in orange, and drops to a plain blue Ward on its first hit (R-RWARD-01). It is the same in the Shop, at '
+      + 'End of Turn and in combat, on both sides of the table. Gaining Ward never pushes a minion, moves the target or '
+      + 'shakes the table. The minion wears its own standing Ward from the moment the shield snaps down. If the Ward '
+      + 'breaks, the minion falls or the fight is skipped part way, the effect and the rest of its sound stop and nothing is left behind.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, Ward concept page, concept A "Twin Shot, one big move"', quote: 'That ward animation looks great' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'i dont want minions being pushed around from application, dial that down and dial up the loss of ward slightly' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'the glare on the minion needs an eased fade though cause its jarring when it goes away' },
+      { kind: 'code', ref: 'packages/ui/src/fx/wardSnapClock.ts; packages/ui/src/fx/wardSnapDraw.ts; packages/ui/src/fx/primitives/wardSnap.ts; packages/ui/src/fx/wardSnapLive.ts; packages/ui/src/fx/wardMix.ts' },
+    ],
+    contentIds: ['n2_lastlight'],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/ward-twin-shot). The sounds are the page\x27s default mix, which the owner did not name; WARD_MIX in wardMix.ts swaps in the other one.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-FX-EPIC-FIRE-01',

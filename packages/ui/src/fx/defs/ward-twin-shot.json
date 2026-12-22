@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "ward-twin-shot",
-  "duration": 690,
+  "duration": 1220,
   "layers": [
     {
       "primitive": "wardSnap",

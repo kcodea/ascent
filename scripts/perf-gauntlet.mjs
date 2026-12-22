@@ -938,6 +938,7 @@ async function measureOnce(dist, runIdx) {
   try {
     if (TRACE || GPU_TRACE) c.on('Tracing.dataCollected', (p) => { for (const e of p.value) traceEvents.push(e); });
     await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('Performance.enable', { timeDomain: 'timeTicks' });
+    await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('ascent.introSeen.v1', '1'); } catch {}` }); // no intro film over the run (R-INTRO-FILM-01)
     if (PROFILE || PROFILE_RE) { await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }); }
     // Console errors (the FX fault reporter, React), de-duplicated: a fault can explain a stuck layer.
     const seenErr = new Set();

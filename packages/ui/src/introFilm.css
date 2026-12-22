@@ -1,6 +1,6 @@
-/* THE INTRO FILM (IntroFilmPlayer.tsx, R-INTRO-FILM-01): black over everything, the film fitted inside, Skip bottom right.
+/* THE INTRO FILM (IntroFilmPlayer.tsx, R-INTRO-FILM-01): black over every menu (and under the curtain, R-PRESENT-17), the film fitted inside, Skip bottom right.
    Only opacity animates, once, as it leaves. */
-.introfilm { position: fixed; inset: 0; z-index: 99980; background: #000; opacity: 1; transition: opacity 450ms ease-in-out; }
+.introfilm { position: fixed; inset: 0; z-index: 2999; background: #000; opacity: 1; transition: opacity 450ms ease-in-out; }
 .introfilm.is-leaving { opacity: 0; pointer-events: none; }
 .introfilm-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 /* The Gem plate (uiTheme.css), as a pill. */

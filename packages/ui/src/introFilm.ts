@@ -7,7 +7,8 @@
  * NEVER IN THE WAY: Skip is on screen from the first second and Esc does the same. A film that is not playing within
  * `INTRO_START_CAP_MS` (a slow line, a format the device cannot play) is dropped, the player lands on the menu, and it
  * is NOT counted as seen. It does not start by itself for a player who asked for reduced motion, who has a Versus match
- * to go back to, on a dev server, or in a browser driven by a script. `?intro=1` starts it anywhere.
+ * to go back to, on a dev server, or in a browser driven by a script (one driven over raw CDP reads as a person: those scripts set `INTRO_SEEN_KEY`).
+ * `?intro=1` starts it anywhere.
  *
  * THE FILES (`apps/web/public`): `intro/intro.mp4` is the 1080p AV1 film; `m1/intro/intro.mp4` is the small H.264 copy a
  * phone plays. The `m1/` path is what keeps the big one out of the phone pack (phonePackBuild.mjs). They ship inside the
@@ -21,9 +22,8 @@ import { LITE_ART, PHONE_ART_DIR } from './phoneArt';
 import { getVolume, isMuted } from './sfx';
 
 export const INTRO_SEEN_KEY = 'ascent.introSeen.v1';
-/** A film that has not started this long after it was asked to is dropped. Generous: a busy machine took 4.3 s with the
- *  whole film already in memory (the menu paints for the first time under it), and Skip is on screen throughout. */
-export const INTRO_START_CAP_MS = 10000;
+/** A film that has not started this long after it was asked to is dropped. */
+export const INTRO_START_CAP_MS = 5000;
 /** The film's fade into the menu: at its own end, and on Skip. */
 export const INTRO_END_FADE_MS = 1200;
 export const INTRO_SKIP_FADE_MS = 450;

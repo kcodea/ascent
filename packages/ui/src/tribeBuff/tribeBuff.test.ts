@@ -40,7 +40,7 @@ import { MOST_NUMBERS, noLight, Pen } from './tribeMesh';
 import { PILE_MAX, SAME_MS, TRIBE_MIX, tribeLevel } from './tribeMix';
 import { CARD_LOOK, lookOf, TRIAL_LOOK, TRIBE_LATEST_MS, TRIBE_LOOK, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
 
-const LOOKS: TribeLook[] = ['dwarf', 'demon', 'spirit', 'mech', 'neutral', 'paragon', 'uncoil', 'softBreath', 'packRun', 'greenLights'];
+const LOOKS: TribeLook[] = ['dwarf', 'demon', 'spirit', 'mech', 'neutral', 'paragon', 'uncoil', 'softBreath', 'packRun', 'greenLights', 'soulDive'];
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
 const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) { tick(16); vi.advanceTimersByTime(16); } };
 
@@ -79,7 +79,7 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
     for (const def of Object.values(CARD_INDEX)) {
       const look = lookOf(def.id);
       if (def.spell || def.ruby) expect(look, def.id).toBeNull();
-      else if (!def.universalTribe && ['undead', 'kobold', 'celestial'].includes(def.tribe)) expect(look, def.id).toBeNull();
+      else if (!def.universalTribe && ['kobold', 'celestial'].includes(def.tribe)) expect(look, def.id).toBeNull();
     }
     expect([lookOf(''), lookOf('Rune of the Wild Hunt'), lookOf(null)]).toEqual([null, null, null]);
   });
@@ -98,6 +98,15 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
     TRIAL_LOOK.dragon = 'softBreath'; TRIAL_LOOK.beast = 'greenLights';
     expect([lookOf('d2_broodwhelp'), lookOf('b2_beev'), lookOf('dw_ironlung')]).toEqual(['softBreath', 'greenLights', 'dwarf']);
     delete TRIAL_LOOK.dragon; delete TRIAL_LOOK.beast;
+  });
+  it('Undead dive: every Undead plays Soul Dive, and Squatimus, Bicycle Bob and the Undead Aura keep their own (owner 2026-12-22)', () => {
+    expect(TRIBE_LOOK.undead).toBe('soulDive');
+    for (const def of Object.values(CARD_INDEX)) if (def.tribe === 'undead' && !def.spell && !def.ruby && !def.universalTribe) expect(lookOf(def.id), def.id).toBe('soulDive');
+    expect([tribeLookFor('sergeant'), tribeLookFor('karthus', { fight: true }), tribeLookFor('u3_noggin', { fight: true })]).toEqual(['soulDive', 'soulDive', 'soulDive']);
+    const art = TRIBE_ART.soulDive;
+    expect(art.over, 'the souls dive over the card into its middle').toBeDefined();
+    expect(tribeHitAt('soulDive', 0)).toBe(390);
+    expect(tribeHitAt('soulDive', 236)).toBeCloseTo(390 + 236 * 0.13, 5);
   });
   it('a Dragon or Beast with a buff effect of its own keeps it; one that has it in the Shop only uncoils in a fight', () => {
     for (const id of ['grim', 'kennel', 'b2_florida', 'b2_beardsley', 'karwind', 'd2_broodfire']) expect(tribeLookFor(id), id).toBeNull();
@@ -143,7 +152,7 @@ describe('the picture', () => {
     expect(drawn(look, r, tribeEndAt(look, last) + 1).n, 'only a last speck or two, long faded').toBeLessThan(5);
   });
   it.each(LOOKS)('%s: draws for a giver in the middle, at an end, with one ally, and on the enemy side', (look) => {
-    for (const r of [row(5, 2, look), row(4, 3, look), row(2, 0, look), row(5, 2, look, 1)]) expect(drawn(look, r, 200).n).toBeGreaterThan(0);
+    for (const r of [row(5, 2, look), row(4, 3, look), row(2, 0, look), row(5, 2, look, 1)]) expect(drawn(look, r, 200).n + over(look, r, 200), 'under the cards or over them').toBeGreaterThan(0);
   });
   it.each(LOOKS)('%s: an ally is unlit until it is reached, and home at the end', (look) => {
     const art = TRIBE_ART[look], lit = noLight();

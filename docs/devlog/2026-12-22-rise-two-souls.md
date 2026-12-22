@@ -22,6 +22,9 @@ whole on the first frame of its return with one slam of light from under the car
   color, so each pixel is solved for the board outside the card and for a middling painting inside it.
 - **The painter rounds like an 8-bit screen.** Hundreds of very faint dabs overlap, and on the page the faintest round away. In plain floats the
   vapor came out about a fifth brighter than the look that was approved.
+- **A whole picture every half second.** The browser sometimes drops an animated picture's decoder in the middle of a loop. To catch up it decodes
+  from the last whole picture, and with only one, at the start, a trace showed picture 243 taking 150 ms and the fight waiting for it. The other
+  keyword pictures (Flurry, Execute, Rebirth) are still packed with one.
 - **All the Rise minions on a board share one phase.** They show one picture, which is what makes it one decode for the whole board. The rim's shading
   is an average too; on the page it followed each painting.
 - **The frame's own teal glow is gone** (and its blue and red). It came from the old look, lit the painting as well as the rim, and was not on the page.

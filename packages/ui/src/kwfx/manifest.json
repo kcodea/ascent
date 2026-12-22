@@ -11,7 +11,7 @@
       "fps": 60,
       "loopSec": 6,
       "maxSpeedChangePct": 0,
-      "bytes": 327319,
+      "bytes": 286041,
       "stillBytes": 20832
     },
     "rise-blue": {
@@ -25,7 +25,7 @@
       "fps": 60,
       "loopSec": 6,
       "maxSpeedChangePct": 0,
-      "bytes": 305824,
+      "bytes": 283822,
       "stillBytes": 22644
     },
     "rise-red": {
@@ -39,7 +39,7 @@
       "fps": 60,
       "loopSec": 6,
       "maxSpeedChangePct": 0,
-      "bytes": 209915,
+      "bytes": 215383,
       "stillBytes": 19748
     },
     "flurry": {

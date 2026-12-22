@@ -4,7 +4,7 @@
  * `capture.mjs` packs the other auras: one animated AVIF at 60 pictures a second, one WebP still, one manifest entry.
  * No browser and no build: it is a drawing, not a capture, so a run gives the same pictures on any machine.
  *
- *   node scripts/kwfx/rise-bake.mjs [--only rise,rise-blue] [--crf 34] [--sheet out.png (a contact sheet, no encoding)]
+ *   node scripts/kwfx/rise-bake.mjs [--only rise,rise-blue] [--crf 40] [--sheet out.png (a contact sheet, no encoding)]
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,7 +19,7 @@ import { LOOP, RISE_RAMPS, risePainter } from './riseLook.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'apps/web/public/kwfx'), MANIFEST = path.join(ROOT, 'packages/ui/src/kwfx/manifest.json');
-const FPS = 60, N = (LOOP / 1000) * FPS;
+const FPS = 60, N = (LOOP / 1000) * FPS, KEY = 30;
 /** Where the loop starts, in ms: its first picture is also the still, so it starts where the glow over the painting is faintest. */
 const START = 1250;
 /** Card-art widths (`--ccw`) to concept px: the frame is 1.6914 x 0.73 art widths and 190 concept px wide. */
@@ -64,11 +64,12 @@ for (const [id, ramp] of Object.entries(RISE_RAMPS)) {
     if (i === 0) await sharp(f, raw).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(path.join(OUT, `${id}-still.webp`));
     await sharp(f, raw).png({ compressionLevel: 1 }).toFile(path.join(tmp, `${String(i).padStart(4, '0')}.png`));
   }
-  // The key picture is not smoothed over time, so the loop does not soften for one picture as it comes round.
+  // A whole picture every KEY frames: a browser that has dropped its decoder must decode from the last one to catch up, and with a single
+  // one at the start that held a fight for up to 150 ms (traced 2026-12-22). They are not smoothed over time, so none of them reads as a blink.
   const file = path.join(OUT, `${id}.avif`);
   execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
     '-filter_complex', '[0:v]split[c0][a0];[c0]scale=out_color_matrix=bt709:out_range=full,format=yuv444p[c];[a0]alphaextract,scale=out_range=full,format=gray[a]',
-    '-map', '[c]', '-map', '[a]', '-c:v', 'libaom-av1', '-crf', arg('crf', '34'), '-b:v', '0', '-aom-params', 'enable-keyframe-filtering=0', '-cpu-used', arg('cpu-used', '4'), '-row-mt', '1', '-threads', '4',
+    '-map', '[c]', '-map', '[a]', '-c:v', 'libaom-av1', '-crf', arg('crf', '40'), '-b:v', '0', '-g', String(KEY), '-keyint_min', String(KEY), '-aom-params', 'enable-keyframe-filtering=0', '-cpu-used', arg('cpu-used', '4'), '-row-mt', '1', '-threads', '4',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'pc', '-loop', '0', '-f', 'avif', file], { stdio: 'inherit' });
   fs.rmSync(tmp, { recursive: true, force: true });
   const kb = (f) => fs.statSync(f).size;

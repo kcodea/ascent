@@ -22842,4 +22842,36 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'On a first ever launch, with no shader cache, the 4 s splash cap can run out first and the uploads then land in the title\'s first moments, as the shader links already did (R-PERF-BOOT-WARM-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/imagePrewarm.test.ts', 'packages/ui/src/fx/primitives/prewarm.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-PERF-SIBLING-SUBJECT-01',
+    title: 'No sibling rule matches any element next to any element',
+    statement:
+      'A stylesheet rule that uses + or ~ names a class, an id or an attribute on the element before it or on what it styles. '
+      + 'A rule that names neither makes the browser restyle everything under the game stage whenever cards arrive or leave.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22', quote: 'i want this to be a pinnacle experience, providing a near perfect 60 frames per second at all times, no matter how many effects are running at the same time.' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/pages/gamesPages.css (.rgp-endhp)' },
+    ],
+    example: 'A match-history rule, .rgp-endhp svg + *, restyled about 850 elements in one 80 ms frame as a fight opened (phone emulation, 4x slower CPU).',
+    currentBehaviour: 'Conforms from 2026-12-22 (perf/phone-memory). The rule also carried a selector that covers its only real case, so the match page looks the same.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/featureSubjects.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PERF-FX-SHARED-READS-01',
+    title: 'A card is measured once per frame, however many effects ride it',
+    statement:
+      'Effects that follow a moving card share one lookup and one measurement of that card per frame. Adding effects to the same cards never adds layout reads.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22', quote: 'i want this to be a pinnacle experience, providing a near perfect 60 frames per second at all times, no matter how many effects are running at the same time.' },
+      { kind: 'code', ref: 'packages/ui/src/fx/unitFrameReads.ts; packages/ui/src/fx/playDef.ts (trackedAnchors, liveSourcePoint); packages/ui/src/pixiFx.ts (frameId)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (perf/phone-memory) for authored effects (playDef). Hand-built effects with their own updater still read their own cards. '
+      + 'An effect reads the card where it stood when the first effect of that frame asked, so it can trail a card moved later in the same frame by one frame.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/unitFrameReads.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

@@ -3,6 +3,7 @@ import { CARD_INDEX, EPIC_RUNES, RUNES, RUNE_INDEX, poolFor, runeOfferedIn } fro
 import type { Tribe } from '@game/core';
 import { createRun, type RunState } from './state';
 import { reduce, runeFitTags, runeforgePool } from './reducer';
+import { runeLiveStateOfRun } from './runeLiveState';
 
 /**
  * SEASON 1 (set 6, dev only): the Undead runes (owner 2026-12-21: "Turn on the undead runes for season 1 that aren't
@@ -60,5 +61,26 @@ describe('Season 1 Undead runes', { timeout: 60_000 }, () => {
       const named = [...JSON.stringify([r.reward, r.previewCards ?? []]).matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]!).filter((id) => CARD_INDEX[id]);
       for (const id of named) expect(ids.has(id) || ids.has(`s6_${id}`) || !!CARD_INDEX[id]!.token, `${r.id} -> ${id}`).toBe(true);
     }
+  });
+});
+
+describe('Season 1 Menagerie: one of each type in the game (R-S6-MENAGERIE-01)', () => {
+  const ID = 's6_rune_menagerie_set2';
+  it.each(SIX)('without %s: always on offer, and hands over one minion of each of the other five', (out) => {
+    const tribes = SIX.filter((t) => t !== out);
+    for (let seed = 1; seed <= 60; seed++) {
+      const s0 = { ...createRun(seed, 'warden'), setId: 'set6', tribes, phase: 'recruit', tier: 1 + (seed % 6), embers: 20, hand: [], board: [], runeforgeOffer: [ID] } as unknown as RunState;
+      expect(runeforgePool(s0)).toContain(ID);
+      expect(runeforgePool(s0)).not.toContain('rune_menagerie_set2');
+      expect(runeLiveStateOfRun(s0).gameTribes).toEqual(expect.arrayContaining(tribes));
+      const got = reduce(s0, { type: 'buyRune', index: 0 }).hand.map((c) => CARD_INDEX[c.cardId]!);
+      expect(got, `seed ${seed}`).toHaveLength(5);
+      expect(new Set(got.map((d) => d.id)).size, `seed ${seed}`).toBe(5);
+      for (const t of tribes) expect(got.some((d) => d.tribe === t || d.tribe2 === t || d.universalTribe), t).toBe(true);
+    }
+  });
+  it('the live set keeps its own', () => {
+    expect(runeOfferedIn(RUNE_INDEX[ID]!, 'set5')).toBe(false);
+    expect(RUNE_INDEX['rune_menagerie_set2']!.text).toBe('Get a random **Beast, Demon, Dragon, Kobold, and Dwarf**.');
   });
 });

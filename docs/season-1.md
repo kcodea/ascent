@@ -177,6 +177,10 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 
 - 29 Undead runes from The Underbelly (16 Basic, 13 Epic). Its Menagerie, Pallbearer and Haunted Hand stay out: they are Spirit runes.
 
+### Menagerie
+
+- Can be offered in every game, and gives one random minion of each of that game's five tribes. Its text names them. New picture (the owner picked B, the five cards).
+
 ### Joining
 
 Gravus, Adeptus, Noggin, Spear Warden, Bicycle Bob, Footman Captain, Mumi, Wolves Den, Cage Breaker, Professor Greg, Sergey, Forsaken Mage, Ending, Kaura L'roft, Lantern of Souls.

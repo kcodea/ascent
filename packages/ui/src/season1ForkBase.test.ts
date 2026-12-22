@@ -110,10 +110,11 @@ describe('Growth, Ruby Transfer and the rune badges', () => {
   it("a fork wearing its base card's picture keeps that picture's framing; one with its own picture does not", () => {
     expect([artVariantKey('s6_brood'), artVariantKey('brood'), artVariantKey('s6_k_harry')]).toEqual(['brood', 'brood', 's6_k_harry']);
   });
-  it("every rune fork wears its base rune's art, and Attacking Gems pulses the fork's badge in combat", () => {
+  it("every rune fork has art (Menagerie its own, the rest their base rune's), and Attacking Gems pulses the fork's badge in combat", () => {
     const forks = [...RUNES, ...EPIC_RUNES].filter((r) => r.id.startsWith('s6_'));
-    expect(forks).toHaveLength(5);
+    expect(forks).toHaveLength(6);
     for (const r of forks) expect(runeArt(r.id), r.id).toBeDefined();
+    expect(runeArt('s6_rune_menagerie_set2')).not.toBe(runeArt('rune_menagerie_set2'));
     expect(runeArt('s6_rune_attacking_gems')).toBe(runeArt('rune_attacking_gems'));
     expect(badgeIdsForCombatFlag('runeAttackingGems')).toContain('s6_rune_attacking_gems');
   });

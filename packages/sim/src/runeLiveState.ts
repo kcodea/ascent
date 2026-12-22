@@ -1,4 +1,4 @@
-import { WIZENED_GEMS, type QuestCombatMods } from '@game/core';
+import { TRIBES, WIZENED_GEMS, type QuestCombatMods, type Tribe } from '@game/core';
 import { RUNE_INDEX } from '@game/content';
 import { PACKCRAFT_STEP, type RunState } from './state';
 import type { BoardSnapshot } from './snapshot';
@@ -60,7 +60,15 @@ export interface RuneLiveState {
   /** Rune of Grave Refreshment (2026-12-03): friendly Echoes triggered this fight toward the next free refresh, out of `per`
    *  (the held threshold). Combat-local, like the Returning Pack. */
   graveRefreshment?: { count: number; per: number };
+  /** Season 1 Menagerie (owner 2026-12-21): the game's tribes, in the order the rune hands them out. */
+  gameTribes?: Tribe[];
 }
+
+/** The run's tribes in one fixed order (never the roll order), neutral left out. */
+export function runTribesInOrder(run: Pick<RunState, 'tribes'>): Tribe[] {
+  return TRIBES.filter((t) => t !== 'neutral' && run.tribes.includes(t));
+}
+const S6_MENAGERIE = 's6_rune_menagerie_set2';
 
 /** Rune of the Haunted Hand's per-turn cap: the first N hand gains each turn pay (Shop through that turn's combat). */
 export const HAUNTED_HAND_CAP = 5;
@@ -131,6 +139,7 @@ export function runeLiveStateOfRun(run: RunState): RuneLiveState {
   // Returning Pack's meter resets every combat, so outside one it always reads 0 of its threshold.
   if (f?.runeReturningPack) out.returningPack = { count: 0, per: f.runeReturningPack };
   if (f?.runeGraveRefreshment) out.graveRefreshment = { count: 0, per: f.runeGraveRefreshment };
+  if (run.runeforgeOffer?.includes(S6_MENAGERIE) || run.ownedRunes?.includes(S6_MENAGERIE)) out.gameTribes = runTribesInOrder(run);
   return out;
 }
 

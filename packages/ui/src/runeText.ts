@@ -82,6 +82,11 @@ export function liveRuneText(runeId: string, text: string, st: RuneLiveState | n
       return st.graveRefreshment
         ? `${text.replace(ECHOES_N, `**${st.graveRefreshment.per}** friendly`)} (${st.graveRefreshment.count}/${st.graveRefreshment.per})`
         : text;
+    // "Get a random minion of each type in this game." (Season 1): the game's own tribes, by name.
+    case 's6_rune_menagerie_set2': {
+      const names = (st.gameTribes ?? []).map((t) => t[0]!.toUpperCase() + t.slice(1));
+      return names.length > 1 ? `Get a random **${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}**.` : text;
+    }
     case 'rune_double_tap':
       return st.doubleTapLeft != null ? `${text} (${st.doubleTapLeft} left this turn.)` : text;
     default:

@@ -655,6 +655,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:triggerAdjacentOrbits:onPlay': { policy: 'ownBeat', family: 'shout' },
 
   // ── RUNES — bucketed by reward mechanics ──
+  'rune:s6_rune_menagerie_set2:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 Menagerie: five minions to hand
   'rune:rune_abomination:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_megamimed:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Duos rune: a Megamimic to hand
   'rune:rune_action:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },

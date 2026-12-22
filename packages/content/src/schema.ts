@@ -933,6 +933,7 @@ export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('k
   z.object({ kind: z.literal('buffBoard'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({
     kind: z.literal('grant'),
+    eachRunTribe: z.boolean().optional(),
     randomTribe: TribeSchema.optional(),
     randomCount: z.number().int().positive().optional(),
     randomSpell: z.number().int().positive().optional(),

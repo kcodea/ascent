@@ -66,7 +66,7 @@ import { godRuneBlocked } from './godMode';
 import { buyStarform, fireStarformGainRemainder, starformFollowShopBuff, starformRefreshTick, starformSnapshot, starformSoulScriptBake, starformSpellAimsToken, starformStandIn, withStarformPinned, buffStarform, createStarform, hasStarform } from './starform';
 import { syncStarDestroyer, overchargeFree, consumeCalibration, equipmentPermanentlyAmplified, equipmentAmplifiedByAura, quickReleaseApplies, grantRuneEquipment, equipIsNews } from './equipment';
 import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurnace, GEM_STAR_CAP, syncUnity, isTribeNatural, syncRunTribes, stampRunTribes } from './recruit';
-import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
+import { HAUNTED_HAND_CAP, runTribesInOrder } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall, endOfTurnRepeats, stampEpicFire } from './recruit';
 import { unusedEquipmentCount } from './equipment';
 import { equipmentRandomSecondPool, resolveEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
@@ -7270,6 +7270,19 @@ function grantRandomTribeMinion(s: RunState, tribe: Tribe, reps: number, overflo
   conjureToHand(s, pool, reps, overflow);
 }
 
+/** Season 1 Menagerie (R-S6-MENAGERIE-01): one random minion of each of the run's tribes, never the same card twice (an
+ *  All-types minion drawn for three tribes would combine into one Gilded copy). */
+function grantOneOfEachTribe(s: RunState, overflow = false): void {
+  const given = new Set<string>();
+  for (const t of runTribesInOrder(s)) {
+    const all = poolOf(s).buyable.filter((c) => defIsTribe(c, t, s) && c.tier <= s.tier);
+    const fresh = all.filter((c) => !given.has(c.id));
+    const before = new Set(s.hand.map((c) => c.uid));
+    conjureToHand(s, fresh.length > 0 ? fresh : all, 1, overflow);
+    for (const c of s.hand) if (!before.has(c.uid)) given.add(c.cardId);
+  }
+}
+
 /** Conjure `reps` random buyable minions of EXACTLY `tier` (in your tribes / neutral) — Rune of the Pair's
  *  "2 random Tier 4 minions". */
 function grantRandomTierMinion(s: RunState, tier: number, reps: number, overflow = false): void {
@@ -7910,6 +7923,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       // but a banked re-fire later (Rune of the Gilded Spark's "another in 2 turns") respects the cap, on any turn.
       // Quest rewards keep the unconditional overflow.
       const ov = RUNE_INDEX[def.id] && !QUEST_INDEX[def.id] ? runeGrantOverflow() : true;
+      if (r.eachRunTribe) grantOneOfEachTribe(s, ov);
       if (r.randomTribe && (r.randomCount ?? 0) > 0) grantRandomTribeMinion(s, r.randomTribe, r.randomCount!, ov);
       if ((r.randomSpell ?? 0) > 0) conjureToHand(s, runSpells(s).filter((c) => c.tier <= s.tier), r.randomSpell!, ov); // Hoard Spark's random spell
       // Set 2 — N random Dwarven ALES specifically (owner 2026-07-29). Drawn from the run's pool like every other

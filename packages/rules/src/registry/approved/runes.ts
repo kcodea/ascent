@@ -4101,4 +4101,20 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-10. Builder readings the owner has not confirmed: Good Boy Health equals the Attack given; Mama Drake is Shop only; the trigger-twice runes do not stack.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1210.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
+  {
+    id: 'R-S6-MENAGERIE-01',
+    title: 'Season 1\'s Menagerie gives one minion of each type in the game',
+    statement:
+      'In Season 1, Menagerie can be offered in every game, whichever tribe sits out. It gives one random minion of each of that game\'s five tribes, never the same card twice, '
+      + 'and its text names those five tribes in the Runeforge.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'this rune should always be present and should always include the 5 tribes in that game.' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts rune_menagerie_set2; packages/sim/src/reducer.ts eachRunTribe; packages/ui/src/runeText.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, it never gave an Undead and gave a minion short whenever a named tribe sat out. The other sets keep their own Menagerie.',
+    contentIds: ['s6_rune_menagerie_set2'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

@@ -23,6 +23,14 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
     text: 'Whenever you **Sell** a minion, give your minions **+4/+4**.',
     reward: { kind: 'runeSellersMarket', attack: 4, health: 4 },
   },
+  // MENAGERIE: five fixed tribes -> one of each of the game's tribes, so it is never short (owner 2026-12-21: "this rune should
+  // always be present and should always include the 5 tribes in that game"). No `tribes`: every game can be offered it.
+  // `liveRuneText` prints the game's tribes by name.
+  rune_menagerie_set2: {
+    tribes: undefined,
+    text: 'Get a random minion of **each type in this game**.',
+    reward: { kind: 'grant', eachRunTribe: true },
+  },
   // Cost changes only (the planner's rune frame): Attacking Gems 3 -> 4, Conductor 3 -> 4, Unbroken Vein 4 -> 5.
   rune_attacking_gems: { cost: 4 },
   rune_conductor: { cost: 4 },

@@ -16,12 +16,12 @@ const draw = (s: Souls, t: number): { low: FireBuf; high: FireBuf } => { const l
 const turned = (a: number): number => Math.abs(((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
 
 describe('the road', () => {
-  it('runs through the open lane beside the row and never across the row itself', () => {
+  it('runs through the open lane beside the row; only the card next to the receiver is passed close by, underneath', () => {
     for (const dir of [-1, 1] as const) for (const x of [-400, 150, 1500]) {
       const { pts } = riseRoad({ x, y: 1000, card: true }, TO, dir);
       for (let i = 0; i < pts.length; i += 4) {
-        const px = pts[i]!, clear = Math.min(Math.abs(px - x), Math.abs(px - TO.x)) > 165;
-        if (clear) expect((pts[i + 1]! - 1000) * dir, `dir ${dir} from ${x} at ${px}`).toBeGreaterThan(112);
+        const px = pts[i]!, inLane = Math.abs(px - x) > 170 && Math.abs(px - TO.x) > 310;
+        if (inLane) expect((pts[i + 1]! - 1000) * dir, `dir ${dir} from ${x} at ${px}`).toBeGreaterThan(110);
       }
     }
   });

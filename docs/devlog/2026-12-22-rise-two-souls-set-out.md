@@ -19,3 +19,7 @@ minions send souls is now `givesRise`, not a binding per card, so the `riseGiven
 - **The timers do not depend on the picture.** The look is released on time with reduced motion, in a Skip and with no renderer.
 - **The fade is on the card's class** (`riseborn`), not in `RiseAura`: that component is part of the baked look's signature.
 - **The numbers stay readable** because the rim layer's program has two holes that follow the Attack and Health badges (`Fuel.holes`).
+- **Phone sound memory.** The old beam's clips were held for the whole session outside the phone cache. With the beam gone, the ones other effects
+  still use count inside it, which went 0.2 MB over its spare. Two menu clips had tails no cue ever reaches (the title swish stops at 1.1 s, the portal
+  spell at 1.95 s); their files now end at 1.3 s and 2.1 s. The cache size did not change.
+- **Last Stand still sends nothing.** It promises Rise for the next fight, so the minion has no Rise in the Shop for souls to bring.

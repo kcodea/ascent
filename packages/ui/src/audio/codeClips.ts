@@ -55,6 +55,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/quest-shimmer',
   'fx/reaping-wind',
   'fx/rise-wisp',
+  'fx/rise-wraith',
   'fx/rune-buff-trail-cast',
   'fx/shop-mist-wind',
   'fx/sonic-thump',
@@ -101,7 +102,6 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_tormentor: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dw_aleus: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
-  sylus: ['fx/rise-wraith'], // his Echo again (R-SYLUS-ECHO-AGAIN-01)
   dm_radrachel: [
     'fx/combo-heavy',
     'fx/rr-zap',

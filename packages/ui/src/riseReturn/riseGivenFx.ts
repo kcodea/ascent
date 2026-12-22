@@ -2,7 +2,7 @@
  * GETTING RISE, playing it (R-FX-RISE-GIVEN-01). The picture is `riseGiven.ts`. It adds no time to anything: `fx/riseGivenLaunch.ts` and
  * `fx/keywordBeam.ts` say when the souls leave, and show the standing look when they land, whether or not anything can be drawn.
  *
- * PERF: scenes are pooled and their shaders linked at boot (`warmRiseGiven`). One Rise is two draws, whatever is in it. The giver is
+ * PERF: scenes are pooled, built and their shaders linked at boot (`warmRiseGiven`). One Rise is two draws, whatever is in it. The giver is
  * measured as the souls leave, the receiver when it is taken hold of: no layout is read in a frame.
  */
 import { Container, type Renderer } from 'pixi.js';
@@ -125,7 +125,9 @@ export function clearRisesGiven(): void { for (const end of [...live]) end(); }
 onRiseClear(clearRisesGiven);
 
 let warmed = false;
-/** WARM-UP, once at boot (`Game.tsx`): one scene built and its two shaders linked on the canvases they draw on. */
+/** How many are built at boot: most of what is given at once, so none is built in the middle of a fight. */
+const READY = 4;
+/** WARM-UP, once at boot (`Game.tsx`): the scenes built, one a tick, and their two shaders linked on the canvases they draw on. */
 export function warmRiseGiven(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
@@ -135,6 +137,8 @@ export function warmRiseGiven(): void {
     setTimeout(() => { if (pool.length === 0) pool.push(new Stage()); pool[0]![slot === 'under' ? 'low' : 'high'].link(renderer); }, 0);
   });
   void pixiFx.ensureUnderSlot();
+  const more = (): void => { if (pool.length < READY) { pool.push(new Stage()); setTimeout(more, 60); } };
+  setTimeout(more, 0);
 }
 
 // DEV / perf bench: how many are on screen. Stripped from player builds.

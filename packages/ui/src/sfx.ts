@@ -33,7 +33,6 @@ import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
-import { ECHO_AGAIN_MIX } from './sylusEcho/echoMix';
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
@@ -908,7 +907,7 @@ type WipeGateCue = 'drop' | 'impact' | 'crank';
  */
 /* - title: RETURNING / TO SHOP springing out (owner 2026-10-23: "lets add a subtle woosh sound to the return to shop text
  *            springing out", his clip): its first 0.1 s skipped so its peak (0.4 s in) lands with the title's fullest
- *            swell (0.3 s after it starts growing), cut at 1 s with a soft fade (the file is 4.5 s, near-silent after 1.2). */
+ *            swell (0.3 s after it starts growing), cut at 1 s with a soft fade (the file holds only its first 1.3 s: a phone kept all of it). */
 type VistaTripCue = 'arrive' | 'portal' | 'dive' | 'title';
 const VISTA_TRIP_LAYERS: Record<VistaTripCue, readonly WipeLayer[]> = {
   arrive: [{ clip: 'ceremony/woosh2', category: 'vistawhoosh' }, { clip: 'equipmentsheen', category: 'vistashimmer', delay: 0.2 }],
@@ -917,7 +916,7 @@ const VISTA_TRIP_LAYERS: Record<VistaTripCue, readonly WipeLayer[]> = {
   portal: [{ clip: 'triggerglow', category: 'vistaportal' }, { clip: 'fx/whoosh-03', category: 'vistadive' },
     { clip: 'fx/alexis_gaming_cam-woosh-long-cartoon-370386', category: 'vistawoosh', offset: 0.25 }],
   dive: [{ clip: 'fx/djartmusic-christmas-sparkle-whoosh-1-275404', category: 'vistasparkle', offset: 1.1, duration: 0.9, fadeMs: 250 },
-    { clip: 'fx/soumages-magic-spell-333896', category: 'vistaspell', offset: 0.45, duration: 1.5, fadeInMs: 200, fadeMs: 600 }], // the file holds only its first 2.3 s: a phone kept all 6.8 s of it
+    { clip: 'fx/soumages-magic-spell-333896', category: 'vistaspell', offset: 0.45, duration: 1.5, fadeInMs: 200, fadeMs: 600 }], // the file holds only its first 2.1 s: a phone kept all 6.8 s of it
   title: [{ clip: 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160', category: 'vistatitle', offset: 0.1, duration: 1, fadeMs: 300 }],
 };
 /**
@@ -1988,7 +1987,16 @@ let tribeBuffsHeard: number[] = [];
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
 let lastDrakkoBeatAt = -Infinity;
-export { ECHO_AGAIN_MIX };
+/**
+ * SYLUS'S ECHO AGAIN (R-SYLUS-ECHO-AGAIN-01), the owner's "Wraith" (2026-12-19): [ms after he stirs, clip, level, rate]. The rise at
+ * half its first level (owner), and the surge timed so its LOUDEST moment (380 ms into the clip) is the Echo going off again.
+ * Both then came down together (x0.70, owner 2026-12-19: the new effects "feel a bit loud"), from -23.1 to -26.2 dB, the level of
+ * the game's other special effects. Move them together: the balance between the two is approved.
+ */
+export const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, number]> = [
+  [0, 'fx/rise-wraith', 0.28, 0.9],
+  [235, 'undeadaurabuff', 0.553, 1.1],
+];
 let lastEchoAgainAt = -Infinity;
 /**
  * CHRONOS, DRAWING IN TIME (R-CHRONOS-DRAW-01), the owner's "Drawn in" (2026-12-20): before each repeat he adds, a soft swell

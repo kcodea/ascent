@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "smart-refresh-glow",
+  "duration": 260,
+  "slot": "under",
+  "layers": [
+    {
+      "primitive": "burst",
+      "name": "rim flash",
+      "anchor": "target",
+      "at": 0,
+      "params": {
+        "spread": 1,
+        "coreBias": 0.7,
+        "bands": 3,
+        "plateau": 0.4,
+        "fade": 2,
+        "tintMode": "palette",
+        "palette": [
+          16761405,
+          16770186,
+          16777215,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.6,
+        "erode": 0,
+        "gain": 1.8,
+        "count": 4,
+        "speed": 20,
+        "speedVar": 0,
+        "drag": 0.7,
+        "gravity": 0,
+        "life": 190,
+        "shape": "circle",
+        "size": 200,
+        "sizeVar": 0,
+        "stretchX": 1.45,
+        "stretchY": 1.8,
+        "spinMul": 0,
+        "sizeCurve": [
+          [
+            0,
+            0.85
+          ],
+          [
+            0.3,
+            1.04
+          ],
+          [
+            1,
+            1.06
+          ]
+        ],
+        "alphaCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            0.35,
+            0.8
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  ]
+}

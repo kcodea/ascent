@@ -6,7 +6,6 @@ import { stepProgress, playedTallyText, runeRewrittenText } from './cardText';
 import { liveRuneText } from './runeText';
 import { runeCombatTally, runeTally } from './runeTally';
 import { artFor, equipmentArtFor, runeArt } from './art';
-import { helpfulRefreshText } from './HelpfulRefreshLabel';
 
 const TALLY = 's6_n_symphony_played';
 describe('Season 1 runes, what the player reads', () => {
@@ -38,11 +37,6 @@ describe('Season 1 runes, what the player reads', () => {
     expect(runeTally(run({ questFlags: { runeWarmUp: true, runeRequiem: true } }), 's6_rune_warm_up')).toBeNull();
     expect(runeCombatTally('s6_rune_bulwark_line', 0, 0, 1, 2)).toBe('2/3');
     expect(runeCombatTally('s6_rune_grave_tithe', 0, 0, 1, 2)).toBeNull();
-  });
-  it('Smart Refreshes says what the Shop just did', () => {
-    expect(helpfulRefreshText({ n: 1, kind: 'kin', tribe: 'dwarf' })).toBe('All Dwarves');
-    expect(helpfulRefreshText({ n: 2, kind: 'blessed', bonus: 'ward' })).toBe('Ward for all');
-    expect(helpfulRefreshText({ n: 3, kind: 'triple' })).toBe('A triple for you');
   });
   it('the rune reward minions, Engrave and their Equipment have their pictures', () => {
     for (const id of ['s6_n_everything', 's6_n_wick', 's6_n_ngin1', 's6_eldershrieker', 's6_recycler', 's6_sp_engrave']) expect(artFor(id), id).toBeTruthy();

@@ -47,16 +47,20 @@ export function centreOf(el: Element | null): Point | null {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-/** The badge swell: a transform-only Web Animation (compositor), one-shot. A no-op where WAAPI is missing (jsdom). */
+/** The badge swell: a transform-only Web Animation (compositor), one-shot. A no-op where WAAPI is missing (jsdom).
+ *  The badge's own `transform` seats it in its socket, and an animated `transform` replaces it, so the swell is written
+ *  on top of it: without that the badge hopped 36 px up out of its socket (owner 2026-12-22). */
 export function pulseRuneBadge(el: Element | null, look: RuneCastFlourishLook = runeCastFlourishLook(getCastPreviewConfig())): boolean {
   if (!el || look.pulse <= 0 || look.pulseMs <= 0) return false;
   const anim = (el as HTMLElement).animate as HTMLElement['animate'] | undefined;
   if (typeof anim !== 'function') return false;
   const peak = 1 + look.pulse;
+  const own = getComputedStyle(el).transform;
+  const seat = own && own !== 'none' ? `${own} ` : '';
   anim.call(el, [
-    { transform: 'scale(1)', offset: 0 },
-    { transform: `scale(${peak})`, offset: 0.3, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
-    { transform: 'scale(1)', offset: 1 },
+    { transform: `${seat}scale(1)`, offset: 0 },
+    { transform: `${seat}scale(${peak})`, offset: 0.3, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+    { transform: `${seat}scale(1)`, offset: 1 },
   ], { duration: look.pulseMs, easing: 'ease-out' });
   return true;
 }

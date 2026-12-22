@@ -2083,19 +2083,6 @@ body.hpb-glow-preview .heropowerbtn .hpb-glow, .heropowerbtn:not(:disabled).tt-o
   from { transform: translate(-50%, -50%) scale(0.98); opacity: 0.4; }
   to { transform: translate(-50%, -50%) scale(1.22); opacity: 1; }
 }
-/* Smart Refreshes (Season 1): what a helpful Refresh did, over the Shop row. One-shot, opacity + transform only. */
-.helpfulrefresh {
-  position: absolute; left: 50%; top: calc(50% + var(--cw) * 0.6); z-index: 40; pointer-events: none; opacity: 0; white-space: nowrap;
-  padding: calc(6 * var(--u)) calc(18 * var(--u)); border-radius: calc(12 * var(--u)); border: 1px solid #c79a45;
-  background: #101c33; color: #ffe2a0; font-family: var(--font-ui); font-weight: 800; font-size: calc(19 * var(--u));
-  animation: helpfulrefresh 2400ms ease-out 320ms both;
-}
-@keyframes helpfulrefresh {
-  0% { opacity: 0; transform: translate(-50%, 40%) scale(0.86); }
-  10% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
-  15%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -30%) scale(1); }
-}
 /* Pete's Contrabanana: the smuggled tier-above offer flashes once as the row lands, so the "special" unit is
    obvious. One-shot (never a loop), and it rides opacity on a ::before overlay rather than animating the
    card's own paint properties — the looping-glow rule in docs/performance.md. */

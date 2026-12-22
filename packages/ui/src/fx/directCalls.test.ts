@@ -254,7 +254,9 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'sfx-execute-applied', 'sfx-execute-slice',
       // 'sfx-rise-applied' + 'sfx-rise-wisp' joined on 2026-11-12: the On Rise given sounds (`fx/riseGivenLaunch.ts`).
       'sfx-rise-applied', 'sfx-rise-wisp',
-      'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
+      'shop-tier-up', 'skip-sparks',
+      // The five joined on 2026-12-22: the magic over a helpful Refresh (Smart Refreshes), fired from `helpfulRefreshFx.ts`.
+      'smart-refresh-comet', 'smart-refresh-glow', 'smart-refresh-sweep', 'smart-refresh-touch', 'smart-refresh-wake', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
       // 'tallyanimation1' left on 2026-09-28: Classic's centre tally was replaced by the shared damage formation (DOM).
       // 'tendril-trail-spirit' joined on 2026-09-17: the Spirit ribbon fires by literal id so its hits can be staggered.
       'tendril-trail-spirit',

@@ -221,7 +221,7 @@ import { handCap } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { useShopDeal } from './useShopDeal';
-import { HelpfulRefreshLabel } from './HelpfulRefreshLabel';
+import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
 import { pixiFx, discoverFx, RUBY_AIM_DEF_ID } from './pixiFx';
@@ -9837,7 +9837,8 @@ export function Recruit() {
         { scale: cardFxScale(toScreen(el.offsetWidth)) * fit, intensity, uids: { source: uid, target: uid } });
     });
   };
-  dealLandRef.current = (uid: string): void => puffInShop(uid, getShopDealConfig().landDust);
+  // A helpful Refresh (Smart Refreshes) lands in sparks instead of dust: the dust would fill the Shop's particle budget and thin them.
+  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh)) puffInShop(uid, getShopDealConfig().landDust); };
 
   // Dispatch a `play` and, if it summoned token(s) (new board minions other than the played card), hold
   // their mount-pop ~0.2s so the trigger pulse reads first and the token appears right after. Runs
@@ -10954,11 +10955,11 @@ const TavernRow = memo(function TavernRow({
   };
   // SKINS (2026-09-28): the enemy row is the FOE's, so it paints with their recorded skins (or default art when
   // "Show opponent skins" is off); the shop offers below stay in your own scope.
+  useHelpfulRefreshFx(helpful, rowRef); // Smart Refreshes: the magic over a helpful Refresh
   const foeSkins = useCombatFoeSkins();
   const sbFoeSkins = useOpponentSkins(sbEnemySnap?.cosmetics);
   return (
       <div className={`zone${frozen ? ' frozen' : ''}`} data-zone="tavern">
-        {!replay && <HelpfulRefreshLabel state={helpful} />}
         <div className="row" ref={rowRef}>
           {replay ? (
             <MinionSkins snapshot={foeSkins}>

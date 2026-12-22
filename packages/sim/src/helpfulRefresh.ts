@@ -25,7 +25,7 @@ export interface HelpfulRefreshState {
   misses: number;
   /** The last outcome, so the next one differs. */
   last?: HelpfulKind;
-  /** What the Shop just did, for the label. `n` counts them, so the same words can show twice. */
+  /** What the Shop just did. `n` counts them, so the UI plays its magic once for each. */
   shown?: { n: number; kind: HelpfulKind; tribe?: Tribe; bonus?: HelpfulBonus };
 }
 

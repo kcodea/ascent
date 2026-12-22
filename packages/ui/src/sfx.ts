@@ -2338,6 +2338,8 @@ export const sfx = {
   // spell starts down, a small glass pop as it lands again. Each further extra cast pops a little higher.
   multicastDrop: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.2; gain.gain.value *= 0.5; }); },
   multicastHit: (k = 0) => { playSample('fx/glass-pop', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.3 + 0.08 * Math.min(6, Math.max(0, k)); gain.gain.value *= 0.45; }); },
+  // SMART REFRESHES (R-S6-SMART-REFRESH-FX-01): the multicast shimmer, a little lower, as the comet leaves the rune.
+  helpfulRefresh: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.05; gain.gain.value *= 0.6; }); },
   // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the concept's round 5 mix, one clip a cue (`sunWave/wavePlan.ts`
   // `waveCues` gives each gain and rate). Sunmane's call on the launch, a soft whoosh as the ring leaves, a punch per
   // Beast it reaches.

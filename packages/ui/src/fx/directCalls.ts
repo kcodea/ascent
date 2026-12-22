@@ -154,6 +154,12 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The implosion on a rune's BADGE as the lock-in ceremony hands it over (owner ask 2026-08-31).
   'rune-select-implosion': ['useRuneArrivalFx.ts', 'versus/mateReadySlam.ts'],
   'rune-slot-break': ['QuestBadges.tsx'],
+  // SMART REFRESHES (2026-12-22): the rune wakes, a comet flies to the Shop, a wave of light crosses the row.
+  'smart-refresh-comet': ['helpfulRefreshFx.ts'],
+  'smart-refresh-glow': ['helpfulRefreshFx.ts'],
+  'smart-refresh-sweep': ['helpfulRefreshFx.ts'],
+  'smart-refresh-touch': ['helpfulRefreshFx.ts'],
+  'smart-refresh-wake': ['helpfulRefreshFx.ts'],
   // THE DISCOVER ENTRANCE (2026-09-25): the golden dust under each arriving Discover / Choose One option, and the glints
   // over its face.
   'discover-arrive': ['discoverEntrance/entrance.ts'],

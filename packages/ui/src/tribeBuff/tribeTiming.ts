@@ -64,7 +64,7 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   softBreath: 480,
   packRun: 660,
   greenLights: 620,
-  soulDive: 820,
+  soulDive: 700,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 

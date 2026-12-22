@@ -104,7 +104,7 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
     for (const def of Object.values(CARD_INDEX)) if (def.tribe === 'undead' && !def.spell && !def.ruby && !def.universalTribe) expect(lookOf(def.id), def.id).toBe('soulDive');
     expect([tribeLookFor('sergeant'), tribeLookFor('karthus', { fight: true }), tribeLookFor('u3_noggin', { fight: true })]).toEqual(['soulDive', 'soulDive', 'soulDive']);
     const art = TRIBE_ART.soulDive;
-    expect(art.over, 'the souls dive over the card into its middle').toBeDefined();
+    expect(art.over, 'all of it lies under the cards').toBeUndefined();
     expect(tribeHitAt('soulDive', 0)).toBe(390);
     expect(tribeHitAt('soulDive', 236)).toBeCloseTo(390 + 236 * 0.13, 5);
   });
@@ -152,7 +152,7 @@ describe('the picture', () => {
     expect(drawn(look, r, tribeEndAt(look, last) + 1).n, 'only a last speck or two, long faded').toBeLessThan(5);
   });
   it.each(LOOKS)('%s: draws for a giver in the middle, at an end, with one ally, and on the enemy side', (look) => {
-    for (const r of [row(5, 2, look), row(4, 3, look), row(2, 0, look), row(5, 2, look, 1)]) expect(drawn(look, r, 200).n + over(look, r, 200), 'under the cards or over them').toBeGreaterThan(0);
+    for (const r of [row(5, 2, look), row(4, 3, look), row(2, 0, look), row(5, 2, look, 1)]) expect(drawn(look, r, 200).n).toBeGreaterThan(0);
   });
   it.each(LOOKS)('%s: an ally is unlit until it is reached, and home at the end', (look) => {
     const art = TRIBE_ART[look], lit = noLight();

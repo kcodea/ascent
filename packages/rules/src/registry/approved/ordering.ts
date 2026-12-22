@@ -1771,6 +1771,28 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardFollow.test.ts', 'packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
+    id: 'R-FX-COALESCE-01',
+    title: 'A generated card forms in 282 ms: dust lands on its own outline, the outline lights, the card fades up, and it always ends visible',
+    statement:
+      'Every card that appears from nowhere plays the one coalesce (plateCoalesce): dust curls in and lands on the outline of '
+      + 'that card, the outline tightens and lights, and the card fades up inside it, 282 ms from start to finish and silent. '
+      + 'The outline is the one the card wears: the plate in the hand (and in the foe\'s face-down hand), and in the Shop and on '
+      + 'the board the oval, the Taunt shield, the spell arch or the Whisper arch. Gold for a Gilded card and a Triple Reward, '
+      + 'blue otherwise. It moves with its card. Whatever waits for an arrival waits for this length. However it ends (it '
+      + 'finishes, the card is sold, played or picked up, the screen closes, the tab is hidden, frames stop), the card is left '
+      + 'visible; with reduced motion the card simply appears.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'build a concept for replacing our coalesce effect that plays when cards are added to hand etc. it is a heavy effect and i want a cleaner rebuild of it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22 (the pick, from the concept page)', quote: "build the today's lighter animation but make it at the quicker pace" },
+      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts; callers: Recruit.tsx (hand arrivals, End of Turn and combat grants, Start of Turn arrivals, lassoed cards), OpponentHand.tsx, versus/passLob.ts, versus/useSeatDrag.tsx; useCombatReplay.ts (the result waits plateCoalesceMs)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/coalesce-lighter). Before, the effect took 512 ms, used the hand plate\'s wireframe on every card (squashed onto a square in the Shop), and a fight\'s result waited only 368 ms of it.',
+    example: 'Discover a minion: it is in your hand and readable 282 ms later, about half the old wait. A Taunt minion that arrives in the Shop at Start of Turn forms out of its shield, not out of a plate.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
     id: 'R-FX-HYDRA-BREATH-01',
     title: 'Hydraskus breathes through his feast: one soft aura under him for the whole run of bites, and nothing of his on the Demons that eat',
     statement:

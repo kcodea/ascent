@@ -4489,12 +4489,10 @@ export function Recruit() {
       if (isPassArrival(c.uid)) continue;
       const card = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${c.uid}"]`);
       if (!card) continue;
-      // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has re-formed, and it draws on a 2D
-      // canvas every frame of its life. At three or more actions a second the card simply arrives, ready to take.
+      // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has formed, and it draws on a 2D
+      // canvas for most of its life. At three or more actions a second the card simply arrives, ready to take.
       if (RAPID_FX.skipPlates && shopInputRapid()) continue;
-      const plate = card.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? card).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, card);
+      playPlateCoalesce(card);
     }
   });
 
@@ -4555,10 +4553,8 @@ export function Recruit() {
     for (let i = prev; i < handPreviews.length; i++) {
       const el = els[i];
       if (!el) continue;   // committed in the same commit — the settle-side coalesce covers it instead
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) {
-        playPlateCoalesce(r, el);
+      if (el.offsetWidth > 0) {
+        playPlateCoalesce(el);
         grantPlayedRef.current.push(handPreviews[i]!);   // so it doesn't materialise again as it commits
       }
     }
@@ -7328,9 +7324,7 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`.card[data-uid="${CSS.escape(uid)}"]`);
       if (!el) continue;
       sotArrivedRef.current.delete(uid);
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, el);
+      playPlateCoalesce(el);
     }
   });
   useEffect(() => () => { sotTimersRef.current.forEach(window.clearTimeout); sotTimersRef.current = []; }, [screenId]);
@@ -8168,10 +8162,7 @@ export function Recruit() {
     // Two frames: after the render that reveals the card, and after the layout effect that measures it.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${handUid}"]`);
-      if (!el) return;
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, el);
+      if (el) playPlateCoalesce(el);
     }));
   }, []);
   /* The cascade's three hooks into the screen, handed over by plain assignment DURING render — the component

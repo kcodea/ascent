@@ -10872,24 +10872,24 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-COALESCE-DUST-01',
-    title: 'Generated-card coalesce: dust draws at most 120 times a second and on at most 3 cards at once; the rest still coalesce',
+    title: 'Generated-card coalesce: dust draws at most 120 times a second, on one canvas for a batch, within a fixed speck budget; every card still coalesces',
     statement:
-      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust motes at most 120 times a '
-      + 'second, whatever the display rate, and at most three coalesces carry dust at the same time. A coalesce past that '
-      + 'cap still plays the rest of the effect: the wireframe forms over the card and resolves into it, the card held '
-      + 'hidden until then. The trail smear is per elapsed time at the rate it was tuned on (360 Hz), so the look on that '
-      + 'panel does not change with the draw rate. The effect writes its animated styles (the wireframe opacity and scale, '
-      + 'the hidden card opacity) only when the value changes.',
+      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust at most 120 times a second, '
+      + 'whatever the display rate, and never more than 900 specks at once, all cards together. Cards that arrive together '
+      + 'start together on the next frame, share one canvas and share the budget, so every one of them gathers dust; a card '
+      + 'that arrives with the budget spent still forms its outline and fades up. Nothing else in the effect is drawn or '
+      + 'written per frame: the outline, its glow and the landed specks are pictures made once and only moved, scaled and faded.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27 (late-game shop perf pass)', quote: 'draw dust at 120 and cap it to 3 concurrent. the remaining should still get the coalesce effect' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'im FAR more worried about the shop performance than the fight performance so lets prioritize that' },
-      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_CONCURRENT_DUST, TRAIL_REF_MS, write-only-what-changed)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: "build the today's lighter animation but make it at the quicker pace" },
+      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_SPECKS, launch)' },
     ],
-    currentBehaviour: 'Conforms from 2026-10-27 (perf/shop-coalesce-writes). Found with npm run perf:gauntlet --profile shop-actions: the coalesce canvases were the biggest named cost of a late-game Ale-engine shop turn (390 motes, two sprites each, every display frame, one canvas per generated card). On a 60 Hz panel the trail is now shorter than before (it used to smear per drawn frame).',
-    example: 'A Tapkeeper turn generates five Dwarven Ales at once: three of them gather dust onto their wireframes, the other two form their wireframe and resolve without dust, and on a 360 Hz panel the dust redraws 120 times a second instead of 360.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-10-27' },
+    currentBehaviour: 'Conforms. From 2026-10-27 the cap was three cards with dust (390 motes each, drawn twice); the lighter build of 2026-12-22 (R-FX-COALESCE-01) draws 180 specks a card once each, so the cap became a speck budget of five full cards (900 blits, against 2,340 for three cards before) and a bigger batch thins evenly instead of leaving cards without dust.',
+    example: 'A Tapkeeper turn generates five Dwarven Ales at once: all five gather dust on one canvas, redrawn 120 times a second on a 360 Hz panel. Ten at once gather half as many specks each.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-PERF-RING-LAZY-01',

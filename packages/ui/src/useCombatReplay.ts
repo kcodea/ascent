@@ -25,7 +25,7 @@ import { decisiveBeatIndex, remainingNow, skipTurboSpeed, turboAmount } from './
 import { RESULT_TYPES, attackerOfImpact, meleePairOfImpact, type Beat } from './combatBeats';
 import { holdMs } from './choreo/clock';
 import { ConsequenceLedger, defReadMs, finalHoldMs, pummelReadMs, pummelRemainingMs, type PummelFire } from './choreo/finalHold';
-import { getPlateCoalesceConfig } from './plateCoalesce';
+import { plateCoalesceMs } from './plateCoalesce';
 import { PUMMEL_STACK_MS } from './choreo/channels/pummelFired';
 import type { Moment } from './choreo/compile';
 import { playBuffSourceWatcher } from './choreo/buffWatcher';
@@ -4466,8 +4466,8 @@ export function useCombatReplay(
     // it on this moment's own clock instead, a Ruby as its gem lands. Arithmetic over this beat's events only.
     for (const r of undeliveredRollPlan(beat, events, combatSpeedRef.current, AUTHORED_BUFF_ROLL_MS)) scheduleRoll(r.uid, r.atMs);
     // R-FINAL-CONSEQUENCES-01: the presentations this beat starts that are not stat rolls (those note themselves in
-    // `scheduleRoll`): a card of YOURS arriving in hand coalesces there (`Recruit.tsx`, the plate coalesce's authored
-    // `total`), and an Avenge plays its card's bound def. Noted from the beat's own events, so a beat with neither notes
+    // `scheduleRoll`): a card of YOURS arriving in hand coalesces there (`Recruit.tsx`, the plate coalesce's own
+    // length), and an Avenge plays its card's bound def. Noted from the beat's own events, so a beat with neither notes
     // nothing.
     {
       const now = performance.now();
@@ -4476,7 +4476,7 @@ export function useCombatReplay(
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (!e) continue;
-        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, getPlateCoalesceConfig().total);
+        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, plateCoalesceMs());
         if (e.avenge && typeof e.srcCard === 'string' && !avenged.has(e.srcCard)) {
           avenged.add(e.srcCard);
           const b = canPlayDefs() ? triggerFxFor(e.srcCard, 'avenge') : null;

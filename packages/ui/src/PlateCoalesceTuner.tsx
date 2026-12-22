@@ -15,7 +15,7 @@ import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
  * is a CALLBACK ref and therefore always undefined — the button silently did nothing. Caught by `typecheck:web`.)
  *
  * A GILDED card forms in gold rather than arcane blue, using the same palette as the gild itself. That variant is
- * fixed and never tuned, with its own sprite cache; the colours below drive every non-golden generation.
+ * fixed and never tuned; the colours below drive every non-golden generation.
  *
  * Unlike the CSS-var tuners there is no `var(--x, fallback)` half to keep in sync — this module renders the
  * effect itself, so its DEFAULTS are what ships.
@@ -25,7 +25,7 @@ const COLOR_SET = new Set<string>(PC_COLOR_KEYS);
 
 /** `[label, unit, hint, group]` per key. Units are declared, never typed into the label. */
 const SPECS: Record<keyof PlateCoalesceConfig, [string, TunerUnit | undefined, string, string]> = {
-  total:    ['Whole effect', 'ms', 'Total length of the effect.', 'Timing'],
+  pace:     ['Speed', '×', 'Every time below is multiplied by this. Lower is quicker; 0.55 is what ships.', 'Timing'],
   gatherMs: ['Dust gather', 'ms', 'How long the dust takes to rush in and land on the shape.', 'Timing'],
   wireIn:   ['Wireframe fade-in', 'ms', 'The wireframe builds as the dust arrives.', 'Timing'],
   holdMs:   ['Wireframe hold', 'ms', 'How long the finished wireframe holds before resolving into the card.', 'Timing'],
@@ -39,15 +39,10 @@ const SPECS: Record<keyof PlateCoalesceConfig, [string, TunerUnit | undefined, s
   linger:   ['Linger', '×', 'How long a mote sits on the shape before winking out.', 'Rush in'],
 
   count:    ['Mote count', undefined, 'How many motes rush in.', 'Dust'],
-  onLines:  ['Confine to lines', 'opacity', '0 lands anywhere on the plate. 1 lands only on the wireframe lines.', 'Dust'],
   size:     ['Mote size', 'px', 'Mote radius.', 'Dust'],
-  sizeVar:  ['Size variance', 'opacity', 'Randomness in mote size.', 'Dust'],
-  trail:    ['Trail smear', 'opacity', 'Per-frame smear. Higher leaves comet tails.', 'Dust'],
 
   puff:     ['Starting swell', '×', 'How much bigger the wireframe starts before contracting in.', 'Wireframe'],
-  inten:    ['Brightness', '×', 'Peak brightness of the wireframe.', 'Wireframe'],
-  g1:       ['Inner glow radius', 'px', 'Tight glow hugging the lines.', 'Wireframe'],
-  g2:       ['Outer bloom radius', 'px', 'Wide, soft bloom around the whole plate.', 'Wireframe'],
+  g1:       ['Glow radius', 'px', 'The glow around the outline. It is part of a ready-made picture, so a change shows a moment later.', 'Wireframe'],
   grad:     ['Gradient spread', 'opacity', '0 is a flat mid colour. 1 is the full deep → mid → core ramp.', 'Wireframe'],
   cDeep:    ['Deep', undefined, 'Gradient end colour — the darkest of the three.', 'Wireframe'],
   cMid:     ['Mid', undefined, 'Gradient middle colour.', 'Wireframe'],
@@ -56,10 +51,10 @@ const SPECS: Record<keyof PlateCoalesceConfig, [string, TunerUnit | undefined, s
 
 /** Declaration order IS render order; the palette colours sit inside the Wireframe run. */
 const ORDER: (keyof PlateCoalesceConfig)[] = [
-  'total', 'gatherMs', 'wireIn', 'holdMs', 'cardIn',
+  'pace', 'gatherMs', 'wireIn', 'holdMs', 'cardIn',
   'dist', 'distVar', 'swirl', 'ease', 'stag', 'linger',
-  'count', 'onLines', 'size', 'sizeVar', 'trail',
-  'puff', 'inten', 'g1', 'g2', 'grad', 'cDeep', 'cMid', 'cCore',
+  'count', 'size',
+  'puff', 'g1', 'grad', 'cDeep', 'cMid', 'cCore',
 ];
 
 const controls: TunerControl<Extract<keyof PlateCoalesceConfig, string>>[] = ORDER.map((key) => {
@@ -85,10 +80,7 @@ export const SPEC: TunerSpec<PlateCoalesceConfig> = {
     run: () => {
       const real = document.querySelector<HTMLElement>('.row.hand .card[data-uid]')
         ?? document.querySelector<HTMLElement>('.row .card[data-uid]');
-      if (!real) return;
-      const plate = real.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? real).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, real);
+      if (real) playPlateCoalesce(real);
     },
   }],
 };

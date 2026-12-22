@@ -4181,7 +4181,8 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-S6-SMART-REFRESH-FX-01',
     title: 'A helpful Refresh shows magic, never words',
     statement:
-      'When Smart Refreshes makes a Refresh helpful, the rune flashes and throws sparks on its badge, which stays still in its socket, a streak of light flies to the Shop and races along the row as the cards land: every card it passes pops, flashes white and gold and throws sparks, with its face and numbers clear. It is fast, a flash with sparks, and nothing lingers. No text says what the Refresh did. '
+      'When Smart Refreshes makes a Refresh helpful, the rune flashes and throws sparks on its badge, which stays still in its socket, a streak of light flies to the Shop, light runs along the Shop edge, and a clear bubble rolls out through each changed card from the middle outward: the ordinary cards that were just dealt fade off and the helpful ones are there. Every card can be read throughout and it is over within 0.9 seconds. No text says what the Refresh did. '
+      + 'When no changed card is on record, a flash with sparks runs along the row instead. '
       + 'It plays once per helpful Refresh, looks the same for every outcome, never plays on a restored run and never blocks a click.',
     domain: 'runes',
     status: 'approved',
@@ -4189,11 +4190,12 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'I don\'t want a text box saying the refresh result. It should just have a magic animation when it occurs that shows it was a helpful refresh' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the first animation', quote: 'it needs to be SO much faster and it but less blotchy/swampy, more like a flash with sparks' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second animation', quote: 'this looks great, the rune hops in place though and raises when it activates, fix that please' },
-      { kind: 'code', ref: 'packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/fx/defs/smart-refresh-*.json' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second version of the warble', quote: 'Warble Refresh: keep, tweak or kill. keep' },
+      { kind: 'code', ref: 'packages/ui/src/refreshWarble.ts; packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/fx/defs/smart-refresh-*.json' },
     ],
     currentBehaviour: 'Conforms since 2026-12-22.',
     contentIds: ['s6_rune_smart_refreshes'],
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/helpfulRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshWarble.test.tsx', 'packages/ui/src/helpfulRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-S6-FORK-RUNE-01',

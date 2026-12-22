@@ -19,16 +19,16 @@ let box: HTMLElement, show: (s?: HelpfulRefreshState) => void, end: () => void;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
-  setRefreshWarble(true);
+  localStorage.clear(); // on by default
   box = document.createElement('div'); document.body.appendChild(box);
   const root = createRoot(box);
   show = (s) => act(() => { root.render(<Row s={s} />); });
   end = () => { act(() => { root.unmount(); }); box.remove(); };
 });
-afterEach(() => { end(); setRefreshWarble(false); vi.useRealTimers(); });
+afterEach(() => { end(); localStorage.clear(); vi.useRealTimers(); });
 const wait = (ms: number): void => { act(() => { vi.advanceTimersByTime(ms); }); };
 
-describe('the warble trial of a helpful Refresh', () => {
+describe('R-S6-SMART-REFRESH-FX-01: the warble of a helpful Refresh', () => {
   it('shows the row as drawn until the swap, then the real one; a restored run never replays it', () => {
     show(st(1)); expect(box.textContent).toBe('real');
     show(st(2)); expect(box.textContent).toBe('drawn');

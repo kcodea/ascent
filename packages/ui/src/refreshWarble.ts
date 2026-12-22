@@ -8,8 +8,8 @@
  * (`tribeBuff/looks/emerge.ts`), from the middle card outward; the ordinary card fades off the real one as its bubble passes. Only
  * the thin rings bend anything, by at most 10 px, and every card can be read throughout.
  *
- * A trial beside the approved look (`helpfulRefreshFx.ts`), which stays the default. DEV only: Dev menu, "Helpful Refresh:
- * warble". The engine has already decided the row; `helpfulRefresh.was` holds the offers it changed, as they were drawn. The row
+ * The approved look (owner: "keep"). The flash with sparks (`helpfulRefreshFx.ts`) still plays when no changed offers are on
+ * record. The engine has already decided the row; `helpfulRefresh.was` holds the offers it changed, as they were drawn. The row
  * shows those until `RW_SWAP_MS`, then the real cards with copies of the ordinary ones over them until the bubble gets there.
  *
  * It never blocks a click. The cards carry the real offers' uids the whole time, and a press anywhere takes the copies away and
@@ -108,7 +108,7 @@ export function useRefreshWarble(helpful: HelpfulRefreshState | undefined, rowRe
     const over = setTimeout(() => window.removeEventListener('pointerdown', press, true), RW_END_MS); // the copies outlive the swap
     cancel.current = () => { clearTimeout(over); window.removeEventListener('pointerdown', press, true); p.stop(); };
   }, [showing, settle, rowRef]);
-  // A Refresh the approved look plays (or an ordinary one) counts as seen, so turning the switch on later plays nothing old.
+  // A Refresh the flash plays (or an ordinary one) counts as seen, so turning the switch on later plays nothing old.
   useEffect(() => { if (n !== settled && !warbles(helpful)) setSettled(n); }, [n, settled, helpful]);
   useEffect(() => () => cancel.current?.(), []);
   return showing;

@@ -99,7 +99,7 @@ export function useHelpfulRefreshFx(state: HelpfulRefreshState | undefined, rowR
   useEffect(() => {
     const isNew = n > seen.current;
     seen.current = n;
-    if (!isNew || !rowRef.current || warbles(live.current)) return; // the warble trial plays this one itself
+    if (!isNew || !rowRef.current || warbles(live.current)) return; // the warble plays this one itself
     cancel.current?.();
     cancel.current = playHelpfulRefresh(rowRef.current);
   }, [n, rowRef]);

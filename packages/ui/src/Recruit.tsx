@@ -4866,10 +4866,10 @@ export function Recruit() {
     },
     [run, cardBuffsLive, eotShopStats],
   );
-  // Smart Refreshes' warble trial (refreshWarble.ts): the views of the offers a helpful Refresh changed, as they were drawn.
+  // Smart Refreshes' warble (refreshWarble.ts): the views of the offers a helpful Refresh changed, as they were drawn.
   const wasN = run.helpfulRefresh?.was ? run.helpfulRefresh.shown?.n : undefined;
   const wasViews = useMemo(() => {
-    const was = wasN === undefined || !import.meta.env.DEV ? undefined : run.helpfulRefresh?.was;
+    const was = wasN === undefined ? undefined : run.helpfulRefresh?.was;
     if (!was || !warbles(run.helpfulRefresh)) return undefined;
     const base = liveOptsFromRun(run);
     return new Map(was.map((o) => [o.uid, { card: o, view: shopView(o, shopOfferOpts(run, o, { cardBuffsLive, eotShopStats: shopNumbers }, base)) }]));
@@ -10933,7 +10933,7 @@ const TavernRow = memo(function TavernRow({
   spellView: CardView | null;
   /** Smart Refreshes: what the last helpful Refresh did (a new object only when a Refresh changes it). */
   helpful: RunState['helpfulRefresh'];
-  /** The warble trial only: the offers it changed, as they were drawn (uid → offer and view). */
+  /** The warble: the offers it changed, as they were drawn (uid → offer and view). */
   wasViews: ReadonlyMap<string, { card: ShopCard; view: CardView }> | undefined;
   /** The Refresh deal: uid -> drop delay index (rightmost 0) while it runs (useShopDeal.ts). Never the spell. */
   dealOrder: ReadonlyMap<string, number> | undefined;
@@ -10969,7 +10969,7 @@ const TavernRow = memo(function TavernRow({
   // SKINS (2026-09-28): the enemy row is the FOE's, so it paints with their recorded skins (or default art when
   // "Show opponent skins" is off); the shop offers below stay in your own scope.
   useHelpfulRefreshFx(helpful, rowRef); // Smart Refreshes: the magic over a helpful Refresh
-  // Its warble trial: the row as it was drawn, for a moment. A changed offer is keyed apart while it shows its old card, so
+  // Its warble: the row as it was drawn, for a moment. A changed offer is keyed apart while it shows its old card, so
   // the real one arrives as a new card: its numbers never roll from the other minion's, and it neither drops nor pops in.
   const was = useRefreshWarble(helpful, rowRef) ? wasViews : undefined;
   const warped = (uid: string): boolean => !was && !!wasViews?.has(uid);

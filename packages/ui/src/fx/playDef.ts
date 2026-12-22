@@ -9,6 +9,7 @@ import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { combatHeld } from '../combatHold';
 import { driveLayerHeads, type FxAnchors } from './anchors';
+import { unitFrameRead } from './unitFrameReads';
 import { partsUsedByLayers, readUnitPartPoints, withUnitParts, type UnitElementLike } from './anchorParts';
 import type { FxAnchorPart, FxDef, FxSlot } from './def';
 import type { StoredFxDef, StoredFxLayer } from './defStore';
@@ -313,11 +314,11 @@ function trackedAnchors(
       if (out.parts!.source) out.parts!.target = out.parts!.source;
       continue;
     }
-    const el = uid ? document.querySelector<HTMLElement>(unitSelector(uid)) : null;
-    const r = el?.getBoundingClientRect();
-    if (!el || !r || !(r.width > 0) || !(r.height > 0)) continue;
+    const read = uid ? unitFrameRead(unitSelector(uid), pixiFx.frameId?.()) : null;
+    const r = read?.rect;
+    if (!read || !r || !(r.width > 0) || !(r.height > 0)) continue;
     out[end] = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    if (parts.length) out.parts![end] = readUnitPartPoints(el as unknown as UnitElementLike, parts, true);
+    if (parts.length) out.parts![end] = readUnitPartPoints(read.parts, parts, true);
   }
   return out;
 }
@@ -331,14 +332,13 @@ function trackedAnchors(
  */
 export function liveSourcePoint(uid: string | null | undefined): { x: number; y: number } | null {
   if (!uid || typeof document === 'undefined') return null;
-  const el = document.querySelector<HTMLElement>(unitSelector(uid));
-  if (!el) return null;
+  const frame = pixiFx.frameId?.();
+  const read = unitFrameRead(unitSelector(uid), frame);
+  if (!read) return null;
   // The `.card[data-uid]` IS the element `unitSelector` matches, and `.dragsrc` rides that same class list
   // while this card is the drag origin (Card.tsx). Its slot copy is parked/dimmed then, so follow the clone.
-  const src = el.classList.contains('dragsrc')
-    ? document.querySelector<HTMLElement>('.dragcard .card')
-    : el;
-  const r = src?.getBoundingClientRect();
+  const src = read.el.classList.contains('dragsrc') ? unitFrameRead('.dragcard .card', frame) : read;
+  const r = src?.rect;
   if (!r || !(r.width > 0) || !(r.height > 0)) return null;
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }

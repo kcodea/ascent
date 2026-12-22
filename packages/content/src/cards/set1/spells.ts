@@ -189,7 +189,8 @@ export const SPELLS: CardDef[] = [
     target: 'friendly',
     targetMaxTier: 4,
     effects: [{ on: 'cast', do: 'spellGildTarget' }],
-    text: 'Make a **Tier 4 or lower** minion **Golden**.',
+    // "friendly": it can't target the Shop (R-TEXT-TARGETFRIENDLY-01, owner 2026-12-21).
+    text: 'Make a friendly **Tier 4 or lower** minion **Golden**.',
   },
   {
     // Permanently raise max Gold by 1 (and refill 1 now). (id stays `manafont` — the art file matches it.)

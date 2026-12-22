@@ -87,6 +87,8 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   taragosa: 'Taragosa: its cast of Growth carries the same +1/+1',
   d3_choosey: 'Picky Dragon: Tier 4, 4/5 (was Tier 3, 3/4)',
   d2_herzog: 'Vaultkeeper: +1/+1 per Dragon played, improving +1/+1 every 4 spells (was +2/+2 and +2/+2)',
+  // Owner 2026-12-21: "doesn't allow targeting shop but also does not say friendly on the card" (R-TEXT-TARGETFRIENDLY-01).
+  aresmar: 'Eyes of Aresmar: text says "a friendly" minion (it never targeted the Shop)',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

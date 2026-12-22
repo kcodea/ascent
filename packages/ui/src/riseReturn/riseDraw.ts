@@ -6,6 +6,8 @@
  *   GATHER  the mist, the pieces and a ghost of the painting are drawn back in, faster and faster
  *   LAND    the body is whole on the frame its beat starts: two rings of light, sparks and motes leave the card's rim
  *
+ *   WAIT    its Echo summons first, or its place is taken (`drawWait`): the card melts at once and only its two souls stay
+ *
  * Everything lies on the table UNDER the cards, so no neighbour, no number and no returned body is ever covered. The mist that
  * stands on the card before it dies is `scripts/kwfx/riseLook.mjs`: same colours.
  */
@@ -23,15 +25,19 @@ export const RISE_RAMPS: Readonly<Record<'green' | RiseTint, Ramp>> = {
 export type RiseHue = keyof typeof RISE_RAMPS;
 export const RISE_HUES: readonly RiseHue[] = ['green', 'blue', 'red'];
 const DARK = 'vec3(.01, .04, .045)';
+/** VAPOR: the torn, lying puff of the standing look (p = how thin, , roll). The other smokes stand up or have an edge. */
+const VAPOR = 18;
+const VAPOR_KIND = /* glsl */ `
+  else if (k == ${VAPOR}) { float n = N(uv * .15 + s + vec2(-p.z * .012, 0.)).r * .68 + N(uv * .36 + s * 1.7 + vec2(-p.z * .02, p.z * .006)).r * .32, v = (1. - d) * 1.1 + (n - .5) * 1.9 - p.x * 1.2; a = smoothstep(.02, .95, v) * smoothstep(1., .55, d); c = ramp(h * .50 + .34 * v + .50 * (n - .5)); }`;
 /** The mist: one program for all three colours. */
-export const RISE_FUEL: Fuel = { ramp: RISE_RAMPS.green, ramps: RISE_HUES.map((h) => RISE_RAMPS[h]), dark: DARK, smoky: true };
+export const RISE_FUEL: Fuel = { ramp: RISE_RAMPS.green, ramps: RISE_HUES.map((h) => RISE_RAMPS[h]), dark: DARK, smoky: true, own: VAPOR_KIND };
 /** The card's pieces, one program a colour. */
 export const RISE_CARD: Readonly<Record<RiseHue, Fuel>> = { green: { ramp: RISE_RAMPS.green, dark: DARK }, blue: { ramp: RISE_RAMPS.blue, dark: DARK }, red: { ramp: RISE_RAMPS.red, dark: DARK } };
 
 /** The approved strength: every light's alpha is multiplied by it. */
 export const SOFT = 0.62;
 /** Ms at 1x. `gather`: the mist starts home; `home`: the pieces do; both end on the landing. `land`: the light it leaves. */
-export const RISE = { out: 360, gather: 380, home: 240, land: 760, /** Hangs this long at most when no return comes. */ hang: 6000, fade: 400 } as const;
+export const RISE = { out: 360, gather: 380, home: 240, land: 760, /** Hangs this long at most when no return comes. */ hang: 6000, fade: 400, /** It cannot come back: all of it is gone by then. The first summon of an Echo is about 1040 ms in. */ leave: 900 } as const;
 
 const TAU = Math.PI * 2, RX = 90, RY = 108;
 const clamp = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -85,6 +91,67 @@ export function drawGather(high: FireBuf, c: At, left: number, span: number, w: 
     const a = R(z, 6) * TAU + 0.6 * g, r = lerp(240 * (0.6 + 0.6 * R(z, 7)), 10, eIn(g));
     high.q(K.SPARK, c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, 8 + 30 * g, 3.2, a + Math.PI, 0.5 + 0.5 * g, sst(0, 0.25, g) * SOFT, 0.4, sd + z);
   }
+}
+
+// ───────────────────────────────── waiting for its own summons ─────────────────────────────────
+/** What a waiting place knows. `leaves`: it cannot come back. `leans`: when (ms since the break) a minion appeared beside it, and on which side. */
+export interface Wait { leaves: boolean; leans: { at: number; side: number }[] }
+const FAR = 0.17, MELT = 110, GONE = 390;
+/** Toward each minion as it appears, and back. */
+export const leanOf = (w: Wait, b: number, px: number): number => {
+  let s = 0;
+  for (const l of w.leans) { const t = b - l.at; if (t > 0 && t < 620) s += l.side * px * sst(0, 130, t) * (1 - sst(200, 620, t)); }
+  return s;
+};
+/** Piece `j` of a card that will wait: it opens a little and is mist by `GONE`, then forms again and closes on the landing. */
+export function waitPiece(j: number, b: number, left: number | null, span: number, seen: number, out: PiecePose): boolean {
+  const c = PIECES[j]!.c, back = homing(left, span), g = Math.min(RISE.gather, span), re = left === null ? 0 : sst(g, g * 0.32, left);
+  const v = FAR * eOut(clamp(b / 300)) * (1 - back), k = (0.6 + 0.9 * R(j, 11)) * (re ? 1 : 1 - 0.5 * sst(MELT, GONE, b)), melt = re ? 0 : 1;
+  out.x = c.x * (1 + 1.38 * v * k); out.y = c.y * (1 + 1.16 * v * k);
+  out.r = (R(j, 3) - 0.5) * 0.55 * (v / FAR) * (1 - back);
+  out.s = (1 - 0.1 * eOut(clamp(b / 120)) * (1 - back)) * (1 - 0.35 * melt * sst(MELT, GONE, b + 60 * R(j, 4) - 30)); out.er = 0;
+  out.flash = Math.max(0.75 * back, 0.45 * melt * sst(40, GONE, b));
+  out.a = seen * Math.max(re, 1 - sst(MELT + 60 * R(j, 5) - 30, GONE, b));
+  return out.a > 0.01;
+}
+const SOUL = { x: 0, y: 0 }, WAS = { x: 0, y: 0 };
+/** Where soul `k` was, `t` ms after the break, about the place. */
+function soulAt(w: Wait, k: number, t: number, end: number, g: number, o: At): void {
+  const h = eIn(clamp(1 - (end - t) / g)), r = lerp(0.895, 0.4, eIO(clamp((t - 30) / 430))) * (w.leaves ? 1 + 1.5 * sst(420, 860, t) : 1) * (1 - 0.8 * h), a = 1.36 + t * 0.005 + 1.8 * eIO(clamp(t / 500)) + 3 * h + k * Math.PI;
+  o.x = leanOf(w, t, 20) + Math.cos(a) * 92 * r; o.y = 4 + Math.sin(a) * 112 * r;
+}
+/** The place while it waits: the card's mist, gone by 680 ms, and its two souls circling close together. */
+export function drawWait(low: FireBuf, high: FireBuf, c: At, b: number, left: number | null, span: number, w: Wait, hue: number, seen: number, lite: boolean): void {
+  const sd = hue * RAMP_STEP, step = lite ? 2 : 1, g = Math.max(1, Math.min(RISE.gather, span)), d = drawnIn(left, span), end = left === null ? 1e9 : b + left;
+  const f = seen * (w.leaves ? 1 - sst(420, 860, b) : 1), r = lerp(1.1, 0.8, sst(150, 480, b)) * 1.25;
+  glow(low, sd, c.x + leanOf(w, b, 14), c.y, RX * r, RY * r, 0.42, 0.42 * sst(0, 120, b) * f * (1 - d * 0.3), 0.5);
+  if (d > 0) glow(high, sd, c.x, c.y, RX * 1.875, RY * 1.875, 0.5, 0.5 * d, 0.6);
+  for (let z = 0; z < 26; z += step) {
+    const p = (b - R(z, 61) * 306) / (680 * (0.55 + 0.5 * R(z, 62)));
+    if (p <= 0 || p >= 1) continue;
+    const a = ((z + R(z, 63)) / 26) * TAU + 0.5 * p, e = (0.25 + 0.48 * R(z, 64)) * lerp(0.75, 1.05, eOut(p)), x = c.x + Math.cos(a) * 92 * e, y = c.y + 4 + Math.sin(a) * 112 * e, s = 20 + 16 * R(z, 65);
+    low.q(VAPOR, x, y, s * (1.7 + 0.8 * p), s * (1 + 0.7 * p), a + 1.5, 0.62, 0.26 * f * Math.sin(Math.PI * p ** 0.7), 0.5, sd + R(z, 66), 0.05 + 0.5 * p, 1, p * 5 + z);
+    glow(low, sd, x, y, s * 1.6, s * 1.6, 0.5, 0.083 * f * Math.sin(Math.PI * p), 0.5);
+  }
+  const al = sst(0, 140, b) * f, dt = 13 * step;
+  if (al > 0.003) for (let k = 0; k < 2; k++) {
+    const n = 21 + k * 9;
+    for (let id = Math.ceil(Math.max(0, b - 728) / dt); id * dt <= b; id++) {
+      const p = (b - id * dt) / (560 * (0.55 + 0.75 * R(id, n)));
+      if (p >= 1) continue;
+      soulAt(w, k, id * dt, end, g, SOUL); soulAt(w, k, Math.max(0, id * dt - 6), end, g, WAS);
+      const a = Math.atan2(SOUL.y - WAS.y, SOUL.x - WAS.x), o = (R(id, n + 1) - 0.5) * 2 * (4 + 5 * eOut(p)), x = c.x + SOUL.x - Math.sin(a) * o, y = c.y + SOUL.y + Math.cos(a) * o, s = 5.2 * (1.1 + R(id, n + 2)) * (0.75 + eOut(p));
+      const v = al * (lite ? 0.93 : 0.62) * lerp(0.1, 1, clamp(Math.hypot(SOUL.x - WAS.x, SOUL.y - WAS.y) / 1.4)) * (0.14 + 0.5 * R(id, n + 3) * (0.35 + 1.1 * R(id >> 3, n + 6))) * sst(0, 0.1, p + 0.04) * (1 - p) ** 1.35;
+      high.q(VAPOR, x, y, s * (2.1 - 0.4 * p), s * (0.95 + 0.4 * p), a + (R(id, n + 4) - 0.5) * (0.5 + 1.2 * p), 0.58, v, 0.55, sd + R(id, n + 5), 0.55 * p, 1, p * 7 + id * 0.37);
+      glow(high, sd, x, y, s * 1.8, s * 1.35, 0.46, v * 0.55, 0.55);
+    }
+    soulAt(w, k, b, end, g, SOUL);
+    drawSoul(high, sd, c.x + SOUL.x, c.y + SOUL.y, al, 0.72);
+  }
+}
+/** A soul: a small soft light with no hard edge. */
+function drawSoul(f: FireBuf, sd: number, x: number, y: number, a: number, s: number): void {
+  glow(f, sd, x, y, 40 * s, 40 * s, 0.55, 0.6 * a, 0.7); glow(f, sd, x, y, 20 * s, 20 * s, 0.78, 0.62 * a, 0.6); glow(f, sd, x, y, 9 * s, 9 * s, 0.97, 0.6 * a, 0.5);
 }
 
 const ring = (f: FireBuf, sd: number, c: At, b: number, far: number, ms: number, a: number, w: number): void => {

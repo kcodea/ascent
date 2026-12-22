@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FireBuf, K } from '../felFire/fireMesh';
+import { FireBuf, frag, K } from '../felFire/fireMesh';
 import { PIECES, type PiecePose } from '../shardStream/shardDraw';
-import { drawGather, drawLand, drawMist, drawnIn, ghostPose, piecePose, RISE, RISE_HUES } from './riseDraw';
+import { drawGather, drawLand, drawMist, drawnIn, drawWait, ghostPose, leanOf, piecePose, RISE, RISE_FUEL, RISE_HUES, waitPiece, type Wait } from './riseDraw';
 import { RISE_SLAM } from './riseSound';
-import { pairShopRises } from './shopRises';
+import { pairShopRises, shopRisesAhead } from './shopRises';
+import { riseAhead } from './riseAhead';
+import { CARD_INDEX } from '@game/content';
+import { combatSide, makeRng, simulate, type CombatEvent } from '@game/core';
 import { riseTintOf } from './riseFx';
 import { RISE_BEAM_TINTS } from '../fx/keywordBeam';
 
@@ -55,6 +58,68 @@ describe('the light', () => {
     const rings = Array.from({ length: f.n }, (_, i) => i * 20).filter((o) => Math.round(f.v[o + 4]!) === K.SHOCK);
     expect(rings).toHaveLength(2);
     for (const o of rings) { expect(f.v[o + 3]! / f.v[o + 2]!).toBeCloseTo(1.2, 3); expect([f.v[o], f.v[o + 1]]).toEqual([C.x, C.y]); }
+  });
+});
+
+/** Owner, 2026-12-22: "when a rise minion summons stuff it kinda looks a bit funky here", then "A for all 3 rise". */
+describe('waiting for its own summons', () => {
+  const at = (j: number, b: number, left: number | null, seen = 1): PiecePose & { a?: number } => { const o = { x: 0, y: 0, r: 0, s: 0, er: 0, flash: 0, a: 1 }; waitPiece(j, b, left, RISE.gather, seen, o); return o; };
+  const dist = (o: PiecePose, j: number): number => Math.hypot(o.x - PIECES[j]!.c.x, o.y - PIECES[j]!.c.y);
+  const drawn = (b: number, left: number | null, w: Wait, lite = false, seen = 1): number => { const low = new FireBuf(400), high = new FireBuf(400); drawWait(low, high, C, b, left, RISE.gather, w, 1, seen, lite); expect(low.n).toBeLessThan(400); expect(high.n).toBeLessThan(400); return low.n + high.n; };
+  const none = (): Wait => ({ leaves: false, leans: [] });
+  it('its pieces never leave its own place, are gone by 390 ms, and it is whole on the landing', () => {
+    PIECES.forEach((_, j) => {
+      for (let b = 0; b < 390; b += 10) expect(dist(at(j, b, null), j)).toBeLessThan(60);
+      for (const b of [390, 1000, 4000]) expect(waitPiece(j, b, null, 0, 1, { x: 0, y: 0, r: 0, s: 0, er: 0, flash: 0 })).toBe(false);
+      for (const o of [at(j, 0, null), at(j, 2000, 0)]) { expect(dist(o, j)).toBeCloseTo(0, 5); expect(o.s).toBeCloseTo(1, 5); expect(o.a).toBe(1); }
+    });
+  });
+  it('its two souls stay for as long as the Echo takes, and fewer pictures are drawn on a phone', () => {
+    for (const b of [100, 700, 1040, 3000]) expect(drawn(b, null, none())).toBeGreaterThan(10);
+    expect(drawn(900, null, none(), true)).toBeLessThan(drawn(900, null, none()));
+    for (let left = 380; left >= 0; left -= 20) drawn(2000 - left, left, none());
+  });
+  it('a body that cannot come back leaves nothing: all of it is gone before the first summon', () => {
+    const w: Wait = { leaves: true, leans: [] };
+    expect(drawn(500, null, w)).toBeGreaterThan(10);
+    for (const b of [860, RISE.leave, 2000]) expect(drawn(b, null, w)).toBe(0);
+    expect(RISE.leave).toBeLessThan(1040);
+  });
+  it('its vapor has a shape of its own in the shader: without one it draws as a dark smudge', () => {
+    const low = new FireBuf(400), high = new FireBuf(400);
+    drawWait(low, high, C, 900, null, 0, none(), 0, 1, false);
+    const kinds = new Set(Array.from({ length: high.n }, (_, i) => Math.round(high.v[i * 20 + 4]!)));
+    for (const k of kinds) expect(frag(RISE_FUEL)).toContain(`k == ${k})`);
+  });
+  it('leans toward each minion as it appears, and comes back', () => {
+    const w: Wait = { leaves: false, leans: [{ at: 1000, side: -1 }, { at: 3000, side: 1 }] };
+    expect(leanOf(w, 1000, 20)).toBe(0); expect(leanOf(w, 1160, 20)).toBe(-20); expect(leanOf(w, 1700, 20)).toBe(0); expect(leanOf(w, 3160, 20)).toBe(20);
+  });
+});
+
+describe('what the log says comes next', () => {
+  const fight = (friends: number, cardId: string): readonly CombatEvent[] => {
+    const pup = { cardId: 'pup', attack: 1, health: 30 }, foe = { cardId: 'pup', attack: 9, health: 60 };
+    return simulate([...Array.from({ length: friends }, () => pup), { cardId, attack: 4, health: 1, keywords: ['T', 'R'] }] as never, [foe, foe, foe, foe] as never, makeRng(7), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 6 })).events;
+  };
+  const first = (ev: readonly CombatEvent[]): number => ev.findIndex((e) => e.type === 'death' && e.rise);
+  it('is read from a real fight: summons, no summons, and a board too full to come back to', () => {
+    const cubs = fight(2, 'manasaber'), plain = fight(2, 'pup'), full = fight(6, 'manasaber');
+    expect(riseAhead(cubs, first(cubs))).toEqual({ returns: true, summons: true });
+    expect(riseAhead(plain, first(plain))).toEqual({ returns: true, summons: false });
+    expect(riseAhead(full, first(full))).toEqual({ returns: false, summons: true });
+  });
+  it('is about that body and its own side only', () => {
+    const ev = [{ type: 'death', target: 'a', side: 'player', rise: true }, { type: 'summon', side: 'enemy' }, { type: 'reborn', target: 'b' }, { type: 'reborn', target: 'a' }, { type: 'death', target: 'b', side: 'enemy' }] as unknown as CombatEvent[];
+    expect(riseAhead(ev, 0)).toEqual({ returns: true, summons: false });
+    expect(riseAhead(ev, 4)).toEqual({ returns: false, summons: false });
+  });
+  it('is known in the Shop too', () => {
+    const fell = [{ kind: 'death', uid: 'a', cardId: 'x', rise: true }, { kind: 'echo', uid: 'a', cardId: 'x' }], back = { kind: 'rise', uid: 'a2', cardId: 'x' };
+    expect(shopRisesAhead([...fell, back], ['cub', 'a2'], false).get('a')).toEqual({ returns: true, summons: true });
+    expect(shopRisesAhead([...fell, back], ['a2'], false).get('a')).toEqual({ returns: true, summons: false });
+    expect(shopRisesAhead(fell, ['cub'], true).get('a')).toEqual({ returns: false, summons: true });
+    expect(shopRisesAhead(fell, ['cub'], false).size).toBe(0); // its return is reported by a later beat
   });
 });
 

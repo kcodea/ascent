@@ -296,7 +296,7 @@ import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkul
 import { giftLandMs, isWraithGift, ownGains, playShopWraiths, wraithGain, wraithLandMs, wraithReadMs } from './overflow/shopWraiths';
 import { clearWraiths } from './overflow/overflowFx';
 import { breakRise, clearRiseReturns, gatherRise } from './riseReturn/riseFx';
-import { pairShopRises } from './riseReturn/shopRises';
+import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
 import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
 import { ECHO_AGAIN } from './sylusEcho/echoTiming';
@@ -11326,13 +11326,24 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
       // A RISE (R-FX-RISE-RETURN-01): the fallen body's copy comes apart where combat's would (after its dip), the pieces are drawn to
       // where the new body stands, and that body shows on the frame it lands. The landing is when it always was.
       const lands = Math.max(0, cfg.deathDelayMs + RISE_REFORM_MS);
-      if (!reduced) for (const [died, risen] of rises) {
-        const starts = ghostDelay.get(died), body = findEl(risen);
-        if (starts === undefined || !body) continue;
-        body.setAttribute('data-risewait', '');
-        window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60); // …whatever else happens
-        const breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs));
-        window.setTimeout(() => { if (breakRise(died, shopDestroyGhostOf(died))) { sfx.rebornShatter(); gatherRise(died, lands - breaks, findEl(risen)); } }, breaks);
+      if (!reduced && cues.some((c) => c.kind === 'death' && c.rise)) {
+        const row = Array.from(document.querySelectorAll<HTMLElement>(FLIP_SEL_WARBAND), (el) => el.dataset.uid ?? '');
+        const came = row.filter((uid) => !lastBoxRef.current.has(uid) && uid !== placePendingRef.current?.uid);
+        for (const [died, ahead] of shopRisesAhead(cues, came, row.length >= CONFIG.boardMax)) {
+          const starts = ghostDelay.get(died), risen = rises.get(died), body = risen === undefined ? null : findEl(risen);
+          if (starts === undefined || (ahead.returns && !body)) continue;
+          body?.setAttribute('data-risewait', '');
+          if (body) window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60); // …whatever else happens
+          const breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs));
+          window.setTimeout(() => {
+            const ghost = shopDestroyGhostOf(died);
+            if (!ahead.returns && !ghost?.querySelector('.reborncard') && !ghost?.matches('.reborncard')) return; // a Rebirth with no room
+            // One that cannot return goes at twice the pace: what took its place is there in a third of a second.
+            if (!breakRise(died, ghost, { ahead, speed: ahead.returns ? 1 : 2 })) return;
+            sfx.rebornShatter();
+            if (risen !== undefined) gatherRise(died, lands - breaks, findEl(risen));
+          }, breaks);
+        }
       }
     }
     for (const fx of cues) {

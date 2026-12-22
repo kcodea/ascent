@@ -77,7 +77,8 @@ import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
-import { clearRiseReturns, gatherRise } from './riseReturn/riseFx';
+import { riseAhead } from './riseReturn/riseAhead';
+import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
 import { RISE } from './riseReturn/riseDraw';
 import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
 import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
@@ -4364,6 +4365,7 @@ export function useCombatReplay(
           if (!el) continue;
           const { cx, cy, w, h } = layoutRectOf(el);
           if (w < 1 || h < 1) continue; // not laid out yet → no valid spawn rect
+          leanRises(cx, cy); // a place its own Echo is filling leans toward each of them (R-FX-RISE-RETURN-01)
           // The authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
           // what the hand-written `pixiFx.dust(cx, cy, w, h)` used its w/h for).
           playDef('landing-dust', { source: { x: cx, y: cy }, target: { x: cx, y: cy } }, { scale: cardFxScale(w), uids: { source: uid, target: uid } });
@@ -4509,7 +4511,7 @@ export function useCombatReplay(
     onDeaths(() => {
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
-        if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target), combatSpeedRef.current);
+        if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target), combatSpeedRef.current, riseAhead(events, i));
       }
     });
     // "On Ward given" (Lastlight): hide each Ward its giver will travel to, until the launch below lands it; a FORCED
@@ -4797,7 +4799,7 @@ export function useCombatReplay(
           runRiseReturn(el, combatSpeedRef.current, () => {
             const rEl = findEl(impactAtk);
             const rect = rEl ? layoutRectOf(rEl) : capRect;
-            if (isRise) burstDeathAuras(impactAtk, rect, combatSpeedRef.current);                       // spirit release, at home
+            if (isRise) burstDeathAuras(impactAtk, rect, combatSpeedRef.current, riseAhead(events, i));                       // spirit release, at home
             const grims = echoOfDeath(grimFires, i);
             if (grims) burnGrimCard(impactAtk);
             if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1);            // bone-skull shatter — always fires

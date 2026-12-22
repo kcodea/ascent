@@ -29,7 +29,7 @@ describe('burstDeathAuras', () => {
     const reborn = vi.spyOn(sfx, 'rebornShatter').mockImplementation(() => {});
     const shieldSfx = vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
     burstDeathAuras('u1', RECT);
-    expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: undefined, speed: 1, rest: { x: 200, y: 150 } });
+    expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: undefined, speed: 1, rest: { x: 200, y: 150 }, ahead: undefined });
     expect(reborn).toHaveBeenCalledTimes(1);
     expect(shieldSfx).not.toHaveBeenCalled(); // no ward marker → no gold-break sound
   });
@@ -38,7 +38,14 @@ describe('burstDeathAuras', () => {
     stubCard('reborncard', 'risetint-blue');
     vi.spyOn(sfx, 'rebornShatter').mockImplementation(() => {});
     burstDeathAuras('u1', RECT, 2);
-    expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: 'blue', speed: 2, rest: { x: 200, y: 150 } });
+    expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: 'blue', speed: 2, rest: { x: 200, y: 150 }, ahead: undefined });
+  });
+
+  it('passes on what the log says comes next, which only picks the picture', () => {
+    stubCard('reborncard');
+    vi.spyOn(sfx, 'rebornShatter').mockImplementation(() => {});
+    burstDeathAuras('u1', RECT, 1, { returns: false, summons: true });
+    expect(vi.mocked(breakRise).mock.calls[0]![2]).toMatchObject({ ahead: { returns: false, summons: true } });
   });
 
   it('a Warded unit bursts ward-lost-blast at the rect + shieldBreak sound', () => {
@@ -59,7 +66,7 @@ describe('burstDeathAuras', () => {
     burstDeathAuras('u1', RECT);
     expect(playDefMock).toHaveBeenCalledWith('ward-lost-blast', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u1' } });
     expect(playDefMock).toHaveBeenCalledTimes(1);
-    expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: undefined, speed: 1, rest: { x: 200, y: 150 } });
+    expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: undefined, speed: 1, rest: { x: 200, y: 150 }, ahead: undefined });
     expect(breakRise).toHaveBeenCalledTimes(1);
   });
 

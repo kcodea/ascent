@@ -1,5 +1,6 @@
 import type { RiseTint } from '@game/core';
 import { playDef } from '../../fx/playDef';
+import type { RiseAhead } from '../../riseReturn/riseAhead';
 import { breakRise, landRise } from '../../riseReturn/riseFx';
 import { sfx } from '../../sfx';
 import { getRebirthConfig, rebirthPalette } from '../../rebirthConfig';
@@ -15,9 +16,9 @@ import { pillarHostFor, spawnRebirthBurn, spawnRebirthPillar } from '../../fx/re
 
 /** A unit DIES while still carrying auras → each explodes in place at the passed `rect`: the Ward bursts
  *  (owner-authored `ward-lost-blast`) and a Rise body comes apart in mist (`riseReturn/`, R-FX-RISE-RETURN-01). Both are read off the
- *  dying unit's card markers (`.dscard` / `.reborncard`); a unit can carry both. The Ward SOUND
+ *  dying unit's card markers (`.dscard` / `.reborncard`); a unit can carry both. `ahead`: what the log says comes next (`riseAhead.ts`). The Ward SOUND
  *  (`sfx.shieldBreak`) is unchanged — only its visual moved from the `shatterAt` shard-burst to the def. */
-export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: number; h: number } | null = null, speed = 1): void {
+export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: number; h: number } | null = null, speed = 1, ahead?: RiseAhead): void {
   if (!rect || typeof document === 'undefined') return;
   const card = document.querySelector<HTMLElement>(`.unit[data-uid="${uid}"] .card`);
   if (!card) return;
@@ -25,7 +26,7 @@ export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: 
   if (card.classList.contains('reborncard')) {
     // Ancients × Lord of the Risen: a tinted Rise (War red, Death's regained blue) releases its spirit in its own colour.
     const tint: RiseTint | undefined = card.classList.contains('risetint-red') ? 'red' : card.classList.contains('risetint-blue') ? 'blue' : undefined;
-    breakRise(uid, card.closest<HTMLElement>('.unit') ?? card, { tint, speed, rest: { x: rect.cx, y: rect.cy } });
+    breakRise(uid, card.closest<HTMLElement>('.unit') ?? card, { tint, speed, rest: { x: rect.cx, y: rect.cy }, ahead });
     sfx.rebornShatter();
   }
   // A REBIRTH body burns away in blue flame, embers hovering in its slot until it returns (owner 2026-09-26).

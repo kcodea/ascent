@@ -1296,7 +1296,9 @@ export const ORDERING_RULES: GameRule[] = [
     statement:
       'When a minion with Rise dies, its card breaks into pieces that hang over its slot while mist pours out and turns round it. In the last 380 ms before its return, '
       + 'at normal speed, the mist and then the pieces are drawn back in, and the body is whole on the first frame of the return, with one slam of light from under the card. '
-      + 'It adds no time to a fight and changes no order. If an Echo plays first, the pieces wait for it. All of it lies under the cards, so no other minion and no number is '
+      + 'It adds no time to a fight and changes no order. When minions are summoned before it returns, the card melts into mist at once instead (its pieces stay within its own place and are gone by 390 ms) and only '
+      + 'two souls stay, circling close together in the empty place: they move with the row, lean toward each minion as it appears, and the pieces form again in the same last 380 ms. When it cannot '
+      + 'come back, because the board is full, the souls drift off and nothing at all is left there by 900 ms, before the first summon takes the place. An Echo that summons nothing leaves the plain return as it was. All of it lies under the cards, so no other minion and no number is '
       + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients (as does the beam that brings that Rise), and scales with combat speed. It sounds like the game\'s own '
       + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth keeps its own flame.',
     domain: 'ordering',
@@ -1306,11 +1308,13 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, on the sound of the same concept', quote: 'today amplified is really good but get rid of that moan or whatever' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the look a minion with Rise wears (R-PERF-KEYWORD-AURA-01). The return stays as approved', quote: 'two souls, vapor is perfect. build that for rise' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, the red and blue Rises: the Shop death and the beam that brings them were still green', quote: 'the lord of the risen rise colors for the various effects need to get the updated rise animations' },
-      { kind: 'code', ref: 'packages/ui/src/riseReturn/ (riseDraw, riseFx, riseSound, shopRises); packages/ui/src/choreo/channels/aura.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, with a screenshot of a Rise minion whose Echo was summoning: the pieces hung over the board and behind its neighbors', quote: 'when a rise minion summons stuff it kinda looks a bit funky here. can you edit the animation for these interactions too?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking "Two Souls Wait" for a Rise that summons', quote: 'A for all 3 rise' },
+      { kind: 'code', ref: 'packages/ui/src/riseReturn/ (riseDraw, riseAhead, riseFx, riseSound, shopRises); packages/ui/src/choreo/channels/aura.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
     ],
     currentBehaviour:
-      'From 2026-12-22 (feat/rise-amplified). In the Shop the return is 510 ms after the death, so the pieces hang for less time than in a fight. PARTIAL: that the pieces start and end as the whole card, '
-      + 'wait for a late return, the wait being unchanged, the sound list, and the Shop pairing are pinned by the test. The look is not.',
+      'From 2026-12-22 (feat/rise-amplified). In the Shop the return is 510 ms after the death, so the pieces hang for less time than in a fight, and a card that summons closes again before its pieces have fully melted. There, one that cannot return goes at twice the pace, because the summon is on the board a third of a second later. What comes next is read ahead in the finished log and only picks the picture. PARTIAL: that the pieces start and end as the whole card, '
+      + 'wait for a late return, what the log says comes next (from real fights), that nothing is drawn after 860 ms when it cannot return, the lean, the wait being unchanged, the sound list, and the Shop pairing are pinned by the test. The look is not.',
     example: 'A minion with Rise is destroyed: it breaks up, mist swirls where it stood, the pieces fly home, and it slams back with 1 Health.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/riseReturn/riseReturn.test.ts'], lastVerifiedAt: '2026-12-22' },
   },

@@ -4,6 +4,7 @@
  *
  *   breakRise   the body died: its card is painted, taken off the board and drawn in pieces
  *   gatherRise  its return is `inMs` away (an Echo may have played for seconds in between: the pieces hang there until then)
+ *   leanRises   a minion appeared beside a place that waits for its own summons
  *   landRise    the body is back
  *
  * The body that dies and the one that returns can have different uids (the Shop) and stand in different places: the gather goes
@@ -18,7 +19,8 @@ import { pixiFx } from '../pixiFx';
 import { cardReady, CutCard, levelBox, paintCard } from '../shardStream/cardCut';
 import { CARD_W } from '../shardStream/shardDraw';
 import { sfx, type SfxHandle } from '../sfx';
-import { drawGather, drawLand, drawMist, drawnIn, ghostPose, piecePose, RISE, RISE_CARD, RISE_FUEL, RISE_HUES, type RiseHue } from './riseDraw';
+import type { RiseAhead } from './riseAhead';
+import { drawGather, drawLand, drawMist, drawnIn, drawWait, ghostPose, piecePose, waitPiece, type Wait, RISE, RISE_CARD, RISE_FUEL, RISE_HUES, type RiseHue } from './riseDraw';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
 const MAX_SPEED = 8;
@@ -64,6 +66,8 @@ interface Scene {
   b: number; landed: number | null; left: number | null; span: number; from: { x: number; y: number }; to: { x: number; y: number } | null;
   /** The dying card, until it is painted and drawn in pieces. */
   body: { unit: HTMLElement; card: Element } | null; picture: HTMLCanvasElement | null; hidden: HTMLElement | null;
+  /** Its Echo summons before it returns, or it cannot return: the two souls wait, not the pieces. Null: the plain return. */
+  wait: Wait | null;
   slam: SfxHandle | null; slammed: boolean; end: () => void;
 }
 const live = new Map<string, Scene>();
@@ -78,7 +82,7 @@ function open(uid: string, hue: RiseHue, speed: number, f: CardFollow): Scene {
   let done = false;
   const s: Scene = {
     uid, hue, speed, scale, stage, follow: f, at: { x: now.x / scale, y: now.y / scale }, tilt: now.tilt, b: 0, landed: null, left: null, span: 0,
-    from: { x: 0, y: 0 }, to: null, body: null, picture: null, hidden: null, slam: null, slammed: false,
+    from: { x: 0, y: 0 }, to: null, body: null, picture: null, hidden: null, wait: null, slam: null, slammed: false,
     end: () => {
       if (done) return;
       done = true;
@@ -94,7 +98,7 @@ function open(uid: string, hue: RiseHue, speed: number, f: CardFollow): Scene {
     const step = dt * (s.speed / Math.max(0.01, pixiFx.getTimeScale())); // the FX clock already carries a Skip's extra speed
     s.b += step;
     if (s.landed !== null) s.landed += step; else if (s.left !== null) s.left = Math.max(0, s.left - step);
-    if (s.landed !== null ? s.landed > RISE.land : s.left === null ? s.b > RISE.hang + RISE.fade : s.left <= 0 && (s.span += step) > 4000) { s.end(); return; }
+    if (s.landed !== null ? s.landed > RISE.land : s.left === null ? s.b > (s.wait?.leaves ? RISE.leave : RISE.hang + RISE.fade) : s.left <= 0 && (s.span += step) > 4000) { s.end(); return; }
     frame(s, art);
   });
   live.set(uid, s);
@@ -128,16 +132,18 @@ function frame(s: Scene, { pieces, ghost }: { pieces: CutCard; ghost: CutCard })
     if (s.to) { const p = s.left! / Math.max(1, s.span), e = 1 - p * p * (3 - 2 * p); s.at.x = s.from.x + (s.to.x - s.from.x) * e; s.at.y = s.from.y + (s.to.y - s.from.y) * e; }
     else if (s.follow) { const { now } = s.follow.update(); s.at.x = now.x / s.scale; s.at.y = now.y / s.scale; }
     takeApart(s, pieces);
-    drawMist(low.buf, high.buf, s.at, s.b, w, hue, seen, LITE_ART);
+    const { wait } = s;
+    if (wait) drawWait(low.buf, high.buf, s.at, s.b, s.left, s.span, wait, hue, seen, LITE_ART);
+    else drawMist(low.buf, high.buf, s.at, s.b, w, hue, seen, LITE_ART);
     if (s.left !== null) drawGather(high.buf, s.at, s.left, s.span, w, hue, LITE_ART);
     if (pieces.ready) {
       pieces.mesh.position.set(s.at.x, s.at.y);
       pieces.mesh.rotation = s.tilt * Math.exp(-s.b / 90);
-      pieces.drawPieces((j, out) => piecePose(j, s.b, s.left, s.span, seen, out), 3);
+      pieces.drawPieces((j, out) => (wait ? waitPiece : piecePose)(j, s.b, s.left, s.span, seen, out), 3);
       if (s.picture && s.b > 60) { ghost.setCard(s.picture, null); s.picture = null; } // a frame of its own
       const g = ghostPose(s.b, w, seen);
       ghost.mesh.position.set(s.at.x, s.at.y);
-      ghost.drawGlow(0, 0, g.s, g.flash, g.a, 2.6);
+      ghost.drawGlow(0, 0, g.s, g.flash, wait ? g.a * Math.min(1, w * 2) ** 2 * (3 - 2 * Math.min(1, w * 2)) : g.a, 2.6);
     }
   }
   low.commit(); high.commit();
@@ -149,14 +155,24 @@ export function riseTintOf(el: Element | null): RiseTint | undefined {
   const has = (t: RiseTint): boolean => !!el && (el.matches(`.risetint-${t}`) || el.querySelector(`.risetint-${t}`) !== null);
   return has('red') ? 'red' : has('blue') ? 'blue' : undefined;
 }
-/** A body with Rise has died. `unit`: its element (a `.unit`, or the Shop's copy of the card); `rest`: the middle of its slot. */
-export function breakRise(uid: string, unit: HTMLElement | null, o: { tint?: RiseTint | undefined; speed?: number | undefined; rest?: { x: number; y: number } | null } = {}): boolean {
+/** A body with Rise has died. `unit`: its element (a `.unit`, or the Shop's copy of the card); `rest`: the middle of its slot; `ahead`:
+ *  what the log says comes next, which only picks the picture (`riseAhead.ts`). */
+export function breakRise(uid: string, unit: HTMLElement | null, o: { tint?: RiseTint | undefined; speed?: number | undefined; rest?: { x: number; y: number } | null; ahead?: RiseAhead | undefined } = {}): boolean {
   const speed = o.speed ?? 1, f = unit && canDraw(speed) ? CardFollow.of(unit, o.rest) : null;
   if (!unit || !f) return false;
   const s = open(uid, o.tint ?? riseTintOf(unit) ?? 'green', speed, f);
+  if (o.ahead && (o.ahead.summons || !o.ahead.returns)) s.wait = { leaves: !o.ahead.returns, leans: [] };
   // A card another effect has already taken apart (Brakka's cut, Jensen's blast) keeps that ending: only the mist pours out of it.
   if (!unit.hasAttribute('data-cut') && !unit.hasAttribute('data-blown')) s.body = { unit, card: unit.querySelector('.card') ?? unit };
   return true;
+}
+/** A minion has just appeared, its slot's middle at `x`, `y` on screen: the places waiting in that row lean toward it. */
+export function leanRises(x: number, y: number): void {
+  for (const s of live.values()) {
+    if (!s.wait || s.wait.leaves || s.landed !== null || Math.abs(y / s.scale - s.at.y) > 108) continue;
+    const dx = x / s.scale - s.at.x;
+    s.wait.leans.push({ at: s.b, side: Math.abs(dx) < 20 ? 0 : Math.sign(dx) });
+  }
 }
 /** Its return is `inMs` of real time away. `to`: the card that will stand there, when it is not in the same slot. */
 export function gatherRise(uid: string, inMs: number, to: Element | null = null): void {

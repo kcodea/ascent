@@ -358,8 +358,8 @@ export const GILDING_RULES: GameRule[] = [
       + 'out the share of the Undead Aura a Dwarf shows under Rune of the Grim Toast, Gilded or not. The Shop mist (R-SHOP-STIR-01, '
       + '#3273) withheld twice the buff from a Gilded offer, so its number dipped below the old one before it climbed, and a swapped-in '
       + 'minion and the Starform did not count up at End of Turn, so the mist made theirs dip too. The shown stats include the live '
-      + 'Undead Aura, which the buy does not bake in because the bought card shows it too. Known gap, Gilded or not: a Drakko '
-      + 'given a type by his rune is bought with that type\'s buy Aura but does not show it in the Shop.',
+      + 'Undead Aura, which the buy does not bake in because the bought card shows it too. A card '
+      + 'the run gave a type (Drakko, R-RUNE-35) shows that type\'s Auras in the Shop like any other card of the type.',
     example: 'A Gilded 7/6 with +3/+4 on it and a +5/+6 Shop bonus shows 22/22 and is bought as 22/22 (it used to show 30/32).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldenOfferStats.test.ts', 'packages/ui/src/shopStir/gildedStir.test.ts'], lastVerifiedAt: '2026-12-21' },
   },

@@ -22874,4 +22874,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'An effect reads the card where it stood when the first effect of that frame asked, so it can trail a card moved later in the same frame by one frame.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/unitFrameReads.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
+  {
+    id: 'R-PHONE-AUDIO-PACKED-01',
+    title: 'A phone keeps its decoded sounds at half size and builds the full one only to play it',
+    statement:
+      'On a phone every decoded sound in the bank is held as 16-bit samples, half the memory of the float buffer the '
+      + 'browser plays, and the float buffer is built when the sound plays. Only the most recently played sounds stay '
+      + 'built, under a fixed cap. A sound plays the same as before, within one 16-bit step of its own peak, and reading '
+      + 'a sound\x27s length never builds it. Desktop keeps its sounds as they were.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need to continue to work through performance. i experienced many crashes today on my phone' },
+      { kind: 'code', ref: 'packages/ui/src/audio/packedClips.ts (createPackedClips, PHONE_AUDIO_HOT_BYTES); packages/ui/src/sfx.ts (buffers)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: a phone held 73 to 97 MB of decoded sound in 9 of the 10 in-game crash reports '
+      + 'from the owner\x27s iPhone (v0.2.38), the largest memory the game can measure. The same test fight in Chrome set up '
+      + 'as an iPhone went from 78 MB to 51 MB. The reports do not prove sound caused the crashes.',
+    example: 'Ann reaches round 12 on her phone. Hundreds of card sounds are ready, but they take half the memory they used to, and only the ones she has just heard are held at full size.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/packedClips.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

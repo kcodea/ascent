@@ -1304,4 +1304,23 @@ export const TEXT_RULES: GameRule[] = [
     contentIds: ['aresmar', 'laststand', 'executionersedge', 'fieldmaneuvers', 'sp_flutter', 'warding-ruby', 'splintered-ruby', 'dark-ruby'],
     enforcement: { kind: 'scenario', refs: ['packages/content/src/friendlyTargetText.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-TEXT-NEXT-SPELL-01',
+    title: 'Anything that casts or copies a spell you already cast shows which spell, before it pays',
+    statement:
+      'A rune, an Equipment or a minion that casts again or copies a spell you already cast always shows WHICH spell that is right '
+      + 'now. A rune (on the rack, in the hero slot, on the lobby rail) and an Equipment print a "Now:" line with the spell\'s name and '
+      + 'picture in their tip, and say so when no spell counts yet. Sequencing names the first spell of the current sequence and how '
+      + 'many more different spells it needs. A minion shows the spell\'s own card beside its hover popup. Each reads the same '
+      + 'record its effect reads, so a spell that is never copied (Tune-Up for Recollection, Second Draft for Spellvault Drake) is never promised.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22 (Suulomade on Discord, passed on by the owner as "ui fix")', quote: 'Could you squeeze in UI for showing what spell is going to be cast for the spell casting runes and equipment? Like Recollection equipment and Sequencing rune. End of Turn ones etc too.' },
+      { kind: 'code', ref: 'packages/ui/src/nextSpell.ts; packages/ui/src/questText.ts questRewardLiveText, questRewardLiveCardId; packages/ui/src/runeTipBody.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. Before: Recollection (the Equipment) and Recurrence named no spell, Sequencing listed its spells without saying which one it pays, and Spellvault Drake named Second Draft, which it never copies.',
+    contentIds: ['rune_recollection', 'rune_recurrence', 'rune_sequencing', 'd2_recaller', 'd2_spellvault', 'stewardofspells'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/nextSpell.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

@@ -1668,7 +1668,7 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     syncStarDestroyer(next);
     // Set 3 batch 2 rune-graft tripwire: every arrival path stamps the Endless March / Last Tool grafts inline;
     // this sweep catches the ones that do not (a Discover, a conjure, a restored displaced body …).
-    if (next.runeEndlessMarch || next.runeLastTool || next.questFlags?.runeEchoingKobolds || next.questFlags?.runeAggressiveGolems || next.questFlags?.runeStellarEchoes || ancientRallyGoldGraft(next) || ancientGildedEchoGraft(next) || next.questFlags?.runeImpLegion) {
+    if (next.runeEndlessMarch || next.runeLastTool || next.questFlags?.runeRankAndFile || next.questFlags?.runeEchoingKobolds || next.questFlags?.runeAggressiveGolems || next.questFlags?.runeStellarEchoes || ancientRallyGoldGraft(next) || ancientGildedEchoGraft(next) || next.questFlags?.runeImpLegion) {
       for (const c of [...next.board, ...next.hand]) applyRuneGrafts(next, c);
     }
     // RUNE OF THE SOUL FURNACE (Set 3 design pass): the Aura's derived Health term follows the Aura Attack at every
@@ -8158,7 +8158,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       s.flagCopies[r.flag] = (s.flagCopies[r.flag] ?? 0) + 1;
       // Set 3 rune batch 3: the two AURA-STYLE grafts (Echoing Kobolds, Aggressive Golems) land on every body the
       // run already holds, board and hand; later arrivals are stamped at their arrival + the action-boundary sweep.
-      if (r.flag === 'runeEchoingKobolds' || r.flag === 'runeAggressiveGolems' || r.flag === 'runeStellarEchoes' || r.flag === 'runeImpLegion') for (const c of [...s.board, ...s.hand]) applyRuneGrafts(s, c);
+      if (r.flag === 'runeEchoingKobolds' || r.flag === 'runeAggressiveGolems' || r.flag === 'runeStellarEchoes' || r.flag === 'runeImpLegion' || r.flag === 'runeRankAndFile') for (const c of [...s.board, ...s.hand]) applyRuneGrafts(s, c);
       // SHOP MADNESS (Set 2 Basic, owner 2026-11-13): "Minions in your Shop have +3/+3" is the permanent run-wide Shop
       // buff (every offer now and every one that enters later, per copy taken); "always 6 minions" fills the row now.
       // DEEP BOND: a Mountainbond already past the new 5 (it was counting to 8) keeps its progress just short of a payout,

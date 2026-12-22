@@ -1364,17 +1364,18 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-SET3-UNDEAD-1123-04',
     title: 'Rank and File: friendly Footmen and Spear Wardens have Taunt',
     statement:
-      'Every friendly Footman and Spear Warden has Taunt: on the board, in hand, every later arrival, every combat summon, and a Rise or Rebirth return (a return is a summon). Other minions are unaffected.',
+      'Every friendly Footman and Spear Warden has Taunt: on the board, in hand (the ones held when the rune is taken too), every later arrival, every combat summon, and a Rise or Rebirth return (a return is a summon). Other minions are unaffected.',
     domain: 'runes',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'this should work from hand too, like playing one from hand' },
       { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
       { kind: 'code', ref: 'packages/sim/src/set3UndeadRunes.ts rankAndFileGraft (applyRuneGrafts); simulate.ts rankAndFileTaunt (summonMinion + returnSummonGrants)' },
     ],
     contentIds: ['rune_rank_and_file'],
-    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    currentBehaviour: 'Conforms since 2026-12-21. Before, the ones already in hand or on the board when the rune was taken never got Taunt.',
     example: 'A Footman Captain dies in combat: its Footman lands with Taunt, and when the Footman Rises it still has Taunt.',
-    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-SET3-UNDEAD-1123-05',

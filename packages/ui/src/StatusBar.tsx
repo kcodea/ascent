@@ -34,6 +34,9 @@ import { Icon } from './Icon';
 import { BuffsFrame } from './BuffsFrame';
 import { QuestBadges } from './QuestBadges';
 import { liveRuneText } from './runeText';
+import { equipmentNextSpell } from './nextSpell';
+import { NextSpellLine } from './NextSpellLine';
+import { runeTipLines } from './runeTipBody';
 import { usePlayerRuneLive } from './useRuneLive';
 import { gatherRunBuffs } from './runBuffs';
 import { questObjectiveText, questProgressText, questRewardText, questRewardLiveText, questRewardLiveOf } from './questText';
@@ -362,6 +365,8 @@ export function StatusBar() {
   const equipRule = selectedEquipDef && selectedEquip
     ? equipmentText(selectedEquipDef, selectedEquip.version, { amplified: equipAmplified > 0, chooseBothCharges: run.chooseBothCharges ?? 0, repeatPlays: equipRepeatPlays })
     : '';
+  // Recollection (Recaller): the spell it would copy right now (R-TEXT-NEXT-SPELL-01).
+  const equipNext = selectedEquipDef && selectedEquip ? equipmentNextSpell(run, selectedEquipDef, selectedEquip.version) : null;
   const equipArt = equipmentArtFor(selectedEquipDef?.id);
   // The HOUSING look (owner ask 2026-10-03): Classic draws the bronze bitmap frame; the CSS looks need no image.
   const equipLook = useEquipLook();
@@ -595,6 +600,8 @@ export function StatusBar() {
   // half that decides whether the quest is worth steering the run toward (owner ask 2026-08-22). Only while
   // the quest is UNFINISHED: once complete, `powerRule` above has already flipped to the reward, and printing
   // it twice would read as a bug. Live-first so a scaling reward shows its current magnitude, not the base.
+  // A rune in the hero slot (Runesmith, Guardian) keeps the spell line its rack tip prints (R-TEXT-NEXT-SPELL-01).
+  const slotRuneTip = grantRuneDef ? runeTipLines(grantRuneDef.id, { run, live: runeLive }) : null;
   const powerReward = grantQuestDef && !grantQuest?.completed
     ? (questRewardLiveText(grantQuestDef.reward, questRewardLiveOf(run, grantQuestDef.reward))
       ?? questRewardText(grantQuestDef.reward))
@@ -1359,6 +1366,7 @@ export function StatusBar() {
               </div>
               {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
               <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />
+              {slotRuneTip?.liveLine && <NextSpellLine note={{ text: slotRuneTip.liveLine, ...(slotRuneTip.liveCardId ? { cardId: slotRuneTip.liveCardId } : {}) }} />}
               {powerReward && (
                 <span className="herotip-reward">
                   <b>Reward</b>
@@ -1572,7 +1580,7 @@ export function StatusBar() {
                 className={`heropowerbtn${equipArmed ? ' armed' : equipReady ? ' ready' : ''}`}
                 data-spec="equipment" // the spectator cursor / hover anchor
                 disabled={!equipReady && !equipArmed}
-                aria-label={`${selectedEquipDef.name}: ${renameTerms(equipRule).replace(/\*\*/g, '')}`}
+                aria-label={`${selectedEquipDef.name}: ${renameTerms(equipRule).replace(/\*\*/g, '')}${equipNext ? ` ${equipNext.text}` : ''}`}
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   if (!equipReady || equipArmed) return;
@@ -1621,6 +1629,7 @@ export function StatusBar() {
             <div className="herotip" role="tooltip">
               <b>{selectedEquipDef.name}</b>{selectedEquip.version === 'gilded' ? ' · gilded' : ''}
               <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(equipRule) }} />
+              {equipNext && <NextSpellLine note={equipNext} />}
               <span className="herotip-rule">
                 {equipUses > 0
                   ? `${equipUses} charge${equipUses === 1 ? '' : 's'} left for ${selectedEquipDef.name}${equipPool > 0 ? ` (${equipPool} shared bonus)` : ''}`

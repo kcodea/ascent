@@ -116,4 +116,20 @@ describe('Smart Refreshes', () => {
     expect(roll(s).shop).toEqual(roll(structuredClone(s)).shop);
     expect(roll(s).runeProcs?.[ID]).toBe(1);
   });
+  it('records the changed offers as they were drawn, and lets go of them on the next ordinary Refresh', () => {
+    for (let seed = 1; seed < 25; seed++) {
+      const s = start(seed); const a: RunState = structuredClone({ ...s, helpfulRefresh: { misses: 5 } });
+      const drawn = new Map([...a.shop, ...(a.spell ? [a.spell] : [])].map((o) => [o.uid, structuredClone(o)]));
+      helpfulRefresh(a);
+      const now = [...a.shop, ...(a.spell ? [a.spell] : [])];
+      const was = a.helpfulRefresh!.was ?? [];
+      const changed = now.filter((o) => JSON.stringify(o) !== JSON.stringify(drawn.get(o.uid))).map((o) => o.uid);
+      expect(was.map((o) => o.uid)).toEqual(changed);
+      for (const o of was) expect(o).toEqual(drawn.get(o.uid));
+    }
+    let s = roll(start(7, { helpfulRefresh: { misses: 5 } }));
+    expect(s.helpfulRefresh!.was?.length).toBeGreaterThan(0);
+    while (s.helpfulRefresh!.misses === 0) s = roll(s);
+    expect(s.helpfulRefresh!.was).toBeUndefined();
+  });
 });

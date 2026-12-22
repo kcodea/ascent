@@ -221,6 +221,8 @@ import { handCap } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { useShopDeal } from './useShopDeal';
+import { useRefreshWarble } from './refreshWarble';
+import { warbles } from './refreshWarbleSwitch';
 import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
@@ -4864,6 +4866,15 @@ export function Recruit() {
     },
     [run, cardBuffsLive, eotShopStats],
   );
+  // Smart Refreshes' warble trial (refreshWarble.ts): the views of the offers a helpful Refresh changed, as they were drawn.
+  const wasN = run.helpfulRefresh?.was ? run.helpfulRefresh.shown?.n : undefined;
+  const wasViews = useMemo(() => {
+    const was = wasN === undefined || !import.meta.env.DEV ? undefined : run.helpfulRefresh?.was;
+    if (!was || !warbles(run.helpfulRefresh)) return undefined;
+    const base = liveOptsFromRun(run);
+    return new Map(was.map((o) => [o.uid, { card: o, view: shopView(o, shopOfferOpts(run, o, { cardBuffsLive, eotShopStats: shopNumbers }, base)) }]));
+    // Once per helpful Refresh: they are on screen for under half a second.
+  }, [wasN]);
   // Per-card referenced-card popups (uid → the cards it references). Stable across a drag (only
   // recomputes when the board / shop / hand or the Fodder buff changes), so it preserves the memo.
   const refViewsByUid = useMemo(() => {
@@ -10363,7 +10374,7 @@ export function Recruit() {
         displayShop={displayShop} heldUids={heldUids} shopOrder={shopOrder} shopViews={shopViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
         tripleReadyUids={tripleReadyUids} mateTripleUids={mateTripleUids} returningFromCombat={returningFromCombat} onCardPointerDown={onCardPointerDown}
-        spell={run.spell} spellView={spellView} helpful={run.helpfulRefresh}
+        spell={run.spell} spellView={spellView} helpful={run.helpfulRefresh} wasViews={wasViews}
         dealOrder={swapped ? undefined : dealOrder} rowRef={shopRowRef}
       />
       </PerfProfiler>
@@ -10906,7 +10917,7 @@ export const selectHandDrag = (s: DragSnapshot) => ({
 const TavernRow = memo(function TavernRow({
   frozen, replay, sbEnemyShown, sbEnemySnap, sbEditMode, onSbEnemyPointerDown, displayShop, heldUids, shopOrder,
   shopViews, refViewsByUid, heroArmed, heroTargetsTavern, heroAimLegal,
-  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, helpful, dealOrder, rowRef,
+  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, helpful, wasViews, dealOrder, rowRef,
 }: {
   frozen: boolean; replay: ReturnType<typeof useCombatReplay> | null; sbEnemyShown: boolean;
   sbEnemySnap: BoardSnapshot | null; sbEditMode: boolean; onSbEnemyPointerDown: (e: React.PointerEvent) => void;
@@ -10922,6 +10933,8 @@ const TavernRow = memo(function TavernRow({
   spellView: CardView | null;
   /** Smart Refreshes: what the last helpful Refresh did (a new object only when a Refresh changes it). */
   helpful: RunState['helpfulRefresh'];
+  /** The warble trial only: the offers it changed, as they were drawn (uid → offer and view). */
+  wasViews: ReadonlyMap<string, { card: ShopCard; view: CardView }> | undefined;
   /** The Refresh deal: uid -> drop delay index (rightmost 0) while it runs (useShopDeal.ts). Never the spell. */
   dealOrder: ReadonlyMap<string, number> | undefined;
   /** The tavern `.row`, read once per Refresh to copy the outgoing offers. */
@@ -10956,6 +10969,10 @@ const TavernRow = memo(function TavernRow({
   // SKINS (2026-09-28): the enemy row is the FOE's, so it paints with their recorded skins (or default art when
   // "Show opponent skins" is off); the shop offers below stay in your own scope.
   useHelpfulRefreshFx(helpful, rowRef); // Smart Refreshes: the magic over a helpful Refresh
+  // Its warble trial: the row as it was drawn, for a moment. A changed offer is keyed apart while it shows its old card, so
+  // the real one arrives as a new card: its numbers never roll from the other minion's, and it neither drops nor pops in.
+  const was = useRefreshWarble(helpful, rowRef) ? wasViews : undefined;
+  const warped = (uid: string): boolean => !was && !!wasViews?.has(uid);
   const foeSkins = useCombatFoeSkins();
   const sbFoeSkins = useOpponentSkins(sbEnemySnap?.cosmetics);
   return (
@@ -11016,20 +11033,21 @@ const TavernRow = memo(function TavernRow({
                 <div className="card compact dragsrc" data-uid={o.uid} aria-hidden="true" />
               ) : (
               <Card
+                key={was?.has(o.uid) ? 'was' : 'now'}
                 uid={o.uid}
                 slideDir={shopSlide(i)}
                 dimmed={isDragging(o.uid)}
-                card={shopViews.get(o.uid)!}
+                card={was?.get(o.uid)?.view ?? shopViews.get(o.uid)!}
                 refCards={refViewsByUid.get(o.uid)}
                 dragging={viewerDrag}
                 highlight={(heroArmed && heroTargetsTavern && heroAimLegal(o.uid)) || (castingSpell && !(o.golden && CARD_INDEX[dragCardId ?? '']?.targetNoGolden) && (dragTarget === 'any' || (!!o.starform && starformSpellAimsToken(CARD_INDEX[dragCardId ?? ''] ?? {}))))}
                 targeted={(heroArmed && heroTargetsTavern && aimTargetUid === o.uid) || castTargetUid === o.uid}
-                tripleReady={tripleReadyUids.has(o.uid)}
-                mateTriple={mateTripleUids.has(o.uid)}
-                contraband={o.contraband}
+                tripleReady={!was?.has(o.uid) && tripleReadyUids.has(o.uid)}
+                mateTriple={!was?.has(o.uid) && mateTripleUids.has(o.uid)}
+                contraband={(was?.get(o.uid)?.card ?? o).contraband}
                 enchanted={o.enchanted}
-                suppressPop={returningFromCombat}
-                dealIndex={dealOrder?.get(o.uid)}
+                suppressPop={returningFromCombat || warped(o.uid)}
+                dealIndex={warped(o.uid) ? undefined : dealOrder?.get(o.uid)}
                 onPointerDown={heroArmed ? undefined : onCardPointerDown}
               />
               )}
@@ -11037,12 +11055,13 @@ const TavernRow = memo(function TavernRow({
           ))}
           {spell && (
             <Card
-              key={spell.uid}
+              key={was?.has(spell.uid) ? `${spell.uid}:was` : spell.uid}
               uid={spell.uid}
+              suppressPop={warped(spell.uid)}
               dimmed={draggingShop && dragUid === spell.uid}
-              card={spellView!}
+              card={was?.get(spell.uid)?.view ?? spellView!}
               dragging={viewerDrag}
-              dealIndex={dealOrder?.get(spell.uid)}
+              dealIndex={warped(spell.uid) ? undefined : dealOrder?.get(spell.uid)}
               onPointerDown={heroArmed ? undefined : onCardPointerDown}
             />
           )}

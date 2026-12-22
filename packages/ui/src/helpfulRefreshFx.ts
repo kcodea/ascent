@@ -12,9 +12,10 @@ import type { HelpfulRefreshState } from '@game/sim';
 import { cardFxScale } from './fx/cardScale';
 import { canPlayDefs, playDef } from './fx/playDef';
 import { centreOf, nodeOf } from './fx/runeCastFlourish';
+import { warbles } from './refreshWarbleSwitch';
 import { sfx } from './sfx';
 
-const RUNE_ID = 's6_rune_smart_refreshes';
+export const HR_RUNE_ID = 's6_rune_smart_refreshes';
 /** When the streak leaves the badge: it crosses the row right behind the last card's landing. The owner wants it FAST. */
 export const HR_LAUNCH_MS = 290;
 /** Badge to the row's near end, then along the row. */
@@ -25,13 +26,13 @@ export const HR_COMET_AUTHORED_MS = 400;
 
 /** The Shop's particle budget is tight as the streak crosses, and would retire each glow for the next. A play
  *  with an `onDone` is never trimmed (`fxBudget.ts`); the wave and the glows are a handful of particles each. */
-const keep = (): void => undefined;
+export const keepPlay = (): void => undefined;
 
 type Point = { x: number; y: number };
 export interface TouchedCard { uid: string; at: Point; scale: number; delayMs: number }
 
 /** The row's cards in sweep order, each with the moment the comet crosses it. Starts at the end nearer the badge. */
-export function planSweep(cards: readonly { uid: string; x: number; y: number; w: number }[], from: Point): { cards: TouchedCard[]; a: Point; b: Point } | null {
+export function planSweep(cards: readonly { uid: string; x: number; y: number; w: number }[], from: Point): { cards: TouchedCard[]; a: Point; b: Point; w: number } | null {
   if (cards.length === 0) return null;
   const l = [...cards].sort((p, q) => p.x - q.x);
   if (Math.abs(from.x - l[0]!.x) > Math.abs(from.x - l[l.length - 1]!.x)) l.reverse();
@@ -40,11 +41,11 @@ export function planSweep(cards: readonly { uid: string; x: number; y: number; w
   const a = { x: first.x - dir * first.w * 0.6, y: first.y };
   const b = { x: last.x + dir * last.w * 0.6, y: last.y };
   const span = Math.max(1, Math.abs(b.x - a.x));
-  return { a, b, cards: l.map((c) => ({ uid: c.uid, at: { x: c.x, y: c.y }, scale: cardFxScale(c.w), delayMs: Math.round((Math.abs(c.x - a.x) / span) * HR_SWEEP_MS) })) };
+  return { a, b, w: first.w, cards: l.map((c) => ({ uid: c.uid, at: { x: c.x, y: c.y }, scale: cardFxScale(c.w), delayMs: Math.round((Math.abs(c.x - a.x) / span) * HR_SWEEP_MS) })) };
 }
 
 /** Where each card RESTS: its layout box in the row, not its rect, which is still mid-flight while the deal runs. */
-function readRow(row: HTMLElement): { uid: string; x: number; y: number; w: number }[] {
+export function readRow(row: HTMLElement): { uid: string; x: number; y: number; w: number }[] {
   const r = row.getBoundingClientRect();
   const k = row.offsetWidth > 0 ? r.width / row.offsetWidth : 1; // the stage's scale
   return [...row.querySelectorAll<HTMLElement>(':scope > .card[data-uid]')].map((el) => ({
@@ -61,7 +62,7 @@ export function playHelpfulRefresh(row: HTMLElement): () => void {
   const stops: (() => void)[] = [];
   const play = (stop: (() => void) | null): void => { if (stop) stops.push(stop); };
   const later = (ms: number, fn: () => void): void => { timers.push(setTimeout(fn, ms)); };
-  const badge = nodeOf(RUNE_ID);
+  const badge = nodeOf(HR_RUNE_ID);
   if (canPlayDefs()) {
     const camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     const node = centreOf(badge);
@@ -73,11 +74,11 @@ export function playHelpfulRefresh(row: HTMLElement): () => void {
       sfx.helpfulRefresh();
       const lead = node ? HR_FLIGHT_MS : 0;
       if (node) play(playDef('smart-refresh-comet', { source: node, target: plan.a, cursor: node, camera }, { scale, speed: HR_COMET_AUTHORED_MS / HR_FLIGHT_MS }));
-      later(lead, () => { play(playDef('smart-refresh-sweep', { source: plan.a, target: plan.b, cursor: plan.a, camera }, { scale, speed: HR_COMET_AUTHORED_MS / HR_SWEEP_MS, onDone: keep })); });
+      later(lead, () => { play(playDef('smart-refresh-sweep', { source: plan.a, target: plan.b, cursor: plan.a, camera }, { scale, speed: HR_COMET_AUTHORED_MS / HR_SWEEP_MS, onDone: keepPlay })); });
       for (const c of plan.cards) later(lead + c.delayMs, () => {
         // A card bought in the meantime has left its slot: nothing to touch there.
         if (!row.querySelector(`:scope > .card[data-uid="${CSS.escape(c.uid)}"]`)) return;
-        play(playDef('smart-refresh-glow', { source: c.at, target: c.at, cursor: c.at, camera }, { scale: c.scale, onDone: keep, uids: { source: c.uid, target: c.uid } }));
+        play(playDef('smart-refresh-glow', { source: c.at, target: c.at, cursor: c.at, camera }, { scale: c.scale, onDone: keepPlay, uids: { source: c.uid, target: c.uid } }));
         play(playDef('smart-refresh-touch', { source: c.at, target: c.at, cursor: c.at, camera }, { scale: c.scale, uids: { source: c.uid, target: c.uid } }));
       });
     });
@@ -92,11 +93,13 @@ export const isHelpfulDeal = (s: HelpfulRefreshState | undefined): boolean => !!
 export function useHelpfulRefreshFx(state: HelpfulRefreshState | undefined, rowRef: RefObject<HTMLElement>): void {
   const n = state?.shown?.n ?? 0;
   const seen = useRef(n);
+  const live = useRef(state);
+  live.current = state;
   const cancel = useRef<(() => void) | null>(null);
   useEffect(() => {
     const isNew = n > seen.current;
     seen.current = n;
-    if (!isNew || !rowRef.current) return;
+    if (!isNew || !rowRef.current || warbles(live.current)) return; // the warble trial plays this one itself
     cancel.current?.();
     cancel.current = playHelpfulRefresh(rowRef.current);
   }, [n, rowRef]);

@@ -27,6 +27,9 @@ export interface HelpfulRefreshState {
   last?: HelpfulKind;
   /** What the Shop just did. `n` counts them, so the UI plays its magic once for each. */
   shown?: { n: number; kind: HelpfulKind; tribe?: Tribe; bonus?: HelpfulBonus };
+  /** The offers the last helpful Refresh changed, as the ordinary draw dealt them (uid kept). Presentation only: the UI
+   *  can show the ordinary row for a moment first. Nothing in the engine reads it. */
+  was?: ShopCard[];
 }
 
 const ID = 's6_rune_smart_refreshes';
@@ -58,15 +61,19 @@ function pairs(s: RunState): string[] {
   return [...n].filter(([id, k]) => k === 2 && isMinion(CARD_INDEX[id]) && !CARD_INDEX[id]!.token && (s.pool[id] ?? 0) > 0).map(([id]) => id);
 }
 
+/** An ordinary Refresh: one more miss, and the last helpful row's record is let go. */
+const miss = ({ was: _was, ...st }: HelpfulRefreshState): HelpfulRefreshState => ({ ...st, misses: st.misses + 1 });
+
 export function helpfulRefresh(s: RunState): void {
   const k = runeStacksOf(s, ID);
   const st = s.helpfulRefresh ?? { misses: 0 };
   const rng = makeRng(s.rngCursor);
   const done = (next: HelpfulRefreshState): void => { s.rngCursor = rng.state(); s.helpfulRefresh = next; };
   const sure = st.misses + 1 >= Math.ceil(N.sureBy / k);
-  if (!(rng.next() < N.chance * k) && !sure) return done({ ...st, misses: st.misses + 1 });
+  if (!(rng.next() < N.chance * k) && !sure) return done(miss(st));
   const slots = s.shop.filter(swappable);
-  if (slots.length === 0) return done({ ...st, misses: st.misses + 1 });
+  const drawn = [...s.shop, ...(s.spell ? [s.spell] : [])].map((o) => structuredClone(o));
+  if (slots.length === 0) return done(miss(st));
 
   const stocked = (c: CardDef): boolean => !c.spell && !c.ruby && !c.token && inRunTribes(c, s.tribes) && (s.pool[c.id] ?? 0) > 0;
   const buyable = poolOf(s).buyable.filter(stocked);
@@ -138,7 +145,9 @@ export function helpfulRefresh(s: RunState): void {
     }
   }
   procRuneId(s, ID);
-  done({ misses: 0, last: kind, shown: { n: (st.shown?.n ?? 0) + 1, kind, ...(kind === 'kin' ? { tribe: tribe! } : {}), ...(bonus ? { bonus } : {}) } });
+  const now = new Map([...s.shop, ...(s.spell ? [s.spell] : [])].map((o) => [o.uid, JSON.stringify(o)]));
+  const was = drawn.filter((o) => now.get(o.uid) !== JSON.stringify(o));
+  done({ misses: 0, last: kind, ...(was.length ? { was } : {}), shown: { n: (st.shown?.n ?? 0) + 1, kind, ...(kind === 'kin' ? { tribe: tribe! } : {}), ...(bonus ? { bonus } : {}) } });
 }
 
 const pickOf = <T>(rng: Rng, L: readonly T[]): T => L[rng.int(L.length)]!;

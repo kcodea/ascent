@@ -1,4 +1,5 @@
 import { heroShowcaseOn, setHeroShowcase } from './hero-select/heroShowcaseFlag';
+import { refreshWarbleOn, setRefreshWarble } from './refreshWarbleSwitch';
 import { partyDemoOn, partyHomeOn, partyRoomOn, setPartyDemo, setPartyHome, setPartyRoom } from './partyHome/partyHomeFlag';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -491,6 +492,9 @@ export function DevMenu() {
     { id: 'partyroom', icon: '⚔️', label: 'Party home: sample room',
       hint: 'A mocked Versus room on the party home (host, guest, an open seat, spectators, rules, Open rooms). No backend. The mode tabs cycle 1v1, Group, Duos',
       run: () => setPartyRoom(!partyRoomOn()), live: () => partyRoomOn() },
+    { id: 'refreshwarble', icon: '🌊', label: 'Helpful Refresh: warble',
+      hint: 'Smart Refreshes (Season 1 rune), Mike\'s version: the ordinary Shop deals in, then warbles into the helpful one. Off = the approved flash with sparks. Remembered on this machine',
+      run: () => setRefreshWarble(!refreshWarbleOn()), live: () => refreshWarbleOn() },
     { id: 'chatsandbox', icon: '🗨️', label: 'Chat sandbox',
       hint: 'Lobby chat in any game, Practice included, with no second browser: a pretend chat server on this machine answers the real chat panel. Remembered on this machine',
       run: () => setDevChatSandbox(!devChatSandboxOn()), live: () => devChatSandboxOn() },

@@ -155,11 +155,11 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'rune-select-implosion': ['useRuneArrivalFx.ts', 'versus/mateReadySlam.ts'],
   'rune-slot-break': ['QuestBadges.tsx'],
   // SMART REFRESHES (2026-12-22): the rune wakes, a comet flies to the Shop, a wave of light crosses the row.
-  'smart-refresh-comet': ['helpfulRefreshFx.ts'],
-  'smart-refresh-glow': ['helpfulRefreshFx.ts'],
+  'smart-refresh-comet': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
+  'smart-refresh-glow': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
   'smart-refresh-sweep': ['helpfulRefreshFx.ts'],
-  'smart-refresh-touch': ['helpfulRefreshFx.ts'],
-  'smart-refresh-wake': ['helpfulRefreshFx.ts'],
+  'smart-refresh-touch': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
+  'smart-refresh-wake': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
   // THE DISCOVER ENTRANCE (2026-09-25): the golden dust under each arriving Discover / Choose One option, and the glints
   // over its face.
   'discover-arrive': ['discoverEntrance/entrance.ts'],

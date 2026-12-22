@@ -1583,10 +1583,11 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-TRIBE-BUFF-01',
-    title: 'Tribe buff effects: a Dwarf, Demon, Spirit, Mech, Neutral, Dragon, Beast or all-types minion that buffs its allies plays its own tribe\'s effect, once for the whole row',
+    title: 'Tribe buff effects: a Dwarf, Demon, Spirit, Mech, Neutral, Dragon, Beast, Undead or all-types minion that buffs its allies plays its own tribe\'s effect, once for the whole row',
     statement:
       'When a minion gives its allies stats and has no effect of its own, the buff plays the effect of its tribe: Dwarf "Polish", Demon "Smoke Pact", Spirit "Ribbon on Still Water", Mech "Signal Out" '
-      + '(its giver has a soft blurred pulse, not a ring), Neutral "From Below", Dragon "Uncoil", Beast "Pack Run", and an all-types minion (Paragon, Standard Bearer) "Aurora Braid", which lights each ally in that ally\'s own tribe\'s color '
+      + '(its giver has a soft blurred pulse, not a ring), Neutral "From Below", Dragon "Uncoil", Beast "Pack Run", Undead "Soul Dive" (two pale souls for each Undead swell as they drift down the row, '
+      + 'circle part of the way round its rim and slide in under it; it glows and one soft ring rolls out), and an all-types minion (Paragon, Standard Bearer) "Aurora Braid", which lights each ally in that ally\'s own tribe\'s color '
       + 'with only a thin pale line in it, never washed out white. Armadiyo plays "Green Lights": from his last place when his Echo goes off as he dies, from where he stands when it goes off while he lives, '
       + 'every time it goes off, and a Beast summoned after it takes its share the way it always has. "Soft Breath" (Dragon) and "Green Lights" (Beast) are spare looks: ONE table in the code says which '
       + 'look each tribe and each named card plays, and the Dev menu can switch a tribe between its two on the developer\'s own screen; players only ever see the table. '
@@ -1595,7 +1596,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'is cut out round every Attack and Health of the row, so it never covers a stat number, and nothing darkens the board. '
       + 'Each ally\'s number goes up exactly when the effect reaches that ally, once per gift. Another gift, or another giver, plays over the first; it never waits, and a fight is no longer for it. '
       + 'It is the same in the Shop, at Start and End of Turn and in combat, on both sides, and a minion that just died gives from its last place. A Skip ends on the same numbers. '
-      + 'Undead, Kobold and Celestial keep the ribbon until each has an approved effect; every minion with an effect of its own keeps it (in the Shop, a Shop buff effect such as Broodfire\'s fire or '
+      + 'Kobold and Celestial keep the ribbon until each has an approved effect; every minion with an effect of its own keeps it (in the Shop, a Shop buff effect such as Broodfire\'s fire or '
       + 'Kennelmaster\'s bite; a card whose own effect is the Shop\'s only plays its tribe\'s in a fight), and so do Ancients. Runes, quests, hero powers and other '
       + 'sources that are not minions keep the gold trail. A ribbon that links one Shout to the next is not a buff and stays. '
       + 'Each play has one sound however many allies it reaches; two on one moment are heard once, and a pile of them is softened and capped.',
@@ -1608,6 +1609,9 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Soft Breath)', quote: 'can we also wire in soft breath as another option to use? for now we will default to uncoil, but i want to have that one avilable to use as well' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Armadiyo)', quote: 'and what about the armadiyo effect we nailed down? is that built as well? that could serve as another option for general beaset tribe buff stuff' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Beast)', quote: 'lock in pack run with the "before" sound effect' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, relayed by the concept session (Undead)', quote: 'lets do soul dive E' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, relayed by the concept session (Undead: keep the rim ending; a centre-dive change was meant for another effect)', quote: 'We need to undo what we just did for soul dive.' },
+      { kind: 'fix-pr', ref: 'claude/undead-soul-dive-b3a90c: Undead Soul Dive; packages/ui/src/tribeBuff/looks/soulDive.ts, tribeTiming.ts (undead: soulDive), tribeMix.ts (Grave Fog\'s sound), TribeBuffLooks.tsx (Dev row)' },
       { kind: 'fix-pr', ref: 'PR #3283 (claude/fx-move-with-card): Paragon colors, Uncoil, Soft Breath, Green Lights, Pack Run, the look table and the Dev switch; packages/ui/src/tribeBuff/tribeTiming.ts (TRIBE_LOOK, CARD_LOOK, TRIAL_LOOK), looks/uncoil.ts, looks/softBreath.ts, looks/greenLights.ts, looks/packRun.ts, tribeFx.ts (over layer, numbers kept clear), choreo/channels/buffCast.ts (arrived), TribeBuffLooks.tsx' },
       { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeTiming.ts (lookOf, tribeHitAt); packages/ui/src/tribeBuff/looks/ (one file per tribe); packages/ui/src/tribeBuff/tribeFx.ts (askTribe, tribeHold); packages/ui/src/tribeBuff/tribeMix.ts; packages/ui/src/buffFxRender.ts (tribeLookFor, fireBuffFx); packages/ui/src/useCombatReplay.ts (fireBuffChain); packages/ui/src/Recruit.tsx (holds); packages/ui/src/choreo/bindings.json (Paragon and Standard Bearer)' },
     ],
@@ -1620,8 +1624,12 @@ export const ORDERING_RULES: GameRule[] = [
       + 'That Neutral means minions only was the build\'s reading, reported to the owner as a choice to change. '
       + 'From 2026-12-21 (PR #3283): Dragons, Beasts and Armadiyo as above, pinned by the test (who plays what, the table and the Dev switch, a Broodfire in a fight, the Beast that arrives after the Echo, '
       + 'the numbers cut out of what crosses over the cards, the picture budget of both surfaces, the sounds); the looks were compared frame by frame with the concept strips and filmed in the real game: '
-      + 'Brood Whelp in the Shop, Dragons and Beasts in a fight, Armadiyo dying, alive, beside Sylus and on the enemy side. Soft Breath is on no card yet.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts'], lastVerifiedAt: '2026-12-21' },
+      + 'Brood Whelp in the Shop, Dragons and Beasts in a fight, Armadiyo dying, alive, beside Sylus and on the enemy side. Soft Breath is on no card yet. '
+      + 'From 2026-12-22 (claude/undead-soul-dive-b3a90c): every Undead with no effect of its own plays Soul Dive (Squatimus, Bicycle Bob and Flowing Monk keep their Overflow, the Undead Aura its soul edges), '
+      + 'pinned by the test (every Undead card, the hit times, all of it under the cards, the picture budget, the sound). The look was compared frame by frame with the concept\'s option E and filmed in the real game in a Set 3 scene: '
+      + 'the giver in the middle of a full Shop row and at the row\'s end. NOT filmed: one ally alone, a fight and the enemy side (the test covers all three). '
+      + 'Its sound is Grave Fog\'s, raised to about -26 dB at the loudest 400 ms to sit with the other tribe looks.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-SQUATIMUS-WRAITHS-01',

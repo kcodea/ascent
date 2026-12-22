@@ -87,8 +87,8 @@ describe('R-PROG-PACK-44: the 32 Bit Pack is a themed pack of the thirteen 32 Bi
   const HEROES = ['skin_brackus_5', 'skin_cassen_4', 'skin_darah_7', 'skin_hermithank_7', 'skin_hunch_4', 'skin_indy_5', 'skin_membrance_4', 'skin_merrin_7', 'skin_nadja_6', 'skin_quillen_3', 'skin_repete_2', 'skin_risen_6', 'skin_underdweller_4'];
   const MINIONS = ['skin_bigbrainbilly_7', 'skin_boulderdash_4', 'skin_brood_5', 'skin_bullseye_6', 'skin_crownvein_4', 'skin_dorrin_5', 'skin_flutterdrake_4', 'skin_gemheart_4', 'skin_gemline_4', 'skin_hungerling_6', 'skin_impoverseer_6', 'skin_lastlight_7', 'skin_nimbus_8', 'skin_roarcollector_3', 'skin_seaurchin_6', 'skin_spots_6', 'skin_sylus_5', 'skin_tauntbreaker_5', 'skin_todd_4', 'skin_voicekeeper_4', 'skin_wolvie_5'];
   const BIT32 = [...HEROES, ...MINIONS].sort();
-  it('stands on the Themed shelf, last, as the 32 Bit Pack', () => {
-    const offer = shelfOffers('2030-01-01T00').filter((o) => o.shelf === 'themed').at(-1)!;
+  it('stands on the Themed shelf as the 32 Bit Pack', () => {
+    const offer = shelfOffers('2030-01-01T00').find((o) => o.shelf === 'themed' && o.look.id === 'themed-32bit')!;
     expect(offer.look).toEqual({ kind: 'themed', id: 'themed-32bit', name: '32 Bit Pack', guaranteedFloor: 'common' });
   });
   it('holds exactly the thirty-four 32 Bit skins, hero skins included, and its guaranteed fifth card is always one of them', () => {
@@ -152,5 +152,37 @@ describe('R-PROG-SKINS-34: the style packs carry their hero skins', () => {
       }
       expect(count, pack).toEqual({ common: 3, rare: 6, epic: 8, legendary: 3 });
     }
+  });
+});
+
+describe('R-PROG-PACK-45: the Holiday Pack is a themed pack of twenty hero skins, forty minion skins, two card plates and a portrait frame', () => {
+  const HEROES = ['skin_brackus_6', 'skin_cassen_5', 'skin_cia_4', 'skin_cindy_2', 'skin_drakko_4', 'skin_flint_4', 'skin_frank_7', 'skin_gambler_5', 'skin_gildmaster_5', 'skin_gorr_5', 'skin_gorun_4', 'skin_hermithank_8', 'skin_kindness_4', 'skin_magician_2', 'skin_membrance_5', 'skin_mimic_3', 'skin_myra_2', 'skin_nadja_7', 'skin_repete_3', 'skin_rossler_4'];
+  const MINIONS = ['skin_alchemist_11', 'skin_armadiyo_5', 'skin_backdraft_1', 'skin_beergutbud_1', 'skin_beetle_5', 'skin_beggy_7', 'skin_championinu_1', 'skin_coinfire_6', 'skin_conductor_7', 'skin_deepdelve_6', 'skin_deepvein_7', 'skin_edward_4', 'skin_feastmaster_1', 'skin_felspikes_7', 'skin_gemheart_5', 'skin_gemline_5', 'skin_grim_5', 'skin_hungerling_7', 'skin_hydraskus_5', 'skin_jeweler_4', 'skin_jumbo_5', 'skin_malphas_8', 'skin_mountainbond_6', 'skin_oona_4', 'skin_packmother_1', 'skin_pitwarden_1', 'skin_porkbelly_1', 'skin_pouchpincher_11', 'skin_pourman_1', 'skin_recruiter_1', 'skin_rookieminer_1', 'skin_sculptor_1', 'skin_silverback_1', 'skin_stewardofspells_5', 'skin_sunmane_4', 'skin_timecapsule_1', 'skin_towncrier_1', 'skin_velvet_3', 'skin_wayfinder_5', 'skin_whitebeltwalter_1'];
+  const HOLIDAY = [...HEROES, ...MINIONS, 'plate_gingerbread', 'plate_yule_garland', 'frame_winter_wreath'].sort();
+  it('stands on the Themed shelf, last, as the Holiday Pack', () => {
+    const offer = shelfOffers('2030-01-01T00').filter((o) => o.shelf === 'themed').at(-1)!;
+    expect(offer.look).toEqual({ kind: 'themed', id: 'themed-holiday', name: 'Holiday Pack', guaranteedFloor: 'common' });
+  });
+  it('holds exactly the sixty-three Holiday items, and its guaranteed fifth card is always one of them, of any of the four kinds', () => {
+    expect([...PACK_STYLE_MEMBERS['themed-holiday']!].sort()).toEqual(HOLIDAY);
+    expect([HEROES.length, MINIONS.length]).toEqual([20, 40]);
+    for (const id of HEROES) expect(BY_ID.get(id)!.category, id).toBe('hero_skin');
+    for (const id of MINIONS) expect(BY_ID.get(id)!.category, id).toBe('minion_skin');
+    const look = shelfOffers('2030-01-01T00').find((o) => o.look.id === 'themed-holiday')!.look;
+    const fifth = new Set<string>();
+    // a well-mixed seeded stream (mulberry32): the plates and the frame are three items of sixty-three
+    let s = 20261222;
+    const next = (): number => { s = (s + 0x6d2b79f5) | 0; let z = Math.imul(s ^ (s >>> 15), 1 | s); z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z; return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+    for (let k = 0; k < 2000; k++) {
+      const draws = Array.from({ length: 15 }, next);
+      const id = rollPack({ look, owned: [], draws }).at(-1)!.rewardId;
+      expect(HOLIDAY).toContain(id);
+      fifth.add(BY_ID.get(id)!.category);
+    }
+    expect([...fifth].sort()).toEqual(['card_plate', 'hero_skin', 'minion_skin', 'portrait_frame']);
+  });
+  it('spreads its rarity 10 Common, 22 Rare, 24 Epic, 7 Legendary (R-PROG-SKINS-36, R-PROG-PLATE-09, R-PROG-FRAME-06)', () => {
+    const n = (r: string): number => HOLIDAY.filter((id) => BY_ID.get(id)!.rarity === r).length;
+    expect([n('common'), n('rare'), n('epic'), n('legendary'), n('ancient')]).toEqual([10, 22, 24, 7, 0]);
   });
 });

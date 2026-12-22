@@ -925,6 +925,67 @@ describe('the seven hundred and eight skins', () => {
       ['skin_repete_2', 'hero_skin', { type: 'hero', id: 'repete' }, 'epic'],
       ['skin_membrance_4', 'hero_skin', { type: 'hero', id: 'membrance' }, 'legendary'],
       ['skin_risen_6', 'hero_skin', { type: 'hero', id: 'risen' }, 'legendary'],
+      // skins batch 36 (2026-12-22), the Holiday set: "we want to make a christmas themed costmetic skin pack for ascent"
+      ['skin_timecapsule_1', 'minion_skin', { type: 'card', id: 'n2_timecapsule' }, 'common'],
+      ['skin_rookieminer_1', 'minion_skin', { type: 'card', id: 'k_rookieminer' }, 'common'],
+      ['skin_pourman_1', 'minion_skin', { type: 'card', id: 'dw3_pourman' }, 'common'],
+      ['skin_beggy_7', 'minion_skin', { type: 'card', id: 'k_beggy' }, 'common'],
+      ['skin_towncrier_1', 'minion_skin', { type: 'card', id: 'd2_towncrier' }, 'common'],
+      ['skin_pouchpincher_11', 'minion_skin', { type: 'card', id: 'k_pouchpincher' }, 'common'],
+      ['skin_deepvein_7', 'minion_skin', { type: 'card', id: 'k_deepvein' }, 'common'],
+      ['skin_conductor_7', 'minion_skin', { type: 'card', id: 'n2_conductor' }, 'rare'],
+      ['skin_backdraft_1', 'minion_skin', { type: 'card', id: 'dm_backdraft' }, 'rare'],
+      ['skin_coinfire_6', 'minion_skin', { type: 'card', id: 'dw_coinfire' }, 'rare'],
+      ['skin_recruiter_1', 'minion_skin', { type: 'card', id: 'dw_recruiter' }, 'rare'],
+      ['skin_armadiyo_5', 'minion_skin', { type: 'card', id: 'b2_armadiyo' }, 'rare'],
+      ['skin_stewardofspells_5', 'minion_skin', { type: 'card', id: 'stewardofspells' }, 'rare'],
+      ['skin_gemline_5', 'minion_skin', { type: 'card', id: 'k_gemline' }, 'rare'],
+      ['skin_beetle_5', 'minion_skin', { type: 'card', id: 'beetle' }, 'rare'],
+      ['skin_wayfinder_5', 'minion_skin', { type: 'card', id: 'wayfinder' }, 'rare'],
+      ['skin_hungerling_7', 'minion_skin', { type: 'card', id: 'dm_hungerling' }, 'rare'],
+      ['skin_packmother_1', 'minion_skin', { type: 'card', id: 'b2_packmother' }, 'rare'],
+      ['skin_gemheart_5', 'minion_skin', { type: 'card', id: 'k_gemheart' }, 'rare'],
+      ['skin_jeweler_4', 'minion_skin', { type: 'card', id: 'k3_jeweler' }, 'rare'],
+      ['skin_velvet_3', 'minion_skin', { type: 'card', id: 'dm_velvet' }, 'rare'],
+      ['skin_grim_5', 'minion_skin', { type: 'card', id: 'grim' }, 'rare'],
+      ['skin_mountainbond_6', 'minion_skin', { type: 'card', id: 'dw_mountainbond' }, 'epic'],
+      ['skin_edward_4', 'minion_skin', { type: 'card', id: 'dw_edward' }, 'epic'],
+      ['skin_felspikes_7', 'minion_skin', { type: 'card', id: 'dm_felspikes' }, 'epic'],
+      ['skin_sculptor_1', 'minion_skin', { type: 'card', id: 'e3_sculptor' }, 'epic'],
+      ['skin_championinu_1', 'minion_skin', { type: 'card', id: 'dw3_championinu' }, 'epic'],
+      ['skin_silverback_1', 'minion_skin', { type: 'card', id: 'b2_silverback' }, 'epic'],
+      ['skin_jumbo_5', 'minion_skin', { type: 'card', id: 'dm_jumbo' }, 'epic'],
+      ['skin_beergutbud_1', 'minion_skin', { type: 'card', id: 'dw3_beergutbud' }, 'epic'],
+      ['skin_sunmane_4', 'minion_skin', { type: 'card', id: 'b2_sunmane' }, 'epic'],
+      ['skin_oona_4', 'minion_skin', { type: 'card', id: 'b2_oona' }, 'epic'],
+      ['skin_deepdelve_6', 'minion_skin', { type: 'card', id: 'k_deepdelve' }, 'epic'],
+      ['skin_hydraskus_5', 'minion_skin', { type: 'card', id: 'dm_hydraskus' }, 'epic'],
+      ['skin_whitebeltwalter_1', 'minion_skin', { type: 'card', id: 'n2_whitebeltwalter' }, 'epic'],
+      ['skin_feastmaster_1', 'minion_skin', { type: 'card', id: 'dm_feastmaster' }, 'epic'],
+      ['skin_pitwarden_1', 'minion_skin', { type: 'card', id: 'dm_pitwarden' }, 'epic'],
+      ['skin_malphas_8', 'minion_skin', { type: 'card', id: 'dm_malphas' }, 'legendary'],
+      ['skin_alchemist_11', 'minion_skin', { type: 'card', id: 'k_alchemist' }, 'legendary'],
+      ['skin_porkbelly_1', 'minion_skin', { type: 'card', id: 'k3_porkbelly' }, 'legendary'],
+      ['skin_flint_4', 'hero_skin', { type: 'hero', id: 'flint' }, 'common'],
+      ['skin_magician_2', 'hero_skin', { type: 'hero', id: 'magician' }, 'common'],
+      ['skin_hermithank_8', 'hero_skin', { type: 'hero', id: 'hermithank' }, 'common'],
+      ['skin_mimic_3', 'hero_skin', { type: 'hero', id: 'mimic' }, 'rare'],
+      ['skin_repete_3', 'hero_skin', { type: 'hero', id: 'repete' }, 'rare'],
+      ['skin_cindy_2', 'hero_skin', { type: 'hero', id: 'cindy' }, 'rare'],
+      ['skin_gorun_4', 'hero_skin', { type: 'hero', id: 'gorun' }, 'rare'],
+      ['skin_myra_2', 'hero_skin', { type: 'hero', id: 'myra' }, 'rare'],
+      ['skin_cassen_5', 'hero_skin', { type: 'hero', id: 'cassen' }, 'rare'],
+      ['skin_drakko_4', 'hero_skin', { type: 'hero', id: 'drakko' }, 'epic'],
+      ['skin_gildmaster_5', 'hero_skin', { type: 'hero', id: 'gildmaster' }, 'epic'],
+      ['skin_gambler_5', 'hero_skin', { type: 'hero', id: 'gambler' }, 'epic'],
+      ['skin_membrance_5', 'hero_skin', { type: 'hero', id: 'membrance' }, 'epic'],
+      ['skin_cia_4', 'hero_skin', { type: 'hero', id: 'cia' }, 'epic'],
+      ['skin_rossler_4', 'hero_skin', { type: 'hero', id: 'rossler' }, 'epic'],
+      ['skin_nadja_7', 'hero_skin', { type: 'hero', id: 'nadja' }, 'epic'],
+      ['skin_gorr_5', 'hero_skin', { type: 'hero', id: 'gorr' }, 'epic'],
+      ['skin_brackus_6', 'hero_skin', { type: 'hero', id: 'brackus' }, 'legendary'],
+      ['skin_kindness_4', 'hero_skin', { type: 'hero', id: 'kindness' }, 'legendary'],
+      ['skin_frank_7', 'hero_skin', { type: 'hero', id: 'frank' }, 'legendary'],
       // skins batch 20 (2026-11-12): "added some priestess skins in our skins folder"
       ['skin_priestess_1', 'hero_skin', { type: 'hero', id: 'priestess' }, 'rare'],
       ['skin_priestess_2', 'hero_skin', { type: 'hero', id: 'priestess' }, 'epic'],
@@ -946,23 +1007,23 @@ describe('the seven hundred and eight skins', () => {
     expect(skinsForTarget('minion_skin', 'jenkins').map((c) => c.id)).toEqual(['skin_jenkins_1', 'skin_jenkins_2', 'skin_jenkins_3', 'skin_jenkins_4']); // batch 10
     expect(skinsForTarget('minion_skin', 'b2_dawnclaw').map((c) => c.id)).toEqual(['skin_dawnclaw_1', 'skin_dawnclaw_2', 'skin_dawnclaw_3', 'skin_dawnclaw_4', 'skin_dawnclaw_5', 'skin_dawnclaw_6']); // batch 11; 8 Bit Dawnclaw batch 18
     expect(skinsForTarget('minion_skin', 'b2_echohorn').map((c) => c.id)).toEqual(['skin_echohorn_1', 'skin_echohorn_2', 'skin_echohorn_3', 'skin_echohorn_4', 'skin_echohorn_5', 'skin_echohorn_6']); // Chibi Echohorn, batch 33 (2026-12-07); // batch 11; 8 Bit Echohorn batch 18
-    expect(skinsForTarget('minion_skin', 'b2_oona').map((c) => c.id)).toEqual(['skin_oona_1', 'skin_oona_2', 'skin_oona_3']); // batch 11
+    expect(skinsForTarget('minion_skin', 'b2_oona').map((c) => c.id)).toEqual(['skin_oona_1', 'skin_oona_2', 'skin_oona_3', 'skin_oona_4']); // Holiday set, batch 36 (2026-12-22);  batch 11
     expect(skinsForTarget('minion_skin', 'drummer').map((c) => c.id)).toEqual(['skin_drummer_1', 'skin_drummer_2', 'skin_drummer_3', 'skin_drummer_4']);
     expect(skinsForTarget('minion_skin', 'buddy').map((c) => c.id)).toEqual(['skin_buddy_1', 'skin_buddy_2', 'skin_buddy_3', 'skin_buddy_4', 'skin_buddy_5', 'skin_buddy_6', 'skin_buddy_7']);
     expect(skinsForTarget('minion_skin', 'd2_recaller').map((c) => c.id)).toEqual(['skin_recaller_1', 'skin_recaller_2', 'skin_recaller_3', 'skin_recaller_4']);
     expect(skinsForTarget('minion_skin', 'nimbus').map((c) => c.id)).toEqual(['skin_nimbus_1', 'skin_nimbus_2', 'skin_nimbus_3', 'skin_nimbus_4', 'skin_nimbus_5', 'skin_nimbus_6', 'skin_nimbus_7', 'skin_nimbus_8']); // 32 Bit Nimbus, batch 35 (2026-12-12); Chibi Nimbus, batch 33 (2026-12-07)
     expect(skinsForTarget('minion_skin', 'd2_chronicler').map((c) => c.id)).toEqual(['skin_chronicler_1', 'skin_chronicler_2', 'skin_chronicler_3', 'skin_chronicler_4', 'skin_chronicler_5', 'skin_chronicler_6']);
-    expect(skinsForTarget('minion_skin', 'wayfinder').map((c) => c.id)).toEqual(['skin_wayfinder_1', 'skin_wayfinder_2', 'skin_wayfinder_3', 'skin_wayfinder_4']);
+    expect(skinsForTarget('minion_skin', 'wayfinder').map((c) => c.id)).toEqual(['skin_wayfinder_1', 'skin_wayfinder_2', 'skin_wayfinder_3', 'skin_wayfinder_4', 'skin_wayfinder_5']); // Holiday set, batch 36 (2026-12-22);
     expect(skinsForTarget('minion_skin', 'd2_blazingkeeper').map((c) => c.id)).toEqual(['skin_blazingkeeper_1', 'skin_blazingkeeper_2', 'skin_blazingkeeper_3', 'skin_blazingkeeper_4', 'skin_blazingkeeper_5']);
-    expect(skinsForTarget('minion_skin', 'k_deepvein').map((c) => c.id)).toEqual(['skin_deepvein_1', 'skin_deepvein_2', 'skin_deepvein_3', 'skin_deepvein_4', 'skin_deepvein_5', 'skin_deepvein_6']);
+    expect(skinsForTarget('minion_skin', 'k_deepvein').map((c) => c.id)).toEqual(['skin_deepvein_1', 'skin_deepvein_2', 'skin_deepvein_3', 'skin_deepvein_4', 'skin_deepvein_5', 'skin_deepvein_6', 'skin_deepvein_7']); // Holiday set, batch 36 (2026-12-22);
     expect(skinsForTarget('minion_skin', 'sylus').map((c) => c.id)).toEqual(['skin_sylus_1', 'skin_sylus_2', 'skin_sylus_3', 'skin_sylus_4', 'skin_sylus_5']); // 8 Bit Sylus, batch 18; 32 Bit Sylus, batch 35 (2026-12-12)
     expect(skinsForTarget('minion_skin', 'd2_chorus').map((c) => c.id)).toEqual(['skin_chorus_1', 'skin_chorus_2', 'skin_chorus_3', 'skin_chorus_4', 'skin_chorus_5']); // batch 9
     expect(skinsForTarget('hero_skin', 'warden').map((c) => c.id)).toEqual(['skin_warden_1', 'skin_warden_2', 'skin_warden_3', 'skin_warden_4']);
-    expect(skinsForTarget('hero_skin', 'frank').map((c) => c.id)).toEqual(['skin_frank_1', 'skin_frank_2', 'skin_frank_3', 'skin_frank_4', 'skin_frank_5', 'skin_frank_6']);
+    expect(skinsForTarget('hero_skin', 'frank').map((c) => c.id)).toEqual(['skin_frank_1', 'skin_frank_2', 'skin_frank_3', 'skin_frank_4', 'skin_frank_5', 'skin_frank_6', 'skin_frank_7']); // Holiday set, batch 36 (2026-12-22);
     expect(skinsForTarget('hero_skin', 'keshi').map((c) => c.id)).toEqual(['skin_keshi_1', 'skin_keshi_2', 'skin_keshi_3']);
     expect(skinsForTarget('hero_skin', 'robin').map((c) => c.id)).toEqual(['skin_robin_1', 'skin_robin_2', 'skin_robin_3', 'skin_robin_4', 'skin_robin_5']);
     expect(skinsForTarget('hero_skin', 'risen').map((c) => c.id)).toEqual(['skin_risen_1', 'skin_risen_2', 'skin_risen_3', 'skin_risen_4', 'skin_risen_5', 'skin_risen_6']); // 32 Bit Risen, batch 35 (2026-12-12)
-    expect(skinsForTarget('hero_skin', 'nadja').map((c) => c.id)).toEqual(['skin_nadja_1', 'skin_nadja_2', 'skin_nadja_3', 'skin_nadja_4', 'skin_nadja_5', 'skin_nadja_6']); // 32 Bit Nadja, batch 35 (2026-12-12)
+    expect(skinsForTarget('hero_skin', 'nadja').map((c) => c.id)).toEqual(['skin_nadja_1', 'skin_nadja_2', 'skin_nadja_3', 'skin_nadja_4', 'skin_nadja_5', 'skin_nadja_6', 'skin_nadja_7']); // Holiday set, batch 36 (2026-12-22);  32 Bit Nadja, batch 35 (2026-12-12)
     expect(skinsForTarget('hero_skin', 'rayse').map((c) => c.id)).toEqual(['skin_rayse_1', 'skin_rayse_2', 'skin_rayse_3', 'skin_rayse_4', 'skin_rayse_5', 'skin_rayse_6']);
     expect(skinsForTarget('hero_skin', 'merrin').map((c) => c.id)).toEqual(['skin_merrin_1', 'skin_merrin_2', 'skin_merrin_3', 'skin_merrin_4', 'skin_merrin_5', 'skin_merrin_6', 'skin_merrin_7']); // 32 Bit Merrin, batch 35 (2026-12-12)
   });

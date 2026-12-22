@@ -22842,4 +22842,88 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'On a first ever launch, with no shader cache, the 4 s splash cap can run out first and the uploads then land in the title\'s first moments, as the shader links already did (R-PERF-BOOT-WARM-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/imagePrewarm.test.ts', 'packages/ui/src/fx/primitives/prewarm.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
+  {
+    id: 'R-PROG-SKINS-36',
+    title: 'Skins batch 36: the Holiday set, twenty hero skins and forty Cascades minion skins',
+    statement:
+      'The Holiday set is sixty crate skins, each targeting one hero or one Cascades minion by stable id and shipping its own 512px '
+      + 'WebP in packages/ui/src/art/skins/: twenty playable heroes and forty minions drawn at random, painted in the game own style '
+      + 'with a Christmas or winter outfit and scene. A minion skin rarity follows its tavern tier (Tier 1 and 2 Common, 3 and 4 '
+      + 'Rare, 5 and 6 Epic, 7 Legendary); the hero skins are 3 Common, 6 Rare, 8 Epic and 3 Legendary. Every one belongs to the '
+      + 'Holiday Pack (R-PROG-PACK-45).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (New Year Inu)', quote: 'this is a fixed version of Inu i think is her name. make sure we use this and not the other' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 36; PACK_STYLE_MEMBERS themed-holiday); packages/ui/src/art/skins/ (60 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/holiday-pack). Names, picks and rarities are Claude calls from the art kit, returned by the '
+      + 'owner in the same rarity folders. New Year Inu ships the corrected painting the owner sent the same day. Cascades includes '
+      + 'minions it shares with other sets. Reaches the database through the catalog sync.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/skins.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PROG-PLATE-09',
+    title: 'Card plates batch 10: Gingerbread (Rare) and Yule Garland (Legendary)',
+    statement:
+      'Gingerbread and Yule Garland are targetless crate card plates at the rarity of the folder their master sits in, Rare and '
+      + 'Legendary. Gingerbread sits on the dark brown interior and Yule Garland on the dark one, both without a text darkening. Both '
+      + 'belong to the Holiday Pack (R-PROG-PACK-45).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/cosmetics.ts (card plates batch 10); packages/ui/src/cardPlate/cardPlateLook.ts; apps/web/public/frames/plates/plate_gingerbread*.webp, plate_yule_garland*.webp' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/holiday-pack). The interiors are the art kit suggestion, seated by plates:build --fit.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cardPlates.test.ts', 'packages/progression/src/cardPlates.db.test.ts', 'packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PROG-FRAME-06',
+    title: 'Portrait frames batch 11: Winter Wreath, Epic',
+    statement:
+      'Winter Wreath is a targetless Epic crate portrait frame, an evergreen ring with a red bow and a bell at its foot. The portrait '
+      + 'fills its opening to the gold inner rim, with no gap beside the picture. It belongs to the Holiday Pack (R-PROG-PACK-45).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/cosmetics.ts (frames batch 11); packages/ui/src/portraitFrame/frameSkins.data.json; packages/ui/src/art/frames/skins/frame_winter_wreath.webp' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/holiday-pack). Its opening in frameSkins.data.json is seated by hand: the bow reaches into the '
+      + 'ring, so the art:frames measurement comes out small and high and leaves a gap. A later art:frames --apply that finds this '
+      + 'master overwrites the hand-set numbers; portraitFrames.test.ts pins them.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/portraitFrames.test.ts', 'packages/progression/src/portraitFrames.db.test.ts', 'packages/ui/src/progression/CollectionFrames.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PROG-PACK-45',
+    title: 'The Holiday Pack is a Themed Pack of the Holiday skins, card plates and portrait frame',
+    statement:
+      'The Holiday Pack (look id themed-holiday) stands on the Themed Packs shelf after the other style packs, at the themed pack '
+      + 'price, and its guaranteed fifth card is always one of its sixty-three items: a hero skin, a minion skin, a card plate or the '
+      + 'portrait frame. The server own list of style packs (the c_styles constant in the pack look, shelf and roll functions) carries '
+      + 'it, in the same order as STYLE_PACK_IDS. Its wrapper wears the owner Holiday art and the owner own shine mask, cut so the '
+      + 'dashed tear line lands on the template tear row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/packs.ts (STYLE_PACK_IDS, STYLE_PACK_NAMES); packages/ui/src/progression/packOpening/packArt.ts (STYLE_PACKS); scripts/pack-relief-maps.cjs; supabase/migrations/2027-01-10-holiday-pack.sql' },
+    ],
+    example: 'The Themed Packs tab lists Scribble, Plushie, 8 Bit and the rest, then 32 Bit, then the Holiday Pack. Opening one gives five cards; the fifth could be Father Frost Brackus, Krampus Malphas, the Yule Garland plate or the Winter Wreath frame.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-22 (feat/holiday-pack). The pack has no end date: it stays on the shelf like every other style '
+      + 'pack until someone takes it off. Only minion skins have a holographic version, so any other duplicate refunds Aether. The '
+      + 'live shop offers the pack only once 2027-01-10-holiday-pack.sql has run in Supabase AND the progression-inventory function '
+      + 'serving the new catalog is deployed.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

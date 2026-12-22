@@ -71,7 +71,7 @@ describe('Resilient Ward — glossary + choreography', () => {
 
   it('perf: the new Resilient Ward CSS has no looping animation (one-shots only)', () => {
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
-    const block = css.slice(css.indexOf('/* RESILIENT WARD'), css.indexOf('/* Reborn — wispy'));
+    const block = css.slice(css.indexOf('/* RESILIENT WARD'), css.indexOf('/* RISE (owner'));
     expect(block.length).toBeGreaterThan(100);
     expect(block).not.toMatch(/infinite/);
     // The shatter's keyframes move transform + opacity only (their paint is static).

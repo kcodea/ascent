@@ -47,7 +47,7 @@ export function playMomentSfx(moment: Moment, events: CombatEvent[], cardIds?: M
       }
     }
     else if (e.type === 'reborn') { if (!e.rebirth) once('reborn', sfx.rebornSummon); } // a Rebirth's flame cue plays with its burst (channels/aura.ts)
-    else if (e.type === 'shieldUp') { if (!travelled?.has(e.target)) once('shield', sfx.shield); }
+    else if (e.type === 'shieldUp') { if (!canPlayDefs()) once('shield', sfx.shield); } // the Ward-gained effect rings its own (R-FX-WARD-SNAP-01)
     else if (e.type === 'buff') once('buff', sfx.buff);
     else if (e.type === 'maxGold') once('maxgold', sfx.maxGold);
     // A body summoned from the hand rings its summon on its LANDING (handSummonFx.ts), not here.

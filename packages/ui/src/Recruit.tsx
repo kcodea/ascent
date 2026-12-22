@@ -22,6 +22,8 @@ import { playedRiseGrants } from './choreo/channels/riseGiven';
 import { playedFlurryGrants } from './choreo/channels/flurryGiven';
 import { keywordBeamUnits } from './fx/keywordBeamUnits';
 import { unitSelector } from './fx/combatAnchors';
+import { playWardGained } from './fx/wardGivenLaunch';
+import { WARD_STAGGER_MS } from './fx/wardSnapClock';
 import { KEYWORD_BEAM_GAP_MS, KEYWORD_BEAM_SOUND_MAX, launchKeywordBeam, type BeamKeyword, holdKeywordLook, isBeamKeyword } from './fx/keywordBeam';
 import { heroPowerPoint, keywordOriginPoint, runeSlotPoint, shopKeywordOrigin } from './fx/keywordOrigin';
 import { clearCastPreviews, fireCastPreviewAt, type CastPreviewSource } from './castPreview';
@@ -332,7 +334,7 @@ import { anchorsForUnits, combatAnchorsFromRects } from './fx/combatAnchors';
 import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } from './choreo/channels/rubyLanded';
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
-import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shieldGainMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
+import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
 import { ancientOfLabel, pickedAncientOf } from './fx/ancientTendrils';
@@ -6323,20 +6325,21 @@ export function Recruit() {
   }, [run.board, run.hand, run.shop, inCombat, run.recruitBuffFx]);
 
   // SHOP WARD GAIN (owner ask 2026-09-08): a minion that GAINS Ward (`'DS'`) in the shop — a Battlecry / Shout /
-  // rune granting Divine Shield — fires `ward-gain-blast`, the recruit twin of combat's `shieldGain` moment
-  // (the `shieldUp` event resolves the SAME binding). A keyword board-diff, like the self-buff detector above.
+  // rune granting Divine Shield — plays the Ward-gained effect (`playWardGained`, the one combat uses). A keyword board-diff, like the self-buff detector above.
   // Combat owns its own shieldGain cue (the `shieldUp` moment), so this idles during a fight.
   //
   // Two ways to gain it: an EXISTING minion transitions no-Ward → Ward, and a minion PLAYED THIS ACTION whose
   // own Shout grants it (Oathshield Orin — "Shout: gain Ward"), which arrives already warded in one reducer
   // action. The discriminator for a just-arrived minion is its CARD DEF: a base-Ward minion you BOUGHT lists
   // `'DS'` in its def and came with it (no blast); Orin's def has no `'DS'` and its Shout added it (blast).
+  // A layout effect, so the card's own Ward is held before the first paint that would show it whole.
   const prevWardRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inCombat) { prevWardRef.current = null; return; }
     const prev = prevWardRef.current;
     if (prev && canPlayDefs()) {
       let wardBeams = 0;
+      let formed = 0;
       for (const c of run.board) {
         if (!c.keywords.includes('DS')) continue;
         const had = prev.get(c.uid);
@@ -6345,15 +6348,11 @@ export function Recruit() {
         // (an on-play Shout/Battlecry added it), not a bought base-Ward minion. `false` = an existing minion
         // that just transitioned to Ward — always a gain.
         if (had === undefined && (CARD_INDEX[c.cardId]?.keywords.includes('DS') ?? false)) continue;
-        const blast = (): void => { runRecruitMomentCues(shieldGainMoment(c.uid, c.cardId), {
-          cardIdOf: (u) => runRef.current.board.find((b) => b.uid === u)?.cardId ?? null,
-          measure: (u) => { const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`); return el ? restingCenterOf(el) : null; },
-        }); };
         // GIVEN BY A SPELL OR A HERO POWER (R-FX-KEYWORD-ORIGIN-01): an EXISTING minion's Ward travels from the
         // pointer, the hero portrait or the hero power slot, and its dome and blast wait for the landing.
         const wardFrom = had === false ? keywordOriginPoint(shopKeywordOrigin()) : null;
-        if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX, onLand: blast })) { wardBeams++; continue; }
-        blast();
+        if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX })) { wardBeams++; continue; }
+        playWardGained(c.uid, c.cardId, { index: formed++ });
       }
     }
     prevWardRef.current = new Map(run.board.map((c) => [c.uid, c.keywords.includes('DS')]));
@@ -8920,6 +8919,12 @@ export function Recruit() {
         }
         const el = findEl(uid);
         if (!el) return;
+        // WARD (R-FX-WARD-SNAP-01): from the minion that gave it, else it forms where it is. The same effect as every phase.
+        if (keyword === 'DS') {
+          const giver = from && from.uid !== uid ? findEl(from.uid)?.getBoundingClientRect() : null;
+          if (giver && launchKeywordBeam('DS', { x: giver.left + giver.width / 2, y: giver.top + giver.height / 2 }, uid, { launchAt: index * WARD_STAGGER_MS })) return;
+          if (playWardGained(uid, from?.cardId ?? null, { index })) return;
+        }
         const r = el.getBoundingClientRect();
         pixiFx.flashBloom(r.left + r.width / 2, r.top + r.height / 2, KEYWORD_FLASH);
       },

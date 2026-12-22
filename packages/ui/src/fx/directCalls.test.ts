@@ -240,7 +240,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'ruby-bounce', 'ruby-buff', 'ruby-buff-attack', 'ruby-buff-health', 'ruby-gem-apply', // 'ruby-buff' joined 2026-11-10: rides the Ruby power number (replaced pixiFx.rubyPower)
       // 'tendril-trail' joined on 2026-09-02: the owner-authored buff-other ribbon, fired from `buffFxRender.ts`.
       // 'shop-buff-purple' joined the same day and left 2026-12-21: a Shop buff in a fight is `shopStir/fightFx.ts` now (R-SHOP-STIR-02).
-      // 'ward-lost-blast' joined on 2026-09-09: the owner-authored Ward-loss burst, fired from `choreo/channels/aura.ts`.
+      // 'ward-break-burst' (2026-12-22, `ward-lost-blast` before it): the Ward-loss burst, fired from `choreo/channels/aura.ts`.
       // 'starform-pull' joined on 2026-09-12: the owner-authored Starform consume / collapse pull, fired from `Recruit.tsx`.
       // 'starform-create' joined on 2026-09-14: the owner-authored Starform creation cue, fired from `Recruit.tsx`.
       // 'rune-cast-flourish' + 'rune-cast-mote' joined on 2026-09-24: the rune cast flourish (the glyph flash on a
@@ -263,7 +263,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'test-ascent-frame-attack', 'test-ascent-frame-health',
       // 'undead-aura-buff' joined on 2026-09-16: the owner-authored Undead Aura surge, fired on every rise of the run-wide
       // Undead Aura from `Recruit.tsx` (shop) and `useCombatReplay.ts` (combat).
-      'undead-aura-buff', 'ward-lost-blast', 'watcher-pulse',
+      'undead-aura-buff', 'ward-break-burst', 'watcher-pulse',
     ]);
   });
 

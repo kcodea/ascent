@@ -120,7 +120,7 @@ const BASE: Cue[] = [
   // exchange far more often than a `death` moment of its own, and the `fxDef` row resolves a moment's card from
   // its SOURCE (the killer), so it could never name the dying card. That row now stands down for death kinds.
   { ch: 'deathFx', at: 'start', offset: 0 },
-  // `wardGainFx` — the Ward-gained effect (Oathshield Orin's `ward-gain-blast`, the `shieldGain` binding) on EVERY
+  // `wardGainFx` — the Ward-gained effect (Oathshield Orin's `ward-gain-snap`, the `shieldGain` binding) on EVERY
   // minion that gains a Ward in this moment (R-FX-WARD-GAIN-EVERY-01), not only a `shieldGain` moment's primary (the
   // `fxDef` row plays that one): an Echo's or a Start of Combat's Wards ride other moments. A Ward its giver travels to
   // (Lastlight's "On Ward given") is skipped here: `fx/wardGivenLaunch.ts` plays it as the dome appears.
@@ -989,7 +989,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       if (!canPlayDefs()) continue;
       const gains = extraWardGainsIn(moment, ctx.events, ctx.cardIds, isTravelledWard);
       if (!gains.length) continue;
-      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, k)); });
+      // The moment's own primary is the first of the group (the `fxDef` row plays that one).
+      const first = moment.kind === 'shieldGain' ? 1 : 0;
+      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, { index: first + k, speed: ctx.combatSpeed })); });
     }
     else if (cue.ch === 'avengeFx') {
       if (!canPlayDefs()) continue;
@@ -1099,6 +1101,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // two lookups of the same key are two chances to disagree.
       const binding = bindingFor(cardId, moment.kind);
       if (!binding) continue;                    // nothing bound at this kind/card → nothing to schedule
+      // A WARD GAINED has one owner in every phase: it hides the card's own Ward until the effect seats it, brings the
+      // sound, and stands down for a Ward still flying in from a rune (R-FX-WARD-SNAP-01).
+      if (moment.kind === 'shieldGain' && target) { at(cue, () => { playWardGained(target, cardId, { speed: ctx.combatSpeed }); }); continue; }
       // A thrown hit is told once, above. The minion that DEALT it (a Gasket or a Fel Spikes swinging with Hellfire, or
       // hurt beside a Tyrant) does not also play its own volley.
       if ((binding.fanOut === 'pass' || binding.launchOnDeath) && hasRuneHit(moment, ctx.events)) continue;

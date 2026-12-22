@@ -118,7 +118,7 @@ describe('bindingFor', () => {
   });
 
   it('falls back to the kind for a card with no entry at that kind', () => {
-    expect(bindingFor('bloodbinder', 'shieldGain')).toEqual({ def: 'ward-gain-blast' });
+    expect(bindingFor('bloodbinder', 'shieldGain')).toEqual({ def: 'ward-gain-snap' });
     expect(bindingFor('somethingelse', 'scCast')).toEqual({ def: 'spell-cast' });
   });
 
@@ -158,7 +158,7 @@ describe('effectiveTables', () => {
  * failure mode this whole subsystem keeps reproducing. It stays invisible until someone authors that def.
  */
 const BINDINGS: Record<string, { def: string }> = {
-  shieldGain: { def: 'ward-gain-blast' }, venomSpent: { def: 'venom-spent' }, scCast: { def: 'spell-cast' },
+  shieldGain: { def: 'ward-gain-snap' }, venomSpent: { def: 'venom-spent' }, scCast: { def: 'spell-cast' },
   reveal: { def: 'stealth-break' }, keyword: { def: 'keyword-gain' }, keywordLost: { def: 'keyword-lost' },
   toHand: { def: 'to-hand' }, hpGrant: { def: 'hp-grant' },
   // The first SHOP-phase binding — a recruit moment kind, not a combat one (see recruitMoments.ts).
@@ -367,7 +367,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   n2_spellsword: { minionPlayed: { def: 'sfx-vo-n2-spellsword', gain: 0.3 }, death: { def: 'sfx-vo-n2-spellsword-death', gain: 0.3 } },
   n2_bellringer: { minionPlayed: { def: 'sfx-vo-n2-bellringer', gain: 0.3 }, death: { def: 'sfx-vo-n2-bellringer-death', gain: 0.3 } },
   n2_conductor: { minionPlayed: { def: 'sfx-vo-n2-conductor', gain: 0.3 }, death: { def: 'sfx-vo-n2-conductor-death', gain: 0.3 } },
-  n2_lastlight: { minionPlayed: { def: 'sfx-vo-n2-lastlight', gain: 0.3 }, death: { def: 'sfx-vo-n2-lastlight-death', gain: 0.3 }, wardGiven: { def: 'lastlight-beam' } },
+  n2_lastlight: { minionPlayed: { def: 'sfx-vo-n2-lastlight', gain: 0.3 }, death: { def: 'sfx-vo-n2-lastlight-death', gain: 0.3 }, wardGiven: { def: 'ward-twin-shot' } },
   k_pouchpincher: { sell: { def: 'sell' }, minionPlayed: { def: 'sfx-vo-k-pouchpincher', gain: 0.3 }, death: { def: 'sfx-vo-k-pouchpincher-death', gain: 0.3 } },
   n2_fatecarver: { minionPlayed: { def: 'sfx-vo-n2-fatecarver', gain: 0.3 }, death: { def: 'sfx-vo-n2-fatecarver-death', gain: 0.3 } },
   n2_deepchef: { minionPlayed: { def: 'sfx-vo-n2-deepchef', gain: 0.3 }, death: { def: 'sfx-vo-n2-deepchef-death', gain: 0.3 } },

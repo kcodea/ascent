@@ -1,6 +1,7 @@
 import { noteShopActionOrigin, shopKeywordOrigin } from './fx/keywordOrigin';
 import { noteShopAction } from './fx/actionPressure';
 import { KEYWORD_BEAMS } from './fx/keywordBeam';
+import { clearWardSnaps } from './fx/wardSnapLive';
 import { canPlayDefs } from './fx/playDef';
 import { getDef } from './fx/fxDefs';
 import { create } from 'zustand';
@@ -277,6 +278,7 @@ const countGolden = (s: RunState): number =>
  */
 function dropBoardFx(): void {
   releaseAllStats();
+  clearWardSnaps();
   clearAllHandBuffs();
 }
 
@@ -330,7 +332,9 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
       if (next.board.find((m) => m.uid === action.uid)?.keywords.includes('T')) sfx.taunt();
       // A minion that arrives WITH Ward ('DS') — play the same shield cue combat uses when Ward is applied, so
       // playing a warded unit in the shop reads audibly too (owner ask 2026-08-19).
-      if (next.board.find((m) => m.uid === action.uid)?.keywords.includes('DS')) sfx.shield();
+      // One whose own Shout gave it (Oathshield Orin) plays the Ward-gained effect instead, which brings its own sound.
+      const landed = next.board.find((m) => m.uid === action.uid);
+      if (landed?.keywords.includes('DS') && (!canPlayDefs() || CARD_INDEX[landed.cardId]?.keywords.includes('DS'))) sfx.shield();
       break;
     }
     case 'sell': sfx.sell(); break;
@@ -360,8 +364,9 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
   if (!tauntBeamComing && next.board.some((m) => m.keywords.includes('T') && wasTaunt.get(m.uid) === false)) sfx.taunt();
   // A friendly minion was just GIVEN Ward ('DS') in the shop — it was on the board WITHOUT Ward and now has it
   // (skips minions bought/played already-warded, handled on-play above). Plays the same shield cue as combat.
+  // The Ward-gained effect brings its own sound (R-FX-WARD-SNAP-01, `fx/wardGivenLaunch.ts`); this is the cue without it.
   const wasWard = new Map(prev.board.map((m) => [m.uid, m.keywords.includes('DS')]));
-  if (next.board.some((m) => m.keywords.includes('DS') && wasWard.get(m.uid) === false)) {
+  if (!canPlayDefs() && next.board.some((m) => m.keywords.includes('DS') && wasWard.get(m.uid) === false)) {
     // A Ruby-granted Ward (Warding Ruby on a Kobold) rings a beat AFTER the gem's own landing sound, so the Ward
     // reads as its own hit instead of being buried under the gem (owner 2026-11-10).
     const rubyPlay = action.type === 'play' && !!CARD_INDEX[prev.hand.find((c) => c.uid === action.uid)?.cardId ?? '']?.ruby;

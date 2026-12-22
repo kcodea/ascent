@@ -183,9 +183,9 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // every unit whose Attack / Health has reached the final tier (≥5000), fired by literal id per stat.
   'test-ascent-frame-attack': ['fx/milestoneBadgeFx.ts'],
   'test-ascent-frame-health': ['fx/milestoneBadgeFx.ts'],
-  // A consumed / death-lost Ward (owner-authored 2026-09-09, replacing the `shatterAt('shield')` shard-burst;
-  // the `sfx.shieldBreak` sound is unchanged). Fired from the aura channel's two Ward-loss sites.
-  'ward-lost-blast': ['choreo/channels/aura.ts'],
+  // A consumed / death-lost Ward (R-FX-WARD-SNAP-01, 2026-12-22; `ward-lost-blast` before it). Fired from the aura
+  // channel's two Ward-loss sites.
+  'ward-break-burst': ['choreo/channels/aura.ts'],
   'watcher-pulse': ['useCombatReplay.ts'],
 };
 
@@ -293,8 +293,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // …and `playCastAtSource` (2026-09-24 follow-up), a no-buff row (Golden / Reinforcing Ale) once at a rune's or minion's source.
   'fx/spellCastFx.ts': 3,
   // ON WARD GIVEN (2026-11-04). Two `playDef(b.def, …)` in `fx/wardGivenLaunch.ts`: the giver's bound `wardGiven` def
-  // (Lastlight's beam, from its slot after the Echo skull) and the `shieldGain` binding (Orin's `ward-gain-blast`) on
-  // each warded minion as its dome appears — the latter also fired by score.ts's `wardGainFx` row through this file.
+  // (`ward-twin-shot`, from its slot after the Echo skull) and the `shieldGain` binding (`ward-gain-snap`) on each warded
+  // minion as it lands: `playWardGained`, which every phase's Ward gains go through (score.ts, Recruit.tsx, `keywordBeam.ts`).
   'fx/wardGivenLaunch.ts': 2,
   // MIRROR SHEEN (2026-12-17). One `playDef(def, …)` for the rune's tendril and the Ward's glass, resolved through
   // `bindingFor('rune_mirror_sheen', 'damage')` by `useCombatReplay`, which owns when it starts (R-MIRROR-TENDRIL-FX-01).

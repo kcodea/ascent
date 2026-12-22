@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "ward-gain-snap",
+  "duration": 1010,
+  "layers": [
+    {
+      "primitive": "wardSnap",
+      "name": "plates, ring and flash",
+      "anchor": "target",
+      "at": 0,
+      "stagger": 85,
+      "params": {
+        "mode": "gain",
+        "resilient": false
+      }
+    }
+  ]
+}

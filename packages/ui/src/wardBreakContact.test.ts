@@ -6,7 +6,7 @@ import { buildBeats, RESULT_TYPES } from './combatBeats';
 
 /**
  * THE WARD BREAK PLAYS AT CONTACT (owner report 2026-09-26: "i feel like the ward lost isnt playing when a normal
- * ward breaks"). `ward-lost-blast` is meant to burst at the lunge's contact (`onImpactAuras`), but the lunge only
+ * ward breaks"). `ward-break-burst` is meant to burst at the lunge's contact (`onImpactAuras`), but the lunge only
  * scanned the ATTACK beat for `shield` events, and `buildBeats` puts the swing's hit (dmg / shield / death) in the
  * NEXT beat. So the scan found nothing and the burst fell through to the result moment's `auraBreak` cue, ~300ms
  * after contact, behind the death dissolve. Measured live on the dev build: 313ms late before, 2ms after.

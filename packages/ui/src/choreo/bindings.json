@@ -56,7 +56,7 @@
       "def": "spell-cast"
     },
     "shieldGain": {
-      "def": "ward-gain-blast"
+      "def": "ward-gain-snap"
     },
     "shopBuffAll": {
       "def": "shop-buff-purple"
@@ -1341,7 +1341,7 @@
         "gain": 0.3
       },
       "wardGiven": {
-        "def": "lastlight-beam"
+        "def": "ward-twin-shot"
       }
     },
     "k_pouchpincher": {

@@ -64,10 +64,11 @@ for (const [id, ramp] of Object.entries(RISE_RAMPS)) {
     if (i === 0) await sharp(f, raw).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(path.join(OUT, `${id}-still.webp`));
     await sharp(f, raw).png({ compressionLevel: 1 }).toFile(path.join(tmp, `${String(i).padStart(4, '0')}.png`));
   }
+  // The key picture is not smoothed over time, so the loop does not soften for one picture as it comes round.
   const file = path.join(OUT, `${id}.avif`);
   execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
     '-filter_complex', '[0:v]split[c0][a0];[c0]scale=out_color_matrix=bt709:out_range=full,format=yuv444p[c];[a0]alphaextract,scale=out_range=full,format=gray[a]',
-    '-map', '[c]', '-map', '[a]', '-c:v', 'libaom-av1', '-crf', arg('crf', '34'), '-b:v', '0', '-cpu-used', arg('cpu-used', '4'), '-row-mt', '1', '-threads', '4',
+    '-map', '[c]', '-map', '[a]', '-c:v', 'libaom-av1', '-crf', arg('crf', '34'), '-b:v', '0', '-aom-params', 'enable-keyframe-filtering=0', '-cpu-used', arg('cpu-used', '4'), '-row-mt', '1', '-threads', '4',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'pc', '-loop', '0', '-f', 'avif', file], { stdio: 'inherit' });
   fs.rmSync(tmp, { recursive: true, force: true });
   const kb = (f) => fs.statSync(f).size;

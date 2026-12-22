@@ -1,0 +1,11 @@
+import { patchNote } from '../patchNoteFile';
+
+export default patchNote({
+  date: '2026-12-22',
+  category: 'Systems',
+  text: 'Rise has a new look. Two souls slowly circle the minion and leave soft vapor behind them.',
+  details: [
+    'When a minion with Rise dies, it breaks apart in mist, then its pieces fly back together and it slams down whole.',
+    'It shows in the Shop and in combat, for you and for your opponent.',
+  ],
+});

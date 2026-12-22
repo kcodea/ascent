@@ -1385,7 +1385,7 @@ export const Card = memo(function Card({
             Geometry is pure CSS per frame type (oval / spell square / taunt heater), mirroring `.cframe-tint`
             so it tracks the frame at any card scale with no measuring — see styles.css "WARD GLASS". */}
         {card.keywords.includes('DS') && !wardHeld && <WardGlass resilient={card.keywords.includes('RW')} />}
-        {/* Rise (R) — mist and a steady ring over the painting, seeping past the frame. */}
+        {/* Rise (R) — two souls circling the rim, the vapor they leave, a faint glow over the painting. */}
         {card.keywords.includes('R') && !riseHeld && <RiseAura />}
         {/* Flurry (W) — wind blades swirling the card: a CSS ring stack (styles.css `.flurrycard .flurry`).
             Lives in the archbox (NOT `.art`, which clips) at z2 — above the art, below the frame — so the
@@ -1858,9 +1858,9 @@ const RebirthCrown = memo(function RebirthCrown({ shield }: { shield: boolean })
   );
 });
 
-/** RISE (`R`) aura: mist through the painting, a steady ring, mist past the frame (owner 2026-12-22). Players see the moving
+/** RISE (`R`) aura: two souls circling the rim, the vapor they leave, a faint glow over the painting (owner 2026-12-22). Players see the moving
  *  picture (kwfx/kwfx.ts: one layer, no CSS animation), drawn by scripts/kwfx/rise-bake.mjs. A phone, and any browser until it has
- *  loaded, shows the still with a few wisps drifting over it. In the archbox, not `.art`, which would clip the mist. */
+ *  loaded, shows the still with a few wisps drifting over it. In the archbox, not `.art`, which would clip the vapor. */
 const wispRnd = auraRng(0x52495345);
 const RISE_WISPS = Array.from({ length: 6 }, (_, i): CSSProperties => ({
   left: `${(10 + 16 * i + (wispRnd() - 0.5) * 10).toFixed(1)}%`, animationDelay: `${(-6 * ((i * 0.38) % 1)).toFixed(2)}s`,

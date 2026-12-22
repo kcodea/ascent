@@ -1304,6 +1304,7 @@ export const ORDERING_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the concept and its strength', quote: "rise -> today amplified soft is great. let's build that" },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, on the sound of the same concept', quote: 'today amplified is really good but get rid of that moan or whatever' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the look a minion with Rise wears (R-PERF-KEYWORD-AURA-01). The return stays as approved', quote: 'two souls, vapor is perfect. build that for rise' },
       { kind: 'code', ref: 'packages/ui/src/riseReturn/ (riseDraw, riseFx, riseSound, shopRises); packages/ui/src/choreo/channels/aura.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
     ],
     currentBehaviour:

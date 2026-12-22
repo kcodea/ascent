@@ -1,0 +1,27 @@
+# 2026-12-22: Rise wears Two Souls, and its return is a slam (R-PERF-KEYWORD-AURA-01, R-FX-RISE-RETURN-01)
+
+Owner, on the concept page: "rise -> today amplified soft is great. let's build that", then, for the look a minion wears while it has Rise:
+"two souls, vapor is perfect. build that for rise". The return and its sounds stayed as first approved.
+
+## What shipped
+
+**The standing look.** Two souls half a lap apart pass slowly round the rim, one lap every 12 s. Each leaves torn puffs of vapor that stay where
+they were left, spread and fade, so nothing on the frame has a shape that turns. A faint glow lifts over the painting. Nothing pulses.
+Teal, and the blue and red of the Risen Ancients. It replaces the mist wisps and the breathing ring everywhere they showed.
+
+**The death and the return** (`packages/ui/src/riseReturn/`). The card breaks up, its pieces hang in turning mist, then fly home, and the body is
+whole on the first frame of its return with one slam of light from under the card. Both sides, the Shop, every speed. No beat got longer.
+
+## The non-obvious parts
+
+- **The pictures are drawn, not captured.** `scripts/kwfx/riseLook.mjs` is the source and `rise-bake.mjs` packs it. No browser and no build.
+  Change the look there and run the bake; the signature test fails until you do.
+- **The loop is half a lap (6 s, 360 pictures).** After half a lap each soul stands where the other was, over the same puffs, so the picture repeats
+  exactly. A whole lap would be twice the frames to decode for the same thing.
+- **Added light in a plain picture.** Some of the light is additive on the concept page. An image with plain alpha can only match that over a known
+  color, so each pixel is solved for the board outside the card and for a middling painting inside it.
+- **The painter rounds like an 8-bit screen.** Hundreds of very faint dabs overlap, and on the page the faintest round away. In plain floats the
+  vapor came out about a fifth brighter than the look that was approved.
+- **All the Rise minions on a board share one phase.** They show one picture, which is what makes it one decode for the whole board. The rim's shading
+  is an average too; on the page it followed each painting.
+- Phones show the still, as they did before.

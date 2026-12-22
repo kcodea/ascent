@@ -17219,13 +17219,18 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'mask on it. The authored DOM and '
       + 'CSS aura stays the source of truth: the pictures are generated from it by a committed script, and a change to '
       + 'the authored aura without a new capture fails the suite. The authored aura itself renders until the pictures '
-      + 'have loaded, while a tuner has moved it, and on phones. A board covered by a full-screen choice shows the still.',
+      + 'have loaded, while a tuner has moved it, and on phones. Rise is the exception: it is drawn, not captured. Its look is two souls half a lap apart, passing slowly '
+      + 'and close round the rim, each leaving vapor that fades where it was left, with a faint glow lifting over the painting. It never pulses, and one committed '
+      + 'painter makes its pictures in teal, blue and red. A phone shows its still.'
+      + ' A board covered by a full-screen choice shows the still.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-11-18 (top priority: over 240 fps at all times, no hitching, the recruit phase above all)', quote: 'make every keyword aura cost ~1 layer and ~0 main-thread per card while looking the same' },
       { kind: 'code', ref: 'packages/ui/src/kwfx/kwfx.ts; packages/ui/src/Card.tsx (RiseAura, FlurryAura, ExecuteAura, RebirthCrown); packages/ui/src/styles.css (.kwfx); scripts/kwfx/capture.mjs' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-11-19 (plays at 240 Hz; perf fixes keep animations as smooth as the display unless the cost is massive)', quote: 'Can we keep flurry rise etc animations faster than 60fps?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the Rise look (concept "Two Souls, vapor", strength Soft)', quote: 'two souls, vapor is perfect. build that for rise' },
+      { kind: 'code', ref: 'scripts/kwfx/riseLook.mjs (the Rise painter); scripts/kwfx/rise-bake.mjs' },
     ],
     currentBehaviour:
       'Conforms from 2026-11-18 (perf/keyword-loops). Before, each of these auras was 10 to 40 animating compositor layers '

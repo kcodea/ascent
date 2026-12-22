@@ -10,7 +10,6 @@
  *        (Rebirth at a 7.2 s loop would halve its bytes, but moves an ember's speed by 9%: kept at 13.75 s, 4.6%.)
  *  sym   blades per ring by element class: a ring of k blades repeats k times a turn (flurryConfig `blades`,
  *        executeConfig `arcBlades`; change these with the config)
- *  box   'art' = crop to the largest art window (the card clips it there anyway); otherwise the alpha bounds
  *  crf   AV1 quality (lower = better, larger)
  */
 // Rise is not here: it is drawn by rise-bake.mjs from riseLook.mjs, not photographed.
@@ -20,9 +19,6 @@ export const VARIANTS = [
   { id: 'rebirth', kw: ['RB'], sel: '.rebirth-crown', loop: 13.75, fps: 60, scale: 1, crf: 30 },
   { id: 'rebirth-shield', kw: ['RB', 'T'], sel: '.rebirth-crown', loop: 13.75, fps: 60, scale: 1, crf: 30 },
 ];
-/** The largest art window around the Rise aura's centre, in card-art widths (measured: the oval's overfilled art box
- *  is -0.467..0.467 x -0.636..0.564, Taunt's heater -0.404..0.404 x -0.52..0.465), kept symmetric. */
-export const ART_HALF = [0.48, 0.65];
 /** Half-size of the photographed square around the aura's centre, in card-art widths. */
 export const REACH = 2.3;
 

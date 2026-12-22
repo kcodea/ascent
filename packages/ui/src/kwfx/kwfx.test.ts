@@ -63,10 +63,13 @@ describe('baked keyword auras', () => {
   });
 
   it('Rise is drawn, not photographed: its loop closes exactly, and its death and return wear the same colours', async () => {
-    const { RISE_RAMPS: STANDING, LOOP } = (await import(/* @vite-ignore */ `file://${join(root, 'scripts/kwfx/riseLook.mjs').replace(/\\/g, '/')}`)) as { RISE_RAMPS: Record<string, string[]>; LOOP: number };
+    const { RISE_RAMPS: STANDING, LOOP, risePainter } = (await import(/* @vite-ignore */ `file://${join(root, 'scripts/kwfx/riseLook.mjs').replace(/\\/g, '/')}`)) as { RISE_RAMPS: Record<string, string[]>; LOOP: number; risePainter: (ramp: string[], w: number, h: number, px: number, card: Float32Array) => (t: number) => Uint8Array };
     expect([STANDING.rise, STANDING['rise-blue'], STANDING['rise-red']]).toEqual([RISE_RAMPS.green, RISE_RAMPS.blue, RISE_RAMPS.red]);
-    for (const period of [4000, 6000]) expect(LOOP % period).toBe(0);
-    for (const id of ['rise', 'rise-blue', 'rise-red']) expect(auras[id]!.maxSpeedChangePct).toBe(0);
+    for (const id of ['rise', 'rise-blue', 'rise-red']) expect([auras[id]!.maxSpeedChangePct, auras[id]!.frames]).toEqual([0, (LOOP / 1000) * 60]);
+    // Half a lap on, each soul stands where the other was: the painter gives the same picture, so the loop has no seam.
+    const paint = risePainter(STANDING.rise!, 68, 80, 0.225, new Float32Array(68 * 80));
+    expect(Buffer.compare(paint(LOOP), paint(0))).toBe(0);
+    expect(Buffer.compare(paint(LOOP / 2), paint(0))).not.toBe(0);
   });
 
   it('plays at 60 pictures a second, never above 90 (Chromium holds a frame of 10 ms or less for 100 ms)', () => {

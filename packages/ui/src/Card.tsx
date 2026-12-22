@@ -642,9 +642,9 @@ export const Card = memo(function Card({
   battlecry?: boolean;
   /** Electric flash — a Mech being magnetized onto by Combinator's End-of-Turn. */
   electrify?: boolean;
-  /** Battlecry-trigger proc flash: `'flame'` = a Dragon just buffed by Karwind (orange); `'haze'` = Bane
-   *  just enchanted Fodder (purple). On top of the normal buff flash. */
-  karwind?: 'flame' | 'haze' | false;
+  /** Battlecry-trigger proc flash: `'haze'` = Bane just enchanted Fodder (purple). On top of the normal buff flash.
+   *  (Karwind's orange `'flame'` flash is gone: his Dragons play the Dragon tribe buff look, R-TRIBE-BUFF-01, 2026-12-21.) */
+  karwind?: 'haze' | false;
   /** Bloom the CARD FRAME light blue — the watcher's frame surface (CSS fallback when the Pixi `watcher-pulse`
    *  def can't play). A per-fire nonce keyed onto the `.framepulsering` overlay so each fire replays. */
   pulseFrame?: number;
@@ -1583,18 +1583,6 @@ export const Card = memo(function Card({
           </div>
         )}
       </div>}
-      {/* Karwind — a Dragon just got Karwind's battlecry-triggered buff: flames sweep up the card
-          (on top of the normal green buff flash), marking it as Karwind's doing. */}
-      {karwind === 'flame' && (
-        <span className="karwindflame" aria-hidden="true">
-          <span className="kf-glow" />
-          <span className="kf-tongue" style={{ '--kx': '14%', '--kd': '0.02s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '32%', '--kd': '0.05s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '50%', '--kd': '0s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '68%', '--kd': '0.04s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '86%', '--kd': '0.02s' } as CSSProperties} />
-        </span>
-      )}
       {/* Croupier Cia's Lucky Seat enchant treatment is the authored `cia-hp` FX (fired from
           `useCiaEnchantedFx` when a shop card enchants) — no per-card DOM element here. */}
       {/* Sable's Soulbind — a purple ring hovering ABOVE each bound minion for the turn the bond is live

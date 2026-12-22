@@ -145,8 +145,8 @@ export interface FxBinding {
    *   (owner ruling 2026-08-20).
    * - `selfBuffed`: once per unit that buffed ITSELF in this moment. A self-buff has no pair to travel
    *   between and a moment can carry several at once.
-   * - `buffed`: once per unit this moment's source buffed SOMEONE ELSE (the cross-buff targets — Karwind
-   *   pumping every Dragon). The mirror of `selfBuffed`: `groupBuffCasts` already collects exactly these
+   * - `buffed`: once per unit this moment's source buffed SOMEONE ELSE (the cross-buff targets — King Oona's
+   *   banana on a Beast she doubled). The mirror of `selfBuffed`: `groupBuffCasts` already collects exactly these
    *   source→target pairs for the tendril channel, so this rides the same grouping and plays on each target.
    * - `buffedOn`: like `buffed`, but the def plays ON each buffed minion rather than TRAVELLING to it — both
    *   anchors are that minion's own centre, the convention `minionBuffed` already uses (see `fireLand`).
@@ -176,16 +176,6 @@ export interface FxBinding {
    * author cannot hear over the rest of the mix.
    */
   sfx?: BindingSfx;
-  /**
-   * A def to play INSTEAD of `def` when the moment is a CRIT (a doubled buff — currently Karwind's 20% roll,
-   * signalled by `RecruitMoment.crit`). Absent → the crit plays the ordinary `def` like any other buff.
-   *
-   * A def id like `def`, not a whitelist: it is validated the same way — `bindings.test.ts` asserts every
-   * bound def id (this one included) resolves in the registry. Only `minionBuffed` currently produces a crit
-   * moment, but the field is general: any moment that sets `crit` and any binding that names a `critDef` get
-   * the substitution.
-   */
-  critDef?: string;
   /**
    * PROJECTILE DELIVERY (Fel Spikes' Echo). When true, this `damage`-moment effect is NOT played on the damage
    * beat: instead the projectile LAUNCHES a beat earlier — the instant the source unit dies, alongside its Echo
@@ -340,11 +330,6 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
     devError(`[fx] bindings.json: ${where}.sfx must be one of ${BINDING_SFX.join(', ')} — dropped.`);
     return null;
   }
-  // `critDef` is a def id like `def`: existence is the registry test's job, so here only the shape is checked.
-  if (v.critDef !== undefined && (typeof v.critDef !== 'string' || v.critDef === '')) {
-    devError(`[fx] bindings.json: ${where}.critDef must be a non-empty string — dropped.`);
-    return null;
-  }
   if (v.inShop !== undefined && typeof v.inShop !== 'boolean') {
     devError(`[fx] bindings.json: ${where}.inShop must be a boolean, dropped.`);
     return null;
@@ -378,7 +363,6 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
   const out: FxBinding = { def: v.def };
   if (v.fanOut !== undefined) out.fanOut = v.fanOut as FxBinding['fanOut'];
   if (v.sfx !== undefined) out.sfx = v.sfx as BindingSfx;
-  if (v.critDef !== undefined) out.critDef = v.critDef;
   if (v.launchOnDeath === true) out.launchOnDeath = true;
   if (v.inShop === true) out.inShop = true;
   if (typeof v.gain === 'number' && Number.isFinite(v.gain) && v.gain >= 0 && v.gain !== 1) out.gain = v.gain;

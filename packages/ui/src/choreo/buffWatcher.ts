@@ -55,7 +55,7 @@ export function playBuffSourceWatcher(
 /**
  * ONE BITE PER MINION per Shop action (owner 2026-11-09; combat does the same in useCombatReplay): when several buffers with the same buff effect hit one minion
  * (two Beardsleys on a summoned Beast), only the first buffer's effect lands on it; each buffer still plays its own
- * On Watcher effect. Only buffers WITH a watcher (the Beast bite): Karwind's rings still play per buffer. A later buffer's moment keeps only the minions no earlier one already bit, and is dropped when
+ * On Watcher effect. Only buffers WITH a watcher (the Beast bite): King Oona's bananas still play per buffer. A later buffer's moment keeps only the minions no earlier one already bit, and is dropped when
  * none are left. Other moments pass through untouched.
  */
 export function oneBitePerTarget(moments: readonly RecruitMoment[]): RecruitMoment[] {

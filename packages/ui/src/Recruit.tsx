@@ -259,7 +259,7 @@ import { resolveGildSources, snapshotGildCandidates, type GildSnap, type Pt } fr
 import { slideHome } from './rowSlide';
 import { playBuySlide, type BuyFrom } from './buySlide';
 import { clearHandSummonFx, isHandSummonInFlight, launchHandSummonFlights, playerGrantUidsOf, setPlayerGrantUids, shopHandSummonFlights } from './handSummonFx';
-import { fireBuffFx, playRuneBuffTrail } from './buffFxRender';
+import { fireBuffFx, playRuneBuffTrail, tribeLookFor } from './buffFxRender';
 import { buffTotalsByLabel, runesThatBuffed } from './fx/runeBuffLabel';
 import { planShoutChain, wrapLeadOn } from './choreo/shoutChain';
 import { playWrapCall } from './dawnclawWrap/wrapFx';
@@ -629,13 +629,6 @@ function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
   const p = parent.getBoundingClientRect();
   // offset* are stage px; the result feeds FX (screen) — toScreen (stage.ts)
   return { x: p.left + toScreen(el.offsetLeft + el.offsetWidth / 2), y: p.top + toScreen(el.offsetTop + el.offsetHeight / 2) };
-}
-
-/** Do two uid sets hold the same uids? (A state setter keeps the old set when they do: no render.) */
-function sameUids(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  if (a.size !== b.size) return false;
-  for (const u of a) if (!b.has(u)) return false;
-  return true;
 }
 
 /** How long a sale's Gold float stays mounted: its 0.9 s animation ends invisible, and it is gone by this. */
@@ -2811,20 +2804,11 @@ export function Recruit() {
   // (Money Maker / Frontdrake) visibly ticks up on its beat — the reducer only commits eotTick in faceOmen
   // (after the beats), so without this the counter would jump a turn late. Null outside the animation.
   const [eotAnimTick, setEotAnimTick] = useSwapState<Record<string, number> | null>(null, swapped);
-  // Dragons Karwind just flame-buffed (keyed off run.karwindFlashSeq) — a one-shot flame flash.
+  // Bane's Fodder haze (keyed off run.karwindFlashSeq, the Shout-watcher flash channel) — a one-shot haze.
   const [karwindFlameUids, setKarwindFlameUids] = useSwapState<Set<string>>(new Set(), swapped);
-  // The flame's clear timer, held in a ref so a dispatch can't cancel it — see the Karwind effect.
+  // The haze's clear timer, held in a ref so a dispatch can't cancel it — see the flash effect.
   const karwindTimerRef = useRef<number | undefined>(undefined);
   const prevKarwindSeq = useSwapRef(run.karwindFlashSeq, swapped);
-  // A trigger-medallion pulse on the BUFFER (Karwind) when its effect fires. A bound source's flame flash is
-  // suppressed in favour of its authored ring on the buffed Dragons — but the buffer itself then had no
-  // on-card cue that it triggered, so its medallion pulses instead (owner ask 2026-08-11). Own set + ref so
-  // it only touches `pulse`, never the battlecry sigil, and clears independently of the flame.
-  const [karwindPulseUids, setKarwindPulseUids] = useSwapState<Set<string>>(new Set(), swapped);
-  // The subset of the above whose proc was a CRIT (Karwind's 20% double): their medallion pulses RED instead
-  // of white. Split from `karwindPulseUids` so a card is in exactly one, and cleared by the same timer.
-  const [karwindCritPulseUids, setKarwindCritPulseUids] = useSwapState<Set<string>>(new Set(), swapped);
-  const karwindPulseTimerRef = useRef<number | undefined>(undefined);
   // A purple wash over the whole shop when Ritualist's End-of-Turn buffs the Fodder there.
   // Mechs being electrified as Combinator magnetizes Cling Drones onto them (End of Turn).
   const [electrifyUids, setElectrifyUids] = useSwapState<Set<string>>(new Set(), swapped);
@@ -2838,8 +2822,6 @@ export function Recruit() {
     bcTimersRef.current.clear();
     window.clearTimeout(karwindTimerRef.current);
     karwindTimerRef.current = undefined;
-    window.clearTimeout(karwindPulseTimerRef.current);
-    karwindPulseTimerRef.current = undefined;
     const held = eotHeldRef.current;
     if (held) { eotHeldRef.current = null; window.clearTimeout(held.timer); held.settle(); }
     releaseAllStats();
@@ -7716,89 +7698,39 @@ export function Recruit() {
     void discoverFx.attach(el).then(() => discoverFx.discoverBurst(window.innerWidth / 2, window.innerHeight / 2));
   }, [run.powerOffer, overlaysHeld]);
 
-  // Karwind flame flash: when a Battlecry triggers Karwind, flame the Dragons it buffed (~0.9s).
+  // THE SHOUT-WATCHER FLASH (`run.karwindFlash`, the sim's name for the channel): Bane's purple Fodder haze (~0.5s).
+  // Karwind stamps the same channel, but his Dragons play the Dragon tribe buff look now (R-TRIBE-BUFF-01, owner
+  // 2026-12-21: "lets add the new dragon tribe effect to karwind and remove his old effect"), so his orange flame is
+  // gone and only the haze is drawn. A minion another buffer reached with an effect of its own (a binding or its tribe
+  // look) never hazes too: one buff, one effect.
   useEffect(() => {
     if (run.karwindFlashSeq === prevKarwindSeq.current) return;
     prevKarwindSeq.current = run.karwindFlashSeq;
-    // AN AUTHORED DEF REPLACES THE STOCK CUE (owner ruling 2026-08-11) — the same rule the tendril loop uses,
-    // now covering the flame flash. This flash is a SECOND stock visual for the same buff Karwind's authored
-    // `flame-ring` now plays, so a bound card threw both. It is NOT gated on `karwind` by id, because
-    // `onBattlecryBuffTribe` (which stamps this flash) is also a set-2 Dragon's effect, and THAT card is
-    // unbound and must keep its flash. So the discriminator is the binding: suppress the flash on any Dragon a
-    // BOUND source buffed this action, reading the source attribution `recruitBuffFx` already carries. A
-    // Dragon buffed only by an unbound source keeps its flame.
-    // Karwind buffs EVERY Dragon including itself, and flashes all of them — so `karwindFlash` holds both the
-    // buffed others AND Karwind's own uid. `flame-ring` (a buff-OTHER binding) plays only on the others, so
-    // both have to be suppressed by hand or Karwind keeps flaming ITSELF red. `recruitBuffFx` gives me each:
-    // its `targetUid`s are the buffed others, its `sourceUid` is the buffer. Suppress a flash uid that is
-    // either — for any BOUND source. (A bound Karwind alone on the board buffs only itself, emits no
-    // buff-other event, so its lone self-flash survives — acceptable, since flame-ring plays on no one then.)
-    const bound = (e: { sourceCardId: string }): boolean =>
-      e.sourceCardId !== '' && bindingFor(e.sourceCardId, 'minionBuffed') !== null;
-    const authored = new Set<string>();
-    const authoredSources = new Set<string>();
+    const covered = new Set<string>();
     for (const e of run.recruitBuffFx ?? []) {
-      if (!bound(e)) continue;
-      authored.add(e.targetUid);
-      if (e.sourceUid !== undefined) { authored.add(e.sourceUid); authoredSources.add(e.sourceUid); }
+      if (e.sourceCardId === '' || e.sourceUid === undefined) continue;
+      if (bindingFor(e.sourceCardId, 'minionBuffed') !== null || tribeLookFor(e.sourceCardId) !== null) covered.add(e.targetUid);
     }
-    // The buffer's medallion pulse — the retained "it triggered" cue now its flame is suppressed. Fired here,
-    // BEFORE the flame's own early-return: a bound Karwind suppresses every flame, so `uids` below can be
-    // empty, and gating the pulse on that would silence the very case this exists for.
-    if (authoredSources.size > 0) {
-      // `karwindCritUid` is the uid of the body whose buff DOUBLED this proc — that one pulses RED, the rest
-      // white. Split so a card is in exactly one set (crit wins in Card.tsx's class chain regardless, but a
-      // clean split keeps the two props honest).
-      const critUid = run.karwindCritUid;
-      // THE SAME BUFFER PULSING AGAIN IS NOT A STATE CHANGE (R-PERF-APM-03). Karwind procs on every Shout, and each
-      // proc handed React two fresh Sets holding the same uid: one whole extra `Recruit` render per Shout, to put a
-      // class on a medallion that already wears it (the clear below is 760 ms out and re-armed by every proc). An
-      // unchanged set keeps its identity, so React has nothing to render. A crit still restarts through its nonce.
-      const critNow = new Set([...authoredSources].filter((u) => u === critUid));
-      const pulseNow = new Set([...authoredSources].filter((u) => u !== critUid));
-      setKarwindCritPulseUids((prev) => (sameUids(prev, critNow) ? prev : critNow));
-      setKarwindPulseUids((prev) => (sameUids(prev, pulseNow) ? prev : pulseNow));
-      sfx.triggerPulse();
-      if (karwindPulseTimerRef.current !== undefined) window.clearTimeout(karwindPulseTimerRef.current);
-      karwindPulseTimerRef.current = window.setTimeout(() => {
-        karwindPulseTimerRef.current = undefined;
-        setKarwindPulseUids((prev) => (prev.size === 0 ? prev : new Set()));
-        setKarwindCritPulseUids((prev) => (prev.size === 0 ? prev : new Set()));
-      }, 760); // matches the battlecry medallion hold
-    }
-    const uids = (run.karwindFlash ?? []).filter((u) => !authored.has(u));
+    // Only a body that HAZES is kept (Bane himself, or a Fodder card): any other uid on the channel would draw nothing,
+    // and setting it would cost a whole Shop render on every Karwind proc for no picture (R-PERF-APM-03).
+    const hazes = (u: string): boolean => {
+      const id = run.board.find((c) => c.uid === u)?.cardId;
+      return id === 'bane' || (id !== undefined && CARD_INDEX[id]?.keywords.includes('FD') === true);
+    };
+    const uids = (run.karwindFlash ?? []).filter((u) => !covered.has(u) && hazes(u));
     if (uids.length === 0) return;
     setKarwindFlameUids(new Set(uids));
     /* The 520ms clear lives in a REF, not this effect's cleanup. `run.karwindFlash` is in the deps and the
        reducer `structuredClone`s state on every dispatch (reducer.ts), so that array gets a fresh identity on
        EVERY action — this effect re-runs constantly, and a cleanup-owned timer was cancelled by the next
-       dispatch. The seq guard above then early-returns, so nothing rescheduled it and the flames stuck on
-       until the next Karwind proc. Same defect as the two medallion pulses (#735, #736). */
+       dispatch. The seq guard above then early-returns, so nothing rescheduled it and the haze stuck on
+       until the next proc. Same defect as the two medallion pulses (#735, #736). */
     if (karwindTimerRef.current !== undefined) window.clearTimeout(karwindTimerRef.current);
     karwindTimerRef.current = window.setTimeout(() => {
       karwindTimerRef.current = undefined;
       setKarwindFlameUids(new Set());
     }, 520);
-  }, [run.karwindFlashSeq, run.karwindFlash, run.karwindCritUid]);
-
-  // KARWIND'S DOUBLE TRIGGER (owner 2026-08-07) — float a crit-style "2x" over the proccer when its 20% roll
-  // comes up. Rides `karwindFlashSeq` (the same bump the flame flash already uses) rather than a seq of its
-  // own, because a crit is always accompanied by a flame flash — the state field only says WHETHER this bump
-  // was a crit, and which body to draw over. Read a frame late for the same reason the gain flourishes are:
-  // React must have committed the card before its rect can be measured.
-  useEffect(() => {
-    const uid = run.karwindCritUid;
-    if (!uid) return;
-    const raf = requestAnimationFrame(() => {
-      const el = document.querySelector(`[data-uid="${uid}"]`);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      // ABOVE the card, not on it: Karwind's own flame flash floods the card's top edge with red at exactly
-      // the moment this fires, and the crit palette is crimson — drawn on the body it had no contrast at all.
-      pixiFx.procCritText(r.left + r.width / 2, r.top - r.height * 0.10, '2x');
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [run.karwindFlashSeq, run.karwindCritUid]);
+  }, [run.karwindFlashSeq, run.karwindFlash, run.recruitBuffFx, run.board]);
 
   // The living aim line (the SPELL-drag half + the `body.aiming` cursor) is synced by `DragOverlay` (perf
   // 2026-09-17), which subscribes to the drag it draws from; the hero-power / Battlecry paths push their own
@@ -10395,7 +10327,6 @@ export function Recruit() {
         displayBoard={displayBoard} boardOrder={boardOrder} boardAligns={boardAligns} boardViews={boardViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} isPendingTarget={isPendingTarget}
         soulboundUids={soulboundUids} battlecryUids={battlecryUids} eotProcUids={eotProcUids} eotPulseUids={eotPulseUids}
-        karwindPulseUids={karwindPulseUids} karwindCritPulseUids={karwindCritPulseUids} karwindFlashSeq={run.karwindFlashSeq}
         summonDelayUids={boardPopDelayUids} electrifyUids={electrifyUids} karwindFlameUids={karwindFlameUids}
         returningFromCombat={returningFromCombat} hasPendingTarget={!!pendingTarget} onCardPointerDown={onCardPointerDown}
         destroyPopMs={destroyPopLive ? destroyPop!.ms : undefined}
@@ -11087,8 +11018,7 @@ const WarbandRow = memo(function WarbandRow({
   boardViews: ReadonlyMap<string, CardView>; refViewsByUid: ReadonlyMap<string, CardView[]>;
   heroArmed: boolean; isPendingTarget: (uid: string) => boolean;
   soulboundUids: ReadonlySet<string>; battlecryUids: ReadonlySet<string>;
-  eotProcUids: ReadonlySet<string>; eotPulseUids: ReadonlySet<string>; karwindPulseUids: ReadonlySet<string>;
-  karwindCritPulseUids: ReadonlySet<string>; karwindFlashSeq: number | undefined; summonDelayUids: ReadonlySet<string>;
+  eotProcUids: ReadonlySet<string>; eotPulseUids: ReadonlySet<string>; summonDelayUids: ReadonlySet<string>;
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
   returningFromCombat: boolean; hasPendingTarget: boolean; onCardPointerDown: (e: ReactPointerEvent) => void;
 }) {
@@ -11166,7 +11096,7 @@ const WarbandRow = memo(function WarbandRow({
                     // card that only ticked this turn (proc'd but not complete) just glows.
                     popDelay={summonDelayUids.has(m.uid)}
                     electrify={electrifyUids.has(m.uid) || magTargetUid === m.uid}
-                    karwind={karwindFlameUids.has(m.uid) ? (m.cardId === 'bane' || CARD_INDEX[m.cardId]?.keywords.includes('FD') ? 'haze' : 'flame') : false}
+                    karwind={karwindFlameUids.has(m.uid) ? 'haze' : false}
                     suppressPop={returningFromCombat}
                     onPointerDown={heroArmed || hasPendingTarget ? undefined : onCardPointerDown}
                   />

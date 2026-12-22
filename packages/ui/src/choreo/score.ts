@@ -670,8 +670,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // effect."* A `buffedOn` def plays ON each buffed minion — the same bodies the tendril reaches for and
       // the same beat — so the two read as one effect drawn twice. This is the combat twin of the shop's rule
       // (`Recruit.tsx` skips a tendril whose source has a `minionBuffed` binding), and the reason it keys off
-      // the FAN-OUT rather than "is anything bound": `buffed` is deliberately ADDITIVE (Karwind's flame-ring
-      // rides on top of its tendrils, owner ruling 2026-08-11), and `buffedOn` is the one that replaces.
+      // the FAN-OUT rather than "is anything bound": `buffed` is deliberately ADDITIVE (written for Karwind's old
+      // flame ring riding on top of its tendrils, owner ruling 2026-08-11), and `buffedOn` is the one that replaces.
       // NB: the authored-def substitution is NOT made here. Both this channel and the attack wind-up hand their
       // casts to the SAME `fireBuffCasts`, which owns that rule — one place, so a spell cannot animate on a
       // standalone buff wave and tendril on a swing (which is exactly the bug that produced it).
@@ -1171,7 +1171,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         });
       } else if (binding.fanOut === 'buffed') {
         at(cue, () => {
-          // Once per unit the source EMPOWERED (source !== target) — Karwind pumping every Dragon. Rides the
+          // Once per unit the source EMPOWERED (source !== target) — King Oona's banana on each Beast. Rides the
           // exact same `groupBuffCasts` the tendril channel uses, so the def lands on precisely the units that
           // grew, at their own anchor (`target`). `index` drives per-recipient `stagger`, matching `damaged`.
           // ONE PLAY PER BUFF (owner 2026-09-24, King Oona's banana: "banana replaces tendril"). A buff a MINION

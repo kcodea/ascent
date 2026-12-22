@@ -834,7 +834,7 @@ describe('fxDef channel — self-buff fan-out', () => {
   });
 });
 
-/** The cross-buff fan-out: one play per unit the SOURCE empowered, anchored source→each target (Karwind → flame-ring). */
+/** The cross-buff fan-out: one play per unit the SOURCE empowered, anchored source→each target (King Oona → banana). */
 describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   const buffOther = (src: string, tgt: string): CombatEvent =>
     ({ type: 'buff', source: src, target: tgt, attack: 3, health: 3 }) as CombatEvent;
@@ -848,7 +848,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   // stands down for it, so the def plays once per unit, not twice.
   it("hands a minion's own buffs to the tendril path and does not play the def a second time", () => {
     const events = [buffOther('k', 'd1'), buffOther('k', 'd2')];
-    const ctx = baseCtx(events, withCard('k', 'karwind'));
+    const ctx = baseCtx(events, withCard('k', 'b2_oona'));
     runMomentCues(moment('buffWave', events), ctx);
     expect(mockPlayDef).not.toHaveBeenCalled();
     expect(ctx.onBuffCasts).toHaveBeenCalledWith(expect.arrayContaining([
@@ -860,7 +860,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
     const events = [{ ...buffOther('k', 'd1'), spellId: 'zz_spell' }, { ...buffOther('k', 'd2'), spellId: 'zz_spell' }] as CombatEvent[];
     setBinding('zz_spell', 'buffWave', { def: 'spell-ring', fanOut: 'buffed' });
     try {
-      runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'karwind')));
+      runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'b2_oona')));
       expect(mockPlayDef).toHaveBeenCalledTimes(2);
       expect(mockPlayDef.mock.calls.every((c) => c[0] === 'spell-ring')).toBe(true);
       expect(mockAnchors).toHaveBeenCalledWith('k', 'd1');
@@ -871,7 +871,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   // A self-buff is the OTHER channel's job — the buffed fan-out rides only source→target (cross) buffs.
   it('ignores a self-buff in the same moment', () => {
     const events = [selfBuff('k')];
-    runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'karwind')));
+    runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'b2_oona')));
     expect(mockPlayDef).not.toHaveBeenCalled();
   });
 });

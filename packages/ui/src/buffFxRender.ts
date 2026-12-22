@@ -104,7 +104,7 @@ const TENDRIL_TRIBES =new Set<Tribe>(['beast', 'celestial', 'demon', 'dragon', '
  * A LIVING source plays the owner-authored `rune-buff-trail` def (2026-11-13) — a ribbon streaming source→target
  * with a flick of shards at the source — and returns the ribbon's flight time. It replaced the stripped
  * procedural tendril on the same moment, and it is GENERIC by design: a card's own authored def (Dragonflame,
- * Karwind, Broodfire, a label-sourced hero power) is resolved UPSTREAM of this function and never reaches it,
+ * Broodfire, a label-sourced hero power) is resolved UPSTREAM of this function and never reaches it,
  * so binding a card never draws two effects for one buff.
  *
  * `sourceless` (a spell, a fallen Echo, or a missing source rect) has no replacement authored yet: it draws

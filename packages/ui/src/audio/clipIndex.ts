@@ -36,11 +36,11 @@ export function clipsOfDef(def: unknown): string[] {
   return out;
 }
 
-/** Every def id named anywhere inside a bindings value (`def`, `critDef`, nested per-kind entries). */
+/** Every def id named anywhere inside a bindings value (`def`, nested per-kind entries). */
 function defIdsIn(v: unknown, out: Set<string>): Set<string> {
   if (!v || typeof v !== 'object') return out;
   for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-    if ((k === 'def' || k === 'critDef') && typeof x === 'string' && x) out.add(x);
+    if (k === 'def' && typeof x === 'string' && x) out.add(x);
     else if (x && typeof x === 'object') defIdsIn(x, out);
   }
   return out;

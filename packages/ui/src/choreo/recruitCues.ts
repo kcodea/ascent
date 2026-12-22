@@ -67,8 +67,8 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   // Resolved UP FRONT, so an unbound moment costs one table lookup and schedules nothing — and so the
   // binding is read once rather than separately per land, which is two chances to disagree.
   //
-  // A source-attributed moment (a `minionBuffed` wave names its buffer) keys by the SOURCE card, so Karwind's
-  // binding fires on every Dragon it pumped rather than each Dragon needing its own. A recipient-keyed moment
+  // A source-attributed moment (a `minionBuffed` wave names its buffer) keys by the SOURCE card, so a buffer's
+  // binding fires on every minion it pumped rather than each Dragon needing its own. A recipient-keyed moment
   // (rubyLanded) has no `sourceCardId` and keys by the first recipient, exactly as before.
   const first = moment.recipients[0];
   if (!first) return () => {};
@@ -77,11 +77,7 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   // (R-FX-TRIGGER-STOCK-01); for every other kind this is exactly `bindingFor`.
   const resolved = triggerFxFor(bindingCard, moment.kind);
   if (!resolved) return () => {};
-  // A crit wave plays the binding's `critDef` in place of its `def` — a red ring for Karwind's doubled buff
-  // REPLACES the ordinary one (owner ruling 2026-08-11). Swap `def` only; `sfx` and everything else ride along,
-  // so a crit-variant is a one-field override, not a second binding to keep in sync.
-  const binding: FxBinding =
-    moment.crit && resolved.critDef !== undefined ? { ...resolved, def: resolved.critDef } : resolved;
+  const binding: FxBinding = resolved;
 
   const timers: ReturnType<typeof setTimeout>[] = [];
   // ONE rAF before anything is measured: the buffed/gemmed cards re-render in this commit, and measuring

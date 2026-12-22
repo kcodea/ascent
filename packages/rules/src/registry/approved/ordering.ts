@@ -1619,6 +1619,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'is cut out round every Attack and Health of the row, so it never covers a stat number, and nothing darkens the board. '
       + 'Each ally\'s number goes up exactly when the effect reaches that ally, once per gift. Another gift, or another giver, plays over the first; it never waits, and a fight is no longer for it. '
       + 'It is the same in the Shop, at Start and End of Turn and in combat, on both sides, and a minion that just died gives from its last place. A Skip ends on the same numbers. '
+      + 'Karwind is an ordinary Dragon here: every Dragon a Shout pulse of his reaches plays Uncoil from him, in the Shop, at Start and End of Turn and in a fight, and his old flame ring, orange flash and red "2x" are gone (his voice lines stay). '
       + 'Kobold and Celestial keep the ribbon until each has an approved effect; every minion with an effect of its own keeps it (in the Shop, a Shop buff effect such as Broodfire\'s fire or '
       + 'Kennelmaster\'s bite; a card whose own effect is the Shop\'s only plays its tribe\'s in a fight), and so do Ancients. Runes, quests, hero powers and other '
       + 'sources that are not minions keep the gold trail. A ribbon that links one Shout to the next is not a buff and stays. '
@@ -1635,10 +1636,12 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, relayed by the concept session (Undead)', quote: 'lets do soul dive E' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, relayed by the concept session (Undead: keep the rim ending; a centre-dive change was meant for another effect)', quote: 'We need to undo what we just did for soul dive.' },
       { kind: 'fix-pr', ref: 'claude/undead-soul-dive-b3a90c: Undead Soul Dive; packages/ui/src/tribeBuff/looks/soulDive.ts, tribeTiming.ts (undead: soulDive), tribeMix.ts (Grave Fog\'s sound), TribeBuffLooks.tsx (Dev row)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the session that started the Karwind build', quote: 'lets add the new dragon tribe effect to karwind and remove his old effect' },
+      { kind: 'fix-pr', ref: 'claude/karwind-uncoil-a76688: Karwind on Uncoil; packages/ui/src/choreo/bindings.json (his buffWave / minionBuffed flame-ring rows removed), packages/ui/src/Recruit.tsx (the Shout-watcher flash draws only Bane\'s haze), packages/ui/src/Card.tsx + styles.css (the orange flame flash), packages/ui/src/choreo/recruitMoments.ts + recruitCues.ts + bindings.ts (the Shop crit ring and critDef)' },
       { kind: 'fix-pr', ref: 'PR #3283 (claude/fx-move-with-card): Paragon colors, Uncoil, Soft Breath, Green Lights, Pack Run, the look table and the Dev switch; packages/ui/src/tribeBuff/tribeTiming.ts (TRIBE_LOOK, CARD_LOOK, TRIAL_LOOK), looks/uncoil.ts, looks/softBreath.ts, looks/greenLights.ts, looks/packRun.ts, tribeFx.ts (over layer, numbers kept clear), choreo/channels/buffCast.ts (arrived), TribeBuffLooks.tsx' },
       { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeTiming.ts (lookOf, tribeHitAt); packages/ui/src/tribeBuff/looks/ (one file per tribe); packages/ui/src/tribeBuff/tribeFx.ts (askTribe, tribeHold); packages/ui/src/tribeBuff/tribeMix.ts; packages/ui/src/buffFxRender.ts (tribeLookFor, fireBuffFx); packages/ui/src/useCombatReplay.ts (fireBuffChain); packages/ui/src/Recruit.tsx (holds); packages/ui/src/choreo/bindings.json (Paragon and Standard Bearer)' },
     ],
-    contentIds: ['n2_paragon', 'n2_standardbearer'],
+    contentIds: ['n2_paragon', 'n2_standardbearer', 'karwind'],
     currentBehaviour:
       'From 2026-12-21 (claude/tribe-buff-effects-8b1b8c). PARTIAL: which minion plays which effect, the hit times, one play per giver and moment, overlap, the picture budget, the fallen giver, Skip, the Shop path, '
       + 'the withheld number at Start and End of Turn and the sound mix and pile limits are pinned by the test. The combat hooks were checked on filmed frames of the real game, not by a test: a fight for Dwarf, Demon, '
@@ -1651,8 +1654,12 @@ export const ORDERING_RULES: GameRule[] = [
       + 'From 2026-12-22 (claude/undead-soul-dive-b3a90c): every Undead with no effect of its own plays Soul Dive (Squatimus, Bicycle Bob and Flowing Monk keep their Overflow, the Undead Aura its soul edges), '
       + 'pinned by the test (every Undead card, the hit times, all of it under the cards, the picture budget, the sound). The look was compared frame by frame with the concept\'s option E and filmed in the real game in a Set 3 scene: '
       + 'the giver in the middle of a full Shop row and at the row\'s end. NOT filmed: one ally alone, a fight and the enemy side (the test covers all three). '
-      + 'Its sound is Grave Fog\'s, raised to about -26 dB at the loudest 400 ms to sit with the other tribe looks.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts'], lastVerifiedAt: '2026-12-22' },
+      + 'Its sound is Grave Fog\'s, raised to about -26 dB at the loudest 400 ms to sit with the other tribe looks. '
+      + 'From 2026-12-21 (claude/karwind-uncoil-a76688): Karwind uncoils, pinned by karwindUncoil.test.ts (no buff binding, his voice kept, Uncoil in the Shop and a fight, '
+      + 'each Dragon a pulse reaches is a gift, his own +4/+4 is not). Filmed in the real game beside Cleric: a Shout in the Shop, a gilded Karwind, and a fight where '
+      + 'Embercrest re-fires the Shouts. A gilded Karwind\'s two Shop pulses are one +8/+8 record per Dragon (the Shop records a buffer\'s gain once per action, as for '
+      + 'every gilded buffer), so the Shop plays one Uncoil per Dragon and the number rolls the whole +8/+8; a fight logs each pulse as its own buff. Start and End of Turn were not filmed.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts', 'packages/ui/src/tribeBuff/karwindUncoil.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-SQUATIMUS-WRAITHS-01',

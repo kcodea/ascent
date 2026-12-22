@@ -88,8 +88,8 @@ describe('the buffedOn fan-out anchors on the buffed unit', () => {
   });
 
   it('the helper gates on the fan-out, so `buffed` keeps its tendril', () => {
-    // `buffed` is deliberately additive — Karwind's flame-ring rides ON TOP of its tendrils (owner ruling
-    // 2026-08-11). Only `buffedOn` means "instead of".
+    // `buffed` is deliberately additive — written for Karwind's old flame ring riding ON TOP of its tendrils
+    // (owner ruling 2026-08-11). Only `buffedOn` means "instead of".
     const body = blockAt(read('./bindings.ts'), 'export function authoredBuffDefFor(');
     expect(body.includes("fanOut === 'buffedOn'")).toBe(true);
   });

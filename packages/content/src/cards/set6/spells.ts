@@ -63,6 +63,16 @@ export const SEASON1_SPELLS_FORKS: readonly CardDef[] = [
   retier('growth', 1),
   retier('mend', 3),
   retier('refreshtexts', 1),
+  // APPLES: this shop +2/+4 -> +2/+3; 2 random friendly minions +1/+1 -> +1/+2.
+  fork(base('apples'), {
+    chooseOne: [
+      { text: 'Give **this shop +2/+3**.', effects: [{ on: 'cast', do: 'spellBuffTavern', params: { attack: 2, health: 3 } }] },
+      { text: 'Give **2 random friendly minions +1/+2**.', effects: [{ on: 'cast', do: 'spellBuffRandomFriendlies', params: { count: 2, attack: 1, health: 2 } }] },
+    ],
+    text: '**Choose One:** Give **this shop +2/+3**, or **2 random friendly minions +1/+2**.',
+  }),
+  // BULWARK: the same +1 Health and Taunt, worded as Health.
+  fork(base('bulwark'), { text: 'Give a minion **+1 Health** and **Taunt**.' }),
 ];
 
 export const SEASON1_SPELLS_NEW: readonly CardDef[] = [

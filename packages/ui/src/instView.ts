@@ -5,7 +5,7 @@ import { bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from
 import type { CardView } from './Card';
 import { grantedEchoSummonsOfBoard, grantedTriggersOfBoard } from './grantedTriggers';
 import {
-  abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, grimKillText, chefRaagText, clingProgressText,
+  abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, grimKillText, playedTallyText, chefRaagText, clingProgressText,
   cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, questBuffImproveText, firstShopSpellDiscountText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, herzogText, hunterText, vaultkeeperText, warColtText, equipRepeatPerPlayedText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
   archivistText, ashenHeirText, chooseBothText, attackGrantImproveText, castSpellPerGoldText, copyCastSpellText, runeModifiedNote, runeRewrittenText, type RuneTextFlags, improvingSummonText, perCardPlayedText, rougeRogueText, perGoldSpentText, rallySpreadText, shopBuffImproveText, shoutGainImprovingText, spellPowerEchoText, spellThresholdText, ritualistText, sergeantText, soulsmanText, squirlScoutText, conductorText, perPlayedTargetText, stepProgress, sporebatText, stewardText, thundeerText, summonBuffText, summonEscalatingText, summonFlatZooText, summonImproveText, sellImproveText, rubyCastGainText, summitTierText, summonScalingText, shootingStarText, shopSpellRallyText, echoTallyText,
   ancientWandererText, musterTrooperText, spellImproveGrantText, shopSpellGrowthText, deathGainText,
@@ -275,6 +275,7 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             engraveTallyText(c.id, p.permaGain) ?? // combat-only: null in the shop (no permaGain)
             watcherText(c.id, p.golden, p.spellBonus, p.spellBonusH) ?? // Watcher: live Lantern buff +x/+y (base + spell power, both stats)
             spellPowerEchoText(c.id, p.golden, p.spellBonus, p.spellBonusH) ?? // Grim: its Echo grant with the live spell power folded in
+            playedTallyText(c.id, p.golden, p.cardBuffs) ?? // Season 1 Symphony: its Shout's grant with every Symphony played folded in
             grimKillText(c.id, p.golden, p.cardBuffs) ?? // Season 1 Grim: its Echo grant with the run's Grim-kill tally folded in
             abhorrentHorrorText(c.id, p.fodderConsumed, p.golden) ??
             spiritText(c.id, p.golden, { revelerX: p.revelerX, revelerExtra: p.revelerExtra, spiritDiscount: p.spiritDiscount, spiritTally: p.spiritTally, spiritsPlayed: p.spiritsPlayed, onBoard: p.onBoard }) ?? // set 3 Spirits: the Reveler value, tallies, Spirits played
@@ -546,6 +547,7 @@ export function instView(
             // ROPE WRANGLER: the turn's Gold spent toward its next Lasso repeat (owner ask 2026-10-13).
             goldSpentTurn: live?.goldSpent ?? 0,
             deepBond: live?.runeFlags?.deepBond, // Deep Bond: a Mountainbond's meter counts to 5
+            grevlinInc: live?.runeFlags?.grevlinInc, // Grevlin Incorporated: a Grevlin's meter counts to 2
             highKing: live?.runeFlags?.highKing, // High King: a Brill's meter counts to 8
           });
           // Normally a fresh 0/N is hidden as noise (owner ruling). Two deliberate exceptions: the Living
@@ -593,7 +595,7 @@ export function liveBoardView(m: BoardCard, run: RunState, onBoard = false): Car
       lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined,
       topTribe: dominantBoardTribe(run), rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), anySpellsThisTurn: anySpellsCastThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0, tier7Access: hasTier7Access(run),
       runeMammoth: !!run.questFlags?.runeMammoth,
-      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, bankedSpellPower: bankedSpellPowerLive(run) },
+      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, bankedSpellPower: bankedSpellPowerLive(run) },
       chooseBothState: { runeFacetwright: run.runeFacetwright, runeUnbrokenVein: run.runeUnbrokenVein },
       whisperImprove: run.whisperImprove, // Set 4: Tolan's live Runebind value on the final warband
       ...(onBoard ? { onBoard: true } : {}),

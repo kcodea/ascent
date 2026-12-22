@@ -221,6 +221,10 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
       return `Your Beasts gain ${statPhrase(r.attack, r.health)} when played, improving every ${r.per} Beasts`;
     case 'combatFlag':
       switch (r.flag) {
+        case 'runeInsatiability':
+          return 'Your Devour Souls spit stats on an extra friendly minion';
+        case 'runeGrevlinInc':
+          return 'Your Grevlin & Co. only require 2 sold minions to activate';
         case 'runeCounterpoint':
           return 'When a friendly minion dies, your left-most minion attacks immediately';
         case 'runeOverflow':

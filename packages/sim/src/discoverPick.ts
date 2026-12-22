@@ -12,6 +12,7 @@
 import { CARD_INDEX } from '@game/content';
 import type { BoardCard, DiscoverAncientTag, RunState } from './state';
 import { cardBuff, conjuredStats, gildMinion } from './recruit';
+import { discoverabilityExtraCasts } from './season1Runes';
 import { ancientEmpowerPickGainsRise, ancientShapeDiscoverPick } from './ancients';
 
 /**
@@ -49,6 +50,9 @@ export function buildDiscoverPick(s: RunState, index: number, opts: { uid: strin
   for (const k of s.discoverKeywords ?? []) if (!taken.keywords.includes(k)) taken.keywords.push(k);
   // Rune of the Astral Draft: the pick casts an additional time (stamped on the instance, read by `spellCasts`).
   if (s.discoverExtraCasts) taken.extraCasts = (taken.extraCasts ?? 0) + s.discoverExtraCasts;
+  // DISCOVERABILITY (Season 1): every Discovered Shop spell casts twice.
+  const again = discoverabilityExtraCasts(s, def);
+  if (again > 0) taken.extraCasts = (taken.extraCasts ?? 0) + again;
   // ANCIENTS (Keshi × War, Quillen × Death, Disco Dan × Death, Underdweller): the pick's grants, by its Discover's origin.
   ancientShapeDiscoverPick(s, opts.tag, taken, index, opts.commit);
   return taken;

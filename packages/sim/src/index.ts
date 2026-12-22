@@ -153,4 +153,5 @@ export * from './set2RunesBasicNeutral'; // Set 2 rune batch, Basic neutral (own
 export { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal (2026-11-13)
 export { shopOfferIsMinion, hoardDiscoverTier } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
 export { equipmentAimLegal, equipmentAimStepLegal, equipmentHasLegalAim, equipmentAimTargets, equipmentRandomSecondPool, resolveEquipmentAim, type ResolvedEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
+export { handshakeGrant, minionSoldEvery } from './season1Runes'; // Season 1 runes (2026-12-21)
 export { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23): Requiem's live budget

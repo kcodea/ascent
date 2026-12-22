@@ -37,8 +37,9 @@ import { isCardOrFork } from '../forkBase'; // a Season 1 fork pays as its base 
 import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared with the card text (R-GRIFF-TEXT-01)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
-import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoMark, drakkoRepeats, fireShout, livingNeighbours, logEchoAgain, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
-import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
+import { FACTORIES, woundThenBuffCombat, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoMark, drakkoRepeats, fireShout, livingNeighbours, logEchoAgain, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
+import { SEASON1_RUNES } from '../season1Runes'; // Season 1 runes (set 6)
+import { pickAutoTarget, randomClaimOrder, woundActive } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { ATTACK_TO_HEALTH_EFFECT, WARD_TAUNT_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster, Black Ice)
@@ -270,6 +271,8 @@ export function simulate(
   // combat flag this side holds — repeatable flag dispatchers fire once per copy. `flagCopies` is the same
   // channel the rune Avenge dispatchers have consumed since 2026-08-06; `?? 1` keeps every single-copy run
   // (and every pre-counter snapshot) byte-identical.
+  /** SEASON 1 (set 6): does this side hold `flag` under its Season 1 rule (`season1Runes.ts`) instead of the shipped one? */
+  const s1Rune = (side: Side, flag: string): boolean => !!modsFor(side).season1Runes?.[flag];
   const flagCopiesOf = (side: Side, flag: string): number => Math.max(1, modsFor(side).flagCopies?.[flag] ?? 1);
   // ── SET 2 RUNE BATCH, EPIC TRIBAL (owner 2026-11-12, reworked 2026-11-13): Wildfire's bookkeeping ──
   /** Wildfire: hits left this fight per side (3 per copy held, the Deathtouched Apple budget shape). */
@@ -298,7 +301,9 @@ export function simulate(
     }
     // ANCIENT OF WAR × Tradesman (owner 2026-10-02): "Your minions gain Rally: Gain 1g next turn" — a body summoned in
     // the fight carries the graft too (the board's own bodies brought it from the Shop). Never on a spell / Ruby body.
-    const rg = m.ancientRallyGold;
+    // Season 1 Warm-Up: "Your minions gain Rally: gain 1 Gold next turn." The same graft, one Gold per copy held.
+    const warmUp = m.runeWarmUp && s1Rune(side, 'runeWarmUp') ? SEASON1_RUNES.warmUpGold * flagCopiesOf(side, 'runeWarmUp') : 0;
+    const rg = m.ancientRallyGold || warmUp ? { gold: (m.ancientRallyGold?.gold ?? 0) + warmUp } : undefined;
     if (rg && !card.spell && !card.ruby && !minion.effects.some((e) => e.do === 'rallyGoldNextTurn')) {
       minion.effects = [...minion.effects, { on: 'onAttack', do: 'rallyGoldNextTurn', params: { gold: rg.gold, fixed: true } }];
       if (!minion.keywords.includes('RL')) minion.keywords.push('RL');
@@ -1025,6 +1030,8 @@ export function simulate(
   const ancientPummelChargePaid: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
   /** WARM-UP (Set 2 batch): the side-wide Pummel (180) tally (seeded LIFETIME from the run) and its payouts this fight (max 2). */
   const warmUpDealt: Record<Side, number> = sideReset(() => ({ player: modsFor('player').runeWarmUpDealt ?? 0, enemy: modsFor('enemy').runeWarmUpDealt ?? 0 }));
+  /** Season 1 Golden Handshake: improves so far this game, per side. */
+  const handshakeImproves: Record<Side, number> = sideReset(() => ({ player: modsFor('player').season1HandshakeImproves ?? 0, enemy: modsFor('enemy').season1HandshakeImproves ?? 0 }));
   const warmUpPaid: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
 
   /** ANCIENT OF DEATH × Hunch: the spell improvement this fight's Avenges granted, per side (carried back). */
@@ -2742,6 +2749,15 @@ export function simulate(
         fireTrigger('runeRubywire', side);
         for (let k = 0; k < flagCopiesOf(side, 'runeRubywire'); k++) rubyOnRandomKobolds(side, 2, false);
       }
+      // FATED (Season 1): the same Shop-spell test; one random living friend of each type +2/+3, this fight, per copy.
+      if (modsFor(side).runeFated) {
+        for (let k = 0; k < flagCopiesOf(side, 'runeFated'); k++) {
+          const each = unitedFrontRecipients(side);
+          if (each.length === 0) break;
+          fireTrigger('runeFated', side);
+          for (const m of each) ctx.buff(m, SEASON1_RUNES.fated.attack, SEASON1_RUNES.fated.health, 'Fated');
+        }
+      }
       // SPELL-FED SCALES (Set 3 Dragon runes, owner 2026-10-21): the same Shop-spell test; a random living friendly Dragon
       // +6/+7 per copy, a combat buff (R-BUFF-PERM). No Dragon: nothing.
       if (modsFor(side).runeSpellFedScales && living(side).some((m) => isTribeOf(m, 'dragon', cards))) {
@@ -4262,7 +4278,7 @@ export function simulate(
    */
   function noteWarmUp(dealer: Minion, amount: number): void {
     const side = dealer.side;
-    if (!modsFor(side).runeWarmUp || amount <= 0) return;
+    if (!modsFor(side).runeWarmUp || s1Rune(side, 'runeWarmUp') || amount <= 0) return;
     const heavy = modsFor(side).runeHeavyHand ? flagCopiesOf(side, 'runeHeavyHand') : 0;
     const before = warmUpDealt[side];
     const after = before + amount * (1 + heavy);
@@ -4290,7 +4306,12 @@ export function simulate(
     const k = flagCopiesOf(gside, 'runeGoldenHandshake');
     nextStep();
     fireTrigger('runeGoldenHandshake', gside);
-    for (const m of band) ctx.buff(m, SET2_BASIC_NEUTRAL.goldenHandshake.attack * k, SET2_BASIC_NEUTRAL.goldenHandshake.health * k, 'Golden Handshake');
+    // Season 1: +3/+2, and every Gild improves it by the same amount for the rest of the game (the count goes home).
+    const s1 = s1Rune(gside, 'runeGoldenHandshake');
+    const level = s1 ? handshakeImproves[gside] + 1 : 1;
+    const grant = s1 ? SEASON1_RUNES.goldenHandshake : SET2_BASIC_NEUTRAL.goldenHandshake;
+    if (s1) { handshakeImproves[gside] += 1; shoutCarry[gside].season1HandshakeImproves = handshakeImproves[gside]; }
+    for (const m of band) ctx.buff(m, grant.attack * level * k, grant.health * level * k, 'Golden Handshake');
   }
 
   /** `struck`: the body this hit landed on (it may already be at <=0, its death not yet resolved). */
@@ -5748,6 +5769,27 @@ export function simulate(
         fireTrigger('runeSunpony', attacker.side);
         FACTORIES.rallySpreadTribeBuff?.(ctx, attacker, { tribe: 'beast', attack: flagCopiesOf(attacker.side, 'runeSunpony'), fixed: true, includeSelf: true }, { minion: attacker, side: attacker.side });
       }
+      // SEASON 1 BEAST RUNES, per friendly Beast swing. HORNED UP: "When a friendly Beast attacks, give all friendly and
+      // summoned Beasts +3 Attack" (the living Beasts now, later arrivals through the side's Beast aura, this fight only).
+      // AGGRESSIVE: "When a friendly Beast attacks, deal 1 damage to it and give it +3/+3, twice" (each hit wakes every
+      // damage-taken effect; the +3 Health heals it inside the same step, so it never kills).
+      if ((modsFor(attacker.side).runeHornedUp || modsFor(attacker.side).runeAggressive) && !attacker.dead && attacker.health > 0 && isTribeOf(attacker, 'beast', cards)) {
+        const aside = attacker.side;
+        if (modsFor(aside).runeHornedUp) {
+          const n = SEASON1_RUNES.hornedUpAttack * flagCopiesOf(aside, 'runeHornedUp');
+          fireTrigger('runeHornedUp', aside, attacker.uid);
+          const pack = living(aside).filter((m) => isTribeOf(m, 'beast', cards));
+          ctx.addTribeAura(aside, 'beast', n, 0, attacker.uid);
+          for (const m of pack) ctx.buff(m, n, 0, 'Horned Up');
+        }
+        if (modsFor(aside).runeAggressive) {
+          const ag = SEASON1_RUNES.aggressive;
+          for (let k = 0; k < ag.times * flagCopiesOf(aside, 'runeAggressive') && !attacker.dead && attacker.health > 0; k++) {
+            fireTrigger('runeAggressive', aside, attacker.uid);
+            woundThenBuffCombat(ctx, attacker, ag.damage, ag.attack, ag.health, 'Aggressive');
+          }
+        }
+      }
       // PACK TACTICS (Set 2 Epic Beast rune, owner 2026-11-12): "Your Beasts' Rallies also trigger when that Beast is
       // attacked." The swing's TARGET, if it is a living friendly-to-the-rune Beast that can Rally, fires its Rally as a
       // free Rally (`fireFreeRally`: every Rally multiplier, the watchers, the tally), on its own beat after the
@@ -6497,7 +6539,7 @@ export function simulate(
    *  at settle like Rosey's Garden). On its own beat. A plain buff, never an Aura rise, so it cannot re-trigger. */
   function requiemCombat(side: Side): void {
     const m = modsFor(side);
-    if (!m.runeRequiem || requiemPaid[side] >= (m.requiemLeft ?? SET3_UNDEAD_RUNES.requiemPerTurn)) return;
+    if (!m.runeRequiem || (!s1Rune(side, 'runeRequiem') && requiemPaid[side] >= (m.requiemLeft ?? SET3_UNDEAD_RUNES.requiemPerTurn))) return; // Season 1: no cap
     requiemPaid[side] += 1;
     const n = flagCopiesOf(side, 'runeRequiem');
     const a = SET3_UNDEAD_RUNES.requiem.attack * n;
@@ -6517,7 +6559,11 @@ export function simulate(
     // GRAVE TITHE: the side's 3rd Rise this fight banks 2 Gold next turn, per copy, once per combat (`===`). Shown on
     // the Rise that paid it (`grantBonusGold` logs the replay's Gold beat).
     graveTitheRises[side] += 1;
-    if (modsFor(side).runeGraveTithe && graveTitheRises[side] === SET3_UNDEAD_RUNES.graveTitheRises) {
+    if (modsFor(side).runeGraveTithe && s1Rune(side, 'runeGraveTithe')) { // Season 1: every Rise banks 1 Gold next turn
+      nextStep();
+      fireTrigger('runeGraveTithe', side);
+      ctx.grantBonusGold(SEASON1_RUNES.graveTitheGold * flagCopiesOf(side, 'runeGraveTithe'), side, minion.uid);
+    } else if (modsFor(side).runeGraveTithe && graveTitheRises[side] === SET3_UNDEAD_RUNES.graveTitheRises) {
       nextStep();
       fireTrigger('runeGraveTithe', side);
       ctx.grantBonusGold(SET3_UNDEAD_RUNES.graveTitheGold * flagCopiesOf(side, 'runeGraveTithe'), side, minion.uid);
@@ -7392,7 +7438,18 @@ export function simulate(
     // bonus." A plain Warden summon per copy held; its summon carries the Warden enchant once (`applyAuras`: the run's
     // `cardBuffs` plus this fight's gains), the rune adds it once more, and every Warden death this fight pays it twice
     // (`nightWatchUids` in `noteCardDeath`). Combat-only like any combat summon. Twilight repeats it.
-    if (rmods.runeNightWatch) {
+    // SEASON 1: "Start of Combat: give all friendly Spear Wardens Rise." Every living Warden without Rise, on one beat.
+    if (rmods.runeNightWatch && s1Rune(rside, 'runeNightWatch')) {
+      const wardens = boards[rside].filter((x) => !x.dead && x.health > 0 && !x.rebornAvailable && isCardOrFork(x.cardId, SPEAR_WARDEN_ID));
+      if (wardens.length > 0) {
+        nextStep(); twilightPulse(rside, pass); fireTrigger('runeNightWatch', rside);
+        for (const x of wardens) {
+          x.rebornAvailable = true;
+          if (!x.keywords.includes('R')) x.keywords.push('R');
+          emit({ type: 'keyword', target: x.uid, keyword: 'R', source: x.uid });
+        }
+      }
+    } else if (rmods.runeNightWatch) {
       const knit = cards[SPEAR_WARDEN_ID];
       for (let k = 0; knit && k < flagCopiesOf(rside, 'runeNightWatch'); k++) {
         nextStep(); twilightPulse(rside, pass); fireTrigger('runeNightWatch', rside);
@@ -7746,9 +7803,29 @@ export function simulate(
       }
     }
     // ── SET 2 RUNE BATCH, EPIC NEUTRAL (owner 2026-11-12). Both texts begin "Start of Combat:", so Twilight repeats them. ──
+    // BASTION, Season 1: "Start of Combat: give your 2 left-most minions Ward. If they have Ward, upgrade it to Resilient
+    // Ward." The 2 left-most living bodies: no Ward = a Ward; a plain Ward = Resilient (`RW` beside `DS`); already Resilient =
+    // nothing. Once per copy held and per Twilight pass, so a second pass upgrades what the first one gave.
+    if (rmods.runeBastion && s1Rune(rside, 'runeBastion')) {
+      for (let k = 0; k < flagCopiesOf(rside, 'runeBastion'); k++) {
+        const ends = boards[rside].filter((m) => !m.dead && m.health > 0).slice(0, SEASON1_RUNES.bastionTargets).filter((m) => !(m.divineShield && m.keywords.includes('RW')));
+        if (ends.length === 0) break;
+        nextStep(); twilightPulse(rside, pass); fireTrigger('runeBastion', rside);
+        for (const m of ends) {
+          if (m.divineShield) {
+            m.keywords.push('RW');
+            emit({ type: 'keyword', target: m.uid, keyword: 'RW', source: m.uid });
+            continue;
+          }
+          m.divineShield = true;
+          if (!m.keywords.includes('DS')) m.keywords.push('DS');
+          emit({ type: 'shieldUp', target: m.uid });
+        }
+      }
+    }
     // BULWARK LINE: every living friendly Taunt minion without a Ward gains one (a normal Ward). One beat; idempotent,
     // so a duplicate pays the sweetener instead (RUNE_DUP_SWEETENER).
-    if (rmods.runeBulwarkLine) {
+    if (rmods.runeBulwarkLine && !s1Rune(rside, 'runeBulwarkLine')) {
       const taunts = boards[rside].filter((m) => !m.dead && m.health > 0 && m.keywords.includes('T') && !m.divineShield);
       if (taunts.length > 0) {
         nextStep(); twilightPulse(rside, pass); fireTrigger('runeBulwarkLine', rside);
@@ -7841,7 +7918,26 @@ export function simulate(
   function runeRiseRunes(minion: Minion): void {
     const side = minion.side;
     const m = modsFor(side);
-    if (m.runeSecondWind && !minion.dead && minion.health > 0) {
+    if (m.runeSecondWind && s1Rune(side, 'runeSecondWind')) {
+      // SEASON 1: "After a friendly minion Rises, give your minions +3/+2 permanently." Every living friend, the risen body
+      // included, booked home like the shipped one below (a body that Rose this fight keeps it through its `riseCarry`).
+      const k = flagCopiesOf(side, 'runeSecondWind');
+      const a = SEASON1_RUNES.secondWind.attack * k;
+      const h = SEASON1_RUNES.secondWind.health * k;
+      const band = living(side);
+      if (band.length > 0) { nextStep(); fireTrigger('runeSecondWind', side); }
+      const plus = (g?: { attack: number; health: number }): { attack: number; health: number } => ({ attack: (g?.attack ?? 0) + a, health: (g?.health ?? 0) + h });
+      for (const f of band) {
+        const keptBy = ctx.buff(f, a, h, 'Second Wind').kept;
+        if (!keptBy) f.permaGain = plus(f.permaGain);
+        const snap = riseCarry.get(f.uid);
+        if (!snap) continue;
+        snap.permaGain = plus(snap.permaGain);
+        const rows = (snap.permaRows ??= []);
+        const row = rows.find((r) => r.label === 'Second Wind');
+        if (row) { row.attack += a; row.health += h; } else rows.push({ label: 'Second Wind', attack: a, health: h });
+      }
+    } else if (m.runeSecondWind && !minion.dead && minion.health > 0) {
       const n = 2 * flagCopiesOf(side, 'runeSecondWind');
       nextStep();
       fireTrigger('runeSecondWind', side);
@@ -8833,7 +8929,27 @@ export function simulate(
   // fresh seeded pick. The minion is the damage source (kill credit, "a friendly minion dealt damage" watchers).
   const BASTION_KEY = 'rune:runeBastion';
   const registerWardRunes = (wside: Side, member: number): void => {
-    if (modsFor(wside).runeBastion) {
+    // BULWARK LINE, Season 1: "When a minion loses Ward, give another friendly minion Ward. (3 times per turn.)" A random
+    // OTHER living friend without a Ward (one per copy held). A use is spent only when a Ward lands. Ward is only ever lost
+    // in combat, so the turn's 3 are the fight's 3.
+    if (modsFor(wside).runeBulwarkLine && s1Rune(wside, 'runeBulwarkLine')) {
+      let left: number = SEASON1_RUNES.bulwarkLinePerTurn;
+      bus.on('onLoseDivineShield', (payload) => {
+        const { minion, side } = payload as { minion: Minion; side: Side };
+        if (side !== wside || activeMember[wside] !== member || left <= 0) return;
+        const pool = living(wside).filter((m) => m !== minion && m.health > 0 && !m.divineShield);
+        if (pool.length === 0) return;
+        left--;
+        fireTrigger('runeBulwarkLine', wside);
+        for (let k = 0; k < flagCopiesOf(wside, 'runeBulwarkLine') && pool.length > 0; k++) {
+          const got = pool.splice(rng.int(pool.length), 1)[0]!;
+          got.divineShield = true;
+          if (!got.keywords.includes('DS')) got.keywords.push('DS');
+          emit({ type: 'shieldUp', target: got.uid });
+        }
+      });
+    }
+    if (modsFor(wside).runeBastion && !s1Rune(wside, 'runeBastion')) {
       let left = flagCopiesOf(wside, 'runeBastion');
       bus.on('onLoseDivineShield', (payload) => {
         const { minion, side } = payload as { minion: Minion; side: Side };
@@ -8863,6 +8979,15 @@ export function simulate(
       });
     }
   };
+  // ARMORED HIDE (Season 1): "When a friendly Beast takes damage, give it +2/+2." Any landed hit on a living Beast (one at 0
+  // Health answers only inside a never-lethal self-damage step, R-WOUND-01). This fight only, per copy held.
+  bus.on('onDamaged', (payload) => {
+    const { minion, side, amount } = payload as { minion: Minion; side: Side; amount?: number };
+    if (!modsFor(side).runeArmoredHide || (amount ?? 1) <= 0 || minion.dead || (minion.health <= 0 && !woundActive()) || !isTribeOf(minion, 'beast', cards)) return;
+    const k = flagCopiesOf(side, 'runeArmoredHide');
+    fireTrigger('runeArmoredHide', side, minion.uid);
+    ctx.buff(minion, SEASON1_RUNES.armoredHide.attack * k, SEASON1_RUNES.armoredHide.health * k, 'Armored Hide');
+  });
   for (const wside of SIDES) registerWardRunes(wside, 0);
   // Rune of First Claws: at Start of Combat, the left-most + right-most Beasts attack immediately. Per side. It
   // stays at THIS site (after the Avenge / Inheritance / Passing Spears listeners exist, so its kills feed them)

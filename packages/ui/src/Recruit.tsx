@@ -1386,7 +1386,7 @@ export function discoverCardText(run: RunState, cardId: string, cardBuffsLive: R
 
 /** The runes that change a card's printed rule (`runeModifiedNote`), read off the run — one builder for every surface. */
 export function runeTextFlagsOf(run: RunState): NonNullable<LiveTextParams['runeFlags']> {
-  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, bankedSpellPower: bankedSpellPowerLive(run) };
+  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, bankedSpellPower: bankedSpellPowerLive(run) };
 }
 
 /** Per-dispatch extras of the Shop row that are not run fields (memoised in the component). */
@@ -1841,21 +1841,26 @@ export function Recruit() {
   const sparkKeyRef = useRef(0);
   // Channeling the Devourer: a stat "projectile" flung from the devoured minion to its random recipient.
   const [devourBolt, setDevourBolt] = useSwapState<
-    { fromX: number; fromY: number; toUid: string; attack: number; health: number; key: number } | null
+    { fromX: number; fromY: number; toUids: string[]; attack: number; health: number; key: number } | null
   >(null, swapped);
   const devourBoltRef = useRef<HTMLDivElement>(null);
   // Animate the Devourer bolt: the +A/+B mote arcs from the devoured minion to its recipient, then bursts
   // (a spark on arrival). The recipient's stats already jumped on cast — the bolt sells the transfer.
   useEffect(() => {
     if (!devourBolt) return;
-    const el = devourBoltRef.current;
-    if (!el) return;
-    const recip = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${devourBolt.toUid}"]`);
+    const host = devourBoltRef.current;
+    if (!host) return;
+    // One mote per minion fed (Insatiability feeds more than one), all in the air together.
+    const tls = devourBolt.toUids.map((toUid, i) => {
+    const el = host.children[i] as HTMLElement | undefined;
+    if (!el) return null;
+    const recip = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${toUid}"]`);
     const r = recip?.getBoundingClientRect();
     const toX = r ? r.left + r.width / 2 : devourBolt.fromX;
     const toY = r ? r.top + r.height / 2 : devourBolt.fromY;
     const tl = gsap.timeline({
       onComplete: () => {
+        if (i > 0) return; // the first mote closes the flight for all of them
         sparkKeyRef.current += 1;
         const k = sparkKeyRef.current;
         setSpark({ x: toX, y: toY, key: k });
@@ -1871,8 +1876,10 @@ export function Recruit() {
     )
       .to(el, { x: xToStage(toX), y: yToStage(toY), duration: 0.32, ease: 'power2.in' })
       .to(el, { scale: 1.5, opacity: 0, duration: 0.12, ease: 'power1.in' });
+    return tl;
+    });
     return () => {
-      tl.kill();
+      for (const tl of tls) tl?.kill();
     };
   }, [devourBolt]);
   // Chaos hero power: when a Chaos Attachment is granted (every 5th turn), fly the new hand token in from the
@@ -10056,7 +10063,7 @@ export function Recruit() {
           const fx = useGame.getState().run.devourFx;
           if (fx) {
             sparkKeyRef.current += 1;
-            setDevourBolt({ fromX, fromY, toUid: fx.toUid, attack: fx.attack, health: fx.health, key: sparkKeyRef.current });
+            setDevourBolt({ fromX, fromY, toUids: [fx.toUid, ...(fx.alsoTo ?? [])], attack: fx.attack, health: fx.health, key: sparkKeyRef.current });
           }
           return true;
         }
@@ -10531,8 +10538,8 @@ export function Recruit() {
 
       {/* Channeling the Devourer — the devoured minion's stats fly to a random friend as a glowing mote. */}
       {devourBolt && (
-        <div className="devourbolt" key={devourBolt.key} ref={devourBoltRef} aria-hidden="true">
-          +{devourBolt.attack}/+{devourBolt.health}
+        <div key={devourBolt.key} ref={devourBoltRef} aria-hidden="true">
+          {devourBolt.toUids.map((uid) => <div className="devourbolt" key={uid}>+{devourBolt.attack}/+{devourBolt.health}</div>)}
         </div>
       )}
 

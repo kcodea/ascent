@@ -688,6 +688,7 @@ export const EffectFactoryIdSchema = z.enum([
   'deathrattleSummonHeldFromHand',        // Husk (Season 1): Echo, summon the minion its Avenge got, from hand
   'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
   'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
+  'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, improving per copy played
   'spellBuffAllWound',                    // Bloodletting (Season 1): cast, 1 damage to your minions, then +2/+2 each
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
   'dealtDamageGrantRandomTribe',  // Maestro Lux (2026-09-24): Pummel (N) — the same meter, a random-tribe-minion body
@@ -926,7 +927,9 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): both phases
   'runeWizenedGems',
   // Set 2 runes, owner design 2026-12-10 (Mama Drake Shop-only; the rest both phases)
-  'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony']);
+  'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony',
+  // Season 1 runes (set 6, owner planner 2026-12-21)
+  'runeInsatiability', 'runeGrevlinInc', 'runeDiscoverability', 'runeAggressive', 'runeHornedUp', 'runeArmoredHide', 'runeFated']);
 
 // The reward palette — a discriminated union kept in lockstep with the `QuestReward` type in @game/core.
 export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('kind', [
@@ -994,12 +997,12 @@ export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('k
   z.object({ kind: z.literal('runeSpellEcho'), uses: z.number().int().positive() }).strict(),
   z.object({ kind: z.literal('runeDraconicCuriosity') }).strict(),
   z.object({ kind: z.literal('runeSeasonedLedger'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative(), per: z.number().int().positive() }).strict(),
-  z.object({ kind: z.literal('runeEchoedArrival'), per: z.number().int().positive() }).strict(),
+  z.object({ kind: z.literal('runeEchoedArrival'), per: z.number().int().positive(), firstEachTurn: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('runeSharedSpoils') }).strict(),
   z.object({ kind: z.literal('runeHeavyPayroll'), attack: z.number().int(), health: z.number().int() }).strict(),
   z.object({ kind: z.literal('impAura'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('beastPlayBuff'), attack: z.number().int().positive(), health: z.number().int().positive(), step: z.number().int().nonnegative(), per: z.number().int().positive() }).strict(),
-  z.object({ kind: z.literal('combatFlag'), flag: QuestCombatFlagSchema, amount: z.number().int().nonnegative().optional() }).strict(),
+  z.object({ kind: z.literal('combatFlag'), flag: QuestCombatFlagSchema, amount: z.number().int().nonnegative().optional(), season1: z.boolean().optional() }).strict(),
 z.object({ kind: z.literal('tribeRallySlaughterExtra'), tribe: TribeSchema }).strict(),
 z.object({ kind: z.literal('aleExtraCasts'), amount: z.number().int().positive().optional() }).strict(),
 z.object({ kind: z.literal('questGoldTribeBuff'), tribe: TribeSchema, per: z.number().int().positive(), attack: z.number().int(), health: z.number().int() }).strict(),
@@ -1159,7 +1162,7 @@ z.object({ kind: z.literal('consumeDoubleFirstEachTurn') }).strict(),
   z.object({ kind: z.literal('runeWindowShopping') }).strict(),
   z.object({ kind: z.literal('runeOpenEnrollment') }).strict(),
   z.object({ kind: z.literal('runeShopkeep') }).strict(),
-  z.object({ kind: z.literal('runeTradeIn') }).strict(),
+  z.object({ kind: z.literal('runeTradeIn'), sells: z.number().int().positive().optional() }).strict(),
   z.object({ kind: z.literal('runeRestocking') }).strict(),
   z.object({ kind: z.literal('runeCollector') }).strict(),
   z.object({ kind: z.literal('runeBargainBin') }).strict(),

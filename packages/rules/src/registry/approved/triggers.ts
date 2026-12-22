@@ -2266,4 +2266,20 @@ export const TRIGGERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-18. PARTIAL by choice: a minion that consumes or collapses the STARFORM itself keeps its own authored pull (`starform-pull`) and the old gulp, since no card shatters there. Phones and very large meals draw fewer sparks and less mist. With reduced motion the cards do not move; the pictures and the timing are the same.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shardStream/shard.test.ts', 'packages/ui/src/choreographer/shopMadnessBeats.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-S6-SYMPHONY-01',
+    title: 'Symphony improves by its own +2/+2 for every Symphony played',
+    statement:
+      'Symphony\'s Shout gives 3 random friendly minions of different types +2/+2. Every Symphony played from hand this game improves that by +2/+2, after its own Shout has paid. Gilded doubles the whole amount and counts as one Symphony. '
+      + 'A triggered Shout pays the current amount and does not improve it. Its text shows the current amount. A minion with no type is never picked.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'it improves +2/+2, like other improve effects do, it imprOves by the same amount.' },
+      { kind: 'code', ref: 'packages/core/src/effects/season1Neutral.ts; packages/sim/src/season1Runes.ts symphonyOnPlayed; packages/ui/src/cardText.ts playedTallyText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. The timing follows Conductor (R-CONDUCTOR-PER-PLAYED-01).',
+    contentIds: ['s6_n_symphony'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

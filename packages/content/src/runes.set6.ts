@@ -35,7 +35,119 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
   rune_attacking_gems: { cost: 4 },
   rune_conductor: { cost: 4 },
   rune_unbroken_vein: { cost: 5 },
+  // ── Second planner pass (owner 2026-12-21: "add the changes that we committed to the season 1 branch") ──
+  // Cost only.
+  rune_food_chain: { cost: 3 },
+  rune_shared_pour: { cost: 1 },
+  rune_pack_tactics: { cost: 3 },
+  rune_overflow: { cost: 5 },
+  rune_twilight: { cost: 2 },
+  // Text only (the rule is the shipped one).
+  rune_body_counting: { text: 'Whenever **6** friendly minions die, get a random **Undead** minion.' },
+  // Rule changes. `season1: true` arms the shipped flag under its Season 1 rule (`core/src/season1Runes.ts`).
+  rune_deep_pockets: {
+    text: 'Whenever you spend **10 Gold**, get a random **Dwarf**.',
+    reward: { kind: 'runeThreshold', meter: 'gold', per: 10, grantRandomTribe: 'dwarf' },
+  },
+  rune_high_king: {
+    text: 'Get a **Dwarf King, Brill**.',
+    previewCards: ['s6_dw_brill'],
+    reward: { kind: 'grant', cards: ['dw_brill'] },
+  },
+  rune_echoed_arrival: {
+    text: 'The **first Echo** minion you play each turn triggers its **Echo** when played.',
+    reward: { kind: 'runeEchoedArrival', per: 1, firstEachTurn: true },
+  },
+  rune_golden_handshake: {
+    text: 'When you **Gild** a minion, give your minions **+3/+2** and improve this.',
+    reward: { kind: 'combatFlag', flag: 'runeGoldenHandshake', season1: true },
+  },
+  rune_bastion: {
+    text: '**Start of Combat:** give your 2 left-most minions **Ward**. If they have **Ward**, upgrade it to **Resilient Ward**.',
+    reward: { kind: 'combatFlag', flag: 'runeBastion', season1: true },
+  },
+  rune_bulwark_line: {
+    text: 'When a minion loses **Ward**, give another friendly minion **Ward**. (3 times per turn.)',
+    reward: { kind: 'combatFlag', flag: 'runeBulwarkLine', season1: true },
+  },
+  rune_warm_up: {
+    text: 'Your minions gain **Rally:** gain **1 Gold** next turn.',
+    reward: { kind: 'combatFlag', flag: 'runeWarmUp', season1: true },
+  },
+  rune_grave_tithe: {
+    text: 'Whenever a minion **Rises**, gain **1 Gold** next turn.',
+    reward: { kind: 'combatFlag', flag: 'runeGraveTithe', season1: true },
+  },
+  rune_gravedigger: {
+    text: 'After you destroy a friendly minion in the **Recruit phase**, give your **Undead +3/+4**.',
+    reward: { kind: 'combatFlag', flag: 'runeGravedigger', season1: true },
+  },
+  rune_night_watch: {
+    cost: 2,
+    text: '**Start of Combat:** give all friendly **Spear Wardens Rise**.',
+    reward: { kind: 'combatFlag', flag: 'runeNightWatch', season1: true },
+  },
+  rune_requiem: {
+    text: 'Whenever your **Undead Aura** improves, give your **Undead +1/+1** permanently.',
+    reward: { kind: 'combatFlag', flag: 'runeRequiem', season1: true },
+  },
+  rune_second_wind: {
+    text: 'After a friendly minion **Rises**, give your minions **+3/+2** permanently.',
+    reward: { kind: 'combatFlag', flag: 'runeSecondWind', season1: true },
+  },
+  rune_trade_in: {
+    text: 'When you **Sell 3** minions, your next card purchase is **free**. (Once per turn.)',
+    reward: { kind: 'runeTradeIn', sells: 3 },
+  },
 };
+
+/** The season's BRAND-NEW runes (owner planner board 2026-12-21). `epic` puts one in the Epic forge. */
+const NEW_RUNES: readonly RuneDef[] = [
+  {
+    id: 's6_rune_aggressive', tribes: ['beast'], name: 'Aggressive', cost: 2, sets: ['set6'],
+    text: 'When a friendly **Beast** attacks, deal **1** damage to it and give it **+3/+3**, twice.',
+    reward: { kind: 'combatFlag', flag: 'runeAggressive' },
+  },
+  {
+    id: 's6_rune_armored_hide', tribes: ['beast'], name: 'Armored Hide', cost: 2, sets: ['set6'],
+    text: 'When a friendly **Beast** takes damage, give it **+2/+2**.',
+    reward: { kind: 'combatFlag', flag: 'runeArmoredHide' },
+  },
+  {
+    id: 's6_rune_fated', name: 'Fated', cost: 3, sets: ['set6'],
+    text: 'Whenever you cast a **Shop Spell**, give a minion of each type **+2/+3**.',
+    reward: { kind: 'combatFlag', flag: 'runeFated' },
+  },
+  {
+    // The Discover opens on the pick (`applyQuestReward`); every Shop spell Discovered while it is held arrives cast twice.
+    id: 's6_rune_discoverability', name: 'Discoverability', cost: 2, epic: true, sets: ['set6'],
+    text: '**Discover** a **Shop Spell**. **Discovered Shop Spells** cast **twice**.',
+    reward: { kind: 'combatFlag', flag: 'runeDiscoverability' },
+  },
+  {
+    id: 's6_rune_insatiability', tribes: ['demon'], name: 'Insatiability', cost: 6, epic: true, sets: ['set6'],
+    text: 'Get a **Devour Soul**. Your **Devour Souls** spit stats on an extra friendly minion.',
+    previewCards: ['devour'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['devour'] }, { kind: 'combatFlag', flag: 'runeInsatiability' }] },
+  },
+  {
+    id: 's6_rune_grevlin_inc', tribes: ['demon'], name: 'Grevlin Incorporated', cost: 5, epic: true, sets: ['set6'],
+    text: 'Get a **Grevlin & Co.** They only require **2** sold minions to activate.',
+    previewCards: ['dm_grevlin'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dm_grevlin'] }, { kind: 'combatFlag', flag: 'runeGrevlinInc' }] },
+  },
+  {
+    id: 's6_rune_grim_fate', tribes: ['beast'], name: 'Grim Fate', cost: 3, epic: true, sets: ['set6'],
+    text: 'Get a **Grim** with **Rise**.',
+    previewCards: ['s6_grim'],
+    reward: { kind: 'grant', cards: ['grim'], grantKeywords: ['R'] },
+  },
+  {
+    id: 's6_rune_horned_up', tribes: ['beast'], name: 'Horned Up', cost: 1, epic: true, sets: ['set6'],
+    text: 'When a friendly **Beast** attacks, give all friendly and summoned **Beasts +3 Attack**.',
+    reward: { kind: 'combatFlag', flag: 'runeHornedUp' },
+  },
+];
 
 /**
  * THE UNDERBELLY'S UNDEAD RUNES, on in Season 1 (owner 2026-12-21: "Turn on the undead runes for season 1 that aren't spirit
@@ -54,6 +166,9 @@ export const SEASON1_UNDEAD_RUNE_IDS: readonly string[] = [
   'rune_undying_legion', 'rune_grim_toast',
 ];
 
+/** The season's changed Undead runes come back as their forks, so they leave the include-by-id list. */
+export const SEASON1_INCLUDED_UNDEAD_RUNE_IDS: readonly string[] = SEASON1_UNDEAD_RUNE_IDS.filter((id) => !(id in PATCHES));
+
 /** The base rune ids the season forks: set 6's `runes.exclude` withholds each one. */
 export const SEASON1_FORKED_RUNE_IDS: readonly string[] = Object.keys(PATCHES);
 
@@ -64,7 +179,7 @@ const forkRune = (base: RuneDef): RuneDef => ({
   sets: ['set6'],
 });
 
-/** The forks of the runes in `basic` and in `epic`, each list in its base's forge. Throws if a patched base is missing. */
+/** The forks of the runes in `basic` and in `epic`, each list in its base's forge, then the season's new runes. Throws if a patched base is missing. */
 export function season1RuneForks(basic: readonly RuneDef[], epic: readonly RuneDef[]): { basic: RuneDef[]; epic: RuneDef[] } {
   const out = { basic: [] as RuneDef[], epic: [] as RuneDef[] };
   for (const id of SEASON1_FORKED_RUNE_IDS) {
@@ -74,5 +189,6 @@ export function season1RuneForks(basic: readonly RuneDef[], epic: readonly RuneD
     if (b) out.basic.push(forkRune(b));
     if (e) out.epic.push(forkRune(e));
   }
+  for (const r of NEW_RUNES) out[r.epic ? 'epic' : 'basic'].push(structuredClone(r) as RuneDef);
   return out;
 }

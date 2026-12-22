@@ -550,6 +550,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellDiscoverMinion:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellDiscoverShopSpell:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffPerDragonPlayed:cast': { policy: 'ownBeat', family: 'spellCast' },
+  'factory:shoutBuffDifferentTypes:onPlay': { policy: 'ownBeat', family: 'shout' }, // Symphony (Season 1)
   'factory:spellBuffAllWound:cast': { policy: 'ownBeat', family: 'spellCast' }, // Bloodletting (Season 1): the hits, their reactions, then the +2/+2
   'factory:spellBuffRandomFriendlies:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffRandomPerTribe:cast': { policy: 'ownBeat', family: 'spellCast' },
@@ -655,6 +656,33 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:triggerAdjacentOrbits:onPlay': { policy: 'ownBeat', family: 'shout' },
 
   // ── RUNES — bucketed by reward mechanics ──
+  'rune:s6_rune_aggressive:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_armored_hide:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_bastion:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_body_counting:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_bulwark_line:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_fated:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_food_chain:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_golden_handshake:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_grave_tithe:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_gravedigger:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_horned_up:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_night_watch:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_overflow:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_pack_tactics:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_requiem:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_second_wind:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_twilight:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_warm_up:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_discoverability:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
+  'rune:s6_rune_grevlin_inc:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
+  'rune:s6_rune_insatiability:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
+  'rune:s6_rune_deep_pockets:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_echoed_arrival:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_shared_pour:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_trade_in:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_grim_fate:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_high_king:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
   'rune:s6_rune_menagerie_set2:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 Menagerie: five minions to hand
   'rune:rune_abomination:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_megamimed:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Duos rune: a Megamimic to hand

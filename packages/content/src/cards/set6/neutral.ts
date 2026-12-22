@@ -42,6 +42,9 @@ export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
   }),
 ];
 
+/** Symphony's run-wide improvement: a `cardBuffs` key that is no card id (Grim's tally shape). */
+export const S6_SYMPHONY_TALLY = 's6_n_symphony_played';
+
 export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
   {
     // SUBJECT 1 (owner planner 2026-12-21, planner n_mxup1gb65uu3a): All types, Charge. "This minion only gains stats when
@@ -76,5 +79,21 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     effects: [{ on: 'onDamaged', do: 'onDamagedReflectRandomEnemies', params: { count: 1, goldenCount: 2 } }],
     text: '**Taunt.** When this minion takes damage, deal it to a random enemy. **(Once per combat)**',
     goldenText: '**Taunt.** When this minion takes damage, deal it to **2** random enemies. **(Once per combat)**',
+  },
+  {
+    // SYMPHONY (owner planner 2026-12-21, planner n_mxy3a34414z4h). 3 random friendly minions of different types. "Improves for
+    // every Symphony played this game": by the same +2/+2 (owner: "like other improve effects do, it improves by the same
+    // amount"), once per copy PLAYED from hand, after its own Shout, the Conductor rule (R-CONDUCTOR-PER-PLAYED-01), so a
+    // Shout re-fire never grows it. Gilded doubles the whole grant. Live value: `playedTallyText` (cardText.ts).
+    id: 's6_n_symphony',
+    name: 'Symphony',
+    tribe: 'neutral',
+    tier: 3,
+    attack: 3,
+    health: 3,
+    keywords: [],
+    effects: [{ on: 'onPlay', do: 'shoutBuffDifferentTypes', params: { count: 3, attack: 2, health: 2, step: 2, playedTally: S6_SYMPHONY_TALLY } }],
+    text: '**Shout:** give **3** minions of different types **+2/+2**. Improves for every Symphony played this game.',
+    goldenText: '**Shout:** give **3** minions of different types **+4/+4**. Improves for every Symphony played this game.',
   },
 ];

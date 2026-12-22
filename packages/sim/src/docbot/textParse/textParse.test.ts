@@ -292,7 +292,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // Isaac, Livapool, Charlie, Eugie, Danny, Soulminer, Theo, Fatecarver, Subject 1, Revenant, Black Ice, Chelseagrin, Gallows,
 // Gulaag, Husk, Waster), each driven in its tribe's packages/sim/src/season1*.test.ts. 325 of 1452 is 22.4%.
 // 325 -> 326 (2026-12-21): Season 1's Menagerie, "a random minion of each type in this game" (packages/sim/src/season1Runes.test.ts).
-const UNRESOLVED_CAP = 326;
+// 326 -> 339 (2026-12-21): Season 1's second planner pass, 13 more runes and cards in wording the grammar does not parse
+// (Symphony and the changed and new runes), each driven in packages/sim/src/season1RuneRules.test.ts.
+const UNRESOLVED_CAP = 339;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

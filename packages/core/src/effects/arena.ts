@@ -484,7 +484,7 @@ export function randomClaimOrder<T>(rng: Rng, pool: readonly T[]): T[] {
 /** "A minion of each type" out of `pool`, picked at random (Fatecarver, Furlboggen, Paragon, Standard Bearer; the recruit
  *  twin is `onePerTribeTargets`) and returned in board order, so the grants still land left to right: an All-types body always takes its OWN slot, a dual-tribe body fills both of its slots, and a
  *  body whose types are all taken (or that has none) is skipped. */
-function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): ArenaBody[] {
+export function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): ArenaBody[] {
   const out = new Set<ArenaBody>();
   const seen = new Set<string>();
   for (const f of randomClaimOrder(arena.rng(), pool)) {

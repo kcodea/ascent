@@ -6,6 +6,7 @@ import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../ra
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
+import { SEASON1_NEUTRAL_EFFECTS, playedTallyBonus } from './season1Neutral'; // Season 1 Symphony
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from './season1Spells'; // Season 1 spells (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
@@ -435,6 +436,13 @@ function friendlyTribeHit(ctx: CombatContext, self: Minion, params: Record<strin
   if (!p?.minion || p.minion.side !== self.side || (p.amount ?? 1) <= 0) return false;
   const tribe = str(params.tribe) || 'beast';
   return combatArena(ctx, self).isTribe(p.minion, tribe);
+}
+
+/** One body takes `damage`, then gains +health and +attack, through `woundAll` (R-WOUND-01: never lethal when `health` is
+ *  at least `damage`; the damage-taken watchers answer the hit). Rune of Aggressive (Season 1). */
+export function woundThenBuffCombat(ctx: CombatContext, m: Minion, damage: number, attack: number, health: number, source: string): void {
+  const arena = combatArena(ctx, m);
+  arena.tick(() => arena.woundAll([m], damage, health, attack > 0 ? () => { ctx.buff(m, attack, 0, source); } : undefined));
 }
 
 /** Season 1 Grim: the per-death step its `cardDeathScaler` marker adds to the `tally` key (0 when the card has none). */
@@ -5962,6 +5970,15 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Griff's passive marker, never dispatched: combat's death site (`handSummonOnDeath`, simulate.ts) scans the HAND
    *  for it. Declared here so the card stays data-driven and a Griff on the board resolves to a no-op. */
   handSummonOnTribeDeath: () => {},
+
+  /** Symphony (Season 1), a combat Shout replay: combat-only, at the run's current improvement. */
+  shoutBuffDifferentTypes: (ctx, self, params) => {
+    if (self.dead) return;
+    const key = str(params.playedTally);
+    const run = key ? ctx.cardBuffOf?.(key, self.side) : undefined;
+    const bonus = playedTallyBonus(params, run ? { [key]: run } : undefined);
+    SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(combatArena(ctx, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
+  },
 
   // ── SEASON 1 BEASTS (owner planner 2026-12-21, set 6): combat halves of `SEASON1_BEAST_EFFECTS` ──
   /** Spinetail (a combat Shout replay): 1 damage to your minions, then +1/+1 each (never lethal), combat-only. */

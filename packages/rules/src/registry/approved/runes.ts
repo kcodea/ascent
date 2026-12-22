@@ -4118,4 +4118,57 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: ['s6_rune_menagerie_set2'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-S6-RUNE-RULES-01',
+    title: 'The runes Season 1 changes',
+    statement:
+      'Season 1 only; every other set keeps its own version. Deep Pockets: every 10 Gold spent gets a random Dwarf, with no per-turn limit. High King: gets a Dwarf King, Brill, and changes nothing else. '
+      + 'Echoed Arrival: the first Echo minion played each turn triggers its Echo. Golden Handshake: a Gild gives your minions +3/+2, and each Gild improves that by +3/+2 for the rest of the game, combat Gilds included. '
+      + 'Bastion: at Start of Combat the 2 left-most minions gain Ward, and one that already has Ward gains Resilient Ward. Bulwark Line: a lost Ward gives a random other friendly minion without a Ward one, 3 times per combat. '
+      + 'Warm-Up: your minions have Rally: gain 1 Gold next turn. Grave Tithe: each Rise gives 1 Gold next turn. Gravedigger gives +3/+4. Night Watch: at Start of Combat every friendly Spear Warden gains Rise. '
+      + 'Requiem has no limit. Second Wind: a Rise gives all of your minions +3/+2 permanently. Trade-In: the 3rd minion sold in a turn makes the next card bought free, once per turn; the charge waits if it is not used. '
+      + 'Grave Tithe, Gravedigger, Second Wind, Requiem, Warm-Up and Golden Handshake work in the Shop too. Each copy held pays again.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21; the rule texts are the owner\'s on the Location Builder board', quote: 'go ahead and add the changes that we committed to the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts PATCHES; packages/core/src/season1Runes.ts; packages/core/src/combat/simulate.ts s1Rune; packages/sim/src/season1Runes.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Builder readings the owner has not confirmed: a Trade-In charge carries to the next turn; Bulwark Line picks its minion at random.',
+    contentIds: ['s6_rune_deep_pockets', 's6_rune_high_king', 's6_rune_echoed_arrival', 's6_rune_golden_handshake', 's6_rune_bastion', 's6_rune_bulwark_line', 's6_rune_warm_up', 's6_rune_grave_tithe', 's6_rune_gravedigger', 's6_rune_night_watch', 's6_rune_requiem', 's6_rune_second_wind', 's6_rune_trade_in'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-NEW-RUNES-01',
+    title: 'The runes Season 1 adds',
+    statement:
+      'Aggressive: a friendly Beast that attacks takes 1 damage and gains +3/+3, twice, and is never killed by it. Armored Hide: a friendly Beast that takes damage gains +2/+2. '
+      + 'Horned Up: a friendly Beast that attacks gives all friendly and summoned Beasts +3 Attack. Fated: each Shop spell cast gives one random friendly minion of each type +2/+3. '
+      + 'Discoverability: Discover a Shop spell; every Shop spell Discovered while it is held casts twice, and the offer shows it. Insatiability: get a Devour Soul; a Devour Soul also gives the full stats to one more friendly minion. '
+      + 'Grevlin Incorporated: get a Grevlin & Co.; yours need 2 Sells. Grim Fate: get a Grim with Rise. The four stat runes work in the Shop and in combat, permanent in the Shop and for the fight in combat. Each copy held pays again.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21; the rule texts are the owner\'s on the Location Builder board', quote: 'go ahead and add the changes that we committed to the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts NEW_RUNES; packages/core/src/combat/simulate.ts; packages/sim/src/season1Runes.ts; packages/sim/src/discoverPick.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. In the Shop, a Beast attacking means its Rally firing.',
+    contentIds: ['s6_rune_aggressive', 's6_rune_armored_hide', 's6_rune_horned_up', 's6_rune_fated', 's6_rune_discoverability', 's6_rune_insatiability', 's6_rune_grevlin_inc', 's6_rune_grim_fate'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-FORK-RUNE-01',
+    title: 'A Season 1 rune counts and lights up like the rune it replaces',
+    statement:
+      'A Season 1 version of a shipped rune pulses its own badge when it fires, shows its counter, and a second copy pays twice, exactly like the shipped rune.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'go ahead and add the changes that we committed to the season 1 branch' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts heldRuneId, procRuneId; packages/sim/src/runeDup.ts runeStacksOf; packages/ui/src/runeTally.ts' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-21. These three helpers compared exact ids, so a Season 1 rune that reused a shipped rune\'s code missed its badge pulse, its counter and its second copy.',
+    contentIds: [],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts', 'packages/ui/src/season1RunesText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

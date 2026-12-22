@@ -5,6 +5,7 @@ import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunT
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
+import { grevlinIncOnAcquire, tradeInOnSale } from './season1Runes'; // Season 1 runes (2026-12-21)
 import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandDue, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientTradesNewShop, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
 import { ancientSotSource } from './ancients'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { ancientInvestmentPassive, ancientInvestmentTime, ancientRunInvestmentTime, ancientInvestmentDiscovers, ancientRunInvestmentGenesis, ancientOnTripleReward, ancientOnDiscoverPick } from './ancients'; // Braum
@@ -448,6 +449,8 @@ function rulePrice(s: RunState, offer: { cardId: string; cost?: number; starform
 function spendFreeCard(s: RunState, wasFree: boolean): void {
   if (!wasFree || !(s.nextCardFree ?? 0)) return;
   s.nextCardFree = Math.max(0, (s.nextCardFree ?? 0) - 1);
+  // Season 1 Trade-In arms the same charge: its own are spent (and credited) first.
+  if (s.tradeInFree) { s.tradeInFree = s.tradeInFree > 1 ? s.tradeInFree - 1 : undefined; procRuneId(s, 'rune_trade_in'); return; }
   procRuneId(s, 'rune_festival_wages');
 }
 
@@ -1668,7 +1671,7 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     syncStarDestroyer(next);
     // Set 3 batch 2 rune-graft tripwire: every arrival path stamps the Endless March / Last Tool grafts inline;
     // this sweep catches the ones that do not (a Discover, a conjure, a restored displaced body …).
-    if (next.runeEndlessMarch || next.runeLastTool || next.questFlags?.runeRankAndFile || next.questFlags?.runeEchoingKobolds || next.questFlags?.runeAggressiveGolems || next.questFlags?.runeStellarEchoes || ancientRallyGoldGraft(next) || ancientGildedEchoGraft(next) || next.questFlags?.runeImpLegion) {
+    if (next.runeEndlessMarch || next.runeLastTool || next.questFlags?.runeRankAndFile || next.questFlags?.runeEchoingKobolds || next.questFlags?.runeAggressiveGolems || next.questFlags?.runeStellarEchoes || next.questFlags?.runeWarmUp || ancientRallyGoldGraft(next) || ancientGildedEchoGraft(next) || next.questFlags?.runeImpLegion) {
       for (const c of [...next.board, ...next.hand]) applyRuneGrafts(next, c);
     }
     // RUNE OF THE SOUL FURNACE (Set 3 design pass): the Aura's derived Health term follows the Aura Attack at every
@@ -6371,6 +6374,8 @@ function settleCombat(s: RunState, result: CombatResult): void {
   }
   // Warm-Up (Set 2 batch, 2026-11-12): the side-wide Pummel tally comes home (its payout already banked live).
   if (s.questFlags?.runeWarmUp && result.playerShoutCarry?.warmUpDealt !== undefined) s.runeWarmUpDealt = result.playerShoutCarry.warmUpDealt;
+  // Season 1 Golden Handshake: a combat Gild improved it for the rest of the game.
+  if (s.questFlags?.runeGoldenHandshake && result.playerShoutCarry?.season1HandshakeImproves !== undefined) s.season1HandshakeImproves = result.playerShoutCarry.season1HandshakeImproves;
   // RUNE OF SEQUENCING: the fight advanced the run's ONE sequence (and already paid its copies through
   // `playerHandGrants`); only the final sequence comes home, so the next Shop continues it with no double count.
   if (s.questFlags?.runeSequencing && result.playerShoutCarry?.runeSequence) s.runeSequence = [...result.playerShoutCarry.runeSequence];
@@ -6650,6 +6655,7 @@ function advanceCombat(s: RunState): void {
   s.restockUsedThisTurn = false;
   s.bargainBinUsedThisTurn = false;
   s.tradeInTribe = undefined;
+  if (s.runeEchoedArrival?.firstEachTurn) s.runeEchoedArrival = { ...s.runeEchoedArrival, tick: 0 }; // Season 1: the new turn's first Echo minion
   s.collectorBoughtThisTurn = []; // Rune of the Collector: "3 minions in one turn" counts afresh (balance 9/23)
   s.consumeDoubleUsedThisTurn = false; // Bottomless Banquet re-arms each turn
   s.spellMultMark = 0; // Orivax: a new turn re-arms at the turn's first spell
@@ -8070,7 +8076,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       };
       break;
     case 'runeEchoedArrival':
-      s.runeEchoedArrival = { per: r.per, tick: s.runeEchoedArrival?.tick ?? 0 };
+      s.runeEchoedArrival = { per: r.per, tick: s.runeEchoedArrival?.tick ?? 0, ...(r.firstEachTurn ? { firstEachTurn: true } : {}) };
       break;
     case 'runeSharedSpoils':
       s.runeSharedSpoils = true;
@@ -8113,6 +8119,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       //    many times (see `flagCopies` + `runeAvenge`).
       const add = (prev: number | undefined, amount: number): number => (prev ?? 0) + amount;
       s.flagCopies ??= {};
+      if (r.season1) s.season1Runes = { ...(s.season1Runes ?? {}), [r.flag]: true }; // set 6: this flag runs its Season 1 rule
       if (r.flag === 'oldHunt') s.questFlags.oldHunt = add(s.questFlags.oldHunt, r.amount ?? 0);
       else if (r.flag === 'sharedCircuit') s.sharedCircuitWard = add(s.sharedCircuitWard, r.amount ?? 0); // amount = Mechs warded at SoC
       else if (r.flag === 'pitWithoutEnd') s.pitWithoutEndImps = add(s.pitWithoutEndImps, r.amount ?? 0); // amount = Imps on board wipe
@@ -8158,7 +8165,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       s.flagCopies[r.flag] = (s.flagCopies[r.flag] ?? 0) + 1;
       // Set 3 rune batch 3: the two AURA-STYLE grafts (Echoing Kobolds, Aggressive Golems) land on every body the
       // run already holds, board and hand; later arrivals are stamped at their arrival + the action-boundary sweep.
-      if (r.flag === 'runeEchoingKobolds' || r.flag === 'runeAggressiveGolems' || r.flag === 'runeStellarEchoes' || r.flag === 'runeImpLegion' || r.flag === 'runeRankAndFile') for (const c of [...s.board, ...s.hand]) applyRuneGrafts(s, c);
+      if (r.flag === 'runeEchoingKobolds' || r.flag === 'runeAggressiveGolems' || r.flag === 'runeStellarEchoes' || r.flag === 'runeImpLegion' || r.flag === 'runeRankAndFile' || r.flag === 'runeWarmUp') for (const c of [...s.board, ...s.hand]) applyRuneGrafts(s, c);
       // SHOP MADNESS (Set 2 Basic, owner 2026-11-13): "Minions in your Shop have +3/+3" is the permanent run-wide Shop
       // buff (every offer now and every one that enters later, per copy taken); "always 6 minions" fills the row now.
       // DEEP BOND: a Mountainbond already past the new 5 (it was counting to 8) keeps its progress just short of a payout,
@@ -8169,6 +8176,8 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
           if (season1ForkBase(c.cardId) === BRILL_ID && (c.goldTick ?? 0) >= HIGH_KING_EVERY) c.goldTick = HIGH_KING_EVERY - 1; // a Season 1 fork too
         }
       }
+      if (r.flag === 'runeGrevlinInc') grevlinIncOnAcquire(s);
+      if (r.flag === 'runeDiscoverability') queueDiscover(s, { kind: 'spell' }); // the pick itself casts twice too
       if (r.flag === 'runeDeepBond') {
         for (const c of [...s.board, ...s.hand]) {
           if (c.cardId === MOUNTAINBOND_ID && (c.goldTick ?? 0) >= DEEP_BOND_EVERY) c.goldTick = DEEP_BOND_EVERY - 1;
@@ -8567,7 +8576,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
     case 'runeStrangeCaravan': s.runeStrangeCaravan = true; break; // Start of Turn: uncontrolled-type minion
     case 'runeWindowShopping': s.runeWindowShopping = true; break; // first 3 Refreshes each turn are free
     case 'runeOpenEnrollment': s.runeOpenEnrollment = true; break; // Refresh offers an extra dominant-type minion
-    case 'runeTradeIn': s.runeTradeIn = true; break;             // first sale → next minion of that type −1 Gold
+    case 'runeTradeIn': if (r.sells) s.runeTradeInSells = r.sells; else s.runeTradeIn = true; break;             // first sale → next minion of that type −1 Gold
     case 'runeRestocking': s.runeRestocking = true; break;       // first buy refills its slot with a 2-Gold minion
     case 'runeCollector': s.runeCollector = true; break;         // 3 types bought → Discover one of them
     case 'runeBargainBin': s.runeBargainBin = true; break;       // first Refresh fills the Shop with 1-Gold minions
@@ -8738,6 +8747,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
         fireOnSell(s, sold);
         s.soldThisTurn = [...(s.soldThisTurn ?? []), sold.cardId];
         fireOnMinionSold(s, sold);
+        tradeInOnSale(s);
       }
       break;
     }
@@ -9428,6 +9438,13 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeSharpenedMugs: f?.runeSharpenedMugs,         // a Dwarf's Attack gain also gives +3 Health
     runeSymphony: f?.runeSymphony,                   // your Conductors trigger twice
     runeGriffsNest: f?.runeGriffsNest,               // Griff's Nest: a Griff in hand can be summoned twice per combat
+    // ── Season 1 runes (set 6, 2026-12-21) ──
+    season1Runes: s.season1Runes ? { ...s.season1Runes } : undefined, // the shipped flags under their Season 1 rule
+    season1HandshakeImproves: f?.runeGoldenHandshake && s.season1HandshakeImproves ? s.season1HandshakeImproves : undefined,
+    runeAggressive: f?.runeAggressive,               // an attacking Beast: 1 damage and +3/+3, twice
+    runeHornedUp: f?.runeHornedUp,                   // a Beast's attack: friendly and summoned Beasts +3 Attack
+    runeArmoredHide: f?.runeArmoredHide,             // a damaged Beast: +2/+2
+    runeFated: f?.runeFated,                         // a Shop spell cast: a minion of each type +2/+3
     runeWizenedGems: f?.runeWizenedGems,             // Set 2 + 3 Basic: every 3 Shop spells, Rubies +1/+1 and a Ruby
     runeWizenedGemsTick: f?.runeWizenedGems && s.runeWizenedGemsTick ? s.runeWizenedGemsTick : undefined, // ...the running count
   };

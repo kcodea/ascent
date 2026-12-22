@@ -1209,6 +1209,7 @@ export type EffectFactoryId =
   | 'deathrattleSummonHeldFromHand' // Husk (Season 1 Undead): Echo, summon a copy of each minion its Avenge got this fight, from hand (combat; the Spirit hand-summon path)
   | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
   | 'tauntWhileWarded' // Black Ice: passive marker read by the combat sim on every Ward change (`shield` / `shieldUp` / a granted Ward): while Warded this has Taunt, and the Taunt it gave goes when the Ward breaks
+  | 'shoutBuffDifferentTypes' // Symphony (Season 1): Shout, `count` random friendly minions of different types +attack/+health, plus the run's `playedTally` (`step` per copy played); golden x2. Both phases
   | 'spellBuffAllWound' // Bloodletting (Season 1 Beast spell, owner planner 2026-12-21): cast, deal `damage` to every friendly minion, then +attack/+health each (spell power folds in) through `woundAll` (never lethal). Both phases
   // ── DUOS-ONLY CARDS (owner design 2026-10-30): the team primitives (`sim/duosTeam.ts`, R-DUOS-CARDS-01) ──
   | 'teamGainMaxGold' // you AND your teammate gain +amount max Gold (Richmond). Both phases (combat carries it back)
@@ -1764,7 +1765,8 @@ export type QuestReward =
    */
   | { kind: 'runeSeasonedLedger'; attack: number; health: number; per: number }
   /** Rune of Echoed Arrival: every `per`-th Echo (Deathrattle) minion you play triggers its Echo on arrival. */
-  | { kind: 'runeEchoedArrival'; per: number }
+  // `firstEachTurn` (Season 1): only the first Echo minion played each turn, `per` unused.
+  | { kind: 'runeEchoedArrival'; per: number; firstEachTurn?: boolean }
   /** Rune of Shared Spoils: a stat gain on your left-most Dwarf is mirrored onto your right-most Dwarf. */
   | { kind: 'runeSharedSpoils' }
   /** Rune of Heavy Payroll: whenever a DWARF arrives in your hand, your left-most minion gains +A/+H. */
@@ -1777,7 +1779,8 @@ export type QuestReward =
   | { kind: 'beastPlayBuff'; attack: number; health: number; step: number; per: number }
   // Arm a run-wide combat modifier consumed by `simulate()` (see QuestCombatMods): Blood Trail, Echoing Coop,
   // Law of Teeth, The Old Hunt. `amount` parameterizes the flag where it needs a magnitude (Old Hunt's aura step).
-  | { kind: 'combatFlag'; flag: QuestCombatFlag; amount?: number }
+  // `season1` (set 6): the flag's SEASON 1 rule instead of the shipped one (core/src/season1Runes.ts).
+  | { kind: 'combatFlag'; flag: QuestCombatFlag; amount?: number; season1?: boolean }
   /** "Your <tribe> Rallies and Slaughters trigger an additional time" — the tribe-scoped twin of the Beast-only
    *  `lawOfTeeth` flag, so any tribe's version is data rather than a new hard-coded flag. */
   | { kind: 'tribeRallySlaughterExtra'; tribe: Tribe }
@@ -1957,7 +1960,8 @@ export type QuestReward =
   | { kind: 'runeWindowShopping' }  // your first 4 Refreshes each turn are free
   | { kind: 'runeOpenEnrollment' }  // after you Refresh, the Shop offers an extra minion of your most common type
   | { kind: 'runeShopkeep' }        // reduce your Shop's upgrade cost by 3; End of Turn: repeat
-  | { kind: 'runeTradeIn' }         // after your first sale each turn, your next minion of that type costs 1 less
+  // `sells` (Season 1): the `sells`-th minion sold in a turn makes the next card bought free, once per turn, instead.
+  | { kind: 'runeTradeIn'; sells?: number }         // after your first sale each turn, your next minion of that type costs 1 less
   | { kind: 'runeRestocking' }      // the first minion you buy each turn refills its slot with a same-Tier 1-Gold minion
   | { kind: 'runeCollector' }       // buy 3 different types in a turn → Discover a minion of one of them (once/turn)
   | { kind: 'runeBargainBin' }      // your first Refresh each turn fills the Shop with 1-Gold minions that sell for 0
@@ -2440,7 +2444,13 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // buff 3 Dwarves; goodBoy = your Kennelmasters also give Health; sharpenedMugs = a Dwarf's Attack gain also gives it +3
   // Health; symphony = your Conductors trigger twice (all both phases); mamaDrake = a Shop spell cast gives your minions
   // +4 Health (Shop-only, like the Runic Hoard).
-  | 'runeEarthquaking' | 'runeWalkThePlank' | 'runeGoodBoy' | 'runeMamaDrake' | 'runeSharpenedMugs' | 'runeSymphony';
+  | 'runeEarthquaking' | 'runeWalkThePlank' | 'runeGoodBoy' | 'runeMamaDrake' | 'runeSharpenedMugs' | 'runeSymphony'
+  // SEASON 1 runes (set 6, owner planner 2026-12-21; core/src/season1Runes.ts). insatiability = your Devour Souls feed one more
+  // minion; grevlinInc = your Grevlin & Co. trigger every 2 Sells; discoverability = Discovered Shop spells cast twice (all
+  // Shop-only). aggressive = an attacking Beast takes 1 damage and gains +3/+3, twice; hornedUp = a Beast attack gives all
+  // friendly and summoned Beasts +3 Attack; armoredHide = a damaged Beast gains +2/+2; fated = a Shop spell gives a minion of
+  // each type +2/+3 (all both phases).
+  | 'runeInsatiability' | 'runeGrevlinInc' | 'runeDiscoverability' | 'runeAggressive' | 'runeHornedUp' | 'runeArmoredHide' | 'runeFated';
 /** Quest-armed combat modifiers threaded into `simulate()` (one trailing options arg). Beast quest capstones +
  *  greaters live here so the pure combat engine can honor them without new positional params per flag. */
 export interface QuestCombatMods {
@@ -3439,6 +3449,18 @@ export interface QuestCombatMods {
   runeSymphony?: boolean;
   /** Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get
    *  a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`). */
+  /** SEASON 1 (set 6): the shipped flags this side holds under their Season 1 rule (core/src/season1Runes.ts). */
+  season1Runes?: Readonly<Record<string, boolean>>;
+  /** Season 1 Golden Handshake: how many times it has improved this game, going into the fight. */
+  season1HandshakeImproves?: number;
+  /** Aggressive (Season 1): an attacking friendly Beast takes 1 damage and gains +3/+3, twice. */
+  runeAggressive?: boolean;
+  /** Horned Up (Season 1): a friendly Beast's attack gives all friendly and summoned Beasts +3 Attack this fight. */
+  runeHornedUp?: boolean;
+  /** Armored Hide (Season 1): a friendly Beast that takes damage gains +2/+2 this fight. */
+  runeArmoredHide?: boolean;
+  /** Fated (Season 1): a Shop spell cast gives a random friendly minion of each type +2/+3 this fight. */
+  runeFated?: boolean;
   runeWizenedGems?: boolean;
   /** Wizened Gems: the running count (0-2) going INTO the fight (the run's `runeWizenedGemsTick`). */
   runeWizenedGemsTick?: number;
@@ -4931,6 +4953,8 @@ export interface ShoutCarry {
   wizenedGemsTick?: number;
   /** Warm-Up (Set 2 batch, 2026-11-12): the side's lifetime Pummel tally after this fight (settle writes it back). */
   warmUpDealt?: number;
+  /** Season 1 Golden Handshake: its improve count after this fight, set only when a combat Gild moved it. */
+  season1HandshakeImproves?: number;
 }
 
 export interface CombatContext {

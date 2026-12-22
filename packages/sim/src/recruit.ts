@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { SEASON1_RUNES, SEASON1_NEUTRAL_EFFECTS, playedTallyBonus, soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -48,12 +48,13 @@ import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeilin
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
 import { captureShopStir } from './shopStir';
-import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, heldRuneId, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
 import { runeStacksOf } from './runeDup';
 import * as cascadesDD from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
+import { armoredHideOnShopDamaged, beastAttackRunesShop, fatedOnShopSpell, graveTitheOnShopRise, insatiabilityExtras, minionSoldEvery, s1RuneHeld, season1SocReplays, secondWindOnShopRise, symphonyOnPlayed, tradeInOnSale, warmUpRallyGold } from './season1Runes'; // Season 1 runes (2026-12-21)
 import { wasterShopGain } from './season1Undead'; // Season 1 Undead (2026-12-21)
 import { defiantWingsShop, openTreasuryOnBuy, spellFedScalesOnCast, whisperCastShop } from './dragonRunesBasic';
 import { discoverOptionCount, goldenHandshakeOnGild, piggyBankTick, shieldWallShop } from './set2RunesBasicNeutral';
@@ -308,6 +309,7 @@ export function fireShopDamaged(state: RunState, victim: BoardCard, amount: numb
       );
     }
   }
+  armoredHideOnShopDamaged(state, victim); // Season 1 rune, after the board's own reactions (combat's order)
 }
 
 /** Bank a keyword on board minion `card` for the NEXT combat only (Last Stand, Field Maneuvers, Season 1's Poop):
@@ -332,6 +334,8 @@ function cursorRngOf(state: RunState): Rng {
   return cursorRng;
 }
 
+/** The Shop arena, for the rune modules (`season1Runes.ts`). */
+export const shopArenaFor = (state: RunState, self: BoardCard): EffectArena => shopArena(state, self);
 function shopArena(state: RunState, self: BoardCard): EffectArena {
   const cursorRng = cursorRngOf(state);
   return {
@@ -2508,6 +2512,7 @@ export function runeExtraCasts(state: RunState, def: CardDef, card?: Pick<BoardC
     if (state.lastCallArmed) runes.push(LAST_CALL_ID);
   }
   if ((card?.extraCasts ?? 0) > 0 && (state.ownedRunes ?? []).includes('rune_astral_draft')) runes.push('rune_astral_draft');
+  if ((card?.extraCasts ?? 0) > 0 && state.questFlags?.runeDiscoverability && !runes.includes('rune_astral_draft')) runes.push('s6_rune_discoverability');
   if (season1ForkBase(def.id) === 'veinstorm' && (state.runeStormingVeins ?? 0) > 0) runes.push('rune_storming_veins');
   // Double Tap's extra cast is the RUNE's cast (its node on the rail, the rune flourish), like the repeat runes above.
   if (doubleTapCastMult(state, !!def.target) > 1) runes.push(DOUBLE_TAP_ID);
@@ -2518,7 +2523,7 @@ export function runeExtraCasts(state: RunState, def: CardDef, card?: Pick<BoardC
   for (const id of runes) {
     off.delete(id);
     const now = spellCastsWithout(state, def, card, off);
-    if (now > prev) out.push({ runeId: id, count: now - prev });
+    if (now > prev) out.push({ runeId: heldRuneId(state, id), count: now - prev });
     prev = now;
   }
   return out;
@@ -3100,6 +3105,7 @@ export function countRubyAsShopSpell(state: RunState, rubyDef: CardDef, casts: n
   for (let i = 0; i < casts; i++) {
     fireShopSpellCastRunes(state); // Spellstone audit 2026-09-23: the per-cast Shop-spell RUNES hear the Ruby too
     fireRunicHoard(state, 1); // Runic Hoard pays on Shop spells only (2026-12-01); a Spellstone Ruby counts as one
+    fatedOnShopSpell(state); // Fated (Season 1), the same way
     for (const card of [...state.board]) {
       const def = CARD_INDEX[card.cardId];
       if (!def) continue;
@@ -5313,7 +5319,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (payload.minion !== self) return;
     const before = ctx.state.bonusEmbersNextTurn ?? 0;
     ARENA_EFFECTS.rallyGoldNextTurn(shopArena(ctx.state, self), params);
-    noteTradesRallyGold(ctx.state, (ctx.state.bonusEmbersNextTurn ?? 0) - before);
+    const warmUp = warmUpRallyGold(ctx.state); // Season 1 Warm-Up's share is the rune's, the rest is Tradesman's
+    if (warmUp > 0) procRuneId(ctx.state, 'rune_warm_up');
+    noteTradesRallyGold(ctx.state, (ctx.state.bonusEmbersNextTurn ?? 0) - before - warmUp);
   },
   // Rune of Aggressive Golems' graft (2026-09-25): a Shop Rally replay (Lasting Cadence, the rally runes) fires it
   // too, and a Shop buff is permanent.
@@ -6668,10 +6676,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  solo Grevlin plays and replays exactly as before. The gains, `onConsume` and the `shopEaten` record (the
    *  consume presentation) all land on the chosen eater through `consumeShopMinion`. */
   minionSoldConsumeRightmost: (ctx, self, params) => {
-    const every = Math.max(1, num(params.count, 3));
+    const every = minionSoldEvery(self.cardId, Math.max(1, num(params.count, 3)), !!ctx.state.questFlags?.runeGrevlinInc);
     const progress = (self.soldProgress ?? 0) + 1;
     self.soldProgress = progress % every;
     if (progress < every) return;
+    if (every < num(params.count, 3)) procRuneId(ctx.state, 's6_rune_grevlin_inc');
     const eats = Math.floor(progress / every) * gold(self);
     for (let e = 0; e < eats; e++) {
       const i = rightmostShopMinion(ctx.state);
@@ -9478,6 +9487,12 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     ARENA_EFFECTS.deathrattleBuffTribe(shopArena(ctx.state, self), params);
   },
 
+  /** Symphony (Season 1): 3 random friendly minions of different types, at the run's current improvement. */
+  shoutBuffDifferentTypes: (ctx, self, params) => {
+    const bonus = playedTallyBonus(params, ctx.state.cardBuffs);
+    SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(shopArena(ctx.state, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
+  },
+
   /** Deathrattle: buff the carry (+atk/+hp) — "random" friend out of combat. */
   deathrattleBuffRandom: (ctx, self, params) => {
     const friends = ctx.state.board.filter((c) => c !== self);
@@ -11006,7 +11021,16 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const recipient = board[rng.int(board.length)]!;
     ctx.state.rngCursor = rng.state();
     addBuff(recipient, 'Devour Soul', attack, health);
-    ctx.state.devourFx = { toUid: recipient.uid, attack, health };
+    // INSATIABILITY (Season 1): each copy feeds one more friendly minion, a different one each time.
+    const alsoTo: string[] = [];
+    const rest = board.filter((c) => c !== recipient);
+    for (let k = insatiabilityExtras(ctx.state); k > 0 && rest.length > 0; k--) {
+      const more = rest.splice(rng.int(rest.length), 1)[0]!;
+      addBuff(more, 'Devour Soul', attack, health);
+      alsoTo.push(more.uid);
+    }
+    if (alsoTo.length > 0) { ctx.state.rngCursor = rng.state(); procRuneId(ctx.state, 's6_rune_insatiability'); }
+    ctx.state.devourFx = { toUid: recipient.uid, attack, health, ...(alsoTo.length > 0 ? { alsoTo } : {}) };
   },
 
   /** Lantern Light — give the target +Tier/+Tier (your current Tavern Tier), PLUS the run's spell power on
@@ -13989,6 +14013,7 @@ export function settleMinionSale(state: RunState, sold: BoardCard): void {
     for (const c of state.board) addBuff(c, "Seller's Market", smStats.attack * sm, smStats.health * sm);
   }
   // Rune of Trade-In: your FIRST sale each turn arms a 1-Gold discount on your next minion of that TYPE.
+  tradeInOnSale(state); // the Season 1 rule: 3 sales, the next card is free
   if (state.runeTradeIn && state.soldThisTurn?.length === 1) {
   const t = CARD_INDEX[sold.cardId]?.tribe;
   if (t && t !== 'neutral') state.tradeInTribe = t;
@@ -15060,7 +15085,10 @@ export function applySecondLife(state: RunState, card: BoardCard): void {
 export const ENDLESS_MARCH_TOKEN = 'knit';
 
 export function applyRuneGrafts(state: RunState, card: BoardCard): void {
-  const rallyGold = ancientRallyGoldGraft(state); // ANCIENT OF WAR × Tradesman
+  // ANCIENT OF WAR × Tradesman, plus Season 1 Warm-Up ("Your minions gain Rally: gain 1 Gold next turn"): one shared graft.
+  const tradesGold = ancientRallyGoldGraft(state)?.gold ?? 0;
+  const warmUpGold = warmUpRallyGold(state);
+  const rallyGold = tradesGold + warmUpGold > 0 ? { gold: tradesGold + warmUpGold } : undefined;
   const gildedEcho = ancientGildedEchoGraft(state); // ANCIENT OF DEATH × Midas
   rankAndFileGraft(state, card); // Set 3 Undead rune Rank and File: Footmen and Spear Wardens carry Taunt
   if (!state.runeEndlessMarch && !state.runeLastTool && !state.questFlags?.runeEchoingKobolds && !state.questFlags?.runeAggressiveGolems && !state.questFlags?.runeStellarEchoes && !rallyGold && !gildedEcho && !state.questFlags?.runeImpLegion) return;
@@ -16237,6 +16265,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   }
   // SPELL-FED SCALES (Set 3 Dragon runes): the same Shop-spell test; a random friendly Dragon +6/+7 per copy.
   spellFedScalesOnCast(state, spellDef);
+  if (isShopPoolSpell(spellDef, poolOf(state).all)) fatedOnShopSpell(state); // FATED (Season 1): the same Shop-spell test
   for (const card of [...state.board]) {
     const def = CARD_INDEX[card.cardId];
     if (!def) continue;
@@ -16504,6 +16533,7 @@ export function fireShopRally(state: RunState, card: BoardCard): void {
   // `refireRallyWatchers`: generic ally-attack watchers hear the base fire only), and each extra counts as a Rally.
   // The welded rallies above pay once, as on a swing.
   const ownRally = card.keywords.includes('RL') && instanceEffects(card).some((e) => e.on === 'onAttack' && !e.combatOnly);
+  if (ownRally) beastAttackRunesShop(state, card); // Season 1 runes Horned Up / Aggressive
   const extras = ownRally ? shopRallyExtras(state, card) : 0;
   for (let r = 0; r < extras && state.board.includes(card); r++) {
     for (const watcher of [...state.board]) {
@@ -16969,7 +16999,7 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
   if (f?.runeShieldWall) out.push({ id: 'rune_shield_wall', kind: 'rune', label: 'Shield Wall', fire: (st) => shieldWallShop(st) });
   // ── Set 2 rune batch, Epic neutral (owner 2026-11-12): the Shop twins of the two Start-of-Combat runes (R-RUNE-14). ──
   // Bulwark Line: every Taunt minion gains Ward (permanent here, idempotent).
-  if (f?.runeBulwarkLine) out.push({ id: 'rune_bulwark_line', kind: 'rune', label: 'Bulwark Line', fire: (st) => {
+  if (f?.runeBulwarkLine && !s1RuneHeld(state, 'runeBulwarkLine')) out.push({ id: 'rune_bulwark_line', kind: 'rune', label: 'Bulwark Line', fire: (st) => {
     for (const m of st.board) if (m.keywords.includes('T')) grantKw(m, 'DS');
   } });
   // Double Bill: the left-most and right-most Shout minions fire their Shout (one Shout minion fires once), through
@@ -16981,6 +17011,7 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
       for (const c of ends) if (st.board.includes(c)) replayBattlecry(st, c);
     }
   } });
+  out.push(...season1SocReplays(state)); // Season 1 Bastion / Night Watch
   out.push(...set3UndeadSocReplays(state)); // Set 3 Undead runes Bone Pile / Night Watch (2026-11-23)
   return out;
 }
@@ -19054,7 +19085,7 @@ function countMinionPlay(state: RunState, played: BoardCard): void {
   const arrival = state.runeEchoedArrival;
   if (arrival && CARD_INDEX[played.cardId]?.effects.some(isEchoEffect)) {
     arrival.tick += 1;
-    if (arrival.per > 0 && arrival.tick % arrival.per === 0) {
+    if (arrival.firstEachTurn ? arrival.tick === 1 : arrival.per > 0 && arrival.tick % arrival.per === 0) {
       procRuneId(state, 'rune_echoed_arrival');
       // Same 5-play meter, one Echo fire per copy held (threshold family, owner 2026-08-27: doubled payoff).
       for (let k = 0; k < runeStacksOf(state, 'rune_echoed_arrival'); k++) fireRecruitDeathrattles(makeContext(state), played);
@@ -19137,6 +19168,7 @@ export function playCard(state: RunState, played: BoardCard): void {
       fires(() => fn(ctx, played, effect.params ?? {}, { minion: played }), (run, n) => captureShoutFx(ctx.state, played, n, run));
     });
   }
+  symphonyOnPlayed(state, played); // Season 1's Symphony, the same rule
   conductorOnPlayed(state, played); // after its own Shout: a Conductor grants the CURRENT value, then improves them all
   // each Battlecry fire (incl. Drakko repeats) procs Battlecry-triggered watchers (Karwind)
   if (hasBattlecry) fires(() => fireBattlecryTriggered(state, played));
@@ -19203,8 +19235,9 @@ function runeGravediggerShop(state: RunState, destroyed: BoardCard): void {
   procRuneId(state, 'rune_gravedigger');
   if (undead.length === 0) return;
   const n = runeStacksOf(state, 'rune_gravedigger');
+  const g = s1RuneHeld(state, 'runeGravedigger') ? SEASON1_RUNES.gravedigger : GRAVEDIGGER_GRANT;
   captureBuffFx(state, undefined, 'spell', () => {
-    for (const c of undead) addBuff(c, 'Gravedigger', GRAVEDIGGER_GRANT.attack * n, GRAVEDIGGER_GRANT.health * n);
+    for (const c of undead) addBuff(c, 'Gravedigger', g.attack * n, g.health * n);
   });
 }
 
@@ -19222,7 +19255,9 @@ function armOpenGrave(state: RunState, target: BoardCard): void {
 export const SECOND_WIND_GRANT = { attack: 2, health: 2 } as const;
 function runeRiseRunesShop(state: RunState, risen: BoardCard): void {
   const f = state.questFlags;
-  if (f?.runeSecondWind && state.board.includes(risen)) {
+  graveTitheOnShopRise(state); // Season 1 Grave Tithe
+  if (f?.runeSecondWind && s1RuneHeld(state, 'runeSecondWind')) secondWindOnShopRise(state);
+  else if (f?.runeSecondWind && state.board.includes(risen)) {
     procRuneId(state, 'rune_second_wind');
     const n = runeStacksOf(state, 'rune_second_wind');
     captureBuffFx(state, risen, 'spell', () => addBuff(risen, 'Second Wind', SECOND_WIND_GRANT.attack * n, SECOND_WIND_GRANT.health * n));

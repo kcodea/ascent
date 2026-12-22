@@ -5,10 +5,10 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 
 ## How it is built
 
-- It starts from Cascades (`inherits: 'set5'`), drops 22 minions, brings in 15 cards from other sets, and adds 35 new objects
+- It starts from Cascades (`inherits: 'set5'`), drops 22 minions, brings in 15 cards from other sets, and adds 36 new objects
   (one of them, Black Ice, only comes from Revenant's Evolve). Six tribes; a run draws five.
 - **A changed card is a fork.** It is a copy with the id `s6_<base id>` (`cards/set6/fork.ts`), so the shipped card never
-  moves. 76 cards and spells and 5 runes are forks. Code that names a card by id must go through
+  moves. 78 cards and spells and 25 runes are forks; 8 runes are new. Code that names a card by id must go through
   `forkBaseId` / `isCardOrFork` (core) or `season1ForkBase` (content): R-S6-FORK-BASE-01.
 - The rules it adds to the engine are in `docs/GAME-RULES.md`, "Season 1 (Set 6)".
 
@@ -80,6 +80,7 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 **Neutral**
 
 - **Subject 1** (Tier 7, 1/10, Neutral): **Charge.** This minion only gains stats when adjacent minions do.
+- **Symphony** (Tier 3, 3/3, Neutral): **Shout:** give **3** minions of different types **+2/+2**. Improves for every **Symphony** played this game.
 - **Shelly Shields** (Tier 6, 12/2, Neutral): **Taunt.** When this minion takes damage, deal it to a random enemy. **(Once per combat)**
 
 **Spells**
@@ -162,6 +163,8 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - **Veinstorm:** Tier 4 to 3.
 - **Ruby Transfer:** Tier 5 to 4.
 - **Growth:** Tier 2 to 1.
+- **Apples:** Now reads: **Choose One:** give minions in the Shop **+2/+3**, or **2** random friendly minions **+1/+2**.
+- **Bulwark:** Now reads: Give a minion **+1 Health** and **Taunt**.
 - **Mend:** Tier 2 to 3.
 - **Refreshing Texts:** Tier 2 to 1.
 
@@ -172,6 +175,34 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - **Attacking Gems:** cost 3 to 4 Gold.
 - **Conductor:** cost 3 to 4 Gold.
 - **Unbroken Vein:** cost 4 to 5 Gold.
+- **Food Chain** and **Pack Tactics:** cost 4 to 3 Gold.
+- **Shared Pour:** cost 2 to 1 Gold.
+- **Overflow:** cost 3 to 5 Gold.
+- **Twilight:** cost 3 to 2 Gold.
+- **Deep Pockets:** get a random **Dwarf** for every **10 Gold** spent, with no limit per turn.
+- **High King:** gives a **Dwarf King, Brill** and nothing else.
+- **Echoed Arrival:** the first **Echo** minion you play each turn triggers its **Echo**.
+- **Golden Handshake:** when you **Gild** a minion, give your minions **+3/+2** and improve this.
+- **Bastion:** your 2 left-most minions gain **Ward** at the start of combat, or **Resilient Ward** if they already have one.
+- **Bulwark Line:** when a friendly minion loses **Ward**, give another one **Ward**, up to 3 times a combat.
+- **Warm-Up:** your minions have **Rally:** gain **1 Gold** next turn.
+- **Grave Tithe:** gain **1 Gold** next turn each time a friendly minion **Rises**.
+- **Gravedigger:** gives **+3/+4**.
+- **Night Watch:** costs 2 Gold. Your **Spear Wardens** gain **Rise** at the start of combat.
+- **Requiem:** no longer has a limit.
+- **Second Wind:** each **Rise** gives your minions **+3/+2** permanently.
+- **Trade-In:** after you sell 3 minions in a turn, your next card is free.
+
+### New runes
+
+- **Aggressive** (2 Gold): when a friendly **Beast** attacks, deal **1** damage to it and give it **+3/+3**, twice.
+- **Armored Hide** (2 Gold): when a friendly **Beast** takes damage, give it **+2/+2**.
+- **Fated** (3 Gold): when you cast a **Shop spell**, give a friendly minion of each type **+2/+3**.
+- **Horned Up** (1 Gold, Epic): when a friendly **Beast** attacks, give your **Beasts** **+3 Attack**.
+- **Discoverability** (2 Gold, Epic): **Discover** a **Shop spell**. **Shop spells** you **Discover** cast twice.
+- **Grim Fate** (3 Gold, Epic): get a **Grim** with **Rise**.
+- **Grevlin Incorporated** (5 Gold, Epic): get a **Grevlin & Co.** Yours need **2** sales instead of 3.
+- **Insatiability** (6 Gold, Epic): get a **Devour Soul**. Your **Devour Souls** feed one more minion.
 
 ### Runes turned on
 

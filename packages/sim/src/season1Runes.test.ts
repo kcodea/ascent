@@ -23,7 +23,12 @@ const forge = (seed: number, epic: boolean, tribes: Tribe[]): RunState => {
 describe('Season 1 Undead runes', { timeout: 60_000 }, () => {
   it('offers every Underbelly Undead rune except the Spirit ones', () => {
     expect(undead.length).toBe(32);
-    for (const r of undead) expect(runeOfferedIn(r, 'set6'), r.id).toBe(!SPIRIT.includes(r.id));
+    // A changed one comes back as its fork (`s6_<id>`), never as both.
+    for (const r of undead) {
+      const fork = RUNE_INDEX[`s6_${r.id}`];
+      expect(runeOfferedIn(fork ?? r, 'set6'), r.id).toBe(!SPIRIT.includes(r.id));
+      if (fork) expect(runeOfferedIn(r, 'set6'), `${r.id} beside its fork`).toBe(false);
+    }
   });
 
   it('leaves the live set alone', () => {

@@ -1,6 +1,6 @@
-import { grimKillBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { grimKillBonus, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
-import { boardBuffImproveGrant, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
+import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
  *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
@@ -464,7 +464,9 @@ export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livin
   /** Griff's Nest (Cascades Epic Beast rune): Griff prints "(Twice per combat)" (`handSummonCapText`, R-GRIFF-TEXT-01). */ griffsNest?: boolean;
   /** Set 2 runes, owner 2026-12-10. Walk the Plank: Gangplank prints "3 random friendly Dwarves". Good Boy: Kennelmaster
    *  prints its grant as +N/+N. Earthquaking / Symphony: Earthbreaker / Conductor carry a "Triggers twice" note. */
-  walkThePlank?: boolean; goodBoy?: boolean; earthquaking?: boolean; symphony?: boolean }
+  walkThePlank?: boolean; goodBoy?: boolean; earthquaking?: boolean; symphony?: boolean;
+  /** Season 1 runes (set 6). Insatiability: Devour Soul names how many friends it feeds. Grevlin Incorporated: Grevlin & Co.
+   *  prints its 2 Sells. */ insatiability?: number; grevlinInc?: boolean }
 export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefined): string | null {
   if (!flags) return null;
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
@@ -500,6 +502,9 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
     const every = goldSpentEvery(cardId, printed, false, true);
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
   }
+  // Insatiability (Season 1): Devour Soul feeds one more friend per copy. Grevlin Incorporated: 3 Sells read 2.
+  if (cardId === 'devour' && flags.insatiability) return text.replace('a random other friend', `{{${1 + flags.insatiability} random}} other friends`);
+  if (flags.grevlinInc && season1ForkBase(cardId) === 'dm_grevlin') return text.replace(/\*\*Sell (\d+) minions\*\*/, (_m, n: string) => `{{Sell ${minionSoldEvery(cardId, Number(n), true)} minions}}`);
   // Walk the Plank: "a random friendly Dwarf" is 3 of them.
   if (cardId === 'dw_gangplank' && flags.walkThePlank) return text.replace('a **random** friendly **Dwarf', '{{3 random}} friendly **Dwarves');
   // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N. The Season 1
@@ -1415,6 +1420,22 @@ export function conductorText(cardId: string, golden: boolean, improvement: numb
   });
 }
 
+/**
+ * SYMPHONY (Season 1): "give 3 minions of different types +2/+2. Improves for every Symphony played this game." Prints the
+ * grant its Shout makes RIGHT NOW in place of the printed one, on both chains, off the run's `playedTally`
+ * (`playedTallyBonus`, the effect's own read; Gilded doubles the total). Null until one has been played.
+ */
+export function playedTallyText(cardId: string, golden: boolean, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const p = def?.effects.find((e) => e.do === 'shoutBuffDifferentTypes')?.params as { attack?: number; health?: number } | undefined;
+  if (!def || !p) return null;
+  const bonus = playedTallyBonus(p as Record<string, unknown>, cardBuffs);
+  if (bonus.attack <= 0 && bonus.health <= 0) return null;
+  const g = golden ? 2 : 1;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${(Number(p.attack ?? 0) + bonus.attack) * g}/+${(Number(p.health ?? 0) + bonus.health) * g}}}`);
+}
+
 export function soulsmanText(cardId: string, goldGained: number): string | null {
   return season1ForkBase(cardId) === 'soulsman' && goldGained > 0 ? ` {{Gained ${goldGained} Gold this run.}}` : null;
 }
@@ -1615,7 +1636,7 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
+  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
@@ -1778,7 +1799,7 @@ export function stepProgress(
   const sold = def.effects.find((e) => e.on === 'minionSold' && (e.params as { count?: number } | undefined)?.count !== undefined);
   if (sold) {
     if (p.soldProgress === undefined) return null; // combat: you cannot sell mid-fight
-    const total = Math.max(1, n((sold.params as { count?: number })?.count, 5));
+    const total = minionSoldEvery(cardId, Math.max(1, n((sold.params as { count?: number })?.count, 5)), !!p.grevlinInc);
     return { current: p.soldProgress % total, total };
   }
   // Mountainbond: the cards-PLAYED meter (`playTick`), the twin of the buy meter above. Added with the

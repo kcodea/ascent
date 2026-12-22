@@ -58,9 +58,15 @@ describe('the picture', () => {
   it('never darkens the table: no shadow and no smoke is ever drawn (owner: "the screen darkening has to go")', () => {
     const over = new FireBuf(500), under = new FireBuf(500);
     for (let t = 0; t <= EXECUTE.gainEnd; t += 10) { over.reset(); under.reset(); drawGain(over, under, t, V, { x: 260, y: 300 }, -1, false); for (const k of [...kinds(over), ...kinds(under)]) expect([K.DARK, K.SMOKE, K.HOLE]).not.toContain(k); expect(over.n).toBeLessThan(500); }
-    for (let b = 0; b <= EXECUTE.killEnd; b += 10) { over.reset(); under.reset(); drawKill(over, under, b, V, W, -Math.PI / 2, false); for (const k of [...kinds(over), ...kinds(under)]) expect([K.DARK, K.SMOKE, K.HOLE]).not.toContain(k); expect(over.n).toBeLessThan(500); expect(under.n).toBeLessThan(500); expect(over.v.subarray(0, over.n * 20).every(Number.isFinite)).toBe(true); }
+    for (let b = 0; b <= EXECUTE.killEnd; b += 10) { over.reset(); under.reset(); drawKill(over, under, b, V, -Math.PI / 2, false); for (const k of [...kinds(over), ...kinds(under)]) expect([K.DARK, K.SMOKE, K.HOLE]).not.toContain(k); expect(over.n).toBeLessThan(500); expect(under.n).toBeLessThan(500); expect(over.v.subarray(0, over.n * 20).every(Number.isFinite)).toBe(true); }
     drawLead(over, -40, W, -Math.PI / 2);
     expect(over.n).toBeLessThan(500);
+  });
+  it('leaves no ring round either card: under them there is only its light and the blood (owner 2026-12-22)', () => {
+    const under = new FireBuf(500), bolt = new FireBuf(500);
+    drawKill(bolt, under, 100, V, -Math.PI / 2, false);
+    expect(kinds(bolt)).toContain(K.THREAD); // the bolt is a line, so a line under the cards would be seen here
+    for (let b = 0; b <= EXECUTE.killEnd; b += 10) { under.reset(); drawKill(new FireBuf(500), under, b, V, -Math.PI / 2, false); expect(kinds(under)).not.toContain(K.THREAD); }
   });
   it('is the same for both sides, turned over', () => {
     const [a, b] = [-1, 1].map((s) => PIECES.map((_, j) => { const o: PiecePose = { x: 0, y: 0, r: 0, s: 0, er: 0, flash: 0 }; piecePose(j, 200, (s * Math.PI) / 2, o); return o.y * s; }));
@@ -83,7 +89,7 @@ describe('the picture', () => {
     expect(sideOf(V, { x: 500, y: 900 })).toBeCloseTo(Math.PI / 2, 5);
   });
   it('is lighter on a phone', () => {
-    const n = [false, true].map((lite) => { const o = new FireBuf(500), u = new FireBuf(500); drawKill(o, u, 100, V, W, 0, lite); return o.n + u.n; });
+    const n = [false, true].map((lite) => { const o = new FireBuf(500), u = new FireBuf(500); drawKill(o, u, 100, V, 0, lite); return o.n + u.n; });
     expect(n[1]).toBeLessThan(n[0]!);
   });
 });

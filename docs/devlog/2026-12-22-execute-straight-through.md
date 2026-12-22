@@ -14,6 +14,8 @@ drawn by the same baker as Rise's).
 - **Left behind by older Executes and removed**: a red wash over the victim's card (`.poisoned`) and a square red outline round the
   spender (`.venomspent`), both animating `filter`. Films showed the square under the new ring.
 - **Several at once** (Cleave): the flash is shared between them, or three side by side add up to one white blob.
-- **Sounds** are two lists in `executeFx/executeSound.ts`. They are a recommendation; swapping one is a one-line change.
+- **Sounds** are two lists in `executeFx/executeSound.ts`. The owner approved both after the build (Hot grip, Cut and crunch).
+- **After the first build** the owner had the two thin red rings that spread from the victim and the attacker on the hit removed, and
+  kept the damage number exactly as it was, over the kill.
 - **The phone's sound budget is nearly full.** Six shared clips put it over, so the Execute clips load only with the four minions that have
   or give Execute (`CARD_FX_CLIPS`; a test fails if a new one is missed), and two clips lost a near-silent tail.

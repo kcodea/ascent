@@ -156,7 +156,7 @@ function open(k: Strike, list: readonly Strike[], leadMs: number, speed: number)
     // The hit's own first frame is drawn at 0. A swing that never lands (its attacker was pulled home) gives up after a while.
     if (!s.hit) { s.b = Math.min(0, s.b + dt); if (s.b === 0 && (late += dt) > 600) return false; } else if (began) s.b += dt; else began = true;
     if (s.b > EXECUTE.killEnd) return false;
-    if (w) { const { now } = w.update(); you.x = now.x / scale; you.y = now.y / scale; }
+    if (w && !s.hit) { const { now } = w.update(); you.x = now.x / scale; you.y = now.y / scale; }
     // Its picture, painted once and before the hit where there is time: one card a frame, however many fall together.
     if (whole && (s.hit || s.b > -60)) {
       if (el.hasAttribute('data-cut') || el.hasAttribute('data-blown') || el.hasAttribute('data-riseout')) whole = false; // already taken apart its own way
@@ -168,7 +168,7 @@ function open(k: Strike, list: readonly Strike[], leadMs: number, speed: number)
       if (!stage.card.ready && s.b > 120) whole = false;
     }
     if (!s.hit) { if (w && s.b > -EXECUTE.lead) drawLead(stage.over.buf, s.b, you, k.dir); return true; }
-    drawKill(stage.over.buf, stage.under.buf, s.b, at, w ? you : null, k.dir, LITE_ART, share);
+    drawKill(stage.over.buf, stage.under.buf, s.b, at, k.dir, LITE_ART, share);
     const card = stage.card;
     if (!whole || !card.ready) { card.mesh.visible = false; return true; }
     if (!hidden.has(el)) { hidden.add(el); el.setAttribute('data-executed', ''); }

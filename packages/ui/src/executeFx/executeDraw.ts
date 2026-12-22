@@ -32,7 +32,6 @@ export const EXECUTE = {
   lead: 90, whole: 45, killEnd: 760, /** The wearer's look goes out. */ spent: 130,
 } as const;
 
-const TAU = Math.PI * 2;
 const clamp = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const sst = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -58,18 +57,9 @@ function sparks(f: FireBuf, b: number, at: Pt, n: number, seed: number, dir: num
   }
 }
 
-const RING_N = 72, PTS = new Float32Array((RING_N + 1) * 4), WIDE = new Float32Array((RING_N + 1) * 4), FADE = new Float32Array((RING_N + 1) * 2);
+/** The most steps along any ribbon here. */
+const STEPS = 24, PTS = new Float32Array((STEPS + 1) * 4), WIDE = new Float32Array((STEPS + 1) * 4), FADE = new Float32Array((STEPS + 1) * 2);
 const put = (to: Float32Array, i: number, x: number, y: number, w: number, u: number): void => { to[i * 4] = x; to[i * 4 + 1] = y; to[i * 4 + 2] = w; to[i * 4 + 3] = u; };
-
-/** One smooth oval line in the card's own shape, opening out from under it. */
-function ripple(f: FireBuf, b: number, c: Pt, far: number, ms: number, al: number, w: number): void {
-  if (b < 0 || b > ms) return;
-  const p = b / ms, r = lerp(0.95, far, eOut(p)), a = al * (1 - p) ** 1.4, half = w * (1 - 0.55 * p);
-  if (a <= 0.01) return;
-  for (let i = 0; i <= RING_N; i++) { const q = rim(c, (i / RING_N) * TAU, r); put(PTS, i, q.x, q.y, half, 0.5); put(WIDE, i, q.x, q.y, half * 3.2, 0.5); }
-  f.ribbon(K.THREAD, WIDE, RING_N + 1, 0.4, 0.45 * a, 0.4, 0, 0.01, 0);
-  f.ribbon(K.THREAD, PTS, RING_N + 1, 0.95, a, 0.25, 0, 0.01, 0);
-}
 
 // ───────────────────────────────────────────── getting it ─────────────────────────────────────────────
 /** `c`: the card now. `from`: where the light left (null: nothing to come from, it catches on the frame by itself). `up`: which way the
@@ -115,11 +105,11 @@ export function drawLead(over: FireBuf, b: number, wearer: Pt, dir: number): voi
   for (const s of [-1, 1]) { const o = rim(wearer, dir + (s * Math.PI) / 2, 0.985); spark(over, { x: lerp(o.x, q.x, u), y: lerp(o.y, q.y, u) }, 1.2 + 0.6 * u, 1); }
 }
 
-/** `b` ms after the hit. `share`: how much of the flash is this one's, when several fall to one swing (side by side, their lights add up). `v`: where the victim was hit; `wearer`: where its killer is now, or null; `dir`: which way the blow went. */
-export function drawKill(over: FireBuf, under: FireBuf, b: number, v: Pt, wearer: Pt | null, dir: number, lite: boolean, share = 1): void {
+/** `b` ms after the hit. `share`: how much of the flash is this one's, when several fall to one swing (side by side, their lights add up). `v`: where the victim was hit; `dir`: which way the blow went. */
+export function drawKill(over: FireBuf, under: FireBuf, b: number, v: Pt, dir: number, lite: boolean, share = 1): void {
   if (b < 0) return;
   const ux = Math.cos(dir), uy = Math.sin(dir);
-  // under the cards: its light, the blood it leaves behind, and one clean ring from each of the two
+  // under the cards: its light and the blood it leaves behind. No ring from either card (owner 2026-12-22)
   halo(under, v, 2, 0.42, 0.9 * share * Math.exp(-b * 0.006));
   const hz = b - 20;
   if (hz >= 0) for (let k = 0; k < (lite ? 16 : 34); k++) {
@@ -128,8 +118,6 @@ export function drawKill(over: FireBuf, under: FireBuf, b: number, v: Pt, wearer
     const a = dir + (R(k, 6) * 2 - 1) * 0.6, d = 360 * (0.15 + 0.85 * R(k, 7)) * eOut(p), z = (34 + 40 * R(k, 8)) * (0.6 + 0.9 * eOut(p));
     under.q(HAZE, v.x + Math.cos(a) * d, v.y + Math.sin(a) * d * 1.1, z * 1.7, z, a, 0.34, 0.9 * (1 - p) ** 1.3, 0, RAMP_STEP + R(k, 9), 0.05 + 0.45 * p, 1, p * 4 + k);
   }
-  ripple(under, b, v, 1.9, 340, 0.7, 9);
-  if (wearer) ripple(under, b, wearer, 1.36, 320, 0.8, 6);
   // over them: the bolt
   const u = eOut(clamp(b / 50)), w = eIO(clamp((b - 50) / 190)), s1 = lerp(-120, 300, u), s0 = lerp(-120, 300, w * 0.97), at = (s: number): Pt => ({ x: v.x + ux * s, y: v.y + uy * s });
   if (w < 1) {

@@ -1210,6 +1210,11 @@ export type EffectFactoryId =
   | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
   | 'tauntWhileWarded' // Black Ice: passive marker read by the combat sim on every Ward change (`shield` / `shieldUp` / a granted Ward): while Warded this has Taunt, and the Taunt it gave goes when the Ward breaks
   | 'shoutBuffDifferentTypes' // Symphony (Season 1): Shout, `count` random friendly minions of different types +attack/+health, plus the run's `playedTally` (`step` per copy played); golden x2. Both phases
+  | 'copyLeftAtCombat' // Wick (Season 1 rune reward, owner planner 2026-12-22): passive marker. Each fight opens with it as an exact combat-only copy of the minion to its left (`core/combat/wick.ts`); golden x2 stats
+  | 'scGainAdjacentStats' // N-Gin 1 (Season 1 rune reward): Start of Combat, gain the Attack and Health of adjacent minions (x2 golden). Both phases
+  | 'minionSoldOfTierGetMinion' // Recycler (Season 1 rune reward): `minionSold`, a sold minion of printed Tier `soldTier` gets you `count` random Tier `tier` minions (x2 golden). Shop only
+  | 'equipmentGiveOwnStats' // Disperse (Everything's Equipment, Season 1): the aimed friendly minion gains the granting body's stats x `mult`. Shop only
+  | 'equipmentTriggerEndOfTurns' // Shriek (Elder Shrieker's Equipment, Season 1): your End of Turn effects trigger now, `times` times. Shop only
   | 'spellBuffAllWound' // Bloodletting (Season 1 Beast spell, owner planner 2026-12-21): cast, deal `damage` to every friendly minion, then +attack/+health each (spell power folds in) through `woundAll` (never lethal). Both phases
   // ── DUOS-ONLY CARDS (owner design 2026-10-30): the team primitives (`sim/duosTeam.ts`, R-DUOS-CARDS-01) ──
   | 'teamGainMaxGold' // you AND your teammate gain +amount max Gold (Richmond). Both phases (combat carries it back)
@@ -1956,7 +1961,7 @@ export type QuestReward =
   // Display Case (Season 1 fork, owner planner 2026-12-21): your Contract Butchers' Shout also gives your minions what it gives the Shop.
   | { kind: 'runeButcherBoard' }
   | { kind: 'runeFreshPages' }      // Discover a Shop spell, repeated every Start of Turn
-  | { kind: 'runeStrangeCaravan' }  // Start of Turn: get a random minion from a type you do NOT control
+  | { kind: 'runeStrangeCaravan'; endOfTurn?: boolean }  // Start of Turn: get a random minion from a type you do NOT control
   | { kind: 'runeWindowShopping' }  // your first 4 Refreshes each turn are free
   | { kind: 'runeOpenEnrollment' }  // after you Refresh, the Shop offers an extra minion of your most common type
   | { kind: 'runeShopkeep' }        // reduce your Shop's upgrade cost by 3; End of Turn: repeat
@@ -1999,7 +2004,7 @@ export type QuestReward =
   | { kind: 'runeLastWord' } // selling a Dragon with a Shout triggers it first
   | { kind: 'runeRunicHoard'; attack?: number; health?: number } // each spell cast: 3 random Dragons +attack/+health (owner 2026-10-07: +3/+4)
   | { kind: 'runeBanquetHall' } // the turn's first buy hands its stats to 2 random friendly minions (owner 2026-09-23)
-  | { kind: 'runeFiveBanners' } // End of Turn: one friendly minion of each type +5/+4 (owner 2026-09-23; was a Start-of-Combat flag)
+  | { kind: 'runeFiveBanners'; health?: number } // End of Turn: one friendly minion of each type +5/+4 (owner 2026-09-23; was a Start-of-Combat flag)
   | { kind: 'runeLassoing' } // whenever Lasso is cast in the shop, your minions gain +2/+2 (owner 2026-09-23)
   | { kind: 'runeCrucibleChoir' } // End of Turn: the left-most Shout, then the left-most Echo
   | { kind: 'runeEldersVoice' } // End of Turn: the first Shout played this turn fires twice (owner rework 2026-11-21)

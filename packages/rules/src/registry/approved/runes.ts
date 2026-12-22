@@ -4192,4 +4192,52 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: [],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts', 'packages/ui/src/season1RunesText.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-S6-REWARD-MINIONS-01',
+    title: 'The minions only a Season 1 rune gives',
+    statement:
+      'Everything: Equip Disperse (3), which gives a friendly minion this minion\'s current stats while it keeps its own. Elder Shrieker: Equip Shriek (3), which triggers every End of Turn effect you have, minions, runes and quests; with none it cannot be used and costs nothing. '
+      + 'Wick: at Start of Combat it is an exact copy of the minion to its left, for that fight only; Wicks resolve left to right, and one with nothing to its left stays itself. N-Gin 1: at Start of Combat it gains the stats of both neighbours. Recycler: Sell a minion printed as Tier 2, get a random Tier 1 minion. '
+      + 'Gilded: Disperse gives double, Shriek triggers twice, Wick\'s copy has double stats, N-Gin 1 gains double, Recycler gives 2. None of them is ever drawn from the Shop pool.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the texts and stats are the owner\'s on the Location Builder board', quote: 'okay bake the location planner into the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/neutral.ts, dragons.ts; packages/content/src/equipment.ts DISPERSE, SHRIEK; packages/core/src/combat/wick.ts; packages/sim/src/recruit.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. The Gilded versions are Claude\'s choice and wait for the owner.',
+    contentIds: ['s6_n_everything', 's6_eldershrieker', 's6_n_wick', 's6_n_ngin1', 's6_recycler'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1PlannerBake.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-NEW-RUNES-02',
+    title: 'The second set of runes Season 1 adds or changes',
+    statement:
+      'Everything, Elder Shrieker, Wick, N-Gin 1 and Recycler each hand over the minion of that name. Carved Fate: a Gilded Fatecarver with no Triple Reward. S Tier Pot: a Great Pot now and each Start of Turn, and every Great Pot casts twice this game. Carnegie Hall: a Symphony for every 3 cards bought. '
+      + 'Changed: Open Appetite costs 2; Five Banners costs 2 and gives +5/+5; Strange Caravan pays at End of Turn instead of Start of Turn.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the texts and stats are the owner\'s on the Location Builder board', quote: 'okay bake the location planner into the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts; packages/sim/src/recruit.ts recurringEotEffects' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22.',
+    contentIds: ['s6_rune_everything', 's6_rune_elder_shrieker', 's6_rune_wick', 's6_rune_ngin1', 's6_rune_recycler', 's6_rune_carved_fate', 's6_rune_s_tier_pot', 's6_rune_carnegie_hall', 's6_rune_open_appetite', 's6_rune_five_banners', 's6_rune_strange_caravan'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1PlannerBake.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-ENGRAVE-SPELL-01',
+    title: 'The Engrave spell lasts one fight',
+    statement:
+      'Engrave makes a friendly minion Engraved for the next combat only. What it gains in that fight stays, the way any Engraved minion keeps it. The keyword is gone after the fight and is never on the Shop card.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the texts and stats are the owner\'s on the Location Builder board', quote: 'okay bake the location planner into the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/spells.ts s6_sp_engrave; packages/core/src/combat/bankedOpeners.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22.',
+    contentIds: ['s6_sp_engrave'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1PlannerBake.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

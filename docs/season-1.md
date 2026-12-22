@@ -1,14 +1,14 @@
 # Season 1 (Set 6): what it is and what is left
 
 **Status: developers only.** `set6` has `enabled: false`, so no player game uses it. Cascades (`set5`) stays the live set.
-Play it from Practice's dev-only Locations row. Source of the design: the owner's Location Builder board (2026-12-21).
+Play it from Practice's dev-only Locations row. Source of the design: the owner's Location Builder board (last baked in 2026-12-22).
 
 ## How it is built
 
-- It starts from Cascades (`inherits: 'set5'`), drops 22 minions, brings in 15 cards from other sets, and adds 36 new objects
+- It starts from Cascades (`inherits: 'set5'`), drops 22 minions, brings in 15 cards from other sets, and adds 42 new objects
   (one of them, Black Ice, only comes from Revenant's Evolve). Six tribes; a run draws five.
 - **A changed card is a fork.** It is a copy with the id `s6_<base id>` (`cards/set6/fork.ts`), so the shipped card never
-  moves. 78 cards and spells and 25 runes are forks; 8 runes are new. Code that names a card by id must go through
+  moves. 78 cards and spells and 28 runes are forks; the new runes are in `runes.set6.ts` `NEW_RUNES`. Code that names a card by id must go through
   `forkBaseId` / `isCardOrFork` (core) or `season1ForkBase` (content): R-S6-FORK-BASE-01.
 - The rules it adds to the engine are in `docs/GAME-RULES.md`, "Season 1 (Set 6)".
 
@@ -17,8 +17,6 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - Mort's "dies twice" wording and counter (owner's final text pending).
 - Squatimus's Overflow picture on the Season 1 card needs a look in a real game.
 - The Season 1 Culling Knife can still be fired with no Beast on the board to take the stats: it costs 3 Gold and does nothing.
-- Nine of the Undead runes have no picture yet: Shallow Graves, Grave Tithe, Dead Weight, Rank and File, Bone Pile, Second Burial, Night Watch,
-  Requiem and Undying Legion.
 - Balance pass, recorded opponents for the set, strength reference files, and the Locations that share the season.
 - Move the draft below into `packages/ui/src/patch-notes/` in the release PR. There is no in-game note until then: a note
   now would describe cards no player can see.
@@ -86,6 +84,15 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 **Spells**
 
 - **Bloodletting** (Tier 6, 1 Gold): Deal **1** damage to your minions, then give them **+2/+2**.
+- **Engrave** (Tier 6, 2 Gold): **Engrave** a friendly minion for the next combat.
+
+**Only from their rune**
+
+- **Everything** (Tier 5, 6/6, All types): **Equip Disperse (3):** give a friendly minion this minion's stats.
+- **Elder Shrieker** (Tier 5, 8/8, Dragon): **Equip Shriek (3):** trigger your **End of Turn** effects.
+- **Wick** (Tier 5, 1/1, Neutral): **Start of Combat:** become an exact copy of the minion to the left of this.
+- **N-Gin 1** (Tier 5, 8/8, Neutral): **Start of Combat:** gain the stats of adjacent minions.
+- **Recycler** (Tier 3, 2/3, Dragon / Spirit): When you **Sell** a **Tier 2** minion, get a random minion from **Tier 1**.
 
 ### Changed cards
 
@@ -192,6 +199,9 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - **Requiem:** no longer has a limit.
 - **Second Wind:** each **Rise** gives your minions **+3/+2** permanently.
 - **Trade-In:** after you sell 3 minions in a turn, your next card is free.
+- **Open Appetite:** 2 Gold.
+- **Five Banners:** 2 Gold. Now reads: **End of Turn:** give a minion of **each type +5/+5**.
+- **Strange Caravan:** Now reads: **End of Turn:** get a random minion from a type you **do not control**.
 
 ### New runes
 
@@ -204,9 +214,14 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - **Grim Fate** (3 Gold, Epic): get a **Grim** with **Rise**.
 - **Grevlin Incorporated** (5 Gold, Epic): get a **Grevlin & Co.** Yours need **2** sales instead of 3.
 - **Insatiability** (6 Gold, Epic): get a **Devour Soul**. Your **Devour Souls** feed one more minion.
+- **Everything**, **Elder Shrieker** (Epic, 3 Gold), **Wick**, **N-Gin 1** (Epic, 4 Gold), **Recycler** (Basic, 3 Gold): get that minion.
+- **Carved Fate** (Epic, 3 Gold): Get a **Gilded Fatecarver**. It does not grant a **Triple Reward**.
+- **S Tier Pot** (Epic, 2 Gold): Get a **Great Pot**. Repeat at **Start of Turn**. They cast **twice** this game.
+- **Carnegie Hall** (Epic, 2 Gold): Whenever you buy **3** cards, get a **Symphony**.
 
 ### Runes turned on
 
+- Kept from Cascades: Roost, Pawn Ticket, Sharpened, Loose Change, Questie, Sleight of Hand, Bounty Board and Tool Belt.
 - 29 Undead runes from The Underbelly (16 Basic, 13 Epic). Its Menagerie, Pallbearer and Haunted Hand stay out: they are Spirit runes.
 
 ### Menagerie

@@ -3655,7 +3655,13 @@ and what is left are in [`season-1.md`](season-1.md). The rules it adds:
 - **Six tribes** (Beast, Demon, Dragon, Dwarf, Kobold, Undead); each game draws five. Otherwise it follows The Outskirts' rules.
 - **Undead runes** come from The Underbelly: 29 of them, all but the Spirit ones (R-S6-UNDEAD-RUNES-01).
 - **Changed runes are copies too** (`s6_<base id>`), offered instead of the shipped rune. They share its badge, counter and
-  stacking (R-S6-FORK-RUNE-01). What each one does now: R-S6-RUNE-RULES-01. The eight new runes: R-S6-NEW-RUNES-01.
+  stacking (R-S6-FORK-RUNE-01). What each one does now: R-S6-RUNE-RULES-01. The new runes: R-S6-NEW-RUNES-01, R-S6-NEW-RUNES-02.
+- **Rune reward minions** (R-S6-REWARD-MINIONS-01). Everything, Elder Shrieker, Wick, N-Gin 1 and Recycler come only from their
+  own rune, or rarely from a helpful Refresh. **Wick** is a copy of the minion to its left before the fight begins, for that
+  fight only, and with nothing to its left it fights as itself. **Disperse** gives the aimed minion Everything's current stats
+  and Everything keeps its own. **Shriek** triggers every End of Turn effect you have, runes included, and cannot be used
+  when you have none.
+- **Engrave (spell)** Engraves a minion for the next fight only: what it gains in that fight stays (R-S6-ENGRAVE-SPELL-01).
 - **Golden Handshake grows for the whole game.** Each Gild pays +3/+2 more than the last, in the Shop and in combat, and a
   combat Gild's improvement comes home.
 - **Symphony** grows by its own +2/+2 for every Symphony played, after its own Shout has paid (R-S6-SYMPHONY-01).

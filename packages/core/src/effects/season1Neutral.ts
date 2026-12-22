@@ -12,6 +12,16 @@ export function playedTallyBonus(params: Record<string, unknown> | undefined, ca
 }
 
 export const SEASON1_NEUTRAL_EFFECTS = {
+  /** N-GIN 1: "Start of Combat: gain the stats of adjacent minions." Their current Attack and Health, read together before
+   *  the gain. Combat-only in a fight; a Shop trigger of the Start of Combat is permanent. Gilded doubles the total. */
+  scGainAdjacentStats(arena: EffectArena): void {
+    const g = arena.self.golden ? 2 : 1;
+    const sides = arena.neighboursOf(arena.self);
+    const a = sides.reduce((t, m) => t + Math.max(0, m.attack), 0) * g;
+    const h = sides.reduce((t, m) => t + Math.max(0, m.health), 0) * g;
+    if (a > 0 || h > 0) arena.buff(arena.self, a, h);
+  },
+
   /** SYMPHONY: "Shout: give 3 minions of different tribes +2/+2. Improves for every Symphony played this game." One random
    *  friendly minion of each type (`oneOfEachType`, R-ONE-PER-TRIBE-RANDOM-01), at most `count` of them, picked at random
    *  and paid in board order. A body with no type is never picked. `bonusAttack` / `bonusHealth` = the improvement the phase

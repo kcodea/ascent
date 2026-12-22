@@ -294,7 +294,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // 325 -> 326 (2026-12-21): Season 1's Menagerie, "a random minion of each type in this game" (packages/sim/src/season1Runes.test.ts).
 // 326 -> 339 (2026-12-21): Season 1's second planner pass, 13 more runes and cards in wording the grammar does not parse
 // (Symphony and the changed and new runes), each driven in packages/sim/src/season1RuneRules.test.ts.
-const UNRESOLVED_CAP = 339;
+// 339 -> 343 (2026-12-22): Season 1's third planner pass, new wording among the rune reward minions, Engrave and the new runes
+// (each driven in packages/sim/src/season1PlannerBake.test.ts).
+const UNRESOLVED_CAP = 343;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

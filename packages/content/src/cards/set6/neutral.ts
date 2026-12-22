@@ -96,4 +96,49 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     text: '**Shout:** give **3** minions of different types **+2/+2**. Improves for every Symphony played this game.',
     goldenText: '**Shout:** give **3** minions of different types **+4/+4**. Improves for every Symphony played this game.',
   },
+  // ── RUNE REWARDS (owner planner 2026-12-22): `token`, so only their own rune (and a rare helpful Refresh) hands one over. ──
+  {
+    // EVERYTHING (planner n_everything01). It keeps its own stats; the aimed minion gains the same amount (`s6_disperse`).
+    id: 's6_n_everything',
+    name: 'Everything',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 6,
+    health: 6,
+    keywords: [],
+    universalTribe: true,
+    token: true,
+    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_disperse' } }],
+    text: "**Equip Disperse (3):** give a friendly minion this minion's stats.",
+    goldenText: "**Equip Disperse (3):** give a friendly minion **double** this minion's stats.",
+  },
+  {
+    // WICK (planner n_wick000001). A passive marker: the fight swaps it for a copy before the boards are built, the
+    // Megamimic rule (core/combat/wick.ts). Combat only: the run keeps the 1/1. Gilded: the copy has double stats.
+    id: 's6_n_wick',
+    name: 'Wick',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 1,
+    health: 1,
+    keywords: [],
+    token: true,
+    effects: [{ on: 'passive', do: 'copyLeftAtCombat' }],
+    text: '**Start of Combat:** become an exact copy of the minion to the left of this.',
+    goldenText: '**Start of Combat:** become an exact copy of the minion to the left of this, with **double** stats.',
+  },
+  {
+    // N-GIN 1 (planner n_ngin100001). Gilded: double their stats.
+    id: 's6_n_ngin1',
+    name: 'N-Gin 1',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 8,
+    health: 8,
+    keywords: [],
+    token: true,
+    effects: [{ on: 'startOfCombat', do: 'scGainAdjacentStats' }],
+    text: '**Start of Combat:** gain the stats of adjacent minions.',
+    goldenText: '**Start of Combat:** gain **double** the stats of adjacent minions.',
+  },
 ];

@@ -2225,6 +2225,7 @@ export interface RunState {
   /** Display Case (Season 1 fork): your Contract Butchers' Shout also buffs your minions by what it gives the Shop. */
   runeButcherBoard?: boolean;
   runeFreshPages?: boolean;      // Discover a Shop spell, repeated every Start of Turn
+  runeStrangeCaravanEot?: boolean; // Season 1: the same grant at End of Turn
   runeStrangeCaravan?: boolean;  // Start of Turn: a random minion from an uncontrolled type
   runeWindowShopping?: boolean;  // first 3 Refreshes each turn are free
   runeOpenEnrollment?: boolean;  // after a Refresh, offer an extra dominant-type minion
@@ -2444,6 +2445,8 @@ export interface RunState {
    *  Runs as a VIRTUAL recurring-EoT entry like the Lapidary (see `recurringEotEffects`). The old Start-of-
    *  Combat flag `questFlags.runeFiveBanners` is no longer authored but still resolves for pinned replays. */
   runeFiveBanners?: boolean;
+  /** Season 1: the Health half of its grant (absent = the shipped +4). */
+  runeFiveBannersHealth?: number;
   /** Rune of Lassoing (owner rework 2026-09-23): whenever Lasso is cast in the shop, your minions gain +2/+2. */
   runeLassoing?: boolean;
   /** Rune of the Crucible Choir: End of Turn, the left-most Shout then the left-most Echo. */
@@ -2947,7 +2950,7 @@ export interface RunState {
    *  than folded into it: every other recurrence is unbounded, and giving them all a counter would mean
    *  touching every read. Each entry ticks down at End of Turn and drops out at 0. */
   questRecurringLimited?: { effect: NonNullable<RunState['questRecurringEndOfTurn']>[number]; turnsLeft: number }[];
-  questRecurringEndOfTurn?: ('triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeLapidary' | 'runeCrucibleChoir' | 'runeEldersVoice' | 'runeFiveBanners' | 'runeAncestralRoar' | 'ancientTimeWard' | 'ancientXeroxPairs' | 'ancientTradesUpgrade' | 'ancientRobinMaxGold' | 'ancientGorrEotCopy' | 'ancientAyseTime' | 'ancientDarahEotCopy' | 'ancientDrakkoEotShout' | 'ancientRayseEotRise' | 'ancientBatchBEot' | 'ancientPass2Eot' | 'runePiggyBank')[];
+  questRecurringEndOfTurn?: ('triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeLapidary' | 'runeCrucibleChoir' | 'runeEldersVoice' | 'runeFiveBanners' | 'runeStrangeCaravan' | 'runeAncestralRoar' | 'ancientTimeWard' | 'ancientXeroxPairs' | 'ancientTradesUpgrade' | 'ancientRobinMaxGold' | 'ancientGorrEotCopy' | 'ancientAyseTime' | 'ancientDarahEotCopy' | 'ancientDrakkoEotShout' | 'ancientRayseEotRise' | 'ancientBatchBEot' | 'ancientPass2Eot' | 'runePiggyBank')[];
   /** Bane's Existence: when set, your Banes' after-Battlecry Fodder/Imp buff ALSO grants all your Demons this
    *  much run-wide (a persistent tribe aura). Absent = Bane only buffs Fodder/Imps as printed. */
   baneBuffsDemons?: { attack: number; health: number };

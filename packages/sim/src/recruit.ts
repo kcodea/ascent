@@ -9487,6 +9487,18 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     ARENA_EFFECTS.deathrattleBuffTribe(shopArena(ctx.state, self), params);
   },
 
+  /** Wick (Season 1) — a passive marker the fight reads (core `wick.ts`); nothing happens in the Shop. */
+  copyLeftAtCombat: () => {},
+  /** N-Gin 1 (Season 1): its Start of Combat triggered in the Shop, permanent like every Shop buff. */
+  scGainAdjacentStats: (ctx, self) => {
+    SEASON1_NEUTRAL_EFFECTS.scGainAdjacentStats(shopArena(ctx.state, self));
+  },
+  /** Recycler (Season 1): `target` is the sold body; its PRINTED Tier must be `soldTier`. Pays like Buddy Buddy. */
+  minionSoldOfTierGetMinion: (ctx, self, params, payload) => {
+    if (!payload.target || CARD_INDEX[payload.target.cardId]?.tier !== num(params.soldTier, 2)) return;
+    RECRUIT_FACTORIES.battlecryGainRandomMinion!(ctx, self, { tier: num(params.tier, 1), count: num(params.count, 1) }, payload);
+  },
+
   /** Symphony (Season 1): 3 random friendly minions of different types, at the run's current improvement. */
   shoutBuffDifferentTypes: (ctx, self, params) => {
     const bonus = playedTallyBonus(params, ctx.state.cardBuffs);
@@ -11885,6 +11897,22 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   onTribeAttackBuffAllTribe: (ctx, self, params, payload) => {
     if (!payload.minion || !ctx.state.board.some((c) => c.uid === self.uid)) return;
     SEASON1_BEAST_EFFECTS.onTribeAttackBuffAllTribe(shopArena(ctx.state, self), { ...params, attacker: payload.minion });
+  },
+  /** DISPERSE (Everything's Equipment, Season 1): the aimed minion gains the granting body's current stats x `mult`; the
+   *  granter keeps its own. A granter sold this turn gives its printed stats (`card`); a Dismantled one, the stats it had. */
+  equipmentGiveOwnStats: (ctx, self, params, payload) => {
+    const target = payload.target;
+    if (!target || !ctx.state.board.some((c) => c.uid === target.uid)) return;
+    const from = self.uid.startsWith('eq:') ? CARD_INDEX[str(params.card)] : self;
+    const mult = Math.max(1, num(params.mult, 1));
+    if (from) addBuff(target, 'Disperse', Math.max(0, from.attack) * mult, Math.max(0, from.health) * mult);
+  },
+  /** SHRIEK (Elder Shrieker's Equipment, Season 1): Djinni's Cadence, and the runes armed by a flag too (Five Banners). */
+  equipmentTriggerEndOfTurns: (ctx, _self, params) => {
+    for (let t = 0; t < Math.max(1, num(params.times, 1)); t++) {
+      for (const c of [...ctx.state.board]) replayEndOfTurn(ctx.state, c);
+      replayRecurringEndOfTurn(ctx.state, recurringEotEffects(ctx.state));
+    }
   },
   /** POOP (Pupu's Equipment, Season 1): the aimed friendly `tribe` board minion gains every keyword in `keywords`
    *  (comma-separated: Taunt and Rise) for the NEXT combat only, Last Stand's bank (`bankNextCombatKeyword`). A wrong-type
@@ -14948,8 +14976,7 @@ export function replayEndOfTurn(state: RunState, card: BoardCard): boolean {
  * `replayEndOfTurn` do, so Parliament of Flame's "Trigger N End-of-Turn effects" sees these fires too.
  * Returns whether anything fired (the charge is only spent when something did).
  */
-export function replayRecurringEndOfTurn(state: RunState): boolean {
-  const effects = state.questRecurringEndOfTurn ?? [];
+export function replayRecurringEndOfTurn(state: RunState, effects: NonNullable<RunState['questRecurringEndOfTurn']> = state.questRecurringEndOfTurn ?? []): boolean {
   if (effects.length === 0) return false;
   const repeats = chronosRepeats(state);
   let fires = 0;
@@ -17055,7 +17082,7 @@ function applyEndOfTurnBody(state: RunState): void {
     const owner = recurringEotOwner(effect);
     const label = RECURRING_EOT_LABEL[effect] ?? 'End of Turn';
     return {
-      source: beatSource(owner?.kind ?? 'rune', owner?.id ?? effect, label),
+      source: beatSource(owner?.kind ?? 'rune', owner?.kind === 'rune' ? heldRuneId(state, owner.id) : owner?.id ?? effect, label),
       trigger: 'endOfTurn',
       ...(owner ? beatIdentity(owner.key) : { policy: 'ownBeat' as PresentationPolicy }),
     };
@@ -17788,6 +17815,7 @@ export function recurringEotEffects(state: RunState): NonNullable<RunState['ques
     ...Array.from({ length: lapidary }, () => 'runeLapidary' as const),
     ...Array.from({ length: choir }, () => 'runeCrucibleChoir' as const),
     ...Array.from({ length: banners }, () => 'runeFiveBanners' as const),
+    ...Array.from({ length: state.runeStrangeCaravanEot ? runeStacksOf(state, 'rune_strange_caravan') : 0 }, () => 'runeStrangeCaravan' as const), // Season 1
     ...Array.from({ length: voice }, () => 'runeEldersVoice' as const),
     // ANCIENT OF FORTUNE × Xerox: "Gain 4g next turn for every pair you have on board", counted at End of Turn. A
     // virtual recurring entry like Warden's Time, so its End of Turn repeats and replays follow the one rule.
@@ -17882,7 +17910,17 @@ function runRecurringEndOfTurn(
     const recipients = bannerRecipientsOf(state);
     if (recipients.length > 0) {
       procRuneId(state, 'rune_five_banners');
-      step(() => { for (const m of recipients) addBuff(m, 'Five Banners', FIVE_BANNERS_GRANT.attack, FIVE_BANNERS_GRANT.health); });
+      step(() => { for (const m of recipients) addBuff(m, 'Five Banners', FIVE_BANNERS_GRANT.attack, state.runeFiveBannersHealth ?? FIVE_BANNERS_GRANT.health); });
+    }
+  } else if (effect === 'runeStrangeCaravan') {
+    // STRANGE CARAVAN, SEASON 1 (owner planner 2026-12-22): the shipped Start of Turn grant, at End of Turn.
+    const un = uncontrolledTribes(state);
+    if (un.length > 0) {
+      procRuneId(state, 'rune_strange_caravan');
+      const rng = makeRng(state.rngCursor);
+      const tribe = un[rng.int(un.length)]!;
+      state.rngCursor = rng.state();
+      conjureToHand(state, poolOf(state).buyable.filter((c) => defIsTribe(c, tribe, state) && c.tier <= state.tier), 1, runeGrantOverflow());
     }
   } else if (effect === 'runeEldersVoice') {
     // ELDER'S VOICE: one tick = one repeat of the turn's first played Shout (`recurringTickCount` = 2, so each repeat
@@ -18479,6 +18517,7 @@ const RECURRING_EOT_LABEL: Record<string, string> = {
   runeCrucibleChoir: 'Crucible Choir',
   runeEldersVoice: "Elder's Voice",
   runeFiveBanners: 'Five Banners',
+  runeStrangeCaravan: 'Strange Caravan',
   ancientTimeWard: 'Ancient of Time',
   ancientXeroxPairs: 'Ancient of Fortune',
   ancientTradesUpgrade: 'Ancient of Time',

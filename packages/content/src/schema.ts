@@ -689,6 +689,11 @@ export const EffectFactoryIdSchema = z.enum([
   'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
   'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
   'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, improving per copy played
+  'copyLeftAtCombat',                     // Wick (Season 1): passive marker, each fight it is a copy of the minion to its left
+  'scGainAdjacentStats',                  // N-Gin 1 (Season 1): Start of Combat, gain the stats of adjacent minions
+  'minionSoldOfTierGetMinion',            // Recycler (Season 1): Sell a Tier 2 minion, get a random Tier 1 minion
+  'equipmentGiveOwnStats',                // Disperse (Season 1): the aimed minion gains the granting body's stats
+  'equipmentTriggerEndOfTurns',           // Shriek (Season 1): trigger your End of Turn effects now
   'spellBuffAllWound',                    // Bloodletting (Season 1): cast, 1 damage to your minions, then +2/+2 each
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
   'dealtDamageGrantRandomTribe',  // Maestro Lux (2026-09-24): Pummel (N) — the same meter, a random-tribe-minion body
@@ -1033,7 +1038,7 @@ z.object({ kind: z.literal('runeAftermarket') }).strict(),
   z.object({ kind: z.literal('runeLastWord') }).strict(),
   z.object({ kind: z.literal('runeRunicHoard'), attack: z.number().int().optional(), health: z.number().int().optional() }).strict(),
   z.object({ kind: z.literal('runeBanquetHall') }).strict(),
-  z.object({ kind: z.literal('runeFiveBanners') }).strict(),
+  z.object({ kind: z.literal('runeFiveBanners'), health: z.number().int().positive().optional() }).strict(),
   z.object({ kind: z.literal('runeLassoing') }).strict(),
   z.object({ kind: z.literal('runeCrucibleChoir') }).strict(),
   z.object({ kind: z.literal('runeEldersVoice') }).strict(),
@@ -1158,7 +1163,7 @@ z.object({ kind: z.literal('consumeDoubleFirstEachTurn') }).strict(),
   z.object({ kind: z.literal('runeSellersMarket'), attack: z.number().int().nonnegative().optional(), health: z.number().int().nonnegative().optional() }).strict(),
   z.object({ kind: z.literal('runeButcherBoard') }).strict(),
   z.object({ kind: z.literal('runeFreshPages') }).strict(),
-  z.object({ kind: z.literal('runeStrangeCaravan') }).strict(),
+  z.object({ kind: z.literal('runeStrangeCaravan'), endOfTurn: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('runeWindowShopping') }).strict(),
   z.object({ kind: z.literal('runeOpenEnrollment') }).strict(),
   z.object({ kind: z.literal('runeShopkeep') }).strict(),

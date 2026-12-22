@@ -5,7 +5,7 @@ import type { RunState } from '@game/sim';
 import { stepProgress, playedTallyText, runeRewrittenText } from './cardText';
 import { liveRuneText } from './runeText';
 import { runeCombatTally, runeTally } from './runeTally';
-import { runeArt } from './art';
+import { artFor, equipmentArtFor, runeArt } from './art';
 import { helpfulRefreshText } from './HelpfulRefreshLabel';
 
 const TALLY = 's6_n_symphony_played';
@@ -44,7 +44,11 @@ describe('Season 1 runes, what the player reads', () => {
     expect(helpfulRefreshText({ n: 2, kind: 'blessed', bonus: 'ward' })).toBe('Ward for all');
     expect(helpfulRefreshText({ n: 3, kind: 'triple' })).toBe('A triple for you');
   });
-  it('the nine new runes have their pictures', () => {
-    for (const x of ['aggressive', 'armored_hide', 'horned_up', 'fated', 'discoverability', 'insatiability', 'grevlin_inc', 'grim_fate', 'smart_refreshes']) expect(runeArt(`s6_rune_${x}`), x).toBeTruthy();
+  it('the rune reward minions, Engrave and their Equipment have their pictures', () => {
+    for (const id of ['s6_n_everything', 's6_n_wick', 's6_n_ngin1', 's6_eldershrieker', 's6_recycler', 's6_sp_engrave']) expect(artFor(id), id).toBeTruthy();
+    for (const id of ['s6_disperse', 's6_shriek', 's6_poop']) expect(equipmentArtFor(id), id).toBeTruthy();
+  });
+  it('the new runes have their pictures', () => {
+    for (const x of ['everything', 'elder_shrieker', 'wick', 'ngin1', 'recycler', 'carved_fate', 's_tier_pot', 'carnegie_hall', 'aggressive', 'armored_hide', 'horned_up', 'fated', 'discoverability', 'insatiability', 'grevlin_inc', 'grim_fate', 'smart_refreshes']) expect(runeArt(`s6_rune_${x}`), x).toBeTruthy();
   });
 });

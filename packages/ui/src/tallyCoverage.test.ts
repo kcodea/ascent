@@ -77,6 +77,7 @@ const NOT_A_METER: Record<string, string> = {
 
 /** A run with every meter armed, so `questTally` has something to report for each quest under test. */
 const armedRun = (): RunState => ({
+  runeTradeInSells: 3, // Season 1 Trade-In: this turn's sales toward the free card
   denMarker: { attack: 2, health: 2, step: 2, per: 3, count: 1 },
   foodForGold: { per: 7, attack: 1, health: 1 },
   foodForGoldTick: 4,

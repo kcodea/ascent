@@ -5971,6 +5971,14 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  for it. Declared here so the card stays data-driven and a Griff on the board resolves to a no-op. */
   handSummonOnTribeDeath: () => {},
 
+  /** Wick's passive marker, never dispatched: the copy is made before the fight (`core/combat/wick.ts`). */
+  copyLeftAtCombat: () => {},
+  /** N-Gin 1 (Season 1): Start of Combat, gain the stats of adjacent minions, combat-only. */
+  scGainAdjacentStats: (ctx, self) => {
+    if (self.dead) return;
+    SEASON1_NEUTRAL_EFFECTS.scGainAdjacentStats(combatArena(ctx, self));
+  },
+
   /** Symphony (Season 1), a combat Shout replay: combat-only, at the run's current improvement. */
   shoutBuffDifferentTypes: (ctx, self, params) => {
     if (self.dead) return;

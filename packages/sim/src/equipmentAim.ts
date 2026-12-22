@@ -1,4 +1,4 @@
-import { EQUIPMENT_INDEX, type EquipmentDefinition } from '@game/content';
+import { CARD_INDEX, EQUIPMENT_INDEX, type EquipmentDefinition } from '@game/content';
 import { isTribe } from './recruit';
 import { selectedEquipment } from './equipment';
 import { shopOfferIsMinion } from './cascadesDemonsDragons';
@@ -25,13 +25,16 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  * owner 2026-12-15: Fetch may Treat Bag itself), except for the Leash (`neverItsGranter`, R-EQUIP-COPIES-01). Only a RANDOM second pick still skips the granter (R-TARGET-03). A
  * hand-bound Equipment (`needsHandRoom`, Leash) has no legal aim while the hand is full. An untargeted Equipment has nothing to aim at.
  */
-type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer'>;
-type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'targetNotGolden' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'needsShopMinion' | 'mayTargetSelf' | 'neverItsGranter'>;
+type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer' | 'questRecurringEndOfTurn' | 'runeFiveBanners' | 'runeStrangeCaravanEot' | 'runeLapidary' | 'runeCrucibleChoir'>;
+type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'targetNotGolden' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'needsShopMinion' | 'needsEndOfTurn' | 'mayTargetSelf' | 'neverItsGranter'>;
 
 /** A hand-bound Equipment (`needsHandRoom`) cannot be used at all while the hand is full. */
 function handBlocks(run: AimRun, def: AimDef): boolean {
   // Napkin (`needsShopMinion`): nothing in the Shop to eat, so no use (the same refusal, before anything is paid).
   if (def.needsShopMinion && !run.shop.some((o) => shopOfferIsMinion(o))) return true;
+  // Shriek (`needsEndOfTurn`): no End of Turn effect to trigger, so no use.
+  if (def.needsEndOfTurn && !run.board.some((c) => CARD_INDEX[c.cardId]?.effects.some((e) => e.on === 'endOfTurn'))
+    && !run.questRecurringEndOfTurn?.length && !run.runeFiveBanners && !run.runeStrangeCaravanEot && !run.runeLapidary && !run.runeCrucibleChoir) return true;
   return !!def.needsHandRoom && run.hand.length >= handCap(run);
 }
 

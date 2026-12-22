@@ -551,6 +551,9 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellDiscoverShopSpell:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffPerDragonPlayed:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:shoutBuffDifferentTypes:onPlay': { policy: 'ownBeat', family: 'shout' }, // Symphony (Season 1)
+  'factory:copyLeftAtCombat:passive': { policy: 'passive', family: 'passive' }, // Wick (Season 1): copied before the boards are built (wick.ts), never a beat
+  'factory:scGainAdjacentStats:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // N-Gin 1 (Season 1)
+  'factory:minionSoldOfTierGetMinion:minionSold': { policy: 'ownBeat', family: 'economy' }, // Recycler (Season 1)
   'factory:spellBuffAllWound:cast': { policy: 'ownBeat', family: 'spellCast' }, // Bloodletting (Season 1): the hits, their reactions, then the +2/+2
   'factory:spellBuffRandomFriendlies:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffRandomPerTribe:cast': { policy: 'ownBeat', family: 'spellCast' },
@@ -682,6 +685,17 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:s6_rune_echoed_arrival:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
   'rune:s6_rune_shared_pour:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
   'rune:s6_rune_trade_in:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_five_banners:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Season 1 (set 6)
+  'rune:s6_rune_strange_caravan:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Season 1 (set 6)
+  'rune:s6_rune_open_appetite:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_s_tier_pot:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_carnegie_hall:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_everything:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_elder_shrieker:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_wick:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_ngin1:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_recycler:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_carved_fate:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
   'rune:s6_rune_grim_fate:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
   'rune:s6_rune_high_king:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
   'rune:s6_rune_menagerie_set2:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 Menagerie: five minions to hand

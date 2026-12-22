@@ -89,6 +89,8 @@ export interface EquipmentDefinition {
   /** This Equipment acts on a minion standing in the SHOP (Napkin's random meal), so it cannot be used while the Shop
    *  has none: the activation is refused before anything is paid. */
   needsShopMinion?: true;
+  /** Shriek (Season 1): with no End of Turn effect to trigger it cannot be used, so nothing is spent. */
+  needsEndOfTurn?: true;
   /** The pill shown over the board while this Equipment is being aimed: what the pick will do, one entry per aim (a
    *  two-aim Equipment has two). Absent = no pill (the older Equipment). */
   aimPrompt?: readonly [string, string?];
@@ -978,6 +980,39 @@ export const POOP: EquipmentDefinition = {
   gildedParams: { tribe: 'beast', keywords: 'T,R', label: 'Poop' },
 };
 
+/** DISPERSE, Everything's Equipment (Season 1 rune reward, owner planner 2026-12-22): "Give a friendly minion this minion's
+ *  stats." The aimed minion gains the granting body's CURRENT Attack and Health; the granter keeps its own ("it just
+ *  grants stats to another minion"). The granter is a legal aim like any other (R-EQUIP-AIM-03). If it was sold this turn,
+ *  its printed stats are given (`card`). Gilded: double. */
+export const DISPERSE: EquipmentDefinition = {
+  id: 's6_disperse',
+  name: 'Disperse',
+  text: "Give a friendly minion this minion's stats.",
+  goldenText: "Give a friendly minion **double** this minion's stats.",
+  baseCost: 3,
+  targetMode: 'friendly',
+  aimPrompt: ['Select a minion to give stats to'],
+  effectId: 'equipmentGiveOwnStats',
+  params: { mult: 1, card: 's6_n_everything' },
+  gildedParams: { mult: 2, card: 's6_n_everything' },
+};
+
+/** SHRIEK, Elder Shrieker's Equipment (Season 1 rune reward, owner planner 2026-12-22): "Trigger your End of Turn
+ *  effects." Djinni's power: every board minion's, then the rune and quest ones. With none to trigger it cannot be used
+ *  (`needsEndOfTurn`), so no Gold is lost. Gilded: twice. */
+export const SHRIEK: EquipmentDefinition = {
+  id: 's6_shriek',
+  name: 'Shriek',
+  text: 'Trigger your **End of Turn** effects.',
+  goldenText: 'Trigger your **End of Turn** effects **twice**.',
+  baseCost: 3,
+  targetMode: 'none',
+  needsEndOfTurn: true,
+  effectId: 'equipmentTriggerEndOfTurns',
+  params: { times: 1 },
+  gildedParams: { times: 2 },
+};
+
 /** SEASON 1 UNDEAD (owner planner 2026-12-21): the Robinson and EMS forks' Equipment, one Gold cheaper ("Equip Coffin Flop
  *  (2)", "Equip Deathfibrillator (2)"). The same effects; separate defs so the shipped cards stay exactly as they are. Each
  *  wears its base Equipment's icon (`equipmentArtFor`) and keeps its clip. */
@@ -993,6 +1028,7 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER
   S6_POURMANS_KEG, // Season 1 (set 6, dev only): the Pourman fork's Keg
   ROYAL_EDICT_S6, // Season 1 Vellum (owner planner 2026-12-21)
   CULLING_KNIFE_S6, POOP, // Season 1 Beasts: Umbra fork's Knife, Pupu (owner planner 2026-12-21)
+  DISPERSE, SHRIEK, // Season 1 rune rewards: Everything, Elder Shrieker (owner planner 2026-12-22)
   COFFIN_FLOP_S6, DEATHFIBRILLATOR_S6, // Season 1 Robinson / EMS (owner planner 2026-12-21)
 ];
 

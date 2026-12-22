@@ -3769,6 +3769,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       if (fireDef.useFxId) fire();
       else captureBuffFx(s, src, src ? 'minion' : 'spell', fire);
       if (!fired) return state;
+      if ((s.lastEotFires ?? 0) > 0) advanceQuestsBy(s, (o) => o.event === 'endOfTurn', s.lastEotFires); // Shriek: its End of Turns count, as Djinni's do
       // Gold Gifter's Gold streams from the Equipment slot that was pressed (R-DUOS-PASS-FLIGHT-01). Presentation only.
       stampOutboxSrc(s, sentBefore, { equip: def.id }, true);
       // THE USE CUE(S). ONE per ACTIVATION for an Equipment whose def plays on the slot or on what it was aimed
@@ -8587,7 +8588,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       // `runeLongShift`: the first Discover fires on purchase instead of making you wait a turn.
       queueDiscover(s, { kind: 'spell' });
       break;
-    case 'runeStrangeCaravan': s.runeStrangeCaravan = true; break; // Start of Turn: uncontrolled-type minion
+    case 'runeStrangeCaravan': if (r.endOfTurn) s.runeStrangeCaravanEot = true; else s.runeStrangeCaravan = true; break; // Start of Turn: uncontrolled-type minion
     case 'runeWindowShopping': s.runeWindowShopping = true; break; // first 3 Refreshes each turn are free
     case 'runeOpenEnrollment': s.runeOpenEnrollment = true; break; // Refresh offers an extra dominant-type minion
     case 'runeTradeIn': if (r.sells) s.runeTradeInSells = r.sells; else s.runeTradeIn = true; break;             // first sale → next minion of that type −1 Gold
@@ -8670,7 +8671,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
     case 'runeBanquetHall': s.runeBanquetHall = true; break;
     // Owner rework 2026-09-23: an End-of-Turn recurrence (the Lapidary shape — a boolean the EoT builder turns
     // into one virtual entry per copy held) and a Lasso-cast watcher read by `castSpell`.
-    case 'runeFiveBanners': s.runeFiveBanners = true; break;
+    case 'runeFiveBanners': s.runeFiveBanners = true; if (r.health) s.runeFiveBannersHealth = r.health; break;
     case 'runeLassoing': s.runeLassoing = true; break;
     case 'runeCrucibleChoir': s.runeCrucibleChoir = true; break;
     case 'runeEldersVoice': s.runeEldersVoice = true; break; // End of Turn: the first played Shout fires twice

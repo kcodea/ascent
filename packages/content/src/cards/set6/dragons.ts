@@ -72,4 +72,34 @@ export const SEASON1_DRAGONS_NEW: readonly CardDef[] = [
     text: '**Quest:** add **7 cards** to your hand. **Reward:** get a random **Shout** minion.',
     goldenText: '**Quest:** add **7 cards** to your hand. **Reward:** get **2** random **Shout** minions.',
   },
+  // ── RUNE REWARDS (owner planner 2026-12-22): `token`, so only their own rune (and a rare helpful Refresh) hands one over. ──
+  {
+    // ELDER SHRIEKER (planner n_eldershriek1). Djinni's power as an Equipment (`s6_shriek`).
+    id: 's6_eldershrieker',
+    name: 'Elder Shrieker',
+    tribe: 'dragon',
+    tier: 5,
+    attack: 8,
+    health: 8,
+    keywords: [],
+    token: true,
+    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_shriek' } }],
+    text: '**Equip Shriek (3):** trigger your **End of Turn** effects.',
+    goldenText: '**Equip Shriek (3):** trigger your **End of Turn** effects **twice**.',
+  },
+  {
+    // RECYCLER (planner n_recycler01). The sold minion's printed Tier counts. Gilded: 2 minions.
+    id: 's6_recycler',
+    name: 'Recycler',
+    tribe: 'dragon',
+    tribe2: 'spirit',
+    tier: 3,
+    attack: 2,
+    health: 3,
+    keywords: [],
+    token: true,
+    effects: [{ on: 'minionSold', do: 'minionSoldOfTierGetMinion', params: { soldTier: 2, tier: 1, count: 1 } }],
+    text: 'When you **Sell** a **Tier 2** minion, get a random minion from **Tier 1**.',
+    goldenText: 'When you **Sell** a **Tier 2** minion, get **2** random minions from **Tier 1**.',
+  },
 ];

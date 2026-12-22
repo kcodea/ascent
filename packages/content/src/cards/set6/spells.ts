@@ -93,4 +93,20 @@ export const SEASON1_SPELLS_NEW: readonly CardDef[] = [
     effects: [{ on: 'cast', do: 'spellBuffAllWound', params: { damage: 1, attack: 2, health: 2 } }],
     text: 'Deal **1** damage to your minions, then give them **+2/+2**.',
   },
+  {
+    // ENGRAVE (owner planner 2026-12-22, planner n_mxywhfz55fnn1): Engraved for ONE fight, Last Stand's bank. What the
+    // minion gains in that fight stays, the way any Engraved minion keeps it (R-ENGRAVE-05).
+    id: 's6_sp_engrave',
+    name: 'Engrave',
+    tribe: 'neutral',
+    tier: 6,
+    attack: 0,
+    health: 1,
+    keywords: [],
+    spell: true,
+    cost: 2,
+    target: 'friendly',
+    effects: [{ on: 'cast', do: 'spellGrantKeywordNextCombat', params: { keyword: 'EG', label: 'Engrave' } }],
+    text: '**Engrave** a friendly minion for the next combat.',
+  },
 ];

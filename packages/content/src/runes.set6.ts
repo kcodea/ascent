@@ -41,6 +41,7 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
   rune_shared_pour: { cost: 1 },
   rune_pack_tactics: { cost: 3 },
   rune_overflow: { cost: 5 },
+  rune_open_appetite: { cost: 2 },
   rune_twilight: { cost: 2 },
   // Text only (the rule is the shipped one).
   rune_body_counting: { text: 'Whenever **6** friendly minions die, get a random **Undead** minion.' },
@@ -94,6 +95,16 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
   rune_second_wind: {
     text: 'After a friendly minion **Rises**, give your minions **+3/+2** permanently.',
     reward: { kind: 'combatFlag', flag: 'runeSecondWind', season1: true },
+  },
+  // ── Third planner pass (owner 2026-12-22: "bake the location planner into the season 1 branch") ──
+  rune_five_banners: {
+    cost: 2,
+    text: '**End of Turn:** give a minion of **each type +5/+5**.',
+    reward: { kind: 'runeFiveBanners', health: 5 },
+  },
+  rune_strange_caravan: {
+    text: '**End of Turn:** get a random minion from a type you **do not control**.',
+    reward: { kind: 'runeStrangeCaravan', endOfTurn: true },
   },
   rune_trade_in: {
     text: 'When you **Sell 3** minions, your next card purchase is **free**. (Once per turn.)',
@@ -153,6 +164,62 @@ const NEW_RUNES: readonly RuneDef[] = [
     text: 'When a friendly **Beast** attacks, give all friendly and summoned **Beasts +3 Attack**.',
     reward: { kind: 'combatFlag', flag: 'runeHornedUp' },
   },
+  // ── Third planner pass (owner 2026-12-22). Five of them hand over a minion only its rune gives (`token`). ──
+  {
+    id: 's6_rune_everything', name: 'Everything', cost: 3, epic: true, sets: ['set6'],
+    text: 'Get an **Everything**.',
+    previewCards: ['s6_n_everything'],
+    reward: { kind: 'grant', cards: ['s6_n_everything'] },
+  },
+  {
+    id: 's6_rune_elder_shrieker', name: 'Elder Shrieker', cost: 3, epic: true, sets: ['set6'],
+    text: 'Get an **Elder Shrieker**.',
+    previewCards: ['s6_eldershrieker'],
+    reward: { kind: 'grant', cards: ['s6_eldershrieker'] },
+  },
+  {
+    id: 's6_rune_wick', name: 'Wick', cost: 4, epic: true, sets: ['set6'],
+    text: 'Get a **Wick**.',
+    previewCards: ['s6_n_wick'],
+    reward: { kind: 'grant', cards: ['s6_n_wick'] },
+  },
+  {
+    id: 's6_rune_ngin1', name: 'N-Gin 1', cost: 4, epic: true, sets: ['set6'],
+    text: 'Get an **N-Gin 1**.',
+    previewCards: ['s6_n_ngin1'],
+    reward: { kind: 'grant', cards: ['s6_n_ngin1'] },
+  },
+  {
+    id: 's6_rune_recycler', name: 'Recycler', cost: 3, sets: ['set6'],
+    text: 'Get a **Recycler**.',
+    previewCards: ['s6_recycler'],
+    reward: { kind: 'grant', cards: ['s6_recycler'] },
+  },
+  {
+    // Golden Bell's shape: THIS copy gives no Triple Reward. The base id resolves to the season's Fatecarver.
+    id: 's6_rune_carved_fate', name: 'Carved Fate', cost: 3, epic: true, sets: ['set6'],
+    text: 'Get a **Gilded Fatecarver**. It does not grant a **Triple Reward**.',
+    previewCards: ['s6_n2_fatecarver', 'discoverspell'],
+    reward: { kind: 'grant', grantGolden: ['n2_fatecarver'], noTripleReward: true },
+  },
+  {
+    // Hoardflame's shape: one now and one each turn, and every Great Pot casts twice.
+    id: 's6_rune_s_tier_pot', name: 'S Tier Pot', cost: 2, epic: true, sets: ['set6'],
+    text: 'Get a **Great Pot**. Repeat at **Start of Turn**. They cast **twice** this game.',
+    previewCards: ['greatpot'],
+    reward: { kind: 'multi', rewards: [{ kind: 'recurringGrant', cards: ['greatpot'] }, { kind: 'runeSpellDouble', spellId: 'greatpot' }] },
+  },
+  {
+    id: 's6_rune_carnegie_hall', name: 'Carnegie Hall', cost: 2, epic: true, sets: ['set6'],
+    text: 'Whenever you buy **3** cards, get a **Symphony**.',
+    previewCards: ['s6_n_symphony'],
+    reward: { kind: 'runeThreshold', meter: 'cardsBought', per: 3, grantCards: ['s6_n_symphony'] },
+  },
+];
+
+/** Cascades runes the season keeps as they are (owner planner 2026-12-22): gated to set 5, so set 6 includes them by id. */
+export const SEASON1_INCLUDED_CASCADES_RUNE_IDS: readonly string[] = [
+  'rune_roost', 'rune_pawn_ticket', 'rune_sharpened', 'rune_loose_change', 'rune_questie', 'rune_sleight_of_hand', 'rune_bounty_board', 'rune_tool_belt',
 ];
 
 /**

@@ -74,7 +74,7 @@ export const SET2_TOKENS: CardDef[] = [
     ruby: true,
     rubyGrantKeyword: 'DS',
     target: 'friendly',
-    text: 'Give a minion **+1/+2**. If it is a **Kobold**, give it **Ward**.',
+    text: 'Give a friendly minion **+1/+2**. If it is a **Kobold**, give it **Ward**.',
   },
   // ── THE SPECIAL RUBIES (owner batch 2026-09-24) ─────────────────────────────────────────────────────────────
   // Four more Ruby types, each a 1/1 Ruby (base + the run's Ruby strength, baked at mint like every Ruby) with a
@@ -110,7 +110,7 @@ export const SET2_TOKENS: CardDef[] = [
     ruby: true,
     rubyRider: 'bounce',
     target: 'friendly',
-    text: 'Give a minion **+1/+1**. If it is a **Kobold**, it bounces once.',
+    text: 'Give a friendly minion **+1/+1**. If it is a **Kobold**, it bounces once.',
   },
   {
     // `any`: a second cast on the same body works on a Shop offer as well as a warband minion.
@@ -142,7 +142,7 @@ export const SET2_TOKENS: CardDef[] = [
     ruby: true,
     rubyRider: 'devour',
     target: 'friendly',
-    text: 'Give a minion **+1/+1**. If it is a **Kobold**, it consumes the highest Health minion in the Shop as Rubies.',
+    text: 'Give a friendly minion **+1/+1**. If it is a **Kobold**, it consumes the highest Health minion in the Shop as Rubies.',
   },
   {
     // Blast Pump's payload (owner Ruby batch 2026-09-24: "Cast a Ruby on all of your minions", Gilded casts 2 on

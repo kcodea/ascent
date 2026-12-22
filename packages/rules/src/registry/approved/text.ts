@@ -1282,4 +1282,26 @@ export const TEXT_RULES: GameRule[] = [
     contentIds: ['d2_recaller'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/recallerLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-TEXT-TARGETFRIENDLY-01',
+    title: 'A card that can only target your own minions says "friendly" in its text',
+    statement:
+      'When a card can only target your own minions (never a Shop minion), its text names the target as "a friendly '
+      + 'minion" (or "a friendly <tribe>"). A bare "a minion" means the card can also target the Shop. A card limited to '
+      + 'one tribe may name just the tribe (R-TEXT-TARGETTRIBE-01).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: "Eyes of Aresmar doesn't allow targeting shop but also does not say friendly on the card." },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (the seven other friendly-only cards)', quote: 'Fix all seven' },
+      { kind: 'fix-pr', ref: 'fix/aresmar-friendly-text (#3285): packages/content/src/cards/set1/spells.ts, set2/spells.ts, set2/tokens.ts' },
+    ],
+    currentBehaviour:
+      'Conforms, FIXED 2026-12-21. Eight friendly-only cards printed a bare "a minion": Eyes of Aresmar, Last Stand, '
+      + 'Executioner\'s Edge, Field Maneuvers, Flutter, and the Warding, Splintered and Dark Rubies. Each now says "a friendly '
+      + 'minion"; their targeting is unchanged. The test sweeps every live friendly-only card (archived cards excepted).',
+    example: 'Eyes of Aresmar: "Make a friendly Tier 4 or lower minion Golden."',
+    contentIds: ['aresmar', 'laststand', 'executionersedge', 'fieldmaneuvers', 'sp_flutter', 'warding-ruby', 'splintered-ruby', 'dark-ruby'],
+    enforcement: { kind: 'scenario', refs: ['packages/content/src/friendlyTargetText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

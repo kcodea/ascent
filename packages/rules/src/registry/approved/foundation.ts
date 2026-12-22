@@ -22882,4 +22882,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     contentIds: ['s6_n_subject1'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-S6-UNDEAD-RUNES-01',
+    title: 'Season 1 offers The Underbelly\'s Undead runes, except the Spirit ones',
+    statement:
+      'A Season 1 game that has Undead offers the 29 Undead runes built for The Underbelly. The three that carry the Spirit tribe '
+      + '(The Underbelly\'s Menagerie, Pallbearer, Haunted Hand) stay out. A game without Undead offers no Undead-only rune.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rune review)', quote: 'Turn on the undead runes for season 1 that aren\'t spirit related.' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts SEASON1_UNDEAD_RUNE_IDS; sets.ts set6.runes.include' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, an Undead board\'s guaranteed Basic slot was Pillaging every time. Season 1 (Set 6) is developers only.',
+    contentIds: ['rune_basic_undead', 'rune_epic_undead', 'rune_menagerie_set3', 'rune_pallbearer', 'rune_haunted_hand'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

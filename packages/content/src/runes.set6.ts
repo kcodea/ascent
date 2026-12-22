@@ -29,6 +29,23 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
   rune_unbroken_vein: { cost: 5 },
 };
 
+/**
+ * THE UNDERBELLY'S UNDEAD RUNES, on in Season 1 (owner 2026-12-21: "Turn on the undead runes for season 1 that aren't spirit
+ * related"). Without them an Undead board's guaranteed Basic slot was always Pillaging. Left out because they carry the Spirit
+ * tribe: Menagerie (set 3), Pallbearer, Haunted Hand. The defs stay as they are (`sets`): set 6 includes them by id.
+ */
+export const SEASON1_UNDEAD_RUNE_IDS: readonly string[] = [
+  // Basic
+  'rune_warden', 'rune_basic_undead', 'rune_last_rites', 'rune_crowded_crypt', 'rune_body_counting',
+  'rune_lantern_keeper', 'rune_wake', 'rune_second_wind', 'rune_soul_toll', 'rune_gravedigger',
+  'rune_shallow_graves', 'rune_grave_tithe', 'rune_dead_weight', 'rune_rank_and_file', 'rune_bone_pile',
+  'rune_gem_crypt',
+  // Epic
+  'rune_spearline', 'rune_soul_taxes', 'rune_final_gate', 'rune_epic_undead', 'rune_endless_march',
+  'rune_soul_furnace', 'rune_restless', 'rune_open_grave', 'rune_second_burial', 'rune_night_watch', 'rune_requiem',
+  'rune_undying_legion', 'rune_grim_toast',
+];
+
 /** The base rune ids the season forks: set 6's `runes.exclude` withholds each one. */
 export const SEASON1_FORKED_RUNE_IDS: readonly string[] = Object.keys(PATCHES);
 

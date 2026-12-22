@@ -2924,14 +2924,14 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'grant', grantGolden: ['yazzus'], cards: ['fronttoback'] },
   },
   {
-    // Owner 2026-08-20: ENABLED in every set (was gated to the disabled set 1) and repriced 4 -> 3. Souls Man
+    // Owner 2026-08-20: ENABLED in every set (was gated to the disabled set 1) and repriced 4 -> 3. Soulsman
     // is an out-of-set UNDEAD body, granted rather than drawn — same acceptance as Rune of Pillaging.
     id: 'rune_soul_taxes',
     tribes: ['undead'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
     name: 'Soul Taxes',
     cost: 3,
     epic: true,
-    text: '**Avenge (4):** gain **+1 max Gold**. Get **Souls Man**.',
+    text: '**Avenge (4):** gain **+1 max Gold**. Get **Soulsman**.',
     reward: { kind: 'multi', rewards: [{ kind: 'combatFlag', flag: 'runeSoulTaxes' }, { kind: 'grant', cards: ['soulsman'] }] },
     sets: ['set1', 'set3'], // OUT OF SET 2 (owner 2026-11-23: "remove soul taxes from set 2's offerings"); + set3 the same day (owner Set 3 rune review board)
   },

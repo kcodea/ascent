@@ -17,6 +17,8 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - Mort's "dies twice" wording and counter (owner's final text pending).
 - Squatimus's Overflow picture on the Season 1 card needs a look in a real game.
 - The Season 1 Culling Knife can still be fired with no Beast on the board to take the stats: it costs 3 Gold and does nothing.
+- Nine of the Undead runes have no picture yet: Shallow Graves, Grave Tithe, Dead Weight, Rank and File, Bone Pile, Second Burial, Night Watch,
+  Requiem and Undying Legion.
 - Balance pass, recorded opponents for the set, strength reference files, and the Locations that share the season.
 - Move the draft below into `packages/ui/src/patch-notes/` in the release PR. There is no in-game note until then: a note
   now would describe cards no player can see.
@@ -170,6 +172,10 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - **Attacking Gems:** cost 3 to 4 Gold.
 - **Conductor:** cost 3 to 4 Gold.
 - **Unbroken Vein:** cost 4 to 5 Gold.
+
+### Runes turned on
+
+- 29 Undead runes from The Underbelly (16 Basic, 13 Epic). Its Menagerie, Pallbearer and Haunted Hand stay out: they are Spirit runes.
 
 ### Joining
 

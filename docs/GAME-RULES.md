@@ -3653,6 +3653,7 @@ and what is left are in [`season-1.md`](season-1.md). The rules it adds:
   voice lines, runes that name it, art and framing (R-S6-FORK-BASE-01). A rune, quest or spell that hands out a changed
   card hands out the Season 1 copy in a Season 1 game.
 - **Six tribes** (Beast, Demon, Dragon, Dwarf, Kobold, Undead); each game draws five. Otherwise it follows The Outskirts' rules.
+- **Undead runes** come from The Underbelly: 29 of them, all but the Spirit ones (R-S6-UNDEAD-RUNES-01).
 - **Subject 1 gains stats only from its neighbours** (R-S6-SUBJECT1-01). A gain aimed at it does nothing. When a minion
   beside it gains stats, it gains the same (double if Gilded). Two or more side by side pass a gain along, each taking any
   one gain once. In combat the gains last for that fight; an Engraved Subject 1 keeps its combat stats, as any minion does.

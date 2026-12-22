@@ -363,4 +363,21 @@ export const GILDING_RULES: GameRule[] = [
     example: 'A Gilded 7/6 with +3/+4 on it and a +5/+6 Shop bonus shows 22/22 and is bought as 22/22 (it used to show 30/32).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldenOfferStats.test.ts', 'packages/ui/src/shopStir/gildedStir.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-TRIPLE-SUMMON-01',
+    title: 'A minion summoned in the Shop phase counts for a triple at once',
+    statement:
+      'Any minion that joins the board in the Shop phase, tokens such as Skeletons, Pups and Imps included, counts for a triple the moment the '
+      + 'action that summoned it finishes, whatever summoned it: a minion Quest, a sale, an Echo, a rune, a spell or an Equipment. While a minion is '
+      + 'still dying or a Shout is still being aimed, the check waits for that to finish.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'make sure we check for triples for skeletons etc in shop phase too.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts arrivalTripleSweep' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-21. A Quest reward or a sale only checked when a card reached the hand, so Chelsea Grin\'s three Skeletons stayed as three plain ones.',
+    contentIds: ['s6_u_chelseagrin', 'u3_skeleton'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleOnSummon.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

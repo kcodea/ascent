@@ -79,7 +79,7 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
     reward: { kind: 'combatFlag', flag: 'runeGraveTithe', season1: true },
   },
   rune_gravedigger: {
-    text: 'After you destroy a friendly minion in the **Recruit phase**, give your **Undead +3/+4**.',
+    text: 'After you destroy a friendly minion in the **Shop phase**, give your **Undead +3/+4**.',
     reward: { kind: 'combatFlag', flag: 'runeGravedigger', season1: true },
   },
   rune_night_watch: {

@@ -81,7 +81,7 @@ describe('Auctioneer × FORTUNE — every 2 Recruit-phase Shouts bank 1 Gold for
   it('the 1st Shout banks nothing and the text counts down; the 2nd banks 1 Gold, in real time', () => {
     let s = picked('fortune', { board: [], hand: [cleric('h1'), cleric('h2')] });
     const bank0 = s.bonusEmbersNextTurn ?? 0;
-    expect(heroPowerText(s)).toContain('Every **2** **Shouts** you trigger in the Recruit phase give you **1 Gold** next turn (**2** more to go). **0 Gold** banked this turn');
+    expect(heroPowerText(s)).toContain('Every **2** **Shouts** you trigger in the Shop phase give you **1 Gold** next turn (**2** more to go). **0 Gold** banked this turn');
     s = reduce(s, { type: 'play', uid: 'h1', toIndex: 0 });
     expect((s.bonusEmbersNextTurn ?? 0) - bank0).toBe(0);
     expect(heroPowerText(s)).toContain('(**1** more to go). **0 Gold** banked this turn');
@@ -125,7 +125,7 @@ describe('Auctioneer × FORTUNE — every 2 Recruit-phase Shouts bank 1 Gold for
     expect(withF.embers - without.embers).toBe(1);
   });
 
-  it('COMBAT Shouts do not count (the text says Recruit phase)', () => {
+  it('COMBAT Shouts do not count (the text says Shop phase)', () => {
     // A cleric carrying the War graft re-fires its Shout on every attack in the fight.
     let s = picked('fortune', { board: [cleric('c', { keywords: ['RL'], grantedEffects: [{ on: 'onAttack', do: 'rallyTriggerOwnShout', params: {} }] })] });
     const bank0 = s.bonusEmbersNextTurn ?? 0;

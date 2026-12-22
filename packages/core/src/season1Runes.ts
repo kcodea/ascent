@@ -18,7 +18,7 @@ export const SEASON1_RUNES = {
   warmUpGold: 1,
   /** Grave Tithe: "Whenever a minion Rises, gain 1 Gold next turn." */
   graveTitheGold: 1,
-  /** Gravedigger: "After you destroy a friendly minion in the Recruit phase, give your Undead +3/+4." */
+  /** Gravedigger: "After you destroy a friendly minion in the Shop phase, give your Undead +3/+4." */
   gravedigger: { attack: 3, health: 4 },
   /** Second Wind: "After a friendly minion Rises, give your minions +3/+2 permanently." */
   secondWind: { attack: 3, health: 2 },

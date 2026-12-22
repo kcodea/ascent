@@ -277,15 +277,16 @@ describe('Chelsea Grin: Quest, play 5 Undead minions. Reward: summon 3 Skeletons
   it('the goal and reward', () => {
     expect(CARD_INDEX['s6_u_chelseagrin']!.quest).toEqual({ goal: { kind: 'play', count: 5, tribe: 'undead' }, reward: { kind: 'summon', cardId: 'u3_skeleton', count: 3 } });
   });
-  it('an Undead played counts, a non-Undead does not, and the 5th summons 3 Skeletons (Gilded: Gilded Skeletons)', () => {
+  it('an Undead played counts, a non-Undead does not, and the 5th summons 3 Skeletons, which combine (Gilded: 3 Gilded Skeletons, which stay)', () => {
     const s = play(play(run([armed('s6_u_chelseagrin', 'q', 0)], [card('s6ut_plain', 'n'), card('s6ut_dead', 'u')]), 'n'), 'u');
     expect(at(s, 'q').minionQuestProgress).toBe(1);
     expect(skeletons(s)).toHaveLength(0);
     const fifth = (golden: boolean) => play(run([armed('s6_u_chelseagrin', 'q', 4, { golden })], [card('s6ut_dead', 'u')]), 'u');
     const paid = fifth(false);
     expect(at(paid, 'q').minionQuestDone).toBe(true);
-    expect(skeletons(paid).map((c) => [c.attack, c.health, !!c.golden])).toEqual([[1, 1, false], [1, 1, false], [1, 1, false]]);
-    expect(paid.board.findIndex((c) => c.uid === 'q') + 1, 'beside the Quest minion').toBe(paid.board.findIndex((c) => c.cardId === 'u3_skeleton'));
+    // Three plain Skeletons are a triple the moment they arrive (R-TRIPLE-SUMMON-01): one Gilded Skeleton in hand.
+    expect(skeletons(paid)).toHaveLength(0);
+    expect(paid.hand.filter((c) => c.cardId === 'u3_skeleton').map((c) => !!c.golden)).toEqual([true]);
     const gp = fifth(true);
     expect(skeletons(gp).map((c) => [c.attack, c.health, !!c.golden])).toEqual([[2, 2, true], [2, 2, true], [2, 2, true]]);
   });

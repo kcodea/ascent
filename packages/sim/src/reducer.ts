@@ -1984,6 +1984,7 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     settleMinionQuests(next, { shop: next.phase === 'recruit', tripleReward: grantGoldenDiscover });
     syncMinionQuests(next);
     if (next.phase === 'recruit' && next.hand.length > handBeforeQuests) checkTriples(next); // a granted card can be a third copy
+    arrivalTripleSweep(state, next); // a SUMMONED body can be one too (R-TRIPLE-SUMMON-01)
   }
   // Bump the FX sequence once per action that actually buffed OTHERS (including the Hunter reaction wrapped
   // above, which runs before this). The UI fires the shop-buff replay once per bump; a no-op / non-buffing
@@ -5062,6 +5063,16 @@ function unlockedTripleSweep(before: RunState, next: RunState): void {
   const wasLocked = before.hand.filter((c) => handCardLocked(before, c)).map((c) => c.uid);
   if (!wasLocked.length) return;
   if (next.hand.some((c) => wasLocked.includes(c.uid) && !handCardLocked(next, c))) checkTriples(next);
+}
+
+/** A SUMMON CAN COMPLETE A TRIPLE (R-TRIPLE-SUMMON-01, owner 2026-12-21: "make sure we check for triples for skeletons
+ *  etc in shop phase too"). Any body that joined the board this action, whatever put it there (a minion Quest's reward, a
+ *  sale, an Echo, a rune), counts at once. One sweep per action, so no summon route has to remember its own check. It waits
+ *  while a body is still dying or a Shout is still being aimed: the action that settles those runs the check itself. */
+function arrivalTripleSweep(before: RunState, next: RunState): void {
+  if (next === before || next.phase !== 'recruit' || next.pendingDeath || next.pendingTarget) return;
+  const was = new Set(before.board.map((c) => c.uid));
+  if (next.board.some((c) => !was.has(c.uid) && !before.hand.some((h) => h.uid === c.uid))) checkTriples(next);
 }
 
 /**

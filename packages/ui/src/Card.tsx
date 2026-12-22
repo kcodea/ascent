@@ -1848,15 +1848,9 @@ const RebirthCrown = memo(function RebirthCrown({ shield }: { shield: boolean })
 
 /** RISE (`R`) aura: two souls circling the rim, the vapor they leave, a faint glow over the painting (owner 2026-12-22). Players see the moving
  *  picture (kwfx/kwfx.ts: one layer, no CSS animation), drawn by scripts/kwfx/rise-bake.mjs. A phone, and any browser until it has
- *  loaded, shows the still with a few wisps drifting over it. In the archbox, not `.art`, which would clip the vapor. */
-const wispRnd = auraRng(0x52495345);
-const RISE_WISPS = Array.from({ length: 6 }, (_, i): CSSProperties => ({
-  left: `${(10 + 16 * i + (wispRnd() - 0.5) * 10).toFixed(1)}%`, animationDelay: `${(-6 * ((i * 0.38) % 1)).toFixed(2)}s`,
-  '--wisp-size': `${(36 + wispRnd() * 20).toFixed(1)}%`, '--wx': `${((wispRnd() - 0.5) * 24).toFixed(0)}px`,
-} as CSSProperties));
+ *  loaded, shows the still. In the archbox, not `.art`, which would clip the vapor. */
 const RiseAura = memo(function RiseAura() {
-  if (!useAuraLive('rise')) return <div className="kwfx kwfx-rise" aria-hidden="true" style={KWFX_BOX.rise} />;
-  return <div className="riselive" aria-hidden="true" style={KWFX_BOX.rise}><div className="riselive-win">{RISE_WISPS.map((w, i) => <div key={i} className="wisp" style={w} />)}</div></div>;
+  return <div className={useAuraLive('rise') ? 'riselive' : 'kwfx kwfx-rise'} aria-hidden="true" style={KWFX_BOX.rise} />;
 });
 
 /** FLURRY (`W`) aura: the wind-blade ring stack. Baked for players exactly like `RiseAura`; the live rings below are

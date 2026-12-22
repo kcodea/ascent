@@ -2556,23 +2556,11 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 /* ========================================================================================================== */
 /* RISE (owner 2026-12-22, "two souls, vapor is perfect"): two souls circling the rim, the vapor they leave, a faint glow over the
    painting. The picture is DRAWN by scripts/kwfx/rise-bake.mjs from riseLook.mjs, which is its source of truth. Below: what a phone
-   shows, and any browser until the moving picture is in: the still, with a few wisps drifting over the painting. It lies over the
-   frame and under the numbers and gems (z4); a Taunt shield covers it with its own frame (z2). */
-.card.compact .riselive { position: absolute; left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); transform: translate(-50%, -50%); pointer-events: none; z-index: 4; --rw: 31, 214, 180; background: url('/kwfx/rise-still.webp') center / 100% 100% no-repeat; }
+   shows, and any browser until the moving picture is in: the still. It lies over the frame and under the numbers and gems (z4); a Taunt shield covers it with its own frame (z2). */
+.card.compact .riselive { position: absolute; left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); transform: translate(-50%, -50%); pointer-events: none; z-index: 4; background: url('/kwfx/rise-still.webp') center / 100% 100% no-repeat; }
 .card.compact.taunt .riselive { z-index: 2; }
-.card.compact.risetint-blue .riselive { --rw: 47, 157, 255; background-image: url('/kwfx/rise-blue-still.webp'); }
-.card.compact.risetint-red .riselive { --rw: 255, 58, 52; background-image: url('/kwfx/rise-red-still.webp'); }
-.card.compact .riselive-win { position: absolute; left: 25.2%; right: 24.3%; top: 23.4%; bottom: 20.7%; border-radius: 50%; overflow: hidden; }
-.card.compact .riselive .wisp {
-  position: absolute; bottom: -12%; width: var(--wisp-size, 40%); aspect-ratio: 1 / 1.8; opacity: 0; will-change: transform, opacity;
-  background: radial-gradient(closest-side, rgba(var(--rw), 0.4), rgba(var(--rw), 0));
-  animation: risewisp 6s linear infinite;
-}
-@keyframes risewisp {
-  0%   { transform: translate(-50%, 0); opacity: 0; }
-  30%, 60% { opacity: 0.8; }
-  100% { transform: translate(calc(-50% + var(--wx, 0px)), -210%); opacity: 0; }
-}
+.card.compact.risetint-blue .riselive { background-image: url('/kwfx/rise-blue-still.webp'); }
+.card.compact.risetint-red .riselive { background-image: url('/kwfx/rise-red-still.webp'); }
 /* The blue (Death's regained Rise) and red (War's Undying Rise) of the Risen Ancients are the same picture in another colour.
    The frame itself is not lit: the picture is the whole look. */
 /* REBIRTH (RB) — SOFT BLUE-WHITE FIRE BURNING ON THE FRAME (owner 2026-09-25: "blue and white fire", a phoenix;
@@ -15488,10 +15476,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 @media (hover: hover) {
   .lb-row:not([data-pointed]) .lb-team *, .lb-row:not([data-pointed]) .lb-team *::before, .lb-row:not([data-pointed]) .lb-team *::after { animation-play-state: paused !important; }
 }
-/* The Reborn wisps and dome stay still on a menu board even when the card is pointed at (measured 2026-10-16 on Recent
-   Games: their keyframes run on the main thread, ~46k style invalidations and most of the hover cost over a 3 s sweep).
-   In a game they play as always; this is the menu boards only. */
-.gc .cv2-team .wisp, .pg2-seat .cv2-team .wisp { animation-play-state: paused !important; }
 /* Every game card (Career AND Recent Games, which share the StoredTeam board since layout B, 2026-10-16). */
 @media (hover: hover) {
   .gc:not([data-pointed]) .cv2-team *, .gc:not([data-pointed]) .cv2-team *::before, .gc:not([data-pointed]) .cv2-team *::after { animation-play-state: paused !important; }

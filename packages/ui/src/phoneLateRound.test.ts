@@ -18,7 +18,7 @@ let n = 0;
 const readers = { liveParticles: () => 0, activeFilters: () => 0, now: () => clock };
 
 describe('a late board stands still on a phone', () => {
-  it.each(['.riselive-win', '.fl-ring', '.fl-ring-wrap', '.ex-breathe', '.ex-smoke', '.ex-arc', '.ex-blob', '.ex-glint', '.ex-shard ', '.ex-shardbody', '.ex-shardtail', '.wardglass'])(
+  it.each(['.fl-ring', '.fl-ring-wrap', '.ex-breathe', '.ex-smoke', '.ex-arc', '.ex-blob', '.ex-glint', '.ex-shard ', '.ex-shardbody', '.ex-shardtail', '.wardglass'])(
     'the keyword look %s runs no endless animation there', (part) => expect(still(part)).toBe(true));
 });
 

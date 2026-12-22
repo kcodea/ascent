@@ -20,6 +20,8 @@ import { LOOP, RISE_RAMPS, risePainter } from './riseLook.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'apps/web/public/kwfx'), MANIFEST = path.join(ROOT, 'packages/ui/src/kwfx/manifest.json');
 const FPS = 60, N = (LOOP / 1000) * FPS;
+/** Where the loop starts, in ms: its first picture is also the still, so it starts where the glow over the painting is faintest. */
+const START = 1250;
 /** Card-art widths (`--ccw`) to concept px: the frame is 1.6914 x 0.73 art widths and 190 concept px wide. */
 const CCW = 190 / (1.6914 * 0.73);
 /** Picture px per concept px: 138 px a card-art width, the size a card has at 1920 x 1080, as the other auras. */
@@ -56,7 +58,7 @@ for (const [id, ramp] of Object.entries(RISE_RAMPS)) {
   const paint = risePainter(ramp, W, H, PX, mask), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kwfx-rise-'));
   const mean = [1, 3, 5].map((i) => parseInt(ramp[2].slice(i, i + 2), 16));
   for (let i = 0; i < N; i++) {
-    const f = paint((i * LOOP) / N);
+    const f = paint(START + (i * LOOP) / N);
     // An all but transparent pixel carries no hue, only noise that costs bytes: it takes the look's own colour.
     for (let p = 0; p < f.length; p += 4) if (f[p + 3] <= 4) { f[p] = mean[0]; f[p + 1] = mean[1]; f[p + 2] = mean[2]; }
     if (i === 0) await sharp(f, raw).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(path.join(OUT, `${id}-still.webp`));

@@ -1,6 +1,6 @@
 # 2026-12-22: Rise wears Two Souls, and its return is a slam (R-PERF-KEYWORD-AURA-01, R-FX-RISE-RETURN-01)
 
-Owner, on the concept page: "rise -> today amplified soft is great. let's build that", then, for the look a minion wears while it has Rise:
+The owner, on the concept page: "rise -> today amplified soft is great. let's build that", then, for the look a minion wears while it has Rise:
 "two souls, vapor is perfect. build that for rise". The return and its sounds stayed as first approved.
 
 ## What shipped
@@ -25,4 +25,5 @@ whole on the first frame of its return with one slam of light from under the car
 - **All the Rise minions on a board share one phase.** They show one picture, which is what makes it one decode for the whole board. The rim's shading
   is an average too; on the page it followed each painting.
 - **The frame's own teal glow is gone** (and its blue and red). It came from the old look, lit the painting as well as the rim, and was not on the page.
-- Phones show the still, as they did before.
+- **The still is the loop's first picture**, so the loop starts where the glow over the painting is faintest. Phones and reduced motion show the still.
+  A desktop shows it for the moment before the pictures load; the wisps that used to drift over it are gone, they put a second glow on the face.

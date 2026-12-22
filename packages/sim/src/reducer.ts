@@ -5,6 +5,7 @@ import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunT
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
+import { helpfulRefresh, helpfulRefreshApplies } from './helpfulRefresh';
 import { grevlinIncOnAcquire, tradeInOnSale } from './season1Runes'; // Season 1 runes (2026-12-21)
 import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandDue, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientTradesNewShop, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
 import { ancientSotSource } from './ancients'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
@@ -3530,6 +3531,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         spendGold(s, rc); // gold spent → Acid / Banksly meter
       }
       s.frozen = false;
+      const helpful = helpfulRefreshApplies(s); // SMART REFRESHES: read before the roll spends a Candle or a Muster
       // ANCIENT OF GENESIS × Foreman Flint (a plain refresh otherwise): the first Refresh each turn is filled with Dwarves.
       ancientFirstRefreshTribe(s, () => refreshTavern(s));
       // THE STARFORM (owner rule A, 2026-09-13): every refresh — paid, banked or Window-Shopping-free — knocks
@@ -3538,6 +3540,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // Rune of the Bargain Bin: the FIRST refresh each turn fills the row with 1-Gold minions that sell for 0
       // — one binned refresh per copy held (owner 2026-08-27, unique-engine doubling).
       if (s.runeBargainBin && gateUses(s.bargainBinUsedThisTurn) < runeStacksOf(s, 'rune_bargain_bin') && bargainBinPool(s).length > 0) { s.bargainBinUsedThisTurn = gateUses(s.bargainBinUsedThisTurn) + 1; procRuneId(s, 'rune_bargain_bin'); fillBargainBin(s); }
+      else if (helpful) helpfulRefresh(s); // SMART REFRESHES: after the draw, before the slot enchants and the watchers
       // Set 2 — tell the board a refresh happened (Hellrider counts them). Fired AFTER `refreshTavern`, so a
       // watcher that eats a Shop minion sees the NEW row rather than the one that just rolled away. `playerRoll`:
       // this is the player pressing Refresh (Indy counts only these, owner 2026-10-13).

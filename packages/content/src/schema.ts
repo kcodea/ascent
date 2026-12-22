@@ -929,7 +929,7 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   // Set 2 runes, owner design 2026-12-10 (Mama Drake Shop-only; the rest both phases)
   'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony',
   // Season 1 runes (set 6, owner planner 2026-12-21)
-  'runeInsatiability', 'runeGrevlinInc', 'runeDiscoverability', 'runeAggressive', 'runeHornedUp', 'runeArmoredHide', 'runeFated']);
+  'runeInsatiability', 'runeGrevlinInc', 'runeDiscoverability', 'runeAggressive', 'runeHornedUp', 'runeArmoredHide', 'runeFated', 'runeSmartRefreshes']);
 
 // The reward palette — a discriminated union kept in lockstep with the `QuestReward` type in @game/core.
 export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('kind', [

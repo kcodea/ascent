@@ -35,3 +35,7 @@ export const SEASON1_RUNES = {
   /** Fated: "Whenever you cast a Shop Spell, give a minion of each type +2/+3." */
   fated: { attack: 2, health: 3 },
 } as const;
+
+/** SMART REFRESHES (Season 1 Epic, owner 2026-12-22): 1 Refresh in 4 is helpful and the 6th is certain. On a helpful one: a
+ *  Tier 7 minion, a minion only runes give ("definitely make this rare"), and a Gift in the spell slot, each on its own chance. */
+export const SMART_REFRESH = { chance: 0.25, sureBy: 6, tier7Chance: 0.15, rewardChance: 0.05, giftChance: 0.25 } as const;

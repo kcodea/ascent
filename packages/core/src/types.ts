@@ -2450,7 +2450,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Shop-only). aggressive = an attacking Beast takes 1 damage and gains +3/+3, twice; hornedUp = a Beast attack gives all
   // friendly and summoned Beasts +3 Attack; armoredHide = a damaged Beast gains +2/+2; fated = a Shop spell gives a minion of
   // each type +2/+3 (all both phases).
-  | 'runeInsatiability' | 'runeGrevlinInc' | 'runeDiscoverability' | 'runeAggressive' | 'runeHornedUp' | 'runeArmoredHide' | 'runeFated';
+  | 'runeInsatiability' | 'runeGrevlinInc' | 'runeDiscoverability' | 'runeAggressive' | 'runeHornedUp' | 'runeArmoredHide' | 'runeFated' | 'runeSmartRefreshes';
 /** Quest-armed combat modifiers threaded into `simulate()` (one trailing options arg). Beast quest capstones +
  *  greaters live here so the pure combat engine can honor them without new positional params per flag. */
 export interface QuestCombatMods {

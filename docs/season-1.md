@@ -200,6 +200,7 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - **Fated** (3 Gold): when you cast a **Shop spell**, give a friendly minion of each type **+2/+3**.
 - **Horned Up** (1 Gold, Epic): when a friendly **Beast** attacks, give your **Beasts** **+3 Attack**.
 - **Discoverability** (2 Gold, Epic): **Discover** a **Shop spell**. **Shop spells** you **Discover** cast twice.
+- **Smart Refreshes** (1 Gold, Epic): your **Refreshes** are occasionally helpful. 1 in 4, and the 6th is certain. A helpful one makes a triple, copies your board, fills the Shop with your main type, minions from the next Tier or **Shout** minions, or gives the whole Shop a bonus. It can also hold a **Tier 7** minion, a minion that only runes give, or a **Gift**.
 - **Grim Fate** (3 Gold, Epic): get a **Grim** with **Rise**.
 - **Grevlin Incorporated** (5 Gold, Epic): get a **Grevlin & Co.** Yours need **2** sales instead of 3.
 - **Insatiability** (6 Gold, Epic): get a **Devour Soul**. Your **Devour Souls** feed one more minion.

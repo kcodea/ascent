@@ -221,6 +221,7 @@ import { handCap } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { useShopDeal } from './useShopDeal';
+import { HelpfulRefreshLabel } from './HelpfulRefreshLabel';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
 import { pixiFx, discoverFx, RUBY_AIM_DEF_ID } from './pixiFx';
@@ -10361,7 +10362,7 @@ export function Recruit() {
         displayShop={displayShop} heldUids={heldUids} shopOrder={shopOrder} shopViews={shopViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
         tripleReadyUids={tripleReadyUids} mateTripleUids={mateTripleUids} returningFromCombat={returningFromCombat} onCardPointerDown={onCardPointerDown}
-        spell={run.spell} spellView={spellView}
+        spell={run.spell} spellView={spellView} helpful={run.helpfulRefresh}
         dealOrder={swapped ? undefined : dealOrder} rowRef={shopRowRef}
       />
       </PerfProfiler>
@@ -10904,7 +10905,7 @@ export const selectHandDrag = (s: DragSnapshot) => ({
 const TavernRow = memo(function TavernRow({
   frozen, replay, sbEnemyShown, sbEnemySnap, sbEditMode, onSbEnemyPointerDown, displayShop, heldUids, shopOrder,
   shopViews, refViewsByUid, heroArmed, heroTargetsTavern, heroAimLegal,
-  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, dealOrder, rowRef,
+  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, helpful, dealOrder, rowRef,
 }: {
   frozen: boolean; replay: ReturnType<typeof useCombatReplay> | null; sbEnemyShown: boolean;
   sbEnemySnap: BoardSnapshot | null; sbEditMode: boolean; onSbEnemyPointerDown: (e: React.PointerEvent) => void;
@@ -10918,6 +10919,8 @@ const TavernRow = memo(function TavernRow({
   mateTripleUids: ReadonlySet<string>;
   onCardPointerDown: (e: ReactPointerEvent) => void; spell: RunState['spell'];
   spellView: CardView | null;
+  /** Smart Refreshes: what the last helpful Refresh did (a new object only when a Refresh changes it). */
+  helpful: RunState['helpfulRefresh'];
   /** The Refresh deal: uid -> drop delay index (rightmost 0) while it runs (useShopDeal.ts). Never the spell. */
   dealOrder: ReadonlyMap<string, number> | undefined;
   /** The tavern `.row`, read once per Refresh to copy the outgoing offers. */
@@ -10955,6 +10958,7 @@ const TavernRow = memo(function TavernRow({
   const sbFoeSkins = useOpponentSkins(sbEnemySnap?.cosmetics);
   return (
       <div className={`zone${frozen ? ' frozen' : ''}`} data-zone="tavern">
+        {!replay && <HelpfulRefreshLabel state={helpful} />}
         <div className="row" ref={rowRef}>
           {replay ? (
             <MinionSkins snapshot={foeSkins}>

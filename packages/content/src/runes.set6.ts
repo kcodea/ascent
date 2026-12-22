@@ -125,6 +125,12 @@ const NEW_RUNES: readonly RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeDiscoverability' },
   },
   {
+    // Shop-only: what a helpful Refresh does is sim/src/helpfulRefresh.ts.
+    id: 's6_rune_smart_refreshes', name: 'Smart Refreshes', cost: 1, epic: true, sets: ['set6'],
+    text: 'Your **Refreshes** are occasionally helpful.',
+    reward: { kind: 'combatFlag', flag: 'runeSmartRefreshes' },
+  },
+  {
     id: 's6_rune_insatiability', tribes: ['demon'], name: 'Insatiability', cost: 6, epic: true, sets: ['set6'],
     text: 'Get a **Devour Soul**. Your **Devour Souls** spit stats on an extra friendly minion.',
     previewCards: ['devour'],

@@ -674,6 +674,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:s6_rune_second_wind:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
   'rune:s6_rune_twilight:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
   'rune:s6_rune_warm_up:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_smart_refreshes:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
   'rune:s6_rune_discoverability:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
   'rune:s6_rune_grevlin_inc:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
   'rune:s6_rune_insatiability:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag

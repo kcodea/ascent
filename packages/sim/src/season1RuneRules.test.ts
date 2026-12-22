@@ -50,9 +50,9 @@ const COST: Record<string, [number, boolean]> = {
   s6_rune_food_chain: [3, true], s6_rune_shared_pour: [1, false], s6_rune_pack_tactics: [3, true], s6_rune_overflow: [5, true], s6_rune_twilight: [2, true],
   s6_rune_high_king: [3, true], s6_rune_night_watch: [2, true],
   s6_rune_insatiability: [6, true], s6_rune_grevlin_inc: [5, true], s6_rune_aggressive: [2, false], s6_rune_grim_fate: [3, true],
-  s6_rune_discoverability: [2, true], s6_rune_horned_up: [1, true], s6_rune_armored_hide: [2, false], s6_rune_fated: [3, false],
+  s6_rune_discoverability: [2, true], s6_rune_smart_refreshes: [1, true], s6_rune_horned_up: [1, true], s6_rune_armored_hide: [2, false], s6_rune_fated: [3, false],
 };
-const NEW = ['insatiability', 'grevlin_inc', 'aggressive', 'grim_fate', 'discoverability', 'horned_up', 'armored_hide', 'fated'].map((x) => `s6_rune_${x}`);
+const NEW = ['insatiability', 'grevlin_inc', 'aggressive', 'grim_fate', 'discoverability', 'horned_up', 'armored_hide', 'fated', 'smart_refreshes'].map((x) => `s6_rune_${x}`);
 const CHANGED = ['food_chain', 'shared_pour', 'pack_tactics', 'overflow', 'twilight', 'body_counting', 'deep_pockets', 'high_king', 'echoed_arrival', 'golden_handshake', 'bastion', 'bulwark_line', 'warm_up', 'grave_tithe', 'gravedigger', 'night_watch', 'requiem', 'second_wind', 'trade_in'];
 
 describe('the Season 1 rune list', () => {

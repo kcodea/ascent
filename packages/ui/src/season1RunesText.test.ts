@@ -6,6 +6,7 @@ import { stepProgress, playedTallyText, runeRewrittenText } from './cardText';
 import { liveRuneText } from './runeText';
 import { runeCombatTally, runeTally } from './runeTally';
 import { runeArt } from './art';
+import { helpfulRefreshText } from './HelpfulRefreshLabel';
 
 const TALLY = 's6_n_symphony_played';
 describe('Season 1 runes, what the player reads', () => {
@@ -38,7 +39,12 @@ describe('Season 1 runes, what the player reads', () => {
     expect(runeCombatTally('s6_rune_bulwark_line', 0, 0, 1, 2)).toBe('2/3');
     expect(runeCombatTally('s6_rune_grave_tithe', 0, 0, 1, 2)).toBeNull();
   });
-  it('the eight new runes have their pictures', () => {
-    for (const x of ['aggressive', 'armored_hide', 'horned_up', 'fated', 'discoverability', 'insatiability', 'grevlin_inc', 'grim_fate']) expect(runeArt(`s6_rune_${x}`), x).toBeTruthy();
+  it('Smart Refreshes says what the Shop just did', () => {
+    expect(helpfulRefreshText({ n: 1, kind: 'kin', tribe: 'dwarf' })).toBe('All Dwarves');
+    expect(helpfulRefreshText({ n: 2, kind: 'blessed', bonus: 'ward' })).toBe('Ward for all');
+    expect(helpfulRefreshText({ n: 3, kind: 'triple' })).toBe('A triple for you');
+  });
+  it('the nine new runes have their pictures', () => {
+    for (const x of ['aggressive', 'armored_hide', 'horned_up', 'fated', 'discoverability', 'insatiability', 'grevlin_inc', 'grim_fate', 'smart_refreshes']) expect(runeArt(`s6_rune_${x}`), x).toBeTruthy();
   });
 });

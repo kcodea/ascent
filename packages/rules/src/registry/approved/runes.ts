@@ -4161,6 +4161,23 @@ export const RUNES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
+    id: 'R-S6-SMART-REFRESH-01',
+    title: 'Smart Refreshes: 1 Refresh in 4 is helpful, the 6th is certain',
+    statement:
+      'While you hold Smart Refreshes, each Refresh you press has a 1 in 4 chance to be helpful, and the 6th since the last one always is; a second copy doubles the chance and is certain by the 3rd. '
+      + 'A helpful Refresh gets one outcome, only one that helps now and never the same one twice in a row: a copy that makes a triple; plain copies of your board; all your most common type; all from the Tier above; all Shout minions; or one bonus for the whole Shop (stats equal to your Shop Tier, Ward, Rise, one Gilded minion, or 1 Gold off). '
+      + 'It can also hold a Tier 7 minion (15%), a minion that only runes give (5%) and a free Gift in the spell slot (25%), each on its own. A Guiding Candle, Muster or Bargain Bin Refresh neither helps nor counts. Kept offers and the Starform are never touched.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the Shout outcome is from the owner\'s own card notes on the Location Builder board; the three extra chances are Claude\'s numbers', quote: 'I\'d use a 1 in 4 chance, guaranteed by the 6th. i like this.' },
+      { kind: 'code', ref: 'packages/sim/src/helpfulRefresh.ts; packages/core/src/season1Runes.ts SMART_REFRESH; packages/sim/src/reducer.ts case roll' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. Shop only.',
+    contentIds: ['s6_rune_smart_refreshes'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/helpfulRefresh.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
     id: 'R-S6-FORK-RUNE-01',
     title: 'A Season 1 rune counts and lights up like the rune it replaces',
     statement:

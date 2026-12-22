@@ -24,6 +24,7 @@ import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
+import { warmDeepBreaths } from './hydraBreath/breathFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -330,6 +331,7 @@ export function Game() {
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same
+    warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

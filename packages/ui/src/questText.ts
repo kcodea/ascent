@@ -1,4 +1,5 @@
 import type { Keyword, QuestObjective, QuestObjectiveEvent, QuestReward, Tribe } from '@game/core';
+import { SEQUENCING_DISTINCT } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 
 /**
@@ -484,6 +485,8 @@ export interface QuestRewardLive {
    *  name the card you are actually about to be handed instead of describing the rule (owner ask
    *  2026-08-03). Absent until something is cast. */
   firstSpellId?: string;
+  /** Rune of Sequencing: the different spells cast so far in the current sequence, in order. The first one is what it pays. */
+  sequence?: readonly string[];
   /** Elder's Voice: the first Shout card PLAYED this turn (the one its End of Turn repeats). Absent until one is. */
   eldersVoiceShout?: { cardId: string; golden?: boolean };
 }
@@ -533,9 +536,11 @@ export function questRewardLiveText(r: QuestReward, live: QuestRewardLive): stri
     case 'recurringEndOfTurn': {
       // Rune of Recollection promises "a copy of the first spell you cast this turn" — which names no
       // card, so until you cast something the badge cannot tell you WHAT you are getting. Resolve it live.
-      if (r.effect !== 'copyFirstSpell') return null;
+      // Rune of Recurrence casts that same spell again, so it names it too (R-TEXT-NEXT-SPELL-01).
+      if (r.effect !== 'copyFirstSpell' && r.effect !== 'recastFirstSpell') return null;
       const spell = live.firstSpellId ? CARD_INDEX[live.firstSpellId] : undefined;
-      return spell ? `Now: a copy of ${spell.name}` : 'Now: no Shop spell cast yet this turn';
+      if (!spell) return 'Now: no Shop spell cast yet this turn';
+      return r.effect === 'recastFirstSpell' ? `Now: casts ${spell.name} twice` : `Now: a copy of ${spell.name}`;
     }
     case 'runeEldersVoice': {
       // Elder's Voice names no card, so the badge resolves WHICH Shout its End of Turn will repeat (live-text rule).
@@ -593,8 +598,23 @@ export function questRewardLiveText(r: QuestReward, live: QuestRewardLive): stri
         const n = 2 * (live.spellsCast ?? 0);
         return `Now: Dragons +${n}/+${n} at Start of Combat (${live.spellsCast ?? 0} Shop spells cast)`;
       }
+      // Rune of Sequencing pays a copy of the sequence's FIRST spell (R-TEXT-NEXT-SPELL-01).
+      if (r.flag === 'runeSequencing' && live.sequence?.length) {
+        const first = CARD_INDEX[live.sequence[0]!];
+        const left = Math.max(1, SEQUENCING_DISTINCT - live.sequence.length);
+        return first ? `Now: a copy of ${first.name} after ${left} more different spell${left === 1 ? '' : 's'}` : null;
+      }
       return null;
     default:
       return null;
   }
+}
+
+/** The card a reward's live line names, for the picture beside it (R-TEXT-NEXT-SPELL-01). */
+export function questRewardLiveCardId(r: QuestReward, live: QuestRewardLive): string | undefined {
+  const id = r.kind === 'recurringEndOfTurn' && (r.effect === 'copyFirstSpell' || r.effect === 'recastFirstSpell') ? live.firstSpellId
+    : r.kind === 'runeEldersVoice' ? live.eldersVoiceShout?.cardId
+    : r.kind === 'combatFlag' && r.flag === 'runeSequencing' ? live.sequence?.[0]
+    : undefined;
+  return id && CARD_INDEX[id] ? id : undefined;
 }

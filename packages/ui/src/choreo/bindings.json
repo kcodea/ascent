@@ -270,14 +270,6 @@
       }
     },
     "karwind": {
-      "buffWave": {
-        "def": "flame-ring",
-        "fanOut": "buffed"
-      },
-      "minionBuffed": {
-        "def": "flame-ring",
-        "critDef": "flame-ring-crit"
-      },
       "minionPlayed": {
         "def": "sfx-vo-karwind",
         "gain": 0.3

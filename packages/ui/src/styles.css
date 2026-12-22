@@ -2554,8 +2554,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    (scripts/kwfx/capture.mjs -> /kwfx/*.webp, shown by the `.kwfx` rules below the END marker); this block is the source
    of truth and the tuning surface. A change between the two markers needs a re-bake: kwfx.test.ts fails until then. */
 /* ========================================================================================================== */
-/* RISE (owner 2026-12-22, "today amplified soft"): mist drifting through the painting, a steady ring round it, soft mist past the
-   frame. The picture is DRAWN by scripts/kwfx/rise-bake.mjs from riseLook.mjs, which is its source of truth. Below: what a phone
+/* RISE (owner 2026-12-22, "two souls, vapor is perfect"): two souls circling the rim, the vapor they leave, a faint glow over the
+   painting. The picture is DRAWN by scripts/kwfx/rise-bake.mjs from riseLook.mjs, which is its source of truth. Below: what a phone
    shows, and any browser until the moving picture is in: the still, with a few wisps drifting over the painting. It lies over the
    frame and under the numbers and gems (z4); a Taunt shield covers it with its own frame (z2). */
 .card.compact .riselive { position: absolute; left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); transform: translate(-50%, -50%); pointer-events: none; z-index: 4; --rw: 31, 214, 180; background: url('/kwfx/rise-still.webp') center / 100% 100% no-repeat; }
@@ -2573,28 +2573,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   30%, 60% { opacity: 0.8; }
   100% { transform: translate(calc(-50% + var(--wx, 0px)), -210%); opacity: 0; }
 }
-/* Reborn frame rim glow — energy aqua-green on the reshaped oval / taunt frame */
-.card.compact.stdframe.reborncard .cframe,
-.card.compact.taunt.reborncard .tframe {
-  filter: var(--frame-tone) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45))
-          drop-shadow(0 0 3px rgba(69, 232, 192, 0.85))
-          drop-shadow(0 0 11px rgba(23, 143, 134, 0.5));
-}
-/* ANCIENTS x LORD OF THE RISEN (owner 2026-09-26: "copy the existing rise effect, except make it blue / red instead of
-   green"): the SAME Rise look, recoloured. Death's regained Rise is BLUE, War's Undying Rise is RED. The
-   aura's own colours are its pictures; this is the frame's rim. */
-.card.compact.stdframe.reborncard.risetint-blue .cframe,
-.card.compact.taunt.reborncard.risetint-blue .tframe {
-  filter: var(--frame-tone) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45))
-          drop-shadow(0 0 3px rgba(70, 178, 255, 0.85))
-          drop-shadow(0 0 11px rgba(14, 108, 220, 0.5));
-}
-.card.compact.stdframe.reborncard.risetint-red .cframe,
-.card.compact.taunt.reborncard.risetint-red .tframe {
-  filter: var(--frame-tone) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45))
-          drop-shadow(0 0 3px rgba(255, 96, 84, 0.85))
-          drop-shadow(0 0 11px rgba(168, 24, 24, 0.5));
-}
+/* The blue (Death's regained Rise) and red (War's Undying Rise) of the Risen Ancients are the same picture in another colour.
+   The frame itself is not lit: the picture is the whole look. */
 /* REBIRTH (RB) — SOFT BLUE-WHITE FIRE BURNING ON THE FRAME (owner 2026-09-25: "blue and white fire", a phoenix;
    2026-09-26: v1's thin rim was "not noticeable and ugly", v2's spiky tongues behind the frame "still really bad …
    blur it … improve its readability … it should be on top of the card"). Rendered by Card.tsx's `RebirthCrown` in
@@ -2621,7 +2601,7 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   animation: rbveil var(--rb-glow-pulse, 2.4s) ease-in-out infinite; will-change: opacity;
 }
 @keyframes rbveil { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
-/* The frame itself glows blue, exactly as Rise's does aqua (a STATIC filter on the frame, never animated). */
+/* The frame itself glows blue (a STATIC filter on the frame, never animated). */
 .card.compact.stdframe.rebirthcard .cframe,
 .card.compact.taunt.rebirthcard .tframe {
   filter: var(--frame-tone) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45))

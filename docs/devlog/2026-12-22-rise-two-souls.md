@@ -24,4 +24,5 @@ whole on the first frame of its return with one slam of light from under the car
   vapor came out about a fifth brighter than the look that was approved.
 - **All the Rise minions on a board share one phase.** They show one picture, which is what makes it one decode for the whole board. The rim's shading
   is an average too; on the page it followed each painting.
+- **The frame's own teal glow is gone** (and its blue and red). It came from the old look, lit the painting as well as the rim, and was not on the page.
 - Phones show the still, as they did before.

@@ -1293,15 +1293,15 @@ export const TEXT_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: "Eyes of Aresmar doesn't allow targeting shop but also does not say friendly on the card." },
-      { kind: 'fix-pr', ref: 'fix/aresmar-friendly-text: packages/content/src/cards/set1/spells.ts (aresmar text)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (the seven other friendly-only cards)', quote: 'Fix all seven' },
+      { kind: 'fix-pr', ref: 'fix/aresmar-friendly-text (#3285): packages/content/src/cards/set1/spells.ts, set2/spells.ts, set2/tokens.ts' },
     ],
     currentBehaviour:
-      'PARTIAL, 2026-12-21. Eyes of Aresmar now reads "Make a friendly Tier 4 or lower minion Golden." (before: "a Tier 4 '
-      + 'or lower minion"). Seven other friendly-only cards still print a bare "a minion" (Last Stand, Executioner\'s Edge, '
-      + 'Field Maneuvers, Flutter, Warding / Splintered / Dark Ruby); the test holds them in a list that may only shrink, '
-      + 'and fails on any new card with the same gap.',
+      'Conforms, FIXED 2026-12-21. Eight friendly-only cards printed a bare "a minion": Eyes of Aresmar, Last Stand, '
+      + 'Executioner\'s Edge, Field Maneuvers, Flutter, and the Warding, Splintered and Dark Rubies. Each now says "a friendly '
+      + 'minion"; their targeting is unchanged. The test sweeps every live friendly-only card (archived cards excepted).',
     example: 'Eyes of Aresmar: "Make a friendly Tier 4 or lower minion Golden."',
-    contentIds: ['aresmar'],
+    contentIds: ['aresmar', 'laststand', 'executionersedge', 'fieldmaneuvers', 'sp_flutter', 'warding-ruby', 'splintered-ruby', 'dark-ruby'],
     enforcement: { kind: 'scenario', refs: ['packages/content/src/friendlyTargetText.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
 ];

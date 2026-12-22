@@ -844,7 +844,7 @@ export const SPELLS: CardDef[] = [
       { text: 'Give **Ward**.', effects: [{ on: 'cast', do: 'spellGrantKeywordNextCombat', params: { keyword: 'DS', label: 'Field Maneuvers' } }] },
       { text: 'Give **Flurry**.', effects: [{ on: 'cast', do: 'spellGrantKeywordNextCombat', params: { keyword: 'W', label: 'Field Maneuvers' } }] },
     ],
-    text: '**Choose One:** give a minion **Ward** or **Flurry** for the next combat.',
+    text: '**Choose One:** give a friendly minion **Ward** or **Flurry** for the next combat.',
   },
   {
     // Rise (Reborn) for one fight — the minion resummons once when it dies this combat.
@@ -859,7 +859,7 @@ export const SPELLS: CardDef[] = [
     cost: 2,
     target: 'friendly',
     effects: [{ on: 'cast', do: 'spellGrantKeywordNextCombat', params: { keyword: 'R', label: 'Last Stand' } }],
-    text: 'Give a minion **Rise** for the next combat.',
+    text: 'Give a friendly minion **Rise** for the next combat.',
   },
   {
     // Critical Strike (50%, matching Commander Impala's convention) for one fight — `critChance` seeds the
@@ -875,7 +875,7 @@ export const SPELLS: CardDef[] = [
     cost: 2,
     target: 'friendly',
     effects: [{ on: 'cast', do: 'spellGrantKeywordNextCombat', params: { keyword: 'CR', critChance: 0.5, label: "Executioner's Edge" }, }],
-    text: 'Give a minion **Critical Strike (50%)** for the next combat.',
+    text: 'Give a friendly minion **Critical Strike (50%)** for the next combat.',
   },
 
   // --- New spells (2026-07-23 batch, tranche B2 — shop / economy; set-agnostic). ---

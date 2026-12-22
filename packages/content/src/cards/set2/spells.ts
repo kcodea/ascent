@@ -270,7 +270,7 @@ export const SET2_SPELLS: CardDef[] = [
     cost: 2,
     target: 'friendly',
     effects: [{ on: 'cast', do: 'spellBuffHealthGrantFlurryDragon', params: { health: 10 } }],
-    text: 'Give a minion **+10 Health**. If it is a **Dragon**, also give it **Flurry**.',
+    text: 'Give a friendly minion **+10 Health**. If it is a **Dragon**, also give it **Flurry**.',
   },
   {
     // Owner add 2026-09-23 (Balance 9/23): "Picnic - T5 1 cost - Give the right-most Shop minion +8/+8 permanently."

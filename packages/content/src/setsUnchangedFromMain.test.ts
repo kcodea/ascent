@@ -89,6 +89,13 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   d2_herzog: 'Vaultkeeper: +1/+1 per Dragon played, improving +1/+1 every 4 spells (was +2/+2 and +2/+2)',
   // Owner 2026-12-21: "doesn't allow targeting shop but also does not say friendly on the card" (R-TEXT-TARGETFRIENDLY-01).
   aresmar: 'Eyes of Aresmar: text says "a friendly" minion (it never targeted the Shop)',
+  laststand: 'Last Stand: text says "a friendly minion"',
+  executionersedge: 'Executioner\'s Edge: text says "a friendly minion"',
+  fieldmaneuvers: 'Field Maneuvers: text says "a friendly minion"',
+  sp_flutter: 'Flutter: text says "a friendly minion"',
+  'warding-ruby': 'Warding Ruby: text says "a friendly minion"',
+  'splintered-ruby': 'Splintered Ruby: text says "a friendly minion"',
+  'dark-ruby': 'Dark Ruby: text says "a friendly minion"',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

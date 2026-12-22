@@ -5042,8 +5042,8 @@ export function useCombatReplay(
         } : undefined;
         const advance = () => setBeatIdx((k) => k + 1);
         // WHAT THIS SWING EXECUTES (R-FX-EXECUTE-THROUGH-01), read off the events and never the keyword, which is spent on one kill. The blow
-        // is in the NEXT moment (or, for a parked swing, a later one), and it plays here, on the contact; its own beat then skips it.
-        const span = hitIsThisSwing && !heldWindup ? { start: hit.start, end: hitEnd } : cutBlow(beats, beatIdx, events, atkUid, cur.primary.defender);
+        // is in the NEXT moment (its counter sometimes in the one after; a parked swing's later still), and it plays here, on the contact; its own beat then skips it.
+        const span = cutBlow(beats, beatIdx, events, atkUid, cur.primary.defender);
         const kills = span && executeDraws(combatSpeedRef.current) ? executeKillsIn(events, span.start, span.end).filter((k) => k.wearer === atkUid || k.victim === atkUid) : [];
         const executes = kills.length ? (): void => {
           if (strikeExecute(strikesOf(kills), combatSpeedRef.current)) for (const k of kills) contactExecuteIdxRef.current.add(k.i);

@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { CARD_INDEX } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } from '@game/core';
 import { compileMoments, DEFAULT_RULES } from '../choreo/compile';
+import { cutBlow } from '../cleanCut/cutPlan';
 import { FireBuf, K } from '../felFire/fireMesh';
 import { PIECES, type PiecePose } from '../shardStream/shardDraw';
 import { drawGain, drawKill, drawLead, EXECUTE, piecePose, sideOf } from './executeDraw';
@@ -26,6 +27,17 @@ describe('who it killed', () => {
   it('names a DEFENDER that executed the one that hit it', () => {
     const events = fight([bm(dummy, 2, 90), bm(dummy, 0, 90)], [bm(dummy, 1, 90, ['V'])]);
     expect(executeKillsIn(events, 0, events.length)[0]).toMatchObject({ wearer: 'm2', victim: 'm0' });
+  });
+  it('finds a counter that executes even where the log gives the counter a moment of its own', () => {
+    const events: CombatEvent[] = [
+      { type: 'attack', attacker: 'm2', defender: 'm0', swing: 0, step: 3 }, { type: 'dmg', target: 'm0', amount: 1, remainingHp: 48, source: 'm2', step: 3 },
+      { type: 'dmg', target: 'm2', amount: 6, remainingHp: 54, source: 'm0', step: 3 }, { type: 'poison', target: 'm2', step: 3 }, { type: 'venomLost', target: 'm0', step: 3 }, { type: 'death', target: 'm2', side: 'enemy', step: 4 },
+    ] as CombatEvent[];
+    const span = (start: number, end: number): { start: number; end: number; primary: CombatEvent } => ({ start, end, primary: events[start]! });
+    const blow = cutBlow([span(0, 1), span(1, 2), span(2, 6)], 1, events, 'm2', 'm0');
+    expect(blow).toEqual({ start: 1, end: 6 });
+    expect(executeKillsIn(events, blow!.start, blow!.end)).toMatchObject([{ victim: 'm2', wearer: 'm0' }]);
+    expect(readFileSync(new URL('../useCombatReplay.ts', import.meta.url), 'utf8')).toContain('const span = cutBlow(beats, beatIdx, events, atkUid, cur.primary.defender);');
   });
   it('knows a body that comes straight back: Rise has its own ending', () => {
     const events = fight([bm(dummy, 2, 90, ['V'])], [bm(dummy, 1, 90, ['R'])]);

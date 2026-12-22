@@ -143,11 +143,17 @@ function frame(s: Scene, { pieces, ghost }: { pieces: CutCard; ghost: CutCard })
   low.commit(); high.commit();
 }
 
+/** The colour a card's Rise wears, off the card itself (a `.unit`, the card, or the Shop's copy of it): the Risen Ancients' red and
+ *  blue, else undefined, which is Rise's own green. The one reading of it, so no path can forget to ask. */
+export function riseTintOf(el: Element | null): RiseTint | undefined {
+  const has = (t: RiseTint): boolean => !!el && (el.matches(`.risetint-${t}`) || el.querySelector(`.risetint-${t}`) !== null);
+  return has('red') ? 'red' : has('blue') ? 'blue' : undefined;
+}
 /** A body with Rise has died. `unit`: its element (a `.unit`, or the Shop's copy of the card); `rest`: the middle of its slot. */
 export function breakRise(uid: string, unit: HTMLElement | null, o: { tint?: RiseTint | undefined; speed?: number | undefined; rest?: { x: number; y: number } | null } = {}): boolean {
   const speed = o.speed ?? 1, f = unit && canDraw(speed) ? CardFollow.of(unit, o.rest) : null;
   if (!unit || !f) return false;
-  const s = open(uid, o.tint ?? 'green', speed, f);
+  const s = open(uid, o.tint ?? riseTintOf(unit) ?? 'green', speed, f);
   // A card another effect has already taken apart (Brakka's cut, Jensen's blast) keeps that ending: only the mist pours out of it.
   if (!unit.hasAttribute('data-cut') && !unit.hasAttribute('data-blown')) s.body = { unit, card: unit.querySelector('.card') ?? unit };
   return true;

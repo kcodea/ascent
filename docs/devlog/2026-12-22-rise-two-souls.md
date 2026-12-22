@@ -30,3 +30,5 @@ whole on the first frame of its return with one slam of light from under the car
 - **The frame's own teal glow is gone** (and its blue and red). It came from the old look, lit the painting as well as the rim, and was not on the page.
 - **The still is the loop's first picture**, so the loop starts where the glow over the painting is faintest. Phones and reduced motion show the still.
   A desktop shows it for the moment before the pictures load; the wisps that used to drift over it are gone, they put a second glow on the face.
+- **Red and blue are read off the card** (`riseTintOf`), so a caller cannot forget them. The Shop's death and return had, and played green. The beam that
+  brings the Undying Rise has a red and a blue copy (`rise-beam-red`, `rise-beam-blue`); a test keeps everything but their colours equal to `rise-beam`.

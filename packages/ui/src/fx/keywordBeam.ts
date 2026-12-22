@@ -9,6 +9,7 @@ import { holdWard } from './wardHold';
 import { holdFlurry } from './flurryHold';
 import { holdTaunt } from './tauntHold';
 import { sfx } from '../sfx';
+import { riseTintOf } from '../riseReturn/riseFx';
 import type { Point } from './keywordOrigin';
 
 /**
@@ -56,6 +57,9 @@ export const KEYWORD_BEAM_SOUND_MAX = 3;
  * report 2026-11-13, Lord of the Risen), so the point is a 2 px box centred on itself.
  */
 export const pointRect = (p: Point): { left: number; top: number; width: number; height: number } => ({ left: p.x - 1, top: p.y - 1, width: 2, height: 2 });
+
+/** Rise's own beam in the Risen Ancients' colours: `rise-beam` with only its colours changed (a test compares them). */
+export const RISE_BEAM_TINTS = { red: 'rise-beam-red', blue: 'rise-beam-blue' } as const;
 
 /** Is this keyword one that travels on a beam? */
 export const isBeamKeyword = (k: string): k is BeamKeyword => k in KEYWORD_BEAMS;
@@ -112,8 +116,10 @@ export function launchKeywordBeam(
       ? combatAnchorsFromRects({ source: pointRect(origin), target: tEl.getBoundingClientRect(), row: null, viewport: { w: window.innerWidth, h: window.innerHeight } })
       : null;
     if (!anchors) { land(); return; }
+    // A red or blue Rise (Lord of the Risen's Undying under War or Death) is brought by a beam of its own colour.
+    const tint = kw === 'R' && !opts.def ? riseTintOf(tEl) : undefined;
     const settle = trackSettledSlot(() => document.querySelector(unitSelector(targetUid)));
-    const stop = playDef(defId, settle ? { ...anchors, target: settle.start } : anchors,
+    const stop = playDef(tint ? RISE_BEAM_TINTS[tint] : defId, settle ? { ...anchors, target: settle.start } : anchors,
       { uids: { source: null, target: targetUid }, index: 0, gain: opts.gain, target: settle?.get, onDone: settle?.stop });
     if (!stop) settle?.stop();
     if (sound && beam.launchSfx) playDef(beam.launchSfx, anchors, { uids: { source: null, target: targetUid } });

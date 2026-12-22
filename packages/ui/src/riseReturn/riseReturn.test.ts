@@ -5,6 +5,8 @@ import { PIECES, type PiecePose } from '../shardStream/shardDraw';
 import { drawGather, drawLand, drawMist, drawnIn, ghostPose, piecePose, RISE, RISE_HUES } from './riseDraw';
 import { RISE_SLAM } from './riseSound';
 import { pairShopRises } from './shopRises';
+import { riseTintOf } from './riseFx';
+import { RISE_BEAM_TINTS } from '../fx/keywordBeam';
 
 /** R-FX-RISE-RETURN-01 (owner 2026-12-22: "today amplified soft is great. let's build that"). */
 const C = { x: 500, y: 400 };
@@ -69,6 +71,26 @@ describe('the Shop', () => {
       { kind: 'death', uid: 'b', cardId: 'x', rise: true }, { kind: 'death', uid: 'c', cardId: 'y' }, { kind: 'rise', uid: 'b2', cardId: 'x' },
       { kind: 'death', uid: 'd', cardId: 'z', rise: true }, { kind: 'rise', uid: 'd2', cardId: 'z', rebirth: true }];
     expect([...pairShopRises(cues)]).toEqual([['a', 'a2'], ['b', 'b2']]);
+  });
+});
+
+describe('the red and blue Rises of the Risen Ancients', () => {
+  const el = (own: string, inner = ''): Element => ({ matches: (q: string) => q === `.${own}`, querySelector: (q: string) => (q === `.${inner}` ? {} : null) }) as unknown as Element;
+  it('are read off the card itself, so the Shop\'s copy of a fallen body keeps its colour', () => {
+    expect(riseTintOf(el('risetint-red'))).toBe('red');
+    expect(riseTintOf(el('unit', 'risetint-blue'))).toBe('blue');
+    expect(riseTintOf(el('reborncard'))).toBeUndefined();
+    const src = readFileSync(new URL('./riseFx.ts', import.meta.url), 'utf8');
+    expect(src).toContain("open(uid, o.tint ?? riseTintOf(unit) ?? 'green', speed, f)");
+  });
+  it('arrive on the same beam as any Rise, in their own colour', () => {
+    const def = (id: string): string => readFileSync(new URL(`../fx/defs/${id}.json`, import.meta.url), 'utf8');
+    const plain = (id: string): unknown => JSON.parse(def(id), (k, v: unknown) => (/color$/i.test(k) || ['palette', 'id', 'label'].includes(k) ? undefined : v));
+    for (const id of Object.values(RISE_BEAM_TINTS)) {
+      expect(plain(id), 'only its colours differ: change rise-beam and these two together').toEqual(plain('rise-beam'));
+      expect((JSON.parse(def(id)) as { id: string }).id).toBe(id);
+      expect(def(id).match(/"coreColor": \d+/)![0]).not.toBe(def('rise-beam').match(/"coreColor": \d+/)![0]);
+    }
   });
 });
 

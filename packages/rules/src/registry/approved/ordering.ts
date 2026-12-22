@@ -1297,7 +1297,7 @@ export const ORDERING_RULES: GameRule[] = [
       'When a minion with Rise dies, its card breaks into pieces that hang over its slot while mist pours out and turns round it. In the last 380 ms before its return, '
       + 'at normal speed, the mist and then the pieces are drawn back in, and the body is whole on the first frame of the return, with one slam of light from under the card. '
       + 'It adds no time to a fight and changes no order. If an Echo plays first, the pieces wait for it. All of it lies under the cards, so no other minion and no number is '
-      + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients, and scales with combat speed. It sounds like the game\'s own '
+      + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients (as does the beam that brings that Rise), and scales with combat speed. It sounds like the game\'s own '
       + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth keeps its own flame.',
     domain: 'ordering',
     status: 'approved',
@@ -1305,6 +1305,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the concept and its strength', quote: "rise -> today amplified soft is great. let's build that" },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, on the sound of the same concept', quote: 'today amplified is really good but get rid of that moan or whatever' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the look a minion with Rise wears (R-PERF-KEYWORD-AURA-01). The return stays as approved', quote: 'two souls, vapor is perfect. build that for rise' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, the red and blue Rises: the Shop death and the beam that brings them were still green', quote: 'the lord of the risen rise colors for the various effects need to get the updated rise animations' },
       { kind: 'code', ref: 'packages/ui/src/riseReturn/ (riseDraw, riseFx, riseSound, shopRises); packages/ui/src/choreo/channels/aura.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
     ],
     currentBehaviour:

@@ -539,8 +539,8 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-RISE-GIVEN-01',
     title: 'A Rise given by another minion travels from the giver, one after another, and the Rise appears when it lands',
     statement:
-      'When a minion gives another minion Rise and has its own "On Rise given" effect (Mumi, Wolvie, Anubis, Gravewarden, the Rise option of Runic Beetle), '
-      + 'the effect flies from the giver to each minion that gains Rise, and that minion shows its Rise only when its own '
+      'When a minion gives another minion Rise (Mumi, Wolvie, Anubis, Gravewarden, the Rise option of Runic Beetle), '
+      + 'its souls (R-FX-RISE-SOULS-01) travel from the giver to each minion that gains Rise, and that minion shows its Rise only when its own '
       + 'effect lands. When more than one Rise is given at the same time, the effects leave one after another with a gap '
       + 'between them, never all at once. An Echo sends them from the slot of the dead giver after its skull; a living giver '
       + 'sends them as the grant happens. The same holds in every phase: a Rise given on the beat of a minion in the Shop '
@@ -551,7 +551,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-12, the Rise beam', quote: 'i made a rise beam as well. should be wired in all the exact same ways as the ward beam and execute beam were. make sure when rise is applied twice from and echo. they are staggered, really any instance of more than one rise being applied at the same time should be staggered. this effect should work in both shop and in combat.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-13, Runic Beetle', quote: 'runic beetle should case the rise effect when selecting the rise option of his choose 1' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-13, the first Beetle wiring only reached End of Turn beats', quote: 'No beam played' },
-      { kind: 'code', ref: 'fx/rise-given: packages/ui/src/fx/riseGivenLaunch.ts; packages/ui/src/choreo/channels/riseGiven.ts; packages/ui/src/fx/riseHold.ts; packages/ui/src/Card.tsx (the held dome); packages/ui/src/useCombatReplay.ts (beat start + both Echo skull sites); the Shop: packages/ui/src/Recruit.tsx (keywordChanged cue)' },
+      { kind: 'code', ref: 'fx/rise-given: packages/ui/src/fx/riseGivenLaunch.ts; packages/ui/src/choreo/channels/riseGiven.ts; packages/ui/src/fx/riseHold.ts; packages/ui/src/Card.tsx (the held dome); packages/ui/src/riseReturn/riseGivenFx.ts; packages/ui/src/useCombatReplay.ts (beat start + both Echo skull sites); the Shop: packages/ui/src/Recruit.tsx (keywordChanged cue)' },
     ],
     contentIds: ['mumi', 'b2_wolvie', 'anubis', 'gravewarden', 'beetle'],
     currentBehaviour: 'PARTIAL from 2026-11-12 (fx/rise-given): combat (an Echo, a forced Echo, a Start of Combat), and every Shop '
@@ -561,13 +561,38 @@ export const ORDERING_RULES: GameRule[] = [
       + 'and a quiet repeat tick. A cascade rings its sounds on its first three effects only. The pure parts are pinned '
       + '(which grants travel, the gap, the hold, every call site); the scheduled play itself needs a live renderer and '
       + 'is not under test.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/riseGiven.test.ts'], lastVerifiedAt: '2026-11-12' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/riseGiven.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-FX-RISE-SOULS-01',
+    title: 'Rise is given by two souls that leave the giver together and become the two souls the minion wears',
+    statement:
+      'Whenever a minion is given Rise, two small souls leave the giver together, weave round each other across the open lane beside the row, and reach the minion after 380 ms at normal speed. '
+      + 'There they run round its rim, slow down, and end exactly where the two souls of the standing look are, turning as fast, while that look comes up under them: no jump and no second picture. '
+      + 'The road and the soft swell round the minion lie under the cards; only the run round the rim is over the minion, and it never covers its Attack or Health. '
+      + 'A living giver lets go of a little vapor; the empty place of a dead one gathers it before the first souls leave. It is the same for a minion, a spell, a rune and a hero power, on both sides, in the Shop, at End of Turn and in combat, '
+      + 'and in the blue and red of the Risen Ancients. It adds no time to any beat. With reduced motion, and in a Skip, the look just appears when they would have landed. '
+      + 'It sounds like two swishes as they leave and a soft landing with a brush: no wraith, no breath and no bell. The first three of several at once sound, the later ones quieter.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, asking for it', quote: 'the rise application from wolvie/lord of the risen etc needs updating' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking "Two Souls Set Out" for a Rise being given', quote: 'A for all 3 rise' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, on its sound, "Two swishes"', quote: 'swish is good' },
+      { kind: 'code', ref: 'packages/ui/src/riseReturn/ (riseGiven, riseGivenFx, riseSound); packages/ui/src/fx/riseGivenLaunch.ts (launchRise, the one way there); packages/ui/src/kwfx/riseClock.ts; packages/ui/src/fx/riseHold.ts; packages/ui/src/styles.css (riseborn)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-22 (feat/rise-given). The standing look is one looping picture whose clock no script can read, so where its souls are is worked out from when the look came and went. '
+      + 'After 3 to 12 seconds with no Rise of that color on screen the browser may or may not have started it over, and on a phone it is a still: there the arriving souls can fade out at one place of the rim while the look comes up at another. '
+      + 'PARTIAL: the road, where the souls end, that nothing is left, the layers, the hold and the sound list are pinned by the tests. The look is not.',
+    example: 'Wolvie dies and gives two Beasts Rise: vapor gathers in its empty place, then two souls leave for the first Beast and two more for the second.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/riseReturn/riseGiven.test.ts', 'packages/ui/src/choreo/channels/riseGiven.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-FX-KEYWORD-ORIGIN-01',
     title: 'Rise, Execute or Ward given by something that is not a minion sends its beam from where that thing is',
     statement:
-      'When Rise, Execute or Ward is given to a minion and no minion gave it, the beam of that keyword still travels to the '
+      'When Rise, Execute or Ward is given to a minion and no minion gave it, the beam of that keyword (for Rise, its two souls, R-FX-RISE-SOULS-01) still travels to the '
       + 'receiver and the keyword shows when it lands. It leaves from the cause: a targeted spell sends it from the mouse '
       + 'pointer, an untargeted spell from the hero portrait, a hero power from the hero power slot, and a rune from the '
       + 'slot of that rune. Several given at once leave one after another. When a minion both gives a keyword by its own '
@@ -1299,7 +1324,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'It adds no time to a fight and changes no order. When minions are summoned before it returns, the card melts into mist at once instead (its pieces stay within its own place and are gone by 390 ms) and only '
       + 'two souls stay, circling close together in the empty place: they move with the row, lean toward each minion as it appears, and the pieces form again in the same last 380 ms. When it cannot '
       + 'come back, because the board is full, the souls drift off and nothing at all is left there by 900 ms, before the first summon takes the place. An Echo that summons nothing leaves the plain return as it was. All of it lies under the cards, so no other minion and no number is '
-      + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients (as does the beam that brings that Rise), and scales with combat speed. It sounds like the game\'s own '
+      + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients (as do the two souls that bring that Rise), and scales with combat speed. It sounds like the game\'s own '
       + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth keeps its own flame.',
     domain: 'ordering',
     status: 'approved',

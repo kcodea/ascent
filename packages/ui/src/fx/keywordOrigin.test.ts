@@ -4,7 +4,7 @@ import { CARD_INDEX } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { replayBeats, replayOrder } from '../choreo/replayOrder';
 import { classifyKeywordOrigin } from './keywordOrigin';
-import { KEYWORD_BEAMS, KEYWORD_BEAM_GAP_MS, pointRect } from './keywordBeam';
+import { isBeamKeyword, KEYWORD_BEAMS, KEYWORD_BEAM_GAP_MS, pointRect } from './keywordBeam';
 import { combatAnchorsFromRects } from './combatAnchors';
 import { RUNE_BEAM_AFTER_RETURN_MS, bankedKeywordGrantsIn, runeKeywordGrantsIn, type RuneCarry, type WaitingGrant } from './runeKeywordBeams';
 import { getDef } from './fxDefs';
@@ -33,7 +33,8 @@ describe('which origin an action implies', () => {
 
 describe('the beams', () => {
   it('each keyword sends its own beam, and every beam is in the library', () => {
-    expect(KEYWORD_BEAMS.R.def).toBe('rise-beam');
+    expect(isBeamKeyword('R'), 'two souls bring a Rise, not a beam (riseGivenLaunch.ts)').toBe(true);
+    expect('R' in KEYWORD_BEAMS).toBe(false);
     expect(KEYWORD_BEAMS.V.def).toBe('execute-beam');
     expect(KEYWORD_BEAMS.DS.def).toBe('lastlight-beam');
     for (const b of Object.values(KEYWORD_BEAMS)) expect(getDef(b.def), b.def).toBeDefined();

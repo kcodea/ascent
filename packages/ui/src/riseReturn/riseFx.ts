@@ -74,7 +74,8 @@ const live = new Map<string, Scene>();
 export const riseReturnsLive = (): number => live.size;
 
 const calm = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canDraw = (speed: number): boolean => typeof document !== 'undefined' && pixiFx.renderer !== null && speed > 0 && speed <= MAX_SPEED && !calm();
+/** Can a Rise be drawn at this speed? Never with reduced motion. */
+export const canDrawRise = (speed: number): boolean => typeof document !== 'undefined' && pixiFx.renderer !== null && speed > 0 && speed <= MAX_SPEED && !calm();
 
 function open(uid: string, hue: RiseHue, speed: number, f: CardFollow): Scene {
   live.get(uid)?.end();
@@ -158,7 +159,7 @@ export function riseTintOf(el: Element | null): RiseTint | undefined {
 /** A body with Rise has died. `unit`: its element (a `.unit`, or the Shop's copy of the card); `rest`: the middle of its slot; `ahead`:
  *  what the log says comes next, which only picks the picture (`riseAhead.ts`). */
 export function breakRise(uid: string, unit: HTMLElement | null, o: { tint?: RiseTint | undefined; speed?: number | undefined; rest?: { x: number; y: number } | null; ahead?: RiseAhead | undefined } = {}): boolean {
-  const speed = o.speed ?? 1, f = unit && canDraw(speed) ? CardFollow.of(unit, o.rest) : null;
+  const speed = o.speed ?? 1, f = unit && canDrawRise(speed) ? CardFollow.of(unit, o.rest) : null;
   if (!unit || !f) return false;
   const s = open(uid, o.tint ?? riseTintOf(unit) ?? 'green', speed, f);
   if (o.ahead && (o.ahead.summons || !o.ahead.returns)) s.wait = { leaves: !o.ahead.returns, leans: [] };
@@ -186,7 +187,7 @@ export function gatherRise(uid: string, inMs: number, to: Element | null = null)
 }
 /** It is back: `unit` is the new body (its card is whole from this frame), `died` the uid it fell under. */
 export function landRise(unit: HTMLElement | null, o: { died: string; tint?: RiseTint | undefined; speed?: number | undefined; rest?: { x: number; y: number } | null }): void {
-  const speed = o.speed ?? 1, was = live.get(o.died), f = unit && canDraw(speed) ? CardFollow.of(unit, o.rest) : null;
+  const speed = o.speed ?? 1, was = live.get(o.died), f = unit && canDrawRise(speed) ? CardFollow.of(unit, o.rest) : null;
   if (speed <= MAX_SPEED && !was?.slammed) sfx.riseSlam(0);
   if (!f) { was?.end(); return; }
   const s = was ?? open(o.died, o.tint ?? 'green', speed, f);
@@ -199,9 +200,13 @@ export function landRise(unit: HTMLElement | null, o: { died: string; tint?: Ris
   s.landed = 0;
 }
 
+const cleared = new Set<() => void>();
+/** The souls on their way to a minion being given Rise (`riseGivenFx.ts`) end with these. */
+export const onRiseClear = (f: () => void): void => { cleared.add(f); };
 /** End every one now, with its sound: a seek, a reset, the hard stop, leaving the Shop. */
 export function clearRiseReturns(): void {
   for (const s of [...live.values()]) { s.slam?.stop(); s.end(); }
+  for (const f of cleared) f();
 }
 
 let warmed = false;

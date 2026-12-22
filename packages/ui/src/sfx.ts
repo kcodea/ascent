@@ -33,7 +33,8 @@ import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
-import { RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
+import { ECHO_AGAIN_MIX } from './sylusEcho/echoMix';
+import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
 import { crumb, crumbOnce, registerCrashProbe } from './crashLog';
@@ -1987,16 +1988,7 @@ let tribeBuffsHeard: number[] = [];
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
 let lastDrakkoBeatAt = -Infinity;
-/**
- * SYLUS'S ECHO AGAIN (R-SYLUS-ECHO-AGAIN-01), the owner's "Wraith" (2026-12-19): [ms after he stirs, clip, level, rate]. The rise at
- * half its first level (owner), and the surge timed so its LOUDEST moment (380 ms into the clip) is the Echo going off again.
- * Both then came down together (x0.70, owner 2026-12-19: the new effects "feel a bit loud"), from -23.1 to -26.2 dB, the level of
- * the game's other special effects. Move them together: the balance between the two is approved.
- */
-export const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, number]> = [
-  [0, 'fx/rise-wraith', 0.28, 0.9],
-  [235, 'undeadaurabuff', 0.553, 1.1],
-];
+export { ECHO_AGAIN_MIX };
 let lastEchoAgainAt = -Infinity;
 /**
  * CHRONOS, DRAWING IN TIME (R-CHRONOS-DRAW-01), the owner's "Drawn in" (2026-12-20): before each repeat he adds, a soft swell
@@ -2855,6 +2847,11 @@ export const sfx = {
     return playCut(RISE_SLAM, inMs, 1);
   },
   warmRiseSlam: (): void => { if (!LITE_ART) for (const c of RISE_SLAM) loadSample(c[1]); },
+  /** The two souls that bring a Rise, as they leave and as they land. `index`: which of several at once. */
+  riseGiven: (part: 'leave' | 'land', index: number, speed: number): void => {
+    for (const [at, clip, gain, rate] of RISE_GIVEN_MIX[part]) playFxSound(clip, { gain: gain * (index > 0 ? RISE_GIVEN_LATER : 1), rate, delayMs: at / speed });
+  },
+  warmRiseGiven: (): void => { if (!LITE_ART) for (const c of [...RISE_GIVEN_MIX.leave, ...RISE_GIVEN_MIX.land]) loadSample(c[1]); },
   // A Deathrattle skull SHATTERS into bone (the pixiFx.deathrattle burst) — the sourced "skullburst" clip;
   // synth magic-burst fallback until it decodes. DEDUPED: several Deathrattle units can burst near-together,
   // so a short throttle collapses simultaneous shatters into one play.

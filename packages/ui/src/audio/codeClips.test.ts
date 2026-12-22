@@ -19,6 +19,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
   overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk'],
   rachelHorns: ['dm_radrachel'],
+  sylusEcho: ['sylus'],
   shopStirFight: ['ce3_accretionwarden', 'ce3_orbitkeeper', 'ce3_shootingstar', 'dm_butcher', 'dm_curator', 'dm_hank', 'dm_hungerling', 'dm_malphas', 'dm_tormentor', 'dw_aleus'], // the minions that buff the Shop in a fight (R-SHOP-STIR-02)
 };
 function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: Record<string, string[]> } {

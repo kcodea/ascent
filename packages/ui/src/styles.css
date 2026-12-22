@@ -2799,6 +2799,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 }
 .card.compact .kwfx-rise { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: url('/kwfx/rise.avif'); }
 .card.compact.taunt .kwfx-rise { z-index: 2; }
+/* A Rise just given (R-FX-RISE-GIVEN-01): the look comes up under the two souls that bring it (riseReturn/riseGiven.ts), once. */
+.card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: riseborn calc(1s / var(--combat-speed, 1)) linear backwards; }
+@keyframes riseborn { 0% { opacity: 0; } 42% { opacity: 0.55; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: none; } }
 .card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue.avif'); }
 .card.compact.risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red.avif'); }
 .card.compact .kwfx-flurry { z-index: 2; background-image: url('/kwfx/flurry.avif'); }

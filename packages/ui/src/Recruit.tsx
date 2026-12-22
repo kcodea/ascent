@@ -7244,7 +7244,7 @@ export function Recruit() {
         // A KEYWORD THE SOURCE GAVE (R-FX-KEYWORD-ORIGIN-01): its beam leaves the source's own slot (the rune, the hero
         // power, the minion), and the look appears when it lands.
         const from = sourceAt(cue.source);
-        if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { sound: cue.index < KEYWORD_BEAM_SOUND_MAX });
+        if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { index: cue.index, sound: cue.index < KEYWORD_BEAM_SOUND_MAX });
         return;
       }
       if (cue.kind === 'shoutAgain') { playSecondBeat({ drakko: beatEndOf(cue.repeat.sourceUid), minion: beatEndOf(cue.repeat.targetUid) }); return; }

@@ -26,7 +26,7 @@ export type RiseHue = keyof typeof RISE_RAMPS;
 export const RISE_HUES: readonly RiseHue[] = ['green', 'blue', 'red'];
 const DARK = 'vec3(.01, .04, .045)';
 /** VAPOR: the torn, lying puff of the standing look (p = how thin, , roll). The other smokes stand up or have an edge. */
-const VAPOR = 18;
+export const VAPOR = 18;
 const VAPOR_KIND = /* glsl */ `
   else if (k == ${VAPOR}) { float n = N(uv * .15 + s + vec2(-p.z * .012, 0.)).r * .68 + N(uv * .36 + s * 1.7 + vec2(-p.z * .02, p.z * .006)).r * .32, v = (1. - d) * 1.1 + (n - .5) * 1.9 - p.x * 1.2; a = smoothstep(.02, .95, v) * smoothstep(1., .55, d); c = ramp(h * .50 + .34 * v + .50 * (n - .5)); }`;
 /** The mist: one program for all three colours. */
@@ -40,12 +40,12 @@ export const SOFT = 0.62;
 export const RISE = { out: 360, gather: 380, home: 240, land: 760, /** Hangs this long at most when no return comes. */ hang: 6000, fade: 400, /** It cannot come back: all of it is gone by then. The first summon of an Echo is about 1040 ms in. */ leave: 900 } as const;
 
 const TAU = Math.PI * 2, RX = 90, RY = 108;
-const clamp = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-const sst = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const eOut = (x: number): number => 1 - (1 - x) ** 3;
+export const clamp = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const sst = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const eOut = (x: number): number => 1 - (1 - x) ** 3;
 const eIn = (x: number): number => x * x * x;
-const eIO = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+export const eIO = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 /** How far the gather has got, 0 to 1. `left`: ms to the landing, null while nobody knows when it is; `span`: how long it was given. */
 export const drawnIn = (left: number | null, span: number): number => (left === null ? 0 : eIn(clamp(1 - left / Math.max(1, Math.min(RISE.gather, span)))));
@@ -63,9 +63,9 @@ export function piecePose(j: number, b: number, left: number | null, span: numbe
 /** The ghost of the painting, forming in the mist. */
 export const ghostPose = (b: number, w: number, seen: number): { s: number; a: number; flash: number } => ({ s: lerp(0.86, 1, w), a: 0.8 * SOFT * sst(120, 400, b) * seen * (1 - w * 0.4), flash: 0.55 + 0.35 * w });
 
-interface At { x: number; y: number }
-const glow = (f: FireBuf, sd: number, x: number, y: number, rx: number, ry: number, heat: number, a: number, add: number): void => f.q(K.GLOW, x, y, rx, ry, 0, heat, a, add, sd);
-const halo = (f: FireBuf, sd: number, c: At, r: number, heat: number, a: number): void => glow(f, sd, c.x, c.y, RX * r * 1.25, RY * r * 1.25, heat, a, 0.6);
+export interface At { x: number; y: number }
+export const glow = (f: FireBuf, sd: number, x: number, y: number, rx: number, ry: number, heat: number, a: number, add: number): void => f.q(K.GLOW, x, y, rx, ry, 0, heat, a, add, sd);
+export const halo = (f: FireBuf, sd: number, c: At, r: number, heat: number, a: number, add = 0.6): void => glow(f, sd, c.x, c.y, RX * r * 1.25, RY * r * 1.25, heat, a, add);
 
 /** The mist before the landing. `low` lies under the pieces, `high` over them. `t`: a clock that only turns. `seen`: 1, or less as it gives up. */
 export function drawMist(low: FireBuf, high: FireBuf, c: At, b: number, w: number, hue: number, seen: number, lite: boolean): void {
@@ -150,7 +150,7 @@ export function drawWait(low: FireBuf, high: FireBuf, c: At, b: number, left: nu
   }
 }
 /** A soul: a small soft light with no hard edge. */
-function drawSoul(f: FireBuf, sd: number, x: number, y: number, a: number, s: number): void {
+export function drawSoul(f: FireBuf, sd: number, x: number, y: number, a: number, s: number): void {
   glow(f, sd, x, y, 40 * s, 40 * s, 0.55, 0.6 * a, 0.7); glow(f, sd, x, y, 20 * s, 20 * s, 0.78, 0.62 * a, 0.6); glow(f, sd, x, y, 9 * s, 9 * s, 0.97, 0.6 * a, 0.5);
 }
 

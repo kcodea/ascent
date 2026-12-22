@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { useSyncExternalStore } from 'react';
 import { isPhone } from '../deviceClass';
 import manifest from './manifest.json';
+import { riseLookChanged } from './riseClock';
 
 /**
  * BAKED KEYWORD AURAS (perf 2026-11-18, R-PERF-KEYWORD-AURA-01).
@@ -57,6 +58,9 @@ const listeners = new Set<() => void>();
 const notify = (): void => { for (const fn of listeners) fn(); };
 const subscribe = (fn: () => void): (() => void) => { listeners.add(fn); return () => listeners.delete(fn); };
 
+/** The same for Rise, whose arriving souls must know where the loop is (`riseClock.ts`): each card's look coming and going is noted. */
+const subscribeRise = (fn: () => void): (() => void) => { const off = subscribe(fn); riseLookChanged(); return () => { off(); riseLookChanged(); }; };
+
 /** A tuner moved this aura away from its shipped values (or back): show the live markup while it differs. */
 export function markAuraRetuned(id: AuraId, on: boolean): void {
   if (retuned.has(id) === on) return;
@@ -71,7 +75,7 @@ export function auraIsLive(enabled: boolean, loaded: boolean, moved: boolean): b
 
 /** True when this aura must render its live DOM (see above). In production it flips once, when the pictures land. */
 export function useAuraLive(id: AuraId): boolean {
-  return useSyncExternalStore(subscribe, () => auraIsLive(KWFX_ENABLED, ready, retuned.has(id) || LIVE_AURAS.has(id)), () => true);
+  return useSyncExternalStore(id === 'rise' ? subscribeRise : subscribe, () => auraIsLive(KWFX_ENABLED, ready, retuned.has(id) || LIVE_AURAS.has(id)), () => true);
 }
 
 type Baked = { w: number; h: number };
@@ -116,7 +120,7 @@ export function loadKwfx(): void {
   const ids = Object.keys(AURAS).filter((id) => !LIVE_AURAS.has(id.split('-')[0]!));
   void dec.isTypeSupported('image/avif')
     .then((ok) => (ok ? Promise.all(ids.flatMap((id) => [one(`${base}kwfx/${id}.avif`), one(`${base}kwfx/${id}-still.webp`)])) : Promise.reject(new Error('no AVIF decoder'))))
-    .then(() => { ready = true; notify(); })
+    .then(() => { ready = true; notify(); riseLookChanged(); })
     .catch((err: unknown) => { if (import.meta.env?.DEV) console.warn('[kwfx] a baked aura did not load; the live auras stay', err); });
 }
 if (KWFX_ENABLED && import.meta.env?.MODE !== 'test') setTimeout(loadKwfx, 1500);

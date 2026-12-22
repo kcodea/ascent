@@ -491,7 +491,7 @@ html[data-ph-shell]:not([data-touch-small]) .rgp .rgp-banner { min-height: calc(
 /* END OF GAME HEALTH (owner 2026-12-03): the heart and armor pills inline in the header fact, icons sized to the text. */
 .rgp-endhp { display: inline-flex; align-items: center; gap: 0.3em; }
 .rgp-endhp svg { width: 0.95em; height: 0.95em; flex: none; }
-.rgp-endhp svg + * , .rgp-endhp > svg:not(:first-child) { margin-left: 0.35em; }
+.rgp-endhp > svg:not(:first-child) { margin-left: 0.35em; }
 
 /* ── DUOS ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    Owner 2026-12-03: "duos should show both heroes where the hero art is shown", then "Give it a clean line, make it look

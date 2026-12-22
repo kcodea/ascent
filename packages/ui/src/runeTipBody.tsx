@@ -2,7 +2,8 @@ import { RUNE_INDEX } from '@game/content';
 import { runeLiveStateOfRun, runeTurnCountdown, type RunState, type RuneLiveState, type TurnCountdown } from '@game/sim';
 import { mdBold } from './Card';
 import { PowerTipFoot } from './PowerTipFoot';
-import { questRewardLiveText } from './questText';
+import { NextSpellLine } from './NextSpellLine';
+import { questRewardLiveCardId, questRewardLiveText, type QuestRewardLive } from './questText';
 import { runeLiveTally, runeTally } from './runeTally';
 import { liveRuneText } from './runeText';
 
@@ -39,6 +40,8 @@ export interface RuneTipLines {
   text: string;
   /** "Now: a copy of X", or null when the reward has nothing live to say (or the surface cannot know it). */
   liveLine: string | null;
+  /** The card `liveLine` names (the spell it will cast or copy), pictured beside it. */
+  liveCardId?: string;
   /** The footer's left label: "Rune" or "Epic rune". */
   kind: string;
   /** The live meter ("0/5"), or null when the rune has none: then the tip has no footer at all. */
@@ -61,13 +64,20 @@ export function runeTipLines(runeId: string, src: RuneTipSource): RuneTipLines |
   const countdown = liveTally == null && run ? runeTurnCountdown(run, runeId) : null;
   const tally = liveTally ?? (run && !countdown ? runeTally(run, runeId) : null);
   // A whole run always knows its first spell (none cast yet is an answer); a captured board only when it recorded it.
-  const liveLine = run
-    ? questRewardLiveText(rune.reward, { firstSpellId: run.firstSpellThisTurnId, ...(run.eldersVoiceShout ? { eldersVoiceShout: run.eldersVoiceShout } : {}) })
-    : src.firstSpellId ? questRewardLiveText(rune.reward, { firstSpellId: src.firstSpellId }) : null;
+  // Sequencing's sequence travels in the live state (a run, a captured board, or a fight in progress).
+  const sequence = live?.sequence ? { sequence: live.sequence } : {};
+  const rewardLive: QuestRewardLive | null = run
+    ? { firstSpellId: run.firstSpellThisTurnId, ...(run.eldersVoiceShout ? { eldersVoiceShout: run.eldersVoiceShout } : {}), ...sequence }
+    : src.firstSpellId || live?.sequence ? { ...(src.firstSpellId ? { firstSpellId: src.firstSpellId } : {}), ...sequence } : null;
+  // A captured board that never recorded a first spell says nothing about it, rather than claiming none was cast.
+  const unknownFirst = !run && !src.firstSpellId && rune.reward.kind === 'recurringEndOfTurn';
+  const liveLine = rewardLive && !unknownFirst ? questRewardLiveText(rune.reward, rewardLive) : null;
+  const liveCardId = liveLine && rewardLive ? questRewardLiveCardId(rune.reward, rewardLive) : undefined;
   return {
     name: rune.name,
     text: liveRuneText(rune.id, rune.text, live),
     liveLine,
+    ...(liveCardId ? { liveCardId } : {}),
     kind: rune.epic ? 'Epic rune' : 'Rune',
     counter: tally ?? null,
     countdown,
@@ -90,7 +100,7 @@ export function RuneTipBody({ runeId, src }: { runeId: string; src: RuneTipSourc
       {/* The hero power tip's title band (`.herotip-head`): the name on a darker strip edge to edge. */}
       <div className="herotip-head"><b>{l.name}</b></div>
       <span className="questbadge-tip-reward" dangerouslySetInnerHTML={{ __html: mdBold(l.text) }} />
-      {l.liveLine ? <span className="questbadge-tip-live">{l.liveLine}</span> : null}
+      {l.liveLine ? <NextSpellLine note={{ text: l.liveLine, ...(l.liveCardId ? { cardId: l.liveCardId } : {}) }} /> : null}
       {l.countdown ? <PowerTipFoot kind={l.kind} countdown={l.countdown} name={l.name} />
         : l.counter ? <PowerTipFoot kind={l.kind} state={l.counter} name={l.name} /> : null}
     </>

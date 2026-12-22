@@ -1,4 +1,5 @@
 import { Application, Container, Filter, GCSystem, Graphics, Sprite, Texture, UPDATE_PRIORITY, type BLEND_MODES, type Renderer, type Ticker } from 'pixi.js';
+import { clearUnitFrameReads } from './fx/unitFrameReads';
 import { liveAim } from './aimState';
 import { getSmokeConfig } from './smokeConfig';
 import { stageHost, stageScale } from './stage';
@@ -3044,6 +3045,7 @@ class FxController {
   /** Run every external updater once (sandboxed — see the body). Shared by the main ticker's `update` and the
    *  detached clock, so a def advances the same way whether or not the main overlay exists. */
   private runExtraUpdaters(dtMs: number): void {
+    this.updaterFrame++;
     if (this.extraUpdaters.length > 0) {
       // Sandboxed: a workbench updater plays hand-authored, frequently-malformed effect data, and PixiJS's
       // Ticker doesn't catch listener exceptions — an uncaught throw here would skip the rest of this method
@@ -3058,8 +3060,13 @@ class FxController {
           if (i >= 0) this.extraUpdaters.splice(i, 1);
         }
       }
+      if (this.extraUpdaters.length === 0) clearUnitFrameReads(); // the last effect ended: hold no cards
     }
   }
+
+  /** The current updater pass, for anything the effects of one frame can share (`fx/unitFrameReads.ts`). */
+  private updaterFrame = 0;
+  frameId(): number { return this.updaterFrame; }
 
   private update = (ticker: Ticker): void => {
     perfMonitor.begin(this.simLabel);

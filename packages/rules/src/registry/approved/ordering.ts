@@ -1291,6 +1291,28 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/sylusEcho/echoAgain.test.ts', 'packages/sim/src/sylusEchoAgain.test.ts'], lastVerifiedAt: '2026-12-19' },
   },
   {
+    id: 'R-FX-RISE-RETURN-01',
+    title: 'A minion with Rise comes apart in mist when it dies, and is slammed whole as its return begins',
+    statement:
+      'When a minion with Rise dies, its card breaks into pieces that hang over its slot while mist pours out and turns round it. In the last 380 ms before its return, '
+      + 'at normal speed, the mist and then the pieces are drawn back in, and the body is whole on the first frame of the return, with one slam of light from under the card. '
+      + 'It adds no time to a fight and changes no order. If an Echo plays first, the pieces wait for it. All of it lies under the cards, so no other minion and no number is '
+      + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients, and scales with combat speed. It sounds like the game\'s own '
+      + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth keeps its own flame.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the concept and its strength', quote: "rise -> today amplified soft is great. let's build that" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, on the sound of the same concept', quote: 'today amplified is really good but get rid of that moan or whatever' },
+      { kind: 'code', ref: 'packages/ui/src/riseReturn/ (riseDraw, riseFx, riseSound, shopRises); packages/ui/src/choreo/channels/aura.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
+    ],
+    currentBehaviour:
+      'From 2026-12-22 (feat/rise-amplified). In the Shop the return is 510 ms after the death, so the pieces hang for less time than in a fight. PARTIAL: that the pieces start and end as the whole card, '
+      + 'wait for a late return, the wait being unchanged, the sound list, and the Shop pairing are pinned by the test. The look is not.',
+    example: 'A minion with Rise is destroyed: it breaks up, mist swirls where it stood, the pieces fly home, and it slams back with 1 Health.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/riseReturn/riseReturn.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
     id: 'R-BRAKKA-CUT-01',
     title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
     statement:

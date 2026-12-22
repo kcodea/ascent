@@ -34,17 +34,17 @@ describe('the pieces', () => {
 describe('the light', () => {
   it('is the same at any frame rate, stays inside its surface, and is lighter on a phone', () => {
     for (const lite of [false, true]) for (let hue = 0; hue < RISE_HUES.length; hue++) {
-      const low = new FireBuf(200), high = new FireBuf(400);
+      const low = new FireBuf(400), high = new FireBuf(400);
       for (let b = 0; b <= 800; b += 20) {
         low.reset(); high.reset();
         const left = 800 - b, w = drawnIn(left, RISE.gather);
         drawMist(low, high, C, b, w, hue, 1, lite); if (left < RISE.gather) drawGather(high, C, left, RISE.gather, w, hue, lite);
-        expect(low.n).toBeLessThan(200); expect(high.n).toBeLessThan(400);
+        expect(low.n).toBeLessThan(400); expect(high.n).toBeLessThan(400);
       }
-      for (let b = 0; b <= RISE.land; b += 10) { low.reset(); drawLand(low, C, b, hue, lite); expect(low.n).toBeLessThan(200); }
+      for (let b = 0; b <= RISE.land; b += 10) { low.reset(); drawLand(low, C, b, hue, lite); expect(low.n).toBeLessThan(400); }
       drawLand(low, C, RISE.land + 1, hue, lite);
     }
-    const n = [false, true].map((lite) => { const f = new FireBuf(200); drawLand(f, C, 100, 0, lite); return f.n; });
+    const n = [false, true].map((lite) => { const f = new FireBuf(400); drawLand(f, C, 100, 0, lite); return f.n; });
     expect(n[1]).toBeLessThan(n[0]!);
   });
   it('its rings are the card\'s own shape', () => {

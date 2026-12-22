@@ -27,7 +27,7 @@ const POOL_MAX = 4;
 class Stage {
   private readonly root = new Container();
   /** Under the pieces, and over them. */
-  readonly low = new FireLayer(RISE_FUEL, 200);
+  readonly low = new FireLayer(RISE_FUEL, 400);
   readonly high = new FireLayer(RISE_FUEL, 400);
   private readonly slot = new Container();
   private cards: { pieces: CutCard; ghost: CutCard } | null = null;

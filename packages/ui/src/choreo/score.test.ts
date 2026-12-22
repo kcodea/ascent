@@ -209,13 +209,12 @@ describe('score', () => {
     vi.advanceTimersByTime(2); expect(c.onShieldBreak).toHaveBeenCalledWith('s', 0);
     cleanup(); vi.useRealTimers();
   });
-  it('a scaled:false offset does NOT divide by speed (reborn re-form)', () => {
-    vi.useFakeTimers();
-    const c = baseCtx([{ type: 'reborn', target: 'r', hp: 1, attack: 2, keywords: [] }] as CombatEvent[], { combatSpeed: 2 });
-    runMomentCues(moment('reborn', c.events), c);
-    vi.advanceTimersByTime(459); expect(c.onReborn).not.toHaveBeenCalled();  // fixed 460 despite speed 2
-    vi.advanceTimersByTime(2); expect(c.onReborn).toHaveBeenCalledWith('r', false);
-    vi.useRealTimers();
+  it('a Rise lands as its beat starts, at any speed (R-FX-RISE-RETURN-01)', () => {
+    for (const speed of [1, 4]) {
+      const c = baseCtx([{ type: 'reborn', target: 'r', hp: 1, attack: 2, keywords: [] }] as CombatEvent[], { combatSpeed: speed });
+      runMomentCues(moment('reborn', c.events), c);
+      expect(c.onReborn).toHaveBeenCalledTimes(1);
+    }
   });
   it('the returned cleanup cancels a pending offset timer', () => {
     vi.useFakeTimers();

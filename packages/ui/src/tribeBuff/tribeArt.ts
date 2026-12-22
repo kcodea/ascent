@@ -8,11 +8,16 @@ export interface TribeArt {
   /** The colour set of the giver and (all but Paragon) of every ally. */
   set: number;
   draw: (e: Pen, t: number, X: Row) => void;
+  /** Light that goes OVER the cards. It lies on the numbers too, so it is cut out round every Attack and Health of the row. */
+  over?: (e: Pen, t: number, X: Row) => void;
+  /** Its light passes through the card like a ripple in water, and the card's own picture bends with it. */
+  bends?: true;
   /** An ally's light at `b` ms after it is reached; the giver's at `t`. */
   ally: (l: CardLight, b: number) => void;
   giver?: (l: CardLight, t: number) => void;
-  /** How an ally moves, `from`..`to` ms around being reached (scale, and px up the table), and the giver from 0. */
-  pose: { from: number; to: number; at: (b: number) => { s: number; y: number } };
+  /** How an ally moves, `from`..`to` ms around being reached (scale, px up the table, and a lean away from the giver), and the giver
+   *  from 0. */
+  pose: { from: number; to: number; at: (b: number) => { s: number; y: number; lean?: number } };
   src: { to: number; at: (t: number) => number };
 }
 /** White hot for a moment, then it cools through the effect's colour. */

@@ -9,11 +9,11 @@
  * The killer's real card is hidden from that frame (`data-blown`, styles.css, only while it is dying) and its picture flies in pieces,
  * so a killer that comes back is itself again at once.
  */
+import { CardFollow } from '../cardFollow';
 import { pixiFx } from '../pixiFx';
 import { FireStage, moveCard } from '../felFire/fireStage';
 import { place as restPlace } from '../cleanCut/cutFx';
 import { cardReady, CutCard, levelBox, paintCard } from '../shardStream/cardCut';
-import { followSlot } from '../slotFollow';
 import { toStage } from '../stage';
 import { sfx, type SfxHandle } from '../sfx';
 import { DynamiteSprite, loadDynamite, uploadDynamite } from './dynamiteArt';
@@ -32,7 +32,7 @@ export interface Slot { x: number; y: number; w: number }
 export interface GiftHandle { /** Real ms from now until the blast (0 once it is due). */ blowIn: () => number; /** It goes off now. */ blow: () => void }
 interface Play {
   id: string; stage: GiftStage; scale: number; speed: number; t: number; blown: boolean; landed: boolean;
-  thrower: Element | null; killer: Element; card: Element; S: Pt; C: Pt; k: number; x0: number; slide: (() => number) | null;
+  thrower: Element | null; killer: Element; card: Element; S: Pt; C: Pt; k: number; /** The killer and (while it stands) the thrower, wherever they go until the blast. */ at: CardFollow | null; from: CardFollow | null;
   aimed: boolean; whole: boolean; lit: boolean; sounds: (SfxHandle | null)[]; end: () => void;
 }
 
@@ -46,7 +46,7 @@ class GiftStage {
     for (const c of [this.dynamite.box, this.glow.mesh]) this.fire.overBox.addChildAt(c, 0);
     this.fire.underBox.addChild(this.pieces.mesh); // they fly out under the other cards, so no number is ever covered
   }
-  release(): void { this.fire.unmount(); this.dynamite.clear(); this.pieces.clear(); this.glow.clear(); }
+  release(): void { this.fire.unmount(); this.dynamite.clear(); this.pieces.clear(); this.glow.clear(); this.glow.mesh.position.set(0, 0); this.glow.mesh.rotation = 0; }
   destroy(): void { this.dynamite.destroy(); this.pieces.destroy(); this.glow.destroy(); this.fire.destroy(); }
 }
 
@@ -78,8 +78,9 @@ function knock(play: Play): void {
 /** Look at where the two of them really are: a minion still settling after its swing is read as if it had. */
 function aim(play: Play): void {
   const c = play.killer.isConnected ? restPlace(play.killer) : null, s = play.thrower?.isConnected ? restPlace(play.thrower) : null;
-  if (c) { play.C = { x: c.x / play.scale, y: c.y / play.scale }; play.x0 = play.C.x; play.k = c.w / play.scale / GIFT_CARD_W; play.slide = followSlot(play.killer); }
+  if (c) { play.C = { x: c.x / play.scale, y: c.y / play.scale }; play.k = c.w / play.scale / GIFT_CARD_W; play.at = CardFollow.of(play.killer); }
   if (s) play.S = { x: s.x / play.scale, y: s.y / play.scale };
+  if (s && !play.thrower!.classList.contains('dying')) play.from = CardFollow.of(play.thrower);
 }
 
 function open(killer: Element, thrower: Element | null, from: Slot | null, speed: number, t: number): Play | null {
@@ -90,7 +91,7 @@ function open(killer: Element, thrower: Element | null, from: Slot | null, speed
   let done = false, wall: ReturnType<typeof setTimeout> | null = null;
   const play: Play = {
     id: String(++serial), stage, scale, speed, t, blown: false, landed: t >= GIFT.near, thrower, killer, card: killer.querySelector('.card') ?? killer,
-    S: s ? { x: s.x / scale, y: s.y / scale } : C, C, k: 1, x0: C.x, slide: followSlot(killer), aimed: false, whole: false, lit: false, sounds: [],
+    S: s ? { x: s.x / scale, y: s.y / scale } : C, C, k: 1, at: null, from: null, aimed: false, whole: false, lit: false, sounds: [],
     end: () => {
       if (done) return;
       done = true;
@@ -116,11 +117,12 @@ function open(killer: Element, thrower: Element | null, from: Slot | null, speed
 function frame(play: Play): void {
   const { stage, t } = play, { under, over } = stage.fire;
   if (t >= 0 && !play.aimed && !play.blown) { play.aimed = true; aim(play); play.sounds.push(sfx.giftFuse(play.speed)); }
-  if (play.slide && !play.blown) play.C.x = play.x0 + play.slide() / play.scale;
+  if (!play.blown) for (const [f, p] of [[play.at, play.C], [play.from, play.S]] as const) if (f) { const { now } = f.update(); p.x = now.x / play.scale; p.y = now.y / play.scale; }
   if (t >= GIFT.near && !play.landed) {
     play.landed = true;
     const ms = GIFT.blow - GIFT.near;
-    moveCard(play.card, keys(ms, play.scale, (b) => ({ ...killerPose(GIFT.near + b), y: 0 })), ms, play.speed);
+    const own = moveCard(play.card, keys(ms, play.scale, (b) => ({ ...killerPose(GIFT.near + b), y: 0 })), ms, play.speed);
+    play.at?.own(own);
     const jolt = keys(300, play.scale, landShake);
     for (const el of others(play.killer)) moveCard(el, jolt, 300, play.speed);
   }
@@ -129,7 +131,9 @@ function frame(play: Play): void {
   stage.dynamite.draw(drawGift(under.buf, over.buf, t, play.S, play.C));
   under.commit(); over.commit();
   const p = killerPose(t);
-  stage.glow.drawLit(play.C.x + p.x, play.C.y, play.k * p.s, play.lit ? p.flash : 0, WARM);
+  stage.glow.mesh.position.set(play.C.x + p.x, play.C.y);
+  stage.glow.mesh.rotation = play.at?.now.tilt ?? 0;
+  stage.glow.drawLit(0, 0, play.k * (play.at?.now.s ?? 1) * p.s, play.lit ? p.flash : 0, WARM);
   if (play.blown) stage.pieces.drawPieces((j, out) => { const on = blownPose(t - GIFT.blow, j, play.C, out); out.s *= play.k; return on; }, HOT);
 }
 

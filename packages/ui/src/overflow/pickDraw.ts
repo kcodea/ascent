@@ -6,6 +6,7 @@
  *   self  nothing leaves it: soft wisps wind in round it as it rises, and its own aura opens on the hit.
  * A pure function of `t` (ms at 1x from the leap). It all lies on the table, under the cards. Units: a card's frame is 190 wide.
  */
+import { type Home, moved, span } from '../cardCarry';
 import { type FireBuf, K, R } from '../felFire/fireMesh';
 import type { OwnAura, Pick } from './payoff';
 import { TOGETHER } from './payoff';
@@ -62,27 +63,29 @@ export function onArc(a: Arc, u: number): Pt {
 
 const WIDTH = [44, 24, 24], HEAT = [0.72, 0.58, 0.52], ALPHA = [0.95, 0.6, 0.6], N = 26;
 /** The ribbon: a soft body with a bright thread in it, its tail catching up after it lands. */
-function ribbon(e: FireBuf, t: number, hit: number, arc: Arc, i: number, mix: number): void {
+function ribbon(e: FireBuf, t: number, hit: number, arc: Arc, i: number, mix: number, from?: Home, to?: Home): void {
   const a = hit - FLIGHT, b = t - a;
   if (b < 0 || t > hit + 230) return;
   const hd = eIO(seg(t, a, hit)), tl = eIO(seg(t, a + 110, hit + 190)), al = mix * sst(0, 40, b) * (1 - sst(hit + 60 * mix, hit + 230 * mix, t));
   if (hd - tl < 0.01) return;
+  // Each end stays on its own card, wherever the two of them are.
+  const go = from && to && (moved(from.off) || moved(to.off)), at = (u: number): Pt => { const p = onArc(arc, u); return go ? span(from, to, sst(0.05, 0.95, u), p.x, p.y) : p; };
   for (let q = 0; q < 3; q++) {
     const side = q === 0 ? 0 : q === 1 ? -13 : 13;
     for (let j = 0; j <= N; j++) {
-      const v = j / N, u = lerp(tl, hd, v), p0 = onArc(arc, u - 0.02), px = p0.x, py = p0.y, p1 = onArc(arc, u + 0.02), g = Math.atan2(p1.y - py, p1.x - px);
-      const p = onArc(arc, u), k = side * Math.sin(PI * v) + 5 * Math.sin(v * 7 + b * 0.02 + q * 2 + i) * (1 - v), w = mix * WIDTH[q]! * Math.sin(PI * (0.04 + 0.9 * v ** 1.5)) ** 0.8;
+      const v = j / N, u = lerp(tl, hd, v), p0 = at(u - 0.02), px = p0.x, py = p0.y, p1 = at(u + 0.02), g = Math.atan2(p1.y - py, p1.x - px);
+      const p = at(u), k = side * Math.sin(PI * v) + 5 * Math.sin(v * 7 + b * 0.02 + q * 2 + i) * (1 - v), w = mix * WIDTH[q]! * Math.sin(PI * (0.04 + 0.9 * v ** 1.5)) ** 0.8;
       const x = p.x - Math.sin(g) * k, y = p.y + Math.cos(g) * k;
       put(WIDE, j, x, y, w, v); put(LINE, j, x, y, w * 0.26, v);
     }
     e.ribbon(K.WISP, WIDE, N + 1, HEAT[q]!, ALPHA[q]! * al, 0.42, 0.21 * i + 0.33 * q, 2.6, b * 0.0016);
     if (!q) e.ribbon(K.THREAD, LINE, N + 1, 1, 0.7 * al, 0.25, 0.2 * i, 0.35, 0);
   }
-  if (hd < 1) { const h = onArc(arc, hd); glow(e, h.x, h.y, 62, 0.6, 0.7 * al); }
+  if (hd < 1) { const h = at(hd); glow(e, h.x, h.y, 62, 0.6, 0.7 * al); }
   for (let k = 0; k < 9; k++) { // sparks it leaves on the way
     const u = (k + 0.5) / 9, z = (t - (a + FLIGHT * u)) / (260 + 160 * R(k, i + 4));
     if (z <= 0 || z >= 1) continue;
-    const g = onArc(arc, eIO(u)), w = R(k, i + 6) * TAU, d = 26 * eOut(z), x = g.x + Math.cos(w) * d, y = g.y + Math.sin(w) * d, s = (2.6 + 2.6 * R(k, i + 8)) * (1 - 0.5 * z);
+    const g = at(eIO(u)), w = R(k, i + 6) * TAU, d = 26 * eOut(z), x = g.x + Math.cos(w) * d, y = g.y + Math.sin(w) * d, s = (2.6 + 2.6 * R(k, i + 8)) * (1 - 0.5 * z);
     glow(e, x, y, s * 2.8, 0.5, 0.4 * (1 - z));
     glow(e, x, y, s, 0.95, 0.9 * (1 - z), 0.45);
   }
@@ -103,11 +106,12 @@ function windIn(e: FireBuf, b: number, T: Pt): void {
 }
 
 /** One play's picks and own auras with their places on the row (`x`), worked out as it opens. */
-export interface PickScene { y: number; shared: boolean; picks: (Pick & { x: number; arc: Arc })[]; own: (OwnAura & { x: number })[] }
+export interface PickScene { y: number; shared: boolean; picks: (Pick & { x: number; arc: Arc; /** The two cards' slots, and where each is from it. */ a?: Home; b?: Home })[]; own: (OwnAura & { x: number; b?: Home })[] }
 export const pickEnd = (s: PickScene): number => Math.max(0, ...s.picks.map((p) => p.hit + PICK_TAIL), ...s.own.map((o) => o.at + PICK_TAIL));
 export function drawPicks(e: FireBuf, t: number, s: PickScene): void {
   s.own.forEach((o, i) => {
     const T = { x: o.x, y: s.y }, b = t - o.at;
+    if (o.b) e.on(o.b);
     if (o.kind === 'self') {
       if (o.lead) windIn(e, b, T);
       softAura(e, b, T, o.rings, 1.1, 1.62);
@@ -115,9 +119,12 @@ export function drawPicks(e: FireBuf, t: number, s: PickScene): void {
     } else softAura(e, b, T, o.rings, 1, 1.55);
   });
   s.picks.forEach((p, i) => {
-    ribbon(e, t, p.hit, p.arc, i, s.shared ? TOGETHER.ribbon : 1);
+    e.free();
+    ribbon(e, t, p.hit, p.arc, i, s.shared ? TOGETHER.ribbon : 1, p.a, p.b);
+    if (p.b) e.on(p.b);
     const T = { x: p.x, y: s.y }, b = t - p.hit;
     softAura(e, b, T, p.rings, 1, 1.42);
     landing(e, b, T, i * 3, 6, 3, 4, 0.45);
   });
+  e.free();
 }

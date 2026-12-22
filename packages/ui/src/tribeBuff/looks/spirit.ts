@@ -30,6 +30,7 @@ export const spirit: TribeArt = {
     if (!kept || kept.key !== X.key) { kept = { key: X.key, W: stillWater(X) }; waters.set(X, kept); }
     const W = kept.W;
     const bend = (c: Node, b: number, ms: number, amt: number, g1: number): void => { const v = b / ms; if (v > 0 && v < 1) swell(e, c, amt * sst(0, 0.12, v) * (1 - sst(0.4, 1, v)), lerp(0.98, g1, eOut(v)), 0.13, b * 0.003); };
+    e.along(X);
     for (const { d, L } of W) { // the wide water, at the ribbon's own pace
       const far = farOf(L) + 130;
       for (let k = 0; k < 3; k++) {
@@ -41,8 +42,10 @@ export const spirit: TribeArt = {
         e.rib(K.HAZE, 0.55, 0.5 * f, 0.4, 0.2 + k * 0.2, 0, 0);
       }
     }
+    e.on(S);
     pulse(e, t, S, 1.35, 420, 0.5, { w: 0.024, trail: 0.05 });
     bend(S, t, 480, 0.4, 1.5);
+    e.along(X);
     for (const { L, C } of W) {
       const T = 90 + (farOf(L) + 150) * 0.42, u = seg(t, 20, T), tl = eIn(seg(t, 170, T + 210)), f = 1 - sst(0.75, 1, tl);
       L.forEach((c, q) => { const x = ((q ? L[q - 1]!.x : S.x) + c.x) / 2; shock(e, t - (90 + Math.abs(x - S.x) * 0.42) - 10, x, S.y, 10, 74, 460, 0.7, 0.09, 0.1, 0.72, 1.2); });
@@ -66,6 +69,7 @@ export const spirit: TribeArt = {
     for (const c of X.T) { // each ally answers with ripples of its own
       const b = t - c.hit;
       if (b < 0) continue;
+      e.on(c);
       halo(e, c, 1.5, 0.46, 0.55 * Math.exp(-b * 0.006));
       aura(e, b, c, 0.3, 620, 0.42, 0.4);
       for (let k = 0; k < 3; k++) {

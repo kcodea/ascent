@@ -9,6 +9,7 @@ export const mech: TribeArt = {
   set: SET.mech,
   draw(e, t, X) {
     const S = X.S, g0 = sst(0, 90, t) * (1 - sst(470, 650, t));
+    e.on(S);
     halo(e, S, 1.5, 0.5, 0.62 * g0);
     aura(e, t, S, 0.4, 640, 0.95, 0.6);
     for (let z = 0; z < 2; z++) { // the giver's soft blurred pulse, twice
@@ -17,6 +18,7 @@ export const mech: TribeArt = {
       const f = sst(0, 0.12, v) * (1 - sst(0.25, 1, v)) * (z ? 0.6 : 1);
       halo(e, S, lerp(1.15, 2.15, eOut(v)), 0.55, 0.55 * f, 0.5); halo(e, S, lerp(1.05, 1.6, eOut(v)), 0.7, 0.35 * f, 0.4);
     }
+    e.along(X);
     for (const d of [-1, 1]) {
       const L = sideOf(X, d), far = farOf(L) + 150;
       if (!L.length) continue;
@@ -30,8 +32,9 @@ export const mech: TribeArt = {
         e.thread(0.95, 0.7 * f, 0.5, 0.22);
       }
     }
+    e.on(S);
     if (!X.lite) motes(e, t, S, 12, 41, 60, 560, 1);
-    for (const c of X.T) snapOn(e, t, c, X.lite);
+    for (const c of X.T) { e.on(c); snapOn(e, t, c, X.lite); }
   },
   ally(l, b) { hot(l, b, 0.36); },
   pose: { from: 0, to: 420, at: (b) => ({ s: punch(b, 0.07), y: 0 }) },

@@ -106,8 +106,8 @@ export function playDrawingInTime(c: DrawCall): boolean {
   let t = from, done = false, glowCut = false, selfFor: string | null = null, litFor: string | null = null;
   stage.table.mount(scale);
   const moves: Array<Animation | null> = [];
-  if (S?.card) moves.push(moveCard(S.card, swayKeys(plan, scale / screenPerCss(S.card)), end, speed));
-  for (const [uid, m] of byUid) if (m.card) moves.push(moveCard(m.card, tickKeys(plan, uid), end, speed));
+  if (S?.card) moves.push(S.own(moveCard(S.card, swayKeys(plan, scale / screenPerCss(S.card)), end, speed)));
+  for (const [uid, m] of byUid) if (m.card) moves.push(m.own(moveCard(m.card, tickKeys(plan, uid), end, speed)));
   if (from > 0) for (const a of moves) if (a) a.currentTime = from / speed;
   const play = {
     sound,

@@ -30,6 +30,8 @@
  * `slideLeft` instead: the slide's own clock, no layout.
  */
 
+import { noteMove } from './cardMoves';
+
 /** GSAP `power2.out`, exactly: `1 - (1 - t)^3`. */
 export const power2Out = (t: number): number => 1 - (1 - t) ** 3;
 
@@ -66,6 +68,7 @@ export function slideHome(els: readonly HTMLElement[], deltas: readonly number[]
     try { anim = el.animate(frames, { ...timing, easing: POWER2_OUT_LINEAR }); }
     catch { anim = el.animate(frames, { ...timing, easing: POWER2_OUT_BEZIER }); }
     live.set(el, anim);
+    noteMove(el, anim, frames[0]);
     startOf.set(anim, from);
     liveCount++;
     const done = (): void => { if (live.get(el) === anim) { live.delete(el); liveCount--; } };

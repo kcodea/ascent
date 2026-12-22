@@ -15,7 +15,7 @@ vi.mock('../felFire/fireMesh', async (real) => {
   return { ...m, FireLayer };
 });
 vi.mock('../shardStream/cardCut', async (real) => {
-  class CutCard { mesh = {}; setCard(): void { fx.cards++; } drawLit(): void {} drawPieces(): void {} clear(): void {} link(): void {} destroy(): void {} }
+  class CutCard { mesh = { rotation: 0, position: { set() {} } }; setCard(): void { fx.cards++; } drawLit(): void {} drawPieces(): void {} clear(): void {} link(): void {} destroy(): void {} }
   return { ...(await real<typeof import('../shardStream/cardCut')>()), CutCard, cardReady: () => true, paintCard: () => ({}) };
 });
 vi.mock('./dynamiteArt', () => ({ loadDynamite: async () => null, uploadDynamite: () => {}, DynamiteSprite: class { box = {}; draw(): void {} clear(): void {} destroy(): void {} } }));

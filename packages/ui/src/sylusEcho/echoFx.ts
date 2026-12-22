@@ -4,13 +4,15 @@
  * skull pops up in it a second time. What the Echo then does is not drawn here: it plays as it always does, from the moment the
  * ring closes (`ECHO_AGAIN.payout`), which every clock reserves whether or not anything can be drawn.
  */
+import { atHome, type Home } from '../cardCarry';
+import { CardFollow } from '../cardFollow';
 import { pixiFx } from '../pixiFx';
 import { GRAVE_SMOKE } from '../felFire/fireMesh';
 import { FireStage, moveCard } from '../felFire/fireStage';
 import { cardCentre, cardReady, CutCard, frameBox, levelBox, paintCard } from '../shardStream/cardCut';
 import { followSlot } from '../slotFollow';
 import { sfx, type SfxHandle } from '../sfx';
-import { drawEchoAgain, ECHO_CARD_W, ghostPose, SmokePath, SWELL_MS, sylusPose, type Pt } from './echoDraw';
+import { drawEchoAgain, ECHO_CARD_W, ghostPose, SmokePath, SWELL_MS, sylusPose } from './echoDraw';
 import { ECHO_AGAIN } from './echoTiming';
 import { GhostCard } from './ghostCard';
 
@@ -76,8 +78,11 @@ export function playEchoAgain(c: EchoAgainCall): boolean {
   const sound = sfx.echoAgain(speed);
   if (pixiFx.renderer === null) return true;
   const scale = w / ECHO_CARD_W, up = c.enemy ? 1 : -1, rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
-  const stage = pool.pop() ?? new EchoStage(), slideA = followSlot(c.sylus.unit), slideB = followSlot(c.body.unit);
-  const S: Pt = { x: A.x / scale, y: A.y / scale }, C: Pt = { x: B.x / scale, y: B.y / scale };
+  const stage = pool.pop() ?? new EchoStage(), slideB = followSlot(c.body.unit);
+  // Both cards wherever they are; a dead one's ghost stands in its slot and closes up with the row.
+  const held = (e: EchoEnd): CardFollow | null => CardFollow.of(e.unit, e.slot && { x: e.slot.cx, y: e.slot.cy }), fA = held(c.sylus), fB = c.ghost ? null : held(c.body);
+  const S: Home = { x: A.x / scale, y: A.y / scale, off: atHome() }, C: Home = { x: B.x / scale, y: B.y / scale, off: atHome() };
+  const track = (f: CardFollow | null, h: Home): void => { const now = f?.update().now; if (now) { h.x = now.x / scale; h.y = now.y / scale; h.off!.s = now.s; h.off!.tilt = now.tilt; } };
   let t = 0, done = false, skull = false, picture = c.picture ?? null, litUp = false;
   stage.smoke.mount(scale);
   if (c.ghost && picture) { stage.ghost.setCard(picture, pixiFx.renderer); picture = null; }
@@ -99,11 +104,11 @@ export function playEchoAgain(c: EchoAgainCall): boolean {
     t += dt * rate;
     if (t >= ECHO_AGAIN.end) { play.end(); return; }
     // The two cards are copied on the play's first frames, one a frame, well before they are due.
-    if (!litUp && A.card && cardReady(A.card)) { litUp = true; stage.lit.setCard(paintCard(A.card, true, levelBox(A.card, A.tilt)), pixiFx.renderer); stage.lit.mesh.rotation = A.tilt; }
+    if (!litUp && A.card && cardReady(A.card)) { litUp = true; stage.lit.setCard(paintCard(A.card, true, levelBox(A.card, fA?.now.tilt ?? A.tilt)), pixiFx.renderer); }
     else if (ghostDue && B.card && cardReady(B.card)) { ghostDue = false; stage.ghost.setCard(paintCard(B.card, false, levelBox(B.card, B.tilt)), pixiFx.renderer); }
-    S.x = (A.x + (slideA?.() ?? 0)) / scale;
-    C.x = (B.x + (slideB?.() ?? 0)) / scale;
-    if (!skull && t >= ECHO_AGAIN.skull) { skull = true; pixiFx.deathrattle(C.x * scale, B.y, w, followSlot(c.body.unit), rate); }
+    track(fA, S);
+    if (fB) track(fB, C); else C.x = (B.x + (slideB?.() ?? 0)) / scale;
+    if (!skull && t >= ECHO_AGAIN.skull) { skull = true; const at = { x: C.x * scale, y: C.y * scale }, go = fB ? () => { const { x, y } = fB.update().now; return { x: x - at.x, y: y - at.y }; } : followSlot(c.body.unit); pixiFx.deathrattle(at.x, at.y, w, go, rate); }
     stage.path.set(S, C, up);
     const { under } = stage.smoke;
     under.buf.reset();
@@ -112,10 +117,12 @@ export function playEchoAgain(c: EchoAgainCall): boolean {
     stage.ghost.draw(C.x, C.y, c.ghost ? ghostPose(t) : null);
     const p = sylusPose(t);
     stage.lit.mesh.position.set(S.x, S.y);
-    stage.lit.drawLit(0, 0, p.s * (A.w ? A.w / w : 1), p.flash, 3);
+    stage.lit.mesh.rotation = S.off!.tilt;
+    stage.lit.drawLit(0, 0, S.off!.s * p.s * (A.w ? A.w / w : 1), p.flash, 3);
   });
   live.add(play);
-  moveCard(A.card, swellKeys(), SWELL_MS, speed);
+  const swell = moveCard(A.card, swellKeys(), SWELL_MS, speed);
+  fA?.own(swell);
   return true;
 }
 

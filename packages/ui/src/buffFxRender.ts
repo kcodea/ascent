@@ -20,7 +20,8 @@ import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import { askStorm } from './rachelHorns/hornsFx';
 import { RACHEL_ID } from './rachelHorns/hornsTiming';
 import { askTribe, askTribeShop, type TribeEnd } from './tribeBuff/tribeFx';
-import { lookOf, type TribeLook } from './tribeBuff/tribeTiming';
+import { buffLookOf } from './tribeBuff/buffLook';
+import type { TribeLook } from './tribeBuff/tribeTiming';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -120,10 +121,11 @@ export function defImpactMs(defId: string): number {
 /** The minions whose buffs have an effect of their own in code; the rest of the bespoke ones are bindings, resolved before this. */
 const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
 /** The tribe effect this giver's buff plays (R-TRIBE-BUFF-01), or null: it has one of its own, it is an Ancient's grant, its tribe
- *  keeps the ribbon, or it is not a minion. */
-export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown } = {}): TribeLook | null {
+ *  keeps the ribbon, or it is not a minion. `fight`: a card's own effect may be the Shop's only (Broodfire). */
+export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown; fight?: unknown; arrived?: boolean } = {}): TribeLook | null {
   if (o.ancient || OWN_EFFECT.has(cardId) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
-  return lookOf(cardId);
+  const look = buffLookOf(cardId, !o.fight);
+  return look === 'greenLights' && o.arrived ? null : look; // a Beast summoned after Armadiyo's Echo: his lights are long gone, it keeps the ribbon
 }
 
 export function fireBuffFx(o: {
@@ -149,6 +151,8 @@ export function fireBuffFx(o: {
   link?: true;
   /** In a fight: the playback speed, whose side it is, and the two minions at their slots (R-TRIBE-BUFF-01). */
   fight?: { speed: number; enemy: boolean; from: TribeEnd; to: TribeEnd };
+  /** The target had only just been summoned (`BuffCast.arrived`). */
+  arrived?: boolean;
 }): number {
   if (o.sourceless || !o.source) {
     return tunedDescend(DESCEND_PRESETS[descendPreset(o.cardId, o.tribe)]!).dropMs;
@@ -227,9 +231,9 @@ export function fireBuffFx(o: {
     const hits = askHorn(o.uids.source, o.uids.target, o.shout.fires);
     if (hits !== null) { hornNumber(o.uids.target, hits, o.shout.gain / hits.length); return hits[0]!; }
   }
-  // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01, owner 2026-12-20): a Dwarf, Demon, Spirit, Mech, Neutral or all-types minion with no
-  // effect of its own. One play for the giver's whole row; each number waits until the effect reaches that ally. The other tribes,
-  // and a giver that is not in the row (its ally is elsewhere), keep the ribbon.
+  // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01, owner 2026-12-20 and 2026-12-21): a minion with no effect of its own whose tribe has a
+  // look (`tribeTiming.ts` says which). One play for the giver's whole row; each number waits until the effect reaches that ally.
+  // Undead, Kobold and Celestial, and a giver that is not in the row (its ally is elsewhere), keep the ribbon.
   const look = o.link ? null : tribeLookFor(o.cardId, o);
   if (look) {
     const uid = o.uids?.target, landMs = o.fight ? askTribe({ look, ...o.fight }) : askTribeShop(look, o.source, o.target, o.uids ?? {});

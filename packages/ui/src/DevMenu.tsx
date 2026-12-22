@@ -22,6 +22,7 @@ import { FlurrySwingTuner } from './FlurrySwingTuner';
 import { CleaveFxTuner } from './CleaveFxTuner';
 import { SwapFxTuner } from './SwapFxTuner';
 import { SpellPowerFxTuner } from './SpellPowerFxTuner';
+import { TribeBuffLooks } from './TribeBuffLooks';
 import { RubyPowerFxTuner } from './RubyPowerFxTuner';
 import { CardPillsTuner } from './CardPillsTuner';
 import { CardArtTuner } from './CardArtTuner';
@@ -354,6 +355,7 @@ const GROUPS: Group[] = [
     title: 'Buffs & Auras',
     items: [
       { key: 'bufffx', icon: '⬆️', label: 'Buff', C: BuffFxTuner, hint: 'What plays on a minion when something buffs it', alt: 'stat gain' },
+      { key: 'tribebufflooks', icon: '🐉', label: 'Tribe buff looks', C: TribeBuffLooks, hint: 'Switch what Dragons and Beasts play when they buff others: Uncoil or Soft Breath, Pack Run or Green Lights', alt: 'dragon beast uncoil soft breath pack run green lights armadiyo' },
       { key: 'spellpowerfx', icon: '✨', label: 'Spell Power', C: SpellPowerFxTuner, hint: 'The flourish when a spell resolves' },
       { key: 'castpreview', icon: '🔮', label: 'Cast Preview', C: CastPreviewTuner, hint: 'The spell card a rune or minion casts, floated above its caster — size, side, offset, fade, linger and opacity, separately for the shop and combat. Has a Preview test button', alt: 'spell cast preview pop card rune minion fatecarver warflame linger size opacity alpha' },
       { key: 'rubypowerfx', icon: '♦️', label: 'Ruby Power', C: RubyPowerFxTuner, hint: 'The Ruby-strength flourish', alt: 'gem' },

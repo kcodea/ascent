@@ -11,6 +11,8 @@
  * Another Overflow card joins with one line in `overflowKind.ts` (one of these payoffs), or a payoff of its own beside them: the opening
  * only needs to know where the magic goes.
  */
+import { atHome, type Home } from '../cardCarry';
+import { CardFollow } from '../cardFollow';
 import { pixiFx } from '../pixiFx';
 import { FireStage, moveCard } from '../felFire/fireStage';
 import { K } from '../felFire/fireMesh';
@@ -54,13 +56,14 @@ export interface WraithPlan {
   /** When the last number goes up. */ last: number;
 }
 
-interface Lit { el: Element; x: number; cut: CutCard; painted: boolean }
+interface Lit { el: Element; cut: CutCard; painted: boolean }
 /** A card that pays, on its feet: which of the row it is, when it goes up and when its magic is in. `up`: how far it rises. */
 interface Riser { j: number; pays: readonly number[]; land: number; up: number; self: boolean; done: boolean }
 /** Squatimus rears up over his neighbours; a card that picks only rises a little. */
 const REAR = 0.26, RISE = 0.15;
 interface Play {
   shop: boolean; stage: WraithStage; t: number; speed: number; opening: Opening; payoff: Payoff; picks: PickScene; risers: Riser[]; settled: Settled; bodies: readonly NoRoomBody[]; lits: (Lit | null)[]; cards: (Element | null)[];
+  scale: number; /** Each of the row's own slot and how far it is from it; and what says so (`cardFollow.ts`). */ homes: Home[]; follow: (CardFollow | null)[];
   hits: { at: number; j: number }[]; next: number; begun: boolean; raised: { el: Element; until: number }[]; sound: SfxHandle | null; end: () => void;
 }
 
@@ -73,7 +76,7 @@ class WraithStage {
   private add(): CutCard { const c = new CutCard(GRAVE_TEAL); this.fire.overBox.addChildAt(c.mesh, 0); this.cuts.push(c); return c; }
   cut(): CutCard { if (this.used >= this.cuts.length) this.add(); return this.cuts[this.used++]!; }
   get firstCut(): CutCard { return this.cuts[0]!; }
-  release(): void { this.fire.unmount(); for (const c of this.cuts) c.clear(); this.used = 0; }
+  release(): void { this.fire.unmount(); for (const c of this.cuts) { c.clear(); c.mesh.position.set(0, 0); c.mesh.rotation = 0; } this.used = 0; }
   destroy(): void { for (const c of this.cuts) c.destroy(); this.fire.destroy(); }
 }
 
@@ -96,7 +99,7 @@ function rearKeys(r: Riser): { frames: Keyframe[]; ms: number } {
   return { ms, frames: Array.from({ length: n + 1 }, (_, i) => { const p = riserPose(r, from + (ms * i) / n); return { scale: i === n ? '1 1' : `${p.sx.toFixed(4)} ${p.sy.toFixed(4)}` }; }) };
 }
 
-interface Laid { scale: number; y: number; xs: number[]; cards: (Element | null)[]; home: boolean[] }
+interface Laid { scale: number; y: number; xs: number[]; cards: (Element | null)[]; /** The row is opening or closing: `xs` is where it will have come to rest. */ moving: boolean }
 const mid = (l: number[]): number => [...l].sort((a, b) => a - b)[l.length >> 1]!;
 /**
  * Where a row's cards lie, in screen px / `scale`. Read once: a slot still opening (the first arrival) or closing (the dead) is taken
@@ -118,7 +121,7 @@ function layOut(row: readonly RowCard[]): Laid | null {
     return u && u.width > 0 && Math.abs(p.x - (u.left + u.width / 2)) > u.width * 0.25 ? u.left + u.width / 2 : p.x;
   });
   if (xs.some((x) => !Number.isFinite(x))) return null;
-  return { scale, y: y / scale, xs: xs.map((x) => x / scale), cards: spots.map((p) => p?.el ?? null), home: spots.map((p) => p !== null && Math.abs(p.y - y) < p.w * 0.25) };
+  return { scale, y: y / scale, xs: xs.map((x) => x / scale), cards: spots.map((p) => p?.el ?? null), moving };
 }
 /** How far over their row the bodies hang: half way to the other row, so neither is covered. */
 function hangOf(scale: number): number {
@@ -131,13 +134,15 @@ function open(o: WraithOpts, laid: Laid, settled: Settled, idx: ReadonlyMap<stri
   const stage = pool.pop() ?? new WraithStage(), { xs, y, scale } = laid, inw = o.enemy ? 1 : -1;
   const left = xs[0]!, right = xs[xs.length - 1]!, from = o.from !== undefined && o.from !== null && Number.isFinite(o.from) ? o.from / scale : (left + right) / 2;
   const { slams } = settled, at = (uid: string): number => idx.get(uid)!, hang = hangOf(scale), uids = o.row.map((c) => c.uid);
-  const payoff: Payoff = { row: xs, y, givers: settled.squats.map(at), slams, rings: (s, j) => settled.waveRings(s, uids[j]!) };
+  const homes = xs.map((x): Home => ({ x, y, off: atHome() })), follow = laid.cards.map((el) => CardFollow.of(el));
+  const payoff: Payoff = { row: xs, y, cards: homes, givers: settled.squats.map(at), slams, rings: (s, j) => settled.waveRings(s, uids[j]!) };
   const picks: PickScene = {
-    y, shared: settled.shared, own: settled.own.map((a) => ({ ...a, x: xs[at(a.uid)]! })),
-    picks: settled.picks.filter((p) => idx.has(p.to)).map((p) => ({ ...p, x: xs[at(p.to)]!, arc: arcOver(xs[at(p.giver)]!, xs[at(p.to)]!, y, inw, hang / HANG) })),
+    y, shared: settled.shared, own: settled.own.map((a) => ({ ...a, x: xs[at(a.uid)]!, b: homes[at(a.uid)]! })),
+    picks: settled.picks.filter((p) => idx.has(p.to)).map((p) => ({ ...p, x: xs[at(p.to)]!, a: homes[at(p.giver)]!, b: homes[at(p.to)]!, arc: arcOver(xs[at(p.giver)]!, xs[at(p.to)]!, y, inw, hang / HANG) })),
   };
   const risers = settled.payers.map((p): Riser => ({ j: at(p.uid), pays: paysOf(settled, p), land: settled.arrive.get(p.uid)!, up: p.kind === 'all' ? REAR : RISE, self: p.kind === 'self', done: false }));
   const opening = buildOpening({ bodies: o.bodies.length, from, left, right, y, inw, hang, into: risers.map((r) => xs[r.j]!) });
+  opening.cards = risers.map((r) => homes[r.j]!);
   stage.fire.mount(scale);
   const until = Math.max(payoffEnd(payoff), pickEnd(picks)), rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
   let done = false;
@@ -147,7 +152,7 @@ function open(o: WraithOpts, laid: Laid, settled: Settled, idx: ReadonlyMap<stri
   ].sort((a, b) => a.at - b.at);
   const play: Play = {
     shop: o.shop === true, stage, t: -delay, speed, opening, payoff, picks, risers, settled, bodies: o.bodies, cards: laid.cards, hits, next: 0, begun: false, raised: [], sound: null,
-    lits: laid.cards.map((el, i) => (el && laid.home[i] ? { el, x: xs[i]!, cut: stage.cut(), painted: false } : null)),
+    lits: laid.cards.map((el, i) => (el && follow[i] ? { el, cut: stage.cut(), painted: false } : null)), scale, homes, follow,
     end: () => {
       if (done) return;
       done = true;
@@ -174,12 +179,19 @@ const pose: GhostPose = { x: 0, y: 0, s: 1, lift: 0, al: 0, er: 0, flash: 0 };
 function frame(play: Play, ghosts: readonly CutCard[], shown: boolean[]): void {
   const { t, opening, payoff, stage } = play, { buf } = stage.fire.under;
   if (t < 0) return;
+  play.follow.forEach((f, j) => { // where every card is now; what the row's own slide has left to do is part of it
+    if (!f) return;
+    const { now, y0 } = f.update(), h = play.homes[j]!, o = h.off!;
+    o.dx = now.x / play.scale - h.x; o.dy = (now.y - y0) / play.scale; o.s = now.s; o.tilt = now.tilt;
+  });
   beats(play);
   buf.reset();
   for (const r of play.risers) { // the shadow that slides away as it goes up
     const u = riserPose(r, t).lift;
+    buf.on(play.homes[r.j]!);
     if (u > 0.01) buf.q(K.DARK, payoff.row[r.j]! + 46 * u, payoff.y + 62 * u, RX * 1.9, RY * 1.85, 0, 0, 0.85 * Math.min(1, u * 1.6), 0);
   }
+  buf.free();
   play.bodies.forEach((b, i) => {
     const c = opening.bodies[i]!, g = ghosts[i]!, on = ghostPose(t, c, opening, pose);
     if (on && !shown[i]) { const tex = bodyPicture(b.cardId, b.golden); if (tex) { g.lendCard(tex); shown[i] = true; } }
@@ -187,7 +199,8 @@ function frame(play: Play, ghosts: readonly CutCard[], shown: boolean[]): void {
     g.drawWraith(pose.x, pose.y, pose.s, pose.er, pose.flash, on ? pose.al : 0, GHOST_TINT);
   });
   drawOpening(buf, t, opening);
-  for (const r of play.risers) if (!r.self) drawArrival(buf, t - r.land, payoff.row[r.j]!, payoff.y);
+  for (const r of play.risers) if (!r.self) { buf.on(play.homes[r.j]!); drawArrival(buf, t - r.land, payoff.row[r.j]!, payoff.y); }
+  buf.free();
   drawPayoff(buf, t, payoff);
   drawPicks(buf, t, play.picks);
   stage.fire.under.commit();
@@ -214,12 +227,13 @@ function beats(play: Play): void {
       el.setAttribute('data-rearing', ''); // over his neighbours while he is up (styles.css)
       play.raised.push({ el, until: r.pays[r.pays.length - 1]! + 420 });
     }
-    moveCard(card, k.frames, k.ms, play.speed);
+    const a = moveCard(card, k.frames, k.ms, play.speed);
+    play.follow[r.j]?.own(a);
   }
   if (play.raised.some((u) => t >= u.until)) play.raised = play.raised.filter((u) => { if (t < u.until) return true; u.el.removeAttribute('data-rearing'); return false; });
   for (; play.next < play.hits.length && play.hits[play.next]!.at <= t; play.next++) {
     const { j } = play.hits[play.next]!, el = play.cards[j];
-    if (el && !play.risers.some((r) => r.j === j)) moveCard(el, PUNCH, STRUCK_MS, play.speed);
+    if (el && !play.risers.some((r) => r.j === j)) { const a = moveCard(el, PUNCH, STRUCK_MS, play.speed); play.follow[j]?.own(a); }
   }
 }
 
@@ -228,11 +242,14 @@ function light(play: Play): void {
   let painting = play.t > 200;
   play.lits.forEach((l, j) => {
     if (!l) return;
-    if (painting && !l.painted && cardReady(l.el)) { painting = false; l.painted = true; l.cut.setCard(paintCard(l.el, true, levelBox(l.el, 0)), pixiFx.renderer); }
+    if (painting && !l.painted && cardReady(l.el)) { painting = false; l.painted = true; l.cut.setCard(paintCard(l.el, true, levelBox(l.el, play.follow[j]!.now.tilt)), pixiFx.renderer); }
     let b = -1;
     for (const h of play.hits) if (h.j === j && play.t >= h.at) b = play.t - h.at;
     const r = play.risers.find((x) => x.j === j), s = r ? riserPose(r, play.t).sx : struckScale(b);
-    l.cut.drawLit(l.x, play.payoff.y, s, b < STRUCK_MS ? struckFlash(b) : 0, struckTint(b));
+    const { x, y, off } = play.homes[j]!;
+    l.cut.mesh.position.set(x + off!.dx, y + off!.dy);
+    l.cut.mesh.rotation = off!.tilt;
+    l.cut.drawLit(0, 0, s * off!.s, b < STRUCK_MS ? struckFlash(b) : 0, struckTint(b));
   });
 }
 

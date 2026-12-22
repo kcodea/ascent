@@ -6,6 +6,7 @@
  * Nothing here knows who is paid or how: `into` is where the magic goes (an Overflow card's own payoff starts at `OVERFLOW.land`).
  * A pure function of `t` (ms at 1x from the leap). Units: a card's frame is 190 wide.
  */
+import { carry, type Home, moved } from '../cardCarry';
 import { type FireBuf, K, R } from '../felFire/fireMesh';
 import { clamp, eIO, eOut, FADE, glow, halo, LINE, lerp, PI, type Pt, put, sst, TAU, WIDE } from './strokes';
 import { OVERFLOW } from './overflowTiming';
@@ -22,9 +23,10 @@ export interface Opening {
   /** How far over the row they hang. */ hang: number;
   /** The Overflow minions that pull the magic in. */ into: readonly number[];
   bodies: Body[]; strands: Strand[][];
+  /** Those minions' slots, and where each is from it right now: the magic ends on the minion. */ cards?: readonly Home[];
 }
 /** One thread of what a body was: where on it it starts and how it travels. */
-interface Strand { a: number; r: number; ch: number; tw: number; am: number; f: number; to: number }
+interface Strand { a: number; r: number; ch: number; tw: number; am: number; f: number; to: number; /** Which of `into`. */ n: number }
 
 /** Spread `n` bodies round `from`, inside the row's ends, the nearest to the Overflow minion first (its magic lands first). */
 export function spreadBodies(n: number, from: number, left: number, right: number, into: number): number[] {
@@ -39,7 +41,7 @@ export function buildOpening(o: { bodies: number; from: number; left: number; ri
     const sd = 300 + b.i * 17;
     return {
       a: R(k, sd) * TAU, r: Math.sqrt(R(k, sd + 1)), ch: o.hang + (R(k, sd + 2) - 0.5) * 70, tw: R(k, sd + 3) - 0.5,
-      am: (10 + 16 * R(k, sd + 4)) * (R(k, sd + 5) < 0.5 ? -1 : 1), f: 2 + 2.2 * R(k, sd + 6), to: o.into[k % Math.max(1, o.into.length)] ?? o.from,
+      am: (10 + 16 * R(k, sd + 4)) * (R(k, sd + 5) < 0.5 ? -1 : 1), f: 2 + 2.2 * R(k, sd + 6), n: k % Math.max(1, o.into.length), to: o.into[k % Math.max(1, o.into.length)] ?? o.from,
     };
   }));
   return { from: o.from, y: o.y, inw: o.inw, hang: o.hang, into: o.into, bodies, strands };
@@ -83,6 +85,8 @@ function pull(o: Opening, c: Body, k: Strand, v: number, t: number): Pt {
   const g = w * w * w, h = 3 * w * w * v, m = 3 * w * v * v, n = v * v * v;
   P.x = g * leave[0]! + h * (c.x + Math.cos(k.a) * (k.r * 62 + 34) + dx * 0.22) + m * (k.to - dx * 0.1 + k.tw * 120) + n * (k.to + k.tw * 70) + q * 0.35;
   P.y = g * leave[1]! + h * (o.y + o.inw * k.ch) + m * (o.y + o.inw * (o.hang + 10 + k.tw * 50)) + n * (o.y + o.inw * 50) + q;
+  const card = o.cards?.[k.n];
+  if (card && moved(card.off)) { const p = carry(card, P.x, P.y), x = p.x - P.x, y = p.y - P.y; P.x += x * v * v; P.y += y * v * v; }
   return P;
 }
 /** Slow to leave, then drawn in faster and faster. */
@@ -144,7 +148,8 @@ function energy(e: FireBuf, b: number, c: Body, o: Opening): void {
 export function drawOpening(e: FireBuf, t: number, o: Opening): void {
   if (t < 0 || t > OVERFLOW.land + 420) return;
   const L = OVERFLOW.land;
-  for (const x of o.into) halo(e, { x, y: o.y }, 1.4, 0.4, 0.55 * sst(L - 170, L, t) * (1 - sst(L + 40, L + 260, t)));
+  o.into.forEach((x, i) => { if (o.cards?.[i]) e.on(o.cards[i]!); halo(e, { x, y: o.y }, 1.4, 0.4, 0.55 * sst(L - 170, L, t) * (1 - sst(L + 40, L + 260, t))); });
+  e.free();
   for (const c of o.bodies) {
     const p = at(o, c, t), x = p.x, y = p.y, q = t - MELT;
     if (t < 160) glow(e, x, y, 105, 0.4, 0.4 * eOut(t / 160) * (1 - sst(110, 160, t)));

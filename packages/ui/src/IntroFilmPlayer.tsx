@@ -27,7 +27,7 @@ function Film({ show }: { show: Exclude<IntroShow, null> }) {
   const video = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>('waiting');
   const [fadeMs, setFadeMs] = useState(INTRO_SKIP_FADE_MS);
-  const act = useRef<{ leave: (ms: number) => void; play: () => void }>({ leave: () => {}, play: () => {} });
+  const act = useRef<{ skip: () => void; play: () => void }>({ skip: () => {}, play: () => {} });
 
   useEffect(() => {
     const el = video.current;
@@ -40,6 +40,9 @@ function Film({ show }: { show: Exclude<IntroShow, null> }) {
     let gone = 0;
     let releaseSrc = (): void => {};
 
+    // The film never leaves by itself: it plays out and rests on its last picture, the logo, until Skip or Esc (owner
+    // 2026-12-22). Leaving from the logo is the slower fade.
+    const skip = (): void => leave(el.ended ? INTRO_END_FADE_MS : INTRO_SKIP_FADE_MS);
     const leave = (ms: number): void => {
       if (!alive || leaving) return;
       leaving = true;
@@ -71,7 +74,7 @@ function Film({ show }: { show: Exclude<IntroShow, null> }) {
         drop(String(e).slice(0, 120));
       });
     };
-    act.current = { leave, play };
+    act.current = { skip, play };
 
     const source = introSource(introUrl((t) => el.canPlayType(t))).then((s) => {
       if (!alive) { s.release(); return; }
@@ -86,10 +89,9 @@ function Film({ show }: { show: Exclude<IntroShow, null> }) {
       setPhase('playing');
       if (!started) { started = true; markIntroSeen(); crumb('intro playing', { show }); }
     };
-    const onEnded = (): void => leave(INTRO_END_FADE_MS);
     const onError = (): void => { if (el.src) drop('media error'); };
     const onHidden = (): void => {
-      if (!started || leaving) return;
+      if (!started || leaving || el.ended) return; // over: it rests on the logo, and play() would start it again
       if (document.hidden) el.pause(); else void el.play().catch(() => { setPhase('tap'); });
     };
     // Nothing under the film hears the keyboard while it is up. Esc skips; Tab, Enter and Space work the button; the
@@ -97,10 +99,9 @@ function Film({ show }: { show: Exclude<IntroShow, null> }) {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'F11' || e.ctrlKey || e.altKey || e.metaKey) return;
       e.stopPropagation();
-      if (e.key === 'Escape') { e.preventDefault(); leave(INTRO_SKIP_FADE_MS); }
+      if (e.key === 'Escape') { e.preventDefault(); skip(); }
     };
     el.addEventListener('playing', onPlaying);
-    el.addEventListener('ended', onEnded);
     el.addEventListener('error', onError);
     document.addEventListener('visibilitychange', onHidden);
     window.addEventListener('keydown', onKey, true);
@@ -112,7 +113,6 @@ function Film({ show }: { show: Exclude<IntroShow, null> }) {
       window.clearTimeout(gone);
       window.clearInterval(ramp);
       el.removeEventListener('playing', onPlaying);
-      el.removeEventListener('ended', onEnded);
       el.removeEventListener('error', onError);
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('keydown', onKey, true);
@@ -127,7 +127,7 @@ function Film({ show }: { show: Exclude<IntroShow, null> }) {
     <div className={`introfilm${phase === 'leaving' ? ' is-leaving' : ''}`} style={{ transitionDuration: `${fadeMs}ms` }} role="dialog" aria-label="Intro film">
       <video ref={video} className="introfilm-video" playsInline preload="auto" disablePictureInPicture />
       {phase === 'tap' && <button type="button" className="introfilm-btn introfilm-play" onClick={() => act.current.play()}>Play intro</button>}
-      <button type="button" className="introfilm-btn introfilm-skip" onClick={() => act.current.leave(INTRO_SKIP_FADE_MS)}>Skip</button>
+      <button type="button" className="introfilm-btn introfilm-skip" onClick={() => act.current.skip()}>Skip</button>
     </div>
   );
 }

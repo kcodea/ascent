@@ -1,8 +1,10 @@
 /**
- * THE INTRO FILM (R-INTRO-FILM-01): "The Climb", 3:35, played once for every player on their way into the menu.
+ * THE INTRO FILM (R-INTRO-FILM-01): "The Climb", 3:40, played once for every player on their way into the menu.
  *
  * WHEN: right after Enter Ascent (the launcher's light recedes onto it) or, with no launcher, as the loading splash
  * fades. Once per device: it counts as seen the moment it starts playing. Settings has "Watch intro" to see it again.
+ *
+ * THE END: it plays out to the logo and stays there until the player presses Skip (or Esc). It never closes itself.
  *
  * NEVER IN THE WAY: Skip is on screen from the first second and Esc does the same. A film that is not playing within
  * `INTRO_START_CAP_MS` (a slow line, a format the device cannot play) is dropped, the player lands on the menu, and it
@@ -24,7 +26,7 @@ import { getVolume, isMuted } from './sfx';
 export const INTRO_SEEN_KEY = 'ascent.introSeen.v1';
 /** A film that has not started this long after it was asked to is dropped. */
 export const INTRO_START_CAP_MS = 5000;
-/** The film's fade into the menu: at its own end, and on Skip. */
+/** The fade into the menu: from the logo it ends on, and from a Skip part-way through. */
 export const INTRO_END_FADE_MS = 1200;
 export const INTRO_SKIP_FADE_MS = 450;
 export const INTRO_FILE = 'intro/intro.mp4';

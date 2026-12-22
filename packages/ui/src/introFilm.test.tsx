@@ -79,7 +79,13 @@ describe('the film', () => {
     expect(introSeen()).toBe(true);
     await wait(INTRO_START_CAP_MS + 1000);
     expect(film()).toBeTruthy(); // playing: the start cap no longer applies
+    Object.defineProperty(video(), 'ended', { value: true });
     fire(video(), new Event('ended'));
+    await wait(600_000);
+    expect(film()!.classList.contains('is-leaving')).toBe(false); // it rests on the logo, for as long as the player likes
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(play).toHaveBeenCalledTimes(1); // coming back to the window does not start it again
+    click(button('Skip')!);
     expect(holdMusic).toHaveBeenLastCalledWith(false);
     expect(film()!.classList.contains('is-leaving')).toBe(true);
     await wait(INTRO_END_FADE_MS);

@@ -80,12 +80,14 @@ describe('nothing is left behind', () => {
     it.setHead?.(300, 300);
     return { it, drawn: () => container.children.some((m) => m.visible) };
   };
+  // jsdom has no Web Animations: the card's swell has nothing to run on here.
+  beforeEach(() => { HTMLElement.prototype.animate ??= (() => ({ pause() {}, cancel() {}, currentTime: 0 })) as never; });
   beforeEach(() => { document.body.innerHTML = '<div data-zone="warband"><div data-uid="n1"></div></div>'; });
   it('a minion that leaves while its Ward forms takes the forming Ward with it at once', () => {
     const { it: fx, drawn } = play('gain', 'n1');
     fx.update(300); expect(drawn()).toBe(true);
     document.body.innerHTML = '';
-    fx.update(110); expect(drawn()).toBe(false); expect(fx.isComplete()).toBe(true);
+    fx.update(110); expect(drawn()).toBe(false); expect(fx.isComplete?.()).toBe(true);
     fx.destroy();
   });
   it('a Ward broken while it forms: the forming one is gone and only the break is drawn', () => {

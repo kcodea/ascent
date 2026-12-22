@@ -2,8 +2,6 @@ import type { CombatEvent } from '@game/core';
 import { sfx } from '../../sfx';
 import { isHandSummonInFlight } from '../../handSummonFx';
 import type { Moment } from '../compile';
-import { wardsGivenIn } from './wardGiven';
-import { isTravelledWard } from '../../fx/wardGivenLaunch';
 import { canPlayDefs } from '../../fx/playDef';
 import { tagLandsMs } from './duosHandoffTiming';
 
@@ -25,11 +23,6 @@ export function playMomentSfx(moment: Moment, events: CombatEvent[], cardIds?: M
   const once = (k: string, fn: () => void): void => { if (!done.has(k)) { done.add(k); fn(); } };
   let kill = false;
   let riseDeath = false;
-  // A Ward its giver TRAVELS to (Lastlight's Echo beam) rings when the beam lands and the dome appears
-  // (fx/wardGivenLaunch.ts), not at the beat's start (R-FX-WARD-GIVEN-01, owner 2026-11-04).
-  const travelled = cardIds && canPlayDefs()
-    ? new Set(wardsGivenIn(moment, events, cardIds).filter(isTravelledWard).map((w) => w.target))
-    : null;
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
     if (!e) continue;

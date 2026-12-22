@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, existsSync } from 'node:fs';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { HEROES } from '@game/sim';
 import { ART_ALIAS } from './artAlias';
 
@@ -108,6 +108,8 @@ describe('art coverage for live cards', () => {
       .filter((c) => !c.id.startsWith('c3_') && !c.id.startsWith('hm_test_') && !ART_PENDING.has(c.id))
       // An aliased id (see `ART_ALIAS`) is arted by the file it points at.
       .filter((c) => !minions.has(ART_ALIAS[c.id] ?? c.id) && !spells.has(c.id))
+      // A Season 1 fork without its own file wears its base card's picture (`artFor`).
+      .filter((c) => { const b = season1ForkBase(c.id); return b === c.id || !(minions.has(ART_ALIAS[b] ?? b) || spells.has(b)); })
       .map((c) => `${c.id} (${c.name})`);
     expect(missing, `these live cards render the tribe-sprite fallback instead of their art`).toEqual([]);
   });

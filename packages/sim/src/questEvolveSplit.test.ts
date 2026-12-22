@@ -57,9 +57,13 @@ describe('Quest minions and Evolve minions are two things (owner 2026-12-19, R-E
   it('the 11 Quest minions are Quests; the 8 Evolve minions are not', () => {
     for (const id of QUESTS) expect([isQuestMinion(CARD_INDEX[id]), isEvolveMinion(CARD_INDEX[id])], id).toEqual([true, false]);
     for (const id of EVOLVES) expect([isQuestMinion(CARD_INDEX[id]), isEvolveMinion(CARD_INDEX[id])], id).toEqual([false, true]);
-    const all = Object.values(CARD_INDEX).filter((c) => !!c.quest && !c.token && !c.id.startsWith('qs_'));
+    const all = Object.values(CARD_INDEX).filter((c) => !!c.quest && !c.token && !c.id.startsWith('qs_') && !c.id.startsWith('s6_')); // Season 1 has its own list below
     expect(all.filter((c) => isQuestMinion(c)).map((c) => c.id).sort()).toEqual([...QUESTS].sort());
     expect(all.filter((c) => isEvolveMinion(c)).map((c) => c.id).sort()).toEqual([...EVOLVES].sort());
+    // Season 1 (Set 6)
+    const s6 = Object.values(CARD_INDEX).filter((c) => !!c.quest && !c.token && c.id.startsWith('s6_'));
+    expect(s6.filter((c) => isQuestMinion(c)).map((c) => c.id).sort()).toEqual(['s6_dm_moshmellows', 's6_dw_goldminer', 's6_dw_piggy', 's6_eugie', 's6_k_rookieminer', 's6_u_chelseagrin']);
+    expect(s6.every((c) => isQuestMinion(c) !== isEvolveMinion(c))).toBe(true);
   });
   it('an Evolve minion prints "When <goal>, Evolve into X." and never the word Quest', () => {
     const expected: Record<string, string> = {

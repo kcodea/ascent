@@ -137,11 +137,12 @@ describe('Evolve pill (owner 2026-12-03, R-EVOLVE-TEXT-01; Evolve is not a Quest
     expect(EVOLVERS.length).toBeGreaterThanOrEqual(8);
     for (const c of EVOLVERS) {
       const into = c.quest!.reward.kind === 'evolve' ? c.quest!.reward.into : '';
-      const evolve = `, **Evolve** into **${CARD_INDEX[into]!.name}**.`;
+      const name = CARD_INDEX[into]!.name;
+      const evolve = [`, **Evolve** into **${name}**.`, `, **Evolve** into a **Gilded ${name}**.`]; // Season 1 Revenant arrives Gilded
       for (const t of [c.text, c.goldenText ?? c.text]) {
         expect(t, c.id).toMatch(/^(\*\*Taunt\.\*\* )?When /);
         expect(t, c.id).not.toMatch(/Quest|Reward/);
-        expect(t.endsWith(evolve), `${c.id}: ${t}`).toBe(true);
+        expect(evolve.some((e) => t.endsWith(e)), `${c.id}: ${t}`).toBe(true);
       }
       expect(ids(c), c.id).toContain('evolve');
       expect(relatedCardIds(c.id), c.id).toContain(into);

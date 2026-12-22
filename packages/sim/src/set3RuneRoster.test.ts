@@ -109,8 +109,9 @@ describe('Rune of the Open Market hears the Starform', () => {
 
 describe('the Yazzus runes — ONE Yazzus (owner 2026-09-16)', () => {
   const buy = (setId: SetId, rune: string) => reduce({ ...createRun(4), setId, phase: 'recruit', embers: 40, tier: 6, hand: [], board: [], runeforgeOffer: [rune] } as RunState, { type: 'buyRune', index: 0 } as Action) as RunState;
-  it('SET_FORKS is empty: no set forks a card any more, and n3_yazzus is no longer a card of its own', () => {
-    expect(SET_FORKS).toEqual({});
+  it('only Season 1 forks cards (none of them Yazzus), and n3_yazzus is no longer a card of its own', () => {
+    expect(Object.keys(SET_FORKS)).toEqual(['set6']);
+    expect(SET_FORKS.set6).not.toHaveProperty('yazzus');
     expect(forkedCardId('set3', 'yazzus')).toBe('yazzus');
     expect(forkedCardId('set2', 'yazzus')).toBe('yazzus');
     expect(Object.keys(CARD_INDEX)).not.toContain('n3_yazzus');

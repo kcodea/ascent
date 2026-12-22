@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ARCHIVED_CARDS, CARD_INDEX } from '@game/content';
-import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
+import { combatSide, forkBaseId, makeRng, simulate, type BoardMinion } from '@game/core';
 import { CARD_FX_CLIPS } from '../audio/codeClips';
 import { popsIn } from './fightPlan';
 
@@ -30,6 +30,10 @@ const TOLD: Record<string, [BoardMinion[], number[], Record<string, unknown>?]> 
   ce3_orbitkeeper: [[m('ce3_orbitkeeper'), CLAW, m('d2_roomworks')], [3, 6, 7]],
   ce3_shootingstar: [triggered('ce3_shootingstar'), [3, 9, 9], { spellsThisTurn: 2 }],
   ce3_accretionwarden: [triggered('ce3_accretionwarden'), [3, 3, 2]],
+  // Season 1
+  s6_dm_butcher: [triggered('s6_dm_butcher'), [3, 2, 3]],
+  s6_dm_hungerling: [[m('s6_dm_hungerling', 1)], [3, 3, 3]],
+  s6_dm_stanley: [[m('s6_dm_stanley', 1, 1, { keywords: ['T'] })], [3, 2, 2]],
 };
 
 describe('a Shop buff given in a fight', () => {
@@ -45,6 +49,6 @@ describe('a Shop buff given in a fight', () => {
     const gives = /^(buffShopPermanent|buffRightmostSlotPermanent|buffThisShop|battlecryBuffThisShopPerSpellsThisTurn|rallyBuffShopPermanent|rallyCastShopBuffSpell|deathrattleBuffShopPermanent|deathrattleBuffRightmostSlot|aleCastBuffShop)$/;
     const live = Object.values(CARD_INDEX).filter((c) => !c.spell && !ARCHIVED_CARDS.some((a) => a.id === c.id) && c.effects.some((e) => gives.test(e.do) || (e.do === 'castSpell' && e.params?.spellId === 'staffofguel'))).map((c) => c.id);
     expect(live.filter((id) => !TOLD[id])).toEqual(['dw_aleus']); // an Ale cast in a fight: arena.ts gainShopBuff, the whole-Shop note
-    for (const id of live) expect(CARD_FX_CLIPS[id], id).toContain('fx/rise-wisp');
+    for (const id of live) expect(CARD_FX_CLIPS[id] ?? CARD_FX_CLIPS[forkBaseId(id)], id).toContain('fx/rise-wisp');
   });
 });

@@ -22898,4 +22898,17 @@ export const FOUNDATION_RULES: GameRule[] = [
     contentIds: ['rune_basic_undead', 'rune_epic_undead', 'rune_menagerie_set3', 'rune_pallbearer', 'rune_haunted_hand'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-S6-GULAAG-SOUL-01',
+    title: 'Gulaag raising the Undead Aura shows the Soul Edge',
+    statement: 'Season 1\'s Gulaag raises the Undead Aura with his Echo, so the buff on each Undead shows the Soul Edge like every other minion that raises it, in the Shop and in a fight.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'code', ref: 'packages/ui/src/choreo/undeadAura.ts RISER_EFFECTS (deathrattleBuffUndeadAttack)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, his buff showed the plain ribbon. Season 1 (Set 6) is developers only.',
+    contentIds: ['s6_u_gulaag'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

@@ -212,10 +212,11 @@ describe('preloadBootArt on a PHONE (owner 2026-10-18: "the iPhone crashes a lot
     expect(firstEarly?.urls).toEqual(Object.values(ART_URL_GROUPS.hero));
     const queued = new Set(calls.flatMap((c) => c.urls));
     const liveIds = new Set(liveSets.flatMap((id) => poolFor(id).all.map((c) => c.id)));
+    const liveArt = new Set([...liveIds].map((id) => artFor(id))); // a Season 1 fork wears its base card's picture
     for (const id of offSets) {
       for (const c of poolFor(id).all) {
         const u = artFor(c.id);
-        if (u && !liveIds.has(c.id)) expect(queued.has(u), `${id} ${c.id}`).toBe(false);
+        if (u && !liveArt.has(u)) expect(queued.has(u), `${id} ${c.id}`).toBe(false);
       }
     }
     calls.length = 0;

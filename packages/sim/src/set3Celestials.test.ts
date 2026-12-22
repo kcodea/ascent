@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } from '@game/core';
-import { CARD_INDEX, EQUIPMENT_INDEX, poolFor } from '@game/content';
+import { CARD_INDEX, EQUIPMENT_INDEX, poolFor, season1ForkBase } from '@game/content';
 import { createRun, reduce, type Action, type BoardCard, type RunState } from './index';
 import { rubyStatBonus, spellAttackBonus, spellDisplayText, spellHealthBonus } from './recruit';
 import { equipmentState } from './equipment';
@@ -69,7 +69,7 @@ describe('the roster', () => {
     expect(CARD_INDEX['c3_vendor']!.name).toBe('Starpath Vendor');
     // The suffix existed because the live twins reused these names; they became Cosmo Express / Sugarnova on
     // 2026-09-14, so the plain names are free again. The rule that matters: no two cards share a display name.
-    const names = Object.values(CARD_INDEX).map((c) => c.name);
+    const names = Object.values(CARD_INDEX).filter((c) => season1ForkBase(c.id) === c.id).map((c) => c.name); // a Season 1 fork keeps its card's name
     expect(names.filter((n) => n === 'Cosmo Express')).toHaveLength(1);
     expect(names.filter((n) => n === 'Sugarnova')).toHaveLength(1);
     // Every name this rename batch introduced is held by exactly one card. (Dwarven Sniper and Gemstorm Mage were

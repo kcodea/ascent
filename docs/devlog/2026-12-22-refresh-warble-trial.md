@@ -4,6 +4,13 @@ Mike's idea for Smart Refreshes: "the normal shop appears then briefly it goes S
 
 - **The engine records the row as drawn** (`helpfulRefresh.was`: the offers it changed, uid kept). No RNG draw or outcome changed, and nothing in the engine reads it. A save without it gets the approved look.
 - **The cards hold the real offers' uids the whole time**, and the first press anywhere shows the real row first (`refreshWarble.ts`), so a click is never blocked or aimed at a card that is not there.
-- **`openWarble` (`glassLens.ts`)** is one lens over the row whose filter strength is rewritten per frame. That repaints the row, so it is for one short play and never a loop. Chromium only; elsewhere, and under reduced motion, the row still swaps with its sparks.
 - **A changed offer remounts at the swap.** Reusing the card rolled its numbers from the old minion's to the new one's.
-- Headless Chrome says `HeadlessChrome/`, which `lensSupported()` rejects: set a normal user agent to film a lens.
+
+## Round 2, same day
+
+Round 1 was one strong lens over the whole row (`openWarble`, now deleted). It smeared the cards until none could be read: "the worst thing ive ever seen ... tune this back tenfold". Mike: "reference the effects from the shop buff edge effect and the dragon tribe refraction bubble". So it is now made of those two:
+
+- **The Shop buff's rim light** (`edgeLight.ts`), tinted pearl blue (`uCool`) so it never reads as a Shop buff, on the Shop's own board art. That board has the Refresh button where the fight board has a round corner, so the light stops short of it.
+- **The Dragons' bubble alone** (`tribeBuff/looks/emerge.ts`: `ripples` and `warble` out of "Uncoil", no thread or tendrils), from the middle card outward. It is not a minion's look: nothing in `TRIBE_LOOK` or `CARD_LOOK` points at it.
+- **The ordinary cards are copies over the real ones** and fade off as their bubble starts, so a card is never a blur. A press takes the copies away at once.
+- Lesson: distortion strong enough to see across a whole row makes the row unreadable. Keep any bend to thin rings.

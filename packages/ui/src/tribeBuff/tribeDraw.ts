@@ -17,6 +17,7 @@ import { uncoil } from './looks/uncoil';
 import { softBreath } from './looks/softBreath';
 import { packRun } from './looks/packRun';
 import { greenLights } from './looks/greenLights';
+import { emerge } from './looks/emerge';
 import type { TribeArt } from './tribeArt';
 import type { TribeLook } from './tribeTiming';
 
@@ -31,4 +32,5 @@ export const TRIBE_ART: Readonly<Record<TribeLook, TribeArt>> = {
   softBreath,
   packRun,
   greenLights,
+  emerge,
 };

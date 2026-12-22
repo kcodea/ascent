@@ -151,23 +151,6 @@ export function roundMapPixels(profile: LensProfile, w: number, h: number, reach
   return px;
 }
 
-/**
- * A map for a WARBLE: the whole box ripples like something seen through moving water. Two crossed waves shift the
- * picture sideways and up and down, eased to nothing at every side so the box has no visible edge. `fx` / `fy` are
- * how many waves fit across and down. Pure.
- */
-export function warbleMapPixels(w: number, h: number, fx: number, fy: number): Uint8ClampedArray {
-  const px = new Uint8ClampedArray(w * h * 4);
-  const ease = (u: number, m: number): number => { const t = Math.min(1, Math.min(u, 1 - u) / m); return t * t * (3 - 2 * t); };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const u = (x + 0.5) / w, v = (y + 0.5) / h, e = ease(u, 0.06) * ease(v, 0.2);
-    put(px, (y * w + x) * 4,
-      Math.sin((v * fy + 0.35 * Math.sin(u * fx * Math.PI)) * Math.PI * 2) * e,
-      Math.sin((u * fx + 0.2 * Math.sin(v * fy * Math.PI * 2)) * Math.PI * 2) * e * 0.7);
-  }
-  return px;
-}
-
 export type BandProfile = 'tube' | 'wake';
 
 /**
@@ -470,48 +453,4 @@ export function spawnLens(o: SpawnLens): (() => void) | null {
   if (typeof el.animate === 'function') el.animate(frames, { duration: o.duration, easing: o.easing ?? 'linear', fill: 'forwards' }).onfinish = remove;
   else setTimeout(remove, o.duration);
   return remove;
-}
-
-export interface OpenWarble {
-  /** The box to warble, in SCREEN pixels. */
-  left: number; top: number; width: number; height: number;
-  /** Waves across and down. */
-  waves?: readonly [number, number];
-  /** Colour fringe, as in `LensSpec.dispersion`. */
-  dispersion?: number;
-  z?: number;
-}
-
-/**
- * A WARBLE over a box: everything behind it ripples by `set(px)` screen pixels (signed; 0 = clear), driven by the caller
- * frame by frame for one short play. It rewrites the filter's strength, which repaints the box, so it is for a one-shot of
- * a few hundred ms and never a loop. Counts toward `MAX_LIVE`. Null exactly as `openLens`.
- */
-export function openWarble(o: OpenWarble): { set: (px: number) => void; close: () => void } | null {
-  if (typeof document === 'undefined' || !lensSupported() || live >= MAX_LIVE || !(o.width > 4) || !(o.height > 4)) return null;
-  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-  const [fx, fy] = o.waves ?? [5, 2];
-  const w = 320, h = Math.max(16, Math.round(320 * o.height / o.width));
-  const key = `warble|${fx}|${fy}|${h}`;
-  let map = maps.get(key);
-  if (map === undefined) { map = toUrl(warbleMapPixels(w, h, fx, fy), w, h); maps.set(key, map); }
-  if (!map) return null;
-  const id = `glass-warble-${nextId++}`, d = o.dispersion ?? 0;
-  const defs = host().firstChild as SVGDefsElement;
-  defs.insertAdjacentHTML('beforeend', lensMarkup(id, 0, d, map));
-  const filter = defs.lastElementChild!;
-  const moves = [...filter.querySelectorAll('feDisplacementMap')];
-  const share = d > 0 ? [1 - d, 1, 1 + d] : [1];
-  const unit = Math.sqrt((o.width ** 2 + o.height ** 2) / 2) / 2; // a full map pixel moves the picture by half the scale
-  const el = document.createElement('div');
-  el.setAttribute('aria-hidden', 'true');
-  el.style.cssText = `position:fixed;left:${xToStage(o.left)}px;top:${yToStage(o.top)}px;width:${toStage(o.width)}px;height:${toStage(o.height)}px;`
-    + `z-index:${o.z ?? 190};pointer-events:none;-webkit-backdrop-filter:url(#${id});backdrop-filter:url(#${id});`;
-  stageHost().appendChild(el);
-  live++;
-  let gone = false;
-  return {
-    set: (px): void => { moves.forEach((m, i) => m.setAttribute('scale', (px / unit * share[i]!).toFixed(5))); },
-    close: (): void => { if (gone) return; gone = true; live--; el.remove(); filter.remove(); },
-  };
 }

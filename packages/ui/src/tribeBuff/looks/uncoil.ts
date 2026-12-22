@@ -27,7 +27,7 @@ function body(e: Pen, C: Curve, a: number, b: number, n: number, w: (v: number) 
 }
 /** The blow rolling out through the card and past its rim: three rings, 62 ms apart, `b` ms after the hit. */
 const rings: Ripple = { front: [0, 0, 0], high: [0, 0, 0], light: [0, 0, 0], drift: 0 };
-function ripples(b: number): Ripple | null {
+export function ripples(b: number): Ripple | null {
   let on = false;
   for (let k = 0; k < 3; k++) {
     const v = (b - k * 62) / (330 + 40 * k);
@@ -42,7 +42,7 @@ function ripples(b: number): Ripple | null {
   return on ? rings : null;
 }
 /** An aura that warbles: one wide, soft closed band whose edge sways as it spreads. Nothing on it ever comes to a point. */
-function warble(e: Pen, b: number, c: Node, i: number, lite: boolean): void {
+export function warble(e: Pen, b: number, c: Node, i: number, lite: boolean): void {
   if (b < 0 || b > 520) return;
   const v = b / 520, g = lerp(1.02, spread(1.5), eOut(v)), am = 0.03 * sst(0, 0.3, v), f = sst(0, 0.2, v) * (1 - sst(0.26, 0.95, v)), w = lerp(20, 44, v) * SPREAD, sd = 0.2 + i * 0.1;
   const ring = (dg: number, wide: number): void => {

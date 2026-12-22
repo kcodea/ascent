@@ -4,9 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HelpfulRefreshState, ShopCard } from '@game/sim';
-import { warbleMapPixels } from './glassLens';
-import { RW_END_MS, RW_START_MS, RW_SWAP_MS, useRefreshWarble, warbleAt } from './refreshWarble';
+import { RW_END_MS, RW_FADE_MS, RW_SWAP_MS, useRefreshWarble } from './refreshWarble';
 import { setRefreshWarble } from './refreshWarbleSwitch';
+import { TRIBE_CARD_W, tribeHitAt } from './tribeBuff/tribeTiming';
 
 vi.mock('./fx/playDef', () => ({ playDef: vi.fn(() => () => undefined), canPlayDefs: vi.fn(() => true) }));
 const was = [{ uid: 'a', cardId: 'pup' }] as ShopCard[];
@@ -46,14 +46,8 @@ describe('the warble trial of a helpful Refresh', () => {
     setRefreshWarble(false); show(st(3)); expect(box.textContent).toBe('real');
     setRefreshWarble(true); show(st(3)); expect(box.textContent).toBe('real'); // seen already
   });
-  it('bends hardest over the swap and is still at both ends, in about 0.7 s', () => {
-    expect([warbleAt(RW_START_MS), warbleAt(RW_END_MS)]).toEqual([0, 0]);
-    expect([warbleAt(RW_SWAP_MS), warbleAt(RW_SWAP_MS + 30)]).toEqual([1, 1]);
-    expect(RW_END_MS).toBeLessThanOrEqual(720);
-  });
-  it('the map leaves the edges of the box alone', () => {
-    const px = warbleMapPixels(80, 30, 4, 1.3);
-    for (const i of [0, 79, 29 * 80, 30 * 80 - 1]) expect(Math.abs(px[i * 4]! - 128)).toBeLessThanOrEqual(2);
-    expect(Math.max(...px.filter((_, i) => i % 4 === 0))).toBeGreaterThan(220);
+  it('every ordinary card has faded off before the copies are taken away, even in the widest row', () => {
+    expect(RW_SWAP_MS + tribeHitAt('emerge', 3.5 * TRIBE_CARD_W * 1.2) + RW_FADE_MS).toBeLessThanOrEqual(RW_END_MS);
+    expect(RW_END_MS).toBeLessThanOrEqual(900);
   });
 });

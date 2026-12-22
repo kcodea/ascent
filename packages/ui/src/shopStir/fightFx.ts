@@ -65,9 +65,9 @@ const pool: PopStage[] = [];
 const live = new Set<Play>();
 let hits = 0;
 
-/** Where the fight's board art lies on screen. Measured once a play, never per frame. */
-function boardArt(): Rect | null {
-  const host = document.querySelector('.boardbg--combat.shown');
+/** Where a board art (the fight's, or the Shop's) lies on screen. Measured once a play, never per frame. */
+export function boardArt(shop = false): Rect | null {
+  const host = document.querySelector(shop ? '.boardbg:not(.boardbg--combat)' : '.boardbg--combat.shown');
   if (!host) return null;
   const probe = document.createElement('i');
   probe.style.cssText = 'position:absolute;visibility:hidden;left:var(--_board-l);top:var(--_board-tt);width:var(--_board-w);height:var(--_board-hh)';

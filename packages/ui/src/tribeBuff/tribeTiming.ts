@@ -8,7 +8,7 @@
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights';
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge';
 
 // ── WHO PLAYS WHAT: the one place that decides it ──
 /** What every minion of a tribe plays. A tribe that is not here keeps the ribbon.
@@ -47,6 +47,7 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   softBreath: [170, 0.24],
   packRun: [290, 0.17],
   greenLights: [230, 0],
+  emerge: [130, 0.12], // no minion's: a helpful Refresh (`refreshWarble.ts`)
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -63,6 +64,7 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   softBreath: 480,
   packRun: 660,
   greenLights: 620,
+  emerge: 560,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 

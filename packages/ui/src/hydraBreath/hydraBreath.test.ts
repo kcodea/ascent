@@ -6,7 +6,7 @@ import { compileTimeline } from '../choreographer/compileTimeline';
 import { normalizePresentationBatch } from '../choreographer/adapters/presentationBatchAdapter';
 import type { TimelinePlayer } from '../choreographer/livePlayer';
 import { BREATH, breathEnd, breathLevel, breathOn, breathScale, lastHit } from './breathTiming';
-import { feastEaters, planFeasts, withDeepBreaths } from './eotFeast';
+import { feastEaters, feastMealOf, planFeasts, withDeepBreaths } from './eotFeast';
 
 /**
  * HYDRASKUS, DEEP BREATHS (R-FX-HYDRA-BREATH-01, owner 2026-12-21: "G deep breaths"): his own effect for the whole feast, played
@@ -134,3 +134,23 @@ describe('Deep Breaths: started on the End of Turn clock', () => {
   });
 });
 
+
+describe('Deep Breaths: a feast played mid-Shop', () => {
+  it("leaves each meal out of the Shop's buff wave, whoever the capture names as its giver", () => {
+    const eaten = [
+      { eaterUid: 'a', gainA: 2, gainH: 2, feast: 'hy' },
+      { eaterUid: 'hy', gainA: 3, gainH: 3, feast: 'hy' },
+      { eaterUid: 'b', gainA: 1, gainH: 1 }, // another consume card's meal (Bob Blart): not his
+    ];
+    const meal = feastMealOf(eaten);
+    const fx = [
+      { targetUid: 'a', attack: 2, health: 2 },
+      { targetUid: 'hy', attack: 3, health: 3 }, // Roomworks named as the giver of his own meal
+      { targetUid: 'a', attack: 2, health: 2 }, // a second, separate +2/+2 on the same eater: plays
+      { targetUid: 'b', attack: 1, health: 1 },
+      { targetUid: 'c', attack: 2, health: 2 },
+    ];
+    expect(fx.map(meal)).toEqual([true, true, false, false, false]);
+    expect(feastMealOf(undefined)({ targetUid: 'a', attack: 2, health: 2 })).toBe(false);
+  });
+});

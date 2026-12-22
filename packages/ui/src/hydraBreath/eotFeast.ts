@@ -12,6 +12,21 @@ export const HYDRASKUS_ID = 'dm_hydraskus';
 const FEAST_POLICY = 'factory:endOfTurnDemonsConsumeShop:endOfTurn';
 
 /** One feast: whose it is, when its first bite starts on the End of Turn's clock, and each bite's start from there (ms at 1x). */
+/** The buff records that ARE the meals of a Hydraskus feast played mid-Shop (Dusk's power, Roomworks): each eater shows only
+ *  Consume's Shard Stream, so the per-action wave leaves them out instead of playing a tribe look (R-FX-HYDRA-BREATH-01). A meal is
+ *  matched by its eater and its exact gain, not its giver: the action's capture can name the card that set the feast off
+ *  (Roomworks) as the giver of Hydraskus's own meal. Each meal takes one record; anything else the action gave plays as before. */
+export function feastMealOf(eaten: readonly { eaterUid: string; gainA: number; gainH: number; feast?: string }[] | undefined): (e: { targetUid: string; attack: number; health: number }) => boolean {
+  const left = new Map<string, number>();
+  for (const m of eaten ?? []) if (m.feast) { const k = `${m.eaterUid}|${m.gainA}|${m.gainH}`; left.set(k, (left.get(k) ?? 0) + 1); }
+  return (e) => {
+    const k = `${e.targetUid}|${e.attack}|${e.health}`, n = left.get(k) ?? 0;
+    if (n <= 0) return false;
+    left.set(k, n - 1);
+    return true;
+  };
+}
+
 export interface Feast { uid: string; startMs: number; bites: number[] }
 
 const isFeastBeat = (b: CompiledBeat): boolean =>

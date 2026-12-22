@@ -1755,4 +1755,31 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Effects authored in the workbench are not covered: they aim at the settled slot (R-BUFFFX-02).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardFollow.test.ts', 'packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-FX-HYDRA-BREATH-01',
+    title: 'Hydraskus breathes through his feast: one soft aura under him for the whole run of bites, and nothing of his on the Demons that eat',
+    statement:
+      'When Hydraskus makes your Demons eat, a soft violet aura opens under him as the first bite starts (over 300 ms) and stays under him for the whole feast, '
+      + 'breathing slowly. Before each bite it draws in tight to his rim; as that bite\'s meal shatters it breathes out a soft wave that rolls off across the table '
+      + 'with a few motes riding it, then settles back into its slow breathing. His card dips about 2.5% as he draws in and swells about 5% as he breathes out. '
+      + 'It lets go within 460 ms of the last bite\'s number going up, whether that is his own only bite, the seventh of a full row, or the last meal of a Shop that ran dry. '
+      + 'A Gilded Hydraskus looks the same; two of him are two feasts. The Demons that eat show only Consume\'s own effect: their gain is what they ate, '
+      + 'so no buff effect of his (the Demon tribe effect or any other) plays on them, and their numbers go up when Consume lands. '
+      + 'When his End of Turn is set off in the middle of the Shop every bite lands at once and he breathes once with them. It cannot happen in a fight: '
+      + 'his End of Turn does nothing there. Everything is drawn on the table under the cards and follows his card: the board is never darkened, nothing covers '
+      + 'his art or the stat badges, and it has no sound of its own. Other cards and runes that make Demons consume, and the Demon tribe effect for every other giver, are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, picking Hydraskus\'s effect on the concept page (tab G)', quote: 'G deep breaths' },
+      { kind: 'code', ref: 'packages/ui/src/hydraBreath/* (breathTiming, breathPaint, breathFx, eotFeast); packages/ui/src/Recruit.tsx playEndOfTurnAuthoritative (withDeepBreaths, feastEaters in statGain), the shopEaten watcher and the recruitFxSeq buff wave (feastMealOf); packages/sim/src/recruit.ts endOfTurnDemonsConsumeShop (shopEaten[].feast, display only)' },
+    ],
+    contentIds: ['dm_hydraskus'],
+    currentBehaviour:
+      'From 2026-12-21 (feat/hydraskus-deep-breaths). PARTIAL. The tests pin the clock (opens 300, draws in to the burst, breathes out to 520, settles by 760, '
+      + 'lets go 460 after the last number), the card\'s dip and swell, one feast per Hydraskus over the real compiled End of Turn (alone, a full row, a Shop that runs dry, '
+      + 'Gilded, two of him, none without him), that every Demon fed on his beat is named so its gain plays no buff effect of his, and that the meals of a mid-Shop feast '
+      + 'name him while no other Consume does, and that the Shop\'s per-action buff wave leaves out exactly those meals (matched by eater and gain, since the capture can name Roomworks as the giver of his own meal). The picture and its timing against the concept were checked on real headless frames, not by a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hydraBreath/hydraBreath.test.ts', 'packages/sim/src/hydraskusFeastMark.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
 ];

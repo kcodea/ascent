@@ -138,8 +138,8 @@ const BASE: Cue[] = [
 ];
 // `rebirthFx` — a REBIRTH (`reborn { rebirth: true }`) plays its phoenix burst at the beat's START (owner 2026-09-26:
 // "its not noticeable"): the unit's `rebirthing` re-form (styles.css) rises OUT of the flame, so the two must start
-// together. Rise keeps its +460ms `auraReform` glow; `auraReform` skips rebirth events so nothing plays twice.
-const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offset: 460, scaled: false }, { ch: 'rebirthFx', at: 'start', offset: 0 }];
+// together. A Rise lands at the start too (`auraReform`, R-FX-RISE-RETURN-01); it skips rebirth events so nothing plays twice.
+const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offset: 0 }, { ch: 'rebirthFx', at: 'start', offset: 0 }];
 /** Every kind runs sfx + float + auraBurst + auraBreak + executeFx + fxDef at start (all adapters no-op for
  *  moments with nothing to show) EXCEPT `attackExchange`, which ALSO still needs sfx (the wind-up whoosh,
  *  `sfx.attack`) + float (absorbed windup events like Rally/buff can carry a float) at `start`, PLUS `lunge`
@@ -152,8 +152,8 @@ const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offse
  *  gating them on death/shieldPop kinds would miss those grouped effects. `auraReform` (the reborn re-form
  *  glow) rides only on the `reborn` kind, since a reborn is never grouped into another kind's moment. The three
  *  aura sub-channels (`auraBurst` = a real death bursting its auras in place at offset 0; `auraBreak` = a
- *  Divine-Shield consume's delayed gold shatter at +300ms scaled; `auraReform` = a reborn re-form glow at
- *  +460ms fixed wall-clock) each carry their own offset so a later authoring pass can retime each
+ *  Divine-Shield consume's delayed gold shatter at +300ms scaled; `auraReform` = a Rise's landing at
+ *  the start) each carry their own offset so a later authoring pass can retime each
  *  independently. Each kind gets its OWN array (not a shared reference) so a future authoring pass can vary
  *  one kind's cues without mutating others.
  *

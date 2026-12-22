@@ -13,10 +13,8 @@
  *  box   'art' = crop to the largest art window (the card clips it there anyway); otherwise the alpha bounds
  *  crf   AV1 quality (lower = better, larger)
  */
+// Rise is not here: it is drawn by rise-bake.mjs from riseLook.mjs, not photographed.
 export const VARIANTS = [
-  { id: 'rise', kw: ['R'], sel: '.reborn', loop: 9.95, fps: 60, scale: 1, box: 'art', crf: 30 },
-  { id: 'rise-blue', kw: ['R'], tint: 'blue', sel: '.reborn', loop: 9.95, fps: 60, scale: 1, box: 'art', crf: 30 },
-  { id: 'rise-red', kw: ['R'], tint: 'red', sel: '.reborn', loop: 9.95, fps: 60, scale: 1, box: 'art', crf: 30 },
   { id: 'flurry', kw: ['W'], sel: '.flurry', loop: 6.8, fps: 60, scale: 1, sym: { 'fl-ring': 3 }, crf: 30 },
   { id: 'execute', kw: ['V'], sel: '.execute', loop: 12.15, fps: 60, scale: 1, sym: { 'ex-arc': 6 }, crf: 30 },
   { id: 'rebirth', kw: ['RB'], sel: '.rebirth-crown', loop: 13.75, fps: 60, scale: 1, crf: 30 },

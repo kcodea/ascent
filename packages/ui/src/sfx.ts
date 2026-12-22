@@ -33,6 +33,7 @@ import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
+import { RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
 import { crumb, crumbOnce, registerCrashProbe } from './crashLog';
@@ -163,6 +164,7 @@ let lastShieldBreak = 0;
 /** Timestamps (ms) of the last reborn shatter / summon sounds — dedupe simultaneous reborns on a beat. */
 let lastRebornShatter = 0;
 let lastRebornSummon = 0;
+let lastRiseSlam = -1e9;
 /** Timestamp (ms) of the last Deathrattle skull-burst sound — dedupes simultaneous shatters on a beat. */
 let lastSkullBurst = 0;
 
@@ -2834,7 +2836,7 @@ export const sfx = {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - lastRebornShatter < 60) return;
     lastRebornShatter = now;
-    if (playSample('rebornshatter', 'rebornshatter')) return;
+    if (playSample('rebornshatter', 'rebornshatter', 0, (n) => { n.gain.gain.value *= RISE_LEVEL.shatter; })) return;
     tone({ freq: 520, dur: 0.22, type: 'sine', vol: 0.11, slideTo: 160, category: 'rebornshatter' });
   },
   // A Reborn unit RE-FORMS (the rebirth/resummon). Its own clip, distinct from the generic summon. Deduped.
@@ -2842,9 +2844,17 @@ export const sfx = {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - lastRebornSummon < 60) return;
     lastRebornSummon = now;
-    if (playSample('rebornsummon', 'rebornsummon')) return;
+    if (playSample('rebornsummon', 'rebornsummon', 0, (n) => { n.gain.gain.value *= RISE_LEVEL.summon; })) return;
     tone({ freq: 300, dur: 0.26, type: 'sine', vol: 0.12, slideTo: 620, category: 'rebornsummon' });
   },
+  /** The slam under a Rise's return, loudest `inMs` of real time from now. Bodies that return together share one. */
+  riseSlam: (inMs: number): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (Math.abs(now + inMs - lastRiseSlam) < 120) return null;
+    lastRiseSlam = now + inMs;
+    return playCut(RISE_SLAM, inMs, 1);
+  },
+  warmRiseSlam: (): void => { if (!LITE_ART) for (const c of RISE_SLAM) loadSample(c[1]); },
   // A Deathrattle skull SHATTERS into bone (the pixiFx.deathrattle burst) — the sourced "skullburst" clip;
   // synth magic-burst fallback until it decodes. DEDUPED: several Deathrattle units can burst near-together,
   // so a short throttle collapses simultaneous shatters into one play.

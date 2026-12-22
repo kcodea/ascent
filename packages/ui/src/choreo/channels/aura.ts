@@ -1,6 +1,6 @@
 import type { RiseTint } from '@game/core';
-import { pixiFx } from '../../pixiFx';
 import { playDef } from '../../fx/playDef';
+import { breakRise, landRise } from '../../riseReturn/riseFx';
 import { sfx } from '../../sfx';
 import { getRebirthConfig, rebirthPalette } from '../../rebirthConfig';
 import { pillarHostFor, spawnRebirthBurn, spawnRebirthPillar } from '../../fx/rebirthPillar';
@@ -14,19 +14,18 @@ import { pillarHostFor, spawnRebirthBurn, spawnRebirthPillar } from '../../fx/re
  */
 
 /** A unit DIES while still carrying auras → each explodes in place at the passed `rect`: the Ward bursts
- *  (owner-authored `ward-lost-blast`) and Reborn releases its spirit (wispy shatter). Both are read off the
+ *  (owner-authored `ward-lost-blast`) and a Rise body comes apart in mist (`riseReturn/`, R-FX-RISE-RETURN-01). Both are read off the
  *  dying unit's card markers (`.dscard` / `.reborncard`); a unit can carry both. The Ward SOUND
  *  (`sfx.shieldBreak`) is unchanged — only its visual moved from the `shatterAt` shard-burst to the def. */
-export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: number; h: number } | null = null): void {
+export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: number; h: number } | null = null, speed = 1): void {
   if (!rect || typeof document === 'undefined') return;
-  const card = document.querySelector(`.unit[data-uid="${uid}"] .card`);
+  const card = document.querySelector<HTMLElement>(`.unit[data-uid="${uid}"] .card`);
   if (!card) return;
   if (card.classList.contains('dscard')) { playDef('ward-lost-blast', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } }); sfx.shieldBreak(); }
   if (card.classList.contains('reborncard')) {
     // Ancients × Lord of the Risen: a tinted Rise (War red, Death's regained blue) releases its spirit in its own colour.
     const tint: RiseTint | undefined = card.classList.contains('risetint-red') ? 'red' : card.classList.contains('risetint-blue') ? 'blue' : undefined;
-    if (tint) pixiFx.shatterAt(rect.cx, rect.cy, rect.w, rect.h, 'reborn', tint);
-    else pixiFx.shatterAt(rect.cx, rect.cy, rect.w, rect.h, 'reborn');
+    breakRise(uid, card.closest<HTMLElement>('.unit') ?? card, { tint, speed, rest: { x: rect.cx, y: rect.cy } });
     sfx.rebornShatter();
   }
   // A REBIRTH body burns away in blue flame, embers hovering in its slot until it returns (owner 2026-09-26).
@@ -53,11 +52,10 @@ export function crackResilientWard(rect: { cx: number; cy: number; w: number; h:
   if (!quiet) sfx.shieldBreak(); // `quiet`: a real Ward break in the same exchange already plays the sound
 }
 
-/** A unit reborn → the re-form glow + sound now. The DELAY is the auraReform cue's offset (scaled:false),
- *  scheduled by the runner (was the internal REBORN_SUMMON_DELAY setTimeout). */
-export function reformReborn(rect: { cx: number; cy: number; w: number; h: number } | null, tint?: RiseTint): void {
-  // `tint`: the Risen Ancients' red / blue Rise (passed only when set, so the plain Rise call is unchanged).
-  if (rect) { if (tint) pixiFx.rebornSummon(rect.cx, rect.cy, rect.w, rect.h, tint); else pixiFx.rebornSummon(rect.cx, rect.cy, rect.w, rect.h); }
+/** A unit is back from its Rise: the landing + its sound, on the frame the body appears whole (R-FX-RISE-RETURN-01). `unit`: the
+ *  new body; `died`: the uid it fell under (its own in a fight, another in the Shop); `tint`: the Risen Ancients' red / blue. */
+export function reformReborn(unit: HTMLElement | null, died: string, o: { rect?: { cx: number; cy: number } | null; tint?: RiseTint | undefined; speed?: number } = {}): void {
+  landRise(unit, { died, tint: o.tint, speed: o.speed, rest: o.rect ? { x: o.rect.cx, y: o.rect.cy } : null });
   sfx.rebornSummon();
 }
 

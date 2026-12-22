@@ -295,6 +295,8 @@ import { FUSE } from './flashoverFuse/fuseDraw';
 import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkulls';
 import { giftLandMs, isWraithGift, ownGains, playShopWraiths, wraithGain, wraithLandMs, wraithReadMs } from './overflow/shopWraiths';
 import { clearWraiths } from './overflow/overflowFx';
+import { breakRise, clearRiseReturns, gatherRise } from './riseReturn/riseFx';
+import { pairShopRises } from './riseReturn/shopRises';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
 import { GRIM_ID, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
 import { ECHO_AGAIN } from './sylusEcho/echoTiming';
@@ -343,7 +345,7 @@ import { cascade, scheduleLands, waves as asWaves } from './fx/land';
 import { holdOrigin, holdStat, releaseAllStats, releaseStat } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { shopInputRapid } from './fx/actionPressure';
-import { planShopDestroys, playShopDestroyGhost, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
+import { planShopDestroys, playShopDestroyGhost, SHOP_DESTROY_FX, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
 import { DESTROY_BEAT } from './choreographer/destroyBeat';
 import { RAPID_FX } from './fx/rapidConfig';
 import { ScreenContext, screenIdOf, useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
@@ -11334,7 +11336,7 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
   // THE SHOP DESTROY (R-SHOP-DESTROY-FX-01): every board card's last node + offset box, refreshed in the same pass as
   // `lastCentreRef` (no extra layout read), so the cue effect can stand a ghost where a destroyed body was.
   const lastBoxRef = useRef<Map<string, ShopDestroyBox & { rect: { left: number; top: number; width: number; height: number } }>>(new Map());
-  useEffect(() => clearShopDestroyGhosts, []);
+  useEffect(() => () => { clearShopDestroyGhosts(); clearRiseReturns(); }, []);
   // A RESIZE re-lays both rows out under cards that did not move, so the last commit sweep no longer describes the
   // screen: drop it, and the next row change snaps instead of flinging every survivor in from the old layout (the
   // same stale-baseline fault as the Growth report, `commitFlip.ts`). One listener, no layout read.
@@ -11362,6 +11364,7 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
     // 2026-08-28) — so for those we go straight to the last-known centre and never consult the live DOM,
     // where the uid is either absent or, after a Rise, a DIFFERENT body standing in its place.
     const dying = new Set(cues.filter((f) => f.kind === 'death').map((f) => f.uid));
+    const rises = pairShopRises(cues);
     // Hold the row for the NEXT commit's slide. Set here rather than in the FLIP effect because only
     // this one knows a death happened; the FLIP effect sees an ordinary board change.
     if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs, slotOpenMs);
@@ -11390,6 +11393,17 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
         if (plan.smoke && !reduced) destroyedRect.set(plan.uid, box.rect);
       }
       startShopDestroyBeat(shopDestroyBeatMs(k, { reduced, rapid }));
+      // A RISE (R-FX-RISE-RETURN-01): the fallen body's copy comes apart where combat's would (after its dip), the pieces are drawn to
+      // where the new body stands, and that body shows on the frame it lands. The landing is when it always was.
+      const lands = Math.max(0, cfg.deathDelayMs + RISE_REFORM_MS);
+      if (!reduced) for (const [died, risen] of rises) {
+        const starts = ghostDelay.get(died), body = findEl(risen);
+        if (starts === undefined || !body) continue;
+        body.setAttribute('data-risewait', '');
+        window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60); // …whatever else happens
+        const breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs));
+        window.setTimeout(() => { if (breakRise(died, shopDestroyGhostOf(died))) { sfx.rebornShatter(); gatherRise(died, lands - breaks, findEl(risen)); } }, breaks);
+      }
     }
     for (const fx of cues) {
       const cached = lastCentreRef.current.get(fx.uid);
@@ -11404,7 +11418,7 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
         // A RISEN body has returned (owner 2026-09-09): combat's reborn re-form on the new card, one beat after the
         // death it followed. `base` was read from the live, freshly-mounted element above.
         // A REBIRTH return plays its phoenix flame instead (cross-phase: the same burst combat plays).
-        if (fx.kind === 'rise') { const r = { cx: at.x, cy: at.y, w: base.w, h: base.w * 1.4 }; if (fx.rebirth) reformRebirth(r, fx.uid); else reformReborn(r); return; }
+        if (fx.kind === 'rise') { const r = { cx: at.x, cy: at.y, w: base.w, h: base.w * 1.4 }; if (fx.rebirth) reformRebirth(r, fx.uid); else { const body = findEl(fx.uid); body?.removeAttribute('data-risewait'); reformReborn(body as HTMLElement | null, [...rises].find(([, risen]) => risen === fx.uid)?.[0] ?? fx.uid); } return; }
         // A body that will Rise dies IN FULL first (dissolve here, its Echo skull on its own cue) — the return is
         // the `rise` cue above, not a bloom in place (owner 2026-09-09: "just as if it had happened in combat").
         if (!canPlayDefs()) return;

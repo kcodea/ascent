@@ -148,8 +148,7 @@ describe('score', () => {
     expect(burst.offset ?? 0).toBe(0);
     expect(brk.offset).toBe(300);
     expect(brk.scaled ?? true).toBe(true);
-    expect(reform.offset).toBe(460);
-    expect(reform.scaled).toBe(false);
+    expect(reform.offset).toBe(0); // a Rise's body is whole as its beat starts (R-FX-RISE-RETURN-01)
   });
 
   it('runMomentCues routes a real death → onAuraBurst (sync), a shield → onShieldBreak, a reborn → onReborn', () => {
@@ -163,12 +162,11 @@ describe('score', () => {
     expect(c2.onShieldBreak).toHaveBeenCalledWith('s', 0); // + the event index (a lunge-shattered Ward is skipped by it)
     const c3 = baseCtx([{ type: 'reborn', target: 'r', hp: 1, attack: 2, keywords: [] }] as CombatEvent[]);
     runMomentCues(moment('reborn', c3.events), c3);
-    vi.advanceTimersByTime(460); // auraReform +460ms fixed
     expect(c3.onReborn).toHaveBeenCalledWith('r', false); // a Rise re-form (a Rebirth passes true)
     vi.useRealTimers();
   });
 
-  it('a REBIRTH bursts at the beat START on its own rebirthFx cue (the unit re-forms out of the flame), never again at +460', () => {
+  it('a REBIRTH bursts at the beat START on its own rebirthFx cue (the unit re-forms out of the flame), exactly once', () => {
     vi.useFakeTimers();
     const cue = SCORE_DEFAULTS.reborn.find((c) => c.ch === 'rebirthFx');
     expect(cue?.offset ?? 0).toBe(0);

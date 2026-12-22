@@ -1363,12 +1363,9 @@ export const Card = memo(function Card({
           {/* SKIN FINISH (2026-12-04): the holo / gloss / emboss / sparkle layers a skin with a finish wears over its art.
               Renders nothing for any other art (one Map.get). */}
           <SkinFinishFor art={artUrl} />
-          {/* Reborn — a faint ethereal aqua-green dome + rising randomized wisps (CSS, replacing the old Pixi
-              wisp), clipped to the oval window. Each wisp carries its own random position/size/rise/drift. */}
           {/* REBIRTH (`RB`) — the VEIL: soft blue fire licking up over the portrait's lower edge (clipped to the window,
               z2 like Rise's dome), the over-the-card half of its look; the crown on the frame is RebirthCrown below. */}
           {card.keywords.includes('RB') && <div className="rebirth-veil" aria-hidden="true"><div className="rbv" /></div>}
-          {card.keywords.includes('R') && !riseHeld && <RiseAura />}
         </div>
         {/* Card Art transform session (dev). Mounted on the CARD ROOT, not inside `.art`: the art window
             clips, so buttons parented there could never sit outside the card. The drag maths still measures
@@ -1388,6 +1385,8 @@ export const Card = memo(function Card({
             Geometry is pure CSS per frame type (oval / spell square / taunt heater), mirroring `.cframe-tint`
             so it tracks the frame at any card scale with no measuring — see styles.css "WARD GLASS". */}
         {card.keywords.includes('DS') && !wardHeld && <WardGlass resilient={card.keywords.includes('RW')} />}
+        {/* Rise (R) — mist and a steady ring over the painting, seeping past the frame. */}
+        {card.keywords.includes('R') && !riseHeld && <RiseAura />}
         {/* Flurry (W) — wind blades swirling the card: a CSS ring stack (styles.css `.flurrycard .flurry`).
             Lives in the archbox (NOT `.art`, which clips) at z2 — above the art, below the frame — so the
             swirl orbits AROUND the card like the preview. Static gradient/mask paint from flurryConfig; only
@@ -1859,40 +1858,17 @@ const RebirthCrown = memo(function RebirthCrown({ shield }: { shield: boolean })
   );
 });
 
-/** Reborn wisps — a fixed randomized set (generated once at module load) of rising ethereal spirit wisps. Each
- *  carries its own position / size / rise / sideways-drift so they read as an organic cloud, not a line. Count +
- *  ranges mirror the tuner (fx/reborn-css-preview.html): count 27, spread 38%, size 27%±35%, rise 320%±, wx ±22px.
- *  The jitter is presentation-only and SEEDED (`auraRng`): the same cloud on every load. */
+/** RISE (`R`) aura: mist through the painting, a steady ring, mist past the frame (owner 2026-12-22). Players see the moving
+ *  picture (kwfx/kwfx.ts: one layer, no CSS animation), drawn by scripts/kwfx/rise-bake.mjs. A phone, and any browser until it has
+ *  loaded, shows the still with a few wisps drifting over it. In the archbox, not `.art`, which would clip the mist. */
 const wispRnd = auraRng(0x52495345);
-const REBORN_WISPS = Array.from({ length: 27 }, () => ({
-  left: (50 + (wispRnd() - 0.5) * 38).toFixed(1) + '%',
-  bottom: (wispRnd() * 16).toFixed(1) + '%',
-  delay: (-wispRnd() * 10.3).toFixed(2) + 's',
-  size: (27 * (0.65 + wispRnd() * 0.7)).toFixed(1) + '%',
-  rise: (320 * (0.8 + wispRnd() * 0.45)).toFixed(0) + '%',
-  wx: ((wispRnd() - 0.5) * 44).toFixed(0) + 'px',
-}));
-
-/** RISE (`R`) aura: the dome and its rising wisps. Players see the BAKED capture (kwfx/kwfx.ts: one picture, one
- *  layer, no CSS animation); the live markup below is the authored look the capture is made from, and what renders
- *  on a phone or while retuning. Lives inside `.art`, so the portrait's window clips either one. */
+const RISE_WISPS = Array.from({ length: 6 }, (_, i): CSSProperties => ({
+  left: `${(10 + 16 * i + (wispRnd() - 0.5) * 10).toFixed(1)}%`, animationDelay: `${(-6 * ((i * 0.38) % 1)).toFixed(2)}s`,
+  '--wisp-size': `${(36 + wispRnd() * 20).toFixed(1)}%`, '--wx': `${((wispRnd() - 0.5) * 24).toFixed(0)}px`,
+} as CSSProperties));
 const RiseAura = memo(function RiseAura() {
-  const live = useAuraLive('rise');
-  if (!live) return <div className="kwfx kwfx-rise" aria-hidden="true" style={KWFX_BOX.rise} />;
-  return (
-    <div className="reborn" aria-hidden="true">
-      <div className="reborn-dome" />
-      <div className="reborn-wisps">
-        {REBORN_WISPS.map((w, i) => (
-          <div
-            key={i}
-            className="wisp"
-            style={{ left: w.left, bottom: w.bottom, animationDelay: w.delay, '--wisp-size': w.size, '--wisp-rise': w.rise, '--wx': w.wx } as CSSProperties}
-          />
-        ))}
-      </div>
-    </div>
-  );
+  if (!useAuraLive('rise')) return <div className="kwfx kwfx-rise" aria-hidden="true" style={KWFX_BOX.rise} />;
+  return <div className="riselive" aria-hidden="true" style={KWFX_BOX.rise}><div className="riselive-win">{RISE_WISPS.map((w, i) => <div key={i} className="wisp" style={w} />)}</div></div>;
 });
 
 /** FLURRY (`W`) aura: the wind-blade ring stack. Baked for players exactly like `RiseAura`; the live rings below are

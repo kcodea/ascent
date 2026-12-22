@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import manifest from './manifest.json';
 import { auraIsLive } from './kwfx';
 import { FLURRY } from '../flurryConfig';
+import { RISE_RAMPS } from '../riseReturn/riseDraw';
 
 /**
  * THE BAKED KEYWORD AURAS (R-PERF-KEYWORD-AURA-01). Players see a capture of the authored Rise / Flurry / Execute /
@@ -59,6 +60,13 @@ describe('baked keyword auras', () => {
       const body = r.split('{').slice(1).join('{');
       expect(/animation|mix-blend-mode|filter|mask/.test(body), `a .kwfx rule animates or blends: ${r.trim().slice(0, 90)}`).toBe(false);
     }
+  });
+
+  it('Rise is drawn, not photographed: its loop closes exactly, and its death and return wear the same colours', async () => {
+    const { RISE_RAMPS: STANDING, LOOP } = (await import(/* @vite-ignore */ `file://${join(root, 'scripts/kwfx/riseLook.mjs').replace(/\\/g, '/')}`)) as { RISE_RAMPS: Record<string, string[]>; LOOP: number };
+    expect([STANDING.rise, STANDING['rise-blue'], STANDING['rise-red']]).toEqual([RISE_RAMPS.green, RISE_RAMPS.blue, RISE_RAMPS.red]);
+    for (const period of [4000, 6000]) expect(LOOP % period).toBe(0);
+    for (const id of ['rise', 'rise-blue', 'rise-red']) expect(auras[id]!.maxSpeedChangePct).toBe(0);
   });
 
   it('plays at 60 pictures a second, never above 90 (Chromium holds a frame of 10 ms or less for 100 ms)', () => {

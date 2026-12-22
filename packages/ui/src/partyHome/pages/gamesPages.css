@@ -140,7 +140,7 @@
   padding: calc(var(--tw) * 0.3) calc(var(--tw) * 0.1 + 2px) 12px; }
 .rgp-none, .rgp-board .cv2-row-none { padding: calc(40 * var(--phu)) 0; text-align: center; font-size: var(--ph-t2); color: var(--ph-muted); }
 /* A menu board's card FX stay still until pointed at; the Reborn wisps never run here (the classic page's measured rule). */
-.rgp-board .cv2-team .wisp, .rgp-board .cv2-team .reborn-dome { animation-play-state: paused !important; }
+.rgp-board .cv2-team .wisp { animation-play-state: paused !important; }
 /* `[data-pointed]` (pointedBoard.ts), not `:hover`: a universal subject behind `:hover` restyles every hovered card in a game (R-PERF-HOVER-SUBJECT-01). */
 @media (hover: hover) {
   .rgp-board:not([data-pointed]) .cv2-team *, .rgp-board:not([data-pointed]) .cv2-team *::before, .rgp-board:not([data-pointed]) .cv2-team *::after { animation-play-state: paused !important; }

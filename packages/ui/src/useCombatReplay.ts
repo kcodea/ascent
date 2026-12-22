@@ -77,6 +77,8 @@ import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
+import { clearRiseReturns, gatherRise } from './riseReturn/riseFx';
+import { RISE } from './riseReturn/riseDraw';
 import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
 import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
 import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
@@ -2491,6 +2493,7 @@ export function useCombatReplay(
   // lunge is killed here too (`killLiveLunges`, lunge.ts).
   useEffect(() => () => {
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
+    clearRiseReturns();
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
     cancelClatters(); // R-HIT-CLATTER-01
@@ -2870,6 +2873,7 @@ export function useCombatReplay(
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
+    clearRiseReturns(); // …and every Rise between its death and its return
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
     clearFuses(); // …and Flashover's fuses (R-FX-FLASHOVER-FUSE-01)
     clearGrimSkulls(); // …and Grim's masks, with theirs
@@ -3808,8 +3812,14 @@ export function useCombatReplay(
         playDrawingInTime({ chronos: end(drawnIn.chronos), repeats: [{ at: lead.lead, lead: lead.lead, minion: end(drawnIn.target) }], release: lead.lead + DRAW.out, speed });
       }, lead.at);
     }
+    // A RISE GATHERS (R-FX-RISE-RETURN-01): the pieces of a body whose return is the next beat are drawn back in through the end of this
+    // wait, and it is whole as that beat starts. The wait is as long as it always was.
+    const rising: string[] = [];
+    for (let i = next.start; i < next.end; i++) { const e = events[i]; if (e?.type === 'reborn' && !e.rebirth) rising.push(e.target); }
+    const gatherMs = RISE.gather / combatSpeedRef.current;
+    const gather = rising.length === 0 ? null : window.setTimeout(() => { for (const uid of rising) gatherRise(uid, Math.min(d, gatherMs)); }, Math.max(0, d - gatherMs));
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
+    return () => { window.clearTimeout(id); if (gather !== null) window.clearTimeout(gather); if (heart !== null) window.clearTimeout(heart); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
@@ -4267,13 +4277,13 @@ export function useCombatReplay(
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
       },
-      onAuraBurst: (uid) => burstDeathAuras(uid, rectOf(uid)),
+      onAuraBurst: (uid) => burstDeathAuras(uid, rectOf(uid), combatSpeedRef.current),
       // Skipped when the swing's lunge already shattered this Ward at contact (see `contactWardIdxRef`).
       // …or when Mirror Sheen throws its glass: that IS the break (R-MIRROR-TENDRIL-FX-01).
       onShieldBreak: (uid, i) => { if (i !== undefined && (contactWardIdxRef.current.delete(i) || thrownWard(i))) return; breakShieldAura(rectOf(uid), uid); },
       onWardDowngrade: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return; crackResilientWard(rectOf(uid), uid); },
       // Rise re-forms in aqua; REBIRTH bursts into its phoenix flame (owner 2026-09-25) — one call per event.
-      onReborn: (uid, rebirth, tint) => (rebirth ? reformRebirth(rebornRects.get(uid) ?? rectOf(uid), uid) : reformReborn(rebornRects.get(uid) ?? rectOf(uid), tint)),
+      onReborn: (uid, rebirth, tint) => (rebirth ? reformRebirth(rebornRects.get(uid) ?? rectOf(uid), uid) : reformReborn(findEl(uid) as HTMLElement | null, uid, { rect: rebornRects.get(uid) ?? rectOf(uid), tint, speed: combatSpeedRef.current })),
       // Execute proc → the crescent strike at the VICTIM's slot (the unit being destroyed), read at fire time
       // so a tuner edit applies to the next proc.
       onExecuteFx: (uids) => {
@@ -4499,7 +4509,7 @@ export function useCombatReplay(
     onDeaths(() => {
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
-        if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target));
+        if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target), combatSpeedRef.current);
       }
     });
     // "On Ward given" (Lastlight): hide each Ward its giver will travel to, until the launch below lands it; a FORCED
@@ -4787,7 +4797,7 @@ export function useCombatReplay(
           runRiseReturn(el, combatSpeedRef.current, () => {
             const rEl = findEl(impactAtk);
             const rect = rEl ? layoutRectOf(rEl) : capRect;
-            if (isRise) burstDeathAuras(impactAtk, rect);                       // spirit release, at home
+            if (isRise) burstDeathAuras(impactAtk, rect, combatSpeedRef.current);                       // spirit release, at home
             const grims = echoOfDeath(grimFires, i);
             if (grims) burnGrimCard(impactAtk);
             if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1);            // bone-skull shatter — always fires

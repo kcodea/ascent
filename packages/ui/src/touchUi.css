@@ -678,8 +678,7 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem.ready .sumgem-tip
    need to cut effects, or limit how many effects can occur at once ... lets do that)"). Every endless animation is its own graphics layer,
    and the keyword looks have many per minion (Rise 28, Execute 18, Flurry 7): a board with six of them ran 154 loops on 212 layers, so a
    game got heavier with every keyword. A phone draws the same looks as still pictures. One-shot moments and the hero power's ready call still play. */
-html[data-touch-ui][data-phone-gpu] .card.compact.reborncard .reborn-wisps { display: none; }
-html[data-touch-ui][data-phone-gpu] .card.compact.reborncard .reborn-dome { animation: none; will-change: auto; mix-blend-mode: normal; opacity: 0.42; }
+html[data-touch-ui][data-phone-gpu] .card.compact .riselive-win { display: none; }
 html[data-touch-ui][data-phone-gpu] .card.compact.flurrycard :is(.fl-breathe, .fl-ring-wrap, .fl-ring) { animation: none; will-change: auto; }
 html[data-touch-ui][data-phone-gpu] .card.compact.venomcard :is(.ex-breathe, .ex-smoke, .ex-arcwrap, .ex-arc) { animation: none; will-change: auto; mix-blend-mode: normal; }
 html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-blob { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)) scale(var(--ex-sc1)); opacity: var(--ex-a1); }

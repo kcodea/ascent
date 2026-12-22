@@ -22,6 +22,7 @@ export function auraSignature(root = REPO_ROOT) {
   if (ca < 0 || cb < 0) throw new Error('Card.tsx: the KWFX-LIVE-BEGIN / KWFX-LIVE-END markers are missing');
   h.update(strip(card.slice(ca, cb)));
   for (const f of ['executeConfig.ts', 'flurryConfig.ts', 'rebirthConfig.ts', 'rebirthCrown.ts']) h.update(strip(fs.readFileSync(path.join(ui, f), 'utf8')));
+  h.update(strip(fs.readFileSync(path.join(root, 'scripts/kwfx/riseLook.mjs'), 'utf8'))); // Rise is drawn, not photographed
   return h.digest('hex').slice(0, 16);
 }
 

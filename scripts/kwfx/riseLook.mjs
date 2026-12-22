@@ -21,8 +21,11 @@ const VAPOR = [
   { n: 110, sd: 11, life: 6000, al: 0.62, size: 19, gap: 0.22, far: 0.17, head: true },
   { n: 84, sd: 41, life: 4200, al: 0.6, size: 9, gap: 0.34, far: 0.12, head: false },
 ];
-/** The souls' path, in rim radii: pulled in to hug the frame. */
-const PATH = 0.95 - 0.075;
+/** What a keyword's look may change (Execute wears the same two souls: executeLook.mjs). `path`: the souls' path in rim radii, pulled in to hug the
+ *  frame; `rim`, `lift`, `ghost`, `ghostSize`: how strong the light rim, the lifting glow and the ghost behind the card are, and how large
+ *  that is; `sharp`: each soul has a bright drop at its head; `line`: a still line of light on the frame, [ramp, alpha]. */
+const RISE_LOOK = { vapor: VAPOR, path: 0.95 - 0.075, rim: 0.5, lift: 1, ghost: 0.36, ghostSize: [98.12, 118.19], sharp: false, line: null };
+export { VAPOR as RISE_VAPOR };
 /** What the picture usually lies on. Some of this light is ADDED, which a picture with plain alpha can only match over a known
  *  colour: the board outside the card, a middling painting inside it. */
 const TABLE = [0.735, 0.59, 0.51], PAINTING = [0.5, 0.42, 0.39];
@@ -60,8 +63,9 @@ const noise = (u, v) => {
 };
 
 /** A painter for one colour. `px` = picture pixels per concept pixel; the picture is w x h with the card's centre in its middle. */
-export function risePainter(ramp, w, h, px, cardMask) {
-  const C = ramp.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255));
+export function risePainter(ramp, w, h, px, cardMask, look = RISE_LOOK) {
+  const PATH = look.path;
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255), C = ramp.map(rgb);
   const LUT = new Float32Array(1024 * 3);
   for (let i = 0; i < 1024; i++) { const v = (i / 1023) * 4, k = Math.min(3, v | 0), f = sst(0, 1, v - k); for (let j = 0; j < 3; j++) LUT[i * 3 + j] = lerp(C[k][j], C[k + 1][j], f); }
   const under = new Float32Array(w * h * 4), over = new Float32Array(w * h * 4);
@@ -69,11 +73,12 @@ export function risePainter(ramp, w, h, px, cardMask) {
   for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) behind[i * 3 + c] = lerp(TABLE[c], PAINTING[c], cardMask[i]);
   /** One dab of light. `add` 0 covers what is below it, 1 only adds to it. Each dab is rounded as an 8-bit screen would keep it: the
    *  faintest of the many overlapping dabs round away, which is how the approved look was seen, and without it the vapor is a fifth brighter. */
-  const put = (L, o, heat, a, add) => {
-    const l = Math.round(clamp(heat) * 1023) * 3, keep = 1 - a * (1 - add), had = 1 - L[o + 3];
+  const put = (L, o, heat, a, add) => putIn(L, o, LUT, Math.round(clamp(heat) * 1023) * 3, a, add);
+  const putIn = (L, o, from, l, a, add) => {
+    const keep = 1 - a * (1 - add), had = 1 - L[o + 3];
     for (let c = 0; c < 3; c++) {
       const b = behind[(o / 4) * 3 + c], was = Math.round((L[o + c] + b * had) * 255) / 255;
-      L[o + c] = Math.round((LUT[l + c] * a + was * keep) * 255) / 255 - b * had * keep;
+      L[o + c] = Math.round((from[l + c] * a + was * keep) * 255) / 255 - b * had * keep;
     }
     L[o + 3] = 1 - had * keep;
   };
@@ -108,7 +113,7 @@ export function risePainter(ramp, w, h, px, cardMask) {
   }
   /** The ghost lying behind the card: an even shape whose light drifts. `fl` = how far it has drifted. */
   const ghost = (fl, al) => {
-    const GW = 98.12, GH = 118.19; // half sizes
+    const [GW, GH] = look.ghostSize; // half sizes
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const X = (i + 0.5 - w / 2) / px, Y = (j + 0.5 - h / 2) / px - 4, u = X / GW / 2 + 0.5, v = Y / GH / 2 + 0.5;
       if (cardMask[j * w + i] === 1 || u < 0 || u > 1 || v < 0 || v > 1) continue;
@@ -119,9 +124,46 @@ export function risePainter(ramp, w, h, px, cardMask) {
       put(under, (j * w + i) * 4, 0.7 * 0.42 + light * 0.62, a, 0.3);
     }
   };
+  /** A soul's bright head: a small drop that tapers off at once, well short of the vapor behind it. `t0`: ms along the lap. */
+  const drop = (t0, al) => {
+    const N = 24, on = Math.min(1, al * 2.3), P = [], r = PATH + 0.02, [hx, hy] = oval(((t0 - 150) / LAP) * TAU, r);
+    for (let i = 0; i <= N; i++) { const v = i / N, [x, y] = oval(((t0 - 900 * (1 - v)) / LAP) * TAU, r); P.push([x, y, Math.max(3, 15 * v ** 1.3 * Math.sqrt(Math.max(0, 1 - (Math.max(0, v - 0.62) / 0.38) ** 2))), sst(0, 0.5, v)]); }
+    glow(over, hx, hy, 27, 27, 0.62, al * 0.8, 0.7);
+    const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), run = 0.55 + 0.75 * sst(0.45, 0.75, noise(0.025, 0.074));
+    for (let j = Math.max(0, Math.floor(h / 2 + (Math.min(...ys) - 16) * px)); j < Math.min(h, h / 2 + (Math.max(...ys) + 16) * px); j++) for (let i = Math.max(0, Math.floor(w / 2 + (Math.min(...xs) - 16) * px)); i < Math.min(w, w / 2 + (Math.max(...xs) + 16) * px); i++) {
+      const X = (i + 0.5 - w / 2) / px, Y = (j + 0.5 - h / 2) / px;
+      let y = 1, fade = 0;
+      for (let k = 0; k < N; k++) {
+        const [ax, ay, aw, aa] = P[k], [bx, by, bw, ba] = P[k + 1], ex = bx - ax, ey = by - ay, u = ((X - ax) * ex + (Y - ay) * ey) / (ex * ex + ey * ey);
+        if (u < 0 || u > 1) continue;
+        const d = Math.hypot(X - ax - ex * u, Y - ay - ey * u) / lerp(aw, bw, u);
+        if (d < y) { y = d; fade = lerp(aa, ba, u); }
+      }
+      if (y >= 1) continue;
+      const core = Math.exp(-y * y * 26), halo = Math.exp(-y * y * 4.5) * (1 - sst(0.6, 1, y));
+      put(over, (j * w + i) * 4, 0.55 + 0.45 * core * run, Math.min(1, (core + halo * 0.42) * run) * on * fade, 0.25);
+    }
+    glow(over, hx, hy, 11, 11, 1, on, 0.1); glow(over, hx, hy, 7.5, 7.5, 1, on, 0.1);
+  };
+  // The still line on the frame, worked out once: its colour and alpha.
+  const line = look.line && new Float32Array(w * h * 4);
+  if (line) {
+    const [warm, hot] = [rgb(look.line[0][2]), rgb(look.line[0][3])], near = 4; // it is thinner than a picture pixel, so each one takes the average of 16 places
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      let sum = 0, o = (j * w + i) * 4;
+      for (let sy = 0; sy < near; sy++) for (let sx = 0; sx < near; sx++) {
+        const r = Math.hypot(((i + (sx + 0.5) / near - w / 2) / px - 1.3) / ((150 / 420) * 212), ((j + (sy + 0.5) / near - h / 2) / px - 4.7) / ((194 / 540) * 274));
+        const soft = Math.exp(-(((r - 0.985) / (r < 0.985 ? 0.115 : 0.05)) ** 2)), core = Math.exp(-(((r - 0.985) / 0.022) ** 2)), a = clamp(0.62 * soft + 0.38 * core);
+        for (let c = 0; c < 3; c++) line[o + c] += lerp(warm[c], hot[c], core) * a;
+        sum += a;
+      }
+      for (let c = 0; c < 3; c++) line[o + c] /= Math.max(1e-6, sum);
+      line[o + 3] = (sum / near ** 2) * look.line[1];
+    }
+  }
   /** The vapor both souls have left by `t`, oldest first where two lie on one spot, so the order is the same after half a lap. */
   const vapor = (t) => {
-    for (const { n, sd, life, al, size, gap, far, head } of VAPOR) {
+    for (const { n, sd, life, al, size, gap, far, head } of look.vapor) {
       for (let z = 0; z < n; z++) {
         const along = (z + 0.8 * R(z, sd + 2)) / n;
         const thick = sst(gap, gap + 0.42, 0.5 + 0.26 * Math.sin((z / n) * TAU * 3 + sd) + 0.24 * Math.sin((z / n) * TAU * 7 + sd * 2.3) + 0.3 * (R(z, sd) - 0.5));
@@ -137,21 +179,22 @@ export function risePainter(ramp, w, h, px, cardMask) {
           glow(over, x, y, s * 1.9, s * 1.2, 0.48, v * 0.3, 0.6);
         }
       }
-      if (head) for (const at of [0, 0.5]) { const [x, y] = oval((mod(t, LOOP) / LAP + at) * TAU, PATH + 0.02); glow(over, x, y, 34, 30, 0.55, 0.4 * al * SOFT, 0.7); }
+      if (head) for (const at of [0, 0.5]) { const [x, y] = oval((mod(t, LOOP) / LAP + at) * TAU, PATH + 0.02); if (look.sharp) drop(mod(t, LOOP) + at * LAP, al * SOFT); glow(over, x, y, 34, 30, 0.55, 0.4 * al * SOFT, 0.7); }
     }
   };
 
   /** The look at `t` ms, as straight (not premultiplied) RGBA bytes. */
   return (t) => {
     under.fill(0); over.fill(0);
-    glow(under, 0, 0, 90 * 1.26 * 1.25, 108 * 1.26 * 1.25, 0.36, 0.34 * SOFT * 0.36, 0.6);
-    ghost(0.06 * Math.sin((t / LOOP) * TAU), 0.36 * SOFT);
-    for (let i = 0; i < w * h; i++) put(over, i * 4, rim[i * 2], rim[i * 2 + 1] * 0.5 * SOFT, 0);
+    glow(under, 0, 0, 90 * 1.26 * 1.25, 108 * 1.26 * 1.25, 0.36, 0.34 * SOFT * look.ghost, 0.6);
+    ghost(0.06 * Math.sin((t / LOOP) * TAU), look.ghost * SOFT);
+    for (let i = 0; i < w * h; i++) put(over, i * 4, rim[i * 2], rim[i * 2 + 1] * look.rim * SOFT, 0);
     // a broad, even glow lifting over the painting: overlapping, so there is never a wisp to see
     for (let z = 0; z < 18; z++) {
       const p = mod(t + (z / 18) * LOOP, LOOP) / LOOP, x = (((z * 7) % 18) / 17 - 0.5) * 122 + 9 * Math.sin(p * TAU + z * 2.1), y = lerp(104, -108, p);
-      glow(over, x, 4 + y, 40 + 12 * R(z, 5), 50 + 14 * R(z, 6), 0.56, SOFT * 0.38 * (0.35 + 1.3 * R(z, 8)) * (1 - sst(0.55, 1.02, Math.hypot(x / 76, y / 99))) * Math.sin(PI * p) ** 0.8, 0.45);
+      glow(over, x, 4 + y, 40 + 12 * R(z, 5), 50 + 14 * R(z, 6), 0.56, look.lift * SOFT * 0.38 * (0.35 + 1.3 * R(z, 8)) * (1 - sst(0.55, 1.02, Math.hypot(x / 76, y / 99))) * Math.sin(PI * p) ** 0.8, 0.45);
     }
+    if (line) for (let i = 0; i < w * h; i++) if (line[i * 4 + 3] > 0.003) putIn(over, i * 4, line, i * 4, line[i * 4 + 3], 0);
     vapor(t);
     const out = new Uint8Array(w * h * 4);
     for (let i = 0; i < w * h; i++) {

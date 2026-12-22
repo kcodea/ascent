@@ -4,6 +4,7 @@ import { AvengeTally } from './AvengeTally';
 import { GoldPlate } from './GoldPlate';
 import { HitMarks, QuestPlate, StepDiamonds } from './StepCounters';
 import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
+import { fadeInLook } from './executeFx/executeFx';
 import { isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
 import { isFlurryHeld, subscribeFlurryHolds } from './fx/flurryHold';
 import { isTauntHeld, subscribeTauntHolds } from './fx/tauntHold';
@@ -162,7 +163,6 @@ import { lastPointerWasTouch, tapInspectAllowed } from './touchInput';
 import { FLURRY, FLURRY_RINGS, flurryBoxStyle, flurryWrapStyle, flurryRingStyle, flurryRingPaintStyle } from './flurryConfig';
 import { pixiFx } from './pixiFx';
 import { getStepProcFxConfig, isStepProcTick } from './stepProcFxConfig';
-import { getExecuteSnapshot, subscribeExecute } from './executeConfig';
 import { KWFX_BOX, useAuraLive } from './kwfx/kwfx';
 import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
@@ -1392,11 +1392,8 @@ export const Card = memo(function Card({
             swirl orbits AROUND the card like the preview. Static gradient/mask paint from flurryConfig; only
             transform (spin + wrapper squash) and opacity (breathe) animate. Rides drag + the lunge for free. */}
         {card.keywords.includes('W') && !flurryHeld && <FlurryAura />}
-        {/* Execute (V) — a swirling ring of rage: smoke, comet arcs, glints and drifting shards. Sits at z4,
-            over the art AND the frame but under the badges, exactly like the Ward shell (owner ruling) — not
-            Flurry's z2. Every gradient/mask/blur is static paint precomputed in executeConfig; only transform
-            and opacity animate. Replaced the old lime venom rim + drip globs (2026-07-21). */}
-        {card.keywords.includes('V') && !executeHeld && <ExecuteAura />}
+        {/* Execute (V) — a still red line on the rim, two sharp white heads running round it. Over the art and the frame, under the badges. */}
+        {card.keywords.includes('V') && !executeHeld && <ExecuteAura uid={uid} />}
         {/* TAUNT frame — the built shield laid OVER the portrait, whose clip (`--heater`) is traced from the same
             shield's window. If it fails to load the card shows its art with no frame. */}
         {tauntShown && frameOk && (
@@ -1691,32 +1688,6 @@ const WardGlass = memo(function WardGlass({ resilient }: { resilient: boolean })
   );
 });
 
-/**
- * EXECUTE (V) aura — the swirling ring of rage. Layers are GENERATED (the counts are dials), so unlike Ward
- * this can't ride on CSS vars alone: a tuner change has to rebuild the DOM. `useSyncExternalStore` subscribes
- * to executeConfig's snapshot, which is a stable frozen reference that only changes when the DEV tuner writes.
- * In production nothing ever notifies, so every card renders the module-load snapshot once and never again.
- */
-/** The STATIC-PAINT half of an Execute layer's inline style (gameplay perf pass 2026-10-09): its gradient, band
- *  mask, blur and opacity go on a plain child, and the animated element keeps only its motion. A filter or mask on
- *  an element that is itself a COMPOSITED, animating layer (`will-change: transform`) is re-applied by the GPU
- *  compositor as a render pass on every frame; on a non-composited child it is rasterised once into the moving
- *  layer's texture. Same picture: CSS applies an element's filter / mask / opacity in its local space BEFORE its
- *  transform, which is exactly what the parent's transform does to the child's painted result. Memoised per style
- *  object, so the split runs once per config build, not per render. */
-const PAINT_KEYS = ['background', 'WebkitMaskImage', 'maskImage', 'filter', 'opacity'] as const;
-const paintSplits = new WeakMap<CSSProperties, [CSSProperties, CSSProperties]>();
-function splitPaint(style: CSSProperties): [CSSProperties, CSSProperties] {
-  const hit = paintSplits.get(style);
-  if (hit) return hit;
-  const motion: Record<string, unknown> = { ...style };
-  const paint: Record<string, unknown> = {};
-  for (const k of PAINT_KEYS) if (k in motion) { paint[k] = motion[k]; delete motion[k]; }
-  const out: [CSSProperties, CSSProperties] = [motion as CSSProperties, paint as CSSProperties];
-  paintSplits.set(style, out);
-  return out;
-}
-
 /** FUNERAL ON LOAN marker (owner 2026-10-13): the words "On Loan" above a borrowed hand card. Plain text with a
  *  dark drop shadow, no pill. The smoke is NOT drawn here: it is the owner-authored `funeral-on-loan` Pixi loop,
  *  bound to the card's `data-on-loan` hook by `useOnLoanFx`. */
@@ -1753,49 +1724,12 @@ function whisperRipple(card: Element): void {
 }
 
 // KWFX-LIVE-BEGIN (the authored aura markup: a change here needs a re-bake, scripts/kwfx/capture.mjs)
-const ExecuteAura = memo(function ExecuteAura() {
-  const { cfg, layers, box } = useSyncExternalStore(subscribeExecute, getExecuteSnapshot, getExecuteSnapshot);
-  // The BAKED aura (kwfx/kwfx.ts): one picture on one layer, captured from the live markup below.
-  const live = useAuraLive('execute');
-  const baked = useMemo<CSSProperties>(() => ({ ...KWFX_BOX.execute, top: `${cfg.y}%` }), [cfg.y]);
-  if (!live) return <div className="kwfx kwfx-execute" aria-hidden="true" style={baked} />;
-  return (
-    <div className="execute" aria-hidden="true" style={box}>
-      <div className="ex-breathe">
-        {layers.smoke.map((ring, i) => (
-          <div key={`s${i}`} className="ex-smoke" style={ring.ring}>
-            {ring.blobs.map((b, j) => {
-              const [motion, paint] = splitPaint(b);
-              return <div key={j} className="ex-blob" style={motion}><div className="ex-blob-paint" style={paint} /></div>;
-            })}
-          </div>
-        ))}
-        {layers.arcs.length > 0 && (
-          <div className="ex-arcwrap" style={layers.arcWrap}>
-            {layers.arcs.map((a, i) => {
-              const [motion, paint] = splitPaint(a);
-              return <div key={i} className="ex-arc" style={motion}><div className="ex-arc-paint" style={paint} /></div>;
-            })}
-          </div>
-        )}
-        {layers.glints.map((g, i) => (
-          <div key={`g${i}`} className="ex-glint" style={g} />
-        ))}
-        {layers.shards.map((s, i) => {
-          // The shard's blur moves from the drifting wrapper (a composited group, so a GPU blur pass per shard per
-          // frame) onto a plain paint child of each moving piece, where it rasterises once (perf 2026-10-09).
-          const [outer, paint] = splitPaint(s.outer);
-          return (
-            <div key={`d${i}`} className="ex-shard" style={outer}>
-              {/* tail first so the diamond paints on top of its own streak */}
-              {s.tail && <div className="ex-shardtail" style={s.tail}><div className="ex-shard-paint" style={paint} /></div>}
-              <div className="ex-shardbody" style={s.body}><div className="ex-shard-paint" style={paint} /></div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+/** EXECUTE (`V`) aura: Rise's two souls in blood red, sharp and close to the frame, on a still red line (owner 2026-12-22, Mike's idea).
+ *  Drawn by scripts/kwfx/rise-bake.mjs from executeLook.mjs, and shown exactly as `RiseAura` is. */
+const ExecuteAura = memo(function ExecuteAura({ uid }: { uid?: string | undefined }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { fadeInLook(uid, ref.current); }, [uid]); // it was just given: it fades in as the light closes round the card
+  return <div ref={ref} className={useAuraLive('execute') ? 'executelive' : 'kwfx kwfx-execute'} aria-hidden="true" style={KWFX_BOX.execute} />;
 });
 
 /** A seeded generator for the auras' scatter (mulberry32, a local copy: presentation only). SEEDED, not Math.random, so

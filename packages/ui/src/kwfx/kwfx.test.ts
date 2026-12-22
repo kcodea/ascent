@@ -6,6 +6,7 @@ import manifest from './manifest.json';
 import { auraIsLive } from './kwfx';
 import { FLURRY } from '../flurryConfig';
 import { RISE_RAMPS } from '../riseReturn/riseDraw';
+import { EXECUTE_RAMPS } from '../executeFx/executeDraw';
 
 /**
  * THE BAKED KEYWORD AURAS (R-PERF-KEYWORD-AURA-01). Players see a capture of the authored Rise / Flurry / Execute /
@@ -70,6 +71,15 @@ describe('baked keyword auras', () => {
     const paint = risePainter(STANDING.rise!, 68, 80, 0.225, new Float32Array(68 * 80));
     expect(Buffer.compare(paint(LOOP), paint(0))).toBe(0);
     expect(Buffer.compare(paint(LOOP / 2), paint(0))).not.toBe(0);
+  });
+
+  it('Execute is drawn too: its loop closes exactly, and getting it and the kill wear the same reds', async () => {
+    const look = (await import(/* @vite-ignore */ `file://${join(root, 'scripts/kwfx/executeLook.mjs').replace(/\\/g, '/')}`)) as { EXECUTE_RAMP: string[]; EXECUTE_LINE: string[]; executePainter: (ramp: string[], w: number, h: number, px: number, card: Float32Array) => (t: number) => Uint8Array };
+    expect([look.EXECUTE_RAMP, look.EXECUTE_LINE]).toEqual([EXECUTE_RAMPS.aura, EXECUTE_RAMPS.line]);
+    expect([auras.execute!.maxSpeedChangePct, auras.execute!.frames, auras.execute!.w, auras.execute!.h]).toEqual([0, 360, auras.rise!.w, auras.rise!.h]);
+    const paint = look.executePainter(look.EXECUTE_RAMP, 68, 80, 0.225, new Float32Array(68 * 80));
+    expect(Buffer.compare(paint(6000), paint(0))).toBe(0);
+    expect(Buffer.compare(paint(3000), paint(0))).not.toBe(0);
   });
 
   it('plays at 60 pictures a second, never above 90 (Chromium holds a frame of 10 ms or less for 100 ms)', () => {

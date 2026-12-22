@@ -3,7 +3,7 @@
  * KEYWORD AURA BAKE (perf 2026-11-18, R-PERF-KEYWORD-AURA-01).
  *
  * The four heavy keyword auras (Rise, Flurry, Execute, Rebirth's crown) are AUTHORED as DOM + CSS: Card.tsx's live
- * markup, styled by styles.css and tuned in executeConfig / flurryConfig / rebirthConfig. That stays the source of
+ * markup, styled by styles.css and tuned in flurryConfig / rebirthConfig. That stays the source of
  * truth and the tuning surface. What players see is a CAPTURE of it: this script plays the live aura in headless
  * Chrome (the real GPU), photographs one loop of it frame by frame on a transparent page, and packs the frames into
  * one animated AVIF per aura (plus a WebP still for the paused state). The card then shows that picture on ONE layer with

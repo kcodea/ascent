@@ -185,7 +185,7 @@ export const HOLY_GOLD: Fuel = { ramp: ['#5e2703', '#c4700a', '#f7ae24', '#ffe08
 /** Pale grave green: Sylus's smoke (R-SYLUS-ECHO-AGAIN-01). */
 export const GRAVE_SMOKE: Fuel = { ramp: ['#03271f', '#0d7d5f', '#36e2a4', '#aeffdc', '#ffffff'], dark: 'vec3(.05, .025, .03)', smoky: true };
 /** THREAD: a thin hot line with a soft halo and light running along it (holy and smoky programs). */
-const THREAD_KIND = /* glsl */ `else if (k == 15) { float y = abs(uv.y), run = .55 + .75 * smoothstep(.45, .75, N(vec2(uv.x * p.y - p.z, seed * .37)).r), core = exp(-y * y * 26.), halo = exp(-y * y * 4.5) * smoothstep(1., .6, y); a = min((core + halo * .42) * run, 1.); c = ramp(h * .55 + .45 * core * run); }`;
+export const THREAD_KIND = /* glsl */ `else if (k == 15) { float y = abs(uv.y), run = .55 + .75 * smoothstep(.45, .75, N(vec2(uv.x * p.y - p.z, seed * .37)).r), core = exp(-y * y * 26.), halo = exp(-y * y * 4.5) * smoothstep(1., .6, y); a = min((core + halo * .42) * run, 1.); c = ramp(h * .55 + .45 * core * run); }`;
 /** AURA: a soft disc with slow rays (p = ring radius or 0, ray strength, turn). SILK: a band with a shimmer running along it.
  *  WAVE: one front, from far behind (-1 across) to its leading edge (1). THREAD: see above.
  *  SHOCK: a hard bright ring with streaked light behind it (p = line width, trail, turn). */

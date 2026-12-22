@@ -2682,107 +2682,9 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 }
 @keyframes flspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-/* EXECUTE (V) — a swirling ring of RAGE around the card: red smoke, comet arcs, glints and drifting shards.
-   Replaced the old lime "Venomous" treatment (rim glow + `.venomdrip` globs) on 2026-07-21, alongside the
-   Toxin -> Execute rename.
-   Rendered by Card.tsx from `executeConfig.ts`, which computes EVERY gradient / mask / blur inline as static
-   paint. Unlike Ward there are no `--ex-*` fallbacks to mirror here: the layer COUNTS are dials, so the DOM
-   itself is generated and the config module is the single source of truth for the look.
-   LAYERING: z4 — over the art AND the frame, under the badge chrome. Same slot as `.wardglass` (owner ruling),
-   NOT Flurry's z2. PERF: only transform (spin/drift/twinkle) + opacity (breathe) animate. */
-.card.compact.venomcard .execute {
-  position: absolute; left: 50%; top: var(--ex-y, 48%);
-  width: calc(var(--ccw) * var(--ex-size, 1.48)); aspect-ratio: 1;
-  transform: translate(-50%, -50%) scale(var(--ex-sx, 1), var(--ex-sy, 1));
-  z-index: 4; pointer-events: none; overflow: visible;
-}
-.card.compact.venomcard .ex-breathe { position: absolute; inset: 0; animation: exbreathe var(--ex-pulse, 4.7s) ease-in-out infinite; will-change: opacity; }
-@keyframes exbreathe { 0%, 100% { opacity: 1; } 50% { opacity: var(--ex-pulse-min, 0.54); } }
-
-/* 1 · SMOKE — blobs seated on a ring; the ring spins while each blob breathes on its own clock, so the mass
-      roils rather than turning as one rigid wheel. */
-.card.compact.venomcard .ex-smoke { position: absolute; inset: 0; animation: exspin 26s linear infinite; will-change: transform; }
-.card.compact.venomcard .ex-blob {
-  position: absolute; left: 50%; top: 50%; border-radius: 50%; will-change: transform, opacity;
-  animation: exblob var(--ex-blob-s, 7s) ease-in-out infinite;
-}
-/* The blob's gradient + blur live on this plain child so they rasterise once into the moving layer, instead of a
-   per-frame GPU filter pass on the animated one (perf 2026-10-09, Card.tsx `splitPaint`). */
-.card.compact.venomcard .ex-blob-paint {
-  position: absolute; inset: 0; border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, var(--ex-blob-hot) 0%, var(--ex-blob-mid) 42%, transparent 72%);
-}
-@keyframes exblob {
-  0%, 100% { transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)) scale(var(--ex-sc0)); opacity: var(--ex-a0); }
-  50%      { transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)) scale(var(--ex-sc1)); opacity: var(--ex-a1); }
-}
-
-/* 2 · ARCS — the bright comet streaks. The wrapper carries the width/height squash and does NOT spin, so each
-      ring still rotates as a true circle inside and the comets sweep a clean ellipse instead of shearing. */
-.card.compact.venomcard .ex-arcwrap { position: absolute; inset: 0; will-change: transform; }
-.card.compact.venomcard .ex-arc {
-  position: absolute; border-radius: 50%; mix-blend-mode: screen; will-change: transform;
-  animation: exspin 7s linear infinite;
-}
-/* The arc's comet gradient, band mask, blur and opacity: a plain child, rasterised once (see `.ex-blob-paint`). */
-.card.compact.venomcard .ex-arc-paint {
-  position: absolute; inset: 0; border-radius: 50%;
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
-  -webkit-mask-position: center; mask-position: center;
-}
-@keyframes exspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-/* 3 · GLINTS — 4-point star sparkles pinned round the ring, staggered. */
-.card.compact.venomcard .ex-glint { position: absolute; left: 50%; top: 50%; will-change: transform, opacity; animation: extwinkle 3.2s ease-in-out infinite; }
-.card.compact.venomcard .ex-glint::before,
-.card.compact.venomcard .ex-glint::after {
-  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  background: linear-gradient(var(--dir), transparent 0%, var(--ex-glint-c) 45%, var(--ex-glint-c) 55%, transparent 100%);
-}
-.card.compact.venomcard .ex-glint::before { --dir: 90deg; width: var(--ex-gw); height: var(--ex-gt); }
-.card.compact.venomcard .ex-glint::after  { --dir: 0deg;  width: var(--ex-gt); height: var(--ex-gw); }
-@keyframes extwinkle {
-  0%, 100% { transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)) scale(0.35); opacity: 0; }
-  50%      { transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)) scale(1); opacity: var(--ex-ga); }
-}
-
-/* 4 · SHARDS — diamonds drifting outward, each trailing a motion streak. The outer element does ONLY placement
-      + drift, which leaves its local +Y pointing along the direction of travel, so the tail just hangs off -Y.
-      The 45deg diamond spin lives on the inner body: on the parent it would pinwheel the tail around. */
-.card.compact.venomcard .ex-shard {
-  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
-  animation: exshard 9s linear infinite; will-change: transform, opacity;
-}
-@keyframes exshard {
-  0%   { transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)); opacity: 0; }
-  18%  { opacity: var(--ex-sa); }
-  82%  { opacity: var(--ex-sa); }
-  100% { transform: translate(-50%, -50%) rotate(calc(var(--ex-rot) + var(--ex-sweep))) translateY(calc(var(--ex-r) + var(--ex-out))); opacity: 0; }
-}
-.card.compact.venomcard .ex-shard > * { position: absolute; left: 50%; top: 50%; }
-.card.compact.venomcard .ex-shardbody {
-  width: var(--ex-ss); height: var(--ex-ss);
-  animation: exshardspin 9s linear infinite; will-change: transform;
-}
-@keyframes exshardspin {
-  0%   { transform: translate(-50%, -50%) rotate(45deg) scale(0.6); }
-  100% { transform: translate(-50%, -50%) rotate(225deg) scale(1); }
-}
-.card.compact.venomcard .ex-shardtail {
-  width: var(--ex-ss); height: var(--ex-stail);
-  transform: translate(-50%, -100%); transform-origin: 50% 100%;   /* grow FROM the shard so it stays rooted */
-  animation: exshardtail 9s linear infinite; will-change: transform;
-}
-/* Each shard piece's colour + the shard blur, painted by a plain child so it rasterises into the moving piece
-   (perf 2026-10-09; the blur used to sit on the drifting wrapper and ran as a GPU pass every frame). */
-.card.compact.venomcard .ex-shard .ex-shard-paint { position: absolute; inset: 0; left: 0; top: 0; }
-.card.compact.venomcard .ex-shardbody > .ex-shard-paint { background: var(--ex-shard-c); }
-.card.compact.venomcard .ex-shardtail > .ex-shard-paint { background: linear-gradient(to top, var(--ex-shard-c), transparent); }
-@keyframes exshardtail {
-  0%   { transform: translate(-50%, -100%) scale(0.6); }
-  100% { transform: translate(-50%, -100%) scale(1); }
-}
+/* EXECUTE (V): two sharp souls on a still red line, a picture drawn by scripts/kwfx/rise-bake.mjs (owner 2026-12-22). `.executelive` is its
+   still: a phone, and any browser until the moving picture has loaded. Seated on the frame exactly as Rise is. */
+.card.compact .executelive { position: absolute; left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); transform: translate(-50%, -50%); pointer-events: none; z-index: 4; background: url('/kwfx/execute-still.webp') center / 100% 100% no-repeat; }
 /* KWFX-LIVE-END */
 /* BAKED KEYWORD AURAS (perf 2026-11-18, R-PERF-KEYWORD-AURA-01; kwfx/kwfx.ts). What players see for Rise, Flurry,
    Execute and Rebirth's crown: ONE element per aura showing a looping animated AVIF captured from the live aura above
@@ -2802,7 +2704,7 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 .card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue.avif'); }
 .card.compact.risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red.avif'); }
 .card.compact .kwfx-flurry { z-index: 2; background-image: url('/kwfx/flurry.avif'); }
-.card.compact .kwfx-execute { z-index: 4; background-image: url('/kwfx/execute.avif'); }
+.card.compact .kwfx-execute { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: url('/kwfx/execute.avif'); }
 .card.compact .kwfx-rebirth { z-index: 4; top: calc(var(--ccw) * (0.5 + var(--dy, 0))); background-image: url('/kwfx/rebirth.avif'); }
 .card.compact .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield.avif'); }
 /* STILL while the board is covered by a full-screen choice (Discover, Runeforge, an Ancient's offer, a scouted board:
@@ -6559,17 +6461,8 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 /* Divine Shield gain + break are now the Pixi shield bubble's form-in / break burst (pixiFx) — the old
    CSS shield-gain pulse + shatter ring were removed. */
 
-/* EXECUTE proc — the victim's own reaction to being cut down. Retheme 2026-07-22: this used to be a vivid
-   GREEN flash (`hue-rotate(85deg)`) plus a green mist wash, which is the old poison read — and it fired at
-   exactly the point the new Pixi crescent lands, so the strike was cutting through a green cloud.
-   Now: a hard red-hot blanch as the blow lands, and a dark blood wash that drains DOWN the card (the old mist
-   surged upward, which read as gas rather than a wound). Deliberately restrained — the crescent is the star,
-   this is just the body reacting under it. */
+/* An executed minion rides over its neighbours. What happens to it, and to the one that spent its Execute, is drawn by executeFx/. */
 .unit.poisoned { z-index: 13; }
-.unit.poisoned .card { animation: poisonpop 0.7s ease; }
-@keyframes poisonpop { 0%, 100% { filter: none; } 45% { filter: brightness(1.35) saturate(1.45) drop-shadow(0 0 16px rgba(255, 60, 70, 0.95)); } }
-.unit.poisoned::after { content: ''; position: absolute; inset: 0; border-radius: 13px; background: linear-gradient(180deg, rgba(150, 12, 26, 0.78) 4%, rgba(90, 6, 16, 0.28) 68%, transparent); pointer-events: none; z-index: 8; animation: mist 0.8s ease forwards; }
-@keyframes mist { 0% { opacity: 0; transform: translateY(-35%); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(0); } }
 
 /* Start of Combat: a golden cast pulse on the source */
 .unit.sccast .card { animation: sccast 0.7s ease; }
@@ -6589,14 +6482,6 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 
 /* shield break is now a Pixi burst (`pixiFx.shatterAt`, via the choreo aura channel) — the old CSS shard ring
    was removed. (The `shatter` anim class is still tagged by the replay but no longer has any CSS.) */
-
-/* Execute spent — when the minion spends its Execute (its first proc), a quick RED ring puffs out + a brief
-   red flash, then it sheds the rage aura. Simpler than the shield-break shatter (no shards). Recoloured from
-   lime with the Toxin -> Execute retheme (2026-07-21); the class name still tracks the engine's `V` keyword. */
-.unit.venomspent .card { animation: venomflash 0.5s ease; }
-.unit.venomspent::after { content: ''; position: absolute; inset: -6px; border-radius: 19px; border: 3px solid #ff3346; pointer-events: none; z-index: 9; animation: venomburst 0.5s ease forwards; }
-@keyframes venomflash { 0%, 100% { filter: none; } 42% { filter: brightness(1.22) drop-shadow(0 0 13px rgba(255, 51, 70, 0.95)); } }
-@keyframes venomburst { 0% { opacity: 0.9; transform: scale(0.94); } 100% { opacity: 0; transform: scale(1.34); } }
 
 /* Ascend (transform: Tara→Taragosa, Spirit Pup→Worgen) — the NEW card pops in under the flash bloom (fired by
    onAscend). Overshoot peak ≈ 1.32 mirrors the owner-tuned `ascendPresets` overshoot (0.32); the swap itself is
@@ -16402,6 +16287,8 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 /* JENSEN & FI'S PARTING GIFT (R-JENSEN-GIFT-01): blown up, the killer's card flies in pieces (jensenGift/giftFx.ts) and the real one is
    gone, numbers and all. Only while it is dying: one that Rises is itself again at once. */
 .unit.dying[data-blown] .card { visibility: hidden; }
+/* An executed minion's pieces are drawn by executeFx/executeFx.ts; its own card is gone from the hit until its body leaves (R-FX-EXECUTE-THROUGH-01). */
+.unit[data-executed] .card { visibility: hidden !important; }
 /* SQUATIMUS REARS UP (R-SQUATIMUS-WRAITHS-01): over his neighbours while he is up, for that moment only. */
 .unit[data-rearing], .card[data-rearing] { z-index: 14; }
 

@@ -8,14 +8,13 @@
  *        then move under a pixel a picture. Chromium plays an animated image at up to 90 a second and no faster (a
  *        frame of 10 ms or less is held for 100 ms); 90 does not divide a 60 Hz display. `capture.mjs --fps N` overrides.
  *        (Rebirth at a 7.2 s loop would halve its bytes, but moves an ember's speed by 9%: kept at 13.75 s, 4.6%.)
- *  sym   blades per ring by element class: a ring of k blades repeats k times a turn (flurryConfig `blades`,
- *        executeConfig `arcBlades`; change these with the config)
+ *  sym   blades per ring by element class: a ring of k blades repeats k times a turn (flurryConfig `blades`:
+ *        change these with the config)
  *  crf   AV1 quality (lower = better, larger)
  */
-// Rise is not here: it is drawn by rise-bake.mjs from riseLook.mjs, not photographed.
+// Rise and Execute are not here: they are drawn by rise-bake.mjs from riseLook.mjs and executeLook.mjs, not photographed.
 export const VARIANTS = [
   { id: 'flurry', kw: ['W'], sel: '.flurry', loop: 6.8, fps: 60, scale: 1, sym: { 'fl-ring': 3 }, crf: 30 },
-  { id: 'execute', kw: ['V'], sel: '.execute', loop: 12.15, fps: 60, scale: 1, sym: { 'ex-arc': 6 }, crf: 30 },
   { id: 'rebirth', kw: ['RB'], sel: '.rebirth-crown', loop: 13.75, fps: 60, scale: 1, crf: 30 },
   { id: 'rebirth-shield', kw: ['RB', 'T'], sel: '.rebirth-crown', loop: 13.75, fps: 60, scale: 1, crf: 30 },
 ];

@@ -23,6 +23,7 @@ import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmRiseReturn } from './riseReturn/riseFx';
+import { warmExecute } from './executeFx/executeFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
 import { warmDeepBreaths } from './hydraBreath/breathFx';
@@ -331,6 +332,7 @@ export function Game() {
     warmWraiths(); // Squatimus paying out an Overflow: the same
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one
+    warmExecute(); // …and Execute, given and spent
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same
     warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast

@@ -6,7 +6,6 @@ import type gsap from 'gsap';
 import { type AttackCueCtx, defenderCounter, windupPauseMs } from '../choreo/engine';
 import type { Moment } from '../choreo/compile';
 import { deflectImmuneShield, dropImmuneShield, raiseImmuneShield } from '../choreo/channels/immuneShield';
-import { pixiFx } from '../pixiFx';
 import { sfx } from '../sfx';
 import { playCleanCut } from './cutFx';
 import type { CutHit } from './cutPlan';
@@ -29,11 +28,9 @@ export function runCleanCutCues(
     // Everything a hit brings lands here together: the Wards, a critical strike, an Execute, and then the numbers.
     onOpen: () => {
       if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker);
-      ctx.onImpactAuras?.();
+      ctx.onImpactAuras?.(); // …the Wards, and an Execute (`executeFx/`)
       if (crit) { sfx.critHit(); ctx.onCritImpact?.(); }
       if (ctx.flurry) sfx.flurryHit();
-      const r = ctx.execute ? defender?.getBoundingClientRect() : undefined, a = r && attacker.getBoundingClientRect();
-      if (r && a) pixiFx.executeStrike(r.left + r.width / 2, r.top + r.height / 2, r.left + r.width / 2 - a.left - a.width / 2, r.top + r.height / 2 - a.top - a.height / 2);
       if (parked) ctx.onParkedContact?.(); else ctx.advance();
     },
   });

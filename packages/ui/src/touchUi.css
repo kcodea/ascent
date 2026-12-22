@@ -676,15 +676,9 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem.ready .sumgem-tip
 
 /* ── A LATE BOARD STANDS STILL ON A PHONE (R-PHONE-LATE-ROUND-01, owner 2026-12-18: "we are still getting major slowdowns by the end of a match (if we
    need to cut effects, or limit how many effects can occur at once ... lets do that)"). Every endless animation is its own graphics layer,
-   and the keyword looks have many per minion (Rise 28, Execute 18, Flurry 7): a board with six of them ran 154 loops on 212 layers, so a
+   and the keyword looks have many per minion (Flurry 7): a board with six of them ran 154 loops on 212 layers, so a
    game got heavier with every keyword. A phone draws the same looks as still pictures. One-shot moments and the hero power's ready call still play. */
 html[data-touch-ui][data-phone-gpu] .card.compact.flurrycard :is(.fl-breathe, .fl-ring-wrap, .fl-ring) { animation: none; will-change: auto; }
-html[data-touch-ui][data-phone-gpu] .card.compact.venomcard :is(.ex-breathe, .ex-smoke, .ex-arcwrap, .ex-arc) { animation: none; will-change: auto; mix-blend-mode: normal; }
-html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-blob { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)) scale(var(--ex-sc1)); opacity: var(--ex-a1); }
-html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-glint { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)); opacity: var(--ex-ga); }
-html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-shard { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(calc(var(--ex-rot) + var(--ex-sweep) / 2)) translateY(calc(var(--ex-r) + var(--ex-out) / 2)); opacity: var(--ex-sa); }
-html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-shardbody { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(45deg) scale(0.8); }
-html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-shardtail { animation: none; will-change: auto; transform: translate(-50%, -100%) scale(0.8); }
 html[data-touch-ui][data-phone-gpu] .card.compact.dscard .wardglass { animation: none; will-change: auto; }
 html[data-touch-ui][data-phone-gpu] .card.compact :is(.rebirth-crown .rbc-glow::before, .rebirth-crown .rbc-ember, .rebirth-veil .rbv) { animation: none; will-change: auto; }
 html[data-touch-ui][data-phone-gpu] :is(.tvbwrap .tvb-pipglow, .etbwrap .etb-sheen-bar, .rfb-sheen-bar) { animation: none; will-change: auto; }

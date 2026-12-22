@@ -8,6 +8,7 @@ import { holdExecute } from './executeHold';
 import { holdWard } from './wardHold';
 import { holdFlurry } from './flurryHold';
 import { holdTaunt } from './tauntHold';
+import { giveExecute } from '../executeFx/executeFx';
 import { sfx } from '../sfx';
 import { riseTintOf } from '../riseReturn/riseFx';
 import type { Point } from './keywordOrigin';
@@ -21,14 +22,14 @@ import type { Point } from './keywordOrigin';
 export type BeamKeyword = 'R' | 'V' | 'DS' | 'W' | 'CR' | 'T';
 
 /** Each keyword's beam, launch sound and landing sound (null = none / played another way). */
-export const KEYWORD_BEAMS: Readonly<Record<BeamKeyword, { def: string; launchSfx: string | null; landSfx: string | null }>> = {
+export const KEYWORD_BEAMS = {
   R: { def: 'rise-beam', launchSfx: 'sfx-rise-wisp', landSfx: 'sfx-rise-applied' },
-  V: { def: 'execute-beam', launchSfx: 'sfx-execute-slice', landSfx: 'sfx-execute-applied' },
+  V: { def: null, launchSfx: null, landSfx: null }, // drawn, with its own sound, by `executeFx/` (R-FX-EXECUTE-THROUGH-01)
   DS: { def: 'lastlight-beam', launchSfx: null, landSfx: null }, // the Ward sound is `sfx.shield()` at the landing
   W: { def: 'flurry-beam', launchSfx: 'sfx-flurry-whoosh', landSfx: 'sfx-flurry-swings' },
   CR: { def: 'crit-beam', launchSfx: 'sfx-crit-sting', landSfx: 'sfx-crit-shing' },
   T: { def: 'taunt-beam', launchSfx: 'sfx-taunt-whoosh', landSfx: null }, // the Taunt sound is `sfx.taunt()` at the landing
-};
+} as const satisfies Readonly<Record<BeamKeyword, { def: string | null; launchSfx: string | null; landSfx: string | null }>>;
 
 /**
  * WHEN a keyword's look appears, in ms after its beam LEAVES (at 1x), for a keyword whose moment the owner set by hand.
@@ -87,6 +88,11 @@ export function launchKeywordBeam(
   if (!canPlayDefs()) return false;
   const beam = KEYWORD_BEAMS[kw];
   const defId = opts.def ?? beam.def;
+  if (defId === null) {
+    if (!document.querySelector(unitSelector(targetUid))) return false;
+    giveExecute(targetUid, typeof from === 'function' ? from : () => from, opts);
+    return true;
+  }
   const def = getDef(defId);
   if (!def || !document.querySelector(unitSelector(targetUid))) return false;
   const s = opts.speed && opts.speed > 0 ? opts.speed : 1;

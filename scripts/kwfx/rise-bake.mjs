@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * THE RISE BAKE (R-PERF-KEYWORD-AURA-01): paints one loop of `riseLook.mjs` in each colour and packs it exactly as
+ * THE RISE AND EXECUTE BAKE (R-PERF-KEYWORD-AURA-01): paints one loop of `riseLook.mjs` in each colour, and of `executeLook.mjs`, and packs it as
  * `capture.mjs` packs the other auras: one animated AVIF at 60 pictures a second, one WebP still, one manifest entry.
  * No browser and no build: it is a drawing, not a capture, so a run gives the same pictures on any machine.
  *
- *   node scripts/kwfx/rise-bake.mjs [--only rise,rise-blue] [--crf 40] [--sheet out.png (a contact sheet, no encoding)]
+ *   node scripts/kwfx/rise-bake.mjs [--only rise,rise-blue,execute] [--crf 40] [--sheet out.png (a contact sheet, no encoding)]
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +16,7 @@ import sharp from 'sharp';
 import { arg } from './lib.mjs';
 import { auraSignature } from './signature.mjs';
 import { LOOP, RISE_RAMPS, risePainter } from './riseLook.mjs';
+import { EXECUTE_RAMP, executePainter } from './executeLook.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'apps/web/public/kwfx'), MANIFEST = path.join(ROOT, 'packages/ui/src/kwfx/manifest.json');
@@ -43,19 +44,21 @@ async function cardMask() {
   return m;
 }
 
+/** Every picture: its colours and its painter. */
+const LOOKS = { ...Object.fromEntries(Object.entries(RISE_RAMPS).map(([id, ramp]) => [id, [ramp, risePainter]])), execute: [EXECUTE_RAMP, executePainter] };
 const only = arg('only', '') ? new Set(arg('only').split(',')) : null, sheet = arg('sheet', '');
 const mask = await cardMask();
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
 const raw = { raw: { width: W, height: H, channels: 4 } };
 if (sheet) {
   const pics = [];
-  for (const [c, ramp] of Object.values(RISE_RAMPS).entries()) { const paint = risePainter(ramp, W, H, PX, mask); for (let i = 0; i < 5; i++) pics.push({ input: await sharp(paint((i * LOOP) / 5), raw).png().toBuffer(), left: i * W, top: c * H }); }
-  await sharp({ create: { width: W * 5, height: H * 3, channels: 4, background: '#5a4a3a' } }).composite(pics).png().toFile(sheet);
+  for (const [c, [ramp, painter]] of Object.values(LOOKS).entries()) { const paint = painter(ramp, W, H, PX, mask); for (let i = 0; i < 5; i++) pics.push({ input: await sharp(paint((i * LOOP) / 5), raw).png().toBuffer(), left: i * W, top: c * H }); }
+  await sharp({ create: { width: W * 5, height: H * 4, channels: 4, background: '#5a4a3a' } }).composite(pics).png().toFile(sheet);
   process.exit(0);
 }
-for (const [id, ramp] of Object.entries(RISE_RAMPS)) {
+for (const [id, [ramp, painter]] of Object.entries(LOOKS)) {
   if (only && !only.has(id)) continue;
-  const paint = risePainter(ramp, W, H, PX, mask), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kwfx-rise-'));
+  const paint = painter(ramp, W, H, PX, mask), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kwfx-rise-'));
   const mean = [1, 3, 5].map((i) => parseInt(ramp[2].slice(i, i + 2), 16));
   for (let i = 0; i < N; i++) {
     const f = paint(START + (i * LOOP) / N);

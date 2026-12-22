@@ -28,9 +28,6 @@
 /** def id → the `packages/ui/src`-relative files that fire it. Generated; see the header. */
 export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'ale-bubbles': ['Recruit.tsx', 'choreo/score.ts'],
-  // ON EXECUTE GIVEN (2026-11-12): the slice as the giver's effect leaves, the blood + ding as it lands.
-  'sfx-execute-slice': ['fx/executeGivenLaunch.ts'],
-  'sfx-execute-applied': ['fx/executeGivenLaunch.ts'],
   // ON RISE GIVEN (2026-11-12): a wisp as the giver's effect leaves, a wraith's breath, a low bell and a thrum as it lands.
   'sfx-rise-wisp': ['fx/riseGivenLaunch.ts'],
   'sfx-rise-applied': ['fx/riseGivenLaunch.ts'],
@@ -299,9 +296,6 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // MIRROR SHEEN (2026-12-17). One `playDef(def, …)` for the rune's tendril and the Ward's glass, resolved through
   // `bindingFor('rune_mirror_sheen', 'damage')` by `useCombatReplay`, which owns when it starts (R-MIRROR-TENDRIL-FX-01).
   'choreo/channels/wardFlights.ts': 1,
-  // ON EXECUTE GIVEN (2026-11-12). One call in `fx/executeGivenLaunch.ts`: the giver's bound `executeGiven` def
-  // (Raven / Tort's `execute-beam`), via bindingFor.
-  'fx/executeGivenLaunch.ts': 1,
   // ON RISE GIVEN (2026-11-12). One call in `fx/riseGivenLaunch.ts`: the giver's bound `riseGiven` def (`rise-beam`),
   // via bindingFor.
   'fx/riseGivenLaunch.ts': 1,

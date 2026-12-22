@@ -7,7 +7,7 @@ import manifest from './manifest.json';
  * BAKED KEYWORD AURAS (perf 2026-11-18, R-PERF-KEYWORD-AURA-01).
  *
  * Rise, Flurry, Execute and Rebirth's crown are AUTHORED as DOM + CSS (Card.tsx's live markup, styles.css between the
- * KWFX-LIVE markers, executeConfig / flurryConfig / rebirthConfig). Live, each one is 10 to 40 animating compositor
+ * KWFX-LIVE markers, flurryConfig / rebirthConfig; Rise and Execute are DRAWN, by scripts/kwfx/rise-bake.mjs). Live, each one is 10 to 40 animating compositor
  * layers and as many running CSS animations PER CARD: every keyword on 14 cards was 1,500 layers and 1,225 animations
  * and held an idle shop at 37 to 64 ms a frame on an RTX 4080. So the card shows a CAPTURE of the live aura instead:
  * one looping animated AVIF per aura (`/kwfx/<id>.avif`, made by `scripts/kwfx/capture.mjs` from the live markup),

@@ -34,6 +34,7 @@ import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
 import { RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
+import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
 import { crumb, crumbOnce, registerCrashProbe } from './crashLog';
@@ -165,6 +166,7 @@ let lastShieldBreak = 0;
 let lastRebornShatter = 0;
 let lastRebornSummon = 0;
 let lastRiseSlam = -1e9;
+let lastExecuteGain = -1e9;
 /** Timestamp (ms) of the last Deathrattle skull-burst sound — dedupes simultaneous shatters on a beat. */
 let lastSkullBurst = 0;
 
@@ -2854,6 +2856,16 @@ export const sfx = {
     lastRiseSlam = now + inMs;
     return playCut(RISE_SLAM, inMs, 1);
   },
+  /** EXECUTE (R-FX-EXECUTE-THROUGH-01), both mixes in `executeFx/executeSound.ts`: given (from the light leaving), and the kill, whose hit is
+   *  `leadMs` (at 1x) from now. Several at once ring once. */
+  executeGain: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastExecuteGain < 60) return null;
+    lastExecuteGain = now;
+    return playCut(EXECUTE_GAIN_MIX, 0, speed);
+  },
+  executeKill: (leadMs: number, speed = 1): SfxHandle | null => playCut(EXECUTE_KILL_MIX, leadMs, speed),
+  warmExecute: (): void => { if (!LITE_ART) for (const c of [...EXECUTE_GAIN_MIX, ...EXECUTE_KILL_MIX]) loadSample(c[1]); },
   warmRiseSlam: (): void => { if (!LITE_ART) for (const c of RISE_SLAM) loadSample(c[1]); },
   // A Deathrattle skull SHATTERS into bone (the pixiFx.deathrattle burst) — the sourced "skullburst" clip;
   // synth magic-burst fallback until it decodes. DEDUPED: several Deathrattle units can burst near-together,

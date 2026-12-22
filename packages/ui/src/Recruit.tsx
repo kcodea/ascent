@@ -8911,7 +8911,7 @@ export function Recruit() {
         if (!gained) return;
         // EXECUTE GIVEN by a minion with a bound effect (Raven's forced Rally): its beam travels from the giver and
         // the aura waits for it, exactly as in combat. The beam replaces the generic flash (R-FX-EXECUTE-GIVEN-01).
-        if (keyword === 'V' && from && launchShopExecuteGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId, index)) return;
+        if (keyword === 'V' && from && launchShopExecuteGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId)) return;
         // RISE GIVEN by a minion with a bound effect: the same travel, one after another when a beat gives several.
         if (keyword === 'R' && from && launchShopRiseGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId)) return;
         // GIVEN BY A RUNE OR THE HERO (R-FX-KEYWORD-ORIGIN-01): the keyword's beam leaves the rune's own slot, or the

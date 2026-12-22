@@ -34,9 +34,9 @@ describe('which origin an action implies', () => {
 describe('the beams', () => {
   it('each keyword sends its own beam, and every beam is in the library', () => {
     expect(KEYWORD_BEAMS.R.def).toBe('rise-beam');
-    expect(KEYWORD_BEAMS.V.def).toBe('execute-beam');
+    expect(KEYWORD_BEAMS.V.def).toBeNull(); // drawn by executeFx/ (R-FX-EXECUTE-THROUGH-01)
     expect(KEYWORD_BEAMS.DS.def).toBe('lastlight-beam');
-    for (const b of Object.values(KEYWORD_BEAMS)) expect(getDef(b.def), b.def).toBeDefined();
+    for (const b of Object.values(KEYWORD_BEAMS)) if (b.def !== null) expect(getDef(b.def), b.def).toBeDefined();
     expect(KEYWORD_BEAM_GAP_MS).toBeGreaterThanOrEqual(120);
   });
 });

@@ -523,6 +523,7 @@ export const ORDERING_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-12, Execute applications', quote: 'applying execute is another effect much like ward, that applies instantly. i want you to understand the fx change we did to ward (specifically look at lastlight as an example of how it is applied in combat) and get ready for me to send you a tendril effect for execute applications' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-12, the effect', quote: 'ok i saved it called execute-beam' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, the picture and the sound that travel are the new ones (R-FX-EXECUTE-THROUGH-01); execute-beam is retired', quote: "use mike's idea for execute - build it" },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-12, asked whether the beam should also play when a Rally is forced in the Shop', quote: 'Yes, add the Shop' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-12, the beam landing on the old slot after a death shifted the row', quote: 'can we make sure it travels to where they are despite shifting around?' },
       { kind: 'code', ref: 'fx/execute-given: packages/ui/src/fx/settledSlot.ts (trackSettledSlot); packages/ui/src/fx/executeGivenLaunch.ts; packages/ui/src/choreo/channels/executeGiven.ts; packages/ui/src/fx/executeHold.ts; packages/ui/src/Card.tsx (the held aura); the Shop: packages/ui/src/choreographer/consequencePresenters.ts (keywordChanged carries the giver) + packages/ui/src/Recruit.tsx (keywordChanged cue)' },
@@ -1313,6 +1314,29 @@ export const ORDERING_RULES: GameRule[] = [
       + 'wait for a late return, the wait being unchanged, the sound list, and the Shop pairing are pinned by the test. The look is not.',
     example: 'A minion with Rise is destroyed: it breaks up, mist swirls where it stood, the pieces fly home, and it slams back with 1 Health.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/riseReturn/riseReturn.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-FX-EXECUTE-THROUGH-01',
+    title: 'Execute is a red rim with two lights; its kill is one bolt straight through, and the screen never darkens',
+    statement:
+      'A minion with Execute wears a calm red rim with two small lights running round it (R-PERF-KEYWORD-AURA-01). When a minion is given Execute, a red light leaves the giver, splits at the '
+      + 'card, meets on its far side, and the look fades in there. When a minion executes another, on the exact frame of the hit the look goes out, one bolt runs straight through the victim the way the blow went, and the '
+      + 'victim\'s card breaks into pieces that fly on with the blood. Nothing darkens the screen or the table, ever. A plain hit effect or hit sound never plays on top of it. It adds no time to a fight and changes no order. '
+      + 'It is the same for both sides, for an attacker and for a defender, for every minion a Cleave executes, and for an Execute with no swing behind it, and it scales with combat speed. A minion that comes back with Rise keeps '
+      + 'its own way of falling, and so do Grim, Jensen and Fi and anyone under the Clean Cut: they get the bolt and the blood only. The old application sound (slice, blood and ding) is not used.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the look, the light and the kill', quote: "use mike's idea for execute - build it" },
+      { kind: 'owner-chat', ref: 'Mike (Lemon), 2026-12-22, passed on by the owner as the feedback for Execute', quote: 'no but the screen darkening has to go' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, on the old sound', quote: 'the application sound effect for execute is bad' },
+      { kind: 'code', ref: 'packages/ui/src/executeFx/ (executeDraw, executeFx, executeKills, executeSound); packages/ui/src/fx/executeGivenLaunch.ts; packages/ui/src/choreo/engine.ts (onStrikeLead); packages/ui/src/useCombatReplay.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-22 (feat/execute-firm). Which of the sounds are used is a recommendation, not an owner pick: each mix is one list in executeSound.ts. With reduced motion, or in a Skip, none of it is drawn. PARTIAL: who is named as killer '
+      + 'and victim, that nothing dark is drawn, both sides mirroring, the pieces, the sound lists and the clean-up calls are pinned by the test. The look is not.',
+    example: 'A minion with Execute attacks a 60 Health minion for 6: a red bolt goes through it, its card shatters and flies on, and the attacker walks home without its red rim.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/executeFx/executeFx.test.ts', 'packages/ui/src/choreo/channels/impact.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-BRAKKA-CUT-01',

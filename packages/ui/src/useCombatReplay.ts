@@ -79,6 +79,8 @@ import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
 import { clearRiseReturns, gatherRise } from './riseReturn/riseFx';
 import { RISE } from './riseReturn/riseDraw';
+import { aimExecute, beingExecuted, clearExecutes, executeDraws, strikeExecute, type Strike } from './executeFx/executeFx';
+import { type ExecuteKill, executeKillsIn } from './executeFx/executeKills';
 import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
 import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
 import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
@@ -2494,6 +2496,7 @@ export function useCombatReplay(
   useEffect(() => () => {
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     clearRiseReturns();
+    clearExecutes();
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
     cancelClatters(); // R-HIT-CLATTER-01
@@ -2506,6 +2509,8 @@ export function useCombatReplay(
    *  the swing's result moment does not play them a second time through its `auraBreak` cue (owner report
    *  2026-09-26: "the ward lost isnt playing when a normal ward breaks"). */
   const contactWardIdxRef = useRef<Set<number>>(new Set());
+  /** The same for Executes played at a lunge's contact: their beat's `executeFx` cue skips them (R-FX-EXECUTE-THROUGH-01). */
+  const contactExecuteIdxRef = useRef<Set<number>>(new Set());
   /** Mirror Sheen's tendrils in the air. */
   const wardLauncherRef = useRef(new WardLauncher());
 
@@ -2613,6 +2618,7 @@ export function useCombatReplay(
     if (heldLungeRef.current) { heldLungeRef.current.tl.kill(); heldLungeRef.current = null; }
     wardLauncherRef.current.clear();
     contactWardIdxRef.current.clear(); // indices belong to the previous combat's event log
+    contactExecuteIdxRef.current.clear();
     parkedCommitRef.uid = null; // a reset/re-seek drops the park, so it must drop its commit hold too
     parkedContactRef.current = null;
   }, []);
@@ -2874,6 +2880,7 @@ export function useCombatReplay(
     clearEdges(); // …and the Undead Aura's blades
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearRiseReturns(); // …and every Rise between its death and its return
+    clearExecutes(); // …and every executed card
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
     clearFuses(); // …and Flashover's fuses (R-FX-FLASHOVER-FUSE-01)
     clearGrimSkulls(); // …and Grim's masks, with theirs
@@ -3542,6 +3549,14 @@ export function useCombatReplay(
     const el = findEl(uid), slide = followSlot(el);
     if (el) burnGrim(uid, el, { speed: combatSpeedRef.current, ...(slide ? { slide } : {}) });
   }, [findEl]);
+  /** Executes, ready to play: who falls, to whom, and which way the blow goes (slot to slot, wherever the two stand now). */
+  const strikesOf = useCallback((kills: readonly ExecuteKill[]): Strike[] => kills.map((k) => {
+    const el = findEl(k.victim) as HTMLElement | null, wearer = k.wearer ? findEl(k.wearer) as HTMLElement | null : null;
+    const v = el && layoutRectOf(el), w = wearer && layoutRectOf(wearer);
+    // Grim and Jensen & Fi fall in a way of their own.
+    const own = grimFires.some((g) => g.uid === k.victim && g.died !== undefined) || gifts.some((g) => g.uid === k.victim);
+    return { victim: k.victim, el, wearer, whole: !k.returns && !own, dir: v && w ? Math.atan2(v.cy - w.cy, v.cx - w.cx) : v && v.cy > window.innerHeight / 2 ? Math.PI / 2 : -Math.PI / 2 };
+  }), [findEl, grimFires, gifts]);
   const skullRate = (): number => Math.max(0.05, combatSpeedRef.current) / pixiFx.getTimeScale();
   /** One of Dawnclaw's calls, starting now (R-DAWNCLAW-WRAP-01). */
   const callWrap = useCallback((plan: WrapPlan, speed: number): void => {
@@ -4284,16 +4299,10 @@ export function useCombatReplay(
       onWardDowngrade: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return; crackResilientWard(rectOf(uid), uid); },
       // Rise re-forms in aqua; REBIRTH bursts into its phoenix flame (owner 2026-09-25) — one call per event.
       onReborn: (uid, rebirth, tint) => (rebirth ? reformRebirth(rebornRects.get(uid) ?? rectOf(uid), uid) : reformReborn(findEl(uid) as HTMLElement | null, uid, { rect: rebornRects.get(uid) ?? rectOf(uid), tint, speed: combatSpeedRef.current })),
-      // Execute proc → the crescent strike at the VICTIM's slot (the unit being destroyed), read at fire time
-      // so a tuner edit applies to the next proc.
+      // An Execute no swing has played at its contact: a Bleed, a sourced effect, a parked swing (R-FX-EXECUTE-THROUGH-01).
       onExecuteFx: (uids) => {
-        for (const uid of uids) {
-          const r = rectOf(uid);
-          // No blow direction here by definition: this path is the NON-melee proc (a Start-of-Combat nuke or
-          // split damage), which has no attacker lunging in — so the strike takes its default rightward cut.
-          // The melee case, which does have a direction, is fired from the impact channel instead.
-          if (r) pixiFx.executeStrike(r.cx, r.cy);
-        }
+        const kills = executeKillsIn(events, beat.start, beat.end).filter((k) => uids.includes(k.victim) && !contactExecuteIdxRef.current.delete(k.i));
+        if (kills.length) strikeExecute(strikesOf(kills), combatSpeedRef.current);
       },
       // buff-OTHER casts (source ≠ target) → tendril/descend + badge flash (shared with the attack-wind-up path).
       onBuffCasts: skulls.casts,
@@ -4343,7 +4352,7 @@ export function useCombatReplay(
         const swing = cutterOf(beats, beatIdx - 1, events, cardIds);
         const cut = swing ? cutHits(events, beat.start, beat.end, swing) : [];
         for (const uid of uids) {
-          if (cut.some((h) => h.uid === uid) || uid === blast?.target) continue; // …nor on the one Jensen & Fi have just blown up
+          if (cut.some((h) => h.uid === uid) || uid === blast?.target || beingExecuted(uid)) continue; // …nor on the one Jensen & Fi have just blown up, or an executed one
           const el = findEl(uid);
           if (!el) continue;
           // SLOT, not the mid-flight rect — this cue also rides `death` moments, where a dying ATTACKER is
@@ -4858,11 +4867,6 @@ export function useCombatReplay(
           if (e?.type === 'wardDowngrade') { downgrades.push(e.target); contactWardIdxRef.current.add(i); }
         }
       }
-      // EXECUTE proc inside this exchange → the strike REPLACES the standard hit FX at contact (see impact.ts).
-      // Gated on a `poison` EVENT, not on the attacker carrying `V`: the keyword is spent after one kill, so a
-      // keyword check would keep slashing on later swings that no longer execute anything.
-      let executeSlash = false;
-      for (let i = cur.start; i < cur.end; i++) { if (events[i]?.type === 'poison') { executeSlash = true; break; } }
       // DELIBERATELY the LIVE rect, not `layoutRectOf`: the Ward dome is CSS drawn ON the card, so it rides the
       // lunge — the gold shatter has to pop where the bubble visibly is (mid-strike, at contact), not back at
       // the unit's empty slot. The opposite call from the unit-marking FX; don't "fix" this to match them.
@@ -5037,6 +5041,13 @@ export function useCombatReplay(
           }
         } : undefined;
         const advance = () => setBeatIdx((k) => k + 1);
+        // WHAT THIS SWING EXECUTES (R-FX-EXECUTE-THROUGH-01), read off the events and never the keyword, which is spent on one kill. The blow
+        // is in the NEXT moment (or, for a parked swing, a later one), and it plays here, on the contact; its own beat then skips it.
+        const span = hitIsThisSwing && !heldWindup ? { start: hit.start, end: hitEnd } : cutBlow(beats, beatIdx, events, atkUid, cur.primary.defender);
+        const kills = span && executeDraws(combatSpeedRef.current) ? executeKillsIn(events, span.start, span.end).filter((k) => k.wearer === atkUid || k.victim === atkUid) : [];
+        const executes = kills.length ? (): void => {
+          if (strikeExecute(strikesOf(kills), combatSpeedRef.current)) for (const k of kills) contactExecuteIdxRef.current.add(k.i);
+        } : undefined;
         // BROAD-AXE BRAKKA (R-BRAKKA-CUT-01): the Clean Cut IS this card's attack. Same context, same timeline contract.
         const defenderUid = cur.primary.defender;
         const swingCues: typeof runAttackExchangeCues = cardIds.get(atkUid) === BRAKKA_ID
@@ -5099,7 +5110,8 @@ export function useCombatReplay(
               for (const uid of windupRubyUids) scheduleRoll(uid, AUTHORED_BUFF_ROLL_MS);
             }
             : undefined,
-          onImpactAuras: breakWards,
+          onImpactAuras: executes ? () => { breakWards?.(); executes(); } : breakWards,
+          onStrikeLead: executes ? (leadMs) => aimExecute(strikesOf(kills), leadMs, combatSpeedRef.current) : undefined,
           // The Solar Wave: launched inside the wind-up; the strike connects no sooner than its first Beast lit + 150
           // (and the attacker's own gain + 90), the times measured from the launch.
           onSpreadLaunch: launchSun,
@@ -5115,7 +5127,7 @@ export function useCombatReplay(
           // Flurry (W): the engine fires the wind-slash gust on the EXTRA swing (swing ≥ 1). Check the unit's
           // LIVE keywords (covers Flurry granted mid-combat), then the printed keyword off the card index.
           flurry: !!atkUnit?.keywords.includes('W') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('W'),
-          execute: executeSlash,
+          execute: kills.some((k) => k.wearer === atkUid),
           // Cleave -> hit-stop + claw rake. Live keywords first so a mid-combat grant/strip is honoured.
           cleave: !!atkUnit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('C'),
         });

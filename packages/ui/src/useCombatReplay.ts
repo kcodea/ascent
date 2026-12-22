@@ -892,8 +892,8 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
  * report was the shape: the Echo minion dies, the warband holds the opening, closes it just before the summon, then
  * the summon snaps it back open.
  *
- * Every non-Rise death whose body later SOURCES a summon (a Deathrattle / Echo summon names the dying body as
- * `source`, and lands beside it) maps to that first summon. The body's slot is then held — its death fades in place
+ * Every death whose body does not come back (a Rise that finds the board full counts) and later SOURCES a summon (a
+ * Deathrattle / Echo summon names the dying body as `source`, and lands beside it) maps to that first summon. The body's slot is then held — its death fades in place
  * (`holdslot`), its invisible ghost keeps the width — until that summon lands and takes the slot over in place
  * (`summoned inslot`). Later summons from the same death genuinely add bodies and open their own slots. Built once
  * per fight log.
@@ -964,8 +964,13 @@ export function slotSummonsOf(events: CombatEvent[]): Map<string, SlotSummon> {
   const pending = new Map<string, number>(); // dead uid -> its death index, awaiting the summon it sources
   for (let i = 0; i < events.length; i++) {
     const e = events[i]!;
-    if (e.type === 'death' && !e.rise) pending.set(e.target, i);
-    else if (e.type === 'reborn') pending.delete(e.target);
+    if (e.type === 'death') pending.set(e.target, i);
+    else if (e.type === 'reborn') {
+      // It came back: its slot was held for its own return, so no summon took it over.
+      pending.delete(e.target);
+      const had = out.get(e.target);
+      if (had && (events[had.death] as { rise?: boolean }).rise) out.delete(e.target);
+    }
     else if (e.type === 'summon' && e.source && pending.has(e.source)) {
       out.set(e.source, { death: pending.get(e.source)!, summon: i });
       pending.delete(e.source);
@@ -1097,6 +1102,14 @@ function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: n
   if (prevBeatStart !== undefined && prevBeatStart < beatStart && upto > beatStart) {
     for (const uid of ghostHolds(f, events, beatStart, prevBeatStart).held) {
       if (!held.has(uid) && !handedOver.has(uid) && gone(uid)) leaving.add(uid);
+    }
+    // A RISE that found no room and summoned nothing: it faded in place without closing its slot, so it closes now
+    // (unless the row is already seven without it, R-COMBAT-ROW-CAP-01).
+    for (const [uid, d] of deathAt) {
+      const e = d >= prevBeatStart && d < beatStart ? events[d] : undefined;
+      if (e?.type !== 'death' || !e.rise || held.has(uid) || handedOver.has(uid)) continue;
+      const row = (e.side === 'player' ? f.player : f.enemy).filter((u) => !gone(u.uid) || held.has(u.uid) || leaving.has(u.uid));
+      if (row.length < 7) leaving.add(uid);
     }
   }
   const { deaths, attackCount, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, avengeBase } = f;

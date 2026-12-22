@@ -21,6 +21,10 @@ the card melts in its own place and only its two souls stay, circling, until the
 - **A full board used to leave the pieces behind.** When a summon takes the last place there is no return in the log, so nothing told the picture to
   end, and mist and shards hung under the new minion for six seconds. The death now looks ahead in the finished log: it knows at once whether the body
   comes back and whether anything is summoned first. That only picks the picture.
+- **The row closed and snapped open on that same full board**, and on main before this work: `slotSummonsOf` skipped every death marked `rise`, so
+  the summon was not told it takes the slot over and opened one from nothing. One with no summon of its own dropped its slot in a single frame (65 px);
+  it now closes like any released slot. Found on the way and left alone: the Cleave exception to slot holding never applies in a real fight, since the
+  death is one log step after the hit.
 - **The Shop has no log.** `shopRisesAhead` reads the same from the death cues and the uids that are new in the row. A Rise with no room there used to
   fade with no mist; it now melts as in a fight, at twice the pace.
 - **A shape the program does not carry draws as a dark smudge, silently.** The vapor is `Fuel.own` beside `smoky`, which `fireMesh` used to drop. A

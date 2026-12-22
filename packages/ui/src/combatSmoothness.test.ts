@@ -62,6 +62,60 @@ describe('R-COMBAT-SLOT-HOLD-01: a death that ends in a summon keeps its slot', 
   });
 });
 
+describe('R-COMBAT-SLOT-HOLD-01: a Rise that cannot return keeps its slot for its first summon', () => {
+  const pups = (n: number): BoardMinion[] => Array.from({ length: n }, () => bm('nanobot', 0, 50));
+  /** The row's length on every beat from the Rise body's death to the end of its first summon's beat. */
+  const rowAround = (cardId: string, mates: number, side: 'player' | 'enemy'): { rows: number[]; returns: boolean; summons: number; at: number; takes: boolean } => {
+    const own = [...pups(Math.ceil(mates / 2)), bm(cardId, 4, 1, ['T', 'R']), ...pups(Math.floor(mates / 2))], foes = [bm('nanobot', 9, 200)];
+    const r = side === 'player' ? fight(own, foes) : fight(foes, own);
+    const { order, moments, frames: fs } = frames(r);
+    const uid = r.initial[side].find((m) => m.cardId === cardId)!.uid;
+    const d = order.findIndex((e) => e.type === 'death' && e.target === uid && !!e.rise);
+    const mine = order.flatMap((e, i) => (i > d && e.type === 'summon' && e.source === uid ? [i] : []));
+    const beatOf = (i: number): number => moments.findIndex((m) => m.start <= i && i < m.end);
+    const last = beatOf(mine[0] ?? d + 1);
+    const at = mine.length ? fs[last]![side].findIndex((u) => u.uid === (order[mine[0]!] as Extract<CombatEvent, { type: 'summon' }>).minion.uid) : -1;
+    return { rows: fs.slice(beatOf(d), last + 1).map((f) => f[side].length), returns: order.some((e, i) => i > d && e.type === 'reborn' && e.target === uid), summons: mine.length, at,
+      // the pair is what marks the summon as taking the slot over in place (`summoned inslot`) instead of opening one from nothing
+      takes: slotSummonsOf(order).get(uid)?.death === d && slotSummonsOf(order).get(uid)?.summon === mine[0] };
+  };
+  for (const side of ['player', 'enemy'] as const) {
+    it(`a full ${side} board: the row stays seven wide until the summon stands where the body stood`, () => {
+      const x = rowAround('manasaber', 6, side);
+      expect(x.returns).toBe(false);
+      expect(x.summons).toBeGreaterThan(0);
+      expect(x.takes).toBe(true);
+      expect(new Set(x.rows)).toEqual(new Set([7]));
+      expect(x.at).toBe(3);
+    });
+    it(`two ${side} summons fill the board: the first takes the slot`, () => {
+      const x = rowAround('manasaber', 5, side);
+      expect(x.returns).toBe(false);
+      expect(x.summons).toBe(2);
+      expect(x.takes).toBe(true);
+      expect(new Set(x.rows)).toEqual(new Set([6]));
+    });
+  }
+  it('with no summon of its own to take the place, the slot closes instead of vanishing in one frame', () => {
+    const pup = bm('pup', 1, 30), foe = bm('pup', 9, 60, ['C']);
+    const r = fight([pup, pup, bm('u3_noggin', 4, 1, ['T', 'R']), bm('manasaber', 4, 1, ['T']), pup, pup, pup], [foe, foe, foe, foe], 7);
+    const { order, frames: fs } = frames(r);
+    const uid = r.initial.player[2]!.uid;
+    expect(order.some((e) => e.type === 'death' && e.target === uid && !!e.rise)).toBe(true);
+    expect(order.some((e) => e.type === 'reborn' && e.target === uid)).toBe(false);
+    expect(fs.filter((f) => f.player.some((u) => u.uid === uid && u.ghostLeaving)).length).toBe(1);
+  });
+  it('one that returns is left to its return', () => {
+    const ev = (back: boolean): CombatEvent[] => [
+      { type: 'death', target: 'd', side: 'player', rise: true },
+      { type: 'summon', minion: { uid: 's' }, side: 'player', index: 0, source: 'd' },
+      ...(back ? [{ type: 'reborn', target: 'd' }] : []),
+    ] as unknown as CombatEvent[];
+    expect(slotSummonsOf(ev(false)).get('d')).toEqual({ death: 0, summon: 1 });
+    expect(slotSummonsOf(ev(true)).has('d')).toBe(false);
+  });
+});
+
 describe('R-COMBAT-GHOST-CLOSE-01: a released ghost closes its slot', () => {
   it("Fel Spikes' held slot is kept one more beat as `ghostLeaving` after its last volley, then dropped", () => {
     const r = fight([bm('dm_felspikes', 4, 2, ['T']), bm('nanobot', 2, 30)], [bm('nanobot', 4, 30), bm('nanobot', 1, 30)]);

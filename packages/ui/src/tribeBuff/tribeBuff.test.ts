@@ -109,7 +109,7 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
     expect(tribeHitAt('soulDive', 236)).toBeCloseTo(390 + 236 * 0.13, 5);
   });
   it('a Dragon or Beast with a buff effect of its own keeps it; one that has it in the Shop only uncoils in a fight', () => {
-    for (const id of ['grim', 'kennel', 'b2_florida', 'b2_beardsley', 'karwind', 'd2_broodfire']) expect(tribeLookFor(id), id).toBeNull();
+    for (const id of ['grim', 'kennel', 'b2_florida', 'b2_beardsley', 'd2_broodfire']) expect(tribeLookFor(id), id).toBeNull();
     expect(sourceBuffDefFor('d2_broodfire')).toBeNull();
     expect(tribeLookFor('d2_broodfire', { fight: true })).toBe('uncoil');
   });

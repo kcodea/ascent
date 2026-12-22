@@ -4166,7 +4166,7 @@ export const RUNES_RULES: GameRule[] = [
     statement:
       'While you hold Smart Refreshes, each Refresh you press has a 1 in 4 chance to be helpful, and the 6th since the last one always is; a second copy doubles the chance and is certain by the 3rd. '
       + 'A helpful Refresh gets one outcome, only one that helps now and never the same one twice in a row: a copy that makes a triple; plain copies of your board; all your most common type; all from the Tier above; all Shout minions; or one bonus for the whole Shop (stats equal to your Shop Tier, Ward, Rise, one Gilded minion, or 1 Gold off). '
-      + 'It can also hold a Tier 7 minion (15%), a minion that only runes give (5%) and a free Gift in the spell slot (25%), each on its own. A Guiding Candle, Muster or Bargain Bin Refresh neither helps nor counts. Kept offers and the Starform are never touched.',
+      + 'It can also hold a Tier 7 minion (15%), a minion that only runes give (5%) and a free Gift in the spell slot (25%), each on its own. The Gilded bonus never picks a minion that cannot be Gilded. A Guiding Candle, Muster or Bargain Bin Refresh neither helps nor counts. Kept offers and the Starform are never touched.',
     domain: 'runes',
     status: 'approved',
     evidence: [

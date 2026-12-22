@@ -13082,7 +13082,9 @@ export function spellDisplayText(cardId: string, bonusA: number, escalation = 0,
   const ba = Number((eff.params as { attack?: number } | undefined)?.attack ?? 0);
   const bh = Number((eff.params as { health?: number } | undefined)?.health ?? 0);
   if (ba <= 0 && bh <= 0) return def.text;
-  return def.text.replace(`+${ba}/+${bh}`, `{{+${ba + bonusA}/+${bh + bonusH}}}`);
+  // A one-stat grant (Season 1 Bulwark's "+1 Health") prints its own shape, and still takes both halves of spell power.
+  const pair = def.text.replace(`+${ba}/+${bh}`, `{{+${ba + bonusA}/+${bh + bonusH}}}`);
+  return pair !== def.text ? pair : liveStatToken(def.text, ba, bh, bonusA, bonusH);
 }
 
 /**

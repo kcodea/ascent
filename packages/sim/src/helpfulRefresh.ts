@@ -1,8 +1,8 @@
 import { CARD_INDEX, EPIC_RUNES, GIFT_IDS, RUNES, runeOfferedIn } from '@game/content';
-import { inRunTribes, makeRng, SMART_REFRESH as N, type CardDef, type Rng, type RuneDef, type Tribe } from '@game/core';
+import { canBeGilded, inRunTribes, makeRng, SMART_REFRESH as N, type CardDef, type Rng, type RuneDef, type Tribe } from '@game/core';
 import { hasTier7Access, maxTierFor } from './config';
 import { poolOf } from './cardPool';
-import { addOfferBuff, defIsTribe, hasBattlecry, mostCommonTribe } from './recruit';
+import { addOfferBuff, defIsTribe, hasBattlecry, markGilded, mostCommonTribe } from './recruit';
 import { runeStacksOf } from './runeDup';
 import { drawOfferId, returnToPool, takeFromPool } from './shop';
 import { procRuneId, type RunState, type ShopCard } from './state';
@@ -130,7 +130,7 @@ export function helpfulRefresh(s: RunState): void {
     bonus = pickOf(rng, ['stats', 'ward', 'rise', 'gilded', 'cheap'] as const);
     const row = s.shop.filter((o) => isMinion(CARD_INDEX[o.cardId]) && !o.held && !o.starform);
     if (bonus === 'stats') for (const o of row) addOfferBuff(o, 'Smart Refreshes', s.tier, s.tier);
-    else if (bonus === 'gilded') pickOf(rng, slots).golden = true;
+    else if (bonus === 'gilded') { const open = slots.filter((o) => canBeGilded(CARD_INDEX[o.cardId])); if (open.length) markGilded(pickOf(rng, open)); }
     else if (bonus === 'cheap') for (const o of s.spell ? [...row, s.spell] : row) o.quarterCut = (o.quarterCut ?? 0) + 1;
     else {
       const kw = bonus === 'ward' ? 'DS' : 'R';

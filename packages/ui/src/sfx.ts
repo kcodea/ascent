@@ -57,6 +57,7 @@ import { fightStirMix } from './shopStirFight/fightMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import { TRIBE_MIX, tribeLevel } from './tribeBuff/tribeMix';
 import type { TribeLook } from './tribeBuff/tribeTiming';
+import { RAKE_CLIPS, type RakeCue } from './redRake/rakeTiming';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
   duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
@@ -1981,6 +1982,7 @@ let rachelHornsHeard: number[] = [];
 let shopStirHeard: number[] = [];
 /** When each tribe buff was heard (performance.now), newest last (R-TRIBE-BUFF-01). */
 let tribeBuffsHeard: number[] = [];
+let redRakesHeard: number[] = [];
 /** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
@@ -2297,6 +2299,17 @@ export const sfx = {
       const len = buffers.seconds(clip), tail = sec > 0 ? { endOffsetMs: Math.max(0, len - into - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
       return playFxSound(clip, { gain: gain * level, rate, delayMs: Math.max(0, at + (from === 'hit' ? hit : 0)) / speed, startOffsetMs: into * 1000, ...tail }) ?? [];
     });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** Boot: have Red Rake's three sounds decoded before the first cast. */
+  warmRedRake: (): void => { if (!LITE_ART) for (const c of RAKE_CLIPS) loadSample(c); },
+  /** RED RAKE (R-FX-RED-RAKE-01), "Slice and axe": ONE set of sounds for a whole cast, however many minions it damages
+   *  (`rakeCues`). Casts close together are softened and thinned (`pileLevel`), and two in the same moment are heard once. */
+  redRake: (cues: readonly RakeCue[], speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, level = pileLevel(redRakesHeard, now);
+    if (level <= 0) return null;
+    redRakesHeard = [...redRakesHeard.filter((t) => now - t < 1000), now];
+    const voices = cues.flatMap(([at, clip, gain, rate, from]) => playFxSound(clip, { gain: gain * level, rate, delayMs: at / speed, startOffsetMs: from * 1000, fadeInMs: from > 0 ? 15 : 0 }) ?? []);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },

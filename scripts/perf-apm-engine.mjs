@@ -329,6 +329,7 @@ async function oneRun(port, runIdx, dist) {
   const traceEvents = [];
   try {
     await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('Performance.enable', { timeDomain: 'timeTicks' });
+    await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('ascent.introSeen.v1', '1'); } catch {}` }); // no intro film over the run (R-INTRO-FILM-01)
     const errs = new Set();
     c.on('Runtime.exceptionThrown', (p) => { const m = String(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || '').split('\n')[0]; if (!errs.has(m)) { errs.add(m); log(`   (page exception: ${m})`); } });
     await c.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });

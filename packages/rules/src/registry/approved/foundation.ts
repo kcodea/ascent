@@ -22823,6 +22823,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-INTRO-FILM-01',
+    title: 'The intro film plays once on the way into the menu, and never holds a player up',
+    statement:
+      'A player who has not seen the intro film gets it once, right after Enter Ascent (or as the loading screen leaves), before '
+      + 'the menu. It plays to its end and stays on the final logo until the player presses Skip. Skip is on screen from the first second and Esc skips too. A film that cannot start within a few seconds is '
+      + 'dropped and the player lands on the menu, and it does not count as seen. The menu music waits until the player leaves the film. '
+      + 'Settings on the main menu can play it again.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (trailer session)', quote: 'how do we also have this auto play when the game loads when players havent seen it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, to "the full film without the logo, playing once after Enter Ascent, with a Skip button and a Watch intro option in Settings ... Want me to start building the intro into the game?"', quote: 'Amazing. Yes' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, after trying the preview', quote: 'i want the FULL video to play out and say on that final logo screen until the player clicks skip' },
+      { kind: 'code', ref: 'packages/ui/src/introFilm.ts; packages/ui/src/IntroFilmPlayer.tsx; packages/ui/src/music.ts (holdMusic); packages/ui/src/Boot.tsx and launcherBoot.ts (releaseIntro)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/intro-film). "Seen" is saved per device, when the film starts playing. It does not start by itself '
+      + 'with reduced motion on, with a Versus match to resume, on a dev server or under browser automation; those were not named by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/introFilm.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
     id: 'R-PERF-FX-IMAGE-HELD-01',
     title: 'On desktop an effect\'s picture is on the GPU before its first play, and stays there',
     statement:

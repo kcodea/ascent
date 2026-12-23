@@ -61,8 +61,8 @@ describe('the targeting prompt says what the pick does (R-TARGET-PROMPT-01)', ()
 
   it('Soulminer: says how many Rubies the pick takes (Gilded 4)', () => {
     const s = run({ board: [body('a', 'dw_foreman'), body('m', 's6_k_soulminer')], pendingTarget: { uid: 'm', cardId: 's6_k_soulminer' } });
-    expect(prompt(s)).toBe('Select a minion to cast 2 Rubies on');
-    expect(prompt({ ...s, board: s.board.map((c) => (c.uid === 'm' ? { ...c, golden: true } : c)) } as RunState)).toBe('Select a minion to cast 4 Rubies on');
+    expect(prompt(s)).toBe('Select a friendly minion to cast 2 Rubies on');
+    expect(prompt({ ...s, board: s.board.map((c) => (c.uid === 'm' ? { ...c, golden: true } : c)) } as RunState)).toBe('Select a friendly minion to cast 4 Rubies on');
   });
 
   it('Crest of the Climb (Choose One spell): phrases the CHOSEN branch, spell power folded in', () => {

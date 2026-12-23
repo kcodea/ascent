@@ -80,6 +80,8 @@ import { clearCleanCuts } from './cleanCut/cutFx';
 import { BRAKKA_ID, cutBlow, cutHits, cutterOf, sameBlow } from './cleanCut/cutPlan';
 import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
 import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
+import { rakeCasts } from './redRake/rakeCasts';
+import { clearRedRakes, playRedRake } from './redRake/rakeFx';
 import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
 import { chronosLeadIn, chronosRepeatOf } from './chronosDraw/combatDraw';
 import { DRAW } from './chronosDraw/drawTiming';
@@ -1938,6 +1940,8 @@ export function echoDeliveryLead(shown: Moment | undefined, next: Moment, events
  *  before the spray begins (owner ask 2026-08-21: widen the skull→spray gap). Slides the whole spray (launch +
  *  the numbers that trail it) later as one; travel, impact buffer and climb spacing are unaffected. */
 const ECHO_LAUNCH_DELAY_MS = 400;
+/** After a Red Rake's last cut lands, this long (ms at 1x) before the next beat: the hit is seen before anything answers it. */
+const RAKE_READ_MS = 90;
 /** Delay (ms, 1× speed) from a FORCED Echo trigger (Echohorn's Rally) to its spike volley launching. Shorter
  *  than the death path's skull gap — a rally has no skull to read, and a golden Echohorn / Sylus can fire the
  *  Echo several times, so each rally-fired wave launches sooner and the waves come faster one after another
@@ -2170,6 +2174,9 @@ export function useCombatReplay(
   const lastRectRef = useRef(new Map<string, { cx: number; cy: number; w: number; h: number }>());
   /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
   const drakkoBeatAtRef = useRef(-1);
+  /** RED RAKE (R-FX-RED-RAKE-01): the casts of the beat on screen. `at`: when each struck minion's hit lands (wall ms from the
+   *  beat's start); `until`: when the last one has landed and been read. */
+  const rakeRef = useRef<{ key: string; start: number; at: Map<string, number>; until: number }>({ key: '', start: -1, at: new Map(), until: 0 });
   /** …and the repeat Chronos last drew in (R-CHRONOS-DRAW-01). */
   const chronosDrawAtRef = useRef(-1);
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
@@ -2884,6 +2891,8 @@ export function useCombatReplay(
     payoutPlaysRef.current.clear();
     clearTribeBuffs(); // …and the tribes' buff effects, with their sound
     clearSecondBeats(); // …and Drakko's heart
+    clearRedRakes(); // …and every Red Rake
+    rakeRef.current = { key: '', start: -1, at: new Map(), until: 0 };
     drakkoBeatAtRef.current = -1;
     clearDrawingInTime(); // …and Chronos drawing in time
     chronosDrawAtRef.current = -1;
@@ -2953,6 +2962,25 @@ export function useCombatReplay(
     const backstop = setTimeout(() => clearInterval(iv), SETTLE_MAX_MS);
     return { start, get: pt.get, stop: () => { clearInterval(iv); clearTimeout(backstop); } };
   }, [findEl]);
+
+  /**
+   * RED RAKE (R-FX-RED-RAKE-01): the damage a listed card deals to its own side in this beat, one cast per source per wave. Answers
+   * when each struck minion's hit lands (wall ms from now): its Health goes down then, and so does its number. Played once per beat
+   * shown; a minion that is not on screen is left to the stock path.
+   */
+  const rakeBeat = useCallback((beat: Moment, nonce: number): ReadonlyMap<string, number> => {
+    const key = `${nonce}|${beat.start}`;
+    if (rakeRef.current.key === key) return rakeRef.current.at;
+    const at = new Map<string, number>(), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
+    let last = 0;
+    for (const cast of rakeCasts(events, beat.start, beat.end, cardIds)) {
+      const got = playRedRake({ source: { unit: end(cast.source) }, targets: cast.targets.map((t) => end(t.uid)), speed });
+      got?.hits.forEach((ms, i) => { at.set(cast.targets[i]!.uid, ms / speed); last = Math.max(last, ms); });
+    }
+    rakeRef.current = { key, start: beat.start, at, until: at.size ? performance.now() + (last + RAKE_READ_MS) / speed : 0 };
+    return at;
+  }, [events, cardIds, findEl]);
 
   /**
    * LIEUTENANT THANE'S SWINGS among these casts (R-THANE-CLANG-01): each Thane swings once for every two gains, all of them
@@ -3716,6 +3744,8 @@ export function useCombatReplay(
     }
     // A grin has to land, and its number has to start, before anything else happens to that Imp (R-IMP-GRIN-01).
     if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
+    // …and every cut of a Red Rake has to land before what answers it (R-FX-RED-RAKE-01): a reaction would otherwise beat the hit.
+    if (shown && rakeRef.current.start === shown.start && rakeRef.current.until > 0) d = Math.max(d, rakeRef.current.until - performance.now());
     // …and Lieutenant Thane's wave has to land, when his Rally is set off without an attack (his own swing waits in its wind-up).
     if (shown && shown.primary.type !== 'attack') d = Math.max(d, clangBeatMs(clangSwings(events, shown, cardIds)) / combatSpeedRef.current);
     // …and every horn Warhorn Captain sounds in this beat, so two Shouts are seen as two (R-CAPTAIN-HORN-01).
@@ -4239,6 +4269,8 @@ export function useCombatReplay(
       slotRectOf: rectOf,
       attackerUid: attackerOfImpact(beats, beatIdx - 1),
       meleePair: meleePairOfImpact(beats, beatIdx - 1),
+      // A Red Rake's number shows as its cut lands, not as the beat starts (R-FX-RED-RAKE-01).
+      floatDelayOf: (uid) => (rakeRef.current.start === beat.start ? rakeRef.current.at.get(uid) ?? 0 : 0),
       onFloats: (spawnedRaw) => {
         // Stamp the speed it STARTS at on the float itself (floatConfig.ts "The LIVE speed"), not on :root.
         const sv = speedVars(combatSpeedRef.current);
@@ -4332,7 +4364,9 @@ export function useCombatReplay(
         // Everyone Brakka's Clean Cut reaches has already been shown taking it (R-BRAKKA-CUT-01): no stock burst on top.
         const swing = cutterOf(beats, beatIdx - 1, events, cardIds);
         const cut = swing ? cutHits(events, beat.start, beat.end, swing) : [];
+        const raked = rakeRef.current.start === beat.start ? rakeRef.current.at : null; // a Red Rake has its own hit (R-FX-RED-RAKE-01)
         for (const uid of uids) {
+          if (raked?.has(uid)) continue;
           if (cut.some((h) => h.uid === uid) || uid === blast?.target) continue; // …nor on the one Jensen & Fi have just blown up
           const el = findEl(uid);
           if (!el) continue;
@@ -5369,12 +5403,14 @@ export function useCombatReplay(
     // Every other (clean, survivable) hit rolls.
     const dmgRollMs = COMBAT_ROLL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
     const rolledDown = new Set<string>();
+    // RED RAKE (R-FX-RED-RAKE-01): a minion one cuts keeps its Health until its own cut lands (R-REALTIME-STATS-01).
+    const raked = rakeBeat(beat, seekNonce);
     for (const d of combatDamageDeltas(beat, events, frame)) {
       if (buffedThisBeat.has(d.uid)) { rolledDown.add(d.uid); continue; } // netted into the buff roll above
       const held = heldFor(d.uid);
       if (held && held.health !== 0) continue;   // an EARLIER-beat health roll is live → fall through to snap
       cancelRollForUid(d.uid);                   // clear any attack-only hold so the cue owns the counter
-      holdStat(d.uid, { health: -d.health }, { origin: 'cue', startAt: 0, rollMs: dmgRollMs });
+      holdStat(d.uid, { health: -d.health }, { origin: 'cue', startAt: raked.get(d.uid) ?? 0, rollMs: dmgRollMs });
       rolledDown.add(d.uid);
     }
     for (let i = beat.start; i < beat.end; i++) {
@@ -5387,7 +5423,7 @@ export function useCombatReplay(
     // re-seek. Without `seekNonce` the badge shows the POST-buff number for the whole replayed beat instead
     // of holding pre-buff and rolling up at the tendril — the up-then-down-then-up artifact this effect
     // exists to kill.
-  }), [active, beatIdx, seekNonce, beats, events, frame, cancelRollForUid]);
+  }), [active, beatIdx, seekNonce, beats, events, frame, cancelRollForUid, rakeBeat]);
 
   // ── Summon HOLDS, installed in the same pre-paint window and for the same reason ───────────────────────
   //

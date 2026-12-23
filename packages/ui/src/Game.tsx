@@ -25,6 +25,7 @@ import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
 import { warmDeepBreaths } from './hydraBreath/breathFx';
+import { warmRedRake } from './redRake/rakeFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -332,6 +333,7 @@ export function Game() {
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same
+    warmRedRake(); // Red Rake (damage to your own minions): its surface built, its shaders linked and its three sounds decoded
     warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);

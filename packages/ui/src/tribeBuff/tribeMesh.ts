@@ -21,6 +21,7 @@ const SETS: Readonly<Record<(typeof TRIBE_SETS)[number], Ramp>> = {
   kobold: ['#3a0a06', '#b3301a', '#ff5f38', '#ffb38c', '#fff1e4'],
   undead: ['#03231f', '#0d7f71', '#22c8b4', '#a6fff0', '#ffffff'],
   celestial: ['#121a44', '#3a52c4', '#7f98ff', '#c9d6ff', '#ffffff'],
+  blood: ['#270308', '#a10c1f', '#ff3344', '#ff9d88', '#fff1e8'], // Red Rake: damage to your own minions (R-FX-RED-RAKE-01)
 };
 const RAMPS: readonly Ramp[] = TRIBE_SETS.map((k) => SETS[k]);
 
@@ -35,6 +36,9 @@ vec4 pearl(float H, float lit, vec2 g, vec2 at) {
   return vec4(min(mix(vec3(1.), vec3(.50) + .56 * ir, mix(.16, .92, sn * sn)), 1.), min(1. - exp(-lit * (.60 + .30 * sn + .50 * sp) * 1.35), .92));
 }`;
 const THREAD_KIND = /* glsl */ `else if (k == 15) { float y = abs(uv.y), run = .55 + .75 * smoothstep(.45, .75, N(vec2(uv.x * p.y - p.z, seed * .37)).r), core = exp(-y * y * 26.), halo = exp(-y * y * 4.5) * smoothstep(1., .6, y); a = min((core + halo * .42) * run, 1.); c = ramp(h * .55 + .45 * core * run); }`;
+const WISP_KIND = /* glsl */ `else if (k == 14) { float x = uv.x * p.y, y = uv.y + (N(vec2(x * .05 - p.z * .5, s.x)).r - .5) * 1.25, n = N(vec2(x * .11 - p.z, y * .30 + s.y)).r * .6 + N(vec2(x * .21 - p.z * 1.5, y * .55 + s.x)).g * .4, f = smoothstep(.36 - .10 * p.x, .68 + .10 * p.x, n);
+    float e = exp(-y * y * 3.6) * smoothstep(1., .62, abs(uv.y)), th = (exp(-pow((y - .22 * sin(x * .8 - p.z * 9.)) * mix(7., 4.6, p.x), 2.)) * .75 + exp(-pow((y + .26 * sin(x * .6 + 2. - p.z * 7.)) * mix(9., 5.2, p.x), 2.)) * .5) * mix(1., .66, p.x);
+    a = clamp(e * (.18 + .95 * f) + th * e * .9, 0., 1.); c = ramp(h * (.28 + .75 * n) + th * .36 * h); }`;
 const PEARL_KIND = /* glsl */ `else if (k == 19) { float b = max(0., 1. - uv.y * uv.y), H = b * b; vec4 l = pearl(H * h, H * alpha, slope(H * h, at), at); c = l.rgb; a = l.a / max(alpha, .001); }`;
 
 /**
@@ -56,9 +60,7 @@ const SHAPES = /* glsl */ `
     float I = exp(-y * y * 3.2) * smoothstep(1., .55, abs(y)) * (.46 + .50 * ca); a = clamp(I * 1.15, 0., 1.) * smoothstep(0., .40, x) * smoothstep(1., .90, x); c = ramp(.30 + .25 * h + .50 * I); }
   else if (k == 13) { float x = uv.x * p.y, y = uv.y, n = N(vec2(x * .045 - p.z, .3 + s.y + y * .05)).r * .6 + N(vec2(x * .10 + p.z * 1.4, .7 + s.x - y * .07)).g * .4, q = y + (n - .5) * .35, e = exp(-q * q * 4.2) * smoothstep(1., .55, abs(y));
     float en = p.x > 0. ? smoothstep(0., p.x, uv.x) * smoothstep(1., 1. - p.x, uv.x) : 1.; a = e * en * (.55 + .75 * smoothstep(.3, .7, n)); c = ramp(h * (.80 + .35 * e)); }
-  else if (k == 14) { float x = uv.x * p.y, y = uv.y + (N(vec2(x * .05 - p.z * .5, s.x)).r - .5) * 1.25, n = N(vec2(x * .11 - p.z, y * .30 + s.y)).r * .6 + N(vec2(x * .21 - p.z * 1.5, y * .55 + s.x)).g * .4, f = smoothstep(.36 - .10 * p.x, .68 + .10 * p.x, n);
-    float e = exp(-y * y * 3.6) * smoothstep(1., .62, abs(uv.y)), th = (exp(-pow((y - .22 * sin(x * .8 - p.z * 9.)) * mix(7., 4.6, p.x), 2.)) * .75 + exp(-pow((y + .26 * sin(x * .6 + 2. - p.z * 7.)) * mix(9., 5.2, p.x), 2.)) * .5) * mix(1., .66, p.x);
-    a = clamp(e * (.18 + .95 * f) + th * e * .9, 0., 1.); c = ramp(h * (.28 + .75 * n) + th * .36 * h); }
+  ${WISP_KIND}
   ${THREAD_KIND}
   ${PEARL_KIND}
   else if (k == 20) { float x = uv.x * p.y, y = uv.y; vec2 w = vec2(N(vec2(x * .10 - p.z, y * .14 + s.y)).r, N(vec2(x * .10 + .4, y * .14 - p.z * .6 + s.x)).r) - .5; float n = N(vec2(x * .11 - p.z * 1.3, y * .17) + w * .22 + s).r, H = exp(-y * y * 2.6) * smoothstep(1., .6, abs(y)) * smoothstep(.16, .84, n + w.y * .3);
@@ -74,9 +76,10 @@ const SHAPES = /* glsl */ `
   else if (k == 18) { float an = atan(uv.y, uv.x), w = .6 * sin(an * 3. + seed * 40. + p.z) + .4 * sin(an * 5. - seed * 70. - p.z * 1.4), q = (d * 2. - p.x - w * .03) / p.y; a = exp(-q * q) * smoothstep(1., .82, d); c = ramp(h); }`;
 
 export const TRIBE_FUEL: Fuel = { ramp: SETS.gold, dark: 'vec3(0.)', ramps: RAMPS, own: SHAPES, head: PEARL_LIGHT };
-/** What crosses OVER the cards: threads, clear bodies, glows and sparks, never on an Attack or Health number. */
+/** What crosses OVER the cards: threads, wisps, clear bodies, glows and sparks, never on an Attack or Health number. */
 export const MOST_NUMBERS = 32;
 export const OVER_FUEL: Fuel = { ramp: SETS.gold, dark: 'vec3(0.)', ramps: RAMPS, own: `
+  ${WISP_KIND}
   ${THREAD_KIND}
   ${PEARL_KIND}`, head: PEARL_LIGHT, holes: MOST_NUMBERS };
 

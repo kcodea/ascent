@@ -712,6 +712,22 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1211.test.ts', 'packages/content/src/cascadesRoster.test.ts'], lastVerifiedAt: '2026-12-11' },
   },
   {
+    id: 'R-BALANCE-1223-01',
+    title: 'The 2026-12-23 Season 1 balance pass',
+    statement: 'Doubletap Brewer is a 4/3. Coinfire is a 3/6: every 6 Gold spent, your Dwarves gain +2/+2 (Gilded +4/+4). Gangplank is a 4/5: a card added to your hand gives a random friendly Dwarf +3/+2 (Gilded +6/+4). Recruiter is a 4/6. Young Thane is a 5/5. In Season 1: Pourman is a 3/4, Sailsey a 2/5, Piggy a 2/3, and Demon Horse is a Demon and a Beast. '
+      + 'Soulminer is an aimed Shout: cast 2 Rubies (Gilded 4) on the friendly minion you pick, then every Ruby buff on that minion\'s neighbours moves onto it. Never itself. A Shout replayed with no pick takes a random other friendly minion. In a fight only the Rubies are cast.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'look at the planner - i just commited season 1 changes. please bake them' },
+      { kind: 'owner-chat', ref: 'The season planner, Soulminer card note, 2026-12-23', quote: 'this should be a target minion, so it targets a minion when played' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/dwarves.ts, set5/dwarves.ts, set6/dwarves.ts, set6/demons.ts, set6/kobolds.ts; packages/sim/src/recruit.ts battlecryRubiesTargetStealAdjacent; packages/core/src/effects/factories.ts battlecryRubiesTargetStealAdjacent' },
+    ],
+    contentIds: ['dw_brewer', 'dw_coinfire', 'dw_gangplank', 'dw_recruiter', 'dw_youngthane', 's6_dw3_pourman', 's6_dw3_salezarsails', 's6_dw_piggy', 's6_dm_hungerling', 's6_k_soulminer'],
+    currentBehaviour: 'Conforms since 2026-12-23. The planner card for Gangplank and Coinfire still printed the old Gilded numbers; the game doubles the new ones. Demon Horse keeps Gilded +6/+6 (double its +3/+3): the planner text +8/+8 was the number from its old +4/+4.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts', 'packages/sim/src/season1Dwarves.test.ts', 'packages/sim/src/season1Demons.test.ts', 'packages/sim/src/set2Dwarves.test.ts', 'packages/sim/src/gangplankAnyCard.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-BALANCE-1211-02',
     title: 'Runic Beetle gives Flurry and +3 Attack again',
     statement: 'In every set that sells it. Runic Beetle: "Choose One: give a friendly Beast Rise and +2/+1, or Flurry and +3 Attack." Gilded: Rise and +4/+2, or Flurry and +6 Attack. The second option no longer adds an Echo.',

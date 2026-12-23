@@ -43,7 +43,7 @@ export const SET5_DWARVES: CardDef[] = [
     tribe: 'dwarf',
     tier: 4,
     attack: 4,
-    health: 4,
+    health: 6, // was 4 (owner planner 2026-12-23)
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'enlistment' } }],
     text: '**Equip Enlistment (2):** get a random **Dwarf**.',
@@ -57,7 +57,7 @@ export const SET5_DWARVES: CardDef[] = [
     tribe: 'dwarf',
     tier: 4,
     attack: 5,
-    health: 4,
+    health: 5, // was 4 (owner planner 2026-12-23)
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'buffed', count: 15 }, reward: { kind: 'evolve', into: 'dw_warthane' } },

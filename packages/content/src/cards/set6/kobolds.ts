@@ -108,8 +108,9 @@ export const SEASON1_KOBOLDS_NEW: readonly CardDef[] = [
     goldenText: 'When a friendly minion takes damage, cast **2 permanent Rubies** on it and this.',
   },
   {
-    // SOULMINER (owner planner 2026-12-21, planner n_mxtwch5aa6ekt): Shout, 2 Rubies on itself, then Ruby Transfer's steal
-    // off its board neighbours (`battlecryRubiesSelfStealAdjacent`). Gilded: 4 Rubies, the same steal.
+    // SOULMINER (owner planner 2026-12-21, planner n_mxtwch5aa6ekt): Shout, 2 Rubies, then Ruby Transfer's steal off
+    // the adjacent minions. AIMED since 2026-12-23 (owner planner: "this should be a target minion, so it targets a minion
+    // when played"; it was itself): the Rubies and the steal land on the minion you pick. Gilded: 4 Rubies, the same steal.
     id: 's6_k_soulminer',
     name: 'Soulminer',
     tribe: 'kobold',
@@ -117,8 +118,9 @@ export const SEASON1_KOBOLDS_NEW: readonly CardDef[] = [
     attack: 1,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onPlay', do: 'battlecryRubiesSelfStealAdjacent', params: { count: 2 } }],
-    text: '**Shout:** cast **2 Rubies** on this and transfer **Rubies** from adjacent minions.',
-    goldenText: '**Shout:** cast **4 Rubies** on this and transfer **Rubies** from adjacent minions.',
+    target: 'friendly',
+    effects: [{ on: 'onPlay', do: 'battlecryRubiesTargetStealAdjacent', params: { count: 2 } }],
+    text: '**Shout:** cast **2 Rubies** on a friendly minion, and transfer **Rubies** from adjacent minions to it.',
+    goldenText: '**Shout:** cast **4 Rubies** on a friendly minion, and transfer **Rubies** from adjacent minions to it.',
   },
 ];

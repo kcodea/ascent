@@ -13196,9 +13196,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
+            "attack": 2,
             "every": 6,
-            "health": 1
+            "health": 2
           }
         }
       }
@@ -13461,7 +13461,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 2,
+            "attack": 3,
             "health": 2
           }
         }
@@ -48258,7 +48258,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "tier": 3,
     "tribes": [
-      "demon"
+      "demon",
+      "beast"
     ],
     "keywords": [
       "RL"
@@ -50079,7 +50080,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "effects": [
       {
-        "kind": "battlecryRubiesSelfStealAdjacent",
+        "kind": "battlecryRubiesTargetStealAdjacent",
         "amount": {
           "kind": "const",
           "plain": {

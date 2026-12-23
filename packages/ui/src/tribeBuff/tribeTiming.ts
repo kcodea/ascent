@@ -7,6 +7,7 @@
  */
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
+import { isWhipGiver } from '../spinWhip/whipTiming';
 
 export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge';
 
@@ -27,7 +28,7 @@ export const TRIAL_LOOK: Partial<Record<Tribe, TribeLook>> = {};
  *  a Paragon; one an effect turned into every type (Anomaly Reactor, Rune of Unity) keeps its own tribe's look. */
 export function lookOf(cardId: string | null | undefined): TribeLook | null {
   const def = cardId ? CARD_INDEX[cardId] : undefined;
-  if (!def || def.spell || def.ruby) return null;
+  if (!def || def.spell || def.ruby || isWhipGiver(def.id)) return null; // Spinetail's buff is his Spin Whip (R-SPINETAIL-WHIP-01)
   if (def.universalTribe) return 'paragon';
   return (import.meta.env?.DEV ? TRIAL_LOOK[def.tribe] : undefined) ?? CARD_LOOK[def.id] ?? TRIBE_LOOK[def.tribe] ?? null;
 }

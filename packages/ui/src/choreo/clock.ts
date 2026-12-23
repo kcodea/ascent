@@ -1,3 +1,4 @@
+import { whipHoldMs } from '../spinWhip/whipTiming';
 import type { Moment } from './compile';
 import { RESULT_TYPES } from '../combatBeats';
 import { getLungeConfig } from '../lungeConfig';
@@ -84,6 +85,9 @@ export function holdMs(next: Moment, shown: Moment | undefined, combatSpeed: num
   if (hand != null) return hand;
   const quest = questHoldMs(next, shown, spd);
   if (quest != null) return quest;
+  // A SPIN WHIP's moments follow its needles (R-SPINETAIL-WHIP-01), and never wait longer than they would have.
+  const whip = whipHoldMs(next, shown, spd);
+  if (whip != null) return Math.min(whip, baseHoldMs(next, shown, combatSpeed));
   // SYLUS'S REPEAT (R-SYLUS-ECHO-AGAIN-01): the Echo goes off again exactly as the ring closes, whatever kind of beat that is.
   if (shown?.kind === 'echoAgain') return ECHO_AGAIN.payout / spd;
   const base = baseHoldMs(next, shown, combatSpeed);

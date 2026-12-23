@@ -50,6 +50,7 @@ import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
+import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
@@ -2261,6 +2262,13 @@ export const sfx = {
     if (now - lastDawnclawCallAt < 60) return null;
     lastDawnclawCallAt = now;
     const voices = WRAP_MIX.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** Boot: Spinetail's Spin Whip, decoded before the first one. A phone does it when he is in play. */
+  warmSpinWhip: (): void => { if (!LITE_ART) for (const c of WHIP_CLIPS) loadSample(c); },
+  /** One fire of Spinetail's Shout (R-SPINETAIL-WHIP-01): arrows as the needles leave, a thump as each lands, soft puffs and a pulse as they burst. */
+  spinWhip: (cues: readonly WhipCue[], speed = 1): SfxHandle | null => {
+    const voices = cues.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** Boot: Jensen & Fi's dynamite, decoded before the first one is thrown. A phone does it when they are in play. */

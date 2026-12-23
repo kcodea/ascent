@@ -44,6 +44,7 @@ import { isTouchDevice, touchText } from './touchInput';
 import { TOUCH_UI_LABEL, TOUCH_UI_SIZES, setTouchUiSize, touchUi, type TouchUiSize } from './touchUi';
 import { PHONE_DIAG_FLAGS, PHONE_GPU, activeDiagLabel, saveDiagFlags, storedDiagFlags, type PhoneDiagFlags } from './phoneDiag';
 import { usePartyHome } from './partyHome/partyHomeFlag';
+import { watchIntro } from './introFilm';
 
 /** The app shell's version of the page (party home prototype, DEV only; lazy and null in production, like the top nav). */
 const PhSettings = lazy(() => import('./partyHome/pages/PhSettings').then((m) => ({ default: m.PhSettings })));
@@ -400,6 +401,12 @@ export function SettingsPanel() {
               danger={confirmQuit}
               onPress={() => { if (!confirmQuit) { setConfirmQuit(true); return; } quitGame(); }}
             />
+          </>
+        )}
+        {onTitle && (
+          <>
+            <div className="escsec">Intro</div>
+            <ActionButton label="Watch intro" note="Plays the opening film again." onPress={() => { sfx.pulse(); watchIntro(); }} />
           </>
         )}
         <div className="escsec">Account</div>

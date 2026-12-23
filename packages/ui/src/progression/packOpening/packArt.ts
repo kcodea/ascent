@@ -52,6 +52,7 @@ export const STYLE_PACKS: readonly { id: string; file: string; name: string }[] 
   { id: 'themed-watercolor', file: 'watercolor', name: 'Watercolor Pack' }, // owner 2026-12-06: "here is the watercolor card pack art"
   { id: 'themed-chibi', file: 'chibi', name: 'Chibi Pack' }, // owner 2026-12-07: "here is the pack zip" (wrapper + hand-made shine mask)
   { id: 'themed-32bit', file: 'thirtytwobit', name: '32 Bit Pack' }, // owner 2026-12-12: "heres the pack art" (shine mask and relief map generated)
+  { id: 'themed-holiday', file: 'holiday', name: 'Holiday Pack' }, // owner 2026-12-22, wrapper + hand-made shine mask
 ];
 
 /**

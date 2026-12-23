@@ -178,6 +178,7 @@ import { PackShopIntro } from './progression/PackShopIntroPopup';
 import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
 import { whenEntered } from './entered';
+import { IntroFilm } from './IntroFilmPlayer';
 import { LiveGames } from './live/LiveGames';
 import { LiveJoining, LiveWatchBar } from './live/LiveWatchBar';
 import { LiveTheater } from './live/LiveTheater';
@@ -870,6 +871,8 @@ export function Game() {
       {PhSteady && (shellMenus || inGamePage || (partyHomeOn && heroPicking)) && <PhSteady steady over={inGamePage} />}
       {PhSteadyNav && PhGuard && shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}
       <Title onSettings={openSettings} />
+      {/* THE INTRO FILM (R-INTRO-FILM-01): once, on a new player's way in, and from Settings. Self-gates; over everything. */}
+      <IntroFilm />
       {/* THE RANKED GATE (owner 2026-10-12): "Yes, let's go." slams two doors shut over the mode picker and opens
           them on hero select. Mounted here, after the Title and the picker, because it must outlive the Title:
           the swap happens behind the shut doors. Renders nothing between gates. */}

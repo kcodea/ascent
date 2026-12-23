@@ -1338,7 +1338,7 @@ export function StatusBar() {
                 judge the price without knowing what you're buying. Rendered from the same live view the shop
                 uses, so its printed value is the real one. */}
             {hunchPreview && hunchTip && createPortal(
-              <div className="cardref" ref={hunchPopRef} style={{ left: hunchTip.left, top: hunchTip.top }}>
+              <div className="cardref offbook" ref={hunchPopRef} style={{ left: hunchTip.left, top: hunchTip.top }}>
                 <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${hunchTip.origin} center` }}>
                   <Card card={hunchPreview} forceFull plated />
                 </div></div>

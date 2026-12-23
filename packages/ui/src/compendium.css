@@ -75,7 +75,7 @@
 /* The hover previews (a card's related cards, a rune's granted cards) portal to <body> at z 460 — UNDER the book
    overlay's 480, so inside the Compendium they rendered invisibly behind the tome (owner report 2026-09-18). Lift them
    over the book while it is open; still under the Inspect overlay (500), which must keep covering everything. */
-body:has(.book-ov) .cardref { z-index: 490; }
+body:has(.book-ov) .cardref:not(.offbook) { z-index: 490; }
 
 /* ── The shared control grammar ───────────────────────────────────────────────────────────────────────────────── */
 /* A Gem pill: every button in the header and the tier row. */

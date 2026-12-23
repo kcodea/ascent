@@ -151,7 +151,7 @@ import { CROWN_FRAMES } from './rebirthCrown';
 import { colourTerms } from './termColour';
 import { KeywordDefs } from './KeywordDefs';
 import { refPopupLeft } from './refPreviewPlacement';
-import { useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
+import { offBook, offBookClass, useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { detectCardKeywords } from './detectCardKeywords';
 import { Icon } from './Icon';
 import { MenuMedal } from './menuIcons';
@@ -998,7 +998,7 @@ export const Card = memo(function Card({
       const flip = left < r.left;
       const estH = cardW * 1.5550; // plate aspect (800×1244) — clamp so it stays on-screen
       const top = Math.max(6, Math.min(r.top, vp.h - estH - 6));
-      setRefPos({ left, top, origin: flip ? 'right' : 'left', anchorLeft: r.left, anchorRight: r.right, prefTop: r.top });
+      setRefPos({ left, top, origin: flip ? 'right' : 'left', anchorLeft: r.left, anchorRight: r.right, prefTop: r.top, offBook: offBook(el) });
     }), showText ? 250 : 100);
   };
   const hideRefTip = (): void => {
@@ -1608,7 +1608,7 @@ export const Card = memo(function Card({
           Safe for `.card.plated`'s `isolation: isolate` — the popup is portalled to <body>, so it's never
           the element a combat lunge is transforming. */}
       {refPos && hasPopup && createPortal(
-        <div className="cardref" ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
+        <div className={`cardref${offBookClass(refPos)}`} ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
           <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${refPos.origin} center` } as CSSProperties}>
             {/* When the reveal opens LEFT (flipped, origin 'right'), the cards sit nearest the hovered tile and
                 the defs go on the far (outward) side, so the column never laps back over the source. Opening

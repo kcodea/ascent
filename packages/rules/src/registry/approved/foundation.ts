@@ -18003,16 +18003,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'slides to the next, and its colour washes once over the page. Another '
       + 'parchment switches; the open one, a press outside, Esc or the key closes. It has tier filters, Gilded, and one search that '
       + 'looks through every card and rune of the game. Runes are split Basic and Epic, with a tribe filter. Full Compendium opens the '
-      + 'full page over the game, for that opening only. A touch screen, and a view only the full page has (a guide being edited), get the full page.',
+      + 'full page over the game, for that opening only. A touch screen, and a view only the full page has (a guide being edited), get the full page. '
+      + 'It names the location of the game above its title, on every page. It is over everything in the game: the popup of a card '
+      + 'hovered outside it stays under it, and only its own cards show their popup over it.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'can we make it so that there are 2 versions of the compendium? one from the main menu view and another that is like an overlay that is more minimal and easier to navigate while in game etc? this is the version that should launch from the scrolls as well' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24, on the first look (a box, parchments leaning out)', quote: "the side compendium and how the parchments move when you click on one of the tribes etc. it doesn't fit the vibe and isn't particularly clean either" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, with a screenshot', quote: 'the compendium should say the location name here somewhere so spectators know etc' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, with a card popup of the board drawn over the Compendium', quote: 'it should also go on top of any player mouseover etc' },
       { kind: 'code', ref: 'packages/ui/src/quickBook/QuickBook.tsx; packages/ui/src/quickBook/quickBookModel.ts; packages/ui/src/MinionBook.tsx; packages/ui/src/store.ts (bookFull, expandBook)' },
     ],
     currentBehaviour: 'Built 2026-11-24; its look and motion were remade the same day. The owner has not approved the new look yet.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/quickBook/quickBook.test.tsx', 'packages/ui/src/partyHome/pages/phInfoPages.test.tsx'], lastVerifiedAt: '2026-11-24' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/quickBook/quickBook.test.tsx', 'packages/ui/src/partyHome/pages/phInfoPages.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-GOODLUCK-STAR-01',

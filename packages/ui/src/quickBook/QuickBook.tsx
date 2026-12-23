@@ -10,14 +10,14 @@
  */
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { duosPoolFor, EPIC_RUNES, poolFor, RUNES, SETS, type SetId } from '@game/content';
+import { duosPoolFor, EPIC_RUNES, poolFor, RUNES, setPlaceName, SETS, type SetId } from '@game/content';
 import { runTribesForSeed } from '@game/sim';
 import { GameScroll } from '../GameScroll';
 import { LazyCell, LazyRootProvider } from '../bookLazy';
 import { BookCardCell, CAT_META, makeSearchMatcher, poolIds } from '../MinionBook';
 import { keyLabelOf } from '../keybinds/keybinds';
 import { PosterSheet } from '../locationReveal/LocationPosters';
-import { isTribePoster, locationArt, locationOfSet, type LocationDef } from '../locationReveal/locations';
+import { isTribePoster, locationArt, locationName, locationOfSet, type LocationDef } from '../locationReveal/locations';
 import { pendingLocation, pendingSetId, pendingTribes } from '../locationReveal/pendingLocation';
 import { RuneCard } from '../RuneCard';
 import { openRuneInspect } from '../runeInspectStore';
@@ -90,7 +90,7 @@ export function QuickBook(): JSX.Element {
   const q = useDeferredValue(search);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   useEffect(() => { lastTab = picked; }, [picked]);
-  // Hover previews portal to <body>: they lift over this layer while it is up. Going, it leaves a picture of itself that fades (the
+  // Hover previews of ITS cards portal to <body> and lift over this layer; one from the game stays under it (`offBook`). Going, it leaves a picture of itself that fades (the
   // book is unmounted at once, whatever closed it).
   const box = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
@@ -171,6 +171,7 @@ export function QuickBook(): JSX.Element {
         <div className="qb-wash" key={`wash-${page}`} />
       </div>
       <section className="qb-panel">
+        <div className="qb-where">{scope.location ? locationName(scope.location) : setPlaceName(SETS[scope.setId])}</div>
         <header className="qb-head">
           <div className="qb-title" key={page}>
             <h2>{label}</h2>

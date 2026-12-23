@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 /** THE QUICK COMPENDIUM (R-COMPENDIUM-QUICK-01). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act } from 'react';
 import type { CardDef, Tribe } from '@game/core';
 import { poolFor, type SetId } from '@game/content';
 import { mount, type Mounted } from '../renderedText.mount';
 import { useGame } from '../store';
 import { MinionBook } from '../MinionBook';
+import { offBook, offBookClass } from '../useFitRefPopup';
 import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { matchesTab, quickTabs, runeFits, runeOnPage } from './quickBookModel';
 
@@ -64,6 +67,23 @@ describe('the overlay', () => {
     expect(el.querySelector('.qb-rail .hs-poster.on')?.textContent).toBe('Beasts');
     expect(document.documentElement.hasAttribute('data-qb')).toBe(true);
     expect(el.querySelector('[title]')).toBeNull(); // R: no native tooltips
+  });
+  it('names the place the game is in, and keeps it on every page', async () => {
+    const el = await open();
+    expect(el.querySelector('.qb-where')?.textContent).toBe('The Outskirts');
+    press([...el.querySelectorAll('.qb-tab')].find((b) => b.textContent === 'Runes')!);
+    expect(el.querySelector('.qb-where')?.textContent).toBe('The Outskirts');
+  });
+  it('only its own cards show their popup over it: one hovered in the game stays under', async () => {
+    const el = await open();
+    const out = document.createElement('div');
+    expect(offBook(el.querySelector('.qb-scroll')!)).toBe(false);
+    expect(offBook(out)).toBe(true);
+    expect(offBookClass({ offBook: true })).toBe(' offbook');
+    for (const f of ['quickBook/quickBook.css', 'compendium.css', 'partyHome/pages/phCompendium.css']) {
+      const css = readFileSync(resolve(__dirname, '..', f), 'utf8');
+      expect(css, f).toMatch(/\.cardref:not\(\.offbook\) \{ z-index: 490; \}/);
+    }
   });
   it('another scroll switches, the same one closes, and the hover layer comes off with it', async () => {
     const el = await open();

@@ -731,6 +731,18 @@ function prefetchSamples(): void {
   });
 }
 
+/** Heard only on the way INTO a match: the location gate forming and breaking, and the hero pick's song and reveal. The
+ *  gate's other cues play again at the end of the match, and the ceremony's wooshes elsewhere, so those stay. */
+export const ENTRY_CLIPS: readonly string[] = ['gateform', 'gateshatter', 'ceremony/asiansong', 'ceremony/ceremonyrevealsound'];
+/** A phone's match is under way (R-PHONE-AUDIO-ENTRY-01): let go of the entry clips and of the lines of heroes this
+ *  scene does not need. A clip still sounding stays until the next scene. A play of a released clip decodes it again. */
+function releaseEntryClips(scene: PrewarmScene): void {
+  if (!clipIndex || !clipIndexModule) return;
+  for (const c of ENTRY_CLIPS) if (!clipLru.sounding(c)) { buffers.delete(c); reversedBuffers.delete(c); }
+  const needed = new Set(clipIndexModule.prewarmList(clipIndex, scene));
+  for (const c of clipNamesInBank()) if (c.startsWith('heroes/') && !needed.has(c) && !clipIndex.common.has(c)) clipLru.drop(c);
+}
+
 /** A scene asked for before the bank started (no context yet, or inside the post-Play delay). */
 let pendingScene: PrewarmScene | null = null;
 let prefetchStarted = false;
@@ -742,6 +754,10 @@ let prefetchStarted = false;
  */
 export function prewarmSfx(scene: PrewarmScene): number {
   if (!ctx || !prefetchStarted || !clipIndex || !clipIndexModule) { pendingScene = scene; return 0; }
+  if (LITE_ART) {
+    if (scene.underWay) releaseEntryClips(scene);
+    else for (const c of ENTRY_CLIPS) loadSample(c, PHONE_SFX_LANE); // back before the next match asks for them
+  }
   const list = clipIndexModule.prewarmList(clipIndex, scene, (c) => buffers.has(c) || loadingSamples.has(c));
   for (const c of list) loadSample(c, PHONE_SFX_LANE);
   return list.length;
@@ -2618,7 +2634,8 @@ export const sfx = {
       }
     });
   },
-  warmGate: (): void => { for (const clip of [...Object.values(GATE_CLIP), 'combatStart', 'gatehum', 'placelow']) loadSample(clip); }, // + the End Turn cue "Yes" plays, the hum, and the end-of-match tone
+  /** `entry` false: a match under way, where a phone has let go of the entry-only cues (R-PHONE-AUDIO-ENTRY-01). */
+  warmGate: (entry = true): void => { for (const clip of [...Object.values(GATE_CLIP), 'combatStart', 'gatehum', 'placelow']) if (entry || !LITE_ART || !ENTRY_CLIPS.includes(clip)) loadSample(clip); }, // + the End Turn cue "Yes" plays, the hum, and the end-of-match tone
   /**
    * THE PLACEMENT TONES (owner 2026-10-13): the sound of the result. 1st to 4th plays the gate's cinematic hit;
    * 5th to 8th his recorded tone (`audio/placelow.mp3`). One fader each. `delay` (ms) schedules on the audio

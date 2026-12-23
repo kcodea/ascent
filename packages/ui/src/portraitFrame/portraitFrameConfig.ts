@@ -1,3 +1,4 @@
+import { phoneAssetUrl } from '../phoneArt';
 import type { CSSProperties } from 'react';
 import type { TunerControl, TunerSpec } from '../tunerSchema';
 import SKIN_FRAME_GEOMETRY from './frameSkins.data.json';
@@ -91,7 +92,9 @@ const LIP = 0.9 / 0.86;
 const FRAME_URLS = import.meta.glob('../art/frames/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SKIN_FRAME_URLS = import.meta.glob('../art/frames/skins/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export function frameSrc(id: AnyFrameId): string | undefined {
-  return isSkinFrameId(id) ? SKIN_FRAME_URLS[`../art/frames/skins/${id}.webp`] : FRAME_URLS[`../art/frames/frame_${id}.webp`];
+  const key = isSkinFrameId(id) ? `../art/frames/skins/${id}.webp` : `../art/frames/frame_${id}.webp`;
+  const url = SKIN_FRAME_URLS[key] ?? FRAME_URLS[key];
+  return url && phoneAssetUrl(key, url);
 }
 
 /** The fit dials. `scale` multiplies the frame's measured size, `art` scales the portrait inside the disc, `dx` /

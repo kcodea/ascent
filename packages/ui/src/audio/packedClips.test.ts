@@ -54,6 +54,22 @@ describe('packed clips', () => {
     expect(s.bytes()).toBe(3 * 2000 + 8000);
   });
 
+  it('silence at either end costs nothing, and the clip keeps its length and timing (R-PHONE-AUDIO-TRIM-01)', () => {
+    const src = tone(40000, 0.8);
+    src.getChannelData(0).fill(0, 0, 5000);
+    src.getChannelData(0).fill(0.0004, 20000); // a tail 66 dB under the peak
+    const s = createPackedClips(fake);
+    s.set('woosh', src);
+    expect(s.bytes()).toBeLessThanOrEqual(15000 * 2);
+    expect(s.seconds('woosh')).toBeCloseTo(40000 / 48000, 6);
+    const out = s.get('woosh')!;
+    expect(out.length).toBe(40000);
+    const [a, b] = [src.getChannelData(0), out.getChannelData(0)];
+    let worst = 0;
+    for (let i = 0; i < 40000; i++) worst = Math.max(worst, Math.abs(a[i]! - b[i]!));
+    expect(worst).toBeLessThanOrEqual(0.0008); // nothing audible went, and nothing moved
+  });
+
   it('a clip bigger than the cap still plays, and a dropped clip leaves nothing behind', () => {
     const s = createPackedClips(fake, 100);
     s.set('long', tone(1000, 0.5));

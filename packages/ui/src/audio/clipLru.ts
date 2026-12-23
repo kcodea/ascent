@@ -48,6 +48,10 @@ export interface ClipLru<B> {
   playStarted(name: string): void;
   /** A play of this clip ended (or was stopped). */
   playEnded(name: string): void;
+  /** Let go of an on-demand clip now, unless it is sounding. True when it went. */
+  drop(name: string): boolean;
+  /** Is a play of this clip still sounding? */
+  sounding(name: string): boolean;
   /** Bytes of the on-demand clips held right now. */
   bytes(): number;
   /** On-demand clips held right now. */
@@ -105,6 +109,17 @@ export function createClipLru<B>(map: { set(name: string, buf: B): unknown; dele
       if (n > 0) playing.set(name, n);
       else { playing.delete(name); trim(); }
     },
+    drop(name) {
+      const b = held.get(name);
+      if (b === undefined || (playing.get(name) ?? 0) > 0) return false;
+      held.delete(name);
+      total -= b;
+      map.delete(name);
+      dropped++;
+      opts.onEvict?.(name);
+      return true;
+    },
+    sounding: (name) => (playing.get(name) ?? 0) > 0,
     bytes: () => total,
     size: () => held.size,
     evictions: () => dropped,

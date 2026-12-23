@@ -23,22 +23,36 @@ export interface ClipStore {
 }
 
 /** Built (float) copies a phone keeps ready: about 65 s of mono sound at 48 kHz. */
-export const PHONE_AUDIO_HOT_BYTES = 12 * 1024 * 1024;
+export const PHONE_AUDIO_HOT_BYTES = 6 * 1024 * 1024;
 
-export interface PackedChannel { data: Int16Array; peak: number }
+/** `data` starts `from` samples into the channel; everything outside it is silence (R-PHONE-AUDIO-TRIM-01). */
+export interface PackedChannel { data: Int16Array; peak: number; from: number }
+
+/** Quieter than this share of the clip's own peak (-60 dB) at either end of a clip is silence. */
+const SILENCE = 0.001;
+/** Ends shorter than this many samples together are not worth a second copy of the clip. */
+const MIN_TRIM = 2048;
 
 export function packChannel(src: Float32Array): PackedChannel {
   let peak = 0;
   for (let i = 0; i < src.length; i++) { const v = Math.abs(src[i]!); if (v > peak) peak = v; }
-  const data = new Int16Array(src.length);
-  if (peak > 0) { const k = 32767 / peak; for (let i = 0; i < src.length; i++) data[i] = src[i]! * k; } // stored whole: at most one step off, and far cheaper than rounding each sample
-  return { data, peak };
+  if (peak === 0) return { data: new Int16Array(0), peak, from: 0 };
+  let from = 0;
+  let to = src.length;
+  while (from < to && Math.abs(src[from]!) < peak * SILENCE) from++;
+  while (to > from && Math.abs(src[to - 1]!) < peak * SILENCE) to--;
+  if (src.length - (to - from) < MIN_TRIM) { from = 0; to = src.length; }
+  const data = new Int16Array(to - from);
+  const k = 32767 / peak;
+  for (let i = 0; i < data.length; i++) data[i] = src[from + i]! * k; // stored whole: at most one step off, and far cheaper than rounding each sample
+  return { data, peak, from };
 }
 
 export function unpackChannel(p: PackedChannel, out: Float32Array): void {
   const k = p.peak / 32767;
-  const { data } = p;
-  for (let i = 0; i < data.length; i++) out[i] = data[i]! * k;
+  const { data, from } = p;
+  out.fill(0);
+  for (let i = 0; i < data.length; i++) out[from + i] = data[i]! * k;
 }
 
 interface Packed { channels: PackedChannel[]; length: number; rate: number }
@@ -60,7 +74,7 @@ export function createPackedClips(make: (channels: number, length: number, rate:
   const hot = new Map<string, AudioBuffer>(); // insertion order = least recently played first
   let packedTotal = 0;
   let hotTotal = 0;
-  const sizeOf = (p: Packed): number => p.length * p.channels.length * 2;
+  const sizeOf = (p: Packed): number => p.channels.reduce((b, c) => b + c.data.byteLength, 0);
   const cool = (name: string): void => {
     const b = hot.get(name);
     if (b) { hot.delete(name); hotTotal -= audioBufferBytes(b); }

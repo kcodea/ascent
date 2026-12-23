@@ -22,7 +22,7 @@ describe('planPhoneArt', () => {
   const { manifest, assets: a, pub: p } = planPhoneArt(assets, pub, css);
 
   it('copies bundled art larger than its folder cap; leaves small files and uncapped folders alone', () => {
-    expect(manifest.assets).toEqual(['art/heroes/warden.webp', 'art/minions/whelp.webp', 'art/modes/lobby.webp']);
+    expect(manifest.assets).toEqual(['art/frames/frame_gold.webp', 'art/heroes/warden.webp', 'art/minions/whelp.webp', 'art/modes/lobby.webp']);
     expect(a.find((x) => x.key === 'art/minions/whelp.webp')!.cap).toBe(256);
     expect(a.find((x) => x.key === 'art/heroes/warden.webp')!.cap).toBe(384);
   });
@@ -38,7 +38,7 @@ describe('planPhoneArt', () => {
   });
 
   it('copies public art the UI switches per device; never a file a stylesheet names (except the board vars)', () => {
-    expect(manifest.public).toEqual(['frames/oval-beast.webp', 'playingboard.webp']);
+    expect(manifest.public).toEqual(['frames/oval-beast.webp', 'frames/title-logo.png', 'playingboard.webp']);
     expect(p.find((x) => x.key === 'playingboard.webp')!.cap).toBe(1920);
   });
 

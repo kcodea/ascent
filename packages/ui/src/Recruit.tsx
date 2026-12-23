@@ -273,6 +273,8 @@ import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx'
 import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
 import { planEotChannels, withDrawingInTime } from './chronosDraw/eotChannels';
 import { clearDeepBreaths, playDeepBreaths } from './hydraBreath/breathFx';
+import { isRedRake, shopRakeCasts } from './redRake/rakeCasts';
+import { playRedRake } from './redRake/rakeFx';
 import { feastEaters, feastMealOf, planFeasts, withDeepBreaths } from './hydraBreath/eotFeast';
 import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
@@ -352,6 +354,8 @@ import { ScreenContext, screenIdOf, useScreenSwapped, useSwapRef, useSwapState }
  *  Health badge takes to roll back up (owner 2026-10-13: down, a beat, then back up). */
 const SELF_DAMAGE_HOLD_MS = 450;
 const SELF_DAMAGE_ROLL_MS = 320;
+/** A Red Rake's cut in the Shop (R-FX-RED-RAKE-01): the Health stays down at least this long after the cut lands. */
+const RAKE_DIP_MS = 220;
 import { fodderGainHolds, type FodderGain } from './fx/fodderGains';
 import { applyFloatSpeed, getFloatConfig, splashImgSrc } from './floatConfig';
 import gsap from 'gsap';
@@ -6675,9 +6679,32 @@ export function Recruit() {
       const his = lands.flatMap((l) => { const ev = byKey.get(l.uid); return ev?.targetUid === uid ? [{ ev, at: l.at }] : []; });
       if (his.length > 1 && !expectingHorns(uid) && his.every((h) => tribeGift(h.ev))) expectHorns(uid, his.map((h) => Math.max(0, h.ev.attack) + Math.max(0, h.ev.health)), his[his.length - 1]!.at + TRIBE_LATEST_MS);
     }
+    // RED RAKE (R-FX-RED-RAKE-01): the hits a listed card deals together are ONE cast, from where it stands (or stood) to every
+    // minion it hit. Each Health goes down as its own cut lands, and comes back up when its +Health does.
+    const rakedAt = new Map<number, RunState['recruitBuffFx']>();
+    for (const land of lands) {
+      const ev = byKey.get(land.uid);
+      if (ev?.damage && isRedRake(ev.sourceCardId)) rakedAt.set(land.at, [...(rakedAt.get(land.at) ?? []), ev]);
+    }
+    for (const [at, hits] of rakedAt) for (const cast of shopRakeCasts(hits)) {
+      const end = (uid: string): BeatEnd => {
+        const unit = findEl(uid) as HTMLElement | null, gone = unit ? undefined : departedAtReplay.get(uid);
+        return { unit, slot: gone ? { cx: gone.x, cy: gone.y, w: gone.w } : null };
+      };
+      const fire = (): void => {
+        const got = playRedRake({ source: { unit: end(cast.source) }, targets: cast.hits.map((h) => end(h.targetUid)) });
+        cast.hits.forEach((ev, i) => {
+          const hit = got?.hits[i] ?? 0;
+          const dip = (): void => { holdStat(ev.targetUid, { health: ev.damage! }, { origin: 'cue', startAt: Math.max(got ? RAKE_DIP_MS : 0, mendAfterHit(ev) - hit), rollMs: SELF_DAMAGE_ROLL_MS }); };
+          if (hit <= 0) dip(); else shopFxLater(dip, hit);
+        });
+      };
+      if (at <= 0) fire(); else shopFxLater(fire, at);
+    }
     for (const land of lands) {
       const ev = byKey.get(land.uid);
       if (!ev) continue;
+      if (ev.damage && isRedRake(ev.sourceCardId)) continue; // its cast plays it, above
       const fire = (): void => {
         if (ev.damage) holdStat(ev.targetUid, { health: ev.damage }, { origin: 'cue', startAt: mendAfterHit(ev), rollMs: SELF_DAMAGE_ROLL_MS });
         fireOne(ev);

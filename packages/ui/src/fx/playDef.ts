@@ -696,8 +696,19 @@ export function anchorsOffscreen(a: FxAnchors, w: number, h: number, margin = 40
  */
 export function withCamera(anchors: FxAnchors): FxAnchors {
   if (anchors.camera || typeof window === 'undefined') return anchors;
-  return { ...anchors, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } };
+  // Reading innerWidth lays the page out when anything has moved, so one reading serves the frame's effects
+  // (R-PERF-FX-READS-FIRST-01).
+  const frame = pixiFx.frameId?.();
+  if (frame === undefined || frame !== cameraFrame) {
+    camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    cameraFrame = frame;
+  }
+  return { ...anchors, camera: { ...camera } };
 }
+let camera = { x: 0, y: 0 };
+let cameraFrame: number | undefined;
+// The frame count stands still while no effect runs, so a resize must drop the reading itself.
+if (typeof window !== 'undefined') window.addEventListener?.('resize', () => { cameraFrame = undefined; });
 
 /** `retried` is internal: the one-shot guard on the aux-canvas wait below. Callers never pass it. */
 function playDefInner(

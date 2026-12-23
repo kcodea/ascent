@@ -25,6 +25,7 @@ import { warmCleanCut } from './cleanCut/cutFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
 import { warmDeepBreaths } from './hydraBreath/breathFx';
+import { warmRedRake } from './redRake/rakeFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -77,9 +78,10 @@ import { TutorialController } from './tutorial/TutorialController';
 import { CourseOutroHost } from './tutorial/CourseOutro';
 import { CrashLogReadout } from './CrashLogReadout';
 import { PerfLogReadout } from './PerfLogReadout';
-import { PHONE_BENCH_ON } from './perfLogFlag';
+import { FIGHT_BENCH_ON, PHONE_BENCH_ON } from './perfLogFlag';
 // The on-device auto-bench (R-PHONE-BENCH-01): fetched only with ?phonebench=1.
 const PhoneBenchCard = lazy(() => import('./PhoneBenchCard'));
+const FightBenchCard = lazy(() => import('./FightBenchCard')); // the same, with ?fightbench=1 (R-PHONE-FIGHT-BENCH-01)
 import { installPerfLog } from './phonePerfLog';
 import { CRASH_REPORT_TABLE, scheduleCrashReportUpload } from './crashReport';
 import { setErrorReportTransport } from './errorReport';
@@ -332,6 +334,7 @@ export function Game() {
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same
+    warmRedRake(); // Red Rake (damage to your own minions): its surface built, its shaders linked and its three sounds decoded
     warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
@@ -970,6 +973,7 @@ export function Game() {
       <CrashLogReadout />
       <PerfLogReadout />
       {PHONE_BENCH_ON && <Suspense fallback={null}><PhoneBenchCard /></Suspense>}
+      {FIGHT_BENCH_ON && <Suspense fallback={null}><FightBenchCard /></Suspense>}
       {/* First-launch welcome RETIRED as an auto-popup (owner 2026-08-17): the tutorial nudge now fires when a
           new player first hits Play (see Title's `onPlay` + tutorial prompt), not on load. */}
     </ErrorBoundary>

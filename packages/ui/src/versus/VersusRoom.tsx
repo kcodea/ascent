@@ -26,7 +26,8 @@ import { sfx } from '../sfx';
 import { useGame } from '../store';
 import { playDef } from '../fx/playDef';
 import arenaBlur from '../art/versus/arena-blur.webp';
-import { publicAssetCssUrl } from '../floatConfig';
+import { absoluteCssUrl } from '../floatConfig';
+import { publicArt } from '../phoneArt';
 import { displaySeconds } from './versusClock';
 import { VersusMatchStats } from './VersusMatchStats';
 import { freeVersusBotSlot, setVersusBotDisconnected, startVersusBot, stopVersusBot, useVersusBots } from './versusBot';
@@ -61,7 +62,7 @@ function useCountdown(iso: string | null | undefined): number {
 export const VS_ENTRANCE_MS = 1250;
 
 /** The card plate's wireframe (the plate coalesce's own mask, `frames/cardplate-wire.webp`): the open seat's silhouette. */
-const PLATE_WIRE = publicAssetCssUrl('frames/cardplate-wire.webp');
+const PLATE_WIRE = absoluteCssUrl(publicArt('frames/cardplate-wire.webp'));
 
 /**
  * ENTERING THE ROOM (owner 2026-10-21: "make this feel more exciting than simply an instantaneous ui/screen change",

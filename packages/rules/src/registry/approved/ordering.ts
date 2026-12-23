@@ -141,7 +141,8 @@ export const ORDERING_RULES: GameRule[] = [
       + 'budget when the pass is wide; a board-wide effect plays ONCE per pass, never on the card\x27s own melee strike, and '
       + 'leaves each victim its ordinary hit. Gasket: his own effect and its sound play on him at the Rally medallion '
       + 'pulse, he holds the wind-up a little longer so the damage lands on the sizzle in that sound, the board-wide burst '
-      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it.',
+      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it. '
+      + 'Since 2026-12-16 Gasket\x27s effect and burst are one fel fire roar per pass (R-FELFIRE-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -641,13 +642,167 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/critBeam.test.ts', 'packages/ui/src/fx/keywordOrigin.test.ts'], lastVerifiedAt: '2026-11-13' },
   },
   {
-    id: 'R-RUNE-SPIKE-FX-01',
-    title: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen throw fel spikes, and each hit lands as its spike connects',
+    id: 'R-FEL-SKEWER-01',
+    title: 'Fel Spikes throws a crystal that goes through the minion, and the damage lands with it',
     statement:
-      'The hits of these runes play the Fel Spikes effect. Each spike leaves the body the rune names: the summoned Imp '
-      + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire), the enemy that died '
-      + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy) and the minion that lost its Ward (Mirror Sheen). A body that already left '
-      + 'the board throws from where it stood. The spikes launch as the rune fires and the damage numbers land as they '
+      'Fel Spikes throws one fel crystal at each minion it hits. The crystal goes through the minion, its tip shows behind the card on the far side, and it shatters. The '
+      + 'struck card is pushed along the shot and held until then. The damage number lands with the hit, also when the '
+      + 'thrower died on its own attack. Both sides look the same, turned over.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the concept sheet', quote: 'i like skewer, branch off and build that too' },
+      { kind: 'owner-chat', ref: 'Owner scope change, 2026-12-17: Skewer is only for the Fel Spikes minion; the five runes get their own look' },
+      { kind: 'code', ref: 'packages/ui/src/fx/skewerDraw.ts; packages/ui/src/fx/primitives/skewer.ts; packages/ui/src/fx/primitives/knock.ts; packages/ui/src/fx/defs/fel-skewer.json; packages/ui/src/useCombatReplay.ts (impactReadMs, echoDeliveryLead)' },
+    ],
+    contentIds: ['dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer), combat only, as before. The runes, Backdraft and Gasket do not use it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/skewer.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-IMP-GRIN-01',
+    title: 'An Imp buff shows a burning purple grin on each Imp, and the stats go up as it sinks in',
+    statement:
+      'When something gives your Imps stats, a burning purple grin opens on each Imp on the board and sinks into the card, and the '
+      + 'number goes up at that moment. It replaces the ribbon. It plays in the Shop, at End of Turn and in combat, the same on '
+      + 'both sides. Another buff while the grin is up joins it and lands after the one before. A buff for all minions that '
+      + 'lands on an Imp keeps its ribbon. With no Imp on the board, a small Imp fades in beside the giver, takes the grin and the buff, and fades away. '
+      + 'It shows an Imp\'s numbers before and after the buff; a foe\'s Imp in combat shows no numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the second concept sheet (Wicked Grin, purple)', quote: 'We like the grin, go ahead and build that' },
+      { kind: 'code', ref: 'packages/ui/src/impGrin/grinDraw.ts; packages/ui/src/impGrin/grinFx.ts; packages/ui/src/choreo/impBuffs.ts; packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireBuffChain); packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['impscrap'],
+    currentBehaviour: 'From 2026-12-17 (feat/imp-wicked-grin). Cards in the hand keep the ribbon. The build without Imps and the joined landings are my reading, not the owner\'s words.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/impGrin/grin.test.ts', 'packages/ui/src/choreo/impBuffs.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-DRAGONFLAME-BREATH-01',
+    title: 'Dragonflame is one breath of white gold fire over each minion it buffs, and the stats go up as it passes',
+    statement:
+      'Each time Dragonflame buffs a minion, one short breath of white gold fire washes over that minion, from its own side of the '
+      + 'table toward the far side, and its stats go up as the fire passes. It plays for every cast, whoever cast it (you, a rune '
+      + 'or a minion), in the Shop, at End of Turn and in combat, the same on both sides. Two breaths on one minion in the same '
+      + 'moment follow each other.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Dragonflame concept page (concept L, Breath)', quote: 'Use breath for dragon flame, go ahead and build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the first ten concepts', quote: 'definitely the white gold color for this' },
+      { kind: 'code', ref: 'packages/ui/src/dragonBreath/breathDraw.ts; packages/ui/src/dragonBreath/breathFx.ts; packages/ui/src/fx/playDef.ts (playBreath)' },
+    ],
+    contentIds: ['sp_dragonflame'],
+    currentBehaviour: 'From 2026-12-17 (feat/dragonflame-breath). The numbers start at 200 ms at 1x. Hoardflame and other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragonBreath/breath.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-GROWTH-SEEDS-01',
+    title: 'Growth throws seeds from whatever cast it into the Attack and Health of every minion it buffs, and the stats go up as they land',
+    statement:
+      'Each time Growth is cast, glowing seeds leave whatever cast it: the spot where the player let go of the spell, the minion '
+      + 'that cast it, or the rune that cast it. Two seeds fly to every minion on the caster\'s side, one into its Attack and one '
+      + 'into its Health, and the stats go up as they land. It plays for every cast, in the Shop, at End of Turn and in combat, '
+      + 'the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Growth concept page (Seeds)', quote: 'Seeds is cool for growth' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on where the seeds start', quote: 'for a hand cast make it come from the players mouse when they release the spell? If it\'s like a Tara in combat, have it come from the Tara etc' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'Build the growth animation' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts; packages/ui/src/growthSeeds/seedFx.ts; packages/ui/src/fx/playDef.ts (playSeeds)' },
+    ],
+    contentIds: ['growth'],
+    currentBehaviour: 'From 2026-12-17 (feat/growth-seeds). The numbers start at 330 ms at 1x. Other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-GROWTH-SEEDS-02',
+    title: 'Growth cast more than once in one moment throws its seeds one cast after another, each with its own number',
+    statement:
+      'When one source casts Growth more than once in the same moment (Sparkscale beside Queen Morro, a Gilded caster), each '
+      + 'cast is its own throw of seeds, 300 ms after the one before at 1x, and every minion\'s stats go up once per throw, as '
+      + 'that throw lands. It is not shown as a multicast.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, after playing the Seeds branch', quote: 'sparkscale with morro probably needs a slight beat timing adjustment. they both fire immediately where id rather it be slightly separated' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts (SEED.again); packages/ui/src/useCombatReplay.ts (seedStepAt, seedStrikes); packages/ui/src/choreo/channels/buffCast.ts (count)' },
+    ],
+    contentIds: ['growth', 'd3_morro', 'd2_sparkscale'],
+    currentBehaviour: 'From 2026-12-18 (feat/waking-rift-starfall). Measured in combat at 1x, Sparkscale beside Queen Morro: numbers step at 350 ms and 648 ms; the seeds land at 330 ms and 630 ms.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts', 'packages/ui/src/choreo/channels/buffCast.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-UNDEAD-SOUL-EDGE-01',
+    title: 'The Undead Aura rising draws the Soul Edge on every Undead it reaches, and the Attack goes up as the blades meet',
+    statement:
+      'When the Undead Aura rises, two blades of teal soul light split at the far corner of each Undead it reaches and race '
+      + 'down both edges of the card. They meet at the Attack number with one sharp glint and a ring that pulses out from the '
+      + 'number, and the number goes up then. The blades replace the buff ribbon on those Undead. It plays in the Shop (your '
+      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged. '
+      + 'An Undead that was just played gets its blades too, on its own card in its slot, even while it is still sliding in. '
+      + 'Blades are never drawn where there is no card.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Undead Aura concept page (Soul Edge II)', quote: 'Soul edge 2 is cool build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, with a Shop screenshot of a just-played Deathswarmer', quote: 'the soul edge buff isnt on the minion played and it should be, please fix that' },
+      { kind: 'code', ref: 'packages/ui/src/soulEdge/edgeDraw.ts; packages/ui/src/soulEdge/edgeFx.ts; packages/ui/src/choreo/undeadAura.ts; packages/ui/src/Recruit.tsx (fireAuraWave, replayBuffFxEvents, the End-of-Turn presenter); packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireSelfBuffs, fireCombatAuraWave); packages/sim/src/recruit.ts (auraChanged undeadAura)' },
+    ],
+    contentIds: ['deathswarmer', 'karthus', 'forsakenweaver', 'watcher', 'u3_hierophant', 'u3_ending', 'lanternofsouls'],
+    currentBehaviour: 'From 2026-12-18 (feat/undead-soul-edge). The blades meet 260 ms after they start at 1x and the last light is gone at 660 ms. Combat logs no Aura event for most rises, so a rise is known by its source (choreo/undeadAura.ts: four minion effects, four rune names, Lantern of Souls); a new source of the Undead Aura must be added there. With no Undead on screen the old screen surge still plays for the player. At End of Turn the minion that raised the Aura keeps its own pulse and the Shop offers show no blades.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-WAKING-RIFT-STARFALL-01',
+    title: 'Waking Rift drops a blue star, then a gold star, on every minion it buffs, and the stats go up with the landings',
+    statement:
+      'Each time Waking Rift is cast, a blue rift star drops onto every minion on the caster\'s side and slams into the card, '
+      + 'one after another down the row. Then a bigger gold star drops on each for the second +5/+5. The stats start to go up as '
+      + 'the blue star lands and reach the full value with the gold one. It plays for every cast, in the Shop, at End of Turn '
+      + 'and in combat, the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Waking Rift concept page (Starfall)', quote: 'Startfall looks good, build that' },
+      { kind: 'code', ref: 'packages/ui/src/riftStars/starDraw.ts; packages/ui/src/riftStars/starFx.ts; packages/ui/src/fx/playDef.ts (playStarfall); packages/ui/src/fx/spellCastFx.ts (releaseCastFx)' },
+    ],
+    contentIds: ['sparkplug'],
+    currentBehaviour: 'From 2026-12-17 (feat/waking-rift-starfall). First landing at 180 ms at 1x, 40 ms per minion down the row, gold 300 ms after blue. In combat the effect starts with the buffs whichever the log puts first, the cast or its buffs.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/riftStars/stars.test.ts', 'packages/ui/src/fx/spellCastFx.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-ECHO-LAUNCH-02',
+    title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
+    statement:
+      'When an attacker triggers another minion\'s Echo as it winds up (Echohorn on Fel Spikes), the attacker holds still, '
+      + 'one announcement shows on the Echo\'s minion (the attacker\'s own Rally effect, or the stock skull when it has none), '
+      + 'and that minion throws one volley per trigger. A volley it throws later, as it dies, is thrown once, by its death. Every trigger of a swing looks the same: the signal, then the volley '
+      + '360 ms later, and the attacker does not flash again. The hit, the shake, '
+      + 'the number and the health change happen together, once, when the volley lands. The same on both sides and at '
+      + 'every combat speed.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report, 2026-12-17, Echohorn beside two Fel Spikes', quote: 'the damage instance like seems to come after with a second shake from fel spikes as well, something about it isnt super clean' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, after the first fix', quote: 'im still seeing the double trigger from echohorn, but the second shake is gone' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the same board with Sylus', quote: 'the first trigger of it is perfect, then the second double fires quickly' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (parkedVolleys, onWindupHeld, echoContactsRef, rallyLaunchDelayMs, midSwingRally); packages/ui/src/choreo/channels/float.ts (announcesItself); packages/ui/src/fx/defs/echohorn-target-sparkle.json' },
+    ],
+    contentIds: ['b2_echohorn', 'dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer). Before, the held swing went straight on to the damage and the volley landed about 330 ms after its own numbers, and the trigger showed a purple skull plus three rings.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/echohornVolley.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-RUNE-SPIKE-FX-01',
+    title: 'Pitchforks, Imp Legion, Hellfire and Wildfire throw their hits from the right body, and each lands as it connects',
+    statement:
+      'These four runes play the fel fire of R-FELFIRE-FX-01. Each throw leaves the body the rune names: the summoned Imp '
+      + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire) and the enemy that died '
+      + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy). A body that already left '
+      + 'the board throws from where it stood. The throws launch as the rune fires and the damage numbers land as they '
       + 'connect. A Hellfire volley that hits every enemy is one spray on one beat; a Hellfire attack waits '
       + 'with the Demon reared back until its volley lands, then the Demon strikes.',
     domain: 'ordering',
@@ -656,10 +811,60 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'for pitchforks and other similar runes/effects, use the fel spikes animation' },
       { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (tagRuneHit, runeVolley wave tag, trigger `from`); packages/core/src/effects/factories.ts (Imp Legion trigger); packages/ui/src/choreo/channels/runeHits.ts; packages/ui/src/useCombatReplay.ts (scheduleRuneSpikes, runeSpikeLead); packages/ui/src/choreo/score.ts (stock burst claim); packages/ui/src/choreo/bindings.json (rune_* damage)' },
     ],
-    contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire', 'rune_mirror_sheen'],
-    currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of the five deals damage in the Shop). '
-      + 'Pitchforks hits split apart by a reaction each get their own spike and beat. Seen in game headless for all five.',
+    contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire'],
+    currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of them deals damage in the Shop). '
+      + 'Pitchforks hits split apart by a reaction each get their own throw and beat. Fel fire since 2026-12-17. Mirror Sheen was the fifth until then, when it got its own effect (R-MIRROR-TENDRIL-FX-01). Seen in game headless for all of them.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-MIRROR-TENDRIL-FX-01',
+    title: 'Mirror Sheen: the broken Ward charges the rune, and the rune throws the glass at the enemy',
+    statement:
+      'When a minion loses its Ward under Rune of Mirror Sheen, the Ward breaks into its own glass, which floats in front '
+      + 'of that minion. The energy of the Ward flows into the rune, the rune holds it for a moment, then a tendril bursts '
+      + 'out of the slot of the rune, catches the glass and carries it into the enemy the rune picked. The damage number, '
+      + 'the Health, the shove and the flash all land together, 770 ms after the Ward breaks. The next beat waits for that '
+      + 'hit. Wards broken by one blow break together, share one charge and land together. A Ward that breaks while the '
+      + 'rune is charging joins that charge. It looks the same from either side. Only the timing changes, never a result.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the length of the charge', quote: 'm6 long is perfect' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-17, on where the glass waits', quote: 'i wanted the same shards from before floating on the layer IN FRONT' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, passing on feedback', quote: 'can we have some energy flow like into the rune first before the tendril bursts out? it needs a bit more time before it goes off' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardFlights.ts; packages/ui/src/choreo/mirrorOrder.ts; packages/ui/src/fx/wardClock.ts; packages/ui/src/fx/wardGlassDraw.ts; packages/ui/src/fx/primitives/wardGlass.ts; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['rune_mirror_sheen'],
+    currentBehaviour: 'From 2026-12-17, combat only (the rune does nothing in the Shop). One addition is NOT approved yet: for '
+      + 'one second after a burst the rune stays hot, and the next Ward skips the charge and lands in 320 ms. '
+      + 'HOT_RUNE_MS in wardClock.ts sets it, and 0 turns it off. A hit off a Ward broken by another hit of the rune starts '
+      + 'as that hit lands. There is no sound of its own yet, only the Ward break.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardGlass.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-FELFIRE-FX-01',
+    title: 'Demon fire attacks burn the target open, Gasket roars once per pass and Hellfire roars low, each landing with its damage',
+    statement:
+      'Backdraft throws one ember at each enemy it hits (two when Gilded): the card catches fire, burns open, and the fire '
+      + 'bursts out as its damage number shows. Tyrant (from the damaged Demon), Pitchforks, Imp Legion and Wildfire use the '
+      + 'same attack, from the body R-RUNE-SPIKE-FX-01 names. Hellfire sends one short, low roar from the Demon that attacked '
+      + 'or died to every enemy, behind the cards, with nothing drawn in first. Gasket\x27s Rally is ONE attack per pass: air and embers are drawn out of every '
+      + 'minion the pass will hit, on both sides, into Gasket, it goes quiet for a moment, then one roar goes out and reaches '
+      + 'every victim as the damage shows. Each Gilded pass has its own roar. A spared Demon has nothing drawn in from it and '
+      + 'no fire lands on it: the fire passes behind it. A pass told in pieces still roars once. Damage numbers stay on top of the fire. Gasket keeps its sound, its '
+      + 'hold and the breath after each pass. All look the same on either side of the board, follow the combat speed, and '
+      + 'leave nothing behind after a Skip, a seek or the end of the fight. Presentation only.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16, pick from the four fel fire concepts', quote: 'fel green fits demon. can we use burnthrough for the backdraft minion, and backdraft for gasket\x27s attack?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, approving the same fire for the other Demon attacks', quote: 'pitchforks gets backdraft, make a new effect for mirror sheen' },
+      { kind: 'code', ref: 'packages/ui/src/felFire (fireMesh, felFireDraw, felFireFx); packages/ui/src/choreo/bindings.ts (scene); packages/ui/src/choreo/channels/windupWaves.ts scenePassOf; packages/ui/src/choreo/score.ts (pass fan-out); packages/ui/src/useCombatReplay.ts (runeSpikeLead, scheduleRuneSpikes, the beat clock, onRallyPulse)' },
+    ],
+    contentIds: ['dm_backdraft', 'dm_gasket', 'dm_hellfiretyrant', 'rune_pitchforks', 'rune_imp_legion', 'rune_wildfire', 'rune_hellfire'],
+    currentBehaviour: 'Conforms as of 2026-12-17. Replaces the fel spike on Backdraft and the four runes, and the `gasket` and `gasket-burst` pictures on Gasket. '
+      + 'Tyrant had no attack effect before. Combat only. Above 8x speed nothing is drawn.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/felFire/felFire.test.ts', 'packages/ui/src/choreo/score.test.ts', 'packages/ui/src/choreo/bindings.test.ts', 'packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-FX-TAUNT-GIVEN-01',
@@ -891,5 +1096,738 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     currentBehaviour: "Fixed 2026-11-30. Before, every foe summoned mid-fight replayed the opening arrival when its summon beat ended (it sank to nothing, jumped 64 px and bounced back in), so an enemy Griff looked summoned twice.",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/enemyArriveOnce.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: 'R-GANGPLANK-LANDHO-01',
+    title: 'Gangplank\'s buff is Land Ho: light from his spyglass finds the Dwarf, and the card goes white hot on the hit',
+    statement:
+      'Each time Gangplank buffs a Dwarf, a wink of light shows on his spyglass, a pool of gold light slides along the row to that Dwarf, '
+      + 'and a lens closes on the card\'s rim. On the hit the whole card goes white hot for a moment, with no sparks or star on its art, '
+      + 'while two rings, a crown of shards and a few flecks push out across the table from under it. The rings, arcs and shards are '
+      + 'drawn under the cards, so no stat badge is covered. The number changes on the hit. It plays in place of the stock Dwarf tendril, '
+      + 'once per Dwarf buffed, in the Shop, at Start of Turn, at End of Turn and in combat, the same on both sides, and it is gone '
+      + 'within about a second. Both ends ride their cards, so it stays on them as they move. It has a sound for the light and one on the hit, and several Dwarves buffed at once ring once. With no other Dwarf to buff, nothing plays.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Gangplank concept sheet', quote: 'land ho is the best. can you add a bit more oomph to the landing?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, same message', quote: 'i dont like the inner sparks. id rather the subject light up like white hot for a moment' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, picking from the five Land Ho variations', quote: 'lets do A in dwarf gold' },
+      { kind: 'code', ref: 'packages/ui/src/fx/landHoDraw.ts; packages/ui/src/fx/primitives/landHo.ts; packages/ui/src/fx/defs/gangplank-land-ho.json; packages/ui/src/choreo/bindings.ts (inShop, shopSourceBuffDefFor); packages/ui/src/buffFxRender.ts (fireBuffFx)' },
+    ],
+    contentIds: ['dw_gangplank'],
+    currentBehaviour:
+      'From 2026-12-17 (feat/gangplank-land-ho). PARTIAL: the drawing, the binding, the Shop swap and the Shop number hold are pinned by the test. '
+      + 'Combat uses the route every source card\'s own buff effect already takes (fireBuffCasts), which the test does not drive, and the owner has not yet '
+      + 'watched combat in the game. Its sweep sound is the stock gold buff trail\'s and its hit is the Ancient of Fortune hit clip. Gilded Gangplank plays the same effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/landHo.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-MILESTONE-LOCKIN-01',
+    title: 'A stat milestone is Lock In: the medallion lifts off, turns over, its new parts lock on, and it slaps back down',
+    statement:
+      'When the Attack or Health number a player sees reaches a milestone, that medallion lifts off its minion, turns over once to the bare new ring, '
+      + 'the new version\'s own parts fly in and lock on, and it slaps back into its seat at its own size with one quick bounce, and from the slap on it looks exactly like the resting badge (glow included), so nothing changes when the effect ends, all in under a second and in that medallion\'s own colour. '
+      + 'It happens in the Shop, in hand and in combat, on both sides, at the fight\'s speed. The badge keeps its old frame until then. A jump over several '
+      + 'milestones plays once, for the highest. A milestone plays the first time a minion reaches it, not again when it is knocked down and buffed back. '
+      + 'The medallion stays on its card as the card moves, also when the player picks the minion up, plays it or puts it down mid-effect; if the minion is sold or destroyed, the medallion goes with it. Its light stays behind it, so its number is always readable. Several at once ripple left to right, lift less, and share one sound. '
+      + 'Nothing plays when a card arrives already past a milestone.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, asking for the effect', quote: 'floating up and off the minion for a sec and spinning like a coin as they go \'DUNNN\' and appear as the new version and slap back down' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking from the five concepts', quote: 'C - lock in, own color' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build', quote: 'theres still a slight visual change in colors and whatnot from the animation to the resting version ... maybe we can apply the glow the moment the madallion slams down then?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build (the medallion landed at 72% size)', quote: 'can we have it smoothly bounce back to the right size quicker?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build', quote: 'confirming that the medallions will track the unit as it moves ... as units can be put on board or sold during the timing of this animation' },
+      { kind: 'code', ref: 'packages/ui/src/fx/milestoneCoin.ts; packages/ui/src/fx/lockInPose.ts; packages/ui/src/fx/lockInDraw.ts; packages/ui/src/Card.tsx (useWornMilestone); packages/ui/src/fx/defs/milestone-lock-in.json' },
+    ],
+    currentBehaviour:
+      'From 2026-12-18 (feat/milestone-lock-in). Before, the frame swapped the moment the stat changed and one burst played at the badge, in the Shop and in hand only. '
+      + 'Playing in combat and only the first time are the builder\'s calls: both were stated to the owner, who has not yet seen them in the game. "First time" lasts while the card stays on that screen. '
+      + 'The sounds are the rune arrival clip on the lock and the Ancient of Fortune hit clip on the slap.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/lockIn.test.tsx'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-THANE-CLANG-01',
+    title: 'Lieutenant Thane\'s Rally is one swing of his great sword: it stops with a clang, and a golden wave runs down the row',
+    statement:
+      'When Lieutenant Thane gives other minions Attack, the great sword from his own art, already lit gold, starts point down and swings round once, '
+      + 'stopping dead just past the row with a flash, sparks and ONE heavy clang. The blow shakes a wave of golden light loose that rolls down the row, flat on the '
+      + 'table and under the cards. Each ally it strikes lights up white hot and cools through gold, and its Attack goes up as the wave strikes it, not before. '
+      + 'The sword stays stuck a moment, shivering, then fades. Nothing is drawn on the Attack medallion. One swing strikes both allies; a Gilded Thane swings twice, and an ally picked twice '
+      + 'goes up once per swing. It plays in place of the Dwarf tendril wherever his Rally fires (combat, the Shop, End of Turn), on both sides, at the fight\'s speed, and it is over before '
+      + 'his attack lands. The enemy\'s swing is the player\'s turned top to bottom: the enemy Thane stays where he stands in the row. A Skip draws nothing and ends on the same numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, asking for the effect', quote: 'i want to utilize his massive sword from his artwork and classic dwarf gold effects' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the concepts', quote: 'i want variations that look like they fly along the ground towards the targets and whatnot. more like a holy aura' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the Radiant Wave', quote: 'a few variations, one of which stops the animation where i screenshotted and it clangs with sparks' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the concepts', quote: 'lets remove the weird attack medallion burst' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the sound', quote: 'lets use the heavy sound' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking it', quote: 'build the clang version into the game' },
+      { kind: 'code', ref: 'packages/ui/src/thaneClang/clangDraw.ts; packages/ui/src/thaneClang/clangFx.ts; packages/ui/src/thaneClang/swordMesh.ts; packages/ui/src/choreo/thaneClang.ts; packages/ui/src/useCombatReplay.ts (swingThane); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (statGain)' },
+    ],
+    contentIds: ['dw_thane'],
+    currentBehaviour:
+      'From 2026-12-18 (feat/thane-clang). PARTIAL: the drawing, the swings and landing times, which buffs are his, the joining of a swing already under way and the End of Turn hold are pinned by the test. '
+      + 'The combat hook (useCombatReplay) was checked on filmed frames of the real game (his own swing, Gilded, the enemy side, 4x, End of Turn), not by a test. A copy of his Rally on another minion keeps that minion\'s own ribbon. '
+      + 'At most two allies share a swing, so a third one given Attack in the same moment is struck by the next.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/thaneClang/clang.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-FX-SUNMANE-WAVE-01',
+    title: 'Sunmane\'s Rally is the Solar Wave: the attack starts, then one ring of daylight lights each Beast and leaves an arc',
+    statement:
+      'When the spreading Rally goes off (Sunmane, a Beast it grafted, or the Rune of the Sunpony), the attack starts first: '
+      + 'the attacker pulls back and the Rally goes off 120 ms in. A soft sun forms where it leaves from (the attacker\'s arc, '
+      + 'or the rune\'s socket for the rune) and one clean ring of daylight rolls out at 3 px a ms, green with a gold core. '
+      + 'Each Beast lights as the ring reaches it: its number goes up, a soft wash of light, a thin ring out from its frame, '
+      + 'and an arc draws on along the top of its frame. No rays, no flames, no slam ring. The strike connects no sooner than '
+      + '150 ms after the first Beast lit, and no sooner than 90 ms after the attacker\'s own gain (the rune). The rune\'s wave '
+      + 'leaves 110 ms after the carrier\'s own wave lit its last Beast. '
+      + 'The arc is a tapered sliver on top of the oval frame, 58 degrees each side, thicker at +4 and at +9, on every Beast '
+      + 'carrying the Rally in combat, on both sides; Sunmane itself has none. It flares when its carrier attacks. No count is '
+      + 'shown, on the arc or on a hit: the arc alone says the minion has it, and the Attack number shows the gain. The engine '
+      + 'marks each buff the spreading Rally gives (rallySpread, presentation only, no state kept); a log from before the mark '
+      + 'plays the old Rally. '
+      + 'Sound: Sunmane\'s call on the launch (softer and a touch higher from a carrier or the rune), a soft whoosh as the ring '
+      + 'leaves, and a punch as each Beast lights, a step higher and a little quieter each time. Every other Rally is unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking the round 5 concept ("Solar Wave, clean")', quote: 'Yea the solar wave one is good. Build it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the order of the attack and the Rally', quote: 'Have the attack start then the rally animation go off, not the animation before the attack' },
+      { kind: 'owner-chat', ref: 'Owner and Mike, 2026-12-18, relayed: remove the stack count numbers (no plate, no hit tag); the arc alone is the carrier signal', quote: 'REMOVE the stack count numbers entirely' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallySpreadTribeBuff (rallySpread mark); packages/ui/src/sunWave/wavePlan.ts; packages/ui/src/sunWave/waveFx.ts; packages/ui/src/sunWave/arcStore.ts; packages/ui/src/sunWave/SunArc.tsx; packages/ui/src/choreo/channels/lunge.ts (onSpreadLaunch); packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['b2_sunmane', 'rune_sunpony'],
+    currentBehaviour:
+      'From 2026-12-18 (feat/sunmane-solar-wave). Before, the attacker held at the top of its wind-up while a yellow pulse and a '
+      + 'green ribbon per Beast played, then struck, and a carrier wore no mark. The wave launches 120 ms into the game\'s 540 ms '
+      + 'wind-up (the concept pulled back for 110 ms), so the strike rarely needs to hold for it. The rune badge still bounces as '
+      + 'the beat starts, not as the rune\'s wave leaves, and the rune keeps its own trigger sound instead of the concept\'s '
+      + 'trigger pulse. The arc is drawn on oval frames only (a Taunt shield has no oval rim to sit on). The stock On '
+      + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-FX-FLASHOVER-FUSE-01',
+    title: 'Flashover\'s Attack burns in on a fuse: a spark to the Health number, a fuse under the card, red turning gold, and the Attack ignites',
+    statement:
+      'When Flashover gives a Dragon Attack because it gained Health, Flashover\'s frame flares and it flicks a spark at that Dragon\'s Health number. '
+      + 'The spark lights a fuse that burns along the bottom of the card, red at the Health end turning gold toward the Attack end, and the Attack number ignites '
+      + 'with a gold ring and a burst of sparks. The Health goes up as the spark hits it; the Attack Flashover gave goes up as the fuse ignites, not before. '
+      + 'A Gilded Flashover or two Flashovers burn ONE fuse carrying the full amount (the engine gives one grant, from the first Flashover). '
+      + 'Many Dragons lit at once (Matriarch) burn one fuse each in one play, with one flare on Flashover and one set of sounds. A Dragon that gains Health again '
+      + 'while its fuse burns rides that fuse; after it ignites, a new gain lights a new one. When Flashover itself gains Health its fuse lights with no spark. '
+      + 'It replaces the stock Dragon ribbon for this grant only, in combat, the Shop, Start and End of Turn, on both sides, at the fight\'s speed; everything '
+      + 'lies flat on the table and every ring pushes out from the card or the number. A Skip draws nothing and ends on the same numbers. '
+      + 'Sounds: fireworks ignite with the spark, a short fuse hiss while it burns, crit shing with the Attack pill sound at the ignite.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving concept B "Fuse" on the Flashover concept page (artifact KW3yX1cXWG7WPzYWrR1B87), relayed by the session that ran the review', quote: 'APPROVED CONCEPT: concept B "Fuse"' },
+      { kind: 'owner-chat', ref: 'Owner ruling, 2026-12-19, relayed by the session that ran the review', quote: 'a Gilded Flashover or two Flashovers burn ONE fuse with the FULL Attack amount (e.g. +8), not two shares' },
+      { kind: 'code', ref: 'packages/ui/src/flashoverFuse/fuseDraw.ts; packages/ui/src/flashoverFuse/fuseFx.ts; packages/ui/src/flashoverFuse/fuseShare.ts; packages/ui/src/flashoverFuse/fuseSound.ts; packages/ui/src/audio/codeClips.ts (CARD_FX_CLIPS); packages/ui/src/useCombatReplay.ts (fireBuffCasts, scheduleRoll); packages/ui/src/Recruit.tsx (per-action replay + hold pass, statGain, castFanOutGain, Start of Turn gain cue); packages/ui/src/sfx.ts (flashoverFuse)' },
+    ],
+    contentIds: ['d2_flashover_lit'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/flashover-fuse). Before, Flashover\'s grant drew the stock Dragon ribbon in combat (from the first Flashover) and nothing of its own in '
+      + 'the Shop, where its Attack is folded into the record of the Health gain that set it off (a board diff); the Shop reads that share back out the way '
+      + '`flashoverShopGain` gives it. The concept\'s "second share burns over the top" is dropped (owner ruling). The Health lands as the spark hits it (230 ms) '
+      + 'by swapping the unit\'s one hold for an Attack-only one, so a Health gain that already had its own later timing (a breath, a grin, a destroy beat) keeps '
+      + 'it and the fuse is then picture only. A Dragon whose gains already step one by one (an authored buff def) takes the ignite as one more proportional step. '
+      + 'A Dragon that also buffed itself in that moment leaves its number to the fuse until the ignite. The fuse\'s three clips are Flashover\'s own (a phone decodes them ahead only while Suulo or Flashover can act). '
+      + 'Not measured on the perf rig or filmed yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-FX-FLASHOVER-FUSE-02',
+    title: 'A Dragon that buffs itself in the Shop gets Flashover\'s fuse too (Matriarch)',
+    statement:
+      'In the Shop, a Dragon whose own effect gave it Health (Matriarch\'s "When you cast a spell, give your minions +4 Health" includes Matriarch) burns '
+      + 'Flashover\'s fuse like every other Dragon that gained Health in that moment, and its Attack lands at the ignite.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report, 2026-12-19, screenshot of a Shop board with Matriarch and Flashover', quote: 'the flashover effect isnt working on the matriarch for some reason' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (the destroy-beat hold pass and the self-buff pulse effect); packages/sim/src/recruit.ts (captureBuffFx skips the source\'s own gain)' },
+    ],
+    contentIds: ['d2_flashover_lit', 'd3_matriarch'],
+    currentBehaviour:
+      'Fixed 2026-12-19 (feat/flashover-fuse). `captureBuffFx` records no self-buff (a source\'s own gain is the pulse channel\'s), so Matriarch\'s own +Health '
+      + 'and the Attack Flashover gave her had no record and the fuse never lit on her. The Shop now reads that gain off the board diff: the hold pass holds the '
+      + 'Attack for the ignite and the self-buff pulse lights the fuse. Combat was not affected (its buff events carry Flashover as the source).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-SYLUS-ECHO-AGAIN-01',
+    title: 'Every Echo repeat a Sylus adds is its own moment: his smoke calls the dead minion back, the skull bursts again, and that Echo goes off again',
+    statement:
+      'When a Sylus makes an Echo go off again, each repeat is shown on its own, after the Echo itself has read. Pale green smoke breathes off that Sylus and one curling thread runs '
+      + 'to the place of the minion whose Echo it is. Its purple Echo skull pops up there again, a faint green ghost of the minion shows through, and a smoke ring closes round it. As the ring closes '
+      + 'the skull bursts and the minion\'s OWN Echo effect plays again, with its own numbers, summons and hits landing then and not before. One whole round per repeat: a Gilded Sylus shows two, and each '
+      + 'Sylus marks the repeats he adds. It is the same on both sides, lies under the cards, never darkens the board, and works wherever an Echo can go off (combat, the Shop, End of Turn, Start of Turn). '
+      + 'The dead minion\'s place stays open until its last repeat; if a summon already stands there the smoke goes to that minion with no ghost, and a living minion gets no ghost either. '
+      + 'It is presentation only: the order, results and randomness of the fight are unchanged, and a Skip or rapid Shop play ends on the same numbers. '
+      + 'Its sound sits at the level of the game\'s other special effects, never above them.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'build Echo Again for Sylus into the game with Wraith sound' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the skull', quote: 'I think it actually makes sense to have the purple skull echo effect occur the second time when Silas\'s effect goes off too.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sketch', quote: 'The echo again effect for Silas is such a good spot.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effects', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/core/src/simulate.ts (echoAgain); packages/sim/src/recruit.ts (fireEchoAgain); packages/ui/src/sylusEcho/; packages/ui/src/choreo/echoAgainShop.ts; packages/ui/src/choreo/channels/echoAgain.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['sylus'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/sylus-echo-again). PARTIAL: the signal per repeat, the picture, its times, the fight holds, the Shop plan, Start of Turn and End of Turn are pinned by the tests. The screen hooks (useCombatReplay, '
+      + 'Recruit) were checked on filmed frames of the real game (plain, Gilded, enemy side, far end of the row, an attacker\'s death, summons, Jensen & Fi, Fel Spikes, 2x, a Shop destroy, End of Turn); Start of Turn was not filmed. '
+      + 'In the Shop, numbers a repeat gives through Rubies follow the Ruby effect\'s own timing instead of waiting for the ring. Extra Echoes from other sources (runes, quests) keep their old look. '
+      + 'The sound plays at -26.2 dB (it was -23.1; both gains x0.70, the rise 0.28 and the surge 0.553), measured beside the game\'s other special effects at about -20 to -27 dB; the test pins the two gains, not the measured level.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sylusEcho/echoAgain.test.ts', 'packages/sim/src/sylusEchoAgain.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-BRAKKA-CUT-01',
+    title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
+    statement:
+      'Broad-Axe Brakka\'s whole attack is the Clean Cut, in place of the standard lunge and Cleave and never on top of them. In ms '
+      + 'from the start of the attack at normal speed: Brakka winds up straight back from the middle minion (0 to 190), stands still for a breath (to 310), kicks off at 320 and is on it at 490: a fast lunge aimed at that minion from the first frame, gathering speed all the way, quick but never a warp. From the side Brakka stops at its near shoulder, clear of the card beside it. As Brakka arrives one '
+      + 'thin gold line is drawn across everyone the blow reaches, all holds still, and at 650 they all come apart along the line. Every damage number, broken Ward, '
+      + 'critical strike and counter lands exactly then, and the fight moves on from there. A survivor\'s halves are one card '
+      + 'again at 1100; Brakka is home by 970. A dying minion\'s halves never close: its normal death takes them. A minion whose Ward takes the '
+      + 'hit is never cut; its Ward breaks as usual. Attack and Health stay whole, readable and on top throughout. A Rally or a '
+      + 'wind-up buff holds the coil exactly as long as it holds a lunge. It scales with combat speed, looks the same from both '
+      + 'sides, and however it ends (a skip, a stop, a death) every card is whole. It sounds like an axe: the slice, with a heavy swing and thud as Brakka reaches them, and no metal clang as the halves close. Its sound is no louder than the game\'s other special effects. Only who was hit, who was Warded and who died, as the '
+      + 'engine logged them, decide what is shown. It is this card\'s alone: another minion with Cleave keeps the Cleave it has.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving Brakka\'s Clean Cut once its darkening was gone ("Braca" is voice typing)', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the first build in the game: the run took about 110 ms', quote: 'the lunge for brakka\'s cleave is not showing correctly. it looks like he is warping at the opponent' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, after testing the 250 ms run', quote: 'the brakka lunge now feels a bit slow, can we have him wind up, pause briefly and then attack with a faster lunge?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the same lunge', quote: 'lets make sure the lunge looks like its accurately headed for the center target of the swipe as well' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sound levels of the new effects, this one included', quote: "all of these new effects that we've added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-20, on the attack having only the slice for a sound', quote: "there isn't any sort of impact sound. It's more of just the slice sound, which I want to keep, but I would also like there to be like a heavy swipe thud type sound, like he's striking with an axe across." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-20, picking from five versions played for them', quote: "Let's do B body slam, but there's a metal clang at the way end of the sound effect that I want to make sure is not part of this." },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/ (cutPlan, cutDraw, cutMesh, cutFx, cutCues); packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts cleanCutCoil / cleanCutStrike / cleanCutOpen' },
+    ],
+    contentIds: ['dw_brakka'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/brakka-clean-cut). The lunge takes 170 ms after a 120 ms pause; the first build took about 110 after a jerk backwards (a warp), the second 250 with no pause (slow). PARTIAL: who is cut, the times, the still pause, that the lunge is aimed at the middle minion and never jumps, slows or turns back, the holds for a Rally or a buff, the halves, and the clean end after a stop are pinned by the test. '
+      + 'The hook in useCombatReplay was checked on filmed frames of the real game (three, two at the edge, kills, Wards, the enemy side, a Rally, Flurry, Gilded, 4x), not by a test. '
+      + 'The log puts a Ward broken before the first wound in a moment of its own; for Brakka the rest of that blow now follows at once, where other attackers still wait a beat. '
+      + 'Above 8x (a Skip) or with nothing to draw on, Brakka still swings and the numbers still land, with no cut drawn. The sound ("Sword song") was picked by the builder from the concept\'s three. It measured -15.9 dB; every level was cut to 0.40 of what it was, about -24, where the game\'s special effects sit at -20 to -27. The test pins the levels, not the loudness itself. '
+      + 'From 2026-12-20 the blow is a whoosh, a body slam and a punch peaking at 490, and the clang at 1069 is gone. Its loudest moment is about 1 dB up, near -20, the top of that range. The test pins when the blow lands and that nothing starts after the cards let go.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-FX-NO-DARKEN-01',
+    title: 'No effect darkens the board unless the owner asks for it on that effect',
+    statement:
+      'A card, rune or spell effect never darkens the board, the cards or anything behind them: no dimming, no shade, no dark smoke. It reads '
+      + 'by its own light. Dust is pale. The one exception is an effect the owner has asked to darken, by name.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on Brakka\'s Clean Cut and every effect after it', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/cutDraw.ts; .claude/skills/ascent-fx-concepts/SKILL.md look rule 9' },
+    ],
+    currentBehaviour:
+      'PARTIAL: from 2026-12-19 it holds for new effects, and the test pins it for the Clean Cut only. Effects made before the ruling were left as they are. Those that still darken: '
+      + 'Gasket\'s pull (felFire/felFireDraw.ts) and the Imp grin (impGrin/grinDraw.ts) darken the card they are on; Waking Rift\'s falling stars (riftStars/starDraw.ts) cast a shadow on the table; '
+      + 'and the board dims behind many hero attack styles on their bigger hits (the Dim dial in each hero*/ config, drawn by heroAttack/damageFormation.ts; strongest in Combo\'s cut-in, Fireworks, Arcana and Written in the Stars). '
+      + 'Found by searching the code on 2026-12-19, so an authored def whose own colours are dark may be missing from this list.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-DRAKKO-BEAT-01',
+    title: 'Drakko\'s Second Beat: his heart beats twice, a ring closes on the minion, and its Shout goes off again',
+    statement:
+      'Each time a Drakko makes a Shout go off again, his heart beats twice first, and the Shout goes off on the second beat\'s tail, 330 ms after it began. '
+      + 'His card punches at 0 and, bigger, at 115 ms. From each beat a rose and red oval aura rings out, over his own card art but under his numbers, with one small '
+      + 'breath of smoke. From 185 ms a thin red ring closes onto the minion whose Shout repeats. The ring stays with that minion wherever it goes (a lunge, a leap, '
+      + 'a slide along the row) until it fades. Then the Shout plays in that minion\'s own normal effect, with nothing of Drakko\'s added, and its numbers go up with '
+      + 'it, not before. The effects overlap, they never queue: his heart beats while the fire before is still playing, and no effect makes his beat wait for it to finish, though a '
+      + 'repeat\'s numbers never land before those of the fire before it. One beat for each repeat he causes: one for a Drakko, two for a Gilded one, and two Drakkos still beat once, on the one that counts. A Shout '
+      + 'that goes off again because of something else (a rune, a hero, another minion) never makes him beat: the engine names the Drakko that caused a repeat. It '
+      + 'plays in the Shop, at Start and End of Turn and in combat, on both sides, at the fight\'s speed, and never makes a fight longer. A Skip draws nothing and ends '
+      + 'on the same board. His drum sounds twice, soft then harder, at the level of the game\'s other special effects, never above them.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the Second Beat concept ("Draco" is voice typing for Drakko)', quote: 'For second beat, let\'s make that the aura follows the unit. For example, Humphrey\'s lunge, it should follow him during that animation while it is around. Let\'s also have the aura that comes out of Draco be on top of his unit art and not below it.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving the build', quote: 'once thats done, build drakko\'s' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Warhorn Captain (then made general for all the new effects)', quote: 'there is a lot of overall time that it takes for both effects to go off at the same time. We can\'t have them waiting for each other in order, and instead we need them to be able to pair with each other to happen more at the same time.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sound of all the new effects', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/core/src/types.ts (drakkoOfFire); packages/core/src/effects/factories.ts (fireShout); packages/sim/src/recruit.ts (recordShoutAgain); packages/ui/src/drakkoBeat/beatFx.ts; packages/ui/src/drakkoBeat/beatDraw.ts; packages/ui/src/choreo/drakkoBeatShop.ts; packages/ui/src/choreo/channels/drakkoRepeat.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts' },
+    ],
+    contentIds: ['drummer'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/drakko-second-beat). Before, a repeat looked like a second copy of the Shout, with nothing on Drakko but his stock pulse in combat. PARTIAL: the engine mark, '
+      + 'the picture\'s times, the following, the clearing, the Shop, Start of Turn and End of Turn plans are pinned by the tests. The combat hook (useCombatReplay) and the Shop '
+      + 'screen (Recruit) were checked on filmed frames of the real game, not by a test. In combat the beat plays inside the wait that already stood between two fires, so it starts '
+      + 'while the fire before it is still finishing. In the Shop and at Start and End of Turn his heart starts 70 ms after the fire before goes off, so a repeat goes off 400 ms after it (later only where that fire\'s '
+      + 'own numbers land later), and a long run of repeats is squeezed to share three seconds. '
+      + 'In the Shop, what a repeat does to a Shop offer\'s numbers, to Gold or to Rubies shows at once; a minion\'s numbers and new cards wait for their beat. '
+      + 'A Discover a repeat gives does not wait: it comes up with his beat, which plays behind the menu (R-DISCOVER-STAYS-01). '
+      + 'His drum plays at about -26 dB (it was -23.6; the game\'s special effects measure -20 to -27): the test pins its two gains, 0.134 and 0.223, not the loudness itself.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/drakkoSecondBeat.test.ts', 'packages/ui/src/drakkoBeat/secondBeat.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-DISCOVER-STAYS-01',
+    title: 'The Discover menu stays on screen from one pick to the next',
+    statement:
+      'When one pick leads straight to another Discover (a Shout that Drakko makes go off again, a Gilded Discover, any queue of them), the menu stays on screen from one pick '
+      + 'to the next and only its cards change. It never closes and opens again in between. An effect that belongs to the next offer plays behind the open menu, never in front of it, '
+      + 'and never holds the offer back. The only waits that still close the menu are for a death, for a finishing Quest and for a curtain.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, testing Drakko with Muckslinger ("Draco" is voice typing for Drakko)', quote: 'shout units that cause discovers with Draco cause a delay where the discover menu disappears and then reappears briefly after because they\'re technically discovering two different minions from the shout because they\'re being doubled by Draco. We want that discover menu to stay up. It shouldn\'t blink out and then blink again.' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (discoverDeathHold, DiscoverOverlay); packages/ui/src/discoverEntrance/DiscoverDialog.tsx' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3260' },
+    ],
+    contentIds: ['drummer', 'n2_muckslinger'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/drakko-second-beat). While Drakko\'s Second Beat was being built, the second offer waited 330 ms for his heart, with the menu gone. Every Discover '
+      + 'shares one menu and one hold, so any queue behaves the same. PARTIAL: the test mounts the real Shop and picks through a Muckslinger beside a Drakko and a Gilded Drakko; '
+      + 'other queues have no test of their own. That his beat is behind the menu comes from the page\'s layers (the effects at 110, the menu at 160), not from a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drakkoBeat/discoverStays.test.tsx'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-CAPTAIN-HORN-01',
+    title: 'Warhorn Captain sounds the horn: one full, separate effect for every time his Shout fires',
+    statement:
+      'When Warhorn Captain\'s Shout gives the other Dwarves stats he rears back and sounds his horn: a shiny golden impact leaves him '
+      + '200 ms in, and a short streak of gold light runs beneath the cards to each Dwarf it buffs. The nearest Dwarf is struck first, '
+      + 'and each Dwarf\'s number goes up as its own light lands. It replaces the Dwarf ribbon (never both) in every phase, from every '
+      + 'source that sets his Shout off, and looks the same on both sides. A Shout that fires more than once (Drakko, a rune, Dawnclaw) '
+      + 'shows that many full horns, with the stats going up once for each. They overlap and never queue: the next horn starts as the '
+      + 'light of the one before lands its numbers, it plays at the same time as whatever set it off (Drakko\'s beat), and what comes next '
+      + 'waits only for the last Dwarf to be struck. A number never goes up before its own light. '
+      + 'One soft thump and one bright ting per Shout, however many Dwarves hear it, and never the sound of a horn. Dwarf gold light '
+      + 'only: no runes, no dimmed board, no shake, nothing over the stat numbers. Other Dwarves keep their own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the concept page: the shiny impact as the effect leaves him', quote: 'For Warhorn Captain, let\'s do soft bump, but then add a little kind of shiny impact effect as well. As the effect is let out from Captain.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the sound', quote: 'lets not use horns in the sound effect, more of a simple impact sound' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, approving the concept', quote: 'Build it' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, playing it together with Drakko\'s beat (relayed by the session running the five effects)', quote: 'there is a lot of overall time that it takes for both effects to go off at the same time. We can\'t have them waiting for each other in order, and instead we need them to be able to pair with each other to happen more at the same time.' },
+      { kind: 'code', ref: 'packages/ui/src/captainHorn/hornFx.ts; packages/ui/src/captainHorn/hornDraw.ts; packages/ui/src/captainHorn/hornNumber.ts; packages/ui/src/choreo/captainHorn.ts; packages/ui/src/choreo/shoutChain.ts; packages/ui/src/useCombatReplay.ts; packages/sim/src/recruit.ts captureShoutFx (shoutFires, display only)' },
+    ],
+    contentIds: ['dw_ironlung'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/captain-horn); overlapping since 2026-12-20 (400 ms from one horn to the next, a beat held 450 ms). PARTIAL: '
+      + 'the drawing, the strike times, the repeat count and stepped numbers, the overlap, the joining of a Shout already under way, the '
+      + 'room each Shout gets in a chain, a beat and a fight, a second gain staying withheld until its own light, and Drakko\'s heart '
+      + 'starting while the horn before still plays, with the next horn as his ring closes (400 ms apart), are pinned by the tests. The Shop and combat '
+      + 'hooks (Recruit, useCombatReplay) were checked on filmed frames of the real game, not by a test. With no other Dwarf on the board he '
+      + 'still blows the horn in the Shop and in a fight, without the ting; at Start and End of Turn nothing plays then.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/captainHorn/horn.test.ts', 'packages/ui/src/captainHorn/hornBeats.test.ts', 'packages/ui/src/captainHorn/hornRolls.test.tsx', 'packages/sim/src/captainHornStamp.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-GRIM-SKULL-01',
+    title: 'Grim\'s Echo is the Skull Breaks: his bone mask rises, shatters, and a shard carries the stats to each Beast',
+    statement:
+      'When Grim\'s Echo goes off, the game\'s purple Echo skull plays first. On its burst his card burns away in green and the bone mask from his own art rises out of his slot to about card size. '
+      + 'Green fire lights its eyes, it trembles and cracks, and 380 ms after the burst it shatters. One shard flies to each Beast under a thin green thread and strikes them all at 520 ms, with a green ring out '
+      + 'from the card and a small jolt, and each number goes up as its shard lands, not before. It is gone by 1100 ms. The board is never darkened, nothing is drawn on the stat badges, and the shake is small. '
+      + 'It plays in place of the Beast ribbon for Grim only. Every time his Echo goes off is one full effect of its own, one after another (a Sylus, a rune, two Grims). When a Sylus makes it go off again, the next mask rises as his ring closes, with that repeat\'s own shards and numbers, never late and never twice. With no Beast to give to, the mask still breaks and no shard flies. '
+      + 'When he falls his slot stays open until the last shards have landed, so the mask never covers another card. A Grim that has not died stays where he is: the mask rises over his card, and his own share lands with the rest. A Beast that arrives later and inherits the gift never raises the mask again. Cut in two by Brakka\'s Clean Cut, the halves are how his card leaves: it does not come back whole to burn. '
+      + 'It is the same in combat, the Shop and at End of Turn, on both sides, and at the fight\'s speed. A Skip draws nothing and ends on the same numbers. '
+      + 'Sound, Bone and Bell: a low bell as the mask rises, the fire in its eyes, the break, and one soft hit for all the Beasts together, played no louder than the game\'s other special effects. Grim\'s voice lines are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'For Grim, let\'s use the skull breaks with Bone and Bell, and let\'s reduce the overall effect size and intensity by about 30%. And let\'s reduce the sound of the bell by about 50%. And then we can start a session and build this in game.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effect sounds', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... see what their levels are at, and make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/ui/src/grimSkull/skullMix.ts; packages/ui/src/grimSkull/skullDraw.ts; packages/ui/src/grimSkull/skullFx.ts; packages/ui/src/grimSkull/maskMesh.ts; packages/ui/src/grimSkull/shopSkulls.ts; packages/ui/src/choreo/grimSkull.ts; packages/ui/src/useCombatReplay.ts (breakSkulls); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (grimGain, splitShopGifts); packages/ui/src/choreographer/consequencePresenters.ts (echoOwner)' },
+    ],
+    contentIds: ['grim'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/grim-skull-breaks). PARTIAL: which fight events are his Echo, the beat waits, the plays and their cleanup, the Shop plan, the landing times and the four sound gains are pinned by the test. '
+      + 'The sound was measured at -18.2 dB as first built, against about -20 to -27 dB for the game\'s other special effects; every gain is now 0.46 of that, which puts it at about -24.3 dB with the same balance. '
+      + 'The combat and Shop hooks were checked on filmed frames of the real game, not by a test. From 2026-12-20 a Sylus repeat breaks its own mask in a fight, the Shop and at End of Turn, and the shown numbers were read off every filmed frame. A Shout repeated by a Drakko that sets him off is pinned on its plan only, not filmed. '
+      + 'Destroyed in the Shop, his card leaves with the Shop\'s own destroy pop instead of burning. Armadiyo gives the same kind of gift and keeps the stock ribbon.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/grimSkull/grimSkull.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-CHRONOS-DRAW-01',
+    title: 'Chronos draws in time: he channels every End of Turn repeat he adds, and the minion owns its own effect',
+    statement:
+      'Before each End of Turn repeat a Chronos adds, he rises a little, glows softly and sways slowly (four or five times a second, '
+      + 'about two units) for the whole time the repeat is his: a soft blue aura opens on the table under him, which does not sway, and '
+      + 'small wisps curl in. Second selves of the repeating minion slide out from under it and fold back home in four steps, each '
+      + 'with a soft oval ring out from its card, the last one brightest. As the last one lands the minion\'s own End of Turn effect '
+      + 'plays again exactly as its first fire did: the effect belongs to the minion, Chronos only draws it in. He lets go 600 ms after '
+      + 'the repeat starts, or when what it set off is done if that is later, with one soft ring, and is gone 130 ms after that. '
+      + 'A Gilded Chronos channels through both his repeats and lets go once. He rests while each first fire plays. '
+      + 'Only the repeats a Chronos adds get it: a repeat from Chrono Staff, Parliament of Flame, Uron, a rune or an Ancient plays as it '
+      + 'did. Two Chronos never add up, so only the best one (Gilded first, then the left-most) draws. A repeat from a rune, the hero or a '
+      + 'quest has no card to draw selves from, so only Chronos channels. It is the same in the Shop\'s End of Turn and for an End of '
+      + 'Turn fired in a fight, on both sides, at every speed; a Skip draws nothing and ends on the same numbers. It never makes End of '
+      + 'Turn longer: the lead-in plays over the end of what came before. Soft blue that never reads as Ward, nothing over the stat '
+      + 'badges, and the board is never darkened. Sound, Drawn In: a soft swell of air that peaks as the repeat starts and four quiet '
+      + 'clock ticks, rising, as the selves come home; no hum and no held note, no louder than the game\'s other special effects.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page: the moment to show', quote: 'focusing on the moment in which Chronos triggers it the second time, while the end of turn effect should be owned by the character itself' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page: the channel', quote: "let's have Chronos glowing and shaking the entire time his effect is active. So it looks like he is channeling the additional end of turn effect." },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it', quote: 'For Chronos, I really like the drawing in time' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the sound', quote: 'I do not like the hum sound at all' },
+      { kind: 'code', ref: 'packages/core/src/types.ts chronosOfFire; packages/sim/src/recruit.ts applyEndOfTurnBody (chronosMark, display only); packages/core/src/effects/factories.ts replayCombatEndOfTurn; packages/ui/src/chronosDraw/*; packages/ui/src/Recruit.tsx playEndOfTurnAuthoritative; packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts CHRONOS_DRAW_MIX' },
+    ],
+    contentIds: ['chronos'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/chronos-drawing-in-time). PARTIAL: which fires are his (plain, Gilded, two Chronos, Uron, Chrono Staff), '
+      + 'the mark on every tick of a repeat, the channels and their lead-ins at End of Turn, the fight lead-in, the picture, the play and '
+      + 'its cleanup, the sound times and gains, and that End of Turn is exactly as long with him (6816 ms on a board of four End of Turn '
+      + 'minions and a Gilded Chronos, before and after) are pinned by the tests. The sound was measured offline at about -25.4 dB at its '
+      + 'loudest, beside Drakko (-24.4) and Sylus (-24.6) measured the same way. The Shop and fight hooks were checked on headless frames, '
+      + 'not by a test. Not covered: Djinn\'s Cadence and a Shout that replays an End of Turn run all his repeats inside one beat, so '
+      + 'nothing draws there yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/chronosDraw/chronosDraw.test.ts', 'packages/sim/src/chronosDraw.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-DAWNCLAW-WRAP-01',
+    title: 'Dawnclaw\'s Echo is Wrapped in Sound: one call sets off both neighbours\' Shouts at the same moment',
+    statement:
+      'When Dawnclaw\'s Echo goes off, the game\'s purple Echo skull plays first. On its burst Dawnclaw comes back as a see-through turquoise spirit of its own card (no numbers, '
+      + 'never fully solid) with a soft turquoise glow behind it; its smoke stays behind the spirit. 90 ms later it calls: three turquoise waves roll out to BOTH neighbours at once, '
+      + 'curl round them and close into rings on their edges; at 320 ms the rings tighten, both neighbours flash and both Shouts go off at the same moment, each with its own '
+      + 'normal effect and sound, with a small shake. The spirit fades into its light. A Gilded Dawnclaw calls twice, 480 ms apart, both neighbours each time, and its spirit stays '
+      + 'until the second call. Waves go only to a neighbour whose Shout is really set off: with one, one; with none, only the skull plays. When the Echo goes off without a death '
+      + '(the Shop, a rune, a Sylus) the card itself glows and calls instead of a spirit. A repeat of a neighbour\'s Shout (Drakko, Orivax) follows on from the shared moment. '
+      + 'If going off together would change what a Shout does, the Shouts keep the engine\'s order, one call each. Every number shown equals the engine\'s once a call has landed; '
+      + 'a Skip draws nothing and ends on the same numbers. It is the same in combat, the Shop and at End of Turn, on both sides, at every speed. The board is never darkened '
+      + 'and nothing is drawn over the stat badges. Sound, Rune blast: a rush as it calls and a hit with a soft whoomp as the rings close, no louder than the game\'s other special '
+      + 'effects; the Shouts and the skull keep their own sounds. Ryme, Shrieker, Moira and Mykel still set Shouts off one at a time (R-SHRIEKER-BEATS-01).',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the order of Dawnclaw\'s Shouts (relayed by the session running the effect pages)', quote: 'the effect needs to happen at the same time for both. Both sides need to happen.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking the effect and its sound', quote: 'Okay, the Dawn Claw effect with Rune Blast looks awesome and sounds awesome. Let\'s lock that in.' },
+      { kind: 'fix-pr', ref: 'PR feat/dawnclaw-wrapped-in-sound (2026-12-20)' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/dawnclawCalls.ts (pairDawnclawCalls in replayOrder); packages/ui/src/choreo/compile.ts + packages/ui/src/combatBeats.ts (joined Shouts share a moment); packages/ui/src/dawnclawWrap/ (wrapTiming, wrapDraw, wrapFx, wrapFight, wrapMix); packages/ui/src/choreo/shoutChain.ts (dawnclawCallsOf, planShoutChain); packages/ui/src/choreo/echoAgainShop.ts; packages/ui/src/choreographer/compileTimeline.ts placeChildren; packages/ui/src/useCombatReplay.ts (wrapHold, callWrap, onShoutProc); packages/ui/src/Recruit.tsx (shopWrapCall); packages/ui/src/sfx.ts dawnclawCall' },
+    ],
+    contentIds: ['b2_dawnclaw'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/dawnclaw-wrapped-in-sound). PARTIAL: the pairing of the engine\'s fires into calls, that the board equals the engine at the end and after every '
+      + 'call, the cases with one neighbour, none, Ryme, and a pair that does not commute, the Shop and End of Turn call times, and the Shop clip list are pinned by tests. '
+      + 'The drawing and the combat and Shop hooks were checked on filmed frames of the real game, not by a test. The concept\'s sound levels measured about -28 dB as played; '
+      + 'every gain is 1.2 of those, about -26 dB, inside the -20 to -27 dB of the game\'s other special effects.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/dawnclawCalls.test.ts', 'packages/ui/src/choreographer/shoutChainDawnclawMykel.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-JENSEN-GIFT-01',
+    title: 'Jensen & Fi\'s Deathrattle is the Parting Gift: their dynamite lands on the killer, and the killer leaves the board exactly as it blows',
+    statement:
+      'When Jensen & Fi\'s Deathrattle destroys the minion that killed them, the game\'s purple Echo skull plays first. On its burst a soft gold ring pulses out of their empty place, and their bundle of dynamite, fuse lit, '
+      + 'tumbles across the table toward the killer, rising toward the viewer (bigger, its shadow sliding away). It bounces once just short with a puff of pale dust at 330 ms, drops onto the killer at 440 ms '
+      + 'with a second puff and a small jolt, and sits there while the fuse burns down and the killer trembles more and more in a growing warm glow. At 682 ms it blows: a fireball, the killer\'s card goes white '
+      + 'hot and bursts into pieces, the other cards are knocked away a little and settle, and it is all gone by about 1350 ms. The killer\'s card and its numbers stay on the board until that blast and leave '
+      + 'with it, never before; no damage number is shown for it. Jensen & Fi\'s place stays open until it has gone off. The board is never darkened, the dust and smoke are pale, and the blast and the pieces '
+      + 'lie under the other cards so no stat badge is covered. Whatever the killer does when it dies (its own Deathrattle, a Rise or Rebirth) plays after the blast, in the engine\'s order. '
+      + 'With no killer left to destroy (no killer, or it fell too) nothing is thrown and the fight looks as it did. It is the same on both sides and at every combat speed; a Skip draws nothing and ends on the same board. '
+      + 'Sound, Fuse and big bang: a throw, the lit fuse, a bounce, a thud as it lands, then fireworks and a big boom at the blast, no louder than the game\'s other special effects. Their voice lines are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it from the concept page (voice typing: "Jensen and fee" = Jensen & Fi)', quote: 'For Jensen and fee, the A parting gift option is fantastic, and let\'s keep that one.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, handing over his own picture of the bundle (Reference Art/dynamite.webp), shipped cropped and small as packages/ui/src/jensenGift/dynamite.webp with its painted spark taken out so the live one burns there', quote: 'i created a new dynamite image to use instead of the one you cut out' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the level of the new effect sounds', quote: 'all of these new effects that we\'ve added so far feel a bit loud ... bring down volume to be in line with some of the sound effects that exist already today' },
+      { kind: 'code', ref: 'packages/ui/src/jensenGift/giftFx.ts; packages/ui/src/jensenGift/giftDraw.ts; packages/ui/src/jensenGift/giftMix.ts; packages/ui/src/jensenGift/dynamiteArt.ts; packages/ui/src/choreo/partingGift.ts; packages/ui/src/choreo/compile.ts + combatBeats.ts (the blast is its own beat); packages/ui/src/choreo/doomedDeaths.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/styles.css (data-blown)' },
+    ],
+    contentIds: ['jenkins'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/jensen-parting-gift). PARTIAL: which hits are a gift and who threw it, the blast as its own moment in both compilers, the beat clock waiting for the fuse, the pose times, '
+      + 'the cleanup and the six sound gains are pinned by the test. The fight hooks were checked on filmed frames of the real game (killer across, far corner, enemy side, a Sylus repeat, a Warded and a Rising killer), '
+      + 'not by a test. The engine only destroys the killer once: a Sylus repeat after it has gone (even one that came back) throws nothing more. The sound was not heard by the builder. Its level: every gain is the approved mix times 0.38, '
+      + 'which renders exactly as loud as Grim\'s Bone and Bell over its loudest 400 ms (the blast; the fuse before it is about 6 dB quieter), so about -24 dB in the game. Phones and reduced motion take the same path as the other new effects: reduced motion keeps the cards still, a Skip draws nothing.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/jensenGift/gift.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-RACHEL-HORNS-01',
+    title: 'Rad Rachel\'s Lightning Horns: her gift runs down the row as lightning, and each number goes up as it is struck',
+    statement:
+      'When Rad Rachel gives your minions stats (a Demon dealt damage), two horns of lightning curl up from behind her card, past her top edge on your side and turned over on the enemy side, '
+      + 'and their tips strike her neighbours. The lightning jumps minion to minion, about 47 ms each, out to both ends of her row, on the table around the cards and never over the art or the stat numbers. '
+      + 'Each minion it reaches flashes white hot for a moment and two soft, slightly blurred rings leave its card, white at the centre and fading into a faint purple haze; its number goes up on that strike, not before and not after. '
+      + 'Rachel is struck at 90 ms, the last minion of a full row by about 280, and everything is gone by about 500; a small shake goes with the strike. The board is never darkened. '
+      + 'It replaces the Demon ribbon for Rachel only (Ruinous Lord, Impossible Todd and every other card keep theirs) and plays where the game already shows her reaction, so a fight is no longer for it. '
+      + 'Several triggers on one hit (two Rachels, or a Gasket Rally striking many minions) show one set of horns and one run with the numbers combined; a new trigger while her horns are still up sends a lighter run of lightning without horns. '
+      + 'It is the same in combat, the Shop and at End of Turn, on both sides, at every combat speed, and a Skip ends on the same numbers. '
+      + 'Sound, Electric, softer: a short wind-up, a soft electric zap and a touch of a heavy hit, once per trigger; a repeat plays only a quieter zap, two triggers on one moment are heard once, and a pile of them is softened and capped so it never grates over a long fight.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page, picking it', quote: 'For Rad Rachel, I really like the lightning horns option' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the rings (the Softer Rings version)', quote: 'the two rings that burst out from each unit are slightly subdued and maybe slightly blurred just a little bit, but we still have that light, bright, white, hot energy feel' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the sound', quote: 'this effect will be triggering multiple times each combat? So I want to make sure that the sound isn\'t too grating over time' },
+      { kind: 'code', ref: 'packages/ui/src/rachelHorns/hornsPlan.ts; packages/ui/src/rachelHorns/hornsDraw.ts; packages/ui/src/rachelHorns/hornsFx.ts; packages/ui/src/rachelHorns/hornsMix.ts; packages/ui/src/useCombatReplay.ts (stormRachels); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (End of Turn); packages/ui/src/sfx.ts (rachelHorns)' },
+    ],
+    contentIds: ['dm_radrachel'],
+    currentBehaviour:
+      'From 2026-12-20 (feat/rachel-lightning-horns). PARTIAL: which buffs are hers, the hit times, the row distances, the horns\' height and direction, the lighter repeat, the picture budget, the Shop run, '
+      + 'the routing away from the stock ribbon and the sound mix and pile limits are pinned by the test. The combat and Shop hooks were checked on filmed frames of the real game (her in the middle, at an end, '
+      + 'on the enemy side, a Gasket burst and a full row of seven), not by a test. The horns reach 72% of the concept\'s height, because the game\'s two rows sit closer together than the concept\'s and the tips '
+      + 'went under the other row\'s cards. Fight length measured unchanged (about 20.4 s and 16.6 s for two seeded Demon fights, with and without it). The sound measures about -33 LUFS integrated, '
+      + 'about 3 dB under Drakko\'s heartbeat, at the level approved on the concept page.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rachelHorns/rachelHorns.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-TRIBE-BUFF-01',
+    title: 'Tribe buff effects: a Dwarf, Demon, Spirit, Mech, Neutral, Dragon, Beast, Undead or all-types minion that buffs its allies plays its own tribe\'s effect, once for the whole row',
+    statement:
+      'When a minion gives its allies stats and has no effect of its own, the buff plays the effect of its tribe: Dwarf "Polish", Demon "Smoke Pact", Spirit "Ribbon on Still Water", Mech "Signal Out" '
+      + '(its giver has a soft blurred pulse, not a ring), Neutral "From Below", Dragon "Uncoil", Beast "Pack Run", Undead "Soul Dive" (two pale souls for each Undead swell as they drift down the row, '
+      + 'circle part of the way round its rim and slide in under it; it glows and one soft ring rolls out), and an all-types minion (Paragon, Standard Bearer) "Aurora Braid", which lights each ally in that ally\'s own tribe\'s color '
+      + 'with only a thin pale line in it, never washed out white. Armadiyo plays "Green Lights": from his last place when his Echo goes off as he dies, from where he stands when it goes off while he lives, '
+      + 'every time it goes off, and a Beast summoned after it takes its share the way it always has. "Soft Breath" (Dragon) and "Green Lights" (Beast) are spare looks: ONE table in the code says which '
+      + 'look each tribe and each named card plays, and the Dev menu can switch a tribe between its two on the developer\'s own screen; players only ever see the table. '
+      + 'Uncoil\'s coils and aura never open into points, spikes, stars or swirls, and its ripple bends the card\'s own picture softly (the table under it does not bend). '
+      + 'It is drawn once for each giver and moment, for the whole row, nearest ally first, about a second long, on the table under the cards; what crosses over the cards (Uncoil\'s tendrils, Armadiyo\'s lights) '
+      + 'is cut out round every Attack and Health of the row, so it never covers a stat number, and nothing darkens the board. '
+      + 'Each ally\'s number goes up exactly when the effect reaches that ally, once per gift. Another gift, or another giver, plays over the first; it never waits, and a fight is no longer for it. '
+      + 'It is the same in the Shop, at Start and End of Turn and in combat, on both sides, and a minion that just died gives from its last place. A Skip ends on the same numbers. '
+      + 'Karwind is an ordinary Dragon here: every Dragon a Shout pulse of his reaches plays Uncoil from him, in the Shop, at Start and End of Turn and in a fight, and his old flame ring, orange flash and red "2x" are gone (his voice lines stay). '
+      + 'Kobold and Celestial keep the ribbon until each has an approved effect; every minion with an effect of its own keeps it (in the Shop, a Shop buff effect such as Broodfire\'s fire or '
+      + 'Kennelmaster\'s bite; a card whose own effect is the Shop\'s only plays its tribe\'s in a fight), and so do Ancients. Runes, quests, hero powers and other '
+      + 'sources that are not minions keep the gold trail. A ribbon that links one Shout to the next is not a buff and stays. '
+      + 'Each play has one sound however many allies it reaches; two on one moment are heard once, and a pile of them is softened and capped.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the concept page, with the six effects locked', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Paragon)', quote: 'the paragon effect feels extremely heavy on the glow effects, its hard to see the colors coming through' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Dragon)', quote: 'lock in uncoil and build it for dragons' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Soft Breath)', quote: 'can we also wire in soft breath as another option to use? for now we will default to uncoil, but i want to have that one avilable to use as well' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Armadiyo)', quote: 'and what about the armadiyo effect we nailed down? is that built as well? that could serve as another option for general beaset tribe buff stuff' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the concept session (Beast)', quote: 'lock in pack run with the "before" sound effect' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, relayed by the concept session (Undead)', quote: 'lets do soul dive E' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, relayed by the concept session (Undead: keep the rim ending; a centre-dive change was meant for another effect)', quote: 'We need to undo what we just did for soul dive.' },
+      { kind: 'fix-pr', ref: 'claude/undead-soul-dive-b3a90c: Undead Soul Dive; packages/ui/src/tribeBuff/looks/soulDive.ts, tribeTiming.ts (undead: soulDive), tribeMix.ts (Grave Fog\'s sound), TribeBuffLooks.tsx (Dev row)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, relayed by the session that started the Karwind build', quote: 'lets add the new dragon tribe effect to karwind and remove his old effect' },
+      { kind: 'fix-pr', ref: 'claude/karwind-uncoil-a76688: Karwind on Uncoil; packages/ui/src/choreo/bindings.json (his buffWave / minionBuffed flame-ring rows removed), packages/ui/src/Recruit.tsx (the Shout-watcher flash draws only Bane\'s haze), packages/ui/src/Card.tsx + styles.css (the orange flame flash), packages/ui/src/choreo/recruitMoments.ts + recruitCues.ts + bindings.ts (the Shop crit ring and critDef)' },
+      { kind: 'fix-pr', ref: 'PR #3283 (claude/fx-move-with-card): Paragon colors, Uncoil, Soft Breath, Green Lights, Pack Run, the look table and the Dev switch; packages/ui/src/tribeBuff/tribeTiming.ts (TRIBE_LOOK, CARD_LOOK, TRIAL_LOOK), looks/uncoil.ts, looks/softBreath.ts, looks/greenLights.ts, looks/packRun.ts, tribeFx.ts (over layer, numbers kept clear), choreo/channels/buffCast.ts (arrived), TribeBuffLooks.tsx' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeTiming.ts (lookOf, tribeHitAt); packages/ui/src/tribeBuff/looks/ (one file per tribe); packages/ui/src/tribeBuff/tribeFx.ts (askTribe, tribeHold); packages/ui/src/tribeBuff/tribeMix.ts; packages/ui/src/buffFxRender.ts (tribeLookFor, fireBuffFx); packages/ui/src/useCombatReplay.ts (fireBuffChain); packages/ui/src/Recruit.tsx (holds); packages/ui/src/choreo/bindings.json (Paragon and Standard Bearer)' },
+    ],
+    contentIds: ['n2_paragon', 'n2_standardbearer', 'karwind'],
+    currentBehaviour:
+      'From 2026-12-21 (claude/tribe-buff-effects-8b1b8c). PARTIAL: which minion plays which effect, the hit times, one play per giver and moment, overlap, the picture budget, the fallen giver, Skip, the Shop path, '
+      + 'the withheld number at Start and End of Turn and the sound mix and pile limits are pinned by the test. The combat hooks were checked on filmed frames of the real game, not by a test: a fight for Dwarf, Demon, '
+      + 'Spirit, Mech and Paragon, a fallen giver and the enemy side, and the Shop for Dwarf, Neutral and Spirit. An ally in another row than its giver keeps the ribbon. The third play in a row at once is drawn '
+      + 'lighter and past six no more are drawn; the numbers are never affected. Fight length measured within 1% with and without it at 1x (four seeded fights). '
+      + 'That Neutral means minions only was the build\'s reading, reported to the owner as a choice to change. '
+      + 'From 2026-12-21 (PR #3283): Dragons, Beasts and Armadiyo as above, pinned by the test (who plays what, the table and the Dev switch, a Broodfire in a fight, the Beast that arrives after the Echo, '
+      + 'the numbers cut out of what crosses over the cards, the picture budget of both surfaces, the sounds); the looks were compared frame by frame with the concept strips and filmed in the real game: '
+      + 'Brood Whelp in the Shop, Dragons and Beasts in a fight, Armadiyo dying, alive, beside Sylus and on the enemy side. Soft Breath is on no card yet. '
+      + 'From 2026-12-22 (claude/undead-soul-dive-b3a90c): every Undead with no effect of its own plays Soul Dive (Squatimus, Bicycle Bob and Flowing Monk keep their Overflow, the Undead Aura its soul edges), '
+      + 'pinned by the test (every Undead card, the hit times, all of it under the cards, the picture budget, the sound). The look was compared frame by frame with the concept\'s option E and filmed in the real game in a Set 3 scene: '
+      + 'the giver in the middle of a full Shop row and at the row\'s end. NOT filmed: one ally alone, a fight and the enemy side (the test covers all three). '
+      + 'Its sound is Grave Fog\'s, raised to about -26 dB at the loudest 400 ms to sit with the other tribe looks. '
+      + 'From 2026-12-21 (claude/karwind-uncoil-a76688): Karwind uncoils, pinned by karwindUncoil.test.ts (no buff binding, his voice kept, Uncoil in the Shop and a fight, '
+      + 'each Dragon a pulse reaches is a gift, his own +4/+4 is not). Filmed in the real game beside Cleric: a Shout in the Shop, a gilded Karwind, and a fight where '
+      + 'Embercrest re-fires the Shouts. A gilded Karwind\'s two Shop pulses are one +8/+8 record per Dragon (the Shop records a buffer\'s gain once per action, as for '
+      + 'every gilded buffer), so the Shop plays one Uncoil per Dragon and the number rolls the whole +8/+8; a fight logs each pulse as its own buff. Start and End of Turn were not filmed.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts', 'packages/ui/src/tribeBuff/karwindUncoil.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SQUATIMUS-WRAITHS-01',
+    title: 'Squatimus\'s Overflow: what had no room becomes magic, and he sends it down the row in waves',
+    statement:
+      'When minions are summoned with no space on a board where a Squatimus stands, they leap up over the row together, are seen for a blink, then come apart into motes and thin strands of teal magic, and Squatimus pulls the magic in. '
+      + 'They are never squeezed into the row and the row never moves aside. He rears up and slams 620 ms after they leap, and a wave of light rolls out from him along the row each way (one way only when he stands at an end) and stops at the last minion. '
+      + 'As a wave passes under a minion its aura pulses out and its numbers go up: on the wave, not before it and not after it. '
+      + 'TWO ripples a minion for one Echo, never more, however many had no room: two slams 90 ms apart with one ring each, or one slam with two rings when only one had no room; any further payouts join the second slam, so no stat is lost. '
+      + 'Several Squatimuses on one board answer the same bodies together and share that limit. '
+      + 'The Echo\'s own skull and the first minion to arrive come first, and when Sylus makes the Echo go off again the whole thing plays again after the first payoff. '
+      + 'It is the same in combat, the Shop, Start of Turn and End of Turn, on both sides and at every combat speed, and a Skip ends on the same numbers. The board is never darkened and no effect covers a stat number. '
+      + 'Sound, Grave magic: one cue as the bodies come apart and one at the slam, together with the slam\'s own two sounds, with no whoosh and no breath. '
+      + 'Bicycle Bob and Flowing Monk share the opening with a payoff of their own (R-OVERFLOW-PICKS-01); every other Overflow card keeps the look it had.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, picking it from the concept page ("Squadamus" = Squatimus): "Into Wraiths, with the waves"', quote: 'we can start building the Squadamus version into the game with Grave Magic sound effect.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (overflowed) and packages/core/src/types.ts (overflow); packages/sim/src/recruit.ts (fireSummonOverflow, captureBuffFx); packages/ui/src/choreo/overflowBodies.ts; packages/ui/src/overflow/ (overflowPlan.ts, overflowTiming.ts, wraithDraw.ts, squatDraw.ts, overflowFx.ts, shopWraiths.ts, overflowMix.ts); packages/ui/src/useCombatReplay.ts (payOverflow); packages/ui/src/Recruit.tsx; packages/ui/src/choreographer/compileTimeline.ts' },
+    ],
+    contentIds: ['u3_squatimus'],
+    currentBehaviour:
+      'From 2026-12-21 (feat/squatimus-overflow). PARTIAL: the two-ripple limit, when each number goes up, which gifts belong to which Echo (both sides, two Squatimuses, a Sylus repeat), how long the next beat waits, '
+      + 'the picture budget, that nothing in it is dark, the sound cues, and what the engine tells the Shop and End of Turn are pinned by the tests. The drawing and the fight, Shop and End of Turn hooks were checked on filmed frames of the real game '
+      + 'against the approved concept\'s frames (him in the middle and at both ends, 1, 2 and 5 with no room, both sides, two of him, with Sylus), not by a test. '
+      + 'The engine logs one display-only "overflow" event for each body with no room; a fight recorded before it has none and shows the old ribbons. '
+      + 'The sound was not heard by the builder. Reduced motion takes the same path as the other new effects.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-OVERFLOW-PICKS-01',
+    title: 'An Overflow that picks a minion or two, or buffs only itself: the same magic, sent as a ribbon of light, or kept',
+    statement:
+      'Bicycle Bob and Flowing Monk open exactly like Squatimus: what had no room leaps, comes apart into teal magic and is pulled in, with the same Grave magic sound and no slam. '
+      + 'The card then rises a little and gives off a soft aura, and a ribbon of light arcs to each minion it picked over the open table toward the middle of the board: never along the row behind the minions, never over a stat number. '
+      + 'As the ribbon lands, 185 ms after it left, that minion gives off the same aura and its numbers go up. The targets are the ones the game picked. '
+      + 'AN OVERFLOW THAT ONLY BUFFS ITS OWN CARD sends nothing out: soft wisps wind in round it as it rises, and its own aura opens as its numbers go up. That is chosen by what the Overflow did, never by a card\'s name: '
+      + 'a card that normally picks or buffs others keeps its own effect even when it is the only one there to buff. '
+      + 'At most two rings a minion for one Echo, on the card and on its targets, however often one is picked and whichever cards pay; every stat gain still lands. '
+      + 'One Overflow is one beat: Flowing Monk\'s own count moves with it and never cuts it into pieces. '
+      + 'It is the same in combat, the Shop and End of Turn, on both sides, and a Skip ends on the same numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, on the concept page, about the Bicycle Bob and Flowing Monk versions', quote: 'Build them' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about their auras, which are smaller and dimmer than Squatimus\'s', quote: 'reduce their size quite a bit' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about the "Itself only" version', quote: 'Add it' },
+      { kind: 'code', ref: 'packages/ui/src/overflow/overflowKind.ts (payKind, REACHES_OTHERS), payoff.ts (settle), pickDraw.ts; packages/ui/src/choreo/overflowBodies.ts (isOverflowTally); packages/sim/src/recruit.ts (fireSummonOverflow)' },
+    ],
+    contentIds: ['u3_bicyclebob', 'monk'],
+    currentBehaviour:
+      'From 2026-12-21 (feat/squatimus-overflow). PARTIAL: which card plays which payoff, when each number goes up, the two-ring limit for every mix of cards, the arc staying off the row, one beat per Overflow, and the Shop and End of Turn signals are pinned by the tests. '
+      + 'The drawing was checked on filmed frames of the real game against the approved concept\'s frames, not by a test. '
+      + 'NO LIVE CARD buffs only itself with its Overflow, so players cannot see that version yet; it is tested and filmed with a made-up card. Cratering Hulk buffs all your Undead and keeps the look it had. '
+      + 'SEVERAL OVERFLOW CARDS ON ONE BOARD share one opening and pay in the game\'s order, 80 ms apart, with thinner ribbons (TOGETHER in payoff.ts): the owner asked to see that look and has not signed it off, so it is a choice that may change, not part of this rule. '
+      + 'The gold glow Flowing Monk used to show each time its count went up no longer plays with an Overflow, because it covered his card. The sound was not heard by the builder.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-SHOP-STIR-01',
+    title: 'A Shop minion buffed by a spell or a minion is struck by purple mist, and its numbers go up as it is',
+    statement:
+      'While you shop, a spell or a warband minion that gives Attack or Health to minions in the Shop sends tendrils of purple mist to them: from your pointer for a spell, from just above the minion for a minion. '
+      + 'One minion: two tendrils go round its card in opposite directions and pull in. The whole Shop: a pair for each card, the middle ones struck first. The card draws a breath, flashes and cools, and one faded ring rolls off. '
+      + 'Each minion\'s numbers go up at the moment it is struck, once, and no effect covers a stat number. It is the same from a Shout, a cast, Start of Turn and End of Turn. '
+      + 'Repeats (a Gilded giver, Drakko, a second cast) play over each other at most 170 ms apart and never queue. '
+      + 'A source that is neither a spell nor a minion (a Quest reward, a rune, an Ancient, a hero power, Equipment) keeps its own look, and so does a card with its own Shop effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts (Spell: one, Spell: all, Shop: one, Shop: all, Fight: one, Fight: all)', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, asked whether Contract Butcher should have the mist or keep its own burst', quote: 'Switch Butcher' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about the old burst Market Tormentor still played on itself', quote: 'yes market tormentor should get the new single target effect' },
+      { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
+    ],
+    contentIds: ['dm_butcher', 'dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],
+    currentBehaviour:
+      'From 2026-12-20 (claude/shop-buff-effects-c5798c). PARTIAL: which buffs count, who gave them, when each minion is struck, the repeats, the withheld numbers and the sound limits are pinned by the tests; '
+      + 'the look was checked on filmed frames of the real game beside the approved sketch. '
+      + 'Contract Butcher kept its own Shop burst until later on 2026-12-21 (feat/butcher-shop-mist) and now has the mist; Market Tormentor\'s old burst on itself is gone too (feat/tormentor-shop-mist). Enigma is the one card with its own Shop burst.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStir.test.ts', 'packages/ui/src/shopStir/shopStir.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-SHOP-STIR-02',
+    title: 'A Shop buff given in a fight pops up directly above the minion that gave it, with a light along the Shop\'s edge of the board',
+    statement:
+      'In a fight, a minion of yours that buffs the Shop (Right Hand Hank\'s Echo, Demon Horse\'s Rally, Malphas\'s Echo, or a Shout, an End of Turn or a Shop spell that something triggers mid-fight: Dawnclaw on Contract Butcher or Market Tormentor, Roomworks on Soul Defiler) shows the word Shop with one glowing circle under it, or three when the whole Shop gets it, '
+      + 'and under those an Attack and a Health medallion as big as a card\'s own with the real amounts gained. '
+      + 'The pop-up is ALWAYS directly above the minion that gives the buff, wherever it stands, never in the centre of the board or off to one side; only a giver at the very end of the row moves it in, just enough to stay on the board. '
+      + 'It never covers an opponent\'s stat numbers. As the buff lands, a light runs from the point of the top gem around the Shop\'s half of the board and glows inward, under the opponent\'s minions, which never react; it stays on the art at every window size and on phones. '
+      + 'On a Rally it goes off in the middle of the backswing and the swing leaves after it has played. On an Echo it comes from where the minion fell, as it falls. '
+      + 'Repeats by one giver join its pop-up and count the numbers up. A single buff makes no fight longer. Only your own Shop buffs are shown.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts; the placement above the giver, the medallion size, the edge light and the backswing timing are his rulings in the same review', quote: 'Okay, I want to build all of those into the game now.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about Market Tormentor and Contract Butcher', quote: 'they have the ability to trigger their effect in combat from cards like dawnclaw, so lets make sure the combat shop buff effectsa re also wired to them, etc' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts (SHOP_ONLY_SHOUTS gives, resolveCombatSpellCast); packages/ui/src/shopStir/shopNote.ts' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (grantRightmostSlotBuff); packages/ui/src/combatBeats.ts (isRider); packages/ui/src/shopStir/fightPlan.ts; fightDraw.ts; fightFx.ts; edgeLight.ts; popArt.ts; packages/ui/src/shopStirFight/fightMix.ts; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['dm_butcher', 'dm_curator', 'dm_hank', 'dm_hungerling', 'dm_malphas', 'dm_tormentor', 'dw_aleus', 'ce3_accretionwarden', 'ce3_orbitkeeper', 'ce3_shootingstar'],
+    currentBehaviour:
+      'From 2026-12-21 (claude/shop-buff-effects-c5798c). PARTIAL: where the pop-up stands, its size, the amounts, the repeats, the beat it joins, the hold on a repeated Rally, the box the edge light covers and Hank\'s signal are pinned by the tests; '
+      + 'the look and the light\'s place on the board were checked on filmed frames of the real game (giver in the middle and at both ends, 1, 4 and 7 opponents, 1920x1080, 1366x768 and a phone). '
+      + 'Since later on 2026-12-21 (feat/tormentor-shop-mist) Market Tormentor, Rocket Power, The Great Attractor and a Shop spell cast in a fight show it too; the first three said it in words only and the spell said nothing. '
+      + 'What they give the Shop, and when it gets it, did not change. With Rune of the Display Case, Market Tormentor\'s pop-up shows the right-most minion only, not the left-most as well. '
+      + 'The real rows stand closer together than the sketch\'s, so the pop-up overlaps the top of a giver that is still standing. Its medallions are drawn over the skull burst and the damage number.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopStir/fightPops.test.ts', 'packages/ui/src/shopStir/fightSources.test.ts', 'packages/core/src/combat/shopSlotSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-FX-CARD-FOLLOW-01',
+    title: 'A card effect moves with its card: what is drawn on a card stays on it, and what joins two cards stays on both',
+    statement:
+      'An effect that belongs to a card is drawn where that card is on screen at that moment, not where it stood when the effect began. Rims, auras, rings, gleams, light on the card and landings go with their card '
+      + 'through a lunge and its return, a knock-back, a close-up, a slide of the row, a lift under the pointer, a reorder and a drag in the Shop, with its lean and its size. It holds for the giver and for every minion it reaches, on both sides. '
+      + 'A ribbon, tendril, trail or wisp between two cards keeps an end on each while either moves, and a pop-up over a card stays over it. '
+      + 'What belongs to the board stays put, such as the light on the Shop\'s side of the board and Squatimus\'s waves along the row. '
+      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, after playing the build with the tribe buff effects', quote: 'i noticed that the new dwarf tribe effect doesnt move with the card. this is a must on all of these effects' },
+      { kind: 'code', ref: 'packages/ui/src/cardFollow.ts (CardFollow); packages/ui/src/cardMoves.ts (noteMove); packages/ui/src/cardCarry.ts (carry, span, along); packages/ui/src/felFire/fireMesh.ts (FireBuf.on, along, free)' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeFx.ts; packages/ui/src/shopStir/stirFx.ts; packages/ui/src/shopStir/fightFx.ts; packages/ui/src/overflow/overflowFx.ts; packages/ui/src/dawnclawWrap/wrapFx.ts; packages/ui/src/jensenGift/giftFx.ts; packages/ui/src/sylusEcho/echoFx.ts; packages/ui/src/drakkoBeat/beatFx.ts; packages/ui/src/chronosDraw/drawFx.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-21 (claude/fx-move-with-card). PARTIAL. It covers the six tribe buffs, the Shop mist and its pop-up in a fight, Overflow, and the earlier effects of Dawnclaw, Jensen & Fi, Sylus, Drakko and Chronos. '
+      + 'The tests pin where the helper says a card is (lunge, lean, size, drag, a card that left, no layout read once it has its place), that every picture of the tribe, mist and Overflow effects goes with a moved card, and that Squatimus\'s waves do not. '
+      + 'The rest was checked in the real game: the helper against the browser\'s own answer on every frame of a fight (within 3 px) and of a hover, a reorder and a drag in the Shop (within 1 px), and films of a Dwarf giver and target lunging, '
+      + 'a target knocked back, a row closing up, both sides, an Overflow payment, the pop-up and a Shop minion dragged as the mist lands. Brakka\'s cut is his attack: it moves his card itself and places its picture by that. '
+      + 'Effects authored in the workbench are not covered: they aim at the settled slot (R-BUFFFX-02).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardFollow.test.ts', 'packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-FX-HYDRA-BREATH-01',
+    title: 'Hydraskus breathes through his feast: one soft aura under him for the whole run of bites, and nothing of his on the Demons that eat',
+    statement:
+      'When Hydraskus makes your Demons eat, a soft violet aura opens under him as the first bite starts (over 300 ms) and stays under him for the whole feast, '
+      + 'breathing slowly. Before each bite it draws in tight to his rim; as that bite\'s meal shatters it breathes out a soft wave that rolls off across the table '
+      + 'with a few motes riding it, then settles back into its slow breathing. His card dips about 2.5% as he draws in and swells about 5% as he breathes out. '
+      + 'It lets go within 460 ms of the last bite\'s number going up, whether that is his own only bite, the seventh of a full row, or the last meal of a Shop that ran dry. '
+      + 'A Gilded Hydraskus looks the same; two of him are two feasts. The Demons that eat show only Consume\'s own effect: their gain is what they ate, '
+      + 'so no buff effect of his (the Demon tribe effect or any other) plays on them, and their numbers go up when Consume lands. '
+      + 'When his End of Turn is set off in the middle of the Shop every bite lands at once and he breathes once with them. It cannot happen in a fight: '
+      + 'his End of Turn does nothing there. Everything is drawn on the table under the cards and follows his card: the board is never darkened, nothing covers '
+      + 'his art or the stat badges, and it has no sound of its own. Other cards and runes that make Demons consume, and the Demon tribe effect for every other giver, are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, picking Hydraskus\'s effect on the concept page (tab G)', quote: 'G deep breaths' },
+      { kind: 'code', ref: 'packages/ui/src/hydraBreath/* (breathTiming, breathPaint, breathFx, eotFeast); packages/ui/src/Recruit.tsx playEndOfTurnAuthoritative (withDeepBreaths, feastEaters in statGain), the shopEaten watcher and the recruitFxSeq buff wave (feastMealOf); packages/sim/src/recruit.ts endOfTurnDemonsConsumeShop (shopEaten[].feast, display only)' },
+    ],
+    contentIds: ['dm_hydraskus'],
+    currentBehaviour:
+      'From 2026-12-21 (feat/hydraskus-deep-breaths). PARTIAL. The tests pin the clock (opens 300, draws in to the burst, breathes out to 520, settles by 760, '
+      + 'lets go 460 after the last number), the card\'s dip and swell, one feast per Hydraskus over the real compiled End of Turn (alone, a full row, a Shop that runs dry, '
+      + 'Gilded, two of him, none without him), that every Demon fed on his beat is named so its gain plays no buff effect of his, and that the meals of a mid-Shop feast '
+      + 'name him while no other Consume does, and that the Shop\'s per-action buff wave leaves out exactly those meals (matched by eater and gain, since the capture can name Roomworks as the giver of his own meal). The picture and its timing against the concept were checked on real headless frames, not by a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hydraBreath/hydraBreath.test.ts', 'packages/sim/src/hydraskusFeastMark.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-FX-RED-RAKE-01',
+    title: 'Damage to your own minions plays Red Rake: one cast from its source, every minion cut on its own beat, one set of sounds',
+    statement:
+      'When something damages minions on its own side and has no effect of its own for it, it plays Red Rake. The source flares red for 140 ms, then throws a thin red streak '
+      + 'to each minion it damages; the streaks are timed to arrive together, nearest first, 18 ms apart. On each minion a red blade slices in across the card on a diagonal '
+      + 'for about 125 ms, and as it finishes the hit lands: that minion\'s Health drops on that beat (not before), the card is knocked back along the cut and flushes red, '
+      + 'and a burst of soft red light, thin sparks along the cut, a few motes and two faint rings leave it. Everything is gone within about a second. '
+      + 'The source is a point: a minion, a rune\'s badge or the pointer, so a rune, a spell or a hero power can play it too. A minion that cuts itself has no streak. '
+      + 'One cast has ONE set of sounds however many minions it cuts (a quiet whoosh as the source flares, one slice just before the first hit, one axe thud on it). '
+      + 'A source that fires more than once (a Gilded one) is one cast per fire, each on its own beat. Casts play over one another and over other effects, never queued, '
+      + 'and a fight is not made longer to fit them beyond the one hit beat. It looks the same on both sides, follows its cards when the row moves, never darkens the board '
+      + 'and never covers a stat badge. No minions damaged means nothing plays. A hit a Ward takes is the Ward\'s own break, not a cut. '
+      + 'A card that has its own effect for this (Fel Spikes, Gasket, Spinetail) keeps it and never plays Red Rake as well.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, asking for the shared effect on the concept page', quote: 'for like runes and other things that deal damage to your minions' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, same page', quote: 'built to come from a source like a rune or a mouse pointer' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, approving variation D on the concept page', quote: 'Red Rake: Savage' },
+      { kind: 'code', ref: 'packages/ui/src/redRake/* (rakeTiming, rakePaint, rakeFx, rakeCasts); packages/ui/src/useCombatReplay.ts rakeBeat (combat); packages/ui/src/Recruit.tsx replayBuffFxEvents (Shop); packages/ui/src/sfx.ts redRake' },
+    ],
+    contentIds: ['b4_hawg', 'b4_eatah'],
+    currentBehaviour:
+      'From 2026-12-22 (feat/red-rake-self-damage-fx). PARTIAL. Bound today: Hawg (cuts itself) and Eatah (cuts your Beasts), both in a set that is not live; no rune, spell '
+      + 'or hero power damages your own minions yet. It plays in the Shop and in fights. END OF TURN IS NOT WIRED: a hit that is healed in the same step leaves no End of Turn '
+      + 'consequence today, so a source set off at End of Turn shows nothing (as before this change). The tests pin the clock (arrivals 18 ms apart nearest first, the hit 125 ms '
+      + 'after the blade arrives, gone within about a second, a self-cut with no streak, nothing for no targets), one set of three sounds per cast and where each is heard, '
+      + 'one cast per source per fire over the real fight log (plain, Gilded, a Warded minion left out), that the listed cards have no second hit effect bound, and the Shop\'s '
+      + 'grouping of hit records. The picture against the concept, the card\'s knock back and the badge cut-outs were checked on real headless frames, not by a test. '
+      + 'The sounds were placed by the concept\'s numbers and were not listened to.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/redRake/redRake.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
 ];

@@ -1266,11 +1266,14 @@ export function rougeRogueText(cardId: string, golden: boolean, summonBonus: num
 export function copyCastSpellText(cardId: string, golden: boolean, names: {
   firstThisTurn?: string; lastThisTurn?: string; keeperFirst?: string;
 }): string | null {
-  if (cardId === 'd2_recaller' && names.lastThisTurn) {
+  // Recaller is an Equip minion since the 2026-12-11 balance (Equip Recollection). Its live text kept the old Shout
+  // wording, so it read "Shout" from the first Shop spell of a turn on (Discord report 2026-12-21, R-RECALLER-TEXT-01).
+  // Tune-Up is never copied (`except`), so a turn whose last spell is Tune-Up prints the rule, not a name.
+  if (cardId === 'd2_recaller' && names.lastThisTurn && names.lastThisTurn !== 'Tune-Up') {
     const n = `{{${names.lastThisTurn}}}`;
     return golden
-      ? `**Shout:** get **2** copies of ${n}, the last **Shop spell** you cast this turn.`
-      : `**Shout:** get a copy of ${n}, the last **Shop spell** you cast this turn.`;
+      ? `**Equip Recollection (1):** get **2** copies of ${n}, the last **Shop spell** you cast this turn. (Except Tune-Up)`
+      : `**Equip Recollection (1):** get a copy of ${n}, the last **Shop spell** you cast this turn. (Except Tune-Up)`;
   }
   if (cardId === 'd2_runefire' && names.lastThisTurn) {
     const n = `{{${names.lastThisTurn}}}`;
@@ -1278,7 +1281,7 @@ export function copyCastSpellText(cardId: string, golden: boolean, names: {
       ? `**End of Turn:** cast ${n}, the last **Shop spell** you cast this turn, **2 additional** times.`
       : `**End of Turn:** cast ${n}, the last **Shop spell** you cast this turn, again.`;
   }
-  if (cardId === 'd2_spellvault' && names.firstThisTurn) {
+  if (cardId === 'd2_spellvault' && names.firstThisTurn && names.firstThisTurn !== CARD_INDEX['seconddraft']?.name) { // Second Draft is never copied
     const n = `{{${names.firstThisTurn}}}`;
     return golden
       ? `**End of Turn:** get **2** copies of ${n}, the first **Shop spell** you cast this turn.`
@@ -1570,6 +1573,8 @@ export interface StepProgress {
   /** A GOLD SPEND meter: `Card` draws it as the filling plate (`GoldPlate`) instead of x/N text (R-TEXT-GOLD-PLATE-01).
    *  `current` of `total` is Gold spent toward the next fire, cyclic like the text was. */
   gold?: true;
+  /** A PUMMEL damage meter: `Card` draws it as hit marks (`HitMarks`) instead of x/N text (R-TEXT-COUNTER-LOOKS-01). */
+  pummel?: true;
   /** GOLD SPEND: the Gold in hand, set by the Shop caller, so the plate can show it is within reach. */
   goldHeld?: number;
 }
@@ -1635,7 +1640,7 @@ export function stepProgress(
   // gets its badge on every surface with no edit here. The rendered-text lane mirrors this gate structurally
   // (`renderedText.test.tsx`'s `structuralSubject`), and `pummelBadge.test.ts` guards every printed Pummel.
   const dmgMeter = damageMeterOf(def);
-  if (dmgMeter) return damageMeterReading(p.damageDealt ?? 0, dmgMeter);
+  if (dmgMeter) return { ...damageMeterReading(p.damageDealt ?? 0, dmgMeter), pummel: true }; // drawn as hit marks
   // Astral Spellcore: every N Shop spells cast while on the board — the same per-copy `spellProgress` meter as
   // Guel, counting up; Avenge-style N/3 (owner 2026-09-11: the counter, never the text). Keyed on the effect's
   // SHAPE (a `spellCast` watcher with an `every` cadence and a `tribe` payout) rather than its factory id on
@@ -2052,7 +2057,7 @@ export function seedEchoNote(stacks: number | undefined): string {
 /** The keyword a granted summon Echo's token gets, as cards print it. */
 const ECHO_TOKEN_KEYWORD: Readonly<Record<string, string>> = {
   T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave',
-  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter',
+  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter', CH: 'Charge', DY: 'Decoy',
 };
 const pluralName = (name: string): string => (/[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`);
 

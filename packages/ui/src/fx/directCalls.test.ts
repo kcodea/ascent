@@ -153,7 +153,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
     // `spellCast` row via `spellCastFxFor`), the shared play every phase's cast path reaches — like `fx/statMilestone.ts`.
     // `choreo/channels/impact.ts` (2026-09-24) is likewise a RESOLVER: the melee hit's `attackHitMilestoneN` row.
     // `fx/wardGivenLaunch.ts` (2026-11-04) too: the giver's `wardGiven` row and the `shieldGain` row, via bindingFor.
-    expect(Object.keys(DYNAMIC_CALL_SITES).sort()).toEqual(['EquipFxTuner.tsx', 'Recruit.tsx', 'buffFxRender.ts', 'choreo/buffWatcher.ts', 'choreo/channels/impact.ts', 'choreo/recruitCues.ts', 'choreo/score.ts', 'equipBeamCascade.ts', 'fx/executeGivenLaunch.ts', 'fx/keywordBeam.ts', 'fx/riseGivenLaunch.ts', 'fx/spellCastFx.ts', 'fx/statMilestone.ts', 'fx/wardGivenLaunch.ts', 'runeTriggerFx.ts', 'useCombatReplay.ts']);
+    expect(Object.keys(DYNAMIC_CALL_SITES).sort()).toEqual(['EquipFxTuner.tsx', 'Recruit.tsx', 'buffFxRender.ts', 'choreo/buffWatcher.ts', 'choreo/channels/impact.ts', 'choreo/channels/wardFlights.ts', 'choreo/recruitCues.ts', 'choreo/score.ts', 'equipBeamCascade.ts', 'fx/executeGivenLaunch.ts', 'fx/keywordBeam.ts', 'fx/riseGivenLaunch.ts', 'fx/spellCastFx.ts', 'fx/statMilestone.ts', 'fx/wardGivenLaunch.ts', 'runeTriggerFx.ts', 'useCombatReplay.ts']);
   });
 
   // The seven migrated effects the library used to call inert, plus `ruby-gem-apply` — authored in the
@@ -180,7 +180,8 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'ancient-slam-sparks',
       'auctioneer-hp',
       // 'choose-one-both' left on 2026-10-22: the (Both) marker was remade as the card's own silhouette glow (`.bothglow`).
-      'cia-hp', 'click-puff', 'coin', 'coins', 'consume-pull',
+      'cia-hp', 'click-puff', 'coin', 'coins',
+      // 'consume-pull' left on 2026-12-18: every Consume is the Shard Stream now (`shardStream/shardFx.ts`, code, not a def).
       // 'cursor-swap-burst' joined on 2026-11-28: the Reactive Cursor's swap burst (`reactiveCursor/cursorBurst.ts`).
       'cursor-swap-burst',
       'damage-burst', 'death-dissolve',
@@ -238,7 +239,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'resilient-ward-shatter',
       'ruby-bounce', 'ruby-buff', 'ruby-buff-attack', 'ruby-buff-health', 'ruby-gem-apply', // 'ruby-buff' joined 2026-11-10: rides the Ruby power number (replaced pixiFx.rubyPower)
       // 'tendril-trail' joined on 2026-09-02: the owner-authored buff-other ribbon, fired from `buffFxRender.ts`.
-      // 'shop-buff-purple' joined the same day: the mid-combat Shop-buff bloom, fired from `useCombatReplay.ts`.
+      // 'shop-buff-purple' joined the same day and left 2026-12-21: a Shop buff in a fight is `shopStir/fightFx.ts` now (R-SHOP-STIR-02).
       // 'ward-lost-blast' joined on 2026-09-09: the owner-authored Ward-loss burst, fired from `choreo/channels/aura.ts`.
       // 'starform-pull' joined on 2026-09-12: the owner-authored Starform consume / collapse pull, fired from `Recruit.tsx`.
       // 'starform-create' joined on 2026-09-14: the owner-authored Starform creation cue, fired from `Recruit.tsx`.
@@ -253,7 +254,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'sfx-execute-applied', 'sfx-execute-slice',
       // 'sfx-rise-applied' + 'sfx-rise-wisp' joined on 2026-11-12: the On Rise given sounds (`fx/riseGivenLaunch.ts`).
       'sfx-rise-applied', 'sfx-rise-wisp',
-      'shop-buff-purple', 'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
+      'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
       // 'tallyanimation1' left on 2026-09-28: Classic's centre tally was replaced by the shared damage formation (DOM).
       // 'tendril-trail-spirit' joined on 2026-09-17: the Spirit ribbon fires by literal id so its hits can be staggered.
       'tendril-trail-spirit',

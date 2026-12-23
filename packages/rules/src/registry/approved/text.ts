@@ -1182,6 +1182,32 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/AvengeTally.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
+    id: 'R-TEXT-COUNTER-LOOKS-01',
+    title: 'Pummel counts in hit marks, a Quest on a parchment plate, every other count in diamonds',
+    statement:
+      'No counter under a minion is plain x/N text. Three looks cover the counts the Avenge tally, the Gold plate and '
+      + 'the turn gem do not. PUMMEL is hit marks: a red rimmed plate with five slanted red slashes that fill from the '
+      + 'bottom as damage is dealt, then the damage left. Red is Pummel\'s alone. A QUEST is the parchment plate: it '
+      + 'fills from the left and reads have / need, and the done flare is the same plate, full. EVERY OTHER count (the '
+      + 'Shop action counters and the other every N meters) is diamonds: the gold diamonds of the turn countdown, five '
+      + 'at most and lit in proportion, with no number; the rim turns gold with a static glow when the next one '
+      + 'finishes it, and a count that fires flashes full once and then shows the reset. All three sit on the same small '
+      + 'dark plate, in the same seat, in the Shop and in combat on both sides. Fills are one layer scaled on one axis '
+      + 'and nothing loops. A counter with a text override keeps its text.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16', quote: 'the pummel hit marks is great though' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'I like the pummel hit marks concept' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'I think the diamonds for the general shop ones are ok' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'the new counter here should not have the number, only the diamond nodes' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'just go back to the parchment option I think, that\'s simple and makes sense' },
+      { kind: 'code', ref: 'packages/ui/src/StepCounters.tsx; packages/ui/src/cardText.ts stepProgress (pummel); packages/ui/src/Card.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-18 (feat/counter-looks; the diamonds lost their number in fix/step-diamonds-no-number). Not yet seen in the game by the builder.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/StepCounters.test.tsx'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
     id: 'R-TEXT-GOLD-PLATE-01',
     title: 'A Gold spend counter is a plate that fills with gold and counts the Gold left down',
     statement:
@@ -1241,5 +1267,60 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour: "Conforms since 2026-12-04 (content/griff-engraved). A served foe's Griff in combat reads its printed count, like every other rune-flag text on the foe side (an enemy snapshot carries no run flags to the card text).",
     contentIds: ['b2_griff', 'rune_griffs_nest'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/griffCapText.test.tsx', 'packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-RECALLER-TEXT-01',
+    title: 'Recaller\'s live text keeps its Equip wording once a Shop spell is cast',
+    statement: 'Recaller is an Equip minion (Equip Recollection). Once a Shop spell has been cast this turn, its text names that spell inside the same Equip wording, Gilded included, on every surface that prints live text. It never falls back to the old Shout wording. When the last Shop spell this turn is Tune-Up, which Recollection never copies, the text shows the printed rule with no spell name.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'The text on Recaller is the old shout text but it is giving the equipment (player report on Discord, shared by the owner)' },
+      { kind: 'code', ref: 'packages/ui/src/cardText.ts copyCastSpellText; packages/content/src/equipment.ts RECOLLECTION' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-21. Before: from the first Shop spell of a turn on, Recaller read "Shout: get a copy of X", left over from before the 2026-12-11 change to an Equip minion.',
+    contentIds: ['d2_recaller'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/recallerLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-TEXT-TARGETFRIENDLY-01',
+    title: 'A card that can only target your own minions says "friendly" in its text',
+    statement:
+      'When a card can only target your own minions (never a Shop minion), its text names the target as "a friendly '
+      + 'minion" (or "a friendly <tribe>"). A bare "a minion" means the card can also target the Shop. A card limited to '
+      + 'one tribe may name just the tribe (R-TEXT-TARGETTRIBE-01).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: "Eyes of Aresmar doesn't allow targeting shop but also does not say friendly on the card." },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (the seven other friendly-only cards)', quote: 'Fix all seven' },
+      { kind: 'fix-pr', ref: 'fix/aresmar-friendly-text (#3285): packages/content/src/cards/set1/spells.ts, set2/spells.ts, set2/tokens.ts' },
+    ],
+    currentBehaviour:
+      'Conforms, FIXED 2026-12-21. Eight friendly-only cards printed a bare "a minion": Eyes of Aresmar, Last Stand, '
+      + 'Executioner\'s Edge, Field Maneuvers, Flutter, and the Warding, Splintered and Dark Rubies. Each now says "a friendly '
+      + 'minion"; their targeting is unchanged. The test sweeps every live friendly-only card (archived cards excepted).',
+    example: 'Eyes of Aresmar: "Make a friendly Tier 4 or lower minion Golden."',
+    contentIds: ['aresmar', 'laststand', 'executionersedge', 'fieldmaneuvers', 'sp_flutter', 'warding-ruby', 'splintered-ruby', 'dark-ruby'],
+    enforcement: { kind: 'scenario', refs: ['packages/content/src/friendlyTargetText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-TEXT-NEXT-SPELL-01',
+    title: 'Anything that casts or copies a spell you already cast shows which spell, before it pays',
+    statement:
+      'A rune, an Equipment or a minion that casts again or copies a spell you already cast always shows WHICH spell that is right '
+      + 'now. A rune (on the rack, in the hero slot, on the lobby rail) and an Equipment print a "Now:" line with the spell\'s name and '
+      + 'picture in their tip, and say so when no spell counts yet. Sequencing names the first spell of the current sequence and how '
+      + 'many more different spells it needs. A minion shows the spell\'s own card beside its hover popup. Each reads the same '
+      + 'record its effect reads, so a spell that is never copied (Tune-Up for Recollection, Second Draft for Spellvault Drake) is never promised.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22 (Suulomade on Discord, passed on by the owner as "ui fix")', quote: 'Could you squeeze in UI for showing what spell is going to be cast for the spell casting runes and equipment? Like Recollection equipment and Sequencing rune. End of Turn ones etc too.' },
+      { kind: 'code', ref: 'packages/ui/src/nextSpell.ts; packages/ui/src/questText.ts questRewardLiveText, questRewardLiveCardId; packages/ui/src/runeTipBody.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. Before: Recollection (the Equipment) and Recurrence named no spell, Sequencing listed its spells without saying which one it pays, and Spellvault Drake named Second Draft, which it never copies.',
+    contentIds: ['rune_recollection', 'rune_recurrence', 'rune_sequencing', 'd2_recaller', 'd2_spellvault', 'stewardofspells'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/nextSpell.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },
 ];

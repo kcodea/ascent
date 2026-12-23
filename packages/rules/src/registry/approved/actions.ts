@@ -273,4 +273,21 @@ export const ACTIONS_RULES: GameRule[] = [
     contentIds: ['sp_mirrorimage', 'wo_reinforcement'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellFreesHandSlot.test.ts'], lastVerifiedAt: '2026-12-15' },
   },
+  {
+    id: 'R-STRAY-PRESS-SELL-01',
+    title: 'A stray second press never sells a minion',
+    statement:
+      'A minion on your board is not sold when it was pressed less than 90 ms after you let go of a different card: it '
+      + 'springs back to its slot. The minion you just dropped is exempt, so playing a minion and selling it at once always '
+      + 'works, however fast. The drag can still rearrange your board.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-17 (player report: "I sell a gold and my Valyou disappears")', quote: 'i want to make sure we dont overcorrect and cause a lot of minions jumping back' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-17 (the 90 ms, different-card rule, after the replay measurements)', quote: 'Build it' },
+      { kind: 'code', ref: 'packages/ui/src/strayPress.ts isStrayPress; packages/ui/src/Recruit.tsx onCardPointerDown / onUp / applyDrop' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-17). Before, any press on a board minion that ended in the sell zone sold it. Measured over 46,719 recorded sells: three were stray (49 to 60 ms), the fastest real sell of a different minion was 113 ms. A stray press later than 90 ms still sells. The wiring in Recruit.tsx is pinned as a source contract, not by a rendered drag.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/strayPress.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
 ];

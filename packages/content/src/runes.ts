@@ -2784,14 +2784,14 @@ export const RUNES: RuneDef[] = [
   // ── OWNER 2026-12-15: Questie. Append only. ──
   {
     // QUESTIE (owner 2026-12-15): "new basic rune: Questie - Discover a Quest minion. Get an Again! every 2 turns."
-    // The Discover opens on purchase (Quest minions up to your Shop tier). The first Again! arrives 2 turns later, then
-    // every 2 turns (the shared `recurringGrant` cadence); none is given on purchase, as the text says.
+    // OWNER 2026-12-19 (Quest / Evolve split): the Again! half is gone (Again! is archived: a Quest resets by itself
+    // now), and it costs 2 (was 3). The Discover opens on purchase: Quest minions up to your Shop tier, never an
+    // Evolve minion (`discoverFilter('quest')` reads `isQuestMinion`).
     id: 'rune_questie',
     name: 'Questie',
-    cost: 3,
-    text: '**Discover** a **Quest** minion. Get an **Again!** every **2 turns**.',
-    previewCards: ['sp_again'],
-    reward: { kind: 'multi', rewards: [{ kind: 'discover', filter: 'quest' }, { kind: 'recurringGrant', cards: ['sp_again'], everyTurns: 2 }] },
+    cost: 2,
+    text: '**Discover** a **Quest** minion.',
+    reward: { kind: 'discover', filter: 'quest' },
     sets: ['set5'], // Cascades only: Quest minions are Cascades cards
   },
 ];

@@ -2,7 +2,7 @@
  * QUEST, THE MINION KEYWORD (owner design 2026-11-25; rulings confirmed 2026-11-29).
  *
  * NOT the run-level quests (`QUEST_DEFS`, `activeQuests`, hero quests, the `journey` counter). A Quest MINION carries
- * `CardDef.quest`: one goal counted per board instance, one reward paid exactly once. Everything here is named
+ * `CardDef.quest`: one goal counted per board instance, one reward per completion. Everything here is named
  * `minionQuest*` so the two systems never get confused. Rules as built: docs/GAME-RULES.md, "Quest (minion keyword)".
  *
  * The run half has three jobs, each one function:
@@ -14,10 +14,13 @@
  *  - `settleMinionQuests` PAYS every Quest whose counter is full: an `evolve` at once, in any phase; every other
  *                         reward only while the Shop is open (a Quest filled at End of Turn or in a fight is paid at
  *                         the start of the next Shop, as its own Start of Turn beat).
+ *  - `startOfTurnMinionQuests` RESETS a completed Quest at the next Start of Turn so it can complete again (owner
+ *                         2026-12-19). An EVOLVE minion (`isEvolveMinion`: reward `evolve`) shares the counter but is
+ *                         not a Quest: it never resets and Quest readers (Bounty Board, Questie) skip it.
  * Combat counts its own goals in `simulate.ts` (`tickMinionQuests` there) and reports each body's counter back
  * (`CombatResult.playerMinionQuests`); `carryBackMinionQuests` writes it onto the board card.
  */
-import { minionQuestTribe, makeRng } from '@game/core';
+import { minionQuestTribe, makeRng, isQuestMinion } from '@game/core';
 import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { procRuneId, type BoardCard, type RunState } from './state';
@@ -41,6 +44,9 @@ const hasOwnTypeQuest = (cardId: string): boolean => {
   return goal?.kind === 'play' && !!goal.ownType;
 };
 
+/** The types an `ownType` Quest rolls from: the run's types, never neutral. The ONE pool (show-up roll and reset re-roll). */
+const ownTypePool = (state: RunState): Tribe[] => state.tribes.filter((t) => t !== 'neutral');
+
 /**
  * "HAS A RANDOM TYPE EVERY TIME IT SHOWS UP" (Triple Seeker, owner 2026-11-29): an `ownType` Quest's type is rolled
  * the moment the card SHOWS UP, not when it enters the board, so the Shop card already prints which type it wants
@@ -48,10 +54,10 @@ const hasOwnTypeQuest = (cardId: string): boolean => {
  * rolls one from the run's types on the run cursor (Shop row first, then hand, then board, each left to right). The
  * buy carries the offer's type onto the minion (`minionQuestTribe`), and it stays through hand and board. A card that
  * arrives another way (a Discover, a grant) rolls here at the same action boundary. A card that already has a type is
- * never re-rolled; a fresh Shop offer of the same card is another showing and rolls its own. O(shop + hand + board).
+ * not re-rolled here (only a Quest reset re-rolls it, `resetMinionQuests`); a fresh Shop offer of the same card is another showing and rolls its own. O(shop + hand + board).
  */
 export function syncMinionQuestTypes(state: RunState): void {
-  const pool = state.tribes.filter((t) => t !== 'neutral');
+  const pool = ownTypePool(state);
   if (pool.length === 0) return;
   let rng: ReturnType<typeof makeRng> | undefined;
   const roll = (c: { cardId: string; minionQuestTribe?: Tribe }): void => {
@@ -178,7 +184,8 @@ export const BOUNTY_BOARD_GOLD = 3;
 /**
  * BOUNTY BOARD (Cascades Basic rune): "When you complete a Quest, gain 3 Gold." A MINION Quest, paid here at the
  * one place a Quest completes, once per completion (a Gilded Quest minion still completes once), times the copies of
- * the rune held. With the Shop open the Gold arrives now. A Quest that completes at End of Turn or in a fight (only an
+ * the rune held. An EVOLVE minion is not a Quest and never pays it (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01): the
+ * settle only calls this for a Quest minion's payout. A Quest that resets and completes again pays it again. With the Shop open the Gold arrives now. A Quest that completes at End of Turn or in a fight (only an
  * `evolve` settles then) banks it for the start of the next Shop (`bonusEmbersNextTurn`, the next-turn Gold channel).
  */
 export function bountyBoardOnQuest(state: RunState, shopOpen: boolean): void {
@@ -271,7 +278,9 @@ export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts)
       if (reward.kind !== 'evolve') card.minionQuestDone = true; // marked first: a reward can never pay itself again
       (REWARDS[reward.kind] as (s: RunState, c: BoardCard, r: MinionQuestReward, g: number, o: MinionQuestSettleOpts) => void)(state, card, reward, card.golden ? 2 : 1, opts);
     };
-    if (opts.wrap) opts.wrap(card, () => { pay(); bountyBoardOnQuest(state, opts.shop); }); else { pay(); bountyBoardOnQuest(state, opts.shop); }
+    // Bounty Board reads QUEST completions only: an evolve is not a Quest (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01).
+    const complete = (): void => { pay(); if (reward.kind !== 'evolve') bountyBoardOnQuest(state, opts.shop); };
+    if (opts.wrap) opts.wrap(card, complete); else complete();
     done.push({ uid: card.uid, cardId: card.cardId, reward: reward.kind });
   }
   if (done.length > 0) {
@@ -299,8 +308,55 @@ export function tickMinionQuestTurns(state: RunState): void {
 }
 
 /**
+ * A QUEST RESETS (owner 2026-12-19, R-MINIONQUEST-RESET-01): "after completing, the Quest resets at the start of the next
+ * turn". Each listed board card whose Quest has PAID counts from 0 again and can complete again. Only a QUEST minion: an
+ * Evolve minion never resets (it is its new form by then). Nothing it did between completing and this reset carries
+ * over (R-MINIONQUEST-OVERFLOW-01): a paid Quest is not armed, so it counted nothing in the meantime, and an overshoot
+ * past the goal is dropped here. An `ownType` Quest (Triple Seeker) RE-ROLLS its type from the same pool, on the run
+ * cursor; the same type can come up twice in a row (R-MINIONQUEST-REROLL-01). O(cards).
+ */
+export function resetMinionQuests(state: RunState, cards: readonly BoardCard[]): void {
+  let rng: ReturnType<typeof makeRng> | undefined;
+  for (const card of cards) {
+    if (card.minionQuestOwner !== card.uid || !card.minionQuestDone) continue;
+    if (!isQuestMinion(CARD_INDEX[card.cardId])) continue;
+    card.minionQuestProgress = 0;
+    card.minionQuestDone = undefined;
+    if (hasOwnTypeQuest(card.cardId)) {
+      const pool = ownTypePool(state);
+      if (pool.length === 0) continue;
+      rng ??= makeRng(state.rngCursor);
+      card.minionQuestTribe = pool[rng.int(pool.length)]!;
+    }
+  }
+  if (rng) state.rngCursor = rng.state();
+}
+
+/**
+ * THE START OF TURN QUEST PASS, in one order (the reducer calls only this):
+ *  1. RESET every Quest that completed and paid before this turn (in the last Shop), so it counts this Start of Turn.
+ *  2. Note every Quest a fight or End of Turn FILLED that is still unpaid: it completed before this turn too.
+ *  3. Count "survive N turns" (`tickMinionQuestTurns`).
+ *  4. PAY every full Quest as its own Start of Turn beat (`settleMinionQuests`), Bounty Board included.
+ *  5. RESET the Quests from step 2, now paid, so they count from 0 this turn. A Quest that step 3 filled completed THIS
+ *     turn and stays complete until the next Start of Turn.
+ */
+export function startOfTurnMinionQuests(state: RunState, opts: MinionQuestSettleOpts): void {
+  resetMinionQuests(state, [...state.board, ...state.hand]); // a paid Gilded copy a triple made may wait in hand
+  const filledBefore = state.board.filter((c) => {
+    if (!minionQuestArmed(c)) return false;
+    const def = CARD_INDEX[c.cardId];
+    return isQuestMinion(def) && (c.minionQuestProgress ?? 0) >= def!.quest!.goal.count;
+  });
+  tickMinionQuestTurns(state);
+  settleMinionQuests(state, opts);
+  resetMinionQuests(state, filledBefore);
+}
+
+/**
  * A triple of Quest minions: the Gilded card starts at the FURTHEST copy's progress (and that copy's rolled type),
- * and it is already complete, never to pay again, if ANY copy had paid. Stamped for the new card's own uid, so it
+ * and it is already complete if ANY copy had paid; like any paid Quest it resets at the next Start of Turn
+ * (`startOfTurnMinionQuests`, owner 2026-12-19). Stamped for the new card's own uid, so it
  * keeps the progress while it waits in hand and counts again once it is on the board.
  */
 export function minionQuestGildCarry(def: CardDef, combined: readonly BoardCard[], goldenUid: string): Partial<BoardCard> {

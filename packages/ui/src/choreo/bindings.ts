@@ -145,8 +145,8 @@ export interface FxBinding {
    *   (owner ruling 2026-08-20).
    * - `selfBuffed`: once per unit that buffed ITSELF in this moment. A self-buff has no pair to travel
    *   between and a moment can carry several at once.
-   * - `buffed`: once per unit this moment's source buffed SOMEONE ELSE (the cross-buff targets — Karwind
-   *   pumping every Dragon). The mirror of `selfBuffed`: `groupBuffCasts` already collects exactly these
+   * - `buffed`: once per unit this moment's source buffed SOMEONE ELSE (the cross-buff targets — King Oona's
+   *   banana on a Beast she doubled). The mirror of `selfBuffed`: `groupBuffCasts` already collects exactly these
    *   source→target pairs for the tendril channel, so this rides the same grouping and plays on each target.
    * - `buffedOn`: like `buffed`, but the def plays ON each buffed minion rather than TRAVELLING to it — both
    *   anchors are that minion's own centre, the convention `minionBuffed` already uses (see `fireLand`).
@@ -177,16 +177,6 @@ export interface FxBinding {
    */
   sfx?: BindingSfx;
   /**
-   * A def to play INSTEAD of `def` when the moment is a CRIT (a doubled buff — currently Karwind's 20% roll,
-   * signalled by `RecruitMoment.crit`). Absent → the crit plays the ordinary `def` like any other buff.
-   *
-   * A def id like `def`, not a whitelist: it is validated the same way — `bindings.test.ts` asserts every
-   * bound def id (this one included) resolves in the registry. Only `minionBuffed` currently produces a crit
-   * moment, but the field is general: any moment that sets `crit` and any binding that names a `critDef` get
-   * the substitution.
-   */
-  critDef?: string;
-  /**
    * PROJECTILE DELIVERY (Fel Spikes' Echo). When true, this `damage`-moment effect is NOT played on the damage
    * beat: instead the projectile LAUNCHES a beat earlier — the instant the source unit dies, alongside its Echo
    * skull, from the still-visible body — and the damage beat is HELD (a travel lead) so the numbers, health
@@ -195,6 +185,13 @@ export interface FxBinding {
    * launch, the lead, and the suppression all key off this one flag (see `useCombatReplay` death handling +
    * beat clock, and the `fxDef` fan-out). Requires `fanOut: 'struck'`/`'damaged'`. */
   launchOnDeath?: boolean;
+  /**
+   * A `buffWave` / `buffed` binding only. When true, the def ALSO replaces the stock tendril for this card's buffs in
+   * the Shop (a Shop action, Start of Turn and End of Turn), flying source to target exactly as it does in combat, and
+   * the number waits for its hit (`shopSourceBuffDefFor`, R-GANGPLANK-LANDHO-01). Opt-in, so a card bound before this
+   * existed keeps the Shop look it has.
+   */
+  inShop?: boolean;
   /**
    * A per-binding VOLUME for this card's assigned sound, as a multiplier on the def's own authored gain:
    * `1` (the default, omitted) plays it exactly as authored, `0.5` at half, `0` silent. Set from the By-card
@@ -219,6 +216,21 @@ export interface FxBinding {
    * beat (a reaction, the next pass, the strike). See `passSettleMs`. Presentation only.
    */
   settleMs?: number;
+  /**
+   * A hand-built Pixi SCENE that plays INSTEAD of `def` wherever the fight fires this binding (R-FELFIRE-FX-01:
+   * Backdraft's Burnthrough, Hellfire's low roar, Gasket's roar). `def` stays as the authored look it replaced: delete `scene` and it is
+   * back. `also` (Gasket's sound) still plays beside the scene.
+   */
+  scene?: FxSceneId;
+}
+
+/** The scenes a binding may name. */
+export const FX_SCENES = ['burnthrough', 'hellfire', 'gasket'] as const;
+export type FxSceneId = (typeof FX_SCENES)[number];
+
+/** Every def a binding still plays when its scene (if it has one) has taken over the picture. */
+export function bindingPlayedIds(b: FxBinding): string[] {
+  return b.scene ? [...(b.also ?? [])] : bindingDefIds(b);
 }
 
 /** Every def a binding plays at once: its `def`, then each `also`. */
@@ -318,9 +330,8 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
     devError(`[fx] bindings.json: ${where}.sfx must be one of ${BINDING_SFX.join(', ')} — dropped.`);
     return null;
   }
-  // `critDef` is a def id like `def`: existence is the registry test's job, so here only the shape is checked.
-  if (v.critDef !== undefined && (typeof v.critDef !== 'string' || v.critDef === '')) {
-    devError(`[fx] bindings.json: ${where}.critDef must be a non-empty string — dropped.`);
+  if (v.inShop !== undefined && typeof v.inShop !== 'boolean') {
+    devError(`[fx] bindings.json: ${where}.inShop must be a boolean, dropped.`);
     return null;
   }
   if (v.launchOnDeath !== undefined && typeof v.launchOnDeath !== 'boolean') {
@@ -345,15 +356,20 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
     devError(`[fx] bindings.json: ${where}.settleMs must be a number >= 0, dropped.`);
     return null;
   }
+  if (v.scene !== undefined && (typeof v.scene !== 'string' || !(FX_SCENES as readonly string[]).includes(v.scene))) {
+    devError(`[fx] bindings.json: ${where}.scene must be one of ${FX_SCENES.join(', ')}, dropped.`);
+    return null;
+  }
   const out: FxBinding = { def: v.def };
   if (v.fanOut !== undefined) out.fanOut = v.fanOut as FxBinding['fanOut'];
   if (v.sfx !== undefined) out.sfx = v.sfx as BindingSfx;
-  if (v.critDef !== undefined) out.critDef = v.critDef;
   if (v.launchOnDeath === true) out.launchOnDeath = true;
+  if (v.inShop === true) out.inShop = true;
   if (typeof v.gain === 'number' && Number.isFinite(v.gain) && v.gain >= 0 && v.gain !== 1) out.gain = v.gain;
   if (Array.isArray(v.also) && v.also.length > 0) out.also = [...(v.also as string[])];
   if (typeof v.holdMs === 'number' && v.holdMs > 0) out.holdMs = v.holdMs;
   if (typeof v.settleMs === 'number' && v.settleMs > 0) out.settleMs = v.settleMs;
+  if (v.scene !== undefined) out.scene = v.scene as FxSceneId;
   return out;
 }
 
@@ -747,6 +763,17 @@ export function sourceBuffDefFor(cardId: string | null): string | null {
   if (cardId === null) return null;
   const b = bindingFor(cardId, 'buffWave');
   return b?.fanOut === 'buffed' ? b.def : null;
+}
+
+/**
+ * The Shop half of `sourceBuffDefFor`: the def that replaces the stock tendril when this card buffs another minion
+ * OUTSIDE combat, or null. Only a binding that opted in (`inShop`) answers, so the cards bound before the Shop could
+ * play a source's def keep the tendril they have there.
+ */
+export function shopSourceBuffDefFor(cardId: string | null): string | null {
+  if (cardId === null || cardId === '') return null;
+  const b = bindingFor(cardId, 'buffWave');
+  return b?.fanOut === 'buffed' && b.inShop === true ? b.def : null;
 }
 
 export function bindingFor(cardId: string | null, kind: BindingKind): FxBinding | null {

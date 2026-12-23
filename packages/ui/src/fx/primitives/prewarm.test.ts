@@ -20,9 +20,16 @@ vi.mock('./ribbon', () => ({ prewarmRibbonShaders: vi.fn(), linkRibbonShaderOn: 
 vi.mock('./lightning', () => ({ prewarmLightningShaders: vi.fn(), linkLightningShaderOn: vi.fn(() => ({ id: 'lightning' })) }));
 vi.mock('./beam', () => ({ prewarmBeamShaders: vi.fn(), linkBeamShaderOn: vi.fn(() => ({ id: 'beam' })) }));
 vi.mock('./shockwave', () => ({ prewarmShockwaveShaders: vi.fn(), linkShockwaveShaderOn: vi.fn(() => ({ id: 'shockwave' })) }));
+vi.mock('./skewer', () => ({ prewarmSkewer: vi.fn(), resetSkewerPools: vi.fn() }));
+vi.mock('./landHo', () => ({ prewarmLandHo: vi.fn(), resetLandHoPools: vi.fn() }));
+vi.mock('./knock', () => ({}));
 // The defs' filter programs (perf 2026-10-09): one step per filter kind, appended AFTER the primitive links.
 const filterStep = vi.fn();
 vi.mock('../filterPrewarm', () => ({ filterPrewarmSteps: vi.fn((r: unknown) => (r ? [filterStep] : [])) }));
+// The defs' pictures (R-PERF-FX-IMAGE-HELD-01): one upload per picture, after every program link.
+const imageStep = vi.fn(() => Promise.resolve());
+vi.mock('../imagePrewarm', () => ({ imagePrewarmSteps: vi.fn((r: unknown) => (r ? [imageStep] : [])) }));
+vi.mock('./wardGlass', () => ({ prewarmWardGlass: vi.fn(), resetWardGlassPools: vi.fn() }));
 vi.mock('./burst', () => ({}));
 vi.mock('./emitter', () => ({}));
 vi.mock('./smoke', () => ({}));
@@ -56,8 +63,9 @@ describe('FX pre-warm composition', () => {
     vi.mocked(ribbon.prewarmRibbonShaders).mockClear();
     const under = { id: 'under' } as unknown as import('pixi.js').Renderer;
     const steps = slotPrewarmSteps(under);
-    expect(steps.length).toBe(7);
-    expect(steps[6], 'the filter links come last, after every primitive program').toBe(filterStep);
+    expect(steps.length).toBe(8);
+    expect(steps[6], 'the filter links come after every primitive program').toBe(filterStep);
+    expect(steps[7], 'the picture uploads come last').toBe(imageStep);
     steps[0]!();
     expect(shapes.prewarmShapeTextures).toHaveBeenCalledWith(under);
     expect(pool.linkParticleMaterialOn, 'the particle link is the SECOND step').not.toHaveBeenCalled();
@@ -77,8 +85,9 @@ describe('FX pre-warm composition', () => {
     vi.mocked(pool.prewarmParticleLayers).mockClear();
     const renderer = { id: 'main' } as unknown as import('pixi.js').Renderer;
     const steps = fxPrewarmSteps(renderer);
-    expect(steps.length).toBe(7);
-    expect(steps[6], 'the filter links come last, after every primitive program').toBe(filterStep);
+    expect(steps.length).toBe(11);
+    expect(steps[9], 'the filter links come after every primitive program').toBe(filterStep);
+    expect(steps[10], 'the picture uploads come last').toBe(imageStep);
     expect(shapes.prewarmShapeTextures, 'building the steps must not run them').not.toHaveBeenCalled();
     steps[0]!();
     expect(shapes.prewarmShapeTextures).toHaveBeenCalledWith(renderer);

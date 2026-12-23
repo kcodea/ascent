@@ -7,6 +7,8 @@
  * `hero<Style>/` folder), always decoded ahead; `ATTACK_FX_CLIPS` are each hero-attack style's own (named inside its
  * `hero<Style>/` folder), decoded ahead only for the styles actually in play (yours and your current opponent's).
  *
+ * `CARD_FX_CLIPS` are one card's own, named inside its effect's folder, decoded ahead only while that card can act.
+ *
  * A committed SNAPSHOT of a scan of `packages/ui/src` (every `'fx/<slug>'` literal in a non-test .ts/.tsx file whose
  * clip is in `audio/fx/`). `codeClips.test.ts` re-runs the scan and fails, printing the lists, when this drifts. The pack
  * shop and pack opener (`progression/packShop`, `progression/packOpening`) are left out: menu screens, never in a fight.
@@ -25,27 +27,121 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/ancient-stone-slide-4',
   'fx/ancient-stone-slide-5',
   'fx/ancient-stone-slide-6',
+  'fx/ancient-tendril-fortune-hit',
+  'fx/ancient-tendril-time-launch',
+  'fx/ch-draw',
   'fx/chess-crash',
   'fx/chess-knock',
   'fx/chess-rumble',
   'fx/chess-set',
   'fx/chess-topple',
+  'fx/combo-punch',
   'fx/djartmusic-christmas-sparkle-whoosh-1-275404',
   'fx/duos-drop-whoosh',
   'fx/duos-land',
+  'fx/evolve-land',
+  'fx/evolve-whoosh',
+  'fx/flurry-whoosh',
+  'fx/glass-pop',
+  'fx/glass-sing',
   'fx/heavy-rock-impact',
+  'fx/imp-snicker',
+  'fx/ink-brush',
+  'fx/lode-clang',
   'fx/metal-woosh',
+  'fx/multicast-shimmer',
+  'fx/pa-hit',
   'fx/quest-arrive',
   'fx/quest-shimmer',
+  'fx/reaping-wind',
+  'fx/rise-wisp',
+  'fx/rise-wraith',
+  'fx/rune-buff-trail-cast',
+  'fx/shop-mist-wind',
+  'fx/sonic-thump',
   'fx/soumages-magic-spell-333896',
+  'fx/stars-boom',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160',
+  'fx/taunt-whoosh',
   'fx/triple-impact',
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',
+  'fx/vo-b2-sunmane',
+  'fx/warhost-drum',
   'fx/whoosh-03',
   'fx/wrestle-thud',
 ];
+
+/** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose; a folder can belong to several cards). */
+export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  b4_eatah: [
+    'fx/axe-thud-b',
+    'fx/execute-slice',
+    'fx/flurry-whoosh',
+  ],
+  b4_hawg: [
+    'fx/axe-thud-b',
+    'fx/execute-slice',
+    'fx/flurry-whoosh',
+  ],
+  b2_dawnclaw: [
+    'fx/dc-runehit',
+    'fx/dc-runerush',
+    'fx/sonic-whoomp',
+  ],
+  dw_brakka: [
+    'fx/combo-heavy',
+    'fx/combo-punch',
+    'fx/crit-shing',
+    'fx/execute-slice',
+    'fx/reaping-slash',
+    'fx/taunt-whoosh',
+    'fx/universfield-ground-impact-352053',
+    'fx/wrestle-bigslam',
+  ],
+  d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
+  d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
+  ce3_accretionwarden: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // a Shop buff given in a fight (R-SHOP-STIR-02): this one,
+  ce3_orbitkeeper: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // and the ones below with the same three clips
+  ce3_shootingstar: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_butcher: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_curator: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_hank: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_hungerling: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_tormentor: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dw_aleus: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dm_radrachel: [
+    'fx/combo-heavy',
+    'fx/rr-zap',
+  ],
+  grim: [
+    'fx/ancient-tendril-death-hit',
+    'fx/grim-eyes-ignite',
+    'fx/rise-low-bell',
+  ],
+  jenkins: [
+    'fx/combo-boom',
+    'fx/fireworks-boom',
+    'fx/fireworks-fuse',
+  ],
+  monk: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  u3_bicyclebob: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  u3_squatimus: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+};
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */
 export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {

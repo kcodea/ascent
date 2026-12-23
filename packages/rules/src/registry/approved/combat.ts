@@ -338,7 +338,7 @@ export const COMBAT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-11-30 (death timing)', quote: "As far as death timing goes. I'd be willing to delay a bit to let the effect ring out first" },
       { kind: 'code', ref: 'packages/ui/src/hitClatter/ (clatterPose, clatterPlan, clatterPlayer, playMoment, hitClatterConfig); packages/ui/src/choreo/deathWait.ts + compile.ts Moment.deathWaitMs; packages/ui/src/choreo/engine.ts hitDamage; packages/ui/src/useCombatReplay.ts' },
     ],
-    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) stay on, with their own sounds (owner 2026-11-30); on those hits they replace the stock spark burst, and the clatter, aftershock and layered sounds play with them. The dial defaults are the first tuning pass the owner made by eye.',
+    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). One exception since 2026-12-19: the minions Broad-Axe Brakka hits move as its own Clean Cut moves them (R-BRAKKA-CUT-01), with no clatter on top. Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) stay on, with their own sounds (owner 2026-11-30); on those hits they replace the stock spark burst, and the clatter, aftershock and layered sounds play with them. The dial defaults are the first tuning pass the owner made by eye.',
     enforcement: {
       kind: 'scenario',
       refs: [
@@ -351,6 +351,22 @@ export const COMBAT_RULES: GameRule[] = [
       ],
       lastVerifiedAt: '2026-11-30',
     },
+  },
+  {
+    id: 'R-FX-ECHO-FOLLOW-01',
+    title: 'The Echo skull follows the dying minion as its row slides',
+    statement:
+      'When a minion with an Echo dies in combat, the skull and the whole burst it ends in move with that minion\'s slot as '
+      + 'the row closes up or makes room for a summon. Once the minion has left the board they stay at its last place, with '
+      + 'no jump. The same on both sides, for several deaths at once, and for a minion that returns.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike (LEMON), 2026-12-17, relayed by the owner as something to try', quote: 'can you try having the echo effect follow the unit as it travels?' },
+      { kind: 'code', ref: 'packages/ui/src/slotFollow.ts (followSlot); packages/ui/src/pixiFx.ts (deathrattle, Ride)' },
+    ],
+    currentBehaviour: 'From 2026-12-17 (feat/echo-follows-unit). Before, the skull stayed where the minion stood when it died. The Shop skull is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-COMBAT-SLOT-HOLD-01',

@@ -20,7 +20,7 @@ import { ancientCounters, type AncientCounter, ancientContrabandEvery, ancientCo
 import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
 import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
-import { equipmentWillAmplify, equipmentCostOf, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
+import { equipmentHasLegalAim, equipmentWillAmplify, equipmentCostOf, equipmentPrintedCost, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
 import { playedThisTurnFor } from '@game/sim';
 import { useEquipRailHover } from './equipRailHover';
 import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
@@ -34,6 +34,9 @@ import { Icon } from './Icon';
 import { BuffsFrame } from './BuffsFrame';
 import { QuestBadges } from './QuestBadges';
 import { liveRuneText } from './runeText';
+import { equipmentNextSpell } from './nextSpell';
+import { NextSpellLine } from './NextSpellLine';
+import { runeTipLines } from './runeTipBody';
 import { usePlayerRuneLive } from './useRuneLive';
 import { gatherRunBuffs } from './runBuffs';
 import { questObjectiveText, questProgressText, questRewardText, questRewardLiveText, questRewardLiveOf } from './questText';
@@ -347,10 +350,13 @@ export function StatusBar() {
   // Last Tool, a temporary reduction): the coin goes GREEN, the same cue the Rune pivot and the offer price use.
   // The pill ALWAYS renders — a plain 0-cost Equipment shows '0' (owner report 2026-09-18: Bloodpot at 0 showed no
   // coin at all, which read as a missing price rather than a free press).
-  const equipDiscounted = !!selectedEquipDef && equipCost < selectedEquipDef.baseCost;
+  const equipDiscounted = !!selectedEquipDef && equipCost < equipmentPrintedCost(run, selectedEquipDef);
   // Visible but DISABLED when unaffordable or spent — the handoff is explicit that the slot keeps showing the
   // Equipment and explains why it cannot be used, rather than vanishing.
-  const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost;
+  // R-EQUIP-NO-AIM-01 (Mike's live report 2026-12-21): a targeted Equipment with nothing it may aim at (the Culling
+  // Knife with Umbra as the only Beast) is not ready either. It used to arm, show its prompt, light nothing and cancel.
+  const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost
+    && equipmentHasLegalAim(run);
   // The wording for the version this player actually holds — a Gilded source prints the Gilded rule, and an
   // Amplified clock-window Equipment prints the doubled window it will really open (owner 2026-09-22).
   // Treat Bag (Cascades Beasts): "Repeat for every Beast you played this turn" prints its live repeat count.
@@ -359,6 +365,8 @@ export function StatusBar() {
   const equipRule = selectedEquipDef && selectedEquip
     ? equipmentText(selectedEquipDef, selectedEquip.version, { amplified: equipAmplified > 0, chooseBothCharges: run.chooseBothCharges ?? 0, repeatPlays: equipRepeatPlays })
     : '';
+  // Recollection (Recaller): the spell it would copy right now (R-TEXT-NEXT-SPELL-01).
+  const equipNext = selectedEquipDef && selectedEquip ? equipmentNextSpell(run, selectedEquipDef, selectedEquip.version) : null;
   const equipArt = equipmentArtFor(selectedEquipDef?.id);
   // The HOUSING look (owner ask 2026-10-03): Classic draws the bronze bitmap frame; the CSS looks need no image.
   const equipLook = useEquipLook();
@@ -592,6 +600,8 @@ export function StatusBar() {
   // half that decides whether the quest is worth steering the run toward (owner ask 2026-08-22). Only while
   // the quest is UNFINISHED: once complete, `powerRule` above has already flipped to the reward, and printing
   // it twice would read as a bug. Live-first so a scaling reward shows its current magnitude, not the base.
+  // A rune in the hero slot (Runesmith, Guardian) keeps the spell line its rack tip prints (R-TEXT-NEXT-SPELL-01).
+  const slotRuneTip = grantRuneDef ? runeTipLines(grantRuneDef.id, { run, live: runeLive }) : null;
   const powerReward = grantQuestDef && !grantQuest?.completed
     ? (questRewardLiveText(grantQuestDef.reward, questRewardLiveOf(run, grantQuestDef.reward))
       ?? questRewardText(grantQuestDef.reward))
@@ -1356,6 +1366,7 @@ export function StatusBar() {
               </div>
               {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
               <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />
+              {slotRuneTip?.liveLine && <NextSpellLine note={{ text: slotRuneTip.liveLine, ...(slotRuneTip.liveCardId ? { cardId: slotRuneTip.liveCardId } : {}) }} />}
               {powerReward && (
                 <span className="herotip-reward">
                   <b>Reward</b>
@@ -1569,7 +1580,7 @@ export function StatusBar() {
                 className={`heropowerbtn${equipArmed ? ' armed' : equipReady ? ' ready' : ''}`}
                 data-spec="equipment" // the spectator cursor / hover anchor
                 disabled={!equipReady && !equipArmed}
-                aria-label={`${selectedEquipDef.name}: ${renameTerms(equipRule).replace(/\*\*/g, '')}`}
+                aria-label={`${selectedEquipDef.name}: ${renameTerms(equipRule).replace(/\*\*/g, '')}${equipNext ? ` ${equipNext.text}` : ''}`}
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   if (!equipReady || equipArmed) return;
@@ -1618,6 +1629,7 @@ export function StatusBar() {
             <div className="herotip" role="tooltip">
               <b>{selectedEquipDef.name}</b>{selectedEquip.version === 'gilded' ? ' · gilded' : ''}
               <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(equipRule) }} />
+              {equipNext && <NextSpellLine note={equipNext} />}
               <span className="herotip-rule">
                 {equipUses > 0
                   ? `${equipUses} charge${equipUses === 1 ? '' : 's'} left for ${selectedEquipDef.name}${equipPool > 0 ? ` (${equipPool} shared bonus)` : ''}`

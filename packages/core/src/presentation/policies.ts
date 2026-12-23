@@ -206,6 +206,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:deathrattleReplayAdjacentBattlecry:onDeath': { policy: 'ownBeat', family: 'echo', children: 'sequential' },
   'factory:deathrattleRubyStatGain:onDeath': { policy: 'ownBeat', family: 'echo' },
   'factory:deathrattleSummon:onDeath': { policy: 'ownBeat', family: 'echo' },
+  'system:echoAgain:repeat': { policy: 'ownBeat', family: 'echo' }, // one Echo repeat a Sylus adds (R-SYLUS-ECHO-AGAIN-01)
   'factory:deathrattleBuffRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Noggin (set 3)
   'factory:deathrattleBuffSpellPower:onDeath': { policy: 'ownBeat', family: 'echo' }, // Adeptus (set 3) / Skullblade
   'factory:deathrattleSummonOverflowBuff:onDeath': { policy: 'ownBeat', family: 'echo' },
@@ -1076,7 +1077,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_call_and_answer:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_encore:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_overture:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_questie:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Questie (owner 2026-12-15)
+  'rune:rune_questie:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Questie (owner 2026-12-15); only its Discover since 2026-12-19
   'rune:rune_kindred_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_whetstone:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_anvil:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -1376,6 +1377,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // The card-effect key the `equip` trigger produces. Its own beat: the grant is a visible moment (the
   // icon flying into the slot), not a fold-in on the Shout's.
   'factory:grantEquipment:equip': { policy: 'ownBeat', family: 'grant' },
+  'system:shoutAgain:repeat': { policy: 'ownBeat', family: 'shout' }, // one Shout repeat a Drakko adds (R-DRAKKO-BEAT-01)
   'system:equipment:equip': { policy: 'ownBeat', family: 'grant' },
   'system:equipment:trigger': { policy: 'ownBeat', family: 'heroPayout' },
   // ── Set 2 rune batch, Basic neutral (owner 2026-11-12) ──

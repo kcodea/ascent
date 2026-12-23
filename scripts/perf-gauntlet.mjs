@@ -33,7 +33,9 @@
  *     an interval can never be shorter than one refresh; on a slower display the verdict says so);
  *   - main-thread work per frame from CDP Performance.getMetrics (script + style + layout + all tasks), which does
  *     not depend on the display at all (and is the only trustworthy number with --headless: docs/performance.md §3i);
- *   - long animation frames (LoAF, > 50 ms) and their blocking time.
+ *   - long animation frames (LoAF, > 50 ms) and their blocking time;
+ *   - WebGL draw calls and framebuffer binds (filter passes) per frame, mean and p95, over every context. These are the
+ *     game's own count, so they are real with --headless too (add --gpu, or SwiftShader's frame rate skews them).
  *
  * Usage:
  *   npm run perf:gauntlet                       build both, 1 run each (a quick screen), headed Chrome, report + key
@@ -69,7 +71,9 @@
  *                                                  Playwright's chrome-headless-shell (never the owner's own browser).
  *   npm run perf:gauntlet -- --css "<rules>"         inject CSS (test what a CSS change would buy before making it)
  *   npm run perf:gauntlet -- --init-js "<code>"      run JS before any page script (stub an API to A/B what it costs, e.g.
- *                                                  createConvolver for the reverb memory hunt, docs/performance.md §3m)
+ *                                                  createConvolver for the reverb memory hunt, docs/performance.md §3m).
+ *                                                  A MULTI-LINE snippet: npm on Windows cuts it at the first line break, so skip npm:
+ *                                                  node node_modules/tsx/dist/cli.mjs scripts/perf-gauntlet.mjs --init-js "<code>" ...
  *   npm run perf:gauntlet -- --hold 60               keep the page open after the walk (CDP on port+1) to inspect it
  *   A run that loses a scene is run again once (--no-retry turns that off).
  *   npm run perf:gauntlet -- --headless         no window (main-thread numbers only; frame intervals are not real)
@@ -87,7 +91,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { LITE_CENSUS_REQS, budgetVerdict, bufferGrowthVerdict, foldRuns, framesByScene, imageCensusVerdict, median, refreshInterval, sceneStats, winner } from '../packages/tools/src/perfGauntletStats.ts';
+import { PROBE, RESOLVE_CHOICES, UNMEASURED_SCENES } from '../packages/tools/src/perfGauntletPage.ts';
+import { LITE_CENSUS_REQS, budgetVerdict, bufferGrowthVerdict, foldRuns, glLine, framesByScene, imageCensusVerdict, median, refreshInterval, sceneStats, winner } from '../packages/tools/src/perfGauntletStats.ts';
 
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -177,6 +182,8 @@ const PHONE = flag('phone');
 const W = PHONE ? 852 : 1920; const H = PHONE ? 393 : 1080;
 const DPR = PHONE ? Number(arg('dpr', '3')) : 1;
 const PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+// A hero on the select screen: today's portrait tiles, or the big cards of an older build (--base <ref>).
+const HERO_TILE = '.hss-tile, .herocard.big';
 const SCENES = ['title', 'heroselect', 'run-start', 'shop-idle', 'reroll', 'drag', 'shop-actions', 'end-turn', 'combat', 'return'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
@@ -288,27 +295,6 @@ async function evaluate(c, expression) {
   if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300));
   return r.result.value;
 }
-
-/** Installed before any page script: a rAF frame recorder, scene marks and a LoAF observer. */
-const PROBE = `(() => {
-  const cap = 1 << 18;
-  const t = new Float64Array(cap); let n = 0; let last = 0;
-  const tick = (now) => { if (last && n < cap) t[n++] = now; last = now; requestAnimationFrame(tick); };
-  requestAnimationFrame((now) => { last = now; t[n++] = now; requestAnimationFrame(tick); });
-  const marks = [];
-  const loaf = [];
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) loaf.push([e.startTime, e.duration, e.blockingDuration || 0, (e.scripts || []).slice().sort((a, b) => b.duration - a.duration).slice(0, 3).map((x) => [Math.round(x.duration), x.invokerType, x.invoker, x.sourceFunctionName, x.sourceURL, x.sourceCharPosition])]); }).observe({ type: 'long-animation-frame', buffered: true }); } catch {}
-  const hidden = []; // [from, to] spans the page was hidden: their frames are dropped, not judged
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hidden.push([performance.now(), Infinity]); else if (hidden.length) hidden[hidden.length - 1][1] = performance.now(); });
-  // WebGL draw calls across every context (Pixi FX, the gate, the wipe): a growing count = growing GPU work.
-  let draws = 0;
-  try { for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) { if (!C) continue; for (const m of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = C.prototype[m]; if (o) C.prototype[m] = function (...a) { draws++; return o.apply(this, a); }; } } } catch {}
-  window.__pg = {
-    draws: () => draws,
-    mark: (scene) => { marks.push([performance.now(), scene, draws]); },
-    dump: () => ({ t: Array.from(t.subarray(0, n)), marks, loaf, hidden: hidden.map(([a, b]) => [a, b === Infinity ? 1e15 : b]) }),
-  };
-})();`;
 
 /** --round-probe only (perf degradation hunt, 2026-10-29): live timers. Every setInterval / setTimeout still pending
  *  and every requestAnimationFrame request, counted from before any page script, with the creating stack's first app
@@ -485,14 +471,14 @@ async function playScenes(c) {
     await sleep(600);
     await d.ev(`${g}.confirmPracticeSetup()`);
   }
-  need(await d.waitFor(`!!document.querySelector('.herocard.big')`, 15_000), 'heroselect');
+  need(await d.waitFor(`!!document.querySelector('${HERO_TILE}')`, 15_000), 'heroselect');
   await d.ev(`window.__bench.store.setState({ pendingSeed: ${SEED} })`);
   await sleep(1500);
   await mark('heroselect'); await sleep(3000);
 
   await mark('run-start');
   const hero = HERO || await d.ev(`(${g}.heroChoices || [])[0] || null`);
-  if (hero) await d.ev(`${g}.pickHero(${JSON.stringify(hero)})`); else need(await d.click(await d.visible('.herocard.big')), 'hero pick');
+  if (hero) await d.ev(`${g}.pickHero(${JSON.stringify(hero)})`); else need(await d.click(await d.visible(HERO_TILE)), 'hero pick');
   for (let i = 0; i < 20; i++) { if (await d.click(await d.visible('.hsc-start'))) break; await sleep(500); }
   for (let i = 0; i < 80 && !(await d.ev(inShop)); i++) { if (await d.click(await d.byText('Play anyway'))) await sleep(1000); else await sleep(500); }
   if (!need(await d.ev(inShop), 'first shop')) return missed;
@@ -504,8 +490,10 @@ async function playScenes(c) {
   const wave = () => d.ev(`${g}.run.wave`);
   // OPEN CHOICES, one handler for the whole walk. A DISCOVER (a triple reward or anything else) takes the MIDDLE
   // option and sells the card it gave (owner 2026-10-27: "when discovering a card - simply select the middle one and
-  // sell it, whether its from a triple reward or anything else"). Any other choice (Choose One, a target, a quest, the
-  // Runeforge) gets the balance bot's greedy pick. Returns how many choices it answered.
+  // sell it, whether its from a triple reward or anything else"). The Ancient awakening takes the first offered. Any other
+  // choice (Choose One, a target, a quest, the Runeforge) gets the balance bot's greedy pick. Returns how many choices
+  // it answered (perfGauntletPage.ts RESOLVE_CHOICES).
+  await d.ev(RESOLVE_CHOICES);
   await d.ev(`(async () => {
     const sim = await window.__bench.sim(); const st = window.__bench.store; const S = () => st.getState();
     // The owner's five, kept BY CARD, not by uid: a triple (two more copies bought from the shop) replaces the board
@@ -517,27 +505,7 @@ async function playScenes(c) {
       for (const b of [...run.board].sort((x, y) => (y.golden ? 1 : 0) - (x.golden ? 1 : 0))) if (left[b.cardId] > 0) { left[b.cardId]--; kept.add(b.uid); }
       return kept;
     };
-    window.__pgResolve = async () => {
-      let n = 0;
-      for (; n < 20 && sim.modalOpen(S().run); n++) {
-        const run = S().run;
-        if (run.discover) {
-          const opts = Array.isArray(run.discover) ? run.discover : (run.discover.options || run.discover.cards || []);
-          const before = new Set(run.hand.map((h) => h.uid));
-          S().dispatch({ type: 'discover', index: Math.floor(Math.max(1, opts.length) / 2) });
-          if (S().run === run) break;
-          const got = S().run.hand.find((h) => !before.has(h.uid));
-          if (got) S().dispatch({ type: 'sell', uid: got.uid });
-        } else {
-          const a = sim.DEFAULT_BOT.act(run);
-          if (!a || a.type === 'faceOmen') break;
-          S().dispatch(a);
-          if (S().run === run) break;
-        }
-        await new Promise((r) => setTimeout(r, 150));
-      }
-      return n;
-    };
+    window.__pgResolve = () => window.__pgResolveWith(sim, S, (ms) => new Promise((r) => setTimeout(r, ms)));
   })()`);
   const resolveChoices = () => d.ev(`window.__pgResolve()`);
 
@@ -615,7 +583,7 @@ async function playScenes(c) {
       const run = S().run;
       if (run.phase !== 'recruit') break;
       let a = null;
-      if (sim.modalOpen(run)) { await window.__pgResolve(); if (sim.modalOpen(S().run)) break; continue; }
+      if (window.__pgChoiceOpen(sim, run)) { await window.__pgResolve(); if (window.__pgChoiceOpen(sim, S().run)) break; continue; }
       {
         if (!dumping && run.hand.length >= 10) { dumping = true; cycles++; }
         const spell = run.hand.find((c) => isSpell(c) && !tried.has(c.uid));
@@ -658,7 +626,7 @@ async function playScenes(c) {
     if (!need(fought, `fight ${label}`)) {
       const shot = await c.send('Page.captureScreenshot', { format: 'png' }).catch(() => null);
       if (shot) fs.writeFileSync(path.join(OUT, `noend-${label}.png`), Buffer.from(shot.data, 'base64'));
-      log(`   End Turn did not start the fight: ${JSON.stringify(await d.ev(`(() => { const r = ${g}.run; const b = document.querySelector('.etbwrap'); return { phase: r.phase, hand: r.hand.length, board: r.board.length, discover: !!r.discover, chooseOne: !!r.chooseOne, pendingTarget: !!r.pendingTarget, questOffer: !!r.questOffer, powerOffer: !!r.powerOffer, runeforge: !!r.runeforgeOffer, scouted: !!r.scoutedNextOpponent?.length, etb: b ? b.className + ' disabled=' + b.disabled : 'none', overlays: [...document.querySelectorAll('[class*=-ov],[role=dialog]')].filter((x) => x.getClientRects().length).map((x) => x.className.split(' ')[0]).join(',') }; })()`))}`);
+      log(`   End Turn did not start the fight: ${JSON.stringify(await d.ev(`(() => { const r = ${g}.run; const b = document.querySelector('.etbwrap'); return { phase: r.phase, hand: r.hand.length, board: r.board.length, discover: !!r.discover, chooseOne: !!r.chooseOne, pendingTarget: !!r.pendingTarget, questOffer: !!r.questOffer, powerOffer: !!r.powerOffer, runeforge: !!r.runeforgeOffer, ancient: !!r.ancients?.offer?.length, scouted: !!r.scoutedNextOpponent?.length, etb: b ? b.className + ' disabled=' + b.disabled : 'none', overlays: [...document.querySelectorAll('[class*=-ov],[role=dialog]')].filter((x) => x.getClientRects().length).map((x) => x.className.split(' ')[0]).join(',') }; })()`))}`);
       return false;
     }
     if (watch) { await sleep(1200); await mark('combat'); }
@@ -970,6 +938,7 @@ async function measureOnce(dist, runIdx) {
   try {
     if (TRACE || GPU_TRACE) c.on('Tracing.dataCollected', (p) => { for (const e of p.value) traceEvents.push(e); });
     await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('Performance.enable', { timeDomain: 'timeTicks' });
+    await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('ascent.introSeen.v1', '1'); } catch {}` }); // no intro film over the run (R-INTRO-FILM-01)
     if (PROFILE || PROFILE_RE) { await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }); }
     // Console errors (the FX fault reporter, React), de-duplicated: a fault can explain a stuck layer.
     const seenErr = new Set();
@@ -1231,8 +1200,8 @@ function summariseTrace(events, dist) {
 
 /** Per-scene stats for one run. */
 function analyse(run) {
-  const { t, marks, loaf, hidden } = run.dump;
-  const { by, hiddenFrames, intervals } = framesByScene(t, marks, hidden, ['end', 'ff']);
+  const { t, marks, loaf, hidden, gl, dropped } = run.dump;
+  const { by, hiddenFrames, intervals } = framesByScene(t, marks, hidden, UNMEASURED_SCENES);
   const interval = refreshInterval(intervals);
   const hz = 1000 / interval;
   const sceneAt = (time) => { let s = null; for (const [mt, sc] of marks) { if (mt <= time) s = sc; else break; } return s; };
@@ -1249,8 +1218,8 @@ function analyse(run) {
     work.set(s, w);
   }
   const scenes = {};
-  for (const [s, dts] of by) scenes[s] = sceneStats(dts, interval, work.get(s) || { task: 0, script: 0, style: 0, layout: 0 }, loaf.filter(([st]) => sceneAt(st) === s), BUDGET);
-  return { hz, interval, scenes, missed: run.missed, hiddenFrames };
+  for (const [s, dts] of by) scenes[s] = sceneStats(dts, interval, work.get(s) || { task: 0, script: 0, style: 0, layout: 0 }, loaf.filter(([st]) => sceneAt(st) === s), BUDGET, gl[s]);
+  return { hz, interval, scenes, missed: run.missed, hiddenFrames, dropped };
 }
 
 const fmt = (x, d = 1) => (x === undefined || x === null || Number.isNaN(x) ? '-' : Number(x).toFixed(d));
@@ -1263,6 +1232,7 @@ function report(folded, hz, names) {
   p(`Per scene, the median across runs. Winner: X / Y = better on EVERY run AND by a real margin (10% on times/work, 25% on counts, 1 refresh on p95/p99); ~ = noise; worst never decides (·).`);
   if (RUNS === 1) p('ONE run a build: a quick screen (a single odd run fakes a win ~1 time in 9 on the target scene); confirm a win with --runs 2.');
   p(`Order of judgement (docs/performance.md §0): worst, then long/jank, then p95. work = main-thread ms per frame.`);
+  p(`WebGL, all contexts, per frame: draws = draw calls; passes = framebuffer binds (each filter pass binds its own target, and switching back counts too, so this is above the number of filters; 0 = drawn straight to the canvas).`);
   p();
   const cols = [['worst', 1], ['long', 0], ['jank', 0], ['p95', 1], ['p99', 1], ['workPerFrame', 2], ['loafBlocking', 0]];
   for (const s of SCENES) {
@@ -1273,6 +1243,7 @@ function report(folded, hz, names) {
     for (const [n, r] of rows) {
       if (!r) { p(`   ${n}  (not reached)`); continue; }
       p(`   ${n}  frames ${String(Math.round(r.frames.med)).padStart(5)}  ` + cols.map(([k, d]) => `${k === 'workPerFrame' ? 'work' : k === 'loafBlocking' ? 'LoAF block' : k} ${fmt(r[k].med, d).padStart(6)}`).join('  ') + `   budget: ${budgetVerdict(r, hz, HEADLESS, BUDGET)}`);
+      p(`      ${glLine(r)}`);
     }
     if (names.length === 2) {
       const [a, b] = names.map((n) => folded[n]?.[s]);
@@ -1389,6 +1360,7 @@ for (let i = 0; i < schedule.length; i++) {
     }
     if (a.missed.length) { failed++; log(`   missed: ${a.missed.join(', ')}`); }
     if (a.hiddenFrames) log(`   WARNING: ${a.hiddenFrames} frame(s) inside a scene ran while the page was hidden (dropped from the report). Keep the window visible.`);
+    if (a.dropped) log(`   WARNING: the frame recorder filled up and lost the last ${a.dropped} frame(s): the late scenes are short. Measure fewer rounds (--from / --to).`);
     log(`   display ~${Math.round(a.hz)} Hz, ${Object.values(a.scenes).reduce((s, x) => s + x.frames, 0)} frames`);
     results[n].push(a);
   } catch (e) { failed++; log(`   run failed: ${String(e.message || e).slice(0, 300)}`); }

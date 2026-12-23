@@ -18,6 +18,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { cardPlateOf, type RunCosmeticSnapshot } from '@game/progression';
 import { cosmeticShown } from '../cosmetics/cosmeticVisibility';
+import { publicArt } from '../phoneArt';
 import type { BoxBlend } from '../cardTextConfig';
 import plateTuning from './plate-tuning.json';
 
@@ -80,7 +81,12 @@ export interface CardPlateLook {
   thumb: string;
 }
 
-const PLATE_DIR = `${import.meta.env.BASE_URL}frames/plates/`;
+/** Its own constant on purpose: apps/web/publicArt.ts collects every literal picture path for the LOADING SCREEN, and the
+ *  ~250 plates must stay out of it (publicArt.test.ts). */
+const PLATE_DIR = 'frames/plates/';
+/** A plate file's address. Through `publicArt`: a large interior has a phone copy, and the phone app ships ONLY the copy
+ *  (R-MOBILE-ART-01), so a full-size address there is a picture that does not exist. */
+const plateFile = (name: string): string => publicArt(`${PLATE_DIR}${name}.webp`);
 
 /** The shared interiors a layered plate can sit on (`frames/plates/interiors/<name>.webp`). Brown is the default. */
 export const PLATE_INTERIORS = ['brown', 'dark', 'magma', 'water', 'simpleblack', 'darkbrown', 'grey', 'mystic', 'roundmagic', 'silvermagic', 'wartorn', 'frosted'] as const;
@@ -311,6 +317,8 @@ const SETTINGS: Readonly<Record<string, LookSettings>> = {
   plate_stained_glass: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.015, interiorSy: 0.996, interiorY: -0.0028, darken: false },
   plate_clockwork: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.005, interiorSx: 0.987, interiorSy: 0.997, interiorY: 0.0056, darken: false },
   plate_starfall: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 0.994, interiorSy: 1.012, interiorY: -0.0131, darken: false },
+  plate_gingerbread: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.006, interiorSx: 0.993, interiorSy: 0.974, interiorY: -0.0028, darken: false },
+  plate_yule_garland: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.018, interiorSy: 0.968, interiorY: -0.0244, darken: false },
   plate_plushie: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.008, interiorSx: 0.983, interiorSy: 0.958, interiorY: -0.0075, darken: false },
 };
 
@@ -329,14 +337,14 @@ const SAVED_TUNING = (plateTuning as { plates: Record<string, PlateTuning> }).pl
 
 function buildLook(id: string, { layered, interior, darken, ...s }: LookSettings): CardPlateLook {
   return Object.freeze({
-    id, backbox: darken === false ? null : `${PLATE_DIR}${id}-backbox.webp`, ...s,
+    id, backbox: darken === false ? null : plateFile(`${id}-backbox`), ...s,
     ...(layered && s.artScale && s.artScale !== 1
       ? scaledInterior(s.artScale, interior ?? DEFAULT_PLATE_INTERIOR, s.interiorSx ?? 1, s.interiorSy ?? 1, s.interiorX ?? 0, s.interiorY ?? 0)
       : {}),
-    thumb: `${PLATE_DIR}${id}.webp`,
+    thumb: plateFile(id),
     ...(layered
-      ? { plate: `${PLATE_DIR}interiors/${interior ?? DEFAULT_PLATE_INTERIOR}.webp`, frame: `${PLATE_DIR}${id}-frame.webp` }
-      : { plate: `${PLATE_DIR}${id}.webp` }),
+      ? { plate: plateFile(`interiors/${interior ?? DEFAULT_PLATE_INTERIOR}`), frame: plateFile(`${id}-frame`) }
+      : { plate: plateFile(id) }),
   });
 }
 

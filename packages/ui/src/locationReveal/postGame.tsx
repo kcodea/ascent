@@ -9,7 +9,11 @@
  * Gate, blurred and alive, as hero select stands at a game's own place.
  *
  * THE HOLD: the end screen is mounted behind the doors, so its own sequence (the rank celebration) waits for the wave to reach it,
- * through `usePostGameHeld`. The hold is always let go, by the arrival or, whatever happens, by the gate's end.
+ * through `usePostGameHeld`.
+ * A PHONE (owner 2026-12-18: "it also crashed when the game ended and the doors closed", R-POSTGAME-PHONE-MEMORY-01) keeps the
+ * doors, the crystal and the painting, but travels by the light version and stands on the still picture: the full one is
+ * built behind the shut doors while the game just played is still in memory, and iOS closed the page over it.
+ * The hold is always let go, by the arrival or, whatever happens, by the gate's end.
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { RunState } from '@game/sim';
@@ -19,6 +23,7 @@ import { arriveScreen, type ArriveFrom } from './heroArrive';
 import { locationArt, resultBand, TERYS_GATE, TERYS_GATE_BY_RESULT, type LocationDef } from './locations';
 import { playerLobbySeat } from '@game/sim';
 import { standAt } from './placeAmbience';
+import { LITE_ART } from '../phoneArt';
 import { holdPostGame, isPostGameHeld, subscribePostGameHold } from './postGameHold';
 
 // ── the hold (postGameHold.ts) ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -61,14 +66,14 @@ export function postGameJourney(run: Pick<RunState, 'lobby'>, onArrive: () => vo
     try { onArrive(); } catch (err) { console.warn('[postGame] arrival', err); }
     arriveScreen(from, '.endscreen', PIECES);
   };
-  return { location: () => loc, request: () => { setLastFrame(null); return { location: loc, tribes: [], arrive, keepFrame: (canvas, w, h) => setLastFrame({ canvas, w, h }) }; } };
+  return { light: LITE_ART, location: () => loc, request: () => { setLastFrame(null); return { location: loc, tribes: [], arrive, keepFrame: (canvas, w, h) => setLastFrame({ canvas, w, h }) }; } };
 }
 
 // ── the ground ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** The place, blurred and alive, behind the post-game screen (hero select's ground, without its hero). */
 export function PostGameGround({ location }: { location: LocationDef }): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => (ref.current ? mountAtmosphere(ref.current, location) : undefined), [location]);
+  useEffect(() => (ref.current && !LITE_ART ? mountAtmosphere(ref.current, location) : undefined), [location]);
   // The place goes on sounding under the results (R-LOCATION-09's ambience, handed over by the journey), until the menu.
   useEffect(() => standAt(), []);
   return <div className="hs-location pg-location" ref={ref} aria-hidden="true" style={{ backgroundImage: `url(${locationArt(location.id, 'blur')})` }} />;

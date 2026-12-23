@@ -106,7 +106,9 @@ export const COMBAT_TRACE_COVERAGE: Record<CombatEvent['type'], CombatTraceCover
   buff: { source: 'always', target: 'always', amount: 'never', note: 'source is a display LABEL, not a uid (the emit sites pass names) — carried as label, never coerced to a uid; attack/health in detail (two-axis, no single amount)' },
   improve: { source: 'never', target: 'always', amount: 'always', note: 'accrual delta; display magnitude in detail when it differs' },
   rally: { source: 'always', target: 'always', amount: 'never', note: 'the rallier and the minion whose effect it fires' },
+  overflow: { source: 'sometimes', target: 'always', amount: 'never', note: 'a body had no room on a full board: presentation-only marker of which one' },
   epicFire: { source: 'always', target: 'never', amount: 'never', note: 'an epic multiplier minion added fires (or scaled a Ruby): presentation-only pulse marker' },
+  echoAgain: { source: 'always', target: 'always', amount: 'never', note: 'a Sylus is about to make the target Echo go off again: one presentation-only marker per repeat he adds' },
   shout: { source: 'always', target: 'always', amount: 'never', note: 'a combat Shout re-fire: the re-triggering unit and the owner of the Shout; one event per fire (Drakko x gild)' },
   maxGold: { source: 'never', target: 'always', amount: 'always', note: 'the Avenge payoff target + amount; the granter only via key/srcCard stamps' },
   bonusGold: { source: 'sometimes', target: 'never', amount: 'always', note: 'Gold banked for next turn (R-COMBAT-GOLD-EVENT-01); `source` = the body it came from when one did (a rune bank has none)' },
@@ -187,8 +189,11 @@ function project(e: CombatEvent): Pick<CombatSemanticEvent, 'source' | 'target' 
       return defined({ target: { uid: e.target }, amount: e.amount, detail: det({ display: e.display }) });
     case 'rally':
       return { source: { uid: e.source }, target: { uid: e.target } };
+    case 'overflow':
+      return defined({ ...(e.source ? { source: { uid: e.source } } : {}), target: { cardId: e.cardId, side: e.side } });
     case 'epicFire':
       return { source: { uid: e.source } };
+    case 'echoAgain':
     case 'shout':
       return { source: { uid: e.source }, target: { uid: e.target } };
     case 'maxGold':

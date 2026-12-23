@@ -5,8 +5,10 @@ import { spellCastShopTarget, spellCastSoundAllowed } from '../fx/spellCastFx';
 import { bindingFor, type FxBinding } from './bindings';
 import { triggerFxFor } from './stockTriggerFx';
 import { RUBY_BEAT_MS, RUBY_GAP_MS, RIPPLE_GEM_SPACING_MS, darkRubyGemSpacingMs, spaceLands } from './channels/rubyLanded';
-import { getConsumeFxConfig } from '../consumeFxConfig';
+import { SHARD } from '../shardStream/shardTiming';
 import type { RecruitMoment } from './recruitMoments';
+import { CARD_INDEX } from '@game/content';
+import { recastLandMs } from '../multicast/dropDraw';
 
 /**
  * The SHOP cue runner — the recruit-phase counterpart to `runMomentCues`.
@@ -65,8 +67,8 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   // Resolved UP FRONT, so an unbound moment costs one table lookup and schedules nothing — and so the
   // binding is read once rather than separately per land, which is two chances to disagree.
   //
-  // A source-attributed moment (a `minionBuffed` wave names its buffer) keys by the SOURCE card, so Karwind's
-  // binding fires on every Dragon it pumped rather than each Dragon needing its own. A recipient-keyed moment
+  // A source-attributed moment (a `minionBuffed` wave names its buffer) keys by the SOURCE card, so a buffer's
+  // binding fires on every minion it pumped rather than each Dragon needing its own. A recipient-keyed moment
   // (rubyLanded) has no `sourceCardId` and keys by the first recipient, exactly as before.
   const first = moment.recipients[0];
   if (!first) return () => {};
@@ -75,11 +77,7 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   // (R-FX-TRIGGER-STOCK-01); for every other kind this is exactly `bindingFor`.
   const resolved = triggerFxFor(bindingCard, moment.kind);
   if (!resolved) return () => {};
-  // A crit wave plays the binding's `critDef` in place of its `def` — a red ring for Karwind's doubled buff
-  // REPLACES the ordinary one (owner ruling 2026-08-11). Swap `def` only; `sfx` and everything else ride along,
-  // so a crit-variant is a one-field override, not a second binding to keep in sync.
-  const binding: FxBinding =
-    moment.crit && resolved.critDef !== undefined ? { ...resolved, def: resolved.critDef } : resolved;
+  const binding: FxBinding = resolved;
 
   const timers: ReturnType<typeof setTimeout>[] = [];
   // ONE rAF before anything is measured: the buffed/gemmed cards re-render in this commit, and measuring
@@ -87,11 +85,11 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   // effect had to learn about individually.
   const raf = requestAnimationFrame(() => {
     // A special Ruby's rider spaces its target's gems (owner Ruby batch 2026-09-24): Ripple's second cast a clear
-    // beat later, Dark Ruby's second gem as the consume ghost is pulled in. Everything else keeps the stack beat.
+    // beat later, Dark Ruby's second gem on the Consume's hit. Everything else keeps the stack beat.
     const spacingOf = (uid: string): number | undefined => {
       const rider = moment.recipients.find((r) => r.uid === uid)?.rider;
       if (rider === 'ripple') return RIPPLE_GEM_SPACING_MS;
-      if (rider === 'devour') return darkRubyGemSpacingMs(getConsumeFxConfig().durationMs);
+      if (rider === 'devour') return darkRubyGemSpacingMs(SHARD.hit);
       return undefined;
     };
     const base = scheduleLands(cascade(moment.recipients), { gap: RUBY_GAP_MS, beat: RUBY_BEAT_MS });
@@ -177,8 +175,8 @@ function runShopRubiedSpan(moment: RecruitMoment, ctx: RecruitCueContext): () =>
  *    shop, and the buff still happened. `runShopRubiedSpan` bails when nothing measures; this deliberately
  *    does not — `source`/`target` are best-effort extras for a future re-author, and their absence is fine.
  *  - **Card-then-kind binding.** The moment names the card whose effect raised the channel when the sim knows
- *    it (`sourceCardId` — Contract Butcher, Enigma), so a card-authored def can shadow the kind default
- *    (owner ask 2026-09-10: Enigma plays Butcher's `shop-buff-shout`); with no source it resolves `(null, kind)`.
+ *    it (`sourceCardId`: Enigma), so a card-authored def can shadow the kind default
+ *    (owner ask 2026-09-10: Enigma plays `shop-buff-shout`); with no source it resolves `(null, kind)`.
  *
  * Fires on the next frame for the same reason the cascade does: the offers re-rendered this commit, so the
  * measure (when there is one) has to wait for layout.
@@ -213,10 +211,13 @@ function runShopBuffAllFire(moment: RecruitMoment, ctx: RecruitCueContext): () =
  *  offers and syncs with the badge roll rather than flashing before the row settles. Owner-set 2026-08-11. */
 const SHOP_SPAN_REFRESH_DELAY_MS = 150;
 
-/** The stagger between one authored cast play and the next when a spell resolves several times. 200ms is the
- *  generic spark's own gap (`castSparks` in `Recruit.tsx`), kept identical so a bound spell and an unbound one
- *  read as the same beat — the count is what changes, not the rhythm. */
-const SPELL_RECAST_GAP_MS = 200;
+/** When repeat `i` of a spell's cast effect plays. A Shop spell cast again brings a copy of itself down first
+ *  (R-FX-MULTICAST-DROP-01), so its repeat waits for that copy to land; a Ruby or a Gift has no copy and keeps the
+ *  quick 200 ms stagger. */
+const spellRecastAt = (spellId: string | null | undefined, i: number): number => {
+  const def = spellId ? CARD_INDEX[spellId] : undefined;
+  return recastLandMs(i, !!def && !def.ruby && !def.gift);
+};
 
 /**
  * A `spellCast` moment: with no recipients (Golden/Reinforcing) this is ONE fire at the release point, no DOM
@@ -266,7 +267,7 @@ function runSpellCastFire(moment: RecruitMoment, ctx: RecruitCueContext): () => 
     };
     fire();
     const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let i = 1; i < repeats; i++) timers.push(setTimeout(fire, i * SPELL_RECAST_GAP_MS));
+    for (let i = 1; i < repeats; i++) timers.push(setTimeout(fire, spellRecastAt(src, i)));
     return () => { for (const t of timers) clearTimeout(t); };
   }
   // Targets (buff ales) → one fire per buffed minion, ALL AT ONCE, each travelling cursor→minion. The buffed
@@ -324,7 +325,7 @@ function runBuffedOnFire(
         if (binding.sfx !== undefined) sfx[binding.sfx]?.();
       };
       if (wave === 0) fire();
-      else timers.push(setTimeout(fire, wave * SPELL_RECAST_GAP_MS));
+      else timers.push(setTimeout(fire, spellRecastAt(src, wave)));
     }
   });
   return () => { cancelAnimationFrame(raf); for (const t of timers) clearTimeout(t); };

@@ -142,7 +142,7 @@ export function RankedGate(): JSX.Element | null {
     const breakIntoReveal = (req: LocationRevealRequest): void => {
       const cur = live.current;
       sfx.gateHum(false, 60);
-      void readyReveal(req.location).catch(() => null).then((gl) => {
+      void readyReveal(req.location, cur?.opts?.reveal?.light).catch(() => null).then((gl) => {
         if (!cur || live.current !== cur) { dropLocationReveal(); return; }
         if (cur.cancelled) { openQuiet(); return; } // the match ended while it was being made ready
         const over = overRef.current;
@@ -227,7 +227,7 @@ export function RankedGate(): JSX.Element | null {
       later(at.slamAt, slam);
       later(at.handoffAt, () => {
         shut();
-        try { const l = live.current?.opts?.reveal?.location(); if (l) warmLocationReveal(l); } catch (err) { console.warn('[rankedGate] no reveal', err); }
+        try { const l = live.current?.opts?.reveal?.location(); if (l) warmLocationReveal(l, live.current?.opts?.reveal?.light); } catch (err) { console.warn('[rankedGate] no reveal', err); }
       });
       later(at.formAt, () => {
         setPhase('forming');

@@ -74,23 +74,23 @@
       "def": "spell-progress"
     },
     "statMilestone1": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone2": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone3": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone4": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone5": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "toHand": {
@@ -185,15 +185,6 @@
       }
     },
     "dm_butcher": {
-      "scNarrate": {
-        "def": "shop-buff-shout"
-      },
-      "shopBuffAll": {
-        "def": "shop-buff-shout"
-      },
-      "shout": {
-        "def": "shop-buff-shout"
-      },
       "minionPlayed": {
         "def": "sfx-vo-dm-butcher",
         "gain": 0.3
@@ -203,16 +194,25 @@
         "gain": 0.3
       }
     },
+    "dm_hellfiretyrant": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "burnthrough"
+      }
+    },
     "dm_backdraft": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "dm_felspikes": {
       "damage": {
-        "def": "fel-spike",
+        "def": "fel-skewer",
         "fanOut": "struck",
         "launchOnDeath": true
       },
@@ -239,12 +239,6 @@
       }
     },
     "dm_tormentor": {
-      "scNarrate": {
-        "def": "shop-buff-shout"
-      },
-      "shout": {
-        "def": "shop-buff-shout"
-      },
       "minionPlayed": {
         "def": "sfx-vo-dm-tormentor",
         "gain": 0.3
@@ -276,14 +270,6 @@
       }
     },
     "karwind": {
-      "buffWave": {
-        "def": "flame-ring",
-        "fanOut": "buffed"
-      },
-      "minionBuffed": {
-        "def": "flame-ring",
-        "critDef": "flame-ring-crit"
-      },
       "minionPlayed": {
         "def": "sfx-vo-karwind",
         "gain": 0.3
@@ -303,10 +289,6 @@
       }
     },
     "n2_paragon": {
-      "buffWave": {
-        "def": "lightning-bolt-blue",
-        "fanOut": "buffed"
-      },
       "minionPlayed": {
         "def": "sfx-vo-n2-paragon",
         "gain": 0.3
@@ -317,10 +299,6 @@
       }
     },
     "n2_standardbearer": {
-      "buffWave": {
-        "def": "heavy-beam",
-        "fanOut": "buffed"
-      },
       "minionPlayed": {
         "def": "sfx-vo-n2-standardbearer",
         "gain": 0.3
@@ -349,11 +327,6 @@
       "spellCast": {
         "def": "runebind",
         "fanOut": "buffedOn"
-      }
-    },
-    "sp_picnic": {
-      "spellCast": {
-        "def": "shop-buff-shout"
       }
     },
     "sparkplug": {
@@ -645,6 +618,11 @@
       }
     },
     "dw_gangplank": {
+      "buffWave": {
+        "def": "gangplank-land-ho",
+        "fanOut": "buffed",
+        "inShop": true
+      },
       "minionPlayed": {
         "def": "sfx-vo-dw-gangplank",
         "gain": 0.3
@@ -2017,29 +1995,20 @@
         "also": [
           "sfx-gasket-rally"
         ],
-        "holdMs": 210
+        "holdMs": 210,
+        "scene": "gasket"
       },
       "damage": {
         "def": "gasket-burst",
         "fanOut": "pass",
-        "settleMs": 200
+        "settleMs": 200,
+        "scene": "gasket"
       },
       "shieldPop": {
         "def": "gasket-burst",
         "fanOut": "pass",
-        "settleMs": 200
-      }
-    },
-    "b4_hawg": {
-      "damage": {
-        "def": "beast-self-damage"
-      }
-    },
-    "b4_eatah": {
-      "damage": {
-        "def": "beast-damage-dealt",
-        "fanOut": "struck",
-        "launchOnDeath": true
+        "settleMs": 200,
+        "scene": "gasket"
       }
     },
     "attachmentconductor": {
@@ -2121,36 +2090,43 @@
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "rune_imp_legion": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "rune_hellfire": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "hellfire"
       }
     },
     "rune_wildfire": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "rune_mirror_sheen": {
       "damage": {
-        "def": "fel-spike",
+        "def": "ward-tendril",
         "fanOut": "struck",
         "launchOnDeath": true
       }
+    },
+    "u3_squatimus": {
+      "minionSelfBuffed": null
     }
   }
 }

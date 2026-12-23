@@ -142,6 +142,8 @@ export interface LiveTextParams {
   clearanceSellGold?: number;
   /** Golden Bell / Gilded Wings (2026-11-23): this Gilded copy gives no Triple Reward when played (a note in hand). */
   noTripleReward?: boolean;
+  /** A Shop offer (Darah's swapped-away Gilded minion, R-SWAP-GILDED-01): print the `noTripleReward` note there too. */
+  noTripleRewardInShop?: boolean;
   /** Huntsman (2026-11-23): a copy on the Shop board, where each death pays double. Unset in hand and in combat. */
   inShopPhase?: boolean;
   /** Mage-Pup: the spell Moonhowl Mentor taught THIS token, so its Shout line can print that spell's actual
@@ -358,7 +360,7 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
   // …and every grafted / copied summon Echo (a Runic Beetle's): "Echo: Summon a T-Rex Baby with Taunt." (R-TEXT-GRANTED-ECHO-01)
   const echoNote = grantedEchoSummonNote(p.grantedEchoSummons);
   // …and Golden Bell / Gilded Wings' copy, while it waits in hand: it will not pay a Triple Reward when played.
-  const tripleNote = p.noTripleReward && p.inHand ? NO_TRIPLE_REWARD_NOTE : '';
+  const tripleNote = p.noTripleReward && (p.inHand || p.noTripleRewardInShop) ? NO_TRIPLE_REWARD_NOTE : '';
   const runeNote = [runeModifiedNote(c.id, p.runeFlags), grantNote, saleNote, seedNote, echoNote, tripleNote].filter(Boolean).join(' ');
   // RUNE REWRITES (Deep Bond, Uninvited Guests, Spellmaiden): the rune changes a number / target IN the rule itself.
   const textR = runeRewrittenText(c.id, text, p.runeFlags, false);
@@ -471,9 +473,9 @@ export function instView(
   // is at on this beat), so its numbers visibly tick up as each effect procs. Otherwise the real stats.
   // Lantern of Souls is a run-wide Undead aura — fold it on top of the shown stats for any Undead so
   // the board/hand reflect it in the shop too (combat re-derives the same bump). Spells are never Undead.
-  const undead = !spell && (inst.tribe === 'undead' || c.tribe2 === 'undead' || !!c.universalTribe);
+  const undead = !spell && (inst.tribe === 'undead' || defIsTribe(c, 'undead', live)); // `live.cardTribes`: a type the run gave this card (as `foldedAuraOf`)
   // RUNE OF THE GRIM TOAST (Set 3 design pass): a NON-Undead Dwarf folds the whole Undead Aura too (`grimToastFold`).
-  const grim = !spell && !undead && live?.grimToast && defIsTribe(c, 'dwarf') ? live.grimToast
+  const grim = !spell && !undead && live?.grimToast && defIsTribe(c, 'dwarf', live) ? live.grimToast
     // Rune of Unity: a board body the full house made "every type" folds the whole Aura too (`unityAuraFold`).
     : !spell && !undead && live?.unityAura && (inst as { unityTribes?: boolean }).unityTribes ? live.unityAura : undefined;
   const auraAtk = undead ? undeadAtkBonus : grim?.attack ?? 0;

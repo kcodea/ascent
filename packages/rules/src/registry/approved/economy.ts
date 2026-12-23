@@ -510,23 +510,24 @@ export const ECONOMY_RULES: GameRule[] = [
   {
     id: "R-EQUIP-CHARGES-01",
     title: "An Equipment's own charges each turn: 1, plus Tool Belt, plus Grand Architect",
-    statement: "Each Equipment has its own charges each turn: 1, plus 1 for every Tool Belt you hold, plus Grand Architect's aura while it is on your board (1 more, Gilded 2 more; several Architects do not add up, the best one applies). It is read live: an Architect played mid-turn adds its charge at once, and one that leaves takes its unused charge with it. The shared bonus pool and Overcharge's free first activation sit on top, unchanged. Tune-Up gives the selected Equipment all its own charges back. Own charges come back at Start of Turn.",
+    statement: "Each Equipment has its own charges each turn: 1 (a Gilded Loupe has 2), plus 1 for every Tool Belt you hold, plus Grand Architect's aura while it is on your board (1 more, Gilded 2 more; several Architects do not add up, the best one applies). It is read live: an Architect played mid-turn adds its charge at once, and one that leaves takes its unused charge with it. The shared bonus pool and Overcharge's free first activation sit on top, unchanged. Tune-Up gives the selected Equipment all its own charges back. Own charges come back at Start of Turn.",
     domain: "economy",
     status: "approved",
     evidence: [
       { kind: "card-text", ref: "n2_grandarchitect", quote: "Your **Equipment** can be used **twice** per turn and costs **(1)** less." },
       { kind: "card-text", ref: "rune_tool_belt", quote: "Each of your **Equipment** can be used **1** more time each turn." },
       { kind: "card-text", ref: "sp_tuneup", quote: "Refresh your **Equipment** charge. Its next use costs **1** less." },
-      { kind: "code", ref: "packages/sim/src/equipment.ts equipmentOwnCapacity (the one charge rule), equipmentAuraOf" },
+      { kind: "owner-chat", ref: "Owner, 2026-12-17, on the Gilded Loupe", quote: "give gilded loupe 2 charges too" },
+      { kind: "code", ref: "packages/sim/src/equipment.ts equipmentOwnCapacity, equipmentCapacityOf (the one charge rule), equipmentAuraOf" },
     ],
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: two Grand Architects do not stack; a Gilded Architect is three uses and (2) less; Tune-Up gives back every own charge, not one.",
-    contentIds: ["n2_grandarchitect", "rune_tool_belt", "sp_tuneup", "rune_overcharge"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-11-29" },
+    contentIds: ["n2_grandarchitect", "rune_tool_belt", "sp_tuneup", "rune_overcharge", "k_lapidary"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesDwarvesKobolds.test.ts"], lastVerifiedAt: "2026-12-17" },
   },
   {
     id: "R-EQUIP-COST-01",
     title: "What an Equipment costs: the flat cuts add up, then a \"costs 0\" rule wins, never below 0",
-    statement: "One rule prices an Equipment use. The flat cuts add: the printed cost, less Grand Architect's aura (1, Gilded 2), less Tune-Up's 1 on that Equipment's next use only (gone at the end of the turn), less Efficient Tooling (2 for each copy, on the first activation each turn). Then a rule that makes the use cost 0 wins (Quick Release, Overcharge's free first activation, Empty Hands, the Last Tool). The cost is never below 0. Efficient Tooling is not used up on a use that was already free.",
+    statement: "One rule prices an Equipment use. The printed cost is the one on the version you hold: a Gilded Loupe costs 1, a plain one 2. The flat cuts add: the printed cost, less Grand Architect's aura (1, Gilded 2), less Tune-Up's 1 on that Equipment's next use only (gone at the end of the turn), less Efficient Tooling (2 for each copy, on the first activation each turn). Then a rule that makes the use cost 0 wins (Quick Release, Overcharge's free first activation, Empty Hands, the Last Tool). The cost is never below 0. Efficient Tooling is not used up on a use that was already free.",
     domain: "economy",
     status: "approved",
     evidence: [
@@ -534,10 +535,11 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: "card-text", ref: "sp_tuneup", quote: "Refresh your **Equipment** charge. Its next use costs **1** less." },
       { kind: "card-text", ref: "rune_efficient_tooling", quote: "Your first **Equipment** activation each turn costs **2** less." },
       { kind: "code", ref: "packages/sim/src/equipment.ts equipmentCostOf (the one cost rule)" },
+      { kind: "card-text", ref: "k_lapidary", quote: "**Equip Loupe (1):** the **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**. Can be used **twice** per turn." },
     ],
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Efficient Tooling, Overcharge and Empty Hands already priced Set 3 Equipment this way; the Architect and Tune-Up terms are new. Builder reading the owner has not confirmed: the order (flat cuts first, then the costs-0 rules).",
-    contentIds: ["n2_grandarchitect", "sp_tuneup", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-11-29" },
+    contentIds: ["n2_grandarchitect", "sp_tuneup", "k_lapidary", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/cascadesDwarvesKobolds.test.ts"], lastVerifiedAt: "2026-12-17" },
   },
   {
     id: 'R-SHOP-FREEZE-SLOT-01',
@@ -612,6 +614,25 @@ export const ECONOMY_RULES: GameRule[] = [
       'Conforms since 2026-12-04. Before the fix Swap built the incoming body from its base stats and the offer\x27s own buffs '
       + 'only, so a minion swapped in under Demon Horse\x27s Rally landed smaller than the Shop showed it.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapKeepsShopBuffs.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-SWAP-GILDED-01',
+    title: "Darah's Swap can take a Gilded minion; buying it back pays no second Triple Reward",
+    statement:
+      "Darah's Swap may target a Gilded minion. It goes to the Shop whole, still Gilded, like any swapped-out minion. "
+      + 'It already paid its Triple Reward when it was played, so buying it back and playing it again gives NO Triple '
+      + 'Reward (nor anything that rides one); its card prints that in the Shop and in hand. The Displacement spell still '
+      + 'refuses a Gilded minion (targetNoGolden).',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'let her swap gilded minions into the shop, but not get a triple reward when a swapped minion is bought and played' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'darah only for now not displacement. this will go live for everyone' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts swapWithTavern (allowGolden, the noTripleReward stamp on the held body); reducer.ts displace branch; grantGildedPlayRewards' },
+    ],
+    contentIds: ['displacement'],
+    currentBehaviour: 'Conforms since 2026-12-18. Before, Swap refused a Gilded minion outright (as Displacement still does).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/darahSwapGilded.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
     id: 'R-SWAP-BUY-01',
@@ -704,5 +725,24 @@ export const ECONOMY_RULES: GameRule[] = [
     contentIds: ['beetle'],
     currentBehaviour: 'Conforms since 2026-12-11. Live in The Outskirts. Supersedes R-CARDNOTES-1129-13 for the second option. Builder reading the owner has not confirmed: the Rise option keeps +2/+1 (it was +1/+1 when the Flurry option last existed). A Beardsley change asked for in the same message was withdrawn by the owner the same day; Beardsley is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesRoster.test.ts', 'packages/sim/src/run.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
+    id: 'R-TRIPLE-REWARD-FIRST-01',
+    title: 'A Triple Reward goes into your hand before the cards the minion gives',
+    statement:
+      'When you play a Gilded minion, its Triple Reward goes into your hand first, before anything the play itself gives (its Shout, '
+      + 'Drakko repeating it, a Whisper, Refrain returning it). If the hand fills up, the other cards are the ones lost. Extra Triple '
+      + 'Rewards (Corrupted Tome and the Ancients) go in with the first one. It holds for a normal play, an aimed Shout, a '
+      + 'Choose One and a welded Magnetic, and each play pays once.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report by Suulomade, 2026-12-22, sent to Claude Code by the owner', quote: 'Triple Rewards should go before summoned cards. I played a Defender with a Drakko out and it gobbled the double triple rune reward I took for the triple.' },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts case 'play' (grantGildedPlayRewards right after the body lands, and before a weld)" },
+    ],
+    currentBehaviour: 'Fixed 2026-12-22. Before, the reward was given last, so a Shout that filled the hand pushed it out.',
+    example: 'You hold 4 cards and Corrupted Tome, with Drakko on the board, and play a Gilded Defender. You get 2 Triple Rewards, then Tower Shields until your hand is full.',
+    contentIds: ['n3_defender', 'drummer', 'rune_corrupted_tome', 'discoverspell'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleRewardFirst.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
 ];

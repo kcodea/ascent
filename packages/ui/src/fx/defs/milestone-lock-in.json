@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "milestone-lock-in",
+  "label": "Lock In",
+  "tags": [
+    "milestone",
+    "medallion",
+    "impact"
+  ],
+  "duration": 840,
+  "layers": [
+    {
+      "primitive": "lockIn",
+      "name": "light, lock and slap",
+      "anchor": "source",
+      "at": 0,
+      "params": {
+        "tier": 3,
+        "health": false
+      }
+    },
+    {
+      "primitive": "sound",
+      "name": "slap sound",
+      "anchor": "source",
+      "at": 420,
+      "params": {
+        "clip": "fx/ancient-tendril-fortune-hit",
+        "gain": 0.5,
+        "pitchVar": 0.06,
+        "bus": "combat"
+      }
+    }
+  ]
+}

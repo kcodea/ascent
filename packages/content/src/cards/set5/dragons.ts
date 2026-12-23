@@ -63,8 +63,8 @@ export const SET5_DRAGONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'shout', count: 4 }, reward: { kind: 'evolve', into: 'd2_herald' } },
-    text: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Earwing**.',
-    goldenText: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Earwing**.',
+    text: 'When you trigger **4 Shouts**, **Evolve** into **Earwing**.',
+    goldenText: 'When you trigger **4 Shouts**, **Evolve** into **Earwing**.',
   },
   {
     // TOWN CRIER'S EVOLVED FORM. The named-minion grant Warpath's Shout uses, on the End of Turn trigger.
@@ -106,8 +106,8 @@ export const SET5_DRAGONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'spellCombat', count: 12 }, reward: { kind: 'evolve', into: 'd2_flashover_lit' } },
-    text: '**Quest:** cast **12 Shop spells** in combat. **Reward:** **Evolve** into **Flashover**.',
-    goldenText: '**Quest:** cast **12 Shop spells** in combat. **Reward:** **Evolve** into **Flashover**.',
+    text: 'When you cast **12 Shop spells** in combat, **Evolve** into **Flashover**.',
+    goldenText: 'When you cast **12 Shop spells** in combat, **Evolve** into **Flashover**.',
   },
   {
     // FLASHOVER'S BECOMES-FORM (same name). `tribeHealthGainAlsoAttack` is a passive marker read at the one place each

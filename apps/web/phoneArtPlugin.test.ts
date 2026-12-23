@@ -27,6 +27,16 @@ describe('planPhoneArt', () => {
     expect(a.find((x) => x.key === 'art/heroes/warden.webp')!.cap).toBe(384);
   });
 
+  it('the Ancient panels, a folder inside a folder, have a cap of their own (R-ANCIENT-PHONE-MEMORY-01)', () => {
+    const v = planPhoneArt([
+      { key: 'art/ancients/panels/war_figure.webp', width: 1024, height: 1536 },
+      { key: 'art/ancients/panels/war_front.webp', width: 900, height: 878 },
+      { key: 'art/ancients/war.webp', width: 768, height: 768 },
+      { key: 'art/heroes/old/warden.webp', width: 2048, height: 2048 },
+    ], [], '');
+    expect(v.assets.map((x) => [x.key, x.cap])).toEqual([['art/ancients/panels/war_figure.webp', 1024], ['art/ancients/war.webp', 384]]);
+  });
+
   it('copies public art the UI switches per device; never a file a stylesheet names (except the board vars)', () => {
     expect(manifest.public).toEqual(['frames/oval-beast.webp', 'playingboard.webp']);
     expect(p.find((x) => x.key === 'playingboard.webp')!.cap).toBe(1920);

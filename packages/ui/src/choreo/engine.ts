@@ -11,6 +11,8 @@ import { recordLunge } from '../lungeProbe';
 import { toScreen, toStage, xToStage, yToStage } from '../stage';
 import { hitPowerFor } from '../hitClatter/hitClatterConfig';
 import { deflectImmuneShield, dropImmuneShield, raiseImmuneShield } from './channels/immuneShield';
+import { playChargeFlare, playDecoyOutline } from '../chargeDecoy/chargeDecoyFx';
+import { DECOY, decoyTurnDeg } from '../chargeDecoy/chargeDecoyPlan';
 
 export interface AttackCueCtx {
   combatSpeed: number;
@@ -20,8 +22,9 @@ export interface AttackCueCtx {
   advance: () => void;
   /** Set when a RALLY fires as this unit attacks → the lunge holds a beat at the top of the wind-up and calls
    *  this (flash the attacker's yellow Rally trigger pulse) before the strike. Absent = a normal swing.
-   *  Fires ONCE, for the first proc; `rallyProcs` below is what makes room for the rest. */
-  onRallyPulse?: () => void;
+   *  Fires ONCE, for the first proc; `rallyProcs` below is what makes room for the rest. It is told how long (real ms)
+   *  the wound-up pose is held from here, so an effect can be fitted to the beat that follows (Gasket's roar). */
+  onRallyPulse?: (holdMs: number) => void;
   /** How many times this attacker's Rally procced in this exchange (1 for the ordinary case, 2 for a gilded
    *  Echohorn). Each proc past the first needs its own pulse → sparkle pair, and they do not fit in the
    *  single-proc hold — so the wind-up stretches by one `RALLY_PROC_STRIDE_MS` per extra proc, keeping the
@@ -37,6 +40,11 @@ export interface AttackCueCtx {
    *  top of the wind-up and calls this (launch the buff tendrils) after `onRallyPulse`, before the strike, so the
    *  beat reads pulse → tendril → lunge. Absent = no absorbed buffs. */
   onWindupBuffs?: () => void;
+  /** SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the spreading Rally goes off AFTER the attack starts (owner 2026-12-18).
+   *  See `LungeCtx.onSpreadLaunch`; these three pass straight through. Absent = no wave on this swing. */
+  onSpreadLaunch?: () => void;
+  spreadAtMs?: number;
+  spreadGateMs?: number;
   /** Set when this exchange consumed a Ward (a `shield` event on attacker/defender) → shatter it at the lunge's
    *  real contact position instead of a fixed start-relative delay, so the gold break reads AT the hit. */
   onImpactAuras?: () => void;
@@ -72,11 +80,17 @@ export interface AttackCueCtx {
   /** What this swing lands on its defender (R-HIT-CLATTER-01); 0 / absent = a Ward or an immunity took it. Sizes the
    *  hit effects. */
   hitDamage?: number;
+  /** CHARGE (the engine's `attack.charge`, R-CHARGE-01): the gold cone flares on the attacker's leading edge at the
+   *  release and the hit back meets it at contact (`chargeDecoy/`). Absent / false = an ordinary swing. */
+  charge?: boolean;
+  /** DECOY (the engine's `attack.decoyFrom`, R-DECOY-01): the minion this swing was FIRST aimed at, before the Decoy (the
+   *  defender) stepped in. The wind-up leans back from it and turns onto the Decoy, whose outline warms once. */
+  decoyFrom?: Element | null;
 }
 
 /** The Attack the defender's badge SHOWS at contact — its counterblow, which the immune shield deflects. 0 = no
  *  counter (nothing to spark off the shield). Read once, at the one-shot impact, never per frame. */
-function defenderCounter(defender: Element | null): number {
+export function defenderCounter(defender: Element | null): number {
   const t = defender?.querySelector?.('.badge.atk')?.textContent ?? '';
   const n = parseInt(t.replace(/[^0-9-]/g, ''), 10);
   return Number.isFinite(n) ? n : 0;
@@ -84,7 +98,21 @@ function defenderCounter(defender: Element | null): number {
 
 /** ms the lunge holds at the top of the wind-up when a Rally fires, so its bright yellow pulse has time to
  *  flare + release before the strike (a longer beat than a normal swing — the Rally is worth reading). */
-const RALLY_PAUSE_MS = 440;
+export const RALLY_PAUSE_MS = 440;
+
+/** How long a swing that carries a Rally or a wind-up buff waits at the top of its wind-up, in ms at 1x. */
+export function windupPauseMs(ctx: AttackCueCtx): number {
+  const cfg = getLungeConfig();
+  // One extra stride per extra proc. Without it a gilded Echohorn's second pulse+sparkle would spill past
+  // contact and read as detached from the swing that caused it.
+  // …plus the BUFF LEAD when this swing actually carries a buff (owner ask 2026-08-31). The existing pause
+  // is long enough to LAUNCH the tendrils; this is what makes the attacker hold its pose until the number
+  // has finished rolling, so the stats are visibly on the card before the strike leaves. Costs nothing on a
+  // swing with no buffs, and `buffLeadMs: 0` restores the old timing exactly.
+  return RALLY_PAUSE_MS + Math.max(0, (ctx.rallyProcs ?? 1) - 1) * RALLY_PROC_STRIDE_MS
+    + (ctx.onWindupBuffs ? cfg.buffLeadMs + cfg.windupSettleMs : 0)
+    + Math.max(0, ctx.windupSettleMs ?? 0);
+}
 
 /** The milestone tier the attacker's Attack badge SHOWS at contact (0..6, its `data-milestone`; see
  *  `choreo/statMilestones.ts`). Read from the DOM at impact time on purpose: the hit escalates with the badge
@@ -195,6 +223,19 @@ export function runAttackExchangeCues(
     band: strikeBandFor(geo.travel), ease: strikeEaseFor(geo.travel),
   });
   const immune = ctx.immune === true;
+  // DECOY: the vector to the FIRST target, in the same layout frame as the strike's, and the tilt it would have led with.
+  let aimFrom: { dx: number; dy: number; tilt: number } | undefined;
+  let aimTurnDeg = 0;
+  const fromEl = ctx.decoyFrom ?? null;
+  const fromRect = fromEl?.getBoundingClientRect();
+  if (fromEl && fromRect && fromRect.width > 0) {
+    const fromCur = curOf(fromEl);
+    const fdx = toStage(fromRect.left + fromRect.width / 2 - (atkRect.left + atkRect.width / 2)) - fromCur.x + atkCur.x;
+    const fdy = toStage(fromRect.top + fromRect.height / 2 - (atkRect.top + atkRect.height / 2)) - fromCur.y + atkCur.y;
+    const fromGeo = contactGeometry(fdx, fdy, atkSize, { width: toStage(fromRect.width), height: toStage(fromRect.height) }, cfg);
+    aimFrom = { dx: fdx, dy: fdy, tilt: fromGeo.leadTilt };
+    aimTurnDeg = decoyTurnDeg(ldx, ldy);
+  }
   let lungeTl: ReturnType<typeof gsap.timeline> | null = null;
   const built = playLunge({
     // The layout-frame vector everywhere: the wind-up leans back along it, the blow direction rides it, and
@@ -215,16 +256,16 @@ export function runAttackExchangeCues(
     returnDelayMs: hasCleave ? getCleaveFxConfig().returnDelayMs : 0,
     onRallyPulse: ctx.onRallyPulse,
     onWindupBuffs: ctx.onWindupBuffs,
+    onSpreadLaunch: ctx.onSpreadLaunch, spreadAtMs: ctx.spreadAtMs, spreadGateMs: ctx.spreadGateMs,
     onImpactAuras: ctx.onImpactAuras,
-    // One extra stride per extra proc. Without it a gilded Echohorn's second pulse+sparkle would spill past
-    // contact and read as detached from the swing that caused it.
-    // …plus the BUFF LEAD when this swing actually carries a buff (owner ask 2026-08-31). The existing pause
-    // is long enough to LAUNCH the tendrils; this is what makes the attacker hold its pose until the number
-    // has finished rolling, so the stats are visibly on the card before the strike leaves. Costs nothing on a
-    // swing with no buffs, and `buffLeadMs: 0` restores the old timing exactly.
-    rallyPauseMs: RALLY_PAUSE_MS + Math.max(0, (ctx.rallyProcs ?? 1) - 1) * RALLY_PROC_STRIDE_MS
-      + (ctx.onWindupBuffs ? cfg.buffLeadMs + cfg.windupSettleMs : 0)
-      + Math.max(0, ctx.windupSettleMs ?? 0),
+    // DECOY: lean back from the first target, turn onto the Decoy as its outline warms, hold, strike the Decoy.
+    aimFrom, aimTurnDeg, aimHoldMs: aimFrom ? DECOY.holdMs : 0,
+    onAimTurn: aimFrom ? () => { playDecoyOutline(defender, ctx.combatSpeed); } : undefined,
+    // CHARGE: the flare rides the lunge's own marks (release, contact) and adds the card's squash to its timeline.
+    onTimeline: ctx.charge === true
+      ? (tl, m) => { playChargeFlare({ attacker, tl, releaseS: m.releaseS, contactS: m.contactS, dx: ldx, dy: ldy, hitBack: defenderCounter(defender) > 0, speed: ctx.combatSpeed }); }
+      : undefined,
+    rallyPauseMs: windupPauseMs(ctx),
   });
   lungeTl = built;
   return built;

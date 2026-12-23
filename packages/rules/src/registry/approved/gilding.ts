@@ -216,7 +216,7 @@ export const GILDING_RULES: GameRule[] = [
   {
     id: "R-MINIONQUEST-GILD-01",
     title: "A Gilded Quest minion keeps the highest progress of its three copies and doubles numeric Rewards; a card Reward is one Gilded copy",
-    statement: "Three copies of a Quest minion combine into a Gilded one whose progress is the highest of the three. If any copy had already paid, the Gilded one is complete and never pays again. The goal count does not change. A Gilded Quest minion doubles its Reward's numbers: two Discovers, twice the max Gold, twice the Shop buff, two Triple Rewards. A card Reward is the exception: a Gilded Quest minion gives ONE Gilded copy of the card, not two plain copies. An evolve is the same for a Gilded copy.",
+    statement: "Three copies of a Quest minion combine into a Gilded one whose progress is the highest of the three. If any copy had already paid, the Gilded one is complete until its Quest resets at the next Start of Turn (R-MINIONQUEST-RESET-01, since 2026-12-19). The goal count does not change. A Gilded Quest minion doubles its Reward's numbers: two Discovers, twice the max Gold, twice the Shop buff, two Triple Rewards. A card Reward is the exception: a Gilded Quest minion gives ONE Gilded copy of the card, not two plain copies. An evolve is the same for a Gilded copy.",
     domain: "gilding",
     status: "approved",
     evidence: [
@@ -334,5 +334,33 @@ export const GILDING_RULES: GameRule[] = [
       + 'the hand before the lock had opened.',
     example: 'Two Pennycats on the board and a Setlist Pennycat locked until Tier 3: nothing combines at Tier 2. The tier up to 3 combines all three.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleLocked.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
+  {
+    id: 'R-GILD-SHOP-STATS-01',
+    title: 'A Gilded minion in the Shop shows exactly the stats its buy pays: its base doubled, every buff once',
+    statement:
+      'Gilding a minion that stands in the Shop (Golden Touch, an exact copy of a Gilded minion) doubles its printed base '
+      + 'stats only. Every buff on it counts once: buffs on that Shop card, the run-wide Shop bonus, the this-turn Shop '
+      + 'enchant, the per-card run buff and the tribe Auras. The Shop card shows that total, the buy pays it, and a consume '
+      + 'reads it. The buff list in the inspect plus the printed base adds up to the shown stats, and a buff held back or '
+      + 'counted up (the Shop mist, Start of Turn, End of Turn) moves the number by the amount the minion really gains, once: it '
+      + 'never drops below the number shown before the buff. The same holds for a minion swapped into the Shop and the Starform.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report on Eyes of Aresmar and Indy, and the follow-up that took the base-only gild to Gilded Shop offers (recorded in docs/devlog.md, "goldening doubles BASE stats only (not accrued buffs)")', quote: 'the two highest copies\' stats' },
+      { kind: 'fix-pr', ref: 'PR #192: the buy, the Swap and offerBuyStats double the base only' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx shopView (what the Shop shows); packages/ui/src/shopStir/stirShop.ts holdStirs and holdStruck (what the mist withholds); packages/sim/src/recruit.ts offerBuyStats and buildBoughtBody (what the buy pays)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-21. Was: PR #192 changed what the buy pays and left the Shop card showing (base + every buff) x 2, so a '
+      + 'Gilded offer with buffs promised more than it sold, and its inspect list did not add up to it. The inspect list also left '
+      + 'out the share of the Undead Aura a Dwarf shows under Rune of the Grim Toast, Gilded or not. The Shop mist (R-SHOP-STIR-01, '
+      + '#3273) withheld twice the buff from a Gilded offer, so its number dipped below the old one before it climbed, and a swapped-in '
+      + 'minion and the Starform did not count up at End of Turn, so the mist made theirs dip too. The shown stats include the live '
+      + 'Undead Aura, which the buy does not bake in because the bought card shows it too. A card '
+      + 'the run gave a type (Drakko, R-RUNE-35) shows that type\'s Auras in the Shop like any other card of the type.',
+    example: 'A Gilded 7/6 with +3/+4 on it and a +5/+6 Shop bonus shows 22/22 and is bought as 22/22 (it used to show 30/32).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldenOfferStats.test.ts', 'packages/ui/src/shopStir/gildedStir.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
 ];

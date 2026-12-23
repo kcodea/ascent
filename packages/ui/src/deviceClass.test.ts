@@ -21,13 +21,16 @@ describe('FX budgets per device', () => {
   it('desktop keeps the shipped desktop budgets exactly', () => {
     expect(fxBudgetDefaultsFor(false)).toEqual(FXBUDGET_DEFAULTS);
   });
-  it('a phone gets lower particle and filter ceilings, never higher, and the same per-def cap', () => {
+  it('a phone gets lower particle and filter ceilings, never higher, and is the only one that counts plays (R-PHONE-LATE-ROUND-01)', () => {
     const p = fxBudgetDefaultsFor(true);
     expect(p).toEqual(FXBUDGET_PHONE_DEFAULTS);
     expect(p.maxParticles).toBeLessThan(FXBUDGET_DEFAULTS.maxParticles);
     expect(p.maxParticlesShop).toBeLessThan(FXBUDGET_DEFAULTS.maxParticlesShop);
     expect(p.maxParticlesDiscover).toBeLessThan(FXBUDGET_DEFAULTS.maxParticlesDiscover);
     expect(p.maxFilters).toBeLessThan(FXBUDGET_DEFAULTS.maxFilters);
-    expect(p.maxPerDef).toBe(FXBUDGET_DEFAULTS.maxPerDef);
+    expect(p.maxPerDef).toBeLessThan(FXBUDGET_DEFAULTS.maxPerDef);
+    expect(p.maxPlays).toBeGreaterThan(0);
+    expect(p.maxStarts).toBeGreaterThan(0);
+    expect(FXBUDGET_DEFAULTS).not.toHaveProperty('maxPlays');
   });
 });

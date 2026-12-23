@@ -101,10 +101,12 @@ export function equipmentOwnCapacity(run: EquipmentChargeRun): number {
  * One entry's own charges this turn: the shared rule above, plus one for every grant beyond the first (owner 2026-12-15:
  * "playing more equipment minions of equipment already equipped adds a charge to it"). Two Alchemist Franks = 2; a Gilded
  * Frank played after them = 3, all Gilded. `grants` is counted by `grantEquipment`, the one write path, so a play adds one
- * at once and the Start-of-Turn rebuild lands on one per copy on the board.
+ * at once and the Start-of-Turn rebuild lands on one per copy on the board. A Gilded version may start from more than one
+ * (`gildedCharges`: the Gilded Loupe has 2).
  */
-export function equipmentCapacityOf(run: EquipmentChargeRun, g: Pick<GrantedEquipment, 'grants'>): number {
-  return equipmentOwnCapacity(run) + Math.max(0, (g.grants ?? 1) - 1);
+export function equipmentCapacityOf(run: EquipmentChargeRun, g: Pick<GrantedEquipment, 'equipmentId' | 'version' | 'grants'>): number {
+  const gilded = g.version === 'gilded' ? (EQUIPMENT_INDEX[g.equipmentId]?.gildedCharges ?? BASE_EQUIPMENT_ACTIVATIONS) - BASE_EQUIPMENT_ACTIVATIONS : 0;
+  return equipmentOwnCapacity(run) + gilded + Math.max(0, (g.grants ?? 1) - 1);
 }
 
 /** Own charges this entry has used this turn: the first (`ownChargeSpent`) plus any beyond it (`ownExtraUses`). */
@@ -310,12 +312,19 @@ export function overchargeFree(run: Pick<RunState, 'runeOvercharge' | 'equipment
   return (run.runeOvercharge ?? 0) > (run.equipmentActivationsThisTurn ?? 0);
 }
 
-/** The price before Efficient Tooling and the "costs 0" runes: base, minus the temporary reduction, minus Grand
+/** The cost PRINTED on the version you hold: `gildedCost` while it is Gilded (Loupe: 1, plain 2), else `baseCost`. Every
+ *  reduction starts from it, and the rail calls a price discounted only when it is below it. */
+export function equipmentPrintedCost(run: Pick<RunState, 'equipment'>, def: EquipmentDefinition): number {
+  const held = equipmentState(run).available.find((g) => g.equipmentId === def.id);
+  return held?.version === 'gilded' ? def.gildedCost ?? def.baseCost : def.baseCost;
+}
+
+/** The price before Efficient Tooling and the "costs 0" runes: the printed cost, minus the temporary reduction, minus Grand
  *  Architect's aura, minus Tune-Up's banked next-use discount for THIS Equipment. May be below 0 (the caller floors).
  *  The activation reads it to credit Efficient Tooling only when it still had Gold to cut. */
 export function equipmentStandingCost(run: EquipmentCostRun, def: EquipmentDefinition): number {
   const e = equipmentState(run);
-  return def.baseCost - e.temporaryCostReduction - equipmentAuraOf(run).less - (e.nextUseDiscount?.[def.id] ?? 0);
+  return equipmentPrintedCost(run, def) - e.temporaryCostReduction - equipmentAuraOf(run).less - (e.nextUseDiscount?.[def.id] ?? 0);
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
 import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
-import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTriggerContributors, extraTriggerFires } from '../types';
+import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
@@ -445,7 +445,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     friends: () => ctx.living(self.side),
     hasShield: (t) => (t as Minion).divineShield === true,
     grantShield: (t) => grantShield(ctx, t as Minion),
-    buff: (t, a, h) => ctx.buff(t as Minion, a, h, self.uid),
+    buff: (t, a, h, rider) => ctx.buff(t as Minion, a, h, self.uid, undefined, undefined, rider),
     buffPermanent: (t, a, h) => {
       const m = t as Minion;
       const keptBy = ctx.buff(m, a, h, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
@@ -676,7 +676,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       // here (the combat verb) mirrors that boundary, so every arena consumer (Embercrest, …) inherits it
       // and cannot drift flat again. One `battlecryTriggered` emit per fire, matching Ryme's convention.
       const reps = drakkoRepeats(ctx, self.side);
-      for (let r = 0; r < reps; r++) fireShout(ctx, self, m);
+      for (let r = 0; r < reps; r++) fireShout(ctx, self, m, r);
     },
     hasEcho: (t, strict) => (t as Minion).effects.some((e) => isEchoEffect(e) && (!strict || e.do.startsWith('deathrattle'))),
     triggerEchoOn: (t, strict) => {
@@ -685,8 +685,11 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       // Deathsayer's narrower reading, preserved verbatim: ONE `rally` cue, then the Echo procs a real death
       // would produce (every Echo multiplier the side has × this minion's gild), `deathrattle*` ids only.
       ctx.log({ type: 'rally', source: self.uid, target: target.uid });
-      const procs = (1 + (ctx.echoExtras?.(target) ?? 0)) * mul(self);
+      const fires = 1 + (ctx.echoExtras?.(target) ?? 0);
+      const again = ctx.echoRepeatSources?.(target) ?? [];
+      const procs = fires * mul(self);
       for (let r = 0; r < procs; r++) {
+        logEchoAgain(ctx, again, target.uid, r % fires);
         ctx.countDeathrattle?.(target.side);
         for (const effect of target.effects) {
           if (effect.on !== 'onDeath' || !effect.do.startsWith('deathrattle')) continue;
@@ -822,9 +825,22 @@ export const drakkoRepeats = (ctx: CombatContext, side: Side): number => {
   return n;
 };
 
+/** `{ drakko }` for fire `r` of a `drakkoRepeats` loop when Drakko added it, else nothing (R-DRAKKO-BEAT-01). */
+export const drakkoMark = (ctx: CombatContext, side: Side, r: number): { drakko?: string } => {
+  const uid = r > 0 ? drakkoOfFire(ctx.living(side), (id) => ctx.getCard(id), r) : null;
+  return uid ? { drakko: uid } : {};
+};
+
 /** The "epic fired" marker (R-FX-EPIC-FIRE-01): one presentation-only event per contributing epic minion. */
 export function logEpicFire(ctx: Pick<CombatContext, 'log'>, uids: readonly string[]): void {
   for (const source of uids) ctx.log({ type: 'epicFire', source });
+}
+
+/** The "Echo again" marker (R-SYLUS-ECHO-AGAIN-01): call right before fire `r` of an Echo's run (0 = the Echo itself,
+ *  1.. = its extra fires). Logs one presentation-only event when a Sylus adds that fire. */
+export function logEchoAgain(ctx: Pick<CombatContext, 'log'>, sources: readonly string[], target: string, r: number): void {
+  const source = r > 0 ? sources[r - 1] : undefined;
+  if (source !== undefined) ctx.log({ type: 'echoAgain', source, target });
 }
 
 /**
@@ -837,10 +853,11 @@ export function logEpicFire(ctx: Pick<CombatContext, 'log'>, uids: readonly stri
  * pulsed once, floated three identical numbers on one pixel, and were tallied under "Start of Combat". Like
  * `rally`, a `shout` is logged INSIDE the repeat loop so the multiplier survives to the signal; the UI's
  * `shoutFired` channel gives each fire its own beat, and the Combat Log / Procs tab name it as a Shout.
- * Callers still own the repeat loop (`drakkoRepeats` × gild), so the count they compute is the count shown.
+ * Callers still own the repeat loop (`drakkoRepeats` × gild), so the count they compute is the count shown, and they
+ * say which fire of that loop this is (`r`), so the one Drakko added is marked as Drakko's (R-DRAKKO-BEAT-01).
  */
-export function fireShout(ctx: CombatContext, source: Minion, target: Minion): void {
-  ctx.log({ type: 'shout', source: source.uid, target: target.uid });
+export function fireShout(ctx: CombatContext, source: Minion, target: Minion, r = 0): void {
+  ctx.log({ type: 'shout', source: source.uid, target: target.uid, ...drakkoMark(ctx, source.side, r) });
   replayCombatBattlecry(ctx, target, source.side); // emits `battlecryTriggered` once per fire, extras included
 }
 
@@ -852,14 +869,15 @@ export function fireShout(ctx: CombatContext, source: Minion, target: Minion): v
  * factory, acting as the re-fired body's own run card. Everything NOT listed here has a combat factory.
  * `combatShoutsRealtime.test.ts` fails when an onPlay id is in neither place.
  */
-export const SHOP_ONLY_SHOUTS: Readonly<Record<string, { why: string; line: string }>> = {
+export const SHOP_ONLY_SHOUTS: Readonly<Record<string, { why: string; line: string; /** Said instead of `line`, with the amounts the Shop will really get, so the fight can show them (R-SHOP-STIR-02). */ gives?: (m: Minion, params: Record<string, unknown>) => string }>> = {
   armChooseBoth: { why: "Double Dealer arms her 'first Choose One card you play' latch on her own card; Choose One cards are only played in the Shop (and Start of Turn re-arms her anyway)", line: 'arms for the next Choose One' },
   battlecryAllDemonsConsume: { why: 'Consume is a Shop action: each friendly Demon eats a created Fodder PERMANENTLY through the onConsume pipeline and the Fodder tally, which only run in the Shop', line: 'feeds your Demons when the Shop opens' },
   battlecryConsumeShopRandom: { why: 'the meal is a random Shop minion; no Shop stands mid-fight', line: 'eats from the Shop when it opens' },
   battlecryCreateStarformOrBuff: { why: 'the Starform is a Shop token (created in, and fed from, the Shop row)', line: 'feeds the Starform when the Shop opens' },
   battlecryStarformConsumeShop: { why: 'the Starform (a Shop token) eats a Shop minion', line: 'feeds the Starform when the Shop opens' },
   battlecryTargetConsumesShop: { why: 'the meal is a random Shop minion; no Shop stands mid-fight', line: 'feeds a Demon from the Shop when it opens' },
-  buffRightmostSlotPermanent: { why: 'enchants a Shop SLOT (and, with Display Case, the left-most slot too), landing on the offer standing there', line: 'enchants the Shop when it opens' },
+  buffRightmostSlotPermanent: { why: 'enchants a Shop SLOT (and, with Display Case, the left-most slot too), landing on the offer standing there', line: 'enchants the Shop when it opens',
+    gives: (m, p) => `+${num(p.attack, 4) * mul(m)}/+${num(p.health, 4) * mul(m)} right-most Shop minion` },
   triggerAdjacentOrbits: { why: "Orbit is a Shop mechanic (TRIGGER_PHASES.orbit = recruit); the neighbours' Orbit text runs on the Shop board", line: "wakes its neighbours' Orbits when the Shop opens" },
 };
 
@@ -1068,7 +1086,9 @@ export function replayCombatEndOfTurn(ctx: CombatContext, source: Minion, target
     if (target.dead || target.health <= 0) return;
     // A counted `shout` moment, not `sc` narration: narration is absorbed silently, so the fire needs this signal to
     // get its own beat, its link to the target, and a frame commit for what it does.
-    ctx.log({ type: 'shout', source: source.uid, target: target.uid, eot: true });
+    // R-CHRONOS-DRAW-01: a repeat a Chronos on its side added names him, so the replay shows him drawing it in.
+    const chronos = r > 0 ? chronosOfFire(ctx.living(target.side), (id) => ctx.getCard(id), r) : null;
+    ctx.log({ type: 'shout', source: source.uid, target: target.uid, eot: true, ...(chronos ? { chronos } : {}) });
     for (const eff of target.effects) {
       if (eff.on !== 'endOfTurn' || !alignAllows(eff, target.align)) continue;
       if (SHOP_ONLY_END_OF_TURN[eff.do] || eotCastNeedsShop(ctx, target, eff)) continue;
@@ -1099,7 +1119,7 @@ export function deferShopOnlyShout(ctx: CombatContext, m: Minion): void {
   for (const eff of m.effects) {
     if (eff.on !== 'onPlay' || COMBAT_REPLAYABLE_BATTLECRIES.has(eff.do)) continue;
     const only = SHOP_ONLY_SHOUTS[eff.do];
-    if (only) ctx.log({ type: 'sc', source: m.uid, text: `${m.name} ${only.line}`, side: m.side });
+    if (only) ctx.log({ type: 'sc', source: m.uid, text: only.gives?.(m, eff.params ?? {}) ?? `${m.name} ${only.line}`, side: m.side });
     shopOnly = true;
   }
   if (shopOnly) ctx.deferBattlecry(m.cardId, m.golden, m.side, m.sourceUid);
@@ -1150,9 +1170,12 @@ export function replayCombatBattlecry(ctx: CombatContext, m: Minion, side: Side 
  *  this Deathrattle" visual). ANY `onDeath` effect counts, not just ids that start with "deathrattle". */
 export function triggerEcho(ctx: CombatContext, self: Minion, target: Minion, sourceMul?: number): void {
   // `sourceMul` overrides the source's gild multiplier (an Ancient firing from a minion's Rise is never gilded).
-  const procs = (1 + (ctx.echoExtras?.(target) ?? 0)) * (sourceMul ?? mul(self));
+  const fires = 1 + (ctx.echoExtras?.(target) ?? 0);
+  const again = ctx.echoRepeatSources?.(target) ?? [];
+  const procs = fires * (sourceMul ?? mul(self));
   const runProcs = (): void => {
     for (let r = 0; r < procs; r++) {
+      logEchoAgain(ctx, again, target.uid, r % fires);
       ctx.log({ type: 'rally', source: self.uid, target: target.uid });
       // Route through the ECHO-TRIGGER chokepoint (`ctx.asEcho`), so the "an Echo fired" runes — Aftershocks
       // (+4/+4 to the board), Burrow (a free refresh on a Beast Echo) — see a FORCED trigger exactly like a
@@ -1368,8 +1391,12 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
       // the cast still pays its refresh forward rather than silently vanishing.
       case 'spellRefreshToSpells': case 'spellRefreshToTribe': case 'spellRefreshTierUp':
         ctx.grantFreeRolls(1, side); did = true; break;
-      case 'spellBuffShop': case 'spellBuffTavern': case 'spellBuffNextShop':
-        ctx.gainNextShopBuff?.(num(eff.params?.attack, 2), num(eff.params?.health, 2), side); did = true; break;
+      case 'spellBuffShop': case 'spellBuffTavern': case 'spellBuffNextShop': {
+        const sa = num(eff.params?.attack, 2), sh = num(eff.params?.health, 2);
+        ctx.gainNextShopBuff?.(sa, sh, side);
+        ctx.log({ type: 'sc', source: self.uid, side, text: `+${sa}/+${sh} next Shop` }); // shown above the caster (R-SHOP-STIR-02)
+        did = true; break;
+      }
       // ── cards + Rubies ──
       case 'getRubies': ctx.mintRubies(num(eff.params?.count, 1), side, self.uid); did = true; break;
       case 'getRandomRubies': ctx.grantRandomRubies(num(eff.params?.count, 1), side, self.uid); did = true; break;
@@ -3445,7 +3472,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  has no shop. Golden doubles. */
   deathrattleBuffRightmostSlot: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
-    ctx.grantRightmostSlotBuff?.(num(params.attack, 6) * mul(self), num(params.health, 3) * mul(self), self.side);
+    ctx.grantRightmostSlotBuff?.(num(params.attack, 6) * mul(self), num(params.health, 3) * mul(self), self.side, self.uid);
   },
 
   /** Deathrattle (Skullblade): permanently raise the run-wide spell power by +atk/+hp (golden doubles).
@@ -4820,7 +4847,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
       repeats *= self.golden ? 2 : 1;
     }
     for (const n of neighbors) {
-      for (let r = 0; r < repeats; r++) fireShout(ctx, self, n); // one counted `shout` per fire — see `fireShout`
+      for (let r = 0; r < repeats; r++) fireShout(ctx, self, n, r); // one counted `shout` per fire — see `fireShout`
     }
   },
 
@@ -4852,7 +4879,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     for (const m of ctx.living(self.side)) {
       if (!hasBattlecry(m)) continue;
       if (tribe && !(m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe))) continue;
-      for (let r = 0; r < repeats; r++) fireShout(ctx, self, m);
+      for (let r = 0; r < repeats; r++) fireShout(ctx, self, m, r);
     }
   },
 
@@ -4877,7 +4904,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     );
     if (!target) return;
     const repeats = drakkoRepeats(ctx, self.side) * mul(self);
-    for (let r = 0; r < repeats; r++) fireShout(ctx, self, target);
+    for (let r = 0; r < repeats; r++) fireShout(ctx, self, target, r);
   },
 
   /** Karwind (combat half) — when a Battlecry is triggered on this side (Ryme re-firing an adjacent

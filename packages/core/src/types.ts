@@ -116,7 +116,9 @@ export type Keyword =
   | 'EG' // Engraved — stat gains during combat carry back to the run board (permanent)
   | 'RB' // Rebirth (owner 2026-09-16) — when this dies it returns ONCE with its FULL current body: stats, granted buffs, keywords, effects (Rise, by contrast, returns the PRINTED body at 1 Health). Spent on the return; not re-armed unless something re-grants it.
   | 'RW' // Resilient Ward (Ancients POC, owner 2026-09-26) — a Ward that takes 2 hits to break. Always carried ALONGSIDE 'DS' (so every "has Ward" check still sees a Ward): the first hit strips 'RW' only (absorbed, a `wardDowngrade` event), the second breaks the Ward as usual.
-  | 'RC'; // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+  | 'RC' // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+  | 'CH' // Charge (owner 2026-12-19, R-CHARGE-01): takes half damage (rounded down) from the defender's hit back during its OWN attack. NOT the `charge: true` summon param ("attacks immediately", Kurse etc.)
+  | 'DY'; // Decoy (owner 2026-12-19, R-DECOY-01): when summoned in combat, the next enemy attack at its side hits it first; if that kills it, the attacker then attacks its first target too
 
 /** RICOCHET (R-RICOCHET-01): how many random other enemy minions the splash hits. */
 export const RICOCHET_TARGETS = 2;
@@ -125,13 +127,18 @@ export const RICOCHET_TARGETS = 2;
 export const ricochetSplashAmount = (swingDamage: number): number => Math.max(0, Math.ceil(swingDamage / 2));
 /** RICOCHET: the presentation key stamped on each splash hit (its `dmg`, or the Ward that absorbed it). */
 export const RICOCHET_HIT_KEY = 'kw:ricochet:hit';
+/** CHARGE (R-CHARGE-01, owner 2026-12-19: "this minion takes 50% damage while attacking"): the hit back a Charge
+ *  attacker takes from its defender during its own swing, halved and rounded DOWN (a 1 Attack hit back deals 0). */
+export const chargeCounterDamage = (counter: number): number => Math.floor(Math.max(0, counter) / 2);
+/** CHARGE: the presentation key stamped on the halved hit back (its `dmg`, or the Ward that absorbed it). */
+export const CHARGE_HALVED_KEY = 'kw:charge:halved';
 // NB: Transcendant grants Engraved as a LIVE ADJACENCY AURA rather than the keyword — see `engravedByAura`.
 
 /** ENGRAVED KEYWORDS (owner 2026-10-21, R-ENGRAVE-03): the keywords an Engraved body keeps when it GAINS them in
  *  combat. The combat-behaviour keywords only. Left out on purpose: `EG` itself (a one-fight Engrave such as Taurus's
  *  Start of Combat grant must not become a permanent one), and the trigger markers (`RL`, `SL`, `SC`, `CN`, `FD`, `M`),
  *  which only label an effect: a combat graft's effect never reaches the run card, so its pill must not either. */
-export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR']);
+export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR', 'CH', 'DY']);
 
 /**
  * ── Trigger multipliers ────────────────────────────────────────────────────────────────────────────────
@@ -252,6 +259,63 @@ export function extraTriggerContributors<M extends { uid: string; cardId: string
     if (!mult || !mult.families.includes(family)) continue;
     if (mult.tribe && !subjectHasTribe?.(mult.tribe)) continue;
     out.push(m.uid);
+  }
+  return out;
+}
+
+export const DRAKKO_ID = 'drummer';
+/**
+ * The Drakko that makes fire `r` (0 = the first) of a repeated Shout, or null when it is not one of Drakko's
+ * (R-DRAKKO-BEAT-01). `extraTriggerFires` multiplies, so every fire something else already gave (the Shout itself, a
+ * Gilded re-trigger, Zyff, Orivax) is followed by the ones Drakko adds to it: two fires apiece, three from a Gilded one.
+ * Two Drakkos never add up, so only the best copy is named (Gilded first, then the left-most). Presentation only: it
+ * never changes a count.
+ */
+export function drakkoOfFire<M extends { uid: string; cardId: string; golden?: boolean }>(
+  minions: readonly M[],
+  getCard: (id: string) => CardDef | undefined,
+  r: number,
+): string | null {
+  if (r <= 0) return null;
+  const copies = minions.filter((m) => m.cardId === DRAKKO_ID), best = copies.find((m) => m.golden) ?? copies[0];
+  const factor = best ? (getCard(DRAKKO_ID)?.triggerMultiplier?.factor ?? 1) + (best.golden ? 1 : 0) : 1;
+  return best && r % factor !== 0 ? best.uid : null;
+}
+
+export const CHRONOS_ID = 'chronos';
+/**
+ * The Chronos that makes fire `r` (0 = the first) of a repeated End of Turn effect, or null when it is not one of his
+ * (R-CHRONOS-DRAW-01). `r` counts this End of Turn's repeats (`endOfTurnRepeats`): the first `1 + extraTriggerFires`
+ * come from the End of Turn multipliers, where every fire something else gave (the effect itself, Uron) is followed by
+ * the ones Chronos adds to it, and any after those (Chrono Staff, Parliament of Flame, an Ancient) are never his. Two
+ * Chronos never add up, so only the best copy is named (Gilded first, then the left-most). Presentation only: it never
+ * changes a count.
+ */
+export function chronosOfFire<M extends { uid: string; cardId: string; golden?: boolean }>(
+  minions: readonly M[],
+  getCard: (id: string) => CardDef | undefined,
+  r: number,
+): string | null {
+  if (r <= 0 || r >= 1 + extraTriggerFires('endOfTurn', minions, getCard)) return null;
+  const copies = minions.filter((m) => m.cardId === CHRONOS_ID), best = copies.find((m) => m.golden) ?? copies[0];
+  const factor = best ? (getCard(CHRONOS_ID)?.triggerMultiplier?.factor ?? 1) + (best.golden ? 1 : 0) : 1;
+  return best && r % factor !== 0 ? best.uid : null;
+}
+
+/** The card whose added Echo fires each announce themselves (R-SYLUS-ECHO-AGAIN-01). */
+export const SYLUS_ID = 'sylus';
+
+/**
+ * WHICH Sylus makes each extra Echo fire: one uid per repeat he adds (two for a gilded one), in board order. The extra
+ * fires of one Echo are identical, so the first of them are called his and any others (Uron, a rune) stay unmarked.
+ * Presentation only: never changes a count.
+ */
+export function echoRepeatSources(minions: readonly { uid: string; cardId: string; golden?: boolean }[]): string[] {
+  const out: string[] = [];
+  for (const m of minions) {
+    if (m.cardId !== SYLUS_ID) continue;
+    out.push(m.uid);
+    if (m.golden) out.push(m.uid);
   }
   return out;
 }
@@ -1252,6 +1316,19 @@ export interface MinionQuestDef {
 export function minionQuestTribe(goal: MinionQuestGoal, rolled?: Tribe): Tribe | false | undefined {
   if (goal.kind === 'play' && goal.ownType) return rolled ?? false;
   return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'sell' ? goal.tribe : undefined;
+}
+/**
+ * QUEST vs EVOLVE (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01). Both ride `CardDef.quest` (one counter, one tally, one
+ * combat half), but they are two different things to the player. An EVOLVE minion (`reward.kind === 'evolve'`) prints
+ * "When <goal>, **Evolve** into **X**.", never resets, and is NOT a Quest for anything that reads Quests (Bounty Board,
+ * Questie's Discover). A QUEST minion is every other `quest` card: it pays, then resets at the next Start of Turn.
+ * Read these two, never `!!def.quest`, wherever "a Quest" matters.
+ */
+export function isEvolveMinion(def: Pick<CardDef, 'quest'> | undefined): boolean {
+  return def?.quest?.reward.kind === 'evolve';
+}
+export function isQuestMinion(def: Pick<CardDef, 'quest'> | undefined): boolean {
+  return !!def?.quest && def.quest.reward.kind !== 'evolve';
 }
 
 export interface CardDef {
@@ -3847,7 +3924,7 @@ export interface MinionSnapshot {
  *  metadata — it never affects outcomes — letting the UI's moment compiler know true simultaneity instead
  *  of inferring it. Optional so synthetic fixtures (tests) can omit it; real sim output always carries it. */
 export type CombatEvent = (
-  | { type: 'sc'; source: string; text: string; cast?: true; side?: Side; spellId?: string; rune?: string; heroPower?: true; setHealth?: number; target?: string; whisperImprove?: number } // `target` + `whisperImprove` (Set 3 Whispers, 2026-10-14): a combat WHISPER cast (Whaloo's Runebind, Whisp's echo) names the body it landed on, and the side's improvement for that Whisper AFTER it, so the replay's live texts (Tolan, the Whisper) read the improved value on that beat. `setHealth` = this cast SET `source`'s Health to that absolute value (Weaken: 1; owner 2026-10-13). The replay folds it the way it folds a `dmg`'s `remainingHp`, so the card's Health drops on this beat instead of staying full until the next hit. `rune` = the RUNE that cast `spellId` (Rune of Spellhide's Start-of-Combat re-cast, the Flooded Vault's free cast), when a rune is the caster: `source` is then the body the cast resolved through, and the presentation stems the spell's effect from the rune's node on the rail (owner ruling 2026-09-24: "spells cast from runes and cards should use the spell effects … they can stem from the rune if there needs to be a source position"). `heroPower` = the grant came from the HERO's power (an Ancient: Hunch × Death's Avenge), so the presentation anchors it on the hero-power button, never on `source`'s body.
+  | { type: 'sc'; source: string; text: string; cast?: true; side?: Side; spellId?: string; rune?: string; heroPower?: true; setHealth?: number; target?: string; whisperImprove?: number; /** PRESENTATION ONLY: as on `shout` (a parting cry fires its Shout as a cast, R-DRAKKO-BEAT-01). */ drakko?: string } // `target` + `whisperImprove` (Set 3 Whispers, 2026-10-14): a combat WHISPER cast (Whaloo's Runebind, Whisp's echo) names the body it landed on, and the side's improvement for that Whisper AFTER it, so the replay's live texts (Tolan, the Whisper) read the improved value on that beat. `setHealth` = this cast SET `source`'s Health to that absolute value (Weaken: 1; owner 2026-10-13). The replay folds it the way it folds a `dmg`'s `remainingHp`, so the card's Health drops on this beat instead of staying full until the next hit. `rune` = the RUNE that cast `spellId` (Rune of Spellhide's Start-of-Combat re-cast, the Flooded Vault's free cast), when a rune is the caster: `source` is then the body the cast resolved through, and the presentation stems the spell's effect from the rune's node on the rail (owner ruling 2026-09-24: "spells cast from runes and cards should use the spell effects … they can stem from the rune if there needs to be a source position"). `heroPower` = the grant came from the HERO's power (an Ancient: Hunch × Death's Avenge), so the presentation anchors it on the hero-power button, never on `source`'s body.
   // `cast` = a genuine Start-of-Combat damage cast (UI plays the zap + bolt + flash); absent = mid-combat narration (spell-power gain, etc.) — log + trigger pulse only. `side` is stamped on side-scoped gain telegraphs (Ruby Power — BOTH sides can gain it) so the Buffs drawer counts only the player's; player-only channels (Spell Power) never emit for an enemy and need no tag. (`grantsEcho`, the old Rune of Rebirth marker, retired 2026-09-16 — the rune grants the Rebirth KEYWORD now, a plain `keyword` event.) `spellId` is the CARD ID of the spell this cast resolved, stamped by every "X casts Y" emit: without it a cast is identified only by the BODY that cast it, so an authored spell effect had to be bound to each caster and a new caster arrived silently unanimated (owner ask 2026-09-01: Dragonflame's animation must play "anytime dragonflame is played … anything").
   // A NEXT-COMBAT SPELL resolving at Start of Combat (owner ask 2026-10-07: "we need to show these spells being cast
   // in a start of combat beat"): `side` cast `spellId` last shop (×`count` when it was cast more than once). A
@@ -3858,7 +3935,12 @@ export type CombatEvent = (
   // a Bloodlust swing): the attacker takes no retaliation from this clash. Stamped at the wind-up from the same
   // `attackImmuneLeft` the clash reads, so a spent charge never carries the flag. Presentation-only marker (the
   // immune shield FX, owner 2026-10-18); the immunity itself is the skipped retaliation.
-  | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true }
+  // `charge` = the attacker has CHARGE this swing (R-CHARGE-01): the hit back it takes is halved. Presentation marker
+  // (the Charge flare); the halving itself happens in the clash, which stamps the halved hit `kw:charge:halved`.
+  // `decoyFrom` = DECOY (R-DECOY-01): this swing was aimed at `decoyFrom` and was redirected onto `defender`, a Decoy
+  // summoned this fight (the swing's wind-up turns onto it). `followUp` = the separate attack an attacker makes at its
+  // first target after killing the Decoy that took its swing (one swing, never Flurried, never redirected again).
+  | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true; charge?: true; decoyFrom?: string; followUp?: true }
   | { type: 'dmg'; target: string; amount: number; remainingHp: number; source?: string } // `source` = the uid that dealt this hit (attacker, poisoner, an AoE's caster). Optional: truly sourceless damage omits it. Lets presentation attribute a sourceless-looking damage MOMENT to its actor — e.g. Fel Spikes' Echo volley fires FROM the dying body (source→target FX), the way an `sc` event carries a Start-of-Combat cast's source.
   | { type: 'proccrit'; source: string; mult: number }
   | { type: 'shopSpellTally'; side: Side; count: number; /** Wizened Gems (2026-11-23): its running count (0-2) after this cast, only while that side holds the rune. */ wizened?: number } // a SHOP spell (R-SHOPSPELL-01) resolved mid-fight: `count` = that side's Shop spells THIS TURN so far (recruit turn + this fight). Presentation only, silent and zero hold: Cinderchef's live text reads it in real time (R-CINDERCHEF-01)
@@ -3920,10 +4002,12 @@ export type CombatEvent = (
   // Idol / Reflector spread. Presentation-only provenance like `ruby`: the UI plays the `ruby-bounce` /
   // `spell-bounce` ribbon from `bounce.from` to `target`. Only stamped for CROSS-target hops (a same-target
   // recast — Mirrorwing, Resonance's extra Ruby — carries none; owner ruling 2026-09-15). Never read by the sim.
-  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
+  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string; /** PRESENTATION ONLY (R-FX-SUNMANE-WAVE-01): this buff is the spreading Rally (Sunmane, a carrier, Rune of the Sunpony), drawn as the Solar Wave. Absent on every other buff, and on logs from before 2026-12-18. */ rallySpread?: true } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
   | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; side?: Side } // an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
   | { type: 'epicFire'; source: string } // PRESENTATION ONLY (R-FX-EPIC-FIRE-01): an EPIC multiplier on the board (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve) just added fires / scaled a Ruby: `source` = that minion, which plays its On Watcher effect. No RNG, no step, no state.
-  | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
+  | { type: 'overflow'; side: Side; cardId: string; golden?: true; source?: string } // PRESENTATION ONLY (R-SQUATIMUS-WRAITHS-01): a body with no room on `side`'s full board, logged right before what the board's Overflow watchers do about it. `cardId` / `golden` = that body, `source` = the body that summoned it (itself, for a return that did not fit). No RNG, no step, no state.
+  | { type: 'echoAgain'; source: string; target: string } // PRESENTATION ONLY (R-SYLUS-ECHO-AGAIN-01): `source` (a Sylus) is about to make `target`'s Echo go off one more time. One event per repeat, logged right before that repeat's own events, so each repeat is its own counted moment. No RNG, no step, no state.
+  | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true; /** PRESENTATION ONLY (R-DRAKKO-BEAT-01): the Drakko that added THIS fire (`drakkoOfFire`). Absent on every other fire. */ drakko?: string; /** PRESENTATION ONLY (R-CHRONOS-DRAW-01): on an `eot` fire, the Chronos that added it (`chronosOfFire`). */ chronos?: string } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
   | { type: 'rally'; source: string; target: string } // Deathsayer's Rally fires `target`'s Deathrattle
   | { type: 'maxGold'; target: string; side: Side; amount: number } // Soulsman's Avenge raises your max Gold
   // R-COMBAT-GOLD-EVENT-01 (owner 2026-11-20): Gold banked for the side's NEXT turn, logged the moment the fight banks it
@@ -3966,6 +4050,10 @@ export type CombatEvent = (
 export type BounceKind = 'spell' | 'ruby';
 /** Presentation-only provenance for a buff that is a cross-target re-cast: `from` = the uid the ORIGINAL cast
  *  landed on (the hop's source), `kind` = spell or Ruby. Optional and additive on the `buff` event. */
+/** PRESENTATION-ONLY facts a buff's caller stamps on its `buff` event (resolution never reads them). `rallySpread`: the
+ *  buff is the spreading Rally, drawn as the Solar Wave (R-FX-SUNMANE-WAVE-01). */
+export interface BuffRider { rallySpread?: true }
+
 export interface BounceProvenance { from: string; kind: BounceKind }
 
 export type CombatOutcome = 'win' | 'lose' | 'draw';
@@ -4918,7 +5006,7 @@ export interface CombatContext {
   /** Returns what actually LANDED on `target` (after any `gainMult` doubling) and whether the gain was `kept` (an
    *  Engraved body, native EG or a live Transcendant aura, accrued it into `permaGain`). Most callers ignore it;
    *  `applyRubyStats` reads it so a Ruby's engraved share stays labelled Ruby (R-RUBY-ENGRAVED-01). */
-  buff(target: Minion, attack: number, health: number, source: string, ruby?: true, bounce?: BounceProvenance): { attack: number; health: number; kept: boolean };
+  buff(target: Minion, attack: number, health: number, source: string, ruby?: true, bounce?: BounceProvenance, rider?: BuffRider): { attack: number; health: number; kept: boolean };
   /** Register a tribe buff that persists for the rest of combat: a friend of `tribe` on `side`
    *  summoned *after* this also gains +atk/+hp (Grim's Deathrattle). Current friends are buffed by the caller. */
   addTribeAura(side: Side, tribe: Tribe | 'any', attack: number, health: number, source: string): void;
@@ -4953,6 +5041,9 @@ export interface CombatContext {
    *  NOTE: this CONSUMES the once-per-combat first-Echo bonus, which is correct — a proc'd Echo is an Echo
    *  firing — so call it once per proc batch, not speculatively. */
   echoExtras?(minion: Minion): number;
+  /** PRESENTATION ONLY (R-SYLUS-ECHO-AGAIN-01): which Sylus adds each of those extra fires, see `echoRepeatSources`.
+   *  Read it right after `echoExtras`, on the same board. Consumes nothing. */
+  echoRepeatSources?(minion: Minion): string[];
   /** Run `fn` as ONE ECHO TRIGGER, through the same chokepoint a real death uses. Every "an Echo fired"
    *  payoff hangs off this — Rune of Aftershocks (+4/+4 to the board), Rune of the Burrow (a free refresh on
    *  a Beast Echo) — so a FORCED trigger (Echohorn Stag / Hawkus / Spots, Rune of the Herald, Rune of
@@ -5201,7 +5292,7 @@ export interface CombatContext {
   /** Right Hand Hank (Echo) — from combat, grow the run's right-most Shop-slot buff by +atk/+hp (player only).
    *  Carried back via CombatResult.playerRightmostSlotBuff → added to RunState.rightmostSlotBuff (the same
    *  accumulator Market Tormentor grows), which applyShopRefreshed re-lands on the next roll's right-most. */
-  grantRightmostSlotBuff(attack: number, health: number, side: Side): void;
+  grantRightmostSlotBuff(attack: number, health: number, side: Side, sourceUid?: string): void;
   /** Wolvie (Echo) — queue a one-shot buff for the NEXT `tribe` minion `side` summons this combat. Consumed at
    *  the summon chokepoint (front of the queue), so two Wolvies stack as two separate next-summon grants. */
   /** `sourceUid` = the Echo minion that queued it (Wolvie), so the paid summon's buff is attributed to that

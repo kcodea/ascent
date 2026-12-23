@@ -30,7 +30,7 @@ describe('groupBuffCasts — one entry per (source→target) with source !== tar
       { type: 'buff', source: 'A', target: 'x', attack: 1, health: 0 },
       { type: 'buff', source: 'A', target: 'x', attack: 0, health: 2 },
     ] as CombatEvent[];
-    expect(groupBuffCasts(M(0, 2), events)).toEqual([{ source: 'A', target: 'x', attack: 1, health: 2 }]);
+    expect(groupBuffCasts(M(0, 2), events)).toEqual([{ source: 'A', target: 'x', attack: 1, health: 2, count: 2 }]); // `count`: two buffs summed, so a spell cast twice gets a step each
   });
   it('only reads events inside the moment slice', () => {
     const events: CombatEvent[] = [

@@ -581,6 +581,8 @@ const REVERB: AudioFilterSpec = {
     const input = a.createGain();
     const output = a.createGain();
     const dry = a.createGain(); dry.gain.value = 1;
+    // NO REVERB ON A PHONE (R-MOBILE-GAME-MEMORY-01): each tail's convolver is 30 to 60 MB and is kept for the game.
+    if (LITE_ART) { input.connect(dry); dry.connect(output); return { input, output }; }
     const wet = a.createGain(); setAuto(wet.gain, num(p, knobKey('reverb', 'mix'), 0.3), p[curveKey('reverb', 'mix')], ctx);
     const size = num(p, knobKey('reverb', 'size'), 1.8);
     const sh = ctx.shared;

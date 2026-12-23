@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "id": "gangplank-land-ho",
+  "label": "Land Ho",
+  "tags": [
+    "buff",
+    "light",
+    "lens",
+    "impact",
+    "dwarf",
+    "gold"
+  ],
+  "duration": 1020,
+  "followSource": true,
+  "layers": [
+    {
+      "primitive": "landHo",
+      "name": "light, lens and hit",
+      "anchor": "travel",
+      "bow": 0,
+      "at": 0,
+      "params": {
+        "card": 150,
+        "reach": 0.75
+      }
+    },
+    {
+      "primitive": "react",
+      "name": "brace",
+      "anchor": "target",
+      "at": 300,
+      "params": {
+        "part": "card",
+        "reach": "self",
+        "hold": 100,
+        "peak": 0.9,
+        "scale": 0.93,
+        "ease": "out"
+      }
+    },
+    {
+      "primitive": "react",
+      "name": "white hot punch",
+      "anchor": "target",
+      "at": 400,
+      "params": {
+        "part": "card",
+        "reach": "self",
+        "hold": 520,
+        "peak": 0.06,
+        "scale": 1.15,
+        "shakes": 1,
+        "ease": "out"
+      }
+    },
+    {
+      "primitive": "sound",
+      "name": "light sweep sound",
+      "anchor": "source",
+      "at": 0,
+      "params": {
+        "clip": "fx/rune-buff-trail-cast",
+        "gain": 0.042,
+        "gainCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "pitch": 1,
+        "reverse": false,
+        "loop": false,
+        "startOffset": 380,
+        "endOffset": 0,
+        "delay": 0,
+        "fadeIn": 0,
+        "fadeOut": 1240,
+        "gainVar": 0,
+        "pitchVar": 0,
+        "bus": "combat",
+        "eqOn": false,
+        "eq_low": 0,
+        "eq_lowCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "eq_mid": 0,
+        "eq_midCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "eq_high": 0,
+        "eq_highCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "compOn": false,
+        "comp_threshold": -24,
+        "comp_thresholdCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "comp_ratio": 4,
+        "comp_attack": 3,
+        "comp_release": 250,
+        "distortOn": false,
+        "distort_drive": 0.3,
+        "distort_mix": 1,
+        "distort_mixCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "delayOn": false,
+        "delay_time": 250,
+        "delay_feedback": 0.35,
+        "delay_mix": 0.3,
+        "delay_mixCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "reverbOn": false,
+        "reverb_size": 1.4,
+        "reverb_damping": 0.5,
+        "reverb_mix": 0.3,
+        "reverb_mixCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "panOn": false,
+        "pan_pan": 0,
+        "pan_panCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "primitive": "sound",
+      "name": "hit sound",
+      "anchor": "target",
+      "at": 400,
+      "params": {
+        "clip": "fx/ancient-tendril-fortune-hit",
+        "gain": 0.6,
+        "pitchVar": 0.06,
+        "bus": "combat"
+      }
+    }
+  ]
+}

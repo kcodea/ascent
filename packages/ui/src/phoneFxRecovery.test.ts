@@ -74,10 +74,11 @@ describe('a WebGL context loss rebuilds the layer (R-PHONE-FX-CTX-01)', () => {
 });
 
 describe('the falling gate on a phone', () => {
-  it('its particles play on a phone too (owner 2026-12-16), on a layer that lives only for the trip', () => {
+  it('a phone builds no particle layer for it (R-MOBILE-GAME-MEMORY-01): a WebGL context twice a round, at the memory peak', () => {
     const r = src('Recruit.tsx');
-    expect(r).not.toMatch(/PHONE_GPU\) gateFx\.(land|portal)/);
-    expect(r).toMatch(/if \(!PHONE_GPU\) return;\n\s+if \([^)]*\) gateFx\.warm\(\);\n\s+else if \(wipe === 'idle' \|\| wipe === 'combat'\) gateFx\.release\(\);/);
+    expect(r).toContain('if (!PHONE_GPU) gateFx.warm();');
+    expect(r).toMatch(/if \(PHONE_GPU\) fxNote\('gate:land', 'phone-gate'\);[^\n]*\n\s+else gateFx\.land\(/);
+    expect(r).not.toMatch(/gateFx\.release\(/);
   });
 });
 

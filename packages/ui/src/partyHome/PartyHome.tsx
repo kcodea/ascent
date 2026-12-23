@@ -579,7 +579,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       {!phone && vh.stands}
       {sideNav && (
         <button type="button" className="ph-modepick" aria-label={`Mode: ${mode.label}. Change`} onClick={openModeDrawer}>
-          <img src={modeEmblemSrc(family.id)} alt="" draggable={false} decoding="sync" />
+          <img className="ph-modeemblem" src={modeEmblemSrc(family.id)} alt="" draggable={false} decoding="sync" />
           <span><b>{family.label}</b>{family.subs.length > 1 && <small>{phNum(family.subs.find((x) => x.id === modeId)?.label ?? '')}</small>}</span>
           <i>Change</i>
         </button>

@@ -421,7 +421,8 @@ export interface BoardCard {
   /** QUEST, THE MINION KEYWORD (`CardDef.quest`; nothing to do with `activeQuests`). This copy's progress toward its
    *  goal. It counts only while `minionQuestOwner === uid` (see there) and the Quest is not done. */
   minionQuestProgress?: number;
-  /** QUEST: this copy's Quest has paid. It never pays again (a Gilded combine keeps the mark). */
+  /** QUEST: this copy's Quest has paid. It counts nothing more until it resets at the next Start of Turn
+   *  (`startOfTurnMinionQuests`, owner 2026-12-19); a Gilded combine keeps the mark. */
   minionQuestDone?: boolean;
   /** QUEST (`turns`, "survive a turn"): this minion died in the last combat, so the coming Start of Turn does not
    *  count for it. Set by the combat settle, cleared at every Start of Turn (`tickMinionQuestTurns`). */
@@ -603,6 +604,13 @@ export interface BuffFxEvent {
   /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): set on its hero-power records and on a `trigger`-origin
    *  grant's minion-sourced record, so the presentation plays that Ancient's own tendril. Display only. */
   ancient?: AncientId;
+  /** The source's SHOUT gave this, and fired this many times (Drakko): `attack` / `health` are the sum of all of them, so a
+   *  presentation that shows each Shout reads the count here (R-CAPTAIN-HORN-01). Absent for every other buff. */
+  shoutFires?: number;
+  /** An OVERFLOW watcher gave this (R-SQUATIMUS-WRAITHS-01): the body that had no room, `n` = which one of this action (1 for the
+   *  first), so what one of them set off is told apart from the next's. `own` = what the watcher gave ITSELF at the same time
+   *  (`captureBuffFx` records no self-buff), `from` = the minion whose effect tried to summon it. Display only. Absent for every other buff. */
+  overflow?: { n: number; cardId: string; golden?: true; own?: { attack: number; health: number }; from?: string };
   /** Set 4 — a HIT, not a buff: `damage` was dealt to the target by the source (a self-damaging Beast). The UI plays
    *  the owner's damage defs for it (a ribbon from the source when it hit another body, a burst on the source when it
    *  hit itself) instead of a tendril. `attack`/`health` are 0 on a hit record. Absent on every buff. */
@@ -613,6 +621,51 @@ export interface BuffFxEvent {
  *  Frenzied Excavator plays two per minion, and collapsing that to a uid list (which this was) made the board
  *  under-report a doubled effect as a single one. The UI renders it as a CASCADE of N-STACKS — see
  *  docs/fx-vocabulary.md. */
+/**
+ * One Shout a DRAKKO made go off again in the Shop (R-DRAKKO-BEAT-01): the combat log's marked `shout` for a phase with no
+ * log. Presentation only: the UI gives each entry its own moment, so this repeat's numbers and arrivals wait for his beat.
+ */
+export interface ShoutAgainFx {
+  /** The Drakko that adds this repeat. */
+  sourceUid: string;
+  /** The minion whose Shout goes off again, and its card. */
+  targetUid: string;
+  cardId: string;
+  /** This repeat's own slices of `recruitBuffFx`, as [start, end): one for each effect the Shout has. */
+  fx: [number, number][];
+  /** This repeat's own slice of `shopStirFx`, as [start, end). Absent when it gave the Shop nothing. */
+  stir?: [number, number];
+  /** What this repeat alone gave the board (a repeat nested inside it keeps its own). */
+  gains: { uid: string; attack: number; health: number }[];
+  /** Cards that arrived on the board or in hand during it. */
+  arrivals: string[];
+  /** How many of this action's Shout links (`shoutLinkFx`) were already done when it began. */
+  link: number;
+  /** Offers it opened or queued (a Discover Shout). */
+  discovers: number;
+}
+
+/**
+ * One Echo a SYLUS made go off again in the Shop (R-SYLUS-ECHO-AGAIN-01): the combat log's `echoAgain` for a phase with
+ * no log. Presentation only: the UI gives each entry its own moment, so this repeat's numbers and arrivals wait for it.
+ */
+export interface EchoAgainFx {
+  /** The Sylus that adds this repeat. */
+  sourceUid: string;
+  /** The body whose Echo goes off again (it may already have left the board), and its card. */
+  targetUid: string;
+  cardId: string;
+  /** This repeat's own slice of `recruitBuffFx`. */
+  fxStart: number;
+  fxEnd: number;
+  /** This repeat's own slice of `shopStirFx`, as [start, end). Absent when it gave the Shop nothing. */
+  stir?: [number, number];
+  /** What this repeat alone gave the board (a repeat nested inside it keeps its own). */
+  gains: { uid: string; attack: number; health: number }[];
+  /** Cards that arrived on the board or in hand during it. */
+  arrivals: string[];
+}
+
 /** One shop cue: a body that died, or an Echo that triggered. `uid` is the minion it happened to — already
  *  gone from the board for a death, which is why the UI keeps a last-known-position cache. */
 /** One equip cue: a body granting its Equipment, on play or at the Start-of-Turn rebuild. */
@@ -710,9 +763,21 @@ export interface SotBeatFx {
   discovers?: number;
   /** Rune pulses (`runeProcs` increments) this beat made, by rune id — the badge bursts on the beat's pulse. */
   procs?: Record<string, number>;
+  /** The Shouts a Drakko made go off again inside this beat (R-DRAKKO-BEAT-01): their gains and arrivals are also in the
+   *  lists above, and the UI lands them on their own repeat. */
+  shoutAgain?: ShoutAgainFx[];
+  /** The Echoes a Sylus made go off again inside this beat (R-SYLUS-ECHO-AGAIN-01): their gains and arrivals are also in
+   *  the lists above, and the UI lands them on their own repeat. */
+  echoAgain?: EchoAgainFx[];
   /** The per-action buff-FX records this beat captured (the SAME objects `recruitBuffFx` holds), so the settle wave
    *  can leave them to the beat. */
   buffFx?: BuffFxEvent[];
+  /** Where `buffFx` starts in the turn's `recruitBuffFx`, so a repeat's slices can be read against it. Only with a repeat. */
+  buffFxAt?: number;
+  /** What this beat gave the Shop's minions (the SAME objects `shopStirFx` holds). */
+  stir?: ShopStirFx[];
+  /** Where `stir` starts in the turn's `shopStirFx`, so a repeat's slice can be read against it. Only with a repeat. */
+  stirAt?: number;
   /** The equip cues this beat stamped (the SAME objects `equipFx` holds): the rebuild's re-equip ring. */
   equipFx?: EquipFx[];
 }
@@ -740,6 +805,24 @@ export type CastFxSource =
   | { kind: 'minion'; uid: string; cardId: string }
   | { kind: 'rune'; id: string };
 export interface CastFx { source: CastFxSource; spellId: string; phase: 'recruit' | 'endOfTurn' }
+
+/**
+ * THE CAST-AGAIN CHANNEL (R-FX-MULTICAST-DROP-01, owner 2026-12-18): one record per EXTRA resolution of a spell the
+ * player sees cast again on the spot it just landed. Two producers: the player's own multiplied play (Yazzus, Nimbus,
+ * Spell Thesis: every resolution after the first, `castWithRuneRepeats`), and a "casts again on this" body
+ * (Mirrorwing, Crash Course: `recastOn`). One record per fire, so the count is told at the signal.
+ * `targetUid`: the board minion or Shop offer it landed on; absent = the spell has no target. `self`: the body it landed
+ * on is the one casting it again (Mirrorwing, Crash Course), so that body rings as it gives the spell back.
+ * NOT recorded: a repeat RUNE's share (it plays the rune-cast visual from its node), a cross-target spread (the
+ * bounce ribbon, `bounceFx`), Rubies and Gifts (their own cast sites). Presentation only; never read by the sim.
+ */
+export interface RecastFx { spellId: string; targetUid?: string; self?: true; phase: 'recruit' | 'endOfTurn' }
+
+/** Record one extra resolution on the per-action `recastFx` channel. */
+export function recordRecastFx(s: RunState, spellId: string, targetUid: string | undefined, phase: RecastFx['phase'], self = false): void {
+  s.recastFx = [...(s.recastFx ?? []), { spellId, ...(targetUid ? { targetUid } : {}), ...(self ? { self: true as const } : {}), phase }];
+  s.recastFxSeq = (s.recastFxSeq ?? 0) + 1;
+}
 
 /** Record one rune-/minion-cast spell on the per-action `castFx` channel. */
 export function recordCastFx(s: RunState, source: CastFxSource, spellId: string, phase: CastFx['phase']): void {
@@ -770,8 +853,23 @@ export interface VeinstormFx { uids: string[]; onRefresh: boolean; attack: numbe
 export interface ShopBuffAllFx {
   uids: string[]; attack: number; health: number;
   /** The card whose effect raised the channel this action, when exactly one did — so a card-authored def
-   *  (Contract Butcher's / Enigma's `shop-buff-shout`) can bind to the shop-wide moment (owner ask 2026-09-10). */
+   *  (Enigma's `shop-buff-shout`) can bind to the shop-wide moment (owner ask 2026-09-10). */
   sourceCardId?: string;
+}
+
+/** One minion trigger or one spell cast that gave the Shop's minions stats (R-SHOP-STIR-01, `shopStir.ts`), in the order they
+ *  went off. Presentation only. Never a rune, a Quest, an Equipment or a hero power: those keep their own look. */
+export interface ShopStirFx {
+  kind: 'minion' | 'spell';
+  /** The minion that gave it (kind `minion`, it may already have left the board), or the minion that cast the spell. */
+  sourceUid?: string;
+  /** The giver's card: the minion, or the spell. */
+  cardId: string;
+  /** The rune that cast the spell. With neither this nor `sourceUid` the player cast it. */
+  runeId?: string;
+  /** Every minion in the Shop got it (one that got it alone still counts), not picked ones. */
+  all: boolean;
+  hits: { uid: string; attack: number; health: number }[];
 }
 
 /** Croupier Ayse's five rewards. Ordered as the classic suit ranking with the Ace last (owner addition
@@ -1803,8 +1901,9 @@ export interface RunState {
    *  will get different animations, and sharing one payload meant one couldn't be restyled without the other.
    *  Same shape, so the UI can share choreography until they diverge. Transient, cleared each action. */
   /** `silent` (2026-09-14): a STARFORM CREATION's meal — the token took the victim's slot in place and the
-   *  owner's `starform-create` cue covers the moment, so the UI draws NO ghost, NO pull and holds NO slot. */
-  shopEaten?: { uid: string; eaterUid: string; cardId: string; attack: number; health: number; gainA: number; gainH: number; silent?: boolean }[];
+   *  owner's `starform-create` cue covers the moment, so the UI draws NO ghost, NO pull and holds NO slot.
+   *  `feast` (display only, R-FX-HYDRA-BREATH-01): the Hydraskus whose End of Turn fed this meal, so his own effect plays with it. */
+  shopEaten?: { uid: string; eaterUid: string; cardId: string; attack: number; health: number; gainA: number; gainH: number; silent?: boolean; feast?: string }[];
   /** Bumps each time a Shop minion is consumed — the UI keys its own animation off this. */
   shopEatenSeq: number;
   /** Set 3 (Celestials) — the Starform's three pulls this action, for the authored `starform-pull` def (owner
@@ -1865,6 +1964,12 @@ export interface RunState {
   /** Bumps once per recorded cast — the UI keys the cast preview off this. Optional: a save from before the
    *  field existed restores without it (`?? 0` at every read). */
   castFxSeq?: number;
+  /** THE CAST-AGAIN CHANNEL (R-FX-MULTICAST-DROP-01): every EXTRA resolution of a spell cast again where it just
+   *  landed, in resolution order (see `RecastFx`). Presentation only; cleared per action at the top of `reduce`.
+   *  Optional and only ever written when a spell casts again, so a run with no multicast never carries it. */
+  recastFx?: RecastFx[];
+  /** Bumps once per recorded extra cast: the UI keys the drop off this (`?? 0` at every read). */
+  recastFxSeq?: number;
   /** Wolvie's borrowed Echo (`deathrattleBuffNextSummon`): buff the NEXT minion summoned in the shop of this
    *  tribe, then clear. One-shot; also cleared at End of Turn so it never leaks into the next shop. */
   pendingSummonBuff?: { tribe: Tribe; attack: number; health: number; source: string };
@@ -2528,6 +2633,9 @@ export interface RunState {
   /** Monotonic gate for `equipFx` — the UI plays a batch when this changes, never on payload identity. */
   equipFxSeq?: number;
   shopDeathFx?: ShopDeathFx[];
+  /** The Echoes a Sylus made go off again this action, in order (R-SYLUS-ECHO-AGAIN-01). Same per-action contract. */
+  echoAgainFx?: EchoAgainFx[];
+  echoAgainFxSeq?: number;
   /** Monotonic gate for `shopDeathFx` — the UI plays a batch when this changes, never on payload identity. */
   shopFxSeq?: number;
   /** Transient per-action scratch: the offers Veinstorm just gemmed (set by `stampVeinstormRubies`'s callers,
@@ -2544,6 +2652,10 @@ export interface RunState {
    *  by diffing the channel, so any future card or quest that raises it animates with no extra wiring. */
   shopBuffAllFx?: ShopBuffAllFx;
   shopBuffAllFxSeq?: number;
+  /** Who buffed which Shop minion this action (`shopStir.ts`), one record per source per fire. Per-action scratch, cleared
+   *  at the top of `reduce`; the seq says it is new. */
+  shopStirFx?: ShopStirFx[];
+  shopStirFxSeq?: number;
   /** TRANSIENT (cleared by the reducer / the End-of-Turn projection after it stamps the FX): the card id
    *  `applyRunShopBuff` was last called on behalf of this action. Presentation-only — the FX stamp is still
    *  DIFFED off `tavernBuyBonus`; this only names who did it. */
@@ -2575,6 +2687,10 @@ export interface RunState {
   epicFireFx?: string[];
   /** Bumped when `epicFireFx` gains an entry, so the UI fires once per action. */
   epicFireFxSeq?: number;
+  /** PRESENTATION ONLY (R-DRAKKO-BEAT-01): the Shouts a Drakko made go off again this action, in order. Same per-action
+   *  contract as `epicFireFx`. */
+  shoutAgainFx?: ShoutAgainFx[];
+  shoutAgainFxSeq?: number;
   weldFxUids?: string[];
   weldFxKind?: 'play' | 'auto';
   /** `weldFxSeq` as of the start of the current action — lets `stampWeldFx` tell its first stamp of an

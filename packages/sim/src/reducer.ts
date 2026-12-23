@@ -1,5 +1,5 @@
 import { ROSSLER_CHARMING, ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME, ROSSLER_HANDSOME_FLAG, rosslerActiveFace, rosslerFaceOf, rosslerOfferDue, rosslerOfferIds } from './rossler'; // Rossler's turn-4 Choose One + faces
-import { isEchoEffect, extraTriggerContributors } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { isEchoEffect, extraTriggerContributors, chronosOfFire } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './turnCountdown'; // the badge reads the same numbers (R-TEXT-TURN-PIPS-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
@@ -46,7 +46,7 @@ import {
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
 import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber } from './recruit';
-import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR } from './state';
+import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, recordRecastFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
 import { magicHatBuy, restoreMagicHatSend } from './magicHat';
@@ -80,7 +80,7 @@ import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
 import { tallyAfter } from './displayTally';
-import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, startOfTurnMinionQuests, syncMinionQuests, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -1354,7 +1354,7 @@ function emitHeroPowerDiff(collector: PresentationCollector, before: RunState, a
  *
  * Zero-cost when nothing is capturing (the NOOP collector short-circuits before any object is built).
  */
-function heroBeat(state: RunState, powerKind: string, label: string, run: () => void): void {
+function heroBeat(state: RunState, powerKind: string, label: string, run: () => void, chronos?: { uid: string; tick: number }): void {
   const collector = currentCollector();
   if (!collector.enabled) { run(); return; }
   collector.withTrigger(
@@ -1363,6 +1363,7 @@ function heroBeat(state: RunState, powerKind: string, label: string, run: () => 
       source: { kind: 'hero', id: state.heroId, label, side: 'player' },
       trigger: powerKind,
       ...beatIdentity(`hero:${state.heroId}:${powerKind}`),
+      ...(chronos ? { chronos } : {}),
     },
     run,
   );
@@ -2340,7 +2341,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   //   · the action's own stamps still start from empty, which is what stops cues ACCUMULATING — the bug that
   //     made the fifth Alchemist Frank play the equip animation five times (owner report 2026-08-28).
   if (s.shopDeathFx?.length) s.shopDeathFx = [];
+  if (s.echoAgainFx?.length) s.echoAgainFx = [];
   if (s.equipFx?.length) s.equipFx = [];
+  if (s.shopStirFx?.length) s.shopStirFx = [];
   if (s.sotBeatFx?.length) s.sotBeatFx = []; // Start-of-Turn beats (R-SOT-BEAT-01) — same per-action contract
   s.lastCombat = lastCombat;
   s.servedBoards = servedBoards;
@@ -2358,6 +2361,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   s.lastRallyFires = 0; // transient per-action SHOP-Rally-fire count (set by fireShopRally → read by the rally quest tick)
   s.questTendrilFx = []; // transient per-action list of quest-triggered units (read by the tendril FX)
   s.shoutLinkFx = []; // transient per-action Shout chain links (Dawnclaw / Mykel, R-SHRIEKER-BEATS-01)
+  if (s.shoutAgainFx?.length) s.shoutAgainFx = []; // the Shouts a Drakko made go off again (R-DRAKKO-BEAT-01)
   s.epicFireFx = []; // transient per-action epic multiplier fires (R-FX-EPIC-FIRE-01)
   s.lastEotFires = 0; // transient per-action End-of-Turn-fire count (set by applyEndOfTurn → read by the EoT quest tick)
   // The consume swirl is a PER-ACTION payload too. It used to be cleared only by the handful of call sites that
@@ -2373,6 +2377,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   if (s.rubyRiderFx?.length) s.rubyRiderFx = []; // the special-Ruby rider cues (Ripple / Dark / Golden) — same per-action contract
   s.lassoFx = []; // the Shop steals this action (the `lasso` beam cascade) — same per-action contract
   s.castFx = []; // the rune-/minion-cast spells this action (the cast preview) — same per-action contract
+  if (s.recastFx?.length) s.recastFx = []; // the extra resolutions of a spell cast again (R-FX-MULTICAST-DROP-01) — same per-action contract
   s.gainCardFiredUids = []; // per-action: which hand arrivals already fired onGainCard (see the hand diff in `reduce`)
   s.gainAttackFiredUids = []; // per-action: Attack gains already dispatched inside the action (per-card EoT waves)
   s.starformGainFired = undefined; // per-action: Starform growth already dispatched as `starformGained` (see the diff in `reduce`)
@@ -2989,9 +2994,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           }
           // THE FROM-HAND GATE (owner ruling 2026-09-24): the player's play runs under `withHandCast`, the one scope in
           // which a cast multiplier applies and spends its charge. Distillation's echo below is the RUNE's cast: outside it.
-          if (boardTarget) withHandCast(def.id, () => castWithRuneRepeats(casts, runeRepeats, () => castSpell(s, def, boardTarget)));
+          if (boardTarget) withHandCast(def.id, () => castWithRuneRepeats(casts, runeRepeats, () => castSpell(s, def, boardTarget), () => recordRecastFx(s, def.id, boardTarget.uid, 'recruit')));
           else if (offer) {
-            withHandCast(def.id, () => castWithRuneRepeats(casts, runeRepeats, () => castSpellOnOffer(s, def, offer)));
+            withHandCast(def.id, () => castWithRuneRepeats(casts, runeRepeats, () => castSpellOnOffer(s, def, offer), () => recordRecastFx(s, def.id, offer.uid, 'recruit')));
             // Rune of Distillation (balance 9/23: "cast on your left and right-most minion too"): a spell that
             // landed on a SHOP minion also casts on your left-most AND right-most board minion — real second
             // casts (same `castSpell` path), so each target's own on-spell watchers see them. A one-minion board
@@ -3015,7 +3020,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           // THE SPELL LEAVES THE HAND BEFORE IT RESOLVES (player report 2026-12-15, R-SPELL-FREES-SLOT-01): a spell cast as
           // the 10th card frees its own slot, so the card it gives has room. It used to leave after the effect and block it.
           s.hand.splice(i, 1);
-          withHandCast(def.id, () => castWithRuneRepeats(casts, untargetedRepeats, () => castSpell(s, def, undefined))); // untargeted run spell (Growth, Ember Pouch), cast from hand
+          withHandCast(def.id, () => castWithRuneRepeats(casts, untargetedRepeats, () => castSpell(s, def, undefined), () => recordRecastFx(s, def.id, undefined, 'recruit'))); // untargeted run spell (Growth, Ember Pouch), cast from hand
         }
         if (!def.singleCast) spendNextSpellCharge(s); // Nimbus charge spent on this cast (already folded into `casts`)
         if (!def.gift) s.nextSpellBonus = undefined; // Starpath Vendor's next-Shop-spell bonus spent
@@ -3060,6 +3065,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const target = s.board[action.toIndex];
         if (target && magnetizesTo(card.cardId, target.cardId, target.addedTribes, target.allTribes)) {
           s.hand.splice(i, 1);
+          // A golden Magnetic still "plays" the triple when welded in. First into the hand (R-TRIPLE-REWARD-FIRST-01).
+          if (card.golden) grantGildedPlayRewards(s, card);
           s.playedThisTurn = [...(s.playedThisTurn ?? []), card.cardId]; // a welded Magnetic is still a card played (Rune of Action)
           // Playing a Magnetic minion IS a summon — fire summon-buffs on it BEFORE welding, so the absorbed
           // body carries any tribe summon-buff into the host (Chaos Attachment counts as a Beast → Mama
@@ -3117,8 +3124,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
               for (let k = 0; k < runeStacksOf(s, 'rune_replication'); k++) weldMagnetic(s, leftMech, { ...weldPayload, source: `${weldPayload.source} (Replication)` }, card.cardId === 'cling' ? 1 : 0);
             }
           }
-          // A golden Magnetic still "plays" the triple when welded in — grant its Discover.
-          if (card.golden) grantGildedPlayRewards(s, card);
           return s;
         }
       }
@@ -3135,6 +3140,10 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           ? s.board.length
           : Math.max(0, Math.min(s.board.length, action.toIndex));
       s.board.splice(to, 0, card);
+      // THE TRIPLE REWARD GOES IN FIRST (R-TRIPLE-REWARD-FIRST-01): ahead of everything the play itself gives, so a Shout
+      // that fills the hand never pushes it out. A play that only opens an aim drops this whole draft, reward included,
+      // and pays when the pick replays it.
+      if (card.golden) grantGildedPlayRewards(s, card);
       // Odelle (Exhibition): landing a minion BETWEEN two others, where the three can be read as three
       // different types, buffs all three. Checked on the PLAY only (owner ruling 2026-08-16) — repositioning
       // into the same sandwich later does nothing — and read from the drop index, so it needs a real neighbour
@@ -3259,7 +3268,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (s.runeRefrain && aimedDef && hasBattlecry(aimedDef)) rollRefrainReturn(s, card);
       }
       checkTriples(s);
-      if (card.golden) grantGildedPlayRewards(s, card);
       return s;
     }
 
@@ -3404,6 +3412,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // A deferred targeted Choose One (Runic Beetle) resolves the CHOSEN option's effects on the target; a
       // normal targeted Battlecry (Toxin Tender) re-fires the card's own onPlay effects.
       const opt = pt.optionIndex !== undefined ? CARD_INDEX[pt.cardId]?.chooseOne?.[pt.optionIndex] : undefined;
+      if (card.golden) grantGildedPlayRewards(s, card); // first into the hand (R-TRIPLE-REWARD-FIRST-01)
       if (opt) applyChooseOneTarget(s, card, opt.effects, target);
       else applyBattlecryTarget(s, card, target);
       s.pendingTarget = undefined;
@@ -3411,7 +3420,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // Same gate as the play-time roll (a real Shout minion — never a Mage-Pup's taught spell).
       if (!opt && s.runeRefrain && ptDef && hasBattlecry(ptDef)) rollRefrainReturn(s, card);
       checkTriples(s);
-      if (card.golden) grantGildedPlayRewards(s, card);
       openNextStartOfTurnModal(s); // this modal owned the screen — open whatever queued behind it
       return s;
     }
@@ -4172,14 +4180,13 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         }
       } else if (power.kind === 'displace') {
         // Darah: swap a friendly board minion with a random tavern minion. No-op (no charge spent) on a
-        // missing target, a golden minion (can't trade away a triple — enforced in swapWithTavern), or an
-        // empty tavern.
+        // missing target or an empty tavern. A Gilded minion may go (owner 2026-12-18): it pays no second Triple Reward.
         // ANCIENTS × Darah (no-ops unless picked): DEATH fires an Echo first; after the swap, TIME records the minion sent
         // away, BONDS trades stats, FORTUNE sets its buy-back to 2 Gold, GENESIS copies the minion brought in. A failed swap
         // returns `state`, so a Death Echo that fired before it is discarded with the rest of the action.
         if (!card) return state;
         ancientBeforeSwap(s, card);
-        if (!swapWithTavern(s, card)) return state;
+        if (!swapWithTavern(s, card, { allowGolden: true })) return state; // Darah may Swap a Gilded minion (R-SWAP-GILDED-01)
         ancientAfterSwap(s);
       } else if (power.kind === 'grantReborn') {
         // Lord of the Risen: give a friendly board minion Rise for the NEXT combat only. The 'R' keyword
@@ -4950,7 +4957,7 @@ function resolveChooseOneSpell(
   withHandCast(def.id, () => castWithRuneRepeats(casts, runeExtraCasts(s, def, card), () => {
     if (offer) castSpellOnOffer(s, synthetic, offer);
     else castSpell(s, synthetic, target);
-  }));
+  }, () => recordRecastFx(s, def.id, (offer ?? target)?.uid, 'recruit')));
   if (!def.singleCast) spendNextSpellCharge(s); // Nimbus charge spent (already folded into `casts`)
   if (!def.gift) s.nextSpellBonus = undefined; // Starpath Vendor's next-Shop-spell bonus spent
   if (!def.singleCast && s.spellFirstDoubleEachTurn) s.spellFirstUsedThisTurn = true; // Spell Thesis freebie spent
@@ -5379,6 +5386,7 @@ function endRecruitTurn(s: RunState): void {
     const eotReps = endOfTurnRepeats(s);
     if (eotReps > 1) stampEpicFire(s, extraTriggerContributors('endOfTurn', s.board, (id) => CARD_INDEX[id]));
     for (let rep = 0; rep < eotReps; rep++) {
+      const chronos = chronosOfFire(s.board, (id) => CARD_INDEX[id], rep); // R-CHRONOS-DRAW-01: one of his own repeats
       heroBeat(s, 'secondHand', heroDef.name, () => {
         const made: BoardCard[] = [];
         const lastOf: BoardCard[] = []; // each source's last copy: its `cardGranted` arrival (Bonds' two edges get one each)
@@ -5395,7 +5403,7 @@ function endRecruitTurn(s: RunState): void {
         if (c.enabled) {
           for (const m of lastOf) c.emit({ type: 'cardGranted', target: { zone: 'hand', uid: m.uid, cardId: m.cardId, side: 'player' }, cardId: m.cardId });
         }
-      });
+      }, chronos ? { uid: chronos, tick: 0 } : undefined);
     }
     s.lastEotFires = (s.lastEotFires ?? 0) + eotReps; // Parliament of Flame counts End-of-Turn triggers
   }
@@ -7099,8 +7107,8 @@ function advanceCombat(s: RunState): void {
   // QUEST (minion keyword): every Quest minion has stood on the board one more turn ("stay on your board for N
   // turns"), then every full Quest pays as its OWN Start of Turn beat, left to right. This is where a Quest that
   // filled at End of Turn or mid-fight hands over its Discover / card / max Gold / Shop buff / Triple Reward.
-  tickMinionQuestTurns(s);
-  settleMinionQuests(s, {
+  // Then (owner 2026-12-19) every Quest that completed before this turn RESETS and counts from 0 (`startOfTurnMinionQuests`).
+  startOfTurnMinionQuests(s, {
     shop: true,
     tripleReward: grantGoldenDiscover,
     wrap: (card, pay) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, pay, { always: true }),

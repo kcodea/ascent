@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playDef } from './playDef';
-import { playCombatSpellCastFx, playRecordedCastFx, playRuneCastBuffFx, playRuneSpellCastFx, resetSpellCastSoundGate } from './spellCastFx';
+import { playCombatSpellCastFx, playRecordedCastFx, playRuneCastBuffFx, playRuneSpellCastFx, releaseCastFx, waitingCastFx, resetSpellCastSoundGate } from './spellCastFx';
 import { playRuneCastFlourish, pulseRuneBadge, RUNE_CAST_MOTE_AUTHORED_MS } from './runeCastFlourish';
 import { resetCastPreviewConfig, runeCastFlourishLook, setCastPreviewValue } from '../castPreviewConfig';
 import { resetBuffFxConfig } from '../buffFxConfig';
@@ -151,6 +151,7 @@ describe('ONCE per rune cast, with the rune as source, in every phase', () => {
       { spellId: 'spiritfire', source: 'u1', side: 'player', rune: 'rune_spellhide' },
       { spellId: 'growth', source: 'e1', side: 'enemy', rune: 'rune_spellhide' },
     ] as never);
+    releaseCastFx('growth'); // Growth's seeds leave when its buffs land (R-GROWTH-SEEDS-01)
     vi.runAllTimers();
     expect(plays('rune-cast-flourish')).toHaveLength(1);
     expect(plays('growth-effect')).toHaveLength(1); // the enemy's Growth still plays, on its body, un-flourished

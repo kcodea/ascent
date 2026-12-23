@@ -3,6 +3,10 @@ import { deferAvengeAfterSummons } from './avengeOrder';
 import { deferClashBuffs } from './clashOrder';
 import { hoistDoomedDeaths } from './doomedDeaths';
 import { compileMoments, type Moment } from './compile';
+import { pairDawnclawCalls } from './dawnclawCalls';
+import { groupMirrorHits } from './mirrorOrder';
+import { keepOverflow, stripOverflows } from './overflowBodies';
+import { noteGiftThrowers } from './partingGift';
 import { stageQuestBeats } from './questBeats';
 
 /**
@@ -17,10 +21,18 @@ import { stageQuestBeats } from './questBeats';
  * wrong, which is the failure mode a shared helper removes by construction.
  */
 export function replayOrder(events: CombatEvent[]): CombatEvent[] {
+  noteGiftThrowers(events); // who throws each of Jensen & Fi's gifts, read off the engine's own order (R-JENSEN-GIFT-01)
   // Last: a Quest completion is staged as its own beat at the next clean boundary (questBeats.ts).
   // First: a body already at 0 dies before anything is summoned beside it, so a row never draws more than its 7
   // (R-COMBAT-ROW-CAP-01, doomedDeaths.ts).
-  return stageQuestBeats(deferAvengeAfterSummons(deferClashBuffs(hoistDoomedDeaths(stripEpicFires(events)))));
+  // Wards broken by one blow answer together (Rune of Mirror Sheen, mirrorOrder.ts).
+  const grouped = groupMirrorHits(hoistDoomedDeaths(stripEpicFires(stripOverflows(events))), (from, to) => {
+    const epic = EPIC_FIRES.get(from);
+    if (epic) EPIC_FIRES.set(to, epic);
+    keepOverflow(from, to);
+  });
+  // Dawnclaw's left and right Shouts of one call share a moment (R-DAWNCLAW-WRAP-01, dawnclawCalls.ts).
+  return stageQuestBeats(pairDawnclawCalls(deferAvengeAfterSummons(deferClashBuffs(grouped))));
 }
 
 /** Epic multiplier fires carried by the event they PRECEDED (by object identity, so it survives the reorders). */

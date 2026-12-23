@@ -72,7 +72,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The Versus room's sale (R-VERSUS-ROOM-SELL-01): the shop's coins where a card left its seat.
   coin: ['Recruit.tsx', 'versus/useSeatDrag.tsx'],
   coins: ['useCombatReplay.ts'],
-  'consume-pull': ['Recruit.tsx'],
   // Recruit.tsx dropped off on 2026-08-25: the defeat BOLT that played this on the Resolve bar was replaced
   // by the hero strike, whose impact goes through `playContactImpact` instead (see choreo/heroStrike.ts).
   'damage-burst': ['useCombatReplay.ts'],
@@ -168,16 +167,15 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'runeforge-land-dust': ['ancients/ancientsSmoke.ts', 'runeforgeEntrance/entrance.ts'],
   // The mid-combat Shop-buff bloom (owner-authored 2026-09-02, replacing `shop-buff-aura` on this surface). The
   // shop-row play goes through the `shopBuffAll` binding instead — see `runShopBuffAllFire`.
-  'shop-buff-purple': ['useCombatReplay.ts'],
   // End-of-Turn economy beats (owner 2026-10-02, R-EOT-ECON-01): the generic self-buff burst played on the HUD control
   // whose number an End-of-Turn trigger moved (Tier stone, Refresh crystal, Gold pill). See choreographer/resourceFx.ts.
   'self-buff-burst': ['Recruit.tsx'],
   // ...and over the Duos teammate portrait when THEIR shop tiers up (R-DUOS-MATE-SIGNALS-01): the same burst, smaller.
   'shop-tier-up': ['TavernUpButton.tsx', 'versus/DuosMateDock.tsx'],
   'spell-bounce': ['Recruit.tsx', 'choreo/score.ts'], // see `ruby-bounce` above — the spell family's placeholder twin
-  // The Starform's pulls (owner-authored 2026-09-12): the token eating a Shop minion (from the meal's
-  // `shopEaten` ghost, in place of `consume-pull`), a Celestial consuming the token, and the Collapse — one
-  // play per receiver. Fired from the two `shopEaten` / `starformFxSeq` watchers in Recruit.tsx.
+  // The Starform's pulls (owner-authored 2026-09-12): a Celestial consuming the token, and the Collapse — one
+  // play per receiver. Fired from the `starformFxSeq` watcher in Recruit.tsx. (The token EATING a Shop minion is a
+  // Consume like any other since 2026-12-18: `shardStream/shardFx.ts`, in starlight blue.)
   'starform-pull': ['Recruit.tsx'],
   'starform-create': ['Recruit.tsx'], // the token's creation cue (owner def 2026-09-14) — on the token's slot, every creator
   'strike-impact': ['choreo/channels/impact.ts'],
@@ -267,7 +265,7 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // `playDef(ownRally.def, …)` at the attacker's wind-up pulse, resolved by `ownRallyBindingFor`. Ally procs
   // (Echohorn) still play through the score's `rallyFx` row; this covers the Rally that logs no `rally` event.
   // NINE since 2026-11-13: `scheduleRuneSpikes` — one `playDef(v.def, …)` throwing a RUNE's own hits (Pitchforks, Imp
-  // Legion, Hellfire, Wildfire, Mirror Sheen → `fel-spike`), resolved through `bindingFor(runeId, 'damage')` and launched
+  // Legion, Hellfire, Wildfire → `fel-spike`), resolved through `bindingFor(runeId, 'damage')` and launched
   // a beat before the hits like the death-launch line above (R-RUNE-SPIKE-FX-01). Data-resolved, not a literal.
   'useCombatReplay.ts': 9, // + Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
   // PER-TRIBE BUFF RIBBON (2026-09-09). One `playDef(`tendril-trail-${tribe}`, …)` in `fireBuffFx`: the buffer's
@@ -276,7 +274,9 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // `rune-buff-trail` fallback in the sibling branch stays a literal and remains in `DIRECT_CALL_SITES`.
   // TWO since 2026-11-21: `playDef(ancientDef.id, …)`, each ANCIENT's own `ancient-tendril-<id>` once it is saved
   // (R-FX-ANCIENT-TENDRIL-02, `fx/ancientTendrils.ts`), keyed on the grant's Ancient instead of the buffer's tribe.
-  'buffFxRender.ts': 2,
+  // THREE since 2026-12-17: `playDef(own, …)`, a source card's own `buffWave` def in the Shop when its binding opted in
+  // (`inShop`, Gangplank's `gangplank-land-ho`, R-GANGPLANK-LANDHO-01), resolved through `shopSourceBuffDefFor`.
+  'buffFxRender.ts': 3,
   // STAT MILESTONE (2026-09-14). One `playDef(binding.def, …)` in `fireStatMilestone`: which def plays for a
   // badge crossing a tier is resolved via `bindingFor(cardId, statMilestoneKind(tier))`, the same binding path
   // as score.ts/recruitCues.ts/runeTriggerFx.ts — a fourth resolver, keyed on the `statMilestoneN` family
@@ -296,6 +296,9 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // (Lastlight's beam, from its slot after the Echo skull) and the `shieldGain` binding (Orin's `ward-gain-blast`) on
   // each warded minion as its dome appears — the latter also fired by score.ts's `wardGainFx` row through this file.
   'fx/wardGivenLaunch.ts': 2,
+  // MIRROR SHEEN (2026-12-17). One `playDef(def, …)` for the rune's tendril and the Ward's glass, resolved through
+  // `bindingFor('rune_mirror_sheen', 'damage')` by `useCombatReplay`, which owns when it starts (R-MIRROR-TENDRIL-FX-01).
+  'choreo/channels/wardFlights.ts': 1,
   // ON EXECUTE GIVEN (2026-11-12). One call in `fx/executeGivenLaunch.ts`: the giver's bound `executeGiven` def
   // (Raven / Tort's `execute-beam`), via bindingFor.
   'fx/executeGivenLaunch.ts': 1,

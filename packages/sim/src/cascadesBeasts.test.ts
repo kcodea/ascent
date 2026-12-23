@@ -234,16 +234,16 @@ describe('Umbra: Equip Culling Knife (3): destroy a non-Beast, a random Beast ta
   const staged = (): RunState => play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
   const elder = CARD_INDEX['b2_packelder']!;
 
-  it('the non-Beast is the only pick; the other Beast takes its stats, then it dies a real death', () => {
+  it('the non-Beast is the only pick; one Beast (Umbra counts) takes its stats, then it dies a real death', () => {
     const s = staged();
     const mid = use(s, 'n');
-    expect(stats(mid, 't'), 'the one other Beast is the heir').toEqual([9 + 6, 7 + 4]);
-    expect(stats(mid, 'e'), 'never the granting Umbra (R-TARGET-03)').toEqual([elder.attack, elder.health]);
+    const grownT = stats(mid, 't')[0] !== 9;
+    expect(stats(mid, 't'), 'the T-Rex took it, or stayed as it was').toEqual(grownT ? [9 + 6, 7 + 4] : [9, 7]);
+    expect(stats(mid, 'e'), 'or the granting Umbra took it (owner 2026-12-21)').toEqual(grownT ? [elder.attack, elder.health] : [elder.attack + 6, elder.health + 4]);
     expect(mid.embers).toBe(s.embers - 3);
     expect(mid.pendingDeath).toEqual({ uid: 'n', kind: 'destroy' });
     const done = act(mid, { type: 'resolveShopDeath' });
     expect(done.board.some((c) => c.uid === 'n')).toBe(false);
-    expect(stats(done, 't')).toEqual([15, 11]);
   });
 
   it('refused with no aim, on a Beast, on an All-types minion (it is a Beast) and on its own body', () => {
@@ -256,12 +256,15 @@ describe('Umbra: Equip Culling Knife (3): destroy a non-Beast, a random Beast ta
     expect(use(all, 'p'), 'All types counts as a Beast').toBe(all);
   });
 
-  it('with no other Beast on the board it cannot be used, and nothing is paid', () => {
+  it('with Umbra as the only Beast, Umbra takes the stats (owner 2026-12-21: "Umbra can take them")', () => {
     const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 }), card('nanobot', 'm')], [card('b2_packelder', 'e')]), 'e');
-    expect(use(s, 'n'), 'a second non-Beast is not an heir').toBe(s);
+    const mid = use(s, 'n');
+    expect(mid, 'the Knife is used').not.toBe(s);
+    expect(stats(mid, 'e')).toEqual([elder.attack + 6, elder.health + 4]);
+    expect(stats(mid, 'm'), 'a second non-Beast is never the heir').toEqual(stats(s, 'm'));
   });
 
-  it('the Beast is random: every other Beast is picked across seeds, a non-Beast and Umbra never are', () => {
+  it('the Beast is random: every Beast is picked across seeds, Umbra included; a non-Beast never is', () => {
     const base = play(run([card('b2_trex', 't1'), card('b2_trex', 't2'), card('n2_paragon', 'p'), card('nanobot', 'x'), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
     const got = new Set<string>();
     for (let seed = 1; seed <= 40; seed++) {
@@ -271,12 +274,13 @@ describe('Umbra: Equip Culling Knife (3): destroy a non-Beast, a random Beast ta
       expect(grown.length, `seed ${seed}`).toBe(1);
       got.add(grown[0]!);
     }
-    expect([...got].sort(), 'both Beasts and the All-types minion; never Umbra or the non-Beast').toEqual(['p', 't1', 't2']);
+    expect([...got].sort(), 'both Beasts, the All-types minion and Umbra; never the non-Beast').toEqual(['e', 'p', 't1', 't2']);
   });
 
   it('Gilded Umbra gives double the stats', () => {
-    const s = play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e', { golden: true })]), 'e');
-    expect(stats(use(s, 'n'), 't')).toEqual([9 + 12, 7 + 8]);
+    const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e', { golden: true })]), 'e');
+    const before = stats(s, 'e');
+    expect(stats(use(s, 'n'), 'e'), 'Umbra is the only Beast, so it takes double').toEqual([before[0]! + 12, before[1]! + 8]);
   });
 });
 
@@ -317,7 +321,8 @@ describe('Pack Mother: Quest, summon 15 Beasts in combat', () => {
       let s = faceOmen(run([card('b2_trex', 't', { health: 1, keywords: ['T'] }), armed(14)], [], { tier: 2, rngCursor: seed * 104729 }), 5, 5000);
       s = nextShop(s);
       expect(s.phase).toBe('recruit');
-      expect(at(s, 'q').minionQuestDone).toBe(true);
+      // Paid at this Start of Turn, then reset on it (owner 2026-12-19, R-MINIONQUEST-RESET-01).
+      expect(at(s, 'q').minionQuestProgress).toBe(0);
       expect(s.tier, 'the range is not the Shop tier').toBeLessThan(5);
       for (const id of s.discover!) {
         expect([5, 6], id).toContain(CARD_INDEX[id]!.tier);

@@ -1,5 +1,5 @@
 import type { Rng } from '../rng';
-import { ALE_IDS, type CardDef, type EffectDef, type TeamEffect } from '../types';
+import { ALE_IDS, type BuffRider, type CardDef, type EffectDef, type TeamEffect } from '../types';
 import { inRunTribes } from '../tribeGate';
 import { defIsTribe } from '../combat/tribe';
 
@@ -73,7 +73,7 @@ export interface EffectArena {
   grantShield(t: ArenaBody): void;
   /** Buff a body. The SOURCE label is the adapter's job — combat attributes by uid (the event log's format),
    *  the shop by display name (the inspect-breakdown's format) — so one body serves both ledgers unchanged. */
-  buff(t: ArenaBody, attack: number, health: number): void;
+  buff(t: ArenaBody, attack: number, health: number, rider?: BuffRider): void;
   /** Raise the run's Ruby power (+atk/+hp per future Ruby). Adapters own the ledger: combat routes through
    *  its carry-back channel (`gainRubyBonus`), the shop raises `rubyBonus` AND buffs Rubies already in hand —
    *  each phase's legacy bookkeeping, unchanged. The body passes GOLDEN-MULTIPLIED amounts; adapters add none. */
@@ -1862,7 +1862,9 @@ export const ARENA_EFFECTS = {
     const includeSelf = params.includeSelf === true;
     for (const m of arena.friends()) {
       if ((!includeSelf && m.uid === arena.self.uid) || !arena.isTribe(m, tribe)) continue; // never the attacker — see above (the rune excepted)
-      arena.buff(m, value, 0);
+      // R-FX-SUNMANE-WAVE-01: marks this buff's event as the spreading Rally, so the presentation draws the Solar Wave
+      // for it (resolution never reads the mark; the Shop never runs this body: `combatOnly`).
+      arena.buff(m, value, 0, arena.phase === 'combat' ? { rallySpread: true } : undefined);
       // Clamped: the growth is exponential in a long fight and would otherwise reach Infinity and poison
       // every downstream stat as NaN. The ceiling is far past any reachable board strength.
       m.rallySpreadAtk = Math.min((m.rallySpreadAtk ?? 0) + value, RALLY_SPREAD_CAP);

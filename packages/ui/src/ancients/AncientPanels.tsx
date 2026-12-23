@@ -4,6 +4,7 @@ import { wipeFx } from '../wipeFx';
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { ancientTrailPalette } from './ancientsSmoke';
 import { ancientPanelLayers } from '../art';
+import { LITE_ART } from '../phoneArt';
 import { rectToStage, stageViewport, toScreen, yToScreen, xToScreen } from '../stage';
 import { AncientFace } from './AncientFace';
 import { ancientColor, getAncientsConfig, type AncientsFullConfig } from './ancientsConfig';
@@ -33,6 +34,12 @@ import { PANEL_LAND, PANEL_PULSE, PANEL_SLIDE_EASE, PANEL_MASK_Y, panelBackWidth
  * No title here: "An Ancient Awakens" pops in with the select screen (`AncientOffer`'s banner).
  * Everything is a one-shot WAAPI transform / opacity (plus the three's one-shot clip onto their cards); the sparks are
  * Pixi on the wipe's canvas. Only this layer's own host ever shakes (never the game tree, `gateLayout.test.ts`).
+ * ON A PHONE (R-ANCIENT-PHONE-MEMORY-01, owner 2026-12-17: "the game suddenly blips and returns to the main menu ... when the
+ * ancient summon animation occurred"): iOS kills a page that holds too much, and this is the most layers the game ever has up at
+ * once. A phone plays the same beats with far fewer: the three sheets do not push in (each needed a layer of its own for the
+ * whole sequence), no outline glow behind the figure, the edge light only on the three on offer and only while it pulses, the
+ * seam painted into the background, each figure laid out at the size it is drawn (not twice that and scaled down), the game
+ * under the strips not drawn while they hide it, and a panel that has fallen away dropped instead of kept see-through.
  * Layout is read once, on the reveal beat. Reduced motion never mounts this (the gate goes straight to the reveal).
  */
 const hexNum = (hex: string): number => parseInt(hex.replace('#', '').slice(0, 6), 16) || 0xffffff;
@@ -57,7 +64,7 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
   const ids = ANCIENT_IDS;
   const backW = panelBackWidth(geo);
 
-  useEffect(() => () => { for (const t of timers.current) window.clearTimeout(t); timers.current = []; }, []);
+  useEffect(() => () => { for (const t of timers.current) window.clearTimeout(t); timers.current = []; document.body.classList.remove('anc-covered'); }, []);
 
   // BEATS 1-3, scheduled up front from the eruption's first frame.
   useLayoutEffect(() => {
@@ -77,6 +84,13 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
     const overs = Array.from(host.querySelectorAll<HTMLElement>('.anc-pn-over'));
     const sparks = cfg.panelSparks;
 
+    if (LITE_ART) {
+      // The strips hide the whole game from here until they fall: it is not drawn meanwhile (its layers are handed back).
+      const body = document.body;
+      at(Math.max(...tl.bg) + cfg.panelBgMs, () => body.classList.add('anc-covered'));
+      at(tl.fallAt - 60, () => body.classList.remove('anc-covered'));
+      at(tl.pickAt - 30, () => { host.dataset.lit = ''; });
+    }
     // The pick: one sound for the three's rattle and pulse.
     playCue('pickPulse', tl.pickAt);
 
@@ -92,12 +106,12 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
       anim(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: tl.bg[i]!, fill: 'both' });
       anim(q('.anc-pn-fill'), [{ transform: `translateY(${(dir * geo.vh * 1.02).toFixed(1)}px)` }, { transform: 'translateY(0)' }],
         { duration: cfg.panelBgMs, delay: tl.bg[i]!, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)', fill: 'both' });
-      anim(q('.anc-pn-seam'), [{ opacity: 0 }, { opacity: 1 }], { duration: cfg.panelBgMs, delay: tl.bg[i]!, easing: 'ease-in', fill: 'both' });
+      if (!LITE_ART) anim(q('.anc-pn-seam'), [{ opacity: 0 }, { opacity: 1 }], { duration: cfg.panelBgMs, delay: tl.bg[i]!, easing: 'ease-in', fill: 'both' });
       playCue('panelBg', tl.bg[i]!, { rateMul: 1 + rank * 0.1 });
       // 2. The Ancient follows from the same side, from fully off screen, and slams. A layered figure stands smaller
       // than the flat painting's square (the whole cut-out fits the strip's height), so its slide carries that scale.
       const rest = p.dataset.layered ? panelFigureRest(geo, panelFigureFit(id), figSize(cfg, id)) : { tx: 0, ty: 0, s: 1 };
-      const at0 = (y: number): string => `translate(${rest.tx.toFixed(1)}px, ${(rest.ty + y).toFixed(1)}px) scale(${rest.s.toFixed(4)})`;
+      const at0 = (y: number): string => `translate(${rest.tx.toFixed(1)}px, ${(rest.ty + y).toFixed(1)}px) scale(${LITE_ART ? 1 : rest.s.toFixed(4)})`;
       anim(q('.anc-pn-fig'), [
         { transform: at0(fDir * geo.travel), easing: SLIDE_CSS },
         { transform: at0(0), offset: PANEL_LAND, easing: 'ease-out' },
@@ -111,17 +125,19 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
       playCue('panelSlam', tl.land[i]!, { rateMul: 1 - rank * 0.08 });
       // LAYERED: the foreground magic arrives last and overshoots, then all three sheets push in by different amounts
       // (the place least, the magic most): one long one-shot each, from the background's first frame to past the reveal.
-      const depth = Math.max(0, cfg.panelDepth);
+      const depth = LITE_ART ? 0 : Math.max(0, cfg.panelDepth);
       if (p.dataset.layered) {
         anim(q('.anc-pn-front'), [
           { transform: `translateY(${(fDir * geo.vh * 1.15).toFixed(1)}px)`, easing: SLIDE_CSS },
           { transform: `translateY(${(-fDir * geo.vh * 0.022 * depth).toFixed(1)}px)`, offset: 0.78, easing: 'ease-in-out' },
           { transform: 'translateY(0)' },
         ], { duration: cfg.panelSlideMs * 1.25, delay: tl.slide[i]! + 70, fill: 'both' });
+        if (!LITE_ART) {
         const drift: KeyframeAnimationOptions = { duration: tl.revealAt - tl.bg[i]! + 900, delay: tl.bg[i]!, easing: 'cubic-bezier(0.2, 0.5, 0.4, 1)', fill: 'both' };
         anim(q('.anc-pn-back'), [{ transform: `translateY(${(dir * 2.5 * depth).toFixed(2)}%) scale(${(1.04 + 0.07 * depth).toFixed(3)})` }, { transform: 'translateY(0%) scale(1.04)' }], drift);
         for (const sel of ['.anc-pn-cut', '.anc-pn-rim']) anim(q(sel), [{ transform: `scale(${(1 - 0.03 * depth).toFixed(3)})` }, { transform: `scale(${(1 + 0.025 * depth).toFixed(3)})` }], drift);
         anim(q('.anc-pn-front-img'), [{ transform: 'translateY(0%) scale(1)' }, { transform: `translateY(${(2.5 * depth).toFixed(2)}%) scale(${(1 + 0.12 * depth).toFixed(3)})` }], drift);
+        }
       }
       // Grinding: sparks along both of its panel's seams, at the Ancient's leading edge, until it lands. The position
       // comes from the slide's own easing (no layout read per frame).
@@ -157,6 +173,9 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
       ];
       const fallOpts: KeyframeAnimationOptions = { duration: cfg.panelFallMs, delay: tl.fallAt + rnd(0, 120), easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)', fill: 'forwards' };
       anim(p, fall, fallOpts);
+      if (LITE_ART) {
+        at(tl.fallAt + 130 + cfg.panelFallMs, () => { p.style.display = 'none'; if (o && !offered.includes(id)) o.style.display = 'none'; });
+      }
       anim(q('.anc-pn-name'), [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: tl.pickAt + cfg.panelRattleMs - 100, fill: 'forwards' });
       if (offered.includes(id)) {
         const k = cfg.panelShakePx * 0.8, f: Keyframe[] = [];
@@ -252,13 +271,14 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
     {i < geo.n - 1 && <line x1={geo.boxW} y1={0} x2={geo.boxW - 2 * geo.slant} y2={geo.vh} />}
   </>);
   return (
-    <div ref={hostRef} className="anc-pn-host">
+    <div ref={hostRef} className="anc-pn-host" data-lite={LITE_ART ? '' : undefined}>
       {/* THE STRIPS: what the slanted clip cuts (the background, the lit wash) and the thin dark seam. */}
       {ids.map((id, i) => { const layers = ancientPanelLayers(id); return (
         <div key={id} className="anc-pn" data-layered={layers ? '1' : undefined} style={{ left: geo.left[i], width: geo.boxW, '--anc-c': ancientColor(id) } as CSSProperties}>
           <div className="anc-pn-clip" style={{ clipPath: stripPolygon(geo, i) }}>
             <div className="anc-pn-fill">
               {layers && <img decoding="sync" className="anc-pn-back" src={layers.back} alt="" draggable={false} style={{ width: backW, height: backW * 1.5, marginLeft: -backW / 2, top: (geo.vh - backW * 1.5) / 2 }} />}
+              {LITE_ART && <svg className="anc-pn-edges" viewBox={`0 0 ${geo.boxW} ${geo.vh}`} preserveAspectRatio="none"><g className="anc-pn-seam">{edge(i)}</g></svg>}
             </div>
             {/* No layers: the flat painting, soft-masked, inside the strip. */}
             {!layers && (
@@ -266,27 +286,27 @@ export const AncientPanels = memo(function AncientPanels({ offered, phase }: { o
                 <AncientFace id={id} className="anc-pn-face" />
               </div>
             )}
-            <div className="anc-pn-lit" />
+            {(!LITE_ART || offered.includes(id)) && <div className="anc-pn-lit" />}
           </div>
-          <svg className="anc-pn-edges" viewBox={`0 0 ${geo.boxW} ${geo.vh}`} preserveAspectRatio="none">
+          {!LITE_ART && <svg className="anc-pn-edges" viewBox={`0 0 ${geo.boxW} ${geo.vh}`} preserveAspectRatio="none">
             <g className="anc-pn-seam">{edge(i)}</g>
-          </svg>
+          </svg>}
         </div>
       ); })}
       {/* IN FRONT OF EVERY STRIP: the edge glow (the three that stay), the uncut figure, the foreground magic (cut to
           its strip) and the name. */}
-      {ids.map((id, i) => { const layers = ancientPanelLayers(id), fit = panelFigureFit(id); return (
+      {ids.map((id, i) => { const layers = ancientPanelLayers(id), fit = panelFigureFit(id), figS = geo.figS * (LITE_ART && layers ? panelFigureRest(geo, fit, figSize(cfg, id)).s : 1); return (
         <div key={`over-${id}`} className="anc-pn-over" style={{ left: geo.left[i], width: geo.boxW, zIndex: panelRank(i, geo.n), '--anc-c': ancientColor(id) } as CSSProperties}>
-          <svg className="anc-pn-edges" viewBox={`0 0 ${geo.boxW} ${geo.vh}`} preserveAspectRatio="none">
+          {(!LITE_ART || offered.includes(id)) && <svg className="anc-pn-edges" viewBox={`0 0 ${geo.boxW} ${geo.vh}`} preserveAspectRatio="none">
             <g className="anc-pn-glow">
               {(['w', 'm', 'c'] as const).map((k) => <g key={k} className={`anc-pn-glow-${k}`}>{edge(i)}</g>)}
             </g>
-          </svg>
+          </svg>}
           {layers && (
-            <div className="anc-pn-fig anc-pn-fig-cut" style={{ width: geo.figS, height: geo.figS, marginLeft: -geo.figS / 2, marginTop: -geo.figS / 2 }}>
+            <div className="anc-pn-fig anc-pn-fig-cut" style={{ width: figS, height: figS, marginLeft: -figS / 2, marginTop: -figS / 2 }}>
               {/* The chosen three's OUTLINE glow: the same cut-out behind the figure, with a static glow in its colour, so
                   only the halo round its silhouette shows. Only its opacity animates (the pulse). */}
-              {offered.includes(id) && <img decoding="sync" className="anc-pn-rim" src={layers.figure} alt="" draggable={false} style={{ left: `${fit.left}%`, top: `${fit.top}%`, width: `${fit.width}%`, transformOrigin: `${(fit.mx * 100).toFixed(1)}% ${PANEL_MASK_Y * 100}%` }} />}
+              {!LITE_ART && offered.includes(id) && <img decoding="sync" className="anc-pn-rim" src={layers.figure} alt="" draggable={false} style={{ left: `${fit.left}%`, top: `${fit.top}%`, width: `${fit.width}%`, transformOrigin: `${(fit.mx * 100).toFixed(1)}% ${PANEL_MASK_Y * 100}%` }} />}
               <img decoding="sync" className="anc-pn-cut" src={layers.figure} alt="" draggable={false} style={{ left: `${fit.left}%`, top: `${fit.top}%`, width: `${fit.width}%`, transformOrigin: `${(fit.mx * 100).toFixed(1)}% ${PANEL_MASK_Y * 100}%` }} />
             </div>
           )}

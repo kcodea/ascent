@@ -28,6 +28,7 @@
 /* ── Phones (landscape) ── */
 html[data-touch-small] .phs-row { gap: calc(16 * var(--phu)); }
 html[data-touch-small] .phs-note { max-width: none; }
+.phs-version { font-family: var(--ph-font); font-size: var(--ph-t3); color: var(--ph-ink); }
 
 /* ── THE FANTASY PASS (owner 2026-11-02: "don't make it look techy/futuristic. we are a fantasy game"): not an OS panel.
    Section names in the title serif under the cards' painted name divider, setting names in the serif, warm notes, gilded

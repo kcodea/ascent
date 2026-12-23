@@ -29,6 +29,7 @@ import type { Moment } from '../compile';
 const RUNE_HIT_FACTORY_KEYS: Readonly<Record<string, string>> = {
   'factory:deathrattleDamageLowestEnemy:onDeath': 'rune_imp_legion', // Imp Legion's grafted Echo
   'factory:onTribeDeathDamageRandomEnemy:onDeath': 'dm_backdraft', // Backdraft: a friendly Demon died
+  'factory:onTribeDamagedRetaliate:onDamaged': 'dm_hellfiretyrant', // Tyrant: the damaged Demon throws it (its `source`)
 };
 
 /** The rune whose OWN hit this event is, or null. A hit is a `dmg`, or the Ward pop / downgrade that absorbed it. */

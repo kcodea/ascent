@@ -1,5 +1,6 @@
 import type { CombatEvent } from '@game/core';
 import { deathWaitMs, hitTier } from '../hitClatter/hitClatterConfig';
+import { isGiftHit } from '../jensenGift/giftTiming';
 import type { Moment } from './compile';
 
 /**
@@ -19,6 +20,7 @@ export function momentDeathWait(events: readonly CombatEvent[], start: number, e
   if (!dying) return 0;
   for (let i = start; i < end; i++) {
     const e = events[i];
+    if (isGiftHit(e)) continue; // Jensen & Fi's blast IS the death (R-JENSEN-GIFT-01)
     if (e?.type === 'dmg' && e.target !== attacker && dying.has(e.target)) wait = Math.max(wait, deathWaitMs(e.amount));
   }
   return wait;

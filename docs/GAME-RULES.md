@@ -120,6 +120,13 @@ medal + division — see *Ranked ladder* below).
     Board Strength the medal limits read). An owner applies that file (`npm run db:apply`); in the same transaction
     every recorded game is rated again, so the run strengths, medal limits and caps follow at once. A release that
     changes no combat file (nor the round sets) re-scores nothing. Numbers already frozen in match history keep the value they were frozen with.
+  - **Each Location scores against its own boards** (owner 2026-12-17, R-STRENGTH-SET-01: *"only score cascades boards
+    against cascades boards, though."*). The Outskirts and Cascades each have a frozen strength reference and frozen
+    round sets (`STRENGTH_SETS` in `boardStrength.ts`: `set2-v2` / `set2-rounds-v1`, `set5-v1` / `set5-rounds-v1`), and a
+    board is never fought against, or ranked with, the other Location's. The Cascades files were drawn on 2026-12-17
+    from the 74 games recorded by then; a round with too few different boards repeats them with new dice and the
+    sides swapped, so every score is still out of 160 and out of 100 fights. Redraw them (with a new version name) once
+    Cascades has more games. A Location with no files of its own leaves its boards unscored.
   - Its **percentile** (1-100) is its place among every scored board at the same reference wave: the share it is
     stronger than, ties counted half, rounded. Derived, so it follows the pool as it grows; never stored on a board.
   - A **run's strength** is a **percentile among runs** (owner-approved 2026-09-30, R-LOBBY-12): the **round-weighted**
@@ -1069,12 +1076,12 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   yours when you win, the opponent's (from their recorded snapshot) when they win. Recorded per run like skins;
   unknown or retired ids play Classic. Presentation only: the same blow, landed once on the impact beat.
 - **Portrait frames (2026-10-01; oracle R-PROG-FRAME-01..04).** A cosmetic ring that replaces the default ring
-  around a player's hero portrait. 64 frames, all from chests at the rarity of the folder their master sits in
+  around a player's hero portrait. 65 frames, all from chests at the rarity of the folder their master sits in
   (`Skins/Portraits/<Common|Rare|Epic|Legendary|Ancient>/`; the folder IS the rarity, except that a rarity Mike set in batch 4
   wins over the folder, owner 2026-10-02): Common Honey, Ale, Ruby, Steel, Wood, Dark Scale, Burnished, Sterling,
   Gilded, Seaglass; Rare Glass Shard, Paragon, Vine, Magic, Simple Ring, Void, Shard, Prism, Color Doodle, Neon Ring; Epic Aura, Amethyst,
   Frost, Pearlescent, Crimson, Nimbus, Wedding, Multichrome Energy, Blue Energy, Crackling Ruby, Topaz, Jade, Cherry
-  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare, 8 Bit Cyber, 8 Bit Electric, 8 Bit Jade Energy, 8 Bit Pearl, 8 Bit Ruby, 8 Bit Water; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
+  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare, 8 Bit Cyber, 8 Bit Electric, 8 Bit Jade Energy, 8 Bit Pearl, 8 Bit Ruby, 8 Bit Water, Winter Wreath; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
   Glass, Wind, Chromatic Scale; Ancient (2026-10-02) Bonds, Death, Fortune, Genesis, Time, War, Reflective. A rarity
   change only moves chest odds: an owned frame stays owned. A frame's name is just its name, with
   no "Frame" or "Portrait" on it (owner 2026-10-01); the names avoid the ranked medal words so a chest frame never reads
@@ -3284,8 +3291,8 @@ An **Engraved** minion keeps what it gains in combat, win or lose, alive or dead
 stats **and its keywords**: *"if a minion is engraved and gains ward, they gain that ward permanently, so they would
 carry it back from combat."*
 
-- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth and
-  Critical Strike. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
+- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth,
+  Critical Strike, Charge and Decoy. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
   trigger labels (Rally, Slaughter, Start of Combat, Consume, Fodder, Magnetic), whose effect never comes home.
 - **Gained in combat** means applied during the fight: Start of Combat, on attack, on kill, an aura or rune firing in
   combat. A keyword the body already had when the fight opened is not a gain, so it is never added twice. That
@@ -3509,6 +3516,54 @@ minions."** Badge code `RC`.
 
 ---
 
+### Charge — takes half damage from the hit back while attacking (owner keyword 2026-12-19, R-CHARGE-01)
+
+The owner's design: *"this minion takes 50% damage while attacking."* Glossary: **"Takes 50% damage while
+attacking."** Badge code `CH`. Not the old `charge: true` summon param on Kurse and friends, which means "attacks
+immediately" and is unchanged.
+
+- **What is halved:** only the hit back from the minion it attacks, during its OWN swing (each swing, so Flurry halves
+  both). Rounded DOWN: a 1 Attack hit back deals 0 (the owner's concept: a 3/1 into a 1 Attack defender takes 0).
+- **Not halved:** a hit it takes when it is attacked, and any effect or spell damage.
+- **Ward:** a Ward on the Charge minion still takes the halved hit and pops. A hit back halved to 0 is no hit at all,
+  so the Ward stays up (the 0 damage rule).
+- **Execute:** a defender's Execute rides the halved hit as usual, so any halved hit of 1 or more still destroys. A hit
+  halved to 0 deals nothing, so it destroys nothing and the Execute is not spent.
+- **Immune / immune while attacking:** they take no hit back at all, so Charge changes nothing.
+- **Cleave / Ricochet:** the minions caught in a splash never hit back anyway; the target's hit back is halved.
+- **Gilded:** the same keyword. Nothing doubles.
+- **Who has it:** no live card yet (first planned card: Charlie, on the Location Builder board). Both sides alike.
+- **Presentation:** the normal lunge. Near the end of the wind-up the card squashes and a gold cone flares on its
+  leading edge; at contact the hit back meets the cone, half sparks off to the sides and the halved number lands
+  (`chargeDecoy/`, the "Flare" concept the owner picked 2026-12-19).
+
+### Decoy — the next attack hits it first (owner keyword 2026-12-19, R-DECOY-01)
+
+The owner's design: *"When this minion is summoned, the attacker hits this first. if it kills it, it then attacks its
+first target, too."* Glossary: **"When summoned, the next attacker hits this first. If it kills it, it then attacks
+its first target too."** Badge code `DY`.
+
+- **When it arms:** when it is SUMMONED in combat (a token, a hand summon, a Reclaim, a Rise or Rebirth return: a Rise
+  is a summon, owner 2026-08-12). A Decoy on the board when the fight opens was not summoned, so it never arms.
+- **What it takes:** the NEXT enemy attack aimed at its side, whatever it was aimed at, a Taunt included (the Decoy's
+  rule is the explicit one). One attack, then it is spent. A swing that was already aimed at the Decoy spends it too.
+- **Several Decoys:** first summoned, first to step in; each takes one attack. A Stealthed Decoy cannot be attacked, so
+  it keeps its place and the next one steps in. A dead Decoy is dropped.
+- **If the Decoy dies** from that hit (a Rise that undoes the death still counts, the Porkbelly rule) and the attacker
+  still stands, the attacker makes a SEPARATE attack at the target it first aimed at, if that target is still on the
+  board and attackable. That follow-up is a whole attack (its own wind-up, Rally and triggers), one swing even for
+  Flurry, and never redirected by another Decoy. A Flurry attacker's second swing goes on after it.
+- **If the Decoy survives**, the attack ends.
+- **Never redirected:** an aimed swing (Porkbelly's vanguard golem, a forced strike) and the follow-up itself.
+- **Cleave / Ricochet:** the redirected main target is the Decoy, so the splash is around the Decoy.
+- **Who has it:** no live card yet (first planned card: Isaac's Imp, on the Location Builder board). Both sides alike.
+- **Presentation:** the attacker winds up at its first target; the Decoy's outline warms once and fades while the
+  wind-up turns onto it; the normal lunge hits the Decoy. If the Decoy died, the attacker settles home, then makes its
+  new attack (its own wind-up and lunge) at the first target (`chargeDecoy/`, the "Warm Outline" concept the owner
+  picked 2026-12-19). The log marks the redirected swing `attack.decoyFrom` and the new attack `attack.followUp`.
+
+---
+
 ### Pummel (X) — the damage-dealt threshold trigger (owner keyword 2026-09-21)
 
 **Pummel (X): Triggers each time this minion has dealt another X damage. The damage count carries over
@@ -3563,6 +3618,7 @@ keeps the roster and the rune pool it had.
   Locations row (bots only, nothing is saved).
 - **Its tables fill from The Outskirts while it has few games of its own** (R-LOBBY-FALLBACK-01): a Cascades table
   takes recorded Cascades games first, by rank and then by closest, and Bronze games from The Outskirts after them.
+- **Its boards are scored only against Cascades boards** (R-STRENGTH-SET-01), so its games have a strength and fit medals.
 - **Its roster**: The Outskirts' minions and spells, less sixteen minions (Beev, Packstrider, Beardsley, Cinderchef,
   Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
   Kringle, Leech since 2026-12-11, and Appetite Agent since 2026-12-15, when Soul Defiler, the Curator, came back in) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
@@ -3590,19 +3646,37 @@ keeps the roster and the rune pool it had.
 ### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
 
 **Not the run-level quests.** The archived quest system below (`QUEST_DEFS`, `activeQuests`), the hero quests and
-the `journey` counter are untouched. This is a keyword on a MINION: one goal, counted on that copy, and one reward,
-paid once. In code everything is named `minionQuest*` (`CardDef.quest`, `packages/sim/src/minionQuest.ts`, the
+the `journey` counter are untouched. This is a keyword on a MINION: one goal, counted on that copy, and one reward
+per completion; the Quest resets at the next Start of Turn and can complete again. In code everything is named `minionQuest*` (`CardDef.quest`, `packages/sim/src/minionQuest.ts`, the
 `tickMinionQuests` function in `simulate.ts`) so the two are never confused.
 
-**A Quest minion tracks one behaviour toward a count and pays its Reward one time. The live count is the Quest
+**Quest minions and Evolve minions are two different things (owner 2026-12-18/19; R-EVOLVE-NOT-QUEST-01).** Both
+share the engine below (`CardDef.quest`, one counter, one tally), split by the reward (`isQuestMinion` /
+`isEvolveMinion` in `@game/core`):
+
+- A **Quest minion** (every `quest` card whose reward is not `evolve`) prints `Quest: <goal>. Reward: <reward>.`. After it
+  completes, the Quest **resets at the start of the next turn**: the count goes back to 0 and it can complete again
+  (R-MINIONQUEST-RESET-01). A Quest that completes in the Shop stays complete for the rest of that turn; one that a
+  fight or End of Turn fills is paid at the next Start of Turn and resets on that same Start of Turn. Progress made
+  after completing and before the reset is **lost** (R-MINIONQUEST-OVERFLOW-01): a completed Quest counts nothing, and
+  an overshoot past the goal is dropped. The eleven: Pack Mother, Hibernator, Small Print, Moshmellows, Piggy, Pluck,
+  Rookie, Time Capsule, Triple Seeker, White Belt Walter, Gilligan.
+- An **Evolve minion** (reward `evolve`) prints `When <goal>, Evolve into X.` (a keyword it has, such as Taunt, stays in
+  front). It is **not a Quest for anything**: Bounty Board pays no Gold for it and Questie never Discovers it. It
+  never resets (it is its new form). The eight: Silverback, Sparky, Earphones, Suulo, Young Thane, Vault Guard,
+  Little Batty, Pocket Watch.
+
+The rules below apply to both unless they say Quest only.
+
+**A Quest minion tracks one behaviour toward a count and pays its Reward each time it completes. The live count is the Quest
 tally under the card, not the text.** Printed form: `Quest: play 6 Beasts. Reward: get Griff.` The text carries no
 `(4/6)` counter on any surface (owner, Claude Code session, 2026-11-30: "quest minions dont need to show the x/y in the body since they will have a tracker at the bottom"). The text still names the rolled type
 of a "minions of its type" Quest, and once paid everything from `Quest:` on reads `Quest: complete.`
 
 Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed by the owner 2026-11-29):
 
-- **One-time payout.** A Quest completes exactly once. Its progress shows on the tally under the card (see "The
-  tally" below), not in the text.
+- **Repeatable payout (since 2026-12-19; it was one-time).** A Quest pays once per completion, then resets at the next
+  Start of Turn as above. Its progress shows on the tally under the card (see "The tally" below), not in the text.
 - **Progress is per board instance.** It starts at 0 when the minion enters your board, counts only while the
   minion is on your board (never in hand, never in the Shop), and persists across turns and fights. A copy of the
   card is another instance and starts its own Quest at 0.
@@ -3624,7 +3698,7 @@ Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed b
   (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text
   or effect) is an evolve into a form with the same name and art.
 - **Gilded and triples.** Three Quest copies combine into a Gilded one whose progress is the highest of the
-  three. If any copy had already completed, the Gilded one is complete and never pays again. The goal count does
+  three. If any copy had already completed, the Gilded one is complete until it resets at the next Start of Turn. The goal count does
   not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
   the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
   gives ONE Gilded copy of the card, not two plain copies.**
@@ -3633,7 +3707,7 @@ Goal kinds (`CardDef.quest.goal`, each counted at the one place the event alread
 
 | kind | counts | where |
 |---|---|---|
-| `play` | minions you play from hand (`tribe` narrows it; `ownType` = the type this copy rolled when it showed up: on its Shop card, where it is printed before you buy, else on reaching your hand or board; never re-rolled after) | Shop |
+| `play` | minions you play from hand (`tribe` narrows it; `ownType` = the type this copy rolled when it showed up: on its Shop card, where it is printed before you buy, else on reaching your hand or board; re-rolled each time its Quest resets) | Shop |
 | `summonCombat` | minions summoned on your side in combat (`tribe` narrows it; a Rise return is a summon) | combat |
 | `rally` | Rally triggers on your side, every fire | Shop and combat |
 | `consume` | minions you Consume (Fodder and Shop minions) | Shop |
@@ -3656,7 +3730,10 @@ Details as built:
 - An **`ownType`** Quest ("play 5 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
   run's seeded cursor, **when the copy shows up** (owner, session of 2026-11-29 and 2026-11-30: "Has a random type every time it shows up"): on its
   Shop offer, where the type is printed before you buy, else the moment it reaches your hand or board another way
-  (`syncMinionQuestTypes`). Each copy rolls its own and never re-rolls. The roll does not change the minion's own tribe.
+  (`syncMinionQuestTypes`). Each copy rolls its own. **It re-rolls each time its Quest resets** (owner 2026-12-19,
+  R-MINIONQUEST-REROLL-01): a plain random pick from the same pool on the same cursor, so the same type can come up
+  twice in a row; an open Quest never re-rolls. The printed text names the current type. The roll does not change the
+  minion's own tribe.
 - A Quest that End of Turn fills evolves before the fight is prepared, so the new form fights.
 - The counter is written back from a fight whether the fight was won or lost.
 - In a fight the counter tick and the completion are logged (`minionQuestProgress`, `minionQuestComplete`). In the
@@ -3712,10 +3789,10 @@ Details as built:
   fades out at once, the card is never left lifted, and an evolve's new form still arrives. Several Quests at once each
   play fully on their own minion, and each reward waits for its own Quest. Rapid input never shortens them. A sound a
   Quest started always plays to its end; the same sound from several Quests at the same instant is softened, at most three.
-- Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
-  own text instead).
+- Once a Quest has paid, the card's Quest line reads "Quest: complete." until it resets (an evolved minion prints its
+  new form's own text instead).
 
-The Quest cards are the sixteen Quest minions of Cascades (Set 5, not live); no set a player can reach has one.
+The cards are Cascades' eleven Quest minions and eight Evolve minions (2026-12-19).
 Not built: Consume and Sell and the other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
 mid-fight does not track.
 
@@ -3772,7 +3849,9 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **A Quest's Discover can read "the tier above you"** (`aboveShopTier`, Time Capsule, owner 2026-12-15): your Shop
   tier plus one when the Quest pays, capped at the run's top tier (6, or 7 with Tier 7 access).
 - **"Survive a turn" means it did not die in that turn's combat** (R-MINIONQUEST-SURVIVE-01, owner 2026-12-15). A Time
-  Capsule that died, Rise and Rebirth included, counts nothing at that Start of Turn and tries again next turn.
+  Capsule that died, Rise and Rebirth included, counts nothing at that Start of Turn and tries again next turn. Since
+  2026-12-19 Time Capsule needs **2** such turns ("Quest: survive 2 turns"), and with the reset it pays every 2 turns
+  it survives.
 - **Griff is not Engraved** (owner 2026-12-10; it was from 2026-12-04, R-GRIFF-ENGRAVED-01). It keeps nothing it gains
   in a fight, on the board or as a hand copy. An Engraved copy summoned from the hand (the keyword granted) still
   carries its kept gains home to the hand card.
@@ -3828,12 +3907,14 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   a spell, then Discover a minion from your Shop tier. Gilded: two of each.
 - **Gilligan** (Tier 6 Neutral, 10/9; owner 2026-12-15). Quest: activate an Equipment (one activation). Reward: get a
   Tune-Up (Gilded: 2). It pays once. Until the third list of 2026-12-15 the Reward was +5/+5 to your board, improving.
-- **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
+- **Again!** is **archived** (owner 2026-12-19: a Quest now resets by itself). It is in no pool and no rune grants it;
+  it still resolves by id, so an old save or replay that holds one can cast it as below. Until then: (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
   goes back to 0 and the Quest can pay again. It can be cast on any friendly minion so it can always be spent: on a minion
   with no Quest the spell is used (it counts as a spell cast) and does nothing. A Quest still in progress refuses the
   cast and the spell stays in hand. A Gilded Quest minion is a legal aim. Stats, keywords and Gilding do not change.
-- **Questie** (Basic rune, 3 Gold, Cascades; owner 2026-12-15). On purchase: Discover a Quest minion (up to your Shop
-  tier). An Again! arrives 2 turns later and every 2 turns after. None is given on purchase.
+- **Questie** (Basic rune, 2 Gold since 2026-12-19, was 3; Cascades; owner 2026-12-15). "Discover a Quest minion." On
+  purchase: Discover a Quest minion (up to your Shop tier), never an Evolve minion. The Again! half is gone (2026-12-19);
+  a run that bought Questie before keeps the Again! cadence it already had.
 - **War Thane** (Young Thane's evolved form) is Flurry with "Rally: gain +4/+4 permanently" (owner 2026-12-15; it was
   Flurry and Ward with no effect). Gilded: +8/+8. The gain is kept after the fight.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
@@ -3889,6 +3970,12 @@ that makes Shop minions cheaper, in general or by a condition (your first minion
 a tier, Shout minions, an armed Cadence or Trade-In). A one-time discount is used up by it, as by any buy. A rule that
 sets a price only counts if it is lower. Discounts that were put on a particular Shop card when it appeared (a set
 price on that card, an Enchanted mark, an End of Quarter cut) never apply to it. The Shop shows its real price.
+
+### Darah can Swap a Gilded minion (owner 2026-12-18, R-SWAP-GILDED-01)
+
+Darah's Swap may take a Gilded minion. It goes to the Shop whole, still Gilded. It already paid its Triple Reward when
+it was played, so if you buy it back and play it again it gives no Triple Reward; its card says so in the Shop and in
+hand. The Displacement spell still can't target a Gilded minion.
 
 ### A named-spell caster prints the spell, not its value (owner rule 2026-09-09, R-TEXT-01)
 

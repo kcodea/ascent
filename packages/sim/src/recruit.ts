@@ -1,8 +1,9 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
+import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
@@ -42,7 +43,8 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
-import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { captureShopStir } from './shopStir';
+import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -1084,7 +1086,11 @@ export function captureBuffFx(
   const selfStart = SELF_SHARES.length; // R-FX-ANCIENT-ORIGIN-01: `self` grants made inside are the recipient's own
   const triggerStart = TRIGGER_GRANTS.length; // R-FX-ANCIENT-TENDRIL-02: `trigger` grants made inside name their Ancient
   CAPTURE_DEPTH += 1;
-  try { run(); } finally { CAPTURE_DEPTH -= 1; }
+  try {
+    // What a minion gives the Shop's own minions is recorded on its own channel (R-SHOP-STIR-01); an Equipment keeps its own cue.
+    if (source && kind !== 'spell' && equipmentCastDepth === 0) captureShopStir(state, { kind: 'minion', sourceUid: source.uid, cardId: source.cardId }, run);
+    else run();
+  } finally { CAPTURE_DEPTH -= 1; }
   // A minion that CAST a spell in this capture (Mage-Pup's taught Growth, a shop Rally's "cast Growth"): its buffs
   // carry the spell, so the UI can let that spell's own effect replace the tendril (owner ruling 2026-09-24).
   const castSpellId = kind === 'minion' || kind === 'deathrattle' ? spellCastBySince(state, castStart, source?.uid) : cardCastSpellId;
@@ -1108,6 +1114,18 @@ export function captureBuffFx(
     const t = heroShare.get(r.uid) ?? { a: 0, h: 0 };
     t.a += r.a; t.h += r.h;
     heroShare.set(r.uid, t);
+  }
+  // An OVERFLOW inside this capture (R-SQUATIMUS-WRAITHS-01): its picture starts at the minion whose effect it was, and what a Squatimus
+  // gave himself is his own, not a gift from that minion.
+  const paid = new Set<string>();
+  for (const r of state.recruitBuffFx.slice(fxStart)) {
+    if (!r.overflow || !r.sourceUid || r.sourceUid === source?.uid) continue;
+    if (source && (kind === 'minion' || kind === 'deathrattle')) r.overflow.from ??= source.uid;
+    const key = `${r.sourceUid}|${r.overflow.n}`, own = r.sourceCardId === 'u3_squatimus' && !paid.has(key) ? r.overflow.own : undefined;
+    if (!own) continue;
+    paid.add(key);
+    const t = heroShare.get(r.sourceUid) ?? { a: 0, h: 0 };
+    heroShare.set(r.sourceUid, { a: t.a + own.attack, h: t.h + own.health });
   }
   const ancientOf = new Map<string, AncientId>();
   for (let i = triggerStart; i < TRIGGER_GRANTS.length; i++) ancientOf.set(TRIGGER_GRANTS[i]!.uid, TRIGGER_GRANTS[i]!.ancient);
@@ -1133,6 +1151,17 @@ export function captureBuffFx(
       ...(castSpellId && castByUid && kind === 'spell' ? { castByUid } : {}),
       ...(ancientOf.has(c.uid) ? { ancient: ancientOf.get(c.uid)! } : {}),
     });
+  }
+}
+
+/** Capture `fires` fires of a SHOUT effect and mark what they gave with that count: the board only shows the sum, and every Shout
+ *  is shown on its own (R-CAPTAIN-HORN-01). A repeat Drakko adds is a capture of its own (`shoutFires`). Display only. */
+function captureShoutFx(state: RunState, card: BoardCard, fires: number, run: () => void): void {
+  const from = state.recruitBuffFx.length;
+  captureBuffFx(state, card, 'minion', run);
+  for (let i = from; i < state.recruitBuffFx.length; i++) {
+    const rec = state.recruitBuffFx[i]!;
+    if (rec.sourceUid === card.uid && !rec.fromHeroPower) rec.shoutFires = fires;
   }
 }
 
@@ -2419,11 +2448,13 @@ export function runeExtraCasts(state: RunState, def: CardDef, card?: Pick<BoardC
  * 2026-09-24). `extras` must be read BEFORE the loop (the same moment `casts` was), since a cast can spend a
  * freebie a share depends on. Gameplay is identical to `for (n < casts) one()`: only the actor stack differs.
  */
-export function castWithRuneRepeats(casts: number, extras: readonly { runeId: string; count: number }[], one: () => void): void {
+export function castWithRuneRepeats(casts: number, extras: readonly { runeId: string; count: number }[], one: () => void, again?: () => void): void {
   let runeCasts = 0;
   for (const e of extras) runeCasts += e.count;
   const own = Math.max(0, casts - runeCasts);
-  for (let n = 0; n < own; n++) one();
+  // `again` (R-FX-MULTICAST-DROP-01): told once per resolution of the PLAYER's share after the first, before it
+  // resolves, so the cast-again channel counts each one at the signal. A rune's share is that rune's cast, not this.
+  for (let n = 0; n < own; n++) { if (n > 0) again?.(); one(); }
   let left = casts - own;
   for (const e of extras) {
     const k = Math.min(e.count, left);
@@ -4005,7 +4036,11 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
   const extra = hasDR
     ? foldEchoExtraFires({ reaperExtras: reaper, beastRitualExtra, echoExtraAlways: ctx.state.echoExtraAlways ?? 0, firstEchoBonus })
     : 0;
-  for (let r = 0; r < extra; r++) fireOnce(); // re-fires read the same tally (value at death)
+  // Each repeat a Sylus adds is presented as its own (R-SYLUS-ECHO-AGAIN-01); the fires themselves are identical.
+  const again = extra > 0 ? echoRepeatSources(ctx.state.board.filter((c) => c.uid !== minion.uid)) : [];
+  for (let r = 0; r < extra; r++) { // re-fires read the same tally (value at death)
+    if (again[r] !== undefined) fireEchoAgain(ctx, again[r]!, minion, fireOnce); else fireOnce();
+  }
   if (hasDR) {
     ctx.state.deathrattlesTriggered += extra; // …then the extra triggers count for the quest/Grim tally
     // Record the Echo triggers (base + every extra fire) so the reducer's `deathrattle` quest tick counts this
@@ -4018,6 +4053,49 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
     // RUNE OF THE GUIDING STAR (Set 3 design pass): each Celestial Echo trigger casts a Star Crash on a random OTHER
     // friendly Celestial (the dying body is still on the board, vacating).
     if (ctx.state.questFlags?.runeGuidingStar && isTribe(minion, 'celestial')) runeGuidingStarShop(ctx.state, minion, 1 + extra);
+  }
+}
+
+/**
+ * Run ONE Echo repeat a Sylus adds, recorded as its own moment (R-SYLUS-ECHO-AGAIN-01): a nested trigger sourced on that
+ * Sylus for the beat system, and an `echoAgainFx` entry for the Shop, with what this repeat gave. READ-ONLY around
+ * `fire`: it snapshots and diffs, so the run is the same with or without it.
+ */
+function fireEchoAgain(ctx: RecruitContext, sylusUid: string, minion: BoardCard, fire: () => void): void {
+  const { state } = ctx;
+  const stats = new Map(state.board.map((c) => [c.uid, { attack: c.attack, health: c.health }]));
+  const had = new Set([...state.board, ...state.hand].map((c) => c.uid));
+  const shouts = (state.shoutAgainFx ?? []).length;
+  const stirStart = (state.shopStirFx ?? []).length;
+  const list = (state.echoAgainFx ??= []);
+  const entry: EchoAgainFx = { sourceUid: sylusUid, targetUid: minion.uid, cardId: minion.cardId, fxStart: state.recruitBuffFx.length, fxEnd: 0, gains: [], arrivals: [] };
+  const inner = list.push(entry);
+  state.echoAgainFxSeq = (state.echoAgainFxSeq ?? 0) + 1;
+  withRecruitTrigger(
+    ctx,
+    {
+      phase: endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit',
+      source: { kind: 'minion', id: SYLUS_ID, uid: sylusUid, side: 'player', label: CARD_INDEX[SYLUS_ID]?.name },
+      trigger: 'echoAgain',
+      ...beatIdentity('system:echoAgain:repeat'),
+    },
+    () => {
+      if (ctx.collector.enabled) ctx.collector.emit({ type: 'echoAgain', target: { zone: 'board', uid: minion.uid, cardId: minion.cardId, side: 'player' }, cardId: minion.cardId, deliveryKey: 'echoAgain.start' });
+      fire();
+    },
+  );
+  entry.fxEnd = state.recruitBuffFx.length;
+  if ((state.shopStirFx ?? []).length > stirStart) entry.stir = [stirStart, state.shopStirFx!.length];
+  // A repeat nested in this one (an Echo that sets off another Echo, or a Shout Drakko repeats) owns what it gave.
+  const nested = [...list.slice(inner), ...(state.shoutAgainFx ?? []).slice(shouts)];
+  const taken = new Set(nested.flatMap((n) => n.arrivals));
+  entry.arrivals = [...state.board, ...state.hand].filter((c) => !had.has(c.uid) && !taken.has(c.uid)).map((c) => c.uid);
+  for (const c of state.board) {
+    const was = stats.get(c.uid);
+    if (!was) continue;
+    let attack = c.attack - was.attack, health = c.health - was.health;
+    for (const n of nested) for (const g of n.gains) if (g.uid === c.uid) { attack -= g.attack; health -= g.health; }
+    if (attack > 0 || health > 0) entry.gains.push({ uid: c.uid, attack: Math.max(0, attack), health: Math.max(0, health) });
   }
 }
 
@@ -4370,7 +4448,7 @@ function growCardDeathTally(state: RunState, cardId: string, params: Record<stri
 function riseReturn(state: RunState, target: BoardCard, slot: number, summonedFrom: number): BoardCard | undefined {
   // The Echo resolved FIRST and its summons took the freed room (owner 2026-09-18); a return with no room
   // COUNTS AS AN OVERFLOW (owner 2026-09-09, unchanged), the same event a summon with no room fires.
-  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state); return undefined; }
+  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state, target); return undefined; }
   const def = CARD_INDEX[target.cardId];
   const mul = target.golden ? 2 : 1;
   // THE PRINTED BODY, with the run's Auras re-applied on top — combat's Rise exactly (base Attack × golden, 1
@@ -4430,7 +4508,7 @@ function riseReturn(state: RunState, target: BoardCard, slot: number, summonedFr
  * watchers (`fireOnRise`) stay quiet.
  */
 function rebirthReturn(state: RunState, target: BoardCard, slot: number, summonedFrom: number): BoardCard | undefined {
-  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state); return undefined; }
+  if (state.board.length >= CONFIG.boardMax) { fireSummonOverflow(state, target); return undefined; }
   const reborn: BoardCard = { ...target, uid: `r${state.uidSeq++}`, keywords: target.keywords.filter((k) => k !== 'RB') };
   const grew = state.board.length - summonedFrom;
   const at = Math.min(state.board.length, slot + Math.max(0, grew));
@@ -4443,8 +4521,9 @@ function rebirthReturn(state: RunState, target: BoardCard, slot: number, summone
 /**
  * A summon (or a Rise return — owner 2026-09-09) found no room: the board's `summonOverflow` watchers pay off
  * (Flowing Monk, Squatimus). The one shop dispatcher for the event, shared by the summon path and `riseReturn`.
+ * `body` = the one that had no room, for its picture only (R-SQUATIMUS-WRAITHS-01).
  */
-export function fireSummonOverflow(state: RunState): void {
+export function fireSummonOverflow(state: RunState, body?: { cardId: string; golden?: boolean }): void {
   // RUNE OF THE CROWDED CRYPT (Set 3 batch 2): the shop half — "+1/+1 permanently … triggers TWICE in the Shop",
   // `times` × copies held. The combat half is the `runeOverflow` flag (amount 1) the simulator already reads.
   const cc = state.runeCrowdedCrypt;
@@ -4457,13 +4536,23 @@ export function fireSummonOverflow(state: RunState): void {
   }
   deadWeightOnOverflow(state, raiseUndeadAuraShop); // Set 3 Undead rune Dead Weight: the Undead Aura +2 Attack
   const ctx = makeContext(state);
+  const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1;
   for (const c of [...state.board]) {
     const def = CARD_INDEX[c.cardId];
     if (!def) continue;
     for (const effect of def.effects) {
       if (effect.on !== 'summonOverflow') continue;
       const fn = RECRUIT_FACTORIES[effect.do];
-      if (fn) captureBuffFx(state, c, 'minion', () => fn(ctx, c, effect.params ?? {}, { minion: c }));
+      if (!fn) continue;
+      const from = state.recruitBuffFx.length, was = { attack: c.attack, health: c.health };
+      captureBuffFx(state, c, 'minion', () => fn(ctx, c, effect.params ?? {}, { minion: c }));
+      if (!body) continue;
+      const own = { attack: Math.max(0, c.attack - was.attack), health: Math.max(0, c.health - was.health) };
+      const overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), ...(own.attack > 0 || own.health > 0 ? { own } : {}) };
+      const given = state.recruitBuffFx.slice(from).filter((rec) => rec.sourceUid === c.uid);
+      for (const rec of given) rec.overflow = overflow;
+      // It buffed only ITSELF: `captureBuffFx` records no self-buff, so this one does (display only; no live card does this yet).
+      if (given.length === 0 && overflow.own) state.recruitBuffFx.push({ sourceUid: c.uid, targetUid: c.uid, ...overflow.own, sourceCardId: c.cardId, sourceTribe: c.tribe, kind: 'minion', overflow });
     }
   }
 }
@@ -7971,7 +8060,10 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       const rng = makeRng(ctx.state.rngCursor);
       const pick = edible[rng.int(edible.length)]!;
       ctx.state.rngCursor = rng.state();
+      const ate = ctx.state.shopEaten?.length ?? 0;
       consumeShopMinion(ctx.state, eater, pick, times);
+      // Which Hydraskus fed these meals, for his own effect (display only, R-FX-HYDRA-BREATH-01).
+      for (const e of ctx.state.shopEaten?.slice(ate) ?? []) e.feast = self.uid;
     });
   },
 
@@ -11841,7 +11933,7 @@ function discoverFilter(id: 'battlecry' | 'deathrattle' | 'equip' | 'quest'): (c
   if (id === 'battlecry') return hasBattlecry;
   if (id === 'deathrattle') return hasDeathrattle;
   if (id === 'equip') return hasEquip; // Rune of Empty Hands: an Equip minion
-  if (id === 'quest') return (c) => !c.spell && !!c.quest; // Questie: a Quest minion
+  if (id === 'quest') return (c) => !c.spell && isQuestMinion(c); // Questie: a Quest minion, never an Evolve minion (owner 2026-12-19)
   return () => true;
 }
 
@@ -12785,6 +12877,16 @@ export function chooseOneBranchText(cardId: string, index: number, golden: boole
   return chooseOneBranchTextFor(CARD_INDEX[cardId], index, golden, bonusA, bonusH);
 }
 
+/** Record what one spell cast gives the Shop's minions, and who cast it (R-SHOP-STIR-01). An Equipment's cast keeps its own cue. */
+function stirCast(state: RunState, spellDef: CardDef, run: () => void): void {
+  if (equipmentCastDepth > 0) { run(); return; }
+  const actor = castActorStack[castActorStack.length - 1];
+  captureShopStir(state, {
+    kind: 'spell', cardId: spellDef.id,
+    ...(actor?.kind === 'minion' ? { sourceUid: actor.uid } : actor?.kind === 'rune' ? { runeId: actor.id } : {}),
+  }, run);
+}
+
 /** Apply a spell's `cast` effects to its chosen target. The spell's name is injected as `_source`
  *  so target buffs (Spirit Fire) record it for the inspect breakdown. */
 export function applyCastEffects(ctx: RecruitContext, spellDef: CardDef, target?: BoardCard, origin?: string): void {
@@ -12842,7 +12944,7 @@ export function applyCastEffects(ctx: RecruitContext, spellDef: CardDef, target?
       // Gifts read `payload.target`, copying the Battlecry-target call shape, and this site never sent it —
       // so Unbridled Might / Ironclad Favor / Champion's Regalia / Parting Gifts consumed the card, counted the
       // cast, and changed nothing (Bug Board 9852e16f, 2026-09-09).
-      () => captureBuffFx(ctx.state, undefined, 'spell', () => fn(ctx, target as BoardCard, params, { minion: target as BoardCard, target: target as BoardCard }), cardCastSpellId, castRuneId, castByUid),
+      () => stirCast(ctx.state, spellDef, () => captureBuffFx(ctx.state, undefined, 'spell', () => fn(ctx, target as BoardCard, params, { minion: target as BoardCard, target: target as BoardCard }), cardCastSpellId, castRuneId, castByUid)),
     );
   }
   } finally { if (cardCastSpellId) castTagStack.pop(); }
@@ -13719,7 +13821,7 @@ function makeContext(state: RunState): RecruitContext {
       const vacating = state.vacatingUid && state.board.some((c) => c.uid === state.vacatingUid) ? 1 : 0;
       if (state.board.length - vacating >= CONFIG.boardMax) {
         // Overflow — the summon can't fit the full board. Flowing Monk pays off on the wasted body.
-        fireSummonOverflow(state);
+        fireSummonOverflow(state, { cardId: card.id });
         return undefined;
       }
       const buff = cardBuff(state, card.id); // a conjured Fodder carries Ritualist's run buff
@@ -13847,6 +13949,73 @@ function shoutFireCount(state: RunState, def: CardDef, _uid?: string): number {
   if (isShout) (state.lastShoutFiresBy ??= {})[def.id] = (state.lastShoutFiresBy[def.id] ?? 0) + n; // per card, for `exceptShoutsFrom`
   if (isShout) tickMinionQuests(state, 'shout', n); // QUEST (minion keyword): "trigger N Shouts", the same fire count
   return n;
+}
+
+/**
+ * RUN A SHOUT'S FIRES, each one DRAKKO adds recorded as its own (R-DRAKKO-BEAT-01). Call it once, right after
+ * `shoutFireCount`; it returns the loop every Shop Shout uses in place of `for (r < repeats)`: once for each of its
+ * effects and once for the watchers. `wrap` is the buff capture round one effect's fires.
+ *
+ * The fires of a Shout are identical, so the last ones are called Drakko's and the order nothing but the record sees is
+ * unchanged. READ-ONLY round the fire: it snapshots and diffs, so the run is the same with or without it.
+ */
+function shoutFires(ctx: RecruitContext, card: BoardCard, repeats: number): (once: () => void, wrap?: (run: () => void, fires: number) => void) => void {
+  const { state } = ctx, def = CARD_INDEX[card.cardId];
+  const again: ShoutAgainFx[] = [];
+  if (repeats > 1 && def && hasBattlecry(def)) for (let r = 1, n = drummerRepeats(state); r < n; r++) {
+    const sourceUid = drakkoOfFire(state.board, (id) => CARD_INDEX[id], r);
+    if (sourceUid) again.push({ sourceUid, targetUid: card.uid, cardId: card.cardId, fx: [], gains: [], arrivals: [], link: 0, discovers: 0 });
+  }
+  return (once, wrap = (run) => run()) => {
+    wrap(() => { for (let r = again.length; r < repeats; r++) once(); }, repeats - again.length);
+    again.forEach((entry, k) => recordShoutAgain(ctx, entry, k, again.length, () => wrap(once, 1)));
+  };
+}
+
+/** One part of one repeat Drakko adds: a nested trigger of its own for the beat system, and what it gave for the Shop. */
+function recordShoutAgain(ctx: RecruitContext, entry: ShoutAgainFx, index: number, count: number, run: () => void): void {
+  const { state } = ctx, list = (state.shoutAgainFx ??= []);
+  const first = !list.includes(entry);
+  if (first) { entry.link = state.shoutLinkFx?.length ?? 0; list.push(entry); state.shoutAgainFxSeq = (state.shoutAgainFxSeq ?? 0) + 1; }
+  const stirStart = (state.shopStirFx ?? []).length;
+  const inner = list.length, echoStart = (state.echoAgainFx ?? []).length, fxStart = state.recruitBuffFx.length, asked = (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0);
+  const stats = new Map(state.board.map((c) => [c.uid, { attack: c.attack, health: c.health }]));
+  const had = new Set([...state.board, ...state.hand].map((c) => c.uid));
+  withRecruitTrigger(
+    ctx,
+    {
+      phase: endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit',
+      source: { kind: 'minion', id: entry.cardId, uid: entry.targetUid, side: 'player', label: CARD_INDEX[entry.cardId]?.name },
+      trigger: 'shoutAgain',
+      ...beatIdentity('system:shoutAgain:repeat'),
+      repeatIndex: index,
+      repeatCount: count,
+    },
+    () => {
+      if (first && ctx.collector.enabled) ctx.collector.emit({ type: 'shoutAgain', drakkoUid: entry.sourceUid, target: { zone: 'board', uid: entry.targetUid, cardId: entry.cardId, side: 'player' }, cardId: entry.cardId, deliveryKey: 'shoutAgain.start' });
+      run();
+    },
+    { discardIfEmpty: true },
+  );
+  // A repeat nested in this one (a Shout that sets off another Shout, or an Echo Sylus repeats) owns what it gave, its records too.
+  const echoes = (state.echoAgainFx ?? []).slice(echoStart), nested = [...list.slice(inner), ...echoes], taken = new Set(nested.flatMap((n) => n.arrivals));
+  let from = fxStart;
+  for (const e of echoes) { if (e.fxStart > from) entry.fx.push([from, e.fxStart]); from = Math.max(from, e.fxEnd); }
+  if (state.recruitBuffFx.length > from) entry.fx.push([from, state.recruitBuffFx.length]);
+  const stirEnd = (state.shopStirFx ?? []).length;
+  if (stirEnd > stirStart) entry.stir = [entry.stir?.[0] ?? stirStart, stirEnd];
+  entry.discovers += Math.max(0, (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0) - asked);
+  for (const c of [...state.board, ...state.hand]) if (!had.has(c.uid) && !taken.has(c.uid)) entry.arrivals.push(c.uid);
+  for (const c of state.board) {
+    const was = stats.get(c.uid);
+    if (!was) continue;
+    let attack = c.attack - was.attack, health = c.health - was.health;
+    for (const n of nested) for (const g of n.gains) if (g.uid === c.uid) { attack -= g.attack; health -= g.health; }
+    if (attack <= 0 && health <= 0) continue;
+    const mine = entry.gains.find((g) => g.uid === c.uid) ?? entry.gains[entry.gains.push({ uid: c.uid, attack: 0, health: 0 }) - 1]!;
+    mine.attack += Math.max(0, attack);
+    mine.health += Math.max(0, health);
+  }
 }
 
 /** How many times End-of-Turn effects fire this turn: 1, +1 per Chronos (best one only — golden Chronos
@@ -14090,6 +14259,7 @@ export function applyBattlecryTarget(state: RunState, card: BoardCard, target: B
   if (!def) return;
   // Warm Embers doubles this played (targeted) Shout while charged; Drakko still stacks on top.
   const repeats = shoutFireCount(state, def, card.uid);
+  const fires = shoutFires(ctx, card, repeats);
   for (const effect of def.effects) {
     if (effect.on !== 'onPlay') continue;
     const fn = RECRUIT_FACTORIES[effect.do];
@@ -14097,9 +14267,9 @@ export function applyBattlecryTarget(state: RunState, card: BoardCard, target: B
     // BEAT CONSERVATION (2026-09-11): the aimed Shout was the one `onPlay` path with no trigger scope — Toxin
     // Tender / Emissary resolved their buff with an EMPTY batch, so the beat system had nothing to schedule
     // (Doc Bot `beatConservation`, the "missing beat" half). Same scope `playCard` opens for untargeted Shouts.
-    withPlayTrigger(ctx, card, effect, () => captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card, target }); }));
+    withPlayTrigger(ctx, card, effect, () => fires(() => fn(ctx, card, effect.params ?? {}, { minion: card, target }), (run, n) => captureShoutFx(ctx.state, card, n, run)));
   }
-  for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // a Battlecry → procs Karwind
+  fires(() => fireBattlecryTriggered(state, card)); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
 }
 
@@ -14248,10 +14418,12 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
  * minion returns intact, a normal offer instantiates fresh (base + offer buff + golden, doubled). Returns false
  * (no-op, no charge spent) when the board minion isn't on the board or the tavern is empty.
  */
-export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean {
+export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean } = {}): boolean {
   const bi = state.board.indexOf(boardMinion);
   if (bi < 0 || state.shop.length === 0) return false;
-  if (boardMinion.golden) return false; // can't trade away a golden (triple) — no RNG consumed on the no-op
+  // The Displacement spell can't trade away a golden (triple): no RNG consumed on the no-op. Darah's Swap CAN (owner
+  // 2026-12-18, R-SWAP-GILDED-01): the Gilded minion she sends to the Shop is stamped `noTripleReward` below.
+  if (boardMinion.golden && !opts.allowGolden) return false;
   // Only swap with a tavern MINION — spells can never be displaced onto the board. With no minion in the
   // tavern the swap can't happen (no RNG consumed on the no-op); callers keep the spell / hero charge.
   const minionIdx = state.shop.flatMap((o, i) => (CARD_INDEX[o.cardId]?.spell || o.starform ? [] : [i])); // never the Starform (rule 5)
@@ -14298,6 +14470,10 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean
   // it ACCRUES while it sits in the Shop (Veinstorm, Fortify, …), which `restoreHeldOffer` adds on top of the
   // held body. Seeding them from the body here would pay its stats twice on the way back.
   state.shop[si] = { uid: `s${state.uidSeq++}`, cardId: boardMinion.cardId, held: { ...boardMinion, keywords: [...boardMinion.keywords], buffs: boardMinion.buffs ? boardMinion.buffs.map((b) => ({ ...b })) : undefined } };
+  // DARAH × A GILDED MINION (owner 2026-12-18, R-SWAP-GILDED-01): it already paid its Triple Reward when it was played, so
+  // buying it back and playing it again pays none. The Golden Bell mark, read at the one Gilded-play chokepoint
+  // (`grantGildedPlayRewards`); the held body carries it through `restoreHeldOffer` onto the bought card.
+  if (boardMinion.golden) state.shop[si]!.held!.noTripleReward = true;
   // Signal the UI to fire the circular swap-arrows FX between the two new cards (one-shot, like chaosGrantSeq).
   state.swapFxSeq = (state.swapFxSeq ?? 0) + 1;
   state.swapFxBoardUid = incoming.uid;
@@ -14314,13 +14490,13 @@ export function replayBattlecry(state: RunState, card: BoardCard): boolean {
   const ctx = makeContext(state);
   // A TRIGGERED Shout is a Shout (R-SHOUT-TRIGGER-01): the same fold a played Shout uses, so every multiplier,
   // charge and tally sees it (Drakko, the Choir family, Encore, Warm Embers, the War Drum, the Shout objectives).
-  const repeats = shoutFireCount(state, def, card.uid);
+  const fires = shoutFires(ctx, card, shoutFireCount(state, def, card.uid));
   for (const effect of onPlay) {
     const fn = RECRUIT_FACTORIES[effect.do];
     if (!fn) continue;
-    captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card }); });
+    fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run, n) => captureShoutFx(ctx.state, card, n, run));
   }
-  for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // a Battlecry → procs Karwind
+  fires(() => fireBattlecryTriggered(state, card)); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
   return true;
 }
@@ -14464,8 +14640,7 @@ export function fireShoutWithoutTarget(state: RunState, card: BoardCard): void {
   const def = CARD_INDEX[card.cardId];
   if (!def || !hasBattlecry(def)) return;
   state.karwindFlash = [];
-  const repeats = shoutFireCount(state, def, card.uid);
-  for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card);
+  shoutFires(makeContext(state), card, shoutFireCount(state, def, card.uid))(() => fireBattlecryTriggered(state, card));
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
 }
 
@@ -14777,7 +14952,7 @@ function fodderMultiplier(consumer: BoardCard): number {
  * The CURRENT (buffed) stats of a tavern offer — exactly what it's worth if bought: a Displacement-stashed
  * minion (`held`) keeps its full preserved body, otherwise base + the persistent per-card run buff
  * (Ritualist / Staff via the Fodder enchant) + the Undead buy-attack + the per-offer buff (Apples / Shatter /
- * Fortify, stored on `atk`/`hp`) + Staff of Guel's tavern-buy bonus, all ×2 for a Golden Touch offer.
+ * Fortify, stored on `atk`/`hp`) + Staff of Guel's tavern-buy bonus; a Golden Touch offer adds its printed base once more (buffs stay single).
  * The single source of truth for every CONSUME path (Acid, the Consume / Cupcakes spells, a Demon eating
  * Fodder) so a consumed minion grants its current value, not its base. Mirrors the reducer's buy case;
  * excludes only the Lantern of Souls live aura, which the buy path also doesn't bake (it re-applies to actual
@@ -15217,13 +15392,13 @@ export function triggerBorrowedEcho(state: RunState, card: BoardCard): void {
   if (def && onPlay.length > 0) {
     state.karwindFlash = [];
     const ctx = makeContext(state);
-    const repeats = shoutFireCount(state, def, card.uid);
+    const fires = shoutFires(ctx, card, shoutFireCount(state, def, card.uid));
     for (const effect of onPlay) {
       const fn = RECRUIT_FACTORIES[effect.do];
       if (!fn) continue;
-      captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card }); });
+      fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run, n) => captureShoutFx(ctx.state, card, n, run));
     }
-    for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // each Battlecry fire procs Karwind
+    fires(() => fireBattlecryTriggered(state, card)); // each Battlecry fire procs Karwind
     if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
   }
   fireRecruitDeathrattles(makeContext(state), card);
@@ -15900,8 +16075,9 @@ export function castSpellOnOffer(state: RunState, spellDef: CardDef, offer: Shop
   const ledgerSum = (o: ShopCard): { a: number; h: number } =>
     (o.buffs ?? []).reduce((acc, b) => ({ a: acc.a + b.attack, h: acc.h + b.health }), { a: 0, h: 0 });
   const pre = { atk: offer.atk ?? 0, hp: offer.hp ?? 0, ...ledgerSum(offer) };
-  castSpell(state, spellDef, temp);
-  foldOfferCast(state, spellDef, offer, card, temp, held, pre);
+  // One record for the whole cast: the stand-in's gains reach the offer in the fold (a Ruby has its own gem).
+  const cast = (): void => { castSpell(state, spellDef, temp); foldOfferCast(state, spellDef, offer, card, temp, held, pre); };
+  if (spellDef.ruby) cast(); else stirCast(state, spellDef, cast);
   // THE OFFER HEARS THE CAST (player report 2026-10-23, "when in shop mirrorwing doesnt procc"; cross-phase by
   // default): a targeted Shop spell resolving on an offer fires that minion's `spellCastOnThis` reactions exactly as
   // it does on the board (Mirrorwing's re-cast, Crash Course's named re-cast), through the SAME dispatcher. Fired
@@ -15929,8 +16105,11 @@ const OFFER_CAST_TEMPS = new WeakMap<BoardCard, ShopCard>();
  *  carrying the counters the reaction just set so the re-entry sees the first-per-turn latch spent. */
 function recastOn(state: RunState, spellDef: CardDef, self: BoardCard): void {
   const offer = OFFER_CAST_TEMPS.get(self);
-  if (!offer) { castSpell(state, spellDef, self); return; }
+  const phase = endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit';
+  // One record per extra cast, before it resolves (R-FX-MULTICAST-DROP-01): the cast-again drop plays once per record.
+  if (!offer) { recordRecastFx(state, spellDef.id, self.uid, phase, true); castSpell(state, spellDef, self); return; }
   if (!state.shop.includes(offer)) return; // the offer left the Shop mid-cast: nothing left to re-cast on
+  recordRecastFx(state, spellDef.id, offer.uid, phase, true);
   const counters = offer.held ?? offer;
   counters.spellsOnThisTurn = self.spellsOnThisTurn;
   counters.namedSpreadUsedThisTurn = self.namedSpreadUsedThisTurn || undefined;
@@ -16600,6 +16779,13 @@ function applyEndOfTurnBody(state: RunState): void {
   // the board, the recurring entries, Coffers, Shopkeep and Tempest. Re-Pete's Second Hand (the reducer's tail) reads
   // the same `endOfTurnRepeats`.
   const repeats = endOfTurnRepeats(state); // Chronos + Chrono Staff + Parliament: End-of-Turn effects trigger extra times
+  // DRAWING IN TIME (R-CHRONOS-DRAW-01): which of those repeats are a Chronos's own, read once with them, so every beat of one
+  // of his repeats names him and the UI can show him drawing it in. Presentation only: never changes what fires.
+  const chronosAt = Array.from({ length: repeats }, (_, r) => (collector.enabled ? chronosOfFire(state.board, (id) => CARD_INDEX[id], r) : null));
+  const chronosMark = (r: number, tick = 0): { chronos?: { uid: string; tick: number } } => {
+    const uid = chronosAt[r];
+    return uid ? { chronos: { uid, tick } } : {};
+  };
   let fires = 0; // End-of-Turn effect TRIGGERS this turn (feeds Parliament of Flame's "Trigger N End-of-Turn effects")
   // Rune of the Coffers: every End of Turn raises the ceiling by 1 — before the EoT effects run, so anything
   // that reads maxEmbers this tick already sees the raise. BEAT SYSTEM (PR 5): these two economy runes changed
@@ -16617,7 +16803,7 @@ function applyEndOfTurnBody(state: RunState): void {
     state.maxGoldBonus = (state.maxGoldBonus ?? 0) + cf;
     state.runeCoffersGold = (state.runeCoffersGold ?? 0) + cf; // the running total its badge prints
     if (collector.enabled) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn'), repeatIndex: r, repeatCount: repeats },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_coffers', 'Coffers'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_coffers:endOfTurn'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
       () => collector.emit({ type: 'resourceChanged', resource: 'maxGold', amount: cf, valueAfter: state.maxEmbers + (state.maxGoldBonus ?? 0) }),
     );
     fires++;
@@ -16633,7 +16819,7 @@ function applyEndOfTurnBody(state: RunState): void {
     const afterPrice = tradesUpgradeCost(state);
     const delta = afterPrice - beforePrice;
     if (collector.enabled && delta !== 0) collector.withTrigger(
-      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn'), repeatIndex: r, repeatCount: repeats },
+      { phase: 'endOfTurn', source: beatSource('rune', 'rune_shopkeep', 'Shopkeep'), trigger: 'endOfTurn', ...beatIdentity('rune:rune_shopkeep:endOfTurn'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
       () => collector.emit({ type: 'resourceChanged', resource: 'upgradeCost', amount: delta, valueAfter: afterPrice }),
     );
     fires++;
@@ -16673,7 +16859,7 @@ function applyEndOfTurnBody(state: RunState): void {
         for (let t = 0; t < ticks; t++) {
           withRecruitTrigger(
             ctx,
-            { phase: 'endOfTurn', source: beatSource('minion', card.cardId, def.name, card.uid), trigger: 'endOfTurn', ...identity, repeatIndex: r * ticks + t, repeatCount: repeats * ticks },
+            { phase: 'endOfTurn', source: beatSource('minion', card.cardId, def.name, card.uid), trigger: 'endOfTurn', ...identity, repeatIndex: r * ticks + t, repeatCount: repeats * ticks, ...chronosMark(r, t) },
             () => fn(ctx, card, effect.params ?? {}, { minion: card, proc: r, tick: t }),
           );
         }
@@ -16696,10 +16882,10 @@ function applyEndOfTurnBody(state: RunState): void {
     for (let r = 0; r < repeats; r++) {
       // A SELF_BEAT effect (the Reliquary) opens one beat per acting minion itself — no outer scope, or the
       // outer diff would emit every delta twice and an Echo-less board would leave an empty rune beat.
-      if (SELF_BEAT_RECURRING.has(eff)) runRecurringEndOfTurn(state, eff, false, { repeatIndex: r, repeatCount: repeats });
+      if (SELF_BEAT_RECURRING.has(eff)) runRecurringEndOfTurn(state, eff, false, { repeatIndex: r, repeatCount: repeats, ...chronosMark(r) });
       else for (let t = 0; t < ticks; t++) withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', ...recurringBeatSpec(eff), repeatIndex: r * ticks + t, repeatCount: repeats * ticks },
+        { phase: 'endOfTurn', ...recurringBeatSpec(eff), repeatIndex: r * ticks + t, repeatCount: repeats * ticks, ...chronosMark(r, t) },
         () => runRecurringEndOfTurn(state, eff, false, undefined, ticks > 1 ? t : undefined),
       );
       fires++; // one End-of-Turn TRIGGER per Chronos repeat, never one per tick (R-REPEAT-01)
@@ -16711,10 +16897,10 @@ function applyEndOfTurnBody(state: RunState): void {
   if (limited?.length) {
     for (const entry of limited) {
       for (let r = 0; r < repeats; r++) {
-        if (SELF_BEAT_RECURRING.has(entry.effect)) runRecurringEndOfTurn(state, entry.effect, false, { repeatIndex: r, repeatCount: repeats });
+        if (SELF_BEAT_RECURRING.has(entry.effect)) runRecurringEndOfTurn(state, entry.effect, false, { repeatIndex: r, repeatCount: repeats, ...chronosMark(r) });
         else withRecruitTrigger(
           ctx,
-          { phase: 'endOfTurn', ...recurringBeatSpec(entry.effect), repeatIndex: r, repeatCount: repeats },
+          { phase: 'endOfTurn', ...recurringBeatSpec(entry.effect), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
           () => runRecurringEndOfTurn(state, entry.effect),
         );
         fires++;
@@ -16730,8 +16916,12 @@ function applyEndOfTurnBody(state: RunState): void {
   // five summons, five Ruby cascades and five stat climbs landing in the same frame. Each rally instead emits
   // its own source-attributed trigger, so the choreographer allots it a real window and the TRIGGERING MINION
   // is the beat's source: it pulses, its FX play, and the projection reserves a step for it.
+  // Each Rally's entries run one End of Turn repeat after another, every copy of the rune inside each (R-CHRONOS-DRAW-01).
+  const cadenceSeen = new Map<string, number>(), cadenceCopies = Math.max(1, runeStacksOf(state, 'rune_lasting_cadence'));
   for (const card of runeLastingCadenceBeats(state)) {
     const def = CARD_INDEX[card.cardId];
+    const k = cadenceSeen.get(card.uid) ?? 0;
+    cadenceSeen.set(card.uid, k + 1);
     // A PLAIN trigger scope (no consequence diff): `fireShopRally` now opens one NESTED `withRecruitTrigger`
     // per (watcher × effect) — the per-effect identities the authored FX bind to — and those nested scopes
     // emit every consequence. Diffing here as well would emit each delta TWICE (once per nesting level) and
@@ -16743,6 +16933,7 @@ function applyEndOfTurnBody(state: RunState): void {
         source: beatSource('minion', card.cardId, def?.name ?? card.cardId, card.uid),
         trigger: 'endOfTurn',
         ...beatIdentity('rune:rune_lasting_cadence:endOfTurn'),
+        ...chronosMark(Math.floor(k / cadenceCopies)),
       },
       () => { procRuneId(state, 'rune_lasting_cadence'); fireShopRally(state, card); },
     );
@@ -16755,14 +16946,21 @@ function applyEndOfTurnBody(state: RunState): void {
   // own-beat trigger sourced on the ACTING minion (owner's room-for-the-beat requirement), with the real
   // per-effect identity emitted by the NESTED trigger `fireShopStartOfCombat` opens — a plain scope here
   // (no consequence diff) for exactly the double-emission reason the Lasting Cadence block documents.
-  for (const { card, effect } of runeCombatProwessBeats(state)) {
+  // Each (minion x effect)'s entries run one End of Turn repeat after another (`runeCombatProwessBeats`), so a repeat is
+  // its fires per repeat long (R-CHRONOS-DRAW-01).
+  const prowessBeats = runeCombatProwessBeats(state), prowessSeen = new Map<BoardCard, Map<EffectDef, number>>();
+  const prowessPerRepeat = Math.max(1, Math.round(prowessBeats.length / Math.max(1, socBoardEffects(state).length) / repeats));
+  for (const { card, effect } of prowessBeats) {
     const def = CARD_INDEX[card.cardId];
+    const seen = prowessSeen.get(card) ?? prowessSeen.set(card, new Map()).get(card)!, k = seen.get(effect) ?? 0;
+    seen.set(effect, k + 1);
     collector.withTrigger(
       {
         phase: 'endOfTurn',
         source: beatSource('minion', card.cardId, def?.name ?? card.cardId, card.uid),
         trigger: 'endOfTurn',
         ...beatIdentity('rune:rune_combat_prowess:endOfTurn'),
+        ...chronosMark(Math.floor(k / prowessPerRepeat)),
       },
       () => { procRuneId(state, 'rune_combat_prowess'); fireShopStartOfCombat(state, card, effect); },
     );
@@ -16785,6 +16983,7 @@ function applyEndOfTurnBody(state: RunState): void {
           trigger: 'endOfTurn',
           ...beatIdentity('rune:rune_combat_prowess:endOfTurn'),
           repeatIndex: r, repeatCount: prowessReps,
+          ...chronosMark(r % repeats),
         };
         const go = (): void => { procRuneId(state, 'rune_combat_prowess'); replay.fire(state); };
         if (replay.nested) collector.withTrigger(spec, go);
@@ -16813,7 +17012,7 @@ function applyEndOfTurnBody(state: RunState): void {
     for (let r = 0; r < repeats; r++) {
       withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats },
+        { phase: 'endOfTurn', source: beatSource('hero', 'aevor', 'Tempest'), trigger: 'endOfTurn', ...beatIdentity('hero:aevor:tempest'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
         fire,
       );
       fires++;
@@ -16829,7 +17028,7 @@ function applyEndOfTurnBody(state: RunState): void {
       if (!def || NO_COPY_SPELLS.has(def.id) || state.hand.length >= handCap(state)) break;
       withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', 'Intelligent'), trigger: 'endOfTurn', ...beatIdentity('hero:rossler:rosslerCharm'), repeatIndex: r, repeatCount: repeats },
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', 'Intelligent'), trigger: 'endOfTurn', ...beatIdentity('hero:rossler:rosslerCharm'), repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
         () => { conjureToHand(state, [def], 1); },
       );
       fires++;
@@ -16842,7 +17041,7 @@ function applyEndOfTurnBody(state: RunState): void {
       if (state.hand.length >= handCap(state) || !state.shop.some((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; })) break;
       withRecruitTrigger(
         ctx,
-        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', ANCIENTS.genesis.name), trigger: 'endOfTurn', policy: 'ownBeat', repeatIndex: r, repeatCount: repeats },
+        { phase: 'endOfTurn', source: beatSource('hero', 'rossler', ANCIENTS.genesis.name), trigger: 'endOfTurn', policy: 'ownBeat', repeatIndex: r, repeatCount: repeats, ...chronosMark(r) },
         () => { ancientRunRosslerGenesis(state); },
       );
       fires++;
@@ -17334,7 +17533,7 @@ function runRecurringEndOfTurn(
   effect: NonNullable<RunState['questRecurringEndOfTurn']>[number],
   itemizeFx = false,
   /** The Chronos repeat this fire belongs to — forwarded onto the per-source beats a SELF_BEAT effect opens. */
-  beat?: { repeatIndex: number; repeatCount: number },
+  beat?: { repeatIndex: number; repeatCount: number; chronos?: { uid: string; tick: number } },
   /** ONE tick of a REPEAT recurrence (`recurringTickCount` > 1); absent = run every tick (the replay paths). */
   tick?: number,
 ): void {
@@ -18229,7 +18428,7 @@ function emitEconDiff(collector: PresentationCollector, was: EconSnapshot, now: 
 
 function withRecruitTrigger(
   ctx: RecruitContext,
-  spec: { source: TriggerSourceRef; trigger: string; policy: PresentationPolicy; phase: PresentationPhase; repeatIndex?: number; repeatCount?: number; policyKey?: string; family?: string; occurrence?: number },
+  spec: { source: TriggerSourceRef; trigger: string; policy: PresentationPolicy; phase: PresentationPhase; repeatIndex?: number; repeatCount?: number; policyKey?: string; family?: string; occurrence?: number; chronos?: { uid: string; tick: number } },
   run: () => void,
   /** `discardIfEmpty`: drop the trigger from the batch if the effect recorded NOTHING — for broadcast
    *  dispatches (the shop rally) where the effect's own guard decides after the scope is already open. */
@@ -18262,11 +18461,13 @@ function withRecruitTrigger(
     const attachBefore = new Map(state.board.map((c) => [c.uid, c.attachments ?? 0]));
     const spBefore = { a: spellAttackBonus(state), h: spellHealthBonus(state) };
     const impBefore = { a: state.impBuff?.attack ?? 0, h: state.impBuff?.health ?? 0 };
+    const undeadBefore = { a: state.undeadAttackBonus + (state.undeadBuyAtk ?? 0), h: state.undeadHealthBonus };
     const eatenBefore = (state.fodderEaten ?? []).length;
     const shopEatenBefore = (state.shopEaten ?? []).length;
     const rb = state.rubyBonus ?? { attack: 0, health: 0 };
     const tavernBefore = shopWideTotals(state);
     const castStart = (state.castFx ?? []).length; // a spell THIS beat's minion casts tags its buffs (see below)
+    const buffStart = state.recruitBuffFx.length; // the Shouts THIS beat set off mark what they gave (see below)
     // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01: "make sure when we have end of turn things that they have
     // beats"): the Shop resources an End-of-Turn trigger moves, diffed like everything else so ANY source (a card, a
     // rune recurrence, an Ancient of Time entry) carries its own `resourceChanged` on its own beat. Before this, a
@@ -18285,6 +18486,13 @@ function withRecruitTrigger(
     // begin/end rather than withTrigger so the handle survives for the empty-scope discard below.
     // CHOREOGRAPHER PR 1: forward the identity fields verbatim (the primitive must not drop them).
     return (): void => {
+        // Everything an Overflow inside this trigger gave (R-SQUATIMUS-WRAITHS-01): a watcher's gift to itself rides on its first record.
+        const overflowGifts = state.recruitBuffFx.slice(buffStart).flatMap((r) => {
+          const o = r.overflow, uid = r.sourceUid;
+          if (!o || !uid) return [];
+          const gift = (to: string) => ({ uid, cardId: r.sourceCardId, n: o.n, body: o.cardId, to, ...(o.golden ? { golden: true as const } : {}), ...(o.from ? { from: o.from } : {}) });
+          return o.own ? [gift(r.targetUid), gift(uid)] : [gift(r.targetUid)];
+        }).filter((o, i, all) => all.findIndex((x) => x.uid === o.uid && x.n === o.n && x.to === o.to) === i);
         for (const [uid, was] of before) {
           const now = state.board.find((c) => c.uid === uid) ?? state.hand.find((c) => c.uid === uid);
           if (!now) continue;
@@ -18310,7 +18518,9 @@ function withRecruitTrigger(
             : castActor ? spec.source.id : undefined;
           const castByRune = castSpellId && castActor?.kind === 'rune' ? castActor.id : undefined;
           const castByUid = castSpellId && castActor?.kind === 'minion' ? castActor.uid : undefined;
-          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}) });
+          const shouts = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.targetUid === uid && r.shoutFires && r.sourceUid ? [{ uid: r.sourceUid, cardId: r.sourceCardId, fires: r.shoutFires }] : []));
+          const overflows = overflowGifts.some((o) => o.to === uid) ? overflowGifts : [];
+          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}), ...(overflows.length ? { overflows } : {}) });
         }
         // Cards this trigger put in hand (conjures / grants), in arrival order.
         for (const c of state.hand) {
@@ -18376,6 +18586,9 @@ function withRecruitTrigger(
         if (spA !== 0 || spH !== 0) collector.emit({ type: 'auraChanged', aura: 'spellPower', amount: spA + spH, attack: spA, health: spH });
         const impA = (state.impBuff?.attack ?? 0) - impBefore.a, impH = (state.impBuff?.health ?? 0) - impBefore.h;
         if (impA !== 0 || impH !== 0) collector.emit({ type: 'auraChanged', aura: 'impAura', amount: impA + impH, attack: impA, health: impH });
+        // The Undead Aura rose (both of its channels): the beat's buffs on Undead show the Soul Edge (R-UNDEAD-SOUL-EDGE-01).
+        const undA = state.undeadAttackBonus + (state.undeadBuyAtk ?? 0) - undeadBefore.a, undH = state.undeadHealthBonus - undeadBefore.h;
+        if (undA > 0 || undH > 0) collector.emit({ type: 'auraChanged', aura: 'undeadAura', amount: undA + undH, attack: undA, health: undH });
         // BEAT SYSTEM: ruby-STRENGTH rises (Deepvein Tender's "Your Rubies gain +1 Health", Facetwright, quest
         // rewards) — the run-wide `rubyBonus`, its own `auraChanged` aura. Without this a proc that only raises
         // ruby strength (no Ruby held to bump) emitted NOTHING, so re-triggered by Moira it showed no beat at all
@@ -18626,7 +18839,7 @@ export function playCard(state: RunState, played: BoardCard): void {
   // the picker unconditionally for this case.
   if (taughtAimSpell(played)) return;
   // Drakko the Drummer makes Battlecries fire extra times; Warm Embers doubles the next few played Shouts.
-  const repeats = shoutFireCount(state, def, played.uid);
+  const fires = shoutFires(ctx, played, shoutFireCount(state, def, played.uid));
   // CELESTIAL: a Shout half gated on `align` only fires for the matching alignment (Eclipse fires both).
   // Read AFTER the card has entered the board, because entering re-centres the board and therefore decides
   // its own alignment — a Celestial's Shout reads the alignment it just landed in, not the one before.
@@ -18651,12 +18864,12 @@ export function playCard(state: RunState, played: BoardCard): void {
     // trigger scope, and the stat changes it produces are emitted as consequences (diffed here, not by the UI).
     // Zero overhead when no collector is capturing: `withPlayTrigger` short-circuits to a bare call for NOOP.
     withPlayTrigger(ctx, played, effect, () => {
-      captureBuffFx(ctx.state, played, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, played, effect.params ?? {}, { minion: played }); });
+      fires(() => fn(ctx, played, effect.params ?? {}, { minion: played }), (run, n) => captureShoutFx(ctx.state, played, n, run));
     });
   }
   conductorOnPlayed(state, played); // after its own Shout: a Conductor grants the CURRENT value, then improves them all
   // each Battlecry fire (incl. Drakko repeats) procs Battlecry-triggered watchers (Karwind)
-  if (hasBattlecry) for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, played);
+  if (hasBattlecry) fires(() => fireBattlecryTriggered(state, played));
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
 }
 

@@ -128,7 +128,7 @@ export * from './heroSurface';
 // nothing about Equipment lives in a visual component, so moving it to a dedicated button later is a UI
 // change only.
 export {
-  BASE_EQUIPMENT_ACTIVATIONS, equipmentCostOf, equipmentParams, equipmentSourceAlive, equipmentState,
+  BASE_EQUIPMENT_ACTIVATIONS, equipmentCostOf, equipmentPrintedCost, equipmentParams, equipmentSourceAlive, equipmentState,
   equipIsNews, equipmentText, equipmentChargesOf, equipmentOwnChargeOf, equipmentPool, equipmentUsesLeft, holdsEquipment,
   rebuildEquipment, selectEquipment, selectedEquipment, selectedEquipmentDef, spendEquipmentCharge, syncStarDestroyer,
   // RUNE-OWNED Equipment (owner batch 2026-10-07): the rune path's grant + its rebuild sync.
@@ -152,5 +152,5 @@ export {
 export * from './set2RunesBasicNeutral'; // Set 2 rune batch, Basic neutral (owner 2026-11-12)
 export { hatchlingRoostPrice } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal (2026-11-13)
 export { shopOfferIsMinion, hoardDiscoverTier } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
-export { equipmentAimLegal, equipmentAimStepLegal, equipmentAimTargets, equipmentRandomSecondPool, resolveEquipmentAim, type ResolvedEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
+export { equipmentAimLegal, equipmentAimStepLegal, equipmentHasLegalAim, equipmentAimTargets, equipmentRandomSecondPool, resolveEquipmentAim, type ResolvedEquipmentAim } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 export { requiemLeftThisTurn } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23): Requiem's live budget

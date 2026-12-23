@@ -1,6 +1,11 @@
 import type { CombatEvent } from '@game/core';
 import { hitReactionStart, wardGainSplitEnd } from './choreo/hitReactions';
+import { isJoinedShout } from './choreo/dawnclawCalls';
+import { giftEnd } from './choreo/partingGift';
+import { isGiftHit } from './jensenGift/giftTiming';
+import { isOverflowTally } from './choreo/overflowBodies';
 import { isQuestBeat } from './choreo/questBeats';
+import { shopNoteOf } from './shopStir/shopNote';
 
 /**
  * Group the combat event log into **beats** for the replay clock. A beat is one "moment" shown for a fixed
@@ -42,8 +47,11 @@ export const RIDER_TYPES = new Set<CombatEvent['type']>([
   // exactly the beats it would have without the keyword (an `evolve` is the ordinary `ascend` that follows).
   'minionQuestProgress', 'minionQuestComplete',
 ]);
+/** A Shop buff told in a fight rides too (R-SHOP-STIR-02): an Echo's pop-up opens where the minion fell, as it falls, instead of a
+ *  beat later, and adds no time to the fight. */
 /** A Quest completion the replay STAGED as its own beat (`choreo/questBeats.ts`) is no rider: it stands alone. */
-export const isRider = (e: CombatEvent): boolean => e.wave === undefined && RIDER_TYPES.has(e.type) && !isQuestBeat(e);
+export const isRider = (e: CombatEvent): boolean =>
+  e.wave === undefined && ((RIDER_TYPES.has(e.type) && !isQuestBeat(e)) || isOverflowTally(e) || shopNoteOf(e) !== null);
 
 export const RESULT_TYPES = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',
@@ -130,12 +138,14 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
     // A rider standing alone joins the beat before it (see RIDER_TYPES).
     const prevBeat = beats[beats.length - 1];
     if (isRider(events[i]!) && prevBeat && prevBeat.end === i) { prevBeat.end = ++i; continue; }
-    if (w !== undefined) {
+    if (giftEnd(events, start) > start) {
+      i = giftEnd(events, start); // Jensen & Fi's blast is its own beat (R-JENSEN-GIFT-01; mirrors `compileMoments`)
+    } else if (w !== undefined) {
       // A presentation WAVE (multi-pass AoE echo — Fel Spikes): every event of one pass carries the SAME wave id
       // regardless of type — its volley of damage, the reactor buffs those hits fire, and any deaths — so the
       // whole pass reads as ONE simultaneous moment, and the next pass (a new id) becomes its own moment with a
       // pause before it. This runs BEFORE the type rules so a wave is never split by an interleaved reactor buff.
-      while (i < events.length && events[i]!.wave === w) i++;
+      while (i < events.length && events[i]!.wave === w && !(i > start && isGiftHit(events[i]))) i++;
       // …except its trailing `ownBeat` hit reactions, which are their own beat after the pass (R-DEMON-DMG-BEATS-01).
       // Mirrors the wave branch of `compileMoments`.
       const split = hitReactionStart(events, start, i);
@@ -148,7 +158,7 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
       i = wardGainSplitEnd(events, start); // a Ward this swing breaks forms on its own beat (mirrors `compileMoments`)
     } else if (RESULT_TYPES.has(t)) {
       while (i < events.length && events[i]!.wave === undefined && (RESULT_TYPES.has(events[i]!.type) || isRider(events[i]!))
-        && !(i > start && opensSwing[i])) i++; // group the impact (a rider rides along)
+        && !(i > start && (opensSwing[i] || isGiftHit(events[i])))) i++; // group the impact (a rider rides along)
     } else if (t === 'buff') {
       while (i < events.length && events[i]!.wave === undefined && (events[i]!.type === 'buff' || isRider(events[i]!))) i++; // a multi-target buff lands at once
     } else if (t === 'attack') {
@@ -169,7 +179,8 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
       i++;
       while (i < events.length && events[i]!.wave === undefined
         && !isQuestBeat(events[i]!)
-        && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast))) i++;
+        && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast)
+          || isJoinedShout(events[i]))) i++;
     } else {
       i++; // a single action (sc, a lone summon, toHand, maxGold, …)
     }

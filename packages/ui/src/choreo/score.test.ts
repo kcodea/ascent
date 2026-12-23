@@ -10,6 +10,7 @@ import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons } from '../f
 import { momentKind, type MomentKind } from './kinds';
 import { holdMsForKind } from './choreoConfig';
 import { canPlayDefs, playDef } from '../fx/playDef';
+import { gasketBodies, gasketLand } from '../felFire/felFireFx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { bindingFor, setBinding, resetBindings } from './bindings';
 // Side-effect: register the built-in primitives, so the def registry (`getDef`) keeps the real layers the fan budget
@@ -20,6 +21,9 @@ import '../fx/primitives';
 // so these tests prove the SCORE's dispatch/guard/timing wiring without depending on how the fx layer renders.
 vi.mock('../fx/playDef', () => ({ playDef: vi.fn(() => () => {}), canPlayDefs: vi.fn(() => true) }));
 vi.mock('../fx/combatAnchors', () => ({ anchorsForUnits: vi.fn(() => ({ target: { x: 5, y: 7 } })) }));
+vi.mock('../felFire/felFireFx', () => ({ thrownLand: vi.fn(), gasketLand: vi.fn(), gasketBodies: vi.fn(() => null) }));
+const mockGasketLand = vi.mocked(gasketLand);
+const mockGasketBodies = vi.mocked(gasketBodies);
 const mockPlayDef = vi.mocked(playDef);
 const mockCanPlayDefs = vi.mocked(canPlayDefs);
 const mockAnchors = vi.mocked(anchorsForUnits);
@@ -753,22 +757,24 @@ describe('fxDef channel — an authored effect replaces the stock damageFx burst
       return c;
     };
 
-    // Owner 2026-11-12: the `gasket` def moved to Gasket himself (On Rally); the pass plays the board-wide
-    // `gasket-burst` ONCE, however many units it struck, and the victims keep their stock hit-burst.
-    const bursts = () => mockPlayDef.mock.calls.filter(([id]) => id === 'gasket-burst');
+    // Owner 2026-11-12: the pass plays ONE board-wide effect, however many units it struck, and the victims keep their
+    // stock hit-burst. Since 2026-12-16 that effect is the fel fire scene's roar (R-FELFIRE-FX-01), not `gasket-burst`.
+    const bursts = () => mockGasketLand.mock.calls;
+    beforeEach(() => mockGasketLand.mockClear());
 
     it('one board-wide burst per pass, on Gasket, however many units the pass struck', () => {
       run(wave(3));
-      expect(bursts().map(([, , o]) => o?.uids)).toEqual([{ source: 'g', target: 'g' }]);
-      mockPlayDef.mockClear();
+      expect(bursts()).toHaveLength(1);
+      (bursts()[0]![1] as () => unknown)(); // who it is for is asked only when it is needed
+      expect(mockGasketBodies).toHaveBeenCalledWith('g', ['v0', 'v1', 'v2']);
+      mockGasketLand.mockClear();
       run(wave(13));
       expect(bursts()).toHaveLength(1);
-      expect(bursts()[0]![2]?.intensity).toBeUndefined();
     });
 
     it('the per-victim def no longer plays on the pass, and the stock hit-burst is NOT claimed', () => {
       const c = run(wave(3));
-      expect(mockPlayDef.mock.calls.filter(([id]) => id === 'gasket')).toHaveLength(0);
+      expect(mockPlayDef.mock.calls.filter(([id]) => id === 'gasket' || id === 'gasket-burst')).toHaveLength(0);
       expect(c.onDamageFx).toHaveBeenCalled();
     });
 
@@ -831,7 +837,7 @@ describe('fxDef channel — self-buff fan-out', () => {
   });
 });
 
-/** The cross-buff fan-out: one play per unit the SOURCE empowered, anchored source→each target (Karwind → flame-ring). */
+/** The cross-buff fan-out: one play per unit the SOURCE empowered, anchored source→each target (King Oona → banana). */
 describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   const buffOther = (src: string, tgt: string): CombatEvent =>
     ({ type: 'buff', source: src, target: tgt, attack: 3, health: 3 }) as CombatEvent;
@@ -845,7 +851,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   // stands down for it, so the def plays once per unit, not twice.
   it("hands a minion's own buffs to the tendril path and does not play the def a second time", () => {
     const events = [buffOther('k', 'd1'), buffOther('k', 'd2')];
-    const ctx = baseCtx(events, withCard('k', 'karwind'));
+    const ctx = baseCtx(events, withCard('k', 'b2_oona'));
     runMomentCues(moment('buffWave', events), ctx);
     expect(mockPlayDef).not.toHaveBeenCalled();
     expect(ctx.onBuffCasts).toHaveBeenCalledWith(expect.arrayContaining([
@@ -857,7 +863,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
     const events = [{ ...buffOther('k', 'd1'), spellId: 'zz_spell' }, { ...buffOther('k', 'd2'), spellId: 'zz_spell' }] as CombatEvent[];
     setBinding('zz_spell', 'buffWave', { def: 'spell-ring', fanOut: 'buffed' });
     try {
-      runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'karwind')));
+      runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'b2_oona')));
       expect(mockPlayDef).toHaveBeenCalledTimes(2);
       expect(mockPlayDef.mock.calls.every((c) => c[0] === 'spell-ring')).toBe(true);
       expect(mockAnchors).toHaveBeenCalledWith('k', 'd1');
@@ -868,7 +874,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   // A self-buff is the OTHER channel's job — the buffed fan-out rides only source→target (cross) buffs.
   it('ignores a self-buff in the same moment', () => {
     const events = [selfBuff('k')];
-    runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'karwind')));
+    runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'b2_oona')));
     expect(mockPlayDef).not.toHaveBeenCalled();
   });
 });
@@ -905,7 +911,7 @@ describe('rallyFx channel', () => {
     vi.advanceTimersByTime(LEAD());
     expect(mockAnchors).toHaveBeenCalledWith('ech', 'ally');
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
-    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, { target: { x: 5, y: 7 } }, { uids: { source: 'ech', target: 'ally' }, index: 0 });
+    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, { target: { x: 5, y: 7 } }, { uids: { source: 'ech', target: 'ally' }, index: 0, speed: 1 });
     vi.useRealTimers();
   });
 
@@ -995,7 +1001,7 @@ describe('rallyFx channel', () => {
     const c = baseCtx(events, withCard('ech', 'b2_echohorn'));
     runMomentCues(moment('rally', events), c);
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
-    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, expect.anything(), { uids: { source: 'ech', target: 'ally' }, index: 0 });
+    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, expect.anything(), { uids: { source: 'ech', target: 'ally' }, index: 0, speed: 1 });
   });
 
   /** Guarded before anything is allocated, exactly like `fxDef`/`rubyFx`: headless and pre-`ensureDefsReady`

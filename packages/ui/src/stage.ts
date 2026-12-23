@@ -509,13 +509,44 @@ function checkPageScaleTook(screenW: number, layoutW: number): void {
   }, 500);
 }
 
+/** Layout px the phone's stage runs past the bottom of the screen. */
+export const STAGE_OVERHANG_PX = 2;
+/**
+ * THE KEYBOARD NEVER MOVES THE GAME (R-TOUCH-KEYBOARD-STILL-01, owner 2026-12-18: "text boxes when typing things are very
+ * buggy, they are causing the screen to bounce around and adjust constantly"). The on-screen keyboard shrinks the visible
+ * viewport (and takes the bottom inset away), step by step while it slides. Fitting each step shrank the whole game to the
+ * strip left above the keyboard (measured: page scale 0.372 to 0.045) and grew it back afterwards. A keyboard changes the
+ * HEIGHT only, so while a text field has focus, and for `KEYBOARD_SETTLE_MS` after (it slides away without a last event),
+ * a window of the same width keeps the size it had before. A different width is a rotation and fits as ever.
+ */
+export const KEYBOARD_SETTLE_MS = 900;
+interface CalmScreen { w: number; h: number; insets: SafeInsets }
+/** Pure: what the stage is fitted to: the screen before the keyboard (`calm`) while the keyboard may be up, else the screen now. */
+export function steadyScreen(now: CalmScreen, calm: CalmScreen | null, keyboard: boolean): CalmScreen {
+  return keyboard && calm && Math.abs(calm.w - now.w) <= 2 && now.h <= calm.h + 2 ? calm : now;
+}
+let calmScreen: CalmScreen | null = null;
+let keyboardUntil = 0;
+let keyboardTimer = 0;
+function keyboardMayBeUp(): boolean {
+  const now = performance.now();
+  if (isEditing()) { keyboardUntil = now + KEYBOARD_SETTLE_MS; return true; }
+  if (now >= keyboardUntil) return false;
+  // Gone for good by then: fit what is really there once.
+  window.clearTimeout(keyboardTimer);
+  keyboardTimer = window.setTimeout(applyStage, keyboardUntil - now + 20);
+  return true;
+}
+
 function applyPageStage(): StageFit {
   const de = document.documentElement;
   const cur = window.visualViewport?.scale ?? 1;
-  const raw = readSafeInsets();
+  const seen = screenViewport();
+  calmScreen = steadyScreen({ ...seen, insets: readSafeInsets() }, calmScreen, isPhone() && keyboardMayBeUp());
+  const raw = calmScreen.insets;
   if (cur === 1 && pageScaleNow === 1) insetsAt1 = raw;
   learnInsetUnits(raw, cur);
-  const upright = windowSize(screenViewport());
+  const upright = windowSize(calmScreen);
   // SIDEWAYS (R-PHONE-SIDEWAYS-01): a phone held upright fits the LANDSCAPE game (the window's sides and safe area
   // turned), and the stage is turned onto the screen below.
   const side = sidewaysApplies(isPhone(), upright.w, upright.h);
@@ -553,7 +584,10 @@ function applyPageStage(): StageFit {
   const root = stageHost();
   if (root) {
     root.style.width = `${fit.lw}px`;
-    root.style.height = `${fit.lh}px`;
+    // A hair taller than the screen: the browser rounds the window to whole layout px, and a full-screen dim that ended
+    // there left a thin bright line of board at the bottom (R-PHONE-DIM-EDGE-01). The stage holds every fixed overlay
+    // (styles.css `contain`), so they all reach past the edge with it.
+    root.style.height = `${Math.ceil(fit.lh) + STAGE_OVERHANG_PX}px`;
     root.style.removeProperty('zoom');
     if (side) root.style.transform = sidewaysTransform(fit.lh); else root.style.removeProperty('transform');
   }

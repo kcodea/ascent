@@ -146,8 +146,11 @@ describe('pickLauncherNotes', () => {
     expect(out).toHaveLength(14);
     expect([out[0].date, out[13].date]).toEqual(['2026-11-20', '2026-11-07']);
   });
-  it('the real notes hold every note file', () => {
-    expect(launcherNotes().reduce((sum, d) => sum + d.changes.length, 0)).toBe(PATCH_NOTE_FILES.length);
+  it('the real notes hold every note file of the 14 newest days', () => {
+    const newest = [...new Set(PATCH_NOTE_FILES.map((f) => f.date))].sort().reverse().slice(0, 14);
+    const out = launcherNotes();
+    expect(out.map((d) => d.date)).toEqual(newest);
+    expect(out.reduce((sum, d) => sum + d.changes.length, 0)).toBe(PATCH_NOTE_FILES.filter((f) => newest.includes(f.date)).length);
   });
 });
 

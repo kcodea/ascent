@@ -5,6 +5,7 @@ import {
   pauseReplay, resumeReplay, setReplaySpeed, seekReplayIndex, endReplay,
   replayEffectiveTimes, replayFrameTimes, replayRoundSpan, setReplayCursor, setReplaySounds,
 } from './replayPlayer';
+import { REPLAY_SPEEDS } from './replayRate';
 
 /**
  * REPLAY VIEWER transport — the control bar shown while a recorded run plays back (`replaySession` set).
@@ -38,9 +39,6 @@ function clock(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
-
-/** The speeds worth offering. Halves below 1 (to study a beat), whole numbers above (to clear a slow turn). */
-const SPEEDS = [0.5, 1, 1.5, 2, 3, 5] as const;
 
 export function ReplayOverlay(): JSX.Element | null {
   const s = useGame((st) => st.replaySession);
@@ -199,7 +197,7 @@ export function ReplayOverlay(): JSX.Element | null {
       <span className="replayround">{s.authorName ? `${s.authorName} · ` : ''}{s.ended ? 'Final' : `Round ${s.round}`}</span>
 
       {/* SPEED as a menu, not a slider: a 0.5-step range meant dragging a 90px track to hit one of ten values,
-          and landing on 3× exactly was luck. Six named speeds, one click each. */}
+          and landing on 3× exactly was luck. Named speeds, one click each. */}
       <div className="replayspeed">
         <button
           className="replayspeed-btn pressable"
@@ -212,7 +210,7 @@ export function ReplayOverlay(): JSX.Element | null {
         </button>
         {speedOpen && (
           <div className="replayspeed-menu" role="menu">
-            {SPEEDS.map((sp) => (
+            {REPLAY_SPEEDS.map((sp) => (
               <button
                 key={sp}
                 className={`replayspeed-opt${sp === s.speed ? ' on' : ''}`}

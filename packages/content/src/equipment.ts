@@ -39,10 +39,16 @@ export interface EquipmentDefinition {
   goldenText?: string;
   /** Gold to activate. Cost reductions apply on top; the floor is 0. */
   baseCost: number;
+  /** The printed cost while the held Equipment is the GILDED version. Absent = `baseCost` for both. Read through the one
+   *  helper `equipmentPrintedCost` (`packages/sim/src/equipment.ts`); reductions apply on top of it. */
+  gildedCost?: number;
+  /** Own charges each turn while the held Equipment is the GILDED version. Absent = 1, like the plain one. Tool Belt, Grand
+   *  Architect and extra copies add on top (`equipmentCapacityOf`). */
+  gildedCharges?: number;
   targetMode: EquipmentTargetMode;
   /** A RANDOM second pick (`randomSecond`) may land on the body that granted the Equipment. Default (absent) = the
    *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
-   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). No Equipment sets it today. */
+   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). Set by the Culling Knife (owner 2026-12-21). */
   mayTargetSelf?: true;
   /** An AIM may never land on a body that granted this Equipment: the one exception to R-EQUIP-AIM-03. Only the Leash sets
    *  it (owner 2026-12-15): every Equip minion played adds a charge, so a Houndmaster that Leashed itself and was replayed
@@ -686,13 +692,16 @@ export const CHISEL: EquipmentDefinition = {
 };
 
 /** LOUPE: Lapidary's Equipment. Every PLAIN Ruby in your hand becomes a Special Ruby, each drawn separately on the run
- *  cursor, keeping the strength it had. Gilded (a "become" cannot double): the same, then `bonus` more Special Rubies. */
+ *  cursor, keeping the strength it had. Gilded (a "become" cannot double): the same, then `bonus` more Special Rubies, and it
+ *  costs 1 instead of 2 and has 2 charges each turn (owner 2026-12-17). */
 export const LOUPE: EquipmentDefinition = {
   id: 'loupe',
   name: 'Loupe',
   text: 'The **Rubies** in your hand become **Special Rubies**.',
-  goldenText: 'The **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**.',
+  goldenText: 'The **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**. Can be used **twice** per turn.',
   baseCost: 2,
+  gildedCost: 1, // owner 2026-12-17
+  gildedCharges: 2, // owner 2026-12-17: "give gilded loupe 2 charges too"
   targetMode: 'none',
   effectId: 'equipmentRubiesBecomeSpecial',
   params: { bonus: 0 },
@@ -766,6 +775,9 @@ export const CULLING_KNIFE: EquipmentDefinition = {
   targetNotTribe: 'beast',
   randomSecond: 'friendly',
   randomSecondTribe: 'beast',
+  // The granting Umbra may be the random Beast (owner 2026-12-21: "Umbra can take them"), so the Knife always has
+  // an heir while Umbra stands.
+  mayTargetSelf: true,
   aimPrompt: ['Select a non-Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
   params: { notTribe: 'beast', mult: 1 },

@@ -52,6 +52,13 @@ const queue: AssetQueue = createAssetQueue(6, {
  */
 export const LITE_KEEP_BYTES = 48 * 1024 * 1024;
 const KEEP = createImageKeep<HTMLImageElement>(LITE_ART ? LITE_KEEP_BYTES : Infinity);
+/** The pictures only the title and the menus draw (about 24 MB decoded). */
+const MENU_ART = /homescreen|title-logo|\/backdrops\/|\/menu\/|\/modes\//;
+/** A run has started: a phone stops holding the menus' pictures, which it used to hold to the end of the game
+ *  (R-MOBILE-GAME-MEMORY-01). The title loads them again from the cache. Desktop keeps everything (no pop-in). */
+export function releaseMenuArt(): void {
+  if (LITE_ART) KEEP.drop((url) => MENU_ART.test(url));
+}
 /** Lanes a phone DECODES in: what is on screen and the title chrome. Every other lane only FETCHES on a phone (warms the
  *  HTTP cache, decodes nothing, holds nothing), and the <img> that later shows it decodes it then. */
 const LITE_DECODE_LANES: ReadonlySet<Lane> = new Set<Lane>(['now', 'chrome']);

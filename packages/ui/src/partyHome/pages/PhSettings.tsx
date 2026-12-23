@@ -50,6 +50,7 @@ import { PHONE_DIAG_FLAGS, PHONE_GPU, activeDiagLabel, saveDiagFlags, storedDiag
 import { PhButton, PhPage, PhSelect, PhSlider, PhSwitch, PhTabs } from '../kit';
 import { COSMETIC_TOGGLE_ROWS, setCosmeticShown, showAllCosmetics, useCosmeticVisibility } from '../../cosmetics/cosmeticVisibility';
 import { hoverSoundsOn, setHoverSoundsOn } from '../../audio/hoverSounds';
+import { watchIntro } from '../../introFilm';
 import { setFpsCounterOn, useFpsCounterOn } from '../../FpsCounter';
 import { setBoardTierBadgesOn, useBoardTierBadgesOn } from '../../boardTierBadges';
 import { TIER_BADGE_STYLES, TIER_BADGE_STYLE_LABELS, setTierBadgeStyle, tierBadgePreviewFile, useTierBadgeStyle } from '../../tierBadgeStyle';
@@ -136,6 +137,13 @@ function GameTab() {
         <ToggleRow label="Achievement pop-ups" note="Shows each achievement as you earn it, sliding in from the left." on={achPopupsOn}
           onToggle={() => { setAchievementPopupsOn(!achPopupsOn); sfx.pulse(); }} />
       </Section>
+      {/* R-INTRO-FILM-01. Only on the menus: a game's clock would run on under the film. */}
+      {!inGame && (
+        <Section title="Intro">
+          <ButtonRow label="Intro film" note="Plays the opening film again."
+            button={<PhButton size="s" onClick={() => { sfx.pulse(); watchIntro(); }}>Watch intro</PhButton>} />
+        </Section>
+      )}
       {/* Desktop app only (a browser tab cannot close itself); also shown in dev builds so it can be seen while working in the
           browser, where it does nothing (owner 2026-11-06: "where is this quit button"). */}
       {(inGame || isDesktop() || import.meta.env.DEV) && (
@@ -147,6 +155,11 @@ function GameTab() {
             </PhButton>} />}
         </Section>
       )}
+      {/* Which version a phone is on (owner 2026-12-18: "how do i know what version im on"): the phone's menus have no
+          title footer, where a PC shows it. */}
+      {isPhone() && <Section title="About">
+        <Row label="Version" labelId="phsver" noteId="phsvern"><b className="phs-version">v{__APP_VERSION__}</b></Row>
+      </Section>}
     </>
   );
 }

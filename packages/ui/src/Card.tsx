@@ -2,6 +2,7 @@ import { isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
 import { GoldPlate } from './GoldPlate';
+import { HitMarks, QuestPlate, StepDiamonds } from './StepCounters';
 import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
 import { isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
 import { isFlurryHeld, subscribeFlurryHolds } from './fx/flurryHold';
@@ -26,7 +27,7 @@ import { resolveMech } from './mechIcon';
 import type { GrantedTrigger } from './grantedTriggers';
 import { mechMedallionArtId, mechMedallionArtRotate, mechMedallionArtScale, mechMedallionArtTint, mechMedallionSrc } from './mechMedallion';
 import { epicMedallionSrc, isEpicUnit } from './epicMedallion';
-import { crossedUp, tierOf } from './choreo/statMilestones';
+import { tierOf, wornTier } from './choreo/statMilestones';
 import { fireStatMilestone } from './fx/statMilestone';
 import { useMilestoneBadgeFx } from './fx/milestoneBadgeFx';
 import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
@@ -166,6 +167,7 @@ import { KWFX_BOX, useAuraLive } from './kwfx/kwfx';
 import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
+import { SunArc } from './sunWave/SunArc';
 
 /** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
  *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
@@ -263,8 +265,8 @@ const WHISPER_PLATE_SRC = publicArt(`frames/cardplate-whisper.webp`);
 // the same painted plate (951x1478 master, overlay-checked identical to whisperFrame.png). `cardplate-whisper-*` keeps
 // it off the preload chrome lane ("whisper" is not a live tribe) while Set 4 is disabled.
 const WHISPER_GILDED_PLATE_SRC = publicArt(`frames/cardplate-whisper-gilded.webp`);
+const NO_BAD_PLATES: readonly string[] = [];
 const isTribePlated = (tribe: Tribe | undefined): boolean => !!(tribe && TRIBE_PLATED.has(tribe));
-let cardPlateAvailable = true;
 
 const TRIBE_LABEL: Record<Tribe, string> = {
   beast: 'Beast', dragon: 'Dragon', mech: 'Mech', undead: 'Undead', demon: 'Demon', neutral: 'Neutral', kobold: 'Kobold', dwarf: 'Dwarf',
@@ -459,6 +461,51 @@ export const inspectViewOf = (card: CardView, scopeSkin: string | undefined): Ca
   card.artUrl !== undefined || card.skinArt !== undefined ? card : { ...card, skinArt: scopeSkin ?? '' };
 
 /**
+ * The milestone frame a badge WEARS, and the medallion's flight when it reaches a new one (R-MILESTONE-LOCKIN-01).
+ *
+ * The frame follows the number the player can SEE, not the settled stat: while a roll or an effect still withholds a
+ * buff, the badge keeps its old frame, and it reaches the milestone on the same beat as the number, in every phase. A
+ * jump over several milestones flies once, straight to the last. Each milestone flies once per badge on screen: a stat
+ * that is knocked down and buffed back over the same line mid-fight only swaps its frame.
+ *
+ * It decides in a MICROTASK, after React has settled the commit: a Shop buff first commits its final number and only
+ * then is the hold placed (`Card`'s own layout effect runs after this child's), so deciding in the layout effect would
+ * fly on a number nobody has seen. A microtask still runs before the browser paints.
+ */
+function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, screen, fight }: {
+  popRef: RefObject<HTMLSpanElement>;
+  stat: 'attack' | 'health';
+  uid?: string;
+  cardId: string | null;
+  shown: number;
+  settled: number;
+  text: string;
+  screen: string;
+  fight: boolean;
+}): number {
+  const key = `${uid ?? ''}|${screen}`;
+  const was = useRef({ key, tier: settled, best: settled, text });
+  // A component taken over by another unit (or another screen's card) wears that unit's frame with no ceremony.
+  const worn = uid === undefined || was.current.key !== key ? settled : wornTier(stat, shown, settled, was.current.tier);
+  const now = useRef({ key, worn, text });
+  useLayoutEffect(() => {
+    now.current = { key, worn, text };
+    queueMicrotask(() => {
+      const w = was.current;
+      const n = now.current;
+      if (w.key !== n.key) { was.current = { key: n.key, tier: n.worn, best: n.worn, text: n.text }; return; }
+      const from = { tier: w.tier, text: w.text };
+      const up = n.worn > w.best;
+      was.current = { key: n.key, tier: n.worn, best: Math.max(w.best, n.worn), text: n.text };
+      const badge = popRef.current;
+      if (!up || uid === undefined || !badge || settledQuietly(uid)) return;
+      fireStatMilestone({ cardId, stat, badge, tier: n.worn, from: from.tier, fromText: from.text, speed: fight ? useGame.getState().combatSpeed : 1 });
+    });
+  }, [key, worn, text, popRef, stat, uid, cardId, fight]);
+  return worn;
+}
+
+/**
  * ONE STAT BADGE (plate + number), and the only thing that re-renders while a number rolls (R-PERF-STAT-ROLL-01).
  *
  * A stat change can be WITHHELD from the badge until an effect delivers it (see `fx/statHold.ts`): the cue holds the
@@ -473,9 +520,10 @@ export const inspectViewOf = (card: CardView, scopeSkin: string | undefined): Ca
  * an AUTHORED `react` layer sets `reel` by hand in a def, and a mid-roll frame may overshoot, but it may not print a
  * negative stat.
  */
-const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, screen, popRef }: {
+const StatBadge = memo(function StatBadge({ stat, uid, cardId, value, base, floor, ms, screen, fight, popRef }: {
   stat: 'attack' | 'health';
   uid?: string;
+  cardId: string | null;
   /** The unit's TRUE current value (`card.attack` / `card.health`). */
   value: number;
   base?: number;
@@ -483,7 +531,9 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
   /** Milestone tier of the SETTLED stat (0 = no frame disc). */
   ms: number;
   screen: string;
-  /** Owned by `Card`: the milestone FX and the crossing burst measure this element. */
+  /** In a fight: a milestone plays at the fight's speed. */
+  fight: boolean;
+  /** Owned by `Card`: the milestone FX measures this element. */
   popRef: RefObject<HTMLSpanElement>;
 }) {
   const heldNow = useSyncExternalStore(subscribeStatHolds, () => (uid ? heldFor(uid)?.[stat] ?? 0 : 0), () => 0);
@@ -493,12 +543,13 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
   const text = formatStat(shown);
   // Each badge pops independently, so a buff that only moves attack leaves the health badge alone.
   useBadgePop(popRef, shown, screen, uid);
+  const worn = useWornMilestone({ popRef, stat, uid, cardId, shown, settled: ms, text, screen, fight });
   const short = stat === 'attack' ? 'atk' : 'hp';
   return (
-    <span ref={popRef} data-milestone={ms} className={`badge ${short}${statCls(shown, base, floor)}`}>
-      {ms >= 1 && <span className="msglow" aria-hidden="true" />}
-      {ms >= 1 && <span className="mstint" aria-hidden="true" />}
-      {ms >= 1 && <FadeImg className="msframe" src={msFrameSrc(short, ms)} alt="" aria-hidden="true" />}
+    <span ref={popRef} data-milestone={worn} data-ms-wait={worn < ms ? '' : undefined} className={`badge ${short}${statCls(shown, base, floor)}`}>
+      {worn >= 1 && <span className="msglow" aria-hidden="true" />}
+      {worn >= 1 && <span className="mstint" aria-hidden="true" />}
+      {worn >= 1 && <FadeImg className="msframe" src={msFrameSrc(short, worn)} alt="" aria-hidden="true" />}
       <span className="plate" aria-hidden="true" />
       <span className="value" data-fit={statFit(text)}>{text}</span>
     </span>
@@ -591,9 +642,9 @@ export const Card = memo(function Card({
   battlecry?: boolean;
   /** Electric flash — a Mech being magnetized onto by Combinator's End-of-Turn. */
   electrify?: boolean;
-  /** Battlecry-trigger proc flash: `'flame'` = a Dragon just buffed by Karwind (orange); `'haze'` = Bane
-   *  just enchanted Fodder (purple). On top of the normal buff flash. */
-  karwind?: 'flame' | 'haze' | false;
+  /** Battlecry-trigger proc flash: `'haze'` = Bane just enchanted Fodder (purple). On top of the normal buff flash.
+   *  (Karwind's orange `'flame'` flash is gone: his Dragons play the Dragon tribe buff look, R-TRIBE-BUFF-01, 2026-12-21.) */
+  karwind?: 'haze' | false;
   /** Bloom the CARD FRAME light blue — the watcher's frame surface (CSS fallback when the Pixi `watcher-pulse`
    *  def can't play). A per-fire nonce keyed onto the `.framepulsering` overlay so each fire replays. */
   pulseFrame?: number;
@@ -740,21 +791,7 @@ export const Card = memo(function Card({
     // NO local loop and no failsafe timer. `fx/statHold.ts` owns the clock for every hold no effect claimed
     // — one rAF for the whole board instead of one per card, and it survives this card unmounting mid-roll.
     // Its schedule-aware TTL is what force-delivers a hold nobody finished.
-
-    // Milestone celebration: fire the per-tier def when a badge crosses a fixed value tier UPWARD. Guarded by
-    // the same conditions as the roll above — a real stat change on a uid-bearing (recruit) surface, never on
-    // spawn (prev.uid !== uid returned already) — so it is shop/hand-only for free and combat-ready via Unit.
-    const atkTier = crossedUp('attack', prev.attack, card.attack);
-    const hpTier = crossedUp('health', prev.health, card.health);
-    if (atkTier !== null) {
-      const r = atkPopRef.current?.getBoundingClientRect();
-      if (r) fireStatMilestone(card.cardId, 'attack', atkTier, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    }
-    if (hpTier !== null) {
-      const r = hpPopRef.current?.getBoundingClientRect();
-      if (r) fireStatMilestone(card.cardId, 'health', hpTier, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    }
-  }, [uid, screen, card.attack, card.health, autoRoll, card.cardId]);
+  }, [uid, screen, card.attack, card.health, autoRoll]);
 
   // Milestone tier of each SETTLED stat (0 = below the first threshold → no frame; 1..5 → a frame disc). Drives
   // the badge frame art AND the data-milestone attribute below.
@@ -824,6 +861,8 @@ export const Card = memo(function Card({
   // LIVE counter only. `stepQuest` marks a Quest tally: it has its own completion (the done flare below and the
   // exclamation point over the minion, `questFx.ts`), so the every-N step burst stands down for it.
   const liveStep = card.stepProgress && !card.stepProgress.done ? card.stepProgress : undefined;
+  // A plain count (no pips, tally, Gold plate or text override): it wears one of the three counter looks.
+  const plainStep = !!liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && !liveStep.label;
   const stepCur = liveStep?.current;
   const stepTotal = liveStep?.total;
   const stepQuest = !!card.stepProgress?.quest;
@@ -991,8 +1030,6 @@ export const Card = memo(function Card({
   // exactly like a shop spell card ... the frame, the pill location, everything" (2026-09-25).
   const [sframeOk, setSframeOk] = useState(stdFrameAvailable);
   const [pframeOk, setPframeOk] = useState(spellFrameAvailable);
-  const [plateOk, setPlateOk] = useState(cardPlateAvailable);
-  const usePlate = !!plated && plateOk;
   // Size the rules text from the LIVE text string (values already folded in), never by measuring the DOM.
   const txtBucket = plateTextBucket(shownText);
   const isTaunt = tauntShown;
@@ -1014,7 +1051,6 @@ export const Card = memo(function Card({
   // exclusion existed only because the gem printed `TRIBE_LABEL[card.tribe]`, which reads NEUTRAL for these
   // cards — the gem now prints ALL instead, so the exclusion is obsolete and the label sits where the eye
   // already looks for it.
-  const tribePlated = usePlate && isTribePlated(card.tribe) && !spellLike;
   // A spell's KIND prints where a minion's tribe does (owner ask 2026-10-09): a Ruby is not a Shop Spell, and a
   // Gift (a rune/hero hand-out, never in the shop) is neither. Every other spell — token spells like Ruby Blast
   // and the Triple Reward included — reads Shop Spell. Gift is read off the DEF, like `universalTribe`, so no
@@ -1026,6 +1062,18 @@ export const Card = memo(function Card({
   // The Whisper LOOK is read off the def, like `universalTribe`, so every surface (hand, Compendium, Scene Builder,
   // cast preview) wears the Whisper plate, not only a hand instance that carries `whisperKey`.
   const whisperLook = !!card.whisperKey || isWhisper;
+  // A plate that will not load costs only ITSELF (R-MOBILE-ART-01): an equipped one gives way to the standard plate, and
+  // only a missing standard plate leaves this card bare. It used to switch every plate off for the rest of the session.
+  const [badPlates, setBadPlates] = useState<readonly string[]>(NO_BAD_PLATES);
+  const plateLookCtx = useCardPlateLook();
+  const plateLook = plateLookCtx && !card.golden && !whisperLook && !badPlates.includes(plateLookCtx.plate) ? plateLookCtx : null;
+  const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
+    : card.golden ? GILDED_PLATE_SRC
+    : plateLook ? plateLook.plate
+    : STANDARD_PLATE_SRC;
+  const usePlate = !!plated && !badPlates.includes(plateSrc);
+  // The tribe name goes on the plate's bottom gem (the rule is above).
+  const tribePlated = usePlate && isTribePlated(card.tribe) && !spellLike;
   // A card-minted HAND SPELL (Tower Shield, Clue: `SET3_HAND_SPELLS`) reads as a Shop Spell with the Shop spell medallion,
   // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
   const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
@@ -1047,13 +1095,7 @@ export const Card = memo(function Card({
   // CARD PLATE cosmetic (owner 2026-10-14): the nearest skin scope's equipped plate replaces every standard plate,
   // whatever the tribe ("replace all plates"), and brings its own rules-text darkening. NEVER on a gilded card
   // ("nothing should ever changed for gilded cards") and never on a Whisper, whose plate is its Set 4 identity.
-  const plateLookCtx = useCardPlateLook();
-  const plateLook = plateLookCtx && !card.golden && !whisperLook ? plateLookCtx : null;
   if (plateLook?.frosted) startGlassPlate(); // Simple Glass: bend the board behind the plate (glassPlate.ts); one boolean check after the first card
-  const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
-    : card.golden ? GILDED_PLATE_SRC
-    : plateLook ? plateLook.plate
-    : STANDARD_PLATE_SRC;
   const plateFade = useArtFade(usePlate ? plateSrc : undefined);
   // (BOTH) MARKER (remade 2026-10-22, owner: "it's really sloppy right now"). A card whose Choose One will resolve as
   // BOTH branches wears a glow that traces its OWN silhouette (the plate in hand / Discover / Inspect, the frame in
@@ -1166,7 +1208,7 @@ export const Card = memo(function Card({
             draggable={false}
             ref={plateFade.ref}
             onLoad={plateFade.onLoad}
-            onError={() => { plateFade.onError(); cardPlateAvailable = false; setPlateOk(false); }}
+            onError={() => { plateFade.onError(); setBadPlates((b) => [...b, plateSrc]); }}
           />
           {/* Tribe NAME on the plate's bottom gem — the tribe-plated card's tribe label lives here (no icon)
               instead of in the drawer (owner 2026-07-25). Positioned over the plate's bottom diamond. */}
@@ -1210,7 +1252,21 @@ export const Card = memo(function Card({
           <GoldPlate have={liveStep.current} need={liveStep.total} held={liveStep.goldHeld} name={card.name} />
         </span>
       )}
-      {liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && (
+      {/* THE COUNTER LOOKS (R-TEXT-COUNTER-LOOKS-01): a Quest is the parchment plate, Pummel is hit marks, and every other
+          count is diamonds. In combat the seat is keyed on the value, so each tick replays the fade in (`.ephemeral`);
+          in the Shop the key is stable, so the fill slides. */}
+      {plainStep && liveStep && (
+        <span
+          key={card.stepEphemeral ? `cl${liveStep.current}` : 'cl'}
+          ref={stepCounterRef}
+          className={`stepcounter cseat${card.stepEphemeral ? ' ephemeral' : ''}`}
+        >
+          {liveStep.quest ? <QuestPlate have={liveStep.current} need={liveStep.total} name={card.name} />
+            : liveStep.pummel ? <HitMarks have={liveStep.current} need={liveStep.total} name={card.name} />
+            : <StepDiamonds have={liveStep.current} need={liveStep.total} name={card.name} />}
+        </span>
+      )}
+      {liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && !plainStep && (
         <span
           key={liveStep.label ?? liveStep.current}
           ref={stepCounterRef}
@@ -1222,7 +1278,7 @@ export const Card = memo(function Card({
       )}
       {/* QUEST: the done flare (see `questFlare` above). The same counter element, full, for one short one-shot. */}
       {!liveStep && questFlare !== null && (
-        <span className="stepcounter questdone" aria-hidden="true">{questFlare}/{questFlare}</span>
+        <span className="stepcounter cseat questdone" aria-hidden="true"><QuestPlate have={questFlare} need={questFlare} done /></span>
       )}
       {/* Hover hit-pad — sits ahead of every real element so they all paint over it. (The decorative
           backplate is the only thing before it; that's inert — same z-index 0, but `pointer-events: none`,
@@ -1402,6 +1458,9 @@ export const Card = memo(function Card({
             {/* colour-overlay layer (🖼️ Card Frames tuner) — a tint masked to the frame silhouette, painted OVER
                 the frame img (later sibling, same z); opacity-0 no-op until --fovl-a is set/baked. */}
             <span className="cframe-tint" aria-hidden="true" />
+            {/* SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01): on a combat unit that has been given its Rally. Reads its own slot in
+                the arc store, so it renders nothing (and costs one map lookup) on every other card. */}
+            {uid && onBoard && <SunArc uid={uid} />}
           </>
         )}
         {/* SPELL ARCH frame (regular spells; the Set 4 Whisper keeps its painted arch). */}
@@ -1450,8 +1509,8 @@ export const Card = memo(function Card({
             {/* Stat badges — three nodes each so FX can target them separately (docs/fx-vocabulary.md):
                 the `.badge` wrapper seats the pair, `.plate` is the shape, `.value` is the digit. Plate and
                 value are SIBLINGS, not nested, so the plate can scale without dragging the number. */}
-            <StatBadge stat="attack" uid={uid} value={card.attack} base={card.baseAttack} floor={card.floorAttack} ms={atkMs} screen={screen} popRef={atkPopRef} />
-            <StatBadge stat="health" uid={uid} value={card.health} base={card.baseHealth} floor={card.floorHealth} ms={hpMs} screen={screen} popRef={hpPopRef} />
+            <StatBadge stat="attack" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.attack} base={card.baseAttack} floor={card.floorAttack} ms={atkMs} screen={screen} popRef={atkPopRef} />
+            <StatBadge stat="health" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.health} base={card.baseHealth} floor={card.floorHealth} ms={hpMs} screen={screen} popRef={hpPopRef} />
             {/* mechanic medallion — the card's primary mechanic glyph, eclipsing the arch's base centre. Rendered
                 ONLY when a mechanic resolves: no icon → no gem at all (owner ask 2026-09-22), never an empty circle.
                 Epic units wear the epic badge INSTEAD of a mechanic gem, so suppress the gem for them (owner ask
@@ -1525,18 +1584,6 @@ export const Card = memo(function Card({
           </div>
         )}
       </div>}
-      {/* Karwind — a Dragon just got Karwind's battlecry-triggered buff: flames sweep up the card
-          (on top of the normal green buff flash), marking it as Karwind's doing. */}
-      {karwind === 'flame' && (
-        <span className="karwindflame" aria-hidden="true">
-          <span className="kf-glow" />
-          <span className="kf-tongue" style={{ '--kx': '14%', '--kd': '0.02s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '32%', '--kd': '0.05s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '50%', '--kd': '0s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '68%', '--kd': '0.04s' } as CSSProperties} />
-          <span className="kf-tongue" style={{ '--kx': '86%', '--kd': '0.02s' } as CSSProperties} />
-        </span>
-      )}
       {/* Croupier Cia's Lucky Seat enchant treatment is the authored `cia-hp` FX (fired from
           `useCiaEnchantedFx` when a shop card enchants) — no per-card DOM element here. */}
       {/* Sable's Soulbind — a purple ring hovering ABOVE each bound minion for the turn the bond is live

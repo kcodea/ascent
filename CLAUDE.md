@@ -145,7 +145,7 @@ boundary leaked.
 
 ### Repo skills (`.claude/skills/ascent-*`)
 
-Six skills carry the depth this file deliberately leaves out — they load only when the work matches, so this
+Seven skills carry the depth this file deliberately leaves out — they load only when the work matches, so this
 file stays short:
 
 - **`ascent-gameplay`** — effects, keywords, hero powers, reducer/simulator paths, and especially **effect
@@ -155,6 +155,7 @@ file stays short:
 - **`ascent-locations`** — the gate reveal, living hero select, hero ripple, parchments, quick Compendium and Good Luck;
   how to add a location ([`docs/locations.md`](docs/locations.md)).
 - **`ascent-choreography`** — beats, the Choreographer, Pixi FX, and consequence timing.
+- **`ascent-fx-concepts`** — moving concept sheets for a new effect (4 or 5 playable ideas to pick from), before it is built.
 - **`ascent-gift-aether`** — gifting a player Aether: ask the owner what it is for, then write the one
   `aether_gift(...)` line for the Supabase SQL Editor (the player sees the reason in a pop-up on next login).
 

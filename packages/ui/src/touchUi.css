@@ -134,7 +134,7 @@ html[data-touch-ui][data-touch-small] .inspect-card .card.plated .plate-tribe { 
    card when selecting it larger and the text larger"). */
 html[data-touch-ui][data-touch-small] .lobbyscout.lrv-scout { --lfont: calc(var(--lu) * var(--lby-font, 0.9) * 1.3 * 2.1); --c: calc(var(--lu) * 1.3 * 2.1); width: calc(825 * var(--lu)); max-height: calc(96 * var(--vh, 1vh)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
 /* The card cost coin and its number, 30% larger round its own centre (owner 2026-12-16). */
-html[data-touch-ui][data-touch-small] .card .cost { scale: 1.3; }
+html[data-touch-ui][data-touch-small] .card .cost { scale: calc(1.3 * var(--row-card-k, 1)); }
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer) .disc-panel { scale: var(--touch-card); }
 /* The banner keeps its own size (it is already big): the height goes to the cards, where the text is. */
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer):not(.forge-ov) .disc-panel .disc-ornate { zoom: calc(1.1 / var(--touch-card)); }
@@ -227,12 +227,13 @@ html[data-touch-ui][data-phone-gpu] .hsc-flash { animation-fill-mode: backwards;
 html[data-touch-ui][data-phone-gpu] :is(.hsc-plate, .hsc-name, .hsc-power, .hsc-start) { opacity: 1; animation-fill-mode: backwards; }
 html[data-touch-ui][data-phone-gpu][data-launch-covered] .heroselect { visibility: hidden; }
 
-/* THE PACK SHOP'S DOOR on phones (2026-10-23): one flattened picture instead of the CSS layers, with the title in front of it.
-   The game's own trip back to the Shop has the full layers everywhere (Recruit.tsx `VISTA_HELD`, owner 2026-12-16). */
-html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-layer:not(.wipevista-flat) { display: none; }
-html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-flat { display: block; }
-html[data-touch-ui][data-phone-gpu] .shoptrip.on .wipevista-doorwrap { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
-html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-dive-title { z-index: 1; }
+/* THE TRIP THROUGH THE SHOP'S DOOR on phones: one flattened picture instead of the layers, with the title in front of it,
+   for the pack shop and for the game's own trip back (R-MOBILE-GAME-MEMORY-01: the five full-screen layers, there for one
+   release, were the largest memory spike of every round). */
+html[data-touch-ui][data-phone-gpu] .wipevista .wipevista-layer:not(.wipevista-flat) { display: none; }
+html[data-touch-ui][data-phone-gpu] .wipevista .wipevista-flat { display: block; }
+html[data-touch-ui][data-phone-gpu] .wipevista.on .wipevista-doorwrap { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
+html[data-touch-ui][data-phone-gpu] .wipevista .wipevista-dive-title { z-index: 1; }
 
 /* ── Phones: the desktop game, zoomed, every HUD piece in its housing (owner 2026-10-23/24, R-PHONE-ZOOM-01: "all of the ui
    elements are out of their housing areas ... fix those to their spots"). stage.ts zooms a run as far as the HOUSED span
@@ -382,7 +383,7 @@ html[data-touch-ui][data-phone-zoom] .fr-details-toggle { padding: calc(14 * var
 /* Zoomed phone: the build label is on the title only (in a game it crowds the rail's corner). */
 html[data-touch-ui][data-phone-zoom] .version { display: none; }
 /* Zoomed phone: minions a little larger in their rows, still inside the felt with the desktop gaps. */
-html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='warband']) { --cw: calc(var(--ch-base) * var(--card-scale, 0.81) * 0.752 * 1.06); --ccw: calc(var(--cw) * 0.85); --gap-tighten: 0.3; }
+html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='warband']) { --cw: calc(var(--ch-base) * var(--card-scale, 0.81) * 0.752 * 1.06 * var(--row-card-k)); --ccw: calc(var(--cw) * 0.85); --gap-tighten: 0.3; }
 /* Zoomed phone: the lobby rail's names and Health a size up. */
 html[data-touch-ui][data-phone-zoom] .lobbyrail { --lby-name-size: 2.05; --lby-hp-size: 1.9; }
 
@@ -425,13 +426,15 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov { -
 /* …and its rune cards read on a phone (a blind critic 2026-10-24: the rules text must read at least at the Shop's
    Tier / Freeze label size): wider cards with less gap fill the frame's interior, the square art is cropped to a band
    around the emblem, and the name and rules text grow into the room that frees. */
-html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-cards { --rfl-card-scale: 1.56; --rfl-card-gap: 12; margin-top: calc(26 * var(--u)); }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard { --rc-art-h: calc(var(--cw) * 0.6); --runecard-text-scale: 2.1; min-height: calc(var(--cw) * 1.5); padding: 0 10px 14px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-cards { --rfl-card-scale: 1.94; --rfl-card-gap: 14; margin-top: calc(26 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard { --rc-art-h: calc(var(--cw) * 0.48); --runecard-text-scale: 2.45; min-height: calc(var(--cw) * 1.2); padding: 0 10px 14px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-window { height: calc(var(--rc-art-h) - 20px); }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-txt { line-height: 1.18; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-divider { margin-top: 4px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-body { margin-top: 6px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-actions { margin-top: calc(14 * var(--u)); }
+/* Owner 2026-12-18: "the runeforge sizing is still off": the cards use the width the screen has, and Re-roll is a button a thumb can hit. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-reroll { zoom: 1.7; }
 /* The scale above shrinks the overlay's own box, so its scrim would stop short of the screen edges. On a zoomed phone the
    scrim moves to a pseudo layer that overhangs every edge (and still takes the taps), and the illustrated frame to a
    second layer of one fixed height (1000) about the overlay's centre (the same frame-to-card proportion on every phone), so the frame keeps its desktop composition while everything behind is dimmed
@@ -670,3 +673,39 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .statcell.time .gclock-co
 html[data-touch-ui][data-touch-small][data-phone-zoom] .combatround { font-size: calc(45 * var(--u)); translate: 15.5px 60px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem .sumgem-tip { left: 88%; bottom: auto; top: 50%; translate: 0 -78%; transform: translateX(-12px); font-size: calc(24 * var(--u)); padding: calc(5 * var(--u)) calc(20 * var(--u)); border-radius: 999px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem.ready .sumgem-tip { transform: none; }
+
+/* ── A LATE BOARD STANDS STILL ON A PHONE (R-PHONE-LATE-ROUND-01, owner 2026-12-18: "we are still getting major slowdowns by the end of a match (if we
+   need to cut effects, or limit how many effects can occur at once ... lets do that)"). Every endless animation is its own graphics layer,
+   and the keyword looks have many per minion (Rise 28, Execute 18, Flurry 7): a board with six of them ran 154 loops on 212 layers, so a
+   game got heavier with every keyword. A phone draws the same looks as still pictures. One-shot moments and the hero power's ready call still play. */
+html[data-touch-ui][data-phone-gpu] .card.compact.reborncard .reborn-wisps { display: none; }
+html[data-touch-ui][data-phone-gpu] .card.compact.reborncard .reborn-dome { animation: none; will-change: auto; mix-blend-mode: normal; opacity: 0.42; }
+html[data-touch-ui][data-phone-gpu] .card.compact.flurrycard :is(.fl-breathe, .fl-ring-wrap, .fl-ring) { animation: none; will-change: auto; }
+html[data-touch-ui][data-phone-gpu] .card.compact.venomcard :is(.ex-breathe, .ex-smoke, .ex-arcwrap, .ex-arc) { animation: none; will-change: auto; mix-blend-mode: normal; }
+html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-blob { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)) scale(var(--ex-sc1)); opacity: var(--ex-a1); }
+html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-glint { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(var(--ex-rot)) translateY(var(--ex-r)); opacity: var(--ex-ga); }
+html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-shard { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(calc(var(--ex-rot) + var(--ex-sweep) / 2)) translateY(calc(var(--ex-r) + var(--ex-out) / 2)); opacity: var(--ex-sa); }
+html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-shardbody { animation: none; will-change: auto; transform: translate(-50%, -50%) rotate(45deg) scale(0.8); }
+html[data-touch-ui][data-phone-gpu] .card.compact.venomcard .ex-shardtail { animation: none; will-change: auto; transform: translate(-50%, -100%) scale(0.8); }
+html[data-touch-ui][data-phone-gpu] .card.compact.dscard .wardglass { animation: none; will-change: auto; }
+html[data-touch-ui][data-phone-gpu] .card.compact :is(.rebirth-crown .rbc-glow::before, .rebirth-crown .rbc-ember, .rebirth-veil .rbv) { animation: none; will-change: auto; }
+html[data-touch-ui][data-phone-gpu] :is(.tvbwrap .tvb-pipglow, .etbwrap .etb-sheen-bar, .rfb-sheen-bar) { animation: none; will-change: auto; }
+
+/* ── THE ACHIEVEMENT POP-UP CLEAR OF THE CAMERA (owner 2026-12-18: "achievement pop ups are showing too far left of the screen"). The desktop tab grows
+   out of the screen's left edge, which on a phone is under the camera cut-out. Here it is a whole plate, inside the safe edge, at a size to read. */
+html[data-touch-ui][data-phone-zoom] .achtoast { left: calc(var(--safe-l, 0px) + 18px); top: 5%; width: auto; max-width: calc(560 * var(--u));
+  padding: calc(14 * var(--u)) calc(28 * var(--u)) calc(16 * var(--u)); border-left: 2px solid rgba(196, 160, 92, 0.55); border-radius: calc(16 * var(--u)); }
+html[data-touch-ui][data-phone-zoom] .achtoast .achtoast-eyebrow { font-size: calc(19 * var(--u)); }
+html[data-touch-ui][data-phone-zoom] .achtoast .achtoast-name { font-size: calc(36 * var(--u)); }
+html[data-touch-ui][data-phone-zoom] .achtoast .achtoast-xp { font-size: calc(27 * var(--u)); }
+html[data-touch-ui][data-phone-zoom] .achtoast .achtoast-title { font-size: calc(24 * var(--u)); }
+
+/* ── AUTO ADVANCE (R-PHONE-AUTO-ADVANCE-01, AutoAdvance.tsx): the switch under the combat diamond, on the diamond's own seat. */
+html[data-touch-ui] .autoadv { position: fixed; z-index: 41; display: flex; align-items: center; gap: calc(10 * var(--u)); min-height: calc(64 * var(--u)); padding: 0 calc(20 * var(--u));
+  left: calc(var(--bar-x) + 0.81 * var(--gw) + var(--etb-x, 10px) * var(--scale)); top: calc(var(--bar-y) + 0.45 * var(--gh) + var(--etb-y, -23px) * var(--scale) + 128 * var(--u)); transform: translate(-50%, -50%);
+  translate: calc((var(--board-grow, 1.05) - 1) * (0.31 * var(--gw) + (var(--etb-x, 10px) - var(--board-x, 0px)) * var(--scale))) calc((var(--board-grow, 1.05) - 1) * (-0.05 * var(--gh) + (var(--etb-y, -23px) - var(--board-y, 5px)) * var(--scale)));
+  border: 2px solid rgba(196, 160, 92, 0.7); border-radius: 999px; background: #0d1a38; color: #dfe7ff; font-family: var(--font-ui); font-weight: 700; font-size: calc(25 * var(--u)); white-space: nowrap; }
+html[data-touch-ui] .autoadv b { color: #8f9dc4; font-weight: 800; }
+html[data-touch-ui] .autoadv.on { border-color: #f0c869; background: #1b2f63; }
+html[data-touch-ui] .autoadv.on b { color: #ffd76a; }
+html[data-touch-ui] .autoadv:active { filter: brightness(0.85); }

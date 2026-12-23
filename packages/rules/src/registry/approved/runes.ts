@@ -2173,12 +2173,16 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner follow-up 2026-10-03 (gate)', quote: 'if either tribe is in a set it should be offered. categorize it as a dragon and/or spirit rune' },
       { kind: 'owner-chat', ref: 'Owner follow-up 2026-10-03 (pool, name)', quote: 'Epic. Rune of Drakko' },
       { kind: 'owner-chat', ref: 'Owner rework 2026-10-03', quote: "for drakko - it SHOULD triple with regular drakkos. sorry, reword the rune a bit. It should be Get a Drakko. Drakko is a Dragon/Spirit this game. this makes all drakkos in shop and everywhere a dragon/spirit. it isnt a new minion, it's just a drakko that has new types." },
-      { kind: 'code', ref: 'packages/sim/src/state.ts RunState.cardTribes; packages/sim/src/recruit.ts defIsTribe / hasRunTribe / syncRunTribes; packages/core/src/combat/minion.ts foldTribes' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts RunState.cardTribes; packages/sim/src/recruit.ts defIsTribe / hasRunTribe / syncRunTribes; packages/core/src/combat/minion.ts foldTribes; packages/ui/src/Recruit.tsx shopView and packages/ui/src/instView.ts (the Auras a card shows)' },
+      { kind: 'owner-chat', ref: 'Owner ask 2026-12-21', quote: 'fix the Rune of Drakko buy aura display too' },
     ],
     contentIds: ['rune_drakko', 'drummer'],
     cardText: 'Get a **Drakko**. **Drakko** is a **Dragon** and a **Spirit** this game.',
-    currentBehaviour: 'Conforms (built with the rune, 2026-10-03).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeDrakko.test.ts'], lastVerifiedAt: '2026-10-03' },
+    currentBehaviour:
+      'Conforms (built with the rune, 2026-10-03). Until 2026-12-21 the Shop card, and the Undead Aura shown on the board and '
+      + 'in hand, did not read a type the run gave a card, so its Auras were paid and not shown. No player could meet it: the rune gives '
+      + 'Dragon and Spirit, which have no buy Aura (Undead and Beast do).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeDrakko.test.ts', 'packages/ui/src/goldenOfferStats.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-RUNESLOT-02',
@@ -3526,7 +3530,7 @@ export const RUNES_RULES: GameRule[] = [
   {
     id: 'R-SHOPMADNESS-REALTIME-01',
     title: 'Shop Madness refills show in real time: each eat, its stat climb and its refill play one after another',
-    statement: 'With Shop Madness, every removal from the Shop is shown as it happens. At End of Turn (Hydraskus: every Demon eats) each bite is its own full beat, never sped up as a repeat chain: the meal is pulled from the slot it sat in into its eater, the stats of that eater climb on that beat, and the fresh minion (with the +3/+3) then appears in that same slot, before the next Demon bites. The slot stays held while its refill is on the way, so the row never closes and reopens, and the next Demon always eats a minion that is on screen. The End-of-Turn batch carries this as `fodderEaten` (with `offerUid`) and `shopChanged: refilled` (with `replaces`, on the `consume.refill` marker); the projection shows each refill in the slot of the minion it replaced. Mid-Shop eats (a Shout) hold the eaten slot until the meal has gone, then the refill appears there; a bought minion is replaced in its slot in the same commit. Presentation only: the resolved state is identical.',
+    statement: 'With Shop Madness, every removal from the Shop is shown as it happens. At End of Turn (Hydraskus: every Demon eats) each bite is its own full beat, never sped up as a repeat chain: the meal streams from the slot it sat in into its eater (R-FX-CONSUME-SHARDS-01), the stats of that eater climb on that beat, and the fresh minion (with the +3/+3) then appears in that same slot, before the next Demon bites. The slot stays held while its refill is on the way, so the row never closes and reopens, and the next Demon always eats a minion that is on screen. The End-of-Turn batch carries this as `fodderEaten` (with `offerUid`) and `shopChanged: refilled` (with `replaces`, on the `consume.refill` marker); the projection shows each refill in the slot of the minion it replaced. Mid-Shop eats (a Shout) hold the eaten slot until the meal has gone, then the refill appears there; a bought minion is replaced in its slot in the same commit. Presentation only: the resolved state is identical.',
     domain: 'runes',
     status: 'approved',
     evidence: [

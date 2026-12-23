@@ -2241,4 +2241,29 @@ export const TRIGGERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-15 (feat/balance-1215-neutrals). Before, Steward of Spells pushed its copy straight into the hand; Gangplank then fired from the end-of-action hand check, after the fight was built, with no beat. Found by the beat conservation sweep when a tier change moved its random path.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/gainCardEndOfTurn.test.ts', 'packages/sim/src/docbot/beatConservation.test.ts'], lastVerifiedAt: '2026-12-15' },
   },
+  {
+    id: 'R-FX-CONSUME-SHARDS-01',
+    title: 'A Consume shatters the meal and streams it into the eater, and the stats go up as the last of it lands',
+    statement:
+      'Every Consume, whatever is eaten (a Shop minion or a Fodder), whoever eats it and whenever it happens (mid-Shop or at '
+      + 'End of Turn), plays the same effect. The eater casts it from where it stands: it gathers a ball of energy, rears back '
+      + 'and lurches forward, and as the energy goes off the meal shatters. The shards crumble quickly into mist, the mist hangs '
+      + 'for a moment, then all of it is drawn into the eater. The Attack and Health gain shows as the last of it lands (710 ms), '
+      + 'never before. The meal stays visible in its slot until it shatters, and the Shop row closes, or a refill arrives, only '
+      + 'once the mist has left the slot (620 ms). An eater with several meals at one moment takes one hit for all of them; '
+      + 'several eaters at one moment play together with one sound. A second Consume never cuts the first one short. At End of '
+      + 'Turn each bite lands before the next beat starts. Demons play it in purple; the Starform eating a Shop minion plays it '
+      + 'in starlight blue. The sound is the approved mix of eight existing clips, unchanged.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (the Consume effect page: Shard Stream, Energy core)', quote: 'Build it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (which build up)', quote: 'lets do energy core' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (the sound)', quote: 'i want the sound from the artifact exactly as is!' },
+      { kind: 'code', ref: 'packages/ui/src/shardStream/ (shardTiming.ts, shardDraw.ts, cardCut.ts, shardFx.ts); packages/ui/src/sfx.ts CONSUME_MIX; packages/ui/src/Recruit.tsx playFodderEat / holdFodderGains / heldConsume / eotEating; packages/ui/src/choreographer/compileTimeline.ts placeConsequences' },
+    ],
+    contentIds: ['dm_hydraskus', 'cupcakes'],
+    currentBehaviour: 'Conforms as of 2026-12-18. PARTIAL by choice: a minion that consumes or collapses the STARFORM itself keeps its own authored pull (`starform-pull`) and the old gulp, since no card shatters there. Phones and very large meals draw fewer sparks and less mist. With reduced motion the cards do not move; the pictures and the timing are the same.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shardStream/shard.test.ts', 'packages/ui/src/choreographer/shopMadnessBeats.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
 ];

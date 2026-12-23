@@ -49,12 +49,23 @@ export interface LungeCtx {
   /** A RALLY fired as this unit attacks → hold this many ms at the top of the wind-up (a brief pause before
    *  the strike) and fire `onRallyPulse` at its start, so the yellow trigger pulse reads before the swing. */
   rallyPauseMs?: number;
-  /** Fired at the wind-up pause (see `rallyPauseMs`) — the caller flashes the attacker's yellow Rally pulse. */
-  onRallyPulse?: () => void;
+  /** Fired at the wind-up pause (see `rallyPauseMs`) — the caller flashes the attacker's yellow Rally pulse. It is told how
+   *  long the pause is in real ms, so an effect can be fitted to the beat that follows it (Gasket's roar). */
+  onRallyPulse?: (holdMs: number) => void;
   /** Fired at the wind-up pause AFTER `onRallyPulse` — the caller launches this attack's absorbed buff-other
    *  tendrils (on-attack / Rally buffers), so the sequence reads pulse → tendril → lunge. Its presence (like a
    *  rally) triggers the wind-up hold, so the tendril has time to land before the strike. */
   onWindupBuffs?: () => void;
+  /**
+   * SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01, owner 2026-12-18: *"Have the attack start then the rally animation go
+   * off, not the animation before the attack"*). Fired `spreadAtMs` into the wind-up, WHILE the attacker pulls back: the
+   * caller starts the wave there (its sun forms first, so it fires a little before the Rally itself). Nothing waits on
+   * it: the swing only holds at the top of the wind-up when the strike would otherwise connect before `spreadGateMs`
+   * after this call (the first Beast lit + 150 ms, the concept's contact rule). Only the spreading Rally sets these.
+   */
+  onSpreadLaunch?: () => void;
+  spreadAtMs?: number;
+  spreadGateMs?: number;
   /** Fired at the CONTACT GSAP position — the caller shatters any Ward this exchange consumed (attacker/defender)
    *  so the gold break reads AT the clash, not on a fixed start-relative delay that drifts off the hit (which
    *  left the bubble lingering disjointed from the unit mid-recoil). Rides the (speed-scaled) lunge timeline. */
@@ -79,7 +90,26 @@ export interface LungeCtx {
   /** Fired as the attacker SETTLES home — partway into the elastic settle, once the card is visibly back in its
    *  slot (the immune shield dissipates here: "that dissipates when they settle"). Absent = nothing at settle. */
   onSettle?: () => void;
+  /**
+   * DECOY (R-DECOY-01, the "Warm Outline" concept the owner picked 2026-12-19): this swing was aimed at another minion and
+   * a Decoy stepped in. The wind-up leans back away from that FIRST target (`aimFrom`, the layout vector to it and the
+   * tilt it would have led with) and, between `DECOY_TURN_MS` into the wind-up, the card turns onto the Decoy
+   * (`aimTurnDeg`, the concept's face angle x 1.25 on an ease-back); it then holds `aimHoldMs` at the top before the
+   * strike drives at the Decoy (`dx`/`dy`, `strike`). `onAimTurn` fires as the turn starts (the Decoy's outline warms).
+   */
+  aimFrom?: { dx: number; dy: number; tilt: number };
+  aimTurnDeg?: number;
+  aimHoldMs?: number;
+  onAimTurn?: () => void;
+  /** Called once the timeline is built, with where its RELEASE (the strike drive starts) and CONTACT sit on it, in
+   *  timeline seconds. The Charge flare (`chargeDecoy/`) rides these marks and adds its card squash to the timeline. */
+  onTimeline?: (tl: ReturnType<typeof gsap.timeline>, marks: { releaseS: number; contactS: number }) => void;
 }
+
+/** DECOY: where the wind-up turns onto the Decoy, ms into a 540 ms wind-up (the concept's `ra`); scaled to the live one. */
+export const DECOY_TURN_MS: readonly [number, number] = [320, 500];
+/** DECOY: the concept's `eBack`: 0 at 0, a small overshoot, 1 at 1. */
+const easeBack = (x: number): number => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
 
 /** How far into the elastic settle `onSettle` fires (fraction of `settleDur`): the elastic curve has the card home
  *  well before its last wobble, so the shield lets go as it lands rather than after the tail has died out. */
@@ -134,7 +164,8 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   const onContact = once(ctx.onContact);
   const onImpact = once(ctx.onImpact);
   const onImpactAuras = once(ctx.onImpactAuras);
-  const onRallyPulse = once(ctx.onRallyPulse);
+  const rallyPulse = ctx.onRallyPulse;
+  const onRallyPulse = once(rallyPulse ? () => rallyPulse(rallyPauseMs / (speed > 0 ? speed : 1)) : undefined);
   const onWindupBuffs = once(ctx.onWindupBuffs);
   const onWindupHeld = once(ctx.onWindupHeld);
   const onWindupStart = once(ctx.onWindupStart);
@@ -157,8 +188,17 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   // A Rally OR absorbed wind-up buffs (on-attack/Rally buff-others) hold the wound-up pose briefly, so the
   // yellow pulse + the buff tendril read before the strike (sequence: pulse → tendril → lunge).
   const windupPauseS = (onRallyPulse || onWindupBuffs) ? rallyPauseMs / 1000 : 0;
+  // The Solar Wave's launch (see `onSpreadLaunch`), inside the wind-up, and the hold its contact rule needs, if any.
+  const onSpreadLaunch = once(ctx.onSpreadLaunch);
+  const spreadAtS = onSpreadLaunch ? Math.min(c.windupDur, Math.max(0, ctx.spreadAtMs ?? 0) / 1000) : 0;
+  const spreadHoldS = onSpreadLaunch
+    ? Math.max(0, spreadAtS + Math.max(0, ctx.spreadGateMs ?? 0) / 1000 - (c.windupDur + windupPauseS + strikeDur - c.smackLead))
+    : 0;
   let trailLast = { x: cx0, y: cy0 };
-  const trailCutoff = c.windupDur + windupPauseS + strikeDur;
+  // DECOY: the extra hold at the top of a re-aimed wind-up (0 for every other swing).
+  const aimFrom = ctx.aimFrom;
+  const aimHoldS = aimFrom ? Math.max(0, ctx.aimHoldMs ?? 0) / 1000 : 0;
+  const trailCutoff = c.windupDur + windupPauseS + spreadHoldS + aimHoldS + strikeDur;
   gsap.killTweensOf(attacker); // a re-attacker (Windfury / Gnasher swinging again) restarts clean
   gsap.set(attacker, { zIndex: 12 }); // ride above its neighbours for the duration
   // SUSPEND the `.unit` CSS `transition: transform 0.16s` while GSAP owns this element (probe finding
@@ -189,12 +229,33 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   });
   liveLunges.add(tl);
   if (onWindupStart) tl.call(onWindupStart, undefined, 0); // the wind-up's first frame (the immune shield forms)
-  tl.to(attacker, { x: -dx * c.windupDepth, y: -dy * c.windupDepth, rotation: leadTilt, scale: c.windupScale, duration: c.windupDur, ease: 'power1.out' }); // wind up, tilt to lead a corner
+  if (aimFrom) {
+    // DECOY: lean back away from the FIRST target, then turn onto the Decoy (the same power1.out wind-up, sampled).
+    const W = c.windupDur;
+    const t0 = (W * DECOY_TURN_MS[0]) / 540, t1 = (W * DECOY_TURN_MS[1]) / 540;
+    const turn = ctx.aimTurnDeg ?? 0;
+    const proxy = { u: 0 };
+    tl.to(proxy, { u: 1, duration: W, ease: 'none', onUpdate: () => {
+      const tt = proxy.u * W;
+      const g = 1 - (1 - proxy.u) * (1 - proxy.u);
+      const k = easeBack(Math.min(1, Math.max(0, (tt - t0) / (t1 - t0))));
+      gsap.set(attacker, { x: -aimFrom.dx * c.windupDepth * g, y: -aimFrom.dy * c.windupDepth * g, rotation: aimFrom.tilt * g + turn * k, scale: 1 + (c.windupScale - 1) * g });
+    } });
+    const onAimTurn = once(ctx.onAimTurn);
+    if (onAimTurn) tl.call(onAimTurn, undefined, t0);
+  } else {
+    tl.to(attacker, { x: -dx * c.windupDepth, y: -dy * c.windupDepth, rotation: leadTilt, scale: c.windupScale, duration: c.windupDur, ease: 'power1.out' }); // wind up, tilt to lead a corner
+  }
   if (windupPauseS > 0) {
     if (onRallyPulse) tl.call(onRallyPulse);   // fire the yellow Rally pulse at the top of the wind-up (rally only)…
     if (onWindupBuffs) tl.call(onWindupBuffs);  // …then launch the buff tendrils (pulse → tendril order)…
     tl.to({}, { duration: windupPauseS });      // …then hold the wound-up pose so they read before the strike
   }
+  // The Solar Wave goes off as the attacker pulls back (an absolute spot inside the wind-up), and the pose holds only
+  // as long as its first Beast needs to light before the strike connects.
+  if (onSpreadLaunch) tl.call(onSpreadLaunch, undefined, spreadAtS);
+  if (spreadHoldS > 0) tl.to({}, { duration: spreadHoldS });
+  if (aimHoldS > 0) tl.to({}, { duration: aimHoldS }); // DECOY: the turned pose holds before the strike
   // HELD WINDUP (Echohorn's forced Fel Spikes spray): PARK at the top of the wind-up. The pause callback advances
   // the beat, so the whole spray (rally pulses + spike volleys + deaths) plays while the attacker holds this
   // pulled-back pose; the caller resumes this timeline when the attacker's own strike finally lands (or kills it
@@ -224,13 +285,14 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   // The impact (smack/FX/recoil) fires at contact + its offset — an ABSOLUTE timeline position so a negative
   // offset lands EARLIER than contact (the smack-lead), clamped to ≥ 0 (can't precede the timeline). It rides
   // this (speed-timeScaled) timeline, so the smack stays killed/seekable with the lunge and scales with speed.
-  const contactAt = c.windupDur + windupPauseS + strikeDur - c.smackLead;
+  const contactAt = c.windupDur + windupPauseS + spreadHoldS + aimHoldS + strikeDur - c.smackLead;
   if (onImpact) {
     tl.add(onImpact, Math.max(0, contactAt + hitStopS + impactOffsetMs / 1000)); // waits out the hit-stop
   }
   // The Ward shatter for this exchange fires AT contact (offset 0) so the gold break lands with the smack — the
   // bubble tracks the lunge until here, then pops at the hit instead of drifting off mid-recoil.
   if (onImpactAuras) tl.add(onImpactAuras, Math.max(0, contactAt));
+  ctx.onTimeline?.(tl, { releaseS: c.windupDur + windupPauseS + spreadHoldS + aimHoldS, contactS: contactAt });
   tl.timeScale(speed);
   return tl;
 }

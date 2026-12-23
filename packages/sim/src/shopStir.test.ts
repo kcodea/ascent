@@ -3,8 +3,8 @@
  * minions stats, naming the giver, the minions that got it and exactly what each got. An Equipment and a Ruby leave none.
  */
 import { describe, expect, it } from 'vitest';
-import { CARD_INDEX } from '@game/content';
-import { createRun, reduce, type Action, type BoardCard, type RunState, type ShopCard } from './index';
+import { CARD_INDEX, RUNE_INDEX } from '@game/content';
+import { createRun, reduce, reduceWithPresentation, type Action, type BoardCard, type RunState, type ShopCard } from './index';
 import { offerBuyStats } from './recruit';
 
 const unit = (uid: string, cardId: string, golden = false): BoardCard => {
@@ -72,6 +72,25 @@ describe('a rune gives it (owner 2026-12-23)', () => {
     expect(stirs(sold)).toMatchObject([{ kind: 'rune', runeId: 'rune_collections', all: true }]);
     const ale = act(at({ hand: [unit('sp', 'wo_attack')], board: [unit('b', 'dm_butcher')], ownedRunes: ['rune_drunk_shopkeeper'], questFlags: { runeDrunkShopkeeper: true } as never }), { type: 'play', uid: 'sp', targetUid: 'b' } as Action);
     expect(stirs(ale).filter((r) => r.kind === 'rune')).toMatchObject([{ runeId: 'rune_drunk_shopkeeper', all: true }]);
+  });
+  const buy = (id: string, x: Partial<RunState> = {}): RunState => act(at({ runeforgeOffer: [id], runeforgeDiscounts: [RUNE_INDEX[id]!.cost], freeRolls: 0, ...x } as Partial<RunState>), { type: 'buyRune', index: 0 } as Action);
+  it('Wheel and Shop Madness: the pick itself (R-RUNE-SHOP-MIST-01)', () => {
+    expect(stirs(buy('rune_wheel'))).toMatchObject([{ kind: 'rune', runeId: 'rune_wheel', all: true }]);
+    expect(stirs(buy('rune_shop_madness')).filter((r) => r.kind === 'rune')).toMatchObject([{ runeId: 'rune_shop_madness', all: true }]);
+  });
+  it('Liquidation and the Aftermarket: the right-most minion takes what the sold one gave; Embers: a refresh', () => {
+    for (const id of ['rune_liquidation', 'rune_aftermarket']) {
+      const held = buy(id, { board: [unit('b', 'dm_butcher')] }), n = act({ ...held, shop: shopOf(3) }, { type: 'sell', uid: 'b' });
+      expect(stirs(n), id).toMatchObject([{ kind: 'rune', runeId: id, all: false, hits: [{ uid: 's3' }] }]);
+    }
+    const rolled = reduce({ ...buy('rune_embers'), embers: 40, shop: shopOf(3) }, { type: 'roll' });
+    expect(stirs(rolled)).toMatchObject([{ kind: 'rune', runeId: 'rune_embers', hits: [{ attack: 0 }] }]);
+    expect(rolled.shop.some((o) => o.uid === stirs(rolled)[0]!.hits[0]!.uid)).toBe(true);
+  });
+  it('End of Turn: the Shop change says which rune gave how much of it', () => {
+    const defiler = Object.values(CARD_INDEX).find((c) => c.name === 'Soul Defiler')!.id;
+    const s = at({ setId: 'set2', board: [unit('d', defiler)], ...threshold('rune_infernal_ink', { meter: 'spellCast', per: 1, buff: { target: 'shop', attack: 1, health: 1 } }) });
+    expect(JSON.stringify(reduceWithPresentation(s, { type: 'faceOmen' } as Action, true).batch)).toContain('"runes":[{"id":"rune_infernal_ink","attack":1,"health":1}]');
   });
   it('a rune that gives the Shop nothing leaves none', () => {
     const n = act(at({ hand: [unit('b', 'dm_butcher')], ...threshold('rune_x', { meter: 'shout', per: 1, buff: { target: 'spells', attack: 1, health: 1 } }) }), { type: 'play', uid: 'b', toIndex: 0 });

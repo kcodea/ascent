@@ -8,7 +8,7 @@ import { buildStir, drawStir, giverPose, RY, struckPose } from './stirDraw';
 import { frameShape } from './frameShape';
 import { playStir } from './stirFx';
 import { stirLevel, shopStirMix } from './stirMix';
-import { eotStirOf, holdStirs, planStirs, stirsCover, type StirRecord } from './stirShop';
+import { eotStirsOf, holdStirs, planStirs, stirsCover, type StirRecord } from './stirShop';
 import { pairHitAt, repeatGap, STIR_REPEAT_MS, STIR_REPEATS_MAX_MS, TWIN } from './stirTiming';
 import { holdStat } from '../fx/statHold';
 
@@ -98,13 +98,21 @@ describe('End of Turn', () => {
   const deliver = (payload: unknown, beatId = 'b1') => ({ beatId, consequence: { payload } }) as never;
   const buff = (uid: string) => deliver({ type: 'shopChanged', change: 'buffed', target: { uid }, attack: 2, health: 3 });
   it('a minion\'s beat is one buff, however many minions it lands on', () => {
-    expect(eotStirOf(beat('minion'), [buff('s1'), buff('s2'), deliver({ type: 'auraChanged', aura: 'shopBuff' })], 3))
-      .toEqual({ kind: 'minion', sourceUid: 'g', cardId: 'dm_malphas', all: true, hits: [{ uid: 's1', attack: 2, health: 3 }, { uid: 's2', attack: 2, health: 3 }] });
-    expect(eotStirOf(beat('minion'), [buff('s1')], 3)).toMatchObject({ all: false });
+    expect(eotStirsOf(beat('minion'), [buff('s1'), buff('s2'), deliver({ type: 'auraChanged', aura: 'shopBuff' })], 3))
+      .toEqual([{ kind: 'minion', sourceUid: 'g', cardId: 'dm_malphas', all: true, hits: [{ uid: 's1', attack: 2, health: 3 }, { uid: 's2', attack: 2, health: 3 }] }]);
+    expect(eotStirsOf(beat('minion'), [buff('s1')], 3)).toMatchObject([{ all: false }]);
   });
-  it('a rune\'s beat, and a Ruby, are not', () => {
-    expect(eotStirOf(beat('rune'), [buff('s1')], 1)).toBeNull();
-    expect(eotStirOf(beat('minion'), [buff('s1'), deliver({ type: 'rubyPlayed', target: { uid: 's1' }, count: 1 })], 1)).toBeNull();
+  it('a Quest\'s beat, and a Ruby, are not', () => {
+    expect(eotStirsOf(beat('quest'), [buff('s1')], 1)).toEqual([]);
+    expect(eotStirsOf(beat('minion'), [buff('s1'), deliver({ type: 'rubyPlayed', target: { uid: 's1' }, count: 1 })], 1)).toEqual([]);
+  });
+  it('what a rune gave inside any beat is its own buff, from its badge, and the minion keeps the rest (R-RUNE-SHOP-MIST-01)', () => {
+    const paid = (uid: string, attack: number) => deliver({ type: 'shopChanged', change: 'buffed', target: { uid }, attack, health: attack, runes: [{ id: 'rune_infernal_ink', attack: 1, health: 1 }] });
+    const wide = deliver({ type: 'auraChanged', aura: 'shopBuff' });
+    const ink = (...uids: string[]) => ({ kind: 'rune', cardId: 'rune_infernal_ink', runeId: 'rune_infernal_ink', all: true, hits: uids.map((uid) => ({ uid, attack: 1, health: 1 })) });
+    for (const kind of ['rune', 'spell', 'minion']) expect(eotStirsOf(beat(kind), [paid('s1', 1), paid('s2', 1), wide], 2)).toEqual([ink('s1', 's2')]);
+    expect(eotStirsOf(beat('minion'), [paid('s1', 3), paid('s2', 3), wide], 2)).toEqual([
+      { kind: 'minion', sourceUid: 'g', cardId: 'dm_malphas', all: true, hits: [{ uid: 's1', attack: 2, health: 2 }, { uid: 's2', attack: 2, health: 2 }] }, ink('s1', 's2')]);
   });
 });
 
@@ -123,7 +131,7 @@ describe('the sound', () => {
 describe('the wiring', () => {
   const src = readFileSync(resolve(__dirname, '../Recruit.tsx'), 'utf8');
   it('a spell leaves the pointer, a minion\'s buff leaves the minion', () => {
-    expect(src).toContain('from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : castAtRef.current');
+    expect(src).toContain('from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : rec.kind === \'heroPower\' ? heroPowerPoint() : castAtRef.current');
     expect(src).toContain('castAtRef.current = a.at;');
   });
   it('the picture lies under the cards', () => {

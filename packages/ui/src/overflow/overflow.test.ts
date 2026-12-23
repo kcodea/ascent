@@ -9,7 +9,7 @@ import { compileMoments, type Moment } from '../choreo/compile';
 import { buildBeats } from '../combatBeats';
 import { FireBuf, K } from '../felFire/fireMesh';
 import { WRAITH_PICTURES } from './overflowFx';
-import { payersOf, payKind, REACHES_OTHERS, type Payer } from './overflowKind';
+import { payersOf, payKind, REACHES_OTHERS, runeGiver, type Payer } from './overflowKind';
 import { graveMix } from './overflowMix';
 import { payoutHoldMs, payoutLast, payoutsOf, PITCH, stepsAt, wraithGivers } from './overflowPlan';
 import { OVERFLOW, slamOf, slamsFor, waveAt } from './overflowTiming';
@@ -157,6 +157,65 @@ describe('Squatimus pays an Overflow with waves of light (R-SQUATIMUS-WRAITHS-01
   });
 
   it('his own stock sparkle stands down for it, in the Shop too', () => { expect(bindingFor('u3_squatimus', 'minionSelfBuffed')).toBeNull(); });
+});
+
+describe('a rune whose Overflow buffs the whole board pays like Squatimus (R-RUNE-OVERFLOW-FX-01)', () => {
+  const crypt = (flip: boolean, mine = SACKS.concat('sandbag')): { ord: CombatEvent[]; ids: Map<string, string> } => {
+    const a = [bm('wolvesden'), ...mine.map((id) => bm(id, { health: 60 }))], foes = [wall(20, 25)];
+    const me = combatSide({ tier: 6, questMods: { runeOverflow: 2 } }), foe = combatSide({ tier: 6 });
+    const r = flip ? simulate(foes, a, makeRng(7), CARD_INDEX, foe, me) : simulate(a, foes, makeRng(7), CARD_INDEX, me, foe);
+    return { ord: replayOrder(r.events), ids: new Map([...r.initial.player, ...r.initial.enemy].map((m) => [m.uid, m.cardId])) };
+  };
+
+  it('a fight, on both sides: one payout an Echo from the rune, holding every buff it gave, in one beat', () => {
+    for (const flip of [false, true]) {
+      const { ord, ids } = crypt(flip), [p, ...more] = payoutsOf(ord, ids), his = ord.flatMap((e, i) => (e.type === 'buff' && e.source === 'Overflow' ? [i] : []));
+      expect(more).toEqual([]);
+      expect([p!.side, p!.bodies.length, p!.payers]).toEqual([flip ? 'enemy' : 'player', 2, [{ uid: runeGiver('runeOverflow'), kind: 'all' }]]);
+      expect(p!.buffs.map((b) => b.i)).toEqual(his);
+      expect(his.length).toBeGreaterThanOrEqual(12);
+      const beats = compileMoments(ord);
+      expect(beats.filter((m) => his.some((i) => i >= m.start && i < m.end))).toHaveLength(1);
+      expect(beats.some((m) => m.primary.type === 'questTrigger')).toBe(false); // its fire rides along…
+      expect(ord.filter((e) => e.type === 'questTrigger' && e.flag === 'runeOverflow')).toHaveLength(2); // …and still lights the badge
+      expect(buildBeats(ord).map((b) => [b.start, b.end])).toEqual(beats.map((b) => [b.start, b.end]));
+      expect(payoutLast(p!)).toBeGreaterThan(OVERFLOW.slam);
+    }
+  });
+
+  it('beside a Squatimus they share the one opening and the two ripples; a rune that raises the Undead Aura does not pay', () => {
+    const { ord, ids } = crypt(false, ['u3_squatimus', ...SACKS]), pays = payoutsOf(ord, ids);
+    expect(pays.map((p) => p.payers.map((x) => x.kind))).toEqual([['all', 'all']]);
+    const s = settle(2, pays[0]!.payers, []);
+    expect(s.slams.reduce((n, x) => n + x.crests, 0)).toBe(2);
+    const a = [bm('wolvesden'), ...SACKS.concat('sandbag').map((id) => bm(id, { health: 60 }))];
+    const r = simulate(a, [wall(20, 25)], makeRng(7), CARD_INDEX, combatSide({ tier: 6, questMods: { runeDeadWeight: true } }), combatSide({ tier: 6 }));
+    expect(r.events.some((e) => e.type === 'overflow')).toBe(true);
+    expect(payoutsOf(replayOrder(r.events), new Map())).toEqual([]);
+  });
+
+  it('the Shop reads it out of records that name no minion, and its number waits for the wave', () => {
+    const gift = (n: number, targetUid: string): BuffFxEvent => ({ targetUid, attack: 2, health: 2, sourceCardId: '', sourceTribe: 'neutral', kind: 'spell', overflow: { n, cardId: 'cryptwolf', rune: 'rune_crowded_crypt', from: 'a' } }) as BuffFxEvent;
+    const gifts = [gift(1, 'a'), gift(1, 'b'), gift(2, 'a')], p = shopPayout(gifts);
+    expect(gifts.every(isWraithGift)).toBe(true);
+    expect([p.bodies.length, p.payers, p.gifts.length]).toEqual([2, [{ uid: runeGiver('rune_crowded_crypt'), kind: 'all' }], 3]);
+    expect(giftLandMs(gifts[0]!, 1)).toBeCloseTo(OVERFLOW.slam + PITCH / OVERFLOW.wave);
+    expect(ownGains(gifts).size).toBe(0);
+    expect(giftsOutMs([{ uid: runeGiver('rune_crowded_crypt'), cardId: '', n: 1, to: 'a' }])).toBeGreaterThan(1000); // End of Turn holds its beat
+  });
+
+  it('its waves start past the row, roll along the whole of it one way, and nothing rings there but its own badge', () => {
+    const row = [0, 1, 2].map((i) => 300 + i * PITCH);
+    for (const [x, first] of [[300 - PITCH, 0], [300 + 3 * PITCH, 2]] as const) {
+      const slams = slamsFor(1, 1), p: Payoff = { row: [...row, x], badge: true, y: 700, givers: [3], slams };
+      expect(payoffEnd(p)).toBeGreaterThan(waveAt(slams[0]!, 3 * PITCH));
+      const b = new FireBuf(20000);
+      drawPayoff(b, OVERFLOW.slam + 60, p);
+      const xs = Array.from({ length: b.n }, (_, i) => b.v[i * 20]!).filter((v) => v > 0);
+      expect(xs.length).toBeGreaterThan(0);
+      expect(Math.min(...xs.map((v) => Math.abs(v - row[first]!)))).toBeLessThan(PITCH);
+    }
+  });
 });
 
 describe('Bicycle Bob, Flowing Monk, and a card that only buffs itself (R-OVERFLOW-PICKS-01)', () => {

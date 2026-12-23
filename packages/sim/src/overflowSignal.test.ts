@@ -40,6 +40,22 @@ describe('an Overflow in the Shop names the body, the minion it came from and wh
     expect(said[0]).toContain('"from":"b0"');
   });
 
+  it('Rune of the Crowded Crypt (R-RUNE-OVERFLOW-FX-01): its gifts name the body and the rune, in the Shop and at End of Turn', () => {
+    const board = FULL.map((id, i) => body(`b${i}`, id === 'u3_squatimus' ? 'soulsman' : id));
+    const crypt = { board, ownedRunes: ['rune_crowded_crypt'], runeCrowdedCrypt: { attack: 1, health: 1, times: 2 } } as Partial<RunState>;
+    const s = rite(run(crypt)), his = s.recruitBuffFx.filter((r) => r.overflow);
+    expect(his).toHaveLength(21); // three bodies, the whole board each
+    expect(his[0]).toMatchObject({ attack: 2, health: 2, overflow: { n: 1, cardId: 'cryptwolf', rune: 'rune_crowded_crypt', from: 'b0' } });
+    expect([...new Set(his.map((r) => r.overflow!.n))]).toEqual([1, 2, 3]);
+    const bare = rite(run({ board: structuredClone(board) }));
+    s.board.forEach((c, i) => expect(c.attack - bare.board[i]!.attack).toBe(6)); // and it gives exactly what it gave
+    const { batch } = reduceWithPresentation(run({ ...crypt, questRecurringEndOfTurn: ['triggerLeftmostEcho'] } as Partial<RunState>), { type: 'faceOmen' } as Action, true);
+    expect(JSON.stringify(batch)).toContain('"uid":"rune:rune_crowded_crypt"');
+    // Beside a Squatimus both answer the same bodies.
+    const both = rite(run({ ...crypt, board: run().board }));
+    for (const n of [1, 2, 3]) expect(new Set(both.recruitBuffFx.filter((r) => r.overflow?.n === n).map((r) => r.overflow!.rune ?? r.sourceUid))).toEqual(new Set(['rune_crowded_crypt', 'b3']));
+  });
+
   it('Bicycle Bob and Flowing Monk say whom they picked, never themselves', () => {
     for (const [id, n] of [['u3_bicyclebob', 3], ['monk', 6]] as const) {
       const board = run().board.map((c) => (c.uid === 'b3' ? body('b3', id) : c)), s = rite(run({ board })), his = s.recruitBuffFx.filter((r) => r.sourceUid === 'b3');

@@ -66,8 +66,10 @@ describe('Shallow Graves: the first Undead you buy each turn gains Rise', () => 
     s = buy(s, PLAIN.id);
     expect(inHand(s, PLAIN.id)[0]!.keywords).toContain('R');
     expect(s.shallowGravesUsedThisTurn).toBe(true);
+    expect(s.runeKeywordFx, 'its souls leave the badge (R-RUNE-KEYWORD-GIVEN-01)').toEqual([{ rune: 'rune_shallow_graves', uid: inHand(s, PLAIN.id)[0]!.uid, keyword: 'R' }]);
     s = buy(s, PLAIN.id);
     expect(inHand(s, PLAIN.id).filter((c) => c.keywords.includes('R'))).toHaveLength(1);
+    expect(s.runeKeywordFx).toBeUndefined();
   });
   it('a non-Undead buy, or an Undead that already has Rise, does not spend the charge', () => {
     let s = run([], ['rune_shallow_graves']);

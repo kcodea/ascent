@@ -19,10 +19,10 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   jensenGift: ['jenkins'],
   executeFx: ['venom', 'labexperiment', 'b2_raven', 'b2_tort'], // every minion that has Execute or gives it (R-FX-EXECUTE-THROUGH-01)
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
-  overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk'],
+  overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk', 'rune_crowded_crypt', 's6_rune_overflow', 'rune_overflow'],
   rachelHorns: ['dm_radrachel'],
   spinWhip: ['s6_b_spinetail'],
-  redRake: ['b4_hawg', 'b4_eatah'], // the cards that play Red Rake (RED_RAKE_CARDS); a rune or pointer source would make these shared
+  redRake: ['b4_hawg', 'b4_eatah', 's6_rune_aggressive'], // the cards and runes that play Red Rake (RED_RAKE_CARDS, RED_RAKE_RUNES); a pointer source would make these shared
   shopStirFight: ['ce3_accretionwarden', 'ce3_orbitkeeper', 'ce3_shootingstar', 'dm_butcher', 'dm_curator', 'dm_hank', 'dm_hungerling', 'dm_malphas', 'dm_tormentor', 'dw_aleus', 's6_dm_stanley'], // the minions that buff the Shop in a fight (R-SHOP-STIR-02)
 };
 function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: Record<string, string[]> } {

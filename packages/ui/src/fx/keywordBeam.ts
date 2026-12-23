@@ -22,13 +22,14 @@ import type { Point } from './keywordOrigin';
  * and the keyword's look appears when it lands. The same hold, sounds and follow-the-receiver behaviour as the
  * minion-given paths (`riseGivenLaunch.ts`, `executeGivenLaunch.ts`, `wardGivenLaunch.ts`).
  */
-export type BeamKeyword = 'R' | 'V' | 'DS' | 'W' | 'CR' | 'T';
+export type BeamKeyword = 'R' | 'V' | 'DS' | 'RW' | 'W' | 'CR' | 'T';
 
 /** Each keyword's beam, launch sound and landing sound (null = none / played another way). */
 export const KEYWORD_BEAMS = {
   // R has no beam: two souls bring it (`riseGivenLaunch.ts` `launchRise`).
   V: { def: null, launchSfx: null, landSfx: null }, // drawn, with its own sound, by `executeFx/` (R-FX-EXECUTE-THROUGH-01)
   DS: { def: 'ward-twin-shot', launchSfx: null, landSfx: null }, // its whoosh and its landing are `sfx.wardWhoosh` / the Ward-gained effect's own
+  RW: { def: 'ward-twin-shot', launchSfx: null, landSfx: null }, // a Ward made Resilient: the Ward's own beam and landing, in orange
   W: { def: 'flurry-beam', launchSfx: 'sfx-flurry-whoosh', landSfx: 'sfx-flurry-swings' },
   CR: { def: 'crit-beam', launchSfx: 'sfx-crit-sting', landSfx: 'sfx-crit-shing' },
   T: { def: 'taunt-beam', launchSfx: 'sfx-taunt-whoosh', landSfx: null }, // the Taunt sound is `sfx.taunt()` at the landing
@@ -69,7 +70,7 @@ export const isBeamKeyword = (k: string): k is BeamKeyword => k === 'R' || k in 
 export const holdKeywordLook = (kw: BeamKeyword, uid: string, ms: number): void => hold(kw, uid, ms);
 
 const hold = (kw: BeamKeyword, uid: string, ms: number): void => {
-  if (kw === 'R') holdRise(uid, ms); else if (kw === 'V') holdExecute(uid, ms); else if (kw === 'W') holdFlurry(uid, ms); else if (kw === 'DS') holdWard(uid, ms); else if (kw === 'T') holdTaunt(uid, ms);
+  if (kw === 'R') holdRise(uid, ms); else if (kw === 'V') holdExecute(uid, ms); else if (kw === 'W') holdFlurry(uid, ms); else if (kw === 'DS') holdWard(uid, ms); else if (kw === 'RW') holdWard(uid, ms, true); else if (kw === 'T') holdTaunt(uid, ms);
   // Critical Strike has no look on the card to hold back: it is a line in the card's keywords.
 };
 
@@ -109,7 +110,7 @@ export function launchKeywordBeam(
   const arrive = defArrivalMs(def);
   const landAt = keywordLandAtMs(kw, arrive);
   hold(kw, targetUid, (launchAt + landAt) / s + 50); // safety net; `land` releases it on time
-  const flight = kw === 'DS' ? wardLeaves(targetUid, (launchAt + landAt) / s) : null;
+  const flight = kw === 'DS' || kw === 'RW' ? wardLeaves(targetUid, (launchAt + landAt) / s) : null;
   // The game's own Taunt sound (owner 2026-11-13): it leads the shield frame, and rings once whichever path gets there.
   let tauntRang = false;
   const ringTaunt = (): void => { if (sound && kw === 'T' && !tauntRang) { tauntRang = true; sfx.taunt(); } };

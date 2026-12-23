@@ -1192,7 +1192,7 @@ export function captureBuffFx(
   const heroShare = new Map<string, { a: number; h: number }>();
   for (let i = fxStart; i < state.recruitBuffFx.length; i++) {
     const r = state.recruitBuffFx[i]!;
-    if (!r.fromHeroPower) { innerTargets.add(r.targetUid); continue; }
+    if (!r.fromHeroPower && !r.fromRune) { innerTargets.add(r.targetUid); continue; }
     const t = heroShare.get(r.targetUid) ?? { a: 0, h: 0 };
     t.a += r.attack; t.h += r.health;
     heroShare.set(r.targetUid, t);
@@ -1207,8 +1207,9 @@ export function captureBuffFx(
   // gave himself is his own, not a gift from that minion.
   const paid = new Set<string>();
   for (const r of state.recruitBuffFx.slice(fxStart)) {
-    if (!r.overflow || !r.sourceUid || r.sourceUid === source?.uid) continue;
+    if (!r.overflow || (!r.sourceUid && !r.overflow.rune) || (r.sourceUid && r.sourceUid === source?.uid)) continue;
     if (source && (kind === 'minion' || kind === 'deathrattle')) r.overflow.from ??= source.uid;
+    if (!r.sourceUid) continue;
     const key = `${r.sourceUid}|${r.overflow.n}`, own = season1ForkBase(r.sourceCardId ?? '') === 'u3_squatimus' && !paid.has(key) ? r.overflow.own : undefined;
     if (!own) continue;
     paid.add(key);
@@ -2108,15 +2109,21 @@ export function stampBuffGust(state: RunState, uids: string[]): void {
   state.buffGustUids = [...new Set(uids)];
 }
 
+/** The rune that raised the Imp Aura since `before` (a copy of `runeProcs`), if one did: its grin starts at that badge
+ *  (R-RUNE-IMP-GRIN-01). A NEW RUNE THAT BUFFS YOUR IMPS IS ADDED HERE. */
+export function impRuneSince(before: RunState['runeProcs'], state: RunState): string | undefined {
+  return ['rune_summoning', 'rune_cindergem'].map((id) => heldRuneId(state, id)).find((id) => (state.runeProcs?.[id] ?? 0) > (before?.[id] ?? 0));
+}
+
 /** The visible cards (board + tavern offers) a run-wide tribe-aura wash should bloom over. Matches each
  *  channel's real membership by TRIBE (incl. dual types): `demon` = your Demons (the Imp aura is a Demon-
  *  build payoff, and its Imp tokens are combat-summoned — almost never visible in the shop — so washing
  *  the visible Demons is what gives the aura a body to land on), `mech` = Magnetic cards (the Attachment
  *  aura rides the Magnetic keyword), `beast`/`undead` = tribe membership. Pure display metadata. */
 export function auraFxTargets(state: RunState, tribe: AuraFxTribe): string[] {
-  const uids: string[] = [];
+  const uids: string[] = [], toast = tribe === 'undead' && !!state.questFlags?.runeGrimToast; // the Grim Toast: your Dwarves have the Undead Aura too
   for (const c of state.board) {
-    const hit = tribe === 'mech' ? c.keywords.includes('M') : isTribe(c, tribe);
+    const hit = tribe === 'mech' ? c.keywords.includes('M') : isTribe(c, tribe) || (toast && isTribe(c, 'dwarf'));
     if (hit) uids.push(c.uid);
   }
   for (const o of state.shop) {
@@ -2124,7 +2131,7 @@ export function auraFxTargets(state: RunState, tribe: AuraFxTribe): string[] {
     if (!def) continue;
     // The shared def predicate (dual types + All-types), never a bare `tribe ===` — a Dwarf/Undead offer is Undead.
     const hit = tribe === 'mech' ? def.keywords.includes('M')
-      : defIsTribe(def, tribe, state)
+      : defIsTribe(def, tribe, state) || (toast && defIsTribe(def, 'dwarf', state))
         || (tribe === 'undead' && !!o.starform && !!state.runeSoulScript); // Rune of Soul Script: the token is Undead
     if (hit) uids.push(o.uid);
   }
@@ -2185,6 +2192,13 @@ export function buffImpsRunWide(state: RunState, a: number, h: number, source: s
   }
   // (No gust here — the cue is Fodder-buff exclusive, owner 2026-07-16. Ritualist still gusts via its
   // buffFodderRunWide half.)
+}
+
+/** `buffImpsRunWide` from a RUNE: every Imp on the board has a record that names it, so they grin at its badge (R-RUNE-IMP-GRIN-01). */
+function runeBuffsImps(state: RunState, runeId: string | undefined, a: number, h: number, source: string): void {
+  const from = state.recruitBuffFx.length;
+  captureBuffFx(state, undefined, 'spell', () => buffImpsRunWide(state, a, h, source));
+  if (runeId) for (const rec of state.recruitBuffFx.slice(from)) rec.fromRune = runeId;
 }
 
 /**
@@ -2959,7 +2973,7 @@ function payThresholdBuff(state: RunState, t: NonNullable<RunState['runeThreshol
   // printed "give +1/+1 and improve this by +1/+1" pays 1, then 2, then 3 — not 2 on the first trip. The
   // buff object is the run's own clone (see the reducer), so growing it never writes through to the rune def.
   const grow = (): void => { if (b.step) { b.attack += b.step.attack; b.health += b.step.health; } };
-  if (b.target === 'imps') { buffImpsRunWide(state, b.attack, b.health, 'Rune'); grow(); }
+  if (b.target === 'imps') { runeBuffsImps(state, t.sourceId, b.attack, b.health, 'Rune'); grow(); }
   // `tribe`: "your <tribe> +A/+H" wherever they are (board + hand) — the Flagship/Scales shape on a meter.
   else if (b.target === 'tribe') {
     const tribe = b.tribe;
@@ -4652,17 +4666,19 @@ function rebirthReturn(state: RunState, target: BoardCard, slot: number, summone
 export function fireSummonOverflow(state: RunState, body?: { cardId: string; golden?: boolean }): void {
   // RUNE OF THE CROWDED CRYPT (Set 3 batch 2): the shop half — "+1/+1 permanently … triggers TWICE in the Shop",
   // `times` × copies held. The combat half is the `runeOverflow` flag (amount 1) the simulator already reads.
+  const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1; // which body of this action it is
   const cc = state.runeCrowdedCrypt;
   if (cc) {
     procRuneId(state, 'rune_crowded_crypt');
-    const reps = cc.times * runeStacksOf(state, 'rune_crowded_crypt');
+    const reps = cc.times * runeStacksOf(state, 'rune_crowded_crypt'), from = state.recruitBuffFx.length;
     captureBuffFx(state, undefined, 'spell', () => {
       for (const c of state.board) addBuff(c, 'Crowded Crypt', cc.attack * reps, cc.health * reps);
     });
+    // The rune pays like Squatimus does, from its badge (R-RUNE-OVERFLOW-FX-01).
+    if (body) for (const rec of state.recruitBuffFx.slice(from)) if (!rec.sourceUid && !rec.overflow) rec.overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), rune: 'rune_crowded_crypt' };
   }
   deadWeightOnOverflow(state, raiseUndeadAuraShop); // Set 3 Undead rune Dead Weight: the Undead Aura +2 Attack
   const ctx = makeContext(state);
-  const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1;
   for (const c of [...state.board]) {
     const def = CARD_INDEX[c.cardId];
     if (!def) continue;
@@ -13999,7 +14015,7 @@ export function settleMinionSale(state: RunState, sold: BoardCard): void {
   if (state.runeLiquidation) {
     const target = [...state.shop].reverse().find((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; });
     // Stats land once per copy held (owner 2026-08-27, unique-engine doubling).
-    if (target && (sold.attack > 0 || sold.health > 0)) { procRuneId(state, 'rune_liquidation'); const lq = runeStacksOf(state, 'rune_liquidation'); addOfferBuff(target, 'Liquidation', sold.attack * lq, sold.health * lq); }
+    if (target && (sold.attack > 0 || sold.health > 0)) { procRuneId(state, 'rune_liquidation'); const lq = runeStacksOf(state, 'rune_liquidation'); captureRuneStir(state, 'rune_liquidation', () => addOfferBuff(target, 'Liquidation', sold.attack * lq, sold.health * lq)); }
   }
   // Rune of Investment (balance 9/23: "When you sell 4 minions, get 2 Rubies and improve your Rubies +1/+1."):
   // every INVESTMENT_SELLS minions sold improves the run's Rubies, then mints the payout at the improved strength.
@@ -14027,7 +14043,7 @@ export function settleMinionSale(state: RunState, sold: BoardCard): void {
     const am = runeStacksOf(state, 'rune_aftermarket');
     const halfA = Math.floor(sold.attack / 2) * am;
     const halfH = Math.floor(sold.health / 2) * am;
-    if (target && (halfA > 0 || halfH > 0)) addOfferBuff(target, 'Aftermarket', halfA, halfH);
+    if (target && (halfA > 0 || halfH > 0)) captureRuneStir(state, 'rune_aftermarket', () => addOfferBuff(target, 'Aftermarket', halfA, halfH));
   }
   }
   // Rune of the Foundry: every `per` minions sold hands over a random Dragon (the run's pinned pool).
@@ -15132,7 +15148,7 @@ export function resolveRefreshMultipliers(state: RunState): void {
     for (let k = 0; k < runeStacksOf(state, 'rune_embers'); k++) {
       if (!starformRefreshLand(state.shop[i]!, 'embers')) break; // a Starform doubles once, on its first refresh there
       const cur = offerBuyStats(state, state.shop[i]!).health;
-      if (cur > 0) { procRuneId(state, 'rune_embers'); addOfferBuff(state.shop[i]!, 'Embers', 0, cur); }
+      if (cur > 0) { procRuneId(state, 'rune_embers'); captureRuneStir(state, 'rune_embers', () => addOfferBuff(state.shop[i]!, 'Embers', 0, cur)); }
     }
   }
 }
@@ -15943,7 +15959,7 @@ export function fireShopSpellCastRunes(state: RunState): void {
     // summoning = your imps get +4/+4" for a SECOND copy, which is 2x the printed step, so the TEXT was right.
     // Copies multiply it (2 copies = +4/+4) and Rune of Mastery's extra Improve step multiplies it again.
     const sr = RUNE_SUMMONING_STEP * improveReps(state) * runeStacksOf(state, 'rune_summoning');
-    buffImpsRunWide(state, sr, sr, 'Summoning');
+    runeBuffsImps(state, heldRuneId(state, 'rune_summoning'), sr, sr, 'Summoning');
   }
   // Rune of Kindling: each spell cast gives your LEFT and RIGHT-most board minions +4/+6 (owner balance
   // 2026-08-19; was +2/+2, and before that left-most only at +3/+3). Wrapped for FX so the gain descends onto
@@ -18850,12 +18866,14 @@ function withRecruitTrigger(
     const attachBefore = new Map(state.board.map((c) => [c.uid, c.attachments ?? 0]));
     const spBefore = { a: spellAttackBonus(state), h: spellHealthBonus(state) };
     const impBefore = { a: state.impBuff?.attack ?? 0, h: state.impBuff?.health ?? 0 };
+    const procsBefore = state.runeProcs; // replaced, never mutated (`procRuneId`)
     const undeadBefore = { a: state.undeadAttackBonus + (state.undeadBuyAtk ?? 0), h: state.undeadHealthBonus };
     const eatenBefore = (state.fodderEaten ?? []).length;
     const shopEatenBefore = (state.shopEaten ?? []).length;
     const rb = state.rubyBonus ?? { attack: 0, health: 0 };
     const tavernBefore = shopWideTotals(state);
     const castStart = (state.castFx ?? []).length; // a spell THIS beat's minion casts tags its buffs (see below)
+    const stirStart = (state.shopStirFx ?? []).length; // what a RUNE gave the Shop inside THIS beat (see below)
     const buffStart = state.recruitBuffFx.length; // the Shouts THIS beat set off mark what they gave (see below)
     // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01: "make sure when we have end of turn things that they have
     // beats"): the Shop resources an End-of-Turn trigger moves, diffed like everything else so ANY source (a card, a
@@ -18877,7 +18895,7 @@ function withRecruitTrigger(
     return (): void => {
         // Everything an Overflow inside this trigger gave (R-SQUATIMUS-WRAITHS-01): a watcher's gift to itself rides on its first record.
         const overflowGifts = state.recruitBuffFx.slice(buffStart).flatMap((r) => {
-          const o = r.overflow, uid = r.sourceUid;
+          const o = r.overflow, uid = r.sourceUid ?? (o?.rune ? `rune:${o.rune}` : undefined);
           if (!o || !uid) return [];
           const gift = (to: string) => ({ uid, cardId: r.sourceCardId, n: o.n, body: o.cardId, to, ...(o.golden ? { golden: true as const } : {}), ...(o.from ? { from: o.from } : {}) });
           return o.own ? [gift(r.targetUid), gift(uid)] : [gift(r.targetUid)];
@@ -18968,13 +18986,15 @@ function withRecruitTrigger(
           const now = offerBuyStats(state, o);
           const da = now.attack - b.attack;
           const dh = now.health - b.health;
-          if (da > 0 || dh > 0) collector.emit({ type: 'shopChanged', change: 'buffed', target: { zone: 'shop', uid: o.uid, cardId: o.cardId, side: 'player' }, attack: da, health: dh });
+          const runes = (state.shopStirFx ?? []).slice(stirStart).flatMap((r) => (r.runeId ? r.hits.filter((h) => h.uid === o.uid).map((h) => ({ id: r.runeId!, attack: h.attack, health: h.health })) : []));
+          if (da > 0 || dh > 0) collector.emit({ type: 'shopChanged', change: 'buffed', target: { zone: 'shop', uid: o.uid, cardId: o.cardId, side: 'player' }, attack: da, health: dh, ...(runes.length ? { runes } : {}) });
         }
         // BEAT SYSTEM (PR 6c): spell-power / imp-aura rises — two-axis auraChanged (Aeon Guard, Void Curator).
         const spA = spellAttackBonus(state) - spBefore.a, spH = spellHealthBonus(state) - spBefore.h;
         if (spA !== 0 || spH !== 0) collector.emit({ type: 'auraChanged', aura: 'spellPower', amount: spA + spH, attack: spA, health: spH });
         const impA = (state.impBuff?.attack ?? 0) - impBefore.a, impH = (state.impBuff?.health ?? 0) - impBefore.h;
-        if (impA !== 0 || impH !== 0) collector.emit({ type: 'auraChanged', aura: 'impAura', amount: impA + impH, attack: impA, health: impH });
+        const impRune = impRuneSince(procsBefore, state);
+        if (impA !== 0 || impH !== 0) collector.emit({ type: 'auraChanged', aura: 'impAura', amount: impA + impH, attack: impA, health: impH, ...(impRune ? { rune: impRune } : {}) });
         // The Undead Aura rose (both of its channels): the beat's buffs on Undead show the Soul Edge (R-UNDEAD-SOUL-EDGE-01).
         const undA = state.undeadAttackBonus + (state.undeadBuyAtk ?? 0) - undeadBefore.a, undH = state.undeadHealthBonus - undeadBefore.h;
         if (undA > 0 || undH > 0) collector.emit({ type: 'auraChanged', aura: 'undeadAura', amount: undA + undH, attack: undA, health: undH });
@@ -19331,8 +19351,15 @@ function runeGravediggerShop(state: RunState, destroyed: BoardCard): void {
 
 /** RUNE OF THE OPEN GRAVE: the first friendly minion destroyed in the Shop each turn gains Rise before it dies. A
  *  body that already has Rise does not spend the turn's charge (there is nothing to give it). */
+/** Will the Open Grave give this body Rise when it is destroyed? */
+const openGraveSaves = (state: RunState, target: BoardCard): boolean => !!state.questFlags?.runeOpenGrave && !state.openGraveUsedThisTurn && !target.keywords.includes('R');
+/** The minion about to be destroyed that the Open Grave will save: its souls set out while it still stands (R-RUNE-KEYWORD-GIVEN-01). */
+export function openGravePending(state: RunState): string | null {
+  const p = state.pendingDeath, body = p?.kind === 'destroy' ? state.board.find((c) => c.uid === p.uid) : undefined;
+  return body && openGraveSaves(state, body) ? body.uid : null;
+}
 function armOpenGrave(state: RunState, target: BoardCard): void {
-  if (!state.questFlags?.runeOpenGrave || state.openGraveUsedThisTurn || target.keywords.includes('R')) return;
+  if (!openGraveSaves(state, target)) return;
   state.openGraveUsedThisTurn = true;
   target.keywords = [...target.keywords, 'R'];
   procRuneId(state, 'rune_open_grave');

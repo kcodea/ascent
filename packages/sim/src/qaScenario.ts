@@ -409,7 +409,7 @@ export function validateQaScenario(raw: unknown): string[] {
  *  before-snapshot depend on WHEN it was taken relative to the dispatch). `log`/`beats` ride along per the
  *  playScan NOISE precedent. */
 const VOLATILE_KEYS = new Set([
-  'recruitBuffFx', 'shopStirFx', 'aleGranted', 'auraFx', 'veinstormStamped', 'weldFxBaseSeq',
+  'recruitBuffFx', 'shopStirFx', 'runeKeywordFx', 'aleGranted', 'auraFx', 'veinstormStamped', 'weldFxBaseSeq',
   'presentation', 'fx', 'beats', 'log',
 ]);
 

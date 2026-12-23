@@ -77,6 +77,11 @@ export const CODE_FX_CLIPS: readonly string[] = [
 
 /** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose; a folder can belong to several cards). */
 export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  s6_rune_aggressive: [
+    'fx/axe-thud-b',
+    'fx/execute-slice',
+    'fx/flurry-whoosh',
+  ],
   b4_eatah: [
     'fx/axe-thud-b',
     'fx/execute-slice',
@@ -135,6 +140,21 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/fireworks-fuse',
   ],
   monk: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  rune_crowded_crypt: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  s6_rune_overflow: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  rune_overflow: [
     'fx/ancient-slam',
     'fx/ancient-tendril-death-launch',
     'fx/ancient-tendril-genesis-hit',

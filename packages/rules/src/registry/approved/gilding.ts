@@ -398,4 +398,20 @@ export const GILDING_RULES: GameRule[] = [
     contentIds: ['s6_u_chelseagrin', 'u3_skeleton'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleOnSummon.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-MINIONQUEST-SUMMON-01',
+    title: 'A Gilded Quest minion that summons, summons twice as many plain minions',
+    statement:
+      'When a Quest minion\'s Reward summons minions, the Gilded version summons twice as many of the same plain minions. It does not summon Gilded ones. '
+      + 'Each one that has no room Overflows, and the ones that land count for a triple as usual.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'gilded chelsea grin should summon 6 skeletons, not 3 gilded' },
+      { kind: 'code', ref: 'packages/sim/src/minionQuest.ts REWARDS.summon' },
+    ],
+    currentBehaviour: 'Since 2026-12-23. Before that a Gilded Chelsea Grin summoned three Gilded Skeletons.',
+    contentIds: ['s6_u_chelseagrin', 'u3_skeleton'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

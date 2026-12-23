@@ -277,7 +277,7 @@ describe('Chelsea Grin: Quest, play 5 Undead minions. Reward: summon 3 Skeletons
   it('the goal and reward', () => {
     expect(CARD_INDEX['s6_u_chelseagrin']!.quest).toEqual({ goal: { kind: 'play', count: 5, tribe: 'undead' }, reward: { kind: 'summon', cardId: 'u3_skeleton', count: 3 } });
   });
-  it('an Undead played counts, a non-Undead does not, and the 5th summons 3 Skeletons, which combine (Gilded: 3 Gilded Skeletons, which stay)', () => {
+  it('an Undead played counts, a non-Undead does not, and the 5th summons 3 Skeletons, which combine (Gilded: 6 plain Skeletons)', () => {
     const s = play(play(run([armed('s6_u_chelseagrin', 'q', 0)], [card('s6ut_plain', 'n'), card('s6ut_dead', 'u')]), 'n'), 'u');
     expect(at(s, 'q').minionQuestProgress).toBe(1);
     expect(skeletons(s)).toHaveLength(0);
@@ -287,8 +287,16 @@ describe('Chelsea Grin: Quest, play 5 Undead minions. Reward: summon 3 Skeletons
     // Three plain Skeletons are a triple the moment they arrive (R-TRIPLE-SUMMON-01): one Gilded Skeleton in hand.
     expect(skeletons(paid)).toHaveLength(0);
     expect(paid.hand.filter((c) => c.cardId === 'u3_skeleton').map((c) => !!c.golden)).toEqual([true]);
+    // Gilded: six plain ones. Five fit beside the Quest minion and the Undead played, the sixth Overflows; three of the five combine.
     const gp = fifth(true);
-    expect(skeletons(gp).map((c) => [c.attack, c.health, !!c.golden])).toEqual([[2, 2, true], [2, 2, true], [2, 2, true]]);
+    expect(skeletons(gp).map((c) => [c.attack, c.health, !!c.golden])).toEqual([[1, 1, false], [1, 1, false]]);
+    expect(gp.hand.filter((c) => c.cardId === 'u3_skeleton').map((c) => !!c.golden)).toEqual([true]);
+  });
+  it('Gilded: all six are summoned, and the ones with no room Overflow (Squatimus counts them)', () => {
+    const board = [armed('s6_u_chelseagrin', 'q', 4, { golden: true }), card('s6_u3_squatimus', 'sq'), card('s6ut_plain', 'a'), card('s6ut_tall', 'b'), card('s6ut_shout', 'c')];
+    const s = play(run(board, [card('s6ut_dead', 'u')]), 'u');
+    expect(skeletons(s).map((c) => !!c.golden)).toEqual([false]);
+    expect(at(s, 'a').attack, 'five Overflows, +3/+3 each').toBe(1 + 15);
   });
   it('a full board Overflows the Skeletons that have no room (Squatimus hears it)', () => {
     const board = [armed('s6_u_chelseagrin', 'q', 4), card('s6_u3_squatimus', 'sq'), card('s6ut_plain', 'a'), card('s6ut_tall', 'b'), card('s6ut_shout', 'c')]; // three different cards: no triple

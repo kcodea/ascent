@@ -19,6 +19,13 @@ import type { RunState } from '@game/sim';
  *  - effects that cancel in-flight work on unmount also run their cleanup on a swap (`screenId` in their deps).
  */
 
+/** `value`, frozen at what it was on the last render before `held` turned true, until `held` ends. */
+export function useHeldWhile<T>(held: boolean, value: T): T {
+  const last = useRef(value);
+  if (!held) last.current = value;
+  return last.current;
+}
+
 /** The identity of the run on screen: stable for a run's whole life, different for a teammate's. */
 export function screenIdOf(run: Pick<RunState, 'seed' | 'heroId' | 'runId'>): string {
   return `${run.seed}:${run.heroId}:${run.runId ?? ''}`;

@@ -23347,4 +23347,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-SHOP-HOLDS-COVER-01',
+    title: 'The Shop stays exactly as End of Turn left it until the gate has covered it',
+    statement:
+      'When the turn ends, the game moves into combat about half a second before the falling gate hides the Shop. Until the gate '
+      + 'covers the screen, the Shop keeps showing what End of Turn showed: a frozen Shop keeps its ice, Freeze, Refresh and the '
+      + 'Shop tier stone stay dim and keep their prices, the clock stays, and the hero power and the Equipment slot stay as they '
+      + 'were (charges, cost, Amplified). The fight\'s own pieces (the round label, the fight look of those controls) come in only '
+      + 'under the gate. Nothing can be pressed while the Shop is held.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'it showed 7/7, then showed 6/7 when the curtain was closing [...] looks like when curtain closes / going into combat, some of the game redraws or something? like freeze is lost and some of the end of turn stuff seems lost' },
+      { kind: 'code', ref: 'packages/ui/src/wipeMachine.ts shopHeldForCover; packages/ui/src/screenSwap.ts useHeldWhile; packages/ui/src/Recruit.tsx ShopControls + TavernRow; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-23. Before, all of these switched to their fight look the moment the turn committed, in plain view.',
+    example: 'You freeze the Shop and end the turn. The ice stays on the cards while the gate falls over them.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHeldForCover.test.tsx'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

@@ -13,7 +13,7 @@ const statusBar = readFileSync(join(here, 'StatusBar.tsx'), 'utf8');
 
 describe('the hero power ready call', () => {
   it('only plays in the Shop, on a power that is usable right now', () => {
-    expect(statusBar).toContain("className={`statusbar${run.phase === 'recruit' ? ' shopphase' : ''}`}");
+    expect(statusBar).toContain("className={`statusbar${run.phase === 'recruit' || shopHeld ? ' shopphase' : ''}`}");
     for (const part of ['.heropowerbtn.ready .hpb-glow {', '.heropowerbtn.ready::before {', '.heropowerbtn.ready::after {']) {
       expect(css, part).toContain(`.statusbar.shopphase ${part}`);
     }

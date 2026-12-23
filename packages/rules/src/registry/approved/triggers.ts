@@ -2283,4 +2283,22 @@ export const TRIGGERS_RULES: GameRule[] = [
     contentIds: ['s6_n_symphony'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-GAIN-CARD-EOT-02',
+    title: 'Every card added to your hand at End of Turn counts in that step, whatever added it',
+    statement:
+      'When any End of Turn effect puts a card in your hand, everything that counts or reacts to a card being added (Eugie\'s '
+      + 'Quest, Gangplank, Rune of Heavy Payroll, Rune of the Satchel) does so as that step ends, on its beat and before the fight '
+      + 'is built. The fight starts with the same Quest count and stats the Shop showed. Each card counts once. This widens '
+      + 'R-GAIN-CARD-EOT-01 from two named effects to all of them.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'it showed 7/7, then showed 6/7 when the curtain was closing [...] looks like when curtain closes / going into combat, some of the game redraws or something? like freeze is lost and some of the end of turn stuff seems lost' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireHandArrivals, withRecruitTrigger, withEotHandArrivals; packages/sim/src/reducer.ts endRecruitTurn' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-23. Before, a card given by a granting minion (Earwing\'s Brood Whelp) was counted only at the end of the action, after the fight was built.',
+    example: 'Eugie is at 6 of 7. At End of Turn your other Dragon gives you a Brood Whelp. Eugie reads 7 of 7 on that beat, and still reads 7 of 7 in the fight.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/eotHandArrivals.test.ts', 'packages/sim/src/gainCardEndOfTurn.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

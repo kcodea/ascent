@@ -6940,7 +6940,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 /* Hide the run-buffs window during combat so it never collides with the combat HUD below the opponent frame
    (buffs aren't actionable mid-replay; it returns in recruit). The QUEST panel stays visible in combat — its
    objectives tick up live as the replay plays (the whole point of the combat quest live-tick). */
-.app.combat .buffsframe { display: none; }
+.app.combat.staged .buffsframe { display: none; } /* gone under the gate, never in view (R-SHOP-HOLDS-COVER-01) */
 /* ROUND X (owner ask 2026-09-25) — the round number, white, top-centre of the arena. It sat just ABOVE the old
    Skip pill and keeps that pill's stage anchor (incl. the Combat Controls tuner's --cc-skip-x/y) now that Skip lives
    on the End Turn diamond (R-SKIP-DIAMOND-01), lifted and bottom-anchored (translateY -100%), so it does not move. Static: no looping animation, only the shared one-shot fade-in. Inert. */

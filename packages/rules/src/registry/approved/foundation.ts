@@ -7820,7 +7820,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'lane, ahead of the background art stream; (3) the clips the scene will need are decoded ahead of their first '
       + 'play: the heroes on offer in hero select, the player\'s hero, every card on the board, in the hand, in the Shop '
       + 'and in the fight (with the FX defs bound to them), and the fx clips named in code (hero attacks); (4) the '
-      + 'on-demand clips live in a 51 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09, to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare, to 50 MB on 2026-11-19 for the Ancients awakening, and to 51 MB on 2026-12-06 for the Fold hero attack), sized above a busy game\'s working set. Desktop '
+      + 'on-demand clips live in a 52 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09, to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare, to 50 MB on 2026-11-19 for the Ancients awakening, to 51 MB on 2026-12-06 for the Fold hero attack, and to 52 MB on 2026-12-23 for the Ward, Rise and Execute sounds), sized above a busy game\'s working set. Desktop '
       + 'shares (2) to (4) since R-AUDIO-MEMORY-02 (its own cap, stereo at the context rate); (1) is phone only.',
     domain: 'foundation',
     status: 'approved',

@@ -23389,11 +23389,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-22 (free fall session)', quote: 'lets make it so the unit cannot be selected while its falling, but can be selected the MOMENT it hits the ground' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, the final settings)', quote: 'these settings are amazing. lets build into the game' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, tuned again in the game: hang 180, fall 120, height 4%, tilt 29, pull 135%)', quote: 'here are the free fall values. lets open a pr' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-23 (turned off for now)', quote: 'okay let\'s revert the animation' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-23. Before, the minion slid into its slot in about 0.12 s, slowing as it arrived. Under reduced '
-      + 'motion it still slides, and its effects start at once.',
+      'Turned off from 2026-12-23 on the owner\'s word, and to be judged again later. For now a minion slides into its slot in '
+      + 'about 0.12 s and everything it does starts at once. The statement above holds whenever the drop is switched back on '
+      + '(FREE_FALL_ON in freeFall.ts).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {

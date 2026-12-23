@@ -76,19 +76,19 @@ describe('Cave Cutter: Choose One: give your Rubies +1/+1, or get 2 Special Rubi
 });
 
 // Owner card notes 2026-11-29 (every set): T3 5/1, +2 Attack (Gilded +4). It was T2 3/1, +1 Attack from 2026-10-24.
-describe('Scrapper: T3 5/1, Echo: your Rubies gain +2 Attack (2026-11-29)', () => {
-  it('is a buyable T3 5/1 Kobold in Set 2 with the new text', () => {
-    expect(stats('k_faultline')).toEqual(['kobold', 3, 5, 1, []]);
+describe('Scrapper: T2 4/1, Echo: your Rubies gain +1 Attack (2026-12-23)', () => {
+  it('is a buyable T2 4/1 Kobold in Set 2 with the new text', () => {
+    expect(stats('k_faultline')).toEqual(['kobold', 2, 4, 1, []]);
     expect(set2Pool.has('k_faultline')).toBe(true);
-    expect(CARD_INDEX['k_faultline']!.text).toBe('**Echo:** Your Rubies gain **+2 Attack**.');
-    expect(CARD_INDEX['k_faultline']!.goldenText).toBe('**Echo:** Your Rubies gain **+4 Attack**.');
+    expect(CARD_INDEX['k_faultline']!.text).toBe('**Echo:** Your Rubies gain **+1 Attack**.');
+    expect(CARD_INDEX['k_faultline']!.goldenText).toBe('**Echo:** Your Rubies gain **+2 Attack**.');
   });
-  it.each([[false, 2], [true, 4]] as const)('SHOP (golden=%s): a Shop Echo raises Ruby Attack by %i, Health untouched', (golden, a) => {
+  it.each([[false, 1], [true, 2]] as const)('SHOP (golden=%s): a Shop Echo raises Ruby Attack by %i, Health untouched', (golden, a) => {
     const s = run({ board: [body('sc', 'k_faultline', { golden })] });
     fireRecruitDeathrattlesForTest(s, s.board[0]!);
     expect(s.rubyBonus ?? { attack: 0, health: 0 }).toEqual({ attack: a, health: 0 });
   });
-  it.each([[false, 2], [true, 4]] as const)('COMBAT (golden=%s): dying carries +%i Ruby Attack back', (golden, a) => {
+  it.each([[false, 1], [true, 2]] as const)('COMBAT (golden=%s): dying carries +%i Ruby Attack back', (golden, a) => {
     const r = fight([bm('k_faultline', 3, 1, { golden, sourceUid: 'S' })], [bm('sandbag', 5, 50)]);
     expect(r.playerRubyBonusGain).toEqual({ attack: a, health: 0 });
   });

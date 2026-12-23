@@ -36,8 +36,8 @@ export const SET5_DWARVES: CardDef[] = [
     goldenText: '**Quest:** spend **35 Gold**. **Reward:** **Discover 2 Tier 5 Dwarves**.',
   },
   {
-    // RECRUITER: Equip Enlistment (2 Gold): a random Dwarf from the run's pool, at or below your Shop Tier (Brill's
-    // rule for "get a random Dwarf"). Gilded: two.
+    // RECRUITER: Equip Enlistment (2 Gold): Discover a Dwarf at or below your Shop Tier (owner planner 2026-12-23; it was
+    // a random Dwarf). Gilded: two Discovers.
     id: 'dw_recruiter',
     name: 'Recruiter',
     tribe: 'dwarf',
@@ -46,8 +46,8 @@ export const SET5_DWARVES: CardDef[] = [
     health: 6, // was 4 (owner planner 2026-12-23)
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'enlistment' } }],
-    text: '**Equip Enlistment (2):** get a random **Dwarf**.',
-    goldenText: '**Equip Enlistment (2):** get **2** random **Dwarves**.',
+    text: '**Equip Enlistment (2):** **Discover** a **Dwarf**.',
+    goldenText: '**Equip Enlistment (2):** **Discover 2 Dwarves**.',
   },
   {
     // YOUNG THANE: 15 stat gains landing on THIS minion (Shop and combat, one per gain), then it evolves into War Thane

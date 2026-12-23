@@ -70,7 +70,7 @@ describe('the Season 1 pool', () => {
 describe('stat and tier moves', () => {
   it.each([
     ['s6_dw_brunni', 3, 5, 2],
-    ['s6_dw_goldminer', 2, 3, 4],
+    ['s6_dw_goldminer', 2, 3, 5],
     ['s6_dw_wardkeeper', 3, 6, 2],
     ['s6_dw_bladethrower', 3, 4, 4],
     ['s6_dw3_championinu', 4, 6, 5],

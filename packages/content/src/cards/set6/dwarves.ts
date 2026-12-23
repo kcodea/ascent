@@ -44,6 +44,7 @@ export const SEASON1_DWARVES_FORKS: readonly CardDef[] = [
   // PLUCK: Tier 3 -> 2, spend 35 -> 30 Gold.
   fork(base('dw_goldminer'), {
     tier: 2,
+    health: 5, // owner planner 2026-12-23 (was 4)
     quest: { goal: { kind: 'goldSpent', count: 30 }, reward: { kind: 'discover', tier: 5, tribe: 'dwarf' } },
     text: '**Quest:** spend **30 Gold**. **Reward:** **Discover** a **Tier 5 Dwarf**.',
     goldenText: '**Quest:** spend **30 Gold**. **Reward:** **Discover 2 Tier 5 Dwarves**.',

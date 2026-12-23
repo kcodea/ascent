@@ -71,7 +71,7 @@ describe('stat and tier moves', () => {
     ['s6_b_spinetail', 3, 3, 4],
     ['s6_b_xavier', 6, 1, 1],
     ['s6_b_glowhorn', 6, 9, 7],
-    ['s6_b_pupu', 4, 1, 1],
+    ['s6_b_pupu', 4, 3, 4],
     ['s6_b_phil', 4, 1, 10],
     ['s6_b_twotusk', 6, 8, 12],
     ['s6_b2_dawnclaw', 3, 5, 3],
@@ -89,16 +89,16 @@ describe('stat and tier moves', () => {
   });
 });
 
-describe('Umbra: Equip Culling Knife (3), destroy a friendly non-Beast and give its stats to your left-most Beast', () => {
+describe('Umbra: Equip Culling Knife (2), destroy a friendly non-Beast and give its stats to your left-most Beast', () => {
   const staged = (board: BoardCard[]): RunState => play(run(board, [card('s6_b2_packelder', 'e')]), 'e');
   it('grants its own Knife; the left-most Beast takes the stats, then the non-Beast dies a real death', () => {
     const s = staged([card('nanobot', 'n', { attack: 6, health: 4 }), card('pup', 'p1', { attack: 2, health: 2 }), card('pup', 'p2', { attack: 2, health: 2 })]);
     expect(equipmentState(s).available.map((g) => g.equipmentId)).toEqual(['s6_culling_knife']);
-    expect(equipmentCostOf(s, EQUIPMENT_INDEX['s6_culling_knife']!)).toBe(3);
+    expect(equipmentCostOf(s, EQUIPMENT_INDEX['s6_culling_knife']!)).toBe(2);
     const mid = use(s, 'n');
     expect(stats(mid, 'p1'), 'the left-most Beast').toEqual([8, 6]);
     expect(stats(mid, 'p2'), 'not a random one').toEqual([2, 2]);
-    expect(mid.embers).toBe(s.embers - 3);
+    expect(mid.embers).toBe(s.embers - 2);
     expect(mid.pendingDeath).toEqual({ uid: 'n', kind: 'destroy' });
     const done = act(mid, { type: 'resolveShopDeath' });
     expect(done.board.some((c) => c.uid === 'n')).toBe(false);
@@ -157,8 +157,8 @@ describe('Bloodmoon: after a friendly Beast attacks, deal 1 damage to your minio
     const s = run([card('s6_b2_bloodmoon', 'b'), card('b2_kong', 'k', { health: 20 }), card('s6_b_xavier', 'x')]);
     const k0 = stats(s, 'k');
     fireShopRally(s, at(s, 'k'));
-    // 3 Beasts hit = 3 Xavier fires of +3/+2 each, then Bloodmoon's own -1 / +4/+4.
-    expect(stats(s, 'k'), 'Xavier is the right-most Beast, so it takes Kong\'s +8/+8').toEqual([k0[0] + 9 + 4, k0[1] + 6 + 3]);
+    // 3 Beasts hit = 3 Xavier fires of +2/+2 each, then Bloodmoon's own -1 / +4/+4.
+    expect(stats(s, 'k'), 'Xavier is the right-most Beast, so it takes Kong\'s +8/+8').toEqual([k0[0] + 6 + 4, k0[1] + 6 + 3]);
   });
   it('COMBAT: after a Beast swing every friend takes 1, then +4/+4; a non-Beast attacker does nothing', () => {
     const r = fight([bm('pup', 2, 5000), bm('s6_b2_bloodmoon', 10, 5000), bm('nanobot', 1, 5000)], [bm('nanobot', 0, 90000, { keywords: ['T'] })]);
@@ -273,8 +273,8 @@ describe('Spinetail: Shout, deal 1 damage to all of your minions, then give them
     expect(stats(s, 'n'), 'a Mech is not a Beast').toEqual([2, 1]);
     let x = run([card('s6_b_xavier', 'x', { health: 5 }), card('pup', 'p', { attack: 1, health: 1 })], [card('s6_b_spinetail', 'sp')]);
     x = play(x, 'sp');
-    // Three Beasts hit (Xavier, pup, Spinetail itself): 3 x (+3/+2) to every Beast, then -1 / +1/+1.
-    expect(stats(x, 'p')).toEqual([1 + 9 + 1, 1 + 6]);
+    // Three Beasts hit (Xavier, pup, Spinetail itself): 3 x (+2/+2) to every Beast, then -1 / +1/+1.
+    expect(stats(x, 'p')).toEqual([1 + 6 + 1, 1 + 6]);
   });
 });
 
@@ -318,23 +318,23 @@ describe('Spinetail in the SHOP: it is a Demon, so each of its hits is a Demon d
   });
 });
 
-describe('Xavier: when a friendly Beast takes damage, give all friendly and summoned Beasts +3/+2', () => {
-  it('SHOP: a hit on a Beast buffs every Beast; a hit on a non-Beast does nothing; Gilded +6/+4', () => {
+describe('Xavier: when a friendly Beast takes damage, give all friendly and summoned Beasts +2/+2', () => {
+  it('SHOP: a hit on a Beast buffs every Beast; a hit on a non-Beast does nothing; Gilded +4/+4', () => {
     const s = run([card('s6_b_xavier', 'x'), card('pup', 'p'), card('nanobot', 'n', { attack: 1, health: 5 })]);
     fireShopDamaged(s, at(s, 'n'), 1);
     expect(stats(s, 'p')).toEqual([1, 1]);
     fireShopDamaged(s, at(s, 'p'), 1);
-    expect(stats(s, 'p')).toEqual([4, 3]);
-    expect(stats(s, 'x')).toEqual([4, 3]);
+    expect(stats(s, 'p')).toEqual([3, 3]);
+    expect(stats(s, 'x')).toEqual([3, 3]);
     expect(stats(s, 'n')).toEqual([1, 5]);
     const g = run([card('s6_b_xavier', 'x', { golden: true }), card('pup', 'p')]);
     fireShopDamaged(g, at(g, 'p'), 1);
-    expect(stats(g, 'p')).toEqual([7, 5]);
+    expect(stats(g, 'p')).toEqual([5, 5]);
   });
   it('COMBAT: a hit on a friendly Beast buffs your Beasts for the fight; never the enemy', () => {
     const r = fight([bm('s6_b_xavier', 0, 9000), bm('pup', 0, 9000)], [bm('nanobot', 1, 9000)]);
     const pup = r.initial.player[1]!.uid;
-    expect(r.events.some((e) => e.type === 'buff' && e.target === pup && e.attack === 3 && e.health === 2)).toBe(true);
+    expect(r.events.some((e) => e.type === 'buff' && e.target === pup && e.attack === 2 && e.health === 2)).toBe(true);
     expect((r.playerPermaBuffs ?? []).length, 'combat-only').toBe(0);
   });
 });
@@ -425,11 +425,14 @@ describe('Two-Tusk: when this is attacked, summon a Decoy Grim', () => {
     expect(grim.minion.keywords).toContain('DY');
     expect(first.defender).toBe(grim.minion.uid);
   });
-  it('Gilded summons two', () => {
+  it('Gilded summons one Gilded Grim, not two (owner planner note 2026-12-23)', () => {
     const r = fight([bm('s6_b_twotusk', 0, 400, { golden: true })], [bm('nanobot', 5, 400)]);
     const tusk = r.initial.player[0]!.uid;
     const idx = r.events.findIndex((e) => e.type === 'attack' && e.decoyFrom === tusk);
-    expect(r.events.slice(0, idx).filter((e) => e.type === 'summon' && e.minion.cardId === 's6_grim')).toHaveLength(2);
+    const grims = r.events.slice(0, idx).filter((e): e is Summon => e.type === 'summon' && e.minion.cardId === 's6_grim');
+    expect(grims).toHaveLength(1);
+    expect(grims[0]!.minion).toMatchObject({ golden: true, attack: 14, health: 2 });
+    expect(grims[0]!.minion.keywords).toContain('DY');
   });
 });
 

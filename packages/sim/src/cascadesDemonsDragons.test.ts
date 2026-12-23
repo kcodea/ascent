@@ -92,8 +92,8 @@ describe('Cascades Demons + Dragons: the roster', () => {
   it('tiers and stats are the owner spec', () => {
     const line = (id: string): number[] => [CARD_INDEX[id]!.tier, CARD_INDEX[id]!.attack, CARD_INDEX[id]!.health];
     expect(Object.fromEntries([...DEMONS, ...DRAGONS].map((id) => [id, line(id)]))).toEqual({
-      dm_smallprint: [2, 1, 2], dm_finedining: [1, 2, 1], dm_soulbroker: [4, 4, 4], dm_moshmellows: [3, 5, 5], // owner balance 2026-12-15: Small Print T1 to T2, Fine Dining T2 to T1, Moshmellows T4 to T3
-       dm_pitwarden: [5, 5, 6],
+      dm_smallprint: [2, 2, 5], dm_finedining: [1, 3, 2], dm_soulbroker: [3, 4, 4], dm_moshmellows: [3, 5, 5], // owner balance 2026-12-15: Small Print T1 to T2, Fine Dining T2 to T1, Moshmellows T4 to T3
+       dm_pitwarden: [4, 5, 6], // owner planner 2026-12-23: Small Print, Fine Dining, Soul Broker, Jargus
       dm_sparky: [5, 5, 6], dm_feastmaster: [6, 6, 7], dm_backdraft: [3, 3, 4], dm_hellfiretyrant: [7, 9, 12],
       d2_scrollrunt: [1, 2, 2], d2_spark: [1, 2, 1], d2_sparkscale: [2, 1, 2], d2_towncrier: [2, 2, 4], d2_hoardkeeper: [4, 5, 5], // owner balance 2026-12-15: Sparkscale 2/3 to 1/2, Keeper Crumb Tier 5 5/6 to Tier 4 5/5
       d2_flashover: [6, 7, 7], d2_sunscale: [6, 6, 8],
@@ -102,7 +102,7 @@ describe('Cascades Demons + Dragons: the roster', () => {
   it('the four Equipment: cost, target mode, plain and Gilded form', () => {
     const eq = (id: string): unknown[] => { const e = EQUIPMENT_INDEX[id]!; return [e.name, e.baseCost, e.targetMode, e.targetTribe, !!e.goldenText]; };
     expect(eq('napkin')).toEqual(['Napkin', 1, 'friendly', 'demon', true]); // owner 2026-12-11: aimed at a Demon
-    expect(eq('summons')).toEqual(['Summons', 2, 'none', undefined, true]);
+    expect(eq('summons')).toEqual(['Summons', 1, 'none', undefined, true]);
     expect(eq('soul_jar')).toEqual(['Soul Jar', 4, 'friendly', 'demon', true]); // owner balance 2026-12-10 (was 3)
     expect(eq('hoard')).toEqual(['Textbook', 1, 'none', undefined, true]); // renamed 2026-12-11, id kept
   });
@@ -141,13 +141,13 @@ describe('Small Print: Quest, Consume 3 minions (owner 2026-12-15; 4 before), Di
 
 // Fine Dining's Napkin (reworked 2026-12-11: aimed at a friendly Demon, a random Shop meal) is covered in balance1211.test.ts.
 
-describe('Soul Broker: Equip Summons (2), get a random Demon', () => {
+describe('Soul Broker: Equip Summons (1), get a random Demon', () => {
   /** The minions in hand (a Gilded Broker's own play also hands over its Triple Reward spell). */
   const demonsIn = (s: RunState): string[] => s.hand.map((c) => c.cardId).filter((id) => id !== 'discoverspell');
-  it('one Demon at or below the Shop tier lands in hand, for 2 Gold; Gilded gets two', () => {
+  it('one Demon at or below the Shop tier lands in hand, for 1 Gold; Gilded gets two', () => {
     const s0 = equipped('dm_soulbroker');
     const s = activate(s0);
-    expect(s.embers).toBe(s0.embers - 2);
+    expect(s.embers).toBe(s0.embers - 1);
     expect(demonsIn(s).length).toBe(1);
     for (const id of demonsIn(s)) expect([CARD_INDEX[id]!.tribe === 'demon' || CARD_INDEX[id]!.tribe2 === 'demon' || !!CARD_INDEX[id]!.universalTribe, CARD_INDEX[id]!.tier <= s.tier], id).toEqual([true, true]);
     expect(demonsIn(activate(equipped('dm_soulbroker', {}, true))).length).toBe(2);

@@ -8903,7 +8903,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -9709,7 +9709,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -9942,12 +9942,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 5,
+    "tier": 4,
     "tribes": [
       "demon"
     ],
     "tags": [
-      "tier:5"
+      "tier:4"
     ],
     "triggers": [
       {
@@ -9993,7 +9993,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -10045,7 +10045,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -10183,12 +10183,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 4,
+    "tier": 3,
     "tribes": [
       "demon"
     ],
     "tags": [
-      "tier:4"
+      "tier:3"
     ],
     "triggers": [
       {
@@ -10264,7 +10264,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       },
       {
@@ -21659,12 +21659,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set2"
     ],
-    "tier": 3,
+    "tier": 2,
     "tribes": [
       "kobold"
     ],
     "tags": [
-      "tier:3"
+      "tier:2"
     ],
     "triggers": [
       {
@@ -21679,7 +21679,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 2,
+            "attack": 1,
             "health": 0
           }
         }
@@ -47215,7 +47215,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "whenAttackedSummonDecoy.fixed",
+        "whenAttackedSummonDecoy.goldenTokens"
+      ]
     },
     "setIds": [
       "set6"
@@ -47250,10 +47254,14 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "reshape",
-      "basis": "derived:golden-text",
+      "kind": "gilded-token",
+      "token": {
+        "cardId": "s6_grim",
+        "count": 1
+      },
+      "basis": "derived:token-id",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the summon factory carries goldenTokens — a gilded body summons the SAME 1 × 's6_grim', gilded"
     },
     "textContract": {
       "source": "index"
@@ -47294,7 +47302,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
+            "attack": 2,
             "health": 2
           }
         }
@@ -48574,6 +48582,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tier": 2,
     "tribes": [
       "demon"
+    ],
+    "keywords": [
+      "T"
     ],
     "tags": [
       "tier:2"

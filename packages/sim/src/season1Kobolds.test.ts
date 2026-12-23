@@ -39,7 +39,7 @@ const FORKS: Record<string, { tier: number; attack: number; health: number; trib
   k_rookieminer: { tier: 1, attack: 2, health: 3, name: 'Rookie' },
 };
 const NEW: Record<string, { tier: number; attack: number; health: number; tribe2?: string; name: string; keywords: string[] }> = {
-  s6_k_harry: { tier: 2, attack: 3, health: 1, name: 'Harry', keywords: ['DS', 'R'] },
+  s6_k_harry: { tier: 2, attack: 4, health: 1, name: 'Harry', keywords: ['DS', 'R'] },
   s6_k_danny: { tier: 5, attack: 7, health: 7, name: 'Danny', keywords: [] },
   s6_k_david: { tier: 5, attack: 6, health: 8, name: 'David', keywords: [] },
   s6_k_theo: { tier: 6, attack: 4, health: 12, tribe2: 'beast', name: 'Theo', keywords: [] },

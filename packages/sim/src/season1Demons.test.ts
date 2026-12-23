@@ -82,7 +82,7 @@ describe('stat and tier moves', () => {
     ['s6_dm_livapool', 4, 2, 8],
     ['s6_dm_angie', 6, 6, 14],
     ['s6_dm_guelrider', 5, 2, 13],
-    ['s6_dm_stanley', 2, 3, 2],
+    ['s6_dm_stanley', 2, 4, 2],
   ] as const)('%s is Tier %i, %i/%i', (id, tier, attack, health) => {
     expect(CARD_INDEX[id]).toMatchObject({ tier, attack, health, tribe: 'demon' });
   });

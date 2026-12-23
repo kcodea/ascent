@@ -30,3 +30,14 @@ export function pinSet1Era(): void {
     CONFIG.runeforgeEnabled = prev.forge;
   });
 }
+
+/** Pin a test FILE to one live set: for suites about that set's cards, or that need its tribes in every game. With several
+ *  sets live a new game rolls between them (R-SEASON-02), so a suite that means one set has to say so. */
+export function pinLiveSet(id: SetId): void {
+  let prev: SetId[] | undefined;
+  beforeAll(() => {
+    prev = liveSets().map((d) => d.id);
+    for (const d of Object.values(SETS)) d.enabled = d.id === id;
+  });
+  afterAll(() => { if (prev) for (const d of Object.values(SETS)) d.enabled = prev.includes(d.id); });
+}

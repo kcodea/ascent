@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { SETS } from '@game/content';
-import { DEFAULT_PRACTICE_CONFIG, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
+import { DEFAULT_PRACTICE_CONFIG, liveSetFor, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
 import { versusHeroSelectMs } from '@game/sim/versus/server';
 import { CASCADES, isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, posterArt, postersFor, showsProvisional, TERYS_GATE, TERYS_GATE_BY_RESULT, EMBERFORGE, SUNKEN_ARCHIVE } from './locations';
 import { postGameLocation } from './postGame';
@@ -122,13 +122,13 @@ describe('the locations', () => {
     expect(pendingReveal(s)!.tribes.length).toBeGreaterThan(0);
     expect(CASCADES.line).toBe('The Great Cascades!');
     expect(revealCues('cascades', 5).some((c) => c.clip === 'vo-cascades')).toBe(true);
-    // What reads the pending game's cards (the quick Compendium) gets the pending game's set: Cascades here, and it is
-    // the live set since its release (owner 2026-12-14), so Ranked and God Mode get it whatever the Practice draft holds.
+    // What reads the pending game's cards (the quick Compendium) gets the pending game's set: Cascades here. Ranked
+    // gets the place its seed rolls (R-SEASON-02) and God Mode the first live one, whatever the Practice draft holds.
     expect(pendingSetId(s)).toBe('set5');
     const other = { ...s, practiceDraft: cfg({ setId: 'set3' }) };
     expect(pendingSetId(other)).toBe('set3');
-    expect(pendingSetId({ ...other, pendingMode: 'lobby' }), 'Ranked is the live set whatever the Practice draft holds').toBe('set5');
-    expect(pendingSetId({ ...other, practiceDraft: cfg({ setId: 'set3', godMode: true }) }), 'God Mode plays the live set').toBe('set5');
+    expect(pendingSetId({ ...other, pendingMode: 'lobby' }), 'Ranked is the rolled place whatever the Practice draft holds').toBe(liveSetFor(7));
+    expect(pendingSetId({ ...other, practiceDraft: cfg({ setId: 'set3', godMode: true }) }), 'God Mode plays the first live set').toBe('set7');
     // A Cascades game still knows its tribes (hero select gates the heroes by them).
     expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
   });

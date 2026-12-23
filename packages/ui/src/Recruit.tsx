@@ -7161,7 +7161,7 @@ export function Recruit() {
   }, [run]);
   useEffect(() => () => { echoTimersRef.current.forEach(window.clearTimeout); echoTimersRef.current = []; echoLeftRef.current = []; clearEchoAgain(); }, [screenId]);
 
-  /* A BUFF ON THE SHOP'S MINIONS (R-SHOP-STIR-01): purple mist from the pointer (a spell) or from just above the minion that gives
+  /* A BUFF ON THE SHOP'S MINIONS (R-SHOP-STIR-01): purple mist from the pointer (a spell), the rune's badge, or just above the minion that gives
      it, round each Shop minion that gets it. Each number goes up as the mist lands on that minion. */
   const castAtRef = useSwapRef<{ x: number; y: number } | null>(null, swapped); // where the player let the last spell go
   const playShopStirs = useCallback((cues: readonly StirCueAt[], speed = 1): ReadonlyMap<string, number>[] => {
@@ -7189,7 +7189,9 @@ export function Recruit() {
       .flatMap(({ c, lead: from }) => (c.kind === 'pay' && c.repeat.stir ? [{ at: from + c.at, stir: c.repeat.stir }] : []));
     const beatAt = (i: number): number | null => beats.filter((b) => b.stir[0] <= i && i < b.stir[1]).sort((a, b) => (a.stir[1] - a.stir[0]) - (b.stir[1] - b.stir[0]))[0]?.at ?? null;
     const cues = planStirs(all, beatAt).filter((c) => !sotOwned.has(c.rec));
-    playShopStirs(cues.map((c) => (lead > 0 && beatAt(all.indexOf(c.rec)) === null && c.rec.sourceUid && !run.board.some((b) => b.uid === c.rec.sourceUid) ? { ...c, at: c.at + lead } : c)));
+    // The minion this play drops lands first, whoever gives the buff (R-PLAY-FREE-FALL-01); a fallen giver or a rune also waits for the skulls.
+    const waits = (r: StirRecord): number => (r.kind === 'rune' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
+    playShopStirs(cues.map((c) => (beatAt(all.indexOf(c.rec)) === null ? { ...c, at: c.at + waits(c.rec) } : c)));
   }, [run.shopStirFxSeq]);
   useEffect(() => clearStirs, [screenId]);
 

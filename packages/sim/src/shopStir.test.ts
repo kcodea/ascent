@@ -1,6 +1,6 @@
 /**
- * R-SHOP-STIR-01 (owner 2026-12-20): who buffed which Shop minion. One record for each time a minion or a spell gives the Shop's
- * minions stats, naming the giver, the minions that got it and exactly what each got. A rune, an Equipment and a Ruby leave none.
+ * R-SHOP-STIR-01 (owner 2026-12-20): who buffed which Shop minion. One record for each time a minion, a spell or a rune gives the Shop's
+ * minions stats, naming the giver, the minions that got it and exactly what each got. An Equipment and a Ruby leave none.
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
@@ -48,6 +48,34 @@ describe('a minion gives it', () => {
     const m = reduce(n, { type: 'roll' });
     expect(stirs(m)).toEqual([]);
     expect(m.shopStirFxSeq).toBe(1);
+  });
+});
+
+describe('a rune gives it (owner 2026-12-23)', () => {
+  const threshold = (id: string, x: object): Partial<RunState> => ({ ownedRunes: [id], runeThresholds: [{ sourceId: id, tick: 0, ...x }] as never });
+  const chorus = threshold('rune_merchants_chorus', { meter: 'shout', per: 1, buff: { target: 'shopTurn', attack: 3, health: 3 } });
+  it("Merchant's Chorus: the whole Shop, from the rune, beside what the Shout itself gave", () => {
+    const n = act(at({ hand: [unit('b', 'dm_butcher')], ...chorus }), { type: 'play', uid: 'b', toIndex: 0 });
+    expect(stirs(n)).toHaveLength(2);
+    expect(stirs(n)[1]).toEqual({ kind: 'rune', cardId: 'rune_merchants_chorus', runeId: 'rune_merchants_chorus', all: true, hits: ['s1', 's2', 's3'].map((uid) => ({ uid, attack: 3, health: 3 })) });
+  });
+  it("Merchant's Chorus with Drakko: one for each Shout", () => {
+    const n = act(at({ hand: [unit('b', 'dm_butcher')], board: [unit('d', 'drummer')], ...chorus }), { type: 'play', uid: 'b', toIndex: 0 });
+    expect(stirs(n).filter((r) => r.kind === 'rune')).toHaveLength(2);
+  });
+  it('Showcase: only the right-most one', () => {
+    const n = act(at({ hand: [unit('b', 'dm_butcher')], ...threshold('rune_showcase', { meter: 'shout', per: 1, buff: { target: 'shopRightmost', attack: 4, health: 4 } }) }), { type: 'play', uid: 'b', toIndex: 0 });
+    expect(stirs(n)[1]).toMatchObject({ kind: 'rune', runeId: 'rune_showcase', all: false, hits: [{ uid: 's3', attack: 4, health: 4 }] });
+  });
+  it('Collections and Drunk Shopkeeper: the whole Shop, from the rune', () => {
+    const sold = act(at({ board: [unit('b', 'dm_butcher')], ownedRunes: ['rune_collections'], questFlags: { runeCollections: true } as never }), { type: 'sell', uid: 'b' });
+    expect(stirs(sold)).toMatchObject([{ kind: 'rune', runeId: 'rune_collections', all: true }]);
+    const ale = act(at({ hand: [unit('sp', 'wo_attack')], board: [unit('b', 'dm_butcher')], ownedRunes: ['rune_drunk_shopkeeper'], questFlags: { runeDrunkShopkeeper: true } as never }), { type: 'play', uid: 'sp', targetUid: 'b' } as Action);
+    expect(stirs(ale).filter((r) => r.kind === 'rune')).toMatchObject([{ runeId: 'rune_drunk_shopkeeper', all: true }]);
+  });
+  it('a rune that gives the Shop nothing leaves none', () => {
+    const n = act(at({ hand: [unit('b', 'dm_butcher')], ...threshold('rune_x', { meter: 'shout', per: 1, buff: { target: 'spells', attack: 1, health: 1 } }) }), { type: 'play', uid: 'b', toIndex: 0 });
+    expect(stirs(n).filter((r) => r.kind === 'rune')).toEqual([]);
   });
 });
 

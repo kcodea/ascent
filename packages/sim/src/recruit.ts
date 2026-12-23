@@ -47,7 +47,7 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling, setIdOf } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
-import { captureShopStir } from './shopStir';
+import { captureRuneStir, captureShopStir } from './shopStir';
 import { handCap, heldRuneId, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
@@ -2688,7 +2688,7 @@ export function addTurnShopBuff(state: RunState, attack: number, health: number,
 }
 
 /** The shop-wide buff the FX stamps diff: the permanent channel, plus the THIS-TURN one when the change named its card
- *  (Enigma). An unnamed turn buff (Merchant's Chorus, Night Market Horror) keeps playing no shop-wide effect. */
+ *  (Enigma). An unnamed turn buff (Merchant's Chorus, Night Market Horror) plays no shop-wide burst: its mist shows it (`shopStir.ts`). */
 export function shopWideDelta(before: { a: number; h: number; ta: number; th: number }, state: RunState): { attack: number; health: number } {
   const now = shopWideTotals(state);
   const named = state.shopBuffAllSource !== undefined;
@@ -2758,7 +2758,7 @@ export function applyShopRefreshQuestBuff(state: RunState): void {
       w.tick -= w.per;
       w.grown += w.step;
       if (state.ownedRunes?.includes('rune_wheel')) procRuneId(state, 'rune_wheel');
-      applyRunShopBuff(state, w.step, w.step, 'Wheel');
+      captureRuneStir(state, 'rune_wheel', () => applyRunShopBuff(state, w.step, w.step, 'Wheel'));
     }
   }
 }
@@ -2950,6 +2950,10 @@ function payRuneThresholdInner(state: RunState, t: NonNullable<RunState['runeThr
   }
   const b = t.buff;
   if (!b) return;
+  if (t.sourceId && (b.target === 'shop' || b.target === 'shopTurn' || b.target === 'shopRightmost')) captureRuneStir(state, t.sourceId, () => payThresholdBuff(state, t, b));
+  else payThresholdBuff(state, t, b);
+}
+function payThresholdBuff(state: RunState, t: NonNullable<RunState['runeThresholds']>[number], b: NonNullable<typeof t.buff>): void {
   // ESCALATION (Rune of Compounding Wages): the payout improves itself. Applied AFTER this payout so the
   // printed "give +1/+1 and improve this by +1/+1" pays 1, then 2, then 3 — not 2 on the first trip. The
   // buff object is the run's own clone (see the reducer), so growing it never writes through to the rune def.
@@ -13588,6 +13592,26 @@ export function fireOnBuyWatchers(state: RunState, bought: BoardCard): void {
   fire(makeContext(state), 'onBuy', { minion: bought });
 }
 
+/**
+ * Fire "a card was added to your hand" for every card that arrived since `before` (the hand's uids then) and has not
+ * fired yet, stamping each so `reduce`'s end-of-action hand check does not fire it again (R-GAIN-CARD-EOT-02). An End of
+ * Turn step calls this as it closes, whatever effect put the card there: left to the end of the action, the reaction
+ * landed after the fight was built (the buff or the Quest count missed that fight) and played with no beat.
+ */
+export function fireHandArrivals(state: RunState, before: ReadonlySet<string>): void {
+  for (const c of [...state.hand]) {
+    if (before.has(c.uid) || state.gainCardFiredUids?.includes(c.uid)) continue;
+    (state.gainCardFiredUids ??= []).push(c.uid);
+    fireOnGainCard(state, c.cardId);
+  }
+}
+
+/** End of Turn hand reactions for cards granted OUTSIDE a recruit trigger scope (Re-Pete's Second Hand), as `source`'s own
+ *  nested trigger, so a buff or a Quest count they make has a beat to ride. No trigger is kept when nothing reacted. */
+export function withEotHandArrivals(state: RunState, before: ReadonlySet<string>, source: TriggerSourceRef, trigger: string, policyKey: string): void {
+  withRecruitTrigger(makeContext(state), { phase: 'endOfTurn', source, trigger, ...beatIdentity(policyKey) }, () => fireHandArrivals(state, before), { discardIfEmpty: true });
+}
+
 export function fireOnGainCard(state: RunState, cardId?: string): void {
   // QUEST (minion keyword), `gainCard` (Eugie, Season 1): "add N cards to your hand", one per card arriving.
   tickMinionQuests(state, 'gainCard', 1);
@@ -15406,7 +15430,7 @@ export function consumeShopOffer(
   if (om && !om.usedThisTurn && state.shop[offerIndex]) {
     om.usedThisTurn = true;
     procRuneId(state, 'rune_open_market');
-    applyRunShopBuff(state, om.attack, om.health, 'Open Market');
+    captureRuneStir(state, 'rune_open_market', () => applyRunShopBuff(state, om.attack, om.health, 'Open Market'));
   }
   if (state.consumeDoubleFirstEachTurn && !state.consumeDoubleUsedThisTurn && CARD_INDEX[state.shop[offerIndex]?.cardId ?? '']) {
     state.consumeDoubleUsedThisTurn = true;
@@ -18784,12 +18808,16 @@ function emitEconDiff(collector: PresentationCollector, was: EconSnapshot, now: 
 function withRecruitTrigger(
   ctx: RecruitContext,
   spec: { source: TriggerSourceRef; trigger: string; policy: PresentationPolicy; phase: PresentationPhase; repeatIndex?: number; repeatCount?: number; policyKey?: string; family?: string; occurrence?: number; chronos?: { uid: string; tick: number } },
-  run: () => void,
+  effect: () => void,
   /** `discardIfEmpty`: drop the trigger from the batch if the effect recorded NOTHING — for broadcast
    *  dispatches (the shop rally) where the effect's own guard decides after the scope is already open. */
   opts?: { discardIfEmpty?: boolean },
 ): void {
   const collector = ctx.collector;
+  // END OF TURN (R-GAIN-CARD-EOT-02): every card this step put in the hand counts as added to it before the step closes.
+  const run = endOfTurnDepth > 0 || spec.phase === 'endOfTurn'
+    ? (): void => { const held = new Set(ctx.state.hand.map((c) => c.uid)); effect(); fireHandArrivals(ctx.state, held); }
+    : effect;
   if (!collector.enabled) { run(); return; }
   // The parent has done work of its own before this child opened: attribute it to the parent NOW, while the
   // parent is still the active scope, so the child's changes cannot be mistaken for the parent's later.

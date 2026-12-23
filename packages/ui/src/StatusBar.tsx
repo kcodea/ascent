@@ -63,6 +63,7 @@ import { useAmplifiedReleaseFx } from './useAmplifiedSlotFx';
 import { DiceRoll } from './DiceRoll';
 import { diceSeed, type DieFace } from './diceRollTimeline';
 import { useGame } from './store';
+import { useHeldWhile } from './screenSwap';
 import { getHeroPowerBtnConfig } from './heroPowerBtnConfig';
 import { pixiFx } from './pixiFx';
 import { getAimFxConfig } from './aimFxConfig'; // also reflects the --hpb-* vars at load (side-effect)
@@ -294,7 +295,11 @@ export function StatusBar() {
   const heroArmedSlot = useGame((s) => s.heroArmedSlot);
   const armHero = useGame((s) => s.armHero);
   const dispatch = useGame((s) => s.dispatch);
-  const eotAnimating = useGame((s) => s.endTurnAnimating);
+  // The turn has committed but the falling gate has not covered the Shop yet: this bar stays as End of Turn left it
+  // (R-SHOP-HOLDS-COVER-01). `combatStaged` is that cover, published by Recruit.
+  const combatStaged = useGame((s) => s.combatStaged);
+  const shopHeld = run.phase === 'combat' && !combatStaged;
+  const eotAnimating = useGame((s) => s.endTurnAnimating) || shopHeld;
   // THE SHOP CLOCK LOCK (owner 2026-09-30, R-TIMER-LOCK-01: "make sure hero powers cant be used after timer ends").
   // The reducer refuses a hero power / Equipment / Henchman once the clock hit 0:00 (`shopLocked`); the buttons go
   // dead on the same tick (the clock's tick dispatches `shopClockExpired` as it lands on 0): no ready glow, no press.
@@ -334,8 +339,8 @@ export function StatusBar() {
   const selectedEquipDef = selectedEquipmentDef(run);
   // The SELECTED Equipment's charges: its own once-per-turn charge + the shared bonus pool (owner ruling
   // 2026-09-11). The pool is what makes the number read GREEN — it is above the Equipment's own baseline.
-  const equipUses = equipmentUsesLeft(run);
-  const equipPool = equipmentPool(run);
+  const equipUsesNow = equipmentUsesLeft(run);
+  const equipPoolNow = equipmentPool(run);
   // AMPLIFIED (owner design 2026-09-16): the selected Equipment's next activation triggers twice — its own stack
   // (Rune of Amplification / the Grand Workshop) or a pending Calibration Wrench charge it can spend (set 3
   // Neutrals, 2026-09-18; never the Wrench itself). The charge indicator turns BLUE while it does.
@@ -344,19 +349,24 @@ export function StatusBar() {
   // delivers (the projection, via `useEotAmplified`), with the burst, never before and never only at the commit.
   const eotAmplified = useEotAmplified();
   const eotLock = useGame((s) => s.endTurnAnimating);
-  const equipAmplified = selectedEquipDef && (equipmentWillAmplify(run, selectedEquipDef.id) || (eotLock && eotAmplified.has(selectedEquipDef.id))) ? 1 : 0;
-  const equipCost = selectedEquipDef ? equipmentCostOf(run, selectedEquipDef) : 0;
+  const equipAmplifiedNow = selectedEquipDef && (equipmentWillAmplify(run, selectedEquipDef.id) || (eotLock && eotAmplified.has(selectedEquipDef.id))) ? 1 : 0;
+  const equipCostNow = selectedEquipDef ? equipmentCostOf(run, selectedEquipDef) : 0;
   // DISCOUNTED below the definition's printed cost (Efficient Tooling, Quick Release, Overcharge, Empty Hands /
   // Last Tool, a temporary reduction): the coin goes GREEN, the same cue the Rune pivot and the offer price use.
   // The pill ALWAYS renders — a plain 0-cost Equipment shows '0' (owner report 2026-09-18: Bloodpot at 0 showed no
   // coin at all, which read as a missing price rather than a free press).
-  const equipDiscounted = !!selectedEquipDef && equipCost < equipmentPrintedCost(run, selectedEquipDef);
+  const equipDiscountedNow = !!selectedEquipDef && equipCostNow < equipmentPrintedCost(run, selectedEquipDef);
   // Visible but DISABLED when unaffordable or spent — the handoff is explicit that the slot keeps showing the
   // Equipment and explains why it cannot be used, rather than vanishing.
   // R-EQUIP-NO-AIM-01 (Mike's live report 2026-12-21): a targeted Equipment with nothing it may aim at (the Culling
   // Knife with Umbra as the only Beast) is not ready either. It used to arm, show its prompt, light nothing and cancel.
-  const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost
+  const equipReadyNow = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUsesNow > 0 && run.embers >= equipCostNow
     && equipmentHasLegalAim(run);
+  // The commit hands every charge back and drops this turn's discounts: the slot shows that only once it is covered.
+  const { equipUses, equipPool, equipAmplified, equipCost, equipDiscounted, equipReady } = useHeldWhile(shopHeld, {
+    equipUses: equipUsesNow, equipPool: equipPoolNow, equipAmplified: equipAmplifiedNow, equipCost: equipCostNow,
+    equipDiscounted: equipDiscountedNow, equipReady: equipReadyNow,
+  });
   // The wording for the version this player actually holds — a Gilded source prints the Gilded rule, and an
   // Amplified clock-window Equipment prints the doubled window it will really open (owner 2026-09-22).
   // Treat Bag (Cascades Beasts): "Repeat for every Beast you played this turn" prints its live repeat count.
@@ -468,7 +478,7 @@ export function StatusBar() {
     || run.runeforgeOffer || run.scoutedNextOpponent?.length);
   const uiCovering = useGame((s) => s.showTitle || s.showLeaderboard || s.showRankings || s.showCareer || s.showBook
     || s.showBalance || s.bugReportOpen || !!s.inspect);
-  const ampShow = hasEquip && equipAmplified > 0 && equipUses > 0 && run.phase === 'recruit' && !overlayCovering && !uiCovering;
+  const ampShow = hasEquip && equipAmplified > 0 && equipUses > 0 && (run.phase === 'recruit' || shopHeld) && !overlayCovering && !uiCovering;
   // THE RELEASE (owner ask 2026-11-01): the Amplified activation firing lets the charge go in two soft rings on the
   // slot, one per trigger. Keyed on the Equipment that WAS Amplified and a fresh use cue for it.
   useAmplifiedReleaseFx(run.equipFxSeq, run.equipFx, hasEquip && equipAmplified > 0 && selectedEquipDef ? selectedEquipDef.id : null);
@@ -542,7 +552,7 @@ export function StatusBar() {
   // HENCHMAN offer (owner spec 2026-08-03): the hero's bound recruit at its decayed price — null for the many
   // heroes with none authored yet, and after the once-per-run buy. PLACEHOLDER SURFACE: a plain chip under the
   // power pill so the mechanic is playable end-to-end; the real presentation is Mike's to design.
-  const henchman = run.phase === 'recruit' ? henchmanOffer(run) : null;
+  const henchman = run.phase === 'recruit' || shopHeld ? henchmanOffer(run) : null;
   const henchmanDef = henchman ? CARD_INDEX[henchman.cardId] : undefined;
   // Some powers unlock on a later turn (Myra's Encore — turn 3); locked (and unusable) before then.
   const unlockWave = power.unlockWave ?? 1;
@@ -1067,7 +1077,7 @@ export function StatusBar() {
   return (
     // `shopphase`: the Shop is open, so a usable power can call for a press (the READY CALL in styles.css). Its `ready`
     // class alone stays on in combat, where a power cannot be used.
-    <div className={`statusbar${run.phase === 'recruit' ? ' shopphase' : ''}`}>
+    <div className={`statusbar${run.phase === 'recruit' || shopHeld ? ' shopphase' : ''}`}>
       {/* ANCIENTS: the bronze plate on the table frame (R-ANCIENT-PLATE-01). First, so the hero cluster paints over it. */}
       {run.ancientsEnabled && <AncientPlate run={run} borrowed={!!duosFighterRun} />}
       {/* Completed-quest trophies — a horizontal row of art circles sitting directly above the hero panel. */}
@@ -1328,7 +1338,7 @@ export function StatusBar() {
                 judge the price without knowing what you're buying. Rendered from the same live view the shop
                 uses, so its printed value is the real one. */}
             {hunchPreview && hunchTip && createPortal(
-              <div className="cardref" ref={hunchPopRef} style={{ left: hunchTip.left, top: hunchTip.top }}>
+              <div className="cardref offbook" ref={hunchPopRef} style={{ left: hunchTip.left, top: hunchTip.top }}>
                 <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${hunchTip.origin} center` }}>
                   <Card card={hunchPreview} forceFull plated />
                 </div></div>
@@ -1581,7 +1591,7 @@ export function StatusBar() {
                 aria-label={`${selectedEquipDef.name}: ${renameTerms(equipRule).replace(/\*\*/g, '')}${equipNext ? ` ${equipNext.text}` : ''}`}
                 onPointerDown={(e) => {
                   e.stopPropagation();
-                  if (!equipReady || equipArmed) return;
+                  if (!equipReady || equipArmed || shopHeld) return;
                   sfx.pulse();
                   const r = e.currentTarget.getBoundingClientRect();
                   const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };

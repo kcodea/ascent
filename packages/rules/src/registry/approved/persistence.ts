@@ -1337,6 +1337,38 @@ export const PERSISTENCE_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/rubyEngravedAttribution.test.ts', 'packages/sim/src/run.test.ts'], lastVerifiedAt: '2026-11-03' },
   },
   {
+    id: 'R-PERMA-LABEL-01',
+    title: 'A permanent gain made in combat goes home under the name of what gave it',
+    statement:
+      'When a card or rune gives stats "permanently" in combat, the run card lists that gain under the name of the card or rune that gave it, one row for each giver, the same as in the Shop. '
+      + 'Squatimus reads Squatimus. It is never listed under another card. Engraved gains already work this way (R-ENGRAVE-05). Both sides share the one path.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Playtest report from Mike, sent in by the owner 2026-12-23 (Bicycle Bob)', quote: 'but it goes from "bicycle bob" to "flowing monk" in shop haha' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts ctx.buffForGood (permaGifts), carryBacksFor' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-23. Before, any permanent combat gain that was not Engraved, a Ruby or self-named was listed as "Flowing Monk". A save or replay from before this still shows the old name.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/permaLabel.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-BOB-COMBAT-ONLY-01',
+    title: 'Bicycle Bob: stats given in combat last that fight only',
+    statement:
+      'Bicycle Bob does not say "permanently", so what it gives in combat ends with the fight. What it gives in the Shop stays. An Engraved minion keeps it as always (R-ENGRAVE-05).',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Playtest report from Mike, sent in by the owner 2026-12-23', quote: 'is bicycle bob meant to give perma stats? doesnt say perma but it is perma' },
+      { kind: 'owner-chat', ref: 'Owner ruling 2026-10-10 on triggered buffs (Rad Rachel, Ruinous Lord)', quote: 'it is combat only if triggered in combat, if a minion is engraved, they obviously carry it back, and if the effect is triggered in recruit phase, it would be permanent.' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts overflowBuffRandomTribePerPlayed' },
+    ],
+    contentIds: ['u3_bicyclebob'],
+    currentBehaviour: 'Conforms from 2026-12-23. Before, the combat gift was carried back to the Shop.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Undead.test.ts', 'packages/sim/src/permaLabel.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: "R-ANCSYS-02",
     title: "A resolved hero-power pick stays resolved across a save (Mimic's turn-1 offer never re-opens)",
     statement:

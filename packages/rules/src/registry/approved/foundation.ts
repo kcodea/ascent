@@ -18003,16 +18003,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'slides to the next, and its colour washes once over the page. Another '
       + 'parchment switches; the open one, a press outside, Esc or the key closes. It has tier filters, Gilded, and one search that '
       + 'looks through every card and rune of the game. Runes are split Basic and Epic, with a tribe filter. Full Compendium opens the '
-      + 'full page over the game, for that opening only. A touch screen, and a view only the full page has (a guide being edited), get the full page.',
+      + 'full page over the game, for that opening only. A touch screen, and a view only the full page has (a guide being edited), get the full page. '
+      + 'It names the location of the game above its title, on every page. It is over everything in the game: the popup of a card '
+      + 'hovered outside it stays under it, and only its own cards show their popup over it.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'can we make it so that there are 2 versions of the compendium? one from the main menu view and another that is like an overlay that is more minimal and easier to navigate while in game etc? this is the version that should launch from the scrolls as well' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24, on the first look (a box, parchments leaning out)', quote: "the side compendium and how the parchments move when you click on one of the tribes etc. it doesn't fit the vibe and isn't particularly clean either" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, with a screenshot', quote: 'the compendium should say the location name here somewhere so spectators know etc' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, with a card popup of the board drawn over the Compendium', quote: 'it should also go on top of any player mouseover etc' },
       { kind: 'code', ref: 'packages/ui/src/quickBook/QuickBook.tsx; packages/ui/src/quickBook/quickBookModel.ts; packages/ui/src/MinionBook.tsx; packages/ui/src/store.ts (bookFull, expandBook)' },
     ],
     currentBehaviour: 'Built 2026-11-24; its look and motion were remade the same day. The owner has not approved the new look yet.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/quickBook/quickBook.test.tsx', 'packages/ui/src/partyHome/pages/phInfoPages.test.tsx'], lastVerifiedAt: '2026-11-24' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/quickBook/quickBook.test.tsx', 'packages/ui/src/partyHome/pages/phInfoPages.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-GOODLUCK-STAR-01',
@@ -23366,5 +23370,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms in code from 2026-12-23 (feat/holiday-pack-new). Live once 2027-01-12-holiday-pack-new.sql has run in Supabase, from the '
       + 'next shop refresh (a window keeps the offers it was made with). The mark has no end date: it stays until the pack is taken off the list.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-SHOP-HOLDS-COVER-01',
+    title: 'The Shop stays exactly as End of Turn left it until the gate has covered it',
+    statement:
+      'When the turn ends, the game moves into combat about half a second before the falling gate hides the Shop. Until the gate '
+      + 'covers the screen, the Shop keeps showing what End of Turn showed: a frozen Shop keeps its ice, Freeze, Refresh and the '
+      + 'Shop tier stone stay dim and keep their prices, the clock stays, and the hero power and the Equipment slot stay as they '
+      + 'were (charges, cost, Amplified). The fight\'s own pieces (the round label, the fight look of those controls) come in only '
+      + 'under the gate. Nothing can be pressed while the Shop is held.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'it showed 7/7, then showed 6/7 when the curtain was closing [...] looks like when curtain closes / going into combat, some of the game redraws or something? like freeze is lost and some of the end of turn stuff seems lost' },
+      { kind: 'code', ref: 'packages/ui/src/wipeMachine.ts shopHeldForCover; packages/ui/src/screenSwap.ts useHeldWhile; packages/ui/src/Recruit.tsx ShopControls + TavernRow; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-23. Before, all of these switched to their fight look the moment the turn committed, in plain view.',
+    example: 'You freeze the Shop and end the turn. The ice stays on the cards while the gate falls over them.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHeldForCover.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
 ];

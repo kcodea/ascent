@@ -110,6 +110,7 @@ import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
 import { instView, liveCardText, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
+import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
 import { HudBar } from './HudBar';
 import { LobbyPanel } from './LobbyPanel';
@@ -411,7 +412,7 @@ import { mountHeldArt } from './heldArt';
 import { releaseMenuArt } from './artPreload';
 import { warmEndTurnArt, warmVistaDoorArt } from './decodeAhead';
 import { crumbTick } from './crashLog';
-import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, vistaClassFor, vistaDrivesMachine, vistaWarmClassFor, VISTA_WARM_MS, wipeExiting, wipeSweeping, wipeUp, type VistaWarmStep, type WipeState } from './wipeMachine';
+import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, shopHeldForCover, vistaClassFor, vistaDrivesMachine, vistaWarmClassFor, VISTA_WARM_MS, wipeExiting, wipeSweeping, wipeUp, type VistaWarmStep, type WipeState } from './wipeMachine';
 import { VISTA_DOOR_CLIP, VISTA_DOOR_CLIP_ID } from './vistaDoor';
 import { getScreenWipeConfig, wipeCssVars } from './screenWipeConfig';
 import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale, yToStage, xToStage } from './stage';
@@ -3146,6 +3147,7 @@ export function Recruit() {
   // so the tuner's preview and the tests read the same rules. The backdrop flips only across a hold.
   const curtainClass = curtainClassFor(wipe);
   const combatBgShown = combatBackdropShown(wipe);
+  const shopHeld = shopHeldForCover(inCombat, wipe); // the turn has committed, the Shop is still in view (R-SHOP-HOLDS-COVER-01)
   // COMBAT UNITS render on the staged window too (owner ask 2026-08-29): the warband's recruit-cards→Unit
   // swap and the enemy row's arrival both happen while the curtain fully hides the board, so the entry
   // reveal exposes BOTH armies already standing (they hold ~300ms before the first attack — see the
@@ -5162,19 +5164,9 @@ export function Recruit() {
   // Midas player (who Gilds at 2) saw NO highlight on the duplicate that would complete it (owner 2026-08-21).
   const tripleReadyCache = useRef<Set<string>>(new Set());
   const tripleReadyUids = useMemo(() => {
-    const counts = new Map<string, number>();
-    // A locked hand card never triples (R-TRIPLE-LOCKED-01), so it lights no pip either.
-    for (const c of [...run.board, ...run.hand.filter((h) => !handCardLocked(run, h))]) {
-      // Mirrors the reducer's `checkTriples` eligibility (spells/Rubies/`noTriple` never combine) so the shop
-      // can't light up a "this completes a triple" pip for a combine that will never happen.
-      const cd = CARD_INDEX[c.cardId];
-      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
-    }
+    const completes = completesTriple(run); // the Discover options ask the same rule (R-TRIPLE-HINT-DISCOVER-01)
     const out = new Set<string>();
-    for (const o of run.shop) {
-      const cd = CARD_INDEX[o.cardId];
-      if (!cd?.spell && !cd?.ruby && !cd?.noTriple && (counts.get(o.cardId) ?? 0) >= gildCopiesNeeded(run, o.cardId) - 1) out.add(o.uid);
-    }
+    for (const o of run.shop) if (!o.golden && completes(o.cardId)) out.add(o.uid);
     // The same uids as last time: hand back the same Set, so the shop row keeps its memo (the run's arrays are new
     // objects after every action, so this memo re-runs on each one; R-PERF-LOBBY-STABLE-01).
     const prev = tripleReadyCache.current;
@@ -7169,7 +7161,7 @@ export function Recruit() {
   }, [run]);
   useEffect(() => () => { echoTimersRef.current.forEach(window.clearTimeout); echoTimersRef.current = []; echoLeftRef.current = []; clearEchoAgain(); }, [screenId]);
 
-  /* A BUFF ON THE SHOP'S MINIONS (R-SHOP-STIR-01): purple mist from the pointer (a spell) or from just above the minion that gives
+  /* A BUFF ON THE SHOP'S MINIONS (R-SHOP-STIR-01): purple mist from the pointer (a spell), the rune's badge, or just above the minion that gives
      it, round each Shop minion that gets it. Each number goes up as the mist lands on that minion. */
   const castAtRef = useSwapRef<{ x: number; y: number } | null>(null, swapped); // where the player let the last spell go
   const playShopStirs = useCallback((cues: readonly StirCueAt[], speed = 1): ReadonlyMap<string, number>[] => {
@@ -7197,7 +7189,9 @@ export function Recruit() {
       .flatMap(({ c, lead: from }) => (c.kind === 'pay' && c.repeat.stir ? [{ at: from + c.at, stir: c.repeat.stir }] : []));
     const beatAt = (i: number): number | null => beats.filter((b) => b.stir[0] <= i && i < b.stir[1]).sort((a, b) => (a.stir[1] - a.stir[0]) - (b.stir[1] - b.stir[0]))[0]?.at ?? null;
     const cues = planStirs(all, beatAt).filter((c) => !sotOwned.has(c.rec));
-    playShopStirs(cues.map((c) => (lead > 0 && beatAt(all.indexOf(c.rec)) === null && c.rec.sourceUid && !run.board.some((b) => b.uid === c.rec.sourceUid) ? { ...c, at: c.at + lead } : c)));
+    // The minion this play drops lands first, whoever gives the buff (R-PLAY-FREE-FALL-01); a fallen giver or a rune also waits for the skulls.
+    const waits = (r: StirRecord): number => (r.kind === 'rune' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
+    playShopStirs(cues.map((c) => (beatAt(all.indexOf(c.rec)) === null ? { ...c, at: c.at + waits(c.rec) } : c)));
   }, [run.shopStirFxSeq]);
   useEffect(() => clearStirs, [screenId]);
 
@@ -10379,7 +10373,7 @@ export function Recruit() {
         fighting={fighting} inCombat={inCombat} mode={run.mode} sandbox={!!run.sandbox} godMode={run.godMode === true} goldClockGold={goldClockGold} readyNote={versusGate.readyNote} gemLocked={versusGate.gemLocked} gemReady={versusGate.gemReady} gemLabel={versusGate.gemLabel}
         replayDone={replay.done} replayTurboing={replay.turboing} replayResult={replay.result} sandboxReplay={sandboxReplay} lossPhase={lossPhase} combatSettled={run.combatSettled}
         eotAnimating={eotAnimating} hasQuestOffer={!!run.questOffer} hasPowerOffer={!!run.powerOffer} hasRuneforgeOffer={!!run.runeforgeOffer}
-        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} frozen={!!run.frozen} embers={run.embers}
+        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} shopHeld={shopHeld} frozen={!!run.frozen} embers={run.embers}
         refreshCost={(eotRes?.freeRefresh ?? 0) > 0 ? 0 : nextRefreshCostOf(run)} freeRolls={run.freeRolls + (eotRes?.freeRefresh ?? 0)} tier={run.tier} maxTier={maxTierFor(run.rift)}
         upgradeCost={Math.max(0, upgradeCostOf(run) + (eotRes?.upgradeCost ?? 0))}
         nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0) - questRewardHeld.maxGold} afterNextGold={goldForecast.afterNext - questRewardHeld.maxGold} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
@@ -10399,7 +10393,7 @@ export function Recruit() {
           empty, cheap) and the foe pieces ARE keyed: their local state is the other screen's. */}
       <PerfProfiler id="render:recruit:shop">
       <TavernRow
-        frozen={!!run.frozen && !inCombat} replay={combatUnitsShown ? replay : null}
+        frozen={!!run.frozen && (!inCombat || shopHeld)} replay={combatUnitsShown ? replay : null}
         sbEnemyShown={sbTavernShowsEnemy && !!run.sandbox} sbEnemySnap={sbEnemySnap} sbEditMode={sbEditMode} onSbEnemyPointerDown={onSbEnemyPointerDown}
         displayShop={displayShop} heldUids={heldUids} shopOrder={shopOrder} shopViews={shopViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
@@ -10730,7 +10724,7 @@ export function Recruit() {
  *  tick or an overlay toggle no longer reconciles seven buttons and the timer for nothing). */
 const ShopControls = memo(function ShopControls({
   fighting, inCombat, mode, sandbox, godMode, replayDone, replayTurboing, replayResult, sandboxReplay, lossPhase, combatSettled, eotAnimating,
-  hasQuestOffer, hasPowerOffer, hasRuneforgeOffer, roundSettled, timeUp, combatBgShown, frozen, embers,
+  hasQuestOffer, hasPowerOffer, hasRuneforgeOffer, roundSettled, timeUp, combatBgShown, shopHeld, frozen, embers,
   refreshCost, freeRolls, tier, maxTier, upgradeCost, nextTurnGold, afterNextGold, wave, rift, combatRoundNo,
   onSummary, onEndTurn, onEndCombat, onFreeze, onRefresh, onUpgrade, onSkip, goldClockGold, readyNote, gemLocked, gemReady = false, gemLabel = null, screen,
 }: {
@@ -10752,7 +10746,9 @@ const ShopControls = memo(function ShopControls({
   gemLabel?: string | null;
   replayResult: 'win' | 'lose' | 'draw' | null; sandboxReplay: boolean; lossPhase: null | 'tally' | 'blast' | 'done'; combatSettled: boolean;
   eotAnimating: boolean; hasQuestOffer: boolean; hasPowerOffer: boolean; hasRuneforgeOffer: boolean;
-  roundSettled: boolean; timeUp: boolean; combatBgShown: boolean; frozen: boolean; embers: number;
+  roundSettled: boolean; timeUp: boolean; combatBgShown: boolean;
+  /** The turn has committed but the gate has not covered the Shop yet: every piece stays as End of Turn left it. */
+  shopHeld: boolean; frozen: boolean; embers: number;
   refreshCost: number; freeRolls: RunState['freeRolls']; tier: number; maxTier: number; upgradeCost: number;
   nextTurnGold: number; afterNextGold: number; wave: number; rift: RiftDef | null; combatRoundNo: number | null;
   onSummary: () => void; onEndTurn: () => void; onEndCombat: () => void; onFreeze: () => void;
@@ -10763,13 +10759,15 @@ const ShopControls = memo(function ShopControls({
   // SKIP lives on the diamond (R-SKIP-DIAMOND-01, owner ask 2026-10-22): from the moment the fight starts until
   // Skip is pressed or the replay ends, the diamond glows yellow and skips; then it is End Combat as before.
   const skipReady = fighting && !replayDone && !replayTurboing;
+  const fightShown = inCombat && !shopHeld;
+  const shopLockedNow = eotAnimating || shopHeld; // the Shop's own buttons, dead and dim through End of Turn and until the cover
   return (
     <>
       {!fighting ? (
       <>
       {/* SHOP controls — a labelled row of gold plaque buttons (Gold · Tavern · Reroll · Freeze) framed by
           shopbutton.webp. The turn timer now lives in the header; End Turn is a standalone button (right). */}
-      <div className={`shopbar${inCombat ? ' closing' : ''}`}>
+      <div className={`shopbar${fightShown ? ' closing' : ''}`}>
         {/* Info plaques (Shop tier + turn Time) as widgets — same plaque language as the action row so they
             read at a glance instead of as loose text. The tier value takes the card tier-badge colour. */}
         {/* Info strip — the turn's read-only stats (Gold · Tier · Setup Time) grouped in one segmented
@@ -10815,7 +10813,7 @@ const ShopControls = memo(function ShopControls({
       {/* RIFT — the purple swirling plaque directly above the diamond, mounted only while this run has a
           pinned rift and only in the SHOP phase (in combat that slot belongs to the Summary pill). Reads
           the run's pinned rift, never the live registry, so a replayed run still shows the rift it was played under. */}
-      {!inCombat && rift && (
+      {!fightShown && rift && (
         <RiftButton rift={rift} />
       )}
       {/* A LOSS normally holds End Combat until the loss-damage blast has landed (`lossPhase === 'done'`).
@@ -10859,8 +10857,8 @@ const ShopControls = memo(function ShopControls({
       {!combatBgShown && (
       <FreezeButton
         frozen={frozen}
-        disabled={eotAnimating || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
-        combat={inCombat}
+        disabled={shopLockedNow || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
+        combat={fightShown}
         onFreeze={onFreeze}
       />
       )}
@@ -10877,8 +10875,8 @@ const ShopControls = memo(function ShopControls({
       <RefreshButton
         cost={refreshCost}
         freeRolls={freeRolls}
-        disabled={embers < refreshCost || timeUp || eotAnimating || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
-        combat={inCombat}
+        disabled={embers < refreshCost || timeUp || shopLockedNow || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
+        combat={fightShown}
         onRefresh={onRefresh}
       />
       )}
@@ -10890,8 +10888,8 @@ const ShopControls = memo(function ShopControls({
         tier={tier}
         maxTier={maxTier} // Summit raises the ceiling to 7
         upgradeCost={upgradeCost}
-        upgradeDisabled={embers < upgradeCost || timeUp || eotAnimating || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
-        combat={inCombat || combatBgShown}
+        upgradeDisabled={embers < upgradeCost || timeUp || shopLockedNow || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
+        combat={combatBgShown}
         onUpgrade={onUpgrade}
         gold={embers} nextTurnGold={nextTurnGold} afterNextGold={afterNextGold} wave={wave}
       />
@@ -10900,7 +10898,7 @@ const ShopControls = memo(function ShopControls({
           Keeps the old Skip pill's stage anchor in CSS (Skip itself is on the diamond now, R-SKIP-DIAMOND-01).
           Hidden in God Mode: the player picks each fight's round there, so the label means nothing (owner
           2026-10-08, R-GODMODE-06). */}
-      {inCombat && !godMode && <CombatRoundLabel round={combatRoundNo} />}
+      {fightShown && !godMode && <CombatRoundLabel round={combatRoundNo} />}
     </>
   );
 });
@@ -12159,6 +12157,7 @@ const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, disco
               // (Both) marker hook — a Discover option has no uid, so it is keyed by its slot.
               chooseBothKey: chooseBothActive(run, undefined, c) ? `disc:${i}` : undefined };
           })}
+          triples={discoverTriples(run)}
           onPick={(i) => dispatch({ type: 'discover', index: i })}
           pingSet="disc"
           occasion={discoverOccasion(run)}

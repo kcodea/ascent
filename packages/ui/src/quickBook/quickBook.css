@@ -4,7 +4,7 @@
 .qb { position: fixed; inset: 0; z-index: 480; pointer-events: auto; color: var(--ph-text, #dfe8ff); font-family: var(--ph-font, sans-serif); --qb-w: min(calc(1420 * var(--phu)), 100%); --qb-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
 .qb.going { pointer-events: none; z-index: 479; }
 .qb.going *, .qb.going *::before, .qb.going *::after { animation: none !important; transition: none !important; }
-html[data-qb] .cardref { z-index: 490; }
+html[data-qb] .cardref:not(.offbook) { z-index: 490; }
 @keyframes qb-in { from { opacity: 0; } }
 
 .qb-dim { position: absolute; inset: 0; background: rgba(3, 6, 16, 0.42); animation: qb-in 0.3s ease both; }
@@ -17,12 +17,14 @@ html[data-qb] .cardref { z-index: 490; }
 .qb-tint { position: absolute; inset: 0; opacity: 0.2; background: radial-gradient(70% 80% at 100% 45%, var(--c), transparent 70%); animation: qb-tint 0.5s ease both; }
 @keyframes qb-tint { from { opacity: 0; } }
 
-.qb-panel { position: absolute; top: 0; bottom: 0; right: calc(184 * var(--phu) + var(--safe-r, 0px)); width: calc(var(--qb-w) - 270 * var(--phu)); box-sizing: border-box; padding: calc(34 * var(--phu)) 0 calc(20 * var(--phu)); display: flex; flex-direction: column; animation: qb-open 0.42s var(--qb-ease) both; }
+.qb-panel { position: absolute; top: 0; bottom: 0; right: calc(184 * var(--phu) + var(--safe-r, 0px)); width: calc(var(--qb-w) - 270 * var(--phu)); box-sizing: border-box; padding: calc(20 * var(--phu)) 0 calc(20 * var(--phu)); display: flex; flex-direction: column; animation: qb-open 0.42s var(--qb-ease) both; }
 @keyframes qb-open { from { opacity: 0; transform: translateX(calc(34 * var(--phu))); } }
 /* The colour of the parchment, washing once over the page from its side. */
 .qb-wash { position: absolute; top: -40%; bottom: -40%; right: 0; width: 62%; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 36%, transparent), transparent); animation: qb-wash 0.7s cubic-bezier(0.25, 0.5, 0.4, 1); }
 @keyframes qb-wash { from { opacity: 0; transform: translateX(46%); } 18% { opacity: 1; } to { opacity: 0; transform: translateX(-120%); } }
 
+/* The place this game is in: it stands still while the pages turn under it. */
+.qb-where { flex: none; padding: 0 calc(8 * var(--phu)); font: 700 calc(21 * var(--phu)) / 1.2 'Cinzel', var(--title-font, 'Cinzel Decorative'), serif; letter-spacing: 0.06em; color: #f0cd82; text-shadow: 0 0.08em 0.3em rgba(0, 0, 0, 0.85); white-space: nowrap; }
 .qb-head { position: relative; flex: none; display: flex; align-items: center; gap: calc(26 * var(--phu)); padding: 0 calc(8 * var(--phu)) calc(10 * var(--phu)); }
 .qb-title { display: flex; align-items: baseline; gap: calc(14 * var(--phu)); margin-right: auto; min-width: 0; animation: qb-title 0.45s var(--qb-ease) both; }
 @keyframes qb-title { from { opacity: 0; transform: translateX(calc(14 * var(--phu))); } }

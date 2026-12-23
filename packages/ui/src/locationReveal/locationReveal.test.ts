@@ -9,7 +9,7 @@ import sharp from 'sharp';
 import { SETS } from '@game/content';
 import { DEFAULT_PRACTICE_CONFIG, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
 import { versusHeroSelectMs } from '@game/sim/versus/server';
-import { CASCADES, isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, posterArt, postersFor, showsProvisional, TERYS_GATE, TERYS_GATE_BY_RESULT } from './locations';
+import { CASCADES, isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, posterArt, postersFor, showsProvisional, TERYS_GATE, TERYS_GATE_BY_RESULT, EMBERFORGE, SUNKEN_ARCHIVE } from './locations';
 import { postGameLocation } from './postGame';
 import { pendingLocation, pendingReveal, pendingSetId, practiceLocation } from './pendingLocation';
 import { LEAN, leanAt, mountAtmosphere } from './atmosphereGl';
@@ -152,6 +152,18 @@ describe('the locations', () => {
     expect(g, 'and it is the violet dune, not pale cloud (it was 0.56)').toBeLessThan(0.36);
     expect(Math.min(r, b) - g, 'violet: red and blue well over green').toBeGreaterThan(0.16);
     expect(box(0.585, 0.772, 0.605, 0.785)[3], 'over the hill line, behind the slab, there is no hillside (it was 0.84)').toBeLessThan(0.05);
+  });
+
+  it('Season 1: The Sunken Archive and The Emberforge ship their layers, their own sounds and a parchment for each of their five tribes', () => {
+    for (const [loc, tribes, depth] of [[SUNKEN_ARCHIVE, ['beast', 'demon', 'dragon', 'kobold', 'undead'], 0.06], [EMBERFORGE, ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], 0.04]] as const) {
+      for (const f of ['flat', 'blur', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3']) expect(existsSync(join(PUBLIC, loc.id, `${f}.webp`)), `${loc.id} ${f}`).toBe(true);
+      for (const f of ['ride', 'ambience', 'vo']) expect(existsSync(join(PUBLIC, 'sfx', `${f}-${loc.id}.mp3`)), `${f}-${loc.id}`).toBe(true);
+      expect(loc.posters).toEqual(tribes);
+      for (const t of loc.posters) for (const f of ['poster', 'sheet']) expect(existsSync(join(PUBLIC, posterArt(loc, `${f}-${t}`).split('locations/')[1]!)), `${loc.id} ${f}-${t}`).toBe(true);
+      expect(posterArt(loc, 'sheet-undead')).toBe(posterArt(LOCATIONS.underbelly, 'sheet-undead'));
+      expect(loc.row, 'rigid pieces over a ground that never bends, at the depth layers.py cut them for').toEqual({ depth, slope: 0 });
+      expect(loc.provisional, 'developers only until the season ships').toBe(true);
+    }
   });
 
   it('the Cascades ships the layers it was cut into, lands on its citadel, and every light is on the painting at a depth a piece has', () => {

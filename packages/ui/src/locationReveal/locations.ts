@@ -9,7 +9,7 @@ import { SETS, type SetId } from '@game/content';
 /** A place a set is played at. */
 export type SetLocationId = 'outskirts' | 'underbelly' | 'scrapyard' | 'runebarriers';
 /** Every place the reveal can travel to: a set's, or Terys Gate (where every game's journey ends, `TERYS_GATE`). */
-export type LocationId = SetLocationId | 'terys' | 'cascades';
+export type LocationId = SetLocationId | 'terys' | 'cascades' | 'sunkenarchive' | 'emberforge';
 /** What hangs on a parchment: a tribe, or one a location is promised and no set has yet (owner 2026-11-25: "Add guardians to the rune barriers"). */
 export type Poster = Tribe | 'guardian';
 export const isTribePoster = (p: Poster): p is Tribe => p !== 'guardian';
@@ -42,6 +42,8 @@ export interface LocationDef {
   /** Whose parchment files it hangs, when it shares another place's (the Cascades hangs The Outskirts', owner 2026-11-30: "it's the
    *  same tribes as the outskirts, use the same parchments"). Absent = its own (`poster-*`, `sheet-*` in its own folder). */
   parchments?: SetLocationId;
+  /** One tribe's parchment from another place still, where `parchments` has none of it (Undead, at Season 1's two new places). */
+  parchmentFrom?: Partial<Record<Poster, SetLocationId>>;
   /** RIGID PIECES (the Rune Barriers): the first piece is a plane receding across the picture, its depth linear in x (`depth` at `vp`,
    *  `slope` a painting's width), and the ground behind never bends. Absent = the ground bends by the depth map. */
   row?: { depth: number; slope: number };
@@ -53,6 +55,10 @@ export interface LocationDef {
   vortex?: readonly [number, number];
   /** Carved runes that light (the Cascades): a wave of it from the landing point as the crystal lands, then a slow band for ever. */
   runes?: boolean;
+  /** A forge (the Emberforge): where its anvil stands. Its water is lava, and every fire under data.webp's blue breathes out from here. */
+  forge?: readonly [number, number];
+  /** Living ink (the Sunken Archive): the ribbons under data.webp's blue weave, and gold runs up them. */
+  ink?: boolean;
   /** Not finished: a developer build shows it, a player build never does (`locationOfSet`). */
   provisional?: boolean;
   /** The announcer's line as the name appears. */
@@ -250,6 +256,75 @@ export const CASCADES: LocationDef & { setId: SetId } = {
   ],
 };
 
+/**
+ * SEASON 1's OTHER TWO PLACES (owner 2026-12-22: "make sunken + emberforge the 2nd and 3rd locations for season 1"; "parallax them"). Cut the
+ * Cascades' way: rigid pieces on three depths, a ground that never bends, the owner's own background behind them. NOT WIRED TO A SET:
+ * a season's places share one set, and which one a game is played at is not built yet, so no build shows them outside the tools
+ * (`locationById`). Neither has its sound, its line or (Sunken) every parchment.
+ *
+ * THE SUNKEN ARCHIVE (no Dwarves). Its own idea is the living ink (`ink`): the ribbons that rise from the books weave, and gold runs up them.
+ */
+const GOLD = [1, 0.8, 0.44] as const;
+const SEAGLASS = [0.46, 0.92, 0.86] as const;
+const INKBLUE = [0.42, 0.56, 1] as const;
+export const SUNKEN_ARCHIVE: LocationDef = {
+  id: 'sunkenarchive',
+  name: 'The Sunken Archive',
+  provisional: true,
+  vp: [0.5541, 0.115],
+  focus: [0.5, 0.45],
+  deep: [0.012, 0.05, 0.085],
+  second: [0.3, 0.9, 0.85],
+  cool: [0.45, 0.88, 0.92],
+  warm: [1, 0.76, 0.4],
+  warmth: 0.7,
+  posters: ['beast', 'demon', 'dragon', 'kobold', 'undead'],
+  parchments: 'outskirts',
+  parchmentFrom: { undead: 'underbelly' },
+  row: { depth: 0.06, slope: 0 },
+  ink: true,
+  line: 'The Sunken Archive.',
+  mix: { ride: 0.8, ambience: 1.8, line: 0.82 }, // measured (loudness.mjs): ride -11.1, ambience -31.7 (its drips peak at 0.53, so no more), line -13.8 LUFS
+  lights: [
+    [0.5541, 0.1062, 3, 0, ...GOLD], [0.5355, 0.075, 1.4, 0, ...GOLD], [0.5673, 0.175, 1.2, 0.06, ...GOLD], [0.7794, 0.15, 2.4, 0, ...GOLD], [0.7635, 0.2375, 1.4, 0, ...GOLD], [0.8218, 0.1625, 1.2, 0, ...GOLD], [0.7211, 0.0875, 0.9, 0, ...GOLD],
+    [0.5567, 0.3375, 0.6, 0.06, ...GOLD], [0.5318, 0.3725, 0.7, 0.06, ...GOLD], [0.5546, 0.4125, 0.8, 0.06, ...GOLD], [0.5101, 0.4725, 1, 0.06, ...GOLD], [0.606, 0.465, 0.6, 0.06, ...GOLD], [0.5912, 0.4975, 0.6, 0.06, ...GOLD], [0.4496, 0.4575, 0.5, 0.06, ...GOLD], [0.438, 0.4875, 0.5, 0.06, ...GOLD],
+    [0.5408, 0.395, 0.6, 0.06, ...INKBLUE], [0.5461, 0.4275, 0.6, 0.06, ...INKBLUE],
+    [0.3457, 0.405, 0.5, 0, ...GOLD], [0.3722, 0.4125, 0.5, 0, ...GOLD], [0.3287, 0.4525, 0.6, 0, ...GOLD], [0.3436, 0.5, 0.6, 0, ...GOLD],
+    [0.2131, 0.4475, 0.7, 0.25, ...GOLD], [0.1792, 0.5, 0.9, 0.25, ...GOLD], [0.1315, 0.5575, 1, 0.25, ...GOLD], [0.1357, 0.59, 1.3, 0.25, ...GOLD], [0.1591, 0.515, 0.7, 0.25, ...INKBLUE],
+    [0.6283, 0.89, 0.7, 0, ...SEAGLASS], [0.5514, 0.8187, 1, 0, ...SEAGLASS], [0.5912, 0.84, 0.8, 0, ...SEAGLASS], [0.6522, 0.8625, 0.8, 0, ...SEAGLASS], [0.6946, 0.8812, 0.7, 0, ...SEAGLASS], [0.7211, 0.925, 0.6, 0, ...SEAGLASS], [0.3287, 0.9062, 0.9, 0, ...SEAGLASS], [0.3712, 0.9125, 0.7, 0, ...SEAGLASS], [0.456, 0.9625, 0.7, 0, ...SEAGLASS], [0.4136, 0.9812, 0.8, 0, ...SEAGLASS], [0.3261, 0.7725, 0.5, 0, ...SEAGLASS], [0.3659, 0.675, 0.6, 0, ...GOLD], [0.4109, 0.6875, 0.6, 0, ...GOLD], [0.684, 0.6625, 0.6, 0, ...GOLD],
+  ],
+};
+
+/** THE EMBERFORGE (no Beasts). Lava for water, and its own idea is the forge's breath (`forge`): every fire swells, and the swell runs out from the anvil. */
+export const EMBERFORGE: LocationDef = {
+  id: 'emberforge',
+  name: 'The Emberforge',
+  provisional: true,
+  vp: [0.53, 0.24],
+  focus: [0.51, 0.45],
+  deep: [0.085, 0.022, 0.012],
+  second: [1, 0.5, 0.14],
+  cool: [1, 0.62, 0.3],
+  warm: [1, 0.52, 0.16],
+  warmth: 1,
+  posters: ['demon', 'dragon', 'dwarf', 'kobold', 'undead'],
+  parchments: 'outskirts',
+  parchmentFrom: { undead: 'underbelly' },
+  row: { depth: 0.04, slope: 0 },
+  forge: [0.5223, 0.45],
+  line: 'The Emberforge.',
+  mix: { ride: 1.2, ambience: 0.65, line: 0.65 }, // measured: ride -14.6, ambience -15.6, line -11.8 LUFS
+  lights: [
+    [0.2413, 0.4375, 3.2, 0, ...FORGE], [0.2227, 0.4813, 1.6, 0, ...FORGE], [0.2651, 0.4813, 1.6, 0, ...FORGE], [0.3134, 0.4625, 1.2, 0, ...FORGE], [0.7975, 0.4188, 1.7, 0, ...FORGE], [0.7762, 0.4625, 0.9, 0, ...FORGE],
+    [0.2948, 0.2375, 1.6, 0, ...FORGE], [0.3606, 0.4313, 2, 0, ...FORGE], [0.929, 0.0625, 1.3, 0, ...FORGE], [0.8918, 0.2, 0.9, 0, ...FORGE], [0.7354, 0.2437, 0.7, 0, ...FORGE], [0.7084, 0.375, 0.8, 0, ...FORGE], [0.6999, 0.3625, 0.5, 0, ...FORGE], [0.7487, 0.5687, 1.4, 0, ...FORGE], [0.2842, 0.6188, 1.2, 0, ...FORGE],
+    [0.5223, 0.4938, 2.6, 0.06, ...FORGE], [0.5223, 0.425, 1, 0.06, ...FORGE], [0.4666, 0.5, 1, 0.06, ...FORGE], [0.5673, 0.4938, 1.1, 0.06, ...FORGE], [0.6098, 0.3275, 0.8, 0.06, ...FORGE], [0.4401, 0.3325, 0.7, 0.06, ...FORGE], [0.4173, 0.525, 0.7, 0.06, ...WARM], [0.6294, 0.4963, 0.7, 0.06, ...WARM],
+    [0.3934, 0.37, 0.7, 0, ...WARM], [0.3563, 0.19, 0.7, 0, ...WARM], [0.3659, 0.1725, 0.7, 0, ...WARM], [0.3818, 0.21, 0.6, 0, ...WARM], [0.4274, 0.165, 0.6, 0, ...WARM], [0.4549, 0.19, 0.6, 0, ...WARM], [0.3987, 0.0725, 0.9, 0, ...FORGE], [0.3245, 0.0938, 0.8, 0, ...FORGE], [0.3091, 0.1325, 0.5, 0, ...WARM], [0.2757, 0.3225, 0.6, 0, ...WARM], [0.3102, 0.35, 0.6, 0, ...WARM], [0.1919, 0.065, 0.5, 0, ...WARM],
+    [0.7285, 0.165, 0.7, 0, ...WARM], [0.798, 0.1125, 0.6, 0, ...WARM], [0.8176, 0.18, 0.7, 0, ...WARM], [0.7641, 0.29, 0.7, 0, ...WARM], [0.7762, 0.29, 0.9, 0, ...WARM], [0.79, 0.2875, 0.7, 0, ...WARM], [0.8818, 0.1275, 0.8, 0, ...WARM], [0.9099, 0.09, 0.9, 0, ...WARM], [0.9597, 0.1225, 1.1, 0, ...WARM], [0.9745, 0.1175, 0.8, 0, ...WARM], [0.6564, 0.385, 0.6, 0, ...WARM], [0.6575, 0.4313, 0.6, 0, ...WARM],
+    [0.9014, 0.3275, 2.2, 0.25, ...FORGE], [0.859, 0.3438, 1.1, 0.25, ...FORGE], [0.8696, 0.55, 1, 0.25, ...FORGE],
+    [0.2439, 0.7125, 1.2, 0, ...FORGE], [0.3181, 0.6438, 1.1, 0, ...FORGE], [0.7688, 0.6438, 1.3, 0, ...FORGE], [0.7052, 0.675, 1, 0, ...FORGE], [0.2386, 0.8938, 1.4, 0, ...FORGE], [0.3606, 0.785, 1, 0, ...FORGE], [0.7158, 0.8187, 1, 0, ...FORGE], [0.6416, 0.7375, 0.7, 0, ...FORGE], [0.4242, 0.65, 0.5, 0, ...WARM], [0.4735, 0.6362, 0.5, 0, ...WARM], [0.6108, 0.64, 0.5, 0, ...WARM],
+  ],
+};
+
 /** How a game ended, for its colours: 1st, 2nd to 4th, 5th to 8th. */
 export type ResultBand = 'won' | 'top4' | 'lost';
 export const resultBand = (placement: number): ResultBand => (placement <= 1 ? 'won' : placement <= 4 ? 'top4' : 'lost');
@@ -267,7 +342,7 @@ export const TERYS_GATE_BY_RESULT: Readonly<Record<ResultBand, LocationDef>> = {
 };
 
 /** Any place by its id. */
-export const locationById = (id: LocationId): LocationDef => (id === 'terys' ? TERYS_GATE : id === 'cascades' ? CASCADES : LOCATIONS[id]);
+export const locationById = (id: LocationId): LocationDef => (id === 'terys' ? TERYS_GATE : id === 'cascades' ? CASCADES : id === 'sunkenarchive' ? SUNKEN_ARCHIVE : id === 'emberforge' ? EMBERFORGE : LOCATIONS[id]);
 
 /** Whether this build shows places that are not finished: developer builds, and a bench build (`VITE_PERF_BENCH`, never a player's) so its frames can be measured on a production bundle. */
 export const showsProvisional = (): boolean => import.meta.env.DEV === true || import.meta.env.VITE_PERF_BENCH === '1';
@@ -311,7 +386,7 @@ export const locationName = (l: LocationDef): string => l.name ?? (l.setId ? SET
 /** A file of the location's own art (BASE_URL-relative: itch serves the game from a sub-path). */
 export const locationArt = (id: LocationId, file: string): string => `${import.meta.env.BASE_URL}locations/${id}/${file}.webp`;
 /** A file of the parchments a location hangs: its own, or the place it shares them with (`parchments`). */
-export const posterArt = (l: LocationDef, file: string): string => locationArt(l.parchments ?? l.id, file);
+export const posterArt = (l: LocationDef, file: string): string => locationArt(l.parchmentFrom?.[file.slice(file.indexOf('-') + 1) as Poster] ?? l.parchments ?? l.id, file);
 export const locationSound = (file: string): string => `${import.meta.env.BASE_URL}locations/sfx/${file}.mp3`;
 
 /** What the parchments are called. */

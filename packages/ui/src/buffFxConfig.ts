@@ -157,7 +157,7 @@ export function waveGapFor(waveCount: number): number {
  * WARHORN CAPTAIN's Shouts (R-CAPTAIN-HORN-01) are each shown, so one Captain's gains to a target are ADDED into one record (the
  * fires with them) and never swallow, or are swallowed by, anyone else's.
  */
-export function coalesceBuffFxByTarget<T extends { targetUid: string; fxWave?: number; sourceUid?: string; sourceRuneId?: string; fromHeroPower?: true; sourceCardId?: string; shoutFires?: number; attack?: number; health?: number }>(events: readonly T[]): T[] {
+export function coalesceBuffFxByTarget<T extends { targetUid: string; fxWave?: number; sourceUid?: string; sourceRuneId?: string; fromRune?: string; fromHeroPower?: true; sourceCardId?: string; shoutFires?: number; attack?: number; health?: number }>(events: readonly T[]): T[] {
   const best = new Map<string, T>();
   const order: string[] = [];
   for (const ev of events) {
@@ -165,7 +165,7 @@ export function coalesceBuffFxByTarget<T extends { targetUid: string; fxWave?: n
     // it keeps its own key, so a stat spell buffing the same minion can never swallow its tendril (owner 2026-09-30,
     // "ancient of bonds doesnt have tendrils": Growth's record won the target and the Bonds ribbon was dropped).
     const horn = ev.sourceCardId === CAPTAIN_ID && ev.shoutFires !== undefined;
-    const k = `${horn ? 'u' : ev.fxWave ?? 'u'}:${ev.targetUid}${ev.fromHeroPower ? ':hp' : ''}${horn ? `:horn:${ev.sourceUid}` : ''}`;
+    const k = `${horn ? 'u' : ev.fxWave ?? 'u'}:${ev.targetUid}${ev.fromHeroPower ? ':hp' : ''}${ev.fromRune ? ':rune' : ''}${horn ? `:horn:${ev.sourceUid}` : ''}`;
     const cur = best.get(k);
     if (horn && cur) {
       best.set(k, { ...cur, attack: (cur.attack ?? 0) + (ev.attack ?? 0), health: (cur.health ?? 0) + (ev.health ?? 0), shoutFires: cur.shoutFires! + ev.shoutFires! });

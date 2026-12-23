@@ -599,6 +599,9 @@ export interface BuffFxEvent {
    *  body, the minion twin of `sourceRuneId` (owner 2026-09-24: "all spell animations and sfx should be wired to play
    *  whenever a spell or minion is cast/played from any source"). Absent for every other buff. */
   castByUid?: string;
+  /** A RUNE gave this itself, not through a cast (Rune of Summoning's Imps, R-RUNE-IMP-GRIN-01): its effect starts at that rune's
+   *  badge. Absent for every other buff. */
+  fromRune?: string;
   /** A HERO POWER's grant with no body to leave from (Ancient of Bonds × Hunch): the presentation streams the generic
    *  tendril from the hero-power button instead of descending sourceless. Absent for every other buff. */
   fromHeroPower?: true;
@@ -2033,7 +2036,7 @@ export interface RunState {
    *  color), the delta, and the AFFECTED visible uids (board + tavern) the UI blooms the wash over.
    *  One-shot + per-action (cleared at the top of `reduce`), like `recruitBuffFx`. */
   auraFxSeq?: number;
-  auraFx?: { tribe: AuraFxTribe; attack: number; health: number; targets: string[] }[];
+  auraFx?: { tribe: AuraFxTribe; attack: number; health: number; targets: string[]; /** The rune that raised it, when one did (Rune of Summoning). */ rune?: string }[];
   /** The quest shop is open (waves 4/8/12): a pending offer of quest ids to "buy" for 0 Gold. While set, the
    *  reducer blocks every non-`buyQuest` action (the tavern is locked) and the UI pauses the round timer; the
    *  bought quest moves to `activeQuests` and this clears, opening the normal shop. */

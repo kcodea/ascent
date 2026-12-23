@@ -220,6 +220,8 @@ export interface AuraChangedConsequence extends ConsequenceBase {
   type: 'auraChanged';
   /** e.g. 'impAura', 'spellPower'. */
   aura: string;
+  /** The rune that raised it, when one did (Rune of Summoning): its effect starts at the badge. */
+  rune?: string;
   /** Single-axis magnitude (kept for auras that have one). For the two-axis channels below it equals
    *  `attack + health`, so a viewer that only reads `amount` still shows a sensible total. */
   amount: number;

@@ -37,8 +37,8 @@ import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
 import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
-import { buffsAnImp, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
-import { clearGrins, grin, grinAlone } from './impGrin/grinFx';
+import { buffsAnImp, impRuneOf, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
+import { badgeGiver, clearGrins, grin, grinAlone } from './impGrin/grinFx';
 import { GRIN, grinStep } from './impGrin/grinDraw';
 import { clearBreaths } from './dragonBreath/breathFx';
 import { BREATH } from './dragonBreath/breathDraw';
@@ -74,6 +74,7 @@ import { isWhipGiver, tagWhipBeats, WHIP_CLOCK, whipBeatOf } from './spinWhip/wh
 import { LEAP_AFTER_ARRIVAL_MS, payoutFrom, payoutHoldMs, payoutLast, payoutsIn, payoutsOf, stepsAt } from './overflow/overflowPlan';
 import { warmBodies } from './overflow/bodyCards';
 import { isRuneGiver, runeOfGiver } from './overflow/overflowKind';
+import { overflowOf } from './choreo/overflowBodies';
 import { runeFlagEl } from './fx/keywordOrigin';
 import { stormHitAt } from './rachelHorns/hornsTiming';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
@@ -4224,7 +4225,7 @@ export function useCombatReplay(
       const rbCamera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
-        if (!e || e.type !== 'buff' || !isRuneBuffSource(e.source)) continue;
+        if (!e || e.type !== 'buff' || !isRuneBuffSource(e.source) || overflowOf(e)?.rune) continue; // its Overflow wave is what shows it
         const a = anchorOf(e.target);
         if (!a) continue;
         playDef('rune-buff-unit', { target: { x: a.cx, y: a.cy }, camera: rbCamera }, { uids: { target: e.target } });
@@ -4275,7 +4276,9 @@ export function useCombatReplay(
     for (const e of lonelyImpAuras(events, beat.start, beat.end, cardIds)) {
       const giver = (e.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy)?.find((u) => cardIds.get(u.uid) === e.srcCard);
       const was = giver && lastRectRef.current.get(giver.uid), now = giver && findEl(giver.uid)?.getBoundingClientRect();
-      const at = now ?? (was && { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h });
+      // …or beside the badge of the rune that gave it, on either side (R-RUNE-IMP-GRIN-01).
+      const rune = giver ? null : impRuneOf(events, e), body = rune ? [...lastRectRef.current.values()][0] : undefined;
+      const at = now ?? (was ? { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h } : body ? badgeGiver(runeFlagEl(rune!, e.side), body.w, body.h) : null);
       // The Imp that fades in shows an Imp's numbers before and after. Yours are known here: the run's Imp buff already
       // holds this fight's whole gain, so take that off and add back what has landed so far. A foe's total is not in the
       // log, so its Imp shows no numbers rather than wrong ones.

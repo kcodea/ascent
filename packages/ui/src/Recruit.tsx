@@ -79,7 +79,7 @@ import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale val
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
 import { isAncientBuffLabel } from '@game/sim'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { playAncientProcBurst } from './ancientProcFx';
-import { type Action, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
+import { type Action, auraFxTargets, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
 import { createPortal, flushSync } from 'react-dom';
 import { setCardId, setCardStats, toggleCardKeyword, setEnemyStats, setEnemyCardId, toggleEnemyKeyword, toggleEnemyGolden, removeEnemy, foeSnapshotOf } from './sandboxEdit';
 import { UnitEditor } from './UnitEditor';
@@ -291,7 +291,7 @@ import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
 import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
 import { grinsInShop, isImpCard } from './choreo/impBuffs';
-import { grin, grinAlone } from './impGrin/grinFx';
+import { badgeGiver, grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
@@ -2261,15 +2261,18 @@ export function Recruit() {
     if (!uids || uids.length === 0 || !canPlayDefs()) return;
     // Resolved NOW, against the ledger from before this action; the positions are measured on the next frame.
     const trailRunes = new Map<string, string[]>();
+    // A rune whose gift has an effect of its own (its Overflow's wave, an Imp's grin) is told by that alone.
+    const shown = new Set(run.recruitBuffFx.flatMap((e) => { const id = e.overflow?.rune ?? e.fromRune; return id ? [`${id}|${e.targetUid}`] : []; }));
+    const told = new Set(run.recruitBuffFx.flatMap((e) => (e.overflow?.rune || e.fromRune ? [e.targetUid] : [])));
     for (const card of [...run.board, ...run.hand]) {
-      if (uids.includes(card.uid)) trailRunes.set(card.uid, runesThatBuffed(runeLedgerRef.current.get(card.uid), card));
+      if (uids.includes(card.uid)) trailRunes.set(card.uid, runesThatBuffed(runeLedgerRef.current.get(card.uid), card).filter((id) => !shown.has(`${id}|${card.uid}`)));
     }
     const raf = requestAnimationFrame(() => {
       const camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       for (const uid of uids) {
         const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`);
         const at = el ? restingCenterOf(el) : null;
-        if (!at) continue; // minion left the DOM (sold/tripled) before paint
+        if (!at || (told.has(uid) && !trailRunes.get(uid)?.length)) continue; // it left the DOM (sold/tripled) before paint, or its effect plays already
         playDef('rune-buff-unit', { target: at, camera }, { uids: { target: uid } });
         // THE TRAIL (owner 2026-11-13, R-RUNE-TRAIL-01): the gold `rune-buff-trail` from each rune that buffed this
         // unit, out of the rune's own node. Which rune is read off the card's buff ledger (`trailRunes`, below).
@@ -6624,7 +6627,7 @@ export function Recruit() {
         lastSlot: () => { const d = ev.sourceUid ? departedAtReplay.get(ev.sourceUid) : undefined; return d ? { x: d.x, y: d.y } : null; },
       });
       // AN IMP BUFF GRINS (R-IMP-GRIN-01, owner 2026-12-17) instead of drawing the ribbon.
-      if (impWave && grinsInShop(runRef.current.board, ev)) { grin(ev.targetUid, tEl, src.center ?? null); return; }
+      if (impWave && grinsInShop(runRef.current.board, ev)) { grin(ev.targetUid, tEl, src.center ?? (ev.fromRune ? runeNodeCentre(ev.fromRune) : null)); return; } // a rune's from its badge (R-RUNE-IMP-GRIN-01)
       // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17) instead of the ribbon.
       if (soulsInShop(runRef.current.auraFx, ev) && soulEdge(tEl) >= 0) return;
       fireBuffFx({
@@ -6887,7 +6890,7 @@ export function Recruit() {
     const buffFxRaw = riseOwned?.size ? run.recruitBuffFx.filter((e) => !(e.kind === 'minion' && riseOwned.has(`${e.sourceUid}|${e.targetUid}`))) : run.recruitBuffFx;
     // A Hydraskus feast's meals (mid-Shop) play Consume and his Deep Breaths only, never the Demon tribe look (R-FX-HYDRA-BREATH-01).
     const feastMeal = feastMealOf(run.shopEaten), buffFx0 = run.shopEaten?.some((m) => m.feast) ? buffFxRaw.filter((e) => !feastMeal(e)) : buffFxRaw;
-    const owned0 = owned ? buffFx0.filter((e) => e.fromHeroPower || !(rubyOwned.has(e.targetUid) || (aleOwned.has(e.targetUid) && e.kind === 'spell' && !e.sourceRuneId && !e.castByUid))) : buffFx0;
+    const owned0 = owned ? buffFx0.filter((e) => e.fromHeroPower || !(rubyOwned.has(e.targetUid) || (aleOwned.has(e.targetUid) && e.kind === 'spell' && !e.sourceRuneId && !e.castByUid && !e.fromRune && !e.overflow?.rune))) : buffFx0;
     // A record a START OF TURN beat captured is presented BY that beat, after the wipe (R-SOT-BEAT-01): the same
     // objects ride `sotBeatFx[i].buffFx`, so they are left out of this wave rather than played twice.
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
@@ -7405,9 +7408,9 @@ export function Recruit() {
   // over the board region regardless of which cards match (the old per-card wash showed nothing when no matching
   // card was on screen). Full board width from the zone, vertical band hugging the card row. Colors come from the
   // tribe's tendril palette so the aura language matches the tribe's buff language.
-  // AN IMP BUFF WITH NO IMP ON THE BOARD (R-IMP-GRIN-01): the grin shows alone beside its giver. With no giver known (a rune, a
-  // spell) it is the minion just played, else the middle of the row.
-  const grinWithoutImps = useCallback((giverUid?: string): void => {
+  // AN IMP BUFF WITH NO IMP ON THE BOARD (R-IMP-GRIN-01): the grin shows alone beside its giver: a minion, or a rune's badge. With no
+  // giver known (a spell) it is the minion just played, else the middle of the row.
+  const grinWithoutImps = useCallback((giverUid?: string, rune?: string): void => {
     const board = runRef.current.board;
     if (board.some((c) => isImpCard(c.cardId))) return;
     const seen = prevBoardUidsRef.current, uid = giverUid ?? board.find((c) => seen && !seen.has(c.uid))?.uid ?? board[Math.floor(board.length / 2)]?.uid;
@@ -7415,10 +7418,12 @@ export function Recruit() {
     // The Imp that fades in shows an Imp's numbers before and after this buff (the run's Imp buff is already raised).
     const now = runRef.current.impBuff ?? { attack: 0, health: 0 }, d = runRef.current.auraFx?.find((x) => x.tribe === 'demon');
     const after = { attack: 1 + now.attack, health: 1 + now.health }, before = { attack: after.attack - (d?.attack ?? 0), health: after.health - (d?.health ?? 0) };
-    if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }, 1, { before, after }); }
+    const size = document.querySelector('.row .card')?.getBoundingClientRect(), badge = rune && size ? badgeGiver(runeNodeEl(rune), size.width, size.height) : null;
+    if (badge) grinAlone('grin:shop', badge, 1, { before, after });
+    else if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }, 1, { before, after }); }
   }, [findEl]);
-  const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string, targets?: readonly string[]): void => {
-    if (tribe === 'demon') grinWithoutImps(giverUid);
+  const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string, targets?: readonly string[], rune?: string): void => {
+    if (tribe === 'demon') grinWithoutImps(giverUid, rune);
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura channel (`auraFxSeq` / `auraFx`) still bumps and fires this on the
     // action it rose — so the moment + its tribe are preserved and a replacement effect anchored to the board
@@ -7444,7 +7449,7 @@ export function Recruit() {
     prevAuraSeq.current = run.auraFxSeq ?? 0;
     if (inCombat) return;
     const waves = run.auraFx ?? [];
-    afterFall(() => { for (const entry of waves) fireAuraWave(entry.tribe, undefined, entry.targets); });
+    afterFall(() => { for (const entry of waves) fireAuraWave(entry.tribe, undefined, entry.targets, entry.rune); });
   }, [run.auraFxSeq]);
 
   // A freshly-played minion with a Battlecry gets a one-shot flourish beneath it. Diff the
@@ -8649,6 +8654,7 @@ export function Recruit() {
       return true;
     };
     const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
+    const impRunes = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura' && p.rune ? [[d.beatId, p.rune] as const] : []; }));
     // …or of an Undead Aura rise's (R-UNDEAD-SOUL-EDGE-01)?
     // …or one of Hydraskus's bites, and who eats on it (R-FX-HYDRA-BREATH-01)? Their gain is the meal's: Consume's Shard Stream delivers it.
     let feastNow: ReadonlySet<string> | null = null;
@@ -8827,8 +8833,25 @@ export function Recruit() {
         }
         fireHandBuffOnHandSpells(runRef.current.hand); // the held spells whose printed values just rose
       },
-      impAura: (giverUid) => fireAuraWave('demon', giverUid),
-      undeadAura: () => sfx.undeadAura(),
+      impAura: (giverUid, rune) => fireAuraWave('demon', giverUid, undefined, rune),
+      // A RUNE BUFFED YOUR IMPS ON THIS BEAT (R-RUNE-IMP-GRIN-01): they grin at its badge, and the number waits.
+      impRuneGain: (beatId, uid, attack, health) => {
+        const rune = impRunes.get(beatId), el = rune && isImpCard(runRef.current.board.find((c) => c.uid === uid)?.cardId) ? findEl(uid) : null;
+        if (!el) return false;
+        holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: grin(uid, el, runeNodeCentre(rune!)) });
+        return true;
+      },
+      // THE UNDEAD AURA ROSE (R-RUNE-SOUL-EDGE-01): a rune's rise buffs no card, it only raises what every Undead shows, so the blades
+      // go down each of them here: your board and the Shop. One a minion buffed on this beat has its blades from `statGain`.
+      undeadAura: (beatId) => {
+        const beat = beatsById.get(beatId), gave = new Set(beat?.source.kind !== 'minion' ? [] : timeline.consequenceDeliveries.flatMap((d) => {
+          const p = d.consequence.payload as ConsequenceEvent;
+          return d.beatId === beatId && p.type === 'statsChanged' && p.target.uid && p.target.uid !== beat.source.uid ? [p.target.uid] : [];
+        }));
+        const uids = auraFxTargets(runRef.current, 'undead').filter((uid) => !gave.has(uid));
+        sfx.undeadAura();
+        if (soulEdges(uids.map((uid) => findEl(uid))) === 0 && gave.size === 0 && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
+      },
       rubyAura: (sourceUid, attack, health) => {
         // "Your Rubies gain +X" landing on its beat — the ruby twin of `spellPower` above, reusing the exact
         // FX the legacy `rubyPowerFxSeq` watcher plays. Anchor over the source card, else a held Ruby, else the
@@ -9774,7 +9797,7 @@ export function Recruit() {
     // own rune node (`sourceRuneId`), so it neither joins this volley nor gets claimed out of the buff replay.
     // A MINION'S cast in the same action (`castByUid`: a Sporebat re-casting it) is the minion's, likewise.
     // A HERO POWER's grant the cast set off (`fromHeroPower`, Hunch × Bonds) is not the cast's own: it plays its tendril.
-    const spellHits = st.recruitBuffFx.filter((e) => e.kind === 'spell' && !e.sourceRuneId && !e.castByUid && !e.fromHeroPower);
+    const spellHits = st.recruitBuffFx.filter((e) => e.kind === 'spell' && !e.sourceRuneId && !e.castByUid && !e.fromHeroPower && !e.fromRune && !e.overflow?.rune);
     const targets = Array.from(new Set(spellHits.map((e) => e.targetUid)));
     if (targets.length > 0) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: new Set(targets) };
     // `count` is how many BUFFS landed on that body this action, not just that it was hit — a multicast spell

@@ -1821,6 +1821,46 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-RUNE-SOUL-EDGE-01',
+    title: 'A rune that raises your Undead Aura draws the Undead Aura\'s blades in every phase',
+    statement:
+      'When a rune raises your Undead Aura, two blades of soul light go down each Undead it reaches (R-UNDEAD-SOUL-EDGE-01), in the Shop, at End of Turn and in a fight, on both sides. '
+      + 'Outside a fight that is your board and the Shop\'s minions. The Health that Rune of the Soul Furnace adds plays them as its own numbers go up. '
+      + 'While Rune of the Grim Toast is held your Dwarves show them too, because they get the Undead Aura. The gold trail from a rune\'s badge in a fight stays as it was.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/undeadAura.ts (RISER_LABELS, TOAST_LABEL); packages/sim/src/recruit.ts (auraFxTargets); packages/ui/src/Recruit.tsx (undeadAura presenter)' },
+    ],
+    contentIds: ['rune_wake', 'rune_dead_weight', 'rune_soul_furnace', 'rune_grim_toast', 'rune_soul_toll'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which buffs are blades, who the Aura reaches and what End of Turn is told are pinned by the tests; it was not watched on screen. '
+      + 'At End of Turn a rune\'s rise used to be a sound only. The Soul Furnace\'s Health is a moment of its own in the fight log, so it plays its own pair of blades just after the Attack\'s.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeEffectSources.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-RUNE-IMP-GRIN-01',
+    title: 'A rune that buffs your Imps makes them grin, from the rune\'s badge',
+    statement:
+      'When Rune of Summoning or Rune of the Cinder Ledger raises your Imp Aura, the Wicked Grin (R-IMP-GRIN-01) starts at the rune\'s badge. '
+      + 'Each Imp it lands on grins and its number goes up with it; with no Imp to land on, one small Imp fades in beside the badge. '
+      + 'It is the same in the Shop, at End of Turn and in a fight, and on both sides. The gold trail does not play on an Imp that grins.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (runeBuffsImps, impRuneSince); packages/ui/src/choreo/impBuffs.ts (impRuneOf); packages/ui/src/impGrin/grinFx.ts (badgeGiver); packages/ui/src/Recruit.tsx; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['rune_summoning', 'rune_cinder_ledger'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which rune is named in each phase and that its part is never swallowed by another buff are pinned by the tests; it was not watched on screen. '
+      + 'Rune of the Cinder Ledger does not buff Imps that are already standing in that fight, so its grin is always the one beside its badge.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeEffectSources.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-SHOP-STIR-01',
     title: 'A Shop minion buffed by a spell, a minion or a rune is struck by purple mist, and its numbers go up as it is',
     statement:

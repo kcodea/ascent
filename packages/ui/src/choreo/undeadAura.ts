@@ -11,7 +11,9 @@ import { CARD_INDEX } from '@game/content';
 /** Minion effects that raise the Undead Aura (Deathswarmer, Karthus, Forsaken Weaver, The Ending, Season 1's Gulaag). */
 const RISER_EFFECTS: ReadonlySet<string> = new Set(['battlecryBuffUndeadAttack', 'onKillBuffUndeadAttack', 'spellCastBuffUndeadAttack', 'overflowGrowUndeadAura', 'deathrattleBuffUndeadAttack']);
 /** Runes that raise it in combat, by the name the fight logs. */
-const RISER_LABELS: ReadonlySet<string> = new Set(['Wake', 'Dead Weight', 'Haunted Hand', 'Soul Toll']);
+const RISER_LABELS: ReadonlySet<string> = new Set(['Wake', 'Dead Weight', 'Haunted Hand', 'Soul Toll', 'Soul Furnace']);
+/** Rune of the Grim Toast gives your Dwarves the Undead Aura: its buffs only ever land on Dwarves that are no Undead. */
+const TOAST_LABEL = 'Grim Toast';
 /** Spells that raise it (Watcher's and the Hierophant's Lantern of Souls). */
 const RISER_SPELLS: ReadonlySet<string> = new Set(['lanternofsouls']);
 
@@ -29,6 +31,7 @@ export function raisesUndeadAura(cardId: string | undefined): boolean {
  * label when the origin was moved onto a body.
  */
 export function isSoulBuff(c: { source: string; target: string; spellId?: string; label?: string }, cardOf: ReadonlyMap<string, string>): boolean {
+  if (c.spellId === undefined && (c.label ?? c.source) === TOAST_LABEL) return true;
   if (!isUndeadCard(cardOf.get(c.target))) return false;
   if (c.spellId !== undefined) return RISER_SPELLS.has(c.spellId);
   if (c.label !== undefined) return RISER_LABELS.has(c.label);

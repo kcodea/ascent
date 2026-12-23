@@ -1191,7 +1191,7 @@ export function captureBuffFx(
   const heroShare = new Map<string, { a: number; h: number }>();
   for (let i = fxStart; i < state.recruitBuffFx.length; i++) {
     const r = state.recruitBuffFx[i]!;
-    if (!r.fromHeroPower) { innerTargets.add(r.targetUid); continue; }
+    if (!r.fromHeroPower && !r.fromRune) { innerTargets.add(r.targetUid); continue; }
     const t = heroShare.get(r.targetUid) ?? { a: 0, h: 0 };
     t.a += r.attack; t.h += r.health;
     heroShare.set(r.targetUid, t);
@@ -2108,15 +2108,21 @@ export function stampBuffGust(state: RunState, uids: string[]): void {
   state.buffGustUids = [...new Set(uids)];
 }
 
+/** The rune that raised the Imp Aura since `before` (a copy of `runeProcs`), if one did: its grin starts at that badge
+ *  (R-RUNE-IMP-GRIN-01). A NEW RUNE THAT BUFFS YOUR IMPS IS ADDED HERE. */
+export function impRuneSince(before: RunState['runeProcs'], state: RunState): string | undefined {
+  return ['rune_summoning', 'rune_cindergem'].map((id) => heldRuneId(state, id)).find((id) => (state.runeProcs?.[id] ?? 0) > (before?.[id] ?? 0));
+}
+
 /** The visible cards (board + tavern offers) a run-wide tribe-aura wash should bloom over. Matches each
  *  channel's real membership by TRIBE (incl. dual types): `demon` = your Demons (the Imp aura is a Demon-
  *  build payoff, and its Imp tokens are combat-summoned — almost never visible in the shop — so washing
  *  the visible Demons is what gives the aura a body to land on), `mech` = Magnetic cards (the Attachment
  *  aura rides the Magnetic keyword), `beast`/`undead` = tribe membership. Pure display metadata. */
 export function auraFxTargets(state: RunState, tribe: AuraFxTribe): string[] {
-  const uids: string[] = [];
+  const uids: string[] = [], toast = tribe === 'undead' && !!state.questFlags?.runeGrimToast; // the Grim Toast: your Dwarves have the Undead Aura too
   for (const c of state.board) {
-    const hit = tribe === 'mech' ? c.keywords.includes('M') : isTribe(c, tribe);
+    const hit = tribe === 'mech' ? c.keywords.includes('M') : isTribe(c, tribe) || (toast && isTribe(c, 'dwarf'));
     if (hit) uids.push(c.uid);
   }
   for (const o of state.shop) {
@@ -2124,7 +2130,7 @@ export function auraFxTargets(state: RunState, tribe: AuraFxTribe): string[] {
     if (!def) continue;
     // The shared def predicate (dual types + All-types), never a bare `tribe ===` — a Dwarf/Undead offer is Undead.
     const hit = tribe === 'mech' ? def.keywords.includes('M')
-      : defIsTribe(def, tribe, state)
+      : defIsTribe(def, tribe, state) || (toast && defIsTribe(def, 'dwarf', state))
         || (tribe === 'undead' && !!o.starform && !!state.runeSoulScript); // Rune of Soul Script: the token is Undead
     if (hit) uids.push(o.uid);
   }
@@ -2185,6 +2191,13 @@ export function buffImpsRunWide(state: RunState, a: number, h: number, source: s
   }
   // (No gust here — the cue is Fodder-buff exclusive, owner 2026-07-16. Ritualist still gusts via its
   // buffFodderRunWide half.)
+}
+
+/** `buffImpsRunWide` from a RUNE: every Imp on the board has a record that names it, so they grin at its badge (R-RUNE-IMP-GRIN-01). */
+function runeBuffsImps(state: RunState, runeId: string | undefined, a: number, h: number, source: string): void {
+  const from = state.recruitBuffFx.length;
+  captureBuffFx(state, undefined, 'spell', () => buffImpsRunWide(state, a, h, source));
+  if (runeId) for (const rec of state.recruitBuffFx.slice(from)) rec.fromRune = runeId;
 }
 
 /**
@@ -2959,7 +2972,7 @@ function payThresholdBuff(state: RunState, t: NonNullable<RunState['runeThreshol
   // printed "give +1/+1 and improve this by +1/+1" pays 1, then 2, then 3 — not 2 on the first trip. The
   // buff object is the run's own clone (see the reducer), so growing it never writes through to the rune def.
   const grow = (): void => { if (b.step) { b.attack += b.step.attack; b.health += b.step.health; } };
-  if (b.target === 'imps') { buffImpsRunWide(state, b.attack, b.health, 'Rune'); grow(); }
+  if (b.target === 'imps') { runeBuffsImps(state, t.sourceId, b.attack, b.health, 'Rune'); grow(); }
   // `tribe`: "your <tribe> +A/+H" wherever they are (board + hand) — the Flagship/Scales shape on a meter.
   else if (b.target === 'tribe') {
     const tribe = b.tribe;
@@ -15940,7 +15953,7 @@ export function fireShopSpellCastRunes(state: RunState): void {
     // summoning = your imps get +4/+4" for a SECOND copy, which is 2x the printed step, so the TEXT was right.
     // Copies multiply it (2 copies = +4/+4) and Rune of Mastery's extra Improve step multiplies it again.
     const sr = RUNE_SUMMONING_STEP * improveReps(state) * runeStacksOf(state, 'rune_summoning');
-    buffImpsRunWide(state, sr, sr, 'Summoning');
+    runeBuffsImps(state, heldRuneId(state, 'rune_summoning'), sr, sr, 'Summoning');
   }
   // Rune of Kindling: each spell cast gives your LEFT and RIGHT-most board minions +4/+6 (owner balance
   // 2026-08-19; was +2/+2, and before that left-most only at +3/+3). Wrapped for FX so the gain descends onto
@@ -18847,6 +18860,7 @@ function withRecruitTrigger(
     const attachBefore = new Map(state.board.map((c) => [c.uid, c.attachments ?? 0]));
     const spBefore = { a: spellAttackBonus(state), h: spellHealthBonus(state) };
     const impBefore = { a: state.impBuff?.attack ?? 0, h: state.impBuff?.health ?? 0 };
+    const procsBefore = state.runeProcs; // replaced, never mutated (`procRuneId`)
     const undeadBefore = { a: state.undeadAttackBonus + (state.undeadBuyAtk ?? 0), h: state.undeadHealthBonus };
     const eatenBefore = (state.fodderEaten ?? []).length;
     const shopEatenBefore = (state.shopEaten ?? []).length;
@@ -18971,7 +18985,8 @@ function withRecruitTrigger(
         const spA = spellAttackBonus(state) - spBefore.a, spH = spellHealthBonus(state) - spBefore.h;
         if (spA !== 0 || spH !== 0) collector.emit({ type: 'auraChanged', aura: 'spellPower', amount: spA + spH, attack: spA, health: spH });
         const impA = (state.impBuff?.attack ?? 0) - impBefore.a, impH = (state.impBuff?.health ?? 0) - impBefore.h;
-        if (impA !== 0 || impH !== 0) collector.emit({ type: 'auraChanged', aura: 'impAura', amount: impA + impH, attack: impA, health: impH });
+        const impRune = impRuneSince(procsBefore, state);
+        if (impA !== 0 || impH !== 0) collector.emit({ type: 'auraChanged', aura: 'impAura', amount: impA + impH, attack: impA, health: impH, ...(impRune ? { rune: impRune } : {}) });
         // The Undead Aura rose (both of its channels): the beat's buffs on Undead show the Soul Edge (R-UNDEAD-SOUL-EDGE-01).
         const undA = state.undeadAttackBonus + (state.undeadBuyAtk ?? 0) - undeadBefore.a, undH = state.undeadHealthBonus - undeadBefore.h;
         if (undA > 0 || undH > 0) collector.emit({ type: 'auraChanged', aura: 'undeadAura', amount: undA + undH, attack: undA, health: undH });

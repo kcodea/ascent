@@ -52,11 +52,11 @@ describe('Rebirth idle look', () => {
     m.unmount();
   });
 
-  it('no Rebirth, no crown: Rise keeps its own dome and never borrows the flame', () => {
+  it('no Rebirth, no crown: Rise keeps its own mist and never borrows the flame', () => {
     const m = mount(<Card card={view(['R'])} uid="u2" />);
     expect(m.container.querySelector('.rebirth-crown')).toBeNull();
     expect(m.container.querySelector('.card')!.classList.contains('rebirthcard')).toBe(false);
-    expect(m.container.querySelector('.reborn-dome')).not.toBeNull();
+    expect(m.container.querySelector('.archbox > .riselive')).not.toBeNull();
     m.unmount();
   });
 

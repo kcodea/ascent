@@ -4,7 +4,8 @@ import { AvengeTally } from './AvengeTally';
 import { GoldPlate } from './GoldPlate';
 import { HitMarks, QuestPlate, StepDiamonds } from './StepCounters';
 import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
-import { isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
+import { fadeInLook } from './executeFx/executeFx';
+import { isRiseBorn, isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
 import { isFlurryHeld, subscribeFlurryHolds } from './fx/flurryHold';
 import { isTauntHeld, subscribeTauntHolds } from './fx/tauntHold';
 import { openCardPingMenu } from './pings/PingLayer';
@@ -162,7 +163,6 @@ import { lastPointerWasTouch, tapInspectAllowed } from './touchInput';
 import { FLURRY, FLURRY_RINGS, flurryBoxStyle, flurryWrapStyle, flurryRingStyle, flurryRingPaintStyle } from './flurryConfig';
 import { pixiFx } from './pixiFx';
 import { getStepProcFxConfig, isStepProcTick } from './stepProcFxConfig';
-import { getExecuteSnapshot, subscribeExecute } from './executeConfig';
 import { KWFX_BOX, useAuraLive } from './kwfx/kwfx';
 import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
@@ -1107,7 +1107,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1363,12 +1363,9 @@ export const Card = memo(function Card({
           {/* SKIN FINISH (2026-12-04): the holo / gloss / emboss / sparkle layers a skin with a finish wears over its art.
               Renders nothing for any other art (one Map.get). */}
           <SkinFinishFor art={artUrl} />
-          {/* Reborn — a faint ethereal aqua-green dome + rising randomized wisps (CSS, replacing the old Pixi
-              wisp), clipped to the oval window. Each wisp carries its own random position/size/rise/drift. */}
           {/* REBIRTH (`RB`) — the VEIL: soft blue fire licking up over the portrait's lower edge (clipped to the window,
               z2 like Rise's dome), the over-the-card half of its look; the crown on the frame is RebirthCrown below. */}
           {card.keywords.includes('RB') && <div className="rebirth-veil" aria-hidden="true"><div className="rbv" /></div>}
-          {card.keywords.includes('R') && !riseHeld && <RiseAura />}
         </div>
         {/* Card Art transform session (dev). Mounted on the CARD ROOT, not inside `.art`: the art window
             clips, so buttons parented there could never sit outside the card. The drag maths still measures
@@ -1388,16 +1385,15 @@ export const Card = memo(function Card({
             Geometry is pure CSS per frame type (oval / spell square / taunt heater), mirroring `.cframe-tint`
             so it tracks the frame at any card scale with no measuring — see styles.css "WARD GLASS". */}
         {card.keywords.includes('DS') && !wardHeld && <WardGlass resilient={card.keywords.includes('RW')} />}
+        {/* Rise (R) — two souls circling the rim, the vapor they leave, a faint glow over the painting. */}
+        {card.keywords.includes('R') && !riseHeld && <RiseAura />}
         {/* Flurry (W) — wind blades swirling the card: a CSS ring stack (styles.css `.flurrycard .flurry`).
             Lives in the archbox (NOT `.art`, which clips) at z2 — above the art, below the frame — so the
             swirl orbits AROUND the card like the preview. Static gradient/mask paint from flurryConfig; only
             transform (spin + wrapper squash) and opacity (breathe) animate. Rides drag + the lunge for free. */}
         {card.keywords.includes('W') && !flurryHeld && <FlurryAura />}
-        {/* Execute (V) — a swirling ring of rage: smoke, comet arcs, glints and drifting shards. Sits at z4,
-            over the art AND the frame but under the badges, exactly like the Ward shell (owner ruling) — not
-            Flurry's z2. Every gradient/mask/blur is static paint precomputed in executeConfig; only transform
-            and opacity animate. Replaced the old lime venom rim + drip globs (2026-07-21). */}
-        {card.keywords.includes('V') && !executeHeld && <ExecuteAura />}
+        {/* Execute (V) — a still red line on the rim, two sharp white heads running round it. Over the art and the frame, under the badges. */}
+        {card.keywords.includes('V') && !executeHeld && <ExecuteAura uid={uid} />}
         {/* TAUNT frame — the built shield laid OVER the portrait, whose clip (`--heater`) is traced from the same
             shield's window. If it fails to load the card shows its art with no frame. */}
         {tauntShown && frameOk && (
@@ -1631,45 +1627,13 @@ export const Card = memo(function Card({
   );
 });
 
-/** The shards the orange RESILIENT layer bursts into when its first hit lands (owner 2026-09-26: "a burst/shatter
- *  effect ... really clean"): eight sharp glass slivers born ON the shell's rim, each pointing outward, that fly
- *  straight out, spin a little, shrink and fade. Few, sharp, no debris. `x`/`y` seat the sliver on the rim (% of the
- *  shell box), `w` sizes it, `r0` aims it outward; `dx`/`dy` is its flight (% of the shell box) and `spin` its turn.
- *  Only transform + opacity animate (one-shot, `wgshardfly` on the wrapper, `wgshardspin` on the sliver). */
-const SHARD_A = 'polygon(50% 0%, 100% 34%, 70% 100%, 22% 86%, 0% 28%)';
-const SHARD_B = 'polygon(38% 0%, 100% 52%, 58% 100%, 0% 64%)';
-const SHARD_C = 'polygon(52% 0%, 88% 66%, 34% 100%, 6% 44%)';
-const RESIL_SHARDS: readonly { x: string; y: string; w: string; r0: string; dx: string; dy: string; spin: string; shape: string }[] = [
-  { x: '44%', y: '4%', w: '17%', r0: '-8deg', dx: '-5%', dy: '-34%', spin: '-40deg', shape: SHARD_A },
-  { x: '81%', y: '16%', w: '14%', r0: '42deg', dx: '20%', dy: '-22%', spin: '55deg', shape: SHARD_B },
-  { x: '96%', y: '48%', w: '19%', r0: '88deg', dx: '36%', dy: '-1%', spin: '-30deg', shape: SHARD_C },
-  { x: '83%', y: '82%', w: '14%', r0: '134deg', dx: '22%', dy: '22%', spin: '48deg', shape: SHARD_A },
-  { x: '48%', y: '96%', w: '18%', r0: '182deg', dx: '-1%', dy: '35%', spin: '-52deg', shape: SHARD_B },
-  { x: '16%', y: '81%', w: '13%', r0: '228deg', dx: '-22%', dy: '19%', spin: '36deg', shape: SHARD_C },
-  { x: '4%', y: '45%', w: '16%', r0: '276deg', dx: '-33%', dy: '-3%', spin: '-44deg', shape: SHARD_A },
-  { x: '22%', y: '14%', w: '14%', r0: '322deg', dx: '-18%', dy: '-24%', spin: '60deg', shape: SHARD_B },
-];
-
 /**
  * WARD GLASS — the energy shell (see styles.css "WARD GLASS"). A RESILIENT Ward (`RW`, owner 2026-09-26) wears the
- * same shell re-tinted red-and-orange (`.resil` swaps the shell's colour vars) with a clean orange outline. When the
- * Resilient layer's first hit strips `RW` (combat's `wardDowngrade`), the shell reverts to the plain Ward at once and
- * the orange layer plays ONE clean shatter on top (owner 2026-09-26, "a burst/shatter effect ... really clean"): a
- * hot flare of the orange rim, its outline kicks outward, and eight sharp slivers fly off the rim and fade (~400 ms).
- * The Pixi `resilient-ward-shatter` sparks fire with it (aura channel). Transform/opacity only; the layer unmounts on
- * its animation end. No loop touches a paint property.
+ * same shell re-tinted red-and-orange (`.resil` swaps the shell's colour vars) with a clean orange outline. When its first
+ * hit strips `RW` (combat's `wardDowngrade`) the shell is a plain Ward at once, and the orange layer bursts off it on the FX
+ * canvas (`resilient-ward-burst`, aura channel, R-FX-WARD-SNAP-01). No loop touches a paint property.
  */
 const WardGlass = memo(function WardGlass({ resilient }: { resilient: boolean }) {
-  const was = useRef(resilient);
-  const [crack, setCrack] = useState(0);
-  const screen = useContext(ScreenContext);
-  const wasScreen = useRef(screen);
-  useEffect(() => {
-    // Not on a Duos teammate swap: the other screen's card with this uid never had this ward (R-DUOS-VIEW-NOREMOUNT-01).
-    if (was.current && !resilient && wasScreen.current === screen) setCrack((n) => n + 1);
-    was.current = resilient;
-    wasScreen.current = screen;
-  }, [resilient, screen]);
   return (
     <div className={`wardglass${resilient ? ' resil' : ''}`} aria-hidden="true">
       <div className="wg-fill" />
@@ -1677,46 +1641,9 @@ const WardGlass = memo(function WardGlass({ resilient }: { resilient: boolean })
       <div className="wg-sheen" />
       <div className="wg-rim" />
       {resilient && <div className="wg-resil-rim" />}
-      {crack > 0 && (
-        <div key={crack} className="wg-crack" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setCrack(0); }}>
-          <div className="wg-flash" />
-          <div className="wg-burstring" />
-          {RESIL_SHARDS.map((sh, i) => (
-            <div key={i} className="wg-shardfly" style={{ '--dx': sh.dx, '--dy': sh.dy } as CSSProperties}>
-              <div className="wg-shard" style={{ left: sh.x, top: sh.y, width: sh.w, clipPath: sh.shape, '--r0': sh.r0, '--spin': sh.spin } as CSSProperties} />
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 });
-
-/**
- * EXECUTE (V) aura — the swirling ring of rage. Layers are GENERATED (the counts are dials), so unlike Ward
- * this can't ride on CSS vars alone: a tuner change has to rebuild the DOM. `useSyncExternalStore` subscribes
- * to executeConfig's snapshot, which is a stable frozen reference that only changes when the DEV tuner writes.
- * In production nothing ever notifies, so every card renders the module-load snapshot once and never again.
- */
-/** The STATIC-PAINT half of an Execute layer's inline style (gameplay perf pass 2026-10-09): its gradient, band
- *  mask, blur and opacity go on a plain child, and the animated element keeps only its motion. A filter or mask on
- *  an element that is itself a COMPOSITED, animating layer (`will-change: transform`) is re-applied by the GPU
- *  compositor as a render pass on every frame; on a non-composited child it is rasterised once into the moving
- *  layer's texture. Same picture: CSS applies an element's filter / mask / opacity in its local space BEFORE its
- *  transform, which is exactly what the parent's transform does to the child's painted result. Memoised per style
- *  object, so the split runs once per config build, not per render. */
-const PAINT_KEYS = ['background', 'WebkitMaskImage', 'maskImage', 'filter', 'opacity'] as const;
-const paintSplits = new WeakMap<CSSProperties, [CSSProperties, CSSProperties]>();
-function splitPaint(style: CSSProperties): [CSSProperties, CSSProperties] {
-  const hit = paintSplits.get(style);
-  if (hit) return hit;
-  const motion: Record<string, unknown> = { ...style };
-  const paint: Record<string, unknown> = {};
-  for (const k of PAINT_KEYS) if (k in motion) { paint[k] = motion[k]; delete motion[k]; }
-  const out: [CSSProperties, CSSProperties] = [motion as CSSProperties, paint as CSSProperties];
-  paintSplits.set(style, out);
-  return out;
-}
 
 /** FUNERAL ON LOAN marker (owner 2026-10-13): the words "On Loan" above a borrowed hand card. Plain text with a
  *  dark drop shadow, no pill. The smoke is NOT drawn here: it is the owner-authored `funeral-on-loan` Pixi loop,
@@ -1754,49 +1681,12 @@ function whisperRipple(card: Element): void {
 }
 
 // KWFX-LIVE-BEGIN (the authored aura markup: a change here needs a re-bake, scripts/kwfx/capture.mjs)
-const ExecuteAura = memo(function ExecuteAura() {
-  const { cfg, layers, box } = useSyncExternalStore(subscribeExecute, getExecuteSnapshot, getExecuteSnapshot);
-  // The BAKED aura (kwfx/kwfx.ts): one picture on one layer, captured from the live markup below.
-  const live = useAuraLive('execute');
-  const baked = useMemo<CSSProperties>(() => ({ ...KWFX_BOX.execute, top: `${cfg.y}%` }), [cfg.y]);
-  if (!live) return <div className="kwfx kwfx-execute" aria-hidden="true" style={baked} />;
-  return (
-    <div className="execute" aria-hidden="true" style={box}>
-      <div className="ex-breathe">
-        {layers.smoke.map((ring, i) => (
-          <div key={`s${i}`} className="ex-smoke" style={ring.ring}>
-            {ring.blobs.map((b, j) => {
-              const [motion, paint] = splitPaint(b);
-              return <div key={j} className="ex-blob" style={motion}><div className="ex-blob-paint" style={paint} /></div>;
-            })}
-          </div>
-        ))}
-        {layers.arcs.length > 0 && (
-          <div className="ex-arcwrap" style={layers.arcWrap}>
-            {layers.arcs.map((a, i) => {
-              const [motion, paint] = splitPaint(a);
-              return <div key={i} className="ex-arc" style={motion}><div className="ex-arc-paint" style={paint} /></div>;
-            })}
-          </div>
-        )}
-        {layers.glints.map((g, i) => (
-          <div key={`g${i}`} className="ex-glint" style={g} />
-        ))}
-        {layers.shards.map((s, i) => {
-          // The shard's blur moves from the drifting wrapper (a composited group, so a GPU blur pass per shard per
-          // frame) onto a plain paint child of each moving piece, where it rasterises once (perf 2026-10-09).
-          const [outer, paint] = splitPaint(s.outer);
-          return (
-            <div key={`d${i}`} className="ex-shard" style={outer}>
-              {/* tail first so the diamond paints on top of its own streak */}
-              {s.tail && <div className="ex-shardtail" style={s.tail}><div className="ex-shard-paint" style={paint} /></div>}
-              <div className="ex-shardbody" style={s.body}><div className="ex-shard-paint" style={paint} /></div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+/** EXECUTE (`V`) aura: Rise's two souls in blood red, sharp and close to the frame, on a still red line (owner 2026-12-22, Mike's idea).
+ *  Drawn by scripts/kwfx/rise-bake.mjs from executeLook.mjs, and shown exactly as `RiseAura` is. */
+const ExecuteAura = memo(function ExecuteAura({ uid }: { uid?: string | undefined }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { fadeInLook(uid, ref.current); }, [uid]); // it was just given: it fades in as the light closes round the card
+  return <div ref={ref} className={useAuraLive('execute') ? 'executelive' : 'kwfx kwfx-execute'} aria-hidden="true" style={KWFX_BOX.execute} />;
 });
 
 /** A seeded generator for the auras' scatter (mulberry32, a local copy: presentation only). SEEDED, not Math.random, so
@@ -1847,40 +1737,11 @@ const RebirthCrown = memo(function RebirthCrown({ shield }: { shield: boolean })
   );
 });
 
-/** Reborn wisps — a fixed randomized set (generated once at module load) of rising ethereal spirit wisps. Each
- *  carries its own position / size / rise / sideways-drift so they read as an organic cloud, not a line. Count +
- *  ranges mirror the tuner (fx/reborn-css-preview.html): count 27, spread 38%, size 27%±35%, rise 320%±, wx ±22px.
- *  The jitter is presentation-only and SEEDED (`auraRng`): the same cloud on every load. */
-const wispRnd = auraRng(0x52495345);
-const REBORN_WISPS = Array.from({ length: 27 }, () => ({
-  left: (50 + (wispRnd() - 0.5) * 38).toFixed(1) + '%',
-  bottom: (wispRnd() * 16).toFixed(1) + '%',
-  delay: (-wispRnd() * 10.3).toFixed(2) + 's',
-  size: (27 * (0.65 + wispRnd() * 0.7)).toFixed(1) + '%',
-  rise: (320 * (0.8 + wispRnd() * 0.45)).toFixed(0) + '%',
-  wx: ((wispRnd() - 0.5) * 44).toFixed(0) + 'px',
-}));
-
-/** RISE (`R`) aura: the dome and its rising wisps. Players see the BAKED capture (kwfx/kwfx.ts: one picture, one
- *  layer, no CSS animation); the live markup below is the authored look the capture is made from, and what renders
- *  on a phone or while retuning. Lives inside `.art`, so the portrait's window clips either one. */
+/** RISE (`R`) aura: two souls circling the rim, the vapor they leave, a faint glow over the painting (owner 2026-12-22). Players see the moving
+ *  picture (kwfx/kwfx.ts: one layer, no CSS animation), drawn by scripts/kwfx/rise-bake.mjs. A phone, and any browser until it has
+ *  loaded, shows the still. In the archbox, not `.art`, which would clip the vapor. */
 const RiseAura = memo(function RiseAura() {
-  const live = useAuraLive('rise');
-  if (!live) return <div className="kwfx kwfx-rise" aria-hidden="true" style={KWFX_BOX.rise} />;
-  return (
-    <div className="reborn" aria-hidden="true">
-      <div className="reborn-dome" />
-      <div className="reborn-wisps">
-        {REBORN_WISPS.map((w, i) => (
-          <div
-            key={i}
-            className="wisp"
-            style={{ left: w.left, bottom: w.bottom, animationDelay: w.delay, '--wisp-size': w.size, '--wisp-rise': w.rise, '--wx': w.wx } as CSSProperties}
-          />
-        ))}
-      </div>
-    </div>
-  );
+  return <div className={useAuraLive('rise') ? 'riselive' : 'kwfx kwfx-rise'} aria-hidden="true" style={KWFX_BOX.rise} />;
 });
 
 /** FLURRY (`W`) aura: the wind-blade ring stack. Baked for players exactly like `RiseAura`; the live rings below are

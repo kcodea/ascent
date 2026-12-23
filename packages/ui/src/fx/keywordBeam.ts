@@ -6,9 +6,14 @@ import { canPlayDefs, playDef } from './playDef';
 import { holdRise } from './riseHold';
 import { holdExecute } from './executeHold';
 import { holdWard } from './wardHold';
+import { wardLands, wardLeaves } from './wardSnapLive';
+import { WARD_GATHER_MS } from './wardSnapClock';
+import { fxSpeed, playWardGained } from './wardGivenLaunch';
 import { holdFlurry } from './flurryHold';
 import { holdTaunt } from './tauntHold';
+import { giveExecute } from '../executeFx/executeFx';
 import { sfx } from '../sfx';
+import { launchRise } from './riseGivenLaunch';
 import type { Point } from './keywordOrigin';
 
 /**
@@ -20,14 +25,14 @@ import type { Point } from './keywordOrigin';
 export type BeamKeyword = 'R' | 'V' | 'DS' | 'W' | 'CR' | 'T';
 
 /** Each keyword's beam, launch sound and landing sound (null = none / played another way). */
-export const KEYWORD_BEAMS: Readonly<Record<BeamKeyword, { def: string; launchSfx: string | null; landSfx: string | null }>> = {
-  R: { def: 'rise-beam', launchSfx: 'sfx-rise-wisp', landSfx: 'sfx-rise-applied' },
-  V: { def: 'execute-beam', launchSfx: 'sfx-execute-slice', landSfx: 'sfx-execute-applied' },
-  DS: { def: 'lastlight-beam', launchSfx: null, landSfx: null }, // the Ward sound is `sfx.shield()` at the landing
+export const KEYWORD_BEAMS = {
+  // R has no beam: two souls bring it (`riseGivenLaunch.ts` `launchRise`).
+  V: { def: null, launchSfx: null, landSfx: null }, // drawn, with its own sound, by `executeFx/` (R-FX-EXECUTE-THROUGH-01)
+  DS: { def: 'ward-twin-shot', launchSfx: null, landSfx: null }, // its whoosh and its landing are `sfx.wardWhoosh` / the Ward-gained effect's own
   W: { def: 'flurry-beam', launchSfx: 'sfx-flurry-whoosh', landSfx: 'sfx-flurry-swings' },
   CR: { def: 'crit-beam', launchSfx: 'sfx-crit-sting', landSfx: 'sfx-crit-shing' },
   T: { def: 'taunt-beam', launchSfx: 'sfx-taunt-whoosh', landSfx: null }, // the Taunt sound is `sfx.taunt()` at the landing
-};
+} as const satisfies Readonly<Record<Exclude<BeamKeyword, 'R'>, { def: string | null; launchSfx: string | null; landSfx: string | null }>>;
 
 /**
  * WHEN a keyword's look appears, in ms after its beam LEAVES (at 1x), for a keyword whose moment the owner set by hand.
@@ -58,7 +63,7 @@ export const KEYWORD_BEAM_SOUND_MAX = 3;
 export const pointRect = (p: Point): { left: number; top: number; width: number; height: number } => ({ left: p.x - 1, top: p.y - 1, width: 2, height: 2 });
 
 /** Is this keyword one that travels on a beam? */
-export const isBeamKeyword = (k: string): k is BeamKeyword => k in KEYWORD_BEAMS;
+export const isBeamKeyword = (k: string): k is BeamKeyword => k === 'R' || k in KEYWORD_BEAMS;
 
 /** Hide `kw`'s look on `uid` for `ms` (each hold expires on its own; 0 releases it). */
 export const holdKeywordLook = (kw: BeamKeyword, uid: string, ms: number): void => hold(kw, uid, ms);
@@ -78,11 +83,23 @@ export function launchKeywordBeam(
   kw: BeamKeyword,
   from: Point | (() => Point | null),
   targetUid: string,
-  opts: { launchAt?: number; speed?: number; sound?: boolean; onLand?: () => void; register?: (id: number) => void; def?: string; gain?: number } = {},
+  opts: { launchAt?: number; /** Which of several at once (Rise: the later ones are quieter). */ index?: number; speed?: number; sound?: boolean; onLand?: () => void; register?: (id: number) => void; def?: string; gain?: number } = {},
 ): boolean {
+  if (kw === 'R') {
+    if (!document.querySelector(unitSelector(targetUid))) return false;
+    const at = (): ReturnType<typeof pointRect> | null => { const p = typeof from === 'function' ? from() : from; return p && pointRect(p); };
+    const launchAt = Math.max(0, opts.launchAt ?? 0);
+    launchRise(targetUid, at, { speed: opts.speed ?? 1, launchAt, sound: opts.sound !== false, index: opts.index ?? Math.round(launchAt / KEYWORD_BEAM_GAP_MS), register: opts.register ?? (() => {}), onLand: opts.onLand });
+    return true;
+  }
   if (!canPlayDefs()) return false;
   const beam = KEYWORD_BEAMS[kw];
   const defId = opts.def ?? beam.def;
+  if (defId === null) {
+    if (!document.querySelector(unitSelector(targetUid))) return false;
+    giveExecute(targetUid, typeof from === 'function' ? from : () => from, opts);
+    return true;
+  }
   const def = getDef(defId);
   if (!def || !document.querySelector(unitSelector(targetUid))) return false;
   const s = opts.speed && opts.speed > 0 ? opts.speed : 1;
@@ -92,14 +109,21 @@ export function launchKeywordBeam(
   const arrive = defArrivalMs(def);
   const landAt = keywordLandAtMs(kw, arrive);
   hold(kw, targetUid, (launchAt + landAt) / s + 50); // safety net; `land` releases it on time
+  const flight = kw === 'DS' ? wardLeaves(targetUid, (launchAt + landAt) / s) : null;
   // The game's own Taunt sound (owner 2026-11-13): it leads the shield frame, and rings once whichever path gets there.
   let tauntRang = false;
   const ringTaunt = (): void => { if (sound && kw === 'T' && !tauntRang) { tauntRang = true; sfx.taunt(); } };
   const land = (): void => {
+    // A WARD lands as the Ward-gained effect, which builds the shell and hands over to the card's own (R-FX-WARD-SNAP-01).
+    if (flight) {
+      if (!wardLands(targetUid, flight)) return; // broken on the way
+      playWardGained(targetUid, null, { given: true, speed: s, sound });
+      opts.onLand?.();
+      return;
+    }
     hold(kw, targetUid, 0);
     ringTaunt();
     if (sound) {
-      if (kw === 'DS') sfx.shield();
       const at = beam.landSfx ? anchorsForUnits(targetUid, targetUid) : null;
       if (at && beam.landSfx) playDef(beam.landSfx, at, { uids: { source: targetUid, target: targetUid } });
     }
@@ -114,8 +138,9 @@ export function launchKeywordBeam(
     if (!anchors) { land(); return; }
     const settle = trackSettledSlot(() => document.querySelector(unitSelector(targetUid)));
     const stop = playDef(defId, settle ? { ...anchors, target: settle.start } : anchors,
-      { uids: { source: null, target: targetUid }, index: 0, gain: opts.gain, target: settle?.get, onDone: settle?.stop });
+      { uids: { source: null, target: targetUid }, index: 0, gain: opts.gain, target: settle?.get, onDone: settle?.stop, ...(flight ? { speed: fxSpeed(s) } : {}) });
     if (!stop) settle?.stop();
+    if (sound && flight) sfx.wardWhoosh(s, WARD_GATHER_MS);
     if (sound && beam.launchSfx) playDef(beam.launchSfx, anchors, { uids: { source: null, target: targetUid } });
     const ringAt = Math.min(TAUNT_SOUND_AT_MS, landAt);
     if (kw === 'T' && ringAt < landAt) { if (ringAt <= 0) ringTaunt(); else register(window.setTimeout(ringTaunt, ringAt / s)); }

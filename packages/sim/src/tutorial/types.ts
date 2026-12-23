@@ -39,7 +39,7 @@ export type TutorialUiAnchor =
   | 'lobby-next' // the next opponent's seat row (.lobbyseat.foe)
   | 'discover' // the Discover / Choose-One overlay (.discover-ov) — only present while a pick is open
   | 'hud' // the round plaque (.bar) — present for course/rift, hidden in a lobby
-  | 'ancient-meter'; // the Ancient meter ring around the hero power (.anc-ring) — only on a run with Ancients
+  | 'ancient-meter'; // the Ancient plate beside the hero power (.anc-plate-btn) — only on a run with Ancients
 
 /** A course points a spotlight at one of these. Cards are addressed by uid + zone (the registry knows the
  *  zone selectors); the rest are singleton chrome or structural slots. */

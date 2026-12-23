@@ -6957,7 +6957,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-ANCIENT-01',
     title: 'A spectator who joins while the player picks an Ancient sees the choice at once',
     statement:
-      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, its ring flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
+      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, the hero power\x27s rim flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
       + 'A watch screen whose first look at the game finds the choice already open goes straight to it (the reveal), the way every other open decision (a Discover, a Quest pick, a hero-power pick) shows to the stands at once. '
       + 'A spectator who is watching when the meter fills sees the whole awakening, as the player does. '
       + 'The awakening never sits part way with the Shop row hidden: a gate whose sequence is cut off (an unmount, or dev StrictMode running its effects again on the same gate) starts the offer over, and leaving a screen hands no beat to the next one. '
@@ -7820,7 +7820,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'lane, ahead of the background art stream; (3) the clips the scene will need are decoded ahead of their first '
       + 'play: the heroes on offer in hero select, the player\'s hero, every card on the board, in the hand, in the Shop '
       + 'and in the fight (with the FX defs bound to them), and the fx clips named in code (hero attacks); (4) the '
-      + 'on-demand clips live in a 51 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09, to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare, to 50 MB on 2026-11-19 for the Ancients awakening, and to 51 MB on 2026-12-06 for the Fold hero attack), sized above a busy game\'s working set. Desktop '
+      + 'on-demand clips live in a 52 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09, to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare, to 50 MB on 2026-11-19 for the Ancients awakening, to 51 MB on 2026-12-06 for the Fold hero attack, and to 52 MB on 2026-12-23 for the Ward, Rise and Execute sounds), sized above a busy game\'s working set. Desktop '
       + 'shares (2) to (4) since R-AUDIO-MEMORY-02 (its own cap, stereo at the context rate); (1) is phone only.',
     domain: 'foundation',
     status: 'approved',
@@ -10872,24 +10872,24 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-COALESCE-DUST-01',
-    title: 'Generated-card coalesce: dust draws at most 120 times a second and on at most 3 cards at once; the rest still coalesce',
+    title: 'Generated-card coalesce: dust draws at most 120 times a second, on one canvas for a batch, within a fixed speck budget; every card still coalesces',
     statement:
-      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust motes at most 120 times a '
-      + 'second, whatever the display rate, and at most three coalesces carry dust at the same time. A coalesce past that '
-      + 'cap still plays the rest of the effect: the wireframe forms over the card and resolves into it, the card held '
-      + 'hidden until then. The trail smear is per elapsed time at the rate it was tuned on (360 Hz), so the look on that '
-      + 'panel does not change with the draw rate. The effect writes its animated styles (the wireframe opacity and scale, '
-      + 'the hidden card opacity) only when the value changes.',
+      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust at most 120 times a second, '
+      + 'whatever the display rate, and never more than 900 specks at once, all cards together. Cards that arrive together '
+      + 'start together on the next frame, share one canvas and share the budget, so every one of them gathers dust; a card '
+      + 'that arrives with the budget spent still forms its outline and fades up. Nothing else in the effect is drawn or '
+      + 'written per frame: the outline, its glow and the landed specks are pictures made once and only moved, scaled and faded.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27 (late-game shop perf pass)', quote: 'draw dust at 120 and cap it to 3 concurrent. the remaining should still get the coalesce effect' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'im FAR more worried about the shop performance than the fight performance so lets prioritize that' },
-      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_CONCURRENT_DUST, TRAIL_REF_MS, write-only-what-changed)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: "build the today's lighter animation but make it at the quicker pace" },
+      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_SPECKS, launch)' },
     ],
-    currentBehaviour: 'Conforms from 2026-10-27 (perf/shop-coalesce-writes). Found with npm run perf:gauntlet --profile shop-actions: the coalesce canvases were the biggest named cost of a late-game Ale-engine shop turn (390 motes, two sprites each, every display frame, one canvas per generated card). On a 60 Hz panel the trail is now shorter than before (it used to smear per drawn frame).',
-    example: 'A Tapkeeper turn generates five Dwarven Ales at once: three of them gather dust onto their wireframes, the other two form their wireframe and resolve without dust, and on a 360 Hz panel the dust redraws 120 times a second instead of 360.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-10-27' },
+    currentBehaviour: 'Conforms. From 2026-10-27 the cap was three cards with dust (390 motes each, drawn twice); the lighter build of 2026-12-22 (R-FX-COALESCE-01) draws 180 specks a card once each, so the cap became a speck budget of five full cards (900 blits, against 2,340 for three cards before) and a bigger batch thins evenly instead of leaving cards without dust.',
+    example: 'A Tapkeeper turn generates five Dwarven Ales at once: all five gather dust on one canvas, redrawn 120 times a second on a 360 Hz panel. Ten at once gather half as many specks each.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-PERF-RING-LAZY-01',
@@ -13512,7 +13512,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-11-18 (perf/always-on). Before, LobbyPanel rebuilt all eight seat rows on every dispatch '
       + '(and on every mid-fight preview dispatch with the rail slid away), and the three Ancient components and the '
       + 'shop and hand rows re-ran for props that had not changed.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stableLobby.test.ts', 'packages/ui/src/cardViewEqual.test.ts', 'packages/ui/src/ancients/AncientMeter.test.tsx'], lastVerifiedAt: '2026-11-18' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stableLobby.test.ts', 'packages/ui/src/cardViewEqual.test.ts', 'packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-11-18' },
   },
   {
     id: 'R-DUOS-EFFECT-PASS-QUEUE-01',
@@ -17219,13 +17219,18 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'mask on it. The authored DOM and '
       + 'CSS aura stays the source of truth: the pictures are generated from it by a committed script, and a change to '
       + 'the authored aura without a new capture fails the suite. The authored aura itself renders until the pictures '
-      + 'have loaded, while a tuner has moved it, and on phones. A board covered by a full-screen choice shows the still.',
+      + 'have loaded, while a tuner has moved it, and on phones. Rise is the exception: it is drawn, not captured. Its look is two souls half a lap apart, passing slowly '
+      + 'and close round the rim, each leaving vapor that fades where it was left, with a faint glow lifting over the painting. It never pulses, and one committed '
+      + 'painter makes its pictures in teal, blue and red. A phone shows its still.'
+      + ' A board covered by a full-screen choice shows the still.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-11-18 (top priority: over 240 fps at all times, no hitching, the recruit phase above all)', quote: 'make every keyword aura cost ~1 layer and ~0 main-thread per card while looking the same' },
       { kind: 'code', ref: 'packages/ui/src/kwfx/kwfx.ts; packages/ui/src/Card.tsx (RiseAura, FlurryAura, ExecuteAura, RebirthCrown); packages/ui/src/styles.css (.kwfx); scripts/kwfx/capture.mjs' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-11-19 (plays at 240 Hz; perf fixes keep animations as smooth as the display unless the cost is massive)', quote: 'Can we keep flurry rise etc animations faster than 60fps?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the Rise look (concept "Two Souls, vapor", strength Soft)', quote: 'two souls, vapor is perfect. build that for rise' },
+      { kind: 'code', ref: 'scripts/kwfx/riseLook.mjs (the Rise painter); scripts/kwfx/rise-bake.mjs' },
     ],
     currentBehaviour:
       'Conforms from 2026-11-18 (perf/keyword-loops). Before, each of these auras was 10 to 40 animating compositor layers '
@@ -22999,6 +23004,43 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'as an iPhone went from 78 MB to 51 MB. The reports do not prove sound caused the crashes.',
     example: 'Ann reaches round 12 on her phone. Hundreds of card sounds are ready, but they take half the memory they used to, and only the ones she has just heard are held at full size.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/packedClips.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-ANCIENT-PLATE-01',
+    title: 'The Ancient meter is a bronze plate cast into the table frame beside the hero power',
+    statement:
+      'The Ancient meter is a bronze plate built into the board frame, under the bottom rail beside the hero power. Nothing rings the hero power and there is no separate Ancients label. '
+      + 'Gold fills its window behind the count, printed as points/cost from the run itself. It is there in the Shop and in fights, wherever the run has Ancients, until one is picked. '
+      + 'A gain made in a fight pours in once the Shop is back. When it is full the rim lights and only then does the offer rise. On the pick it slides away and is gone for the rest of the game, leaving that space free. '
+      + 'Hover, keyboard focus or a tap opens the Ancients panel, which gives the exact count and what fills it. It sits on the painted board at every window size and on a phone, '
+      + 'and moves by sliding and fading ready-made pictures only.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 1 rings)', quote: 'The ancient rings are all bad, try again and also remove the ancients 1/16 pill and design it better somehow in that area, maybe built into the board frame or something' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 2 concepts: The Plate)', quote: 'I like the ancient plate the most. Build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the plate after the pick)', quote: 'when an ancient is selected, that bar should go away as well. the one that now says "Death" or w/e it should just be gone, freeing up that ui space.' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientPlate.tsx; ancientPlate.css; plateArt.ts; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/ancient-plate). From eight cards in hand the count steps into the gap the cards leave, because the hand covers the middle of the plate. '
+      + 'On a phone nine or ten cards still cover the plate. The hand\x27s empty strip lets the pointer through to it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-ANCIENT-PLATE-02',
+    title: 'Hovering your hero power shows the Ancient meter until you pick an Ancient',
+    statement:
+      'The tooltip of your hero power ends in a bar with the same gold and the same count as the plate on the table, in the Shop and in fights. '
+      + 'It is gone once an Ancient is picked, and never there in a run without Ancients.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the plate, built)', quote: 'Add the bar under the hero power mouse over too so players see the ancient progress on their hero power mouse over. This can go away after ancients are granted' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientTipBar.tsx; packages/ui/src/tooltips.css; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/ancient-plate). Void\x27s second power does not repeat it: the main power\x27s tooltip has it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientTipBar.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-PERF-FX-READS-FIRST-01',

@@ -164,8 +164,7 @@ export const OpponentHand = memo(function OpponentHand({ events, through, summon
       const el = cardEls.get(c.key);
       if (!el) continue;
       if (n++ < COALESCE_PER_COMMIT) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0) playPlateCoalesce(r, el);
+        playPlateCoalesce(el);
       } else el.classList.add('ohpop');
     }
   }, [cards, shown]);

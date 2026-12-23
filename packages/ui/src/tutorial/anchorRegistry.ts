@@ -41,7 +41,7 @@ const UI_SELECTORS: Record<string, string> = {
   // "no element" — so a step may list it safely on a beat where the modal has not opened yet.
   discover: '.discover-ov',
   hud: '.bar',
-  'ancient-meter': '.statusbar .anc-ring', // the Ancient meter ring (Learn Ancients); `.anc-meter` itself is 0x0
+  'ancient-meter': '.statusbar .anc-plate-btn', // the Ancient plate on the table frame (Learn Ancients); `.anc-plate` itself is the whole screen
 };
 
 /** Zone → the card-row container a card of that zone lives in. */

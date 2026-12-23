@@ -33,6 +33,8 @@ import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
+import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
+import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
 import { createPackedClips, createPlainClips } from './audio/packedClips';
@@ -49,6 +51,7 @@ import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
+import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } from './fx/wardMix';
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
@@ -162,9 +165,15 @@ let lastRubyPower = 0;
 let lastRubyWhoosh = 0;
 let lastRubyStrike = 0;
 let lastShieldBreak = 0;
+let wardGroupAt = -Infinity;
+let wardGroupN = 0;
+let wardWhooshAt = -Infinity;
+let wardWhooshN = 0;
 /** Timestamps (ms) of the last reborn shatter / summon sounds — dedupe simultaneous reborns on a beat. */
 let lastRebornShatter = 0;
 let lastRebornSummon = 0;
+let lastRiseSlam = -1e9;
+let lastExecuteGain = -1e9;
 /** Timestamp (ms) of the last Deathrattle skull-burst sound — dedupes simultaneous shatters on a beat. */
 let lastSkullBurst = 0;
 
@@ -807,6 +816,24 @@ function playSample(name: string, category: string, delay = 0, onNodes?: (nodes:
   onNodes?.({ src, gain: g });
   return true;
 }
+/** Play one of the Ward mixes (`fx/wardMix.ts`), `delayMs` from now, on the effect's own `speed`. False when its clips are not
+ *  decoded yet. `queued` collects what has not sounded yet, so a Ward broken while it forms can drop the rest. */
+function playWardMix(mix: readonly WardCue[], category: string, level: number, speed: number, delayMs: number, queued?: Array<() => void>): boolean {
+  let any = false;
+  const s = speed > 0 ? speed : 1;
+  for (const c of mix) {
+    const start = (delayMs + c.at) / s - c.lead; // the picture runs on `speed`, a clip does not
+    const wait = Math.max(0, start) / 1000;
+    const late = Math.max(0, -start) / 1000;
+    any = playSample(c.clip, category, wait, ({ src, gain }) => {
+      src.playbackRate.value = c.rate;
+      gain.gain.value *= c.gain * level;
+      const at = src.context.currentTime + wait;
+      queued?.push(() => { if (src.context.currentTime < at) { try { src.stop(); } catch { /* already over */ } } });
+    }, late > 0 ? { offset: late * c.rate, duration: 60 } : undefined) || any;
+  }
+  return any;
+}
 /** The chat pop's pitch shifts, in semitones (subtle: a few steps either side of the clip's own pitch). */
 const CHAT_POP_SEMITONES = [-3, -2, -1, 0, 1, 2, 3] as const;
 /** The Ruby landing's reverb (owner 2026-11-10: "a satisfying echoey reverb"): wet send level (0 to 1) and tail
@@ -922,7 +949,7 @@ type WipeGateCue = 'drop' | 'impact' | 'crank';
  */
 /* - title: RETURNING / TO SHOP springing out (owner 2026-10-23: "lets add a subtle woosh sound to the return to shop text
  *            springing out", his clip): its first 0.1 s skipped so its peak (0.4 s in) lands with the title's fullest
- *            swell (0.3 s after it starts growing), cut at 1 s with a soft fade (the file is 4.5 s, near-silent after 1.2). */
+ *            swell (0.3 s after it starts growing), cut at 1 s with a soft fade (the file holds only its first 1.3 s: a phone kept all of it). */
 type VistaTripCue = 'arrive' | 'portal' | 'dive' | 'title';
 const VISTA_TRIP_LAYERS: Record<VistaTripCue, readonly WipeLayer[]> = {
   arrive: [{ clip: 'ceremony/woosh2', category: 'vistawhoosh' }, { clip: 'equipmentsheen', category: 'vistashimmer', delay: 0.2 }],
@@ -931,7 +958,7 @@ const VISTA_TRIP_LAYERS: Record<VistaTripCue, readonly WipeLayer[]> = {
   portal: [{ clip: 'triggerglow', category: 'vistaportal' }, { clip: 'fx/whoosh-03', category: 'vistadive' },
     { clip: 'fx/alexis_gaming_cam-woosh-long-cartoon-370386', category: 'vistawoosh', offset: 0.25 }],
   dive: [{ clip: 'fx/djartmusic-christmas-sparkle-whoosh-1-275404', category: 'vistasparkle', offset: 1.1, duration: 0.9, fadeMs: 250 },
-    { clip: 'fx/soumages-magic-spell-333896', category: 'vistaspell', offset: 0.45, duration: 1.5, fadeInMs: 200, fadeMs: 600 }], // the file holds only its first 2.3 s: a phone kept all 6.8 s of it
+    { clip: 'fx/soumages-magic-spell-333896', category: 'vistaspell', offset: 0.45, duration: 1.5, fadeInMs: 200, fadeMs: 600 }], // the file holds only its first 2.1 s: a phone kept all 6.8 s of it
   title: [{ clip: 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160', category: 'vistatitle', offset: 0.1, duration: 1, fadeMs: 300 }],
 };
 /**
@@ -2814,6 +2841,37 @@ export const sfx = {
     if (playSample('divineshieldbreak', 'divineshieldbreak')) return;
     tone({ freq: 900, dur: 0.18, type: 'square', vol: 0.12, slideTo: 200, category: 'divineshieldbreak' });
   },
+  /** A WARD BURSTS (R-FX-WARD-SNAP-01): glass pops, layered. One per beat, however many burst on it. */
+  wardBreak: () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastShieldBreak < 60) return;
+    if (playWardMix(WARD_MIXES[WARD_MIX].break, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
+    else sfx.shieldBreak();
+  },
+  /** A Resilient Ward loses its orange layer: a lighter break. */
+  wardCrack: () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastShieldBreak < 60) return;
+    if (playWardMix(WARD_MIXES[WARD_MIX].crack, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
+    else sfx.shieldBreak();
+  },
+  /** A WARD ARRIVES, on its effect's clock: the light lands, then the shield snaps down into place. A group rings once, or twice
+   *  when one minion gave them. Returns a stop for whatever has not sounded yet. */
+  wardGain: (o: { given?: boolean; resilient?: boolean; speed?: number; delay?: number } = {}): (() => void) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - wardGroupAt > WARD_GROUP_MS) { wardGroupAt = now; wardGroupN = 0; }
+    const level = wardGroupLevel(wardGroupN++, o.given === true);
+    const queued: Array<() => void> = [];
+    if (level > 0 && !playWardMix(WARD_MIXES[WARD_MIX].gain(o.given === true, o.resilient === true, level < 1), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
+    return () => { for (const stop of queued) stop(); };
+  },
+  /** The shots that carry a Ward leave their giver `delay` ms from now. */
+  wardWhoosh: (speed = 1, delay = 0) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - wardWhooshAt > WARD_GROUP_MS) { wardWhooshAt = now; wardWhooshN = 0; }
+    const level = wardGroupLevel(wardWhooshN++, true);
+    if (level > 0) playWardMix(WARD_MIXES[WARD_MIX].whoosh, 'shield', level, speed, delay);
+  },
   /**
    * A RUBY lands on a minion — one play per gem, so the ear carries the same count the eye does. A gilded
    * Frenzied Excavator is a cascade of 2-stacks (see docs/fx-vocabulary.md) and must SOUND like two per unit.
@@ -2864,7 +2922,7 @@ export const sfx = {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - lastRebornShatter < 60) return;
     lastRebornShatter = now;
-    if (playSample('rebornshatter', 'rebornshatter')) return;
+    if (playSample('rebornshatter', 'rebornshatter', 0, (n) => { n.gain.gain.value *= RISE_LEVEL.shatter; })) return;
     tone({ freq: 520, dur: 0.22, type: 'sine', vol: 0.11, slideTo: 160, category: 'rebornshatter' });
   },
   // A Reborn unit RE-FORMS (the rebirth/resummon). Its own clip, distinct from the generic summon. Deduped.
@@ -2872,9 +2930,32 @@ export const sfx = {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - lastRebornSummon < 60) return;
     lastRebornSummon = now;
-    if (playSample('rebornsummon', 'rebornsummon')) return;
+    if (playSample('rebornsummon', 'rebornsummon', 0, (n) => { n.gain.gain.value *= RISE_LEVEL.summon; })) return;
     tone({ freq: 300, dur: 0.26, type: 'sine', vol: 0.12, slideTo: 620, category: 'rebornsummon' });
   },
+  /** The slam under a Rise's return, loudest `inMs` of real time from now. Bodies that return together share one. */
+  riseSlam: (inMs: number): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (Math.abs(now + inMs - lastRiseSlam) < 120) return null;
+    lastRiseSlam = now + inMs;
+    return playCut(RISE_SLAM, inMs, 1);
+  },
+  /** EXECUTE (R-FX-EXECUTE-THROUGH-01), both mixes in `executeFx/executeSound.ts`: given (from the light leaving), and the kill, whose hit is
+   *  `leadMs` (at 1x) from now. Several at once ring once. */
+  executeGain: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastExecuteGain < 60) return null;
+    lastExecuteGain = now;
+    return playCut(EXECUTE_GAIN_MIX, 0, speed);
+  },
+  executeKill: (leadMs: number, speed = 1): SfxHandle | null => playCut(EXECUTE_KILL_MIX, leadMs, speed),
+  warmExecute: (): void => { if (!LITE_ART) for (const c of [...EXECUTE_GAIN_MIX, ...EXECUTE_KILL_MIX]) loadSample(c[1]); },
+  warmRiseSlam: (): void => { if (!LITE_ART) for (const c of RISE_SLAM) loadSample(c[1]); },
+  /** The two souls that bring a Rise, as they leave and as they land. `index`: which of several at once. */
+  riseGiven: (part: 'leave' | 'land', index: number, speed: number): void => {
+    for (const [at, clip, gain, rate] of RISE_GIVEN_MIX[part]) playFxSound(clip, { gain: gain * (index > 0 ? RISE_GIVEN_LATER : 1), rate, delayMs: at / speed });
+  },
+  warmRiseGiven: (): void => { if (!LITE_ART) for (const c of [...RISE_GIVEN_MIX.leave, ...RISE_GIVEN_MIX.land]) loadSample(c[1]); },
   // A Deathrattle skull SHATTERS into bone (the pixiFx.deathrattle burst) — the sourced "skullburst" clip;
   // synth magic-burst fallback until it decodes. DEDUPED: several Deathrattle units can burst near-together,
   // so a short throttle collapses simultaneous shatters into one play.

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "ward-twin-shot",
+  "duration": 1220,
+  "layers": [
+    {
+      "primitive": "wardSnap",
+      "name": "two shots",
+      "anchor": "travel",
+      "at": 0,
+      "bow": 0,
+      "params": {
+        "mode": "shots",
+        "resilient": false
+      }
+    }
+  ]
+}

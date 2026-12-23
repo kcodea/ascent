@@ -90,22 +90,21 @@ describe('playContactImpact', () => {
 });
 
 /**
- * EXECUTE replaces the standard strike VFX (owner 2026-07-22: "i only see the original strike effect"). It is
- * checked FIRST, so it outranks both Flurry and crit — an Execute proc is a kill, the biggest beat available.
+ * EXECUTE has its own picture and its own smack (`executeFx/`, started by the replay on the same contact), so nothing
+ * stock plays under it. It is checked FIRST: a kill outranks Flurry, Cleave and a crit.
  */
 describe('playContactImpact — Execute', () => {
   const spies = () => ({
-    exec: vi.spyOn(pixiFx, 'executeStrike').mockImplementation(() => {}),
     wind: vi.spyOn(pixiFx, 'windSlash').mockImplementation(() => {}),
     crit: vi.spyOn(pixiFx, 'critImpact').mockImplementation(() => {}),
     pulse: vi.spyOn(pixiFx, 'impactPulse').mockImplementation(() => {}),
   });
 
-  it('replaces the standard burst with the execution strike', () => {
+  it('stands the standard burst and the ordinary smack down', () => {
     const s = spies();
-    vi.spyOn(sfx, 'hit').mockImplementation(() => {});
+    const hit = vi.spyOn(sfx, 'hit').mockImplementation(() => {});
     playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, false, false, false, true);
-    expect(s.exec).toHaveBeenCalledTimes(1);
+    expect(hit).not.toHaveBeenCalled();
     expect(s.pulse).not.toHaveBeenCalled();
     expect(firedDefs()).toEqual([]); // neither the strike burst nor the dust
   });
@@ -116,7 +115,7 @@ describe('playContactImpact — Execute', () => {
     vi.spyOn(sfx, 'critHit').mockImplementation(() => {});
     vi.spyOn(sfx, 'flurryHit').mockImplementation(() => {});
     playContactImpact(fakeDefender(), 10, 0, 1, 1, undefined, 0, true, true, true, true);
-    expect(s.exec).toHaveBeenCalledTimes(1);
+    expect(firedDefs()).toEqual([]);
     expect(s.wind).not.toHaveBeenCalled();
     expect(s.crit).not.toHaveBeenCalled();
   });
@@ -129,22 +128,10 @@ describe('playContactImpact — Execute', () => {
   });
 
   it('leaves a normal hit untouched', () => {
-    const s = spies();
+    spies();
     vi.spyOn(sfx, 'hit').mockImplementation(() => {});
     playContactImpact(fakeDefender(), 10, 0, 1, 1);
-    expect(s.exec).not.toHaveBeenCalled();
     expect(firedDefs()).toEqual(['strike-impact', 'impact-dust']);
-  });
-});
-
-// The strike launches ALONG the blow (owner 2026-07-22), so the impact channel must hand it the attack vector
-// — without this it fell back to the default rightward cut regardless of which way the attacker came from.
-describe('playContactImpact — Execute direction', () => {
-  it('passes the attack vector through to the strike', () => {
-    const exec = vi.spyOn(pixiFx, 'executeStrike').mockImplementation(() => {});
-    vi.spyOn(sfx, 'hit').mockImplementation(() => {});
-    playContactImpact(fakeDefender(), 0, -40, 1, 1, { x: 5, y: 7 }, 0, false, false, false, true);
-    expect(exec).toHaveBeenCalledWith(5, 7, 0, -40);
   });
 });
 
@@ -268,7 +255,7 @@ describe('milestone hits', () => {
     vi.spyOn(sfx, 'critHit').mockImplementation(() => {});
     vi.spyOn(sfx, 'flurryHit').mockImplementation(() => {});
     vi.spyOn(sfx, 'cleave').mockImplementation(() => {});
-    for (const m of ['impactPulse', 'critImpact', 'windSlash', 'executeStrike', 'cleaveSlash'] as const) vi.spyOn(pixiFx, m).mockImplementation(() => {});
+    for (const m of ['impactPulse', 'critImpact', 'windSlash', 'cleaveSlash'] as const) vi.spyOn(pixiFx, m).mockImplementation(() => {});
     vi.spyOn(gsap, 'fromTo').mockImplementation(() => ({}) as never);
     vi.spyOn(gsap, 'killTweensOf').mockImplementation(() => {});
     vi.spyOn(gsap, 'set').mockImplementation(() => ({}) as never);

@@ -4,10 +4,11 @@ import { CARD_INDEX } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { createRun, reduce, type BoardCard, type RunState } from '@game/sim';
 import { replayBeats, replayOrder } from '../replayOrder';
-import { bindingFor } from '../bindings';
 import { givesRise, playedRiseGrants, risesGivenIn, type RiseGiven } from './riseGiven';
-import { isTravelledRise, riseLaunchAtMs, RISE_GIVEN_GAP_MS, RISE_LAND_SFX, RISE_LAUNCH_SFX } from '../../fx/riseGivenLaunch';
-import { holdRise, isRiseHeld, RISE_HOLD_MAX_MS } from '../../fx/riseHold';
+import { isTravelledRise, launchRise, riseLaunchAtMs, RISE_GIVEN_GAP_MS } from '../../fx/riseGivenLaunch';
+import { RISE_GIVEN } from '../../riseReturn/riseGiven';
+import { RISE_GIVEN_MIX } from '../../riseReturn/riseSound';
+import { holdRise, isRiseBorn, isRiseHeld, RISE_HOLD_MAX_MS } from '../../fx/riseHold';
 
 /**
  * "ON RISE GIVEN" (R-FX-RISE-GIVEN-01, owner 2026-11-12): a minion that gives another minion Rise launches its bound
@@ -32,8 +33,10 @@ describe('which cards give Rise', () => {
     expect(givesRise(null)).toBe(false);
   });
 
-  it('all five are bound to the owner\'s beam', () => {
-    for (const id of ['mumi', 'b2_wolvie', 'anubis', 'gravewarden', 'beetle']) expect(bindingFor(id, 'riseGiven')?.def, id).toBe('rise-beam');
+  it('two souls travel for all five, with nothing to bind card by card', () => {
+    const g = (cardId: string): RiseGiven => ({ cardId, source: 'g', target: 't', died: false });
+    for (const id of ['mumi', 'b2_wolvie', 'anubis', 'gravewarden', 'beetle']) expect(isTravelledRise(g(id)), id).toBe(true);
+    expect(isTravelledRise(g('trainingdummy'))).toBe(false);
   });
 });
 
@@ -90,10 +93,18 @@ describe('more than one Rise at once is a cascade (owner 2026-11-12)', () => {
     expect(src).toContain('launchAt: riseLaunchAtMs(k, wait), sound');
     expect(src).toContain('launchCascade(given, RISE_GIVEN_LAUNCH_DELAY_MS, from, speed, register)');
   });
-  it('the dome is released by its own effect landing, and the effect follows its receiver', () => {
-    expect(src).toContain('holdRise(g.target, (opts.launchAt + arrive) / s + 50)');
-    expect(src).toContain('const settle = trackSettledSlot(() => document.querySelector(unitSelector(g.target)));');
-    expect(src).toContain('target: settle?.get, onDone: settle?.stop');
+  it('the look waits for its own souls: held until 380 ms after they leave, whatever can be drawn', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', { setTimeout: (f: () => void, ms: number) => setTimeout(f, ms) });
+    vi.stubGlobal('document', { querySelector: () => null });
+    const landed = vi.fn();
+    launchRise('t', () => null, { speed: 2, launchAt: 360, sound: false, register: () => {}, onLand: landed });
+    expect(isRiseHeld('t')).toBe(true);
+    vi.advanceTimersByTime((360 + RISE_GIVEN.fly) / 2 - 1);
+    expect([isRiseHeld('t'), landed.mock.calls.length]).toEqual([true, 0]);
+    vi.advanceTimersByTime(2);
+    expect([isRiseHeld('t'), isRiseBorn('t'), landed.mock.calls.length]).toEqual([false, true, 1]);
+    vi.unstubAllGlobals(); vi.useRealTimers();
   });
   it('an Echo the skull handling skipped is still delivered', () => {
     expect(src).toContain('RISE_GIVEN_FALLBACK_MS / s');
@@ -148,12 +159,10 @@ describe('a Rise given by a minion PLAYED mid-turn (owner 2026-11-13, Runic Beet
   });
 });
 
-describe('the sounds', () => {
-  const clips = (id: string): string[] => (JSON.parse(readFileSync(new URL(`../../fx/defs/${id}.json`, import.meta.url), 'utf8')) as { layers: Array<{ params?: { clip?: string } }> })
-    .layers.map((l) => String(l.params?.clip));
-  it('a wisp as the effect leaves; a wraith, a low bell and a thrum together as it lands', () => {
-    expect(clips(RISE_LAUNCH_SFX)).toEqual(['fx/rise-wisp']);
-    expect(clips(RISE_LAND_SFX).sort()).toEqual(['fx/rise-low-bell', 'fx/rise-thrum', 'fx/rise-wraith']);
+describe('the sound: "Two swishes" (owner 2026-12-22: "swish is good")', () => {
+  it('two swishes as they leave, a soft landing and a brush as they land; no wraith and no bell', () => {
+    expect(RISE_GIVEN_MIX.leave.map((c) => c[1])).toEqual(['fx/flurry-whoosh', 'fx/flurry-whoosh']);
+    expect(RISE_GIVEN_MIX.land.map((c) => c[1])).toEqual(['fx/evolve-land', 'fx/ink-brush']);
   });
 });
 

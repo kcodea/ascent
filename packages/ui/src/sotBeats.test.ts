@@ -42,7 +42,7 @@ describe('a Start of Turn source that gives keywords (R-FX-KEYWORD-ORIGIN-01)', 
   });
   it('the Shop sends the beam from the source and hides the look until it lands', () => {
     const recruit = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'Recruit.tsx'), 'utf8');
-    expect(recruit).toContain("if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { sound: cue.index < KEYWORD_BEAM_SOUND_MAX });");
+    expect(recruit).toContain("if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { index: cue.index, sound: cue.index < KEYWORD_BEAM_SOUND_MAX });");
     expect(recruit).toContain("if (cue.kind === 'keyword' && isBeamKeyword(cue.keyword)) holdKeywordLook(cue.keyword, cue.uid, cue.at + 600);");
   });
 });

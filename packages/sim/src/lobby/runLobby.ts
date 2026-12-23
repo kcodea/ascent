@@ -1,5 +1,5 @@
 import type { BoardMinion, CombatOutcome, CombatResult, Tribe } from '@game/core';
-import { activeSet, poolFor, snapshotFallbackOf, type GauntletBuffs, type SetId } from '@game/content';
+import { SETS, liveSets, poolFor, snapshotFallbackOf, type GauntletBuffs, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import { emoteScheduleOf, type EmotePhase, type RecordedEmote } from '../emotes';
 import type { RunCosmeticSnapshot } from '@game/progression';
@@ -9,13 +9,13 @@ import { setIdOf } from '../cardPool';
 import { CARD_INDEX } from '@game/content';
 import { HEROES, playableHeroes } from '../heroes';
 import { roundLossCap, seatsAliveOf } from '../reducer';
-import { createRun, type RunState, type PracticeConfig } from '../state';
+import { createRun, liveSetFor, type RunState, type PracticeConfig } from '../state';
 import { releaseAncients } from '../ancientsRelease';
 import { normalizePracticeTribes, practiceSetOf } from '../practiceTribes';
 import { runeLiveStateOfSnapshot, type RuneLiveState } from '../runeLiveState';
 import { createPracticeBotLobby } from './practiceBots';
 import { botSeat, hybridSeat, type SeatPolicy } from './seats';
-import { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT, MIN_RUN_WAVES, heldPlayerRuns, playerRunByKey, playerRunsFrom, runOwnerOf, seatablePlayerRuns, snapshotSeat, type PlayerRun } from './snapshotSeats';
+import { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT, MIN_RUN_WAVES, borrowableRuns, heldPlayerRuns, playerRunByKey, playerRunsFrom, runOwnerOf, seatablePlayerRuns, snapshotSeat, type PlayerRun } from './snapshotSeats';
 import { OPPONENT_POOL } from '../opponents';
 import { handleKeyOf, uniqueHandleFor, adjectiveHandle } from './handles';
 import type { LobbyEncounter, LobbyRules, PreparedBoard, SeatDriver } from './types';
@@ -584,9 +584,16 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // A set-scoped bot table (Practice's DEV set picker) of a set WITH a fallback seats recorded games too: that picker
   // is how a set is played before it is live, and the fallback is what its table is meant to be tested with. Its
   // generated seats stay stamped with the set.
+  //
+  // BORROW (owner 2026-12-22, R-SEASON-04, `SetDef.borrowsNewest`): the same shape for a Season 1 place. Its own games as
+  // above, then the NEWEST games of any other set whose every board fits its tribes (`borrowableRuns`), whatever medal
+  // they were played at: a strength score is a rank among its OWN place's games (R-SEASON-05), so another place's says
+  // nothing about this table's medal (at most two runs of each strong tier still sit, R-LOBBY-17). Then generated seats, stamped with the place so they play its own five tribes.
   const fallback = snapshotFallbackOf(setId);
-  const noRecorded = !!opts.setScopedBots && !fallback;
-  const exclude = opts.excludeRuns?.size && !fallback ? opts.excludeRuns : null;
+  const borrows = !!setId && !!SETS[setId]?.borrowsNewest;
+  const fills = !!fallback || borrows;
+  const noRecorded = !!opts.setScopedBots && !fills;
+  const exclude = opts.excludeRuns?.size && !fills ? opts.excludeRuns : null;
   const shuffled = shuffleRuns(seatablePlayerRuns(undefined, setId), makeRng(seed ^ 0x2545f491));
   const unfiltered = exclude ? shuffled.filter((run) => !exclude.has(run.key)) : shuffled;
   // THE QUEUE (R-UNRANKED-05, owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY ranked"): a Ranked
@@ -597,7 +604,7 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   const fallbackBand = fallback ? STRENGTH_BANDS[fallback.rank] : null;
   const fallbackRuns = fallback && fallback.setId !== setId
     ? seatableByQueue(shuffleRuns(seatablePlayerRuns(undefined, fallback.setId), makeRng(seed ^ 0x6b43a9b5)), opts.preferUnranked?.trialId ?? null)
-    : [];
+    : borrows ? borrowableRuns(seatableByQueue(shuffleRuns(seatablePlayerRuns(), makeRng(seed ^ 0x6b43a9b5)), opts.preferUnranked?.trialId ?? null), setId) : [];
   const seatsByOwner = new Map<string, number>();
   const maxSnapshotSeats = noRecorded ? 0 : Math.min(r.snapshotSeats ?? r.seatCount - 1, available.length + fallbackRuns.length);
   const tableFull = (): boolean => picked >= r.seatCount - 1 || seats.filter((x) => x.kind === 'snapshot').length >= maxSnapshotSeats;
@@ -617,7 +624,7 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // CLOSEST (a fallback set under a band): its own games the band left out, nearest the band first. `sort` is stable,
   // so equally near games keep the shuffle's order and the draw stays a pure function of the seed.
   const ownBand = opts.strengthBand ?? null;
-  if (fallback && ownBand) {
+  if (fills && ownBand) {
     const near = available.map((run) => ({ run, d: bandDistanceOf(run, ownBand) })).sort((a, b) => (a.d === b.d ? 0 : a.d < b.d ? -1 : 1)).map((x) => x.run);
     walks.push({ runs: near, steps: [null], own: false });
   }
@@ -685,7 +692,7 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
       armor: seatStartingArmor({ kind: 'hybrid', heroId: hero.id }, r), // the hero's own Armor (owner 2026-10-17)
       alive: true,
       // SET-SCOPED BOTS: the seat's recording plays the lobby's set (Practice's DEV set picker).
-      ...(opts.setScopedBots && setId ? { setId } : {}),
+      ...((opts.setScopedBots || borrows) && setId ? { setId } : {}),
     };
     if (!canPlay(seat)) continue; // this hero can't be driven — try the next
     taken.add(seat.label.toLowerCase());
@@ -1322,14 +1329,14 @@ export function createLobbyRun(
   // returns it for the whole run, replays included. The global switch (`activeSet()`) is never touched.
   // AN UNRANKED TRIAL (R-UNRANKED-01): a lobby game at the trial's location, under the trial's rift, that moves no rank.
   const trial = mode === 'lobby' ? trialById(runOpts?.trialId) : null;
-  const pinnedSet = setId ?? trial?.setId ?? (mode === 'practice' ? practiceSetOf(practiceConfig) : activeSet().id);
+  const pinnedSet = setId ?? trial?.setId ?? (mode === 'practice' ? practiceSetOf(practiceConfig) : liveSetFor(seed)); // the place this seed rolls (R-SEASON-02)
   // Every seat starts with the trial's rift Armor too (Summit +10), so both sides of every fight stay equal.
   const trialRules: Partial<LobbyRules> = trial && trialSeatBonusArmor(trial) > 0 ? { ...rules, seatBonusArmor: trialSeatBonusArmor(trial) } : rules;
   // A Practice game on a set that is NOT the live one: recorded player runs belong to their own set, so the table is
   // GENERATED seats that play this set's pool (`setScopedBots`), never recorded snapshots. The authored-bot table
   // (`opponents: 'bots'`, the Scene Builder's) is left as it is. Only a set picked ON THE CONFIG counts: an explicit
   // `setId` argument (the Scene Builder, tests seating another set's recorded runs) keeps the table of before.
-  const devSet = mode === 'practice' && setId === undefined && pinnedSet !== activeSet().id;
+  const devSet = mode === 'practice' && setId === undefined && !liveSets().some((s) => s.id === pinnedSet);
   const picked = mode === 'practice' && practiceConfig ? normalizePracticeTribes(practiceConfig.tribes, pinnedSet) : [];
   // ANCIENTS (R-ANCIENTS-RELEASE-01): the release switch is read HERE, at creation, and pinned on the run.
   const createOpts = runOpts?.duos || trial ? { ...(runOpts?.duos ? { duos: true } : {}), ...(trial && !trial.rankedTable ? { rift: trial.rift ?? null } : {}) } : undefined; // the standard Unranked game names no rift: it gets whatever a Ranked run gets

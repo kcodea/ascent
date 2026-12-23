@@ -1,5 +1,5 @@
 import type { Tribe } from '@game/core';
-import { SETS, activeSet, type SetId } from '@game/content';
+import { SETS, activeSet, liveSets, setListName, type SetId } from '@game/content';
 import { PLAYABLE_TRIBES, runTribesForSeed, type PracticeConfig, type PracticeTribe, type RunState } from './state';
 
 /**
@@ -63,12 +63,17 @@ export function practiceSetOf(config: Pick<PracticeConfig, 'setId'> | undefined)
   return id && Object.prototype.hasOwnProperty.call(SETS, id) && SETS[id].location ? id : activeSet().id;
 }
 
-/** Every set with a location, for the dev-only Location row, in registry order, by the location's name; `live` marks the
- *  one new runs use today. */
+/** Every set with a location, for the Location row, in registry order, by the location's name; `live` marks the ones new
+ *  runs are dealt today. */
 export function practiceSetOptions(): { id: SetId; name: string; live: boolean }[] {
-  const live = activeSet().id;
-  return Object.values(SETS).flatMap((s) => (s.location ? [{ id: s.id, name: s.location, live: s.id === live }] : []));
+  const live = new Set(liveSets().map((s) => s.id));
+  return Object.values(SETS).flatMap((s) => (s.location ? [{ id: s.id, name: setListName(s), live: live.has(s.id) }] : []));
 }
+
+/** The places a PLAYER picks from in Practice (R-SEASON-03): the live ones, once there is a choice to make. Empty with one
+ *  live place, so the row stays a developer tool until a season has several. */
+export const practicePlaceChoices = (): { id: SetId; name: string; live: boolean }[] =>
+  (liveSets().length > 1 ? liveSets().map((s) => ({ id: s.id, name: s.location ?? s.name, live: true })) : []);
 
 /** Was this run created as a DEV-SET Practice game (a set other than the live one)? `createLobbyRun` keeps
  *  `practiceConfig.setId` on the run only then, so this stays true for the run's life whatever the live switch does

@@ -1,7 +1,7 @@
 /** The run's seed / tribe derivations (moved verbatim from `state.ts`, 2026-10-31). Dependency-light on purpose: the
  *  Versus server bundle deals hero offers by the run's tribes (`versus/heroOffers.ts`) and must not pull the run state. */
 import { makeRng, type Rng, type Tribe } from '@game/core';
-import { SETS, activeSet, type SetId } from '@game/content';
+import { SETS, liveSets, type SetId } from '@game/content';
 
 /**
  * Tags that separate the run's RNG streams. The shop stream advances with the
@@ -9,7 +9,7 @@ import { SETS, activeSet, type SetId } from '@game/content';
  * are derived purely from (seed, wave) so they're identical every time a wave is
  * re-resolved — which is why the recruit-phase preview matches the actual fight.
  */
-export const TAG = { THREAT: 1, ENEMY: 2, SHOP: 3, COMBAT: 4, TRIBES: 5, MAGNET: 6, ODDS: 7, GILD: 8, QUEST: 9 } as const;
+export const TAG = { THREAT: 1, ENEMY: 2, SHOP: 3, COMBAT: 4, TRIBES: 5, MAGNET: 6, ODDS: 7, GILD: 8, QUEST: 9, PLACE: 10 } as const;
 
 /** The playable (non-neutral) tribes. Grows as tribes are added; a run draws 5 of them. */
 export const PLAYABLE_TRIBES: Tribe[] = ['beast', 'dragon', 'undead', 'mech', 'demon'];
@@ -40,8 +40,20 @@ export function mixSeed(...parts: number[]): number {
   return h | 0;
 }
 
+/**
+ * WHERE A GAME IS PLAYED (owner 2026-12-22, R-SEASON-02): "Roll 1/3 when you press Play, before hero select, and save it
+ * on the game." The seed is dealt at Play, so the place is a pure function of it and everything before the run exists
+ * (the reveal, the hero offer, the opponents picked at Play, the pool wait) reads the same answer the run then pins
+ * (`RunState.setId`). Even over the sets live together; with one live set, that set. Its own RNG stream, so no other
+ * roll of the seed moves. A NEW-GAME question only: a game that exists reads its own `setId`.
+ */
+export function liveSetFor(seed: number): SetId {
+  const live = liveSets();
+  return live.length === 1 ? live[0]!.id : live[makeRng(mixSeed(seed, 0, TAG.PLACE)).int(live.length)]!.id;
+}
+
 /** The tribes a run created from `seed` on `setId` rolls: THE derivation `createRun` uses, exported so the hero
  *  offer can be filtered by the upcoming run's tribes BEFORE the run exists (TRIBE GATE, owner 2026-09-10). */
-export function runTribesForSeed(seed: number, setId: SetId = activeSet().id): Tribe[] {
+export function runTribesForSeed(seed: number, setId: SetId = liveSetFor(seed)): Tribe[] {
   return selectRunTribes(makeRng(mixSeed(seed, 0, TAG.TRIBES)), SETS[setId]?.tribes ?? PLAYABLE_TRIBES);
 }

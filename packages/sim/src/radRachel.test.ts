@@ -130,7 +130,7 @@ describe('Cavern Fiend: archived 2026-10-10, restored to Set 3 2026-10-22 (owner
   it('is out of the archive, drawable in set 3 and in Cascades, never in set 2, and still resolves by id', () => {
     expect(ARCHIVED_CARDS.some((c) => c.id === 'k_gemgorge')).toBe(false);
     for (const id of Object.keys(SETS) as (keyof typeof SETS)[]) {
-      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set3' || id === 'set5' || id === 'set6'); // Season 1 (set 6) keeps it (owner board 2026-12-21)
+      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set3' || id === 'set5' || id === 'set6' || SETS[id].inherits === 'set6'); // Season 1 (set 6 and its places) keeps it (owner board 2026-12-21)
     }
     expect(CARD_INDEX['k_gemgorge']?.name).toBe('Cavern Fiend');
   });

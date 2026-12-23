@@ -1,8 +1,10 @@
-import { snapshotFallbackOf, type SetId } from '@game/content';
+import { CARD_INDEX, SETS, snapshotFallbackOf, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { OPPONENT_POOL } from '../opponents';
 import { CONFIG } from '../config';
+import { getHero } from '../heroes';
+import { inRunTribes } from '@game/core';
 import { MAX_FIRST_WAVE, MAX_MISSING_WAVES, recordedSeat, type SeatPolicy } from './seats';
 import type { PreparedBoard, SeatDriver } from './types';
 import { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT } from './seatCap';
@@ -248,14 +250,48 @@ export const runCanBeSeated = (run: Pick<PlayerRun, 'snaps'>): boolean =>
 export const seatablePlayerRuns = (pool: readonly BoardSnapshot[] = OPPONENT_POOL, setId?: SetId): PlayerRun[] =>
   playerRunsFrom(pool, undefined, setId).filter(runCanBeSeated);
 
+/** The set a recorded run was played in (a board from before sets is Set 1's). */
+export const runSetOf = (run: Pick<PlayerRun, 'snaps'>): SetId => (run.snaps[0]?.setId ?? 'set1') as SetId;
+
+/** THE CARDS A PLACE NEVER HOLDS: every card whose tribes are all missing from `setId`'s. The one list behind the check on
+ *  this device (`runFitsPlace`) and the server's (`pool_runs_newest_keys`, which is handed these ids). */
+export function cardsAbsentAt(setId: SetId): ReadonlySet<string> {
+  const hit = absentAt.get(setId);
+  if (hit) return hit;
+  const tribes = SETS[setId]?.tribes ?? [];
+  const out = new Set(Object.keys(CARD_INDEX).filter((id) => !inRunTribes(CARD_INDEX[id]!, tribes)));
+  absentAt.set(setId, out);
+  return out;
+}
+const absentAt = new Map<SetId, ReadonlySet<string>>();
+
+/** May a table of `setId` BORROW this recorded run (R-SEASON-04)? Only when every minion of every board it recorded, and
+ *  its hero's own tribe, exists there. Checked on the whole run, so a seat never fields a missing tribe late on. */
+export function runFitsPlace(run: Pick<PlayerRun, 'snaps' | 'heroId'>, setId: SetId): boolean {
+  const absent = cardsAbsentAt(setId);
+  const hero = getHero(run.heroId).tribes;
+  if (hero && !hero.some((t) => SETS[setId].tribes.includes(t))) return false;
+  return run.snaps.every((s) => s.minions.every((m) => !!CARD_INDEX[m.cardId] && !absent.has(m.cardId)));
+}
+
+/** The recorded runs a table of `setId` may BORROW, NEWEST FIRST (R-SEASON-04): every other set's seatable runs that fit
+ *  it. A board carries the DAY it was played, so runs of one day keep the order handed in (the caller's seeded shuffle). */
+export function borrowableRuns(runs: readonly PlayerRun[], setId: SetId): PlayerRun[] {
+  const day = (r: PlayerRun): string => r.snaps[r.snaps.length - 1]?.capturedAt ?? '';
+  return runs.filter((r) => runSetOf(r) !== setId && runFitsPlace(r, setId))
+    .map((r) => ({ r, d: day(r) })).sort((a, b) => (a.d === b.d ? 0 : a.d < b.d ? 1 : -1)).map((x) => x.r);
+}
+
 /**
  * Every run a table of `setId` can HOLD: the set's own runs, then the runs of its snapshot fallback set
  * (`SetDef.snapshotFallback`, owner 2026-12-12: a Cascades table fills with The Outskirts' Bronze games while it has
  * few of its own). For LOOKING UP a run already seated (a saved game, the stand-in report, the fight ledger), never for
  * picking seats: `seatRunLobby` walks the two sets apart, own set first. Without a fallback this is `playerRunsFrom`.
+ * A place that BORROWS (R-SEASON-04) can hold any set's run, so it looks through all of them.
  */
 export function heldPlayerRuns(pool: readonly BoardSnapshot[] = OPPONENT_POOL, minWaves = MIN_WAVES, setId?: SetId): PlayerRun[] {
   const own = playerRunsFrom(pool, minWaves, setId);
+  if (setId && SETS[setId]?.borrowsNewest) return [...own, ...playerRunsFrom(pool, minWaves).filter((r) => runSetOf(r) !== setId)];
   const fb = snapshotFallbackOf(setId);
   if (!fb || fb.setId === setId) return own;
   const keys = new Set(own.map((r) => r.key));

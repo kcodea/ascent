@@ -152,7 +152,11 @@ export function toWire(d: EditorDraft, setId: SetId): GuideDraftInput {
     if (mentions.length >= GUIDE_LIMITS.mentions) break;
     mentions.push(id);
   }
-  const sets = guideSetsFor({ core: d.core, enablers: d.enablers, mentions, tribes: d.tribes, pairsWith: d.pairsWith }, SET_FACTS);
+  const fits = guideSetsFor({ core: d.core, enablers: d.enablers, mentions, tribes: d.tribes, pairsWith: d.pairsWith }, SET_FACTS);
+  // The server takes `GUIDE_LIMITS.sets` at most and Season 1 brought the registry to nine, so a guide that fits them all
+  // leaves out the oldest, never the one it is written for.
+  let over = fits.length - GUIDE_LIMITS.sets;
+  const sets = fits.filter((s) => s === setId || over-- <= 0);
   return {
     ...(d.rowId ? { id: d.rowId, revision: d.revision ?? 1 } : {}),
     official: d.official,

@@ -8,7 +8,7 @@ import type { HelpfulRefreshState } from './helpfulRefresh';
 import { SEASON1_FORK_PREFIX, makeRng } from '@game/core';
 import type { DisplayTally } from './displayTally';
 import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
-import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
+import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
 import { generateQuestOffer, questOfferPlan } from './quests';
@@ -19,8 +19,8 @@ import type { BoardSnapshot } from './snapshot';
 
 // The seed / tribe derivations live in `./runTribes` (dependency-light, so the Versus server bundle can deal hero
 // offers without the run state, R-VERSUS-UNIQUE-HEROES-01). Re-exported here, unchanged.
-export { TAG, PLAYABLE_TRIBES, TRIBES_PER_RUN, selectRunTribes, mixSeed, runTribesForSeed } from './runTribes';
-import { TAG, PLAYABLE_TRIBES, selectRunTribes, mixSeed, runTribesForSeed } from './runTribes';
+export { TAG, PLAYABLE_TRIBES, TRIBES_PER_RUN, selectRunTribes, mixSeed, liveSetFor, runTribesForSeed } from './runTribes';
+import { TAG, PLAYABLE_TRIBES, selectRunTribes, mixSeed, liveSetFor, runTribesForSeed } from './runTribes';
 
 /** The four run-wide tribe-aura channels the Aura Wash FX can announce (see `RunState.auraFx`).
  *  `demon` = the Imp aura; `mech` = the Magnetic/Attachment aura. */
@@ -3490,7 +3490,7 @@ export const metLine = (status: LineStatus): boolean =>
  *  rating system passes the player's rating-derived Line; defaults to CONFIG.defaultLine so callers that
  *  don't track rating — tests, tools, the boot throwaway — keep the historic mid-tier Line 9). */
 /**
- * `setId` overrides which card SET the run is pinned to. It defaults to the live registry (`activeSet()`),
+ * `setId` overrides which card SET the run is pinned to. It defaults to the live place this seed rolls (`liveSetFor`),
  * which is what every real run uses — the override exists so the DEV Scene Builder can play an unreleased,
  * `enabled: false` set (set 2 in development) WITHOUT flipping the global switch and moving real players onto
  * it. Pinned exactly like the default: once set here, everything downstream reads `RunState.setId` through
@@ -3498,7 +3498,7 @@ export const metLine = (status: LineStatus): boolean =>
  */
 
 
-export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = activeSet().id, tribesOverride?: readonly Tribe[], opts?: { duos?: boolean; rift?: RiftId | null }): RunState {
+export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = liveSetFor(seed), tribesOverride?: readonly Tribe[], opts?: { duos?: boolean; rift?: RiftId | null }): RunState {
   // Draw the run's active tribes from the PINNED set's roster (set 1's five, set 2's Kobolds) — never the
   // global list, so a set-2 tribe can't leak into a set-1 run and vice-versa. `tribesOverride` (a Practice game
   // with picked tribes, `practiceRunTribes`) replaces the roll outright; the roll has its own RNG stream, so

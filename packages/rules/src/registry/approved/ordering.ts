@@ -1395,6 +1395,34 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/executeFx/executeFx.test.ts', 'packages/ui/src/choreo/channels/impact.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
+    id: 'R-GALLOWS-AXE-01',
+    title: 'Gallows throws his axe: it sticks in the Rally\'s target on the frame his own swing lands',
+    statement:
+      'When Gallows attacks, the Rally\'s damage is an axe he throws. In ms from the start of the swing at normal speed: the axe comes up '
+      + 'out of his painting and is drawn back (30 to 230), leaves his hand at 300, flies straight at the enemy the Rally hit, turning end '
+      + 'over end, and sticks in at 550, on the frame his own swing lands. It shakes, goes up in a small puff of smoke from 880 and is gone by '
+      + '1090. His own lunge and hit are the standard ones. Both damage numbers land together and never cover each other, also when one enemy '
+      + 'takes both. Gilded throws two axes, one at each enemy. A Ward stops the axe: it does not stick. The axe is the hit, so the stock '
+      + 'damage burst does not play on top of it. A Rally or a wind-up buff that holds the swing holds the axe too. It looks the same from both '
+      + 'sides, scales with combat speed and is cleared by a skip or a stop. It is this card\'s alone. The smoke puff and the axe\'s soft shadow come '
+      + 'from the approved concept (the exception R-FX-NO-DARKEN-01 allows). Only who was hit and who was Warded, as the engine logged them, decide what is shown.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for this version of the concept', quote: 'for gallows, can you take the one long swing and make it look more like an axe throw directly at the minion, lodging into them the disappearing?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, approving Axe Throw with its sound', quote: 'gallows is perfect , build that' },
+      { kind: 'code', ref: 'packages/ui/src/gallowsAxe/ (axePlan, axeDraw, axeMesh, axeFx, axeMix); packages/ui/src/choreo/compile.ts and combatBeats.ts (strikeJoinsAxe); packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts gallowsAxe' },
+    ],
+    contentIds: ['s6_u_gallows'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/gallows-axe-throw). Before it, the Rally\'s number popped alone at 550 and his own swing landed on a later beat, about 700 ms after. '
+      + 'PARTIAL: who it is thrown at, the shared beat, the gap between the numbers, the flight, the hold, the clean end and the missing stock burst are pinned by the test. '
+      + 'The look was checked on filmed frames of the real game (plain, Gilded, the enemy side, a Ward, one enemy, kills, 2x), not by a test. '
+      + 'A parked swing, and a Gallows Rally set off by another minion, throw nothing and keep the stock burst. When the axe sets off something else first (an Echo that summons), his swing still lands on its own later beat. '
+      + 'Above 8x (a Skip) or with nothing to draw on, only the numbers land.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gallowsAxe/axe.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-BRAKKA-CUT-01',
     title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
     statement:

@@ -60,6 +60,8 @@ export interface AttackCueCtx {
   execute?: boolean;
   /** This swing will execute: called just before it lands, with how long that is (ms at 1x). */
   onStrikeLead?: ((leadMs: number) => void) | undefined;
+  /** The swing's timeline as it starts, and when on it (seconds) he connects: an effect that lands with the hit follows it (R-GALLOWS-AXE-01). */
+  onSwing?: ((tl: ReturnType<typeof gsap.timeline>, contactS: number) => void) | undefined;
   /** True when the attacker has Cleave (C) — the lunge holds a hit-stop at contact and the impact plays the
    *  claw rake instead of the standard burst. Read from the unit's LIVE keywords, so a mid-combat grant
    *  counts. Outranked by `execute` (see the precedence note in `playContactImpact`). */
@@ -268,10 +270,11 @@ export function runAttackExchangeCues(
     onAimTurn: aimFrom ? () => { playDecoyOutline(defender, ctx.combatSpeed); } : undefined,
     // CHARGE: the flare rides the lunge's own marks (release, contact) and adds the card's squash to its timeline.
     // EXECUTE: told how long until the hit, so its two lights and its sound can lead it. Never before the release: a parked swing waits there.
-    onTimeline: ctx.charge === true || ctx.onStrikeLead
+    onTimeline: ctx.charge === true || ctx.onStrikeLead || ctx.onSwing
       ? (tl, m) => {
         const lead = ctx.onStrikeLead, from = Math.max(m.releaseS, m.contactS - STRIKE_LEAD_S);
         if (lead) tl.call(() => lead(Math.max(0, m.contactS - from) * 1000), undefined, Math.max(0, from));
+        ctx.onSwing?.(tl, m.contactS);
         if (ctx.charge === true) playChargeFlare({ attacker, tl, releaseS: m.releaseS, contactS: m.contactS, dx: ldx, dy: ldy, hitBack: defenderCounter(defender) > 0, speed: ctx.combatSpeed });
       }
       : undefined,

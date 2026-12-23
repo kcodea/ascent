@@ -20,6 +20,7 @@ import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
+import { warmGallowsAxe } from './gallowsAxe/axeFx';
 import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
@@ -333,6 +334,7 @@ export function Game() {
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
+    warmGallowsAxe(); // Gallows' thrown axe: his axe on the GPU, its shaders linked and its sound decoded before the first throw
     warmPartingGift(); // Jensen & Fi's dynamite: the same
     warmWraiths(); // Squatimus paying out an Overflow: the same
     warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted

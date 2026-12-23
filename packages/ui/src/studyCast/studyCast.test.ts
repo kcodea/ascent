@@ -5,6 +5,7 @@ import { runeFxAnchor } from '@game/sim';
 import { FireBuf } from '../felFire/fireMesh';
 import { SPELL_FIRE } from '../spellEdge/spellEdgeDraw';
 import { type Aim, cardPose, drawStudy, SMALL, STUDY } from './studyDraw';
+import { POPS_MAX, STUDY_CLIPS, studyMix } from './studyMix';
 import { QUICK_STUDY, studyInFight, studyInShop } from './studySource';
 
 const AT = { x: 100, y: 100 }, sc = (text: string, source = 'v', spellId?: string): CombatEvent => ({ type: 'sc', source, text, ...(spellId ? { spellId } : {}) }) as CombatEvent;
@@ -27,6 +28,16 @@ describe('was it Quick Study?', () => {
     const log = [sc('+1/+1 Spell Power'), sc('Voxus casts Quick Study', 'v', QUICK_STUDY), sc('+1/+1 Spell Power', 'other'), sc('Voxus casts Quick Study', 'v', QUICK_STUDY)];
     expect([0, 1, 2, 3].map((i) => studyInFight(log, i))).toEqual([true, false, false, false]);
   });
+});
+
+describe('its sound, the "Magic" mix', () => {
+  it('one pop for each spell the fire reaches, three at most, each a little higher; then the last shimmer', () => {
+    const pops = (hits: number[]): number[][] => studyMix(hits).filter((c) => c[1] === 'fx/glass-pop').map((c) => [c[0], c[3]]);
+    expect(pops([340, 385, 430])).toEqual([[340, 1], [385, 1.08], [430, 1.16]]);
+    expect(pops([340, 354, 368, 382, 396])).toHaveLength(POPS_MAX);
+    expect(studyMix([STUDY.caster]).map((c) => c[1])).toEqual([...STUDY_CLIPS]);
+  });
+  it('an opponent\'s cast, or an empty hand: only the burn', () => expect(studyMix([]).map((c) => c[1])).toEqual(['fx/reveal-shimmer', 'fx/flurry-whoosh']));
 });
 
 describe('the picture', () => {

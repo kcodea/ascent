@@ -13,4 +13,4 @@ The owner picked the violet "Pass It On" for Quick Study, and approved its Rally
 - Voxus has its own Rally moment that holds the gain back; the burning card is that moment here, so it starts at once.
 
 No live card casts it at End of Turn today. That path was filmed by pointing Soul Defiler at Quick Study in the test page only.
-No sound is wired: the owner has not picked one.
+Sound: the owner picked the "Magic" mix (`studyMix.ts`). It replaces the usual cast sound for this one spell, and only while the card is drawn.

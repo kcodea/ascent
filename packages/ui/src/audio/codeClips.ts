@@ -169,6 +169,24 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/ancient-tendril-death-launch',
     'fx/ancient-tendril-genesis-hit',
   ],
+  quickstudy: [
+    'fx/flurry-whoosh',
+    'fx/glass-pop',
+    'fx/multicast-shimmer',
+    'fx/reveal-shimmer',
+  ],
+  d3_studioussteven: [
+    'fx/flurry-whoosh',
+    'fx/glass-pop',
+    'fx/multicast-shimmer',
+    'fx/reveal-shimmer',
+  ],
+  s6_dm_voxus: [
+    'fx/flurry-whoosh',
+    'fx/glass-pop',
+    'fx/multicast-shimmer',
+    'fx/reveal-shimmer',
+  ],
   s6_u_gallows: [
     'fx/gallows-axe-throw',
   ],

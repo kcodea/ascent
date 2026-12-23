@@ -658,8 +658,7 @@ export function simulate(
     for (const m of boards[side]) {
       if (m.dead || m.health <= 0 || m.cardId !== sb.cardId) continue;
       buffFromNext = grantFrom(sb.origin, (payload as { minion?: Minion }).minion, m);
-      const keptBy = ctx.buff(m, cur.a, cur.h, sb.label).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-      if (!keptBy) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + cur.a, health: (m.permaGain?.health ?? 0) + cur.h };
+      ctx.buffForGood(m, cur.a, cur.h, sb.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
     if (sb.improveEvery && sb.improveEvery > 0) {
       cur.n += 1;
@@ -920,7 +919,7 @@ export function simulate(
     permaGain?: { attack: number; health: number };
     permaRuby?: { attack: number; health: number };
     permaRows?: { label: string; attack: number; health: number }[];
-    permaLabel?: string;
+    permaGifts?: { label: string; attack: number; health: number }[];
     engraved: boolean;
   }>();
   /** R-ENGRAVE-05 (owner ruling 2026-11-03): the ledger label an Engraved body's kept combat gain carries home, the
@@ -1397,8 +1396,7 @@ export function simulate(
         if (band.length > 0) {
           const heir = band[grantRngFor(side).int(band.length)]!;
           nextStep();
-          const keptBy = ctx.buff(heir, def.attack, def.health, fl.label).kept; // true = an Engrave already kept it (R-ENGRAVE-05)
-          if (!keptBy) heir.permaGain = { attack: (heir.permaGain?.attack ?? 0) + def.attack, health: (heir.permaGain?.health ?? 0) + def.health };
+          ctx.buffForGood(heir, def.attack, def.health, fl.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
         }
       }
     }
@@ -1880,6 +1878,16 @@ export function simulate(
       if (!ids || ids.length === 0) return Object.values(cards);
       const allow = new Set(ids);
       return Object.values(cards).filter((c) => allow.has(c.id));
+    },
+    // R-PERMA-LABEL-01: a gain that stays after the fight, booked under the name of what gave it. An Engraved body has
+    // already kept it inside `ctx.buff` (`permaRows`), so it is never booked twice.
+    buffForGood: (target, attack, health, source) => {
+      const label = engravedLabelOf(source, undefined); // read first: a reaction inside the buff may cast a spell of its own
+      if (ctx.buff(target, attack, health, source).kept) return;
+      target.permaGain = { attack: (target.permaGain?.attack ?? 0) + attack, health: (target.permaGain?.health ?? 0) + health };
+      const rows = (target.permaGifts ??= []);
+      const row = rows.find((r) => r.label === label);
+      if (row) { row.attack += attack; row.health += health; } else rows.push({ label, attack, health });
     },
     buff: (target, attack, health, source, ruby, bounce, rider) => {
       // SUBJECT 1 (Season 1, owner planner 2026-12-21): "This minion only gains stats when adjacent minions do." A gain
@@ -4578,7 +4586,7 @@ export function simulate(
           permaGain: minion.permaGain ? { ...minion.permaGain } : undefined,
           permaRuby: minion.permaRuby ? { ...minion.permaRuby } : undefined,
           permaRows: minion.permaRows ? minion.permaRows.map((r) => ({ ...r })) : undefined,
-          permaLabel: minion.permaLabel,
+          permaGifts: minion.permaGifts ? minion.permaGifts.map((r) => ({ ...r })) : undefined,
           engraved: minion.keywords.includes('EG') || !!minion.auraEngraved,
         });
       }
@@ -6549,8 +6557,7 @@ export function simulate(
     fireTrigger('runeRequiem', side);
     for (const u of living(side)) {
       if (!isUndeadMinion(u)) continue;
-      const keptBy = ctx.buff(u, a, h, 'Requiem').kept; // true = an Engrave already kept it (R-ENGRAVE-05)
-      if (!keptBy) u.permaGain = { attack: (u.permaGain?.attack ?? 0) + a, health: (u.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(u, a, h, 'Requiem'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
   }
   bus.on('onRise', (payload) => {
@@ -6641,8 +6648,7 @@ export function simulate(
       const a = SET2_TRIBAL_RUNES.bloodscent.attack * n, h = SET2_TRIBAL_RUNES.bloodscent.health * n;
       nextStep();
       fireTrigger('runeBloodscent', side);
-      const kept = ctx.buff(killer, a, h, 'Bloodscent').kept; // an Engrave already kept it (R-ENGRAVE-05)
-      if (!kept) killer.permaGain = { attack: (killer.permaGain?.attack ?? 0) + a, health: (killer.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(killer, a, h, 'Bloodscent'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
     if (m.runeTrophyHunter && trophyHunterPaid[side] < SET2_TRIBAL_RUNES.trophyHunterPerCombat) {
       trophyHunterPaid[side] += 1;
@@ -6660,8 +6666,7 @@ export function simulate(
     const a = SET2_TRIBAL_RUNES.flamekeeper.attack * n, h = SET2_TRIBAL_RUNES.flamekeeper.health * n;
     fireTrigger('runeFlamekeeper', side);
     for (const d of dragons) {
-      const kept = ctx.buff(d, a, h, 'Flamekeeper').kept;
-      if (!kept) d.permaGain = { attack: (d.permaGain?.attack ?? 0) + a, health: (d.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(d, a, h, 'Flamekeeper'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
   }
   /** RUNE OF SEQUENCING: one combat cast resolved on `side` (`castInCombat`'s per-cast hook, any caster, every spell kind
@@ -6835,9 +6840,9 @@ export function simulate(
           nextStep();
           ancientProc(scSide); // Braum / Flint × War (every `ancientSocBuffAll` source) fired (R-FX-ANCIENT-PROC-01)
           for (const m of band) {
-            const kept = ctx.buff(m, socAll.attack, socAll.health, socAll.label).kept;
             // BRAUM × WAR (ancient pass 1): a permanent grant rides home (`permaGain`; an Engraved body already kept it).
-            if (socAll.permanent && !kept) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + socAll.attack, health: (m.permaGain?.health ?? 0) + socAll.health };
+            if (socAll.permanent) ctx.buffForGood(m, socAll.attack, socAll.health, socAll.label);
+            else ctx.buff(m, socAll.attack, socAll.health, socAll.label);
           }
         }
       }
@@ -7929,8 +7934,7 @@ export function simulate(
       if (band.length > 0) { nextStep(); fireTrigger('runeSecondWind', side); }
       const plus = (g?: { attack: number; health: number }): { attack: number; health: number } => ({ attack: (g?.attack ?? 0) + a, health: (g?.health ?? 0) + h });
       for (const f of band) {
-        const keptBy = ctx.buff(f, a, h, 'Second Wind').kept;
-        if (!keptBy) f.permaGain = plus(f.permaGain);
+        ctx.buffForGood(f, a, h, 'Second Wind');
         const snap = riseCarry.get(f.uid);
         if (!snap) continue;
         snap.permaGain = plus(snap.permaGain);
@@ -7942,8 +7946,7 @@ export function simulate(
       const n = 2 * flagCopiesOf(side, 'runeSecondWind');
       nextStep();
       fireTrigger('runeSecondWind', side);
-      const keptBy = ctx.buff(minion, n, n, 'Second Wind').kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-      if (!keptBy) minion.permaGain = { attack: (minion.permaGain?.attack ?? 0) + n, health: (minion.permaGain?.health ?? 0) + n };
+      ctx.buffForGood(minion, n, n, 'Second Wind'); // booked home under its giver's own name (R-PERMA-LABEL-01)
       // R-RISE-06 x R-SET3RUNE-08: the risen copy's gains stay in combat, but this one is ABOUT the Rise and prints
       // "permanently", so it is booked onto the original's frozen carry-back and reaches the board card.
       const snap = riseCarry.get(minion.uid);
@@ -8086,8 +8089,7 @@ export function simulate(
         if (pool.length === 0) break;
         if (!fired) { fireTrigger('runeRoseysGarden', side); fired = true; }
         const pick = pool[rng.int(pool.length)]!;
-        const keptBy = ctx.buff(pick, ROSEYS_GARDEN_GAIN.attack, ROSEYS_GARDEN_GAIN.health, "Rosey's Garden").kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-        if (!keptBy) pick.permaGain = { attack: (pick.permaGain?.attack ?? 0) + ROSEYS_GARDEN_GAIN.attack, health: (pick.permaGain?.health ?? 0) + ROSEYS_GARDEN_GAIN.health };
+        ctx.buffForGood(pick, ROSEYS_GARDEN_GAIN.attack, ROSEYS_GARDEN_GAIN.health, "Rosey's Garden"); // booked home under its giver's own name (R-PERMA-LABEL-01)
       }
     }
     void target;
@@ -8447,8 +8449,7 @@ export function simulate(
       for (const m of boards[side]) {
         const d = cards[m.cardId];
         if (m.dead || m.health <= 0 || !d || d.spell || !(ba.tiers ?? [7]).includes(d.tier)) continue; // ancient pass 1: Tiers 5 and 6
-        const keptBy = ctx.buff(m, ba.attack, ba.health, ba.label).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-        if (!keptBy) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + ba.attack, health: (m.permaGain?.health ?? 0) + ba.health };
+        ctx.buffForGood(m, ba.attack, ba.health, ba.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
       }
     }
   });
@@ -8827,8 +8828,7 @@ export function simulate(
       nextStep(); // its own beat, not the death's
       ancientProc(side); // INDY × WAR fires (R-FX-ANCIENT-PROC-01)
       for (const m of gilded) {
-        const keptBy = ctx.buff(m, war.attack, war.health, war.label).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-        if (!keptBy) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + war.attack, health: (m.permaGain?.health ?? 0) + war.health };
+        ctx.buffForGood(m, war.attack, war.health, war.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
       }
     });
   }
@@ -8914,8 +8914,7 @@ export function simulate(
       const h = SET2_BASIC_NEUTRAL.shatterproof.health * k;
       nextStep(); // its own beat, after the break
       fireTrigger('runeShatterproof', uside);
-      const keptBy = ctx.buff(minion, a, h, 'Shatterproof').kept;
-      if (!keptBy) minion.permaGain = { attack: (minion.permaGain?.attack ?? 0) + a, health: (minion.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(minion, a, h, 'Shatterproof'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     });
   };
   for (const uside of SIDES) registerShatterproof(uside, 0);
@@ -9104,7 +9103,7 @@ export function simulate(
       permaGain: m.permaGain,
       permaRuby: m.permaRuby,
       permaRows: m.permaRows,
-      permaLabel: m.permaLabel,
+      permaGifts: m.permaGifts,
       engraved: m.keywords.includes('EG') || !!m.auraEngraved,
     };
     const carriers = board.filter((m) => m.sourceUid !== undefined).map((m) => ({ m, v: view(m) }));
@@ -9171,8 +9170,11 @@ export function simulate(
         const rubyRes = v.permaRuby ?? { attack: 0, health: 0 };
         const keptRuby = keptRows.find((r) => r.label === 'Ruby');
         const ruby = { attack: rubyRes.attack + (keptRuby?.attack ?? 0), health: rubyRes.health + (keptRuby?.health ?? 0) };
-        const restA = v.permaGain!.attack - keptA - rubyRes.attack;
-        const restH = v.permaGain!.health - keptH - rubyRes.health;
+        // R-PERMA-LABEL-01: every other permanent gift goes home under its giver's name, one row per giver.
+        const gifts = (v.permaGifts ?? []).filter((r) => r.attack !== 0 || r.health !== 0);
+        let restA = v.permaGain!.attack - keptA - rubyRes.attack;
+        let restH = v.permaGain!.health - keptH - rubyRes.health;
+        for (const r of gifts) { restA -= r.attack; restH -= r.health; }
         const out: { sourceUid: string; attack: number; health: number; engraved: boolean; ruby?: boolean; label?: string }[] = [];
         if (ruby.attack > 0 || ruby.health > 0) {
           out.push({ sourceUid: m.sourceUid!, attack: ruby.attack, health: ruby.health, engraved: false, ruby: true });
@@ -9182,9 +9184,8 @@ export function simulate(
           if (r.label === 'Ruby' || (r.attack === 0 && r.health === 0)) continue;
           out.push({ sourceUid: m.sourceUid!, attack: r.attack, health: r.health, engraved: true, label: r.label });
         }
-        if (restA > 0 || restH > 0) {
-          out.push({ sourceUid: m.sourceUid!, attack: restA, health: restH, engraved: v.engraved, ...(v.permaLabel ? { label: v.permaLabel } : {}) });
-        }
+        for (const r of gifts) out.push({ sourceUid: m.sourceUid!, attack: r.attack, health: r.health, engraved: v.engraved, label: r.label });
+        if (restA > 0 || restH > 0) out.push({ sourceUid: m.sourceUid!, attack: restA, health: restH, engraved: v.engraved }); // nothing named it: not expected
         return out;
       });
     // ENGRAVED COPY FROM HAND (owner 2026-12-04, R-GRIFF-ENGRAVED-01: Griff is Engraved). A body summoned as a COPY of a

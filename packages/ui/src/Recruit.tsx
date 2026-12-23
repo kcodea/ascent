@@ -110,6 +110,7 @@ import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
 import { instView, liveCardText, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
+import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubies, spellScalesWithSpellPower } from './handBuffFx';
 import { fireSpellBuff } from './spellEdge/spellBuffFx';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
@@ -5168,19 +5169,9 @@ export function Recruit() {
   // Midas player (who Gilds at 2) saw NO highlight on the duplicate that would complete it (owner 2026-08-21).
   const tripleReadyCache = useRef<Set<string>>(new Set());
   const tripleReadyUids = useMemo(() => {
-    const counts = new Map<string, number>();
-    // A locked hand card never triples (R-TRIPLE-LOCKED-01), so it lights no pip either.
-    for (const c of [...run.board, ...run.hand.filter((h) => !handCardLocked(run, h))]) {
-      // Mirrors the reducer's `checkTriples` eligibility (spells/Rubies/`noTriple` never combine) so the shop
-      // can't light up a "this completes a triple" pip for a combine that will never happen.
-      const cd = CARD_INDEX[c.cardId];
-      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
-    }
+    const completes = completesTriple(run); // the Discover options ask the same rule (R-TRIPLE-HINT-DISCOVER-01)
     const out = new Set<string>();
-    for (const o of run.shop) {
-      const cd = CARD_INDEX[o.cardId];
-      if (!cd?.spell && !cd?.ruby && !cd?.noTriple && (counts.get(o.cardId) ?? 0) >= gildCopiesNeeded(run, o.cardId) - 1) out.add(o.uid);
-    }
+    for (const o of run.shop) if (!o.golden && completes(o.cardId)) out.add(o.uid);
     // The same uids as last time: hand back the same Set, so the shop row keeps its memo (the run's arrays are new
     // objects after every action, so this memo re-runs on each one; R-PERF-LOBBY-STABLE-01).
     const prev = tripleReadyCache.current;
@@ -12156,6 +12147,7 @@ const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, disco
               // (Both) marker hook — a Discover option has no uid, so it is keyed by its slot.
               chooseBothKey: chooseBothActive(run, undefined, c) ? `disc:${i}` : undefined };
           })}
+          triples={discoverTriples(run)}
           onPick={(i) => dispatch({ type: 'discover', index: i })}
           pingSet="disc"
           occasion={discoverOccasion(run)}

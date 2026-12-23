@@ -3820,9 +3820,9 @@ export interface Minion {
   /** Permanent stats this minion gained mid-combat (Flowing Monk's overflow gift) — carried back to
    *  the run board afterwards, unlike ordinary combat-only buffs. */
   permaGain?: { attack: number; health: number };
-  /** The ledger line a self-authored permanent gain should carry home (Kindled Sprite: its own name). Read by the
-   *  settle carry-back for the non-Ruby remainder; absent = the legacy Engraved / Flowing Monk label. */
-  permaLabel?: string;
+  /** The permanent gains `ctx.buffForGood` booked, one row per giver (R-PERMA-LABEL-01: a Squatimus gift goes home as
+   *  Squatimus, never as another card). Also summed into `permaGain`. */
+  permaGifts?: { label: string; attack: number; health: number }[];
   /** Set when a gain was engraved by Transcendant's live adjacency aura rather than the EG keyword. */
   auraEngraved?: boolean;
   /** The RUBY share of `permaGain`. Rubies applied in combat are permanent, and without knowing which part of
@@ -5085,6 +5085,10 @@ export interface CombatContext {
    *  Engraved body, native EG or a live Transcendant aura, accrued it into `permaGain`). Most callers ignore it;
    *  `applyRubyStats` reads it so a Ruby's engraved share stays labelled Ruby (R-RUBY-ENGRAVED-01). */
   buff(target: Minion, attack: number, health: number, source: string, ruby?: true, bounce?: BounceProvenance, rider?: BuffRider): { attack: number; health: number; kept: boolean };
+  /** `buff`, for a gain that STAYS after the fight (the card says "permanently" or "Engrave"): carried back to the run card
+   *  under the name of `source` (R-PERMA-LABEL-01). The only way to make a non-Ruby gain permanent on a body that is not
+   *  Engraved: never write `permaGain` by hand, or the run card cannot say who gave it. */
+  buffForGood(target: Minion, attack: number, health: number, source: string): void;
   /** Register a tribe buff that persists for the rest of combat: a friend of `tribe` on `side`
    *  summoned *after* this also gains +atk/+hp (Grim's Deathrattle). Current friends are buffed by the caller. */
   addTribeAura(side: Side, tribe: Tribe | 'any', attack: number, health: number, source: string): void;

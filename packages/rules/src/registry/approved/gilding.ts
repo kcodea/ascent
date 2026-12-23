@@ -414,4 +414,21 @@ export const GILDING_RULES: GameRule[] = [
     contentIds: ['s6_u_chelseagrin', 'u3_skeleton'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-TRIPLE-HINT-DISCOVER-01',
+    title: 'A Discover option that completes a triple wears the Shop\'s triple hint',
+    statement:
+      'When picking a Discover option would complete a triple, that option shows the same gold glow and rising arrows a Shop offer shows. '
+      + 'One rule decides both: it counts the plain, unlocked copies on the board and in hand against the copies this run needs. '
+      + 'An option that lands Gilded, locked, or in the Shop instead of the hand shows no hint.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23 (screenshot: two Spear Wardens held, a third in the Discover)', quote: 'spear warden is a triple for me here - it should show that in the discover window with the same triple animation we have' },
+      { kind: 'code', ref: 'packages/ui/src/tripleHint.ts; packages/ui/src/discoverEntrance/DiscoverDialog.tsx' },
+    ],
+    currentBehaviour: 'Since 2026-12-23. Before that only the Shop showed the hint.',
+    example: 'You hold two Spear Wardens and a Discover offers a third: it glows gold with arrows, and the other two options do not.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tripleHint.test.tsx'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

@@ -22,6 +22,8 @@ export interface DiscoverDialogProps {
   /** The options' ids, for React keys (a Discover can offer the same card twice). */
   ids: readonly string[];
   onPick: (index: number) => void;
+  /** Which options complete a triple when picked: they wear the Shop's own gold hint (R-TRIPLE-HINT-DISCOVER-01). */
+  triples?: readonly boolean[];
   /** Which Discover this is (see `useOfferEntrance`). Null = play on every mount (the sandbox). */
   occasion: string | null;
   /** Replay speed: the entrance compresses by it. */
@@ -43,7 +45,7 @@ export interface DiscoverDialogProps {
   className?: string;
 }
 
-export function DiscoverDialog({ cards, ids, onPick, occasion, speed, burstRef, source, label, full, className, pingSet }: DiscoverDialogProps): JSX.Element {
+export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, burstRef, source, label, full, className, pingSet }: DiscoverDialogProps): JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const entrance = useOfferEntrance(rootRef, occasion, { openCue: true, speed });
   return (
@@ -68,7 +70,7 @@ export function DiscoverDialog({ cards, ids, onPick, occasion, speed, burstRef, 
             <div className="disc-slot" data-pick-sfx key={`${ids[i] ?? card.cardId}-${i}`} style={{ '--c': `var(--t-${card.tribe})` } as CSSProperties}
               data-ping={pingSet === 'disc' ? discKey(ids, i) : pingSet === 'pow' ? powKey(ids, i) : undefined}>
               {/* The entrance owns the arrival, so the card's own mount-pop is off (it would compound the flight). */}
-              <Card card={card} suppressPop forceFull={full} plated={full} onClick={() => { if (entrance.canPick(i)) onPick(i); }} />
+              <Card card={card} suppressPop tripleReady={triples?.[i]} forceFull={full} plated={full} onClick={() => { if (entrance.canPick(i)) onPick(i); }} />
               <OfferSheen />
               {!full && touchUi().small && <OfferEye card={card} />}
             </div>

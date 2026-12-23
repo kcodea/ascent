@@ -415,7 +415,7 @@ describe('Bicycle Bob — overflow → a random OTHER Undead, +(1+N)/+(1+N) for 
     }
     expect([...hits].sort()).toEqual(['m', 'n', 'pup']);
   });
-  it('COMBAT: an Echo summon that does not fit fires Ben, at the frozen Undead-played count, and the gain carries back', () => {
+  it('COMBAT: an Echo summon that does not fit fires Bob, at the frozen Undead-played count, for this fight only (R-BOB-COMBAT-ONLY-01)', () => {
     // Wolves Den's Echo summons 3 Crypt Wolves into a board with one free slot (its own) — two overflow. Rising Pup
     // is the other Undead standing when they do (the Den is dead; a Crypt Wolf that fit is Undead too — so the
     // recipient is one of {pup, wolf}); Ben himself never is.
@@ -435,12 +435,12 @@ describe('Bicycle Bob — overflow → a random OTHER Undead, +(1+N)/+(1+N) for 
     const g0 = grants(r0);
     expect(g0.hits.length, 'two overflows → two grants').toBe(2);
     for (const h of g0.hits) { expect(h.target).not.toBe(g0.ben); expect([h.attack, h.health]).toEqual([1, 1]); }
-    // The same fight with 2 Undead played this turn (the per-tribe channel): +3/+3 each, carried back as a perma-gain.
+    // The same fight with 2 Undead played this turn (the per-tribe channel): +3/+3 each, and nothing goes home.
     const r2 = simulate(mine(), [foe(20, 25)], makeRng(7), CARD_INDEX, combatSide({ tier: 6, poolIds: pool, tribesPlayed: { undead: 2 } }), combatSide({ tier: 6 }));
     const g2 = grants(r2);
     expect(g2.hits.length).toBe(2);
     for (const h of g2.hits) { expect(h.target).not.toBe(g2.ben); expect([h.attack, h.health]).toEqual([3, 3]); }
-    expect((r2.playerPermaBuffs ?? []).filter((b) => b.attack === 3 && b.health === 3 && b.sourceUid !== 'ben').length, 'carried back to the run card (never Ben)').toBeGreaterThanOrEqual(1);
+    expect((r2.playerPermaBuffs ?? []).filter((b) => b.label !== 'Target Dummy'), 'a combat buff that does not say permanently ends with the fight').toEqual([]);
     // Gilded: ×2.
     const rg = simulate(mine(true), [foe(20, 25)], makeRng(7), CARD_INDEX, combatSide({ tier: 6, poolIds: pool, tribesPlayed: { undead: 2 } }), combatSide({ tier: 6 }));
     const gg = grants(rg);

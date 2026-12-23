@@ -139,6 +139,7 @@ import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queu
 import { roundSetsVersionOf, strengthRefVersionOf, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
 import { liveSetFor, playerPracticeSetOf, withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
+import { EQUIPMENT_INDEX } from '@game/content';
 import { takeShopEmotes } from './emotes/emoteRecording';
 import { pushProfileAvatar, backfillProfileAvatar, fetchRankedProfile, remoteEnabled, setPoolBandFallback, setPoolBandProvider, strengthHistogram, runStrengthHistogram, refreshStrengthHistogram, fetchAndRegisterPool, ensureTrialPool, opponentPoolLoader, recordLobbyFights, fetchLobbyStrength, refreshOpponentPoolAndRecords, supabaseAuthProvider, uploadBoards, uploadPlayerProfile, uploadRunHistory, uploadRunTelemetry, uploadVictory, uploadPracticeGame, fetchCareerTotals, claimHandle, flushUploadQueue, supabaseClient } from './remoteBoards';
 import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
@@ -2860,7 +2861,9 @@ export const useGame = create<GameStore>((rawSet, get) => {
         const pendingSpell = a.type === 'battlecryTarget' ? !!s.run.pendingTarget?.spell : a.type === 'chooseOne' ? !!s.run.chooseOne?.spell : false;
         const spell = pendingSpell || (!!acted && !!CARD_INDEX[acted]?.spell);
         const targeted = typeof a.targetUid === 'string' || (a.type === 'heroPower' && typeof a.uid === 'string');
-        noteShopActionOrigin(a.type, spell, targeted, a.slot ?? 0);
+        // An Equipment with its own effect (the Deathfibrillator's bolt) already shows the way: no beam beside it.
+        const equip = a.type === 'activateEquipment' ? EQUIPMENT_INDEX[s.run.equipment?.selectedEquipmentId ?? ''] : undefined;
+        noteShopActionOrigin(equip && !equip.useFxId ? 'equipment' : a.type, spell, targeted, a.slot ?? 0);
       }
       const beat = perfMonitor.measure(label, () =>
         captureBeats ? reduceWithPresentation(s.run, action, true) : { state: reduce(s.run, action), batch: null },

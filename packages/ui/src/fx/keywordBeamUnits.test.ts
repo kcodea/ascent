@@ -24,6 +24,7 @@ describe('keyword beams reach the Shop row', () => {
   });
   it("an offer's own keywords count, so a card that already has Taunt is never a gain", () => {
     const taunter = Object.values(CARD_INDEX).find((c) => !c.spell && !c.token && c.keywords.includes('T'))!;
+    expect(keywordBeamUnits([{ uid: 'b', keywords: ['T'], tempGrants: [{ keyword: 'T' }, { keyword: 'R' }] }], []), 'a promise for the next combat is told apart').toEqual([{ uid: 'b', keywords: ['T', 'R'], promised: ['R'] }]);
     expect(keywordBeamUnits([], [{ uid: 'o', cardId: taunter.id }])[0]!.keywords.includes('T')).toBe(true);
     expect(keywordBeamUnits([], [{ uid: 'o', cardId: taunter.id, keywords: ['R'] }])[0]!.keywords).toEqual(expect.arrayContaining(['T', 'R']));
   });

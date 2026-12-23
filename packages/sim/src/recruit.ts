@@ -19345,8 +19345,15 @@ function runeGravediggerShop(state: RunState, destroyed: BoardCard): void {
 
 /** RUNE OF THE OPEN GRAVE: the first friendly minion destroyed in the Shop each turn gains Rise before it dies. A
  *  body that already has Rise does not spend the turn's charge (there is nothing to give it). */
+/** Will the Open Grave give this body Rise when it is destroyed? */
+const openGraveSaves = (state: RunState, target: BoardCard): boolean => !!state.questFlags?.runeOpenGrave && !state.openGraveUsedThisTurn && !target.keywords.includes('R');
+/** The minion about to be destroyed that the Open Grave will save: its souls set out while it still stands (R-RUNE-KEYWORD-GIVEN-01). */
+export function openGravePending(state: RunState): string | null {
+  const p = state.pendingDeath, body = p?.kind === 'destroy' ? state.board.find((c) => c.uid === p.uid) : undefined;
+  return body && openGraveSaves(state, body) ? body.uid : null;
+}
 function armOpenGrave(state: RunState, target: BoardCard): void {
-  if (!state.questFlags?.runeOpenGrave || state.openGraveUsedThisTurn || target.keywords.includes('R')) return;
+  if (!openGraveSaves(state, target)) return;
   state.openGraveUsedThisTurn = true;
   target.keywords = [...target.keywords, 'R'];
   procRuneId(state, 'rune_open_grave');

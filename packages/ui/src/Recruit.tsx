@@ -74,6 +74,9 @@ if (import.meta.env.DEV) {
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
 import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
+import { openGravePending } from '@game/sim';
+import { isRiseHeld } from './fx/riseHold';
+import { RISE_GIVEN } from './riseReturn/riseGiven';
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
 import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale value (Set 2 Epic, 2026-11-23)
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
@@ -3431,7 +3434,8 @@ export function Recruit() {
   useEffect(() => {
     if (!pendingDeathUid || versusPaused) return;
     const cfg = getShopDeathFxConfig();
-    const ms = Math.max(0, cfg.landingMs) + fallLeadMs(); // the beat it rests on the board starts when it is ON the board
+    // A Rise on its way to it lands first (the Open Grave, R-RUNE-KEYWORD-GIVEN-01).
+    const ms = Math.max(Math.max(0, cfg.landingMs) + fallLeadMs(), isRiseHeld(pendingDeathUid) ? RISE_GIVEN.fly + 60 : 0); // the beat it rests on the board starts when it is ON the board
     // THE ECHO LEAD (owner 2026-08-28: "trigger slightly earlier"). A negative `echoDelayMs` fires the skull
     // BEFORE the destruction, while the body is still on the board — so the departure lands INTO the burst
     // instead of following it. This is the only place a lead can happen: once the death commits, the moment
@@ -6402,14 +6406,17 @@ export function Recruit() {
   const prevFlurryRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
   const prevCritRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
   const prevTauntRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
+  const prevResilientRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
+  const runeGiftRef = useSwapRef('', swapped); // the last rune gift that left its badge
   const riseBeamOwnedRef = useSwapRef<{ seq: number; pairs: Set<string> }>({ seq: -1, pairs: new Set() }, swapped);
   useLayoutEffect(() => {
-    if (inCombat) { prevRiseRef.current = null; prevExecuteRef.current = null; prevFlurryRef.current = null; prevCritRef.current = null; prevTauntRef.current = null; return; }
+    if (inCombat) { prevRiseRef.current = null; prevExecuteRef.current = null; prevFlurryRef.current = null; prevCritRef.current = null; prevTauntRef.current = null; prevResilientRef.current = null; return; }
     const prev = prevRiseRef.current;
     const prevV = prevExecuteRef.current;
     const prevW = prevFlurryRef.current;
     const prevCR = prevCritRef.current;
     const prevT = prevTauntRef.current;
+    const prevRW = prevResilientRef.current;
     // THE SHOP ROW TOO (owner 2026-11-13: "i can bulwark a minion in shop, it should get the same effect"): an offer's
     // keywords are its card's own plus any it was given (`ShopCard.keywords`).
     const beamUnits = keywordBeamUnits(run.board, run.shop);
@@ -6439,15 +6446,27 @@ export function Recruit() {
       }
     }
     const at = prev && prevV && prevW && prevCR && prevT ? keywordOriginPoint(shopKeywordOrigin()) : null;
+    // A RUNE gave it (R-RUNE-KEYWORD-GIVEN-01): Shallow Graves to the card just bought, the Open Grave to the minion about to be destroyed.
+    const saved = openGravePending(run);
+    for (const g of [...(run.runeKeywordFx ?? []), ...(saved ? [{ rune: 'rune_open_grave', uid: saved, keyword: 'R' }] : [])]) {
+      const key = `${run.seed}|${g.rune}|${g.uid}|${run.wave}`, badge = runeSlotPoint(g.rune);
+      if (!prev || runeGiftRef.current === key || !badge || !isBeamKeyword(g.keyword)) continue;
+      runeGiftRef.current = key;
+      launchKeywordBeam(g.keyword, badge, g.uid);
+    }
     if (at) {
+      // A promise for the next combat (`promised`) shows as that fight opens, unless an Equipment made it: Poop's Taunt and Rise.
+      const byEquipment = shopKeywordOrigin()?.kind === 'equipment';
+      const has = (c: (typeof beamUnits)[number], kw: BeamKeyword): boolean => c.keywords.includes(kw) && (byEquipment || !c.promised?.includes(kw));
       let k = 0;
       for (const c of beamUnits) {
         const gains: BeamKeyword[] = [];
-        if (prev!.get(c.uid) === false && c.keywords.includes('R') && !claimed.has(c.uid)) gains.push('R');
-        if (prevV!.get(c.uid) === false && c.keywords.includes('V')) gains.push('V');
-        if (prevW!.get(c.uid) === false && c.keywords.includes('W') && !claimedW.has(c.uid)) gains.push('W');
-        if (prevCR!.get(c.uid) === false && c.keywords.includes('CR')) gains.push('CR');
-        if (prevT!.get(c.uid) === false && c.keywords.includes('T')) gains.push('T');
+        if (prev!.get(c.uid) === false && has(c, 'R') && !claimed.has(c.uid)) gains.push('R');
+        if (prevV!.get(c.uid) === false && has(c, 'V')) gains.push('V');
+        if (prevW!.get(c.uid) === false && has(c, 'W') && !claimedW.has(c.uid)) gains.push('W');
+        if (prevCR!.get(c.uid) === false && has(c, 'CR')) gains.push('CR');
+        if (prevT!.get(c.uid) === false && has(c, 'T')) gains.push('T');
+        if (prevRW?.get(c.uid) === false && has(c, 'RW') && prevWardRef.current?.get(c.uid)) gains.push('RW'); // a plain Ward made Resilient (Warden x War)
         for (const kw of gains) { launchKeywordBeam(kw, at, c.uid, { launchAt: k * KEYWORD_BEAM_GAP_MS, sound: k < KEYWORD_BEAM_SOUND_MAX }); k++; }
       }
     }
@@ -6456,6 +6475,7 @@ export function Recruit() {
     prevFlurryRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('W')]));
     prevCritRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('CR')]));
     prevTauntRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('T')]));
+    prevResilientRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('RW')]));
   }, [run.board, run.shop, inCombat]);
 
   // A MINION ARRIVING FROM ANY SOURCE (owner 2026-09-24: "all spell animations and sfx should be wired to play whenever
@@ -9008,7 +9028,7 @@ export function Recruit() {
         if (keyword === 'R' && from && launchShopRiseGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId)) return;
         // GIVEN BY A RUNE OR THE HERO (R-FX-KEYWORD-ORIGIN-01): the keyword's beam leaves the rune's own slot, or the
         // hero power slot, a gap apart when one beat gives several.
-        if (origin && (keyword === 'R' || keyword === 'V' || keyword === 'DS' || keyword === 'W' || keyword === 'CR' || keyword === 'T')) {
+        if (origin && (keyword === 'R' || keyword === 'V' || keyword === 'DS' || keyword === 'W' || keyword === 'CR' || keyword === 'T' || keyword === 'RW')) {
           const at = origin.kind === 'rune' ? runeSlotPoint(origin.id) : origin.kind === 'hero' || origin.kind === 'heroPower' ? heroPowerPoint() : null;
           if (at && launchKeywordBeam(keyword, at, uid, { launchAt: index * KEYWORD_BEAM_GAP_MS, sound: index < KEYWORD_BEAM_SOUND_MAX })) return;
         }

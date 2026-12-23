@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { soulFurnaceHealth, type CardDef } from '@game/core';
 import { CARD_INDEX, RUNE_INDEX } from '@game/content';
-import { applyEndOfTurn, destroyMinionInShop, displayedStatsOf, makeContext, raiseUndeadAuraShop, settlePendingDeath, syncSoulFurnace } from './recruit';
+import { applyEndOfTurn, destroyMinionInShop, displayedStatsOf, makeContext, openGravePending, raiseUndeadAuraShop, settlePendingDeath, syncSoulFurnace } from './recruit';
 import { questCombatMods } from './reducer';
 import { createRun, reduce, type BoardCard, type BoardSnapshot, type RunState } from './index';
 
@@ -134,6 +134,16 @@ describe('Rune of the Open Grave', () => {
     destroyMinionInShop(makeContext(s), s.board.find((c) => c.uid === 'b')!);
     expect(s.board.map((c) => c.uid)).not.toContain('b');
     expect(s.board).toHaveLength(1);
+  });
+  it('while the minion waits to be destroyed, the Open Grave already says it will be saved (R-RUNE-KEYWORD-GIVEN-01)', () => {
+    const s = run([card(PLAIN.id, 'a'), card(RISER.id, 'r')], ['rune_open_grave']);
+    expect(openGravePending(s)).toBeNull();
+    s.pendingDeath = { uid: 'r', kind: 'destroy' };
+    expect(openGravePending(s), 'it has Rise of its own').toBeNull();
+    s.pendingDeath = { uid: 'a', kind: 'destroy' };
+    expect(openGravePending(s)).toBe('a');
+    settlePendingDeath(s);
+    expect([s.openGraveUsedThisTurn, openGravePending(s)]).toEqual([true, null]);
   });
   it('a body that already has Rise does not spend the charge', () => {
     const s = run([card(RISER.id, 'r'), card(PLAIN.id, 'p')], ['rune_open_grave']);

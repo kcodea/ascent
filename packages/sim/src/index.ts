@@ -81,6 +81,7 @@ export * from './playerReport'; // the Balance Report's read side (2026-09-22): 
 export * from './opponentPool.data';
 export { MATCHMAKING, adjustedWinRate, bandWeight, boardRecord, clearBoardRecords, registerBoardRecords, selectionWeight, type BoardRecord } from './matchmaking';
 export { RECRUIT_FACTORY_IDS } from './recruit';
+export { openGravePending } from './recruit'; // the Open Grave's souls set out before the death (R-RUNE-KEYWORD-GIVEN-01)
 export { auraFxTargets } from './recruit'; // End of Turn: who shows a rune's Undead Aura rise (R-RUNE-SOUL-EDGE-01)
 export { boardBuffImproveGrant } from './minionQuest'; // Gilligan's live Reward value
 export { battlecryTargetAllowed, hasEndOfTurnEffect, handCardLocked } from './recruit'; // Roomworks (2026-10-10): the aimed-Shout target filter the aim UI mirrors // Doc Bot: the recruit dispatch surface, keys only

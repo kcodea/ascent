@@ -3155,6 +3155,7 @@ export function simulate(
       fireTrigger('runeUndertow', side);
       undertowUsed[side] += 1;
       undertowWarded.add(minion);
+      undertowFresh.add(minion);
       minion.divineShield = true;
       if (!minion.keywords.includes('DS')) minion.keywords.push('DS');
     }
@@ -3293,7 +3294,7 @@ export function simulate(
       }
     }
     registerEffects(minion);
-    emit({ type: 'summon', minion: snapshot(minion), side, index, source: nearUid });
+    emit({ type: 'summon', minion: snapshot(minion), side, index, source: nearUid, ...arrivedWarded(minion) });
     // CINDARA × FORTUNE: "Whenever you summon a Whelp, gain 1 Gold next turn." Every Cindara Whelp that lands this fight.
     const whelpGold = card.id === 'cindarawhelp' ? modsFor(side).ancientHoard?.whelpGold ?? 0 : 0;
     if (whelpGold > 0) {
@@ -4497,7 +4498,7 @@ export function simulate(
       // the return shows them from its first frame, exactly as a placed summon's snapshot does.
       nextStep();
       const rbGrant = returnSummonGrants(minion); // after nextStep: the rune pulse shares the return's beat
-      emit({ type: 'reborn', target: minion.uid, hp: minion.health, attack: minion.attack, keywords: [...minion.keywords], ...(after ? { after } : {}), rebirth: true });
+      emit({ type: 'reborn', target: minion.uid, hp: minion.health, attack: minion.attack, keywords: [...minion.keywords], ...(after ? { after } : {}), rebirth: true, ...arrivedWarded(minion) });
       // RUNE OF BEASTIAL SWARM on a Rebirth return (owner 2026-10-06: "a minion that rises/rebirths should get benefits
       // from beastial swarm"): the body kept everything it had, but the payouts that landed while it was dead (its own
       // death's, at least) reached only the living. "All Friendly and summoned Beasts" includes a returning one, so it
@@ -4692,7 +4693,7 @@ export function simulate(
       // Ward, Hatchery, Packcraft, Food Chain, Spare Chair, Solid Ground, Containment) land on the printed body it returns as, after its
       // Auras, before the `reborn` event — so the return shows them from its first frame.
       const riseGrant = returnSummonGrants(minion); // after nextStep: the rune pulse shares the return's beat
-      emit({ type: 'reborn', target: minion.uid, hp: minion.health, attack: minion.attack, keywords: [...minion.keywords], ...(after ? { after } : {}), ...(spentTint ? { tint: spentTint } : {}) });
+      emit({ type: 'reborn', target: minion.uid, hp: minion.health, attack: minion.attack, keywords: [...minion.keywords], ...(after ? { after } : {}), ...(spentTint ? { tint: spentTint } : {}), ...arrivedWarded(minion) });
       // ANCIENT OF DEATH × Lord of the Risen (owner 2026-09-26: "Undying's target gains Rise after rising. (Once per
       // combat.)"): right after its return the Undying body regains Rise, ONCE per combat, as a BLUE Rise (the
       // regained keyword arrives on its own `keyword` beat, carrying the tint). Its next Rise is a normal one.
@@ -5284,6 +5285,9 @@ export function simulate(
   // summon that overflows at land time can refund it.
   const undertowUsed: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
   const undertowWarded = new WeakSet<Minion>();
+  /** Bodies whose Undertow Ward has not been shown yet: their arrival names the rune, once (R-RUNE-KEYWORD-GIVEN-01). */
+  const undertowFresh = new WeakSet<Minion>();
+  const arrivedWarded = (m: Minion): { wardFrom?: string } => (undertowFresh.delete(m) && m.divineShield ? { wardFrom: 'runeUndertow' } : {});
   const raisedBodies = new Set<string>(); // uids of bodies that ARE a resurrection — their deaths don't re-bank
   /**
    * THE "WHEN YOU HAVE SPACE" QUEUE (R-SPACE-PENDING-01, owner bug 2026-10-21: *"a 'when you have space' mechanic

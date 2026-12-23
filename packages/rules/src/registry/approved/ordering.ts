@@ -1882,6 +1882,29 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStir.test.ts', 'packages/sim/src/ancientsBrackus.test.ts', 'packages/ui/src/shopStir/shopStir.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-RUNE-KEYWORD-GIVEN-01',
+    title: 'Every rune, Ancient, hero power and Equipment that gives a keyword sends it from its own place',
+    statement:
+      'This completes R-FX-KEYWORD-ORIGIN-01. A Ward made Resilient travels like a Ward, in orange, and the plain Ward stays until it lands (Bastion, Warden with the Ancient of War). '
+      + 'A Ward a summoned minion arrives with leaves the badge once the minion is on the board (Undertow). '
+      + 'An Ancient or a hero power that gives a keyword in a fight sends it from the hero power button of its side (Gorun with Genesis, Midas with War, Charming). '
+      + 'A rune that gives Rise in the Shop phase sends it from its badge: to the card just bought (Shallow Graves), or to the minion about to be destroyed, which waits for it (the Open Grave). '
+      + 'An Equipment sends it from its slot (Poop, whose keywords show at once and count in the next combat), unless it has an effect of its own from there (the Deathfibrillator).',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/ui/src/fx/runeKeywordBeams.ts; packages/ui/src/fx/keywordOrigin.ts; packages/ui/src/fx/keywordBeam.ts (RW); packages/ui/src/fx/wardHold.ts; packages/ui/src/Recruit.tsx; packages/core/src/combat/simulate.ts (arrivedWarded); packages/sim/src/recruit.ts (openGravePending); packages/sim/src/set3UndeadRunes.ts' },
+    ],
+    contentIds: ['s6_rune_bastion', 'rune_undertow', 'rune_shallow_graves', 'rune_open_grave'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which grant leaves which place is pinned by the tests; it was not watched on screen. '
+      + 'The minion the Open Grave saves waits about a quarter of a second longer, so its Rise lands first. One destroyed with no pause (a Shout set off again, End of Turn) shows no souls: it dies in the same moment. '
+      + 'The Undying body that regains Rise (Lord of the Risen with the Ancient of Death) keeps its own blue look alone.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/keywordOrigin.test.ts', 'packages/ui/src/fx/keywordBeamUnits.test.ts', 'packages/sim/src/set3RuneDesignT1.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-SHOP-STIR-01',
     title: 'A Shop minion buffed by a spell, a minion or a rune is struck by purple mist, and its numbers go up as it is',
     statement:

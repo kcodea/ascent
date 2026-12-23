@@ -2687,6 +2687,8 @@ export interface RunState {
   /** Who buffed which Shop minion this action (`shopStir.ts`), one record per source per fire. Per-action scratch, cleared
    *  at the top of `reduce`; the seq says it is new. */
   shopStirFx?: ShopStirFx[];
+  /** Keywords a RUNE gave a card this action, so the beam can leave its badge (R-RUNE-KEYWORD-GIVEN-01). Per-action scratch. */
+  runeKeywordFx?: { rune: string; uid: string; keyword: Keyword }[];
   shopStirFxSeq?: number;
   /** TRANSIENT (cleared by the reducer / the End-of-Turn projection after it stamps the FX): the card id
    *  `applyRunShopBuff` was last called on behalf of this action. Presentation-only — the FX stamp is still

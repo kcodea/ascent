@@ -2351,6 +2351,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   if (s.echoAgainFx?.length) s.echoAgainFx = [];
   if (s.equipFx?.length) s.equipFx = [];
   if (s.shopStirFx?.length) s.shopStirFx = [];
+  if (s.runeKeywordFx) s.runeKeywordFx = undefined;
   if (s.sotBeatFx?.length) s.sotBeatFx = []; // Start-of-Turn beats (R-SOT-BEAT-01) — same per-action contract
   s.lastCombat = lastCombat;
   s.servedBoards = servedBoards;

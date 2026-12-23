@@ -472,7 +472,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryRollRubies:onPlay': { policy: 'ownBeat', family: 'shout' },                 // Gem Gambler: roll a die, get that many Rubies
   'factory:rubyPlayedRegainWard:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Gem Bastion: the Ward comes back with the Ruby that landed
   'factory:handRubyCastAllTribe:passive': { policy: 'passive', family: 'passive' },             // Hot Hands: a marker the hand-Ruby cast reads, never a beat
-  'factory:spellCastBuffSelf:goldSpent': { policy: 'foldedCue', family: 'economyReact' },       // Vault Lord: every 10 Gold spent, +5/+5 on itself
   'rune:rune_sharpened:combat': { policy: 'foldedCue', family: 'combatModifier' },        // a Dwarf's Attack gain also gives +2 Health (rides the gain)
   'rune:rune_pawn_ticket:combat': { policy: 'foldedCue', family: 'combatModifier' },      // Shop-only flag: Dwarves Sell for 1 more Gold (a price, no beat)
   'rune:rune_sleight_of_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },  // Shop-only flag: every 3rd hand Ruby returns to hand (rides the cast)
@@ -1524,7 +1523,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
   'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
   'factory:rallyBuffHandTribePerTribePlayedTurn:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt: a Beast in hand, per Beast played this turn
-  'factory:rallyBuffRightmostTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Kong
   'factory:afterTribeAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon
   'factory:handSummonOnTribeDeath:passive': { policy: 'passive', family: 'passive' }, // Griff: read at combat's death site; the summon is its own `summon` beat
   'rune:rune_uninvited_guests:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Party Crasher; its Avenge Rubies also on Beasts (rides its own Avenge beat)

@@ -467,12 +467,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     buff: (t, a, h, rider) => ctx.buff(t as Minion, a, h, self.uid, undefined, undefined, rider),
     buffPermanent: (t, a, h) => {
       const m = t as Minion;
-      const keptBy = ctx.buff(m, a, h, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-      // ctx.buff already accrues permaGain for an Engraved recipient; record it for everyone else — the
-      // gift is permanent regardless of the recipient's keywords.
-      if (!keptBy) {
-        m.permaGain = { attack: (m.permaGain?.attack ?? 0) + a, health: (m.permaGain?.health ?? 0) + h };
-      }
+      ctx.buffForGood(m, a, h, self.uid); // booked home under its giver's own name (R-PERMA-LABEL-01)
     },
     grantRubyPower: (a, h) => ctx.gainRubyBonus(a, h, self.side, self.uid),
     rubyTallyOf: (t) => {
@@ -591,10 +586,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       if (!dem || (dem.attack === 0 && dem.health === 0)) return;
       for (const m of ctx.living(self.side)) {
         if (m.tribe === 'demon' || m.tribe2 === 'demon' || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)) {
-          const keptBy = ctx.buff(m, dem.attack, dem.health, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-          if (!keptBy) {
-            m.permaGain = { attack: (m.permaGain?.attack ?? 0) + dem.attack, health: (m.permaGain?.health ?? 0) + dem.health };
-          }
+          ctx.buffForGood(m, dem.attack, dem.health, self.uid); // booked home under its giver's own name (R-PERMA-LABEL-01)
         }
       }
     },
@@ -2303,11 +2295,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || minion !== self) return;
     const n = ctx.spiritsPlayedFor(self.side) * num(params.per, 1) * mul(self);
     if (n <= 0) return;
-    const keptBy = ctx.buff(self, n, 0, self.uid).kept; // uid, not name: a label source draws no self pulse (2026-09-16)
-    if (!keptBy) {
-      self.permaGain = { attack: (self.permaGain?.attack ?? 0) + n, health: self.permaGain?.health ?? 0 };
-      self.permaLabel = self.name; // the run card's ledger names the Sprite, not Flowing Monk
-    }
+    ctx.buffForGood(self, n, 0, self.uid); // booked home under its giver's own name (R-PERMA-LABEL-01)
   },
   /** GOLDILOX (set 3 Dwarf/Spirit, owner 2026-09-24) — COMBAT board half: "When you cast a Shop Spell, gain
    *  +3/+2." Reached ONLY through `ctx.spellResolved` (the payload carries the resolved `spellId`); the plain
@@ -2319,11 +2307,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || p.side !== self.side || !p.spellId) return;
     const g = shopSpellGrowth(params, !!self.golden, false);
     if (g.attack <= 0 && g.health <= 0) return;
-    const keptBy = ctx.buff(self, g.attack, g.health, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-    if (!keptBy) {
-      self.permaGain = { attack: (self.permaGain?.attack ?? 0) + g.attack, health: (self.permaGain?.health ?? 0) + g.health };
-      self.permaLabel = self.name;
-    }
+    ctx.buffForGood(self, g.attack, g.health, self.uid); // booked home under its giver's own name (R-PERMA-LABEL-01)
   },
   /** Set 3 Spirits — Old Timber (Start of Combat): your `tribe` minions +atk/+hp per step — `base` steps (its
    *  printed +3/+2, owner handoff 2026-09-18) plus this body's carried tally (Spirits played since it was played).
@@ -3123,7 +3107,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
   /** Bicycle Bob — `summonOverflow` (this side's summon found no room): a random OTHER friendly <tribe> gains the
-   *  printed buff × (1 + <tribe> played this turn), carried back. One body in arena.ts serves both phases. */
+   *  printed buff × (1 + <tribe> played this turn), for this fight only. One body in arena.ts serves both phases. */
   overflowBuffRandomTribePerPlayed: (ctx, self, params, payload) => {
     const { side } = payload as { side: Side };
     if (self.dead || side !== self.side) return;
@@ -4644,12 +4628,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const engrave = params.engrave === true;
     for (const m of ctx.living(self.side)) {
       if (tribe && m.tribe !== tribe && m.tribe2 !== tribe && !(!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)) continue;
-      const keptBy = ctx.buff(m, a, h, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-      // Engraved overflow: carry the gift back to the run board (ctx.buff already does this for an EG
-      // recipient; record it here for everyone else, mirroring overflowBuffRandom).
-      if (engrave && !keptBy) {
-        m.permaGain = { attack: (m.permaGain?.attack ?? 0) + a, health: (m.permaGain?.health ?? 0) + h };
-      }
+      if (engrave) ctx.buffForGood(m, a, h, self.uid); // carried back under this card's own name (R-PERMA-LABEL-01)
+      else ctx.buff(m, a, h, self.uid);
     }
   },
 
@@ -4697,10 +4677,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || (payload as MinionPayload).minion !== self) return;
     const a = num(params.attack, 1) * mul(self);
     if (a <= 0) return;
-    const keptBy = ctx.buff(self, a, 0, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-    if (!keptBy) {
-      self.permaGain = { attack: (self.permaGain?.attack ?? 0) + a, health: self.permaGain?.health ?? 0 };
-    }
+    ctx.buffForGood(self, a, 0, self.uid); // booked home under its giver's own name (R-PERMA-LABEL-01)
   },
 
   /** Set 3 — Yeti (owner handoff 2026-09-19): the FIRST time THIS minion takes damage each combat, deal the SAME
@@ -5446,13 +5423,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const a = num(params.attack, 0) * mul(self);
     const h = num(params.health, 0) * mul(self);
     if (a || h) {
-      const keptBy = ctx.buff(self, a, h, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-      // PERMANENT: carry the gain back to the run board like an Engraved minion (owner 2026-08-18: these gains
-      // are permanent). `ctx.buff` only auto-accrues permaGain for EG/Transcendant bodies, so add it here for
-      // the rest. Carry-back only reads PLAYER minions with a sourceUid, so an enemy copy is harmless.
-      if (!keptBy) {
-        self.permaGain = { attack: (self.permaGain?.attack ?? 0) + a, health: (self.permaGain?.health ?? 0) + h };
-      }
+      ctx.buffForGood(self, a, h, self.uid); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
     const ia = num(params.impAttack, 0) * mul(self);
     const ih = num(params.impHealth, 0) * mul(self);

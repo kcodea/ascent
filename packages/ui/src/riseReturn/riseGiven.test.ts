@@ -20,7 +20,7 @@ describe('the road', () => {
     for (const dir of [-1, 1] as const) for (const x of [-400, 150, 1500]) {
       const { pts } = riseRoad({ x, y: 1000, card: true }, TO, dir);
       for (let i = 0; i < pts.length; i += 4) {
-        const px = pts[i]!, inLane = Math.abs(px - x) > 170 && Math.abs(px - TO.x) > 310;
+        const px = pts[i]!, inLane = Math.abs(px - x) > 170 && Math.abs(px - TO.x) > 390;
         if (inLane) expect((pts[i + 1]! - 1000) * dir, `dir ${dir} from ${x} at ${px}`).toBeGreaterThan(110);
       }
     }

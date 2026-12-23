@@ -23,8 +23,8 @@ export const SEASON1_BEASTS_FORKS: readonly CardDef[] = [
   // (equipment.ts), so the shipped Umbra keeps its random heir.
   fork(base('b2_packelder'), {
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_culling_knife' } }],
-    text: '**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to your left-most **Beast**.',
-    goldenText: '**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give **double** its stats to your left-most **Beast**.',
+    text: '**Equip Culling Knife (2):** destroy a friendly non-**Beast** and give its stats to your left-most **Beast**.',
+    goldenText: '**Equip Culling Knife (2):** destroy a friendly non-**Beast** and give **double** its stats to your left-most **Beast**.',
   }),
   // SILVERBACK: 8 Rallies -> 5. Same Kong evolve.
   fork(base('b2_silverback'), {
@@ -110,9 +110,9 @@ export const SEASON1_BEASTS_NEW: readonly CardDef[] = [
     attack: 1,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onDamaged', do: 'onTribeDamagedBuffAllTribe', params: { tribe: 'beast', attack: 3, health: 2 } }],
-    text: 'When a friendly **Beast** takes damage, give all friendly and summoned **Beasts** **+3/+2**.',
-    goldenText: 'When a friendly **Beast** takes damage, give all friendly and summoned **Beasts** **+6/+4**.',
+    effects: [{ on: 'onDamaged', do: 'onTribeDamagedBuffAllTribe', params: { tribe: 'beast', attack: 2, health: 2 } }],
+    text: 'When a friendly **Beast** takes damage, give all friendly and summoned **Beasts** **+2/+2**.',
+    goldenText: 'When a friendly **Beast** takes damage, give all friendly and summoned **Beasts** **+4/+4**.',
   },
   {
     // GLOWHORN (planner n_mxrpoayyssrlf): a friendly Beast attacks (Glowhorn too; a Shop Rally counts), all friendly
@@ -135,8 +135,8 @@ export const SEASON1_BEASTS_NEW: readonly CardDef[] = [
     name: 'Pupu',
     tribe: 'beast',
     tier: 4,
-    attack: 1,
-    health: 1,
+    attack: 3, // owner planner 2026-12-23 (was 1)
+    health: 4, // owner planner 2026-12-23 (was 1)
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_poop' } }],
     text: '**Equip Poop (1):** give a friendly **Beast** **Taunt** and **Rise** next combat.',
@@ -159,7 +159,8 @@ export const SEASON1_BEASTS_NEW: readonly CardDef[] = [
   },
   {
     // TWO-TUSK (planner n_mxrpjfw49ovvg): Isaac's marker (`whenAttackedSummonDecoy`) summoning the season's Grim
-    // (`s6_grim`) with Decoy, which takes the swing. Its Echo and its death (the kill tally) are a real Grim's. Gilded: 2.
+    // (`s6_grim`) with Decoy, which takes the swing. Its Echo and its death (the kill tally) are a real Grim's. Gilded: one GILDED Grim, not two
+    // (owner planner note 2026-12-23).
     id: 's6_b_twotusk',
     name: 'Two-Tusk',
     tribe: 'beast',
@@ -167,8 +168,8 @@ export const SEASON1_BEASTS_NEW: readonly CardDef[] = [
     attack: 8,
     health: 12,
     keywords: [],
-    effects: [{ on: 'passive', do: 'whenAttackedSummonDecoy', params: { tokenId: 's6_grim', count: 1 } }],
+    effects: [{ on: 'passive', do: 'whenAttackedSummonDecoy', params: { tokenId: 's6_grim', count: 1, fixed: true, goldenTokens: true } }],
     text: 'When this is attacked, summon a **Grim** with **Decoy**.',
-    goldenText: 'When this is attacked, summon **2 Grims** with **Decoy**.',
+    goldenText: 'When this is attacked, summon a **Gilded Grim** with **Decoy**.',
   },
 ];

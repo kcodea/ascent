@@ -30,7 +30,7 @@ export const SET5_KOBOLDS: CardDef[] = [
     tribe: 'kobold',
     tier: 2,
     attack: 2,
-    health: 3,
+    health: 1, // owner planner 2026-12-23 (was 3)
     keywords: [],
     effects: [{ on: 'onPlay', do: 'battlecryRollRubies', params: { sides: 6 } }],
     text: '**Shout:** roll a die. Get that many **Rubies**.',

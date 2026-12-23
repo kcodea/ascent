@@ -728,6 +728,22 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts', 'packages/sim/src/season1Dwarves.test.ts', 'packages/sim/src/season1Demons.test.ts', 'packages/sim/src/set2Dwarves.test.ts', 'packages/sim/src/gangplankAnyCard.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-BALANCE-1223-02',
+    title: 'The second 2026-12-23 Season 1 balance pass',
+    statement: 'Fine Dining is a 3/2 and Knocked a 2/2. Small Print is a 2/5, Gem Gambler a 2/1, Harry a 4/1, Pluck a 3/5 and Pupu a 3/4. Jargus is Tier 4. Soul Broker is Tier 3 and Summons costs 1 Gold. In Season 1, Culling Knife costs 2 Gold. '
+      + 'Recruiter\'s Enlistment Discovers a Dwarf (Gilded Discovers 2). Scrapper is a Tier 2 4/1: your Rubies gain +1 Attack (Gilded +2). Stanley is a 4/2 with Taunt. Xavier gives +2/+2 (Gilded +4/+4). Gilded Two-Tusk summons one Gilded Grim with Decoy, not two Grims.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'look at the planner and make committed changes' },
+      { kind: 'owner-chat', ref: 'The season planner, Two-Tusk card note, 2026-12-23', quote: 'change gilded to summon a gilded grim instead of 2 grims' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/demons.ts, set2/kobolds.ts, set5/*, set6/*; packages/content/src/equipment.ts SUMMONS, ENLISTMENT, CULLING_KNIFE_S6; packages/core/src/effects/factories.ts whenAttackedSummonDecoy' },
+    ],
+    contentIds: ['dm_finedining', 'dm_knocked', 'dm_pitwarden', 'dm_smallprint', 'dm_soulbroker', 'dw_recruiter', 'k_faultline', 'k_gemgambler', 's6_b2_packelder', 's6_b_pupu', 's6_b_twotusk', 's6_b_xavier', 's6_dm_stanley', 's6_dw_goldminer', 's6_k_harry'],
+    currentBehaviour: 'Conforms since 2026-12-23. Base cards were edited in place. The planner carries no Gilded text, so Gilded numbers follow the new base.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Beasts.test.ts', 'packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-BALANCE-1211-02',
     title: 'Runic Beetle gives Flurry and +3 Attack again',
     statement: 'In every set that sells it. Runic Beetle: "Choose One: give a friendly Beast Rise and +2/+1, or Flurry and +3 Attack." Gilded: Rise and +4/+2, or Flurry and +6 Attack. The second option no longer adds an Echo.',

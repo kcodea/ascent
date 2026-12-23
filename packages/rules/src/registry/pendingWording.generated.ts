@@ -57,17 +57,17 @@ export const WORDING_PENDING: GameRule[] = [
   },
   {
     "id": "q-word-lg-gild-01",
-    "title": "Wording: Gilded vs Golden · 22 vs 9",
+    "title": "Wording: Gilded vs Golden · 23 vs 9",
     "statement": "Upgraded cards are called \"Gilded\" in text; every \"Golden\"/\"golden\" is updated to match. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "text",
     "status": "needs-ruling",
-    "currentBehaviour": "Both spellings are live: \"Gilded\" in 22 printed texts, \"Golden\" in 9. Approving picks \"Gilded\"; the LG-GILD-01 guide predicate then watches new text.",
+    "currentBehaviour": "Both spellings are live: \"Gilded\" in 23 printed texts, \"Golden\" in 9. Approving picks \"Gilded\"; the LG-GILD-01 guide predicate then watches new text.",
     "cardText": "\"Gilded\" — Hibernator: \"Quest: play 7 Beasts. Reward: get a Gilded Griff.\" · \"Golden\" — Eyes of Aresmar: \"Make a friendly Tier 4 or lower minion Golden.\"",
     "example": "Eyes of Aresmar would be re-worded to the \"Gilded\" form; mechanics untouched.",
     "evidence": [
       {
         "kind": "docbot-scan",
-        "ref": "textParse.wording · LG-GILD-01 (corpus survey: 22 vs 9)"
+        "ref": "textParse.wording · LG-GILD-01 (corpus survey: 23 vs 9)"
       }
     ],
     "sourceQueue": "textParse.wording",

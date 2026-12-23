@@ -1786,11 +1786,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-keyword-t",
-    "title": "Taunt [T] · 33 carriers",
+    "title": "Taunt [T] · 34 carriers",
     "statement": "Taunt means: enemies must attack your Taunt minions before anything else — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
-    "currentBehaviour": "One shared engine path implements Taunt for all 33 carriers.",
-    "cardText": "Exemplar — Armadiyo: \"Taunt. Echo: Give all Friendly and summoned Beasts +2/+4.\" · Carriers: Armadiyo · Dawnclaw · Wolvie · Eatah · Blaster · Dawn Sentinel · Drake Pup · Gravus · Fel Spikes · Chipper · Knocked · Big Huggies · … and 21 more",
+    "currentBehaviour": "One shared engine path implements Taunt for all 34 carriers.",
+    "cardText": "Exemplar — Armadiyo: \"Taunt. Echo: Give all Friendly and summoned Beasts +2/+4.\" · Carriers: Armadiyo · Dawnclaw · Wolvie · Eatah · Blaster · Dawn Sentinel · Drake Pup · Gravus · Fel Spikes · Chipper · Knocked · Big Huggies · … and 22 more",
     "example": "Armadiyo carries Taunt — in play, enemies must attack your Taunt minions before anything else.",
     "contentIds": [
       "b2_armadiyo",
@@ -1818,6 +1818,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "n3_goldenmonkey",
       "ryme",
       "s6_b2_dawnclaw",
+      "s6_dm_stanley",
       "s6_dw_brunni",
       "s6_n_shellyshields",
       "s6_u3_poochy",

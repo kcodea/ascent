@@ -73,7 +73,7 @@ describe('Cascades, Dwarves + Kobolds: the data', () => {
     expect(line('dw_youngthane')).toEqual([4, 5, 5]); // 5/4 until 2026-12-23 (owner planner)
     expect(line('dw_vaultguard')).toEqual([5, 4, 8]);
     expect(line('k_rookieminer')).toEqual([1, 1, 3]);
-    expect(line('k_gemgambler')).toEqual([2, 2, 3]);
+    expect(line('k_gemgambler')).toEqual([2, 2, 1]); // 2/3 until 2026-12-23 (owner planner)
     expect(line('k_jewelsmith')).toEqual([3, 3, 4]);
     expect(line('k_lapidary')).toEqual([4, 4, 5]);
     expect(line('k_littlebatty')).toEqual([5, 4, 9]);
@@ -142,25 +142,29 @@ describe('Pluck: spend 25 Gold, Discover a Tier 5 Dwarf', () => {
   });
 });
 
-describe('Recruiter: Equip Enlistment (2), get a random Dwarf', () => {
+describe('Recruiter: Equip Enlistment (2), Discover a Dwarf', () => {
   const equipped = (golden = false): RunState => play(run([], [card('dw_recruiter', 'r', { golden })], { tier: 4 }), 'r');
   it('playing it grants Enlistment at 2 Gold', () => {
     const s = equipped();
     expect(equipmentState(s).available.map((g) => g.equipmentId)).toEqual(['enlistment']);
     expect(equipmentCostOf(s, EQUIPMENT_INDEX.enlistment!)).toBe(2);
   });
-  it('a use costs 2 Gold and puts one Dwarf of your Shop Tier or lower in hand; Gilded gives two', () => {
+  it('a use costs 2 Gold and Discovers a Dwarf of your Shop Tier or lower; Gilded Discovers two', () => {
     const before = equipped();
     const s = act(before, { type: 'activateEquipment' });
     expect(before.embers - s.embers).toBe(2);
-    expect(s.hand).toHaveLength(1);
-    expect(isDwarf(s.hand[0]!.cardId)).toBe(true);
-    expect(CARD_INDEX[s.hand[0]!.cardId]!.tier).toBeLessThanOrEqual(4);
-    expect(CARD_INDEX[s.hand[0]!.cardId]!.token).toBeFalsy();
-    // (Playing a Gilded minion also hands over its Triple Reward: not part of the Equipment.)
-    const g = act(equipped(true), { type: 'activateEquipment' }).hand.filter((c) => c.cardId !== 'discoverspell');
-    expect(g).toHaveLength(2);
-    expect(g.every((c) => isDwarf(c.cardId))).toBe(true);
+    expect(s.hand, 'nothing lands until you pick').toHaveLength(0);
+    const offers = s.discover!.map((o) => (typeof o === 'string' ? o : (o as { cardId: string }).cardId));
+    expect(offers).toHaveLength(3);
+    for (const id of offers) expect([isDwarf(id), CARD_INDEX[id]!.tier <= 4, !!CARD_INDEX[id]!.token], id).toEqual([true, true, false]);
+    // Gilded: two Discovers, one after the other. (Its Triple Reward in hand is not part of the Equipment.)
+    let g = act(equipped(true), { type: 'activateEquipment' });
+    for (let i = 0; i < 2; i++) {
+      expect(g.discover, `Discover ${i + 1}`).toBeTruthy();
+      g = act(g, { type: 'discover', index: 0 });
+    }
+    expect(g.discover ?? null).toBeNull();
+    expect(g.hand.filter((c) => isDwarf(c.cardId))).toHaveLength(2);
   });
 });
 

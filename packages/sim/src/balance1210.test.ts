@@ -41,7 +41,7 @@ describe('the card changes, as data', () => {
     expect(eff('dm_hungerling')).toMatchObject({ attack: 4, health: 4 });
     expect(def('dm_hungerling').goldenText).toContain('**+8/+8**');
     expect(eff('dw_coinfire')).toMatchObject({ attack: 2, health: 2, every: 6 }); // +3/+1 until 2026-12-23 (owner planner)
-    expect([def('dm_knocked').attack, def('dm_knocked').health]).toEqual([2, 1]);
+    expect([def('dm_knocked').attack, def('dm_knocked').health]).toEqual([2, 2]); // 2/2 again since owner planner 2026-12-23
     expect(eff('dw_kegheart')).toMatchObject({ attack: 6, health: 3 });
     expect(eff('dm_ruinouslord')).toMatchObject({ attack: 2, health: 2 });
     expect(eff('n2_wanderer')).toMatchObject({ per: 3, attack: 2, health: 2 });

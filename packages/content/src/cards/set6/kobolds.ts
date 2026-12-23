@@ -55,7 +55,7 @@ export const SEASON1_KOBOLDS_NEW: readonly CardDef[] = [
     name: 'Harry',
     tribe: 'kobold',
     tier: 2,
-    attack: 3,
+    attack: 4, // owner planner 2026-12-23 (was 3)
     health: 1,
     keywords: ['DS', 'R'],
     effects: [{ on: 'onDeath', do: 'deathrattlePlayRubiesRandomFriendly', params: { count: 1 } }],

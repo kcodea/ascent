@@ -699,18 +699,18 @@ export const GOLD_GIFTER: EquipmentDefinition = {
  * that body's own gilding, so `gildedParams` restates the plain count (the Magnifying Glass / Revelmaker convention).
  */
 
-/** ENLISTMENT: Recruiter's Equipment. A random Dwarf from the run's pool at or below your Shop Tier (Dwarf King
- *  Brill's grant, the game's one "get a random Dwarf"). Gilded: two. */
+/** ENLISTMENT: Recruiter's Equipment. Discover a Dwarf at or below your Shop Tier (owner planner 2026-12-23; it was a random
+ *  Dwarf). The Call of the Wild shape. Gilded: two Discovers. */
 export const ENLISTMENT: EquipmentDefinition = {
   id: 'enlistment',
   name: 'Enlistment',
-  text: 'Get a random **Dwarf**.',
-  goldenText: 'Get **2** random **Dwarves**.',
+  text: '**Discover** a **Dwarf**.',
+  goldenText: '**Discover 2 Dwarves**.',
   baseCost: 2,
   targetMode: 'none',
-  effectId: 'goldSpentGrantTribeMinion',
-  params: { tribe: 'dwarf', count: 1 },
-  gildedParams: { tribe: 'dwarf', count: 1 },
+  effectId: 'battlecryDiscoverMinion',
+  params: { tribe: 'dwarf' },
+  gildedParams: { tribe: 'dwarf', count: 2 },
 };
 
 /** CHISEL: Jeweler's Equipment. Four plain Rubies at the run's live Ruby strength (`getRubies`). Gilded: eight. */
@@ -869,7 +869,7 @@ export const SUMMONS: EquipmentDefinition = {
   name: 'Summons',
   text: 'Get a random **Demon**.',
   goldenText: 'Get **2** random **Demons**.',
-  baseCost: 2,
+  baseCost: 1, // owner planner 2026-12-23 (was 2)
   targetMode: 'none',
   effectId: 'battlecryGainRandomMinion',
   params: { tribe: 'demon', count: 1 },
@@ -952,7 +952,7 @@ export const CULLING_KNIFE_S6: EquipmentDefinition = {
   name: 'Culling Knife',
   text: 'Destroy a friendly non-**Beast** and give its stats to your left-most **Beast**.',
   goldenText: 'Destroy a friendly non-**Beast** and give **double** its stats to your left-most **Beast**.',
-  baseCost: 3,
+  baseCost: 2, // owner planner 2026-12-23 (was 3)
   targetMode: 'friendly',
   targetNotTribe: 'beast',
   aimPrompt: ['Select a non-Beast to destroy'],

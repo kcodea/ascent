@@ -2063,12 +2063,14 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  (`on: 'passive'`, never on the bus): the attack resolver calls it the moment an enemy swing is aimed at THIS body
    *  (not a Decoy's follow-up, not a swing an older Decoy already took), BEFORE it looks for a Decoy, so the Imp steps
    *  in front of that very swing (R-DECOY-01: if the swing kills it, the attacker then hits Isaac too). Combat only:
-   *  nothing attacks in the Shop. Gilded summons two; the second waits for the next swing at this side. */
+   *  nothing attacks in the Shop. Gilded summons two; the second waits for the next swing at this side. `fixed` +
+   *  `goldenTokens` (Two-Tusk, owner planner 2026-12-23) keep the count and Gild the summon instead. */
   whenAttackedSummonDecoy: (ctx, self, params) => {
     if (self.dead || self.health <= 0) return;
     const token = ctx.getCard(str(params.tokenId) || 'impscrap');
     if (!token) return;
-    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.summon(self.side, token, self.uid, ['DY'], false, false);
+    const golden = !!params.goldenTokens && self.golden;
+    for (let i = 0; i < num(params.count, 1) * (params.fixed ? 1 : mul(self)); i++) ctx.summon(self.side, token, self.uid, ['DY'], golden, false);
   },
   /** Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
    *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the

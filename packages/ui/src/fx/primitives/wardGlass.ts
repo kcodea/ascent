@@ -7,7 +7,7 @@ import { ART_CARD_W, FLOATS_PER_VERTEX, GlassBuffer, MAX_QUADS, SHELL_H, SHELL_W
 import { WARD_BURST_MS, wardEndMs, wardHitMs } from '../wardClock';
 import { takeWardShot, type StagedShot, type WardShot } from '../wardShots';
 import { unitElement } from '../reactTargets';
-import { claimPop, releasePop } from './react';
+import { Nudge } from './nudge';
 import { pixiFx } from '../../pixiFx';
 import { stageScale } from '../../stage';
 
@@ -317,29 +317,6 @@ export function shoveFrames(dx: number, dy: number, card: number, power: number)
     const { x, y, deg } = shoveAt(u * SHOVE_MS, dx, dy, power);
     return { offset: u, transform: `translate(${(x * k * settle).toFixed(2)}px, ${(y * k * settle).toFixed(2)}px) rotate(${(deg * settle).toFixed(2)}deg)` };
   });
-}
-
-/** One additive, transform-only animation on a real element, on the effect's clock. */
-class Nudge {
-  private anim: Animation | null;
-  constructor(private el: HTMLElement | null, frames: Keyframe[], private readonly ms: number, private readonly from: number, private readonly pop: boolean) {
-    if (el && pop) claimPop(el);
-    this.anim = el ? el.animate(frames, { duration: ms, fill: 'none', composite: 'add' }) : null;
-    this.anim?.pause();
-  }
-
-  at(t: number): void {
-    if (!this.anim) return;
-    if (t - this.from >= this.ms) this.stop();
-    else this.anim.currentTime = Math.max(0, t - this.from);
-  }
-
-  stop(): void {
-    this.anim?.cancel();
-    this.anim = null;
-    if (this.el && this.pop) releasePop(this.el);
-    this.el = null;
-  }
 }
 
 class WardGlassInstance implements FxInstance<WardGlassParams> {

@@ -392,9 +392,9 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-WARD-GIVEN-01',
     title: 'A Ward given by another minion travels from the giver, and the Ward appears when it lands',
     statement:
-      'When a minion gives Ward to others and has its own "On Ward given" effect (the Echo of Lastlight), the effect flies from '
+      'When a minion gives Ward to others (the Echo of Lastlight is one), two motes of light (R-FX-WARD-SNAP-01) fly from '
       + 'the giver to each minion that gains Ward, aimed at where that minion ends up, and each Ward appears, with its sound, '
-      + 'only when the effect lands. This holds whether the Echo fires on death or is forced (Spots at Start of Combat). '
+      + 'only when they land. This holds whether the Echo fires on death or is forced (Spots at Start of Combat). '
       + 'When the Echo fires more than once (Sylus), each fire plays in turn: effect then Wards, then effect then Wards, '
       + 'never every Ward at once.',
     domain: 'ordering',
@@ -412,9 +412,9 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-WARD-GAIN-EVERY-01',
     title: 'Every Ward gained plays the Ward-gained effect, on every minion that gains it',
     statement:
-      'The Ward-gained effect (the blast of Oathshield Orin) plays on each minion at the moment its Ward appears, whatever gave '
+      'The Ward-gained effect (R-FX-WARD-SNAP-01) plays on each minion at the moment its Ward appears, whatever gave '
       + 'it: a Ward-gain of its own, an Echo, a Start of Combat grant, or another minion. One effect per minion, never one '
-      + 'for the whole group.',
+      + 'for the whole group. Several at once start one after another, 85 ms apart at 1x.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -440,6 +440,31 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour: 'Fixed 2026-12-09. Before, the Ward gain and the hit that spent it were one beat, so the frame drew the Ward already gone.',
     example: 'Rossler wears Charming. A foe swings at his minion. The foe rears back, a Ward forms on the minion, then the hit lands and the Ward breaks.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/wardGainThenBreak.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-FX-WARD-SNAP-01',
+    title: 'A Ward grows out of its minion with its ring, too big, then snaps down into place; a broken Ward bursts away from the blow',
+    statement:
+      'Gaining Ward is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
+      + 'big, ripples, hangs for a blink, then snaps down into place in about a twentieth of a second. The flash fades '
+      + 'out softly and one soft wave of light rolls off it. When another minion gives the Ward, two white hot motes leave the '
+      + 'giver, swing wide and meet in the receiver, shedding magic that drifts and dies behind them. Breaking a Ward: the '
+      + 'shield holds white for a blink where the blow landed, then its plates burst away from that point. A Resilient Ward does '
+      + 'the same in orange, and drops to a plain blue Ward on its first hit (R-RWARD-01). It is the same in the Shop, at '
+      + 'End of Turn and in combat, on both sides of the table. Gaining Ward never pushes a minion, moves the target or '
+      + 'shakes the table. The minion wears its own standing Ward from the moment the shield snaps down. If the Ward '
+      + 'breaks, the minion falls or the fight is skipped part way, the effect and the rest of its sound stop and nothing is left behind.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, Ward concept page, concept A "Twin Shot, one big move"', quote: 'That ward animation looks great' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'i dont want minions being pushed around from application, dial that down and dial up the loss of ward slightly' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'the glare on the minion needs an eased fade though cause its jarring when it goes away' },
+      { kind: 'code', ref: 'packages/ui/src/fx/wardSnapClock.ts; packages/ui/src/fx/wardSnapDraw.ts; packages/ui/src/fx/primitives/wardSnap.ts; packages/ui/src/fx/wardSnapLive.ts; packages/ui/src/fx/wardMix.ts' },
+    ],
+    contentIds: ['n2_lastlight'],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/ward-twin-shot). The sounds are the page\x27s default mix, which the owner did not name; WARD_MIX in wardMix.ts swaps in the other one.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-FX-EPIC-FIRE-01',
@@ -1824,6 +1849,28 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardFollow.test.ts', 'packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
+    id: 'R-FX-COALESCE-01',
+    title: 'A generated card forms in 282 ms: dust lands on its own outline, the outline lights, the card fades up, and it always ends visible',
+    statement:
+      'Every card that appears from nowhere plays the one coalesce (plateCoalesce): dust curls in and lands on the outline of '
+      + 'that card, the outline tightens and lights, and the card fades up inside it, 282 ms from start to finish and silent. '
+      + 'The outline is the one the card wears: the plate in the hand (and in the foe\'s face-down hand), and in the Shop and on '
+      + 'the board the oval, the Taunt shield, the spell arch or the Whisper arch. Gold for a Gilded card and a Triple Reward, '
+      + 'blue otherwise. It moves with its card. Whatever waits for an arrival waits for this length. However it ends (it '
+      + 'finishes, the card is sold, played or picked up, the screen closes, the tab is hidden, frames stop), the card is left '
+      + 'visible; with reduced motion the card simply appears.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'build a concept for replacing our coalesce effect that plays when cards are added to hand etc. it is a heavy effect and i want a cleaner rebuild of it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22 (the pick, from the concept page)', quote: "build the today's lighter animation but make it at the quicker pace" },
+      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts; callers: Recruit.tsx (hand arrivals, End of Turn and combat grants, Start of Turn arrivals, lassoed cards), OpponentHand.tsx, versus/passLob.ts, versus/useSeatDrag.tsx; useCombatReplay.ts (the result waits plateCoalesceMs)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/coalesce-lighter). Before, the effect took 512 ms, used the hand plate\'s wireframe on every card (squashed onto a square in the Shop), and a fight\'s result waited only 368 ms of it.',
+    example: 'Discover a minion: it is in your hand and readable 282 ms later, about half the old wait. A Taunt minion that arrives in the Shop at Start of Turn forms out of its shield, not out of a plate.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
     id: 'R-FX-HYDRA-BREATH-01',
     title: 'Hydraskus breathes through his feast: one soft aura under him for the whole run of bites, and nothing of his on the Demons that eat',
     statement:
@@ -1849,5 +1896,38 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Gilded, two of him, none without him), that every Demon fed on his beat is named so its gain plays no buff effect of his, and that the meals of a mid-Shop feast '
       + 'name him while no other Consume does, and that the Shop\'s per-action buff wave leaves out exactly those meals (matched by eater and gain, since the capture can name Roomworks as the giver of his own meal). The picture and its timing against the concept were checked on real headless frames, not by a test.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/hydraBreath/hydraBreath.test.ts', 'packages/sim/src/hydraskusFeastMark.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-FX-RED-RAKE-01',
+    title: 'Damage to your own minions plays Red Rake: one cast from its source, every minion cut on its own beat, one set of sounds',
+    statement:
+      'When something damages minions on its own side and has no effect of its own for it, it plays Red Rake. The source flares red for 140 ms, then throws a thin red streak '
+      + 'to each minion it damages; the streaks are timed to arrive together, nearest first, 18 ms apart. On each minion a red blade slices in across the card on a diagonal '
+      + 'for about 125 ms, and as it finishes the hit lands: that minion\'s Health drops on that beat (not before), the card is knocked back along the cut and flushes red, '
+      + 'and a burst of soft red light, thin sparks along the cut, a few motes and two faint rings leave it. Everything is gone within about a second. '
+      + 'The source is a point: a minion, a rune\'s badge or the pointer, so a rune, a spell or a hero power can play it too. A minion that cuts itself has no streak. '
+      + 'One cast has ONE set of sounds however many minions it cuts (a quiet whoosh as the source flares, one slice just before the first hit, one axe thud on it). '
+      + 'A source that fires more than once (a Gilded one) is one cast per fire, each on its own beat. Casts play over one another and over other effects, never queued, '
+      + 'and a fight is not made longer to fit them beyond the one hit beat. It looks the same on both sides, follows its cards when the row moves, never darkens the board '
+      + 'and never covers a stat badge. No minions damaged means nothing plays. A hit a Ward takes is the Ward\'s own break, not a cut. '
+      + 'A card that has its own effect for this (Fel Spikes, Gasket, Spinetail) keeps it and never plays Red Rake as well.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, asking for the shared effect on the concept page', quote: 'for like runes and other things that deal damage to your minions' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, same page', quote: 'built to come from a source like a rune or a mouse pointer' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, approving variation D on the concept page', quote: 'Red Rake: Savage' },
+      { kind: 'code', ref: 'packages/ui/src/redRake/* (rakeTiming, rakePaint, rakeFx, rakeCasts); packages/ui/src/useCombatReplay.ts rakeBeat (combat); packages/ui/src/Recruit.tsx replayBuffFxEvents (Shop); packages/ui/src/sfx.ts redRake' },
+    ],
+    contentIds: ['b4_hawg', 'b4_eatah'],
+    currentBehaviour:
+      'From 2026-12-22 (feat/red-rake-self-damage-fx). PARTIAL. Bound today: Hawg (cuts itself) and Eatah (cuts your Beasts), both in a set that is not live; no rune, spell '
+      + 'or hero power damages your own minions yet. It plays in the Shop and in fights. END OF TURN IS NOT WIRED: a hit that is healed in the same step leaves no End of Turn '
+      + 'consequence today, so a source set off at End of Turn shows nothing (as before this change). The tests pin the clock (arrivals 18 ms apart nearest first, the hit 125 ms '
+      + 'after the blade arrives, gone within about a second, a self-cut with no streak, nothing for no targets), one set of three sounds per cast and where each is heard, '
+      + 'one cast per source per fire over the real fight log (plain, Gilded, a Warded minion left out), that the listed cards have no second hit effect bound, and the Shop\'s '
+      + 'grouping of hit records. The picture against the concept, the card\'s knock back and the badge cut-outs were checked on real headless frames, not by a test. '
+      + 'The sounds were placed by the concept\'s numbers and were not listened to.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/redRake/redRake.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
 ];

@@ -8,13 +8,16 @@ import { defArrivalMs } from './defArrival';
 import { getDef } from './fxDefs';
 import { canPlayDefs, playDef } from './playDef';
 import { holdWard, WARD_HOLD_MAX_MS } from './wardHold';
+import { WARD_GATHER_MS, WARD_SEAT_MS, WARD_STAGGER_MS } from './wardSnapClock';
+import { wardInFlight, wardLands, wardLeaves, wardSounding } from './wardSnapLive';
+import { pixiFx } from '../pixiFx';
 import { toScreen } from '../stage';
 import { sfx } from '../sfx';
 
 /**
  * "ON WARD GIVEN" in combat (R-FX-WARD-GIVEN-01): an Echo that gives Ward (Lastlight) launches its bound effect from
- * the GIVER'S SLOT, and each Ward dome appears when that effect lands, together with the Ward-gained effect
- * (Oathshield Orin's `ward-gain-blast`, the `shieldGain` binding) and the Ward sound (R-FX-WARD-GAIN-EVERY-01).
+ * the GIVER'S SLOT, and each Ward forms when that effect lands: the Ward-gained effect (`ward-gain-snap`, the `shieldGain`
+ * binding, R-FX-WARD-GAIN-EVERY-01) builds the shell, brings its sound, and hands over to the card's own Ward.
  *
  *  - A DEATH-fired Echo launches from the replay's death handling (both the in-place death and the dying attacker
  *    pulled home) a breath after its skull, never from the beat start: at beat start a dying attacker is still
@@ -26,21 +29,44 @@ import { sfx } from '../sfx';
  *    the death's beat, so they are split by the giver's per-fire Ward count.
  */
 
-/** Delay (ms at 1x) from the Echo skull to the launch, matching Fel Spikes' Echo volley. */
-export const WARD_GIVEN_LAUNCH_DELAY_MS = 400;
-/** Pause (ms at 1x) after one fire's Wards land before the next fire's effect launches. */
-export const WARD_GIVEN_FIRE_GAP_MS = 220;
+/** From the Echo skull to the effect (ms at 1x). Its light gathers in the giver first, so the shots themselves leave 400 ms
+ *  after the skull, matching Fel Spikes' Echo volley. */
+export const WARD_GIVEN_LAUNCH_DELAY_MS = 400 - WARD_GATHER_MS;
+/** Pause (ms at 1x) after one fire's Wards arrive before the next fire's effect starts: its shots leave as those Wards seat. */
+export const WARD_GIVEN_FIRE_GAP_MS = WARD_SEAT_MS - WARD_GATHER_MS;
 
 /** A Ward travelled to by its giver: bound, and the giver is a known body (dying, or alive for a forced Echo). */
 export function isTravelledWard(w: WardGiven): boolean {
   return w.source !== null && !!bindingFor(w.cardId, 'wardGiven');
 }
 
-/** The Ward-gained effect on `target`, as its dome appears. */
-export function playWardGained(target: string, srcCard: string | null, index = 0): void {
+/** The rate for an effect whose waits run on `speed`: a Skip's turbo races the effects' own clock, and `speed` has it in. */
+export const fxSpeed = (speed: number): number => Math.max(0.05, speed > 0 ? speed : 1) / (pixiFx.getTimeScale() || 1);
+
+/** Does this effect build the shell itself (`wardSnap`)? Then the card's own Ward waits for it to seat. */
+const buildsShell = (defId: string): boolean => getDef(defId)?.layers.some((l) => (l as { primitive?: string }).primitive === 'wardSnap') ?? false;
+
+/**
+ * THE WARD-GAINED EFFECT on `target`, in every phase, with its sound. The card's own Ward stays hidden until the effect
+ * seats it. `index`: which of a group this is (they start one after another). False when nothing played: the Ward is
+ * simply there, and stands down without a word when the Ward is still on its way (its own landing calls this).
+ */
+export function playWardGained(target: string, srcCard: string | null, o: { index?: number; speed?: number; given?: boolean; sound?: boolean } = {}): boolean {
+  if (wardInFlight(target)) return false;
   const b = bindingFor(srcCard, 'shieldGain');
-  const a = b ? anchorsForUnits(null, target) : null;
-  if (b && a) playDef(b.def, a, { uids: { source: null, target }, index, gain: b.gain });
+  const el = typeof document === 'undefined' ? null : document.querySelector(unitSelector(target));
+  const falling = !!el && el.classList.contains('dying') && !el.classList.contains('rising');
+  const a = b && !falling ? anchorsForUnits(null, target) : null;
+  const speed = o.speed && o.speed > 0 ? o.speed : 1;
+  const wait = (o.index ?? 0) * WARD_STAGGER_MS;
+  const shell = !!b && !!a && buildsShell(b.def);
+  if (shell) holdWard(target, (wait + WARD_SEAT_MS) / speed + 300); // the effect releases it on time; this is the safety net
+  // It rides its card: a row still closing up, or an attacker drawn back in its wind-up.
+  const stop = b && a ? playDef(b.def, a, { uids: { source: null, target }, index: o.index ?? 0, gain: b.gain, speed: fxSpeed(speed), ...(shell ? { trackUnits: true } : {}) }) : null;
+  if (!stop || !shell) holdWard(target, 0);
+  if (!stop) return false;
+  if (o.sound !== false) wardSounding(target, sfx.wardGain({ given: o.given, resilient: el?.querySelector('.rwcard') != null || el?.classList.contains('rwcard'), speed, delay: wait }));
+  return true;
 }
 
 /**
@@ -99,37 +125,34 @@ function playFires(sourceUid: string, slot: Slot | null, groups: WardGiven[][], 
   const cardId = groups[0]?.[0]?.cardId ?? null;
   const b = bindingFor(cardId, 'wardGiven');
   const arrive = b ? defArrivalMs(getDef(b.def)) : 0;
-  const step = arrive + WARD_GIVEN_FIRE_GAP_MS;
+  const step = arrive + (Math.max(1, ...groups.map((g) => g.length)) - 1) * WARD_STAGGER_MS + WARD_GIVEN_FIRE_GAP_MS;
   groups.forEach((group, g) => {
     const launchAt = firstDelayMs + g * step;
-    for (const w of group) holdWard(w.target, (launchAt + arrive) / s + 50); // safety net; `land` releases it on time
-    register(window.setTimeout(() => {
-      let rang = false;
-      const source = slot
-        ? { left: slot.cx - slot.w / 2, top: slot.cy - slot.h / 2, width: slot.w, height: slot.h }
-        : document.querySelector(unitSelector(sourceUid))?.getBoundingClientRect() ?? null;
-      const giverEl = document.querySelector(unitSelector(sourceUid));
-      group.forEach((w, k) => {
-        const land = (): void => {
-          holdWard(w.target, 0);
-          if (!rang) { rang = true; sfx.shield(); } // one Ward sound per fire
-          playWardGained(w.target, w.cardId, k);
-        };
+    group.forEach((w, k) => {
+      const at = launchAt + k * WARD_STAGGER_MS;
+      holdWard(w.target, (at + arrive) / s + 50); // safety net; the landing takes over on time
+      const flight = wardLeaves(w.target, (at + arrive) / s);
+      const land = (): void => { if (wardLands(w.target, flight)) playWardGained(w.target, w.cardId, { given: true, speed: s }); };
+      register(window.setTimeout(() => {
+        const source = slot
+          ? { left: slot.cx - slot.w / 2, top: slot.cy - slot.h / 2, width: slot.w, height: slot.h }
+          : document.querySelector(unitSelector(sourceUid))?.getBoundingClientRect() ?? null;
         const tEl = document.querySelector(unitSelector(w.target));
         let target: { left: number; top: number; width: number; height: number } | null = null;
         if (tEl) {
           const r = tEl.getBoundingClientRect();
           // Aim where the target ENDS UP, not where it is mid-glide into the giver's gap.
-          target = { left: r.left + settledShiftX(giverEl, tEl), top: r.top, width: r.width, height: r.height };
+          target = { left: r.left + settledShiftX(document.querySelector(unitSelector(sourceUid)), tEl), top: r.top, width: r.width, height: r.height };
         }
         const anchors = b && source && target
           ? combatAnchorsFromRects({ source, target, row: null, viewport: { w: window.innerWidth, h: window.innerHeight } })
           : null;
         if (!b || !anchors) { land(); return; }
-        playDef(b.def, anchors, { uids: { source: sourceUid, target: w.target }, index: k, gain: b.gain });
+        playDef(b.def, anchors, { uids: { source: sourceUid, target: w.target }, index: 0, gain: b.gain, speed: fxSpeed(s) });
+        if (arrive > 0) sfx.wardWhoosh(s, WARD_GATHER_MS);
         if (arrive <= 0) land(); else register(window.setTimeout(land, arrive / s));
-      });
-    }, launchAt / s));
+      }, at / s));
+    });
   });
 }
 
@@ -146,8 +169,18 @@ export function startTravelledWards(
 ): void {
   if (!canPlayDefs()) return;
   const forced = new Map<string, WardGiven[]>();
-  for (const w of wardsGivenIn(moment, events, cardIds)) {
-    if (!isTravelledWard(w)) continue;
+  const given = wardsGivenIn(moment, events, cardIds).filter(isTravelledWard);
+  // Every other Ward gained in this beat forms where it is: hidden from this first frame, or it would show whole and then
+  // build itself. The effect (`playWardGained`, off the beat's own cues) takes the hold over.
+  let k = 0;
+  for (let i = moment.start; i < moment.end; i++) {
+    const e = events[i];
+    if (e?.type !== 'shieldUp' || given.some((w) => w.target === e.target)) continue;
+    const b = bindingFor(typeof e.srcCard === 'string' ? e.srcCard : null, 'shieldGain');
+    if (b && buildsShell(b.def)) holdWard(e.target, (k * WARD_STAGGER_MS + WARD_SEAT_MS) / (speed > 0 ? speed : 1) + 300);
+    k++;
+  }
+  for (const w of given) {
     if (w.forced) forced.set(w.source!, [...(forced.get(w.source!) ?? []), w]);
     else holdWard(w.target, WARD_HOLD_MAX_MS);
   }

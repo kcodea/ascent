@@ -24,7 +24,7 @@ import { FLOATS_PER_VERTEX, LandHoQuads } from './landHoDraw';
 import { lockInPalette, writeLockIn, type LockInShot } from './lockInDraw';
 import { LOCK_IN_END_MS, LOCK_MS, SLAP_MS, liftFor, lockInPose, partAngles, partOut } from './lockInPose';
 import { fireStatMilestone } from './statMilestone';
-import { groundMedallions } from './milestoneCoin';
+import { groundMedallions, launchAll } from './milestoneCoin';
 import { stepHolds } from './statHold';
 
 const rect = { left: 100, top: 100, width: 60, height: 60, right: 160, bottom: 160, x: 100, y: 100, toJSON: () => ({}) } as DOMRect;
@@ -36,8 +36,10 @@ function badgeOn(card?: HTMLElement): HTMLElement {
   b.appendChild(Object.assign(document.createElement('span'), { className: 'value', textContent: '150' }));
   return b;
 }
-const fly = (badge: HTMLElement, over: Partial<Parameters<typeof fireStatMilestone>[0]> = {}): void =>
+const fly = (badge: HTMLElement, over: Partial<Parameters<typeof fireStatMilestone>[0]> = {}): void => {
   fireStatMilestone({ cardId: null, stat: 'attack', badge, tier: 3, from: 2, fromText: '149', speed: 1, ...over });
+  launchAll(); // the end of the step
+};
 const run = (ms: number): void => { for (let t = 0; t < ms && h.tick; t += 8) h.tick(8); };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -278,5 +280,28 @@ describe('what it must not cost', () => {
     }
     expect(css).toMatch(/\.mscoin-shade \{[^}]*will-change: transform, opacity/);
     expect(readFileSync('packages/ui/src/bootWarm.ts', 'utf8')).toMatch(/warmMedallion\(\)/);
+  });
+});
+
+describe('several coins on one step (R-PERF-COIN-BATCH-01)', () => {
+  it('every card is measured before the first coin is built', () => {
+    const log: string[] = [];
+    const cards = [0, 1, 2].map(() => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const badge = document.createElement('span');
+      badge.className = 'badge atk';
+      badge.getBoundingClientRect = () => { log.push('read'); return { left: 0, top: 0, width: 60, height: 60 } as DOMRect; };
+      card.appendChild(badge);
+      document.body.appendChild(card);
+      return badge;
+    });
+    const set = Element.prototype.setAttribute;
+    vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, k: string, v: string) { if (k === 'data-ms-fly') log.push('build'); set.call(this, k, v); });
+    for (const badge of cards) fireStatMilestone({ cardId: null, stat: 'attack', badge, tier: 3, from: 2, fromText: '149', speed: 1 });
+    expect(log).toEqual([]);
+    launchAll();
+    expect(log.filter((x) => x === 'build').length).toBe(3);
+    expect(log.lastIndexOf('read')).toBeLessThan(log.indexOf('build'));
   });
 });

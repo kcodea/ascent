@@ -66,6 +66,7 @@ export async function launch({ cdpPort = 9552, width = 1920, height = 1080, dpr 
   };
   const waitFor = async (expression, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(expression).catch(() => false)) return true; await sleep(200); } return false; };
   await send('Page.enable'); await send('Runtime.enable'); await send('Performance.enable', { timeDomain: 'timeTicks' });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('ascent.introSeen.v1', '1'); } catch {}` }); // no intro film over the run (R-INTRO-FILM-01)
   // Nothing leaves the machine.
   await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
   on('Fetch.requestPaused', (p) => {

@@ -56,7 +56,7 @@ export interface ClipLru<B> {
   evictions(): number;
 }
 
-export function createClipLru<B>(map: Map<string, B>, opts: ClipLruOptions<B>): ClipLru<B> {
+export function createClipLru<B>(map: { set(name: string, buf: B): unknown; delete(name: string): boolean }, opts: ClipLruOptions<B>): ClipLru<B> {
   const held = new Map<string, number>(); // on-demand name -> bytes; insertion order = least recently used first
   const playing = new Map<string, number>();
   let total = 0;

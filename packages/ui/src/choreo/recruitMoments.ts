@@ -172,7 +172,7 @@ export function chooseOneMoment(uid: string, cardId: string): RecruitMoment {
 /**
  * A `shieldGain` moment — a minion that GAINED Ward (`'DS'`) in the shop. Same shape as `selfBuffMoment`: the
  * recipient IS the source, keyed by its own card so a per-card override could apply, else the kind default
- * (`ward-gain-blast`). Emitted from `Recruit.tsx`'s keyword board-diff (a unit already in play that newly has
+ * (`ward-gain-snap`). Emitted from `Recruit.tsx`'s keyword board-diff (a unit already in play that newly has
  * Ward), the recruit-phase twin of combat's `shieldGain` moment — the same binding fires in both phases.
  */
 export function shieldGainMoment(uid: string, cardId: string): RecruitMoment {

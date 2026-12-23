@@ -36,6 +36,7 @@ import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
+import { createPackedClips, createPlainClips } from './audio/packedClips';
 import { crumb, crumbOnce, registerCrashProbe } from './crashLog';
 import { createPickPressLatch } from './pickPressLatch';
 import { SCENES } from './audio/scenes';
@@ -49,6 +50,7 @@ import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
+import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } from './fx/wardMix';
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
@@ -57,6 +59,7 @@ import { fightStirMix } from './shopStirFight/fightMix';
 import { HORNS_AGAIN, HORNS_FULL, pileLevel, type HornsCue } from './rachelHorns/hornsMix';
 import { TRIBE_MIX, tribeLevel } from './tribeBuff/tribeMix';
 import type { TribeLook } from './tribeBuff/tribeTiming';
+import { RAKE_CLIPS, type RakeCue } from './redRake/rakeTiming';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
   duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
@@ -161,6 +164,10 @@ let lastRubyPower = 0;
 let lastRubyWhoosh = 0;
 let lastRubyStrike = 0;
 let lastShieldBreak = 0;
+let wardGroupAt = -Infinity;
+let wardGroupN = 0;
+let wardWhooshAt = -Infinity;
+let wardWhooshN = 0;
 /** Timestamps (ms) of the last reborn shatter / summon sounds — dedupe simultaneous reborns on a beat. */
 let lastRebornShatter = 0;
 let lastRebornSummon = 0;
@@ -495,7 +502,8 @@ const SAMPLE_URLS = {
   ...import.meta.glob('./audio/fx/*.mp3', { eager: true, query: '?url', import: 'default' }), // `sound` primitive imports → `fx/<slug>`
   ...import.meta.glob('./audio/fx/*.wav', { eager: true, query: '?url', import: 'default' }),
 } as Record<string, string>;
-const buffers = new Map<string, AudioBuffer>();
+/** The decoded clips. A phone keeps them at 16 bits and builds the float buffer on play (R-PHONE-AUDIO-PACKED-01). */
+const buffers = LITE_ART ? createPackedClips((c, n, rate) => ctx!.createBuffer(c, n, rate)) : createPlainClips();
 /** Plays that found their clip decoded vs missed it (audio/phoneAudio.ts `createPlayStats`). */
 const playStats = createPlayStats();
 /** A play asked for a clip that is not decoded yet: count the miss (only for a clip the bank has: a card with no
@@ -660,9 +668,7 @@ if (typeof window !== 'undefined') {
   (window as unknown as { __ascentSfx?: () => unknown }).__ascentSfx = () => ({ ...playStats.stats, decodedMB: decodedAudioMB(), clips: buffers.size, rate: ctx?.sampleRate ?? 0, lruMB: clipLru.bytes() / 1048576, lruClips: clipLru.size(), evictions: clipLru.evictions(), bankReadyMs });
 }
 export function decodedAudioMB(): number {
-  let b = 0;
-  for (const buf of buffers.values()) b += audioBufferBytes(buf);
-  return b / 1048576;
+  return buffers.bytes() / 1048576;
 }
 /** The top-level clips + the hero-select ceremony. Exported for its test. */
 export const isCoreSample = (name: string): boolean => !name.includes('/') || name.startsWith('ceremony/');
@@ -791,6 +797,24 @@ function playSample(name: string, category: string, delay = 0, onNodes?: (nodes:
   src.addEventListener('ended', () => { try { src.disconnect(); g.disconnect(); } catch { /* already */ } }, { once: true });
   onNodes?.({ src, gain: g });
   return true;
+}
+/** Play one of the Ward mixes (`fx/wardMix.ts`), `delayMs` from now, on the effect's own `speed`. False when its clips are not
+ *  decoded yet. `queued` collects what has not sounded yet, so a Ward broken while it forms can drop the rest. */
+function playWardMix(mix: readonly WardCue[], category: string, level: number, speed: number, delayMs: number, queued?: Array<() => void>): boolean {
+  let any = false;
+  const s = speed > 0 ? speed : 1;
+  for (const c of mix) {
+    const start = (delayMs + c.at) / s - c.lead; // the picture runs on `speed`, a clip does not
+    const wait = Math.max(0, start) / 1000;
+    const late = Math.max(0, -start) / 1000;
+    any = playSample(c.clip, category, wait, ({ src, gain }) => {
+      src.playbackRate.value = c.rate;
+      gain.gain.value *= c.gain * level;
+      const at = src.context.currentTime + wait;
+      queued?.push(() => { if (src.context.currentTime < at) { try { src.stop(); } catch { /* already over */ } } });
+    }, late > 0 ? { offset: late * c.rate, duration: 60 } : undefined) || any;
+  }
+  return any;
 }
 /** The chat pop's pitch shifts, in semitones (subtle: a few steps either side of the clip's own pitch). */
 const CHAT_POP_SEMITONES = [-3, -2, -1, 0, 1, 2, 3] as const;
@@ -1983,6 +2007,7 @@ let rachelHornsHeard: number[] = [];
 let shopStirHeard: number[] = [];
 /** When each tribe buff was heard (performance.now), newest last (R-TRIBE-BUFF-01). */
 let tribeBuffsHeard: number[] = [];
+let redRakesHeard: number[] = [];
 /** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. At the level of the game's
  *  other special effects, about -26 dB (owner 2026-12-19: "in line with some of the sound effects that exist already today"). */
 const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.134, 1.1], [115, 0.223, 0.9]] as const } as const;
@@ -2204,7 +2229,7 @@ export const sfx = {
     lastThaneClangAt = now;
     const vol = again ? 0.7 : 1, voices: FxSoundHandle[] = [];
     const cue = (at: number, clip: string, gain: number, from: number, sec: number, fadeInMs: number): void => {
-      const len = buffers.get(clip)?.duration ?? 0;
+      const len = buffers.seconds(clip);
       const v = playFxSound(clip, { gain: gain * vol, delayMs: Math.max(0, at) / speed, startOffsetMs: from * 1000, endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeInMs, fadeOutMs: Math.min(250, sec * 400) });
       if (v) voices.push(v);
     };
@@ -2270,7 +2295,7 @@ export const sfx = {
     if (level <= 0) return null;
     rachelHornsHeard = [...rachelHornsHeard.filter((t) => now - t < 1000), now];
     const voices = (again ? HORNS_AGAIN : HORNS_FULL).flatMap(([at, clip, gain, rate, from, sec]: HornsCue) => {
-      const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
+      const len = buffers.seconds(clip), tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
       return playFxSound(clip, { gain: gain * level, rate, delayMs: at / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
@@ -2283,7 +2308,7 @@ export const sfx = {
     if (level <= 0) return null;
     shopStirHeard = [...shopStirHeard.filter((t) => now - t < 1000), now];
     const voices = cues.flatMap(([at, clip, gain, rate, from, sec]) => {
-      const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
+      const len = buffers.seconds(clip), tail = sec > 0 ? { endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
       return playFxSound(clip, { gain: gain * level, rate, delayMs: Math.max(0, at) / speed, startOffsetMs: from * 1000, ...tail }) ?? [];
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
@@ -2296,9 +2321,20 @@ export const sfx = {
     if (level <= 0) return null;
     tribeBuffsHeard = [...tribeBuffsHeard.filter((t) => now - t < 1000), now];
     const voices = TRIBE_MIX[look].flatMap(([from, at, clip, gain, rate, into, sec]) => {
-      const len = buffers.get(clip)?.duration ?? 0, tail = sec > 0 ? { endOffsetMs: Math.max(0, len - into - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
+      const len = buffers.seconds(clip), tail = sec > 0 ? { endOffsetMs: Math.max(0, len - into - sec) * 1000, fadeOutMs: (sec / rate) * 400 } : {};
       return playFxSound(clip, { gain: gain * level, rate, delayMs: Math.max(0, at + (from === 'hit' ? hit : 0)) / speed, startOffsetMs: into * 1000, ...tail }) ?? [];
     });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** Boot: have Red Rake's three sounds decoded before the first cast. */
+  warmRedRake: (): void => { if (!LITE_ART) for (const c of RAKE_CLIPS) loadSample(c); },
+  /** RED RAKE (R-FX-RED-RAKE-01), "Slice and axe": ONE set of sounds for a whole cast, however many minions it damages
+   *  (`rakeCues`). Casts close together are softened and thinned (`pileLevel`), and two in the same moment are heard once. */
+  redRake: (cues: readonly RakeCue[], speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, level = pileLevel(redRakesHeard, now);
+    if (level <= 0) return null;
+    redRakesHeard = [...redRakesHeard.filter((t) => now - t < 1000), now];
+    const voices = cues.flatMap(([at, clip, gain, rate, from]) => playFxSound(clip, { gain: gain * level, rate, delayMs: at / speed, startOffsetMs: from * 1000, fadeInMs: from > 0 ? 15 : 0 }) ?? []);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },
@@ -2309,7 +2345,7 @@ export const sfx = {
     if (now - lastCaptainHornAt < 60) return null;
     lastCaptainHornAt = now;
     const voices = CAPTAIN_HORN_MIX.slice(0, heard ? 2 : 1).flatMap(([at, clip, gain, rate, sec]) => {
-      const tail = sec > 0 ? { endOffsetMs: Math.max(0, (buffers.get(clip)?.duration ?? 0) - sec * rate) * 1000, fadeOutMs: sec * 400 } : {};
+      const tail = sec > 0 ? { endOffsetMs: Math.max(0, (buffers.seconds(clip)) - sec * rate) * 1000, fadeOutMs: sec * 400 } : {};
       return playFxSound(clip, { gain, rate, delayMs: at / speed, ...tail }) ?? [];
     });
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
@@ -2402,7 +2438,7 @@ export const sfx = {
   // pulse. Silent (no fallback) if the hero has no clip.
   heroSelect: (heroId: string) => { playSample(`heroes/${heroId}`, 'heroLine'); },
   /** How long that line is (s), or null when the hero has none or it has not decoded yet. */
-  heroLineSeconds: (heroId: string): number | null => buffers.get(`heroes/${heroId}`)?.duration ?? null,
+  heroLineSeconds: (heroId: string): number | null => buffers.seconds(`heroes/${heroId}`) || null,
   // A HERO CEREMONY stinger (audio/ceremony/*). `vol` is the 🎭 tuner's per-sound slider — a literal multiplier
   // on top of the category gain, applied via the live gain node. Missing/undecoded clips stay silent (§15's
   // audio-never-blocks rule): the ceremony's timeline is visual-driven either way.
@@ -2786,6 +2822,37 @@ export const sfx = {
     if (playSample('divineshieldbreak', 'divineshieldbreak')) return;
     tone({ freq: 900, dur: 0.18, type: 'square', vol: 0.12, slideTo: 200, category: 'divineshieldbreak' });
   },
+  /** A WARD BURSTS (R-FX-WARD-SNAP-01): glass pops, layered. One per beat, however many burst on it. */
+  wardBreak: () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastShieldBreak < 60) return;
+    if (playWardMix(WARD_MIXES[WARD_MIX].break, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
+    else sfx.shieldBreak();
+  },
+  /** A Resilient Ward loses its orange layer: a lighter break. */
+  wardCrack: () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastShieldBreak < 60) return;
+    if (playWardMix(WARD_MIXES[WARD_MIX].crack, 'divineshieldbreak', 1, 1, 0)) lastShieldBreak = now;
+    else sfx.shieldBreak();
+  },
+  /** A WARD ARRIVES, on its effect's clock: the light lands, then the shield snaps down into place. A group rings once, or twice
+   *  when one minion gave them. Returns a stop for whatever has not sounded yet. */
+  wardGain: (o: { given?: boolean; resilient?: boolean; speed?: number; delay?: number } = {}): (() => void) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - wardGroupAt > WARD_GROUP_MS) { wardGroupAt = now; wardGroupN = 0; }
+    const level = wardGroupLevel(wardGroupN++, o.given === true);
+    const queued: Array<() => void> = [];
+    if (level > 0 && !playWardMix(WARD_MIXES[WARD_MIX].gain(o.given === true, o.resilient === true, level < 1), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
+    return () => { for (const stop of queued) stop(); };
+  },
+  /** The shots that carry a Ward leave their giver `delay` ms from now. */
+  wardWhoosh: (speed = 1, delay = 0) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - wardWhooshAt > WARD_GROUP_MS) { wardWhooshAt = now; wardWhooshN = 0; }
+    const level = wardGroupLevel(wardWhooshN++, true);
+    if (level > 0) playWardMix(WARD_MIXES[WARD_MIX].whoosh, 'shield', level, speed, delay);
+  },
   /**
    * A RUBY lands on a minion — one play per gem, so the ear carries the same count the eye does. A gilded
    * Frenzied Excavator is a cascade of 2-stacks (see docs/fx-vocabulary.md) and must SOUND like two per unit.
@@ -2907,7 +2974,7 @@ export const sfx = {
   turnCharge: (offsetSec = 0) => {
     stopTurnCharge(80); // never stack: quickly cut any build still ringing from a prior turn before the new one
     const at = Math.max(0, offsetSec);
-    const len = buffers.get('turncharge')?.duration ?? 0;
+    const len = buffers.seconds('turncharge');
     if (at > 0 && len > 0 && at >= len) return; // already past the end of the build: nothing left to play
     const slice = at > 0 && len > 0 ? { offset: at, duration: len - at } : undefined;
     if (playSample('turncharge', 'turncharge', 0, (n) => {
@@ -3306,7 +3373,7 @@ function reversedBuffer(a: AudioContext, name: string, buf: AudioBuffer): AudioB
 function playCut(cues: readonly CutCue[], lead: number, speed: number): SfxHandle | null {
   const voices: FxSoundHandle[] = [];
   for (const [at, clip, gain, rate, from, sec, fadeOutMs] of cues) {
-    const wait = at + lead, skip = from + (Math.max(0, -wait) / 1000) * rate, len = buffers.get(clip)?.duration ?? 0;
+    const wait = at + lead, skip = from + (Math.max(0, -wait) / 1000) * rate, len = buffers.seconds(clip);
     const v = playFxSound(clip, { gain, rate, delayMs: Math.max(0, wait) / speed, startOffsetMs: skip * 1000, endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeInMs: wait < 0 ? 15 : 0, fadeOutMs });
     if (v) voices.push(v);
   }

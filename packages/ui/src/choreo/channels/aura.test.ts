@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sfx } from '../../sfx';
-// The Ward-loss burst is the owner-authored `ward-lost-blast` def, fired through `playDef` (2026-09-09,
+// The Ward-loss burst is the owner-authored `ward-break-burst` def, fired through `playDef` (2026-09-09,
 // replacing the old `shatterAt('shield')` gold-shard burst; the sound is unchanged). Mock at the MODULE —
 // `playDef` is a bare function export — so these assertions check WHICH def fired and where, like impact.test.
 vi.mock('../../fx/playDef', () => ({ playDef: vi.fn(() => null) }));
@@ -27,7 +27,7 @@ describe('burstDeathAuras', () => {
   it('a Reborn unit comes apart in its slot + the rebornShatter sound', () => {
     stubCard('reborncard');
     const reborn = vi.spyOn(sfx, 'rebornShatter').mockImplementation(() => {});
-    const shieldSfx = vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
+    const shieldSfx = vi.spyOn(sfx, 'wardBreak').mockImplementation(() => {});
     burstDeathAuras('u1', RECT);
     expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: undefined, speed: 1, rest: { x: 200, y: 150 }, ahead: undefined });
     expect(reborn).toHaveBeenCalledTimes(1);
@@ -48,12 +48,12 @@ describe('burstDeathAuras', () => {
     expect(vi.mocked(breakRise).mock.calls[0]![2]).toMatchObject({ ahead: { returns: false, summons: true } });
   });
 
-  it('a Warded unit bursts ward-lost-blast at the rect + shieldBreak sound', () => {
+  it('a Warded unit bursts ward-break-burst at the rect + Ward-break sound', () => {
     stubCard('dscard');
-    const shieldSfx = vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
+    const shieldSfx = vi.spyOn(sfx, 'wardBreak').mockImplementation(() => {});
     const reborn = vi.spyOn(sfx, 'rebornShatter').mockImplementation(() => {});
     burstDeathAuras('u1', RECT);
-    expect(playDefMock).toHaveBeenCalledWith('ward-lost-blast', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u1' } });
+    expect(playDefMock).toHaveBeenCalledWith('ward-break-burst', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u1' } });
     expect(breakRise).not.toHaveBeenCalled();
     expect(shieldSfx).toHaveBeenCalledTimes(1);
     expect(reborn).not.toHaveBeenCalled();
@@ -61,10 +61,10 @@ describe('burstDeathAuras', () => {
 
   it('a unit carrying BOTH auras bursts each once — ward via the def, the body comes apart', () => {
     stubCard('dscard', 'reborncard');
-    vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
+    vi.spyOn(sfx, 'wardBreak').mockImplementation(() => {});
     vi.spyOn(sfx, 'rebornShatter').mockImplementation(() => {});
     burstDeathAuras('u1', RECT);
-    expect(playDefMock).toHaveBeenCalledWith('ward-lost-blast', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u1' } });
+    expect(playDefMock).toHaveBeenCalledWith('ward-break-burst', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u1' } });
     expect(playDefMock).toHaveBeenCalledTimes(1);
     expect(breakRise).toHaveBeenCalledWith('u1', UNIT, { tint: undefined, speed: 1, rest: { x: 200, y: 150 }, ahead: undefined });
     expect(breakRise).toHaveBeenCalledTimes(1);
@@ -84,15 +84,21 @@ describe('burstDeathAuras', () => {
 });
 
 describe('breakShieldAura', () => {
-  it('bursts ward-lost-blast at the given rect, carrying the losing unit uid + sound — no Pixi bubble needed', () => {
-    const s = vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
+  it('bursts ward-break-burst at the given rect, carrying the losing unit uid + sound — no Pixi bubble needed', () => {
+    const s = vi.spyOn(sfx, 'wardBreak').mockImplementation(() => {});
     breakShieldAura({ cx: 200, cy: 150, w: 80, h: 100 }, 'u7');
-    expect(playDefMock).toHaveBeenCalledWith('ward-lost-blast', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u7' } });
+    expect(playDefMock).toHaveBeenCalledWith('ward-break-burst', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u7' } });
     expect(s).toHaveBeenCalledTimes(1);
   });
 
+  it('bursts away from the blow when it is told where the blow came from', () => {
+    vi.spyOn(sfx, 'wardBreak').mockImplementation(() => {});
+    breakShieldAura({ cx: 200, cy: 150, w: 80, h: 100 }, 'u7', { cx: 200, cy: 400 });
+    expect(playDefMock).toHaveBeenCalledWith('ward-break-burst', { source: { x: 200, y: 400 }, target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u7' } });
+  });
+
   it('with no rect (unit not measurable) plays only the sound', () => {
-    const s = vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
+    const s = vi.spyOn(sfx, 'wardBreak').mockImplementation(() => {});
     breakShieldAura(null, 'u7');
     expect(playDefMock).not.toHaveBeenCalled();
     expect(s).toHaveBeenCalledTimes(1);
@@ -114,16 +120,16 @@ describe('reformReborn', () => {
 });
 
 describe('crackResilientWard (Resilient Ward first hit, owner 2026-09-26)', () => {
-  it('fires the orange resilient-ward-shatter sparks at the rect (scaled to the card) + the Ward-break sound', () => {
-    const shieldSfx = vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
+  it('bursts the orange layer at the rect, and plays its sound', () => {
+    const shieldSfx = vi.spyOn(sfx, 'wardCrack').mockImplementation(() => {});
     crackResilientWard(RECT, 'u9');
-    expect(playDefMock).toHaveBeenCalledWith('resilient-ward-shatter', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u9' }, scale: 80 / 120 });
-    expect(playDefMock).not.toHaveBeenCalledWith('ward-lost-blast', expect.anything(), expect.anything());
+    expect(playDefMock).toHaveBeenCalledWith('resilient-ward-burst', { target: { x: 200, y: 150 } }, { uids: { source: null, target: 'u9' } });
+    expect(playDefMock).not.toHaveBeenCalledWith('ward-break-burst', expect.anything(), expect.anything());
     expect(shieldSfx).toHaveBeenCalledTimes(1);
   });
 
   it('quiet: a real Ward break in the same exchange already plays the sound', () => {
-    const shieldSfx = vi.spyOn(sfx, 'shieldBreak').mockImplementation(() => {});
+    const shieldSfx = vi.spyOn(sfx, 'wardCrack').mockImplementation(() => {});
     crackResilientWard(RECT, 'u9', true);
     expect(playDefMock).toHaveBeenCalledTimes(1);
     expect(shieldSfx).not.toHaveBeenCalled();

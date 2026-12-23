@@ -118,7 +118,7 @@ describe('bindingFor', () => {
   });
 
   it('falls back to the kind for a card with no entry at that kind', () => {
-    expect(bindingFor('bloodbinder', 'shieldGain')).toEqual({ def: 'ward-gain-blast' });
+    expect(bindingFor('bloodbinder', 'shieldGain')).toEqual({ def: 'ward-gain-snap' });
     expect(bindingFor('somethingelse', 'scCast')).toEqual({ def: 'spell-cast' });
   });
 
@@ -158,7 +158,7 @@ describe('effectiveTables', () => {
  * failure mode this whole subsystem keeps reproducing. It stays invisible until someone authors that def.
  */
 const BINDINGS: Record<string, { def: string }> = {
-  shieldGain: { def: 'ward-gain-blast' }, venomSpent: { def: 'venom-spent' }, scCast: { def: 'spell-cast' },
+  shieldGain: { def: 'ward-gain-snap' }, venomSpent: { def: 'venom-spent' }, scCast: { def: 'spell-cast' },
   reveal: { def: 'stealth-break' }, keyword: { def: 'keyword-gain' }, keywordLost: { def: 'keyword-lost' },
   toHand: { def: 'to-hand' }, hpGrant: { def: 'hp-grant' },
   // The first SHOP-phase binding — a recruit moment kind, not a combat one (see recruitMoments.ts).
@@ -366,7 +366,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   n2_spellsword: { minionPlayed: { def: 'sfx-vo-n2-spellsword', gain: 0.3 }, death: { def: 'sfx-vo-n2-spellsword-death', gain: 0.3 } },
   n2_bellringer: { minionPlayed: { def: 'sfx-vo-n2-bellringer', gain: 0.3 }, death: { def: 'sfx-vo-n2-bellringer-death', gain: 0.3 } },
   n2_conductor: { minionPlayed: { def: 'sfx-vo-n2-conductor', gain: 0.3 }, death: { def: 'sfx-vo-n2-conductor-death', gain: 0.3 } },
-  n2_lastlight: { minionPlayed: { def: 'sfx-vo-n2-lastlight', gain: 0.3 }, death: { def: 'sfx-vo-n2-lastlight-death', gain: 0.3 }, wardGiven: { def: 'lastlight-beam' } },
+  n2_lastlight: { minionPlayed: { def: 'sfx-vo-n2-lastlight', gain: 0.3 }, death: { def: 'sfx-vo-n2-lastlight-death', gain: 0.3 }, wardGiven: { def: 'ward-twin-shot' } },
   k_pouchpincher: { sell: { def: 'sell' }, minionPlayed: { def: 'sfx-vo-k-pouchpincher', gain: 0.3 }, death: { def: 'sfx-vo-k-pouchpincher-death', gain: 0.3 } },
   n2_fatecarver: { minionPlayed: { def: 'sfx-vo-n2-fatecarver', gain: 0.3 }, death: { def: 'sfx-vo-n2-fatecarver-death', gain: 0.3 } },
   n2_deepchef: { minionPlayed: { def: 'sfx-vo-n2-deepchef', gain: 0.3 }, death: { def: 'sfx-vo-n2-deepchef-death', gain: 0.3 } },
@@ -402,7 +402,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   d2_humphry: { minionPlayed: { def: 'sfx-vo-d2-humphry', gain: 0.3 }, death: { def: 'sfx-vo-d2-humphry-death', gain: 0.3 } },
   grim: { minionPlayed: { def: 'sfx-vo-grim', gain: 0.3 }, death: { def: 'sfx-vo-grim-death', gain: 0.3 } },
   seaurchin: { minionPlayed: { def: 'sfx-vo-seaurchin', gain: 0.3 }, death: { def: 'sfx-vo-seaurchin-death', gain: 0.3 } },
-  beetle: { minionPlayed: { def: 'sfx-vo-beetle', gain: 0.3 }, death: { def: 'sfx-vo-beetle-death', gain: 0.3 }, riseGiven: { def: 'rise-beam' }, flurryGiven: { def: 'flurry-beam' } },
+  beetle: { minionPlayed: { def: 'sfx-vo-beetle', gain: 0.3 }, death: { def: 'sfx-vo-beetle-death', gain: 0.3 }, flurryGiven: { def: 'flurry-beam' } },
   b2_elderhorn: { watcher: { def: 'drakko-effect' }, minionPlayed: { def: 'sfx-vo-b2-elderhorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-elderhorn-death', gain: 0.3 } },
   b2_sunmane: { minionPlayed: { def: 'sfx-vo-b2-sunmane', gain: 0.3 }, death: { def: 'sfx-vo-b2-sunmane-death', gain: 0.3 } },
   b2_trex: { minionPlayed: { def: 'sfx-vo-b2-trex', gain: 0.3 }, death: { def: 'sfx-vo-b2-trex-death', gain: 0.3 } },
@@ -413,11 +413,8 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   b2_packstrider: { minionPlayed: { def: 'sfx-vo-b2-packstrider', gain: 0.3 }, death: { def: 'sfx-vo-b2-packstrider-death', gain: 0.3 } },
   b2_bullseye: { minionPlayed: { def: 'sfx-vo-b2-bullseye', gain: 0.3 }, death: { def: 'sfx-vo-b2-bullseye-death', gain: 0.3 } },
   b2_beardsley: { minionBuffed: { def: 'beast-buff-bite' }, watcher: { def: 'beast-buff-bite-watcher' }, buffWave: { def: 'beast-buff-bite', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-vo-b2-beardsley', gain: 0.3 }, death: { def: 'sfx-vo-b2-beardsley-death', gain: 0.3 } },
-  b2_wolvie: { minionPlayed: { def: 'sfx-vo-b2-wolvie', gain: 0.3 }, death: { def: 'sfx-vo-b2-wolvie-death', gain: 0.3 }, riseGiven: { def: 'rise-beam' } },
+  b2_wolvie: { minionPlayed: { def: 'sfx-vo-b2-wolvie', gain: 0.3 }, death: { def: 'sfx-vo-b2-wolvie-death', gain: 0.3 } },
   // ON RISE GIVEN (2026-11-12): the other three Rise givers carry only the beam.
-  mumi: { riseGiven: { def: 'rise-beam' } },
-  anubis: { riseGiven: { def: 'rise-beam' } },
-  gravewarden: { riseGiven: { def: 'rise-beam' } },
   // RUNE HITS (R-RUNE-SPIKE-FX-01, owner 2026-11-13: "for pitchforks and other similar runes/effects, use the fel spikes
   // animation"): keyed by RUNE id, launched a beat early like Fel Spikes' own Echo.
   rune_pitchforks: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } },
@@ -430,8 +427,8 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   b2_hawkus: { minionPlayed: { def: 'sfx-vo-b2-hawkus', gain: 0.3 }, death: { def: 'sfx-vo-b2-hawkus-death', gain: 0.3 } },
   b2_spots: { minionPlayed: { def: 'sfx-vo-b2-spots', gain: 0.3 }, death: { def: 'sfx-vo-b2-spots-death', gain: 0.3 } },
   b2_stonehorn: { minionPlayed: { def: 'sfx-vo-b2-stonehorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-stonehorn-death', gain: 0.3 } },
-  b2_raven: { minionPlayed: { def: 'sfx-vo-b2-raven', gain: 0.3 }, death: { def: 'sfx-vo-b2-raven-death', gain: 0.3 }, executeGiven: { def: 'execute-beam' } },
-  b2_tort: { minionPlayed: { def: 'sfx-vo-b2-tort', gain: 0.3 }, death: { def: 'sfx-vo-b2-tort-death', gain: 0.3 }, executeGiven: { def: 'execute-beam' } },
+  b2_raven: { minionPlayed: { def: 'sfx-vo-b2-raven', gain: 0.3 }, death: { def: 'sfx-vo-b2-raven-death', gain: 0.3 } },
+  b2_tort: { minionPlayed: { def: 'sfx-vo-b2-tort', gain: 0.3 }, death: { def: 'sfx-vo-b2-tort-death', gain: 0.3 } },
   b2_beev: { minionPlayed: { def: 'sfx-vo-b2-beev', gain: 0.3 }, death: { def: 'sfx-vo-b2-beev-death', gain: 0.3 } },
   n2_muckslinger: { minionPlayed: { def: 'sfx-vo-n2-muckslinger', gain: 0.3 }, death: { def: 'sfx-vo-n2-muckslinger-death', gain: 0.3 } },
   dw_exgalloper: { minionPlayed: { def: 'sfx-vo-dw-exgalloper', gain: 0.3 }, death: { def: 'sfx-vo-dw-exgalloper-death', gain: 0.3 } },

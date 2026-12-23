@@ -230,9 +230,10 @@ export class CutCard {
   drawPieces(pose: (j: number, out: PiecePose) => boolean, tint = 2): void {
     let any = false;
     for (let j = 0; j < PIECES.length; j++) {
+      scratch.a = 1;
       const on = pose(j, scratch);
       any ||= on;
-      this.put(j, scratch.x, scratch.y, scratch.r, on ? scratch.s : 0, scratch.er, scratch.flash, on ? 1 : 0, tint);
+      this.put(j, scratch.x, scratch.y, scratch.r, on ? scratch.s : 0, scratch.er, scratch.flash, on ? scratch.a : 0, tint);
     }
     this.mesh.visible = this.ready && any;
     if (this.mesh.visible) this.buffer.update();
@@ -241,4 +242,4 @@ export class CutCard {
   /** Never frees the GL program (see `shaderPool.ts`). */
   destroy(): void { this.clear(); this.mesh.destroy(); this.geometry.destroy(true); this.shader.destroy(false); }
 }
-const scratch: PiecePose = { x: 0, y: 0, r: 0, s: 0, er: 0, flash: 0 };
+const scratch: PiecePose & { a: number } = { a: 1, x: 0, y: 0, r: 0, s: 0, er: 0, flash: 0 };

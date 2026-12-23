@@ -3,7 +3,7 @@
  * KEYWORD AURA BAKE (perf 2026-11-18, R-PERF-KEYWORD-AURA-01).
  *
  * The four heavy keyword auras (Rise, Flurry, Execute, Rebirth's crown) are AUTHORED as DOM + CSS: Card.tsx's live
- * markup, styled by styles.css and tuned in executeConfig / flurryConfig / rebirthConfig. That stays the source of
+ * markup, styled by styles.css and tuned in flurryConfig / rebirthConfig. That stays the source of
  * truth and the tuning surface. What players see is a CAPTURE of it: this script plays the live aura in headless
  * Chrome (the real GPU), photographs one loop of it frame by frame on a transparent page, and packs the frames into
  * one animated AVIF per aura (plus a WebP still for the paused state). The card then shows that picture on ONE layer with
@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { arg, flag, launch, serve, toShop, setScene } from './lib.mjs';
 import { auraSignature } from './signature.mjs';
-import { VARIANTS, ART_HALF, REACH, AURA_PAGE_JS } from './variants.mjs';
+import { VARIANTS, REACH, AURA_PAGE_JS } from './variants.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dist = path.resolve(arg('dist', path.join(ROOT, 'apps/web/dist')));
@@ -86,22 +86,18 @@ async function main() {
       await c.send('Emulation.setDefaultBackgroundColorOverride', {});
       if (keep) { const d = path.join(keep, v.id); fs.mkdirSync(d, { recursive: true }); pngs.forEach((p, i) => { if (i % Math.max(1, Math.floor(N / 24)) === 0) fs.writeFileSync(path.join(d, `${String(i).padStart(4, '0')}.png`), p); }); }
 
-      // The crop: the art window for an aura the card clips there, otherwise the union of every frame's alpha bounds,
+      // The crop: the union of every frame's alpha bounds,
       // kept symmetric about the aura's centre (so the card can seat it with one translate).
       const S = v.scale; const side = 2 * R * S; const mid = side / 2;
-      let hw; let hh;
-      if (v.box === 'art') { hw = Math.ceil(ART_HALF[0] * info.ccw * S); hh = Math.ceil(ART_HALF[1] * info.ccw * S); }
-      else {
-        let x0 = side; let y0 = side; let x1 = 0; let y1 = 0;
-        for (const p of pngs) {
-          const { data, info: im } = await sharp(p).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-          if (im.width !== side || im.height !== side) throw new Error(`${v.id}: screenshot is ${im.width} x ${im.height}, wanted ${side}`);
-          for (let y = 0; y < side; y++) { const row = y * side * 4; for (let x = 0; x < side; x++) if (data[row + x * 4 + 3] > 3) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
-        }
-        if (x1 < x0) throw new Error(`${v.id}: every frame is empty`);
-        hw = Math.min(mid, Math.ceil(Math.max(mid - x0, x1 + 1 - mid)) + 2); hh = Math.min(mid, Math.ceil(Math.max(mid - y0, y1 + 1 - mid)) + 2);
-        if (hw >= mid || hh >= mid) console.log(`   WARNING ${v.id}: the aura reaches the edge of the photographed square (raise REACH)`);
+      let x0 = side; let y0 = side; let x1 = 0; let y1 = 0;
+      for (const p of pngs) {
+        const { data, info: im } = await sharp(p).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        if (im.width !== side || im.height !== side) throw new Error(`${v.id}: screenshot is ${im.width} x ${im.height}, wanted ${side}`);
+        for (let y = 0; y < side; y++) { const row = y * side * 4; for (let x = 0; x < side; x++) if (data[row + x * 4 + 3] > 3) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
       }
+      if (x1 < x0) throw new Error(`${v.id}: every frame is empty`);
+      const hw = Math.min(mid, Math.ceil(Math.max(mid - x0, x1 + 1 - mid)) + 2); const hh = Math.min(mid, Math.ceil(Math.max(mid - y0, y1 + 1 - mid)) + 2);
+      if (hw >= mid || hh >= mid) console.log(`   WARNING ${v.id}: the aura reaches the edge of the photographed square (raise REACH)`);
       const w = 2 * hw; const h = 2 * hh;
       // Frames -> a PNG sequence -> one animated AVIF (AV1 predicts each frame from the last, which is what makes a
       // soft, slowly moving picture small: the same frames as an animated WebP were 15x the bytes).

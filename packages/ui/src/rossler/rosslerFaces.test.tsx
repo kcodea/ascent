@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, createRef } from 'react';
+import { act } from 'react';
 import { createRun, getHero, heroPowerText, type RunState } from '@game/sim';
 import { mount, type Mounted } from '../renderedText.mount';
 import { HeroPowerLine } from '../hero-select/HeroPowerLine';
 import { StatusBar } from '../StatusBar';
 import { useGame } from '../store';
-import { RosslerPowerPreview, RosslerRuleText, rosslerTermsHtml } from './RosslerFaces';
+import { RosslerRuleText, rosslerTermsHtml } from './RosslerFaces';
 
 vi.mock('../fx/playDef', () => ({ playDef: vi.fn(), canPlayDefs: () => true }));
 
 /**
  * ROSSLER's FACES ON SCREEN (owner 2026-12-03): the three face words are underlined hover terms on every surface that
  * prints his power text (Hero Select included), each opening its face in a pop-up; in game his power's hover is the
- * Ancients-style paged card, three faces with three dots before the pick, and the standard hero tip after it (owner 2026-12-15).
+ * standard hero tip, before the pick and after it (owner 2026-12-15 and 2026-12-22).
  */
 let m: Mounted | null = null;
 afterEach(() => { m?.unmount(); m = null; document.querySelectorAll('#stage').forEach((n) => { n.innerHTML = ''; }); });
@@ -58,40 +58,7 @@ describe('the face words are hover terms', () => {
   });
 });
 
-describe('the in-game paged card on his power', () => {
-  function open(run: RunState): { dots: number; names: string[]; wheel: () => void; root: Element } {
-    const ref = createRef<HTMLButtonElement>();
-    m = mount(<><button ref={ref} type="button" className="heropowerbtn">power</button><RosslerPowerPreview run={run} summary={heroPowerText(run)} targetRef={ref} /></>);
-    act(() => { ref.current!.dispatchEvent(new MouseEvent('pointerenter')); });
-    const root = document.querySelector('.anc-pv.rs-pv')!;
-    return {
-      root,
-      dots: root.querySelectorAll('.anc-pv-dot').length,
-      names: [...root.querySelectorAll('.anc-pv-page:not(.ghost) .anc-cardx-name')].map((n) => n.textContent ?? ''),
-      wheel: () => { act(() => { ref.current!.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); }); },
-    };
-  }
-
-  it('before the pick: one face at a time, three dots, the wheel pages through all three', () => {
-    const run = { ...createRun(3, 'rossler'), phase: 'recruit', wave: 2 } as RunState;
-    const o = open(run);
-    expect(o.dots).toBe(3);
-    const seen: string[] = [];
-    const current = (): string => o.root.querySelector('.anc-pv-page[aria-live] .anc-cardx-name')!.textContent ?? '';
-    seen.push(current());
-    o.wheel(); seen.push(current());
-    // the wheel has a short cool-down: step past it
-    const now = performance.now;
-    let t = now.call(performance) + 1000;
-    performance.now = () => (t += 1000);
-    o.wheel(); seen.push(current());
-    o.wheel(); seen.push(current());
-    performance.now = now;
-    expect(seen.slice(0, 3)).toEqual(['Handsome', 'Intelligent', 'Charming']);
-    expect(seen[3]).toBe('Handsome');
-    expect(o.root.querySelector('.rs-pv-summary .rs-term')).not.toBeNull(); // the Choose One summary carries the terms too
-  });
-
+describe('the in-game hover on his power', () => {
   it('after the pick: the standard hero tip, titled with the face, the rule printed once and no paged card (owner 2026-12-15)', () => {
     const run = { ...createRun(3, 'rossler'), phase: 'recruit', wave: 5, rosslerFace: 'intelligent', powerOffer: undefined } as RunState;
     const show = (r: RunState): HTMLElement => { act(() => { useGame.setState({ run: r }); }); m!.render(<StatusBar />); return m!.container.querySelector<HTMLElement>('.heropanel')!; };
@@ -101,13 +68,18 @@ describe('the in-game paged card on his power', () => {
     const rule = panel.querySelector('.herotip-rule')!.textContent!;
     expect(rule).toMatch(/^End of Turn:/);
     act(() => { panel.querySelector('.heropowerbtn')!.dispatchEvent(new MouseEvent('pointerenter')); });
-    expect(document.querySelector('.rs-pv'), 'no second card').toBeNull();
+    expect(document.querySelector('.anc-pv'), 'no second card').toBeNull();
     // With an Ancient picked, the two-section tip drops the face name too.
     const withAncient = show({ ...run, ancientsEnabled: true, ancients: { ...run.ancients, picked: 'death' } } as RunState);
     expect(withAncient.querySelector('.hptip-anc-sec'), 'the Ancient section is really there').not.toBeNull();
     expect(withAncient.querySelector('.herotip-rule')!.textContent).not.toMatch(/^Intelligent/);
-    // Before the pick: the paged card, and no plain tip beside it.
+    // Before the pick: the same standard tip, with his power's own name, rule and kind (owner 2026-12-22).
     const before = show({ ...run, wave: 2, rosslerFace: undefined } as RunState);
-    expect(before.querySelector('.hphead > .herotip')).toBeNull();
+    const tip = before.querySelector('.hphead > .herotip')!;
+    expect(tip.querySelector('.herotip-head > b')!.textContent).toBe('The Light');
+    expect(tip.querySelector('.herotip-rule')!.textContent).toContain('Choose One');
+    expect(tip.querySelector('.hptip-foot')).not.toBeNull();
+    act(() => { before.querySelector('.heropowerbtn')!.dispatchEvent(new MouseEvent('pointerenter')); });
+    expect(document.querySelector('.anc-pv'), 'no paged card').toBeNull();
   });
 });

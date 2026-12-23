@@ -32,7 +32,7 @@ html[data-phone-layout] {
   --mobile-boost: 1.3;
 }
 /* The art's centre: `--board-x/y` are read by the two elements that draw / sit on the art (set there, not on :root). */
-html[data-phone-layout] :is(.boardbg, .statusbar) { --board-x: calc(var(--pl-ax) - 1440px); --board-y: calc(var(--pl-ay) - 720px); }
+html[data-phone-layout] :is(.boardbg, .statusbar, .anc-plate) { --board-x: calc(var(--pl-ax) - 1440px); --board-y: calc(var(--pl-ay) - 720px); }
 /* The hero sits a little high in its (larger) painted socket, so its Health plate clears the bottom of the box. */
 html[data-phone-layout] .statusbar { --board-x: calc(var(--pl-ax) - 1395px); --board-y: calc(var(--pl-ay) - 795px); }
 

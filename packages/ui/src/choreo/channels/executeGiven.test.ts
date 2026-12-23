@@ -4,7 +4,8 @@ import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } fro
 import { compileMoments, DEFAULT_RULES } from '../compile';
 import { bindingFor } from '../bindings';
 import { executesGivenIn, givesExecute } from './executeGiven';
-import { EXECUTE_LAND_SFX, EXECUTE_LAUNCH_SFX, executeLaunchDelayMs, isTravelledExecute } from '../../fx/executeGivenLaunch';
+import { EXECUTE_GAIN_MIX } from '../../executeFx/executeSound';
+import { executeLaunchDelayMs, isTravelledExecute } from '../../fx/executeGivenLaunch';
 import { readFileSync } from 'node:fs';
 import { holdExecute, isExecuteHeld, EXECUTE_HOLD_MAX_MS } from '../../fx/executeHold';
 
@@ -37,9 +38,9 @@ describe('which cards give Execute', () => {
     expect(givesExecute(null)).toBe(false);
   });
 
-  it('both are bound to the owner\'s beam', () => {
-    expect(bindingFor('b2_raven', 'executeGiven')?.def).toBe('execute-beam');
-    expect(bindingFor('b2_tort', 'executeGiven')?.def).toBe('execute-beam');
+  it('neither has a beam of its own: both send the shared light (executeFx/)', () => {
+    expect(bindingFor('b2_raven', 'executeGiven')).toBeNull();
+    expect(bindingFor('b2_tort', 'executeGiven')).toBeNull();
   });
 });
 
@@ -81,22 +82,13 @@ describe('when the effect leaves', () => {
   });
 });
 
-describe('the sounds (owner 2026-11-12)', () => {
-  const clips = (id: string): string[] => (JSON.parse(readFileSync(new URL(`../../fx/defs/${id}.json`, import.meta.url), 'utf8')) as { layers: Array<{ params?: { clip?: string } }> })
-    .layers.map((l) => String(l.params?.clip));
-  it('the slice plays as the effect leaves; the blood and the ding play together as it lands', () => {
-    expect(clips(EXECUTE_LAUNCH_SFX)).toEqual(['fx/execute-slice']);
-    expect(clips(EXECUTE_LAND_SFX).sort()).toEqual(['fx/execute-blood', 'fx/execute-ding']);
+describe('the sound', () => {
+  it('is the new one: nothing of the old slice, blood and ding is left in it (owner 2026-12-22: "the application sound effect for execute is bad")', () => {
+    expect(EXECUTE_GAIN_MIX.map((c) => c[1])).toEqual(['fx/gen-ignite', 'fx/warhost-thunk']);
   });
-  it('each rings once per giver per beat, so two beams are not two stacked copies', () => {
+  it('rings once per giver per beat, so two lights are not two stacked copies', () => {
     const src = readFileSync(new URL('../../fx/executeGivenLaunch.ts', import.meta.url), 'utf8');
-    expect(src).toContain('if (landed.has(g.source)) return;');
-    expect(src).toContain('if (!sliced.has(g.source))');
-  });
-  it('the effect follows its receiver to the slot it settles in (owner 2026-11-12, a death collapsing the row)', () => {
-    const src = readFileSync(new URL('../../fx/executeGivenLaunch.ts', import.meta.url), 'utf8');
-    expect(src).toContain('const settle = trackSettledSlot(() => document.querySelector(unitSelector(g.target)));');
-    expect(src).toContain('target: settle?.get, onDone: settle?.stop');
+    expect(src).toContain('const sound = !opts.gate.has(g.source)');
   });
 });
 

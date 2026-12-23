@@ -28,12 +28,6 @@
 /** def id → the `packages/ui/src`-relative files that fire it. Generated; see the header. */
 export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'ale-bubbles': ['Recruit.tsx', 'choreo/score.ts'],
-  // ON EXECUTE GIVEN (2026-11-12): the slice as the giver's effect leaves, the blood + ding as it lands.
-  'sfx-execute-slice': ['fx/executeGivenLaunch.ts'],
-  'sfx-execute-applied': ['fx/executeGivenLaunch.ts'],
-  // ON RISE GIVEN (2026-11-12): a wisp as the giver's effect leaves, a wraith's breath, a low bell and a thrum as it lands.
-  'sfx-rise-wisp': ['fx/riseGivenLaunch.ts'],
-  'sfx-rise-applied': ['fx/riseGivenLaunch.ts'],
   // ('amplified-slot', the looping Amplified glow on the Equipment slot, left on 2026-11-01: the owner-approved
   // "Charged" look replaced it with a CSS state on the slot. The def stays in the library, unplayed.)
   // The Amplified RELEASE (owner ask 2026-11-01): two soft rings on the slot as an Amplified activation fires.
@@ -143,8 +137,8 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // the new crest lands — fired by the post-game rank timeline at the promotion beat (division and medal).
   'rank-up': ['rank/rankTimeline.ts'],
   'rebirth-flame': ['choreo/channels/aura.ts'],
-  // A RESILIENT Ward's first hit (owner 2026-09-26): orange spark shards off the shell edge, over the card's CSS shatter.
-  'resilient-ward-shatter': ['choreo/channels/aura.ts'],
+  // A RESILIENT Ward's first hit: its orange layer bursts off the plain Ward (R-FX-WARD-SNAP-01, 2026-12-22).
+  'resilient-ward-burst': ['choreo/channels/aura.ts'],
   'rune-buff-unit': ['Recruit.tsx', 'useCombatReplay.ts'],
   // THE RUNE CAST FLOURISH (2026-09-24, owner: "a bit of flair … a 'magic' element to it? nothing crazy"): the glyph
   // flash on a casting rune's node, and the mote it sends to where a single-play spell effect lands. Every rune
@@ -183,9 +177,9 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // every unit whose Attack / Health has reached the final tier (≥5000), fired by literal id per stat.
   'test-ascent-frame-attack': ['fx/milestoneBadgeFx.ts'],
   'test-ascent-frame-health': ['fx/milestoneBadgeFx.ts'],
-  // A consumed / death-lost Ward (owner-authored 2026-09-09, replacing the `shatterAt('shield')` shard-burst;
-  // the `sfx.shieldBreak` sound is unchanged). Fired from the aura channel's two Ward-loss sites.
-  'ward-lost-blast': ['choreo/channels/aura.ts'],
+  // A consumed / death-lost Ward (R-FX-WARD-SNAP-01, 2026-12-22; `ward-lost-blast` before it). Fired from the aura
+  // channel's two Ward-loss sites.
+  'ward-break-burst': ['choreo/channels/aura.ts'],
   'watcher-pulse': ['useCombatReplay.ts'],
 };
 
@@ -293,18 +287,12 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // …and `playCastAtSource` (2026-09-24 follow-up), a no-buff row (Golden / Reinforcing Ale) once at a rune's or minion's source.
   'fx/spellCastFx.ts': 3,
   // ON WARD GIVEN (2026-11-04). Two `playDef(b.def, …)` in `fx/wardGivenLaunch.ts`: the giver's bound `wardGiven` def
-  // (Lastlight's beam, from its slot after the Echo skull) and the `shieldGain` binding (Orin's `ward-gain-blast`) on
-  // each warded minion as its dome appears — the latter also fired by score.ts's `wardGainFx` row through this file.
+  // (`ward-twin-shot`, from its slot after the Echo skull) and the `shieldGain` binding (`ward-gain-snap`) on each warded
+  // minion as it lands: `playWardGained`, which every phase's Ward gains go through (score.ts, Recruit.tsx, `keywordBeam.ts`).
   'fx/wardGivenLaunch.ts': 2,
   // MIRROR SHEEN (2026-12-17). One `playDef(def, …)` for the rune's tendril and the Ward's glass, resolved through
   // `bindingFor('rune_mirror_sheen', 'damage')` by `useCombatReplay`, which owns when it starts (R-MIRROR-TENDRIL-FX-01).
   'choreo/channels/wardFlights.ts': 1,
-  // ON EXECUTE GIVEN (2026-11-12). One call in `fx/executeGivenLaunch.ts`: the giver's bound `executeGiven` def
-  // (Raven / Tort's `execute-beam`), via bindingFor.
-  'fx/executeGivenLaunch.ts': 1,
-  // ON RISE GIVEN (2026-11-12). One call in `fx/riseGivenLaunch.ts`: the giver's bound `riseGiven` def (`rise-beam`),
-  // via bindingFor.
-  'fx/riseGivenLaunch.ts': 1,
   // A KEYWORD'S BEAM FROM A POINT (2026-11-13). Two calls in `fx/keywordBeam.ts`, both from its own `KEYWORD_BEAMS`
   // table: the keyword's beam, and that keyword's landing / launch sound.
   'fx/keywordBeam.ts': 3,

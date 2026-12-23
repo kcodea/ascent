@@ -4,7 +4,7 @@ import { CARD_INDEX } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { replayBeats, replayOrder } from '../choreo/replayOrder';
 import { classifyKeywordOrigin } from './keywordOrigin';
-import { KEYWORD_BEAMS, KEYWORD_BEAM_GAP_MS, pointRect } from './keywordBeam';
+import { isBeamKeyword, KEYWORD_BEAMS, KEYWORD_BEAM_GAP_MS, pointRect } from './keywordBeam';
 import { combatAnchorsFromRects } from './combatAnchors';
 import { RUNE_BEAM_AFTER_RETURN_MS, bankedKeywordGrantsIn, runeKeywordGrantsIn, type RuneCarry, type WaitingGrant } from './runeKeywordBeams';
 import { getDef } from './fxDefs';
@@ -33,10 +33,11 @@ describe('which origin an action implies', () => {
 
 describe('the beams', () => {
   it('each keyword sends its own beam, and every beam is in the library', () => {
-    expect(KEYWORD_BEAMS.R.def).toBe('rise-beam');
-    expect(KEYWORD_BEAMS.V.def).toBe('execute-beam');
-    expect(KEYWORD_BEAMS.DS.def).toBe('lastlight-beam');
-    for (const b of Object.values(KEYWORD_BEAMS)) expect(getDef(b.def), b.def).toBeDefined();
+    expect(isBeamKeyword('R'), 'two souls bring a Rise, not a beam (riseGivenLaunch.ts)').toBe(true);
+    expect('R' in KEYWORD_BEAMS).toBe(false);
+    expect(KEYWORD_BEAMS.V.def).toBeNull(); // drawn by executeFx/ (R-FX-EXECUTE-THROUGH-01)
+    expect(KEYWORD_BEAMS.DS.def).toBe('ward-twin-shot');
+    for (const b of Object.values(KEYWORD_BEAMS)) if (b.def !== null) expect(getDef(b.def), b.def).toBeDefined();
     expect(KEYWORD_BEAM_GAP_MS).toBeGreaterThanOrEqual(120);
   });
 });
@@ -147,10 +148,10 @@ describe('the call sites', () => {
   it('the store notes every action before it resolves', () => {
     expect(read('../store.ts')).toContain('noteShopActionOrigin(a.type, spell, targeted, a.slot ?? 0);');
   });
-  it('the Shop: Rise and Execute mid-turn, Ward with its blast on landing, and a rune or hero End of Turn beat', () => {
+  it('the Shop: Rise and Execute mid-turn, Ward with its own effect on landing, and a rune or hero End of Turn beat', () => {
     const recruit = read('../Recruit.tsx');
     expect(recruit).toContain('? keywordOriginPoint(shopKeywordOrigin()) : null;');
-    expect(recruit).toContain("launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX, onLand: blast })");
+    expect(recruit).toContain("launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX })");
     expect(recruit).toContain("const at = origin.kind === 'rune' ? runeSlotPoint(origin.id) : origin.kind === 'hero' || origin.kind === 'heroPower' ? heroPowerPoint() : null;");
   });
   it('the Rise beam replaces the giver\'s buff tendril on the same minion (Runic Beetle)', () => {

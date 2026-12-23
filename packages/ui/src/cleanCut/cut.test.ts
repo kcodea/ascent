@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fx = vi.hoisted(() => ({ ticks: new Set<(dt: number) => void>(), layers: 0, sounds: [] as string[], renderer: {} as object | null, painted: true }));
 vi.mock('../pixiFx', () => ({
   pixiFx: {
-    get renderer() { return fx.renderer; }, getTimeScale: () => 1, onRendererReady: () => {}, executeStrike: () => {},
+    get renderer() { return fx.renderer; }, getTimeScale: () => 1, onRendererReady: () => {},
     mountLayer: () => { fx.layers++; return () => { fx.layers--; }; },
     addUpdater: (fn: (dt: number) => void) => { fx.ticks.add(fn); return () => { fx.ticks.delete(fn); }; },
   },

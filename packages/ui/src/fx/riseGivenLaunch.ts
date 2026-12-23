@@ -1,18 +1,17 @@
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../choreo/compile';
-import { bindingFor } from '../choreo/bindings';
-import { risesGivenIn, type RiseGiven } from '../choreo/channels/riseGiven';
-import { anchorsForUnits, combatAnchorsFromRects, unitSelector } from './combatAnchors';
-import { trackSettledSlot } from './settledSlot';
-import { defArrivalMs } from './defArrival';
-import { getDef } from './fxDefs';
-import { canPlayDefs, playDef } from './playDef';
-import { holdRise, RISE_HOLD_MAX_MS } from './riseHold';
+import { givesRise, risesGivenIn, type RiseGiven } from '../choreo/channels/riseGiven';
+import { anchorsForUnits, unitSelector } from './combatAnchors';
+import { holdRise, landRise, RISE_HOLD_MAX_MS } from './riseHold';
+import { RISE_GIVEN } from '../riseReturn/riseGiven';
+import { sendSouls } from '../riseReturn/riseGivenFx';
+import { sfx } from '../sfx';
 
 /**
- * "ON RISE GIVEN" (R-FX-RISE-GIVEN-01, owner 2026-11-12: "wired in all the exact same ways as the ward beam and execute
- * beam"): a minion that gives another minion Rise (Mumi, Wolvie, Anubis, Gravewarden) launches its bound effect from
- * itself to each minion it gave it to, and that minion's Rise dome appears when the effect lands.
+ * A RISE BEING GIVEN (R-FX-RISE-GIVEN-01, owner 2026-11-12: "wired in all the exact same ways as the ward beam and execute
+ * beam"; the picture is the owner's "Two Souls Set Out", 2026-12-22, `riseReturn/riseGiven.ts`): two souls leave the giver for each
+ * minion it gave Rise to, and that minion's look comes up as they land. `launchRise` is the one way there, for a minion
+ * (Mumi, Wolvie, Anubis, Gravewarden, Runic Beetle), a spell, a rune and a hero power (`keywordBeam.ts`) alike.
  *
  *  - An ECHO's giver has just died: its effect leaves from its SLOT a breath after its skull, called from the replay's
  *    death handling (the Ward path's two call sites), never from a body still mid-lunge.
@@ -20,14 +19,8 @@ import { holdRise, RISE_HOLD_MAX_MS } from './riseHold';
  *  - MORE THAN ONE RISE AT ONCE IS A CASCADE (owner 2026-11-12: "any instance of more than one rise being applied at
  *    the same time should be staggered"): each next effect leaves `RISE_GIVEN_GAP_MS` after the one before, and each
  *    dome appears as its own effect lands.
- *  - The effect follows its receiver to the slot it settles in (`trackSettledSlot`), since the death that fired the
- *    Echo collapses the row while it flies.
+ *  - The souls follow their receiver (`CardFollow`), since the death that fired the Echo collapses the row while they fly.
  */
-
-/** The sound as an effect leaves its giver (a wisp). */
-export const RISE_LAUNCH_SFX = 'sfx-rise-wisp';
-/** The sounds as it lands and the Rise appears (a wraith's breath + a low bell + a deep thrum). */
-export const RISE_LAND_SFX = 'sfx-rise-applied';
 
 /** Delay (ms at 1x) from the Echo skull to the first launch, matching the Ward path. */
 export const RISE_GIVEN_LAUNCH_DELAY_MS = 400;
@@ -42,9 +35,9 @@ type Rect = { left: number; top: number; width: number; height: number };
 type Slot = { cx: number; cy: number; w: number; h: number };
 const slotRect = (s: Slot): Rect => ({ left: s.cx - s.w / 2, top: s.cy - s.h / 2, width: s.w, height: s.h });
 
-/** Is this grant one its giver travels to (its card has an "On Rise given" effect bound)? */
+/** Is this grant one the souls travel for: a card that gives Rise gave it (`givesRise`)? */
 export function isTravelledRise(g: RiseGiven): boolean {
-  return !!bindingFor(g.cardId, 'riseGiven');
+  return givesRise(g.cardId);
 }
 
 /** When the k-th effect of a cascade LEAVES (ms at 1x): `firstMs` for the first, one gap later for each next. */
@@ -60,52 +53,48 @@ const rememberSlot = (uid: string, r: Rect): void => {
 };
 
 /**
- * ONE grant, in either phase: hide the receiver's Rise dome, launch the giver's bound effect after `launchAt` ms (at
- * 1x) from `from` (else the giver's live rect, else where it last stood), and show the dome with the landing sounds
- * when it arrives. `register` receives every timer id.
+ * ONE Rise on its way to `target` (R-FX-RISE-GIVEN-01), whoever gives it: its look is held back, two souls leave `from` after `launchAt`
+ * ms (at 1x) and the look comes up as they land. The timers are the same whether or not anything can be drawn. `from` is read as the
+ * souls leave: a giver may still be landing. `dead`: it is the empty place of a fallen giver.
  */
+export function launchRise(
+  target: string,
+  from: () => Rect | null,
+  opts: { speed: number; launchAt: number; sound: boolean; index?: number; dead?: boolean; register: (id: number) => void; onLand?: (() => void) | undefined },
+): void {
+  const s = opts.speed > 0 ? opts.speed : 1, index = opts.index ?? 0;
+  const lead = Math.min(opts.launchAt, opts.dead ? RISE_GIVEN.dead : RISE_GIVEN.glow);
+  const after = (ms: number, f: () => void): void => { if (ms <= 0) f(); else opts.register(window.setTimeout(f, ms / s)); };
+  holdRise(target, (opts.launchAt + RISE_GIVEN.fly) / s + 50); // safety net; the landing releases it on time
+  after(opts.launchAt - lead, () => { sendSouls({ to: () => document.querySelector(unitSelector(target)), from, lead, speed: s, index, dead: opts.dead === true }); });
+  after(opts.launchAt, () => {
+    if (opts.sound) sfx.riseGiven('leave', index, s);
+    after(RISE_GIVEN.fly, () => {
+      landRise(target);
+      if (opts.sound) sfx.riseGiven('land', index, s);
+      opts.onLand?.();
+    });
+  });
+}
+
+/** ONE grant of a minion, in either phase: from `from` (else the giver's live box, else where it last stood). `k`: which of several. */
 export function launchRiseGiven(
   g: RiseGiven,
-  opts: { speed: number; launchAt: number; sound: boolean; from: Rect | null; register: (id: number) => void },
+  opts: { speed: number; launchAt: number; sound: boolean; from: Rect | null; k: number; register: (id: number) => void },
 ): void {
-  const b = bindingFor(g.cardId, 'riseGiven');
-  if (!b || !canPlayDefs()) return;
-  const s = opts.speed > 0 ? opts.speed : 1;
-  const arrive = defArrivalMs(getDef(b.def));
-  holdRise(g.target, (opts.launchAt + arrive) / s + 50); // safety net; `land` releases it on time
-  const land = (): void => {
-    holdRise(g.target, 0);
-    if (!opts.sound) return;
-    const at = anchorsForUnits(g.target, g.target);
-    if (at) playDef('sfx-rise-applied', at, { uids: { source: g.target, target: g.target } });
-  };
-  const launch = (): void => {
+  if (!isTravelledRise(g)) return;
+  launchRise(g.target, () => {
     // A giver still collapsing out of its row is measured where its skull fired, not at its shrinking box.
-    const sEl = document.querySelector(unitSelector(g.source));
-    const live = sEl?.getBoundingClientRect() ?? null;
-    const gone = !sEl || (sEl.classList.contains('dying') && !sEl.classList.contains('rising'));
-    const source: Rect | null = opts.from ?? (gone ? lastSlot.get(g.source) ?? live : live);
-    const tEl = document.querySelector(unitSelector(g.target));
-    const anchors = source && tEl
-      ? combatAnchorsFromRects({ source, target: tEl.getBoundingClientRect(), row: null, viewport: { w: window.innerWidth, h: window.innerHeight } })
-      : null;
-    if (!anchors) { land(); return; } // a unit already left the screen: just show the dome
-    // LAND WHERE THE MINION ENDS UP: aim at the receiver's settled slot and keep following it until the effect retires.
-    const settle = trackSettledSlot(() => document.querySelector(unitSelector(g.target)));
-    // index 0: this file spaces the cascade itself, so the def's own per-index stagger must not add to it.
-    const stop = playDef(b.def, settle ? { ...anchors, target: settle.start } : anchors,
-      { uids: { source: g.source, target: g.target }, index: 0, gain: b.gain, target: settle?.get, onDone: settle?.stop });
-    if (!stop) settle?.stop(); // nothing played: no retire will ever call onDone
-    if (opts.sound) playDef('sfx-rise-wisp', anchors, { uids: { source: g.source, target: g.target } });
-    if (arrive <= 0) land(); else opts.register(window.setTimeout(land, arrive / s));
-  };
-  if (opts.launchAt <= 0) launch(); else opts.register(window.setTimeout(launch, opts.launchAt / s));
+    const el = document.querySelector(unitSelector(g.source)), live = el?.getBoundingClientRect() ?? null;
+    const gone = !el || (el.classList.contains('dying') && !el.classList.contains('rising'));
+    return opts.from ?? (gone ? lastSlot.get(g.source) ?? live : live);
+  }, { speed: opts.speed, launchAt: opts.launchAt, sound: opts.sound, index: opts.k, dead: g.died, register: opts.register });
 }
 
 /** One cascade: every grant in order, a gap apart, the first after `firstMs`. */
 function launchCascade(grants: RiseGiven[], firstMs: number, from: Rect | null, speed: number, register: (id: number) => void): void {
   grants.forEach((g, k) => {
-    launchRiseGiven(g, { speed, launchAt: riseLaunchAtMs(k, firstMs), sound: k < RISE_GIVEN_SOUND_MAX, from, register });
+    launchRiseGiven(g, { speed, launchAt: riseLaunchAtMs(k, firstMs), sound: k < RISE_GIVEN_SOUND_MAX, from, k, register });
   });
 }
 
@@ -125,13 +114,12 @@ export function startRisesGiven(
   attackerUid: string | null,
   windupMs: number,
 ): void {
-  if (!canPlayDefs()) return;
   const s = speed > 0 ? speed : 1;
   const given = risesGivenIn(moment, events, cardIds).filter(isTravelledRise);
   const living = given.filter((g) => !g.died);
   living.forEach((g, k) => {
     const first = attackerUid !== null && g.source === attackerUid ? Math.max(0, windupMs) : 0;
-    launchRiseGiven(g, { speed, launchAt: riseLaunchAtMs(k, first), sound: k < RISE_GIVEN_SOUND_MAX, from: null, register });
+    launchRiseGiven(g, { speed, launchAt: riseLaunchAtMs(k, first), sound: k < RISE_GIVEN_SOUND_MAX, from: null, k, register });
   });
   const byGiver = new Map<string, RiseGiven[]>();
   for (const g of given) if (g.died) byGiver.set(g.source, [...(byGiver.get(g.source) ?? []), g]);
@@ -160,7 +148,6 @@ export function launchRisesGiven(
   speed: number,
   register: (id: number) => void,
 ): void {
-  if (!canPlayDefs()) return;
   const from = slotRect(slot);
   rememberSlot(dyingUid, from); // a board-wide grant's later beats (Anubis) launch from here too
   awaitingSkull.delete(dyingUid);
@@ -173,18 +160,18 @@ export function launchRisesGiven(
  * at End of Turn) arrives as a `keywordChanged` on the giver's beat. The beat has already pulsed the giver, so the
  * effect leaves at once; a beat's further grants follow a gap apart. A giver that is not on screen YET (Runic Beetle
  * gives its Rise in the same action that puts it on the board) gets a short wait to mount; one that never appears
- * just shows the Rise with its landing sound. False (the generic flash plays) only when the card has no effect bound.
+ * just shows the Rise with its landing sound. False (the generic flash plays) only when the card gives no Rise.
  */
 export const RISE_SHOP_MOUNT_WAIT_MS = 120;
 const shopCounts = new Map<string, number>();
 export function launchShopRiseGiven(g: Omit<RiseGiven, 'died'>, beatId: string): boolean {
   const grant: RiseGiven = { ...g, died: false };
-  if (!isTravelledRise(grant) || g.source === g.target || !canPlayDefs()) return false;
+  if (!isTravelledRise(grant) || g.source === g.target) return false;
   const wait = anchorsForUnits(g.source, g.target) ? 0 : RISE_SHOP_MOUNT_WAIT_MS;
   const key = `${beatId}|${g.source}`;
   if (shopCounts.size > 64) shopCounts.clear(); // beats are long past; never grows with a run
   const k = shopCounts.get(key) ?? 0;
   shopCounts.set(key, k + 1);
-  launchRiseGiven(grant, { speed: 1, launchAt: riseLaunchAtMs(k, wait), sound: k < RISE_GIVEN_SOUND_MAX, from: null, register: () => {} });
+  launchRiseGiven(grant, { speed: 1, launchAt: riseLaunchAtMs(k, wait), sound: k < RISE_GIVEN_SOUND_MAX, from: null, k, register: () => {} });
   return true;
 }

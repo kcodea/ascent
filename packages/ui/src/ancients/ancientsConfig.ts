@@ -8,7 +8,7 @@ import { ANCIENT_HERO_THEMES, HERO_THEME_DEFAULTS, type HeroThemeKey } from './a
  *  · the METER's balance numbers (`cost` / `refresh` / `combat`) — handed to `enableAncients` when the Scene
  *    Builder starts a Set 3 run, and pushed into the live run when moved (so the sim stays the only authority:
  *    the UI never counts points itself);
- *  · the PRESENTATION dials (ring size / warm-up / timings / the awakening beat), read by the meter, the
+ *  · the PRESENTATION dials (warm-up / timings / the awakening beat), read by the meter, the
  *    preview and the awakening.
  * Persisted in dev only; production always uses the defaults (it never reaches this system anyway: Ancients are
  * Scene Builder only).
@@ -20,25 +20,9 @@ export interface AncientsConfig {
   refresh: number;
   /** Meter: points one combat adds. */
   combat: number;
-  /** Ring: stroke thickness (design px). */
-  ringWidth: number;
-  /** Ring: gap between the hero-power button's edge and the ring (design px), so it never merges with the frame. */
-  ringOffset: number;
-  /** Ring: the empty track's colour. */
-  trackColor: string;
-  /** Ring: the empty track's opacity. */
-  trackAlpha: number;
-  /** Ring: the fill gradient's start (at the arc's tail). */
-  fillFrom: string;
-  /** Ring: the fill gradient's end (at the head). */
-  fillTo: string;
-  /** Ring: the leading-edge cap's size (× the ring width). 0 hides it. */
-  capSize: number;
-  /** Ring: quarter tick marks on the track (1 on, 0 off). */
-  ticks: number;
-  /** Fill: the arc's eased sweep when points are added (ms). */
+  /** Fill: the liquid's eased pour when points are added (ms). */
   fillMs: number;
-  /** Awaken: the full ring's flash before the Discover rises (ms). */
+  /** Awaken: the full plate's rim flash before the Discover rises (ms). */
   flashMs: number;
   /** Pick: the split reveal duration (ms). */
   splitMs: number;
@@ -269,14 +253,6 @@ export const ANCIENTS_DEFAULTS: AncientsFullConfig = {
   cost: 16,
   refresh: 1,
   combat: 2,
-  ringWidth: 12,
-  ringOffset: 7,
-  trackColor: '#241c3d',
-  trackAlpha: 0.55,
-  fillFrom: '#ffe36e',
-  fillTo: '#ff8a1f',
-  capSize: 1.25,
-  ticks: 1,
   fillMs: 520,
   flashMs: 480,
   splitMs: 440, // was 520: the follow-through after the slam, tightened 2026-09-27
@@ -360,11 +336,6 @@ export const ANCIENTS_RANGES: Record<NumKey, [number, number, number]> = {
   cost: [1, 40, 1],
   refresh: [0, 8, 1],
   combat: [0, 16, 1],
-  ringWidth: [2, 30, 0.5],
-  ringOffset: [0, 30, 0.5],
-  trackAlpha: [0, 1, 0.01],
-  capSize: [0, 2.5, 0.05],
-  ticks: [0, 1, 1],
   fillMs: [0, 1600, 10],
   flashMs: [0, 1500, 10],
   splitMs: [120, 1600, 10],

@@ -1,4 +1,5 @@
 import { WARD_BURST_MS, wardEndMs } from './wardClock';
+import { wardSnapEndMs } from './wardSnapClock';
 import type { FxDef } from './def';
 import { getPrimitive } from './registry';
 import { SKEWER_END_MS, SKEWER_IMPACT_MS } from './skewerDraw';
@@ -105,6 +106,7 @@ export function layerNaturalSpanMs(layer: LayerLike): number | null {
     case 'lockIn': return LOCK_IN_END_MS;
     case 'knock': return SKEWER_END_MS - SKEWER_IMPACT_MS;
     case 'lightning': return d('travelMs', 300) + d('dwellMs', 620) + d('releaseMs', 180);
+    case 'wardSnap': return wardSnapEndMs(p.mode === 'shots' || p.mode === 'break' ? p.mode : 'gain');
     case 'wardGlass': return wardEndMs(WARD_BURST_MS);
     default: return null;
   }

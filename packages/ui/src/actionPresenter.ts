@@ -13,7 +13,7 @@
 import type { BoardCard } from '@game/sim';
 
 /** The cast's own card (its per-card cast multipliers), as `spellCasts` reads it. */
-export type CastCard = Pick<BoardCard, 'extraCasts' | 'castMult'>;
+export type CastCard = Pick<BoardCard, 'extraCasts' | 'castMult'> & { uid?: string };
 
 export interface ScreenPoint { x: number; y: number }
 

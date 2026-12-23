@@ -12,4 +12,5 @@ Owner report: Eugie's counter reached 7/7 at End of Turn, read 6/7 going into co
   the bare phase. They now ask `shopHeldForCover` (Recruit) or `combatStaged` (StatusBar). Anything new in the Shop that
   changes for the fight must ask the same.
 
-Stats, keywords, summons, transforms and Gold were checked frame by frame and did not move at the commit.
+The boards that were filmed did not change stats, keywords, summons, transforms or Gold at the commit. That is only those boards:
+a minion that arrives during End of Turn did (see above), which is what this fixed.

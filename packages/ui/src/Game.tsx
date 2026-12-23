@@ -160,6 +160,7 @@ import { SpectatorCursorLayer } from './versus/SpectatorCursorLayer';
 import { RoundRail } from './replay/RoundRail';
 import { PixiFxLayer } from './PixiFxLayer';
 import { CastPreviewLayer } from './CastPreviewLayer';
+import { StudyCardStock } from './studyCast/StudyCardStock';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
 import { applyFpsCap } from './fpsCap';
@@ -806,6 +807,8 @@ export function Game() {
       {/* The cast preview (owner ask 2026-09-23): a rune's / minion's cast spell floating above its caster — one
           fixed, input-transparent layer serving the shop and the combat replay alike. */}
       {!preRun && <CastPreviewLayer />}
+      {/* Quick Study's own card, unseen: its cast burns a copy of it (R-FX-QUICK-STUDY-01). */}
+      {!preRun && <StudyCardStock />}
       {showBook && (PhGuard && shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
       {/* THE PARTY HOME PROTOTYPE (DEV): on the menus the Compendium is a page under the shell's top nav. */}
       {showBook && preRun && !heroPicking && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}

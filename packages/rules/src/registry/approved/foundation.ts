@@ -5083,6 +5083,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'spells pop as before. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-FX-QUICK-STUDY-01',
+    title: 'Quick Study burns up and passes its fire on, whoever casts it and in every phase',
+    statement:
+      'Quick Study has its own cast, "Pass It On": violet fire runs down both sides of the card, meets at the bottom, and the card burns '
+      + 'up. Cast by you, the card burns where you dropped it and its fire falls into each held spell. Cast by a minion or a rune, a small '
+      + 'card jumps out of the caster and burns above it. In a fight the fire falls into the caster, and Edge Fire (R-SPELL-EDGE-FIRE-01) '
+      + 'goes on from there. An opponent\'s card burns above the body that cast it and none of your spells react. It adds no time.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'use violet pass it on for quick study. add what it would look like with a rally: cast quick study like voxus, and end of turn like soul defiler' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'yeah the quick study animation is great, good to merge that' },
+      { kind: 'fix-pr', ref: 'feat/quick-study-cast: packages/ui/src/studyCast/, played by spellEdge/spellEdgeFx.ts (option `study`)' },
+    ],
+    example: 'Voxus winds up: a small Quick Study jumps out and burns above it, the fire falls in and runs round Voxus, your spells light up, and Voxus swings.',
+    currentBehaviour:
+      'Conforms as of 2026-12-23. With reduced motion the gain floats and the spells pop, as for every spell buff. No sound of its own: '
+      + 'the owner has not picked one, so the usual cast sound rings.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
   // ── Split early / late matchmaking bands by medal (owner design 2026-10-06) ──────────────────────────────────
   {
     id: 'R-LOBBY-13',

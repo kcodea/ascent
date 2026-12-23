@@ -215,30 +215,12 @@ describe('Young Thane: buff this minion 15 times, evolve into War Thane', () => 
 });
 
 describe('Vault Guard: spend 40 Gold, evolve into Vault Lord', () => {
-  it('has Taunt, and evolves at 40 Gold spent into a Vault Lord with Taunt and Ward', () => {
+  it('has Taunt, and evolves at 40 Gold spent into a Vault Lord with Taunt and Resilient Ward', () => {
     expect(CARD_INDEX.dw_vaultguard!.keywords).toEqual(['T']);
     expect(poke(run([armed('dw_vaultguard', 'q', 39)])).board[0]!.cardId, 'not at 39').toBe('dw_vaultguard');
     const s = poke(full('dw_vaultguard', false, { attack: 6, health: 11 }));
     expect(at(s, 'q')).toMatchObject({ cardId: 'dw_vaultlord', attack: 6, health: 11 });
-    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['T', 'DS']));
-  });
-  it('Vault Lord gains +5/+5 every 10 Gold spent (Gilded +10/+10), on its own meter', () => {
-    const spend = (golden: boolean): RunState => {
-      let s = run([card('dw_vaultlord', 'v', { golden })], [], { embers: 60 });
-      const start = s.goldSpent ?? 0;
-      while ((s.goldSpent ?? 0) - start < 10) s = act(s, { type: 'roll' });
-      expect((s.goldSpent ?? 0) - start).toBe(10);
-      return s;
-    };
-    const base = CARD_INDEX.dw_vaultlord!;
-    expect([at(spend(false), 'v').attack, at(spend(false), 'v').health]).toEqual([base.attack + 5, base.health + 5]);
-    expect([at(spend(true), 'v').attack, at(spend(true), 'v').health]).toEqual([base.attack + 10, base.health + 10]);
-    // Nine Gold is not ten.
-    let nine = run([card('dw_vaultlord', 'v')]);
-    const start = nine.goldSpent ?? 0;
-    while ((nine.goldSpent ?? 0) - start < 9) nine = act(nine, { type: 'roll' });
-    expect(at(nine, 'v').attack).toBe(base.attack);
-    expect(at(nine, 'v').goldTick).toBe(9);
+    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['T', 'DS', 'RW']));
   });
 });
 

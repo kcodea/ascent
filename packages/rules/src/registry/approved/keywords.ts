@@ -569,6 +569,21 @@ export const KEYWORDS_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/core/src/combat/minionQuest.test.ts", "packages/sim/src/minionQuest.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {
+    id: "R-VAULT-LORD-01",
+    title: "Vault Lord: when it is attacked, both neighbours gain the attacker's Attack for this combat",
+    statement: "Vault Lord has Taunt and Resilient Ward. Each swing really aimed at it gives both living adjacent minions the attacker's current Attack, after the attacker's Rally and before the hit lands, for this combat only. A swing a Decoy takes does not count; the follow-up that then reaches it does. Cleave and splash hits do not count. Each Flurry swing counts. Gilded gives double. It works the same on both sides.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-23 (planner screenshot of Vault Lord)", quote: "why is vault lord not showing this text in game? [...] we need to make sure the evolved texts are carried from the planner. please fix this" },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (the VAULT LORD step of the swing); packages/core/src/effects/factories.ts whenAttackedGiveAttackAdjacent" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-23. Builder readings the owner has not confirmed: the Attack is read after the attacker's Rally; Gilded doubles it.",
+    example: "A 9/9 enemy attacks your Vault Lord standing between a 2/2 and a 5/5. They become 11/2 and 14/5, then the hit lands on the Resilient Ward.",
+    contentIds: ["dw_vaultlord"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/evolvedForms.test.ts"], lastVerifiedAt: "2026-12-23" },
+  },
+  {
     id: "R-MINIONQUEST-05",
     title: "A \"minions of its type\" Quest rolls its type when the card shows up",
     statement: "A Quest that counts \"minions of its type\" (Triple Seeker) rolls its type when the copy shows up: on its Shop offer, where the type is printed before you buy, or the moment it reaches your hand another way. The type comes from the types in the game, on the seeded run cursor. Each copy rolls its own. The roll survives the buy, the hand, the board and a save, is not rolled again while the Quest is open (each reset re-rolls it, R-MINIONQUEST-REROLL-01), and does not change the minion's own type. Only minions of that type played from hand count.",

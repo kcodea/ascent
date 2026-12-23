@@ -298,6 +298,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryBuffTribe:onSell': { policy: 'ownBeat', family: 'economy' }, // Sailsey (set 3, 2026-10-21): Sell, give your Dwarves +2/+3
   'factory:anyAttacksAttackNow:onAttack': { policy: 'ownBeat', family: 'rally' }, // Charlie (Season 1, 2026-12-21): its strike is its own attack beat
   'factory:onFriendlyDamagedBuffImps:onDamaged': { policy: 'ownBeat', family: 'react' }, // Angie (Season 1, 2026-12-21): a friendly minion took damage, your Imps +3/+4 this game
+  'factory:whenAttackedGiveAttackAdjacent:passive': { policy: 'ownBeat', family: 'react' }, // Vault Lord: its neighbours gain the attacker's Attack as the swing winds up
   'factory:whenAttackedSummonDecoy:passive': { policy: 'ownBeat', family: 'react' }, // Isaac (Season 1, 2026-12-21): its Decoy Imp lands as the swing winds up (the resolver calls the marker)
   'factory:battlecryBuffTribe:minionSold': { policy: 'ownBeat', family: 'economy' }, // Sailsey (Season 1 fork): when you Sell a minion, give your Dwarves +1/+2
   'factory:friendlyAttacksPlayRubiesSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Frack Attack (2026-10-22): every 3 friendly attacks, 3 Rubies on itself
@@ -471,7 +472,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryRollRubies:onPlay': { policy: 'ownBeat', family: 'shout' },                 // Gem Gambler: roll a die, get that many Rubies
   'factory:rubyPlayedRegainWard:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Gem Bastion: the Ward comes back with the Ruby that landed
   'factory:handRubyCastAllTribe:passive': { policy: 'passive', family: 'passive' },             // Hot Hands: a marker the hand-Ruby cast reads, never a beat
-  'factory:spellCastBuffSelf:goldSpent': { policy: 'foldedCue', family: 'economyReact' },       // Vault Lord: every 10 Gold spent, +5/+5 on itself
   'rune:rune_sharpened:combat': { policy: 'foldedCue', family: 'combatModifier' },        // a Dwarf's Attack gain also gives +2 Health (rides the gain)
   'rune:rune_pawn_ticket:combat': { policy: 'foldedCue', family: 'combatModifier' },      // Shop-only flag: Dwarves Sell for 1 more Gold (a price, no beat)
   'rune:rune_sleight_of_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },  // Shop-only flag: every 3rd hand Ruby returns to hand (rides the cast)
@@ -1523,7 +1523,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
   'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
   'factory:rallyBuffHandTribePerTribePlayedTurn:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt: a Beast in hand, per Beast played this turn
-  'factory:rallyBuffRightmostTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Kong
   'factory:afterTribeAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon
   'factory:handSummonOnTribeDeath:passive': { policy: 'passive', family: 'passive' }, // Griff: read at combat's death site; the summon is its own `summon` beat
   'rune:rune_uninvited_guests:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Party Crasher; its Avenge Rubies also on Beasts (rides its own Avenge beat)

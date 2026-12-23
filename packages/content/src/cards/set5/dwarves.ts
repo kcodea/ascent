@@ -66,7 +66,7 @@ export const SET5_DWARVES: CardDef[] = [
   },
   {
     // VAULT GUARD: Taunt. Spend 40 Gold, then it evolves into Vault Lord. The Quest is the same for a Gilded copy; the
-    // Gilded Vault Lord it becomes gains +10/+10 per 10 Gold.
+    // Gilded Vault Lord it becomes gives double the enemy's Attack.
     id: 'dw_vaultguard',
     name: 'Vault Guard',
     tribe: 'dwarf',
@@ -100,18 +100,18 @@ export const SET5_DWARF_FORMS: CardDef[] = [
     goldenText: '**Flurry. Rally:** gain **+8/+8** permanently.',
   },
   {
-    // The per-instance Gold meter (`goldTick`, counted by `applyGoldSpent`) starts at 0 the moment it evolves. The buff
-    // is the trigger-agnostic self buff Big Brain Billy uses.
+    // Owner planner 2026-12-23 (was Taunt + Ward, "Every 10 Gold spent, gain +5/+5"). A marker the attack resolver reads
+    // (R-VAULT-LORD-01): the attacker's Attack as it swings goes to both living neighbours, this combat only.
     id: 'dw_vaultlord',
     name: 'Vault Lord',
     tribe: 'dwarf',
     tier: 5,
     attack: 4,
     health: 8,
-    keywords: ['T', 'DS'],
-    effects: [{ on: 'goldSpent', do: 'spellCastBuffSelf', params: { every: 10, attack: 5, health: 5 } }],
+    keywords: ['T', 'DS', 'RW'],
+    effects: [{ on: 'passive', do: 'whenAttackedGiveAttackAdjacent' }],
     token: true,
-    text: '**Taunt. Ward.** Every **10 Gold** spent, gain **+5/+5**.',
-    goldenText: '**Taunt. Ward.** Every **10 Gold** spent, gain **+10/+10**.',
+    text: "**Taunt. Resilient Ward.** When this is attacked, give the enemy's **Attack** to adjacent minions.",
+    goldenText: "**Taunt. Resilient Ward.** When this is attacked, give **double** the enemy's **Attack** to adjacent minions.",
   },
 ];

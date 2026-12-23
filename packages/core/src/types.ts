@@ -712,6 +712,7 @@ export type EffectFactoryId =
   | 'equipmentDiscoverShopSpellOfTier' // Hoard (Keeper Crumb): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
   | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
   | 'onFriendlyDamagedBuffImps' // Angie (Season 1 Demon, 2026-12-21): `onDamaged` on ANY friendly minion (itself included, a landed hit), your Imps +a/+h run-wide (`grantImpAura`); gilded x2 (both phases)
+  | 'whenAttackedGiveAttackAdjacent' // Vault Lord (owner planner 2026-12-23): MARKER (`on: 'passive'`) the attack resolver runs when a swing is aimed at this body: both living neighbours gain the attacker's current Attack (x2 golden), combat-only
   | 'whenAttackedSummonDecoy' // Isaac (Season 1 Demon, 2026-12-21): MARKER (`on: 'passive'`) the attack resolver runs when an enemy swing is aimed at this body: summon `count` `tokenId` (default Imp) with Decoy, which then takes that swing (combat)
   | 'onFriendlyDamagedBuffVictim' // Backdraft (rework 2026-11-30): `onDamaged` on ANY friendly minion (itself included, any source), THAT minion +a/+h PERMANENTLY, before the hit's death check (both phases)
   | 'onTribeDeathDamageRandomEnemy' // Backdraft (rework 2026-12-10): `onDeath` of ANOTHER friendly `tribe` minion, this deals `amount` to `targets` (x2 Gilded) different random enemy minions (combat; the Shop has no enemies)

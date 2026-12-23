@@ -298,7 +298,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // (each driven in packages/sim/src/season1PlannerBake.test.ts).
 // 343 -> 344 (owner 2026-12-22, R-S6-MORT-01): Mort, "Summons 1 more for every 2 Morts that died this game"
 // (packages/sim/src/season1Undead.test.ts).
-const UNRESOLVED_CAP = 344;
+// 344 -> 345 (owner planner 2026-12-23, R-VAULT-LORD-01): Vault Lord, "give the enemy's Attack to adjacent minions"
+// (packages/sim/src/evolvedForms.test.ts).
+const UNRESOLVED_CAP = 345;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

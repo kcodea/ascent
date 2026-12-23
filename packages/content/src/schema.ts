@@ -670,6 +670,7 @@ export const EffectFactoryIdSchema = z.enum([
   'friendlyAttacksPlayRubiesSelf', // Frack Attack: every 3 friendly attacks, cast 3 Rubies on this
   'anyAttacksAttackNow',          // Charlie (Season 1): after 4 minions attack, this attacks
   'onFriendlyDamagedBuffImps',    // Angie (Season 1): when a friendly minion takes damage, give your Imps +3/+4 this game
+  'whenAttackedGiveAttackAdjacent', // Vault Lord: when this is attacked, its neighbours gain the attacker's Attack (a marker the attack resolver reads)
   'whenAttackedSummonDecoy',      // Isaac (Season 1): when this is attacked, summon an Imp with Decoy (a marker the attack resolver reads)
   'rubyCastGainSelfImproving',    // Rosey: when you cast a Ruby, gain +2/+1 permanently (improving)
   'shopRefreshTallySelf',         // Rosey: its Improves meter, one tick per Refresh pressed

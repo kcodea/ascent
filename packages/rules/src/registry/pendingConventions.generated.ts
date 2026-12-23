@@ -1231,7 +1231,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "Cleave means: its attack also hits both minions adjacent to the target, simultaneously — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
     "currentBehaviour": "One shared engine path implements Cleave for all 3 carriers.",
-    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your right-most Beast +8/+8.\" · Carriers: Kong · Baby Cub · Broad-Axe Brakka",
+    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your Beasts +8/+8.\" · Carriers: Kong · Baby Cub · Broad-Axe Brakka",
     "example": "Kong carries Cleave — in play, its attack also hits both minions adjacent to the target, simultaneously.",
     "contentIds": [
       "b2_kong",
@@ -1678,12 +1678,15 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-keyword-rw",
-    "title": "Resilient Ward [RW] · 0 carriers",
+    "title": "Resilient Ward [RW] · 1 carriers",
     "statement": "Resilient Ward means: a Ward that takes 2 hits to break: the first hit is absorbed and leaves a plain Ward, the second breaks it; carried alongside Ward (DS) — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
-    "currentBehaviour": "One shared engine path implements Resilient Ward for all 0 carriers.",
-    "cardText": "(no current carrier of Resilient Ward)",
-    "example": "any future Resilient Ward card inherits this meaning."
+    "currentBehaviour": "One shared engine path implements Resilient Ward for all 1 carriers.",
+    "cardText": "Exemplar — Vault Lord: \"Taunt. Resilient Ward. When this is attacked, give the enemy's Attack to adjacent minions.\" · Carriers: Vault Lord",
+    "example": "Vault Lord carries Resilient Ward — in play, a Ward that takes 2 hits to break: the first hit is absorbed and leaves a plain Ward, the second breaks it; carried alongside Ward (DS).",
+    "contentIds": [
+      "dw_vaultlord"
+    ]
   },
   {
     "status": "needs-ruling",
@@ -1876,7 +1879,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "Windfury means: attacks twice per attack turn — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
     "currentBehaviour": "One shared engine path implements Windfury for all 7 carriers.",
-    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your right-most Beast +8/+8.\" · Carriers: Kong · War Thane · Commander Impala · Blazer · Boulderdash · Speedy · Tauntbreaker",
+    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your Beasts +8/+8.\" · Carriers: Kong · War Thane · Commander Impala · Blazer · Boulderdash · Speedy · Tauntbreaker",
     "example": "Kong carries Windfury — in play, attacks twice per attack turn.",
     "contentIds": [
       "b2_kong",
@@ -2654,11 +2657,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-trigger-goldSpent",
-    "title": "Trigger: you spend Gold this turn · 9 cards",
-    "statement": "All 9 of these fire on one trigger: you spend Gold this turn. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "Trigger: you spend Gold this turn · 8 cards",
+    "statement": "All 8 of these fire on one trigger: you spend Gold this turn. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "9 effect factories across 9 cards dispatch on 'goldSpent' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Stardust Peddler: \"Every 5 Gold spent, create a Starform, or give it +3/+3.\" · Members: Stardust Peddler · Billings · Dwarf King, Brill · Coinfire · Mountainbond · Tapkeeper · Vault Lord · Alchemist Brisbane · Dwarf King, Brill",
+    "currentBehaviour": "9 effect factories across 8 cards dispatch on 'goldSpent' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Stardust Peddler: \"Every 5 Gold spent, create a Starform, or give it +3/+3.\" · Members: Stardust Peddler · Billings · Dwarf King, Brill · Coinfire · Mountainbond · Tapkeeper · Alchemist Brisbane · Dwarf King, Brill",
     "example": "Stardust Peddler fires when you spend Gold this turn, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "ce3_peddler",
@@ -2667,7 +2670,6 @@ export const CONVENTION_PENDING: GameRule[] = [
       "dw_coinfire",
       "dw_mountainbond",
       "dw_tapkeeper",
-      "dw_vaultlord",
       "k_alchemist",
       "s6_dw_brill"
     ]

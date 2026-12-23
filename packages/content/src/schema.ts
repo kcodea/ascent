@@ -676,7 +676,7 @@ export const EffectFactoryIdSchema = z.enum([
   'deathrattlePlayRubiesRandomFriendly', // Harry (Season 1): Echo, cast a Ruby on a random friendly minion
   'onFriendlyDamagedRubyVictimAndSelf',   // Theo (Season 1): a friendly minion takes damage, a permanent Ruby on it and this
   'adjacentGainsOnly',                    // Subject 1 (Season 1): passive marker, only gains stats when adjacent minions do
-  'battlecryRubiesSelfStealAdjacent',     // Soulminer (Season 1): Shout, 2 Rubies on this, then steal adjacent Ruby buffs
+  'battlecryRubiesTargetStealAdjacent',   // Soulminer (Season 1): Shout, 2 Rubies on the picked minion, then it takes its neighbours' Ruby buffs
   'shoutWoundBuffAll',            // Spinetail (Season 1): Shout, 1 damage to all your minions, then +1/+1 each
   'afterTribeAttackWoundBuffAll', // Bloodmoon (Season 1 fork): after a friendly Beast attacks, 1 damage to your minions and +4/+4
   'onTribeDamagedBuffAllTribe',   // Xavier (Season 1): a friendly Beast takes damage, all friendly and summoned Beasts +3/+2

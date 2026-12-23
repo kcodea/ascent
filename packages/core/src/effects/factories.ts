@@ -5505,10 +5505,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
   /** SOULMINER (Season 1, owner planner 2026-12-21), combat half: a Shout replayed in a fight casts its `count` (x2
-   *  Gilded) Rubies on itself. The Ruby-buff steal is the Shop's: a fight body keeps no per-source Ruby ledger to move. */
-  battlecryRubiesSelfStealAdjacent: (ctx, self, params) => {
+   *  Gilded) Rubies on a RANDOM other friendly minion (R-TARGET-07; never itself, R-TARGET-03). The Ruby-buff steal is the Shop's: a fight body keeps no per-source Ruby ledger to move. */
+  battlecryRubiesTargetStealAdjacent: (ctx, self, params) => {
     if (self.dead) return;
-    playRubyOn(ctx, self, self, num(params.count, 2) * mul(self));
+    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self));
+    if (target) playRubyOn(ctx, self, target, num(params.count, 2) * mul(self));
   },
 
   /** Set 2 — Boulderdash (Rally): each time THIS minion attacks, play `count` PERMANENT Rubies on itself.

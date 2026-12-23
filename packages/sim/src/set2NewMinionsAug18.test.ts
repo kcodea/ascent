@@ -240,12 +240,12 @@ describe('set 2 — the 2026-08-18 recruit mechanics (reducer)', () => {
     expect(sum('health') - hBefore, 'three recipients × +6 Health').toBe(18);
   });
 
-  it('Gangplank: a card conjured to hand buffs a friendly Dwarf +2/+2', () => {
+  it('Gangplank: a card conjured to hand buffs a friendly Dwarf +3/+2', () => {
     const s = recruit({ board: [recruitBody('dw_brunni', 'd1'), recruitBody('dw_gangplank', 'gp')], hand: [], shop: [] });
     const before = s.board.map((c) => c.attack + c.health).reduce((a, b) => a + b, 0);
     conjureToHand(s, [CARD_INDEX['veinstorm']!], 1); // fires onGainCard once
     const after = s.board.map((c) => c.attack + c.health).reduce((a, b) => a + b, 0);
-    expect(after - before, 'exactly one Dwarf gained +2/+2').toBe(4);
+    expect(after - before, 'exactly one Dwarf gained +3/+2').toBe(5);
   });
 
   it('Gangplank picks a RANDOM Dwarf, not always the left-most (owner report 2026-08-20)', () => {

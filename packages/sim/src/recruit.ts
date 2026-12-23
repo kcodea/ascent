@@ -5441,14 +5441,17 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   deathrattlePlayRubiesRandomFriendly: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryPlayRubiesRandomTribe(shopArena(ctx.state, self), params);
   },
-  /** SOULMINER (Season 1, owner planner 2026-12-21): "Shout: cast 2 Rubies on this and transfer Rubies from adjacent
-   *  minions." `count` (x2 Gilded) real Rubies on itself (the Shop's Ruby chokepoint), then Ruby Transfer's steal: every
-   *  'Ruby' buff on its board neighbours moves onto it, still labelled Ruby. Stats changing hands, not a cast, so no
+  /** SOULMINER (Season 1, aimed since the owner's planner of 2026-12-23): "Shout: cast 2 Rubies on a friendly minion, and
+   *  transfer Rubies from adjacent minions to it." `count` (x2 Gilded) real Rubies on the picked minion (the Shop's Ruby
+   *  chokepoint), then Ruby Transfer's steal: every 'Ruby' buff on THAT minion's neighbours moves onto it, still labelled
+   *  Ruby. A re-fire with no pick takes a random other friend (R-TARGET-07), never Soulminer itself (R-TARGET-03). Stats changing hands, not a cast, so no
    *  Ruby watcher fires for the move (Ruby Transfer's no-rebounce reasoning). */
-  battlecryRubiesSelfStealAdjacent: (ctx, self, params) => {
-    const i = ctx.state.board.indexOf(self);
-    if (i < 0) return;
-    shopArena(ctx.state, self).playRubiesOn(self, num(params.count, 2) * gold(self));
+  battlecryRubiesTargetStealAdjacent: (ctx, self, params, payload) => {
+    const arena = shopArena(ctx.state, self);
+    const target = payload.target ?? refireTarget(ctx.state, othersOnBoard(ctx.state, self)); // R-TARGET-06
+    const i = target ? ctx.state.board.indexOf(target) : -1;
+    if (!target || i < 0) return;
+    arena.playRubiesOn(target, num(params.count, 2) * gold(self));
     let gotA = 0, gotH = 0;
     for (const c of [ctx.state.board[i - 1], ctx.state.board[i + 1]]) {
       const e = c?.buffs?.find((b) => b.source === 'Ruby');
@@ -5457,7 +5460,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       addBuff(c, 'Ruby', -a, -h);
       gotA += a; gotH += h;
     }
-    if (gotA !== 0 || gotH !== 0) addBuff(self, 'Ruby', gotA, gotH);
+    if (gotA !== 0 || gotH !== 0) addBuff(target, 'Ruby', gotA, gotH);
   },
   /** Angie (Season 1, Shop half): a landed hit on a BOARD minion (`fireShopDamaged`) enchants your Imps run-wide. Angie
    *  must still stand on the board; a hit on a hand card never counts. The shared arena body is combat's. */

@@ -149,6 +149,8 @@ export const TARGET_VERBS: Partial<Record<string, Verb>> = {
     const token = typeof c.p.tokenId === 'string' ? CARD_INDEX[c.p.tokenId]?.name : undefined;
     return token ? words('grant', { t: 'Echo', tone: 'kw' }, { t: `: summon a ${c.golden ? 'Gilded ' : ''}${token}` }) : null;
   },
+  // Soulminer (aimed since 2026-12-23): "cast 2 Rubies on" the pick.
+  battlecryRubiesTargetStealAdjacent: (c) => words('cast', { t: String(n(c.p.count, 2) * (c.golden ? 2 : 1)), tone: 'num' }, { t: ' Rubies on' }),
   battlecryGildTarget: () => words('make', { t: 'Golden', tone: 'kw' }),
   battlecryDestroyForSpell: (c) => words('destroy', { t: c.golden ? ' for 2 spells' : ' for a spell' }),
   battlecryDestroyForDiscover: (c) => words('destroy', { t: ' and Discover' }, ...(c.golden ? [{ t: ' twice' }] : [])),

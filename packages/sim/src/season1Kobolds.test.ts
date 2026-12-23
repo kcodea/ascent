@@ -171,23 +171,32 @@ describe('Danny: Rubies cast on this cast an additional time', () => {
   });
 });
 
-describe('Soulminer: Shout, cast 2 Rubies on this and transfer Rubies from adjacent minions', () => {
-  it('2 Rubies on itself, then every Ruby buff on its neighbours moves onto it', () => {
-    const l = card('sandbag', 'l', { buffs: [{ source: 'Ruby', attack: 3, health: 3, count: 3 }] } as Partial<BoardCard>);
-    const far = card('sandbag', 'f', { buffs: [{ source: 'Ruby', attack: 5, health: 5, count: 5 }] } as Partial<BoardCard>);
-    let s = run([far, FILLER('x'), l], [card('s6_k_soulminer', 'sm')]);
-    // Place it at the end, beside `l` only.
-    s = play(s, 'sm');
-    const sm = at(s, 'sm');
-    const rb = s.rubyBonus ?? { attack: 0, health: 0 };
-    expect(rubyStats(sm)).toEqual({ attack: 2 * (1 + rb.attack) + 3, health: 2 * (1 + rb.health) + 3 });
-    expect(rubyStats(at(s, 'l')), 'the neighbour lost its Rubies').toEqual({ attack: 0, health: 0 });
-    expect(rubyStats(at(s, 'f')), 'a non-neighbour keeps its Rubies').toEqual({ attack: 5, health: 5 });
+describe('Soulminer: Shout, cast 2 Rubies on a friendly minion, and transfer Rubies from adjacent minions to it', () => {
+  const rubied = (uid: string, n: number): BoardCard => ({ ...FILLER(uid), buffs: [{ source: 'Ruby', attack: n, health: n, count: n }] } as BoardCard);
+  /** Play Soulminer from hand at the end, then aim it. */
+  const aim = (s: RunState): RunState => act(play(s, 'sm'), { type: 'battlecryTarget', targetUid: 'aim' } as Action);
+  const per = (s: RunState) => ({ attack: 1 + (s.rubyBonus?.attack ?? 0), health: 1 + (s.rubyBonus?.health ?? 0) });
+  it('2 Rubies on the picked minion, then every Ruby buff on ITS neighbours moves onto it', () => {
+    // Board: far(5) x(3) aim y(2), Soulminer lands at the end, away from the pick.
+    const s = aim(run([rubied('far', 5), rubied('x', 3), FILLER('aim'), rubied('y', 2)], [card('s6_k_soulminer', 'sm')]));
+    const r = per(s);
+    expect(rubyStats(at(s, 'aim'))).toEqual({ attack: 2 * r.attack + 5, health: 2 * r.health + 5 });
+    expect([rubyStats(at(s, 'x')).attack, rubyStats(at(s, 'y')).attack], 'both neighbours lost theirs').toEqual([0, 0]);
+    expect(rubyStats(at(s, 'far')), 'a minion that is not adjacent keeps its Rubies').toEqual({ attack: 5, health: 5 });
+    expect(rubyStats(at(s, 'sm')), 'Soulminer takes none').toEqual({ attack: 0, health: 0 });
   });
-  it('Gilded: 4 Rubies on itself', () => {
-    const s = play(run([], [card('s6_k_soulminer', 'sm', { golden: true })]), 'sm');
-    const rb = s.rubyBonus ?? { attack: 0, health: 0 };
-    expect(rubyStats(at(s, 'sm'))).toEqual({ attack: 4 * (1 + rb.attack), health: 4 * (1 + rb.health) });
+  it('waits for a pick, and never takes itself', () => {
+    const open = play(run([FILLER('aim')], [card('s6_k_soulminer', 'sm')]), 'sm');
+    expect(open.pendingTarget, 'the aim is open').toBeTruthy();
+    expect(rubiesOn(at(open, 'aim')), 'nothing cast yet').toBe(0);
+    const alone = play(run([], [card('s6_k_soulminer', 'sm')]), 'sm');
+    expect(alone.pendingTarget, 'nothing to aim at').toBeFalsy();
+    expect(rubiesOn(at(alone, 'sm')), 'alone, it does nothing').toBe(0);
+  });
+  it('Gilded: 4 Rubies, the same transfer', () => {
+    const s = aim(run([FILLER('aim'), rubied('y', 2)], [card('s6_k_soulminer', 'sm', { golden: true })]));
+    const r = per(s);
+    expect(rubyStats(at(s, 'aim'))).toEqual({ attack: 4 * r.attack + 2, health: 4 * r.health + 2 });
   });
 });
 
@@ -265,12 +274,13 @@ describe('Theo (combat): a friendly minion takes damage, a permanent Ruby on it 
   });
 });
 
-describe('Soulminer (combat): a replayed Shout casts its Rubies on itself', () => {
-  it('Deathsayer re-fires its Shout: 2 Rubies land on Soulminer', () => {
+describe('Soulminer (combat): a replayed Shout casts its Rubies on another friendly minion', () => {
+  it('Deathsayer re-fires its Shout: 2 Rubies land on a friend, never on Soulminer', () => {
     const out = fight([bm('s6_k_soulminer', { health: 900 }), bm('deathsayer', { health: 900 })], [bm('sandbag', { attack: 0, health: 900 })]);
-    const sm = out.initial.player[0]!.uid;
-    const first = rubyBuffs(out.events).find((e) => e.target === sm);
-    expect(first, 'a Ruby landed on Soulminer').toBeTruthy();
+    const [sm, ds] = out.initial.player.map((m) => m.uid);
+    const first = rubyBuffs(out.events).find((ev) => ev.target === ds);
+    expect(first, 'the Rubies landed on the only other minion').toBeTruthy();
     expect(first!.attack).toBe(2);
+    expect(rubyBuffs(out.events).some((ev) => ev.target === sm), 'never itself (R-TARGET-03)').toBe(false);
   });
 });

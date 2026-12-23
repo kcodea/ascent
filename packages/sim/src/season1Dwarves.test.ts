@@ -76,7 +76,9 @@ describe('stat and tier moves', () => {
     ['s6_dw3_championinu', 4, 6, 5],
     ['s6_dw_brill', 7, 8, 10],
     ['s6_dw3_tankerchief', 6, 5, 11],
-    ['s6_dw3_salezarsails', 2, 1, 4],
+    ['s6_dw3_salezarsails', 2, 2, 5],
+    ['s6_dw_piggy', 1, 2, 3],
+    ['s6_dw3_pourman', 2, 3, 4],
     ['s6_dw_charlie', 5, 6, 10],
   ] as const)('%s is Tier %i, %i/%i', (id, tier, attack, health) => {
     expect(CARD_INDEX[id]).toMatchObject({ tier, attack, health, tribe: 'dwarf' });

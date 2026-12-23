@@ -450,8 +450,9 @@ export interface SetDef {
   /**
    * BORROW (owner 2026-12-22, R-SEASON-04): "seat that location's own games first, then backfill with the newest games
    * from anywhere else. I'd only borrow boards whose tribes exist at that location." A table of this set seats its OWN
-   * recorded games first (as `snapshotFallback` does), then the NEWEST recorded games of any other set whose every board
-   * holds only cards of this set's tribes (`boardsFitTribes`, checked per game), then generated seats. Never both this
+   * recorded games first (as `snapshotFallback` does), then the NEWEST recorded games of the SAME SEASON's other places
+   * (`borrowSourcesOf`; owner 2026-12-22: at launch opponents are generated, never older sets' games) whose every board
+   * holds only cards of this set's tribes (`runFitsPlace`, checked per game), then generated seats. Never both this
    * and `snapshotFallback`.
    */
   borrowsNewest?: boolean;
@@ -615,6 +616,10 @@ export const SETS: Record<SetId, SetDef> = {
   set8: season1Place('set8', 'The Sunken Archive', ['beast', 'demon', 'dragon', 'kobold', 'undead'], ['rune_grim_toast']),
   set9: season1Place('set9', 'The Emberforge', ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], ['rune_uninvited_guests']),
 };
+
+/** The sets a place may BORROW recorded games from (R-SEASON-04): its season's other places, never an older set. */
+export const borrowSourcesOf = (setId: SetId): SetId[] =>
+  (SETS[setId]?.borrowsNewest ? Object.values(SETS).filter((s) => s.id !== setId && s.borrowsNewest && s.season === SETS[setId].season).map((s) => s.id) : []);
 
 /** The set whose recorded games fill a table of `setId` after its own (`SetDef.snapshotFallback`), or null. */
 export const snapshotFallbackOf = (setId: SetId | undefined | null): NonNullable<SetDef['snapshotFallback']> | null =>

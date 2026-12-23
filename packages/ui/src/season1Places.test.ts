@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SETS, poolFor, type SetId } from '@game/content';
 import { DEFAULT_PRACTICE_CONFIG, OPPONENT_POOL, createLobbyTable, liveSetFor, playerPracticeSetOf, runTribesForSeed, strengthRefVersionOf, type BoardSnapshot } from '@game/sim';
@@ -74,27 +74,41 @@ describe('the pool with several places live (R-SEASON-04)', () => {
     expect(got.runs).toHaveLength(3);
   });
 
+  it('an empty snapshot table: every read answers nothing and seven generated seats fill each table', async () => {
+    goLive();
+    const none = fakeApi(() => []);
+    expect((await fetchLivePool(none, { ...opts, band }, signal, { rpcMissing: false })).runs).toEqual([]);
+    const store = { getMany: () => Promise.resolve(new Map()), putMany: () => Promise.resolve() };
+    for (const p of PLACES) {
+      const deps = { api: none, now: () => 0, store, newestKeys: () => Promise.resolve({ data: [], error: null }), boards: () => Promise.resolve({ data: [], error: null }) };
+      expect((await fetchBorrowed(deps, p, opts, signal, { rpcMissing: false })).runs).toEqual([]);
+      const seats = createLobbyTable(5, {}, p).seats;
+      expect(seats).toHaveLength(8);
+      expect(seats.filter((s) => s.kind === 'hybrid' && s.setId === p)).toHaveLength(7);
+    }
+  });
+
   it('borrows by the server\'s newest-first answer, naming the cards the place lacks', async () => {
     const asked: string[][] = [];
     const keys: KeyRow[] = [2, 1].map((n) => ({ run_id: n, run_key: `p${n}|warden|${n}`, author: `p${n}`, user_id: null, wave_count: 10, rev: 'r' }));
     const got = await fetchBorrowed({
       api: fakeApi(() => []), now: () => 0, store: { getMany: () => Promise.resolve(new Map()), putMany: () => Promise.resolve() },
-      newestKeys: (a) => { asked.push([a.p_set, String(a.p_limit)]); expect(a.p_absent).toContain(card('dwarf')); expect(a.p_absent).not.toContain(card('beast')); return Promise.resolve({ data: keys, error: null }); },
-      boards: (ids) => Promise.resolve({ data: ids.map((n) => ({ run_id: n, run_key: `p${n}|warden|${n}`, rev: 'r', boards: boards(n, 'set5', 'dragon') })), error: null }),
+      newestKeys: (a) => { asked.push([a.p_set, String(a.p_limit)]); expect(a.p_from).toEqual(['set7', 'set9']); expect(a.p_absent).toContain(card('dwarf')); expect(a.p_absent).not.toContain(card('beast')); return Promise.resolve({ data: keys, error: null }); },
+      boards: (ids) => Promise.resolve({ data: ids.map((n) => ({ run_id: n, run_key: `p${n}|warden|${n}`, rev: 'r', boards: boards(n, 'set7', 'dragon') })), error: null }),
     }, 'set8', opts, signal, { rpcMissing: false });
     expect(asked).toEqual([['set8', String(BORROW_RUNS)]]);
     expect(got.runs.map((r) => r.key)).toEqual(['p2|warden|2', 'p1|warden|1']);
     for (const p of PLACES) expect(newestArgs(p, '0.1.0+').p_absent.length).toBeLessThan(3000); // the function refuses more
   });
 
-  it('a server without the function: last season\'s games, cut to the ones that fit', async () => {
+  it('a server without the function: the season\'s other places, cut to the ones that fit', async () => {
     const asked: SampleArgs[] = [];
     const got = await fetchBorrowed({
-      api: fakeApi(() => [row(1, 'set5', 'beast'), row(2, 'set5', 'dwarf'), row(3, 'set5', 'dragon')], asked), now: () => 0,
+      api: fakeApi((a) => (a.p_set === 'set7' ? [row(1, 'set7', 'beast'), row(2, 'set7', 'dwarf')] : [row(3, 'set8', 'dragon')]), asked), now: () => 0,
       store: { getMany: () => Promise.resolve(new Map()), putMany: () => Promise.resolve() },
       newestKeys: () => Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'x' } }), boards: () => Promise.reject(new Error('unused')),
     }, 'set9', opts, signal, { rpcMissing: false });
-    expect(asked.map((a) => a.p_set)).toEqual(['set5']);
+    expect(asked.map((a) => a.p_set)).toEqual(['set7', 'set8']); // never set2 or set5 (owner 2026-12-22)
     expect(got.runs.map((r) => r.key)).toEqual(['p2|warden|2', 'p3|warden|3']);
   });
 });

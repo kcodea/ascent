@@ -11,6 +11,8 @@ Worth knowing:
   Guests (Beast). `season1Places.test.ts` scans every card, rune and quest for the next one.
 - **A rune that grants a rune ignored the run's tribes.** Fixed for the three locations only, through `runeOfferedIn`. On live
   Cascades it still can: changing it there would change what a recorded game's seed draws.
+- **Only the three locations lend to each other** (owner, the same day). The first version borrowed the newest fitting game from any
+  set. Now older sets lend nothing and opponents are generated until Season 1 games exist.
 - **Borrowed games are checked on every board**, not on the game's tribe list. A Cascades game can play a Dwarf in its last round.
   The server function takes the list of missing cards from the client, so the database needs no card list.
 - **Unscored means unscored.** A set with no reference used to be labelled with The Outskirts' version. It has its own label now.

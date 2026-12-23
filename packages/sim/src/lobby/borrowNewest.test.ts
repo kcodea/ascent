@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_INDEX, SETS, poolFor, snapshotFallbackOf, type SetId } from '@game/content';
+import { CARD_INDEX, SETS, borrowSourcesOf, poolFor, snapshotFallbackOf, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import { registerOpponents } from '../opponents';
 import { playableHeroes } from '../heroes';
@@ -9,7 +9,8 @@ import { STRENGTH_BANDS } from './strengthBands';
 
 /**
  * BORROW (owner 2026-12-22, R-SEASON-04): "Seat that location's own games first, then backfill with the newest games from
- * anywhere else. I'd only borrow boards whose tribes exist at that location." Registers into the module-global opponent
+ * anywhere else. I'd only borrow boards whose tribes exist at that location." Later that day: at the Season 1
+ * launch opponents are generated at first and no older set's games are borrowed, only the three places'. Registers into the module-global opponent
  * pool, so it lives in its own file.
  */
 const PLACES: SetId[] = ['set7', 'set8', 'set9'];
@@ -48,10 +49,16 @@ describe('a Season 1 place borrows the newest games that fit it (R-SEASON-04)', 
     for (const p of PLACES) expect(seated(11, p)).toEqual({ keys: [], hybrids: 7 });
   });
 
-  const old = [0, 1, 2].map((i) => recording('set2', rivals[i]!, 100 + i, '2026-11-01'));
-  const recent = [3, 4, 5, 6, 7].map((i) => recording('set5', rivals[i]!, 200 + i, '2026-12-20', [], i === 3 ? { runStrength: 70, runStrengthMid: 70, runStrengthFinal: 85 } : {}));
-  const beasts = recording('set5', rivals[8]!, 300, '2026-12-22', [CARD.beast]);
-  const dwarves = recording('set5', rivals[9]!, 301, '2026-12-22', [CARD.dwarf]);
+  it('an older set lends nothing: with only Cascades and Outskirts games on hand every seat is generated', () => {
+    for (const p of PLACES) expect(borrowSourcesOf(p)).toEqual(PLACES.filter((x) => x !== p));
+    for (const s of ['set2', 'set5'] as SetId[]) { expect(borrowSourcesOf(s)).toEqual([]); for (let i = 0; i < 8; i++) registerOpponents(recording(s, rivals[i]!, (s === 'set2' ? 600 : 700) + i, '2026-12-22')); }
+    for (const p of PLACES) expect(seated(11, p)).toEqual({ keys: [], hybrids: 7 });
+  });
+
+  const old = [0, 1, 2].map((i) => recording('set7', rivals[i]!, 100 + i, '2026-11-01'));
+  const recent = [3, 4, 5, 6, 7].map((i) => recording('set7', rivals[i]!, 200 + i, '2026-12-20', [], i === 3 ? { runStrength: 70, runStrengthMid: 70, runStrengthFinal: 85 } : {}));
+  const beasts = recording('set7', rivals[8]!, 300, '2026-12-22', [CARD.beast]);
+  const dwarves = recording('set7', rivals[9]!, 301, '2026-12-22', [CARD.dwarf]);
 
   it('borrows the newest first, and refuses a game that fields a missing tribe even once, late on', () => {
     for (const r of [...old, ...recent, beasts, dwarves]) registerOpponents(r);
@@ -63,8 +70,6 @@ describe('a Season 1 place borrows the newest games that fit it (R-SEASON-04)', 
     const ember = seated(12, 'set9').keys;
     expect(ember).toContain(key(dwarves));
     expect(ember).not.toContain(key(beasts));
-    const casc = seated(12, 'set7').keys;
-    expect([casc.includes(key(beasts)), casc.includes(key(dwarves))]).toEqual([true, true]);
   });
 
   it("the player's medal does not filter a borrowed game", () => {

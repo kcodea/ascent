@@ -22955,16 +22955,17 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-SEASON-04',
-    title: 'A location seats its own games first, then borrows the newest games that fit it',
-    statement: 'A Season 1 table takes recorded games from its own location first. Empty seats take the newest recorded games from anywhere else, but only games whose every board uses only tribes the location has. Seats still empty are generated at that location.',
+    title: 'A location seats its own games first, then the newest that fit from the season\'s other two',
+    statement: 'A Season 1 table takes recorded games from its own location first. Empty seats take the newest recorded games from the season\'s other two locations, but only games whose every board uses only tribes the location has. Games from older sets, such as The Outskirts, are never used. Seats still empty are generated at that location, so at launch every opponent is generated.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-22, relayed by the coordinating session (not a verbatim quote): at launch opponents are generated at first; do not borrow old Outskirts games; borrow only between the three Season 1 locations' },
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Seat that location\x27s own games first, then backfill with the newest games from anywhere else. I\x27d only borrow boards whose tribes exist at that location.' },
       { kind: 'code', ref: 'packages/sim/src/lobby/snapshotSeats.ts (borrowableRuns), packages/ui/src/opponentPool/livePool.ts' },
     ],
-    currentBehaviour: 'Developers only. The newest-first read needs supabase/migrations/2027-01-10-borrow-newest.sql, which is not applied. Without it the game borrows from a sample of last season\x27s games and checks the tribes on the device.',
-    example: 'A Cascades game with one Dwarf on its last board is never seated at The Sunken Archive, but can be at The Emberforge.',
+    currentBehaviour: 'Developers only. The newest-first read needs supabase/migrations/2027-01-10-borrow-newest.sql, which is not applied. Without it the game borrows from a sample of the other two locations and checks the tribes on the device.',
+    example: 'A Season 1 Cascades game with one Dwarf on its last board is never seated at The Sunken Archive, but can be at The Emberforge. With no recorded games at all, all seven opponents are generated.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/borrowNewest.test.ts', 'packages/sim/src/lobby/borrowNewest.db.test.ts', 'packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {

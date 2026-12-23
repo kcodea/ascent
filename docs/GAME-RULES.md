@@ -3649,8 +3649,8 @@ keeps the roster and the rune pool it had.
   share the season's cards. Each game has all five of its location's tribes, and nothing of the missing one is offered.
 - **Play rolls the location**, one in three, before hero select. The roll is saved on the game. **Practice lets you choose.** A
   Versus room rolls once, when it is opened.
-- **Opponents:** the location's own recorded games, then the newest games from anywhere else whose boards use only its tribes,
-  then generated ones.
+- **Opponents:** the location's own recorded games, then the newest games from the season's other two locations whose boards
+  use only its tribes, then generated ones. Older games are never used, so at launch every opponent is generated.
 - **Strength** is measured and ranked inside one location only. A location with no reference yet leaves its games unscored.
 - **Career** can be read by season and by location.
 

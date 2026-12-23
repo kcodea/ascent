@@ -3,12 +3,12 @@ import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { poolFor } from '@game/content';
+import { borrowSourcesOf, poolFor } from '@game/content';
 import { cardsAbsentAt } from './snapshotSeats';
 
 /**
  * THE NEWEST GAMES THAT FIT A PLACE, IN THE DATABASE (owner 2026-12-22, R-SEASON-04,
- * supabase/migrations/2027-01-10-borrow-newest.sql): newest first, from every other set, only runs that never fielded a card
+ * supabase/migrations/2027-01-10-borrow-newest.sql): newest first, only from the season's other places, only runs that never fielded a card
  * the place lacks, Ranked and live only, and a run is read again when its boards change.
  */
 const root = join(__dirname, '../../../..');
@@ -54,7 +54,7 @@ async function upload(seed: number, setId: string, late: string[], opts: { waves
   await db.query('select public.pool_refresh_dirty()');
 }
 const newest = async (place: 'set7' | 'set8' | 'set9', limit = 40): Promise<number[]> =>
-  (await db.query<{ run_key: string }>('select run_key from public.pool_runs_newest_keys($1, $2::text[], $3)', [place, [...cardsAbsentAt(place)], limit])).rows.map((r) => Number(r.run_key.split('|')[2]));
+  (await db.query<{ run_key: string }>('select run_key from public.pool_runs_newest_keys($1, $2::text[], $3::text[], $4)', [place, borrowSourcesOf(place), [...cardsAbsentAt(place)], limit])).rows.map((r) => Number(r.run_key.split('|')[2]));
 
 beforeAll(async () => {
   db = new PGlite({ extensions: { pgcrypto } });
@@ -64,36 +64,43 @@ beforeAll(async () => {
   for (const f of LATER) await db.exec(read(f));
   await db.exec(read(FILE));
   await db.exec(read(FILE)); // idempotent
-  await upload(1, 'set2', []);
-  await upload(2, 'set5', [plain('beast')]);
-  await upload(3, 'set5', [plain('dwarf')]);
+  await upload(1, 'set7', []);
+  await upload(2, 'set7', [plain('beast')]);
+  await upload(3, 'set7', [plain('dwarf')]);
   await upload(4, 'set8', [plain('undead')]);
-  await upload(5, 'set5', [], { queue: 'unranked' });
-  await upload(6, 'set5', [], { waves: 5 }); // under the 7-round floor
-  await upload(7, 'set5', [plain('neutral')]);
+  await upload(5, 'set7', [], { queue: 'unranked' });
+  await upload(6, 'set7', [], { waves: 5 }); // under the 7-round floor
+  await upload(7, 'set9', [plain('neutral')]);
+  // Older sets' games that fit everywhere: never borrowed (owner 2026-12-22), though they are the newest of all.
+  await upload(8, 'set2', []);
+  await upload(9, 'set5', []);
 }, 300_000);
 afterAll(async () => { await db?.close(); });
 
 describe('pool_runs_newest_keys (R-SEASON-04)', () => {
-  it('newest first, other sets only, and never a run that fielded a missing tribe on a late board', async () => {
-    expect(await newest('set7')).toEqual([7, 3, 2, 1]); // Cascades: Beasts and Dwarves, no Undead
+  it('newest first, the other two places only, and never a run that fielded a missing tribe on a late board', async () => {
+    expect(await newest('set7')).toEqual([7]); // Cascades: no Undead, so not run 4
     expect(await newest('set8')).toEqual([7, 2, 1]); // Sunken: no Dwarves, and run 4 is its own
-    expect(await newest('set9')).toEqual([7, 4, 3, 1]); // Emberforge: no Beasts
+    expect(await newest('set9')).toEqual([4, 3, 1]); // Emberforge: no Beasts, and run 7 is its own
   });
   it('honours the limit, and answers the same from the remembered cards', async () => {
-    expect(await newest('set9', 2)).toEqual([7, 4]);
+    expect(await newest('set9', 2)).toEqual([4, 3]);
     expect((await db.query<{ n: number }>('select count(*)::int as n from public.pool_run_cards')).rows[0]!.n).toBe(5);
-    expect(await newest('set7')).toEqual([7, 3, 2, 1]);
+    expect(await newest('set7')).toEqual([7]);
+  });
+  it('an empty list of sets lends nothing', async () => {
+    expect((await db.query("select 1 from public.pool_runs_newest_keys('set8', '{}', '{}')")).rows).toEqual([]);
+    expect((await db.query("select 1 from public.pool_runs_newest_keys('set8', null, '{}')")).rows).toEqual([]);
   });
   it('reads a run again when its boards change', async () => {
-    await db.query("insert into public.boards (patch, wave, hero_id, power, author, seed, snapshot) select patch, 11, hero_id, power, author, seed, jsonb_set(jsonb_set(snapshot, '{wave}', '11'), '{minions,0,cardId}', to_jsonb($1::text)) from public.boards where seed = 7 and wave = 10", [plain('beast')]);
+    await db.query("insert into public.boards (patch, wave, hero_id, power, author, seed, snapshot) select patch, 11, hero_id, power, author, seed, jsonb_set(jsonb_set(snapshot, '{wave}', '11'), '{minions,0,cardId}', to_jsonb($1::text)) from public.boards where seed = 7 and wave = 10", [plain('undead')]);
     await db.query('select public.pool_refresh_dirty()');
-    expect(await newest('set9')).toEqual([4, 3, 1]);
+    expect(await newest('set7')).toEqual([]);
     expect(await newest('set8')).toEqual([7, 2, 1]);
   });
   it('a signed-in player may call it, a stranger may not, and nobody reads its memory', async () => {
     const can = async (role: string, what: string): Promise<boolean> => (await db.query<{ ok: boolean }>(`select ${what.replace('ROLE', `'${role}'`)} as ok`)).rows[0]!.ok;
-    const fn = "has_function_privilege(ROLE, 'public.pool_runs_newest_keys(text, text[], int, text)', 'execute')";
+    const fn = "has_function_privilege(ROLE, 'public.pool_runs_newest_keys(text, text[], text[], int, text)', 'execute')";
     expect([await can('authenticated', fn), await can('anon', fn)]).toEqual([true, false]);
     expect(await can('authenticated', "has_table_privilege(ROLE, 'public.pool_run_cards', 'select')")).toBe(false);
   });

@@ -1,4 +1,4 @@
-import { CARD_INDEX, SETS, snapshotFallbackOf, type SetId } from '@game/content';
+import { CARD_INDEX, SETS, borrowSourcesOf, snapshotFallbackOf, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { OPPONENT_POOL } from '../opponents';
@@ -274,11 +274,12 @@ export function runFitsPlace(run: Pick<PlayerRun, 'snaps' | 'heroId'>, setId: Se
   return run.snaps.every((s) => s.minions.every((m) => !!CARD_INDEX[m.cardId] && !absent.has(m.cardId)));
 }
 
-/** The recorded runs a table of `setId` may BORROW, NEWEST FIRST (R-SEASON-04): every other set's seatable runs that fit
- *  it. A board carries the DAY it was played, so runs of one day keep the order handed in (the caller's seeded shuffle). */
+/** The recorded runs a table of `setId` may BORROW, NEWEST FIRST (R-SEASON-04): the seatable runs of its
+ *  season's other places that fit it. A board carries the DAY it was played, so runs of one day keep the order handed in (the caller's seeded shuffle). */
 export function borrowableRuns(runs: readonly PlayerRun[], setId: SetId): PlayerRun[] {
   const day = (r: PlayerRun): string => r.snaps[r.snaps.length - 1]?.capturedAt ?? '';
-  return runs.filter((r) => runSetOf(r) !== setId && runFitsPlace(r, setId))
+  const from = new Set(borrowSourcesOf(setId));
+  return runs.filter((r) => from.has(runSetOf(r)) && runFitsPlace(r, setId))
     .map((r) => ({ r, d: day(r) })).sort((a, b) => (a.d === b.d ? 0 : a.d < b.d ? 1 : -1)).map((x) => x.r);
 }
 
@@ -287,11 +288,11 @@ export function borrowableRuns(runs: readonly PlayerRun[], setId: SetId): Player
  * (`SetDef.snapshotFallback`, owner 2026-12-12: a Cascades table fills with The Outskirts' Bronze games while it has
  * few of its own). For LOOKING UP a run already seated (a saved game, the stand-in report, the fight ledger), never for
  * picking seats: `seatRunLobby` walks the two sets apart, own set first. Without a fallback this is `playerRunsFrom`.
- * A place that BORROWS (R-SEASON-04) can hold any set's run, so it looks through all of them.
+ * A place that BORROWS (R-SEASON-04) can also hold its season's other places' runs, so it looks through those.
  */
 export function heldPlayerRuns(pool: readonly BoardSnapshot[] = OPPONENT_POOL, minWaves = MIN_WAVES, setId?: SetId): PlayerRun[] {
   const own = playerRunsFrom(pool, minWaves, setId);
-  if (setId && SETS[setId]?.borrowsNewest) return [...own, ...playerRunsFrom(pool, minWaves).filter((r) => runSetOf(r) !== setId)];
+  if (setId && SETS[setId]?.borrowsNewest) { const from = new Set(borrowSourcesOf(setId)); return [...own, ...playerRunsFrom(pool, minWaves).filter((r) => from.has(runSetOf(r)))]; }
   const fb = snapshotFallbackOf(setId);
   if (!fb || fb.setId === setId) return own;
   const keys = new Set(own.map((r) => r.key));

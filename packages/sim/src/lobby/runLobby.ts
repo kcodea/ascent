@@ -586,7 +586,7 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // generated seats stay stamped with the set.
   //
   // BORROW (owner 2026-12-22, R-SEASON-04, `SetDef.borrowsNewest`): the same shape for a Season 1 place. Its own games as
-  // above, then the NEWEST games of any other set whose every board fits its tribes (`borrowableRuns`), whatever medal
+  // above, then the NEWEST games of the season's other two places whose every board fits its tribes (`borrowableRuns`), whatever medal
   // they were played at: a strength score is a rank among its OWN place's games (R-SEASON-05), so another place's says
   // nothing about this table's medal (at most two runs of each strong tier still sit, R-LOBBY-17). Then generated seats, stamped with the place so they play its own five tribes.
   const fallback = snapshotFallbackOf(setId);

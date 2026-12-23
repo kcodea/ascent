@@ -24,8 +24,8 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
   are kept apart by set id with nothing new on the server. `set6` is only the shared list now. Edit cards there.
 - **The roll** (R-SEASON-02): `liveSetFor(seed)` in `runTribes.ts`. Anything that asks where a new game is played must ask it
   with the seed, not `activeSet()`, which is only the first live set.
-- **Opponents** (R-SEASON-04): own games, then the newest that fit, then generated. Read-only count on 2026-12-22 of the 543
-  games in the Ranked pool (156 Cascades, 387 The Outskirts): 543 fit Cascades, 136 fit The Sunken Archive, 171 fit The Emberforge.
+- **Opponents** (R-SEASON-04): own games, then the newest that fit from the season's other two locations, then generated.
+  Older sets' games are never borrowed (owner 2026-12-22), so at launch every opponent is generated until games are recorded.
 
 ### Going live
 

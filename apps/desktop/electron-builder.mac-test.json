@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "productName": "ASCENT",
+  "appId": "com.kcodea.ascent",
+  "asar": true,
+  "directories": { "app": "build", "output": "release-mac" },
+  "extraResources": [{ "from": "../web/dist", "to": "dist" }],
+  "mac": {
+    "target": ["dmg"],
+    "icon": "icon.png",
+    "category": "public.app-category.games",
+    "identity": "-",
+    "hardenedRuntime": false
+  },
+  "dmg": { "artifactName": "ASCENT-mac-test-${arch}.${ext}" },
+  "publish": null
+}

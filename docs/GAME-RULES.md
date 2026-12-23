@@ -3752,7 +3752,8 @@ Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed b
   three. If any copy had already completed, the Gilded one is complete until it resets at the next Start of Turn. The goal count does
   not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
   the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
-  gives ONE Gilded copy of the card, not two plain copies.**
+  gives ONE Gilded copy of the card, not two plain copies.** A summon reward doubles like the
+  others (owner 2026-12-23): a Gilded Chelsea Grin summons 6 plain Skeletons, not 3 Gilded ones.
 
 Goal kinds (`CardDef.quest.goal`, each counted at the one place the event already happens):
 

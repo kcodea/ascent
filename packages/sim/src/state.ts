@@ -610,8 +610,9 @@ export interface BuffFxEvent {
   shoutFires?: number;
   /** An OVERFLOW watcher gave this (R-SQUATIMUS-WRAITHS-01): the body that had no room, `n` = which one of this action (1 for the
    *  first), so what one of them set off is told apart from the next's. `own` = what the watcher gave ITSELF at the same time
-   *  (`captureBuffFx` records no self-buff), `from` = the minion whose effect tried to summon it. Display only. Absent for every other buff. */
-  overflow?: { n: number; cardId: string; golden?: true; own?: { attack: number; health: number }; from?: string };
+   *  (`captureBuffFx` records no self-buff), `from` = the minion whose effect tried to summon it, `rune` = a RUNE gave it, not a minion
+   *  (Crowded Crypt; its record names no `sourceUid`). Display only. Absent for every other buff. */
+  overflow?: { n: number; cardId: string; golden?: true; own?: { attack: number; health: number }; from?: string; rune?: string };
   /** Set 4 — a HIT, not a buff: `damage` was dealt to the target by the source (a self-damaging Beast). The UI plays
    *  the owner's damage defs for it (a ribbon from the source when it hit another body, a burst on the source when it
    *  hit itself) instead of a tendril. `attack`/`health` are 0 on a hit record. Absent on every buff. */

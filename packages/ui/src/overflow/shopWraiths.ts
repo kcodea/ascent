@@ -7,8 +7,9 @@ import type { BuffFxEvent } from '@game/sim';
 import { heldFor, holdOrigin, holdStat, replaceHold } from '../fx/statHold';
 import { echoBurstIn } from '../grimSkull/skullFx';
 import { ECHO_BURST_MS } from '../grimSkull/skullTiming';
+import { runeNodeEl } from '../heroSlotRune';
 import { playWraiths, type NoRoomBody, type RowCard } from './overflowFx';
-import { type PayKind, type Payer, payersOf, payKind } from './overflowKind';
+import { isRuneGiver, type PayKind, type Payer, payersOf, payKind, runeGiver, runeOfGiver } from './overflowKind';
 import { PITCH } from './overflowPlan';
 import { type Gift, TOGETHER } from './payoff';
 import { OVERFLOW } from './overflowTiming';
@@ -16,7 +17,8 @@ import { OVERFLOW } from './overflowTiming';
 const ROLL_MS = 320;
 type Gain = { attack: number; health: number };
 type Rec = Pick<BuffFxEvent, 'overflow' | 'sourceCardId' | 'sourceUid' | 'targetUid' | 'damage'>;
-const kindOf = (e: Rec): PayKind | null => (e.overflow !== undefined && e.sourceUid !== undefined && !e.damage ? payKind(e.sourceCardId, e.sourceUid === e.targetUid) : null);
+const kindOf = (e: Rec): PayKind | null => (e.overflow === undefined || e.damage ? null : e.overflow.rune ? 'all' : e.sourceUid !== undefined ? payKind(e.sourceCardId, e.sourceUid === e.targetUid) : null);
+const giverOf = (e: Rec): string => (e.overflow?.rune ? runeGiver(e.overflow.rune) : e.sourceUid!);
 export const isWraithGift = (e: Rec): boolean => kindOf(e) !== null;
 /** About when a wave gets `places` along the row from Squatimus. */
 export const wraithLandMs = (places: number): number => OVERFLOW.slam + (Math.abs(places) * PITCH) / OVERFLOW.wave;
@@ -27,17 +29,17 @@ export const giftLandMs = (e: Rec, places: number): number => { const k = kindOf
 export function wraithReadMs(base: readonly BuffFxEvent[], lead: number, places: (e: BuffFxEvent) => number): number {
   const his = base.filter(isWraithGift);
   if (his.length === 0) return 0;
-  const payers = new Set(his.map((e) => e.sourceUid)).size, second = new Set(his.map((e) => e.overflow!.n)).size > 1 || payers > 1 ? OVERFLOW.step : 0;
-  const mixed = new Set(his.map((e) => e.sourceCardId)).size > 1 ? Math.min(TOGETHER.spread, TOGETHER.apart * (payers - 1)) : 0;
+  const payers = new Set(his.map(giverOf)).size, second = new Set(his.map((e) => e.overflow!.n)).size > 1 || payers > 1 ? OVERFLOW.step : 0;
+  const mixed = new Set(his.map((e) => e.overflow?.rune ?? e.sourceCardId)).size > 1 ? Math.min(TOGETHER.spread, TOGETHER.apart * (payers - 1)) : 0;
   return Math.max(lead, ECHO_BURST_MS) + second + mixed + Math.max(...his.map((e) => giftLandMs(e, places(e)))) + OVERFLOW.readAgain;
 }
 
 export interface ShopPayout { bodies: (NoRoomBody & { n: number })[]; payers: Payer[]; gifts: Gift[] }
 /** One Overflow out of its records. `n` tells the bodies apart; what a Squatimus gave himself rides on his first gift for each. */
 export function shopPayout(gifts: readonly BuffFxEvent[]): ShopPayout {
-  const p: ShopPayout = { bodies: [], payers: payersOf(gifts.map((e) => ({ giver: e.sourceUid!, cardId: e.sourceCardId, to: e.targetUid }))), gifts: [] };
+  const p: ShopPayout = { bodies: [], payers: payersOf(gifts.map((e) => ({ giver: giverOf(e), cardId: e.sourceCardId, to: e.targetUid }))), gifts: [] };
   for (const e of gifts) {
-    const o = e.overflow!, giver = e.sourceUid!;
+    const o = e.overflow!, giver = giverOf(e);
     let body = p.bodies.findIndex((b) => b.n === o.n);
     if (body < 0) body = p.bodies.push({ n: o.n, cardId: o.cardId, golden: !!o.golden }) - 1;
     p.gifts.push({ body, giver, to: e.targetUid });
@@ -68,6 +70,8 @@ function springsFrom(row: readonly (RowCard & { x: number })[], uid: string | un
   const r = row.find((c) => c.uid === uid)?.el?.getBoundingClientRect();
   return r ? r.left + r.width / 2 : fell?.(uid)?.x ?? null;
 }
+/** The badge of a rune among them (R-RUNE-OVERFLOW-FX-01). */
+const badgeOf = (payers: readonly Payer[]): RowCard | undefined => { const p = payers.find((x) => isRuneGiver(x.uid)); return p && { uid: p.uid, el: runeNodeEl(runeOfGiver(p.uid)) }; };
 /** An Echo's own skull goes first. */
 const afterSkull = (uid: string | undefined): number => (uid === undefined ? 0 : echoBurstIn(uid));
 
@@ -75,7 +79,7 @@ const afterSkull = (uid: string | undefined): number => (uid === undefined ? 0 :
 export function playShopWraiths(gifts: readonly BuffFxEvent[], fell?: Fell): void {
   const p = shopPayout(gifts), row = boardRow(), from = gifts.find((e) => e.overflow?.from)?.overflow?.from;
   if (p.gifts.length === 0) return;
-  const plan = playWraiths({ payers: p.payers, gifts: p.gifts, bodies: p.bodies, row, enemy: false, shop: true, from: springsFrom(row, from, fell), delayMs: afterSkull(from) });
+  const plan = playWraiths({ payers: p.payers, gifts: p.gifts, bodies: p.bodies, row, badge: badgeOf(p.payers), enemy: false, shop: true, from: springsFrom(row, from, fell), delayMs: afterSkull(from) });
   for (const uid of new Set(p.gifts.map((g) => g.to))) {
     const held = heldFor(uid), at = p.gifts.filter((g) => g.to === uid).map((g) => plan.at(g.body, g.giver, uid)), first = Math.min(...at);
     if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: first, rollMs: Math.max(...at) - first + ROLL_MS });
@@ -98,7 +102,7 @@ export function wraithGain(overflows: readonly { uid: string; cardId: string; n:
     const ns = [...new Set(mine.map((o) => o.n))], gifts = mine.map((o): Gift => ({ body: ns.indexOf(o.n), giver: o.uid, to: o.to }));
     const bodies = ns.map((n) => { const o = mine.find((x) => x.n === n)!; return { cardId: o.body, golden: !!o.golden }; });
     const row = boardRow(), from = mine.find((o) => o.from)?.from;
-    const plan = playWraiths({ payers, gifts, bodies, row, enemy: false, shop: true, from: springsFrom(row, from, fell), delayMs: afterSkull(from) });
+    const plan = playWraiths({ payers, gifts, bodies, row, badge: badgeOf(payers), enemy: false, shop: true, from: springsFrom(row, from, fell), delayMs: afterSkull(from) });
     now = performance.now();
     beat = { at: now, key, given: new Set(), hit: (u) => {
       const at = gifts.filter((g) => g.to === u).map((g) => plan.at(g.body, g.giver, u)), first = Math.min(...at);

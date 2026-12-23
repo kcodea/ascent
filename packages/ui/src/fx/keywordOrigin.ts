@@ -1,3 +1,4 @@
+import { badgeIdsForCombatFlag } from '@game/content';
 import { heroSlotRuneEl, runeNodeEl } from '../heroSlotRune';
 
 /**
@@ -80,8 +81,14 @@ export function runeSlotPoint(runeId: string): Point | null {
 
 /** The FOE's rune in combat: its badge beside the foe's portrait (`CombatOpponent.tsx`). */
 export function foeRuneSlotPoint(runeId: string): Point | null {
-  if (typeof document === 'undefined') return null;
-  return centreOf(document.querySelector(`.combatopp-runes .runebadge[data-source-id="${CSS.escape(runeId)}"]`));
+  return centreOf(foeRuneSlotEl(runeId));
+}
+const foeRuneSlotEl = (runeId: string): Element | null => (typeof document === 'undefined' ? null : document.querySelector(`.combatopp-runes .runebadge[data-source-id="${CSS.escape(runeId)}"]`));
+
+/** The badge of the rune behind a combat flag, on the side that holds it (a flag two runes share: the one on screen). */
+export function runeFlagEl(flag: string, side: 'player' | 'enemy'): Element | null {
+  for (const id of badgeIdsForCombatFlag(flag)) { const el = side === 'enemy' ? foeRuneSlotEl(id) : runeNodeEl(id); if (el) return el; }
+  return null;
 }
 
 /** The screen point for an origin, or null when its element is not on screen. */

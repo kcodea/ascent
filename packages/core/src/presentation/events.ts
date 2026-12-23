@@ -113,7 +113,7 @@ export interface StatsChangedConsequence extends ConsequenceBase {
   shouts?: { uid: string; cardId: string; fires: number }[];
   /** An Overflow watcher gave this gain (R-SQUATIMUS-WRAITHS-01): everything this trigger's Overflow gave, one entry for each body that
    *  had no room, watcher (`uid`) and minion that got it (`to`), so the whole of it can be drawn from any one gain. The beat's own
-   *  source is whatever set the summon off. Absent otherwise. */
+   *  source is whatever set the summon off. A RUNE that paid (Crowded Crypt) is named `rune:<its id>` in `uid`. Absent otherwise. */
   overflows?: { uid: string; cardId: string; n: number; body: string; to: string; golden?: true; from?: string }[];
 }
 export interface KeywordChangedConsequence extends ConsequenceBase {

@@ -470,7 +470,7 @@ const VISTA_BEHIND = VISTA_LAYERS.filter((n) => (PHONE_GPU ? n === 'shop' : n !=
 /** The return trip's arrival, ms: the land finishes rising 0.15 + 0.7 s in (styles.css, "THE ARRIVAL"); its sweep backstop. */
 const VISTA_ARRIVAL_MS = 800; // 0.85 s -> 0.75 s -> 0.8 s (owner 2026-10-23: "adjust the arrival to .75 s", then "the arrival to .8"); the CSS arrival is scaled to match
 /** How many places along the row this buff travels. */
-const boardPlaces = (run: RunState, e: { sourceUid?: string; targetUid: string }): number => { const at = (u: string | undefined): number => run.board.findIndex((c) => c.uid === u), a = at(e.sourceUid), b = at(e.targetUid); return a < 0 || b < 0 ? 0 : b - a; };
+const boardPlaces = (run: RunState, e: { sourceUid?: string; targetUid: string; overflow?: { rune?: string } }): number => { if (e.overflow?.rune) return run.board.findIndex((c) => c.uid === e.targetUid) + 1; /* its badge is past the row's left end */ const at = (u: string | undefined): number => run.board.findIndex((c) => c.uid === u), a = at(e.sourceUid), b = at(e.targetUid); return a < 0 || b < 0 ? 0 : b - a; };
 /** How long after its cue this buff's number lands: an effect that has to arrive first (the same ones the Shop's withheld numbers wait for). */
 function shopLandDelay(run: RunState, e: RunState['recruitBuffFx'][number]): number {
   if (isGrimGift(e)) return SKULL.hit; // his shard (R-GRIM-SKULL-01)

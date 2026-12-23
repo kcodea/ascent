@@ -1206,8 +1206,9 @@ export function captureBuffFx(
   // gave himself is his own, not a gift from that minion.
   const paid = new Set<string>();
   for (const r of state.recruitBuffFx.slice(fxStart)) {
-    if (!r.overflow || !r.sourceUid || r.sourceUid === source?.uid) continue;
+    if (!r.overflow || (!r.sourceUid && !r.overflow.rune) || (r.sourceUid && r.sourceUid === source?.uid)) continue;
     if (source && (kind === 'minion' || kind === 'deathrattle')) r.overflow.from ??= source.uid;
+    if (!r.sourceUid) continue;
     const key = `${r.sourceUid}|${r.overflow.n}`, own = season1ForkBase(r.sourceCardId ?? '') === 'u3_squatimus' && !paid.has(key) ? r.overflow.own : undefined;
     if (!own) continue;
     paid.add(key);
@@ -4650,17 +4651,19 @@ function rebirthReturn(state: RunState, target: BoardCard, slot: number, summone
 export function fireSummonOverflow(state: RunState, body?: { cardId: string; golden?: boolean }): void {
   // RUNE OF THE CROWDED CRYPT (Set 3 batch 2): the shop half — "+1/+1 permanently … triggers TWICE in the Shop",
   // `times` × copies held. The combat half is the `runeOverflow` flag (amount 1) the simulator already reads.
+  const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1; // which body of this action it is
   const cc = state.runeCrowdedCrypt;
   if (cc) {
     procRuneId(state, 'rune_crowded_crypt');
-    const reps = cc.times * runeStacksOf(state, 'rune_crowded_crypt');
+    const reps = cc.times * runeStacksOf(state, 'rune_crowded_crypt'), from = state.recruitBuffFx.length;
     captureBuffFx(state, undefined, 'spell', () => {
       for (const c of state.board) addBuff(c, 'Crowded Crypt', cc.attack * reps, cc.health * reps);
     });
+    // The rune pays like Squatimus does, from its badge (R-RUNE-OVERFLOW-FX-01).
+    if (body) for (const rec of state.recruitBuffFx.slice(from)) if (!rec.sourceUid && !rec.overflow) rec.overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), rune: 'rune_crowded_crypt' };
   }
   deadWeightOnOverflow(state, raiseUndeadAuraShop); // Set 3 Undead rune Dead Weight: the Undead Aura +2 Attack
   const ctx = makeContext(state);
-  const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1;
   for (const c of [...state.board]) {
     const def = CARD_INDEX[c.cardId];
     if (!def) continue;
@@ -18871,7 +18874,7 @@ function withRecruitTrigger(
     return (): void => {
         // Everything an Overflow inside this trigger gave (R-SQUATIMUS-WRAITHS-01): a watcher's gift to itself rides on its first record.
         const overflowGifts = state.recruitBuffFx.slice(buffStart).flatMap((r) => {
-          const o = r.overflow, uid = r.sourceUid;
+          const o = r.overflow, uid = r.sourceUid ?? (o?.rune ? `rune:${o.rune}` : undefined);
           if (!o || !uid) return [];
           const gift = (to: string) => ({ uid, cardId: r.sourceCardId, n: o.n, body: o.cardId, to, ...(o.golden ? { golden: true as const } : {}), ...(o.from ? { from: o.from } : {}) });
           return o.own ? [gift(r.targetUid), gift(uid)] : [gift(r.targetUid)];

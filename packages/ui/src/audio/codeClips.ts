@@ -139,6 +139,21 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/ancient-tendril-death-launch',
     'fx/ancient-tendril-genesis-hit',
   ],
+  rune_crowded_crypt: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  s6_rune_overflow: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
+  rune_overflow: [
+    'fx/ancient-slam',
+    'fx/ancient-tendril-death-launch',
+    'fx/ancient-tendril-genesis-hit',
+  ],
   u3_bicyclebob: [
     'fx/ancient-slam',
     'fx/ancient-tendril-death-launch',

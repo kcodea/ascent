@@ -1800,6 +1800,27 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
+    id: 'R-RUNE-OVERFLOW-FX-01',
+    title: 'A rune whose Overflow buffs your minions plays Squatimus\'s Overflow, from the rune\'s badge',
+    statement:
+      'Rune of the Crowded Crypt and Rune of Overflow pay for a summon that had no room with Squatimus\'s effect (R-SQUATIMUS-WRAITHS-01): the bodies leap and come apart into teal magic, the magic is pulled to the rune\'s badge, '
+      + 'and the slam\'s waves roll in from the end of the row nearest the badge, along the whole row. Each minion\'s numbers go up as the wave passes under it. No minion rears up for a rune. '
+      + 'Beside a Squatimus the two share one opening and the same limit of two ripples a minion. The badge lights as it does for any rune that fires. '
+      + 'It is the same in the Shop, at End of Turn and in a fight, and on both sides. A rune whose Overflow raises the Undead Aura (Rune of the Dead Weight) keeps the Undead Aura\'s own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (fireSummonOverflow, overflowGifts); packages/ui/src/overflow/overflowKind.ts (runeGiver, RUNE_PAYS); packages/ui/src/choreo/overflowBodies.ts; packages/ui/src/overflow/overflowFx.ts (seatBadge)' },
+    ],
+    contentIds: ['rune_crowded_crypt', 's6_rune_overflow', 'rune_overflow'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: who pays, which gifts belong to it on both sides, one beat per Overflow, when each number goes up and what the Shop and End of Turn are told are pinned by the tests. It was not watched on screen. '
+      + 'Rune of Overflow pays nothing in the Shop phase today, so it plays in fights only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-SHOP-STIR-01',
     title: 'A Shop minion buffed by a spell, a minion or a rune is struck by purple mist, and its numbers go up as it is',
     statement:

@@ -73,6 +73,8 @@ import { forgetOwed, owe, WALL } from './spinWhip/whipOwed';
 import { isWhipGiver, tagWhipBeats, WHIP_CLOCK, whipBeatOf } from './spinWhip/whipTiming';
 import { LEAP_AFTER_ARRIVAL_MS, payoutFrom, payoutHoldMs, payoutLast, payoutsIn, payoutsOf, stepsAt } from './overflow/overflowPlan';
 import { warmBodies } from './overflow/bodyCards';
+import { isRuneGiver, runeOfGiver } from './overflow/overflowKind';
+import { runeFlagEl } from './fx/keywordOrigin';
 import { stormHitAt } from './rachelHorns/hornsTiming';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import { echoAgainAheadOf, echoAgainOf, fallenAt, lastEchoAgainOf, nextEchoAgain } from './choreo/channels/echoAgain';
@@ -3205,11 +3207,13 @@ export function useCombatReplay(
       if (!play) {
         const source = p.bodies[0]?.source, el = source ? findEl(source) : null, was = source ? lastRectRef.current.get(source) : undefined;
         // Squatimus gives to everyone still standing; without him, whoever is.
+        const rune = p.payers.find((x) => isRuneGiver(x.uid)); // …and a rune gives from its badge (R-RUNE-OVERFLOW-FX-01)
         const all = p.payers.some((x) => x.kind === 'all'), paid = new Set(p.buffs.map((b) => b.target).concat(p.payers.map((x) => x.uid)));
         const row = (p.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
         play = { born: now, plan: playWraiths({
           payers: p.payers, gifts: p.buffs.map((b) => ({ body: b.body, giver: b.giver, to: b.target })), bodies: p.bodies, enemy: p.side === 'enemy', speed, from: was?.cx ?? (el ? layoutRectOf(el).cx : null),
           row: row.filter((u) => paid.has(u.uid) || (!all && u.health > 0 && !u.ghost && !u.ghostLeaving)).map((u) => ({ uid: u.uid, el: findEl(u.uid) })),
+          ...(rune ? { badge: { uid: rune.uid, el: runeFlagEl(runeOfGiver(rune.uid), p.side) } } : {}),
         }) };
         payoutPlaysRef.current.set(p.echo, play);
         consequenceLedgerRef.current.note(now, (play.plan.last + STEP_ROLL_MS) / speed);

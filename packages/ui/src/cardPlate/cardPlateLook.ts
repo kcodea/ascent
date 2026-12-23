@@ -317,6 +317,8 @@ const SETTINGS: Readonly<Record<string, LookSettings>> = {
   plate_stained_glass: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.015, interiorSy: 0.996, interiorY: -0.0028, darken: false },
   plate_clockwork: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.005, interiorSx: 0.987, interiorSy: 0.997, interiorY: 0.0056, darken: false },
   plate_starfall: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 0.994, interiorSy: 1.012, interiorY: -0.0131, darken: false },
+  plate_gingerbread: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.006, interiorSx: 0.993, interiorSy: 0.974, interiorY: -0.0028, darken: false },
+  plate_yule_garland: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.018, interiorSy: 0.968, interiorY: -0.0244, darken: false },
   plate_plushie: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.008, interiorSx: 0.983, interiorSy: 0.958, interiorY: -0.0075, darken: false },
 };
 

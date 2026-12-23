@@ -30,6 +30,7 @@ vi.mock('../filterPrewarm', () => ({ filterPrewarmSteps: vi.fn((r: unknown) => (
 const imageStep = vi.fn(() => Promise.resolve());
 vi.mock('../imagePrewarm', () => ({ imagePrewarmSteps: vi.fn((r: unknown) => (r ? [imageStep] : [])) }));
 vi.mock('./wardGlass', () => ({ prewarmWardGlass: vi.fn(), resetWardGlassPools: vi.fn() }));
+vi.mock('./wardSnap', () => ({ prewarmWardSnap: vi.fn(), resetWardSnapPools: vi.fn() }));
 vi.mock('./burst', () => ({}));
 vi.mock('./emitter', () => ({}));
 vi.mock('./smoke', () => ({}));
@@ -85,9 +86,9 @@ describe('FX pre-warm composition', () => {
     vi.mocked(pool.prewarmParticleLayers).mockClear();
     const renderer = { id: 'main' } as unknown as import('pixi.js').Renderer;
     const steps = fxPrewarmSteps(renderer);
-    expect(steps.length).toBe(11);
-    expect(steps[9], 'the filter links come after every primitive program').toBe(filterStep);
-    expect(steps[10], 'the picture uploads come last').toBe(imageStep);
+    expect(steps.length).toBe(12);
+    expect(steps[10], 'the filter links come after every primitive program').toBe(filterStep);
+    expect(steps[11], 'the picture uploads come last').toBe(imageStep);
     expect(shapes.prewarmShapeTextures, 'building the steps must not run them').not.toHaveBeenCalled();
     steps[0]!();
     expect(shapes.prewarmShapeTextures).toHaveBeenCalledWith(renderer);

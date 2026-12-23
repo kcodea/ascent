@@ -10,6 +10,7 @@ import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
 import { behindLauncher, reportEntered, reportLauncherNews, reportLauncherNotes, reportLoadProgress } from './desktop';
+import { releaseIntro } from './introFilm';
 import { armLauncherHandOff, progressReporter, runLauncherHandOff } from './launcherBoot';
 import { versusEnabled } from './versus/versusFlag';
 import { hasResumableVersusMatch } from './versus/versusStore';
@@ -162,7 +163,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     const el = splashEl();
     if (!el) {
       // Behind the launcher with no splash on the page: still report loaded, so the launcher is never left waiting.
-      if (!behindLauncher()) return;
+      if (!behindLauncher()) { releaseIntro(); return; }
       let gone = false;
       void bootWarm().then(() => { if (!gone) runLauncherHandOff(null, { resumable: resumableMatch() }); });
       return () => { gone = true; };
@@ -201,7 +202,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
         enteredOnFade = true;
       }
       const wait = Math.max(0, hold - (performance.now() - t0));
-      start = window.setTimeout(() => { raf = requestAnimationFrame(() => { el.classList.add('is-out'); fadeStarted(); }); }, wait);
+      start = window.setTimeout(() => { raf = requestAnimationFrame(() => { el.classList.add('is-out'); fadeStarted(); releaseIntro(); }); }, wait);
       t = window.setTimeout(drop, wait + FADE_MS + 250);
     });
     return () => {

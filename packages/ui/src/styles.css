@@ -2439,50 +2439,6 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   inset: -3px; border: 2px solid rgb(255, 146, 38);
   box-shadow: 0 0 5px rgba(255, 150, 50, 0.9), inset 0 0 3px rgba(255, 190, 110, 0.7);
 }
-/* The one-shot SHATTER when the Resilient layer breaks down to a plain Ward (owner 2026-09-26: "a burst/shatter
-   effect ... really clean"). The plain Ward is already showing underneath (the `.resil` tint drops the same frame);
-   over it, in ~400 ms: the orange rim FLARES hot, its outline KICKS outward and fades, and eight sharp slivers
-   born on the rim fly straight out, spin a little, shrink and fade. Every layer animates transform + opacity only
-   (their paint is static); `.wg-crack` unmounts on its own animationend. The Pixi `resilient-ward-shatter` sparks fire on the same beat. */
-.card.compact.dscard .wardglass .wg-crack { border-radius: 0; animation: wgcrackhold 420ms linear forwards; }
-@keyframes wgcrackhold { from { opacity: 1; } to { opacity: 1; } }
-.card.compact.dscard .wardglass .wg-crack > * { position: absolute; inset: 0; border-radius: 50%; }
-.card.compact.dscard .wardglass .wg-shardfly {
-  position: absolute; inset: 0; border-radius: 0;
-  animation: wgshardfly 360ms cubic-bezier(0.2, 0.7, 0.35, 1) 20ms both; will-change: transform, opacity;
-}
-@keyframes wgshardfly {
-  0% { transform: translate(0, 0); opacity: 1; }
-  35% { opacity: 1; }
-  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
-}
-.card.compact.dscard .wardglass .wg-shard {
-  position: absolute; aspect-ratio: 0.52; border-radius: 0;
-  /* Two hard-stop faces (a lit face, a shadowed face) read as cut glass, not a soft blob. */
-  background: linear-gradient(118deg, rgb(255, 226, 170) 0 46%, rgb(255, 112, 36) 46% 100%);
-  animation: wgshardspin 360ms cubic-bezier(0.2, 0.6, 0.3, 1) 20ms both; will-change: transform;
-}
-@keyframes wgshardspin {
-  0% { transform: translate(-50%, -50%) rotate(var(--r0)) scale(1); }
-  100% { transform: translate(-50%, -50%) rotate(calc(var(--r0) + var(--spin))) scale(0.45); }
-}
-.card.compact.dscard .wardglass .wg-burstring {
-  inset: -3px; border: 2px solid rgb(255, 170, 70);
-  box-shadow: 0 0 6px rgba(255, 150, 50, 0.9);
-  animation: wgburstring 300ms cubic-bezier(0.2, 0.7, 0.3, 1) both; will-change: transform, opacity;
-}
-@keyframes wgburstring { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
-.card.compact.dscard .wardglass .wg-flash {
-  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 190, 110, 0) 0%, rgba(255, 190, 110, 0) 70%,
-    rgba(255, 170, 80, 0.9) 86%, rgba(255, 248, 232, 1) 95%, rgba(255, 248, 232, 0) 100%);
-  animation: wgflash 180ms ease-out both; will-change: opacity;
-}
-@keyframes wgflash { 0% { opacity: 0.2; } 20% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .card.compact.dscard .wardglass .wg-shardfly,
-  .card.compact.dscard .wardglass .wg-shard,
-  .card.compact.dscard .wardglass .wg-burstring { animation-duration: 1ms; animation-delay: 0ms; }
-}
 /* ============================ IMMUNE SHIELD — "immune while attacking" (owner 2026-10-18) ====================
    "they should gain a blue/gold shield when they wind up to attack that dissipates when they settle". Mounted on the
    attacker's card by `choreo/channels/immuneShield.ts` for ONE swing (formed at the wind-up, gone at the settle), so
@@ -2701,6 +2657,10 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 }
 .card.compact .kwfx-rise { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: url('/kwfx/rise.avif'); }
 .card.compact.taunt .kwfx-rise { z-index: 2; }
+/* A Rise just given (R-FX-RISE-GIVEN-01): the look comes up under the two souls that bring it (riseReturn/riseGiven.ts), once. */
+.card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: riseborn calc(1s / var(--combat-speed, 1)) linear backwards; }
+@keyframes riseborn { 0% { opacity: 0; } 42% { opacity: 0.55; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: none; } }
 .card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue.avif'); }
 .card.compact.risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red.avif'); }
 .card.compact .kwfx-flurry { z-index: 2; background-image: url('/kwfx/flurry.avif'); }

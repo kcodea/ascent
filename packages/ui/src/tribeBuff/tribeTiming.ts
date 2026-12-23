@@ -68,8 +68,9 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 
-/** The colours an ally is lit in by an all-types giver: its own tribe's. */
-export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial'] as const;
+/** The colours an ally is lit in by an all-types giver: its own tribe's. `blood` is no tribe's: damage to your own minions (`redRake/`). */
+export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial', 'blood'] as const;
+export const BLOOD_SET = TRIBE_SETS.indexOf('blood');
 export const setOf = (tribe: Tribe): number => Math.max(0, tribe === 'dwarf' ? 0 : TRIBE_SETS.indexOf(tribe));
 
 /** Gains that belong to one buff arrive within this long of each other (ms) and share one play. Later ones are a new play over it. */

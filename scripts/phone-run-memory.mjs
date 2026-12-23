@@ -267,6 +267,7 @@ const c = await launch(profile);
 const rows = []; let missed = 0;
 try {
   await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('DOM.enable');
+  await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('ascent.introSeen.v1', '1'); } catch {}` }); // no intro film over the run (R-INTRO-FILM-01)
   // Page exceptions, so a stalled step can be told apart from a missed tap.
   c.on('Runtime.exceptionThrown', (p) => console.log(`   (page exception: ${String(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || '').split('\n')[0]})`));
   await c.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });

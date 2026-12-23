@@ -377,6 +377,12 @@
     "holeCx": 0.5,
     "holeCy": 0.4826
   },
+  "frame_winter_wreath": {
+    "aspect": 1,
+    "holeD": 0.772,
+    "holeCx": 0.4935,
+    "holeCy": 0.4895
+  },
   "frame_wood": {
     "aspect": 1,
     "holeD": 0.819,

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "ward-break-burst",
+  "duration": 565,
+  "layers": [
+    {
+      "primitive": "wardSnap",
+      "name": "shell bursting",
+      "anchor": "target",
+      "at": 0,
+      "params": {
+        "mode": "break",
+        "resilient": false
+      }
+    }
+  ]
+}

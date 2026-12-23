@@ -58,6 +58,8 @@ describe('baked keyword auras', () => {
     const rules = css.split('}').filter((r) => /\.kwfx\b/.test(r.split('{')[0] ?? ''));
     expect(rules.length).toBeGreaterThan(10);
     for (const r of rules) {
+      // The one exception, and never a loop: a Rise just given fades in once (R-FX-RISE-SOULS-01), while its card is `riseborn`.
+      if (r.includes('.riseborn .kwfx-rise')) { expect(r.split('{').slice(1).join('{')).toMatch(/^ animation: (none|riseborn calc\(1s \/ var\(--combat-speed, 1\)\) linear backwards); $|^\s*\.card\.compact\.riseborn/); continue; }
       const body = r.split('{').slice(1).join('{');
       expect(/animation|mix-blend-mode|filter|mask/.test(body), `a .kwfx rule animates or blends: ${r.trim().slice(0, 90)}`).toBe(false);
     }

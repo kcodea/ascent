@@ -143,6 +143,7 @@ async function main() {
   const waitFor = async (expr, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(expr).catch(() => false)) return true; await sleep(150); } return false; };
   try {
     await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('Network.enable');
+    await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('ascent.introSeen.v1', '1'); } catch {}` }); // no intro film over the run (R-INTRO-FILM-01)
     await c.send('Network.setBlockedURLs', { urls: ['*supabase.co*', '*supabase.in*', '*workers.dev*'] });
     await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
     await c.send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE });

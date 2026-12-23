@@ -126,6 +126,7 @@ import { releaseAllStats } from './fx/statHold';
 import { playGenericCastSound } from './fx/spellCastFx';
 import { resetMilestoneLatches } from './fx/milestoneBadgeFx';
 import { clearAllHandBuffs } from './handBuffFx';
+import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { liveBoardView } from './instView';
 import { saveCapturedBoards, saveRunBoards } from './boardLibrary';
 import { flushGauntletAccount, isStagePlayable, recordClear, refreshGauntletAccount, settleGauntletClear, type GauntletReward } from './gauntlet/gauntletProgress';
@@ -282,6 +283,7 @@ function dropBoardFx(): void {
   releaseAllStats();
   clearWardSnaps();
   clearAllHandBuffs();
+  clearSpellEdges();
 }
 
 /** Fire the sound for a dispatched action (+ a sparkle when a triple just formed).

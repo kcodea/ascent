@@ -7,6 +7,7 @@ import { warmBreath } from './dragonBreath/breathFx';
 import { warmSeeds } from './growthSeeds/seedFx';
 import { warmStars } from './riftStars/starFx';
 import { warmEdge } from './soulEdge/edgeFx';
+import { warmSpellEdge } from './spellEdge/spellEdgeFx';
 import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
 import { warmCaptainHorn } from './captainHorn/hornFx';
@@ -318,6 +319,7 @@ export function Game() {
     warmSeeds(); // Growth: the same surface in leaf green
     warmStars(); // Waking Rift: the same surface, rift blue to gold
     warmEdge(); // the Undead Aura: the same surface, soul teal
+    warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
     warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one
     warmSolarWave(); // Sunmane's Solar Wave: its textures painted, one stage built, its three sounds decoded

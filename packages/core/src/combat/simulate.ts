@@ -2286,7 +2286,7 @@ export function simulate(
       emit({ type: 'handBuff', uid, cardId: card.cardId, side, attack, health, ...(sourceUid ? { source: sourceUid } : {}) });
       if (attack > 0 || health > 0) hauntedHandCombat(side, card.cardId); // Set 3 new hybrid runes: a hand minion gained stats
     },
-    grantSpellPower: (attack, health, side, sourceUid) => {
+    grantSpellPower: (attack, health, side, sourceUid, rune) => {
       // Either side (R-SYMMETRY-01): accumulate the carry-back delta AND keep the side's spell power LIVE, so a
       // Taragosa's Growth on that side scales with the gain at once.
       spellPowerGain[side].attack += attack;
@@ -2295,7 +2295,8 @@ export function simulate(
       spellPowerOf[side].health += health;
       // Telegraph it mid-combat (it otherwise applies silently at settle) so the gain is seen. `side` rides the
       // event (as on the Ruby Power twin) so the Buffs drawer never counts a foe's gain into your row.
-      if (sourceUid && (attack !== 0 || health !== 0)) emit({ type: 'sc', source: sourceUid, side, text: `+${attack}/+${health} Spell Power` });
+      // A rune's own gain has no body, so it is narrated under the rune.
+      if ((sourceUid || rune) && (attack !== 0 || health !== 0)) emit({ type: 'sc', source: sourceUid ?? '', side, text: `+${attack}/+${health} Spell Power`, ...(rune ? { rune } : {}) });
     },
     grantRubies: (count, side, sourceUid) => {
       // Set 2 (Rikk / Gemline) — either side: mint `count` Rubies into hand after combat (carried back via
@@ -8045,23 +8046,17 @@ export function simulate(
    *  the left-most hand minion (a hand buff, permanent, per copy; an empty hand = nothing). The Gem Star gives the
    *  Starform one Ruby's stats for each of the turn's remaining `gemStarLeft` Rubies (per copy; banked for settle). */
   function runeRubyCastCombat(side: Side, caster: Minion, target: Minion, per: number, attack: number, health: number): void {
-    // MATRIARCH (Set 3, 2026-10-15: "When you cast a spell" counts Rubies): a Ruby played in combat is a spell cast for
-    // the `spellCast` watchers that opt into Rubies (`includeRubies`) and share the combat-safe `spellCastBuffAll` body.
-    // Once per repetition; a combat buff (R-BUFF-PERM). The Shop half is `fireSpellCastWatchersForRuby`.
+    // A Ruby played in combat is a spell cast (R-RUBY-CAST-COMBAT-01): EVERY living `spellCast` watcher that opts into
+    // Rubies (`includeRubies`) hears it, once per Ruby, through its own combat body: Matriarch, Petah, Forsaken Mage and
+    // whatever opts in next. This was a hand-kept list of two effects, so Forsaken Mage never heard a Boulderdash Ruby
+    // (report 2026-12-23). The Shop half is `fireSpellCastWatchersForRuby`. The Spellstone adds nothing here: a combat Ruby
+    // is never a `castSpell` (R-SPELLSTONE-01), so no Ruby is paid a second time through the Shop-spell watchers.
     for (const w of living(side)) {
       for (const eff of w.effects) {
-        if (eff.on !== 'spellCast' || eff.do !== 'spellCastBuffAll' || eff.params?.includeRubies !== true) continue;
-        for (let r = 0; r < per && !w.dead; r++) FACTORIES.spellCastBuffAll!(ctx, w, eff.params ?? {}, { side });
-      }
-    }
-    // PETAH (rune-only token, owner design 2026-11-23): the same Ruby-is-a-spell rule for its random-Beast grant, once
-    // per Ruby. The Spellstone adds nothing here: a combat Ruby is never a `castSpell` (R-SPELLSTONE-01), so no Ruby is
-    // paid a second time through the Shop-spell watchers.
-    const rubyFires = per;
-    for (const w of living(side)) {
-      for (const eff of w.effects) {
-        if (eff.on !== 'spellCast' || eff.do !== 'onSpellCastBuffRandomTribe' || eff.params?.includeRubies !== true) continue;
-        for (let r = 0; r < rubyFires && !w.dead; r++) withEffect(w, eff, () => FACTORIES.onSpellCastBuffRandomTribe!(ctx, w, eff.params ?? {}, { side }));
+        if (eff.on !== 'spellCast' || eff.params?.includeRubies !== true) continue;
+        const body = FACTORIES[eff.do];
+        if (!body) continue; // a Shop-only watcher
+        for (let r = 0; r < per && !w.dead; r++) withEffect(w, eff, () => body(ctx, w, eff.params ?? {}, { side }));
       }
     }
     const m = modsFor(side);
@@ -8162,7 +8157,7 @@ export function simulate(
       if (((m.runeSpellTemperingTick ?? 0) + carry.whispersCast) % DRAGON_RUNES_BASIC.spellTemperingPer === 0) {
         fireTrigger('runeSpellTempering', side);
         const n = ctx.improveRepsFor(side) * flagCopiesOf(side, 'runeSpellTempering');
-        ctx.grantSpellPower(n, n, side, casterUid);
+        ctx.grantSpellPower(n, n, side, casterUid, 'rune_spell_tempering');
       }
     }
   }
@@ -8720,7 +8715,7 @@ export function simulate(
       emit({ type: 'sc', source: victim?.uid ?? '', text: `+${a}/+${h} Spell Power`, side, heroPower: true });
     }
   });
-  runeAvenge(3, 'runeAppraisal', (m) => !!m.runeAppraisal, (side) => { const r = ctx.improveRepsFor(side); ctx.grantSpellPower(r, r, side, undefined); }, true); // "improve your spells +1/+1" — ×2 under Rune of Mastery
+  runeAvenge(3, 'runeAppraisal', (m) => !!m.runeAppraisal, (side) => { const r = ctx.improveRepsFor(side); ctx.grantSpellPower(r, r, side, undefined, 'rune_appraisal'); }, true); // "improve your spells +1/+1" — ×2 under Rune of Mastery
   // Batch 5 (owner sheet 2026-07-30). All three go through `runeAvenge`, which already owns the modulo, the
   // per-side mask and the Rune of Fury re-fire — so these are registrations, not new machinery.
   runeAvenge(4, 'runeLastCall', (m) => !!m.runeLastCall, (side) => {

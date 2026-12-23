@@ -49,7 +49,7 @@ import {
 } from './equipment';
 import { captureRuneStir } from './shopStir';
 import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, impRuneSince, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireHandArrivals, withEotHandArrivals, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, dragonTargetExtraCasts, stampDragonTargetCasts, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber } from './recruit';
-import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, recordRecastFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR } from './state';
+import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, recordRecastFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR, heldRuneId, runeFxAnchor, spellPowerBy } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
 import { magicHatBuy, restoreMagicHatSend } from './magicHat';
@@ -1780,9 +1780,13 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
       next.spellPowerFxHp = Math.max(0, spDeltaH);
       // The acting card, when there is one — `play`/`buy`/`sell` all carry the uid, so the UI can anchor the
       // flourish to the minion that caused it. Left undefined for sourceless gains (quest/rune ticks).
+      // What named itself (`spellPowerBy`) wins over the card the player acted on. In the Shop only: the End of Turn
+      // commit and the settle stay unnamed, because their beats have already played the effect.
+      const by = next.phase === 'recruit' ? next.spellPowerFxBy : undefined;
       next.spellPowerFxUid = action.type === 'activateEquipment' ? EQUIPMENT_FX_ANCHOR
-        : 'uid' in action && typeof action.uid === 'string' ? action.uid : undefined;
+        : by ?? ('uid' in action && typeof action.uid === 'string' ? action.uid : undefined);
     }
+    if (next.spellPowerFxBy !== undefined) delete next.spellPowerFxBy;
     // RUBY POWER FX: the exact same contract for Ruby strength (owner ask 2026-07-24) — one bump per action in
     // which `rubyBonus` WENT UP, by any source and any amount. Derived from the before/after delta rather than a
     // scratch field for the same reason spell power is: React batching can otherwise swallow it. This one delta
@@ -2790,6 +2794,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           // +1/+1 per copy held (owner 2026-08-27, unique-engine doubling).
           const gsr = runeStacksOf(s, 'rune_gemscript');
           s.spellBonus = { attack: (s.spellBonus?.attack ?? 0) + gsr, health: (s.spellBonus?.health ?? 0) + gsr };
+          spellPowerBy(s, runeFxAnchor(heldRuneId(s, 'rune_gemscript')));
         }
         const rubyCastsBefore = s.rubyCasts ?? 0;
         // The trigger meter is the UMBRELLA of Rubies + Shop Spells (see `fireOnRubyCast`), so both paths must

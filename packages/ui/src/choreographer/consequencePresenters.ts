@@ -17,6 +17,7 @@
  *      and not a silent nothing that looks fine until someone notices a missing cue months later.
  */
 import type { ConsequenceEvent, TriggerSourceRef } from '@game/core';
+import { runeFxAnchor } from '@game/sim';
 import type { CompiledBeat } from './timelineTypes';
 
 /** Every FX capability a presenter may use. Implemented by `Recruit.tsx` from its existing helpers. */
@@ -67,7 +68,8 @@ export interface PresenterContext {
   /** Rubies landing on a board minion — the bound gem cascade. */
   rubyLanded: (uid: string, count: number) => void;
   /** Spell power rose: flourish on the source + pop the held spells whose printed values just changed. */
-  spellPower: (sourceUid: string | undefined, attack: number, health: number) => void;
+  /** `by`: the card's uid, or the rune's anchor (`runeFxAnchor`). */
+  spellPower: (by: string | undefined, attack: number, health: number) => void;
   /** Imp aura washed (Void Curator). */
   impAura: (giverUid?: string, rune?: string) => void;
   /** A beat in which a RUNE raised the Imp Aura gives this minion its gain. True: it was an Imp's, and the grin has it. */
@@ -206,7 +208,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
   auraChanged: ({ consequence: c, beat, ctx }) => {
     if (c.type !== 'auraChanged') return;
     // Driven by the emitted aura NAME, not by matching a factory id — the fix for the Void Curator gap.
-    if (c.aura === 'spellPower') ctx.spellPower(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
+    if (c.aura === 'spellPower') ctx.spellPower(beat.source.uid ?? (beat.source.kind === 'rune' && beat.source.id ? runeFxAnchor(beat.source.id) : undefined), c.attack ?? c.amount, c.health ?? 0);
     else if (c.aura === 'impAura') ctx.impAura(beat.source.uid, c.rune);
     else if (c.aura === 'undeadAura') ctx.undeadAura?.(beat.id);
     else if (c.aura === 'ruby') ctx.rubyAura(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);

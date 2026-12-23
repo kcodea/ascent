@@ -477,6 +477,14 @@ export type RunMode = 'ascent' | 'rift' | 'practice' | 'lobby' | 'tutorial' | 'g
  *  Rubies): there is no card to play the flourish over, so the UI anchors it on the Equipment slot instead of
  *  falling back to the hand / shop row (owner report 2026-09-27). Not a real uid (it can never match a card). */
 export const EQUIPMENT_FX_ANCHOR = '@equipment';
+/** The same, for a gain the HERO's power drove (an Ancient). */
+export const HERO_FX_ANCHOR = '@hero';
+/** The same, for a gain a RUNE drove: it plays from that rune's own badge. */
+export const RUNE_FX_ANCHOR = '@rune:';
+export const runeFxAnchor = (runeId: string): string => RUNE_FX_ANCHOR + runeId;
+/** Who is raising spell power right now: a card's uid, or one of the anchors above. Read and cleared by the reducer's
+ *  before/after stamp (`spellPowerFxUid`), so it never outlives the action. Presentation only. */
+export function spellPowerBy(s: RunState, by: string | undefined): void { if (by) s.spellPowerFxBy = by; }
 
 /** A tribe the Practice "Tribes" row can pick (any real tribe; the screen offers only the tribes of the set a new
  *  run will use, `practiceTribeOptions`). */
@@ -2589,8 +2597,11 @@ export interface RunState {
   spellPowerFxHp?: number;
   /** The uid of the card that drove the gain, so the flourish plays OVER it rather than over the row
    *  (owner ask 2026-07-21). Absent when the source isn't a card the player acted on — a quest reward or a
-   *  rune tick — and the UI falls back to the shop row for those. */
+   *  rune tick — and the UI falls back to the shop row for those. Since 2026-12-23 a rune, the hero's power and a minion
+   *  that watched the action name themselves (`spellPowerBy`), so only a true orphan is left without one. */
   spellPowerFxUid?: string;
+  /** Scratch: see `spellPowerBy`. Never present once an action has finished. */
+  spellPowerFxBy?: string;
   /** Bumped whenever RUBY POWER (`rubyBonus`) GOES UP this action, by any source and any amount — the Ruby-side
    *  sibling of `spellPowerFxSeq`, and stamped the same way: from the before/after state delta, so a batch of
    *  dispatches can't drop it. Covers the shop, End of Turn, and the combat carry-back (Veinbreaker's Avenge

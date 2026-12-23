@@ -1,0 +1,89 @@
+/* THE ANCIENT PLATE (AncientPlate.tsx, owner 2026-12-22, R-ANCIENT-PLATE-01): a bronze plate cast into the table frame
+   under the bottom rail, beside the hero power.
+   PERF CONTRACT: ready-made pictures; every motion is transform or opacity. No filter, no mask, no `cursor:` keyword. */
+
+/* THE BOARD'S OWN GEOMETRY. The same formulas as `.boardbg` in styles.css (ancientPlate.test.tsx holds the two together),
+   so the plate stays on the painted frame at every window size, board zoom and phone. `--pu` is one design px of the
+   concept: the hero-power socket's radius is 64 of them, and one is 1.31217 px of the 3840 px board picture. */
+.anc-plate {
+  position: fixed; inset: 0; pointer-events: none;
+  --_board-w: calc(var(--gh) * var(--board-zoom, 1.25) * var(--board-grow, 1.05) * var(--board-mobile-zoom, 1) * var(--board-aspect) * var(--board-fill, 1.0132));
+  --_board-l: calc(50% - var(--_board-w) / 2 + var(--board-x, 0px) * var(--scale));
+  --_board-hh: calc(var(--_board-w) / var(--board-aspect));
+  --_board-tt: calc(50% + var(--board-y, 5px) * var(--scale) - var(--_board-hh) / 2);
+  --pu: calc(var(--_board-w) * 0.00034171);
+}
+/* The centre of the painted hero-power socket: (995.5, 1326) of the 3840 x 2143 board picture. */
+.anc-plate-seat {
+  position: absolute; width: 0; height: 0;
+  left: calc(var(--_board-l) + var(--_board-w) * 0.259245);
+  top: calc(var(--_board-tt) + var(--_board-hh) * 0.618759);
+}
+.anc-plate-seat img { -webkit-user-drag: none; user-select: none; }
+.anc-plate-back { position: absolute; left: calc(-24 * var(--pu)); top: calc(16 * var(--pu)); width: calc(276 * var(--pu)); height: calc(104 * var(--pu)); }
+/* The window's box. The liquid slides behind the plate's lip, whose picture has the window cut out of it. */
+.anc-well { position: absolute; overflow: hidden; left: calc(60 * var(--pu)); top: calc(54.5 * var(--pu)); width: calc(156.5 * var(--pu)); height: calc(30 * var(--pu)); }
+.anc-liquid {
+  position: absolute; left: 0; top: 0; width: calc(170.5 * var(--pu)); height: 100%; max-width: none;
+  transition: transform var(--anc-fill-ms, 520ms) cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+.anc-plate-lip { position: absolute; left: calc(54 * var(--pu)); top: calc(49 * var(--pu)); width: calc(168.5 * var(--pu)); height: calc(41 * var(--pu)); }
+/* The light it throws on the bronze above and below, sliding in step with it. */
+.anc-spillbox { position: absolute; overflow: hidden; left: calc(46 * var(--pu)); top: calc(43 * var(--pu)); width: calc(184.5 * var(--pu)); height: calc(53 * var(--pu)); }
+.anc-spill {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; opacity: 0.55;
+  transition: transform var(--anc-fill-ms, 520ms) cubic-bezier(0.22, 0.8, 0.26, 1), opacity 0.3s ease;
+}
+.anc-plate[data-state='empty'] .anc-spill { opacity: 0; }
+.anc-plate:is([data-state='full'], [data-state='picked']) .anc-spill { opacity: 0.9; }
+
+/* The gain: the liquid lightens once and the count bumps once. */
+.anc-lite { position: absolute; inset: 0; background: #fff6dc; opacity: 0; animation: ancplatelite 620ms ease-out; }
+@keyframes ancplatelite { 0% { opacity: 0; } 18% { opacity: 0.34; } 100% { opacity: 0; } }
+
+/* The hit box covers the whole plate; the words are centred on the window. */
+.anc-plate-btn {
+  position: absolute; pointer-events: auto; padding: 0; border: 0; background: none; appearance: none;
+  left: calc(48 * var(--pu)); top: calc(46 * var(--pu)); width: calc(180 * var(--pu)); height: calc(48 * var(--pu));
+  -webkit-tap-highlight-color: transparent;
+}
+.anc-plate-btn:focus-visible { outline: 2px solid var(--gold, #c8922e); outline-offset: 0; border-radius: calc(10 * var(--pu)); }
+.anc-plate-count, .anc-plate-name {
+  position: absolute; left: calc(90.5 * var(--pu)); top: calc(24.6 * var(--pu)); white-space: nowrap; line-height: 1;
+  translate: -50% -50%; transition: translate 0.25s ease, scale 0.25s ease;
+  font-family: var(--font-ui); font-weight: 800; color: #fff4da; font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: calc(4.4 * var(--pu)) rgba(16, 10, 26, 0.82); paint-order: stroke fill; stroke-linejoin: round;
+}
+.anc-plate-count { font-size: calc(20 * var(--pu)); letter-spacing: 0.02em; }
+.anc-plate-name { font-size: calc(19 * var(--pu)); letter-spacing: 0.08em; text-indent: 0.08em; }
+/* A big hand lies over the plate: the words step into the gap its cards leave (measured on a desktop hand). */
+.anc-plate[data-hand='8'] :is(.anc-plate-count, .anc-plate-name) { translate: calc(-50% - 45 * var(--pu)) -50%; }
+.anc-plate[data-hand='9'] :is(.anc-plate-count, .anc-plate-name) { translate: calc(-50% + 19 * var(--pu)) calc(-50% - 6 * var(--pu)); scale: 0.88; }
+.anc-plate[data-hand='10'] :is(.anc-plate-count, .anc-plate-name) { translate: calc(-50% - 47 * var(--pu)) calc(-50% - 6 * var(--pu)); scale: 0.88; }
+.anc-plate-count.pop { animation: ancplatepop 320ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes ancplatepop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* THE SOCKET'S RIM: a soft ring of light on the bronze round the hero power (the button covers its middle). Warm when one
+   point is missing, bright at full, the Ancient's colour after the pick. Static paint; only its opacity changes. */
+.anc-rim {
+  --_rc: #ffb23c;
+  position: absolute; left: calc(-100 * var(--pu)); top: calc(-100 * var(--pu)); width: calc(200 * var(--pu)); height: calc(200 * var(--pu));
+  border-radius: 50%; opacity: 0; transition: opacity 0.4s ease;
+  background: radial-gradient(circle closest-side, transparent 58%, color-mix(in srgb, var(--_rc) 37%, transparent) 62%, var(--_rc) 70%, var(--_rc) 73%, color-mix(in srgb, var(--_rc) 37%, transparent) 81%, color-mix(in srgb, var(--_rc) 8%, transparent) 90%, transparent 97%);
+}
+.anc-plate[data-state='near'] .anc-rim { opacity: 0.3; }
+.anc-plate[data-state='full'] .anc-rim { opacity: 0.6; }
+.anc-plate[data-state='picked'] .anc-rim { --_rc: var(--anc-c, #ffb23c); opacity: 0.5; }
+.anc-plate .anc-rim.flash { --_rc: #fff0bd; opacity: 0; animation: ancplateflash var(--anc-flash-ms, 480ms) cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes ancplateflash { 0% { opacity: 0; transform: scale(0.97); } 30% { opacity: 1; transform: scale(1.01); } 100% { opacity: 0; transform: scale(1.05); } }
+
+/* AFTER THE PICK: the Ancient's colour runs in from the socket over the gold, then its name shows. Once. */
+.anc-liquid.pour, .anc-spill.pour { animation: ancplatepour 520ms cubic-bezier(0.22, 0.8, 0.26, 1) backwards; }
+@keyframes ancplatepour { 0% { transform: translateX(-100%); } 100% { transform: translateX(0); } }
+.anc-plate-name.pour { animation: ancplatename 320ms ease-out 200ms backwards; }
+@keyframes ancplatename { 0% { opacity: 0; } 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .anc-liquid, .anc-spill, .anc-rim { transition: none; }
+  .anc-lite, .anc-plate-count.pop, .anc-plate .anc-rim.flash { animation: none; }
+}

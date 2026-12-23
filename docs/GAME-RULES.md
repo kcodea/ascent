@@ -2604,7 +2604,8 @@ playable hero, that placeholder was reachable in real games until this ruling.
 > Everything below describes what turning it on does.
 
 - **The loop.** A run with Ancients carries a meter that FILLS: +1 per Shop Refresh (paid or free), +2 per combat
-  fought (as the next Shop opens); it awakens at 16 (`ANCIENT_METER_DEFAULTS`). At full, the Shop pauses behind an
+  fought (as the next Shop opens); it awakens at 16 (`ANCIENT_METER_DEFAULTS`). The meter is the bronze plate on
+  the board frame beside the hero power, in the Shop and in fights (R-ANCIENT-PLATE-01). At full, the Shop pauses behind an
   offer of three of the six Ancients (a seeded draw off the run seed + wave, never the run cursor). The pick locks in
   for the run; its effect is the PAIRING for the hero whose power sits in slot 0 (`ANCIENT_PAIRINGS`).
 - **The awakening leads the Runeforge** (R-ANCIENT-ORDER-01, owner 2026-11-19). When a fight's points fill the meter

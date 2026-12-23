@@ -11,7 +11,7 @@ describe('Ancients preview sizes to the tallest page', () => {
   it('renders an invisible sizer of every Ancient page in the stage cell', () => {
     expect(shell).toContain('className="anc-pv-sizer" aria-hidden="true"');
     expect(shell).toContain('pages.map((p) => <div key={p.key} className="anc-pv-page">{p.node}</div>)');
-    expect(tsx).toContain('ANCIENT_IDS.map((a) => ({');
+    expect(tsx).toContain('(pickedId ? [pickedId] : ANCIENT_IDS).map((a) => ({');
   });
   it('the stage is a one-cell grid with no fixed height, and pages are not absolutely positioned', () => {
     expect(css).toContain('.anc-pv-stage { position: relative; display: grid; min-height: 420px; overflow: hidden; }');

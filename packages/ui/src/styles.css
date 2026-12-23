@@ -4567,6 +4567,12 @@ body.modalup .app { z-index: auto; }
    events (they hit-test cached rects). */
 .app:not(.combat) .row.warband { pointer-events: none; }
 :where(.app:not(.combat) .row.warband) > * { pointer-events: auto; }
+/* THE HAND'S EMPTY BOX PASSES THE POINTER THROUGH, in the Shop and in a fight (R-ANCIENT-PLATE-01, 2026-12-22). The strip
+   is far wider than a small hand, and at z25 its empty box sat over the Ancients plate on the table frame, so hovering
+   or tapping the plate opened nothing. The cards take the pointer as before, through a zero-weight rule. During a card
+   drag the strip stays live: a release still resolves the hand as its drop zone. */
+body:not(.dragging) .app .zone[data-zone='hand'] { pointer-events: none; }
+:where(.row.hand) > * { pointer-events: auto; }
 /* Buying (dragging a shop card over the hand) shows ONLY the .buyzone gradient — no box/tint on the hand row. */
 /* live insertion bar — the exact slot a played / reordered minion will drop into */
 .row.warband { position: relative; }

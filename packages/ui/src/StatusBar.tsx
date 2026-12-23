@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useAncientProcFx } from './ancientProcFx';
 import { ANCIENT_PROC_KEY } from './choreo/triggerCounts';
 import { createPortal } from 'react-dom';
-import { AncientMeter, AncientSplit } from './ancients/AncientMeter';
+import { AncientSplit } from './ancients/AncientMeter';
+import { AncientPlate } from './ancients/AncientPlate';
 import { AncientGate } from './ancients/AncientGate';
 import { ancientTextColor, ancientVars } from './ancients/ancientsConfig';
 import { renameTerms } from './terms';
@@ -1069,6 +1070,8 @@ export function StatusBar() {
     // `shopphase`: the Shop is open, so a usable power can call for a press (the READY CALL in styles.css). Its `ready`
     // class alone stays on in combat, where a power cannot be used.
     <div className={`statusbar${run.phase === 'recruit' ? ' shopphase' : ''}`}>
+      {/* ANCIENTS: the bronze plate on the table frame (R-ANCIENT-PLATE-01). First, so the hero cluster paints over it. */}
+      {run.ancientsEnabled && <AncientPlate run={run} borrowed={!!duosFighterRun} />}
       {/* Completed-quest trophies — a horizontal row of art circles sitting directly above the hero panel. */}
       <QuestBadges run={duosFighterRun ?? undefined} />
       <div className="statusrow">
@@ -1216,8 +1219,6 @@ export function StatusBar() {
             {/* The GOLD COST coin on the medallion's top-left rim, its seat from before the header column (owner 2026-12-03:
                 "make it so the cost chip is back on the hero power itself"). */}
             {liveCost && !isPassive ? <span className="hpcost"><span className="costn">{liveCost}</span></span> : null}
-            {/* ANCIENTS (proof of concept): the segmented meter ring + its points medallion / the awakened badge. */}
-            {run.ancientsEnabled && <AncientMeter run={run} />}
             {run.ancientsEnabled && <AncientGate run={run} />}
             {/* Keyed on its text so every change replays the compositor-only bump (the Avenge-tally feel).
                 While the Gambler's 3D die is in the air the slot waits; the held face takes it at the settle. */}

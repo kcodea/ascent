@@ -6957,7 +6957,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-ANCIENT-01',
     title: 'A spectator who joins while the player picks an Ancient sees the choice at once',
     statement:
-      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, its ring flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
+      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, the hero power\x27s rim flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
       + 'A watch screen whose first look at the game finds the choice already open goes straight to it (the reveal), the way every other open decision (a Discover, a Quest pick, a hero-power pick) shows to the stands at once. '
       + 'A spectator who is watching when the meter fills sees the whole awakening, as the player does. '
       + 'The awakening never sits part way with the Shop row hidden: a gate whose sequence is cut off (an unmount, or dev StrictMode running its effects again on the same gate) starts the offer over, and leaving a screen hands no beat to the next one. '
@@ -13512,7 +13512,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-11-18 (perf/always-on). Before, LobbyPanel rebuilt all eight seat rows on every dispatch '
       + '(and on every mid-fight preview dispatch with the rail slid away), and the three Ancient components and the '
       + 'shop and hand rows re-ran for props that had not changed.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stableLobby.test.ts', 'packages/ui/src/cardViewEqual.test.ts', 'packages/ui/src/ancients/AncientMeter.test.tsx'], lastVerifiedAt: '2026-11-18' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stableLobby.test.ts', 'packages/ui/src/cardViewEqual.test.ts', 'packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-11-18' },
   },
   {
     id: 'R-DUOS-EFFECT-PASS-QUEUE-01',
@@ -22999,5 +22999,26 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'as an iPhone went from 78 MB to 51 MB. The reports do not prove sound caused the crashes.',
     example: 'Ann reaches round 12 on her phone. Hundreds of card sounds are ready, but they take half the memory they used to, and only the ones she has just heard are held at full size.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/packedClips.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-ANCIENT-PLATE-01',
+    title: 'The Ancient meter is a bronze plate cast into the table frame beside the hero power',
+    statement:
+      'The Ancient meter is a bronze plate built into the board frame, under the bottom rail beside the hero power. Nothing rings the hero power and there is no separate Ancients label. '
+      + 'Gold fills its window behind the count, printed as points/cost from the run itself. It is there in the Shop and in fights, wherever the run has Ancients. '
+      + 'A gain made in a fight pours in once the Shop is back. When it is full the rim lights and only then does the offer rise. After the pick it takes the Ancient\x27s own colour and prints its name. '
+      + 'Hover, keyboard focus or a tap opens the Ancients panel, which gives the exact count and what fills it. It sits on the painted board at every window size and on a phone, '
+      + 'and moves by sliding and fading ready-made pictures only.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 1 rings)', quote: 'The ancient rings are all bad, try again and also remove the ancients 1/16 pill and design it better somehow in that area, maybe built into the board frame or something' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 2 concepts: The Plate)', quote: 'I like the ancient plate the most. Build that' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientPlate.tsx; ancientPlate.css; plateArt.ts; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/ancient-plate). From eight cards in hand the words step into the gap the cards leave, because the hand covers the middle of the plate. '
+      + 'On a phone nine or ten cards still cover the plate. The hand\x27s empty strip lets the pointer through to it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },
 ];

@@ -52,7 +52,7 @@
   position: absolute; left: calc(90.5 * var(--pu)); top: calc(24.6 * var(--pu)); white-space: nowrap; line-height: 1;
   translate: -50% -50%; transition: translate 0.25s ease, scale 0.25s ease;
   font-family: var(--font-ui); font-weight: 800; color: #fff4da; font-variant-numeric: tabular-nums;
-  -webkit-text-stroke: calc(4.4 * var(--pu)) rgba(16, 10, 26, 0.82); paint-order: stroke fill; stroke-linejoin: round;
+  --ol-r: calc(2.2 * var(--pu)); --ol-c: rgb(16, 10, 26); --ol-ring: var(--ol-r) 0 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), 0 var(--ol-r) 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * -1) 0 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), 0 calc(var(--ol-r) * -1) 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c); text-shadow: var(--ol-ring);
 }
 .anc-plate-count { font-size: calc(20 * var(--pu)); letter-spacing: 0.02em; }
 /* A big hand lies over the plate: the words step into the gap its cards leave (measured on a desktop hand). */

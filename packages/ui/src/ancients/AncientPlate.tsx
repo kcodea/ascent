@@ -187,7 +187,7 @@ export const AncientPlate = memo(function AncientPlate({ run, borrowed = false }
         </span>
         <img className="anc-plate-lip" src={plateArt('front')} alt="" decoding="sync" draggable={false} />
         <span className="anc-spillbox" aria-hidden="true">
-          <img className="anc-spill" src={plateArt('glow-gold')} alt="" draggable={false} style={{ transform: `translateX(${x})` }} />
+          <img className="anc-spill" src={plateArt('glow-gold')} alt="" decoding="sync" draggable={false} style={{ transform: `translateX(${x})` }} />
         </span>
         <button ref={btnRef} type="button" className="anc-plate-btn" aria-label={label}
           onPointerDown={(e) => { touch.current = e.pointerType === 'touch'; }}

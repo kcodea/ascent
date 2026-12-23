@@ -249,7 +249,7 @@
 .hptip-bar-n {
   position: absolute; inset: 0; display: grid; place-items: center; line-height: 1;
   font-family: var(--font-ui); font-size: calc(var(--atip-z-pill) * 0.9); font-weight: 800; color: var(--atip-title); font-variant-numeric: tabular-nums;
-  -webkit-text-stroke: 0.22em rgba(0, 0, 0, 0.82); paint-order: stroke fill; stroke-linejoin: round;
+  --ol-r: 0.11em; --ol-c: rgba(0, 0, 0, 0.82); --ol-ring: var(--ol-r) 0 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), 0 var(--ol-r) 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * -1) 0 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), 0 calc(var(--ol-r) * -1) 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c); text-shadow: var(--ol-ring);
 }
 
 /* ── 3. SIMPLE TIPS: one line, the same panel ── */

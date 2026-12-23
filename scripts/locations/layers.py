@@ -471,6 +471,7 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
         under = under * (1 - z) + M * z
     bout = np.clip(I * w0 + under * (1 - w0), 0, 1)
     out = PUB + folder + '/'
+    os.makedirs(out, exist_ok=True)
     Image.fromarray(np.uint8(bout * 255)).save(out + 'layer0.webp', quality=88, method=6)
     comp = bout.copy()
     out_layers = {}
@@ -1077,6 +1078,9 @@ def cascades():
     make('c', 'cascades', file, cascades_specs(), np.zeros((H, W)), wind, e, back, align=owned and os.environ.get('CASCADES_ALIGN', '1') == '1')
 
 
+PLANE1 = .06    # how deep the far middle piece of the two newest places stands (`LocationDef.row.depth`)
+
+
 def sunken_specs():
     """THE SUNKEN ARCHIVE's pieces (owner 2026-12-22: "parallax them"). Rigid pieces, and a ground that never bends:
      ground  the canyon, its aqueducts, the long gallery on the left, the lake and the stepping stones.
@@ -1119,7 +1123,7 @@ def sunken_specs():
         1: dict(groups=[([rotunda], None, 6)]),
         2: dict(groups=[([boat], [boat_hole], 6), ([palms], None, 7)]),
         3: dict(groups=[([near, sprig, frond], None, 6), ([awning], skies, 6)]),
-        'snap': True, 'faded': True, 'lean': True, 'tone': .06,
+        'snap': True, 'faded': True, 'lean': True, 'tone': .06, 'planes': lambda x: [PLANE1, .130, .250],
     }
 
 
@@ -1151,16 +1155,42 @@ def ember_specs():
         1: dict(groups=[([anvil], None, 6)]),
         2: dict(groups=[([pillar], None, 6)]),
         3: dict(groups=[([chain], gaps, 6), ([crucible], None, 6)]),
-        'snap': True, 'faded': True, 'lean': True, 'tone': .06,
+        'snap': True, 'faded': True, 'lean': True, 'tone': .06, 'planes': lambda x: [PLANE1, .130, .250],
     }
 
 
+def grid(pts):
+    """points read off the 1886 x 800 grid the water map is traced on"""
+    return [(x / 1886, y / 800) for x, y in pts]
+
+
 def sunken():
-    make('a', 'sunkenarchive', 'Sunken.jpg', sunken_specs(), np.zeros((H, W)), np.zeros((H, W)), None, 'The Sunken Archive/parallax/SunkenArchiveBG.jpg', align=True)
+    """THE SUNKEN ARCHIVE. Wind: the reeds, the grass, the palm leaves and the torn edge of the awning, never stone or timber. Its own idea is
+    the living ink (data.webp's blue): the ribbons that rise out of the books weave where they stand and gold runs up them."""
+    wind = soft([(grid([(352, 436), (510, 412), (596, 480), (622, 562), (604, 640), (486, 640), (474, 560), (415, 500)]), 1),
+                 (grid([(165, 640), (240, 622), (262, 690), (345, 700), (375, 735), (320, 780), (190, 745)]), .45),
+                 (grid([(362, -10), (545, -10), (540, 95), (470, 155), (400, 85)]), .9),
+                 (grid([(1490, 30), (1540, 60), (1600, 125), (1660, 150), (1760, 160), (1790, 205), (1740, 215), (1590, 228), (1500, 110)]), .7),
+                 (grid([(1690, 320), (1700, 250), (1755, 205), (1815, 215), (1835, 270), (1838, 320), (1740, 368)]), .7)], 9)
+    ink = soft([(grid(q), 1) for q in [
+        [(236, 432), (252, 420), (300, 408), (326, 398), (322, 388), (298, 380), (300, 368), (330, 364), (400, 354), (408, 362), (350, 374), (322, 380), (346, 398), (344, 418), (318, 436), (262, 452), (258, 474), (246, 470), (238, 452)],
+        [(612, 358), (628, 344), (656, 332), (650, 322), (660, 324), (668, 332), (706, 326), (708, 336), (660, 346), (634, 362), (636, 376), (652, 390), (650, 408), (634, 408), (632, 392), (614, 376)],
+        [(815, 384), (826, 374), (848, 368), (846, 360), (858, 366), (854, 376), (836, 384), (832, 394), (818, 394)],
+        [(950, 372), (968, 358), (1010, 346), (1030, 332), (1022, 318), (1000, 304), (1000, 290), (1018, 278), (1052, 268), (1054, 276), (1026, 286), (1016, 300), (1040, 314), (1050, 332), (1038, 352), (1000, 364), (974, 374), (968, 394), (956, 394)],
+        [(1108, 384), (1122, 376), (1138, 372), (1132, 362), (1112, 356), (1128, 354), (1148, 362), (1150, 378), (1130, 386), (1122, 398), (1110, 398)]]], 3.4)
+    make('a', 'sunkenarchive', 'Sunken.jpg', sunken_specs(), np.zeros((H, W)), wind, ink, 'The Sunken Archive/parallax/SunkenArchiveBG.jpg', align=True)
 
 
 def ember():
-    make('e', 'emberforge', 'Emberforge.jpg', ember_specs(), np.zeros((H, W)), np.zeros((H, W)), None, 'The Emberforge/parallax/EmberforgeBG.jpg', align=True)
+    """THE EMBERFORGE. No plant and no cloth near enough to stir, so no wind. Its own idea is the forge's breath (data.webp's blue): every fire
+    in it, the great forge's mouth, the anvil's heart, the crucible, swells and rolls, and the swell runs out from the anvil over the lava."""
+    fire = soft([(grid(q), v) for q, v in [
+        ([(366, 424), (372, 350), (398, 305), (440, 284), (480, 286), (516, 310), (536, 350), (546, 424)], 1), ([(576, 402), (578, 345), (590, 332), (604, 345), (608, 402)], .9),
+        ([(1480, 354), (1482, 325), (1498, 304), (1514, 303), (1526, 320), (1526, 354)], 1), ([(1450, 378), (1456, 356), (1466, 352), (1476, 378)], .8),
+        ([(1584, 286), (1604, 264), (1660, 246), (1740, 233), (1800, 226), (1792, 248), (1772, 266), (1690, 276), (1640, 284), (1606, 292)], 1),
+        ([(945, 420), (958, 370), (980, 325), (1000, 325), (1012, 370), (1022, 420)], 1), ([(850, 425), (880, 372), (945, 372), (945, 425)], .55), ([(1022, 425), (1040, 360), (1085, 372), (1095, 425)], .55),
+        ([(792, 262), (835, 262), (880, 292), (886, 330), (872, 330), (858, 295), (825, 275)], .45), ([(1072, 340), (1078, 285), (1110, 262), (1200, 245), (1262, 205), (1258, 228), (1200, 260), (1130, 280), (1102, 310), (1106, 340)], .6)]], 6)
+    make('e', 'emberforge', 'Emberforge.jpg', ember_specs(), np.zeros((H, W)), np.zeros((H, W)), fire, 'The Emberforge/parallax/EmberforgeBG.jpg', align=True)
 
 
 PLACES = {'o': outskirts, 'u': underbelly, 's': scrapyard, 'r': runebarriers, 'p': terys, 'c': cascades, 'a': sunken, 'e': ember}

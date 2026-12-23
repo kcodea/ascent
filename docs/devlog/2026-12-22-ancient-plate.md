@@ -35,6 +35,9 @@ the hero power cracks, and the window names it). Hover, focus or a tap opens the
 - **The hero power's tooltip ends in the same bar** until the pick (R-ANCIENT-PLATE-02, owner the same day). It is still, and it also covers
   the phone's nine and ten card hands, where the plate is hidden.
 
+- **Rossler's paged hover card is gone** (R-HERO-ROSSLER-TIP-01, owner the same day). He had it only before his turn 4 pick; he now has the
+  standard tooltip all game.
+
 ## Measured (dev server, headless Chromium, 1920x1080, frame cap off)
 
 | | before | after |

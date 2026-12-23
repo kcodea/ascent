@@ -23026,12 +23026,12 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Hovering your hero power shows the Ancient meter until you pick an Ancient',
     statement:
       'The tooltip of your hero power ends in a bar with the same gold and the same count as the plate on the table, in the Shop and in fights. '
-      + 'Rossler shows it on his own hover card too. It is gone once an Ancient is picked, and never there in a run without Ancients.',
+      + 'It is gone once an Ancient is picked, and never there in a run without Ancients.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the plate, built)', quote: 'Add the bar under the hero power mouse over too so players see the ancient progress on their hero power mouse over. This can go away after ancients are granted' },
-      { kind: 'code', ref: 'packages/ui/src/ancients/AncientTipBar.tsx; packages/ui/src/tooltips.css; packages/ui/src/StatusBar.tsx; packages/ui/src/rossler/RosslerFaces.tsx' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientTipBar.tsx; packages/ui/src/tooltips.css; packages/ui/src/StatusBar.tsx' },
     ],
     currentBehaviour: 'Conforms from 2026-12-22 (feat/ancient-plate). Void\x27s second power does not repeat it: the main power\x27s tooltip has it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientTipBar.test.tsx'], lastVerifiedAt: '2026-12-22' },

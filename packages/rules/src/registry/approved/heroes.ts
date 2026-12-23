@@ -5130,6 +5130,21 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/carnivalCoinHandText1202.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
+    id: 'R-HERO-ROSSLER-TIP-01',
+    title: 'Rossler\x27s hero power tooltip looks like every other hero\x27s',
+    statement:
+      'Hovering Rossler\x27s hero power opens the standard hero power tooltip at every point of the game: The Light with its rule and countdown before his turn 4 Choose One, '
+      + 'the picked face after it. There is no separate card. What each face does is read on Hero Select and on the Choose One itself.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (a picture of the hover card)', quote: 'Is rosslers hero power still looking shitty like that? I thought we fixed it. Make it look like the rest of the hero powers' },
+      { kind: 'code', ref: 'packages/ui/src/StatusBar.tsx (.herotip)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/ancient-plate). The 2026-12-15 fix covered only the time after the pick.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rossler/rosslerFaces.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
     id: "R-HERO-ROSSLER-01",
     title: "Rossler (22 Armor): The Light is a Start of turn 4 Choose One of two of three faces, kept for the game",
     statement:

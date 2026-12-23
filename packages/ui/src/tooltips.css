@@ -244,8 +244,6 @@
   position: relative; flex: 1; min-width: 7em; height: 1.35em; overflow: hidden; border-radius: 999px;
   background: var(--ui-chip-bg); box-shadow: 0 0 0 1px var(--ui-edge-main, #c9a45a);
 }
-/* On Rossler's paged card it is a plain row under his summary, not the panel's edge. */
-.anc-pv .hptip-meter { margin: 0 0 10px; padding: 0; background: none; border: 0; font-size: 14px; }
 /* `liquidX` slides a strip 170.5 / 156.5 as wide as its window. */
 .hptip-bar > img { position: absolute; left: 0; top: 0; width: 108.95%; max-width: none; height: 100%; }
 .hptip-bar-n {

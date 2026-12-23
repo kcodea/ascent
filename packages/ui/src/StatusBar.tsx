@@ -16,7 +16,6 @@ import { instView } from './instView';
 import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, heroPowerParts, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
 import { countedGoldSpent, rosslerActiveFace, rosslerPowerArtKey, ROSSLER_FACE_NAME, ROSSLER_HANDSOME } from '@game/sim';
 import { rosslerBadges } from './rossler/rosslerBadges'; // Rossler's live "N left" pill + Avenge tally
-import { RosslerPowerPreview } from './rossler/RosslerFaces'; // Rossler's paged face card on his power (owner 2026-12-03)
 import { ancientArchiveNeed, passariaHasTarget, gratitudeView } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2)
 import { ancientCounters, type AncientCounter, ancientContrabandEvery, ancientCoinNeed, heroPowerTurnCountdown, runeTurnCountdown, type TurnCountdown } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
 import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
@@ -275,7 +274,6 @@ export function StatusBar() {
   const combatHandsome = useGame((s) => s.combatQuestDelta?.handsomeFires);
   const combatCharming = useGame((s) => s.combatQuestDelta?.charmingFires); // ROSSLER's Charming Wards so far this fight
   const combatAvengeDeaths = useGame((s) => s.combatQuestDelta?.avengeDeaths);
-  const rosslerLive = useMemo(() => ({ friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome, charmingFires: combatCharming }), [combatAvengeDeaths, combatHandsome, combatCharming]);
   // The hero-slot rune (Runesmith / Guardian forge) prints its CURRENT value like a rack rune (R-RUNE-LIVE-TEXT-01).
   const runeLive = usePlayerRuneLive();
   const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, charmingFires: combatCharming, avengeDeaths: combatAvengeDeaths }), [combatCharming, combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
@@ -593,9 +591,8 @@ export function StatusBar() {
   const powerParts = !grantQuestDef && !grantRuneDef ? heroPowerParts(run, heroPowerLive) : undefined;
   // ROSSLER (owner 2026-12-15: his power "looks normal, like the rest of the heroes"): once a face is picked his hover is the
   // standard tip, titled with that face, so the rule drops the face name the live text starts with. Before the pick it is
-  // the paged card that browses the three faces.
+  // the standard tip too (owner 2026-12-22, R-HERO-ROSSLER-TIP-01).
   const rosslerFace = power.kind === 'rosslerCharm' ? run.rosslerFace : undefined;
-  const rosslerBrowse = power.kind === 'rosslerCharm' && !rosslerFace;
   const tipRule = powerParts ? renameTerms(powerParts.power) : powerRule;
   const tipRuleShown = rosslerFace ? tipRule.replace(`**${ROSSLER_FACE_NAME[rosslerFace]}.** `, '') : tipRule;
   // …and the REWARD, on its own line beneath. The objective alone says what to do but not what you get — the
@@ -1358,7 +1355,7 @@ export function StatusBar() {
                 ))}
               </div>
             )}
-            {!rosslerBrowse && <div className="herotip" role="tooltip">
+            <div className="herotip" role="tooltip">
               <div className="herotip-head">
                 <b>{grantQuestDef?.name ?? grantRuneDef?.name ?? (rosslerFace ? ROSSLER_FACE_NAME[rosslerFace] : power.name)}</b>
                 {/* ANCIENTS: "Masterwork (Death)", the tag in the Ancient's colour, so the power reads as modified. */}
@@ -1421,7 +1418,7 @@ export function StatusBar() {
               />
               {/* The Ancient meter, until the pick (owner 2026-12-22, R-ANCIENT-PLATE-02). */}
               <AncientTipBar run={run} />
-            </div>}
+            </div>
           </div>
           {/* ANCIENTS (proof of concept): the chosen Ancient's pill, under the power's name. */}
           {/* HENCHMAN recruit chip — placeholder presentation (see the `henchman` derivation above). */}
@@ -1436,9 +1433,6 @@ export function StatusBar() {
               {henchmanDef.name} · {henchman.cost === 0 ? 'FREE' : `${henchman.cost}g`}
             </button>
           )}
-          {/* ROSSLER (owner 2026-12-03): before the pick, his power's hover is the Ancients-style paged card (the three
-              faces) in place of the plain tip. After it, he has the plain tip above like every hero (owner 2026-12-15). */}
-          {rosslerBrowse && <RosslerPowerPreview run={run} summary={powerRule} live={rosslerLive} targetRef={powerBtnRef} />}
         </div>
         {/* VOID'S SECOND POWER (owner spec 2026-08-22): the slot-1 wielded power, seated to the right of the
             hero under the main power button. Position/scale are the owner's to place — the 👥 Second Power

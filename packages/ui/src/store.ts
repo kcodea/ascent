@@ -119,6 +119,7 @@ export interface CombatQuestDelta {
   /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
   avengeDeaths?: number;
 }
+import { onTouchdown } from './freeFall';
 import { sfx } from './sfx';
 import { ancientMeterOverride } from './ancients/ancientsConfig';
 import { releaseAllStats } from './fx/statHold';
@@ -304,6 +305,7 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
       // sounds later). Look up the played card in the pre-dispatch hand.
       const card = prev.hand.find((c) => c.uid === action.uid);
       const def = card ? CARD_INDEX[card.cardId] : undefined;
+      const sounds = (): void => {
       // THREE kinds of played card, not two. A Ruby is spell-LIKE but not a spell, so it fell to the else and
       // played the minion-landing thump — a card that never lands on the board, thumping. It now makes NO cast
       // sound: `sfx.gemApply` fires when the gem lands on its target, and for a hand-played Ruby the cast IS
@@ -335,6 +337,9 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
       // One whose own Shout gave it (Oathshield Orin) plays the Ward-gained effect instead, which brings its own sound.
       const landed = next.board.find((m) => m.uid === action.uid);
       if (landed?.keywords.includes('DS') && (!canPlayDefs() || CARD_INDEX[landed.cardId]?.keywords.includes('DS'))) sfx.shield();
+      };
+      // A minion sounds when it LANDS (R-PLAY-FREE-FALL-01): at once, unless the player just let it go and it is still falling.
+      onTouchdown(action.uid, sounds);
       break;
     }
     case 'sell': sfx.sell(); break;

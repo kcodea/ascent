@@ -151,6 +151,7 @@ import { PackShopLab } from './progression/packShop/PackShopLab';
 import { BackgroundTuner } from './BackgroundTuner';
 import { CardTextTuner } from './CardTextTuner';
 import { PlateDissolveTuner } from './PlateDissolveTuner';
+import { FreeFallTuner } from './FreeFallTuner';
 import { HandSummonTuner } from './HandSummonTuner';
 import { RosslerHealTuner } from './RosslerHealTuner'; // Rossler's Handsome restoration (2026-12-03)
 import { DuosPassTuner } from './versus/DuosPassTuner';
@@ -385,6 +386,7 @@ const GROUPS: Group[] = [
     id: 'plate',
     title: 'Plate FX',
     items: [
+      { key: 'freefall', icon: '🪂', label: 'Free Fall', C: FreeFallTuner, hint: 'A minion played from the hand: hang, fall, throw, slot pull, tilt, shadow and landing. Live on the next drop', alt: 'drop play coalesce tilt throw' },
       { key: 'platedissolve', icon: '🌀', label: 'Dissolve', C: PlateDissolveTuner, hint: "What plays when a hand card's backplate leaves", alt: 'plate' },
       { key: 'platecoalesce', icon: '🪄', label: 'Coalesce', C: PlateCoalesceTuner, hint: 'What plays when a card is generated into hand', alt: 'plate' },
       { key: 'handsummon', icon: '🃏', label: 'Hand Summon', C: HandSummonTuner, hint: 'A minion summoned from the hand (Spirits, Waking Reserve): pick Lift and land / Quick fly / Spirit pull, every timing and size, the landing ring, dust and sound. Live. ▶ Preview plays it on screen', alt: 'summon from hand spirit ghost lift fly pull landing' },

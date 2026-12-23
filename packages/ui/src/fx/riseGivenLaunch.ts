@@ -1,3 +1,4 @@
+import { fallLeadMs } from '../freeFall';
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../choreo/compile';
 import { givesRise, risesGivenIn, type RiseGiven } from '../choreo/channels/riseGiven';
@@ -167,7 +168,8 @@ const shopCounts = new Map<string, number>();
 export function launchShopRiseGiven(g: Omit<RiseGiven, 'died'>, beatId: string): boolean {
   const grant: RiseGiven = { ...g, died: false };
   if (!isTravelledRise(grant) || g.source === g.target) return false;
-  const wait = anchorsForUnits(g.source, g.target) ? 0 : RISE_SHOP_MOUNT_WAIT_MS;
+  // …and for the giver to land, when it was just played (R-PLAY-FREE-FALL-01).
+  const wait = Math.max(anchorsForUnits(g.source, g.target) ? 0 : RISE_SHOP_MOUNT_WAIT_MS, fallLeadMs());
   const key = `${beatId}|${g.source}`;
   if (shopCounts.size > 64) shopCounts.clear(); // beats are long past; never grows with a run
   const k = shopCounts.get(key) ?? 0;

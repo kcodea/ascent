@@ -1,0 +1,144 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { FREE_FALL, REF_W, fallLandMs, fallMotion, releaseVelocity, sampleTimes, type FallInput } from './freeFallMotion';
+import { abandonFall, armFall, fallLeadMs, isFalling, onTouchdown, resetFallsForTests, startFall, type HeldMinion } from './freeFall';
+import { noteShopAction, resetShopActionPressure } from './fx/actionPressure';
+import { shopDestroyBeatRemainingMs } from './fx/shopDestroyFx';
+
+/** R-PLAY-FREE-FALL-01: a minion played from the hand hangs, then free falls; what it does waits for it to land. */
+const src = (f: string): string => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), f), 'utf8').replace(/\r\n/g, '\n');
+const drop = (o: Partial<FallInput> = {}): FallInput => ({ x: 0, y: -200, scale: 1.39, vx: 0, vy: 0, cardW: REF_W, ...o });
+const LAND = FREE_FALL.hangMs + FREE_FALL.fallMs;
+
+describe('the motion', () => {
+  it('plays the settings the owner signed off on', () => {
+    expect(FREE_FALL).toMatchObject({ hangMs: 180, fallMs: 120, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 1, pull: 1.35, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 120, speed: 1 });
+  });
+  it('starts exactly where it was let go, and lands flat, at board size, on its slot', () => {
+    for (const o of [{}, { x: 500, y: 120, vx: 2, vy: -3 }, { x: -700, rapid: true }]) {
+      const at = fallMotion(drop(o)), a = at(0), b = at(fallLandMs(o.rapid));
+      expect(a.x).toBeCloseTo(drop(o).x, 3); expect(a.y).toBeCloseTo(drop(o).y, 3); expect(a.scale).toBeCloseTo(1.39, 3);
+      for (const v of [b.x, b.y, b.rx, b.ry, b.rz, b.z]) expect(Math.abs(v)).toBeLessThan(1e-6);
+      expect(b.scale).toBeCloseTo(1, 6);
+    }
+  });
+  it('hangs, then falls faster and faster', () => {
+    const at = fallMotion(drop());
+    expect(at(FREE_FALL.hangMs).z).toBe(1);
+    const h = [0, 0.25, 0.5, 0.75, 1].map((u) => at(FREE_FALL.hangMs + u * FREE_FALL.fallMs).z);
+    const steps = h.slice(1).map((z, i) => h[i]! - z);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!).toBeGreaterThan(steps[i - 1]!);
+  });
+  it('lifts the top toward you, and the side it moves toward, both while it hangs', () => {
+    const left = fallMotion(drop({ x: 400 }))(150), right = fallMotion(drop({ x: -400 }))(150);
+    expect(left.rx).toBeLessThan(0);
+    expect(left.ry).toBeGreaterThan(1); expect(right.ry).toBeLessThan(-1);
+    expect(Math.abs(fallMotion(drop())(150).ry)).toBeLessThan(1e-6);
+    expect(Math.abs(fallMotion(drop({ x: 400 }))(FREE_FALL.hangMs * FREE_FALL.tiltStart).rx)).toBeLessThan(1e-6);
+  });
+  it('keeps the hand\'s speed, but a hard flick cannot carry it off', () => {
+    const still = fallMotion(drop())(90).x, thrown = fallMotion(drop({ vx: 1 }))(90).x, flung = fallMotion(drop({ vx: 60 }));
+    expect(thrown).toBeGreaterThan(still + 20);
+    for (const t of sampleTimes(LAND)) expect(flung(t).x).toBeLessThan(171);
+  });
+  it('brakes past the slot only when it was let go below it', () => {
+    const top = (y: number): number => Math.min(...sampleTimes(LAND, 5).map((t) => fallMotion(drop({ y, vy: -6 }))(t).y));
+    expect(top(20)).toBeGreaterThan(-FREE_FALL.brakePast - 21);
+    expect(top(-1)).toBeLessThan(-40);
+  });
+  it('reads the throw off the last 100 ms: a hand that stopped throws nothing', () => {
+    expect(releaseVelocity([{ x: 0, y: 0, t: 0 }, { x: 90, y: 0, t: 60 }], 90).vx).toBeCloseTo(1, 5);
+    expect(releaseVelocity([{ x: 0, y: 0, t: 0 }, { x: 90, y: 0, t: 60 }], 400)).toEqual({ vx: 0, vy: 0 });
+  });
+});
+
+describe('the landing', () => {
+  const held: HeldMinion = { frame: { left: 100, top: 100, width: 240, height: 290 }, card: { left: 130, top: 130, width: 180, height: 180 }, plate: null, el: null, width: 149, vx: 0, vy: 0 };
+  let ends: (() => void)[] = [];
+  const native = Element.prototype.animate as unknown;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    ends = [];
+    Element.prototype.animate = function () {
+      return { addEventListener: (k: string, fn: () => void) => { if (k === 'finish') ends.push(fn); }, cancel: () => undefined } as unknown as Animation;
+    };
+    Element.prototype.getAnimations = () => [];
+    resetFallsForTests(); resetShopActionPressure();
+  });
+  afterEach(() => { resetFallsForTests(); vi.useRealTimers(); Element.prototype.animate = native as Element['animate']; document.body.innerHTML = ''; });
+  const board = (): HTMLElement => {
+    document.body.innerHTML = '<div class="row warband"><div class="card" data-uid="a"></div></div>';
+    const card = document.querySelector<HTMLElement>('.card')!, row = card.parentElement!;
+    Object.defineProperty(card, 'offsetParent', { value: row });
+    card.getBoundingClientRect = () => new DOMRect(400, 400, 140, 140);
+    return card;
+  };
+  if (typeof DOMRect === 'undefined') (globalThis as { DOMRect?: unknown }).DOMRect = class { constructor(public left = 0, public top = 0, public width = 0, public height = 0) {} };
+
+  it('holds what the play causes, locks the card, and lets everything go on the frame it lands', () => {
+    const card = board(), ran: string[] = [];
+    expect(armFall('a', held)).toBe(true);
+    onTouchdown('a', () => ran.push('sound'));
+    expect(startFall('a', card)).toBe(true);
+    onTouchdown('a', () => ran.push('dust'));
+    expect(card.hasAttribute('data-falling')).toBe(true);
+    expect(isFalling('a')).toBe(true);
+    expect(fallLeadMs()).toBeCloseTo(LAND, 0);
+    expect(shopDestroyBeatRemainingMs()).toBeCloseTo(LAND, 0);
+    expect(ran).toEqual([]);
+    ends[0]!();
+    expect(ran).toEqual(['sound', 'dust']);
+    expect(card.hasAttribute('data-falling')).toBe(false);
+    expect(card.parentElement!.hasAttribute('data-fallrow')).toBe(false);
+    expect(isFalling('a')).toBe(false);
+    expect(fallLeadMs()).toBe(0);
+    vi.advanceTimersByTime(2000);
+    expect(ran).toHaveLength(2); // the backstop never lands it twice
+    expect(document.querySelector('.fall-layer')).toBeNull();
+  });
+  it('never loses a cue: a card that never arrives lands at once, a missed commit lands on the backstop', () => {
+    const ran: string[] = [];
+    armFall('a', held); onTouchdown('a', () => ran.push('a')); abandonFall('a');
+    armFall('b', held); onTouchdown('b', () => { throw new Error('x'); }); onTouchdown('b', () => ran.push('b'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.advanceTimersByTime(LAND + 401);
+    warn.mockRestore();
+    expect(ran).toEqual(['a', 'b']);
+    onTouchdown('c', () => ran.push('c')); // nothing falling: now
+    expect(ran).toEqual(['a', 'b', 'c']);
+  });
+  it('is short under rapid input, and then nothing waits for it', () => {
+    for (let i = 0; i < 4; i++) noteShopAction('play');
+    armFall('a', held);
+    expect(fallLeadMs()).toBe(0);
+    expect(fallLandMs(true)).toBeLessThan(LAND / 2);
+  });
+  it('does not fall under reduced motion', () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: /reduce/.test(q) })) as unknown as typeof window.matchMedia;
+    expect(armFall('a', held)).toBe(false);
+    window.matchMedia = mm;
+  });
+});
+
+describe('the wiring', () => {
+  const recruit = src('./Recruit.tsx'), css = src('./styles.css');
+  it('arms the fall before the play is dispatched, and only for a minion from the hand', () => {
+    const arm = recruit.indexOf('armFall(d.uid, dropRectsRef.current.held)');
+    expect(arm).toBeGreaterThan(0);
+    expect(recruit.slice(arm, arm + 260)).toContain('playWithSummonDelay({');
+    expect(recruit).toContain("const handMinionDrop = d.source === 'hand' && !d.view.spell && !d.view.ruby && zone !== 'hand'");
+  });
+  it('a falling card takes no pointer and cannot be picked up', () => {
+    expect(css).toMatch(/\.card\[data-falling\] \{ pointer-events: none !important;/);
+    expect(recruit).toContain('if (isFalling(uid)) return;');
+  });
+  it('its sounds, dust and Shout wait for the landing', () => {
+    expect(src('./store.ts')).toContain('onTouchdown(action.uid, sounds);');
+    expect(recruit).toContain('if (isFalling(a.uid)) { onTouchdown(a.uid, () => puffOnBoard(a.uid)); return; }');
+    expect(recruit).toContain('afterFall(announce);');
+  });
+});

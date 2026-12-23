@@ -363,10 +363,10 @@ describe('commit line (R-PLAYLINE-01)', () => {
 describe('R-PHONE-PLAYLINE-01: a finger on a phone plays a minion from just above the hand', () => {
   // The boxes measured at 874 x 402, with the owner's tuned feel.
   const board = { top: 173, bottom: 341, height: 168 }, row = { top: 302, bottom: 428, height: 126 };
-  const feel = { playLine: -4, playCommitLine: 2.6, spellLine: -1 };
+  const feel = { playLine: -4, playCommitLine: 1.48, spellLine: -1 };
   it('the commit line comes down to the hand cards, and at or below it the hand still reorders', () => {
     const pc = handDragLines(board, row, undefined, feel), phone = handDragLines(board, row, undefined, feel, 320);
-    expect(pc.commit).toBeCloseTo(239.6);
+    expect(pc.commit).toBeCloseTo(283.28);
     expect(phone.commit).toBe(314);
     expect({ react: phone.react, spell: phone.spell }).toEqual({ react: pc.react, spell: pc.spell });
     const floors = { play: phone.react, commit: phone.commit, spell: phone.spell, minionReorder: phone.minionReorder };
@@ -407,7 +407,7 @@ describe('handDragLines (the drag and the tuner guides share it)', () => {
 describe('hand MINIONS reorder like spells (R-HAND-REORDER-MINION-01)', () => {
   const wb = { top: 417, bottom: 784, height: 367 };
   const hand = { top: 750, bottom: 1025, height: 275 };
-  const lines = handDragLines(wb, hand, undefined, { playLine: -4, playCommitLine: 2.6, spellLine: -1 });
+  const lines = handDragLines(wb, hand, undefined, { playLine: -4, playCommitLine: 1.48, spellLine: -1 });
   const floors = { play: lines.react, commit: lines.commit, spell: lines.spell, minionReorder: lines.minionReorder };
   const cardY = 868; // a hand card's centre: where a sideways drag in the hand is released
 

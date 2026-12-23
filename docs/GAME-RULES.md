@@ -1520,7 +1520,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   second, by how steady the connection is), so it never stalls and jumps. What the hand does (picking a card up, the
   gap the board opens for it, a targeting arrow, a hover preview) happens as the drawn hand gets there. When the player
   lets a card go, it stays where they let go until the action lands, then slides into place once (a bought card slides
-  into the hand); a card they put back springs home to its slot.
+  into the hand; a minion played from the hand free falls, R-PLAY-FREE-FALL-01); a card they put back springs home to its slot.
 - **The spectator rail** (owner 2026-11-06; R-SPECTATE-RAIL-01, replacing the look of R-SPECTATE-HUD-03). Everyone in the game
   sees the spectators top left as slices cut like the lobby rail: small tabs showing their art, up to eight, then a +N chip.
   A tab slides out to full width with the name while that spectator types, talks or emotes, or while hovered. Only the tab
@@ -3236,6 +3236,13 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
   Aspect, Leeds) keep the furthest copy's meter (R-GILD-PROGRESS-01).
 
 ---
+
+### A minion played from the hand free falls onto the board (owner 2026-12-23, R-PLAY-FREE-FALL-01)
+
+Let a minion go and its card drifts away while the minion hangs in the air (0.25 s), keeping some of the speed of the hand,
+then it falls into its slot (0.14 s). The play counts at once. Its sounds, dust, Shout, buffs, summons, destroys and Discover
+show when it lands. It cannot be hovered or picked up in the air, and can be the moment it lands. Other cards can be played
+while it falls; played quickly, each drop is a short 0.11 s one with no hang. Reduced motion slides it into place instead.
 
 ### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
 

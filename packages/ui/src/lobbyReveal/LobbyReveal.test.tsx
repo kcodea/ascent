@@ -231,7 +231,8 @@ describe('the owner\x27s game-start rulings (2026-10-31)', () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const src = readFileSync(join(__dirname, '..', 'Recruit.tsx'), 'utf8');
-    expect(src).toMatch(/const introHold = useGoodLuckIntroActive\(\);\s*const overlaysHeld = !inCombat && \(wipe !== 'idle' \|\| sotPlaying \|\| introHold\);/);
+    expect(src).toMatch(/const introHold = useGoodLuckIntroActive\(\);/);
+    expect(src).toContain("const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold || fallHold);");
     for (const offer of ['run.discover', 'run.runeforgeOffer', 'run.chooseOne']) expect(src).toContain(`!overlaysHeld && ${offer}`);
     // ...and the store is active from the curtain to the end of the words, through the reveal.
     vi.useFakeTimers();

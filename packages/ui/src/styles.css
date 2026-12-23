@@ -4145,6 +4145,19 @@ body.modalup .app { z-index: auto; }
    this, so parking it here costs nothing and makes that whole class of flash impossible rather than
    whack-a-mole per remount path. */
 .dragcard { position: fixed; left: 0; top: 0; transform: translate(-9999px, -9999px); z-index: 115; pointer-events: none; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.34)); will-change: transform; }
+/* FREE FALL (freeFall.ts, R-PLAY-FREE-FALL-01): a minion played from the hand drops into its slot. While it is in the air
+   it takes no pointer (no hover, no pick-up), and its row stands over the whole table, as the held card did (z115); both end on the frame
+   it lands. Still under the NEXT card you lift. Everything here is static paint: only transform and opacity move. */
+.card[data-falling] { pointer-events: none !important; z-index: 4; }
+.app:not(.combat) .row.warband[data-fallrow] { z-index: 114; }
+.fall-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none; }
+.fall-layer > div { position: absolute; }
+/* The burning plate: the held card without its minion, drawn as `.dragcard` draws it. */
+.fall-plate { position: absolute; }
+.fall-plate:not(:has(.plate-frosted)) { filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.34)); }
+.fall-plate .card { margin: 0; animation: none; pointer-events: none; }
+.fall-plate .card.compact.showtext { width: var(--ccw); height: auto; margin: 0 auto; }
+.fall-plate .card.compact.plated .plateglow:not(.bothglow) { opacity: 1; transition: none; --hg-line-col: #7fd8ff; --hg-bloom-filter: drop-shadow(0 0 3px rgba(40, 150, 255, 0.95)) drop-shadow(0 0 3px rgba(40, 150, 255, 0.95)) drop-shadow(0 0 6px rgba(40, 150, 255, 0.9)); }
 /* SUMMONED FROM HAND (owner ask 2026-10-23, R-HANDSUMMON-FX-01): the copy of the hand card that travels to the board
    slot (`handSummonFx.ts`). A clone of the real hand card's render, positioned by ONE Web Animation over transform +
    opacity (compositor only, nothing loops). The hand's own tuck / fan / hover transforms are dropped on the clone:

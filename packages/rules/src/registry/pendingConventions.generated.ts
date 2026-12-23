@@ -2559,7 +2559,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "Trigger: a friendly minion takes or deals damage · 16 cards",
     "statement": "All 16 of these fire on one trigger: a friendly minion takes or deals damage. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "14 effect factories across 16 cards dispatch on 'friendlyDemonDealtDamage', 'onDamaged' (combat) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "currentBehaviour": "14 effect factories across 16 cards dispatch on 'friendlyDemonDealtDamage', 'onDamaged' (both/combat) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
     "cardText": "Exemplar — Alan: \"When a friendly Beast takes damage, give another friendly Beast +1/+2 permanently.\" · Members: Alan · Apua · Axeman · Tyrant · Leech · Rad Rachel · Ruinous Lord · Impossible Todd · Gryphon · Phil · Xavier · Angie · … and 4 more",
     "example": "Alan fires when a friendly minion takes or deals damage, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [

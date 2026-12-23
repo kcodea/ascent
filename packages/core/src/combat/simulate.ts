@@ -95,7 +95,7 @@ const ITERATION_GUARD = 300;
 const BODY_GUARD = 400;
 const REATTACK_GUARD = 50;
 /** Rune of Ruins: the flat per-stat grant each landed friendly-Demon hit gives that side's board. */
-const RUNE_RUINS_BUFF = 2;
+export const RUNE_RUINS_BUFF = 2;
 const IMMEDIATE_ATTACK_GUARD = 64; // bounds a chain of attack-on-summon Whelps (each kill can spawn another); one queue item per token — a deferred summon strikes inline in the same drain step
 
 /**

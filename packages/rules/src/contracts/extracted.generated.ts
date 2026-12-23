@@ -8903,7 +8903,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -9709,7 +9709,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -9993,7 +9993,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -10045,7 +10045,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -10264,7 +10264,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       },
       {

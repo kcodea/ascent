@@ -164,6 +164,25 @@ export const COMBAT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sideSymmetry.test.ts', 'packages/core/src/combat/enemySideLive.test.ts', 'packages/core/src/combat/symmetricCarry.test.ts', 'packages/sim/src/snapshotFidelity.test.ts'], lastVerifiedAt: '2026-10-13' },
   },
   {
+    id: 'R-DEMON-DMG-SHOP-01',
+    title: 'A Demon that damages your minions in the Shop is a Demon dealing damage, for every card and rune that says so',
+    statement:
+      '"When a friendly Demon deals damage" works in the Shop as it does in a fight. Every landed hit by a friendly Demon there '
+      + '(Spinetail\x27s Shout, a Shop-fired Fel Spikes or Gasket) fires Rad Rachel, Ruinous Lord, Leech, Axeman, Impossible '
+      + 'Todd and the Rune of Ruins once, after the hits and before the damage-taken reactions, and before the Health the same '
+      + 'Shout gives. A Shop gain is permanent (R-BUFF-PHASE-01). Ruins pays once per copy held. A spell that damages your '
+      + 'minions, or a Beast that is not a Demon, is not a Demon dealing damage.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, with a picture of Ruins', quote: "this + rachel etc will count spinetail's damage dealt, correct?" },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireShopDemonDealtDamage, shop woundAll, onFriendlyDemonDamageBuffSelf; packages/core/src/combat/simulate.ts emitDemonDealtDamage' },
+    ],
+    contentIds: ['s6_b_spinetail', 'dm_radrachel', 'dm_ruinouslord', 'dm_leech', 'dm_chosenfiend', 'dm_todd', 'dm_felspikes', 'dm_gasket'],
+    currentBehaviour: 'Conforms since 2026-12-23. Before, Spinetail\x27s Shop hits woke none of them, and Ruins, Leech, Axeman and Impossible Todd only worked in a fight.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Beasts.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-WOUND-01',
     title: 'Set 4 Beast self-damage never kills: the hit lands, fires damage-taken triggers, and its Health lands with it (Shop and combat)',
     statement:

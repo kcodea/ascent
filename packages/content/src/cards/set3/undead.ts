@@ -196,8 +196,8 @@ export const SET3_UNDEAD: CardDef[] = [
   {
     // BICYCLE BEN (owner handoff 2026-09-18). Flowing Monk's trigger, Noggin's target: a summon that does not fit →
     // ONE random OTHER friendly Undead +1/+1, and the grant improves by +1/+1 for every Undead PLAYED this turn (so it
-    // pays (1+N)/(1+N); gilded ×2). Both phases off the shared `summonOverflow` watcher; permanent in both (the combat
-    // gain carries back like the Monk's). The turn's Undead-played count reaches combat through the per-tribe
+    // pays (1+N)/(1+N); gilded ×2). Both phases off the shared `summonOverflow` watcher; a combat gain lasts that
+    // fight only (R-BOB-COMBAT-ONLY-01). The turn's Undead-played count reaches combat through the per-tribe
     // `tribesPlayed` side channel. No art yet — falls back to the tribe sprite.
     id: 'u3_bicyclebob',
     name: 'Bicycle Bob',

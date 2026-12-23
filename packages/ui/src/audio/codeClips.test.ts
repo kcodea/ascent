@@ -22,6 +22,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
   overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk', 'rune_crowded_crypt', 's6_rune_overflow', 'rune_overflow'],
   rachelHorns: ['dm_radrachel'],
+  studyCast: ['quickstudy', 'd3_studioussteven', 's6_dm_voxus'], // the spell and the minions that name it (R-FX-QUICK-STUDY-01); any other caster decodes it on the first cast
   spinWhip: ['s6_b_spinetail'],
   redRake: ['b4_hawg', 'b4_eatah', 's6_rune_aggressive'], // the cards and runes that play Red Rake (RED_RAKE_CARDS, RED_RAKE_RUNES); a pointer source would make these shared
   shopStirFight: ['ce3_accretionwarden', 'ce3_orbitkeeper', 'ce3_shootingstar', 'dm_butcher', 'dm_curator', 'dm_hank', 'dm_hungerling', 'dm_malphas', 'dm_tormentor', 'dw_aleus', 's6_dm_stanley'], // the minions that buff the Shop in a fight (R-SHOP-STIR-02)

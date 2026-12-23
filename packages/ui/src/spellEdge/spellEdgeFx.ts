@@ -12,6 +12,7 @@ import { moveCard } from '../felFire/fireStage';
 import { handCardElement, spellScalesWithSpellPower } from '../handBuffFx';
 import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
+import { sfx, type SfxHandle } from '../sfx';
 import { toScreen, toStage, xToStage, yToStage } from '../stage';
 import { StudyCard } from '../studyCast/studyCard';
 import { ABOVE, type Aim, cardPose, drawStudy, HH, HW, SMALL, STUDY } from '../studyCast/studyDraw';
@@ -29,6 +30,8 @@ const JOIN_MS = 80;
 const SPREAD = 36, SPREAD_ALL = 230, SPELL_NUM = 39, GAIN_NUM = 54;
 /** Half a hand card's plate, in picture units: where a card starts to cover the one before it. */
 const PLATE = 93;
+/** Two Quick Studies this close together ring once. */
+const STUDY_SOUND_GAP = 120;
 
 export interface SpellGain { attack: number; health: number }
 export interface SpellEdgeOptions {
@@ -56,11 +59,12 @@ class Stage {
   destroy(): void { this.release(); this.layer.destroy(); this.box.destroy(); }
 }
 interface Held { uid: string; cardId: string; follow: CardFollow; pose: Spell; gap: number; num: EdgeNumber | null; done: boolean }
-interface Play { key: string; t: number; gain: SpellGain; open: number; spread: boolean; moves: (Animation | null)[]; spells: Held[]; painted: boolean; end: () => void }
+interface Play { key: string; t: number; gain: SpellGain; open: number; spread: boolean; moves: (Animation | null)[]; spells: Held[]; painted: boolean; sound: SfxHandle | null; end: () => void }
 
 const pool: Stage[] = [];
 const numbers: EdgeNumber[] = [];
 const live = new Set<Play>();
+let studyRang = -Infinity;
 export const spellEdgesLive = (): number => live.size;
 
 const calm = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -135,7 +139,7 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
   let over = false, gainNum: EdgeNumber | null = null;
   const give = (e: EdgeNumber | null): void => { if (e) { e.hide(); numbers.push(e); } };
   const play: Play = {
-    key, t: t0, gain: { ...gain }, open: from, spread, moves, spells, painted: false,
+    key, t: t0, gain: { ...gain }, open: from, spread, moves, spells, painted: false, sound: null,
     end: () => {
       if (over) return;
       over = true;
@@ -209,11 +213,15 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
     }
   });
   live.add(play);
+  if (study && performance.now() - studyRang >= STUDY_SOUND_GAP) {
+    studyRang = performance.now();
+    play.sound = sfx.studyCast(-(t0 + lead), foe ? [] : fight ? [STUDY.caster] : spells.map((_, j) => reachAt(j, n) + lead), speed);
+  }
   return true;
 }
 
 /** End every play now: a seek, a reset, the hard stop. */
-export function clearSpellEdges(): void { for (const p of [...live]) p.end(); }
+export function clearSpellEdges(): void { for (const p of [...live]) { p.sound?.stop(); p.end(); } }
 
 let warmed = false;
 /** WARM-UP, once at boot (`Game.tsx`): the first scene built and its shader linked, and the numbers' canvases made. */
@@ -224,6 +232,7 @@ export function warmSpellEdge(): void {
     if (slot !== 'over') return;
     setTimeout(() => { if (pool.length === 0) pool.push(new Stage()); pool[0]!.layer.link(renderer); }, 0);
   });
+  sfx.warmStudyCast();
   setTimeout(() => { while (numbers.length < 5) numbers.push(new EdgeNumber()); }, 60);
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearSpellEdges); });
 }

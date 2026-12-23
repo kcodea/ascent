@@ -5096,12 +5096,13 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'use violet pass it on for quick study. add what it would look like with a rally: cast quick study like voxus, and end of turn like soul defiler' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'yeah the quick study animation is great, good to merge that' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, on its three sound mixes', quote: 'i think magic sounds best' },
       { kind: 'fix-pr', ref: 'feat/quick-study-cast: packages/ui/src/studyCast/, played by spellEdge/spellEdgeFx.ts (option `study`)' },
     ],
     example: 'Voxus winds up: a small Quick Study jumps out and burns above it, the fire falls in and runs round Voxus, your spells light up, and Voxus swings.',
     currentBehaviour:
-      'Conforms as of 2026-12-23. With reduced motion the gain floats and the spells pop, as for every spell buff. No sound of its own: '
-      + 'the owner has not picked one, so the usual cast sound rings.',
+      'Conforms as of 2026-12-23. With reduced motion the gain floats and the spells pop, as for every spell buff. Its sound '
+      + 'is the "Magic" mix (studyCast/studyMix.ts), in place of the usual cast sound; where the card cannot be drawn, the usual one rings.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   // ── Split early / late matchmaking bands by medal (owner design 2026-10-06) ──────────────────────────────────

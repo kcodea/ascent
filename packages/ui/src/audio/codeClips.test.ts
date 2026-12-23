@@ -15,6 +15,7 @@ const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progres
 const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   cleanCut: ['dw_brakka'],
   dawnclawWrap: ['b2_dawnclaw'],
+  gallowsAxe: ['s6_u_gallows'],
   grimSkull: ['grim'],
   jensenGift: ['jenkins'],
   executeFx: ['venom', 'labexperiment', 'b2_raven', 'b2_tort'], // every minion that has Execute or gives it (R-FX-EXECUTE-THROUGH-01)

@@ -3094,7 +3094,8 @@ export function useCombatReplay(
     const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
     let last = 0;
     for (const cast of rakeCasts(events, beat.start, beat.end, cardIds)) {
-      const got = playRedRake({ source: { unit: end(cast.source) }, targets: cast.targets.map((t) => end(t.uid)), speed });
+      const badge = cast.rune ? runeFlagEl(cast.rune.flag, cast.rune.side) : null, b = badge?.getBoundingClientRect(); // a rune's leaves its badge (R-RUNE-RED-RAKE-01)
+      const got = playRedRake({ source: b && b.width > 0 ? { point: { x: b.left + b.width / 2, y: b.top + b.height / 2 }, badge } : { unit: end(cast.source) }, targets: cast.targets.map((t) => end(t.uid)), speed });
       got?.hits.forEach((ms, i) => { at.set(cast.targets[i]!.uid, ms / speed); last = Math.max(last, ms); });
     }
     rakeRef.current = { key, start: beat.start, at, until: at.size ? performance.now() + (last + RAKE_READ_MS) / speed : 0 };

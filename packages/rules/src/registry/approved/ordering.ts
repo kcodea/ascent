@@ -636,8 +636,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'untargeted spell (hero portrait) and a hero power (its slot), read off the board against the action the store '
       + 'noted; at End of Turn, a rune or hero beat (its slot); in combat, a rune of EITHER side (the player: its slot; the foe: its rune badge beside the foe portrait), found by the '
       + 'rune fire beside a grant that names no giving minion; at Start of Turn, any source (the recorder notes each '
-      + 'keyword gain on the beat of its source, and the beam leaves that source). Not covered: a rune that gives a '
-      + 'keyword mid-turn in the Shop (a mid-turn action carries no record of which rune acted), and '
+      + 'keyword gain on the beat of its source, and the beam leaves that source). From 2026-12-23 R-RUNE-KEYWORD-GIVEN-01 adds the runes that give Rise mid-turn in the Shop, Equipment, Ancients in a fight and Resilient Ward. Not covered: '
       + 'a Ward a minion already had refreshed. The pure parts are pinned (the origin of each action, the rune grants in '
       + 'a beat, every call site); the scheduled play needs a live renderer and none of it has been seen in game by '
       + 'the author.',
@@ -1905,6 +1904,24 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/keywordOrigin.test.ts', 'packages/ui/src/fx/keywordBeamUnits.test.ts', 'packages/sim/src/set3RuneDesignT1.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-RUNE-RED-RAKE-01',
+    title: 'Rune of Aggressive cuts your Beast with Red Rake, from its badge',
+    statement:
+      'When Rune of Aggressive damages your attacking Beast, it plays Red Rake (R-FX-RED-RAKE-01): the badge of the rune flares, a red streak leaves it, and the Health drops as the blade lands. '
+      + 'Each time it does is one cast. The stats it gives keep the gold trail. A hit a Ward takes is not cut.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/ui/src/redRake/rakeCasts.ts (RED_RAKE_RUNES); packages/ui/src/useCombatReplay.ts (rakeBeat)' },
+    ],
+    contentIds: ['s6_rune_aggressive'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which hits are the rune\u2019s, on which beat and on which side is pinned by the tests; it was not watched on screen.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/redRake/redRake.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-SHOP-STIR-01',
     title: 'A Shop minion buffed by a spell, a minion or a rune is struck by purple mist, and its numbers go up as it is',
     statement:
@@ -2054,7 +2071,7 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     contentIds: ['b4_hawg', 'b4_eatah'],
     currentBehaviour:
-      'From 2026-12-22 (feat/red-rake-self-damage-fx). PARTIAL. Bound today: Hawg (cuts itself) and Eatah (cuts your Beasts), both in a set that is not live; no rune, spell '
+      'From 2026-12-22 (feat/red-rake-self-damage-fx). PARTIAL. Bound today: Hawg (cuts itself) and Eatah (cuts your Beasts), both in a set that is not live; from 2026-12-23 Rune of Aggressive plays it from its badge (R-RUNE-RED-RAKE-01); no spell '
       + 'or hero power damages your own minions yet. It plays in the Shop and in fights. END OF TURN IS NOT WIRED: a hit that is healed in the same step leaves no End of Turn '
       + 'consequence today, so a source set off at End of Turn shows nothing (as before this change). The tests pin the clock (arrivals 18 ms apart nearest first, the hit 125 ms '
       + 'after the blade arrives, gone within about a second, a self-cut with no streak, nothing for no targets), one set of three sounds per cast and where each is heard, '

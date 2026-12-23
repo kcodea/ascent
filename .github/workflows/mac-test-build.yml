@@ -63,6 +63,9 @@ jobs:
         env:
           FFMPEG_BIN: ${{ github.workspace }}/package.json
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # electron-builder skips signing on a pull request build, which leaves a broken seal. The identity is ad-hoc
+          # (no certificate, no secret), so signing there is safe.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: |
           set -euo pipefail
           npm i --no-save --no-audit --no-fund electron-builder@26.18.1

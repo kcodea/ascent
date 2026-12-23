@@ -16,6 +16,7 @@ two are local docs and may not be in your checkout.
 | Painted or 3D film look | **Painted only.** No glossy 3D toy or film-render look. |
 | Lighting | **Warm light, a bright rim, one soft glow.** Pick a light colour per card and vary it across cards. Never default to teal or cyan-blue (Mike, 2026-12-21). |
 | Background | **A calm, believable place, out of focus,** that contrasts the character in value. Night or a darker background is fine when the card suits it (Mike: midnight for a white subject). |
+| Colour | **Deep, grounded colours on a dark, quiet background.** No pink and no pastel (Mike, 2026-12-21). No colour added just to be colourful. |
 | Framing | **One character, 70 to 80 percent of the frame, whole silhouette readable.** Groups and close-ups are rare exceptions. |
 | Magic effect | **Not required.** One soft glowing accent at most, usually the card's mechanic. |
 | Mood | **Lean serious.** Characters have adult attitude. Cute is for genuinely small or young creatures. |

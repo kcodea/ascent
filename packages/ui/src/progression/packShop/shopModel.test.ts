@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CrateRarity, PackOffer } from '@game/progression';
+import { shelfOffers as windowShelf, windowOffers, type CrateRarity, type PackOffer } from '@game/progression';
 import { affordableIds, buyKey, ownedCount, packGuarantee, packTag, shelfOffers, srLine, startIndex } from './shopModel';
 
 const offer = (id: string, over: Partial<PackOffer> = {}, floor: CrateRarity = 'rare', name = 'Rare Pack'): PackOffer => ({
@@ -66,6 +66,18 @@ describe('shopModel', () => {
     expect(ids([offer('a'), offer('free', { badge: 'free' }), offer('c'), offer('d'), offer('e')])).toBe(2);
     expect(ids([offer('a'), offer('b'), offer('c'), offer('d')])).toBe(1);
     expect(ids([])).toBe(0);
+  });
+
+  it('R-PROG-PACK-46: Themed Packs opens on the Holiday Pack, and Daily Featured does not open on a deal of it', () => {
+    const w = '2026-12-23T12';
+    const themed = shelfOffers(windowShelf(w), 'themed');
+    expect(themed[startIndex(themed)]!.look.id).toBe('themed-holiday');
+    const pool = windowShelf(w).filter((o) => o.look.id !== 'rarity-rare');
+    const at = pool.findIndex((o) => o.look.id === 'themed-holiday');
+    const daily = shelfOffers(windowOffers(w, Array.from({ length: 12 }, (_, i) => (i === 0 ? (at + 0.5) / pool.length : 0))), 'featured');
+    expect(daily[1]!.look.id).toBe('themed-holiday');
+    expect(daily[1]!.badge).toBeUndefined();
+    expect(startIndex(daily)).toBe(2); // the middle, as ever
   });
 
   it('buyKey changes when the price changes', () => {

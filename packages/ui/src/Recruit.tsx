@@ -3022,7 +3022,7 @@ export function Recruit() {
       decoded.catch(() => { /* a background still loads on its own */ });
       return img;
     });
-    sfx.warmGate();
+    sfx.warmGate(false); // a match under way: not the entry-only cues
     sfx.warmWipeGate();
     // Plain Cinzel (the poster's inked lettering, 700, and the return trip's sky title, 900): fetched now so neither swaps fonts on screen.
     void document.fonts?.load('700 1em Cinzel').catch(() => { /* the fallback serif is fine */ });
@@ -3974,7 +3974,7 @@ export function Recruit() {
   // screen, so a session that never saw the ranked gate (Practice, a game resumed with Continue) still has them
   // when the gem is pressed. Images and sounds only; the gate starts its own FX layer as it plays.
   useEffect(() => {
-    if (fighting && replay.done && !spectating && !sandboxReplay && combatMayEndGame(useGame.getState().run)) warmRankedGate({ fx: false });
+    if (fighting && replay.done && !spectating && !sandboxReplay && combatMayEndGame(useGame.getState().run)) warmRankedGate({ entry: false, fx: false });
   }, [fighting, replay.done, spectating, sandboxReplay]);
 
   // REPLAY V2 free-cursor capture (2026-09-19): on the LIVE recruit screen, every pointermove records where the

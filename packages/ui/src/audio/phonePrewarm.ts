@@ -24,6 +24,8 @@ import { resolveHeroAttackStyle } from '../heroBlast/heroAttackStyle';
 export interface PrewarmStoreState {
   heroChoices: readonly string[] | null;
   /** "Show opponent cosmetics": off, the foe's attack plays Classic (as Recruit decides it). */
+  /** The title or a menu is up: the next match has not started. */
+  showTitle?: boolean;
   showOpponentSkins?: boolean;
   run: Pick<RunState, 'heroId' | 'board' | 'hand' | 'shop' | 'lastCombat'> & Partial<Pick<RunState, 'cosmetics' | 'lobby'>>
     & { spell?: { cardId: string } | null; discover?: readonly string[] };
@@ -73,7 +75,8 @@ export function sceneOf(st: PrewarmStoreState): PrewarmScene {
   for (const c of r.shop ?? []) ids.push(c.cardId);
   if (r.spell) ids.push(r.spell.cardId);
   ids.push(...combatCardIds(r.lastCombat));
-  return { heroChoices: st.heroChoices, heroId: r.heroId || null, cardIds: ids, attackStyles: attackStylesOf(st) };
+  return { heroChoices: st.heroChoices, heroId: r.heroId || null, cardIds: ids, attackStyles: attackStylesOf(st),
+    underWay: !st.showTitle && !st.heroChoices && !!r.heroId && !!r.lastCombat };
 }
 
 /** Quiet spell before a changed scene is prewarmed: a burst of store updates (a buy, a roll) settles first. Shorter
@@ -83,7 +86,7 @@ export const PREWARM_SETTLE_MS = LITE_ART ? 400 : 150;
 
 let last: {
   heroChoices: unknown; heroId: unknown; board: unknown; hand: unknown; shop: unknown; combat: unknown; discover: unknown;
-  cosmetics: unknown; lobby: unknown; showOpp: unknown;
+  cosmetics: unknown; lobby: unknown; showOpp: unknown; title: unknown;
 } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let latest: PrewarmStoreState | null = null;
@@ -93,10 +96,10 @@ export function syncPhoneSfxPrewarm(st: PrewarmStoreState): void {
   const r = st.run;
   if (last && last.heroChoices === st.heroChoices && last.heroId === r.heroId && last.board === r.board
     && last.hand === r.hand && last.shop === r.shop && last.combat === r.lastCombat && last.discover === r.discover
-    && last.cosmetics === r.cosmetics && last.lobby === r.lobby && last.showOpp === st.showOpponentSkins) return;
+    && last.cosmetics === r.cosmetics && last.lobby === r.lobby && last.showOpp === st.showOpponentSkins && last.title === st.showTitle) return;
   last = {
     heroChoices: st.heroChoices, heroId: r.heroId, board: r.board, hand: r.hand, shop: r.shop, combat: r.lastCombat, discover: r.discover,
-    cosmetics: r.cosmetics, lobby: r.lobby, showOpp: st.showOpponentSkins,
+    cosmetics: r.cosmetics, lobby: r.lobby, showOpp: st.showOpponentSkins, title: st.showTitle,
   };
   latest = st;
   if (timer !== null) return;

@@ -9,13 +9,14 @@
  * `.titlelogo` is driven by the 🏔️ tuner's global `--title-*` vars (offset, float, mark size), and inheriting
  * those anywhere else would mean tuning the home screen silently dragged the hero-select logo with it.
  */
+import { publicArt } from './phoneArt';
 import { getTitleText } from './titleTextConfig';
 import { FadeImg } from './FadeImg';
 
 // The brand mark (owner art, `Reference Art/Ascent Logo.png`, refreshed 2026-10-25; the same file is the
 // boot splash `ascenticon.png`). Public-folder art carries BASE_URL: itch serves from a CDN sub-path, so a
 // root-absolute '/frames/…' 404s there.
-export const TITLE_LOGO_SRC = `${import.meta.env.BASE_URL}frames/title-logo.png`;
+export const TITLE_LOGO_SRC = publicArt('frames/title-logo.png');
 
 export function AscentLogo({ className, headingClass = 'disp titleword' }: { className: string; headingClass?: string }) {
   return (

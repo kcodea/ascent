@@ -236,7 +236,23 @@ describe('phone prewarm from the store', () => {
   it('orders the scene board, hand, Shop, spell, then the fight (both boards and the cards its events name)', () => {
     const lastCombat = { initial: { player: [{ cardId: 'p' }], enemy: [{ cardId: 'e' }] }, events: [{ type: 'summon', cardId: 's' }, { type: 'attack' }] } as never;
     expect(combatCardIds(lastCombat)).toEqual(['p', 'e', 's']);
-    expect(sceneOf(state({ spell: { cardId: 'sp' } as never, lastCombat }, ['x']))).toEqual({ heroChoices: ['x'], heroId: 'warden', cardIds: ['a', 'b', 'c', 'sp', 'p', 'e', 's'], attackStyles: [] });
+    expect(sceneOf(state({ spell: { cardId: 'sp' } as never, lastCombat }, ['x']))).toEqual({ heroChoices: ['x'], heroId: 'warden', cardIds: ['a', 'b', 'c', 'sp', 'p', 'e', 's'], attackStyles: [], underWay: false });
+  });
+
+  it('a match is under way from its first fight until the title or the next hero select (R-PHONE-AUDIO-ENTRY-01)', () => {
+    const lastCombat = { initial: { player: [], enemy: [] }, events: [] } as never;
+    const fought = { ...state({ lastCombat }), heroChoices: null };
+    expect(sceneOf(fought).underWay).toBe(true);
+    expect(sceneOf({ ...state(), heroChoices: null }).underWay).toBe(false); // the first Shop
+    expect(sceneOf({ ...fought, showTitle: true }).underWay).toBe(false);
+    expect(sceneOf({ ...fought, heroChoices: ['x'] }).underWay).toBe(false);
+  });
+
+  it('the entry-only sounds are none that play again later in a match, and only a phone lets go of them', () => {
+    const src = read('sfx.ts');
+    const list = /export const ENTRY_CLIPS[^=]*= \[([^\]]*)\]/.exec(src)![1]!;
+    for (const kept of ['gateintro', 'gateopen', 'gateclose', 'gateslam', 'gaterattle', 'placelow', 'woosh1', 'woosh2']) expect(list).not.toContain(kept);
+    expect(src).toMatch(/if \(LITE_ART\) \{\s*if \(scene\.underWay\) releaseEntryClips\(scene\);\s*else for \(const c of ENTRY_CLIPS\) loadSample/);
   });
 
   it('names the hero-attack styles in play: yours from your equipped cosmetic; the foe only with "Show opponent cosmetics" on; Classic never', () => {

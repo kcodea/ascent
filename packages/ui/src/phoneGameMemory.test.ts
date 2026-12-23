@@ -46,7 +46,7 @@ describe('a phone game stays light to the last round', () => {
       expect(phonePublicCap(rel), rel).toBeGreaterThan(0);
       // Every mention of the file, in any stylesheet, sits inside a var() a phone re-points (plain or `?mask`).
       const esc = rel.replace(/[.]/g, '\\.');
-      const bare = css.split(`${name}: url('/${rel}')`).join('').replace(new RegExp(`var\\(--[a-z-]+, url\\('/${esc}(\\?mask)?'\\)\\)`, 'g'), '');
+      const bare = css.split(`${name}: url('/${rel}')`).join('').replace(new RegExp(`var\\(--[a-z0-9-]+, url\\('/${esc}(\\?mask)?'\\)\\)`, 'g'), '');
       expect(bare, `${name} ${rel}`).not.toContain(rel);
     }
     for (const f of ['transition-gate.webp', 'transition-poster.webp', 'playingboard-shadow.webp', 'playingboard-combat-shadow.webp']) expect(PHONE_CSS_VARS.map(([, r]) => r)).toContain(f);

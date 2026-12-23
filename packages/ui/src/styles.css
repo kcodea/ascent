@@ -4683,12 +4683,12 @@ body.modalup .app { z-index: auto; }
    relative to the 53u node and keeps it centred. Chains on a locked slot 3 are drawn separately (.rune-chains). */
 .questbadges .quest-slot { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none;
   width: calc(53 * var(--qslot-s, 1.65) * var(--u)); height: calc(53 * var(--qslot-s, 1.65) * var(--u));
-  background: url('/rune-slot-1.webp') center / contain no-repeat;
+  background: var(--rune-slot-1, url('/rune-slot-1.webp')) center / contain no-repeat;
   --_qslot-pad: calc(53 * (var(--qslot-s, 1.65) - 1) / 2 * var(--u)); }
 .questbadges .quest-slot-1 { transform: translate(calc(var(--qb1-x, -5px) * var(--scale) - var(--_qslot-pad)), calc(var(--qb1-y, 53px) * var(--scale) - var(--_qslot-pad))); }
-.questbadges .quest-slot-2 { background-image: url('/rune-slot-2.webp');
+.questbadges .quest-slot-2 { background-image: var(--rune-slot-2, url('/rune-slot-2.webp'));
   transform: translate(calc((53 + var(--qb-gap, 11)) * var(--u) + var(--qb2-x, 13px) * var(--scale) - var(--_qslot-pad)), calc(var(--qb2-y, 5px) * var(--scale) - var(--_qslot-pad))); }
-.questbadges .quest-slot-3 { background-image: url('/rune-slot-3.webp'); transform: translate(calc(2 * (53 + var(--qb-gap, 11)) * var(--u) + var(--qb3-x, 36px) * var(--scale) - var(--_qslot-pad)), calc(var(--qb3-y, 20px) * var(--scale) - var(--_qslot-pad))); }
+.questbadges .quest-slot-3 { background-image: var(--rune-slot-3, url('/rune-slot-3.webp')); transform: translate(calc(2 * (53 + var(--qb-gap, 11)) * var(--u) + var(--qb3-x, 36px) * var(--scale) - var(--_qslot-pad)), calc(var(--qb3-y, 20px) * var(--scale) - var(--_qslot-pad))); }
 /* Each badge is its own stacking context (the `transform` above), so a later sibling's art paints over a
    hovered badge's tooltip. Lift the hovered badge above its siblings (owner report 2026-08-31). */
 .questbadges .questbadge:hover, .questbadges .questbadge.tt-on { z-index: 10; }
@@ -14173,11 +14173,11 @@ body.duel-attacker-opp .combatopp-hp { opacity: 0; }
 .combatopp-sheen.s3 { translate: calc(var(--hd-rune3-x, 281px) * var(--scale)) calc(var(--hd-rune3-y, -75px) * var(--scale)); }
 .combatopp-slot { flex: none; width: calc(53 * var(--u)); height: calc(53 * var(--u));
   background-repeat: no-repeat; background-position: center; background-size: contain; }
-.combatopp-slot.slot1 { background-image: url('/rune-slot-1.webp');
+.combatopp-slot.slot1 { background-image: var(--rune-slot-1, url('/rune-slot-1.webp'));
   translate: calc(var(--hd-slot1-x, 450px) * var(--scale)) calc(var(--hd-slot1-y, 87px) * var(--scale)); scale: var(--hd-slot1-s, 1.65); }
-.combatopp-slot.slot2 { background-image: url('/rune-slot-2.webp');
+.combatopp-slot.slot2 { background-image: var(--rune-slot-2, url('/rune-slot-2.webp'));
   translate: calc(var(--hd-slot2-x, 360px) * var(--scale)) calc(var(--hd-slot2-y, -8px) * var(--scale)); scale: var(--hd-slot2-s, 1.65); }
-.combatopp-slot.slot3 { background-image: url('/frames/rune-chains.webp'), url('/rune-slot-3.webp'); background-size: 60.6% auto, contain; background-position: 50% calc(50% - 0.5px), center; /* chains over the ring (nudged 1px left + 1px up, owner 2026-10-28; then 1px right + 0.5px down, owner 2026-10-29), at the player slot's chain size (53u on a 53u x 1.65 ring) */
+.combatopp-slot.slot3 { background-image: var(--rune-chains-art, url('/frames/rune-chains.webp')), var(--rune-slot-3, url('/rune-slot-3.webp')); background-size: 60.6% auto, contain; background-position: 50% calc(50% - 0.5px), center; /* chains over the ring (nudged 1px left + 1px up, owner 2026-10-28; then 1px right + 0.5px down, owner 2026-10-29), at the player slot's chain size (53u on a 53u x 1.65 ring) */
   translate: calc(var(--hd-slot3-x, 281px) * var(--scale)) calc(var(--hd-slot3-y, -75px) * var(--scale)); scale: var(--hd-slot3-s, 1.65); }
 .combatopp-rune .questbadge-tip { bottom: auto; top: 50%; left: auto; right: calc(100% + 8px); transform: translateY(-50%); }
 /* Each rune is its own stacking context (the `translate`/`scale` props), so a later sibling's art paints OVER a

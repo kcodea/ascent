@@ -11,6 +11,8 @@ import { CARD_INDEX } from '@game/content';
 import { whisperCombatBuffLabel } from './buffExpiry';
 import { runeProgress, runeProgressKey, triggerCounts } from './choreo/triggerCounts';
 import { fireSpellBuff } from './spellEdge/spellBuffFx';
+import { playSpellEdge } from './spellEdge/spellEdgeFx';
+import { studyInFight } from './studyCast/studySource';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
@@ -2436,15 +2438,20 @@ export function useCombatReplay(
   const spellPowerNarration = useCallback((
     e: CombatEvent | undefined,
     playerUids: ReadonlySet<string>,
+    study = false,
   ): void => {
     const at = spellPowerNarrationAnchor(e, playerUids);
-    if (!at) return;
     const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    if (!at) {
+      // An opponent's Quick Study burns over the body that cast it, and nothing of yours answers (R-FX-QUICK-STUDY-01).
+      if (study && e?.type === 'sc' && e.source) playSpellEdge({ attack: 0, health: 0 }, { hand: [], by: e.source, el: findEl(e.source), fight: true, speed, study: { foe: true } });
+      return;
+    }
     // EDGE FIRE (R-SPELL-EDGE-FIRE-01): round the body, the hero's power (Hunch x Ancient of Death, owner 2026-09-30: never on
     // the board) or the rune that did it, and into the held spells whose printed values just moved. It fires from this beat
     // because run state does not change until the settle.
     fireSpellBuff({ attack: at.attack, health: at.health }, {
-      hand: useGame.getState().run.hand, fight: true, speed,
+      hand: useGame.getState().run.hand, fight: true, speed, ...(study ? { study: {} } : {}),
       ...(at.kind === 'unit' ? { by: at.uid, el: findEl(at.uid) } : { by: at.kind === 'rune' ? runeFxAnchor(at.runeId) : HERO_FX_ANCHOR }),
     });
     // The printed NUMBER is not moved here: it rides `combatBuffDelta`'s fold of the same narrations over
@@ -4136,6 +4143,7 @@ export function useCombatReplay(
     const spLater: CombatEvent[] = [];
     for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
+      if (studyInFight(events, i)) { spellPowerNarration(e, playerUids, true); continue; } // the burning card is the effect that goes first
       if (spOwnRally && isOwnNarration(e, spAtk)) { if (e) spLater.push(e); continue; }
       spellPowerNarration(e, playerUids);
     }

@@ -73,7 +73,7 @@ if (import.meta.env.DEV) {
 }
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
 import { nextSpellIdsForCard } from './nextSpell';
-import { countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
+import { countedGoldSpent, countedGoldSpentThisTurn, runeFxAnchor } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
 import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale value (Set 2 Epic, 2026-11-23)
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
@@ -113,6 +113,8 @@ import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubies, spellScalesWithSpellPower } from './handBuffFx';
 import { fireSpellBuff } from './spellEdge/spellBuffFx';
+import { canSpellEdge } from './spellEdge/spellEdgeFx';
+import { QUICK_STUDY, type ShopCast, studyInShop } from './studyCast/studySource';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { HudBar } from './HudBar';
 import { LobbyPanel } from './LobbyPanel';
@@ -1986,6 +1988,7 @@ export function Recruit() {
   // current value so a restored save never fires on load. Anchored to the shop row — the cue means "your
   // spells got stronger", which is a tavern-wide fact rather than one card's.
   const prevSpellPowerSeq = useSwapRef(run.spellPowerFxSeq, swapped);
+  const lastCastRef = useSwapRef<ShopCast | null>(null, swapped); // the last spell you let go of
   useEffect(() => {
     const seq = run.spellPowerFxSeq;
     if (seq === undefined || seq === prevSpellPowerSeq.current) return;
@@ -2002,7 +2005,9 @@ export function Recruit() {
       // it to the board. A sourceless gain (quest reward, rune tick) has no uid, and a card that LEAVES play
       // as it resolves won't be found, so both fall back to the shop row rather than firing nowhere.
       // A minion's Shout waits for that minion to land (R-PLAY-FREE-FALL-01).
-      afterFall(() => fireSpellBuff({ attack: gainA, health: gainH }, { hand: useGame.getState().run.hand, by: uid }));
+      // Quick Study passes its own fire on (R-FX-QUICK-STUDY-01): from where you dropped it, or out of whoever cast it.
+      const now = useGame.getState().run, study = studyInShop(now, lastCastRef.current);
+      afterFall(() => fireSpellBuff({ attack: gainA, health: gainH }, { hand: useGame.getState().run.hand, by: study?.by ?? uid, ...(study ? { study: study.at ? { at: study.at } : {} } : {}) }));
     });
     return () => cancelAnimationFrame(raf);
   }, [run.spellPowerFxSeq, run.spellPowerFxAtk, run.spellPowerFxHp, run.spellPowerFxUid]);
@@ -8660,7 +8665,7 @@ export function Recruit() {
     // …or one of Hydraskus's bites, and who eats on it (R-FX-HYDRA-BREATH-01)? Their gain is the meal's: Consume's Shard Stream delivers it.
     let feastNow: ReadonlySet<string> | null = null;
     const feastBeats = feastEaters(timeline);
-    let soulBeat = false;
+    let soulBeat = false, eotStudy: { by?: string } | null = null;
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
     // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
     const echoOwners = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'echoAgain' && p.target.uid ? [[d.beatId, { uid: p.target.uid, cardId: p.cardId }] as const] : []; }));
@@ -8669,6 +8674,8 @@ export function Recruit() {
       // A spell the beat's RUNE or MINION cast (owner ask 2026-09-23): its card preview above the caster, on the
       // beat. A hero / quest / spell-sourced beat has no badge or body to hang it on and is skipped.
       spellCast: (cardId, source) => {
+        // Its gain comes next, on the spell's own beat, which names no body: remember who cast it (R-FX-QUICK-STUDY-01).
+        if (cardId === QUICK_STUDY) eotStudy = { by: source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid };
         // The spell's own cast effect, on the cast's beat, whatever the source (fx/spellCastFx.ts); a RUNE'S cast
         // (Rune of Recurrence) stems from its node on the rail (owner ruling 2026-09-24).
         // A rune's cast also FLOURISHES on its node first (owner 2026-09-24: the rune cast flourish).
@@ -8828,7 +8835,8 @@ export function Recruit() {
       },
       spellPower: (by, attack, health) => {
         gainEotSpells(attack, health); // the held spells print it on this beat, not at the commit
-        fireSpellBuff({ attack, health }, { hand: runRef.current.hand, by });
+        fireSpellBuff({ attack, health }, { hand: runRef.current.hand, by: by ?? eotStudy?.by, ...(eotStudy ? { study: {} } : {}) });
+        eotStudy = null;
       },
       impAura: (giverUid) => fireAuraWave('demon', giverUid),
       undeadAura: () => sfx.undeadAura(),
@@ -9435,7 +9443,7 @@ export function Recruit() {
         const spGain = beatFx[i]?.spellPower;
         if (spGain) {
           gainEotSpells(spGain.attack, spGain.health);
-          fireSpellBuff(spGain, { hand: run.hand, by: b.uid });
+          fireSpellBuff(spGain, { hand: run.hand, by: b.uid, ...(beatFx[i]?.casts?.some((c) => c.spellId === QUICK_STUDY) ? { study: {} } : {}) });
         }
         // IMP AURA washed on this beat (Void Curator). The action-level wash watcher is gated on the run still
         // being in recruit AFTER the action, and End of Turn flips to combat — so an End-of-Turn imp buff never
@@ -9759,6 +9767,7 @@ export function Recruit() {
   // (Step 4 below) so the generic tendril pop doesn't ALSO play on top of the authored trail.
   const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2]): void => {
     fireAleWatchers(cardId);
+    if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
     if (!bindingFor(cardId, 'spellCast')) { castSparks(() => fireSpark(pt.x, pt.y), cardId, card); return; }
     const st = useGame.getState().run;
     const def = CARD_INDEX[cardId];
@@ -9938,6 +9947,7 @@ export function Recruit() {
         // "remove it for all ruby target spells").
         if (CARD_INDEX[a.cardId]?.ruby) return;
         castAtRef.current = a.at;
+        lastCastRef.current = { uid: a.card?.uid, cardId: a.cardId, at: a.at };
         // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
         if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (a.targetUid) {

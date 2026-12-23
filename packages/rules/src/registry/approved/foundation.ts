@@ -22860,6 +22860,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-MOBILE-PLAYING-01',
+    title: 'Dragging a card never swipes a phone player out of the game',
+    statement: 'Everywhere in the phone app, a swipe up from the bottom edge goes to the game and only a second swipe leaves the app, where the phone allows that. While a game is on screen, the screen does not dim or lock; in every menu, hero select included, it does as usual.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19 (the iPhone app)', quote: 'when I swipe cards from the bottom, the iPhone treats it like I\'m swiping out of the app. Is there a way to make that feature not work that way while in game? I\'m okay with it if it\'s in the main menu or any other menu screens' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, asked whether to build the two-swipe exit and keep-awake', quote: 'Build it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, replacing "only while in game"', quote: 'can we make it two swipe ups no matter where you are in the app? not just in game?' },
+      { kind: 'code', ref: 'apps/mobile/ios/App/App/CapacitorView.swift; apps/mobile/android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java; packages/ui/src/mobileShell.ts (setShellPlaying); packages/ui/src/Game.tsx' },
+    ],
+    currentBehaviour: 'Built 2026-12-19 (feat/phone-swipe-guard), app runtime 2. PARTIAL: compiled in CI, not yet felt on an iPhone. Android keeps the screen on but has no way to hold back the swipe home.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
     id: 'R-INTRO-FILM-01',
     title: 'The intro film plays once on the way into the menu, and never holds a player up',
     statement:
@@ -23376,6 +23391,26 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-PROG-PACK-46',
+    title: 'A style pack marked New wears the New ribbon, and Themed Packs opens on it',
+    statement:
+      'A newly added style pack can be marked New. Its offer on the Themed Packs shelf then wears the New ribbon and is the pack the '
+      + 'shelf opens on, so a player sees it without browsing. A daily deal made from that pack does not carry the mark, so Daily '
+      + 'Featured opens where it always does. The Holiday Pack is marked New.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (the Holiday Pack was on sale but off screen)', quote: 'its not in the game' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (the go for marking it New)', quote: 'Write the SQL and PR' },
+      { kind: 'code', ref: 'feat/holiday-pack-new: packages/progression/src/packs.ts (NEW_STYLE_PACK_IDS); packages/progression/src/packShop.ts (shelfOffers, windowOffers); supabase/migrations/2027-01-12-holiday-pack-new.sql' },
+    ],
+    example: 'Fifteen themed packs, five on screen. Without the mark the shelf opens on the eighth (Crayon) and the Holiday Pack, the fifteenth, is out of sight.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-23 (feat/holiday-pack-new). Live once 2027-01-12-holiday-pack-new.sql has run in Supabase, from the '
+      + 'next shop refresh (a window keeps the offers it was made with). The mark has no end date: it stays until the pack is taken off the list.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-SHOP-HOLDS-COVER-01',
     title: 'The Shop stays exactly as End of Turn left it until the gate has covered it',
     statement:
@@ -23393,5 +23428,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-23. Before, all of these switched to their fight look the moment the turn committed, in plain view.',
     example: 'You freeze the Shop and end the turn. The ice stays on the cards while the gate falls over them.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHeldForCover.test.tsx'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-MOBILE-CRASH-NOTES-01',
+    title: 'A crash report from the iPhone app says what the phone was doing',
+    statement:
+      'When the game closes by itself in the iPhone app, its crash report also carries what the app noted around it: whether iOS '
+      + 'closed only the game or the whole app, low-memory warnings, how hot the phone was, and the free memory of the phone before '
+      + 'and after. The notes are taken only while the app is in use, name no player and no other app, and never hold a report up: '
+      + 'without them the report goes as before. A crash with no memory warning is not proof that memory was fine.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'my game on mobile crashed last night. can you find it and look through the metrics to figure out why?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: build the crash recorder and add it to the two-swipe exit pull request?)', quote: 'Build it' },
+      { kind: 'code', ref: 'apps/mobile/ios/App/App/CrashNotes.swift; CapacitorView.swift (crashNotes); packages/ui/src/mobileShell.ts (readShellCrashNotes); packages/ui/src/crashReport.ts (whatClosed, payload.shell)' },
+    ],
+    currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. PARTIAL: iPhone only, and not yet seen on a real crash. Android sends the report without notes.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/crashReportIos.test.ts', 'packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
 ];

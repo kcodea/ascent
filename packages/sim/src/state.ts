@@ -607,6 +607,9 @@ export interface BuffFxEvent {
    *  body, the minion twin of `sourceRuneId` (owner 2026-09-24: "all spell animations and sfx should be wired to play
    *  whenever a spell or minion is cast/played from any source"). Absent for every other buff. */
   castByUid?: string;
+  /** A RUNE gave this itself, not through a cast (Rune of Summoning's Imps, R-RUNE-IMP-GRIN-01): its effect starts at that rune's
+   *  badge. Absent for every other buff. */
+  fromRune?: string;
   /** A HERO POWER's grant with no body to leave from (Ancient of Bonds × Hunch): the presentation streams the generic
    *  tendril from the hero-power button instead of descending sourceless. Absent for every other buff. */
   fromHeroPower?: true;
@@ -618,8 +621,9 @@ export interface BuffFxEvent {
   shoutFires?: number;
   /** An OVERFLOW watcher gave this (R-SQUATIMUS-WRAITHS-01): the body that had no room, `n` = which one of this action (1 for the
    *  first), so what one of them set off is told apart from the next's. `own` = what the watcher gave ITSELF at the same time
-   *  (`captureBuffFx` records no self-buff), `from` = the minion whose effect tried to summon it. Display only. Absent for every other buff. */
-  overflow?: { n: number; cardId: string; golden?: true; own?: { attack: number; health: number }; from?: string };
+   *  (`captureBuffFx` records no self-buff), `from` = the minion whose effect tried to summon it, `rune` = a RUNE gave it, not a minion
+   *  (Crowded Crypt; its record names no `sourceUid`). Display only. Absent for every other buff. */
+  overflow?: { n: number; cardId: string; golden?: true; own?: { attack: number; health: number }; from?: string; rune?: string };
   /** Set 4 — a HIT, not a buff: `damage` was dealt to the target by the source (a self-damaging Beast). The UI plays
    *  the owner's damage defs for it (a ribbon from the source when it hit another body, a burst on the source when it
    *  hit itself) instead of a tendril. `attack`/`health` are 0 on a hit record. Absent on every buff. */
@@ -869,10 +873,11 @@ export interface ShopBuffAllFx {
 /** One minion trigger, one spell cast or one rune payout that gave the Shop's minions stats (R-SHOP-STIR-01, `shopStir.ts`), in the order they
  *  went off. Presentation only. Never a Quest, an Equipment or a hero power: those keep their own look. */
 export interface ShopStirFx {
-  kind: 'minion' | 'spell' | 'rune';
+  /** `heroPower`: an Ancient gave it, so it leaves the hero power button. */
+  kind: 'minion' | 'spell' | 'rune' | 'heroPower';
   /** The minion that gave it (kind `minion`, it may already have left the board), or the minion that cast the spell. */
   sourceUid?: string;
-  /** The giver's card: the minion, or the spell. For a rune, its own id. */
+  /** The giver's card: the minion, or the spell. For a rune its own id, for a hero power the hero's. */
   cardId: string;
   /** The rune that gave it (kind `rune`), or that cast the spell. With neither this nor `sourceUid` the player cast it. */
   runeId?: string;
@@ -2040,7 +2045,7 @@ export interface RunState {
    *  color), the delta, and the AFFECTED visible uids (board + tavern) the UI blooms the wash over.
    *  One-shot + per-action (cleared at the top of `reduce`), like `recruitBuffFx`. */
   auraFxSeq?: number;
-  auraFx?: { tribe: AuraFxTribe; attack: number; health: number; targets: string[] }[];
+  auraFx?: { tribe: AuraFxTribe; attack: number; health: number; targets: string[]; /** The rune that raised it, when one did (Rune of Summoning). */ rune?: string }[];
   /** The quest shop is open (waves 4/8/12): a pending offer of quest ids to "buy" for 0 Gold. While set, the
    *  reducer blocks every non-`buyQuest` action (the tavern is locked) and the UI pauses the round timer; the
    *  bought quest moves to `activeQuests` and this clears, opening the normal shop. */
@@ -2693,6 +2698,8 @@ export interface RunState {
   /** Who buffed which Shop minion this action (`shopStir.ts`), one record per source per fire. Per-action scratch, cleared
    *  at the top of `reduce`; the seq says it is new. */
   shopStirFx?: ShopStirFx[];
+  /** Keywords a RUNE gave a card this action, so the beam can leave its badge (R-RUNE-KEYWORD-GIVEN-01). Per-action scratch. */
+  runeKeywordFx?: { rune: string; uid: string; keyword: Keyword }[];
   shopStirFxSeq?: number;
   /** TRANSIENT (cleared by the reducer / the End-of-Turn projection after it stamps the FX): the card id
    *  `applyRunShopBuff` was last called on behalf of this action. Presentation-only — the FX stamp is still

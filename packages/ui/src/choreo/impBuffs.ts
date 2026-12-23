@@ -51,6 +51,18 @@ export function lonelyImpAuras(events: readonly CombatEvent[], start: number, en
   return out;
 }
 
+/** The combat flags of the runes that raise the Imp Aura themselves (R-RUNE-IMP-GRIN-01). */
+const IMP_RUNES: ReadonlySet<string> = new Set(['runeCinderLedger']);
+/** The flag of the rune this Imp Aura came from: its own fire is logged just before it, in the same step, on the same side. */
+export function impRuneOf(events: readonly CombatEvent[], aura: Extract<CombatEvent, { type: 'tribeAura' }>): string | null {
+  for (let i = events.indexOf(aura) - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.step !== aura.step) return null;
+    if (e.type === 'questTrigger' && e.side === aura.side && IMP_RUNES.has(e.flag)) return e.flag;
+  }
+  return null;
+}
+
 /** The Shop's question, for a buff captured in an action that raised the run's Imp Aura: is its target an Imp on the board?
  *  (One in the hand keeps its ribbon.) */
 export function grinsInShop(

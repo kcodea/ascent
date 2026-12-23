@@ -11,10 +11,11 @@ import { eIn, eOut, glow, halo, LINE, lerp, motes, PI, pulse, put, rimSparks, RX
 import { OVERFLOW, type Slam, waveAt } from './overflowTiming';
 
 const V = OVERFLOW.wave;
-export interface Payoff { /** The minions of the row, left to right. */ row: readonly number[]; y: number; /** Which of them are the Squatimuses, in the order they pay. */ givers: readonly number[]; slams: readonly Slam[]; /** How many rings slam `s` gives minion `j` (its crests, unless other Overflow cards share the row: `payoff.ts`). */ rings?: (s: number, j: number) => number; /** Where each of the row really is: its light goes with it. The waves stay on the board. */ cards?: readonly Home[] }
+export interface Payoff { /** The minions of the row, left to right. */ row: readonly number[]; /** The last of `row` is no minion but a rune's place past one end of it (R-RUNE-OVERFLOW-FX-01): waves start there and roll along the whole row. */ badge?: boolean; y: number; /** Which of them are the Squatimuses, in the order they pay. */ givers: readonly number[]; slams: readonly Slam[]; /** How many rings slam `s` gives minion `j` (its crests, unless other Overflow cards share the row: `payoff.ts`). */ rings?: (s: number, j: number) => number; /** Where each of the row really is: its light goes with it. The waves stay on the board. */ cards?: readonly Home[] }
 
+const standing = (p: Payoff): number => p.row.length - (p.badge ? 1 : 0);
 export const payoffEnd = (p: Payoff): number => {
-  const l = p.row[0] ?? 0, r = p.row[p.row.length - 1] ?? 0;
+  const l = p.row[0] ?? 0, r = p.row[standing(p) - 1] ?? 0;
   return p.slams.reduce((m, s) => { const x = p.row[p.givers[s.giver] ?? 0] ?? 0; return Math.max(m, s.at + OVERFLOW.tail, waveAt(s, Math.max(x - l, r - x)) + 700); }, 0);
 };
 
@@ -98,7 +99,7 @@ export function drawArrival(e: FireBuf, b: number, x: number, y: number): void {
 
 export function drawPayoff(e: FireBuf, t: number, p: Payoff): void {
   if (p.slams.length === 0 || t < OVERFLOW.land) return;
-  const left = p.row[0]!, right = p.row[p.row.length - 1]!;
+  const left = p.row[0]!, right = p.row[standing(p) - 1]!;
   p.slams.forEach((s, i) => {
     const b = t - s.at, me = p.givers[s.giver]!, x = p.row[me]!, T = { x, y: p.y };
     if (b < 0 || b > OVERFLOW.tail) return;
@@ -113,12 +114,12 @@ export function drawPayoff(e: FireBuf, t: number, p: Payoff): void {
       e.q(K.PUFF, x + Math.cos(a) * RX * r, p.y + Math.sin(a) * RY * r, size, size, (R(z, i + 6) * TAU), 0.42 * (1 - q), 0.16 * (1 - q), 0.2, z + i, q * 0.8, 1, -q * 0.1);
     }
     e.free();
-    wave(e, b, x, left, p.y, i, s.power, s.crests);
-    wave(e, b, x, right, p.y, i, s.power, s.crests);
+    if (x >= left) wave(e, b, x, left, p.y, i, s.power, s.crests);
+    if (x <= right) wave(e, b, x, right, p.y, i, s.power, s.crests);
   });
   p.slams.forEach((s, i) => {
     const me = p.givers[s.giver]!; // his own slam has already given him his ripples
-    p.row.forEach((x, j) => { if (p.cards) e.on(p.cards[j]!); aura(e, t - waveAt(s, x - p.row[me]!), x, p.y, i * 3 + j, s.aura, j === me ? 0 : p.rings ? p.rings(i, j) : s.crests); });
+    p.row.forEach((x, j) => { if (j >= standing(p)) return; if (p.cards) e.on(p.cards[j]!); aura(e, t - waveAt(s, x - p.row[me]!), x, p.y, i * 3 + j, s.aura, j === me ? 0 : p.rings ? p.rings(i, j) : s.crests); });
   });
   e.free();
 }

@@ -153,6 +153,18 @@ describe('Red Rake: who plays it', () => {
     expect(rakeCasts(events, 0, events.length, cardIds).length).toBe(2);
   });
 
+  it('Rune of Aggressive: each of its hits is one cast from its badge, on its own beat, on either side (R-RUNE-RED-RAKE-01)', () => {
+    const beast = [bm('b4_alan', 3, 90)], bag = [bm('sandbag', 1, 40)], held = combatSide({ tier: 6, questMods: { runeAggressive: true } } as never), none = combatSide({ tier: 6 });
+    for (const side of ['player', 'enemy'] as const) {
+      const mine = side === 'player', r = simulate(mine ? beast : bag, mine ? bag : beast, makeRng(5), CARD_INDEX, mine ? held : none, mine ? none : held);
+      const raw = r.events as CombatEvent[], events = replayOrder(raw), cardIds = new Map([...r.initial.player, ...r.initial.enemy].map((u) => [u.uid, u.cardId]));
+      const uid = r.initial[side][0]!.uid, fires = events.filter((e) => e.type === 'questTrigger' && e.flag === 'runeAggressive').length;
+      const beats = replayBeats(raw).map((m) => rakeCasts(events, m.start, m.end, cardIds)).filter((c) => c.length);
+      expect(fires).toBeGreaterThan(1);
+      expect(beats).toHaveLength(fires);
+      for (const casts of beats) expect(casts).toMatchObject([{ rune: { flag: 'runeAggressive', side }, source: uid, targets: [{ uid, amount: 1 }] }]);
+    }
+  });
   it('a hit a Ward took is not cut (the Ward plays its own break), and an empty stretch has no cast', () => {
     const { events, moments, cardIds, r } = eatahFight(false, true);
     const warded = r.initial.player[2]!.uid; // Apua never swings, so its Ward is still up when the Echo goes off

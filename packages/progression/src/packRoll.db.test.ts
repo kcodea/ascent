@@ -59,6 +59,8 @@ const CHIBI = read('2026-12-28-chibi-pack.sql');
 const BIT32 = read('2027-01-01-32bit-pack.sql');
 /** The Holiday Pack joins the themed packs (R-PROG-PACK-45): c_styles gains 'themed-holiday' in the three functions; runs right after it. */
 const HOLIDAY = read('2027-01-10-holiday-pack.sql');
+/** The Holiday Pack is marked New (R-PROG-PACK-46): the shelf offer's badge, and a deal drops it; runs right after it. */
+const HOLIDAY_NEW = read('2027-01-12-holiday-pack-new.sql');
 /** Read only, for the c_styles parity check: the latest progression_pack_shelf body before the Watercolor file. */
 const NO_ANNOUNCER = read('2026-12-14-no-announcer-pack.sql');
 
@@ -147,7 +149,7 @@ beforeAll(async () => {
   await db.exec(SHOP_3H);
   await db.exec(HOLO);
   await db.exec(WATERCOLOR);
-  await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY);
+  await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY); await db.exec(HOLIDAY_NEW);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
   expect((await one<{ j: { status: string } }>('select public.sync_cosmetic_catalog($1::jsonb, $2) as j', [JSON.stringify(c), catalogHash(c)])).j.status).toBe('synced');
@@ -191,7 +193,7 @@ describe('config, switch and columns', () => {
       const start = sql.indexOf(`create or replace function public.${fn}(`);
       return start < 0 ? null : sql.slice(start, sql.indexOf('$;', sql.indexOf('$', start) + 2));
     };
-    const latest = [PACKS, NO_ANNOUNCER, HOLO, WATERCOLOR, CHIBI, BIT32, HOLIDAY];
+    const latest = [PACKS, NO_ANNOUNCER, HOLO, WATERCOLOR, CHIBI, BIT32, HOLIDAY, HOLIDAY_NEW];
     const styles = (body: string, name: string): string[] =>
       [...new RegExp(`${name}\\s+constant\\s+text\\[\\]\\s*:=\\s*array\\[([^\\]]*)\\]`).exec(body)![1]!.matchAll(/'([^']*)'/g)].map((x) => x[1]!);
     for (const fn of ['progression_pack_look_json', 'progression_pack_shelf', 'progression_pack_roll_holo']) {
@@ -516,7 +518,7 @@ it('the test catalog covers every crate rarity', () => {
 describe('the holographic version of a duplicate minion skin (R-PROG-PACK-35)', () => {
   const skins = crate.filter((c) => c.category === 'minion_skin').map((c) => c.id);
   // earlier tests re-run older files, which put the older roll, open_pack and profile back: this file goes last again
-  beforeAll(async () => { await db.exec(HOLO); await db.exec(WATERCOLOR); await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY); await db.exec(API_GRANTS); });
+  beforeAll(async () => { await db.exec(HOLO); await db.exec(WATERCOLOR); await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY); await db.exec(HOLIDAY_NEW); await db.exec(API_GRANTS); });
   async function sqlHoloRoll(u: string, look: PackLook, draws: readonly number[], holoDraws: readonly number[] | string): Promise<PackCard[]> {
     return (await one<{ j: PackCard[] }>('select public.progression_pack_roll_holo($1, $2, $3, $4, $5::float8[], $6::float8[]) as j',
       [u, look.kind, look.id, look.guaranteedFloor, arr(draws), typeof holoDraws === 'string' ? holoDraws : arr(holoDraws)])).j;

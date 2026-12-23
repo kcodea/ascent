@@ -71,9 +71,11 @@ export interface PresenterContext {
   /** `by`: the card's uid, or the rune's anchor (`runeFxAnchor`). */
   spellPower: (by: string | undefined, attack: number, health: number) => void;
   /** Imp aura washed (Void Curator). */
-  impAura: (giverUid?: string) => void;
+  impAura: (giverUid?: string, rune?: string) => void;
+  /** A beat in which a RUNE raised the Imp Aura gives this minion its gain. True: it was an Imp's, and the grin has it. */
+  impRuneGain?: (beatId: string, uid: string, attack: number, health: number) => boolean;
   /** The Undead Aura rose: its sound. The blades are drawn by the buffs it lands as (R-UNDEAD-SOUL-EDGE-01). */
-  undeadAura?: () => void;
+  undeadAura?: (beatId: string) => void;
   /** Ruby strength rose ("Your Rubies gain +X" — Deepvein Tender, Facetwright): float + glow on held Rubies. */
   rubyAura: (sourceUid: string | undefined, attack: number, health: number) => void;
   /** A spell the beat's source CAST (owner ask 2026-09-23) — a rune's or a minion's, never the player's: the
@@ -158,6 +160,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // Ahead of the rune's and the hero power's ribbons: a Shout one of them set off is still that minion's Shout.
     if (c.shouts && c.target.zone === 'board' && ctx.shoutGain?.(c.shouts, c.target.uid, { attack: c.attack, health: c.health })) return;
     if (c.overflows && c.target.zone === 'board' && ctx.overflowGain?.(c.overflows, c.target.uid, { attack: c.attack, health: c.health })) return;
+    if (c.target.zone === 'board' && ctx.impRuneGain?.(beat.id, c.target.uid, c.attack, c.health)) return;
     // A RUNE'S cast of any other spell (Rune of Recurrence re-casting an Ale): the gain lands under the spell's own
     // child beat, with no body to ribbon from, so it stems from the rune's node instead of drawing nothing.
     if (c.castByRune && c.target.zone === 'board' && ctx.runeCastGain) {
@@ -206,8 +209,8 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     if (c.type !== 'auraChanged') return;
     // Driven by the emitted aura NAME, not by matching a factory id — the fix for the Void Curator gap.
     if (c.aura === 'spellPower') ctx.spellPower(beat.source.uid ?? (beat.source.kind === 'rune' && beat.source.id ? runeFxAnchor(beat.source.id) : undefined), c.attack ?? c.amount, c.health ?? 0);
-    else if (c.aura === 'impAura') ctx.impAura(beat.source.uid);
-    else if (c.aura === 'undeadAura') ctx.undeadAura?.();
+    else if (c.aura === 'impAura') ctx.impAura(beat.source.uid, c.rune);
+    else if (c.aura === 'undeadAura') ctx.undeadAura?.(beat.id);
     else if (c.aura === 'ruby') ctx.rubyAura(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
     else if (c.aura === 'shopBuff') ctx.shopBuffAll?.(c.attack ?? c.amount, c.health ?? 0, c.sourceCardId);
   },

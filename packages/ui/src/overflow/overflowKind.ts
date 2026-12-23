@@ -25,10 +25,20 @@ export function payKind(cardId: string | undefined, onlyItself: boolean): PayKin
   return own.length > 0 && own.every((e) => !REACHES_OTHERS.has(e.do)) ? 'self' : null;
 }
 
+/** A RUNE THAT PAYS FOR AN OVERFLOW (R-RUNE-OVERFLOW-FX-01, owner 2026-12-23: Crowded Crypt "doesnt trigger the squatimus overflow
+ *  effect"). It buffs the whole board, so it pays with Squatimus's waves. It is no minion: its giver name is `rune:` and then its id (the
+ *  Shop, End of Turn) or its combat flag (a fight), and the magic goes to its badge. */
+const RUNE = 'rune:';
+export const runeGiver = (key: string): string => RUNE + key;
+export const isRuneGiver = (uid: string): boolean => uid.startsWith(RUNE);
+export const runeOfGiver = (uid: string): string => uid.slice(RUNE.length);
+/** The combat flags of the runes that do. */
+export const RUNE_PAYS: ReadonlySet<string> = new Set(['runeOverflow']);
+
 export interface Payer { uid: string; kind: PayKind }
 /** The cards among these gifts that have a payoff here, in the order the game paid them. */
 export function payersOf(gifts: readonly { giver: string; cardId: string | undefined; to: string }[]): Payer[] {
   const seen = new Map<string, { cardId: string | undefined; only: boolean }>();
   for (const g of gifts) { const s = seen.get(g.giver); if (s) s.only &&= g.to === g.giver; else seen.set(g.giver, { cardId: g.cardId, only: g.to === g.giver }); }
-  return [...seen].flatMap(([uid, s]) => { const kind = payKind(s.cardId, s.only); return kind ? [{ uid, kind }] : []; });
+  return [...seen].flatMap(([uid, s]) => { const kind = isRuneGiver(uid) ? 'all' : payKind(s.cardId, s.only); return kind ? [{ uid, kind }] : []; });
 }

@@ -1,0 +1,151 @@
+import Foundation
+import UIKit
+
+/// WHY DID THE GAME CLOSE? (R-MOBILE-CRASH-NOTES-01). When iOS ends the game's page it gives no reason, and the page
+/// itself cannot see how much memory it holds. The app around it survives, so the app keeps these notes and the next
+/// page sends them with its crash report (packages/ui/src/crashReport.ts).
+///
+///  - Every 5 s in the foreground: how much of the PHONE's memory is free, in use and compressed, and how hot it is.
+///    iOS will not tell an app the size of another process, and the page is one. But when the page dies, what it held
+///    comes back, so the jump in free memory right after a crash is roughly its size.
+///  - Events: launch, low-memory warnings, going to the background and back, heat changes. A warning is evidence of
+///    memory trouble; NO warning is not evidence against it, since iOS warns the process that is over its own limit.
+///
+/// The notes are on disk, so when the whole app was closed the next launch still has them (`previous`). Nothing here
+/// names the player or any other app.
+final class CrashNotes {
+    static let shared = CrashNotes()
+
+    struct Event: Codable {
+        /// ms since 1970
+        let t: Double
+        let k: String
+    }
+
+    struct Notes: Codable {
+        /// ms since 1970: a crashed page that started AFTER this lived in this same run of the app
+        var launchedAt: Double
+        var events: [Event] = []
+        /// [seconds since launch, free MB, in use MB, compressed MB, heat 0-3]: the last three minutes, every 5 s
+        var recent: [[Int]] = []
+        /// the same, one a minute, for the last hour
+        var minutes: [[Int]] = []
+    }
+
+    private struct Answer: Codable {
+        let current: Notes
+        let previous: Notes?
+    }
+
+    private static let every = 5
+    private static let keepRecent = 36
+    private static let keepMinutes = 60
+    private static let keepEvents = 40
+
+    private let queue = DispatchQueue(label: "com.kcodea.ascent.crash-notes", qos: .utility)
+    private let host = mach_host_self()
+    private var notes = Notes(launchedAt: Date().timeIntervalSince1970 * 1000)
+    private var previous: Notes?
+    private var timer: DispatchSourceTimer?
+    private var observers: [NSObjectProtocol] = []
+
+    private let file: URL? = FileManager.default
+        .urls(for: .cachesDirectory, in: .userDomainMask).first?
+        .appendingPathComponent("crash-notes.json")
+
+    /// Once, on the main thread, as the app opens.
+    func start() {
+        guard observers.isEmpty else { return }
+        queue.async {
+            if let file = self.file, let data = try? Data(contentsOf: file) {
+                self.previous = try? JSONDecoder().decode(Notes.self, from: data)
+            }
+            self.add("launch")
+        }
+        let center = NotificationCenter.default
+        let watch: [(Notification.Name, String)] = [
+            (UIApplication.didReceiveMemoryWarningNotification, "memory warning"),
+            (UIApplication.willTerminateNotification, "closing"),
+            (ProcessInfo.thermalStateDidChangeNotification, "heat")
+        ]
+        observers = watch.map { name, label in
+            center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                self?.queue.async { self?.add(label) }
+            }
+        }
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.queue.async { self?.add("background"); self?.stopSampling() }
+        })
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.queue.async { self?.add("active"); self?.startSampling() }
+        })
+    }
+
+    /// The notes as JSON, for the page.
+    func read(_ done: @escaping (String?) -> Void) {
+        queue.async {
+            let data = try? JSONEncoder().encode(Answer(current: self.notes, previous: self.previous))
+            done(data.flatMap { String(data: $0, encoding: .utf8) })
+        }
+    }
+
+    // MARK: - On `queue` only
+
+    private func startSampling() {
+        guard timer == nil else { return }
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now(), repeating: .seconds(Self.every), leeway: .seconds(1))
+        source.setEventHandler { [weak self] in self?.sample(); self?.save() }
+        timer = source
+        source.resume()
+    }
+
+    private func stopSampling() {
+        timer?.cancel()
+        timer = nil
+    }
+
+    private func add(_ kind: String) {
+        notes.events.append(Event(t: Date().timeIntervalSince1970 * 1000, k: kind))
+        if notes.events.count > Self.keepEvents { notes.events.removeFirst(notes.events.count - Self.keepEvents) }
+        sample()
+        save()
+    }
+
+    private func sample() {
+        guard let memory = phoneMemory() else { return }
+        let second = Int(Date().timeIntervalSince1970 - notes.launchedAt / 1000)
+        let row = [second, memory.free, memory.used, memory.compressed, ProcessInfo.processInfo.thermalState.rawValue]
+        notes.recent.append(row)
+        if notes.recent.count > Self.keepRecent { notes.recent.removeFirst(notes.recent.count - Self.keepRecent) }
+        if second - (notes.minutes.last?.first ?? -60) >= 60 {
+            notes.minutes.append(row)
+            if notes.minutes.count > Self.keepMinutes { notes.minutes.removeFirst(notes.minutes.count - Self.keepMinutes) }
+        }
+    }
+
+    private func save() {
+        guard let file = file, let data = try? JSONEncoder().encode(notes) else { return }
+        try? data.write(to: file, options: .atomic)
+    }
+
+    /// The whole phone's memory, in MB. Free counts what iOS can hand out at once: empty and inactive pages.
+    private func phoneMemory() -> (free: Int, used: Int, compressed: Int)? {
+        var pageSize: vm_size_t = 0
+        guard host_page_size(host, &pageSize) == KERN_SUCCESS else { return nil }
+        var stats = vm_statistics64_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &stats) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(host, HOST_VM_INFO64, $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        let mb = { (pages: UInt64) -> Int in Int(pages * UInt64(pageSize) / 1_048_576) }
+        return (
+            free: mb(UInt64(stats.free_count) + UInt64(stats.inactive_count)),
+            used: mb(UInt64(stats.active_count) + UInt64(stats.wire_count)),
+            compressed: mb(UInt64(stats.compressor_page_count))
+        )
+    }
+}

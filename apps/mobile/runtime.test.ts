@@ -24,7 +24,11 @@ export const NATIVE_INPUTS = [
   'android/app/src/main/AndroidManifest.xml',
   'android/app/src/main/java/com/kcodea/ascent/MainActivity.java',
   'ios/App/App/Info.plist',
+  'android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java',
   'ios/App/App/AppDelegate.swift',
+  'ios/App/App/App.swift',
+  'ios/App/App/CapacitorView.swift',
+  'ios/App/App/CrashNotes.swift',
   'ios/ExportOptions.plist',
 ] as const;
 
@@ -61,6 +65,33 @@ describe('the mobile runtime lock', () => {
     expect(cfg).toContain("androidScheme: 'https'");
     expect(cfg).toContain("hostname: 'ascent'");
     expect(read('./android/app/build.gradle')).toContain('applicationId "com.kcodea.ascent"');
+  });
+
+  it('the app always holds back the swipe home, and keeps the screen on only while a game says so (R-MOBILE-PLAYING-01)', () => {
+    const ios = read('./ios/App/App/CapacitorView.swift');
+    const android = read('./android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java');
+    expect(ios).toContain('.defersSystemGestures(on: .bottom)');
+    expect(ios).toContain('UIApplication.shared.isIdleTimerDisabled = on');
+    expect(ios).not.toContain('prefersHomeIndicatorAutoHidden'); // iOS ignores the deferral when the bar hides itself
+    expect(android).toContain('clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)');
+    // the name and method the game calls (packages/ui/src/mobileShell.ts)
+    expect(ios).toContain('let jsName = "GameScreen"');
+    expect(android).toContain('@CapacitorPlugin(name = "GameScreen")');
+    for (const src of [ios, android]) expect(src).toContain('setPlaying');
+    expect(read('./android/app/src/main/java/com/kcodea/ascent/MainActivity.java')).toContain('registerPlugin(GameScreenPlugin.class)');
+  });
+
+  it('the iPhone app notes the phone\'s memory and heat for a crash report, only while it is in use (R-MOBILE-CRASH-NOTES-01)', () => {
+    const notes = read('./ios/App/App/CrashNotes.swift');
+    const project = read('./ios/App/App.xcodeproj/project.pbxproj');
+    expect(project.match(/CrashNotes\.swift in Sources \*\//g), 'the file is compiled').toHaveLength(2);
+    expect(read('./ios/App/App/AppDelegate.swift')).toContain('CrashNotes.shared.start()');
+    // the name the game calls (packages/ui/src/mobileShell.ts readShellCrashNotes)
+    expect(read('./ios/App/App/CapacitorView.swift')).toContain('CAPPluginMethod(name: "crashNotes"');
+    expect(notes).toContain('didReceiveMemoryWarningNotification');
+    expect(notes).toMatch(/didEnterBackgroundNotification[^}]*stopSampling\(\)/);
+    // the last run is read BEFORE this run writes over it
+    expect(notes.indexOf('self.previous = try?')).toBeLessThan(notes.indexOf('self.add("launch")'));
   });
 
   it('the update plugin talks to nobody but our release feed', () => {

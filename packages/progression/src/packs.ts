@@ -21,6 +21,12 @@ export const STYLE_PACK_IDS: readonly string[] = Object.freeze([
   'themed-watercolor', 'themed-chibi', 'themed-32bit', 'themed-holiday',
 ]);
 
+/**
+ * THE STYLE PACKS MARKED NEW (R-PROG-PACK-46): their shelf offer carries the badge 'new', so it wears the New ribbon and the
+ * Themed Packs shelf opens on it. The SQL twin is `c_new_styles` in `progression_pack_shelf`.
+ */
+export const NEW_STYLE_PACK_IDS: readonly string[] = Object.freeze(['themed-holiday']);
+
 /** The names the style packs show (the UI's `packArt.ts` names, pinned equal by a UI test; progression cannot import the UI). */
 export const STYLE_PACK_NAMES: Readonly<Record<string, string>> = Object.freeze({
   'themed-scribble': 'Scribble Pack', 'themed-plushie': 'Plushie Pack', 'themed-8bit': '8 Bit Pack', 'themed-voxel': 'Voxel Pack',

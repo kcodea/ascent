@@ -16,6 +16,7 @@ import type { CombatResult } from '@game/core';
 import type { RunState } from '@game/sim';
 import { prewarmSfx } from '../sfx';
 import type { PrewarmScene } from './clipIndex';
+import { badgeIdsForCombatFlag } from '@game/content';
 import { LITE_ART } from '../phoneArt';
 import { attackerCosmeticOf } from '../heroBlast/attackerCosmetic';
 import { resolveHeroAttackStyle } from '../heroBlast/heroAttackStyle';
@@ -27,7 +28,7 @@ export interface PrewarmStoreState {
   /** The title or a menu is up: the next match has not started. */
   showTitle?: boolean;
   showOpponentSkins?: boolean;
-  run: Pick<RunState, 'heroId' | 'board' | 'hand' | 'shop' | 'lastCombat'> & Partial<Pick<RunState, 'cosmetics' | 'lobby'>>
+  run: Pick<RunState, 'heroId' | 'board' | 'hand' | 'shop' | 'lastCombat'> & Partial<Pick<RunState, 'cosmetics' | 'lobby' | 'ownedRunes'>>
     & { spell?: { cardId: string } | null; discover?: readonly string[] };
 }
 
@@ -57,6 +58,8 @@ export function combatCardIds(c: CombatResult | undefined | null): string[] {
   for (const e of c.events ?? []) {
     const id = (e as { cardId?: unknown }).cardId;
     if (typeof id === 'string' && id) out.add(id);
+    // A rune that fires on either side: an effect it shares with a minion sounds too (R-RUNE-OVERFLOW-FX-01).
+    if (e.type === 'questTrigger') for (const r of badgeIdsForCombatFlag(e.flag)) out.add(r);
     // A Duos step-in's board (R-DUOS-FX-01): its cards sound too.
     if (e.type === 'tagIn') for (const m of e.minions ?? []) out.add(m.cardId);
   }
@@ -74,6 +77,7 @@ export function sceneOf(st: PrewarmStoreState): PrewarmScene {
   for (const id of r.discover ?? []) ids.push(id);
   for (const c of r.shop ?? []) ids.push(c.cardId);
   if (r.spell) ids.push(r.spell.cardId);
+  for (const id of r.ownedRunes ?? []) ids.push(id); // the clips of an effect a rune plays (`CARD_FX_CLIPS` by rune id)
   ids.push(...combatCardIds(r.lastCombat));
   return { heroChoices: st.heroChoices, heroId: r.heroId || null, cardIds: ids, attackStyles: attackStylesOf(st),
     underWay: !st.showTitle && !st.heroChoices && !!r.heroId && !!r.lastCombat };
@@ -86,7 +90,7 @@ export const PREWARM_SETTLE_MS = LITE_ART ? 400 : 150;
 
 let last: {
   heroChoices: unknown; heroId: unknown; board: unknown; hand: unknown; shop: unknown; combat: unknown; discover: unknown;
-  cosmetics: unknown; lobby: unknown; showOpp: unknown; title: unknown;
+  runes: unknown; cosmetics: unknown; lobby: unknown; showOpp: unknown; title: unknown;
 } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let latest: PrewarmStoreState | null = null;
@@ -96,10 +100,10 @@ export function syncPhoneSfxPrewarm(st: PrewarmStoreState): void {
   const r = st.run;
   if (last && last.heroChoices === st.heroChoices && last.heroId === r.heroId && last.board === r.board
     && last.hand === r.hand && last.shop === r.shop && last.combat === r.lastCombat && last.discover === r.discover
-    && last.cosmetics === r.cosmetics && last.lobby === r.lobby && last.showOpp === st.showOpponentSkins && last.title === st.showTitle) return;
+    && last.runes === r.ownedRunes && last.cosmetics === r.cosmetics && last.lobby === r.lobby && last.showOpp === st.showOpponentSkins && last.title === st.showTitle) return;
   last = {
     heroChoices: st.heroChoices, heroId: r.heroId, board: r.board, hand: r.hand, shop: r.shop, combat: r.lastCombat, discover: r.discover,
-    cosmetics: r.cosmetics, lobby: r.lobby, showOpp: st.showOpponentSkins, title: st.showTitle,
+    runes: r.ownedRunes, cosmetics: r.cosmetics, lobby: r.lobby, showOpp: st.showOpponentSkins, title: st.showTitle,
   };
   latest = st;
   if (timer !== null) return;

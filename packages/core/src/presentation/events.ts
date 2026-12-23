@@ -113,7 +113,7 @@ export interface StatsChangedConsequence extends ConsequenceBase {
   shouts?: { uid: string; cardId: string; fires: number }[];
   /** An Overflow watcher gave this gain (R-SQUATIMUS-WRAITHS-01): everything this trigger's Overflow gave, one entry for each body that
    *  had no room, watcher (`uid`) and minion that got it (`to`), so the whole of it can be drawn from any one gain. The beat's own
-   *  source is whatever set the summon off. Absent otherwise. */
+   *  source is whatever set the summon off. A RUNE that paid (Crowded Crypt) is named `rune:<its id>` in `uid`. Absent otherwise. */
   overflows?: { uid: string; cardId: string; n: number; body: string; to: string; golden?: true; from?: string }[];
 }
 export interface KeywordChangedConsequence extends ConsequenceBase {
@@ -210,6 +210,8 @@ export interface ShopChangedConsequence extends ConsequenceBase {
   /** `buffed`: the stat DELTA. `refilled`: the new offer's full Shop stats (what its card shows). */
   attack?: number;
   health?: number;
+  /** `buffed` only: the part of it each RUNE gave, itself or by a spell it cast, so the mist can leave that badge. Absent when none did. */
+  runes?: { id: string; attack: number; health: number }[];
   /** `refilled` only: the new offer's slot in the Shop row right after this trigger (Shop Madness). */
   index?: number;
   /** `refilled` only: the uid of the offer whose slot it took (the minion this trigger ate, bought, ...), so the
@@ -220,6 +222,8 @@ export interface AuraChangedConsequence extends ConsequenceBase {
   type: 'auraChanged';
   /** e.g. 'impAura', 'spellPower'. */
   aura: string;
+  /** The rune that raised it, when one did (Rune of Summoning): its effect starts at the badge. */
+  rune?: string;
   /** Single-axis magnitude (kept for auras that have one). For the two-axis channels below it equals
    *  `attack + health`, so a viewer that only reads `amount` still shows a sensible total. */
   amount: number;

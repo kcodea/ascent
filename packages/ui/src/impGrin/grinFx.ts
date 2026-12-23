@@ -182,7 +182,8 @@ export function grinAlone(key: string, giver: RectLike, speed = 1, stats?: { bef
   }
   if (faces.has(key)) return;
   const dir = giver.top + giver.height / 2 > window.innerHeight / 2 ? -1 : 1;
-  const S = mid(giver), at = { x: S.x, y: S.y + dir * giver.height * GHOST.off };
+  const S = mid(giver), half = giver.width * GHOST.width / 2 + 8; // a rune's badge can sit at the screen's edge: the Imp stays on it
+  const at = { x: Math.max(half, Math.min(window.innerWidth - half, S.x)), y: S.y + dir * giver.height * GHOST.off };
   const ghost = mountGhostImp(key, at, giver.width * GHOST.width, giver.height * GHOST.width, stats?.before ?? null, GHOST.in / speed);
   const play = open(giver.width / GRIN_CARD_W, speed);
   if (!ghost) {
@@ -206,6 +207,12 @@ export function clearGrins(): void {
   for (const p of [...live]) p.end();
   for (const k of [...ghosts.keys()]) dropGhost(k);
   faces.clear();
+}
+
+/** A card's box round a rune's badge: the giver for `grinAlone` when a RUNE buffs your Imps and none is there (R-RUNE-IMP-GRIN-01). */
+export function badgeGiver(el: Element | null | undefined, cardW: number, cardH: number): RectLike | null {
+  const r = el?.getBoundingClientRect();
+  return r && r.width > 0 && cardW > 0 ? { left: r.left + (r.width - cardW) / 2, top: r.top + (r.height - cardH) / 2, width: cardW, height: cardH } : null;
 }
 
 let warmed = false;

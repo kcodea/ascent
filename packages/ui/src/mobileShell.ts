@@ -12,11 +12,15 @@
  *  - `confirmShellBoot()`: tells the shell this pack started. A downloaded pack that never says so within the shell's
  *    timeout is rolled back to the one before it, so this is called first thing in `apps/web/src/main.tsx`, long
  *    before the loading gate.
+ *  - `setShellPlaying()`: tells the shell a game is on screen (R-MOBILE-PLAYING-01). The screen then
+ *    stays on; in the menus it dims and locks as usual. A shell from before runtime 2 has no such plugin: nothing happens.
+ *  - `readShellCrashNotes()`: what the iPhone app noted about the phone's memory and heat, for a crash report
+ *    (R-MOBILE-CRASH-NOTES-01). Null everywhere else.
  */
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
-  Plugins?: Record<string, { notifyAppReady?: () => Promise<unknown> } | undefined>;
+  Plugins?: Record<string, { notifyAppReady?: () => Promise<unknown>; setPlaying?: (o: { playing: boolean }) => Promise<unknown>; crashNotes?: () => Promise<{ notes?: string }> } | undefined>;
 }
 
 const capacitor = (): CapacitorGlobal | undefined => {
@@ -41,4 +45,34 @@ export function mobileShellPlatform(): 'ios' | 'android' | null {
 export function confirmShellBoot(): void {
   if (!isMobileShell()) return;
   try { void capacitor()?.Plugins?.CapacitorUpdater?.notifyAppReady?.()?.catch(() => {}); } catch { /* a shell without the updater: nothing to confirm */ }
+}
+
+/** Tell the shell whether a game is on screen. Say it for `false` too: the shell outlives a page reload. */
+export function setShellPlaying(playing: boolean): void {
+  if (!isMobileShell()) return;
+  try { void capacitor()?.Plugins?.GameScreen?.setPlaying?.({ playing })?.catch(() => {}); } catch { /* an older shell */ }
+}
+
+/** One run of the app, as it noted it (apps/mobile/ios/App/App/CrashNotes.swift). Times: `launchedAt` and `t` are ms
+ *  since 1970; a row is [seconds since launch, free MB, in use MB, compressed MB, heat 0-3], for the whole phone. */
+export interface ShellRun { launchedAt: number; events: { t: number; k: string }[]; recent: number[][]; minutes: number[][] }
+export interface ShellCrashNotes { current: ShellRun; previous?: ShellRun }
+
+const isRun = (v: unknown): v is ShellRun => {
+  const r = v as Partial<ShellRun> | null | undefined;
+  return !!r && typeof r.launchedAt === 'number' && Array.isArray(r.events) && Array.isArray(r.recent) && Array.isArray(r.minutes);
+};
+
+/** Never rejects and never hangs: null in a browser, on Android, on an older app, on nonsense, or after `timeoutMs`. */
+export async function readShellCrashNotes(timeoutMs = 2000): Promise<ShellCrashNotes | null> {
+  if (!isMobileShell()) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const ask = capacitor()?.Plugins?.GameScreen?.crashNotes?.();
+    if (!ask) return null;
+    const got = await Promise.race([ask, new Promise<null>((r) => { timer = setTimeout(() => r(null), timeoutMs); })]);
+    const v = got?.notes ? (JSON.parse(got.notes) as Partial<ShellCrashNotes>) : null;
+    if (!v || !isRun(v.current)) return null;
+    return { current: v.current, ...(isRun(v.previous) ? { previous: v.previous } : {}) };
+  } catch { return null; } finally { if (timer !== undefined) clearTimeout(timer); }
 }

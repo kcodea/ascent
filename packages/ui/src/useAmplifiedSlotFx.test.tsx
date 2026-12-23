@@ -82,7 +82,7 @@ const spent = (): EquipOver['available'] => [
 
 let ui: Mounted;
 const show = (run: RunState, extra: Record<string, unknown> = {}): void => {
-  act(() => { useGame.setState({ run, equipArmed: false, heroArmed: false, showTitle: false, ...extra }); });
+  act(() => { useGame.setState({ run, equipArmed: false, heroArmed: false, showTitle: false, combatStaged: run.phase === 'combat', ...extra }); });
   ui.render(<StatusBar />);
 };
 const look = (): Element | null => document.querySelector('.statusbar .equipslot:not(.leaving) .eq-amp-set');
@@ -100,7 +100,7 @@ beforeEach(() => {
 afterEach(() => {
   ui.unmount();
   vi.restoreAllMocks();
-  useGame.setState({ showBook: false, bugReportOpen: false, showCareer: false, inspect: null });
+  useGame.setState({ showBook: false, bugReportOpen: false, showCareer: false, inspect: null, combatStaged: false });
 });
 
 describe('the Amplified look: when it SHOWS', () => {
@@ -173,6 +173,22 @@ describe('the Amplified look: when it HIDES', () => {
       expect(look()).not.toBeNull();
     });
   }
+
+  it('the turn has committed but the gate has not covered the Shop: the look and the charge hold (R-SHOP-HOLDS-COVER-01)', () => {
+    show(amplifiedRun());
+    show(amplifiedRun({}, { phase: 'combat' }), { combatStaged: false });
+    expect(look()).not.toBeNull();
+    show(amplifiedRun({}, { phase: 'combat' }));
+    expect(look()).toBeNull();
+    // A SPENT slot does not get its charge back in view either.
+    const charge = (): string | null | undefined => document.querySelector('.statusbar .equipslot:not(.leaving) .hpb-tally')?.textContent;
+    show(amplifiedRun({ available: spent() }));
+    expect(charge()).toBe('0');
+    show(amplifiedRun({}, { phase: 'combat' }), { combatStaged: false });
+    expect(charge()).toBe('0');
+    show(amplifiedRun({}, { phase: 'combat' }));
+    expect(charge()).toBe('1');
+  });
 
   const covers: [string, Record<string, unknown>, Record<string, unknown>][] = [
     ['the Compendium (Tab)', { showBook: true }, { showBook: false }],

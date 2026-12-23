@@ -10,7 +10,8 @@ import { damageMeterOf, type CombatEvent, type CombatResult, type Keyword, type 
 import { CARD_INDEX } from '@game/content';
 import { whisperCombatBuffLabel } from './buffExpiry';
 import { runeProgress, runeProgressKey, triggerCounts } from './choreo/triggerCounts';
-import { getSpellPowerFxConfig, floatSpellPowerNumber } from './spellPowerFxConfig';
+import { fireSpellBuff } from './spellEdge/spellBuffFx';
+import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
 import { useGame } from './store'; // `useGame.getState()` — read the live hand for the mid-combat spell/Ruby buff cue
@@ -134,7 +135,7 @@ import { carriedAfter, clearSunArcs, dropSunArc, flareSunArc, landSunArc, rebuil
 import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
-import { ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
+import { HERO_FX_ANCHOR, runeFxAnchor, ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
 import { anchorsForUnits, anchorsFromRectToUnit } from './fx/combatAnchors';
 import { startTravelledWards, launchWardsGiven } from './fx/wardGivenLaunch';
 import { startExecutesGiven } from './fx/executeGivenLaunch';
@@ -1524,7 +1525,7 @@ function procReport(events: CombatEvent[], names: Map<string, string>): { text: 
     else if (e.type === 'shield') shieldBreak++;
     else if (e.type === 'rally') inc(rally, `${n(e.source)} → ${n(e.target)}'s Echo`);
     else if (e.type === 'shout') inc(shout, `${n(e.source)} → ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}`);
-    else if (e.type === 'sc') inc(startCombat, n(e.source));
+    else if (e.type === 'sc') inc(startCombat, n(e.source || (e.rune ?? ''))); // a rune's own narration has no body
     else if (e.type === 'toHand') inc(generated, e.source ? `${n(e.source)} → ${cardName(e.cardId)}` : cardName(e.cardId));
     else if (e.type === 'summon') {
       inc(summoned, e.source ? `${n(e.source)} → ${e.minion.name}` : e.minion.name);
@@ -2238,14 +2239,6 @@ function scheduleRuneSpikes(volleys: RuneVolley[], speed: number, register: (id:
   }
 }
 
-/** The player's hero-power button as a flourish anchor (one rect read per narration, never per frame). */
-function heroPowerAnchor(): { cx: number; cy: number; w: number; h: number } | null {
-  const el = document.querySelector<HTMLElement>('.statusbar .heropanel:not(.heropanel2):not(.equipslot) .heropowerbtn')
-    ?? document.querySelector<HTMLElement>('.statusbar .heropowerbtn');
-  const r = el?.getBoundingClientRect();
-  return r && (r.width > 0 || r.height > 0) ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height } : null;
-}
-
 /**
  * The combat-replay engine, decoupled from layout. Folds `combat`'s event log into a
  * beat-by-beat animation: `active` gates whether the clock is ticking (so the caller
@@ -2443,22 +2436,17 @@ export function useCombatReplay(
   const spellPowerNarration = useCallback((
     e: CombatEvent | undefined,
     playerUids: ReadonlySet<string>,
-    anchorOf: (uid: string) => { cx: number; cy: number; w: number; h: number } | null,
   ): void => {
     const at = spellPowerNarrationAnchor(e, playerUids);
     if (!at) return;
-    const gA = at.attack, gH = at.health;
-    // A HERO-POWER grant (Hunch × Ancient of Death) plays over the power button, never on the board (owner 2026-09-30).
-    const a = at.kind === 'heroPower' ? heroPowerAnchor() : anchorOf(at.uid);
-    if (!a) return;
-    const { cx, cy, h } = a; // SLOT — the source can be mid-lunge when its spell power rises
-    pixiFx.spellPower(cx, cy, getSpellPowerFxConfig());
-    floatSpellPowerNumber(cx, cy - h * 0.3, gA, gH);
-    // …and pop the held SPELLS, whose printed values just moved. Without this the cards themselves only
-    // reacted at combat RESOLUTION (owner report): the hand-card cue is driven by a diff of the rendered live
-    // text, and run state doesn't change until settle — so mid-fight there is nothing for that diff to see.
-    // Firing from the narration beat puts it on the moment the gain actually happens.
-    fireHandBuffOnHandSpells(useGame.getState().run.hand);
+    const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    // EDGE FIRE (R-SPELL-EDGE-FIRE-01): round the body, the hero's power (Hunch x Ancient of Death, owner 2026-09-30: never on
+    // the board) or the rune that did it, and into the held spells whose printed values just moved. It fires from this beat
+    // because run state does not change until the settle.
+    fireSpellBuff({ attack: at.attack, health: at.health }, {
+      hand: useGame.getState().run.hand, fight: true, speed,
+      ...(at.kind === 'unit' ? { by: at.uid, el: findEl(at.uid) } : { by: at.kind === 'rune' ? runeFxAnchor(at.runeId) : HERO_FX_ANCHOR }),
+    });
     // The printed NUMBER is not moved here: it rides `combatBuffDelta`'s fold of the same narrations over
     // `events[0, processedEnd)` (see the `fxSpellPowerPreview` bridge in Recruit). A fold is scrub-safe — a
     // skip or a re-played beat recomputes it — where accumulating per event would double-count.
@@ -2986,6 +2974,7 @@ export function useCombatReplay(
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
+    clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearRiseReturns(); // …and every Rise between its death and its return
     clearExecutes(); // …and every executed card
@@ -4148,11 +4137,11 @@ export function useCombatReplay(
     for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
       if (spOwnRally && isOwnNarration(e, spAtk)) { if (e) spLater.push(e); continue; }
-      spellPowerNarration(e, playerUids, anchorOf);
+      spellPowerNarration(e, playerUids);
     }
     if (spLater.length) {
       const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
-      window.setTimeout(() => { for (const e of spLater) spellPowerNarration(e, playerUids, anchorOf); },
+      window.setTimeout(() => { for (const e of spLater) spellPowerNarration(e, playerUids); },
         ownRallyFloatDelayMs(getLungeConfig().windupDur) / speed);
     }
     // SPELLS CAST / FRIENDLY DEATHS / BLADE MASTERY ATTACKS mid-combat (owner asks 2026-08-07 + 2026-08-24, for

@@ -141,7 +141,7 @@ describe('R-TEXT-SURFACES-01: a card prints the same live text on every surface'
     expect(src).toContain('shopView(run.spell, shopOfferOpts(run, run.spell, { cardBuffsLive, eotShopStats }))');
     expect(src).toContain('shopOfferOpts(run, o, { cardBuffsLive, eotShopStats: shopNumbers }, base)');
     expect(src).toContain('const lt = discoverCardText(run, c.id, cardBuffsLive, pick);');
-    expect(src).toContain('handCardView(run, m, live, handStatOverride(m))');
+    expect(src).toContain('handCardView(shown, m, live, handStatOverride(m))'); // `shown` = the run, with the old Spell Power held until Edge Fire lands
   });
 
   for (const set of SETS_SWEPT) {

@@ -3,7 +3,7 @@ import { DRAGON_RUNES_BASIC, isShopPoolSpell, makeRng, type CardDef } from '@gam
 import { poolOf } from './cardPool';
 import { addBuff, captureBuffFx, conjureToHand, gainGold, improveReps, isTribe, mintWhisper } from './recruit';
 import { runeStacksOf } from './runeDup';
-import { procRuneId, runeGrantOverflow, type BoardCard, type RunState } from './state';
+import { heldRuneId, procRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, type BoardCard, type RunState } from './state';
 
 /**
  * ── SET 3 DRAGON RUNES, BASIC (owner 2026-10-21) — the Shop halves ─────────────────────────────────────────────────
@@ -108,6 +108,7 @@ export function whisperCastShop(state: RunState, def: CardDef, target: BoardCard
       procRuneId(state, 'rune_spell_tempering');
       const n = improveReps(state) * runeStacksOf(state, 'rune_spell_tempering');
       state.spellBonus = { attack: (state.spellBonus?.attack ?? 0) + n, health: (state.spellBonus?.health ?? 0) + n };
+      spellPowerBy(state, runeFxAnchor(heldRuneId(state, 'rune_spell_tempering')));
     }
   }
 }

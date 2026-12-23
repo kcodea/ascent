@@ -32,5 +32,6 @@ describe('the fight bench', () => {
     const game = readFileSync(new URL('./Game.tsx', import.meta.url), 'utf8');
     expect(game).toMatch(/const FightBenchCard = lazy\(\(\) => import\('\.\/FightBenchCard'\)\)/);
     expect(game).toMatch(/\{FIGHT_BENCH_ON && <Suspense/);
+    expect(readFileSync(new URL('./introFilm.ts', import.meta.url), 'utf8')).toMatch(/automated: .*FIGHT_BENCH_ON/); // the film never covers it
   });
 });

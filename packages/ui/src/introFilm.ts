@@ -16,6 +16,7 @@
  * phone plays. The `m1/` path is what keeps the big one out of the phone pack (phonePackBuild.mjs). They ship inside the
  * game rather than being fetched later, because a new player needs the film at their very first Enter.
  */
+import { FIGHT_BENCH_ON, PHONE_BENCH_ON } from './perfLogFlag';
 import { useSyncExternalStore } from 'react';
 import { masterLevel } from './audio/master';
 import { crumb } from './crashLog';
@@ -58,7 +59,7 @@ export function probeIntro(resumableMatch: boolean): IntroProbe {
     seen: introSeen(),
     forced: has && new URLSearchParams(window.location.search).get('intro') === '1',
     dev: import.meta.env.DEV,
-    automated: !has || navigator.webdriver === true,
+    automated: !has || navigator.webdriver === true || PHONE_BENCH_ON || FIGHT_BENCH_ON, // a bench drives the menu itself
     reducedMotion: has && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     resumableMatch,
   };

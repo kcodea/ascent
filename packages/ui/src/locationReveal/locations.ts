@@ -42,6 +42,8 @@ export interface LocationDef {
   /** Whose parchment files it hangs, when it shares another place's (the Cascades hangs The Outskirts', owner 2026-11-30: "it's the
    *  same tribes as the outskirts, use the same parchments"). Absent = its own (`poster-*`, `sheet-*` in its own folder). */
   parchments?: SetLocationId;
+  /** One tribe's parchment from another place still, where `parchments` has none of it (Undead, at Season 1's two new places). */
+  parchmentFrom?: Partial<Record<Poster, SetLocationId>>;
   /** RIGID PIECES (the Rune Barriers): the first piece is a plane receding across the picture, its depth linear in x (`depth` at `vp`,
    *  `slope` a painting's width), and the ground behind never bends. Absent = the ground bends by the depth map. */
   row?: { depth: number; slope: number };
@@ -278,10 +280,11 @@ export const SUNKEN_ARCHIVE: LocationDef = {
   warmth: 0.7,
   posters: ['beast', 'demon', 'dragon', 'kobold', 'undead'],
   parchments: 'outskirts',
+  parchmentFrom: { undead: 'underbelly' },
   row: { depth: 0.06, slope: 0 },
   ink: true,
   line: 'The Sunken Archive.',
-  mix: { ride: 0.8, ambience: 1.2, line: 1 },
+  mix: { ride: 0.8, ambience: 1.8, line: 0.82 }, // measured (loudness.mjs): ride -11.1, ambience -31.7 (its drips peak at 0.53, so no more), line -13.8 LUFS
   lights: [
     [0.5541, 0.1062, 3, 0, ...GOLD], [0.5355, 0.075, 1.4, 0, ...GOLD], [0.5673, 0.175, 1.2, 0.06, ...GOLD], [0.7794, 0.15, 2.4, 0, ...GOLD], [0.7635, 0.2375, 1.4, 0, ...GOLD], [0.8218, 0.1625, 1.2, 0, ...GOLD], [0.7211, 0.0875, 0.9, 0, ...GOLD],
     [0.5567, 0.3375, 0.6, 0.06, ...GOLD], [0.5318, 0.3725, 0.7, 0.06, ...GOLD], [0.5546, 0.4125, 0.8, 0.06, ...GOLD], [0.5101, 0.4725, 1, 0.06, ...GOLD], [0.606, 0.465, 0.6, 0.06, ...GOLD], [0.5912, 0.4975, 0.6, 0.06, ...GOLD], [0.4496, 0.4575, 0.5, 0.06, ...GOLD], [0.438, 0.4875, 0.5, 0.06, ...GOLD],
@@ -306,10 +309,11 @@ export const EMBERFORGE: LocationDef = {
   warmth: 1,
   posters: ['demon', 'dragon', 'dwarf', 'kobold', 'undead'],
   parchments: 'outskirts',
-  row: { depth: 0.06, slope: 0 },
+  parchmentFrom: { undead: 'underbelly' },
+  row: { depth: 0.04, slope: 0 },
   forge: [0.5223, 0.45],
   line: 'The Emberforge.',
-  mix: { ride: 0.8, ambience: 1.2, line: 1 },
+  mix: { ride: 1.2, ambience: 0.65, line: 0.65 }, // measured: ride -14.6, ambience -15.6, line -11.8 LUFS
   lights: [
     [0.2413, 0.4375, 3.2, 0, ...FORGE], [0.2227, 0.4813, 1.6, 0, ...FORGE], [0.2651, 0.4813, 1.6, 0, ...FORGE], [0.3134, 0.4625, 1.2, 0, ...FORGE], [0.7975, 0.4188, 1.7, 0, ...FORGE], [0.7762, 0.4625, 0.9, 0, ...FORGE],
     [0.2948, 0.2375, 1.6, 0, ...FORGE], [0.3606, 0.4313, 2, 0, ...FORGE], [0.929, 0.0625, 1.3, 0, ...FORGE], [0.8918, 0.2, 0.9, 0, ...FORGE], [0.7354, 0.2437, 0.7, 0, ...FORGE], [0.7084, 0.375, 0.8, 0, ...FORGE], [0.6999, 0.3625, 0.5, 0, ...FORGE], [0.7487, 0.5687, 1.4, 0, ...FORGE], [0.2842, 0.6188, 1.2, 0, ...FORGE],
@@ -370,7 +374,7 @@ export const locationName = (l: LocationDef): string => l.name ?? (l.setId ? SET
 /** A file of the location's own art (BASE_URL-relative: itch serves the game from a sub-path). */
 export const locationArt = (id: LocationId, file: string): string => `${import.meta.env.BASE_URL}locations/${id}/${file}.webp`;
 /** A file of the parchments a location hangs: its own, or the place it shares them with (`parchments`). */
-export const posterArt = (l: LocationDef, file: string): string => locationArt(l.parchments ?? l.id, file);
+export const posterArt = (l: LocationDef, file: string): string => locationArt(l.parchmentFrom?.[file.slice(file.indexOf('-') + 1) as Poster] ?? l.parchments ?? l.id, file);
 export const locationSound = (file: string): string => `${import.meta.env.BASE_URL}locations/sfx/${file}.mp3`;
 
 /** What the parchments are called. */

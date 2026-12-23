@@ -485,10 +485,10 @@ const SEASON1_RUNES: NonNullable<SetDef['runes']> = {
  * id is what keeps the places' recorded games, strength scores and stats apart: everything is already filed by set id.
  * `withoutRunes`: runes that need TWO tribes and so do nothing here (a rune's `tribes` gate asks for any one of them).
  * `season1Places.test.ts` fails when a rune, card or quest offered at a place names a tribe that is not there.
- * DEV ONLY until launch: enable all three together and turn `set5` off in the same change (docs/season-1.md).
+ * LIVE, all three together, since Season 1 opened; `set5` (Season 0's Cascades) went off in the same change (docs/season-1.md).
  */
 const season1Place = (id: SetId, location: string, tribes: readonly Tribe[], withoutRunes: readonly string[]): SetDef => ({
-  id, name: 'Season 1', location, season: 1, blurb: 'In development.', enabled: false,
+  id, name: 'Season 1', location, season: 1, blurb: 'One of the three places of Season 1.', enabled: true,
   tribes, tribeGated: true, rulesLike: 'set6', runes: { include: SEASON1_RUNES.include!, exclude: [...SEASON1_RUNES.exclude!, ...withoutRunes] }, inherits: 'set6', own: [], borrowsNewest: true,
 });
 
@@ -511,7 +511,7 @@ export const SETS: Record<SetId, SetDef> = {
     name: 'Set 2',
     location: 'The Outskirts',
     blurb: 'In development.',
-    enabled: false, // live 2026-07-31 to the Cascades release (owner 2026-12-14); first-enabled-wins, so this is off while set5 is on
+    enabled: false, // live 2026-07-31 to the Cascades release (owner 2026-12-14); first-enabled-wins, so this has been off since
     tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], // Kobolds (Ruby) + Dragons (spell recursion) + Beasts + Demons + Dwarves (Gold/Ale)
     // Starts EMPTY and opts cards IN (owner call 2026-07-19) — set 2 is being authored externally and
     // dropped in, so an explicit `own` list is the manifest. Add `inherits: 'set1'` (+ `excludes`) instead
@@ -576,9 +576,9 @@ export const SETS: Record<SetId, SetDef> = {
     location: 'Cascades',
     season: 0,
     blurb: 'In development.',
-    // LIVE (owner 2026-12-14: "launch cascades and season 0"). The Outskirts (set2) is off: first-enabled-wins. Runs
-    // already in flight keep the set they were created on (`poolOf`).
-    enabled: true,
+    // Live from 2026-12-14 (Season 0) until Season 1's three places (set7, set8, set9) opened. Runs already in flight
+    // keep the set they were created on (`poolOf`).
+    enabled: false,
     tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], // Set 2's five
     // "The Outskirts' rules with a different roster": Set 2's runes, run-level quests, Ancients and every other
     // set-gated rule, through `rulesLike`. Its own rune corrections: no Zoo (Beardsley is not here), and the two
@@ -602,7 +602,7 @@ export const SETS: Record<SetId, SetDef> = {
     name: 'Season 1',
     location: 'Season 1', // the whole card list, six tribes: a dev table. Players get the three places below
     blurb: 'In development.',
-    // DEV ONLY (owner 2026-12-21). Never flip on while set5 is live: first-enabled-wins.
+    // Never live itself: the three places below are, and each live set is rolled for a new game (`liveSetFor`).
     enabled: false,
     tribes: ['beast', 'demon', 'dragon', 'dwarf', 'kobold', 'undead'], // a run draws five of the six
     rulesLike: 'set2',

@@ -43,10 +43,10 @@ function missing(id: SetId, def: object): string[] {
 }
 
 describe("Season 1's three places (R-SEASON-01)", () => {
-  it('are developer only, and the live game is unchanged: one live set', () => {
-    for (const id of IDS) expect(SETS[id].enabled, id).toBe(false);
-    expect(liveSets().map((s) => s.id)).toEqual(['set5']);
-    expect(activeSet().id).toBe('set5');
+  it('are the live sets, all three, and Season 0\'s Cascades is off', () => {
+    for (const id of IDS) expect(SETS[id].enabled, id).toBe(true);
+    expect(liveSets().map((s) => s.id)).toEqual(['set7', 'set8', 'set9']);
+    expect(activeSet().id).toBe('set7');
   });
 
   it.each(IDS)('%s has its five tribes and the minion count on the planner', (id) => {

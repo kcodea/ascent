@@ -12,12 +12,14 @@ import { createLobbyRun, resetLobbyDrivers } from './lobby/runLobby';
 import { ancientsSetSupported } from './ancientsRelease';
 
 const PLACES: SetId[] = ['set7', 'set8', 'set9'];
-/** Launch day, for one test: the three places live and Season 0's Cascades off. */
+/** Launch day: the three places live and Season 0's Cascades off. It is what ships; `oneLive` is the day before. */
 function goLive(): void { SETS.set5.enabled = false; for (const id of PLACES) SETS[id].enabled = true; }
-afterEach(() => { SETS.set5.enabled = true; for (const id of PLACES) SETS[id].enabled = false; });
+function oneLive(): void { SETS.set5.enabled = true; for (const id of PLACES) SETS[id].enabled = false; }
+afterEach(goLive);
 
 describe('the place roll (R-SEASON-02)', () => {
-  it('with one live set, every seed plays it: today, unchanged', () => {
+  it('with one live set, every seed plays it', () => {
+    oneLive();
     for (let s = 0; s < 500; s++) expect(liveSetFor(s * 7919)).toBe('set5');
     expect(createRun(5, 'warden').setId).toBe('set5');
     expect(practicePlaceChoices()).toEqual([]);
@@ -55,7 +57,7 @@ describe('the place roll (R-SEASON-02)', () => {
       runs.push(run);
     }
     expect(seen.size).toBe(3);
-    SETS.set5.enabled = true; for (const id of PLACES) SETS[id].enabled = false;
+    oneLive();
     for (const r of runs) expect(poolOf(r).setId).toBe(r.setId);
   }, 120_000);
 

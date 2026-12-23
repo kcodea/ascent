@@ -21973,7 +21973,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANK-SEASON-01',
     title: 'Ranked: a new season starts every player and every Ranked Duos team at Bronze I, 0 MMR, and a build from before it cannot move a rank',
     statement:
-      'The ladder has one live season, and the season has a name players read ("Season 0 - Pre Alpha"), shown above the '
+      'The ladder has one live season, and the season has a name players read ("Season 1"; before it, "Season 0 - Pre Alpha"), shown above the '
       + 'Leaderboard title and beside the rank on the Career page. When the season changes, every player and every '
       + 'Ranked Duos team starts it at Bronze I, 0 MMR, with a fresh career best for that season. The standing each one '
       + 'ended the old season on is kept in an archive, never deleted. A game finished on a build from before the change '
@@ -21987,6 +21987,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: which ladders reset)', quote: 'Solo + Duos' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: games on a build from before the reset)', quote: 'Don\'t count' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: where the name shows)', quote: 'Leaderboard + Career' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-22', quote: 'we\'re going to wipe cascades snapshots and mmr with this release as well' },
       { kind: 'code', ref: 'feat/season-0-reset: supabase/migrations/2027-01-06-season-0.sql (rank_season(), the six season readers, rank_season_archive, archive_rank_season); packages/sim/src/rank.ts RANK_SEASON + RANK_SEASON_NAME; supabase/functions/_shared/lobbyRating.ts RANK_SEASON; packages/ui/src/remoteBoards.ts fetchTopPlayers (rank_season filter, topPlayersReadAnswered); PhLeaderboard.tsx + phLeaderboard.css (the line above the title), PhCareer.tsx (the line under the MMR), Rankings.tsx and Career.tsx (the older layout)' },
     ],
     currentBehaviour:
@@ -21994,7 +21995,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'submit-rating and versus-resolve functions and the Versus worker are deployed and archive_rank_season(3) is run, '
       + 'at the Cascades release (docs/rank-season-runbook.md, 6f). The season players read as "Season 0" is the internal '
       + 'counter 4. A solo row zeroed by the archive step keeps its old season stamp until its first game of the new season, '
-      + 'which is what keeps it off the new Leaderboard. A refused old-build result is dropped by that build, not held for later.',
+      + 'which is what keeps it off the new Leaderboard. Season 1 is the counter 5 and closes Season 0 the same way '
+      + '(supabase/migrations/2027-01-11-season-1.sql; runbook 6g). A refused old-build result is dropped by that build, not held for later.',
     example:
       'A Gold III player updates and finishes 1st: the game starts from Bronze I, 0 MMR and lands on +100. Their friend, '
       + 'still on the old build, also finishes 1st: the server answers unsupported_season and no rank moves.',
@@ -23123,7 +23125,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'if he is engraved he keeps any combat stats as normal' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts addBuff (the Shop gate and mirror); packages/core/src/combat/simulate.ts ctx.buff' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-21. Season 1 (Set 6) is developers only.',
+    currentBehaviour: 'Conforms since 2026-12-21. Season 1\'s three locations share it.',
     contentIds: ['s6_n_subject1'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
@@ -23139,7 +23141,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rune review)', quote: 'Turn on the undead runes for season 1 that aren\'t spirit related.' },
       { kind: 'code', ref: 'packages/content/src/runes.set6.ts SEASON1_UNDEAD_RUNE_IDS; sets.ts set6.runes.include' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-21. Before, an Undead board\'s guaranteed Basic slot was Pillaging every time. Season 1 (Set 6) is developers only.',
+    currentBehaviour: 'Conforms since 2026-12-21. Before, an Undead board\'s guaranteed Basic slot was Pillaging every time. Season 1\'s three locations share it.',
     contentIds: ['rune_basic_undead', 'rune_epic_undead', 'rune_menagerie_set3', 'rune_pallbearer', 'rune_haunted_hand'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
@@ -23152,7 +23154,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'code', ref: 'packages/ui/src/choreo/undeadAura.ts RISER_EFFECTS (deathrattleBuffUndeadAttack)' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-21. Before, his buff showed the plain ribbon. Season 1 (Set 6) is developers only.',
+    currentBehaviour: 'Conforms since 2026-12-21. Before, his buff showed the plain ribbon. Season 1\'s three locations share it.',
     contentIds: ['s6_u_gulaag'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
@@ -23168,7 +23170,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'it\'s every 2 mort deaths across any fights or shop phase (funeral or ems etc)' },
       { kind: 'code', ref: 'packages/core/src/effects/season1Undead.ts deathTallySummon; the cardDeathScaler marker (simulate.ts noteCardDeath, recruit.ts noteShopCardDeath); packages/ui/src/cardText.ts deathTallySummonText' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1 (Set 6) is developers only.',
+    currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1\'s three locations share it.',
     contentIds: ['s6_u_mort'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
@@ -23182,7 +23184,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Make three locations that share the same cards, each with its own five tribes. - and make sure runes/spells only show up if those tribes are in' },
       { kind: 'code', ref: 'packages/content/src/sets.ts (season1Place, tribeGated)' },
     ],
-    currentBehaviour: 'Developers only. Each location is its own set (set7, set8, set9) over the shared list in set6. Two runes are left out by name because their text needs a tribe the location lacks: Grim Toast at Cascades and The Sunken Archive, Uninvited Guests at The Emberforge.',
+    currentBehaviour: 'Live with the Season 1 release. Each location is its own set (set7, set8, set9) over the shared list in set6. Two runes are left out by name because their text needs a tribe the location lacks: Grim Toast at Cascades and The Sunken Archive, Uninvited Guests at The Emberforge.',
     example: 'The Emberforge never offers a Beast, a Beast spell or a Beast rune.',
     enforcement: { kind: 'scenario', refs: ['packages/content/src/season1Places.test.ts', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
@@ -23225,7 +23227,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Seat that location\x27s own games first, then backfill with the newest games from anywhere else. I\x27d only borrow boards whose tribes exist at that location.' },
       { kind: 'code', ref: 'packages/sim/src/lobby/snapshotSeats.ts (borrowableRuns), packages/ui/src/opponentPool/livePool.ts' },
     ],
-    currentBehaviour: 'Developers only. The newest-first read needs supabase/migrations/2027-01-10-borrow-newest.sql, which is not applied. Without it the game borrows from a sample of the other two locations and checks the tribes on the device.',
+    currentBehaviour: 'The newest-first read needs supabase/migrations/2027-01-10-borrow-newest.sql, applied at the release. Without it the game borrows from a sample of the other two locations and checks the tribes on the device.',
     example: 'A Season 1 Cascades game with one Dwarf on its last board is never seated at The Sunken Archive, but can be at The Emberforge. With no recorded games at all, all seven opponents are generated.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/borrowNewest.test.ts', 'packages/sim/src/lobby/borrowNewest.db.test.ts', 'packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
   },

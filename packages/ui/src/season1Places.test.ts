@@ -12,7 +12,8 @@ import { runStrengthHistogram, strengthHistogram } from './remoteBoards';
 /** SEASON 1's THREE PLACES ON SCREEN AND IN THE POOL (owner 2026-12-22, R-SEASON-02 to R-SEASON-05). */
 const PLACES = ['set7', 'set8', 'set9'] as const;
 const goLive = (): void => { SETS.set5.enabled = false; for (const id of PLACES) SETS[id].enabled = true; };
-afterEach(() => { SETS.set5.enabled = true; for (const id of PLACES) SETS[id].enabled = false; vi.unstubAllEnvs(); });
+const oneLive = (): void => { SETS.set5.enabled = true; for (const id of PLACES) SETS[id].enabled = false; };
+afterEach(() => { goLive(); vi.unstubAllEnvs(); });
 
 const card = (tribe: string): string => poolFor('set6').buyable.find((c) => c.tribe === tribe && !c.tribe2)!.id;
 const boards = (seed: number, setId: SetId, tribe: string): BoardSnapshot[] => Array.from({ length: 10 }, (_, i) => ({
@@ -52,6 +53,7 @@ describe('one roll, one place (R-SEASON-02)', () => {
   });
 
   it('with only Cascades live, everything answers as before', () => {
+    oneLive();
     for (let seed = 1; seed <= 20; seed++) expect(pendingSetId({ pendingMode: 'lobby', pendingSeed: seed, practiceDraft: DEFAULT_PRACTICE_CONFIG })).toBe('set5');
     expect(livePoolPlan()).toEqual([{ setId: 'set5', limit: 150, band: false }]);
     expect(playerPracticeSetOf({ setId: 'set8' })).toBe('set5'); // a player never starts a game at an unreleased place

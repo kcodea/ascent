@@ -72,7 +72,7 @@ describe('the Practice screen: dev-only Locations row', { timeout: 120_000 }, ()
       const run = useGame.getState().run;
       expect(run.setId).toBe('set9');
       expect(isPracticeDevSetRun(run)).toBe(false); // a real practice game: it is saved like any other
-    } finally { SETS.set5.enabled = true; for (const id of places) SETS[id].enabled = false; }
+    } finally { SETS.set5.enabled = false; for (const id of places) SETS[id].enabled = true; }
   });
 
   it('carries no native tooltip and no em dash', () => {

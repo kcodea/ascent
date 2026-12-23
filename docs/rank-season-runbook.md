@@ -307,6 +307,30 @@ from public.rank_season_archive a
 where a.kind = 'solo' and a.season = 3 and a.subject_id = p.user_id and p.rank_season = 3;
 ```
 
+## 6g. Season 1 (the reset that ships with its three locations, owner 2026-12-22)
+
+Everyone starts over at Bronze I, 0 MMR, solo and Ranked Duos. The season counter moves 4 -> 5; players read "Season 1".
+The recorded games of Season 0's Cascades (`set5`) are deleted in the same sitting. **Do every step in one sitting, at the
+moment the new build is released**, for the reason given in 6f. Nothing here runs without the owner's yes to the exact rows.
+
+1. **Look first** (read-only):
+   ```sql
+   select count(*) filter (where rank_season = 4) as solo, max(rating) as top_mmr from public.profiles;
+   select count(*) as duos from public.duos_team_ranks where season = 4;
+   select count(*) as cascades_boards from public.boards where snapshot ->> 'setId' = 'set5';
+   select count(*) as cascades_games from public.pool_runs where set_id = 'set5';
+   ```
+2. **SQL**: `supabase/migrations/2027-01-10-borrow-newest.sql`, then `supabase/migrations/2027-01-11-season-1.sql`.
+   Neither touches a row.
+3. **Deploy** `submit-rating`, `versus-resolve` and the Versus Worker (all carry `RANK_SEASON`).
+4. **Close Season 0, once:** `select public.archive_rank_season(4);` The answer must match step 1.
+5. **Delete the Cascades games** from `boards`, after saving a copy of the rows to a file. `pool_runs` is an index over
+   `boards` that a trigger keeps current, so it empties by itself; deleting only from `pool_runs` would let it come back.
+6. **Check:** `select public.rank_season();` answers 5, and no `set5` row is left in `boards` or `pool_runs`.
+7. **Release the build**, then smoke-test as in 6f step 6. The Leaderboard header reads "Season 1".
+
+**Undo** the ranks as in 6f, with season 4 in place of 3. The deleted games come back only from the saved copy.
+
 ## 7. Ship the client
 
 Merge the client PR(s) only after steps 2–3. An OLD client (the numeric build) hitting the NEW function gets

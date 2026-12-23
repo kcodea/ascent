@@ -551,13 +551,13 @@ Source: `packages/sim/src/lobby/matchDetails.ts`, `packages/ui/src/store.ts` (`m
 
 ---
 
-## Ranked ladder — the MMR ladder (Season 0 - Pre Alpha; owner rules 2026-09-20, the MMR ladder 2026-11-28)
+## Ranked ladder — the MMR ladder (Season 1; owner rules 2026-09-20, the MMR ladder 2026-11-28)
 
-**The live season is "Season 0 - Pre Alpha"** (owner 2026-12-14; R-RANK-SEASON-01). It starts with the Cascades release:
+**The live season is "Season 1"** (owner 2026-12-22; R-RANK-SEASON-01). It starts with the release of its three locations:
 every player and every Ranked Duos team begins at Bronze I, 0 MMR, with a fresh career best. The name shows above the
 Leaderboard title and under the MMR on the Career page. Old standings are archived, never deleted; match history,
 career totals and the MMR chart are kept. The Leaderboard lists a player once they finish a Ranked game this season. A
-game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 4:
+game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 5; 4 was "Season 0 - Pre Alpha":
 `RANK_SEASON` in `packages/sim/src/rank.ts`, `rank_season()` in SQL. Players only ever read the name.)
 
 The visible ladder is a **medal + division**, not a number. Only a finished **rated lobby** (the `Play`
@@ -716,8 +716,8 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
 - **The switch to the MMR ladder converted everything in place** (owner 2026-11-28: *"Convert in place"*, *"Convert
   history too"*; R-RANK-MMR-02). Every profile, Ranked Duos team, rank result and run-history rank stamp moved to the
   same fraction of the same medal: MMR = round((100 × old division index + old points) × 10 / 3), so Gold II 50
-  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so does
-  Season 0 - Pre Alpha (above).
+  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so did
+  Season 0 - Pre Alpha.
 
 Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`, `positionFromMmr`,
 `convertV1Position`), `supabase/functions/_shared/lobbyRating.ts`, `supabase/migrations/2026-12-02-mmr-ladder.sql`
@@ -3644,7 +3644,7 @@ keeps the roster and the rune pool it had.
 - The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
   set, and today only Cascades has cards that use the new ones.
 
-### Season 1's three locations: developers only (built 2026-12-22; R-SEASON-01..06)
+### Season 1's three locations (built 2026-12-22; R-SEASON-01..06)
 
 - Season 1 is played at **Cascades** (no Undead), **The Sunken Archive** (no Dwarves) and **The Emberforge** (no Beasts). They
   share the season's cards. Each game has all five of its location's tribes, and nothing of the missing one is offered.
@@ -3655,10 +3655,10 @@ keeps the roster and the rune pool it had.
 - **Strength** is measured and ranked inside one location only. A location with no reference yet leaves its games unscored.
 - **Career** can be read by season and by location.
 
-### Season 1 (Set 6): developers only (built 2026-12-21)
+### Season 1 (Set 6): the cards its locations share (built 2026-12-21)
 
-**Not live.** `set6` is switched off; every player game is still a Cascades game. The full card list, the draft patch notes
-and what is left are in [`season-1.md`](season-1.md). The rules it adds:
+`set6` is the card list the three locations share; it is never played by itself. How it is built and what is left are in
+[`season-1.md`](season-1.md). The rules it adds:
 
 - **Changed cards are copies.** A card Season 1 changes is its own card (`s6_<base id>`), so the Cascades and Outskirts
   versions keep their numbers and text. The copy keeps everything the game does for its base card: effects, sounds,

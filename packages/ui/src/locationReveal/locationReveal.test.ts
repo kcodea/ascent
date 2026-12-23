@@ -162,7 +162,7 @@ describe('the locations', () => {
       for (const t of loc.posters) for (const f of ['poster', 'sheet']) expect(existsSync(join(PUBLIC, posterArt(loc, `${f}-${t}`).split('locations/')[1]!)), `${loc.id} ${f}-${t}`).toBe(true);
       expect(posterArt(loc, 'sheet-undead')).toBe(posterArt(LOCATIONS.underbelly, 'sheet-undead'));
       expect(loc.row, 'rigid pieces over a ground that never bends, at the depth layers.py cut them for').toEqual({ depth, slope: 0 });
-      expect(loc.provisional, 'developers only until the season ships').toBe(true);
+      expect(loc.provisional, 'live with Season 1: the shipped game shows it').toBeFalsy();
     }
   });
 

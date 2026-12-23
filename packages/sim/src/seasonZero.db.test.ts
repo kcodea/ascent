@@ -22,7 +22,10 @@ const root = join(__dirname, '../../..');
 const MIG_DIR = join(root, 'supabase/migrations');
 const mig = (f: string): string => readFileSync(join(MIG_DIR, f), 'utf8').replace(/\r\n/g, '\n');
 const SEASON_FILE = '2027-01-06-season-0.sql';
-const OLD_SEASON = RANK_SEASON - 1;
+/** Every later season is one line: `rank_season()` answers the next number. The live one is applied on top. */
+const NEXT_FILE = '2027-01-11-season-1.sql';
+/** The season the fixture's standings are from: medals, before Season 0. Any season that is over closes the same way. */
+const OLD_SEASON = 3;
 
 const OLD_CHAIN = ['2026-09-20-medal-rank.sql', '2026-09-22-fight-ledger.sql', '2026-09-22-lobby-strength-going-in.sql', '2026-09-22-lobby-strength-bonus-floor.sql'].map(mig);
 const MMR = [mig('2026-12-02-mmr-ladder-duos.sql'), mig('2026-12-02-mmr-ladder.sql'), mig('2026-12-25-mmr-table-retune.sql')].join('\n');
@@ -82,6 +85,8 @@ beforeAll(async () => {
   await db.exec('set check_function_bodies = off;');
   await db.exec(SEASON);
   await db.exec(SEASON);
+  await db.exec(mig(NEXT_FILE));
+  await db.exec(mig(NEXT_FILE));
 }, 180_000);
 afterAll(async () => { await db?.close(); });
 
@@ -98,8 +103,8 @@ describe('Season 0 - Pre Alpha: the ladder season moves on (R-RANK-SEASON-01)', 
   it('the database, the client and the name agree', async () => {
     const live = (await db.query<{ s: number }>('select public.rank_season() as s')).rows[0]!.s;
     expect(live).toBe(RANK_SEASON);
-    expect(RANK_SEASON).toBe(4);
-    expect(RANK_SEASON_NAME).toBe('Season 0 - Pre Alpha');
+    expect(RANK_SEASON).toBe(5);
+    expect(RANK_SEASON_NAME).toBe('Season 1');
   });
 
   it('a request that names the old season is refused, and moves nothing', async () => {

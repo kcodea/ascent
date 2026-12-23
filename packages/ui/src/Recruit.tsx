@@ -295,6 +295,8 @@ import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
 import { FUSE } from './flashoverFuse/fuseDraw';
 import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkulls';
 import { giftLandMs, isWraithGift, ownGains, playShopWraiths, wraithGain, wraithLandMs, wraithReadMs } from './overflow/shopWraiths';
+import { clearShopWhips, holdShopWhips, isWhipRecord, playShopWhips, whipGain } from './spinWhip/whipShop';
+import { isWhipGiver, WHIP_CLOCK } from './spinWhip/whipTiming';
 import { clearWraiths } from './overflow/overflowFx';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
 import { isGrim, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
@@ -6516,7 +6518,8 @@ export function Recruit() {
   // `impWave`: these events come with an Imp buff, so each Imp on the board shows the grin (R-IMP-GRIN-01).
   const replayBuffFxEvents = useCallback((all: RunState['recruitBuffFx'], staggerMs = 0, leadMs = 0, impWave = false): void => {
     // AN OVERFLOW is one effect, however many gifts it is made of (R-SQUATIMUS-WRAITHS-01): its records leave the list here.
-    const wraiths = all.filter(isWraithGift), events = wraiths.length ? all.filter((e) => !isWraithGift(e)) : all;
+    // …and so is a SPIN WHIP (R-SPINETAIL-WHIP-01): the hits and gains of Spinetail's Shout are one effect per fire.
+    const wraiths = all.filter(isWraithGift), whips = all.filter(isWhipRecord), events = wraiths.length || whips.length ? all.filter((e) => !isWraithGift(e) && !isWhipRecord(e)) : all;
     // Pinned NOW: the departure cache is rebuilt every render, and a staggered wave fires from a timeout after
     // later renders have already replaced it.
     const departedAtReplay = departedCentreRef.current;
@@ -6524,6 +6527,9 @@ export function Recruit() {
     // the departures stay pinned from NOW, so an Echo's tendril still leaves the slot its body died in.
     const body = (): void => {
     if (wraiths.length) playShopWraiths(wraiths, (uid) => departedAtReplay.get(uid));
+    if (whips.length) { const { board } = runRef.current; playShopWhips(whips, board.map((c) => c.uid), (uid) => board.find((c) => c.uid === uid)?.cardId); }
+    // What his hits set off (a minion that answers being hurt) waits for the first needle to land.
+    const whipLead = whips.length ? WHIP_CLOCK.lead : 0;
     // One watcher sound per buffer per replay; its later plays are visuals only (R-FX-BUFF-WATCHER-01).
     const watcherRang = new Set<string>();
     const watcherRanks = buffSourceRanks(events ?? []);
@@ -6705,8 +6711,8 @@ export function Recruit() {
         if (ev.damage) holdStat(ev.targetUid, { health: ev.damage }, { origin: 'cue', startAt: mendAfterHit(ev), rollMs: SELF_DAMAGE_ROLL_MS });
         fireOne(ev);
       };
-      if (land.at <= 0) fire();
-      else shopFxLater(fire, land.at);
+      if (land.at + whipLead <= 0) fire();
+      else shopFxLater(fire, land.at + whipLead);
     }
     };
     if (leadMs > 0) shopFxLater(body, leadMs); else body();
@@ -6737,6 +6743,14 @@ export function Recruit() {
     const wrapWave = !!run.shoutLinkFx?.some((l) => isDawnclaw(l.fromCardId));
     // …and what an Overflow card gives for a minion with no room waits for its wave or ribbon (R-SQUATIMUS-WRAITHS-01).
     const wraithWave = run.recruitBuffFx.some(isWraithGift);
+    // …and everything a Spin Whip does waits for its needles (R-SPINETAIL-WHIP-01): withheld here, in the commit, and taken over when it plays.
+    if (!inCombat && wipe === 'idle' && run.recruitBuffFx.some(isWhipRecord)) {
+      const sot = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
+      const his = run.recruitBuffFx.filter((e) => isWhipRecord(e) && !sot?.has(e) && !drakkoPlan?.owned.has(e));
+      const chain = his.length && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links : [];
+      const wait = Math.max(0, ...his.map((e) => chain.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
+      if (his.length) holdShopWhips(his, run.board.map((c) => c.uid), (uid) => run.board.find((c) => c.uid === uid)?.cardId, lead + wait + 900);
+    }
     if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard && !hornWave && !wrapWave && !wraithWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
     const links = (impWave || soulWave || hornWave || wrapWave || wraithWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links : [];
     // When a buff's link delivers, from the end of the destroy window (a Dawnclaw call's times are from the action).
@@ -6748,7 +6762,7 @@ export function Recruit() {
     const gains = new Map<string, { attack: number; health: number }>();
     for (const e of run.recruitBuffFx) {
       if (isGrimGift(e)) continue; // below, shard by shard
-      if (e.damage || rubyOwned.has(e.targetUid) || sotOwned?.has(e) || drakkoPlan?.owned.has(e) || echoPlan?.buffAt.has(e)) continue;
+      if (e.damage || isWhipRecord(e) || rubyOwned.has(e.targetUid) || sotOwned?.has(e) || drakkoPlan?.owned.has(e) || echoPlan?.buffAt.has(e)) continue;
       const g = gains.get(e.targetUid) ?? { attack: 0, health: 0 };
       g.attack += Math.max(0, e.attack);
       g.health += Math.max(0, e.health);
@@ -6975,7 +6989,7 @@ export function Recruit() {
     if (inCombat || wipe !== 'idle') return;
     fireEpicWatchers(run.epicFireFx ?? []);
   }, [run.epicFireFxSeq]);
-  useEffect(() => () => { for (const t of shoutChainTimersRef.current) cancelShopFx(t); shoutChainTimersRef.current = []; clearWraiths(); }, [screenId]);
+  useEffect(() => () => { for (const t of shoutChainTimersRef.current) cancelShopFx(t); shoutChainTimersRef.current = []; clearWraiths(); clearShopWhips(); }, [screenId]);
   // …and the parked wave plays once the curtain has revealed the shop (`wipe` back to `idle` with the phase on
   // `recruit`), when the warband is measurable again. A decisive combat (end screen) drops it — no board to land on.
   useEffect(() => {
@@ -7294,6 +7308,10 @@ export function Recruit() {
         // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01): the number waits until it reaches this ally. The hold it hands over and the
         // one it takes go in one frame, or the badge dips for one.
         const from = cue.source, el = unitEl(cue.uid), to = el ? restingCenterOf(el) : null;
+        if (from.kind === 'minion' && isWhipGiver(from.cardId) && whipGain(from.uid, runRef.current.board.map((c) => c.uid), cue.uid, cue.attack, cue.health)) { // Spinetail's Spin Whip (R-SPINETAIL-WHIP-01)
+          flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+          return;
+        }
         if (from.kind === 'minion' && to && tribeHold({ cardId: from.cardId, uid: from.uid }, sourceAt(from) ?? null, to, cue.uid, cue.attack, cue.health)) {
           flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
           shopFuse(runRef.current.board, cue.uid, cue.attack, cue.health)?.();
@@ -8724,6 +8742,8 @@ export function Recruit() {
       overflowGain: (overflows, uid, gain) => { const his = wraithGain(overflows, uid, gain, (u) => departedCentreRef.current.get(u)); if (his) clangHeld = true; return his; },
       statGain: (uid, _zone, attack, health, from) => {
         const fuse = shopFuse(runRef.current.board, uid, attack, health); // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
+        // SPINETAIL'S SPIN WHIP (R-SPINETAIL-WHIP-01), his own gain included: the number waits for that minion's spines to burst.
+        if (from && isWhipGiver(from.cardId) && whipGain(from.uid, runRef.current.board.map((c) => c.uid), uid, attack, health)) { clangHeld = true; return; }
         if (!from || from.uid === uid) { if (fuse?.()) clangHeld = true; return; }
         // RESTING centres at both ends (owner ask 2026-09-15, the rule #1483 set for the per-action replay): the
         // beat's source is mid-pulse (`eotAnimTick` scales it) and a card can still be settling into a slot a

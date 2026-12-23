@@ -1755,4 +1755,33 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Effects authored in the workbench are not covered: they aim at the settled slot (R-BUFFFX-02).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardFollow.test.ts', 'packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-SPINETAIL-WHIP-01',
+    title: 'Spinetail\'s Shout is his Spin Whip: each fire is one whip, the Health goes at the needle and the +1/+1 comes at the burst',
+    statement:
+      'Every fire of Spinetail\'s Shout is shown as one Spin Whip, in the Shop, at End or Start of Turn and in a fight, on either side and at every combat speed. '
+      + 'He coils, spins twice on the spot, and on the second spin bone needles fly dead straight from his tail into the middle of each of his minions. '
+      + 'A minion loses its Health when its own first needle lands, and he loses his as he fires. A minion gets its +1/+1 when its own spines burst, a short hold after its last needle. '
+      + 'The loss and the gain are never shown in the same moment, and a number never changes before the picture that carries it. '
+      + 'A Shout that fires more than once (Gilded, or fired again by another card) is one whip per fire, each with its own hits and its own gain. '
+      + 'Whips overlap what follows and never wait in a line: a fight is no longer than it was without the effect. '
+      + 'Every part of the whip moves with its card. Nothing is drawn over a stat badge, the board is not darkened, and nothing but the spines has a hard edge. '
+      + 'Spinetail plays this instead of the Beasts\' shared buff effect, the generic self-buff burst and the stock hit burst and damage star; no other card changes.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-22, on the effect concept page: he approved the "Spin Whip" version for Spinetail and picked its sounds by ear. His words were said in the concept session and reached this build as its brief (the timings, the look and the six sound cues), so no quote is given here.' },
+      { kind: 'code', ref: 'packages/ui/src/spinWhip/whipTiming.ts (the clock, whipHoldMs, tagWhipBeats); whipDraw.ts and whipNeedle.ts (the picture); whipFx.ts (playWhip); whipMix.ts (the sounds); whipOwed.ts (the numbers held back); whipShop.ts (Shop, End and Start of Turn)' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (lashWhip, lashGains, the hits and gain moments); packages/ui/src/choreo/clock.ts (holdMs); packages/ui/src/choreo/score.ts (no generic self-buff burst on his gain); packages/ui/src/Recruit.tsx (replayBuffFxEvents, statGain); packages/ui/src/tribeBuff/tribeTiming.ts (lookOf)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-22 (feat/spinetail-spin-whip). PARTIAL. The tests pin the whip\'s clock (needles fly straight at the concept\'s speed, hit before burst, farther minions later), the sound cues and their caps, '
+      + 'that Spinetail alone leaves the Beasts\' shared effect, how a Shop action\'s records become one whip per fire (once, Gilded, alone), the order of the fight\'s moments on a real fight log (hits, then the two halves of the gain, per fire), '
+      + 'that no wait in a fight is longer than before at 1x, 2x and 4x, and that the held numbers step 3/6, 3/5, 4/6 at the needle and the burst and are let go when a fight is skipped. '
+      + 'Seen in the real game (headless Chrome, films): the Shop with him alone, in a row of five, in a full row of seven, at the end of the row and Gilded; End of Turn; and a fight on the player\'s side at 1x, 2x and Gilded, with each number changing at its needle and its burst. '
+      + 'Not pinned by a test: the picture itself, that it moves with its card, and the wiring inside the fight replay. Not seen on screen: the enemy side, a minion killed by a needle, 4x. Not heard: the sounds. '
+      + 'Known gaps: at End or Start of Turn his own +1/+1 shows as the beat commits, not on his burst (only an archived card fires a Shout there today). '
+      + 'A needle\'s hit shows no damage star in a fight; the Health badge counts it. A minion that buffs itself when hurt shows its Health drop with that buff, not at its needle.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spinWhip/spinWhip.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

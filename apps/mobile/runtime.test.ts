@@ -28,6 +28,7 @@ export const NATIVE_INPUTS = [
   'ios/App/App/AppDelegate.swift',
   'ios/App/App/App.swift',
   'ios/App/App/CapacitorView.swift',
+  'ios/App/App/CrashNotes.swift',
   'ios/ExportOptions.plist',
 ] as const;
 
@@ -78,6 +79,19 @@ describe('the mobile runtime lock', () => {
     expect(android).toContain('@CapacitorPlugin(name = "GameScreen")');
     for (const src of [ios, android]) expect(src).toContain('setPlaying');
     expect(read('./android/app/src/main/java/com/kcodea/ascent/MainActivity.java')).toContain('registerPlugin(GameScreenPlugin.class)');
+  });
+
+  it('the iPhone app notes the phone\'s memory and heat for a crash report, only while it is in use (R-MOBILE-CRASH-NOTES-01)', () => {
+    const notes = read('./ios/App/App/CrashNotes.swift');
+    const project = read('./ios/App/App.xcodeproj/project.pbxproj');
+    expect(project.match(/CrashNotes\.swift in Sources \*\//g), 'the file is compiled').toHaveLength(2);
+    expect(read('./ios/App/App/AppDelegate.swift')).toContain('CrashNotes.shared.start()');
+    // the name the game calls (packages/ui/src/mobileShell.ts readShellCrashNotes)
+    expect(read('./ios/App/App/CapacitorView.swift')).toContain('CAPPluginMethod(name: "crashNotes"');
+    expect(notes).toContain('didReceiveMemoryWarningNotification');
+    expect(notes).toMatch(/didEnterBackgroundNotification[^}]*stopSampling\(\)/);
+    // the last run is read BEFORE this run writes over it
+    expect(notes.indexOf('self.previous = try?')).toBeLessThan(notes.indexOf('self.add("launch")'));
   });
 
   it('the update plugin talks to nobody but our release feed', () => {

@@ -19,11 +19,14 @@
  *    REST insert with only the publishable key (`fallback`: role anon, no auth client, no session refresh, no lock),
  *    in the same try. A load that starts OFFLINE waits for the `online` event before it spends a try. Safari has no
  *    `requestIdleCallback`; the delay timer then runs the upload itself (tested).
+ *  - THE APP'S NOTES (R-MOBILE-CRASH-NOTES-01): in the iPhone app, the phone's memory and heat around the crash, and
+ *    whether iOS closed only the page or the whole app (`payload.shell`). Read just before sending; never holds it up.
  */
 import { crashedSessions, crashLogActive, lastStep, type CrashSession } from './crashLog';
 import { LITE_ART } from './phoneArt';
 import { activeDiagLabel } from './phoneDiag';
 import { appInfo, clientPlatform, type ClientPlatform } from './clientPlatform';
+import { readShellCrashNotes, type ShellCrashNotes } from './mobileShell';
 
 export const CRASH_REPORTED_KEY = 'ascent.crashlog.reported.v1';
 export const CRASH_REPORT_TABLE = 'client_crash_reports';
@@ -61,6 +64,13 @@ export interface CrashReportEnv {
   /** R-CRASH-REPORT-DESKTOP-01: where it ran, and the build facts (the `platform` / `app_version` columns read these). */
   platform?: ClientPlatform;
   app?: { version: string; sha: string; date: string; dirty: boolean };
+  /** What the iPhone app noted (null anywhere else). */
+  shell?: ShellCrashNotes | null;
+}
+
+/** Pure: did only the page close, or the whole app? The page of a run that is still going started after that run did. */
+export function whatClosed(sessionAt: number, notes: ShellCrashNotes): 'page' | 'app' {
+  return notes.current.launchedAt <= sessionAt ? 'page' : 'app';
 }
 
 export type CrashInsert = (row: CrashReportRow) => PromiseLike<{ error: unknown }>;
@@ -102,6 +112,7 @@ export function buildReport(s: CrashSession, env: CrashReportEnv, crashCount: nu
     trimmedCrumbs: s.crumbs.length - crumbs.length,
     device: { ua: env.ua, standalone: env.standalone, screen: env.screen, lite: env.lite, diag: env.diag },
     build: { id: env.build, date: env.buildDate },
+    ...(env.shell ? { shell: { closed: whatClosed(s.at, env.shell), ...env.shell } } : {}),
   });
   let payload = make();
   while (JSON.stringify(payload).length > MAX_PAYLOAD_CHARS && crumbs.length > 2) { crumbs.splice(1, 1); payload = make(); }
@@ -208,14 +219,14 @@ export function scheduleCrashReportUpload(
     let fallback: CrashInsert | null = null;
     try { insert = getInsert(); } catch { insert = null; }
     try { fallback = getFallback(); } catch { fallback = null; }
-    void uploadCrashReports({
+    void readShellCrashNotes().then((shell) => (cancelled ? 0 : uploadCrashReports({
       crashes,
       insert,
       fallback,
-      env: readEnv(),
+      env: { ...readEnv(), shell },
       read: () => { try { return localStorage.getItem(CRASH_REPORTED_KEY); } catch { return null; } },
       write: (v) => localStorage.setItem(CRASH_REPORTED_KEY, v),
-    }).catch(() => 0);
+    }))).catch(() => 0);
   };
   // Offline at the moment it would send (a phone on a train): wait for the network instead of spending a try.
   const whenOnline = (): void => { window.removeEventListener('online', whenOnline); run(); };

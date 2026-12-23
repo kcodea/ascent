@@ -20,7 +20,8 @@ class GameScreenPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "GameScreenPlugin"
     let jsName = "GameScreen"
     let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "setPlaying", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setPlaying", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "crashNotes", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func setPlaying(_ call: CAPPluginCall) {
@@ -28,6 +29,13 @@ class GameScreenPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             UIApplication.shared.isIdleTimerDisabled = on
             call.resolve()
+        }
+    }
+
+    /// What the app noted about the phone, for the page's crash report (CrashNotes.swift, R-MOBILE-CRASH-NOTES-01).
+    @objc func crashNotes(_ call: CAPPluginCall) {
+        CrashNotes.shared.read { notes in
+            call.resolve(notes.map { ["notes": $0] } ?? [:])
         }
     }
 }

@@ -6,6 +6,7 @@
  * config changes (runtime.test.ts fails until you do, and tells you the new lock values). Each phone pack names the
  * runtime it needs; an app on another runtime is told to update in the store and never installs that pack.
  *
- * 2 (2026-12-19): a two-swipe exit, and the GameScreen plugin that keeps the screen on during a game (R-MOBILE-PLAYING-01).
+ * 2 (2026-12-19): a two-swipe exit, and the GameScreen plugin that keeps the screen on during a game (R-MOBILE-PLAYING-01);
+ * CrashNotes on the iPhone (R-MOBILE-CRASH-NOTES-01).
  */
 export const MOBILE_RUNTIME = 2;

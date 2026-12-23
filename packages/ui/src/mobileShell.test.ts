@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { confirmShellBoot, isMobileShell, mobileShellPlatform, setShellPlaying } from './mobileShell';
+import { confirmShellBoot, isMobileShell, mobileShellPlatform, readShellCrashNotes, setShellPlaying } from './mobileShell';
 import { detectLiteArt } from './phoneArt';
 import { HUB_PAGE_ORIGINS } from './friends/dm/hubUrl';
 
@@ -60,6 +60,28 @@ describe('telling the shell a game is on screen (R-MOBILE-PLAYING-01)', () => {
     const src = here('./Game.tsx');
     expect(src).toContain('const playing = !preRun && !heroPicking && !gameMenuOpen;');
     expect(src).toContain('useEffect(() => { setShellPlaying(playing); }, [playing]);');
+  });
+});
+
+describe('the app\'s notes for a crash report (R-MOBILE-CRASH-NOTES-01)', () => {
+  const run = { launchedAt: 1000, events: [{ t: 1000, k: 'launch' }], recent: [[5, 900, 3000, 700, 0]], minutes: [] };
+  const shell = (crashNotes: unknown): void => { g.Capacitor = { isNativePlatform: () => true, Plugins: { GameScreen: { crashNotes } } }; };
+
+  it('reads this run and the one before', async () => {
+    shell(() => Promise.resolve({ notes: JSON.stringify({ current: run, previous: run }) }));
+    expect(await readShellCrashNotes()).toEqual({ current: run, previous: run });
+    shell(() => Promise.resolve({ notes: JSON.stringify({ current: run, previous: null }) }));
+    expect(await readShellCrashNotes()).toEqual({ current: run });
+  });
+
+  it('is null in a browser, on an app without it, on an error, on nonsense and when nothing answers', async () => {
+    expect(await readShellCrashNotes()).toBeNull();
+    g.Capacitor = { isNativePlatform: () => true, Plugins: { GameScreen: {} } };
+    expect(await readShellCrashNotes()).toBeNull();
+    for (const bad of [
+      () => Promise.reject(new Error('x')), () => { throw new Error('x'); }, () => Promise.resolve({}),
+      () => Promise.resolve({ notes: '{' }), () => Promise.resolve({ notes: '{"current":{}}' }), () => new Promise(() => {}),
+    ]) { shell(bad); expect(await readShellCrashNotes(20)).toBeNull(); }
   });
 });
 

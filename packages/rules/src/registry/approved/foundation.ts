@@ -23385,4 +23385,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'You freeze the Shop and end the turn. The ice stays on the cards while the gate falls over them.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHeldForCover.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-MOBILE-CRASH-NOTES-01',
+    title: 'A crash report from the iPhone app says what the phone was doing',
+    statement:
+      'When the game closes by itself in the iPhone app, its crash report also carries what the app noted around it: whether iOS '
+      + 'closed only the game or the whole app, low-memory warnings, how hot the phone was, and the free memory of the phone before '
+      + 'and after. The notes are taken only while the app is in use, name no player and no other app, and never hold a report up: '
+      + 'without them the report goes as before. A crash with no memory warning is not proof that memory was fine.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'my game on mobile crashed last night. can you find it and look through the metrics to figure out why?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: build the crash recorder and add it to the two-swipe exit pull request?)', quote: 'Build it' },
+      { kind: 'code', ref: 'apps/mobile/ios/App/App/CrashNotes.swift; CapacitorView.swift (crashNotes); packages/ui/src/mobileShell.ts (readShellCrashNotes); packages/ui/src/crashReport.ts (whatClosed, payload.shell)' },
+    ],
+    currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. PARTIAL: iPhone only, and not yet seen on a real crash. Android sends the report without notes.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/crashReportIos.test.ts', 'packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

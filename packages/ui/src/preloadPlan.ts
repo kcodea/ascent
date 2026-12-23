@@ -1,5 +1,5 @@
 import type { CardDef } from '@game/core';
-import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId } from '@game/content';
+import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId, season1ForkBase } from '@game/content';
 import { poolOf, type RunState } from '@game/sim';
 import { ART_URL_GROUPS, artFor, heroThumb } from './art';
 import { ART_ALIAS } from './artAlias';
@@ -164,6 +164,11 @@ export function splitCardArt(gated: ReadonlySet<SetId>): { gated: string[]; othe
   };
   const borrowed = new Set<string>();
   for (const [cardId, target] of Object.entries(ART_ALIAS)) if (inGate(cardId)) borrowed.add(target);
+  // A Season 1 fork with no picture of its own wears its base card's (`artFor`), so that file belongs to the gate too.
+  for (const id of gated) for (const c of poolFor(id).all) {
+    const base = season1ForkBase(c.id);
+    if (base !== c.id && !(c.id in ART_URL_GROUPS.minion) && !(c.id in ART_URL_GROUPS.spell)) borrowed.add(base);
+  }
   const g: string[] = [];
   const other: string[] = [];
   for (const group of [ART_URL_GROUPS.minion, ART_URL_GROUPS.spell]) {

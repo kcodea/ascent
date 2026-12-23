@@ -31,7 +31,7 @@ export const body = (uid: string, cardId: string, over: Partial<BoardCard> = {})
 
 /** A run of `hero` with Ancients on and `id` picked through the real `pickAncient` action. */
 export function pickedRun(hero: string, id: AncientId, over: Partial<RunState> = {}, seed = 7): RunState {
-  let s = enableAncients({ ...createRun(seed, hero), phase: 'recruit', embers: 60, hand: [], ...over } as RunState);
+  let s = enableAncients({ ...createRun(seed, hero, 'ascent', undefined, 'set5'), phase: 'recruit', embers: 60, hand: [], ...over } as RunState);
   s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: [id, ...ANCIENT_IDS.filter((a) => a !== id).slice(0, 2)] } };
   s = reduce(s, { type: 'pickAncient', id });
   if (s.ancients?.picked !== id) throw new Error(`${hero} × ${id}: the pick did not land`);

@@ -11,9 +11,9 @@
  * And it is a DEV-ONLY tool (owner ask 2026-10-11: "the compendium only shows the active set. the set selector
  * should be a dev-only tool"): a player build renders no picker and pins every tab to the active set.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act } from 'react';
-import { EPIC_RUNES, RUNES, SETS, setListName, activeSet, poolFor, runeOfferedIn, type SetId } from '@game/content';
+import { EPIC_RUNES, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { MinionBook } from './MinionBook';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
@@ -48,8 +48,8 @@ describe('Compendium set picker', () => {
     const selected = options(m.container).filter((o) => o.getAttribute('aria-selected') === 'true');
     expect(selected).toHaveLength(1);
     expect(selected[0]!.textContent).toContain(setListName(live));
-    // Only the live set wears the Live tag.
-    expect(options(m.container).filter((o) => o.querySelector('.book-setpick-live')).map((o) => o.textContent)).toEqual([`${setListName(live)}Live`]);
+    // Only the live sets wear the Live tag.
+    expect(options(m.container).filter((o) => o.querySelector('.book-setpick-live')).map((o) => o.textContent)).toEqual(liveSets().map((s) => `${setListName(s)}Live`));
   });
 
   it("switching sets shows that set's cards and tribes, and leaves the active set and the run alone", () => {
@@ -189,8 +189,19 @@ describe('Compendium set picker is dev-only', () => {
     } finally { m.unmount(); }
   });
 
-  it('a PROD render has no picker and shows the ACTIVE set on every tab', () => {
+  it('a PROD render with several places live lists those and no other set (R-SEASON-01)', () => {
+    vi.stubEnv('DEV', false);
+    const m = mount(<MinionBook />);
+    try {
+      expect(options(m.container).map((o) => o.textContent?.replace(/Live$/, ''))).toEqual(liveSets().map(setPlaceName));
+    } finally { m.unmount(); }
+  });
+
+  it('a PROD render with ONE live set has no picker and shows the ACTIVE set on every tab', () => {
     const live = activeSet();
+    const rest = liveSets().slice(1);
+    for (const s of rest) s.enabled = false;
+    onTestFinished(() => { for (const s of rest) s.enabled = true; });
     vi.stubEnv('DEV', true);
     const dev = mount(<MinionBook />);
     const devView = snapshot(dev.container);

@@ -77,12 +77,21 @@ function plateShell(card: HTMLElement): HTMLElement {
   return shell;
 }
 
+/** THE DROP IS OFF for now (owner 2026-12-23: "let's revert the animation"). Off, `armFall` refuses every play, so a minion slides
+ *  into its slot and all it does starts at once, as before the drop. Set this to `true` to bring it back; the Free Fall tuner can
+ *  turn it on for one session. */
+const FREE_FALL_ON = false;
+let fallOn = FREE_FALL_ON;
+export const freeFallOn = (): boolean => fallOn;
+export function setFreeFallOn(on: boolean): void { fallOn = on; if (on) warmCoalesceDrift(); }
+
 /**
  * A minion was let go over the board: from here until it lands it is falling. Call BEFORE the play is dispatched (its
  * sounds and effects ask on the way through). False = no fall (reduced motion, or a browser without Web Animations);
  * the play then lands the plain way, at once.
  */
 export function armFall(uid: string, held: HeldMinion): boolean {
+  if (!fallOn) return false;
   if (typeof document === 'undefined' || typeof Element.prototype.animate !== 'function' || prefersReducedMotion() || held.frame.width <= 0) return false;
   land(uid);
   const rapid = shopInputRapid();
@@ -269,7 +278,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   return true;
 }
 
-if (typeof window !== 'undefined') {
+if (FREE_FALL_ON && typeof window !== 'undefined') {
   const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
   if (idle) idle(() => warmCoalesceDrift()); else window.setTimeout(() => warmCoalesceDrift(), 500);
 }

@@ -4,6 +4,7 @@ import { ANCIENT_PROC_KEY } from './choreo/triggerCounts';
 import { createPortal } from 'react-dom';
 import { AncientSplit } from './ancients/AncientMeter';
 import { AncientPlate } from './ancients/AncientPlate';
+import { AncientTipBar } from './ancients/AncientTipBar';
 import { AncientGate } from './ancients/AncientGate';
 import { ancientTextColor, ancientVars } from './ancients/ancientsConfig';
 import { renameTerms } from './terms';
@@ -1418,6 +1419,8 @@ export function StatusBar() {
                 ancient={powerParts && pickedAncient ? { color: ancientTextColor(pickedAncient), texts: powerParts.live.map(renameTerms) } :
                   pickedAncient && ancientCounterList.length > 0 ? { color: ancientTextColor(pickedAncient), texts: ancientCounterList.map((c) => (c.kind === 'tally' ? `Avenge ${c.have}/${c.need}` : c.kind === 'xy' ? `Pummel ${c.now}/${c.of}` : `${c.left} left`)) } : null}
               />
+              {/* The Ancient meter, until the pick (owner 2026-12-22, R-ANCIENT-PLATE-02). */}
+              <AncientTipBar run={run} />
             </div>}
           </div>
           {/* ANCIENTS (proof of concept): the chosen Ancient's pill, under the power's name. */}

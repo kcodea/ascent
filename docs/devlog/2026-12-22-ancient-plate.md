@@ -32,6 +32,9 @@ the hero power cracks, and the window names it). Hover, focus or a tap opens the
   during a card drag so a release still resolves the hand.
 - **Escape on the open panel closes the panel only.** It used to reach the game and open Settings too.
 
+- **The hero power's tooltip ends in the same bar** until the pick (R-ANCIENT-PLATE-02, owner the same day). It is still, and it also covers
+  the phone's nine and ten card hands, where the plate is hidden.
+
 ## Measured (dev server, headless Chromium, 1920x1080, frame cap off)
 
 | | before | after |

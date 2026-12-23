@@ -1,3 +1,4 @@
+import { AncientTipBar } from '../ancients/AncientTipBar';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import './rossler.css';
 import { createPortal } from 'react-dom';
@@ -179,7 +180,7 @@ export function RosslerPowerPreview({ run, summary, live, targetRef }: { run: Ru
   const cfg = getAncientsConfig();
   return (
     <PagedPreview pages={pages} kicker="Choose One on turn 4" hint="scroll to browse"
-      header={<div className="rs-pv-summary"><RosslerRuleText text={summary} run={run} live={live} /></div>}
+      header={<><div className="rs-pv-summary"><RosslerRuleText text={summary} run={run} live={live} /></div><AncientTipBar run={run} /></>}
       ariaLabel="The Light" dotsLabel="Browse the three choices" prevLabel="Previous choice" nextLabel="Next choice"
       anchor={anchor} leaving={leaving} inMs={cfg.pvInMs} outMs={cfg.pvOutMs} index={cycler.index} dir={cycler.dir} step={cycler.step} go={cycler.go}
       onWheel={cycler.onWheel} onPointerEnter={cancelLeave} onPointerLeave={leave} measureKey="all" className="rs-pv" />

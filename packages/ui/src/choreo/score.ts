@@ -120,7 +120,7 @@ const BASE: Cue[] = [
   // exchange far more often than a `death` moment of its own, and the `fxDef` row resolves a moment's card from
   // its SOURCE (the killer), so it could never name the dying card. That row now stands down for death kinds.
   { ch: 'deathFx', at: 'start', offset: 0 },
-  // `wardGainFx` — the Ward-gained effect (Oathshield Orin's `ward-gain-blast`, the `shieldGain` binding) on EVERY
+  // `wardGainFx` — the Ward-gained effect (Oathshield Orin's `ward-gain-snap`, the `shieldGain` binding) on EVERY
   // minion that gains a Ward in this moment (R-FX-WARD-GAIN-EVERY-01), not only a `shieldGain` moment's primary (the
   // `fxDef` row plays that one): an Echo's or a Start of Combat's Wards ride other moments. A Ward its giver travels to
   // (Lastlight's "On Ward given") is skipped here: `fx/wardGivenLaunch.ts` plays it as the dome appears.
@@ -138,8 +138,8 @@ const BASE: Cue[] = [
 ];
 // `rebirthFx` — a REBIRTH (`reborn { rebirth: true }`) plays its phoenix burst at the beat's START (owner 2026-09-26:
 // "its not noticeable"): the unit's `rebirthing` re-form (styles.css) rises OUT of the flame, so the two must start
-// together. Rise keeps its +460ms `auraReform` glow; `auraReform` skips rebirth events so nothing plays twice.
-const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offset: 460, scaled: false }, { ch: 'rebirthFx', at: 'start', offset: 0 }];
+// together. A Rise lands at the start too (`auraReform`, R-FX-RISE-RETURN-01); it skips rebirth events so nothing plays twice.
+const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offset: 0 }, { ch: 'rebirthFx', at: 'start', offset: 0 }];
 /** Every kind runs sfx + float + auraBurst + auraBreak + executeFx + fxDef at start (all adapters no-op for
  *  moments with nothing to show) EXCEPT `attackExchange`, which ALSO still needs sfx (the wind-up whoosh,
  *  `sfx.attack`) + float (absorbed windup events like Rally/buff can carry a float) at `start`, PLUS `lunge`
@@ -152,8 +152,8 @@ const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offse
  *  gating them on death/shieldPop kinds would miss those grouped effects. `auraReform` (the reborn re-form
  *  glow) rides only on the `reborn` kind, since a reborn is never grouped into another kind's moment. The three
  *  aura sub-channels (`auraBurst` = a real death bursting its auras in place at offset 0; `auraBreak` = a
- *  Divine-Shield consume's delayed gold shatter at +300ms scaled; `auraReform` = a reborn re-form glow at
- *  +460ms fixed wall-clock) each carry their own offset so a later authoring pass can retime each
+ *  Divine-Shield consume's delayed gold shatter at +300ms scaled; `auraReform` = a Rise's landing at
+ *  the start) each carry their own offset so a later authoring pass can retime each
  *  independently. Each kind gets its OWN array (not a shared reference) so a future authoring pass can vary
  *  one kind's cues without mutating others.
  *
@@ -997,7 +997,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       if (!canPlayDefs()) continue;
       const gains = extraWardGainsIn(moment, ctx.events, ctx.cardIds, isTravelledWard);
       if (!gains.length) continue;
-      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, k)); });
+      // The moment's own primary is the first of the group (the `fxDef` row plays that one).
+      const first = moment.kind === 'shieldGain' ? 1 : 0;
+      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, { index: first + k, speed: ctx.combatSpeed })); });
     }
     else if (cue.ch === 'avengeFx') {
       if (!canPlayDefs()) continue;
@@ -1107,6 +1109,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // two lookups of the same key are two chances to disagree.
       const binding = bindingFor(cardId, moment.kind);
       if (!binding) continue;                    // nothing bound at this kind/card → nothing to schedule
+      // A WARD GAINED has one owner in every phase: it hides the card's own Ward until the effect seats it, brings the
+      // sound, and stands down for a Ward still flying in from a rune (R-FX-WARD-SNAP-01).
+      if (moment.kind === 'shieldGain' && target) { at(cue, () => { playWardGained(target, cardId, { speed: ctx.combatSpeed }); }); continue; }
       // A thrown hit is told once, above. The minion that DEALT it (a Gasket or a Fel Spikes swinging with Hellfire, or
       // hurt beside a Tyrant) does not also play its own volley.
       if ((binding.fanOut === 'pass' || binding.launchOnDeath) && hasRuneHit(moment, ctx.events)) continue;

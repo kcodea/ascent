@@ -80,7 +80,7 @@ function floatFor(e: CombatEvent | undefined): { uid: string; text: string; kind
     // NO float for `poison`. It used to bloom a big red ☠ in the card centre; removed 2026-07-22 (owner) now
     // that the Execution Strike reads the kill on its own — the skull was a third signifier on the same beat,
     // stacked on top of the crescent and the victim's red flash. (`rally` keeps its own ☠, in purple.)
-    // CUT (owner, 2026-09-09): ward GAIN no longer blooms its big gold ◇. The owner-authored `ward-gain-blast`
+    // CUT (owner, 2026-09-09): ward GAIN no longer blooms its big gold ◇. The owner-authored `ward-gain-snap`
     // pixi effect now fires on EVERY Ward gain (combat AND shop, PR #1369/#1370), so the diamond had become a
     // second signifier on the same beat. The Ward-gain SOUND is unchanged (the `shieldgain` frame-class cue,
     // not this float), and the combat LOG still narrates "gains a Ward" — this drops only the redundant glyph.

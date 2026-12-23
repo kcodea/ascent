@@ -58,6 +58,8 @@ export interface AttackCueCtx {
    *  hit FX at contact. Set from the event, not the attacker's keyword: `V` is spent after one kill, so a
    *  keyword check would keep slashing on later swings that execute nothing. */
   execute?: boolean;
+  /** This swing will execute: called just before it lands, with how long that is (ms at 1x). */
+  onStrikeLead?: ((leadMs: number) => void) | undefined;
   /** True when the attacker has Cleave (C) — the lunge holds a hit-stop at contact and the impact plays the
    *  claw rake instead of the standard burst. Read from the unit's LIVE keywords, so a mid-combat grant
    *  counts. Outranked by `execute` (see the precedence note in `playContactImpact`). */
@@ -95,6 +97,9 @@ export function defenderCounter(defender: Element | null): number {
   const n = parseInt(t.replace(/[^0-9-]/g, ''), 10);
   return Number.isFinite(n) ? n : 0;
 }
+
+/** How long before contact `onStrikeLead` is called, where the swing is long enough (s at 1x): the kill's blade starts 265 ms ahead. */
+const STRIKE_LEAD_S = 0.27;
 
 /** ms the lunge holds at the top of the wind-up when a Rally fires, so its bright yellow pulse has time to
  *  flare + release before the strike (a longer beat than a normal swing — the Rally is worth reading). */
@@ -262,8 +267,13 @@ export function runAttackExchangeCues(
     aimFrom, aimTurnDeg, aimHoldMs: aimFrom ? DECOY.holdMs : 0,
     onAimTurn: aimFrom ? () => { playDecoyOutline(defender, ctx.combatSpeed); } : undefined,
     // CHARGE: the flare rides the lunge's own marks (release, contact) and adds the card's squash to its timeline.
-    onTimeline: ctx.charge === true
-      ? (tl, m) => { playChargeFlare({ attacker, tl, releaseS: m.releaseS, contactS: m.contactS, dx: ldx, dy: ldy, hitBack: defenderCounter(defender) > 0, speed: ctx.combatSpeed }); }
+    // EXECUTE: told how long until the hit, so its two lights and its sound can lead it. Never before the release: a parked swing waits there.
+    onTimeline: ctx.charge === true || ctx.onStrikeLead
+      ? (tl, m) => {
+        const lead = ctx.onStrikeLead, from = Math.max(m.releaseS, m.contactS - STRIKE_LEAD_S);
+        if (lead) tl.call(() => lead(Math.max(0, m.contactS - from) * 1000), undefined, Math.max(0, from));
+        if (ctx.charge === true) playChargeFlare({ attacker, tl, releaseS: m.releaseS, contactS: m.contactS, dx: ldx, dy: ldy, hitBack: defenderCounter(defender) > 0, speed: ctx.combatSpeed });
+      }
       : undefined,
     rallyPauseMs: windupPauseMs(ctx),
   });

@@ -741,7 +741,7 @@ const FALLBACK_LANE_BORROW = 'fallback-borrow';
  * the favouring (`seatRunLobby`: own set first). Resolves at once for a set without a fallback or with no backend;
  * never rejects.
  *
- * A Season 1 place (`SetDef.borrowsNewest`, R-SEASON-04) borrows the newest games from anywhere else that fit its tribes
+ * A Season 1 place (`SetDef.borrowsNewest`, R-SEASON-04) borrows the newest games of the season's other places that fit its tribes
  * (`fetchBorrowed`), unless `own` says its own sample already holds plenty.
  */
 export async function ensureSnapshotFallbackPool(setId: SetId | undefined | null, patchPrefix = POOL_PATCH_PREFIX, own = 0): Promise<void> {

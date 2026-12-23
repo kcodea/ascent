@@ -10,7 +10,7 @@
  */
 
 import { COSMETICS, COSMETIC_CATEGORIES, COSMETIC_RARITIES, RARITY_LABELS, type CosmeticCategory, type CosmeticDef, type CrateRarity } from './cosmetics';
-import { STYLE_PACK_IDS, STYLE_PACK_NAMES, type PackLook } from './packs';
+import { NEW_STYLE_PACK_IDS, STYLE_PACK_IDS, STYLE_PACK_NAMES, type PackLook } from './packs';
 
 export { STYLE_PACK_IDS, STYLE_PACK_NAMES };
 import { DEFAULT_PACK_ECONOMY, rarityPackOdds, type PackEconomy } from './packEconomy';
@@ -207,7 +207,8 @@ export function shelfOffers(windowId: string, catalog: readonly CosmeticDef[] = 
   }
   for (const id of STYLE_PACK_IDS) {
     if (packPool(catalog, { style: id }).length === 0) continue;
-    out.push(make({ kind: 'themed', id, name: STYLE_PACK_NAMES[id] ?? id, guaranteedFloor: 'common' }, 'themed', eco.themedPackPrice));
+    const offer = make({ kind: 'themed', id, name: STYLE_PACK_NAMES[id] ?? id, guaranteedFloor: 'common' }, 'themed', eco.themedPackPrice);
+    out.push(NEW_STYLE_PACK_IDS.includes(id) ? { ...offer, badge: 'new' } : offer);
   }
   return out;
 }
@@ -240,7 +241,9 @@ export function windowOffers(
   const pool = shelf.filter((o) => o.look.id !== freeId);
   const steps = (eco.dealOff.max - eco.dealOff.min) / eco.dealOff.step + 1;
   for (let k = 0; k < eco.featuredDeals && pool.length > 0; k++) {
-    const src = pool.splice(Math.floor(draws[3 * k]! * pool.length), 1)[0]!;
+    // a deal drops its pack's 'new' badge: that badge is for the pack's own shelf (R-PROG-PACK-46)
+    const src = { ...pool.splice(Math.floor(draws[3 * k]! * pool.length), 1)[0]! };
+    delete src.badge;
     const off = eco.dealOff.min + eco.dealOff.step * Math.floor(draws[3 * k + 1]! * steps);
     const stock = eco.dealStock.min + Math.floor(draws[3 * k + 2]! * (eco.dealStock.max - eco.dealStock.min + 1));
     out.push({ ...src, offerId: `${windowId}:deal:${k}`, shelf: 'featured', price: dealPrice(src.price, off), fullPrice: src.price, stock });

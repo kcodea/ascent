@@ -23347,4 +23347,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-PROG-PACK-46',
+    title: 'A style pack marked New wears the New ribbon, and Themed Packs opens on it',
+    statement:
+      'A newly added style pack can be marked New. Its offer on the Themed Packs shelf then wears the New ribbon and is the pack the '
+      + 'shelf opens on, so a player sees it without browsing. A daily deal made from that pack does not carry the mark, so Daily '
+      + 'Featured opens where it always does. The Holiday Pack is marked New.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (the Holiday Pack was on sale but off screen)', quote: 'its not in the game' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (the go for marking it New)', quote: 'Write the SQL and PR' },
+      { kind: 'code', ref: 'feat/holiday-pack-new: packages/progression/src/packs.ts (NEW_STYLE_PACK_IDS); packages/progression/src/packShop.ts (shelfOffers, windowOffers); supabase/migrations/2027-01-12-holiday-pack-new.sql' },
+    ],
+    example: 'Fifteen themed packs, five on screen. Without the mark the shelf opens on the eighth (Crayon) and the Holiday Pack, the fifteenth, is out of sight.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-23 (feat/holiday-pack-new). Live once 2027-01-12-holiday-pack-new.sql has run in Supabase, from the '
+      + 'next shop refresh (a window keeps the offers it was made with). The mark has no end date: it stays until the pack is taken off the list.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packs.db.test.ts', 'packages/ui/src/progression/packShop/shopModel.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

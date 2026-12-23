@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COSMETICS, catalogHash, catalogSyncPayload, type CosmeticDef } from './cosmetics';
 import { DEFAULT_PACK_ECONOMY, PACK_ROLL_VERSION, rarityPackOdds, type PackEconomy } from './packEconomy';
-import { STYLE_PACK_IDS, parsePackOpenResult, type PackCard, type PackLook } from './packs';
+import { NEW_STYLE_PACK_IDS, STYLE_PACK_IDS, parsePackOpenResult, type PackCard, type PackLook } from './packs';
 import { packPool } from './packRoll';
 import { counterHasRoom, lookKey, nextShopRefresh, shelfOffers, shopWindowId, windowOffers, type OwnedPack, type PackOffer } from './packShop';
 
@@ -65,6 +65,8 @@ const CHIBI = read('2026-12-28-chibi-pack.sql');
 const BIT32 = read('2027-01-01-32bit-pack.sql');
 /** The Holiday Pack joins the themed packs (R-PROG-PACK-45): c_styles gains 'themed-holiday' in the three functions; runs right after it. */
 const HOLIDAY = read('2027-01-10-holiday-pack.sql');
+/** The Holiday Pack is marked New (R-PROG-PACK-46): the shelf offer's badge, and a deal drops it; runs right after it. */
+const HOLIDAY_NEW = read('2027-01-12-holiday-pack-new.sql');
 /** This file's own tests open packs with RANDOM draws and count duplicates, so the holographic chance is 0 here; the
  * holographic block at the end sets it to 1000 for itself. */
 const HOLO_OFF = "update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '0') where id = 1;";
@@ -92,8 +94,8 @@ const API_GRANTS = `grant select, insert, update, delete on all tables in schema
 /** A seeded LCG in [0, 1) (no Math.random). */
 const rand = (seed: number) => (): number => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 
-/** The packRoll.db.test.ts catalog: style membership spread over the crate items, the last style left empty. */
-const MEMBER_STYLES = STYLE_PACK_IDS.slice(0, -1);
+/** The packRoll.db.test.ts catalog: style membership spread over the crate items, one style left empty (never a New one: its badge is compared below). */
+const MEMBER_STYLES = STYLE_PACK_IDS.filter((id) => id !== 'themed-32bit');
 const CATALOG: CosmeticDef[] = COSMETICS.map((c, i) => {
   if (c.acquisition.type !== 'crate' || i % 3 === 2) return c;
   const a = MEMBER_STYLES[i % MEMBER_STYLES.length]!;
@@ -217,7 +219,7 @@ beforeAll(async () => {
   await db.exec(THEMED_TAB);
   await db.exec(HOLO_TESTERS);
   await db.exec(WATERCOLOR);
-  await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY);
+  await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY); await db.exec(HOLIDAY_NEW);
   await db.exec(HOLO_OFF);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
@@ -259,6 +261,17 @@ describe('the shop window', () => {
       const sql = (await one<{ o: PackOffer[] }>('select public.progression_pack_window_offers($1, $2::float8[]) as o', [w, arr(d)])).o;
       expect(sql, `${w} ${arr(d)}`).toEqual(json(windowOffers(w, d, CATALOG)));
     }
+  });
+
+  it('R-PROG-PACK-46: the shelf marks exactly the New style packs, and a deal made from one drops the badge', async () => {
+    let deals = 0;
+    for (let k = 0; k < 60; k++) {
+      const d = Array.from({ length: 12 }, (_, i) => (i % 3 === 0 ? ((k + i) % 60) / 60 : 0.5));
+      const o = (await one<{ o: PackOffer[] }>('select public.progression_pack_window_offers($1, $2::float8[]) as o', ['2026-12-23T12', arr(d)])).o;
+      expect(o.filter((x) => x.badge === 'new').map((x) => [x.shelf, x.look.id])).toEqual(NEW_STYLE_PACK_IDS.map((id) => ['themed', id]));
+      deals += o.filter((x) => x.shelf === 'featured' && NEW_STYLE_PACK_IDS.includes(x.look.id)).length;
+    }
+    expect(deals).toBeGreaterThan(0); // not vacuous: a New pack did come up as a deal
   });
 
   it('a retuned economy and a catalog with fewer offers than deals: still equal, every draw consumed', async () => {
@@ -935,7 +948,7 @@ describe('grants', () => {
     await db.exec(THEMED_TAB);
     await db.exec(HOLO_TESTERS);
     await db.exec(WATERCOLOR);
-    await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY);
+    await db.exec(CHIBI); await db.exec(BIT32); await db.exec(HOLIDAY); await db.exec(HOLIDAY_NEW);
     await db.exec(HOLO_OFF);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
@@ -1037,6 +1050,7 @@ describe('R-PROG-PACK-35: a duplicate minion skin can open as its holographic ve
     await db.exec(CHIBI); // and the Chibi file with the thirteenth
     await db.exec(BIT32); // and the 32 Bit file with the fourteenth
     await db.exec(HOLIDAY); // and the Holiday file with the fifteenth
+    await db.exec(HOLIDAY_NEW); // which put its shelf back without the New badge
     await db.exec(API_GRANTS);
     expect((await one<{ n: number }>("select (economy->>'holoPermille')::int as n from public.pack_config where id = 1")).n).toBe(1000);
   });

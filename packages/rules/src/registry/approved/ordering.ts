@@ -1829,20 +1829,22 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-SHOP-STIR-01',
-    title: 'A Shop minion buffed by a spell or a minion is struck by purple mist, and its numbers go up as it is',
+    title: 'A Shop minion buffed by a spell, a minion or a rune is struck by purple mist, and its numbers go up as it is',
     statement:
-      'While you shop, a spell or a warband minion that gives Attack or Health to minions in the Shop sends tendrils of purple mist to them: from your pointer for a spell, from just above the minion for a minion. '
+      'While you shop, a spell, a warband minion or a rune that gives Attack or Health to minions in the Shop sends tendrils of purple mist to them: from your pointer for a spell, from just above the minion for a minion, from its badge for a rune. '
       + 'One minion: two tendrils go round its card in opposite directions and pull in. The whole Shop: a pair for each card, the middle ones struck first. The card draws a breath, flashes and cools, and one faded ring rolls off. '
       + 'Each minion\'s numbers go up at the moment it is struck, once, and no effect covers a stat number. It is the same from a Shout, a cast, Start of Turn and End of Turn. '
       + 'Repeats (a Gilded giver, Drakko, a second cast) play over each other at most 170 ms apart and never queue. '
-      + 'A source that is neither a spell nor a minion (a Quest reward, a rune, an Ancient, a hero power, Equipment) keeps its own look, and so does a card with its own Shop effect.',
+      + 'When a played minion sets it off, it starts as that minion lands. '
+      + 'A source that is none of these (a Quest reward, an Ancient, a hero power, Equipment) keeps its own look, and so does a card with its own Shop effect.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-20, on the six locked concepts (Spell: one, Spell: all, Shop: one, Shop: all, Fight: one, Fight: all)', quote: 'Okay, I want to build all of those into the game now.' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, asked whether Contract Butcher should have the mist or keep its own burst', quote: 'Switch Butcher' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about the old burst Market Tormentor still played on itself', quote: 'yes market tormentor should get the new single target effect' },
-      { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-12-23, with a screenshot of Rune of the Merchant's Chorus", quote: 'this isnt triggering the new shop buff animations mike built, fix that' },
+      { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir, captureRuneStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
     ],
     contentIds: ['dm_butcher', 'dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],
     currentBehaviour:

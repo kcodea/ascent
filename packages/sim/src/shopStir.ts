@@ -1,7 +1,7 @@
 /**
- * WHO BUFFED A SHOP MINION (R-SHOP-STIR-01). `captureShopStir` wraps one minion trigger or one spell cast, measures what
+ * WHO BUFFED A SHOP MINION (R-SHOP-STIR-01). `captureShopStir` wraps one minion trigger, one spell cast or one rune payout, measures what
  * it gave the Shop's offers, and pushes one record on `RunState.shopStirFx`, so the Shop can show the buff leaving the
- * minion (or the pointer) that gave it and landing on the minions that got it.
+ * minion (or the pointer, or the rune's badge) that gave it and landing on the minions that got it.
  *
  * READ-ONLY by construction, like `recordSotBeat`: it snapshots and diffs, never draws from the RNG, and nothing in the
  * sim reads the records back.
@@ -29,6 +29,12 @@ function shopWide(s: RunState): { a: number; h: number } {
 }
 
 export type ShopStirSource = Omit<ShopStirFx, 'hits' | 'all'>;
+
+/** A RUNE that buffs the Shop's minions itself (Merchant's Chorus, Showcase, Collections): the mist leaves its badge
+ *  (owner 2026-12-23). A spell or a minion inside it still owns what it gave. */
+export function captureRuneStir(s: RunState, runeId: string, run: () => void): void {
+  captureShopStir(s, { kind: 'rune', cardId: runeId, runeId }, run);
+}
 
 /** Run one source and record what it gave the Shop. What a deeper capture already recorded stays that source's. */
 export function captureShopStir(s: RunState, source: ShopStirSource, run: () => void): void {

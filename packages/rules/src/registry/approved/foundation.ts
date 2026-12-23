@@ -22860,6 +22860,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-MOBILE-PLAYING-01',
+    title: 'Dragging a card never swipes a phone player out of the game',
+    statement: 'Everywhere in the phone app, a swipe up from the bottom edge goes to the game and only a second swipe leaves the app, where the phone allows that. While a game is on screen, the screen does not dim or lock; in every menu, hero select included, it does as usual.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19 (the iPhone app)', quote: 'when I swipe cards from the bottom, the iPhone treats it like I\'m swiping out of the app. Is there a way to make that feature not work that way while in game? I\'m okay with it if it\'s in the main menu or any other menu screens' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, asked whether to build the two-swipe exit and keep-awake', quote: 'Build it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, replacing "only while in game"', quote: 'can we make it two swipe ups no matter where you are in the app? not just in game?' },
+      { kind: 'code', ref: 'apps/mobile/ios/App/App/CapacitorView.swift; apps/mobile/android/app/src/main/java/com/kcodea/ascent/GameScreenPlugin.java; packages/ui/src/mobileShell.ts (setShellPlaying); packages/ui/src/Game.tsx' },
+    ],
+    currentBehaviour: 'Built 2026-12-19 (feat/phone-swipe-guard), app runtime 2. PARTIAL: compiled in CI, not yet felt on an iPhone. Android keeps the screen on but has no way to hold back the swipe home.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
     id: 'R-INTRO-FILM-01',
     title: 'The intro film plays once on the way into the menu, and never holds a player up',
     statement:
@@ -23413,5 +23428,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-23. Before, all of these switched to their fight look the moment the turn committed, in plain view.',
     example: 'You freeze the Shop and end the turn. The ice stays on the cards while the gate falls over them.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHeldForCover.test.tsx'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-MOBILE-CRASH-NOTES-01',
+    title: 'A crash report from the iPhone app says what the phone was doing',
+    statement:
+      'When the game closes by itself in the iPhone app, its crash report also carries what the app noted around it: whether iOS '
+      + 'closed only the game or the whole app, low-memory warnings, how hot the phone was, and the free memory of the phone before '
+      + 'and after. The notes are taken only while the app is in use, name no player and no other app, and never hold a report up: '
+      + 'without them the report goes as before. A crash with no memory warning is not proof that memory was fine.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'my game on mobile crashed last night. can you find it and look through the metrics to figure out why?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: build the crash recorder and add it to the two-swipe exit pull request?)', quote: 'Build it' },
+      { kind: 'code', ref: 'apps/mobile/ios/App/App/CrashNotes.swift; CapacitorView.swift (crashNotes); packages/ui/src/mobileShell.ts (readShellCrashNotes); packages/ui/src/crashReport.ts (whatClosed, payload.shell)' },
+    ],
+    currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. PARTIAL: iPhone only, and not yet seen on a real crash. Android sends the report without notes.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/crashReportIos.test.ts', 'packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
 ];

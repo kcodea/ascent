@@ -32,6 +32,38 @@ afterEach(() => {
 
 const ok = (rows: CrashReportRow[]): CrashInsert => (row) => { rows.push(row); return Promise.resolve({ error: null }); };
 
+describe('the iPhone app\'s notes on a crash report (R-MOBILE-CRASH-NOTES-01)', () => {
+  const g = globalThis as { Capacitor?: unknown };
+  afterEach(() => { delete g.Capacitor; });
+  const run = (launchedAt: number) => ({ launchedAt, events: [], recent: [[5, 900, 3000, 700, 0]], minutes: [] });
+  const send = async (crashNotes: unknown): Promise<CrashReportRow[]> => {
+    localStorage.setItem(LOG_KEY, JSON.stringify({ ...leftover, cur: { ...leftover.cur!, at: 5000 } }));
+    vi.useFakeTimers();
+    g.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { GameScreen: { crashNotes } } };
+    const { report } = await load();
+    const rows: CrashReportRow[] = [];
+    report.scheduleCrashReportUpload(() => ok(rows));
+    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 3000);
+    return rows;
+  };
+
+  it('says only the page closed when the app is still the same run, with the numbers', async () => {
+    const [row] = await send(() => Promise.resolve({ notes: JSON.stringify({ current: run(4000) }) }));
+    expect(row!.payload.shell).toEqual({ closed: 'page', current: run(4000) });
+  });
+
+  it('says the whole app closed when it was launched again since', async () => {
+    const [row] = await send(() => Promise.resolve({ notes: JSON.stringify({ current: run(9000), previous: run(4000) }) }));
+    expect(row!.payload.shell).toMatchObject({ closed: 'app', previous: run(4000) });
+  });
+
+  it('an app that never answers does not hold the report up', async () => {
+    const rows = await send(() => new Promise(() => {}));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.payload).not.toHaveProperty('shell');
+  });
+});
+
 describe('crash reports on iOS Safari', () => {
   it('without requestIdleCallback (Safari) the delay timer sends it, on time', async () => {
     localStorage.setItem(LOG_KEY, JSON.stringify(leftover));

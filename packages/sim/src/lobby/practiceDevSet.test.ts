@@ -19,6 +19,8 @@ import { lobbySeatRecordings, restoreLobbySeatRecordings } from './savedSeats';
  * into the module-global pool, so it lives in its own file.
  */
 
+// One live location (Season 0's Cascades). With several, Practice's row is a player's too: season1Places.test.ts.
+for (const d of Object.values(SETS)) d.enabled = d.id === 'set5';
 const LIVE: SetId = activeSet().id;
 /** A location that is not the live one (the dev pick under test). */
 const DEV: SetId = practiceSetOptions().find((o) => !o.live)!.id;

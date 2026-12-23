@@ -15,6 +15,9 @@ import { CARD_INDEX, RUNE_INDEX } from '@game/content';
 import { makeCollector } from '@game/core';
 import { createRun, reduce, withActiveCollector, type BoardCard, type RunState } from './index';
 import { advanceRuneThresholds, applyEndOfTurn, projectEndOfTurnSteps } from './recruit';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 const card = (uid: string, cardId: string, over: Partial<BoardCard> = {}): BoardCard =>
   ({ uid, cardId, tribe: CARD_INDEX[cardId]?.tribe ?? 'neutral', attack: 2, health: 2, keywords: [], golden: false, ...over });

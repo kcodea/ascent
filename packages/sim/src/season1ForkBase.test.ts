@@ -7,6 +7,9 @@ import { combatSide, forkBaseId, isCardOrFork, makeRng, simulate, SEASON1_FORK_P
 import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { applyGoldSpent, HIGH_KING_EVERY } from './recruit';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 describe('the one helper', () => {
   it('maps a fork to its base and leaves every other id alone', () => {

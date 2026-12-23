@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { activeSet, poolFor } from '@game/content';
+import { poolFor } from '@game/content';
 import { CONFIG, createRun, poolOf } from './index';
+import { liveSetFor } from './runTribes';
 
 /**
  * `createRun`'s optional `setId` override — what lets the DEV Scene Builder play an unreleased set.
@@ -14,10 +15,10 @@ import { CONFIG, createRun, poolOf } from './index';
 const line = CONFIG.defaultLine;
 
 describe('createRun set override', () => {
-  it('defaults to the live set, and passing it explicitly changes nothing', () => {
+  it('defaults to the live set its seed rolls, and passing it explicitly changes nothing', () => {
     const implicit = createRun(12345, 'warden');
-    const explicit = createRun(12345, 'warden', 'ascent', line, activeSet().id);
-    expect(implicit.setId).toBe(activeSet().id);
+    const explicit = createRun(12345, 'warden', 'ascent', line, liveSetFor(12345));
+    expect(implicit.setId).toBe(liveSetFor(12345));
     // Seed integrity: the same seed must still roll the same opening shop. If this ever fails, the parameter
     // has perturbed live runs — which is the one thing it must never do.
     expect(implicit.shop.map((c) => c.cardId)).toEqual(explicit.shop.map((c) => c.cardId));

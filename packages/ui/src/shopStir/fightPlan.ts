@@ -3,7 +3,7 @@
  * wherever it stands. Pure.
  */
 import type { CombatEvent } from '@game/core';
-import { shopNoteOf } from './shopNote';
+import { runeShopNoteOf, shopNoteOf } from './shopNote';
 import { POP_SWING, repeatGap } from './stirTiming';
 
 export interface PopFire { /** ms at 1x after the first. */ at: number; attack: number; health: number }
@@ -13,8 +13,8 @@ export interface PopPlan { uid: string; one: boolean; fires: PopFire[] }
 export function popsIn(events: readonly CombatEvent[], start: number, end: number, mine: (uid: string) => boolean): PopPlan[] {
   const out: PopPlan[] = [];
   for (let i = start; i < end; i++) {
-    const n = shopNoteOf(events[i]);
-    if (!n || !mine(n.uid)) continue;
+    const rune = runeShopNoteOf(events[i]), n = rune ?? shopNoteOf(events[i]);
+    if (!n || (!rune && !mine(n.uid))) continue;
     let p = out.find((q) => q.uid === n.uid && q.one === n.one);
     if (!p) out.push(p = { uid: n.uid, one: n.one, fires: [] });
     p.fires.push({ at: 0, attack: n.attack, health: n.health });

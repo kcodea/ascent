@@ -67,7 +67,7 @@ describe('the call sites', () => {
   it('the Shop launches the bound beam from the played minion and claims its buff tendril', () => {
     const recruit = read('../../Recruit.tsx');
     expect(recruit).toContain("if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs() })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }");
-    expect(recruit).toContain("if (prevW!.get(c.uid) === false && c.keywords.includes('W') && !claimedW.has(c.uid)) gains.push('W');");
+    expect(recruit).toContain("if (prevW!.get(c.uid) === false && has(c, 'W') && !claimedW.has(c.uid)) gains.push('W');");
     expect(recruit).toContain("keyword === 'R' || keyword === 'V' || keyword === 'DS' || keyword === 'W'");
   });
   it('the card hides a held Flurry, and the hold releases', () => {

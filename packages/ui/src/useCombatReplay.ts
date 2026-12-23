@@ -40,8 +40,8 @@ import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
 import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
-import { buffsAnImp, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
-import { clearGrins, grin, grinAlone } from './impGrin/grinFx';
+import { buffsAnImp, impRuneOf, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
+import { badgeGiver, clearGrins, grin, grinAlone } from './impGrin/grinFx';
 import { GRIN, grinStep } from './impGrin/grinDraw';
 import { clearBreaths } from './dragonBreath/breathFx';
 import { BREATH } from './dragonBreath/breathDraw';
@@ -66,6 +66,7 @@ import { clearHorns, soundHorn } from './captainHorn/hornFx';
 import { clearStorms, stormRow } from './rachelHorns/hornsFx';
 import { clearPops, playPop } from './shopStir/fightFx';
 import { CARD_FRAME, popHoldMs, popsIn } from './shopStir/fightPlan';
+import { popRuneOf } from './shopStir/shopNote';
 import { POP, POP_HOME_MS, POP_SWING } from './shopStir/stirTiming';
 import { clearTribeBuffs, tribeReach, type TribeEnd } from './tribeBuff/tribeFx';
 import type { TribeLook } from './tribeBuff/tribeTiming';
@@ -76,6 +77,9 @@ import { forgetOwed, owe, WALL } from './spinWhip/whipOwed';
 import { isWhipGiver, tagWhipBeats, WHIP_CLOCK, whipBeatOf } from './spinWhip/whipTiming';
 import { LEAP_AFTER_ARRIVAL_MS, payoutFrom, payoutHoldMs, payoutLast, payoutsIn, payoutsOf, stepsAt } from './overflow/overflowPlan';
 import { warmBodies } from './overflow/bodyCards';
+import { isRuneGiver, runeOfGiver } from './overflow/overflowKind';
+import { overflowOf } from './choreo/overflowBodies';
+import { runeFlagEl } from './fx/keywordOrigin';
 import { stormHitAt } from './rachelHorns/hornsTiming';
 import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import { echoAgainAheadOf, echoAgainOf, fallenAt, lastEchoAgainOf, nextEchoAgain } from './choreo/channels/echoAgain';
@@ -3086,7 +3090,8 @@ export function useCombatReplay(
     const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
     let last = 0;
     for (const cast of rakeCasts(events, beat.start, beat.end, cardIds)) {
-      const got = playRedRake({ source: { unit: end(cast.source) }, targets: cast.targets.map((t) => end(t.uid)), speed });
+      const badge = cast.rune ? runeFlagEl(cast.rune.flag, cast.rune.side) : null, b = badge?.getBoundingClientRect(); // a rune's leaves its badge (R-RUNE-RED-RAKE-01)
+      const got = playRedRake({ source: b && b.width > 0 ? { point: { x: b.left + b.width / 2, y: b.top + b.height / 2 }, badge } : { unit: end(cast.source) }, targets: cast.targets.map((t) => end(t.uid)), speed });
       got?.hits.forEach((ms, i) => { at.set(cast.targets[i]!.uid, ms / speed); last = Math.max(last, ms); });
     }
     rakeRef.current = { key, start: beat.start, at, until: at.size ? performance.now() + (last + RAKE_READ_MS) / speed : 0 };
@@ -3201,11 +3206,13 @@ export function useCombatReplay(
       if (!play) {
         const source = p.bodies[0]?.source, el = source ? findEl(source) : null, was = source ? lastRectRef.current.get(source) : undefined;
         // Squatimus gives to everyone still standing; without him, whoever is.
+        const rune = p.payers.find((x) => isRuneGiver(x.uid)); // …and a rune gives from its badge (R-RUNE-OVERFLOW-FX-01)
         const all = p.payers.some((x) => x.kind === 'all'), paid = new Set(p.buffs.map((b) => b.target).concat(p.payers.map((x) => x.uid)));
         const row = (p.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
         play = { born: now, plan: playWraiths({
           payers: p.payers, gifts: p.buffs.map((b) => ({ body: b.body, giver: b.giver, to: b.target })), bodies: p.bodies, enemy: p.side === 'enemy', speed, from: was?.cx ?? (el ? layoutRectOf(el).cx : null),
           row: row.filter((u) => paid.has(u.uid) || (!all && u.health > 0 && !u.ghost && !u.ghostLeaving)).map((u) => ({ uid: u.uid, el: findEl(u.uid) })),
+          ...(rune ? { badge: { uid: rune.uid, el: runeFlagEl(runeOfGiver(rune.uid), p.side) } } : {}),
         }) };
         payoutPlaysRef.current.set(p.echo, play);
         consequenceLedgerRef.current.note(now, (play.plan.last + STEP_ROLL_MS) / speed);
@@ -4217,7 +4224,7 @@ export function useCombatReplay(
       const rbCamera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
-        if (!e || e.type !== 'buff' || !isRuneBuffSource(e.source)) continue;
+        if (!e || e.type !== 'buff' || !isRuneBuffSource(e.source) || overflowOf(e)?.rune) continue; // its Overflow wave is what shows it
         const a = anchorOf(e.target);
         if (!a) continue;
         playDef('rune-buff-unit', { target: { x: a.cx, y: a.cy }, camera: rbCamera }, { uids: { target: e.target } });
@@ -4239,7 +4246,8 @@ export function useCombatReplay(
       // A card's size off the whole board, so a giver caught mid-swing does not size its own pop-up.
       const widths = [...swept.keys()].map((uid) => rects.get(uid)!.w).sort((x, y) => x - y);
       for (const p of pops) {
-        const at = anchorOf(p.uid);
+        const rune = popRuneOf(p.uid), badge = rune === null ? null : runeFlagEl(rune, 'player')?.getBoundingClientRect();
+        const at = rune === null ? anchorOf(p.uid) : badge && badge.width > 0 ? { cx: badge.left + badge.width / 2, cy: badge.top + badge.height / 2, w: 0 } : null;
         if (!at) continue;
         let fell = false;
         for (let i = beat.start; i < beat.end && !fell; i++) { const e = events[i]; fell = e?.type === 'death' && e.target === p.uid; }
@@ -4268,7 +4276,9 @@ export function useCombatReplay(
     for (const e of lonelyImpAuras(events, beat.start, beat.end, cardIds)) {
       const giver = (e.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy)?.find((u) => cardIds.get(u.uid) === e.srcCard);
       const was = giver && lastRectRef.current.get(giver.uid), now = giver && findEl(giver.uid)?.getBoundingClientRect();
-      const at = now ?? (was && { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h });
+      // …or beside the badge of the rune that gave it, on either side (R-RUNE-IMP-GRIN-01).
+      const rune = giver ? null : impRuneOf(events, e), body = rune ? [...lastRectRef.current.values()][0] : undefined;
+      const at = now ?? (was ? { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h } : body ? badgeGiver(runeFlagEl(rune!, e.side), body.w, body.h) : null);
       // The Imp that fades in shows an Imp's numbers before and after. Yours are known here: the run's Imp buff already
       // holds this fight's whole gain, so take that off and add back what has landed so far. A foe's total is not in the
       // log, so its Imp shows no numbers rather than wrong ones.

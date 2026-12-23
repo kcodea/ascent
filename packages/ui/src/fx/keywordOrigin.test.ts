@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { replayBeats, replayOrder } from '../choreo/replayOrder';
 import { classifyKeywordOrigin } from './keywordOrigin';
 import { isBeamKeyword, KEYWORD_BEAMS, KEYWORD_BEAM_GAP_MS, pointRect } from './keywordBeam';
 import { combatAnchorsFromRects } from './combatAnchors';
-import { RUNE_BEAM_AFTER_RETURN_MS, bankedKeywordGrantsIn, runeKeywordGrantsIn, type RuneCarry, type WaitingGrant } from './runeKeywordBeams';
+import { RUNE_BEAM_AFTER_RETURN_MS, bankedKeywordGrantsIn, isHeroFire, runeKeywordGrantsIn, type RuneCarry, type WaitingGrant } from './runeKeywordBeams';
 import { getDef } from './fxDefs';
+import { ROSSLER_CHARMING_FLAG } from '@game/sim';
 
 /**
  * WHERE A GIVEN KEYWORD'S BEAM STARTS when no minion gave it (R-FX-KEYWORD-ORIGIN-01, owner 2026-11-13): a targeted
@@ -23,6 +24,12 @@ describe('which origin an action implies', () => {
   it('a hero power leaves its own slot (Lord of the Risen), whichever slot fired', () => {
     expect(classifyKeywordOrigin('heroPower', false, true)).toEqual({ kind: 'heroPower', slot: 0 });
     expect(classifyKeywordOrigin('heroPower', false, true, 1)).toEqual({ kind: 'heroPower', slot: 1 });
+  });
+  it('an Equipment leaves its slot (R-RUNE-KEYWORD-GIVEN-01); the store does not ask for one with its own effect', () => {
+    expect(classifyKeywordOrigin('equipment', false, true)).toEqual({ kind: 'equipment' });
+    expect(classifyKeywordOrigin('activateEquipment', false, true)).toBeNull();
+    expect(EQUIPMENT_INDEX.s6_poop!.useFxId).toBeUndefined();
+    expect(EQUIPMENT_INDEX.s6_deathfibrillator!.useFxId, 'its bolt already leaves the slot').toBe('deathfibrillator');
   });
   it('a minion play, a buy or a sell borrows no origin', () => {
     expect(classifyKeywordOrigin('play', false, true)).toBeNull();
@@ -58,9 +65,9 @@ describe('a rune giving a keyword in combat, on REAL simulated fights walked as 
   const bm = (cardId: string, attack: number, health: number, extra: Partial<BoardMinion> = {}): BoardMinion =>
     ({ cardId, attack, health, keywords: [...(CARD_INDEX[cardId]?.keywords ?? [])], ...extra });
   /** Every beat's launches, in order: [beat kind, grants]. */
-  function launches(flag: string, player: BoardMinion[]): Array<{ kind: string; grants: Array<{ kw: string; target: string; flag: string; side: string }> }> {
+  function launches(flag: string, player: BoardMinion[], mods: object = {}): Array<{ kind: string; grants: Array<{ kw: string; target: string; flag: string; side: string }> }> {
     const { events: raw } = simulate(player, [bm('trainingdummy', 5, 60)], makeRng(7), CARD_INDEX,
-      combatSide({ tier: 4, questMods: { [flag]: true } } as never), combatSide({ tier: 4 }));
+      combatSide({ tier: 4, questMods: { [flag]: true, ...mods } } as never), combatSide({ tier: 4 }));
     const events = replayOrder(raw);
     let carry: RuneCarry | null = null;
     let waiting: WaitingGrant[] = [];
@@ -138,6 +145,26 @@ describe('a rune giving a keyword in combat, on REAL simulated fights walked as 
     expect(foeGot[0]!.target).not.toBe('m0'); // a foe body, not the player's
   });
 
+  it('Bastion: a Ward, or the Resilient upgrade, leaves the rune (R-RUNE-KEYWORD-GIVEN-01)', () => {
+    const got = launches('runeBastion', [bm('trainingdummy', 1, 60, { keywords: ['DS'] }), bm('trainingdummy', 1, 60, { keywords: [] })], { season1Runes: { runeBastion: true } }).flatMap((g) => g.grants);
+    expect(got.map((g) => [g.kw, g.target, g.flag])).toEqual([['RW', 'm0', 'runeBastion'], ['DS', 'm1', 'runeBastion']]);
+  });
+  it('the Undertow: each Ward leaves the rune as its body lands, and a later Rise of that body sends none', () => {
+    const got = launches('runeUndertow', [bm('wolvesden', 2, 1), bm('wolvesden', 2, 1)]);
+    expect(got.length).toBeGreaterThan(0);
+    expect(got.every((g) => g.kind === 'summon' && g.grants.every((x) => x.kw === 'DS' && x.flag === 'runeUndertow'))).toBe(true);
+    const targets = got.flatMap((g) => g.grants.map((x) => x.target));
+    expect(new Set(targets).size).toBe(targets.length);
+    expect(targets.length).toBeLessThanOrEqual(4);
+  });
+  it('an Ancient or a hero power: the grant of its own step leaves the hero power, and nothing after it does', () => {
+    const got = launches('ancientSocWardFlurry', [bm('trainingdummy', 1, 60, { keywords: [] }), bm('trainingdummy', 1, 60, { keywords: [] })], { ancientSocWardFlurry: { count: 2 } }).flatMap((g) => g.grants);
+    expect(got.map((g) => [g.kw, g.target])).toEqual([['W', 'm0'], ['DS', 'm0'], ['W', 'm1'], ['DS', 'm1']]);
+    expect(got.every((g) => isHeroFire(g.flag))).toBe(true);
+    const charm = launches('rosslerCharming', [bm('trainingdummy', 1, 60, { keywords: [] })], { rosslerCharming: { perCombat: 2, flag: ROSSLER_CHARMING_FLAG, label: 'Charming' } }).flatMap((g) => g.grants);
+    expect(charm.map((g) => [g.kw, g.target, g.flag])).toEqual([['DS', 'm0', ROSSLER_CHARMING_FLAG], ['DS', 'm0', ROSSLER_CHARMING_FLAG]]);
+    expect(isHeroFire('runeVanguard')).toBe(false);
+  });
   it('a grant a minion made is never credited to a rune: the Echo of Mumi with no rune held launches nothing here', () => {
     expect(launches('runeNotARealFlag', [bm('mumi', 2, 1, { keywords: ['T'] }), bm('mumi', 1, 60)])).toEqual([]);
   });
@@ -146,7 +173,7 @@ describe('a rune giving a keyword in combat, on REAL simulated fights walked as 
 describe('the call sites', () => {
   const read = (p: string): string => readFileSync(new URL(p, import.meta.url), 'utf8');
   it('the store notes every action before it resolves', () => {
-    expect(read('../store.ts')).toContain('noteShopActionOrigin(a.type, spell, targeted, a.slot ?? 0);');
+    expect(read('../store.ts')).toContain("noteShopActionOrigin(equip && !equip.useFxId ? 'equipment' : a.type, spell, targeted, a.slot ?? 0);");
   });
   it('the Shop: Rise and Execute mid-turn, Ward with its own effect on landing, and a rune or hero End of Turn beat', () => {
     const recruit = read('../Recruit.tsx');

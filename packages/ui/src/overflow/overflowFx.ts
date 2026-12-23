@@ -24,7 +24,7 @@ import { stageScale } from '../stage';
 import { bodyPicture } from './bodyCards';
 import { GRAVE_TEAL } from './overflowFuel';
 import { OVERFLOW, waveAt } from './overflowTiming';
-import type { Payer } from './overflowKind';
+import { isRuneGiver, type Payer } from './overflowKind';
 import { graveMix } from './overflowMix';
 import { PITCH } from './overflowPlan';
 import { type Gift, type Settled, settle } from './payoff';
@@ -47,6 +47,7 @@ export interface WraithOpts {
   /** The Overflow cards that pay, in the order they do. */ payers: readonly Payer[]; /** Everything they give, in order. */ gifts: readonly Gift[];
   /** The bodies with no room, in order. */ bodies: readonly NoRoomBody[];
   /** Everyone standing on that side, left to right. */ row: readonly RowCard[];
+  /** The badge of the rune that is one of `payers` (R-RUNE-OVERFLOW-FX-01); no `el`: it is not on screen. */ badge?: RowCard;
   enemy: boolean; /** Where the bodies come from (screen px along the row); the middle of the row when nothing on the board made them. */ from?: number | null;
   speed?: number; /** Start this long (ms at 1x) from now. */ delayMs?: number; shop?: boolean;
 }
@@ -123,6 +124,14 @@ function layOut(row: readonly RowCard[]): Laid | null {
   if (xs.some((x) => !Number.isFinite(x))) return null;
   return { scale, y: y / scale, xs: xs.map((x) => x / scale), cards: spots.map((p) => p?.el ?? null), moving };
 }
+/** A RUNE'S PLACE (R-RUNE-OVERFLOW-FX-01): one place past the end of the row nearest its badge, where its waves start. The magic goes to
+ *  the badge itself and its light is drawn there, at its size. Read once, with the row. */
+function seatBadge(laid: Laid, el: Element | null): Home {
+  const r = el?.getBoundingClientRect(), left = laid.xs[0]!, right = laid.xs[laid.xs.length - 1]!, seen = !!r && r.width > 0;
+  const bx = seen ? (r.left + r.width / 2) / laid.scale : -Infinity, x = bx > (left + right) / 2 ? right + PITCH : left - PITCH, off = atHome();
+  if (seen) { off.dx = bx - x; off.dy = (r.top + r.height / 2) / laid.scale - laid.y; off.s = r.width / laid.scale / CARD_W; }
+  return { x, y: laid.y, off };
+}
 /** How far over their row the bodies hang: half way to the other row, so neither is covered. */
 function hangOf(scale: number): number {
   const [a, b] = ['tavern', 'warband'].map((z) => document.querySelector(`.zone[data-zone="${z}"] .row`)?.getBoundingClientRect());
@@ -130,24 +139,24 @@ function hangOf(scale: number): number {
   return Math.min(HANG, Math.max(90, (gap * HANG) / ROWS));
 }
 
-function open(o: WraithOpts, laid: Laid, settled: Settled, idx: ReadonlyMap<string, number>, speed: number, delay: number): Play {
-  const stage = pool.pop() ?? new WraithStage(), { xs, y, scale } = laid, inw = o.enemy ? 1 : -1;
-  const left = xs[0]!, right = xs[xs.length - 1]!, from = o.from !== undefined && o.from !== null && Number.isFinite(o.from) ? o.from / scale : (left + right) / 2;
+function open(o: WraithOpts, laid: Laid, seat: Home | null, settled: Settled, idx: ReadonlyMap<string, number>, speed: number, delay: number): Play {
+  const stage = pool.pop() ?? new WraithStage(), { y, scale } = laid, row = laid.xs, xs = seat ? [...row, seat.x] : row, inw = o.enemy ? 1 : -1;
+  const left = row[0]!, right = row[row.length - 1]!, from = o.from !== undefined && o.from !== null && Number.isFinite(o.from) ? o.from / scale : (left + right) / 2;
   const { slams } = settled, at = (uid: string): number => idx.get(uid)!, hang = hangOf(scale), uids = o.row.map((c) => c.uid);
-  const homes = xs.map((x): Home => ({ x, y, off: atHome() })), follow = laid.cards.map((el) => CardFollow.of(el));
-  const payoff: Payoff = { row: xs, y, cards: homes, givers: settled.squats.map(at), slams, rings: (s, j) => settled.waveRings(s, uids[j]!) };
+  const homes = xs.map((x, j): Home => (seat && j === row.length ? seat : { x, y, off: atHome() })), follow = laid.cards.map((el) => CardFollow.of(el));
+  const payoff: Payoff = { row: xs, badge: seat !== null, y, cards: homes, givers: settled.squats.map(at), slams, rings: (s, j) => settled.waveRings(s, uids[j]!) };
   const picks: PickScene = {
     y, shared: settled.shared, own: settled.own.map((a) => ({ ...a, x: xs[at(a.uid)]!, b: homes[at(a.uid)]! })),
     picks: settled.picks.filter((p) => idx.has(p.to)).map((p) => ({ ...p, x: xs[at(p.to)]!, a: homes[at(p.giver)]!, b: homes[at(p.to)]!, arc: arcOver(xs[at(p.giver)]!, xs[at(p.to)]!, y, inw, hang / HANG) })),
   };
-  const risers = settled.payers.map((p): Riser => ({ j: at(p.uid), pays: paysOf(settled, p), land: settled.arrive.get(p.uid)!, up: p.kind === 'all' ? REAR : RISE, self: p.kind === 'self', done: false }));
+  const risers = settled.payers.map((p): Riser => ({ j: at(p.uid), pays: paysOf(settled, p), land: settled.arrive.get(p.uid)!, up: isRuneGiver(p.uid) ? 0 : p.kind === 'all' ? REAR : RISE, self: p.kind === 'self', done: false }));
   const opening = buildOpening({ bodies: o.bodies.length, from, left, right, y, inw, hang, into: risers.map((r) => xs[r.j]!) });
   opening.cards = risers.map((r) => homes[r.j]!);
   stage.fire.mount(scale);
   const until = Math.max(payoffEnd(payoff), pickEnd(picks)), rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
   let done = false;
   const hits = [
-    ...slams.flatMap((s) => xs.map((x, j) => ({ at: waveAt(s, x - xs[payoff.givers[s.giver]!]!), j }))),
+    ...slams.flatMap((s) => row.map((x, j) => ({ at: waveAt(s, x - xs[payoff.givers[s.giver]!]!), j }))),
     ...picks.picks.map((p) => ({ at: p.hit, j: at(p.to) })), ...settled.own.filter((a) => a.kind === 'self').map((a) => ({ at: a.at, j: at(a.uid) })),
   ].sort((a, b) => a.at - b.at);
   const play: Play = {
@@ -189,7 +198,7 @@ function frame(play: Play, ghosts: readonly CutCard[], shown: boolean[]): void {
   for (const r of play.risers) { // the shadow that slides away as it goes up
     const u = riserPose(r, t).lift;
     buf.on(play.homes[r.j]!);
-    if (u > 0.01) buf.q(K.DARK, payoff.row[r.j]! + 46 * u, payoff.y + 62 * u, RX * 1.9, RY * 1.85, 0, 0, 0.85 * Math.min(1, u * 1.6), 0);
+    if (u > 0.01 && r.up > 0) buf.q(K.DARK, payoff.row[r.j]! + 46 * u, payoff.y + 62 * u, RX * 1.9, RY * 1.85, 0, 0, 0.85 * Math.min(1, u * 1.6), 0);
   }
   buf.free();
   play.bodies.forEach((b, i) => {
@@ -258,14 +267,16 @@ export function playWraiths(o: WraithOpts): WraithPlan {
   const speed = o.speed !== undefined && o.speed > 0 && Number.isFinite(o.speed) ? o.speed : 1, delay = Math.max(0, o.delayMs ?? 0);
   const s = settle(o.bodies.length, o.payers, o.gifts), idx = new Map(o.row.map((c, i) => [c.uid, i]));
   const laid = typeof document === 'undefined' || o.bodies.length === 0 || o.payers.length === 0 ? null : layOut(o.row);
-  const x = (uid: string): number | null => { const i = idx.get(uid); return i === undefined ? null : laid ? laid.xs[i]! : i * PITCH; };
+  const seat = laid && o.badge ? seatBadge(laid, o.badge.el) : null;
+  if (o.badge) idx.set(o.badge.uid, o.row.length);
+  const x = (uid: string): number | null => { if (uid === o.badge?.uid) return seat ? seat.x : -PITCH; const i = idx.get(uid); return i === undefined ? null : laid ? laid.xs[i]! : i * PITCH; };
   const at = (body: number, giver: string, uid: string): number => {
     // The wave that carries it may be another Squatimus's (more than two of them share two slams).
     const by = s.squats.includes(giver) ? s.squats[Math.min(s.squats.indexOf(giver), OVERFLOW.cap - 1)]! : giver, a = x(by), b = x(uid);
     return delay + s.at(body, giver, a === null || b === null ? 0 : b - a);
   };
   const last = Math.max(delay + OVERFLOW.slam, ...o.gifts.map((g) => at(g.body, g.giver, g.to)));
-  if (laid && pixiFx.renderer !== null && speed <= MAX_SPEED && o.payers.every((p) => idx.has(p.uid))) open(o, laid, s, idx, speed, delay);
+  if (laid && pixiFx.renderer !== null && speed <= MAX_SPEED && o.payers.every((p) => idx.has(p.uid))) open(o, laid, seat, s, idx, speed, delay);
   return { at, last };
 }
 

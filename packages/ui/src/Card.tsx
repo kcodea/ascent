@@ -1,4 +1,4 @@
-import { isWardHeld, subscribeWardHolds } from './fx/wardHold';
+import { isResilientHeld, isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
 import { GoldPlate } from './GoldPlate';
@@ -733,6 +733,7 @@ export const Card = memo(function Card({
   // — a `react` layer pops this element through `unitSelector`, so the card itself carries no cue state.
   // A Ward given by an "On Ward given" effect waits for that effect to arrive (fx/wardHold).
   const wardHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isWardHeld(uid) : false), () => false);
+  const orangeHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isResilientHeld(uid) : false), () => false); // R-RUNE-KEYWORD-GIVEN-01
   // …and an Execute given by an "On Execute given" effect waits the same way (fx/executeHold).
   const executeHeld = useSyncExternalStore(subscribeExecuteHolds, () => (uid ? isExecuteHeld(uid) : false), () => false);
   // …and a Rise given by an "On Rise given" effect (fx/riseHold).
@@ -1384,7 +1385,7 @@ export const Card = memo(function Card({
             sphere, not a smaller one inside the art (owner note).
             Geometry is pure CSS per frame type (oval / spell square / taunt heater), mirroring `.cframe-tint`
             so it tracks the frame at any card scale with no measuring — see styles.css "WARD GLASS". */}
-        {card.keywords.includes('DS') && !wardHeld && <WardGlass resilient={card.keywords.includes('RW')} />}
+        {card.keywords.includes('DS') && !wardHeld && <WardGlass resilient={card.keywords.includes('RW') && !orangeHeld} />}
         {/* Rise (R) — two souls circling the rim, the vapor they leave, a faint glow over the painting. */}
         {card.keywords.includes('R') && !riseHeld && <RiseAura />}
         {/* Flurry (W) — wind blades swirling the card: a CSS ring stack (styles.css `.flurrycard .flurry`).

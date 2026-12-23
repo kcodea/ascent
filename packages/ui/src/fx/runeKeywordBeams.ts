@@ -2,7 +2,8 @@ import type { CombatEvent } from '@game/core';
 import { badgeIdsForCombatFlag } from '@game/content';
 import type { Moment } from '../choreo/compile';
 import { KEYWORD_BEAM_GAP_MS, KEYWORD_BEAM_SOUND_MAX, launchKeywordBeam, type BeamKeyword } from './keywordBeam';
-import { foeRuneSlotPoint, runeSlotPoint } from './keywordOrigin';
+import { foeRuneSlotPoint, runeSlotPoint, sideHeroPowerPoint } from './keywordOrigin';
+import { isAncientProcFlag, ROSSLER_CHARMING_FLAG } from '@game/sim';
 import { bankedCastPlayerAnchor } from '../castPreview';
 import { bankedCastAnchor } from '../choreo/channels/bankedCast';
 import { canPlayDefs } from './playDef';
@@ -44,17 +45,32 @@ function grantOf(e: CombatEvent | undefined): { kw: BeamKeyword; target: string 
   if (e.type === 'keyword' && (e.keyword === 'R' || e.keyword === 'V') && !e.tint && (e.source === undefined || e.source === e.target)) return { kw: e.keyword, target: e.target };
   // Flurry counts only with NO source: a body that gives itself Flurry (a Start of Combat) names itself.
   if (e.type === 'keyword' && (e.keyword === 'W' || e.keyword === 'CR' || e.keyword === 'T') && e.source === undefined) return { kw: e.keyword, target: e.target };
+  // A Ward made RESILIENT names no giver, or the body itself (Bastion).
+  if (e.type === 'keyword' && e.keyword === 'RW' && (e.source === undefined || e.source === e.target)) return { kw: 'RW', target: e.target };
   if (e.type === 'shieldUp' && (e as { srcCard?: string }).srcCard === undefined) return { kw: 'DS', target: e.target };
   return null;
 }
 
-/** The rune fire (either side's) sharing `step`, within the window around `at` and inside [lo, hi). */
+/** AN ANCIENT or a hero power gave it (Gorun x Genesis, Midas x War, Rossler's Charming): it leaves the hero power button, on either side
+ *  (R-RUNE-KEYWORD-GIVEN-01). These flags mark many kinds of fire, so only a grant in the very same step is theirs. */
+export const isHeroFire = (flag: string): boolean => flag === ROSSLER_CHARMING_FLAG || isAncientProcFlag(flag);
+
+/** The rune fire (either side's) sharing `step`, within the window around `at` and inside [lo, hi); with none, the hero's. */
 function fireWithStep(events: CombatEvent[], at: number, step: number | undefined, lo: number, hi: number): { flag: string; side: BeamSide } | null {
   if (step === undefined) return null;
+  let hero: { flag: string; side: BeamSide } | null = null;
   for (let i = Math.max(lo, at - STEP_WINDOW); i < Math.min(hi, at + STEP_WINDOW + 1); i++) {
     const e = events[i];
-    if (e?.type === 'questTrigger' && e.step === step) return { flag: e.flag, side: e.side };
+    if (e?.type !== 'questTrigger' || e.step !== step) continue;
+    if (!isHeroFire(e.flag)) return { flag: e.flag, side: e.side };
+    hero ??= { flag: e.flag, side: e.side };
   }
+  return hero;
+}
+
+/** The side of the last fire of `flag` before `at`. */
+function fireBefore(events: CombatEvent[], at: number, flag: string): BeamSide | null {
+  for (let i = at - 1; i >= Math.max(0, at - STEP_WINDOW); i--) { const e = events[i]; if (e?.type === 'questTrigger' && e.flag === flag) return e.side; }
   return null;
 }
 
@@ -83,9 +99,16 @@ export function runeKeywordGrantsIn(
   };
   let next: RuneCarry | null = null;
   let onlyGrants = true;
+  // A body that ARRIVES with a rune's Ward (Undertow): the Ward leaves the badge once the body is on the board.
+  for (let i = moment.start; i < moment.end; i++) {
+    const e = events[i];
+    if (e?.type === 'summon' && e.wardFrom) returned.push({ kw: 'DS', target: e.minion.uid, flag: e.wardFrom, side: e.side });
+    else if (e?.type === 'reborn' && e.wardFrom) { const fire = fireBefore(events, i, e.wardFrom); if (fire) returned.push({ kw: 'DS', target: e.target, flag: e.wardFrom, side: fire }); }
+  }
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
     if (e?.type === 'questTrigger') {
+      if (isHeroFire(e.flag)) continue;
       next = { flag: e.flag, side: e.side, end: moment.end };
       // (b) grants logged before this beat that share the fire's step.
       for (let j = Math.max(0, moment.start - STEP_WINDOW); j < moment.start; j++) {
@@ -102,7 +125,7 @@ export function runeKeywordGrantsIn(
     const fire = fireWithStep(events, i, e!.step, 0, moment.end)
       // ...or it directly continues the previous beat's fire.
       ?? (carry && carry.end === moment.start && fireWithStep(events, i, e!.step, moment.end, events.length) === null ? { flag: carry.flag, side: carry.side } : null);
-    if (fire) { grants.push({ ...g, ...fire }); next = { ...fire, end: moment.end }; }
+    if (fire) { grants.push({ ...g, ...fire }); if (!isHeroFire(fire.flag)) next = { ...fire, end: moment.end }; }
   }
   // A beat of nothing but continued grants keeps the carry alive for the one after it.
   if (!next && carry && carry.end === moment.start && onlyGrants && grants.length > 0) next = { flag: carry.flag, side: carry.side, end: moment.end };
@@ -172,7 +195,7 @@ export function startRuneKeywordBeams(moment: Moment, events: CombatEvent[], spe
   let k = 0;
   const ordered = [...out.returned.map((g) => ({ g, first: RUNE_BEAM_AFTER_RETURN_MS })), ...out.grants.map((g) => ({ g, first: 0 }))];
   for (const { g, first } of ordered) {
-    let at: { x: number; y: number } | null = null;
+    let at: { x: number; y: number } | null = isHeroFire(g.flag) ? sideHeroPowerPoint(g.side) : null;
     for (const id of badgeIdsForCombatFlag(g.flag)) { at = g.side === 'enemy' ? foeRuneSlotPoint(id) : runeSlotPoint(id); if (at) break; }
     if (!at) continue; // the flag belongs to something with no slot on screen (a quest): today's cue stands
     if (launchKeywordBeam(g.kw, at, g.target, { launchAt: first + k * KEYWORD_BEAM_GAP_MS, index: k, speed, sound: k < KEYWORD_BEAM_SOUND_MAX, register })) k++;

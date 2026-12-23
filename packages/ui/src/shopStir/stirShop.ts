@@ -38,16 +38,28 @@ export function stirsCover(records: readonly StirRecord[] | undefined, attack: n
   return (a > 0 || h > 0) && a >= attack && h >= health;
 }
 
-/** END OF TURN: what a minion's beat gives the Shop's minions, as one buff (null: nothing, or not a minion's). Its offers climb one
- *  after another, but the mist leaves once, at the first. */
-export function eotStirOf(beat: CompiledBeat, deliveries: readonly CompiledConsequenceDelivery[], minions: number): StirRecord | null {
-  if (beat.source.kind !== 'minion' || !beat.source.uid) return null;
+/** END OF TURN: what a minion's beat gives the Shop's minions, as one buff, and what a rune gives them inside any beat, one for each rune
+ *  (R-RUNE-SHOP-MIST-01). Empty: nothing, or from something else. The offers climb one after another, but the mist leaves once, at the first. */
+export function eotStirsOf(beat: CompiledBeat, deliveries: readonly CompiledConsequenceDelivery[], minions: number): StirRecord[] {
   const mine = deliveries.filter((d) => d.beatId === beat.id).map((d) => d.consequence.payload as ConsequenceEvent);
   const rubied = new Set(mine.flatMap((c) => (c.type === 'rubyPlayed' && c.target.uid ? [c.target.uid] : [])));
-  const hits = mine.flatMap((c) => (c.type === 'shopChanged' && c.change === 'buffed' && c.target.uid && !rubied.has(c.target.uid) ? [{ uid: c.target.uid, attack: c.attack ?? 0, health: c.health ?? 0 }] : []));
-  if (hits.length === 0) return null;
-  const wide = mine.some((c) => c.type === 'auraChanged' && c.aura === 'shopBuff'), rec: StirRecord = { kind: 'minion', sourceUid: beat.source.uid, cardId: beat.source.id, all: wide || (hits.length > 1 && hits.length >= minions), hits };
-  return wide && ownsShopBuffFx(rec.cardId) ? null : rec;
+  const wide = mine.some((c) => c.type === 'auraChanged' && c.aura === 'shopBuff'), hits: StirRecord['hits'] = [], byRune = new Map<string, StirRecord['hits']>();
+  for (const c of mine) {
+    if (c.type !== 'shopChanged' || c.change !== 'buffed' || !c.target.uid || rubied.has(c.target.uid)) continue;
+    const uid = c.target.uid;
+    let attack = c.attack ?? 0, health = c.health ?? 0;
+    for (const r of c.runes ?? []) {
+      const his = byRune.get(r.id) ?? [], had = his.find((h) => h.uid === uid);
+      if (had) { had.attack += r.attack; had.health += r.health; } else his.push({ uid, attack: r.attack, health: r.health });
+      byRune.set(r.id, his);
+      attack -= r.attack; health -= r.health;
+    }
+    if (!c.runes || attack > 0 || health > 0) hits.push({ uid, attack, health });
+  }
+  const all = (n: number): boolean => wide || (n > 1 && n >= minions);
+  const out: StirRecord[] = [...byRune].map(([id, his]) => ({ kind: 'rune', cardId: id, runeId: id, all: all(his.length) && his.length >= minions, hits: his }));
+  if (hits.length > 0 && beat.source.kind === 'minion' && beat.source.uid && !(wide && ownsShopBuffFx(beat.source.id))) out.unshift({ kind: 'minion', sourceUid: beat.source.uid, cardId: beat.source.id, all: all(hits.length), hits });
+  return out;
 }
 
 /** Withhold what these buffs give until each lands: a minion struck more than once starts up on the first and keeps climbing.

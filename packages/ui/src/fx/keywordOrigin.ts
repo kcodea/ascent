@@ -1,3 +1,4 @@
+import { badgeIdsForCombatFlag } from '@game/content';
 import { heroSlotRuneEl, runeNodeEl } from '../heroSlotRune';
 
 /**
@@ -5,6 +6,7 @@ import { heroSlotRuneEl, runeNodeEl } from '../heroSlotRune';
  *  - a TARGETED spell: the mouse pointer, where the spell was released;
  *  - an UNTARGETED spell: the hero portrait;
  *  - a HERO POWER (Lord of the Risen): the hero power slot;
+ *  - an EQUIPMENT with no effect of its own: the Equipment slot (R-RUNE-KEYWORD-GIVEN-01);
  *  - a RUNE: the rune's own slot.
  *
  * A mid-turn Shop action carries no presentation batch in production, so the Shop cannot ask "who gave this". The
@@ -15,6 +17,7 @@ export type ShopKeywordOrigin =
   | { kind: 'pointer' }
   | { kind: 'portrait' }
   | { kind: 'heroPower'; slot: number }
+  | { kind: 'equipment' }
   | null;
 
 export interface Point { x: number; y: number }
@@ -22,6 +25,7 @@ export interface Point { x: number; y: number }
 /** Pure: which origin an action implies. `spell` = the acted card is a spell; `targeted` = it named a target. */
 export function classifyKeywordOrigin(actionType: string, spell: boolean, targeted: boolean, slot = 0): ShopKeywordOrigin {
   if (actionType === 'heroPower') return { kind: 'heroPower', slot };
+  if (actionType === 'equipment') return { kind: 'equipment' };
   if (!spell) return null; // a minion's own play, a buy, a sell: not a spell, so no borrowed origin
   return targeted ? { kind: 'pointer' } : { kind: 'portrait' };
 }
@@ -67,6 +71,11 @@ export function heroPowerPoint(slot = 0): Point | null {
   return centreOf(el ?? document.querySelector('.statusbar .heropowerbtn'));
 }
 
+/** The hero power button of either side, in a fight (the foe's sits in its own corner, `CombatOpponent.tsx`). */
+export function sideHeroPowerPoint(side: 'player' | 'enemy'): Point | null {
+  return side === 'player' ? heroPowerPoint() : typeof document === 'undefined' ? null : centreOf(document.querySelector('.heropowerbtn.opp-power'));
+}
+
 /** The hero portrait. */
 export function heroPortraitPoint(): Point | null {
   if (typeof document === 'undefined') return null;
@@ -80,8 +89,14 @@ export function runeSlotPoint(runeId: string): Point | null {
 
 /** The FOE's rune in combat: its badge beside the foe's portrait (`CombatOpponent.tsx`). */
 export function foeRuneSlotPoint(runeId: string): Point | null {
-  if (typeof document === 'undefined') return null;
-  return centreOf(document.querySelector(`.combatopp-runes .runebadge[data-source-id="${CSS.escape(runeId)}"]`));
+  return centreOf(foeRuneSlotEl(runeId));
+}
+const foeRuneSlotEl = (runeId: string): Element | null => (typeof document === 'undefined' ? null : document.querySelector(`.combatopp-runes .runebadge[data-source-id="${CSS.escape(runeId)}"]`));
+
+/** The badge of the rune behind a combat flag, on the side that holds it (a flag two runes share: the one on screen). */
+export function runeFlagEl(flag: string, side: 'player' | 'enemy'): Element | null {
+  for (const id of badgeIdsForCombatFlag(flag)) { const el = side === 'enemy' ? foeRuneSlotEl(id) : runeNodeEl(id); if (el) return el; }
+  return null;
 }
 
 /** The screen point for an origin, or null when its element is not on screen. */
@@ -89,5 +104,6 @@ export function keywordOriginPoint(o: ShopKeywordOrigin): Point | null {
   if (!o) return null;
   if (o.kind === 'pointer') return pointer;
   if (o.kind === 'heroPower') return heroPowerPoint(o.slot);
+  if (o.kind === 'equipment') return typeof document === 'undefined' ? null : centreOf(document.querySelector('.statusbar .equipslot .heropowerbtn'));
   return heroPortraitPoint();
 }

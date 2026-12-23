@@ -56,8 +56,8 @@ describe('the Taunt beam', () => {
   });
   it('the Shop sends it mid-turn (a board read) and at End of Turn (a rune or the hero)', () => {
     const recruit = read('../Recruit.tsx');
-    expect(recruit).toContain("if (prevT!.get(c.uid) === false && c.keywords.includes('T')) gains.push('T');");
-    expect(recruit).toContain("keyword === 'CR' || keyword === 'T')) {");
+    expect(recruit).toContain("if (prevT!.get(c.uid) === false && has(c, 'T')) gains.push('T');");
+    expect(recruit).toContain("keyword === 'CR' || keyword === 'T' || keyword === 'RW')) {");
   });
   it('Arena Heckler on a REAL fight (owner 2026-11-13): the Taunt leaves Heckler for the enemy minion opposite it', () => {
     const bm = (cardId: string, attack: number, health: number): BoardMinion => ({ cardId, attack, health, keywords: [] });

@@ -636,8 +636,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'untargeted spell (hero portrait) and a hero power (its slot), read off the board against the action the store '
       + 'noted; at End of Turn, a rune or hero beat (its slot); in combat, a rune of EITHER side (the player: its slot; the foe: its rune badge beside the foe portrait), found by the '
       + 'rune fire beside a grant that names no giving minion; at Start of Turn, any source (the recorder notes each '
-      + 'keyword gain on the beat of its source, and the beam leaves that source). Not covered: a rune that gives a '
-      + 'keyword mid-turn in the Shop (a mid-turn action carries no record of which rune acted), and '
+      + 'keyword gain on the beat of its source, and the beam leaves that source). From 2026-12-23 R-RUNE-KEYWORD-GIVEN-01 adds the runes that give Rise mid-turn in the Shop, Equipment, Ancients in a fight and Resilient Ward. Not covered: '
       + 'a Ward a minion already had refreshed. The pure parts are pinned (the origin of each action, the rune grants in '
       + 'a beat, every call site); the scheduled play needs a live renderer and none of it has been seen in game by '
       + 'the author.',
@@ -1800,6 +1799,129 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
+    id: 'R-RUNE-OVERFLOW-FX-01',
+    title: 'A rune whose Overflow buffs your minions plays Squatimus\'s Overflow, from the rune\'s badge',
+    statement:
+      'Rune of the Crowded Crypt and Rune of Overflow pay for a summon that had no room with Squatimus\'s effect (R-SQUATIMUS-WRAITHS-01): the bodies leap and come apart into teal magic, the magic is pulled to the rune\'s badge, '
+      + 'and the slam\'s waves roll in from the end of the row nearest the badge, along the whole row. Each minion\'s numbers go up as the wave passes under it. No minion rears up for a rune. '
+      + 'Beside a Squatimus the two share one opening and the same limit of two ripples a minion. The badge lights as it does for any rune that fires. '
+      + 'It is the same in the Shop, at End of Turn and in a fight, and on both sides. A rune whose Overflow raises the Undead Aura (Rune of the Dead Weight) keeps the Undead Aura\'s own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (fireSummonOverflow, overflowGifts); packages/ui/src/overflow/overflowKind.ts (runeGiver, RUNE_PAYS); packages/ui/src/choreo/overflowBodies.ts; packages/ui/src/overflow/overflowFx.ts (seatBadge)' },
+    ],
+    contentIds: ['rune_crowded_crypt', 's6_rune_overflow', 'rune_overflow'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: who pays, which gifts belong to it on both sides, one beat per Overflow, when each number goes up and what the Shop and End of Turn are told are pinned by the tests. It was not watched on screen. '
+      + 'Rune of Overflow pays nothing in the Shop phase today, so it plays in fights only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-RUNE-SOUL-EDGE-01',
+    title: 'A rune that raises your Undead Aura draws the Undead Aura\'s blades in every phase',
+    statement:
+      'When a rune raises your Undead Aura, two blades of soul light go down each Undead it reaches (R-UNDEAD-SOUL-EDGE-01), in the Shop, at End of Turn and in a fight, on both sides. '
+      + 'Outside a fight that is your board and the Shop\'s minions. The Health that Rune of the Soul Furnace adds plays them as its own numbers go up. '
+      + 'While Rune of the Grim Toast is held your Dwarves show them too, because they get the Undead Aura. The gold trail from a rune\'s badge in a fight stays as it was.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/undeadAura.ts (RISER_LABELS, TOAST_LABEL); packages/sim/src/recruit.ts (auraFxTargets); packages/ui/src/Recruit.tsx (undeadAura presenter)' },
+    ],
+    contentIds: ['rune_wake', 'rune_dead_weight', 'rune_soul_furnace', 'rune_grim_toast', 'rune_soul_toll'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which buffs are blades, who the Aura reaches and what End of Turn is told are pinned by the tests; it was not watched on screen. '
+      + 'At End of Turn a rune\'s rise used to be a sound only. The Soul Furnace\'s Health is a moment of its own in the fight log, so it plays its own pair of blades just after the Attack\'s.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeEffectSources.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-RUNE-IMP-GRIN-01',
+    title: 'A rune that buffs your Imps makes them grin, from the rune\'s badge',
+    statement:
+      'When Rune of Summoning or Rune of the Cinder Ledger raises your Imp Aura, the Wicked Grin (R-IMP-GRIN-01) starts at the rune\'s badge. '
+      + 'Each Imp it lands on grins and its number goes up with it; with no Imp to land on, one small Imp fades in beside the badge. '
+      + 'It is the same in the Shop, at End of Turn and in a fight, and on both sides. The gold trail does not play on an Imp that grins.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (runeBuffsImps, impRuneSince); packages/ui/src/choreo/impBuffs.ts (impRuneOf); packages/ui/src/impGrin/grinFx.ts (badgeGiver); packages/ui/src/Recruit.tsx; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['rune_summoning', 'rune_cinder_ledger'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which rune is named in each phase and that its part is never swallowed by another buff are pinned by the tests; it was not watched on screen. '
+      + 'Rune of the Cinder Ledger does not buff Imps that are already standing in that fight, so its grin is always the one beside its badge.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeEffectSources.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-RUNE-SHOP-MIST-01',
+    title: 'Every rune and Ancient that buffs the Shop shows the Shop buff, from its badge or the hero power button',
+    statement:
+      'A rune that gives stats to minions in the Shop sends the purple mist of R-SHOP-STIR-01 from its badge, whenever it pays: as it is picked, on a sale, on a refresh, on a cast and at End of Turn, where a minion, a spell or a rune may set it off. '
+      + 'An Ancient that does it sends the mist from the hero power button. '
+      + 'In a fight, a rune that buffs your Shop shows the pop-up of R-SHOP-STIR-02 over its badge each time it pays, with the amounts it gave. '
+      + 'When a minion and a rune buff the Shop in the same moment, each sends its own mist. Quest rewards keep their own look.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureRuneStir, captureHeroStir); packages/sim/src/recruit.ts; packages/sim/src/ancients.ts; packages/core/src/combat/simulate.ts (fireTrigger shop); packages/ui/src/shopStir/stirShop.ts (eotStirsOf), shopNote.ts (runeShopNoteOf), fightPlan.ts' },
+    ],
+    contentIds: ['rune_wheel', 'rune_shop_madness', 'rune_embers', 'rune_liquidation', 'rune_aftermarket', 'rune_infernal_ink', 'rune_merchants_chorus', 'rune_spellmarket', 'rune_drunk_shopkeeper', 'rune_reinvestment', 'rune_remains'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: who gave what in the Shop, at End of Turn and in a fight is pinned by the tests; it was not watched on screen. '
+      + 'What an Ancient or a rune pays the Shop as a fight ends is not shown: the Shop is under the curtain then. Reinvestment still pays its total once, after the fight; the pop-ups only say what each summon earned.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStir.test.ts', 'packages/sim/src/ancientsBrackus.test.ts', 'packages/ui/src/shopStir/shopStir.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-RUNE-KEYWORD-GIVEN-01',
+    title: 'Every rune, Ancient, hero power and Equipment that gives a keyword sends it from its own place',
+    statement:
+      'This completes R-FX-KEYWORD-ORIGIN-01. A Ward made Resilient travels like a Ward, in orange, and the plain Ward stays until it lands (Bastion, Warden with the Ancient of War). '
+      + 'A Ward a summoned minion arrives with leaves the badge once the minion is on the board (Undertow). '
+      + 'An Ancient or a hero power that gives a keyword in a fight sends it from the hero power button of its side (Gorun with Genesis, Midas with War, Charming). '
+      + 'A rune that gives Rise in the Shop phase sends it from its badge: to the card just bought (Shallow Graves), or to the minion about to be destroyed, which waits for it (the Open Grave). '
+      + 'An Equipment sends it from its slot (Poop, whose keywords show at once and count in the next combat), unless it has an effect of its own from there (the Deathfibrillator).',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/ui/src/fx/runeKeywordBeams.ts; packages/ui/src/fx/keywordOrigin.ts; packages/ui/src/fx/keywordBeam.ts (RW); packages/ui/src/fx/wardHold.ts; packages/ui/src/Recruit.tsx; packages/core/src/combat/simulate.ts (arrivedWarded); packages/sim/src/recruit.ts (openGravePending); packages/sim/src/set3UndeadRunes.ts' },
+    ],
+    contentIds: ['s6_rune_bastion', 'rune_undertow', 'rune_shallow_graves', 'rune_open_grave'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which grant leaves which place is pinned by the tests; it was not watched on screen. '
+      + 'The minion the Open Grave saves waits about a quarter of a second longer, so its Rise lands first. One destroyed with no pause (a Shout set off again, End of Turn) shows no souls: it dies in the same moment. '
+      + 'The Undying body that regains Rise (Lord of the Risen with the Ancient of Death) keeps its own blue look alone.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/keywordOrigin.test.ts', 'packages/ui/src/fx/keywordBeamUnits.test.ts', 'packages/sim/src/set3RuneDesignT1.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-RUNE-RED-RAKE-01',
+    title: 'Rune of Aggressive cuts your Beast with Red Rake, from its badge',
+    statement:
+      'When Rune of Aggressive damages your attacking Beast, it plays Red Rake (R-FX-RED-RAKE-01): the badge of the rune flares, a red streak leaves it, and the Health drops as the blade lands. '
+      + 'Each time it does is one cast. The stats it gives keep the gold trail. A hit a Ward takes is not cut.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/ui/src/redRake/rakeCasts.ts (RED_RAKE_RUNES); packages/ui/src/useCombatReplay.ts (rakeBeat)' },
+    ],
+    contentIds: ['s6_rune_aggressive'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: which hits are the rune\u2019s, on which beat and on which side is pinned by the tests; it was not watched on screen.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/redRake/redRake.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-SHOP-STIR-01',
     title: 'A Shop minion buffed by a spell, a minion or a rune is struck by purple mist, and its numbers go up as it is',
     statement:
@@ -1808,7 +1930,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Each minion\'s numbers go up at the moment it is struck, once, and no effect covers a stat number. It is the same from a Shout, a cast, Start of Turn and End of Turn. '
       + 'Repeats (a Gilded giver, Drakko, a second cast) play over each other at most 170 ms apart and never queue. '
       + 'When a played minion sets it off, it starts as that minion lands. '
-      + 'A source that is none of these (a Quest reward, an Ancient, a hero power, Equipment) keeps its own look, and so does a card with its own Shop effect.',
+      + 'An Ancient\'s leaves the hero power button (R-RUNE-SHOP-MIST-01). A source that is none of these (a Quest reward, Equipment) keeps its own look, and so does a card with its own Shop effect.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -1949,7 +2071,7 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     contentIds: ['b4_hawg', 'b4_eatah'],
     currentBehaviour:
-      'From 2026-12-22 (feat/red-rake-self-damage-fx). PARTIAL. Bound today: Hawg (cuts itself) and Eatah (cuts your Beasts), both in a set that is not live; no rune, spell '
+      'From 2026-12-22 (feat/red-rake-self-damage-fx). PARTIAL. Bound today: Hawg (cuts itself) and Eatah (cuts your Beasts), both in a set that is not live; from 2026-12-23 Rune of Aggressive plays it from its badge (R-RUNE-RED-RAKE-01); no spell '
       + 'or hero power damages your own minions yet. It plays in the Shop and in fights. END OF TURN IS NOT WIRED: a hit that is healed in the same step leaves no End of Turn '
       + 'consequence today, so a source set off at End of Turn shows nothing (as before this change). The tests pin the clock (arrivals 18 ms apart nearest first, the hit 125 ms '
       + 'after the blade arrives, gone within about a second, a self-cut with no streak, nothing for no targets), one set of three sounds per cast and where each is heard, '

@@ -32,6 +32,7 @@ export function shallowGravesOnBuy(state: RunState, bought: BoardCard): void {
   if (!def || def.spell || !isTribe(bought, 'undead') || bought.keywords.includes('R')) return;
   state.shallowGravesUsedThisTurn = true;
   bought.keywords = [...bought.keywords, 'R'];
+  (state.runeKeywordFx ??= []).push({ rune: 'rune_shallow_graves', uid: bought.uid, keyword: 'R' });
   procRuneId(state, 'rune_shallow_graves');
 }
 

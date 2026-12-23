@@ -32,7 +32,7 @@ export const KEYWORD_BEAMS = {
   W: { def: 'flurry-beam', launchSfx: 'sfx-flurry-whoosh', landSfx: 'sfx-flurry-swings' },
   CR: { def: 'crit-beam', launchSfx: 'sfx-crit-sting', landSfx: 'sfx-crit-shing' },
   T: { def: 'taunt-beam', launchSfx: 'sfx-taunt-whoosh', landSfx: null }, // the Taunt sound is `sfx.taunt()` at the landing
-} as const satisfies Readonly<Record<BeamKeyword, { def: string | null; launchSfx: string | null; landSfx: string | null }>>;
+} as const satisfies Readonly<Record<Exclude<BeamKeyword, 'R'>, { def: string | null; launchSfx: string | null; landSfx: string | null }>>;
 
 /**
  * WHEN a keyword's look appears, in ms after its beam LEAVES (at 1x), for a keyword whose moment the owner set by hand.

@@ -281,8 +281,7 @@ function presentSale(el: HTMLElement, at: { x: number; y: number }, sound: boole
   // Hidden from this frame (the coalesce owns its reveal), formed once the coins have burst.
   el.style.setProperty('opacity', '0', 'important');
   window.setTimeout(() => {
-    const r = el.isConnected ? plateRect(el) : null;
-    if (r) playPlateCoalesce(r, el, VS_FX_Z); // hides it again until the wireframe resolves, then reveals it
+    if (el.isConnected && plateRect(el)) playPlateCoalesce(el, VS_FX_Z); // hides it until its outline resolves, then reveals it
     else el.style.removeProperty('opacity');
   }, 240);
 }
@@ -464,7 +463,7 @@ function placeRoomCards(root: HTMLElement, signature: string, prev: ReadonlyMap<
     if (!fx.seen.has(c.id)) {
       fx.seen.add(c.id);
       // A new arrival (never the room's first paint: the entrance owns that). Formed in place, like a conjured card.
-      if (!fx.first && animated && spot.plate) playPlateCoalesce(spot.plate, c.hold, VS_FX_Z);
+      if (!fx.first && animated && spot.plate) playPlateCoalesce(c.hold, VS_FX_Z);
       return;
     }
     const was = dropped ?? last;

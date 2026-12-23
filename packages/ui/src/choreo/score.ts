@@ -332,6 +332,9 @@ export interface CueContext {
   /** The attacker whose OWN retaliation damage number is suppressed this moment (or null). */
   attackerUid: string | null;
   onFloats: (floats: Float[]) => void;
+  /** How long (wall ms from the moment's start) a unit's damage number waits: its hit lands later than the beat starts
+   *  (a Red Rake's cut, R-FX-RED-RAKE-01). Absent or 0: on time. */
+  floatDelayOf?: (uid: string) => number;
   onDeathFloats: (deaths: DeathFloat[]) => void;
   /** A REAL (non-Rise) death carrying auras → burst them (uid). Wired to channels/aura.ts's burstDeathAuras.
    *  Rise deaths are handled by the replay/engine (defender bursts in place; a pulled-home attacker bursts at
@@ -627,7 +630,12 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           const wait = Math.max(0, ownRallyFloatDelayMs(getLungeConfig().windupDur) / speed - (cue.offset ?? 0));
           timers.push(setTimeout(() => ctx.onFloats(later), wait));
         }
-      } else if (floats.length) ctx.onFloats(floats);
+      } else if (floats.length) {
+        const wait = (f: Float): number => (f.kind === 'dmg' && ctx.floatDelayOf ? Math.max(0, ctx.floatDelayOf(f.uid) - (cue.offset ?? 0)) : 0);
+        const now = floats.filter((f) => wait(f) <= 0);
+        if (now.length) ctx.onFloats(now);
+        for (const f of floats) { const ms = wait(f); if (ms > 0) timers.push(setTimeout(() => ctx.onFloats([f]), ms)); }
+      }
       if (deathFloats.length) ctx.onDeathFloats(deathFloats);
     });
     // a real (non-Rise) death anywhere in the moment bursts its auras in place. `death` with `rise` is

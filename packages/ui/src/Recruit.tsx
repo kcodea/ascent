@@ -72,6 +72,7 @@ if (import.meta.env.DEV) {
   (window as unknown as { __choreoEot?: boolean }).__choreoEot = CHOREO_EOT;
 }
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
+import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
 import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale value (Set 2 Epic, 2026-11-23)
@@ -274,6 +275,8 @@ import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx'
 import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
 import { planEotChannels, withDrawingInTime } from './chronosDraw/eotChannels';
 import { clearDeepBreaths, playDeepBreaths } from './hydraBreath/breathFx';
+import { isRedRake, shopRakeCasts } from './redRake/rakeCasts';
+import { playRedRake } from './redRake/rakeFx';
 import { feastEaters, feastMealOf, planFeasts, withDeepBreaths } from './hydraBreath/eotFeast';
 import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
@@ -353,6 +356,8 @@ import { ScreenContext, screenIdOf, useScreenSwapped, useSwapRef, useSwapState }
  *  Health badge takes to roll back up (owner 2026-10-13: down, a beat, then back up). */
 const SELF_DAMAGE_HOLD_MS = 450;
 const SELF_DAMAGE_ROLL_MS = 320;
+/** A Red Rake's cut in the Shop (R-FX-RED-RAKE-01): the Health stays down at least this long after the cut lands. */
+const RAKE_DIP_MS = 220;
 import { fodderGainHolds, type FodderGain } from './fx/fodderGains';
 import { applyFloatSpeed, getFloatConfig, splashImgSrc } from './floatConfig';
 import gsap from 'gsap';
@@ -4490,12 +4495,10 @@ export function Recruit() {
       if (isPassArrival(c.uid)) continue;
       const card = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${c.uid}"]`);
       if (!card) continue;
-      // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has re-formed, and it draws on a 2D
-      // canvas every frame of its life. At three or more actions a second the card simply arrives, ready to take.
+      // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has formed, and it draws on a 2D
+      // canvas for most of its life. At three or more actions a second the card simply arrives, ready to take.
       if (RAPID_FX.skipPlates && shopInputRapid()) continue;
-      const plate = card.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? card).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, card);
+      playPlateCoalesce(card);
     }
   });
 
@@ -4556,10 +4559,8 @@ export function Recruit() {
     for (let i = prev; i < handPreviews.length; i++) {
       const el = els[i];
       if (!el) continue;   // committed in the same commit — the settle-side coalesce covers it instead
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) {
-        playPlateCoalesce(r, el);
+      if (el.offsetWidth > 0) {
+        playPlateCoalesce(el);
         grantPlayedRef.current.push(handPreviews[i]!);   // so it doesn't materialise again as it commits
       }
     }
@@ -4858,13 +4859,14 @@ export function Recruit() {
     const m = new Map<string, CardView[]>();
     // The hover popup's referenced spells print through the one live chain (R-TEXT-SURFACES-01).
     const refLive: ShopViewOpts = { ...liveOptsFromRun(run), cardBuffs: cardBuffsLive };
-    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean }): void => {
+    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean; boardFirstSpellId?: string }): void => {
       // The manual map first (Fodder/Imp cards whose references aren't effect params — e.g. Feed *consumes*
       // Fodder), then every card the effects actually name (summoned tokens, granted/transformed cards) so ANY
       // card that mentions another in its text surfaces it. De-duped, manual order wins.
       // The manual map + every effect-named card + the derived Ruby rule — ONE rule, shared with the Compendium
       // (`cardRefs.ts`), so a card previews the same things in the shop and in the book.
-      const refs = relatedCardIds(cardId);
+      // Then the spell it would cast or copy right now, when it remembers one (R-TEXT-NEXT-SPELL-01).
+      const refs = [...new Set([...relatedCardIds(cardId), ...nextSpellIdsForCard(run, cardId, owner?.boardFirstSpellId)])];
       const spellLive = { a: spellBonus, h: spellBonusH, ftb: ftbBonus, ftbH: ftbBonusH, goldSpent: countedGoldSpentThisTurn(run), goldPouchValue: run.goldPouchValue, tier: run.tier, growthBonus: run.growthBonus, anySpellsThisTurn: anySpellsCastThisTurn(run), spellsCast: run.spellsCast, rubyCasts: run.rubyCasts, whisperImprove: run.whisperImprove, carnivalCoin: carnivalCoinLive(run) };
       // `cardBuffsLive`, NOT `run.cardBuffs` — the raw map holds only the PERMANENT enchants, so a Fodder
       // token previewed here printed 3/3 while the shop card next to it showed 6/6, dropping Heckbinder's
@@ -6672,9 +6674,32 @@ export function Recruit() {
       const his = lands.flatMap((l) => { const ev = byKey.get(l.uid); return ev?.targetUid === uid ? [{ ev, at: l.at }] : []; });
       if (his.length > 1 && !expectingHorns(uid) && his.every((h) => tribeGift(h.ev))) expectHorns(uid, his.map((h) => Math.max(0, h.ev.attack) + Math.max(0, h.ev.health)), his[his.length - 1]!.at + TRIBE_LATEST_MS);
     }
+    // RED RAKE (R-FX-RED-RAKE-01): the hits a listed card deals together are ONE cast, from where it stands (or stood) to every
+    // minion it hit. Each Health goes down as its own cut lands, and comes back up when its +Health does.
+    const rakedAt = new Map<number, RunState['recruitBuffFx']>();
+    for (const land of lands) {
+      const ev = byKey.get(land.uid);
+      if (ev?.damage && isRedRake(ev.sourceCardId)) rakedAt.set(land.at, [...(rakedAt.get(land.at) ?? []), ev]);
+    }
+    for (const [at, hits] of rakedAt) for (const cast of shopRakeCasts(hits)) {
+      const end = (uid: string): BeatEnd => {
+        const unit = findEl(uid) as HTMLElement | null, gone = unit ? undefined : departedAtReplay.get(uid);
+        return { unit, slot: gone ? { cx: gone.x, cy: gone.y, w: gone.w } : null };
+      };
+      const fire = (): void => {
+        const got = playRedRake({ source: { unit: end(cast.source) }, targets: cast.hits.map((h) => end(h.targetUid)) });
+        cast.hits.forEach((ev, i) => {
+          const hit = got?.hits[i] ?? 0;
+          const dip = (): void => { holdStat(ev.targetUid, { health: ev.damage! }, { origin: 'cue', startAt: Math.max(got ? RAKE_DIP_MS : 0, mendAfterHit(ev) - hit), rollMs: SELF_DAMAGE_ROLL_MS }); };
+          if (hit <= 0) dip(); else shopFxLater(dip, hit);
+        });
+      };
+      if (at <= 0) fire(); else shopFxLater(fire, at);
+    }
     for (const land of lands) {
       const ev = byKey.get(land.uid);
       if (!ev) continue;
+      if (ev.damage && isRedRake(ev.sourceCardId)) continue; // its cast plays it, above
       const fire = (): void => {
         if (ev.damage) holdStat(ev.targetUid, { health: ev.damage }, { origin: 'cue', startAt: mendAfterHit(ev), rollMs: SELF_DAMAGE_ROLL_MS });
         fireOne(ev);
@@ -7325,9 +7350,7 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`.card[data-uid="${CSS.escape(uid)}"]`);
       if (!el) continue;
       sotArrivedRef.current.delete(uid);
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, el);
+      playPlateCoalesce(el);
     }
   });
   useEffect(() => () => { sotTimersRef.current.forEach(window.clearTimeout); sotTimersRef.current = []; }, [screenId]);
@@ -8165,10 +8188,7 @@ export function Recruit() {
     // Two frames: after the render that reveals the card, and after the layout effect that measures it.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${handUid}"]`);
-      if (!el) return;
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, el);
+      if (el) playPlateCoalesce(el);
     }));
   }, []);
   /* The cascade's three hooks into the screen, handed over by plain assignment DURING render — the component

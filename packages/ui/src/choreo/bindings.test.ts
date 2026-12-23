@@ -254,9 +254,8 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
     damage: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' }, // a breath after the damage, before reactions
     shieldPop: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' },
   },
-  // Set 4 Beasts (owner Workbench exports 2026-10-13): Hawg's self-hit burst; Eatah's Echo ribbon on every Beast it hits.
-  b4_hawg: { damage: { def: 'beast-self-damage' } },
-  b4_eatah: { damage: { def: 'beast-damage-dealt', fanOut: 'struck', launchOnDeath: true } }, // the Fel Spikes delivery: the ribbon leaves the dying body
+  // Set 4 Beasts: Hawg and Eatah have NO `damage` row since 2026-12-22. Their damage to their own side plays Red Rake
+  // (`redRake/rakeCasts.ts`, R-FX-RED-RAKE-01); the two Workbench defs they had (`beast-self-damage`, `beast-damage-dealt`) are kept, unbound.
   dm_hellfiretyrant: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // Tyrant, owner 2026-12-17
   dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // R-FELFIRE-FX-01
   dm_felspikes: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },

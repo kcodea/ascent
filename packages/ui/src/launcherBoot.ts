@@ -1,5 +1,6 @@
 import { behindLauncher, launcherLightOn, onLauncherEnter, onLauncherRecede, reportEntered, reportLoaded, type LauncherEnter } from './desktop';
 import { markEntered } from './entered';
+import { releaseIntro } from './introFilm';
 
 /**
  * THE GAME SIDE OF THE LAUNCHER HAND-OFF (desktop launcher design, "Enter Ascent and the hand-off").
@@ -289,7 +290,7 @@ function onRecede(h: HandOff): void {
     splash?.remove();
     report(h);
   };
-  if (!splash || !lit) { markEnteredSafely(); letIn(); return; }
+  if (!splash || !lit) { markEnteredSafely(); releaseIntro(); letIn(); return; }
   // The game takes the pointer while the light fades.
   splash.style.pointerEvents = 'none';
   const reduced = h.reducedMotion ?? prefersReducedMotion();
@@ -306,6 +307,7 @@ function onRecede(h: HandOff): void {
       letIn();
     } finally {
       markEnteredSafely(); // the title's own entrance begins as the light STARTS to recede
+      releaseIntro(); // and so does the intro film, for a player who has not seen it (introFilm.ts)
     }
   }));
 }

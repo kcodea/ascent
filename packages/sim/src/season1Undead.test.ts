@@ -5,11 +5,11 @@
  * new cards and never their bases. Revenant and Black Ice are pinned in season1UndeadBlackIce.test.ts.
  */
 import { describe, expect, it } from 'vitest';
-import { combatSide, makeRng, simulate, type BoardMinion, type CardDef, type CombatEvent } from '@game/core';
+import { combatSide, makeRng, simulate, type BoardMinion, type CardDef, type CombatEvent, type Keyword } from '@game/core';
 import { CARD_INDEX, EQUIPMENT_INDEX, SETS, equipmentOf, forkedCardId, poolFor } from '@game/content';
 import { createRun, reduce, type Action, type BoardCard, type RunState } from './index';
 import { equipmentCostOf, equipmentState } from './equipment';
-import { fireRecruitDeathrattlesForTest, fireShopRally, fireShopStartOfCombat, fireSummonOverflow } from './recruit';
+import { fireRecruitDeathrattlesForTest, fireShopRally, fireShopStartOfCombat, fireSummonOverflow, settlePendingDeath, shopSprayExceptTribe } from './recruit';
 
 const SET = 'set6';
 
@@ -418,3 +418,47 @@ type Attack = Extract<CombatEvent, { type: 'attack' }>;
 function attacks(evs: CombatEvent[]): Attack[] {
   return evs.filter((e): e is Attack => e.type === 'attack');
 }
+
+describe('Mort: 1 more Skeleton for every 2 Morts that died this game (R-S6-MORT-01)', () => {
+  const DIED = 's6_u_mort:died';
+  const foe = [bm('s6ut_plain', { attack: 90, health: 90000 })];
+  const bodies = (r: { events: CombatEvent[] }): number => r.events.filter((e) => e.type === 'summon' && e.minion.cardId === 'u3_skeleton').length;
+  const died = (n: number): Partial<RunState> => ({ cardBuffs: { [DIED]: { attack: n, health: 0 } } });
+  it('COMBAT: any two Morts, or one that Rises, raise it (2, then 3), and the count goes home', () => {
+    const one = bm('s6_u_mort', { attack: 0, health: 1, keywords: ['T'] });
+    for (const team of [[one, { ...one }], [{ ...one, keywords: ['T', 'R'] as Keyword[] }]]) {
+      const r = fight(team, foe);
+      expect(bodies(r)).toBe(5);
+      expect(r.playerCardBuffs).toEqual(expect.arrayContaining([{ cardId: DIED, attack: 2, health: 0 }]));
+    }
+  });
+  it('ACROSS FIGHTS: one death carried in and one here make the pair, on either side; Gilded doubles the total', () => {
+    const mine = combatSide({ tier: 6, ...died(1) }), bare = combatSide({ tier: 6 });
+    for (const [golden, want] of [[false, 3], [true, 6]] as const) {
+      const one = bm('s6_u_mort', { attack: 0, health: 1, golden });
+      expect(bodies(simulate([one], foe, makeRng(3), CARD_INDEX, mine, bare))).toBe(want);
+      expect(bodies(simulate(foe, [one], makeRng(3), CARD_INDEX, bare, mine))).toBe(want);
+    }
+  });
+  it('SHOP: a destroy and a Funeral on Loan death both count, and pay what combat pays', () => {
+    for (const kind of ['destroy', 'loan'] as const) {
+      const s = run([card('s6_u_mort', 'm')], [], died(1));
+      s.pendingDeath = { uid: 'm', kind };
+      settlePendingDeath(s);
+      expect(s.cardBuffs?.[DIED]?.attack, kind).toBe(2);
+      expect(skeletons(s), kind).toHaveLength(3);
+    }
+  });
+  it('SHOP: two Morts killed by board-wide damage both count, each paying the count it died at', () => {
+    const s = run([card('s6_u_mort', 'm', { health: 1 }), card('s6_u_mort', 'n', { health: 1 })]);
+    shopSprayExceptTribe(s, 1, 'demon');
+    expect(s.cardBuffs?.[DIED]?.attack).toBe(2);
+    expect(skeletons(s)).toHaveLength(5); // 2, then 3
+  });
+  it('an Echo triggered without a death reads the count and never adds to it', () => {
+    const s = run([card('s6_u_mort', 'm')], [], died(3));
+    fireRecruitDeathrattlesForTest(s, at(s, 'm'));
+    expect(skeletons(s)).toHaveLength(3);
+    expect(s.cardBuffs?.[DIED]?.attack).toBe(3);
+  });
+});

@@ -14,7 +14,6 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 
 ## Left to do before it can go live
 
-- Mort's "dies twice" wording and counter (owner's final text pending).
 - Squatimus's Overflow picture on the Season 1 card needs a look in a real game.
 - The Season 1 Culling Knife can still be fired with no Beast on the board to take the stats: it costs 3 Gold and does nothing.
 - Balance pass, recorded opponents for the set, strength reference files, and the Locations that share the season.
@@ -70,7 +69,7 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 - **Chelsea Grin** (Tier 1, 1/4, Undead): **Quest:** play **5 Undead** minions. **Reward:** summon **3 Skeletons**.
 - **Gipsie** (Tier 6, 8/11, Undead): Whenever you summon an **Undead**, give your minions **+3/+4**.
 - **Loxley** (Tier 6, 1/1, Undead): **Overflow:** give your highest-health minion **+10/+10** permanently.
-- **Mort** (Tier 5, 3/3, Undead): **Echo:** summon **2 Skeletons**.
+- **Mort** (Tier 5, 3/3, Undead): **Echo:** summon **2 Skeletons**. Summons **1** more for every **2 Morts** that died this game.
 - **Waster** (Tier 7, 10/6, Undead): Your **Undead** gain **Health** when they gain **Attack**.
 - **Quote** (Tier 5, 5/5, Undead): **Rise. Start of Combat:** give a friendly **Undead** **Rise**.
 - **Black Ice** (Tier 4, 5/6, Undead): **Avenge (5):** gain **Ward**. This minion has **Taunt** while **Warded**.

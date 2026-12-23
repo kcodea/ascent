@@ -296,7 +296,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // (Symphony and the changed and new runes), each driven in packages/sim/src/season1RuneRules.test.ts.
 // 339 -> 343 (2026-12-22): Season 1's third planner pass, new wording among the rune reward minions, Engrave and the new runes
 // (each driven in packages/sim/src/season1PlannerBake.test.ts).
-const UNRESOLVED_CAP = 343;
+// 343 -> 344 (owner 2026-12-22, R-S6-MORT-01): Mort, "Summons 1 more for every 2 Morts that died this game"
+// (packages/sim/src/season1Undead.test.ts).
+const UNRESOLVED_CAP = 344;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

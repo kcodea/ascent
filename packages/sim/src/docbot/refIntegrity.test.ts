@@ -18,7 +18,7 @@ const NOT_A_CARD_ID = new Set(['sourceId', 'equipmentId']);
 
 /** `cardId` values that are run-wide TALLY keys, not cards: Season 1 Grim's kill count (`S6_GRIM_KILL_TALLY`), read only by
  *  the `cardDeathScaler` / `killTally` pair and never looked up as a card. Exact keys only, so a typo still fails. */
-const TALLY_KEYS = new Set(['s6_grim:killed']);
+const TALLY_KEYS = new Set(['s6_grim:killed', 's6_u_mort:died']);
 
 function unresolved(owner: string, obj: unknown, out: string[]): void {
   if (!obj || typeof obj !== 'object') return;

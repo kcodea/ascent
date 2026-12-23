@@ -53601,7 +53601,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "cardDeathScaler.cardId",
+        "deathrattleSummon.deathTally"
+      ]
     },
     "setIds": [
       "set6"
@@ -53618,6 +53622,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "event": "onDeath",
         "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
+      },
+      {
+        "event": "passive",
+        "phase": "both",
+        "phaseBasis": "derived:phaseRegistry"
       }
     ],
     "effects": [
@@ -53626,7 +53635,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "count": 2
+            "count": 2,
+            "deathsPer": 2
           }
         },
         "refs": [
@@ -53636,6 +53646,16 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
           "cardId": "u3_skeleton",
           "count": {
             "plain": 2
+          }
+        }
+      },
+      {
+        "kind": "cardDeathScaler",
+        "amount": {
+          "kind": "const",
+          "plain": {
+            "attack": 1,
+            "health": 0
           }
         }
       }

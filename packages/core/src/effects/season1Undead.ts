@@ -73,3 +73,16 @@ export const SEASON1_UNDEAD_EFFECTS = {
 
 /** Black Ice's passive marker: "this minion has Taunt while Warded" (read by the combat sim's Ward-Taunt sync). */
 export const WARD_TAUNT_EFFECT = 'tauntWhileWarded';
+
+/** MORT (Season 1, R-S6-MORT-01): "Summons 1 more for every 2 Morts that died this game." The count of dead Morts is a
+ *  run-wide `cardBuffs` key that is no card's id (`params.deathTally`), fed by his own `cardDeathScaler` marker at every
+ *  death site in both phases, like Grim's. Any Morts, any fights, any Shop deaths. The ONE read for the effect and the
+ *  text: null for every other card. `more` is before Gilded, which doubles the total. */
+export function deathTallySummon(params: Record<string, unknown> | undefined, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined, dyingUncounted = false): { count: number; deaths: number; per: number; more: number } | null {
+  const key = params?.deathTally;
+  if (typeof key !== 'string') return null;
+  const per = typeof params?.deathsPer === 'number' ? params.deathsPer : 1;
+  const deaths = Math.max(0, cardBuffs?.[key]?.attack ?? 0) + (dyingUncounted ? 1 : 0);
+  const more = Math.floor(deaths / per);
+  return { count: (typeof params?.count === 'number' ? params.count : 1) + more, deaths, per, more };
+}

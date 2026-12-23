@@ -22911,4 +22911,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     contentIds: ['s6_u_gulaag'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
+  {
+    id: 'R-S6-MORT-01',
+    title: 'Mort summons 1 more Skeleton for every 2 Morts that died this game',
+    statement: 'Mort\'s Echo summons 2 Skeletons, and 1 more for every 2 friendly Morts that died this game. Any Morts count, in any fight or Shop phase (a destroy, EMS, Funeral on Loan), and a Rise body dying again counts again. '
+      + 'The Mort that is dying counts itself. Permanent. Gilded doubles the total. His text prints the live number and how many deaths are left to the next one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'mort\'s increases are permanent, not per fight' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'it\'s every 2 mort deaths across any fights or shop phase (funeral or ems etc)' },
+      { kind: 'code', ref: 'packages/core/src/effects/season1Undead.ts deathTallySummon; the cardDeathScaler marker (simulate.ts noteCardDeath, recruit.ts noteShopCardDeath); packages/ui/src/cardText.ts deathTallySummonText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1 (Set 6) is developers only.',
+    contentIds: ['s6_u_mort'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

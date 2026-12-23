@@ -13,8 +13,7 @@ const base = (id: string): CardDef => {
  * Season 1 undead: forks of shipped cards (`fork()`, id `s6_<base>`) and the season's new cards. Spec: the owner's
  * planner board (2026-12-21). APPEND only.
  *
- * NOT BUILT (open question in the builder's report): Mort's "a friendly Mort dies twice" scaling (the owner's wording
- * is not final; Mort is built as its first sentence only). Revenant's evolve into Black Ice landed in a second pass.
+ * Mort's death count landed on 2026-12-22 and Revenant's evolve into Black Ice in a second pass.
  */
 export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
   // DEATHSWARMER: 0/3 -> 1/3.
@@ -174,8 +173,8 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     goldenText: '**Overflow:** give your highest-health minion **+20/+20** permanently.',
   },
   {
-    // MORT: Echo, summon 2 Skeletons (both phases). The planner's second sentence ("When a friendly Mort dies twice,
-    // increase the count of Skeletons by 1") is NOT built: the owner said the wording is not final. Gilded: 4.
+    // MORT: Echo, summon 2 Skeletons (both phases), 1 more for every 2 Morts that died this game, in any fight or Shop
+    // phase (owner 2026-12-22). The count is a run-wide `cardBuffs` key that is no card's id, like Grim's. Gilded doubles.
     id: 's6_u_mort',
     name: 'Mort',
     tribe: 'undead',
@@ -183,9 +182,12 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     attack: 3,
     health: 3,
     keywords: [],
-    effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: SKELETON, count: 2 } }],
-    text: '**Echo:** summon **2 Skeletons**.',
-    goldenText: '**Echo:** summon **4 Skeletons**.',
+    effects: [
+      { on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: SKELETON, count: 2, deathTally: 's6_u_mort:died', deathsPer: 2 } },
+      { on: 'passive', do: 'cardDeathScaler', params: { cardId: 's6_u_mort:died', attack: 1, health: 0 } },
+    ],
+    text: '**Echo:** summon **2 Skeletons**. Summons **1** more for every **2 Morts** that died this game.',
+    goldenText: '**Echo:** summon **4 Skeletons**. Summons **2** more for every **2 Morts** that died this game.',
   },
   {
     // WASTER (T7): Flashover's mirror. A board Undead that gains Attack gains that much Health (a passive marker read at

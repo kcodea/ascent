@@ -140,3 +140,28 @@ describe('withDeathTally', () => {
     expect(withDeathTally(frozen, undefined)).toBe(frozen);
   });
 });
+
+describe('R-S6-MORT-01: Mort prints the Skeletons his Echo summons right now', () => {
+  it('the Shop, the hand and a Discover print the count and the deaths to go (Gilded: doubled)', () => {
+    const cardBuffs = { 's6_u_mort:died': { attack: 7, health: 0 } };
+    const t = liveCardText('s6_u_mort', { ...base, cardBuffs }).text;
+    expect(t).toContain('{{5 Skeletons}}');
+    expect(t).toContain('{{1 to go}}');
+    const g = liveCardText('s6_u_mort', { ...base, golden: true, cardBuffs });
+    expect(g.goldenText ?? g.text).toContain('{{10 Skeletons}}');
+  });
+  for (const side of ['player', 'enemy'] as const) {
+    it(`${side}: 2 until the second Mort death, then 3`, () => {
+      const team: BoardMinion[] = [{ cardId: 's6_u_mort', attack: 0, health: 1, keywords: ['T', 'R'] }, { cardId: 's6_u_mort', attack: 0, health: 900000, keywords: [] }];
+      const r = fight(team, side, {});
+      const first = r.initial[side][0]!.uid, bench = r.initial[side][1]!.uid;
+      const second = r.events.map((e, i) => (e.type === 'death' && e.target === first ? i : -1)).filter((i) => i >= 0)[1]!;
+      expect(second).toBeGreaterThan(0);
+      const texts = textsOverFight(r, side, 's6_u_mort', {}).filter((t) => t.uid === bench);
+      const at = (i: number): string => texts.find((t) => t.i === i)!.text;
+      expect(at(second)).toContain('**2 Skeletons**');
+      expect(at(second)).toContain('{{1 to go}}');
+      expect(at(second + 1)).toContain('{{3 Skeletons}}');
+    });
+  }
+});

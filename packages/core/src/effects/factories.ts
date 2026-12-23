@@ -10,7 +10,7 @@ import { SEASON1_NEUTRAL_EFFECTS, playedTallyBonus } from './season1Neutral'; //
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from './season1Spells'; // Season 1 spells (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
-import { SEASON1_UNDEAD_EFFECTS, huskHeldOf, huskRemember } from './season1Undead'; // Season 1 Undead (2026-12-21)
+import { SEASON1_UNDEAD_EFFECTS, huskHeldOf, huskRemember, deathTallySummon } from './season1Undead'; // Season 1 Undead (2026-12-21)
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
  *  minion object + always cleared in `finally`, so it never pollutes a shared card across combats/turns. */
@@ -1695,7 +1695,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ARENA-MIGRATED (Step 3): one body in arena.ts (fixed / goldenTokens / keyword all live there now).
   deathrattleSummon: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
-    ARENA_EFFECTS.deathrattleSummon(combatArena(ctx, self), params);
+    // MORT (Season 1, R-S6-MORT-01): his count grows with the Morts that died this game. Combat counts a death BEFORE its Echo.
+    const key = typeof params.deathTally === 'string' ? params.deathTally : '';
+    const tally = key ? ctx.cardBuffOf?.(key, self.side) : undefined;
+    const mort = deathTallySummon(params, tally ? { [key]: tally } : undefined);
+    ARENA_EFFECTS.deathrattleSummon(combatArena(ctx, self), mort ? { ...params, count: mort.count } : params);
   },
 
 

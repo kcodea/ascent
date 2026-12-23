@@ -1,4 +1,4 @@
-import { grimKillBonus, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -1198,6 +1198,19 @@ export function grimKillText(cardId: string, golden: boolean, cardBuffs: Readonl
   const h = (Number(p.health ?? 0) + bonus.health) * g;
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   return `${src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`)} {{${killed} killed so far}}`;
+}
+
+/**
+ * Season 1 Mort (R-S6-MORT-01): the Skeletons his Echo summons RIGHT NOW, and how many more Morts must die for the next
+ * one, on both chains (each side's own run `cardBuffs`). Null for other cards, and before any Mort died (the print is exact).
+ */
+export function deathTallySummonText(cardId: string, golden: boolean, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const t = deathTallySummon(def?.effects.find((e) => e.params?.deathTally !== undefined)?.params, cardBuffs);
+  if (!def || !t || t.deaths <= 0) return null;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  const now = t.more > 0 ? src.replace(/\*\*\d+ (\w+)\*\*/, (_m, what: string) => `{{${t.count * (golden ? 2 : 1)} ${what}}}`) : src;
+  return `${now} {{${t.per - (t.deaths % t.per)} to go}}`;
 }
 
 /**

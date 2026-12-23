@@ -18,11 +18,12 @@ export const TRIGGERS_RULES: GameRule[] = [
     statement:
       'When the minion Discovered by Funeral on Loan is played that turn, it lands, fires its Shout and Echo, and dies. '
       + 'That death is a friendly Shop death like any other: Huntsman gains (doubled in the Shop), Avenge counts tick, and '
-      + 'every other "when a minion dies" effect triggers. Rune of Last Rites still pays only on a destroy.',
+      + 'every other "when a minion dies" effect triggers. It counts for every "died this game" tally (Mort, Grim, Spear Warden). Rune of Last Rites still pays only on a destroy.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'i played funeral on loan and it didnt buff huntsman. please fix this' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'every 2 mort deaths across any fights or shop phase (funeral or ems etc)' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts settlePendingDeath (fireOnFriendDeath for a loan death too)' },
     ],
     contentIds: ['funeralonloan', 'n2_huntsman'],

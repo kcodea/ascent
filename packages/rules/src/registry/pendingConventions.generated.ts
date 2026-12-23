@@ -377,11 +377,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-family-passive",
-    "title": "'passive' family · 19 cards",
-    "statement": "All 19 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "'passive' family · 20 cards",
+    "statement": "All 20 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "18 effect factories across 19 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Griff: \"When a different friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · … and 7 more",
+    "currentBehaviour": "18 effect factories across 20 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Griff: \"When a different friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · … and 8 more",
     "example": "Griff follows the 'passive' convention — its trigger fires on passive. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_griff",
@@ -402,6 +402,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "s6_n_subject1",
       "s6_n_wick",
       "s6_u_blackice",
+      "s6_u_mort",
       "s6_u_waster"
     ]
   },

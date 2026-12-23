@@ -6,7 +6,7 @@ import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
-import { SEASON1_BEAST_EFFECTS, grimKillBonus } from '@game/core'; // Season 1 Beasts (set 6)
+import { SEASON1_BEAST_EFFECTS, grimKillBonus, deathTallySummon } from '@game/core'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from '@game/core'; // Season 1 spells (set 6)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
@@ -507,7 +507,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
         // is (`vacatingUid`) is already dying: its own destroy announces its death, so it is never announced twice.
         if (d.uid !== state.vacatingUid) fireOnFriendDeath(state, d);
       }
-      for (const d of dead) fireRecruitDeathrattles(makeContext(state), d);
+      for (const d of dead) offBoardDeathEcho(state, d);
     },
     stampKarwindFlash: (t) => {
       const flash = (state.karwindFlash ??= []);
@@ -4522,6 +4522,15 @@ function noteShopCardDeath(state: RunState, destroyed: BoardCard): void {
   if (!growCardDeathTally(state, cardId, eff.params, 1, destroyed.uid)) return;
   // TEAM-WIDE (Salandaman, R-DUOS-SALANDAMAN-TEAM-01): the teammate's run counts this death too. No-op outside Duos.
   if (eff.params?.team === true) queueTeamEffect(state, { kind: 'cardDeath', cardId, count: 1 });
+}
+
+/** A body killed by DAMAGE or devoured in the Shop (already off the board): its Echo, then its "died this game" count, the order a
+ *  destroy uses. A body whose own destroy is still resolving (`vacatingUid`) is counted by that destroy, never twice. */
+function offBoardDeathEcho(state: RunState, d: BoardCard): void {
+  const outer = state.vacatingUid;
+  state.vacatingUid = d.uid; // it is dying: an Echo that reads its own count (Mort) includes it
+  try { fireRecruitDeathrattles(makeContext(state), d); } finally { state.vacatingUid = outer; }
+  if (outer !== d.uid) noteShopCardDeath(state, d);
 }
 
 /** Grow `cardId`'s run-wide death tally by `deaths` deaths at the marker's per-death rate: the `cardBuffs` enchant
@@ -9355,7 +9364,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
         addBuff(heir, nameOf(self), bonusA, bonusH);
       }
     }
-    fireRecruitDeathrattles(makeContext(state), minion);
+    offBoardDeathEcho(state, minion);
   },
 
   /** Sporeling (recruit half) — every Battlecry you trigger procs this minion's OWN Deathrattle (its
@@ -9460,7 +9469,10 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   // ARENA-MIGRATED (Step 3): one body, unified to the combat reading (owner confirm) — the shop gains the
   // fixed / goldenTokens params it was silently missing (golden Imp King: 2 tokens, not 4).
   deathrattleSummon: (ctx, self, params) => {
-    ARENA_EFFECTS.deathrattleSummon(shopArena(ctx.state, self), params);
+    // MORT (R-S6-MORT-01): his count grows with the Morts that died this game. The Shop counts a death AFTER its Echo, so a
+    // dying body adds its own here: the same number combat pays.
+    const mort = deathTallySummon(params, ctx.state.cardBuffs, ctx.state.vacatingUid === self.uid);
+    ARENA_EFFECTS.deathrattleSummon(shopArena(ctx.state, self), mort ? { ...params, count: mort.count } : params);
   },
 
   /** Deathrattle: give every board minion +atk/+hp (Sporeling — golden doubles). Out-of-combat resolution
@@ -13449,7 +13461,7 @@ export function fireOnSell(state: RunState, card: BoardCard): void {
  *  die once after the spray, their own Echoes firing, mirroring the shop `damageAll`. A Demon `source` dealing a landed
  *  hit is a friendly Demon dealing damage IN THE SHOP, so each hit fires the Shop's Demon-damage watchers
  *  (`fireShopDemonDealtDamage`), the combat rule (one proc per landed hit). */
-function shopSprayExceptTribe(state: RunState, amount: number, exc: string, source?: BoardCard, passes = 1): void {
+export function shopSprayExceptTribe(state: RunState, amount: number, exc: string, source?: BoardCard, passes = 1): void {
   if (amount <= 0) return;
   const victims = state.board.filter((c) => !(exc && isTribe(c, exc as never)));
   const demonSource = !!source && isTribe(source, 'demon');
@@ -13470,7 +13482,7 @@ function shopSprayExceptTribe(state: RunState, amount: number, exc: string, sour
     if (idx >= 0) state.board.splice(idx, 1);
     fireOnFriendDeath(state, d); // owner ruling 2026-08-26: shop deaths notify on-death watchers
   }
-  for (const d of dead) fireRecruitDeathrattles(makeContext(state), d);
+  for (const d of dead) offBoardDeathEcho(state, d);
 }
 
 /**
@@ -15816,6 +15828,7 @@ export function settlePendingDeath(state: RunState): void {
         // death watcher (Huntsman, Avenge counts, Ruby Dust...) hears it.
         fireOnFriendDeath(state, card, { returnsWhole: willRebirth });
         if (pending.kind === 'destroy') afterShopDestroy(state, card); // Rune of Last Rites (Set 3 batch 2)
+        else noteShopCardDeath(state, card); // a loan death counts for "died this game" tallies too (R-LOAN-DEATH-01, owner 2026-12-22)
       } finally {
         state.vacatingUid = wasVacating;
         gone = state.board.findIndex((c) => c.uid === card.uid);

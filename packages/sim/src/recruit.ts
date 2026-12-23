@@ -8,7 +8,7 @@ import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basi
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_BEAST_EFFECTS, grimKillBonus, deathTallySummon } from '@game/core'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from '@game/core'; // Season 1 spells (set 6)
-import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
+import { canBeGilded, RUNE_RUINS_BUFF } from '@game/core'; // the one Gild guard (`noGild`); Ruins' number
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny (Season 1): Rubies cast on this cast an additional time
 import { SEASON1_UNDEAD_EFFECTS } from '@game/core'; // Season 1 Undead (Gulaag)
@@ -669,6 +669,11 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
             sourceUid: self.uid, targetUid: c.uid, attack: 0, health: 0, damage,
             sourceCardId: self.cardId, sourceTribe: self.tribe, kind, fxWave: hitWave,
           });
+        }
+        // A DEMON's hits (Spinetail) wake everything that answers a Demon dealing damage, per hit, after the hits and before
+        // the damage-taken reactions: combat's order (`woundHits`). A spell's stand-in is no Demon minion (R-DEMON-DMG-SHOP-01).
+        if (isTribe(self, 'demon') && !CARD_INDEX[self.cardId]?.spell) {
+          for (const c of live) fireShopDemonDealtDamage(state, self, 0, c, true);
         }
         for (const c of live) {
           const from = state.recruitBuffFx.length;
@@ -7982,6 +7987,15 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const tribe = str(params.tribe);
     for (const c of ctx.state.board) if (!tribe || isTribe(c, tribe as never)) addBuff(c, nameOf(self), a, h);
   },
+  /** Leech / Axeman / Impossible Todd, SHOP half of the same trigger: this gains +a/+h, and your Imps gain theirs as the
+   *  run-wide aura (board, hand and future Imps). Permanent (R-BUFF-PHASE-01). Gilded doubles. */
+  onFriendlyDemonDamageBuffSelf: (ctx, self, params) => {
+    if (!ctx.state.board.includes(self)) return;
+    const a = num(params.attack, 0) * gold(self), h = num(params.health, 0) * gold(self);
+    if (a || h) addBuff(self, nameOf(self), a, h);
+    const ia = num(params.impAttack, 0) * gold(self), ih = num(params.impHealth, 0) * gold(self);
+    if (ia || ih) buffImpsRunWide(ctx.state, ia, ih, nameOf(self));
+  },
   // ARENA-BORN (Echo family): Nanon, Legion Shepherd's class.
   deathrattleSummonOverflowBuff: (ctx, self, params) => {
     ARENA_EFFECTS.deathrattleSummonOverflowBuff(shopArena(ctx.state, self), params);
@@ -13519,14 +13533,19 @@ export function shopSprayExceptTribe(state: RunState, amount: number, exc: strin
 /**
  * A friendly DEMON dealt damage in the SHOP (a Shop-fired Fel Spikes Echo): the recruit twin of combat's
  * `friendlyDemonDealtDamage` emit, fired once per landed hit. Every board body's `friendlyDemonDealtDamage` effect
- * that HAS a Shop body runs (today: `onFriendlyDemonDamageBuffTribe`, Ruinous Lord, permanent per R-BUFF-PHASE-01).
- * The self-buff reactors (Leech / Axeman / Impossible Todd) have no Shop body yet, so they stay combat-only here.
+ * runs (Rad Rachel, Ruinous Lord, Leech, Axeman, Impossible Todd), then Rune of Ruins: combat's order. All permanent per
+ * R-BUFF-PHASE-01. `ownWaves`: every fire takes the next buff-FX wave (`woundAll`'s pacing) instead of the spray's bands.
  * A board SNAPSHOT, so a watcher that dies mid-spray still answers the hits it saw.
  */
-export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pass = 0, victim?: BoardCard): void {
+export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pass = 0, victim?: BoardCard, ownWaves = false): void {
   const ctx = makeContext(state);
   const phase: PresentationPhase = endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit';
   const board = [...state.board];
+  const tag = (from: number, slot: number): void => {
+    if (state.recruitBuffFx.length <= from) return;
+    const wave = ownWaves ? nextShopWave(state) : DEMON_DMG_FX_WAVE_BASE + pass * 16 + slot;
+    for (let i = from; i < state.recruitBuffFx.length; i++) state.recruitBuffFx[i]!.fxWave ??= wave;
+  };
   board.forEach((card, slot) => {
     for (const effect of instanceEffects(card)) {
       if (effect.on !== 'friendlyDemonDealtDamage') continue;
@@ -13552,9 +13571,18 @@ export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pas
       // The mid-turn Shop replay (which plays `recruitBuffFx`, not the batch) coalesces to ONE tendril per target per
       // `fxWave`. Untagged, Rad Rachel's ribbon to a Demon swallowed Ruinous Lord's. One wave per (pass, source):
       // every minion a source buffed this pass gets one tendril FROM that source, sources and passes in order.
-      for (let i = fxStart; i < state.recruitBuffFx.length; i++) state.recruitBuffFx[i]!.fxWave ??= DEMON_DMG_FX_WAVE_BASE + pass * 16 + slot;
+      tag(fxStart, slot);
     }
   });
+  // RUNE OF RUINS, the Shop half: the same landed hit gives the whole board its buff, once per copy held.
+  if (state.questFlags?.runeRuins) {
+    const n = RUNE_RUINS_BUFF * Math.max(1, state.flagCopies?.runeRuins ?? 1);
+    const from = state.recruitBuffFx.length;
+    procRuneId(state, 'rune_ruins');
+    captureBuffFx(state, undefined, 'spell', () => { for (const c of state.board) addBuff(c, 'Ruins', n, n); });
+    for (const rec of state.recruitBuffFx.slice(from)) rec.fromRune = heldRuneId(state, 'rune_ruins');
+    tag(from, 15);
+  }
 }
 /** Keeps the Demon-damage reaction waves after any small-integer `fxWave` another effect in the same action used. */
 const DEMON_DMG_FX_WAVE_BASE = 1000;

@@ -278,6 +278,46 @@ describe('Spinetail: Shout, deal 1 damage to all of your minions, then give them
   });
 });
 
+describe('Spinetail in the SHOP: it is a Demon, so each of its hits is a Demon dealing damage (R-DEMON-DMG-SHOP-01)', () => {
+  const pal = (): BoardCard => card('nanobot', 'n', { attack: 1, health: 1 });
+  const sp = (golden = false): BoardCard => card('s6_b_spinetail', 'sp', golden ? { golden: true } : {});
+  const ruins = (copies: number): Partial<RunState> => ({ questFlags: { runeRuins: true }, flagCopies: { runeRuins: copies } } as Partial<RunState>);
+  it('Rad Rachel pays every minion once per hit, for good; Gilded Spinetail hits twice', () => {
+    // Three minions hit = three procs of +2/+1 each, then the usual +1/+0 net.
+    const s = play(run([card('dm_radrachel', 'r'), pal()], [sp()]), 'sp');
+    expect(stats(s, 'n')).toEqual([1 + 6 + 1, 1 + 3]);
+    expect(stats(s, 'sp')).toEqual([3 + 6 + 1, 4 + 3]);
+    const g = play(run([card('dm_radrachel', 'r'), pal()], [sp(true)]), 'sp');
+    expect(stats(g, 'n')).toEqual([1 + 12 + 2, 1 + 6]);
+  });
+  it('Ruins gives your minions +2/+2 per hit, per copy held, and its badge fires', () => {
+    for (const k of [1, 2]) {
+      const s = play(run([pal()], [sp()], ruins(k)), 'sp');
+      expect(stats(s, 'n')).toEqual([1 + 4 * k + 1, 1 + 4 * k]);
+      expect(s.runeProcs?.rune_ruins).toBe(2);
+      const mine = s.recruitBuffFx.filter((e) => e.fromRune === 'rune_ruins');
+      expect(new Set(mine.map((e) => e.fxWave)).size, 'one wave per hit').toBe(2);
+    }
+  });
+  it('Leech, Axeman and Impossible Todd answer it too', () => {
+    const s = play(run([card('dm_leech', 'l'), card('dm_chosenfiend', 'a'), card('dm_todd', 't')], [sp(), card('impscrap', 'i')]), 'sp');
+    // Four minions hit = four procs.
+    expect(stats(s, 'l')).toEqual([1 + 4 + 1, 4]);
+    expect(stats(s, 'a')).toEqual([2 + 12 + 1, 2 + 8]);
+    expect(s.impBuff).toEqual({ attack: 8, health: 4 });
+    const imp = CARD_INDEX['impscrap']!;
+    expect(stats(s, 'i')).toEqual([imp.attack + 8, imp.health + 4]);
+  });
+  it('a Beast that is no Demon, and a spell, are not a Demon dealing damage', () => {
+    const s = run([card('dm_radrachel', 'r'), pal()], [card('b4_hawg', 'h')], ruins(1));
+    expect(stats(play(s, 'h'), 'n')).toEqual([1, 1]);
+    const id = Object.values(CARD_INDEX).find((c) => c.effects.some((e) => e.do === 'spellBuffAllWound'))!.id;
+    const b = play(run([card('dm_radrachel', 'r'), pal()], [card(id, 'b')], ruins(1)), 'b');
+    expect(stats(b, 'n')[0], 'the spell itself landed').toBeGreaterThan(1);
+    expect(b.board.find((c) => c.uid === 'n')!.buffs?.some((x) => x.source === 'Rad Rachel' || x.source === 'Ruins')).toBeFalsy();
+  });
+});
+
 describe('Xavier: when a friendly Beast takes damage, give all friendly and summoned Beasts +3/+2', () => {
   it('SHOP: a hit on a Beast buffs every Beast; a hit on a non-Beast does nothing; Gilded +6/+4', () => {
     const s = run([card('s6_b_xavier', 'x'), card('pup', 'p'), card('nanobot', 'n', { attack: 1, health: 5 })]);

@@ -70,9 +70,9 @@ export const TRIGGER_PHASES: Readonly<Record<string, 'recruit' | 'combat' | 'bot
   onKill: 'combat',
   onDamaged: 'combat',
   onLoseDivineShield: 'combat', // a Ward broken by a hit (simulate.ts damage site); first card trigger 2026-10-21, Foamguard
-  friendlyDemonDealtDamage: 'combat',
 
   // ── dual-phase: both dispatchers exist; every factory used on this trigger must cover both or be excused ──
+  friendlyDemonDealtDamage: 'both', // combat hits + a Demon's Shop hits (fireShopDemonDealtDamage: Spinetail, a Shop-fired Fel Spikes or Gasket)
   onRubyPlayed: 'both', // shop plays + Bloodbinder-family playing Rubies mid-fight
   // COMBAT only, and it is not a dispatched trigger at all: `playRubyOn` SCANS living friendlies for it
   // (Candle Conduit's bounce, Trouble's self-cast). There is no recruit equivalent — the shop's Ruby

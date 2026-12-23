@@ -3926,8 +3926,8 @@ export const EPIC_RUNES: RuneDef[] = [
   },
   {
     // Rides the `friendlyDemonDealtDamage` emit, so it counts exactly what the Demon-damage minions count: a
-    // LANDED hit (a Ward-absorbed one never reaches the emit). Combat-only — the gains carry back only for a
-    // body that is Engraved, the standing rule for every combat stat gain.
+    // LANDED hit (a Ward-absorbed one never reaches the emit), in a fight and in the Shop. Combat gains carry back only
+    // for a body that is Engraved, the standing rule; Shop gains are permanent (R-DEMON-DMG-SHOP-01).
     id: 'rune_ruins',
     tribes: ['demon'], // TRIBE GATE (2026-09-10): the text names demons on the board
     name: 'Ruins',

@@ -1165,6 +1165,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           const waves = wraithGivers(moment, ctx.events, ctx.cardIds); // an Overflow card's own effect lifts it too (R-SQUATIMUS-WRAITHS-01)
           for (const sb of groupSelfBuffs(moment, ctx.events)) {
             if (waves.has(sb.uid)) continue;
+            if (moment.whip?.beat === 'gain' && moment.whip.giver === sb.uid) continue; // his own +1/+1 is his spines bursting (R-SPINETAIL-WHIP-01)
             const selfAnchors = anchorsForUnits(sb.uid, sb.uid);
             if (selfAnchors) playDef(binding.def, selfAnchors, { uids: { source: sb.uid, target: sb.uid }, gain: binding.gain });
           }

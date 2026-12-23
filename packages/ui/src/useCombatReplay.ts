@@ -69,6 +69,7 @@ import type { TribeLook } from './tribeBuff/tribeTiming';
 import { rachelFiresByTick, rowFar } from './rachelHorns/hornsPlan';
 import { clearWraiths, playWraiths, type WraithPlan } from './overflow/overflowFx';
 import { clearWhips, playWhip, type WhipPlan } from './spinWhip/whipFx';
+import { forgetOwed, owe, WALL } from './spinWhip/whipOwed';
 import { isWhipGiver, tagWhipBeats, WHIP_CLOCK, whipBeatOf } from './spinWhip/whipTiming';
 import { LEAP_AFTER_ARRIVAL_MS, payoutFrom, payoutHoldMs, payoutLast, payoutsIn, payoutsOf, stepsAt } from './overflow/overflowPlan';
 import { warmBodies } from './overflow/bodyCards';
@@ -2964,7 +2965,8 @@ export function useCombatReplay(
     clearPops(); // …and the Shop buffs' pop-ups
     clearWraiths(); // …and Squatimus's Overflows, with their sound
     payoutPlaysRef.current.clear();
-    clearWhips(); // …and Spinetail's whips
+    clearWhips(); // …and Spinetail's whips, with the numbers they still held
+    forgetOwed();
     whipPlaysRef.current.clear();
     clearTribeBuffs(); // …and the tribes' buff effects, with their sound
     clearSecondBeats(); // …and Drakko's heart
@@ -3185,19 +3187,12 @@ export function useCombatReplay(
   }, [events, beats, unitSides, findEl]);
   const lashWhipRef = useRef(lashWhip);
   lashWhipRef.current = lashWhip;
-  /** The gains of a Spin Whip in this moment: each is written to `strikes` (wall ms) at the moment that minion's spines burst. */
-  const lashGains = useCallback((m: { start: number; end: number }, strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<number> => {
+  /** The gains of a Spin Whip in this moment: his spines are their effect, so no other one is played for them. Returns their events. */
+  const lashGains = useCallback((m: { start: number; end: number }): { took: ReadonlySet<number>; giver: string | null } => {
     const took = new Set<number>(), w = m.end > m.start ? whipBeatOf(m, events, (uid) => cardIds.get(uid)) : null;
-    if (!w || w.beat !== 'gain') return took;
-    const play = whipPlaysRef.current.get(w.giver), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, gone = play ? performance.now() - play.born : 0;
-    for (let i = m.start; i < m.end; i++) {
-      const e = events[i];
-      if (e?.type !== 'buff' || e.source !== w.giver) continue;
-      took.add(i);
-      const at = play ? Math.max(0, (play.plan.burst.get(e.target) ?? 0) / speed - gone) : 0;
-      strikes.set(e.target, stepsAt([...(strikes.get(e.target) ?? []), { gain: e.attack + e.health, atMs: at }]));
-    }
-    return took;
+    if (!w || w.beat !== 'gain') return { took, giver: null };
+    for (let i = m.start; i < m.end; i++) { const e = events[i]; if (e?.type === 'buff' && e.source === w.giver) took.add(i); }
+    return { took, giver: w.giver };
   }, [events, cardIds]);
   /** The two ends of a tribe buff (R-TRIBE-BUFF-01), each at its SLOT: a giver mid-lunge keeps its place in the row, and one that has
    *  fallen gives from its last place. */
@@ -3663,7 +3658,8 @@ export function useCombatReplay(
   /** The same for a moment whose other buffs play as they always do: his numbers are scheduled here, and the rest are handed on. */
   const playSkulls = useCallback((m: { start: number; end: number }): { casts: (l: BuffCast[]) => void; selfs: (l: SelfBuff[]) => void } => {
     const strikes = new Map<string, { gain: number; atMs: number }[]>();
-    const took = new Set([...breakSkulls(m, strikes), ...stormRachels([m], 0, strikes), ...payOverflow(m, strikes), ...lashGains(m, strikes)]), mine = new Set<string>(); // …and Rad Rachel's lightning, Squatimus's waves and Spinetail's whip
+    const lash = lashGains(m);
+    const took = new Set([...breakSkulls(m, strikes), ...stormRachels([m], 0, strikes), ...payOverflow(m, strikes), ...lash.took]), mine = new Set<string>(); // …and Rad Rachel's lightning, Squatimus's waves and Spinetail's whip
     for (const i of took) { const e = events[i]; if (e?.type === 'buff') mine.add(`${e.source}|${e.target}`); }
     for (const [uid, list] of strikes) scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     return {
@@ -3672,7 +3668,7 @@ export function useCombatReplay(
         if (rest.length > shared.length) fireBuffCasts(rest.filter((c) => !strikes.has(c.target)));
         if (shared.length) fireBuffCasts(shared, false); // the number is already on its way, whole
       },
-      selfs: (l) => { const rest = l.filter((b) => !strikes.has(b.uid)); if (rest.length) fireSelfBuffs(rest); },
+      selfs: (l) => { const rest = l.filter((b) => !strikes.has(b.uid) && b.uid !== lash.giver); if (rest.length) fireSelfBuffs(rest); },
     };
   }, [breakSkulls, stormRachels, payOverflow, lashGains, events, fireBuffCasts, fireSelfBuffs, scheduleSteppedRoll]);
 
@@ -4361,7 +4357,10 @@ export function useCombatReplay(
       onFloats: (spawnedRaw) => {
         // Stamp the speed it STARTS at on the float itself (floatConfig.ts "The LIVE speed"), not on :root.
         const sv = speedVars(combatSpeedRef.current);
-        const spawned = (blast ? spawnedRaw.filter((s) => s.id !== blast.hit) : spawnedRaw).map((s) => ({ ...s, sv })); // a blast is not a number
+        // …and neither is a needle of Spinetail's whip: it sticks in the card, and the Health badge counts the 1 as it lands (R-SPINETAIL-WHIP-01)
+        const lasher = beat.whip?.beat === 'hits' ? beat.whip.giver : null;
+        const needle = (id: number): boolean => { const e = events[id]; return lasher !== null && e?.type === 'dmg' && e.source === lasher; };
+        const spawned = (blast ? spawnedRaw.filter((s) => s.id !== blast.hit) : spawnedRaw).filter((s) => !needle(s.id)).map((s) => ({ ...s, sv })); // a blast is not a number
         // Upsert by id: a re-spawned float (a climbing Fel Spikes volley number — same stable id, higher
         // running total) REPLACES the prior one in place so the number ticks up on ONE anchor instead of
         // stacking a pop per volley. Non-climbing floats always carry a fresh event-index id, so for them this
@@ -5422,6 +5421,10 @@ export function useCombatReplay(
     // Release THIS beat's own targets too, even the ones no longer in `combatHeldRef` because their strike
     // already fired and `driveRoll` took over — see THE INVARIANT above. Safe/cheap when nothing is held
     // (`releaseStat` no-ops), which covers the ordinary forward-playback case where nothing has fired yet.
+    // A SPIN WHIP'S +1/+1 (R-SPINETAIL-WHIP-01): each minion's gain waits for its own spines to burst, on the whip's own ledger
+    // (`whipOwed`), which also still holds a Health drop whose needle has not landed yet.
+    const gainOf = beat.whip?.beat === 'gain' ? whipPlaysRef.current.get(beat.whip.giver) : undefined;
+    const gainSpeed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, gainNow = performance.now();
     for (const d of deltas) releaseStat(d.uid);
     for (const d of deltas) {
       // `effect` origin: the store's ticker leaves it alone, so the badge holds pre-buff until the STRIKE
@@ -5437,6 +5440,11 @@ export function useCombatReplay(
       // value the unit never had. A net of 0 stores nothing (`holdStat` drops a zero delta), so the number
       // simply doesn't move, which is correct when a buff and a hit cancel out.
       const netHealth = d.health - (dmgByUid.get(d.uid) ?? 0);
+      if (gainOf) {
+        const burst = Math.max(1, (gainOf.plan.burst.get(d.uid) ?? 0) / gainSpeed - (gainNow - gainOf.born));
+        owe(d.uid, { attack: d.attack, health: netHealth }, [{ at: burst, attack: -d.attack, health: -netHealth }], WALL);
+        continue;
+      }
       // NEVER ACCUMULATE ONTO A FOREIGN HOLD. The release pass above clears the holds THIS effect placed, but
       // a cue can have placed one for the same beat — the Ruby cue in `choreo/score.ts` is the case that bit
       // (owner report 2026-08-31). Equal ranks accumulate, so landing on top of one withholds the same change
@@ -5502,7 +5510,8 @@ export function useCombatReplay(
       const held = heldFor(d.uid);
       if (held && held.health !== 0) continue;   // an EARLIER-beat health roll is live → fall through to snap
       cancelRollForUid(d.uid);                   // clear any attack-only hold so the cue owns the counter
-      holdStat(d.uid, { health: -d.health }, { origin: 'cue', startAt: needleIn(d.uid), rollMs: whip ? 1 : dmgRollMs });
+      if (whip) owe(d.uid, { attack: 0, health: -d.health }, [{ at: Math.max(1, needleIn(d.uid)), attack: 0, health: d.health }], WALL); // down as its needle lands
+      else holdStat(d.uid, { health: -d.health }, { origin: 'cue', startAt: 0, rollMs: dmgRollMs });
       rolledDown.add(d.uid);
     }
     for (let i = beat.start; i < beat.end; i++) {

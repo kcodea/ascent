@@ -7,11 +7,11 @@ import { CARD_INDEX } from '@game/content';
 import type { BuffFxEvent } from '@game/sim';
 import { onShopAction } from '../fx/actionPressure';
 import { cancelShopFx, shopFxLater } from '../fx/shopFxQueue';
-import { holdOrigin, holdStat, releaseStat, replaceHold } from '../fx/statHold';
+import { holdOrigin, replaceHold } from '../fx/statHold';
+import { forgetOwed, type Gain, type Later, owe } from './whipOwed';
 import { playWhip, type WhipEnd, type WhipPlan } from './whipFx';
-import { isWhipGiver, WHIP } from './whipTiming';
+import { isWhipGiver, SPINETAIL_ID, WHIP } from './whipTiming';
 
-type Gain = { attack: number; health: number };
 type Rec = Pick<BuffFxEvent, 'sourceCardId' | 'sourceUid' | 'targetUid' | 'attack' | 'health' | 'damage' | 'fxWave' | 'kind' | 'spellId'>;
 /** A record of his Shout: one of its hits, or one of its gains. */
 export const isWhipRecord = (e: Pick<Rec, 'sourceCardId' | 'sourceUid' | 'kind' | 'spellId'>): boolean => e.kind === 'minion' && e.sourceUid !== undefined && e.spellId === undefined && isWhipGiver(e.sourceCardId);
@@ -24,6 +24,7 @@ function printed(cardId: string): Gain {
   const p = CARD_INDEX[cardId]?.effects?.find((e) => e.do === 'shoutWoundBuffAll')?.params as { attack?: number; health?: number } | undefined;
   return { attack: p?.attack ?? 1, health: p?.health ?? 1 };
 }
+const printedDamage = (): number => (CARD_INDEX[SPINETAIL_ID]?.effects?.find((e) => e.do === 'shoutWoundBuffAll')?.params as { damage?: number } | undefined)?.damage ?? 1;
 /**
  * One giver's records, fire by fire. A fire is one wave of hits; the gains that follow are shared out evenly between the fires. He is in
  * every fire himself, with what an ally got (or what his card prints when he stands alone).
@@ -43,31 +44,10 @@ export function whipFires(giver: string, cardId: string, records: readonly Rec[]
   });
 }
 
-/** A number this effect is still holding back, and the timers that let it go. */
-interface Owed { held: Gain; until: number; timers: number[] }
-const owed = new Map<string, Owed>();
-const SLACK = 700;
-function show(uid: string): void {
-  const o = owed.get(uid);
-  if (!o) return;
-  const left = o.until - performance.now();
-  if (left <= 0 || (Math.abs(o.held.attack) < 0.5 && Math.abs(o.held.health) < 0.5)) { releaseStat(uid); return; }
-  replaceHold(uid, { attack: Math.round(o.held.attack), health: Math.round(o.held.health) }, { origin: 'effect', ttlMs: left + SLACK });
-}
-/** Withhold `g` of this minion's number, and change what is withheld at each step (ms from now). */
-function owe(uid: string, g: Gain, steps: readonly { at: number; attack: number; health: number }[]): void {
-  const now = performance.now(), last = Math.max(0, ...steps.map((s) => s.at));
-  let o = owed.get(uid);
-  if (!o || o.until <= now) { o = { held: { attack: 0, health: 0 }, until: 0, timers: [] }; owed.set(uid, o); }
-  const mine = o;
-  mine.held.attack += g.attack; mine.held.health += g.health;
-  mine.until = Math.max(mine.until, now + last);
-  show(uid);
-  for (const s of steps) mine.timers.push(shopFxLater(() => { if (owed.get(uid) !== mine) return; mine.held.attack += s.attack; mine.held.health += s.health; show(uid); }, s.at));
-}
+/** The Shop's own paced timer: a step of an earlier action is dropped under rapid input (R-PERF-APM-01). */
+const SHOP: Later = { later: shopFxLater, cancel: cancelShopFx };
 function forget(): void {
-  for (const [uid, o] of owed) { for (const t of o.timers) cancelShopFx(t); if (holdOrigin(uid) === 'effect') releaseStat(uid); }
-  owed.clear();
+  forgetOwed();
   beat = lashed = null;
 }
 // Rapid Shop input (R-PERF-APM-01): every number is shown as it is.
@@ -84,7 +64,7 @@ function lash(giver: string, board: readonly string[], fire: WhipFire, delay: nu
   if (delay === 0) lashed = { at: performance.now(), giver, plan };
   for (const { uid } of row) {
     const s = fire.shares.get(uid)!, hit = plan.hit.get(uid)!, burst = plan.burst.get(uid)!;
-    owe(uid, { attack: s.attack, health: s.health - s.damage }, [{ at: hit, attack: 0, health: s.damage }, { at: burst, attack: -s.attack, health: -s.health }]);
+    owe(uid, { attack: s.attack, health: s.health - s.damage }, [{ at: hit, attack: 0, health: s.damage }, { at: burst, attack: -s.attack, health: -s.health }], SHOP);
   }
   return plan;
 }
@@ -144,7 +124,10 @@ export function whipGain(giver: string, board: readonly string[], uid: string, a
     beat = { at: now, giver, given: new Set(), plan: playWhip({ giver, row: board.map((u): WhipEnd => ({ uid: u, el: boardCard(u) })), shop: true }) };
   }
   beat.given.add(uid);
-  const a = Math.max(0, attack), h = Math.max(0, health), at = Math.max(1, (beat.plan.burst.get(uid) ?? 0) - (now - beat.at));
-  if (a + h > 0) holdStat(uid, { attack: a, health: h }, { origin: 'cue', startAt: at, rollMs: 1 });
+  // The beat's gain is what is left after the hit (+1/+1 less the 1 it took): the Health goes down at the needle and comes back, with
+  // the Attack, at the burst. His own gain is not one of the beat's, so his number is shown as it is.
+  const a = Math.max(0, attack), h = Math.max(0, health), gone = now - beat.at, d = uid === giver ? 0 : printedDamage();
+  const hit = Math.max(1, (beat.plan.hit.get(uid) ?? 0) - gone), burst = Math.max(hit + 1, (beat.plan.burst.get(uid) ?? 0) - gone);
+  if (a + h + d > 0) owe(uid, { attack: a, health: h }, [{ at: hit, attack: 0, health: d }, { at: burst, attack: -a, health: -h - d }], SHOP);
   return true;
 }

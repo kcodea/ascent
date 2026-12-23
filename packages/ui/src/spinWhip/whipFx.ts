@@ -26,6 +26,7 @@ import { CardLightMesh, MOST_NUMBERS, noLight, Pen, TRIBE_FUEL } from '../tribeB
 import { setOf, TRIBE_CARD_W } from '../tribeBuff/tribeTiming';
 import { bloom, buildScene, drawOver, drawUnder, flinch, JOLT_MS, joltPose, selfFlinch, SPIN_MS, spinNumbers, spinPose, type Spines, SWELL_MS, swellPose, type WhipScene } from './whipDraw';
 import { whipMix } from './whipMix';
+import { forgetOwed } from './whipOwed';
 import { needleTexture, shadowTexture } from './whipNeedle';
 import { WHIP, WHIP_PITCH, WHIP_SELF_BURST, WHIP_SELF_HIT, whipBurstAt, whipHitAt } from './whipTiming';
 
@@ -91,6 +92,16 @@ class SpineSet {
   destroy(): void { this.box.destroy({ children: true }); }
 }
 
+/** The outline last copied from a card, kept a moment: a whip that follows at once reuses it instead of copying a turning card. */
+const OUTLINES = new WeakMap<Element, { pic: HTMLCanvasElement; at: number }>(), OUTLINE_MS = 3000;
+function copyOf(pic: HTMLCanvasElement): HTMLCanvasElement | null {
+  const c = document.createElement('canvas');
+  c.width = pic.width; c.height = pic.height;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.drawImage(pic, 0, 0);
+  return c;
+}
 /** One board's drawing surface: the light under the cards, the light on them, and what crosses over them. Pooled. */
 class WhipStage {
   readonly under = new FireLayer(WHIP_FUEL, MAX_PICTURES);
@@ -175,6 +186,7 @@ function open(scale: number, speed: number, shop: boolean): Play {
     stage.spinesUnder.begin(); stage.spinesOver.begin();
     keepNumbers(play);
     let painting = true;
+    const frameNow = performance.now();
     for (const r of play.runs) {
       const t = play.t - r.from;
       if (t < 0) continue;
@@ -189,11 +201,20 @@ function open(scale: number, speed: number, shop: boolean): Play {
         if (!mesh || !at) continue;
         if (!m.painted) { // one card is copied per frame, the soonest hit first; its light starts well after
           const { card } = at;
-          if (!painting || !cardReady(card)) continue;
-          const shape = frameShape(card);
-          if (shape === 'loading' && t < m.hit - 40) continue; // a frame not seen lately: decoding, a frame or two
-          painting = false; m.painted = true;
-          mesh.setCard(paintCard(card, true, levelBox(card, at.now.tilt), shape === 'loading' ? null : shape), pixiFx.renderer);
+          // a second whip starts while he still turns from the first (Gilded): it takes the outline the first one copied
+          const had = OUTLINES.get(card), lean = at.now.tilt + (m === r.giver && t < SPIN_MS ? spinPose(t).rot : 0);
+          let outline: HTMLCanvasElement | null = had && frameNow - had.at < OUTLINE_MS ? copyOf(had.pic) : null;
+          if (!outline) {
+            if (!painting || !cardReady(card) || Math.abs(lean) > 0.3) continue; // a card turned far can not be copied level: wait for it
+            const shape = frameShape(card);
+            if (shape === 'loading' && t < m.hit - 40) continue; // a frame not seen lately: decoding, a frame or two
+            painting = false;
+            try { outline = paintCard(card, true, levelBox(card, lean), shape === 'loading' ? null : shape); } catch { outline = null; }
+            if (outline) OUTLINES.set(card, { pic: outline, at: frameNow });
+          }
+          m.painted = true;
+          if (!outline) { mesh.mesh.visible = false; m.mesh = null; continue; } // no outline: this card goes without its light
+          mesh.setCard(outline, pixiFx.renderer);
         }
         const l = noLight(), self = m === r.giver, red = self ? selfFlinch(t - m.hit) : flinch(t - m.hit), glow = m.fed ? bloom(t - m.burst) : null;
         if (glow) Object.assign(l, glow);
@@ -335,7 +356,7 @@ export function warmWhips(): void {
       try { system?.initSource?.(needleTexture().source); system?.initSource?.(shadowTexture().source); } catch { /* a lost context: the first draw uploads them */ }
     }, 0);
   });
-  void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearWhips); });
+  void import('../combatHardStop').then((m) => { m.onCombatHardStop(() => { clearWhips(); forgetOwed(); }); }); // a fight skipped: no picture, and every number as it is
 }
 
 // DEV / perf bench: how many are on screen, and a way to set one off. Stripped from player builds.

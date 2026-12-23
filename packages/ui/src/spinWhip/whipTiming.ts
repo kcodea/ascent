@@ -7,11 +7,12 @@
  * ally loses its Health when its FIRST needle lands (`whipHitAt`) and gets its +1/+1 when its spines burst, `hold` after its LAST
  * needle (`whipBurstAt`). He takes his own hit half way round the spin and bursts `hold` after he stops.
  */
-import { forkBaseId, type CombatEvent } from '@game/core';
+import type { CombatEvent } from '@game/core';
 import type { Moment } from '../choreo/compile';
 
 export const SPINETAIL_ID = 's6_b_spinetail';
-export const isWhipGiver = (cardId: string | null | undefined): boolean => !!cardId && forkBaseId(cardId) === SPINETAIL_ID;
+/** A Season 1 card of its own, not a fork of an older one: its id is the whole of it. */
+export const isWhipGiver = (cardId: string | null | undefined): boolean => cardId === SPINETAIL_ID;
 
 /** The approved concept's numbers. Units: a card's frame is 190 wide. */
 export const WHIP = {
@@ -61,9 +62,9 @@ export function tagWhipBeats<T extends Moment>(beats: T[], events: readonly Comb
   for (const m of beats) { const w = whipBeatOf(m, events, cardOf); if (w) m.whip = w; }
   return beats;
 }
-/** The fight's clock around one (ms at 1x): the Shout is called, his first needle lands `lead` later (the Health goes then), the
- *  last of a full row `hits` after that, and the two waves of the gain follow at once: every number then waits for its own burst. */
-export const WHIP_CLOCK = { lead: 420, hits: 245, gain: 15, again: 500 } as const;
+/** The fight's clock around one (ms at 1x): the Shout is called, the hits show `lead` into his spin (just before he is hit himself), the
+ *  two waves of the gain `hits` and `gain` after that, and every number then waits for its own needle or its own burst. */
+export const WHIP_CLOCK = { lead: 300, hits: 210, gain: 15, again: 500 } as const;
 /** The wait before `next` shows when it or `shown` is part of a Spin Whip; null: the clock's own. Never longer than the clock's. */
 export function whipHoldMs(next: Moment, shown: Moment | undefined, spd: number): number | null {
   if (!shown) return null;

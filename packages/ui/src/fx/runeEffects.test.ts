@@ -6,6 +6,8 @@ import { groupBuffCasts } from '../choreo/channels/buffCast';
 import { compileMoments } from '../choreo/compile';
 import { impRuneOf, lonelyImpAuras } from '../choreo/impBuffs';
 import { replayOrder } from '../choreo/replayOrder';
+import { popsIn } from '../shopStir/fightPlan';
+import { popRuneOf } from '../shopStir/shopNote';
 import { isSoulBuff } from '../choreo/undeadAura';
 import { presentConsequence, type PresenterContext } from '../choreographer/consequencePresenters';
 import type { CompiledBeat } from '../choreographer/timelineTypes';
@@ -41,6 +43,17 @@ describe('the Undead Aura from a rune (R-RUNE-SOUL-EDGE-01)', () => {
     const undeadAura = vi.fn();
     presentConsequence({ consequence: { type: 'auraChanged', aura: 'undeadAura', amount: 1 } as ConsequenceEvent, beat: { id: 'b9', source: { kind: 'rune', id: 'rune_wake' } } as CompiledBeat, ctx: { undeadAura } as unknown as PresenterContext });
     expect(undeadAura).toHaveBeenCalledWith('b9');
+  });
+});
+
+describe('the Shop buffed in a fight by a rune (R-RUNE-SHOP-MIST-01)', () => {
+  it('Reinvestment: one pop-up a summon over its badge, with what it gave, and no new beat; a foe\'s is not shown', () => {
+    const mine = [bm('wolvesden'), bm('soulsman', { health: 90 })], mods = { runeReinvestment: { attack: 3, health: 4 } };
+    const { ev } = fight(mods, mine, false), pops = popsIn(ev, 0, ev.length, () => false), summons = ev.filter((e) => e.type === 'questTrigger' && e.flag === 'runeReinvestment').length;
+    expect(summons).toBeGreaterThan(1);
+    expect(pops.map((p) => [popRuneOf(p.uid), p.one, p.fires.length])).toEqual([['runeReinvestment', false, summons]]);
+    expect(pops[0]!.fires[0]).toMatchObject({ attack: 3, health: 4 });
+    expect(popsIn(fight(mods, mine, true).ev, 0, 9999, () => true)).toEqual([]);
   });
 });
 

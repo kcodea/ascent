@@ -63,6 +63,7 @@ import { clearHorns, soundHorn } from './captainHorn/hornFx';
 import { clearStorms, stormRow } from './rachelHorns/hornsFx';
 import { clearPops, playPop } from './shopStir/fightFx';
 import { CARD_FRAME, popHoldMs, popsIn } from './shopStir/fightPlan';
+import { popRuneOf } from './shopStir/shopNote';
 import { POP, POP_HOME_MS, POP_SWING } from './shopStir/stirTiming';
 import { clearTribeBuffs, tribeReach, type TribeEnd } from './tribeBuff/tribeFx';
 import type { TribeLook } from './tribeBuff/tribeTiming';
@@ -4247,7 +4248,8 @@ export function useCombatReplay(
       // A card's size off the whole board, so a giver caught mid-swing does not size its own pop-up.
       const widths = [...swept.keys()].map((uid) => rects.get(uid)!.w).sort((x, y) => x - y);
       for (const p of pops) {
-        const at = anchorOf(p.uid);
+        const rune = popRuneOf(p.uid), badge = rune === null ? null : runeFlagEl(rune, 'player')?.getBoundingClientRect();
+        const at = rune === null ? anchorOf(p.uid) : badge && badge.width > 0 ? { cx: badge.left + badge.width / 2, cy: badge.top + badge.height / 2, w: 0 } : null;
         if (!at) continue;
         let fell = false;
         for (let i = beat.start; i < beat.end && !fell; i++) { const e = events[i]; fell = e?.type === 'death' && e.target === p.uid; }

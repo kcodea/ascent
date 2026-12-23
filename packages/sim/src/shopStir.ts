@@ -36,6 +36,12 @@ export function captureRuneStir(s: RunState, runeId: string, run: () => void): v
   captureShopStir(s, { kind: 'rune', cardId: runeId, runeId }, run);
 }
 
+/** AN ANCIENT that buffs the Shop's minions (Brackus x Death, Drakko x Bonds): the mist leaves the hero power button
+ *  (R-RUNE-SHOP-MIST-01). */
+export function captureHeroStir(s: RunState, run: () => void): void {
+  captureShopStir(s, { kind: 'heroPower', cardId: s.heroId ?? '' }, run);
+}
+
 /** Run one source and record what it gave the Shop. What a deeper capture already recorded stays that source's. */
 export function captureShopStir(s: RunState, source: ShopStirSource, run: () => void): void {
   if (s.shop.length === 0) { run(); return; }

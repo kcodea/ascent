@@ -86,6 +86,7 @@ describe('Brackus × DEATH (ancient pass 1, owner 2026-11-16): "Avenge (3): give
     expect(at(s, 'a')).toMatchObject({ attack: 7, health: 13 });
     expect(inHand(s, 'h')).toMatchObject({ attack: CARD_INDEX[T6]!.attack + 6, health: CARD_INDEX[T6]!.health + 6 });
     expect(s.shop.find((o) => o.uid === 'o6')).toMatchObject({ atk: 6, hp: 6 });
+    expect(s.shopStirFx, 'the mist leaves the hero power (R-RUNE-SHOP-MIST-01)').toEqual([{ kind: 'heroPower', cardId: 'brackus', all: false, hits: [{ uid: 'o6', attack: 6, health: 6 }] }]);
     expect(s.shop.find((o) => o.uid === 'o7')!.atk ?? 0, 'Tier 7 no longer').toBe(0);
     expect(at(s, 'z').attack, 'Tier 7 no longer').toBe(6);
     expect(s.shop.find((o) => o.uid === 'o1')!.atk ?? 0).toBe(0);

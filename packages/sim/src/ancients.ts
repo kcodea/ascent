@@ -649,6 +649,7 @@ import { CONFIG, INDY_GILD_RECHARGE_GOLD, hasTier7Access, maxTierFor } from './c
 import { conjureToHand, gildMinion, markGilded } from './recruit'; // Braum's Gilded payout (Investment's own conjure + gild)
 import { COMMISSION_DELAY, COMMISSION_TEXT, hasBattlecry, syncRunTribes } from './recruit'; // the 2026-10-09 batch
 import { defIsTribe } from './recruit'; // the 2026-10-27 batch
+import { captureHeroStir } from './shopStir';
 import { allInPayoutOf, isTribe } from './recruit'; // the 2026-11-10 batch A
 import { KESHI_CROWN_THRESHOLD } from './config';
 import { bannerRecipientsOf, fireShopUnitedFront, shopSpellsBoughtThisTurn, unitedFrontMult } from './recruit'; // the 2026-11-10 batch B
@@ -4710,7 +4711,7 @@ export function ancientOnShopShout(state: RunState, source: BoardCard | undefine
     const x = drakkoBondsX(state, a);
     const drakkos = [...state.board, ...state.hand].filter((c) => c.cardId === DRAKKO_CARD_ID);
     if (drakkos.length > 0) captureBuffFx(state, source, source ? 'minion' : 'spell', () => { for (const c of drakkos) addBuff(c, ANCIENTS.bonds.name, x, x); });
-    for (const o of state.shop) if (!o.held && o.cardId === DRAKKO_CARD_ID) addOfferBuff(o, ANCIENTS.bonds.name, x, x);
+    captureHeroStir(state, () => { for (const o of state.shop) if (!o.held && o.cardId === DRAKKO_CARD_ID) addOfferBuff(o, ANCIENTS.bonds.name, x, x); });
     drakkoBondsTick(a, dk, 1);
   } else if (dk) {
     const drakkos = state.board.filter((c) => c.cardId === DRAKKO_CARD_ID);
@@ -6302,7 +6303,7 @@ function brackusBuffTier7(state: RunState, attack: number, health: number, opts:
   const board = opts.board === false ? [] : state.board.filter((c) => !skip.has(c.uid));
   const bodies = [...board, ...state.hand].filter((c) => inTiers(c.cardId));
   if (bodies.length > 0) captureBuffFx(state, undefined, 'spell', () => { for (const c of bodies) addBuff(c, label, attack, health); });
-  for (const o of state.shop) if (!o.held && inTiers(o.cardId)) addOfferBuff(o, label, attack, health);
+  captureHeroStir(state, () => { for (const o of state.shop) if (!o.held && inTiers(o.cardId)) addOfferBuff(o, label, attack, health); });
 }
 
 /** BRACKUS × DEATH: friendly deaths still needed for the next fire (the carried count plus `deaths` so far in the fight
@@ -6855,7 +6856,7 @@ function batch5AfterCombat(state: RunState, a: AncientsState, result: CombatResu
     for (let i = 0; i < fires; i++) { total += drakkoBondsX(state, a); drakkoBondsTick(a, db, 1); }
     const held = state.hand.filter((c) => c.cardId === DRAKKO_CARD_ID);
     if (held.length > 0) captureBuffFx(state, undefined, 'spell', () => { for (const c of held) addBuff(c, ANCIENTS.bonds.name, total, total); });
-    for (const o of state.shop) if (!o.held && o.cardId === DRAKKO_CARD_ID) addOfferBuff(o, ANCIENTS.bonds.name, total, total);
+    captureHeroStir(state, () => { for (const o of state.shop) if (!o.held && o.cardId === DRAKKO_CARD_ID) addOfferBuff(o, ANCIENTS.bonds.name, total, total); });
   }
 }
 

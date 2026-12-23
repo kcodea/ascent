@@ -210,6 +210,8 @@ export interface ShopChangedConsequence extends ConsequenceBase {
   /** `buffed`: the stat DELTA. `refilled`: the new offer's full Shop stats (what its card shows). */
   attack?: number;
   health?: number;
+  /** `buffed` only: the part of it each RUNE gave, itself or by a spell it cast, so the mist can leave that badge. Absent when none did. */
+  runes?: { id: string; attack: number; health: number }[];
   /** `refilled` only: the new offer's slot in the Shop row right after this trigger (Shop Madness). */
   index?: number;
   /** `refilled` only: the uid of the offer whose slot it took (the minion this trigger ate, bought, ...), so the

@@ -865,10 +865,11 @@ export interface ShopBuffAllFx {
 /** One minion trigger, one spell cast or one rune payout that gave the Shop's minions stats (R-SHOP-STIR-01, `shopStir.ts`), in the order they
  *  went off. Presentation only. Never a Quest, an Equipment or a hero power: those keep their own look. */
 export interface ShopStirFx {
-  kind: 'minion' | 'spell' | 'rune';
+  /** `heroPower`: an Ancient gave it, so it leaves the hero power button. */
+  kind: 'minion' | 'spell' | 'rune' | 'heroPower';
   /** The minion that gave it (kind `minion`, it may already have left the board), or the minion that cast the spell. */
   sourceUid?: string;
-  /** The giver's card: the minion, or the spell. For a rune, its own id. */
+  /** The giver's card: the minion, or the spell. For a rune its own id, for a hero power the hero's. */
   cardId: string;
   /** The rune that gave it (kind `rune`), or that cast the spell. With neither this nor `sourceUid` the player cast it. */
   runeId?: string;

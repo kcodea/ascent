@@ -14009,7 +14009,7 @@ export function settleMinionSale(state: RunState, sold: BoardCard): void {
   if (state.runeLiquidation) {
     const target = [...state.shop].reverse().find((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; });
     // Stats land once per copy held (owner 2026-08-27, unique-engine doubling).
-    if (target && (sold.attack > 0 || sold.health > 0)) { procRuneId(state, 'rune_liquidation'); const lq = runeStacksOf(state, 'rune_liquidation'); addOfferBuff(target, 'Liquidation', sold.attack * lq, sold.health * lq); }
+    if (target && (sold.attack > 0 || sold.health > 0)) { procRuneId(state, 'rune_liquidation'); const lq = runeStacksOf(state, 'rune_liquidation'); captureRuneStir(state, 'rune_liquidation', () => addOfferBuff(target, 'Liquidation', sold.attack * lq, sold.health * lq)); }
   }
   // Rune of Investment (balance 9/23: "When you sell 4 minions, get 2 Rubies and improve your Rubies +1/+1."):
   // every INVESTMENT_SELLS minions sold improves the run's Rubies, then mints the payout at the improved strength.
@@ -14037,7 +14037,7 @@ export function settleMinionSale(state: RunState, sold: BoardCard): void {
     const am = runeStacksOf(state, 'rune_aftermarket');
     const halfA = Math.floor(sold.attack / 2) * am;
     const halfH = Math.floor(sold.health / 2) * am;
-    if (target && (halfA > 0 || halfH > 0)) addOfferBuff(target, 'Aftermarket', halfA, halfH);
+    if (target && (halfA > 0 || halfH > 0)) captureRuneStir(state, 'rune_aftermarket', () => addOfferBuff(target, 'Aftermarket', halfA, halfH));
   }
   }
   // Rune of the Foundry: every `per` minions sold hands over a random Dragon (the run's pinned pool).
@@ -15142,7 +15142,7 @@ export function resolveRefreshMultipliers(state: RunState): void {
     for (let k = 0; k < runeStacksOf(state, 'rune_embers'); k++) {
       if (!starformRefreshLand(state.shop[i]!, 'embers')) break; // a Starform doubles once, on its first refresh there
       const cur = offerBuyStats(state, state.shop[i]!).health;
-      if (cur > 0) { procRuneId(state, 'rune_embers'); addOfferBuff(state.shop[i]!, 'Embers', 0, cur); }
+      if (cur > 0) { procRuneId(state, 'rune_embers'); captureRuneStir(state, 'rune_embers', () => addOfferBuff(state.shop[i]!, 'Embers', 0, cur)); }
     }
   }
 }
@@ -18867,6 +18867,7 @@ function withRecruitTrigger(
     const rb = state.rubyBonus ?? { attack: 0, health: 0 };
     const tavernBefore = shopWideTotals(state);
     const castStart = (state.castFx ?? []).length; // a spell THIS beat's minion casts tags its buffs (see below)
+    const stirStart = (state.shopStirFx ?? []).length; // what a RUNE gave the Shop inside THIS beat (see below)
     const buffStart = state.recruitBuffFx.length; // the Shouts THIS beat set off mark what they gave (see below)
     // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01: "make sure when we have end of turn things that they have
     // beats"): the Shop resources an End-of-Turn trigger moves, diffed like everything else so ANY source (a card, a
@@ -18979,7 +18980,8 @@ function withRecruitTrigger(
           const now = offerBuyStats(state, o);
           const da = now.attack - b.attack;
           const dh = now.health - b.health;
-          if (da > 0 || dh > 0) collector.emit({ type: 'shopChanged', change: 'buffed', target: { zone: 'shop', uid: o.uid, cardId: o.cardId, side: 'player' }, attack: da, health: dh });
+          const runes = (state.shopStirFx ?? []).slice(stirStart).flatMap((r) => (r.runeId ? r.hits.filter((h) => h.uid === o.uid).map((h) => ({ id: r.runeId!, attack: h.attack, health: h.health })) : []));
+          if (da > 0 || dh > 0) collector.emit({ type: 'shopChanged', change: 'buffed', target: { zone: 'shop', uid: o.uid, cardId: o.cardId, side: 'player' }, attack: da, health: dh, ...(runes.length ? { runes } : {}) });
         }
         // BEAT SYSTEM (PR 6c): spell-power / imp-aura rises — two-axis auraChanged (Aeon Guard, Void Curator).
         const spA = spellAttackBonus(state) - spBefore.a, spH = spellHealthBonus(state) - spBefore.h;

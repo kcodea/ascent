@@ -296,7 +296,7 @@ import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
 import { clearStirs, playStir } from './shopStir/stirFx';
-import { eotStirOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
+import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
 import { tribeGift } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
@@ -7171,7 +7171,7 @@ export function Recruit() {
     const landed = cues.map(({ rec, at }) => {
       const giver = rec.sourceUid ? findEl(rec.sourceUid) as HTMLElement | null : null, gone = rec.sourceUid && !giver ? departedCentreRef.current.get(rec.sourceUid) : undefined;
       const hits = playStir({
-        from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : castAtRef.current,
+        from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : rec.kind === 'heroPower' ? heroPowerPoint() : castAtRef.current,
         giver, giverAt: giver ? restingCenterOf(giver) : gone ?? null, all: rec.all, speed, delayMs: at,
         to: rec.hits.map((h) => ({ uid: h.uid, el: document.querySelector(`[data-zone="tavern"] .row .card[data-uid="${CSS.escape(h.uid)}"]`) })),
       });
@@ -7193,7 +7193,7 @@ export function Recruit() {
     const beatAt = (i: number): number | null => beats.filter((b) => b.stir[0] <= i && i < b.stir[1]).sort((a, b) => (a.stir[1] - a.stir[0]) - (b.stir[1] - b.stir[0]))[0]?.at ?? null;
     const cues = planStirs(all, beatAt).filter((c) => !sotOwned.has(c.rec));
     // The minion this play drops lands first, whoever gives the buff (R-PLAY-FREE-FALL-01); a fallen giver or a rune also waits for the skulls.
-    const waits = (r: StirRecord): number => (r.kind === 'rune' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
+    const waits = (r: StirRecord): number => (r.kind === 'rune' || r.kind === 'heroPower' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
     playShopStirs(cues.map((c) => (beatAt(all.indexOf(c.rec)) === null ? { ...c, at: c.at + waits(c.rec) } : c)));
   }, [run.shopStirFxSeq]);
   useEffect(() => clearStirs, [screenId]);
@@ -9080,8 +9080,10 @@ export function Recruit() {
         tickFxIntensity = repeatTickFxIntensity(beat.pace);
         impBeat = impBeats.has(delivery.beatId);
         if (!stirByBeat.has(beat.id) && (consequence.type === 'shopChanged' || consequence.type === 'auraChanged')) {
-          const rec = beat.pace && !beat.pace.accent ? null : eotStirOf(beat, timeline.consequenceDeliveries, runRef.current.shop.filter((o) => !CARD_INDEX[o.cardId]?.spell).length);
-          stirByBeat.set(beat.id, rec && { rec, at: performance.now(), hits: playShopStirs([{ rec, at: 0 }], recorded?.speed ?? 1)[0]! });
+          const recs = beat.pace && !beat.pace.accent ? [] : eotStirsOf(beat, timeline.consequenceDeliveries, runRef.current.shop.filter((o) => !CARD_INDEX[o.cardId]?.spell).length);
+          const hits = new Map<string, number>(); // the first mist to reach a minion starts its number
+          if (recs.length) for (const m of playShopStirs(recs.map((rec) => ({ rec, at: 0 })), recorded?.speed ?? 1)) for (const [uid, ms] of m) hits.set(uid, Math.min(ms, hits.get(uid) ?? ms));
+          stirByBeat.set(beat.id, recs.length ? { rec: recs.find((r) => r.all) ?? recs[0]!, at: performance.now(), hits } : null);
         }
         stirNow = stirByBeat.get(beat.id) ?? null;
         soulBeat = soulBeats.has(delivery.beatId);

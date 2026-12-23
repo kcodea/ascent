@@ -504,7 +504,7 @@ export function simulate(
   };
   // A completed quest / owned rune's COMBAT effect just fired — emit a marker the UI folds into a badge pulse
   // (the `flag` maps to the quest/rune id via content). Purely cosmetic; zero effect on resolution.
-  const fireTrigger = (flag: string, side: Side, from?: string): void => emit({ type: 'questTrigger', flag, side, ...(from !== undefined ? { from } : {}) });
+  const fireTrigger = (flag: string, side: Side, from?: string, shop?: { attack: number; health: number }): void => emit({ type: 'questTrigger', flag, side, ...(from !== undefined ? { from } : {}), ...(shop ? { shop } : {}) });
   /** An Ancient's event-fired effect just fired for `side` (R-FX-ANCIENT-PROC-01): one call per fire, at the point it
    *  resolves, before its consequences. Cosmetic only. */
   const ancientProc = (side: Side): void => fireTrigger(ANCIENT_PROC_FLAG, side);
@@ -3462,10 +3462,11 @@ export function simulate(
         if (modsFor(side).ancientCountSummons) summonLog[side] += 1; // ANCIENT OF TIME x Lord of the Risen
         // Rune of Reinvestment (owner text 2026-09-23: "When you summon a minion in combat…"): the badge pulses
         // on EACH friendly summon; the Shop buff itself is still paid once at settle (× summons), see below.
-        if (modsFor(side).runeReinvestment) fireTrigger('runeReinvestment', side);
+        const reinvest = modsFor(side).runeReinvestment;
+        if (reinvest) fireTrigger('runeReinvestment', side, undefined, { attack: reinvest.attack, health: reinvest.health });
         const remains = modsFor(side).runeRemains ?? 0;
         if (remains > 0 && summonCount[side] % 5 === 0) {
-          fireTrigger('runeRemains', side);
+          fireTrigger('runeRemains', side, undefined, { attack: remains, health: remains });
           ctx.gainTavernBuy(remains, remains, side, undefined, 'Remains');
         }
       }

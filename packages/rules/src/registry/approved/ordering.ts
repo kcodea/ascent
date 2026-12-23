@@ -1861,6 +1861,27 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeEffectSources.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-RUNE-SHOP-MIST-01',
+    title: 'Every rune and Ancient that buffs the Shop shows the Shop buff, from its badge or the hero power button',
+    statement:
+      'A rune that gives stats to minions in the Shop sends the purple mist of R-SHOP-STIR-01 from its badge, whenever it pays: as it is picked, on a sale, on a refresh, on a cast and at End of Turn, where a minion, a spell or a rune may set it off. '
+      + 'An Ancient that does it sends the mist from the hero power button. '
+      + 'In a fight, a rune that buffs your Shop shows the pop-up of R-SHOP-STIR-02 over its badge each time it pays, with the amounts it gave. '
+      + 'When a minion and a rune buff the Shop in the same moment, each sends its own mist. Quest rewards keep their own look.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for every rune and Ancient to play the 0.2.38 and 0.2.39 effects', quote: 'all runes and otherwise ancients/etc should trigger appropriate effects.. find every rune that has an effect related to any of the new effects we implemented for 2.38 and 2.39' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23, about Rune of the Crowded Crypt, as passed on by the owner', quote: 'this doesnt trigger the squatimus overflow effect, it should imo' },
+      { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureRuneStir, captureHeroStir); packages/sim/src/recruit.ts; packages/sim/src/ancients.ts; packages/core/src/combat/simulate.ts (fireTrigger shop); packages/ui/src/shopStir/stirShop.ts (eotStirsOf), shopNote.ts (runeShopNoteOf), fightPlan.ts' },
+    ],
+    contentIds: ['rune_wheel', 'rune_shop_madness', 'rune_embers', 'rune_liquidation', 'rune_aftermarket', 'rune_infernal_ink', 'rune_merchants_chorus', 'rune_spellmarket', 'rune_drunk_shopkeeper', 'rune_reinvestment', 'rune_remains'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/rune-effects). PARTIAL: who gave what in the Shop, at End of Turn and in a fight is pinned by the tests; it was not watched on screen. '
+      + 'What an Ancient or a rune pays the Shop as a fight ends is not shown: the Shop is under the curtain then. Reinvestment still pays its total once, after the fight; the pop-ups only say what each summon earned.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStir.test.ts', 'packages/sim/src/ancientsBrackus.test.ts', 'packages/ui/src/shopStir/shopStir.test.ts', 'packages/ui/src/fx/runeEffects.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-SHOP-STIR-01',
     title: 'A Shop minion buffed by a spell, a minion or a rune is struck by purple mist, and its numbers go up as it is',
     statement:
@@ -1869,7 +1890,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Each minion\'s numbers go up at the moment it is struck, once, and no effect covers a stat number. It is the same from a Shout, a cast, Start of Turn and End of Turn. '
       + 'Repeats (a Gilded giver, Drakko, a second cast) play over each other at most 170 ms apart and never queue. '
       + 'When a played minion sets it off, it starts as that minion lands. '
-      + 'A source that is none of these (a Quest reward, an Ancient, a hero power, Equipment) keeps its own look, and so does a card with its own Shop effect.',
+      + 'An Ancient\'s leaves the hero power button (R-RUNE-SHOP-MIST-01). A source that is none of these (a Quest reward, Equipment) keeps its own look, and so does a card with its own Shop effect.',
     domain: 'ordering',
     status: 'approved',
     evidence: [

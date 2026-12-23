@@ -32,7 +32,7 @@ import { flinchAt, flushAt, planRake, RAKE, rakeCues, rakeHits, type RakeCut, ty
 /** Above this playback speed (a Skip) nothing is drawn; the Health still goes down on time. */
 const MAX_SPEED = 8;
 const POOL_MAX = 2;
-const MAX_UNDER = 400, MAX_OVER = 2600;
+const MAX_UNDER = 900, MAX_OVER = 2600;
 /** Casts drawn in full at once. Past it a new one leaves out its loose sparks and motes; past `MOST` it is not drawn (it would lie
  *  over the ones still up). The Health is never affected. */
 const FULL = 2, MOST = 5;

@@ -76,10 +76,9 @@ const SHAPES = /* glsl */ `
   else if (k == 18) { float an = atan(uv.y, uv.x), w = .6 * sin(an * 3. + seed * 40. + p.z) + .4 * sin(an * 5. - seed * 70. - p.z * 1.4), q = (d * 2. - p.x - w * .03) / p.y; a = exp(-q * q) * smoothstep(1., .82, d); c = ramp(h); }`;
 
 export const TRIBE_FUEL: Fuel = { ramp: SETS.gold, dark: 'vec3(0.)', ramps: RAMPS, own: SHAPES, head: PEARL_LIGHT };
-/** What crosses OVER the cards: threads, wisps, clear bodies, glows and sparks, never on an Attack or Health number. */
+/** What crosses OVER the cards: threads, clear bodies, glows and sparks, never on an Attack or Health number. */
 export const MOST_NUMBERS = 32;
 export const OVER_FUEL: Fuel = { ramp: SETS.gold, dark: 'vec3(0.)', ramps: RAMPS, own: `
-  ${WISP_KIND}
   ${THREAD_KIND}
   ${PEARL_KIND}`, head: PEARL_LIGHT, holes: MOST_NUMBERS };
 

@@ -21,11 +21,11 @@ export interface Struck { node: Node; cut: RakeCut }
 /** The source: a minion (`node`), or a point on the board. `lite`: the loose sparks and motes are left out (a phone, many at once). */
 export interface RakeScene { from: Node; point: boolean; badge: boolean; struck: readonly Struck[]; lite: boolean }
 
-/** The soft red afterglow under a ribbon: the same points, wider and out of focus. */
+/** The soft red afterglow of a ribbon: the same points, wider and out of focus. Drawn on the table, under the cards. */
 const soft = (e: Pen, wide: number, heat: number, al: number, sd: number, t: number): void => e.rib(K.WISP, heat, al, 0.18, sd, 2.2, t * 0.0014, wide, 1);
 
 /** A slash in flight: a short straight red streak from the source to the card, landing at `cut.land`. */
-function streak(e: Pen, t: number, S: Node, { node: c, cut }: Struck): void {
+function streak(e: Pen, t: number, S: Node, { node: c, cut }: Struck, glowOnly: boolean): void {
   const A = cut.from, t0 = cut.t0, t1 = cut.land;
   if (!A || t <= t0 || t > t1 + 90 || t1 <= t0) return;
   const u = clamp((t - t0) / (t1 - t0)), f = 1 - sst(t1, t1 + 90, t), L = Math.hypot(c.x - A[0], c.y - A[1]), a = Math.atan2(c.y - A[1], c.x - A[0]);
@@ -34,14 +34,14 @@ function streak(e: Pen, t: number, S: Node, { node: c, cut }: Struck): void {
   e.between(S, c);
   e.start();
   for (let j = 0; j <= 10; j++) { const v = j / 10, q = T * (1 - v); e.pt(hx - ca * q, hy - sa * q, LOOK.streak * v ** 1.4 * (1 - 0.5 * v ** 6) + 0.3, v); }
-  soft(e, 2.4, 0.5, 0.45 * f, sd, t);
+  if (glowOnly) { soft(e, 2.4, 0.5, 0.45 * f, sd, t); return; }
   e.thread(0.75, 0.9 * f, sd);
   e.thread(1, f, sd + 0.2, 0.4);
   if (u < 1) glow(e, hx, hy, 16, 0.8, 0.6, 0.8);
 }
 
 /** The cut: a blade of red light that slices in across the card with a hot tip, the cut opening behind it, then the burst. */
-function blade(e: Pen, t: number, { node: c, cut }: Struck, lite: boolean): void {
+function blade(e: Pen, t: number, { node: c, cut }: Struck, lite: boolean, glowOnly: boolean): void {
   const b = t - cut.hit, dur = CUT_FROM, { len, w, bow } = LOOK;
   if (b < -dur || b > 340) return;
   const p = clamp((b + dur) / dur), f = 1 - sst(110, 340, b), ang = cut.ang, ca = Math.cos(ang), sa = Math.sin(ang), sd = cut.order * 0.31, n = 14;
@@ -56,8 +56,8 @@ function blade(e: Pen, t: number, { node: c, cut }: Struck, lite: boolean): void
     tx = c.x + ca * s - sa * bw; ty = c.y + sa * s + ca * bw;
     e.pt(tx, ty, w * shape * (0.55 + 0.45 * f) + 0.4, v);
   }
+  if (glowOnly) { soft(e, 2.6, 0.55, 0.8 * f * LOOK.soft, sd, t); return; }
   if (p < 1) { glow(e, tx, ty, w * 1.2, 0.85, 0.7, 0.8); glow(e, tx, ty, w * 0.45, 1, 0.9, 0.5); }
-  soft(e, 2.6, 0.55, 0.8 * f * LOOK.soft, sd, t);
   e.thread(0.7, 0.95 * f, sd);
   e.thread(1, f, sd + 0.3, 0.36);
   if (b >= 0 && b < 260 && !lite) {
@@ -108,9 +108,11 @@ export function drawUnder(e: Pen, t: number, X: RakeScene): void {
     pulse(e, b, c, 1.32, 320, 0.24, { w: 0.022, heat: 0.55 });
     pulse(e, b - 70, c, 1.18, 280, 0.13, { w: 0.017, heat: 0.62 });
   }
+  // the soft red glow of every streak and cut lies on the table, under the cards (the sketch's soft layer), so no art is washed pink
+  for (const k of X.struck) { streak(e, t, S, k, true); blade(e, t, k, X.lite, true); }
 }
 
 /** What crosses the cards at `t`: every streak and every cut. */
 export function drawOver(e: Pen, t: number, X: RakeScene): void {
-  for (const s of X.struck) { streak(e, t, X.from, s); blade(e, t, s, X.lite); }
+  for (const s of X.struck) { streak(e, t, X.from, s, false); blade(e, t, s, X.lite, false); }
 }

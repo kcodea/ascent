@@ -1,6 +1,6 @@
 /**
  * ANCIENTS × EMISSARY (hero id `vale`; owner pairings 2026-11-10). United Front (passive): "Start of Combat: give a
- * friendly minion of each type +1/+1 for every spell cast this game." Every pairing in the phase(s) it fires in.
+ * friendly minion of each type +1/+1 for every Shop spell cast this game." Every pairing in the phase(s) it fires in.
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
@@ -12,7 +12,7 @@ import { destroyMinionInShop, fireShopUnitedFront, makeContext } from './recruit
 import { runSpells } from './spellPool';
 
 const SPELLS = 5;
-const BASE = `**Start of Combat:** give a friendly minion of each type **+${SPELLS}/+${SPELLS}** (1 per spell cast this game).`;
+const BASE = `**Start of Combat:** give a friendly minion of each type **+${SPELLS}/+${SPELLS}** (1 per Shop spell cast this game).`;
 
 const card = (uid: string, cardId: string, extra: Partial<BoardCard> = {}): BoardCard => {
   const d = CARD_INDEX[cardId]!;
@@ -180,7 +180,7 @@ describe('Emissary × GENESIS (ancient pass 1, owner 2026-11-16, Mike: Tier 3 or
 describe('Emissary × TIME: "United Front triggers at End of Turn instead."', () => {
   it('End of Turn gives one minion of each type +N/+N permanently, and there is no Start of Combat fire', () => {
     let s = picked('time', { board: board() });
-    expect(heroPowerText(s)).toBe(`**End of Turn:** give a friendly minion of each type **+${SPELLS}/+${SPELLS}** permanently (1 per spell cast this game).`);
+    expect(heroPowerText(s)).toBe(`**End of Turn:** give a friendly minion of each type **+${SPELLS}/+${SPELLS}** permanently (1 per Shop spell cast this game).`);
     expect(ancientCombatMods(s).ancientFrontShape).toBeUndefined();
     s = fightNow(s);
     expect(frontTriggers(s)).toBe(0);
@@ -198,7 +198,7 @@ describe('Emissary × TIME: "United Front triggers at End of Turn instead."', ()
 describe('Emissary × BONDS: "United Front hits all your minions."', () => {
   it('every friendly minion collects at Start of Combat, a second of a type and a typeless one included', () => {
     const s = picked('bonds', { board: board() });
-    expect(heroPowerText(s)).toBe(`**Start of Combat:** give your minions **+${SPELLS}/+${SPELLS}** (1 per spell cast this game).`);
+    expect(heroPowerText(s)).toBe(`**Start of Combat:** give your minions **+${SPELLS}/+${SPELLS}** (1 per Shop spell cast this game).`);
     expect(ancientCombatMods(s).ancientFrontShape).toEqual({ label: 'Ancient of Bonds', all: true });
     const f = fightNow(s);
     expect(frontTriggers(f)).toBe(1);

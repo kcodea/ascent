@@ -1856,7 +1856,7 @@ function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive):
   if (power.kind === 'unitedFront') {
     // The magnitude IS the run's spell count, so the printed number has to track it (the card-text rule).
     const n = state.spellsCast;
-    return `**Start of Combat:** give a friendly minion of each type **+${n}/+${n}** (1 per spell cast this game).`;
+    return `**Start of Combat:** give a friendly minion of each type **+${n}/+${n}** (1 per Shop spell cast this game).`;
   }
   if (power.kind === 'commission') {
     // While one is running the panel prints THAT commission, what it pays and how many turns are left; otherwise it

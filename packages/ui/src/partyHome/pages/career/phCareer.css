@@ -133,6 +133,7 @@ html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statval { font-size: ca
 html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statlbl { font-size: var(--ph-t2); white-space: nowrap; letter-spacing: 0.02em; text-transform: none; }
 .phc-sv { display: inline-flex; align-items: center; gap: calc(4 * var(--phu)); }
 .phc-sv > :is(svg, img, span) { flex: none; width: calc(20 * var(--phu)); height: calc(20 * var(--phu)); }
+.phc-scopes { display: flex; align-items: center; gap: calc(8 * var(--phu)); }
 .phc-scope { font-size: var(--ph-t2); color: var(--ph-muted); text-shadow: var(--ph-shadow); white-space: nowrap; }
 html[data-ph-shell] .phc-page :is(.phc-titlechip, .phc-achview .ach-chip) { border-radius: 999px; }
 /* A row with a rank, a rating change and a date needs its third line. */

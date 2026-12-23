@@ -31,7 +31,8 @@ import { MenuMedal } from '../../../menuIcons';
 import { MenuSidebar, SidebarHost } from '../../../MenuSidebar';
 import { HERO_SORTS, HERO_SORT_LABEL, TREND_WINDOWS, trendWindowLabel, type HeroCareer, type HeroSort, type TrendWindow } from '../../../careerData';
 import { isPhone } from '../../../deviceClass';
-import { PhButton, PhEmpty, PhPage, PhSegmented, PhStat, PhSwitch, PhTabs } from '../../kit';
+import { PhButton, PhEmpty, PhPage, PhSegmented, PhSelect, PhStat, PhSwitch, PhTabs } from '../../kit';
+import type { ScopeOption } from '../../../careerScope';
 import { GameSplitGhost, GameSplitPh, type GameSplitView } from '../gameView';
 import './phCareer.css';
 
@@ -75,6 +76,8 @@ export interface PhCareerProps {
   achievementsOn: boolean;
   /** "Last 50 runs" / "36 heroes played" ... */
   tabSub: string;
+  /** The Season and Location picks (R-SEASON-06). Null when every game was played at one place in one season. */
+  scope?: { season: string; place: string; seasons: ScopeOption[]; places: ScopeOption[]; onSeason: (v: string) => void; onPlace: (v: string) => void } | null;
   history: { filter: { name: string; clear: () => void; back: () => void } | null; state: PhState | null; view: GameSplitView | null };
   heroes: { list: readonly HeroCareer[]; sort: HeroSort; onSort: (s: HeroSort) => void; onPick: (heroId: string) => void; art: (heroId: string) => string | undefined; state: PhState | null };
   trends: { window: TrendWindow; onWindow: (w: TrendWindow) => void; body: ReactNode };
@@ -163,10 +166,17 @@ export function PhCareer(p: PhCareerProps) {
   // Another player's career shows no "Last 50 runs" note (owner 2026-11-06); it closes with the Settings X instead (phCareer.css).
   // Its header carries the one-press Add friend button, left of that X (owner 2026-11-18, R-CAREER-ADD-FRIEND-01).
   const viewingOther = !p.own;
-  const scope = !phone && !viewingOther && !p.pageState && (p.tab === 'history' || p.tab === 'practice') ? p.tabSub : '';
+  const scopeNote = !phone && !viewingOther && !p.pageState && (p.tab === 'history' || p.tab === 'practice') ? p.tabSub : '';
+  const picks = p.scope && !p.pageState && (
+    <div className="phc-scopes" role="group" aria-label="Games shown">
+      <PhSelect label="Season" value={p.scope.season} options={p.scope.seasons} onChange={p.scope.onSeason} />
+      <PhSelect label="Location" value={p.scope.place} options={p.scope.places} onChange={p.scope.onPlace} />
+    </div>
+  );
   const actions = (
     <>
-      {scope && <span className="phc-scope">{scope}</span>}
+      {picks}
+      {scopeNote && <span className="phc-scope">{scopeNote}</span>}
       {viewingOther && !p.pageState && p.addFriend}
       {p.onCreateAccount && (
         <span className="gtip" data-tip="Playing as a guest. Create an account to save your progress.">
@@ -285,7 +295,7 @@ export function PhCareer(p: PhCareerProps) {
             </div>
             <div className="phc-ovside">
               <div className="phc-ovstats">{statTiles}</div>
-              {(viewingOther || p.onCreateAccount) && <div className="phc-ovacts">{actions}</div>}
+              {(viewingOther || p.onCreateAccount || picks) && <div className="phc-ovacts">{actions}</div>}
             </div>
           </section>
         ) : phone ? (

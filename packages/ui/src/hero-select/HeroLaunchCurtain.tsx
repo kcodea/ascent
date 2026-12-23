@@ -7,8 +7,7 @@ import { beginLobbyRevealFor } from '../lobbyReveal/beginLobbyReveal';
 import { lobbyPoolGate } from '../opponentPool/lobbyPoolGate';
 import { poolNeededFor } from '../opponentPool/poolGate';
 import { ensureSnapshotFallbackPool, ensureTrialPool } from '../remoteBoards';
-import { activeSet, snapshotFallbackOf } from '@game/content';
-import { practiceSetOf, trialById } from '@game/sim';
+import { pendingSetId } from '../locationReveal/pendingLocation';
 import { PoolWaitPanel } from '../opponentPool/PoolWaitPanel';
 import { launchVersusHero, useVersusAwaitingPick } from '../versus/versusStore';
 import { PHONE_GPU } from '../phoneDiag';
@@ -159,11 +158,9 @@ export function HeroLaunchCurtain() {
         }
         // SNAPSHOT FALLBACK (R-LOBBY-FALLBACK-01): a set that fills from another set's recorded games (Cascades) needs
         // those on hand before the table is picked. A no-op for every other set; one short attempt otherwise.
-        const launchSet = pre.pendingMode === 'practice' ? practiceSetOf(pre.practiceDraft) : trialById(pre.pendingTrial)?.setId ?? activeSet().id;
-        if (snapshotFallbackOf(launchSet)) {
-          await ensureSnapshotFallbackPool(launchSet);
-          if (dead) return;
-        }
+        // The same for a Season 1 place, which borrows the newest games that fit it (R-SEASON-04).
+        await ensureSnapshotFallbackPool(pendingSetId(pre));
+        if (dead) return;
       }
       // VERSUS (owner 2026-10-14: the game start of a lobby game, 1:1): the run is the match's, built once both
       // heroes are locked; the cover holds until it is on screen, then the Good Luck intro plays as below.

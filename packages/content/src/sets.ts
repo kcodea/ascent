@@ -391,7 +391,10 @@ const SET2_NEUTRALS_IN_SET3: readonly CardDef[] = SET2_NEUTRAL.filter((c) =>
  * Quests, runes and heroes are NOT set-scoped yet — they have their own toggles. `SetDef` has room to grow
  * those fields when a set needs its own.
  */
-export type SetId = 'set1' | 'set2' | 'set3' | 'set4' | 'set5' | 'set6';
+export type SetId = 'set1' | 'set2' | 'set3' | 'set4' | 'set5' | 'set6' | 'set7' | 'set8' | 'set9';
+
+/** A SEASON: the places live together, sharing one card list (R-SEASON-01). Filters in the Career page read it. */
+export type SeasonId = 0 | 1;
 
 export interface SetDef {
   id: SetId;
@@ -400,6 +403,12 @@ export interface SetDef {
   /** The LOCATION this set is played at, as players read it (owner 2026-11-24: "instead of Set 2 it would now be The
    *  Outskirts"). Absent = it has none yet, so nothing offers it as a place to play. */
   location?: string;
+  /** The SEASON this set's games belong to (R-SEASON-01). Absent = it was never part of one (a dev set). */
+  season?: SeasonId;
+  /** ONLY ITS OWN TRIBES (R-SEASON-01): drop every inherited card whose tribes are all missing from `tribes`, so three
+   *  places can share one season's list and each deal only its own five. Neutral cards stay; a dual-type card stays when
+   *  either tribe is here (the `inRunTribes` rule). Order is kept. Absent = the whole inherited list. */
+  tribeGated?: boolean;
   /** One-line blurb for banners / tooltips. */
   blurb: string;
   /** The on/off switch. `false` retires the set for NEW runs; in-flight runs keep their pinned copy. */
@@ -438,6 +447,15 @@ export interface SetDef {
    * `snapshotFallbackOf`.
    */
   snapshotFallback?: { setId: SetId; rank: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' };
+  /**
+   * BORROW (owner 2026-12-22, R-SEASON-04): "seat that location's own games first, then backfill with the newest games
+   * from anywhere else. I'd only borrow boards whose tribes exist at that location." A table of this set seats its OWN
+   * recorded games first (as `snapshotFallback` does), then the NEWEST recorded games of the SAME SEASON's other places
+   * (`borrowSourcesOf`; owner 2026-12-22: at launch opponents are generated, never older sets' games) whose every board
+   * holds only cards of this set's tribes (`runFitsPlace`, checked per game), then generated seats. Never both this
+   * and `snapshotFallback`.
+   */
+  borrowsNewest?: boolean;
 }
 
 /**
@@ -451,7 +469,28 @@ export interface SetDef {
  */
 export const SET_FORKS: Partial<Record<SetId, Readonly<Record<string, string>>>> = { set6: SEASON1_FORK_OF };
 /** The id a rune / quest grant should actually deliver in `setId`. */
-export const forkedCardId = (setId: SetId, cardId: string): string => SET_FORKS[setId]?.[cardId] ?? cardId;
+export const forkedCardId = (setId: SetId, cardId: string): string => {
+  for (const s of rulesChainOf(setId)) { const f = SET_FORKS[s]?.[cardId]; if (f) return f; }
+  return cardId;
+};
+
+/** Season 1's rune corrections, shared by the season's card list and its three places. */
+const SEASON1_RUNES: NonNullable<SetDef['runes']> = {
+  include: ['rune_efficient_tooling', 'rune_overcharge', ...SEASON1_INCLUDED_UNDEAD_RUNE_IDS, ...SEASON1_INCLUDED_CASCADES_RUNE_IDS],
+  exclude: ['rune_zoo', 'rune_sharpened_mugs', ...SEASON1_FORKED_RUNE_IDS], // + the runes the season forks (`runes.set6.ts`)
+};
+/**
+ * ONE PLACE OF SEASON 1 (owner 2026-12-22, R-SEASON-01): "make three locations that share the same cards, each with its
+ * own five tribes." The cards, forks, runes and rules are `set6`'s; only the tribes, the name and the set id differ. The
+ * id is what keeps the places' recorded games, strength scores and stats apart: everything is already filed by set id.
+ * `withoutRunes`: runes that need TWO tribes and so do nothing here (a rune's `tribes` gate asks for any one of them).
+ * `season1Places.test.ts` fails when a rune, card or quest offered at a place names a tribe that is not there.
+ * DEV ONLY until launch: enable all three together and turn `set5` off in the same change (docs/season-1.md).
+ */
+const season1Place = (id: SetId, location: string, tribes: readonly Tribe[], withoutRunes: readonly string[]): SetDef => ({
+  id, name: 'Season 1', location, season: 1, blurb: 'In development.', enabled: false,
+  tribes, tribeGated: true, rulesLike: 'set6', runes: { include: SEASON1_RUNES.include!, exclude: [...SEASON1_RUNES.exclude!, ...withoutRunes] }, inherits: 'set6', own: [], borrowsNewest: true,
+});
 
 export const SETS: Record<SetId, SetDef> = {
   set1: {
@@ -535,6 +574,7 @@ export const SETS: Record<SetId, SetDef> = {
     id: 'set5',
     name: 'Set 5',
     location: 'Cascades',
+    season: 0,
     blurb: 'In development.',
     // LIVE (owner 2026-12-14: "launch cascades and season 0"). The Outskirts (set2) is off: first-enabled-wins. Runs
     // already in flight keep the set they were created on (`poolOf`).
@@ -560,37 +600,53 @@ export const SETS: Record<SetId, SetDef> = {
   set6: {
     id: 'set6',
     name: 'Season 1',
-    location: 'Season 1',
+    location: 'Season 1', // the whole card list, six tribes: a dev table. Players get the three places below
     blurb: 'In development.',
     // DEV ONLY (owner 2026-12-21). Never flip on while set5 is live: first-enabled-wins.
     enabled: false,
     tribes: ['beast', 'demon', 'dragon', 'dwarf', 'kobold', 'undead'], // a run draws five of the six
     rulesLike: 'set2',
-    runes: {
-      include: ['rune_efficient_tooling', 'rune_overcharge', ...SEASON1_INCLUDED_UNDEAD_RUNE_IDS, ...SEASON1_INCLUDED_CASCADES_RUNE_IDS],
-      exclude: ['rune_zoo', 'rune_sharpened_mugs', ...SEASON1_FORKED_RUNE_IDS], // + the runes the season forks (`runes.set6.ts`)
-    },
+    runes: SEASON1_RUNES,
     inherits: 'set5',
     excludes: [...SEASON1_LEFT_IDS, ...Object.keys(SEASON1_FORK_OF)],
     own: [...SEASON1_JOINED, ...SEASON1_FORKS, ...SEASON1_NEW_CARDS],
   },
+  // SEASON 1'S THREE PLACES (owner's tribe picture, 2026-12-22). `set6` above stays the season's one card list.
+  set7: season1Place('set7', 'Cascades', ['beast', 'demon', 'dragon', 'dwarf', 'kobold'], ['rune_grim_toast']),
+  set8: season1Place('set8', 'The Sunken Archive', ['beast', 'demon', 'dragon', 'kobold', 'undead'], ['rune_grim_toast']),
+  set9: season1Place('set9', 'The Emberforge', ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], ['rune_uninvited_guests']),
 };
+
+/** The sets a place may BORROW recorded games from (R-SEASON-04): its season's other places, never an older set. */
+export const borrowSourcesOf = (setId: SetId): SetId[] =>
+  (SETS[setId]?.borrowsNewest ? Object.values(SETS).filter((s) => s.id !== setId && s.borrowsNewest && s.season === SETS[setId].season).map((s) => s.id) : []);
 
 /** The set whose recorded games fill a table of `setId` after its own (`SetDef.snapshotFallback`), or null. */
 export const snapshotFallbackOf = (setId: SetId | undefined | null): NonNullable<SetDef['snapshotFallback']> | null =>
   (setId ? SETS[setId]?.snapshotFallback : null) ?? null;
 
-/** The set whose set-gated RULES `setId` follows: itself, unless its def names another (`SetDef.rulesLike`). */
-export const rulesSetOf = (setId: SetId): SetId => SETS[setId]?.rulesLike ?? setId;
+/** The set whose set-gated RULES `setId` follows in the end: itself, unless its def names another (`SetDef.rulesLike`). */
+export const rulesSetOf = (setId: SetId): SetId => { const c = rulesChainOf(setId); return c[c.length - 1]!; };
+
+/** `setId`, then the set it follows, then the set THAT follows (a Season 1 place → `set6` → `set2`). */
+export function rulesChainOf(setId: SetId): readonly SetId[] {
+  const hit = rulesChains.get(setId);
+  if (hit) return hit;
+  const chain: SetId[] = [setId];
+  for (let next = SETS[setId]?.rulesLike; next && !chain.includes(next); next = SETS[next]?.rulesLike) chain.push(next);
+  rulesChains.set(setId, chain);
+  return chain;
+}
+const rulesChains = new Map<SetId, readonly SetId[]>();
 
 /**
  * THE ONE READER of a `sets` gate (a rune's, a run-level quest's, anything shaped "the sets that offer this").
- * Absent = every set. Otherwise the set must be listed, or the set whose rules it follows must be (`rulesLike`):
+ * Absent = every set. Otherwise the set must be listed, or a set whose rules it follows must be (`rulesLike`):
  * Cascades is offered everything Set 2 is. Something built for Cascades alone lists `'set5'`, which Set 2 does not
  * follow, so it never reaches Set 2.
  */
 export function gatedIn(sets: readonly string[] | undefined, setId: SetId): boolean {
-  return !sets || sets.includes(setId) || sets.includes(rulesSetOf(setId));
+  return !sets || rulesChainOf(setId).some((s) => sets.includes(s));
 }
 
 /**
@@ -598,8 +654,11 @@ export function gatedIn(sets: readonly string[] | undefined, setId: SetId): bool
  * caller's). `gatedIn` on the rune's `sets`, then the set's own `runes.include` / `runes.exclude`. Every forge,
  * Compendium, preload and balance tool reads this, so a set's rune pool is decided in one place.
  */
-export function runeOfferedIn(rune: { id?: string; sets?: readonly string[] }, setId: SetId): boolean {
-  const own = SETS[setId]?.runes;
+export function runeOfferedIn(rune: { id?: string; sets?: readonly string[]; tribes?: readonly string[] }, setId: SetId): boolean {
+  const def = SETS[setId];
+  // A Season 1 place (`tribeGated`) has no rune of a tribe it lacks, in the forge, a random grant or the Compendium.
+  if (def?.tribeGated && rune.tribes?.length && !rune.tribes.some((t) => (def.tribes as readonly string[]).includes(t))) return false;
+  const own = def?.runes;
   if (rune.id !== undefined && own?.exclude?.includes(rune.id)) return false;
   if (rune.id !== undefined && own?.include?.includes(rune.id)) return true;
   return gatedIn(rune.sets, setId);
@@ -608,11 +667,24 @@ export function runeOfferedIn(rune: { id?: string; sets?: readonly string[] }, s
 /** A set's name as PLAYERS read it: its location, else its internal name (R-LOCATION-10). */
 export const setPlaceName = (d: SetDef): string => d.location ?? d.name;
 
+/** The same name in a LIST of sets, where two seasons can hold one place (Cascades): the later one says its season. */
+export function setListName(d: SetDef): string {
+  const first = Object.values(SETS).find((x) => setPlaceName(x) === setPlaceName(d));
+  return first && first.id !== d.id ? `${setPlaceName(d)} (${d.name})` : setPlaceName(d);
+}
+
+/** Every set a new game can be played at right now, in registry order (R-SEASON-02): one today, three in Season 1. The
+ *  game's own one is `liveSetFor(seed)` in @game/sim. Never empty (`set1` when all are off). */
+export function liveSets(): SetDef[] {
+  const on = Object.values(SETS).filter((s) => s.enabled);
+  return on.length > 0 ? on : [SETS.set1];
+}
+
 /** The set a NEW run should adopt — the first enabled entry, or `set1` if somebody disabled them all.
- *  Deterministic (depends only on the registry's `enabled` flags), so it's safe to call from `createRun`. */
+ *  Deterministic (depends only on the registry's `enabled` flags). With several places live at once this is only "the
+ *  first of them": anything about ONE game reads `liveSetFor(seed)` or the run's pinned `setId` instead (R-SEASON-02). */
 export function activeSet(): SetDef {
-  for (const s of Object.values(SETS)) if (s.enabled) return s;
-  return SETS.set1;
+  return liveSets()[0]!;
 }
 
 /** A set's resolved, ORDERED drawable pool, split the way the draw sites want it. */
@@ -635,7 +707,9 @@ export function poolFor(setId: SetId): CardPool {
   const def = SETS[setId] ?? SETS.set1;
   const seen = new Set<string>();
   const all: CardDef[] = [];
+  const here = new Set<string>(def.tribes);
   const push = (c: CardDef): void => {
+    if (def.tribeGated && c.tribe !== 'neutral' && !here.has(c.tribe) && !(c.tribe2 && here.has(c.tribe2))) return;
     if (seen.has(c.id)) return; // a set can inherit AND redeclare an id; first wins, order stays stable
     seen.add(c.id);
     all.push(c);

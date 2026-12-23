@@ -3644,6 +3644,17 @@ keeps the roster and the rune pool it had.
 - The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
   set, and today only Cascades has cards that use the new ones.
 
+### Season 1's three locations: developers only (built 2026-12-22; R-SEASON-01..06)
+
+- Season 1 is played at **Cascades** (no Undead), **The Sunken Archive** (no Dwarves) and **The Emberforge** (no Beasts). They
+  share the season's cards. Each game has all five of its location's tribes, and nothing of the missing one is offered.
+- **Play rolls the location**, one in three, before hero select. The roll is saved on the game. **Practice lets you choose.** A
+  Versus room rolls once, when it is opened.
+- **Opponents:** the location's own recorded games, then the newest games from the season's other two locations whose boards
+  use only its tribes, then generated ones. Older games are never used, so at launch every opponent is generated.
+- **Strength** is measured and ranked inside one location only. A location with no reference yet leaves its games unscored.
+- **Career** can be read by season and by location.
+
 ### Season 1 (Set 6): developers only (built 2026-12-21)
 
 **Not live.** `set6` is switched off; every player game is still a Cascades game. The full card list, the draft patch notes

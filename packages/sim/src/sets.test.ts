@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { inRunTribes } from '@game/core';
 import { BUYABLE_CARDS, CARD_INDEX, SETS, activeSet, poolFor } from '@game/content';
 import { createRun, deserialize, missingCardIds, serialize, type RunState } from './state';
 import { poolOf, setIdOf } from './cardPool';
@@ -35,6 +36,7 @@ describe('card sets — registry', () => {
         ? poolFor(def.inherits).all.map((c) => c.id).filter((id) => !(def.excludes ?? []).includes(id))
         : [];
       const expected = [...inherited, ...def.own.map((c) => c.id)]
+        .filter((id) => !def.tribeGated || inRunTribes(CARD_INDEX[id]!, def.tribes)) // a Season 1 place drops the tribes it lacks
         .filter((id, i, arr) => arr.indexOf(id) === i); // first occurrence wins, order preserved
       expect(poolFor(def.id).all.map((c) => c.id), `${def.id} resolution`).toEqual(expected);
     }

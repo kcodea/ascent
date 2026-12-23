@@ -113,6 +113,8 @@ export interface PoolApi {
 export interface PoolFetchOptions {
   setId: SetId;
   patchPrefix: string;
+  /** Runs asked for; absent = `POOL_SAMPLE_RUNS`. */
+  limit?: number;
   /** Uniform [0, 1). `Math.random` in the app; seeded in tests. */
   random(): number;
   /** The player's matchmaking band (R-LOBBY-09); null = uncapped (no rank yet). */
@@ -158,6 +160,23 @@ const strengthOfRow = (v: unknown): number | undefined => {
   return Number.isFinite(n) ? n : undefined;
 };
 
+/** One delivered row as the loader's run. */
+export function poolRunOfRow(r: SampleRow): PoolRun {
+  const strength = strengthOfRow(r.strength);
+  const early = strengthOfRow(r.strength_early);
+  const late = strengthOfRow(r.strength_late);
+  const peak = strengthOfRow(r.strength_peak);
+  const mid = strengthOfRow(r.strength_mid);
+  const final = strengthOfRow(r.strength_final);
+  return {
+    key: r.run_key, ownerId: r.user_id, waves: r.wave_count, snaps: Array.isArray(r.boards) ? r.boards : [],
+    ...(strength !== undefined ? { strength } : {}),
+    ...(early !== undefined ? { early } : {}), ...(late !== undefined ? { late } : {}),
+    ...(peak !== undefined ? { peak } : {}),
+    ...(mid !== undefined ? { mid } : {}), ...(final !== undefined ? { final } : {}),
+  };
+}
+
 /** Who a delivered run belongs to, for the seat estimate (the account, else the author in the run key). */
 function ownerOfRun(r: PoolRun): string | null {
   if (r.ownerId) return `id:${r.ownerId}`;
@@ -176,7 +195,7 @@ export async function fetchPoolRuns(api: PoolApi, opts: PoolFetchOptions, signal
   if (!session.rpcMissing) {
     // `p_exclude_user` stays null (owner 2026-09-30: your own runs are opponents too). The SQL keeps the parameter,
     // defaulting to null.
-    const base: SampleArgs = { p_limit: POOL_SAMPLE_RUNS, p_set: opts.setId, p_patch_prefix: poolPatchArg(opts.patchPrefix), p_exclude_user: null, ...(opts.pool ? { p_pool: opts.pool } : {}) };
+    const base: SampleArgs = { p_limit: opts.limit ?? POOL_SAMPLE_RUNS, p_set: opts.setId, p_patch_prefix: poolPatchArg(opts.patchPrefix), p_exclude_user: null, ...(opts.pool ? { p_pool: opts.pool } : {}) };
     const steps = bandSteps(opts.band ?? null);
     const byKey = new Map<string, PoolRun>();
     let widenings = 0;
@@ -231,19 +250,7 @@ export async function fetchPoolRuns(api: PoolApi, opts: PoolFetchOptions, signal
       widenings = i;
       for (const r of res.data ?? []) {
         if (byKey.has(r.run_key)) continue;
-        const strength = strengthOfRow(r.strength);
-        const early = strengthOfRow(r.strength_early);
-        const late = strengthOfRow(r.strength_late);
-        const peak = strengthOfRow(r.strength_peak);
-        const mid = strengthOfRow(r.strength_mid);
-        const final = strengthOfRow(r.strength_final);
-        byKey.set(r.run_key, {
-          key: r.run_key, ownerId: r.user_id, waves: r.wave_count, snaps: Array.isArray(r.boards) ? r.boards : [],
-          ...(strength !== undefined ? { strength } : {}),
-          ...(early !== undefined ? { early } : {}), ...(late !== undefined ? { late } : {}),
-          ...(peak !== undefined ? { peak } : {}),
-          ...(mid !== undefined ? { mid } : {}), ...(final !== undefined ? { final } : {}),
-        });
+        byKey.set(r.run_key, poolRunOfRow(r));
       }
       // Enough runs to seat a table (or nothing narrower to ask for): stop widening. Only runs under the overall cap
       // count (R-LOBBY-15, and under the peak cap, R-LOBBY-21; the round score caps for a run they judge, R-LOBBY-23):

@@ -30,7 +30,8 @@ const inSet = (setId: SetId, id: string): boolean => poolFor(setId).all.some((c)
 
 describe("Practice's dev set picker", { timeout: 120_000 }, () => {
   it('offers the LOCATIONS (owner 2026-11-25: all four, R-LOCATION-11), the live one marked, and reads any other pick as the live set', () => {
-    expect(practiceSetOptions().map((o) => [o.id, o.name])).toEqual([['set1', 'Scrapyard'], ['set2', 'The Outskirts'], ['set3', 'The Underbelly'], ['set4', 'Rune Barriers'], ['set5', 'Cascades'], ['set6', 'Season 1']]);
+    expect(practiceSetOptions().map((o) => [o.id, o.name])).toEqual([['set1', 'Scrapyard'], ['set2', 'The Outskirts'], ['set3', 'The Underbelly'], ['set4', 'Rune Barriers'], ['set5', 'Cascades'], ['set6', 'Season 1'],
+      ['set7', 'Cascades (Season 1)'], ['set8', 'The Sunken Archive'], ['set9', 'The Emberforge']]);
     for (const id of ['set1', 'set4'] as SetId[]) expect(practiceSetOf({ setId: id })).toBe(id);
     expect(practiceSetOptions().filter((o) => o.live).map((o) => o.id)).toEqual([LIVE]);
     expect(practiceSetOf(undefined)).toBe(LIVE);

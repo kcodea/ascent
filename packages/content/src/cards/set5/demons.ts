@@ -103,7 +103,7 @@ export const SET5_DEMONS: CardDef[] = [
     tribe: 'demon',
     tier: 5,
     attack: 5,
-    health: 6,
+    health: 7, // was 6 (owner planner 2026-12-23)
     keywords: ['RC'], // Ricochet instead of Cleave (owner 2026-11-30, R-RICOCHET-01)
     token: true, // reached only through Sparky's Quest
     effects: [],

@@ -145,8 +145,8 @@ describe('Bloodmoon: after a friendly Beast attacks, deal 1 damage to your minio
     const s = run([card('s6_b2_bloodmoon', 'b'), card('b2_kong', 'k', { health: 20 }), card('nanobot', 'n', { attack: 1, health: 1 })]);
     const before = s.board.map((c) => [c.attack, c.health]);
     fireShopRally(s, at(s, 'k'));
-    // Kong's own Rally gives the right-most Beast (Kong itself) +8/+8 on top.
-    s.board.forEach((c, i) => expect([c.attack, c.health], c.uid).toEqual([before[i]![0]! + 4 + (c.uid === 'k' ? 8 : 0), before[i]![1]! + 3 + (c.uid === 'k' ? 8 : 0)]));
+    // Kong's own Rally gives every Beast (Bloodmoon and Kong) +8/+8 on top, never the Mech.
+    s.board.forEach((c, i) => expect([c.attack, c.health], c.uid).toEqual([before[i]![0]! + 4 + (c.uid !== 'n' ? 8 : 0), before[i]![1]! + 3 + (c.uid !== 'n' ? 8 : 0)]));
     expect(at(s, 'n'), 'a 1-Health minion survives').toBeTruthy();
     const g = run([card('s6_b2_bloodmoon', 'b', { golden: true }), card('b2_kong', 'k', { health: 20 })]);
     const k0 = stats(g, 'k');
@@ -158,7 +158,7 @@ describe('Bloodmoon: after a friendly Beast attacks, deal 1 damage to your minio
     const k0 = stats(s, 'k');
     fireShopRally(s, at(s, 'k'));
     // 3 Beasts hit = 3 Xavier fires of +2/+2 each, then Bloodmoon's own -1 / +4/+4.
-    expect(stats(s, 'k'), 'Xavier is the right-most Beast, so it takes Kong\'s +8/+8').toEqual([k0[0] + 6 + 4, k0[1] + 6 + 3]);
+    expect(stats(s, 'k'), 'and Kong\'s own +8/+8').toEqual([k0[0] + 6 + 4 + 8, k0[1] + 6 + 3 + 8]);
   });
   it('COMBAT: after a Beast swing every friend takes 1, then +4/+4; a non-Beast attacker does nothing', () => {
     const r = fight([bm('pup', 2, 5000), bm('s6_b2_bloodmoon', 10, 5000), bm('nanobot', 1, 5000)], [bm('nanobot', 0, 90000, { keywords: ['T'] })]);
@@ -345,7 +345,7 @@ describe('Glowhorn: when a friendly Beast attacks, give all friendly and summone
     const k0 = stats(s, 'k'), n0 = stats(s, 'n');
     fireShopRally(s, at(s, 'k'));
     expect(stats(s, 'k'), 'Kong also takes its own +8/+8').toEqual([k0[0] + 6 + 8, k0[1] + 8]);
-    expect(stats(s, 'gh')).toEqual([15, 7]);
+    expect(stats(s, 'gh'), 'and Kong\'s +8/+8').toEqual([23, 15]);
     expect(stats(s, 'n')).toEqual(n0);
     const g = run([card('s6_b_glowhorn', 'gh', { golden: true }), card('b2_kong', 'k')]);
     fireShopRally(g, at(g, 'k'));

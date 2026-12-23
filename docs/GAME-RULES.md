@@ -3809,7 +3809,7 @@ Details as built:
   the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or
   the board's frame), holds a beat, and bursts into sparks and dust (the whole beat is 1 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
   ring going out, and lands (about 1.2 s). The card is its old form, with its old keywords, until the swap at
-  edge-on; the stats change with the face. The keywords the new form ADDS (Vault Lord's Ward, Kong's Flurry, Cleave,
+  edge-on; the stats change with the face. The keywords the new form ADDS (Vault Lord's Resilient Ward, Kong's Flurry, Cleave,
   Rally and the rest) appear only when the new minion lands (owner, Claude Code session, 2026-11-30: "dont grant it
   the ward etc until the new minion plops down"), in the Shop, at End of Turn and in a fight on either side. The
   engine grants them when it always has; only the drawing waits, and a skip shows everything at once. The first look (a gold streak and a light column) was rejected by the owner
@@ -3974,7 +3974,9 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
   and gains +3/+3 as a hand card. **Leash never takes a Gilded minion** (owner 2026-12-15): a Gilded Beast is not a
   legal aim, so the picker does not light it and nothing is paid.
-- **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
+- **Kong's Rally** gives every living friendly Beast +8/+8, Kong too (owner 2026-12-23; was the right-most Beast only).
+- **Vault Lord** has Taunt and Resilient Ward. When it is attacked, both minions next to it gain the attacker's Attack for
+  this combat (R-VAULT-LORD-01).
 
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)
 

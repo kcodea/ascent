@@ -2072,6 +2072,15 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const golden = !!params.goldenTokens && self.golden;
     for (let i = 0; i < num(params.count, 1) * (params.fixed ? 1 : mul(self)); i++) ctx.summon(self.side, token, self.uid, ['DY'], golden, false);
   },
+  /** VAULT LORD (owner planner 2026-12-23): "When this is attacked, give the enemy's Attack to adjacent minions." A MARKER
+   *  (`on: 'passive'`, never on the bus): the attack resolver calls it once a swing is really aimed at THIS body (after a
+   *  Decoy has had its say), after the attacker's Rally and before the hit. The Attack read is the attacker's current one.
+   *  Combat only: nothing attacks in the Shop. Gilded gives double. */
+  whenAttackedGiveAttackAdjacent: (ctx, self, _params, payload) => {
+    const attack = Math.max(0, (payload as { attacker?: Minion }).attacker?.attack ?? 0) * mul(self);
+    if (self.dead || self.health <= 0 || attack <= 0) return;
+    for (const m of livingNeighbours(ctx, self)) ctx.buff(m, attack, 0, self.uid);
+  },
   /** Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
    *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the
    *  dealer, so each landed hit is Demon damage (Leech, Axeman, Rad Rachel, Pummel, Sparky's Quest), and it deals it

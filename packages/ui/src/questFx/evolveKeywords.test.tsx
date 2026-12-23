@@ -146,11 +146,11 @@ describe('the Shop: the keywords an evolve added are held until it lands', () =>
     expect(lord.cardId).toBe('dw_vaultlord');
     expect(lord.keywords).toContain('DS'); // the engine granted it at the commit (unchanged)
     const held = evolveKeywordHold(before.board, after.board, after.minionQuestFx!);
-    expect(held.get('q1')).toEqual(['DS']); // Taunt was already drawn, so it stays
+    expect(held.get('q1')).toEqual(['DS', 'RW']); // Taunt was already drawn, so it stays
     const stamp: QuestStamp = { seq: 1, list: after.minionQuestFx!, hold: { hand: new Set(), board: new Set(), shopBuff: null, maxGold: 0, discover: false }, swapped: new Set(), evolveKw: held, sot: false };
-    expect(heldEvolveKeywords([stamp]).get('q1')).toEqual(['DS']);
+    expect(heldEvolveKeywords([stamp]).get('q1')).toEqual(['DS', 'RW']);
     // Swapped (the new face) but not landed: still held. Landed: the stamp's entry is gone.
-    expect(heldEvolveKeywords([{ ...stamp, swapped: new Set(['q1']) }]).get('q1')).toEqual(['DS']);
+    expect(heldEvolveKeywords([{ ...stamp, swapped: new Set(['q1']) }]).get('q1')).toEqual(['DS', 'RW']);
     expect(heldEvolveKeywords([{ ...stamp, evolveKw: NO_EVOLVE_KW }]).size).toBe(0);
     expect(heldEvolveKeywords([]).size).toBe(0);
   });
@@ -168,7 +168,7 @@ describe('the Shop: the keywords an evolve added are held until it lands', () =>
 
   it('a card not on the board before (it evolved as it landed) falls back to the new form over the old', () => {
     const { after } = paid('dw_vaultguard');
-    expect(evolveKeywordHold([], after.board, after.minionQuestFx!).get('q1')).toEqual(['DS']);
+    expect(evolveKeywordHold([], after.board, after.minionQuestFx!).get('q1')).toEqual(['DS', 'RW']);
   });
 
   it('Recruit wires it (source pins: no jsdom Recruit): the Shop strips held keywords, both Shop paths land them, End of Turn holds them aloft', () => {

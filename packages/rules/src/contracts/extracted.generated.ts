@@ -1525,7 +1525,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "medium",
       "unparsed": [
-        "rallyBuffRightmostTribe.tribe"
+        "rallyBuff.self",
+        "rallyBuff.tribe"
       ]
     },
     "setIds": [
@@ -1552,7 +1553,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "effects": [
       {
-        "kind": "rallyBuffRightmostTribe",
+        "kind": "rallyBuff",
         "amount": {
           "kind": "const",
           "plain": {
@@ -14095,7 +14096,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "low"
     },
     "setIds": [
       "set5"
@@ -14106,37 +14107,30 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "keywords": [
       "T",
-      "DS"
+      "DS",
+      "RW"
     ],
     "tags": [
       "tier:5"
     ],
     "triggers": [
       {
-        "event": "goldSpent",
-        "phase": "shop",
-        "phaseBasis": "derived:phaseRegistry"
+        "event": "passive",
+        "phase": "combat",
+        "phaseBasis": "derived:phaseRegistry",
+        "note": "recruit side excused: no-surface"
       }
     ],
     "effects": [
       {
-        "kind": "spellCastBuffSelf",
-        "amount": {
-          "kind": "const",
-          "plain": {
-            "attack": 5,
-            "every": 10,
-            "health": 5
-          }
-        }
+        "kind": "whenAttackedGiveAttackAdjacent"
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
+      "kind": "reshape",
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"

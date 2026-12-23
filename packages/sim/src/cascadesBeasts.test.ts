@@ -466,14 +466,16 @@ describe('Silverback: Quest, trigger 10 Rallies, evolve into Kong', () => {
     expect(of(r.events, 'ascend').some((e) => e.into === 'b2_kong')).toBe(true);
   });
 
-  it("Kong's Rally: your right-most Beast gains +8/+8 (Kong itself when it is the one)", () => {
-    const r = fight([bm('b2_kong', 'k', 7, 5000), bm('pup', 'p', 1, 5000), bm('nanobot', 'n', 1, 5000)], [bm('nanobot', 'x', 0, 400, { keywords: ['T'] })]);
-    expect(buffsOn(r.events, uidOf(r, 'pup'))[0]).toEqual([8, 8]);
-    expect(buffsOn(r.events, uidOf(r, 'nanobot'))).toEqual([]);
-    const solo = fight([bm('nanobot', 'n', 1, 5000), bm('b2_kong', 'k', 7, 5000)], [bm('nanobot', 'x', 0, 400, { keywords: ['T'] })]);
-    expect(buffsOn(solo.events, uidOf(solo, 'b2_kong'))[0]).toEqual([8, 8]);
-    const g = fight([bm('b2_kong', 'k', 7, 5000, { golden: true }), bm('pup', 'p', 1, 5000)], [bm('nanobot', 'x', 0, 400, { keywords: ['T'] })]);
-    expect(buffsOn(g.events, uidOf(g, 'pup'))[0]).toEqual([16, 16]);
+  it("Kong's Rally: every Beast of yours gains +8/+8, Kong too, and nothing else (Gilded +16/+16)", () => {
+    for (const golden of [false, true]) {
+      const n = golden ? 16 : 8;
+      const r = fight([bm('pup', 'p', 1, 5000), bm('b2_kong', 'k', 7, 5000, { golden }), bm('nanobot', 'n', 1, 5000)], [bm('nanobot', 'x', 0, 400, { keywords: ['T'] })]);
+      const kong = uidOf(r, 'b2_kong');
+      const own = r.events.slice(r.events.findIndex((e) => e.type === 'attack' && e.attacker === kong));
+      expect(buffsOn(own, uidOf(r, 'pup'))[0]).toEqual([n, n]);
+      expect(buffsOn(own, kong)[0]).toEqual([n, n]);
+      expect(buffsOn(r.events, uidOf(r, 'nanobot'))).toEqual([]);
+    }
   });
 });
 

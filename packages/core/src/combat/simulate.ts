@@ -5827,6 +5827,16 @@ export function simulate(
           emit({ type: 'shieldUp', target: target.uid });
         }
       }
+      // VAULT LORD (R-VAULT-LORD-01): "When this is attacked, give the enemy's Attack to adjacent minions." Read here so the
+      // attacker's own Rally is already in its Attack. Every swing really aimed at it counts (each Flurry swing, and the
+      // follow-up after a Decoy took the first); Cleave / splash hits are not "attacked".
+      if (!target.dead && target.health > 0 && target.effects.some((e) => e.do === 'whenAttackedGiveAttackAdjacent')) {
+        const lord = target;
+        nextStep();
+        for (const e of lord.effects.filter((x) => x.do === 'whenAttackedGiveAttackAdjacent')) {
+          withEffect(lord, e, () => FACTORIES.whenAttackedGiveAttackAdjacent?.(ctx, lord, e.params ?? {}, { minion: lord, side: lord.side, attacker }));
+        }
+      }
       // HELLFIRE (Set 2 Epic Demon rune, owner 2026-11-12), the attack half: "When a Demon attacks, deal 1 damage to all
       // enemies." As the swing winds up (the Rally moment), dealt BY the attacker (Demon damage, owner 2026-11-13). It
       // can fell the target first: the swing is then spent (the dead-target rule below).

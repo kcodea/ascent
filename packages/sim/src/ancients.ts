@@ -2606,7 +2606,7 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     },
   },
   // EMISSARY (hero id `vale`; owner pairings 2026-11-10, quoted above each entry). United Front (passive) = "Start of
-  // Combat: give a friendly minion of each type +1/+1 for every spell cast this game."
+  // Combat: give a friendly minion of each type +1/+1 for every Shop spell cast this game."
   vale: {
     death: {
       // "Avenge (4): Trigger United Front." (Shop: permanent, like any Shop buff; combat: for that combat)
@@ -2636,13 +2636,13 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     time: {
       // "United Front triggers at End of Turn instead." (a Shop buff now, so it is PERMANENT; no Start of Combat fire)
       offerText: 'United Front triggers at **End of Turn** instead. Its stats are permanent.',
-      powerText: '**End of Turn:** give a friendly minion of each type **+{vN}/+{vN}** permanently (1 per spell cast this game).',
+      powerText: '**End of Turn:** give a friendly minion of each type **+{vN}/+{vN}** permanently (1 per Shop spell cast this game).',
       effects: [{ do: 'unitedFrontAtEndOfTurn' }],
     },
     bonds: {
       // "United Front hits all your minions."
       offerText: 'United Front hits all your minions.',
-      powerText: '**Start of Combat:** give your minions **+{vN}/+{vN}** (1 per spell cast this game).',
+      powerText: '**Start of Combat:** give your minions **+{vN}/+{vN}** (1 per Shop spell cast this game).',
       effects: [{ do: 'unitedFrontHitsAll' }],
     },
   },

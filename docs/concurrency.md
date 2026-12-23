@@ -115,6 +115,9 @@ parallel PRs stop queueing behind GitHub's concurrent-job cap:
 - **Opt a PR in** when it touches bots, self-play, lobby pairing or armor: add the `ci:heavy` label (adding it
   re-runs CI with the heavy shards; they keep running on later pushes while the label stays). Or run the
   workflow by hand from the Actions tab on your branch.
+- **Launcher pictures skip the build and the game tests** (R-CI-LAUNCHER-PICTURES-01): a change made only of the files
+  `npm run launcher:art` writes, plus its spec, gets a green `verify` in about a minute (job `changes`,
+  `scripts/ci-launcher-only.mjs`). On `main` that needs a green `verify` on the commit before; otherwise everything runs.
 - **Concurrency:** a new push to a PR cancels that PR's in-flight run. Runs on `main`, nightly and dispatch are
   never cancelled. Adding an unrelated label starts a separate run that does not cancel the real one.
 - The strategist benchmark stays in `nightly-slow-tests.yml`; phone budgets stay in `phone-budgets.yml` (own

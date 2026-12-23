@@ -374,6 +374,30 @@ export const TRIGGERS_RULES: GameRule[] = [
       lastVerifiedAt: '2026-09-23',
     },
   },
+  {
+    id: 'R-RUBY-CAST-COMBAT-01',
+    title: 'A Ruby cast in a fight is a spell cast for every card that counts Rubies',
+    statement:
+      'A Ruby cast during combat (Boulderdash and every other combat Ruby source) counts as a spell cast, once per Ruby, for '
+      + 'every living friendly minion whose "when you cast a spell" effect counts Rubies in the Shop. No card is named in the '
+      + 'engine: the card opts in once (includeRubies) and both phases read it. A bounce is still not a cast (R-RUBY-01), and '
+      + 'watchers of Shop spells alone still hear no Ruby.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23 (player report from Discord, passed on by the owner)', quote: 'Boulder Dash casting rubies (spells) in combat did not proc Forsaken Mage (+undead aura on spell cast).' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runeRubyCastCombat; packages/sim/src/recruit.ts fireSpellCastWatchersForRuby' },
+    ],
+    contentIds: ['forsakenweaver', 'k_boulderdash', 'd3_matriarch', 'b2_petah'],
+    currentBehaviour:
+      'Conforms as of 2026-12-23 (fix/ruby-cast-watchers-combat). Before it the combat half was a hand-kept list of two effects '
+      + '(Matriarch, Petah), so Forsaken Mage counted a Ruby in the Shop and not in a fight.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/forsakenMageRubies.test.ts'],
+      lastVerifiedAt: '2026-12-23',
+    },
+  },
   // ── Balance 9/23, tranche 2 — the minion mechanic rewrites (owner sheet 2026-09-23) ──
   {
     id: 'R-SHOUT-02',

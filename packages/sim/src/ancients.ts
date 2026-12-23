@@ -637,7 +637,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  */
 import { inRunTribes, makeRng, type CardDef, type EffectDef, type Keyword, type QuestCombatMods, type RiseTint, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
-import { handCap, mixSeed, type DiscoverAncientTag, type BoardCard, type Commission, type CommissionKind, type RunState, type ShopCard, type SotBeatFx } from './state';
+import { handCap, HERO_FX_ANCHOR, spellPowerBy, mixSeed, type DiscoverAncientTag, type BoardCard, type Commission, type CommissionKind, type RunState, type ShopCard, type SotBeatFx } from './state';
 import { pushSotBeat, recordSotBeat } from './sotBeat';
 import { STARFORM_ID } from './starform';
 import { activePowers, getHero, hasPower, wieldedPowerId, type HeroPower } from './heroes';
@@ -4136,6 +4136,7 @@ export function ancientHunchShopDeath(state: RunState): void {
   const r = improveReps(state);
   const at = e.attack * r, hp = e.health * r;
   state.spellBonus = { attack: (state.spellBonus?.attack ?? 0) + at, health: (state.spellBonus?.health ?? 0) + hp };
+  spellPowerBy(state, HERO_FX_ANCHOR);
   a.spellImproved = { attack: (a.spellImproved?.attack ?? 0) + at, health: (a.spellImproved?.health ?? 0) + hp };
 }
 
@@ -5614,6 +5615,7 @@ export function ancientOnDiscoverAny(state: RunState): void {
   state.spellBonus ??= { attack: 0, health: 0 };
   state.spellBonus.attack += e.attack;
   state.spellBonus.health += e.health;
+  spellPowerBy(state, HERO_FX_ANCHOR);
   const g = a.repeteBondsGain ?? { attack: 0, health: 0 };
   a.repeteBondsGain = { attack: g.attack + e.attack, health: g.health + e.health };
 }

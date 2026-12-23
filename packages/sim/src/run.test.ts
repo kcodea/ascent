@@ -2651,6 +2651,8 @@ describe('run loop (@game/sim)', () => {
     expect(s.spellPowerFxSeq ?? 0).toBe(before + 1);
     expect(s.spellPowerFxHp).toBe(1); // the Health-only gain is what fired it
     expect(s.spellPowerFxAtk ?? 0).toBe(0);
+    expect(s.spellPowerFxUid).toBe('cw'); // Edge Fire starts on the minion that did it (R-SPELL-EDGE-FIRE-01)
+    expect('spellPowerFxBy' in s).toBe(false); // the scratch note never outlives the action
 
     // An action that does NOT move spell power must not bump it — otherwise the FX fires on every click.
     const after = s.spellPowerFxSeq;

@@ -144,11 +144,11 @@ export const SEASON1_DEMONS_NEW: readonly CardDef[] = [
     name: 'Stanley',
     tribe: 'demon',
     tier: 2,
-    attack: 3,
+    attack: 4, // owner planner 2026-12-23 (was 3)
     health: 2,
-    keywords: [],
+    keywords: ['T'], // owner planner 2026-12-23
     effects: [{ on: 'onDeath', do: 'deathrattleBuffShopPermanent', params: { attack: 2, health: 2 } }],
-    text: '**Echo:** give minions in the Shop **+2/+2**.',
-    goldenText: '**Echo:** give minions in the Shop **+4/+4**.',
+    text: '**Taunt.** **Echo:** give minions in the Shop **+2/+2**.',
+    goldenText: '**Taunt.** **Echo:** give minions in the Shop **+4/+4**.',
   },
 ];

@@ -17,8 +17,8 @@ export const SET5_DEMONS: CardDef[] = [
     name: 'Small Print',
     tribe: 'demon',
     tier: 2, // owner balance 2026-12-15 (was Tier 1, Consume 4)
-    attack: 1,
-    health: 2,
+    attack: 2, // owner planner 2026-12-23 (was 1)
+    health: 5, // owner planner 2026-12-23 (was 2)
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'consume', count: 3 }, reward: { kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' } },
@@ -32,8 +32,8 @@ export const SET5_DEMONS: CardDef[] = [
     name: 'Fine Dining',
     tribe: 'demon',
     tier: 1, // owner balance 2026-12-15 (was Tier 2); 2026-12-11 (was Tier 3, 3/4)
-    attack: 2,
-    health: 1,
+    attack: 3, // owner planner 2026-12-23 (was 2)
+    health: 2, // owner planner 2026-12-23 (was 1)
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'napkin' } }],
     text: '**Equip Napkin (1):** a friendly **Demon Consumes** a random minion in the Shop.',
@@ -44,13 +44,13 @@ export const SET5_DEMONS: CardDef[] = [
     id: 'dm_soulbroker',
     name: 'Soul Broker',
     tribe: 'demon',
-    tier: 4,
+    tier: 3, // owner planner 2026-12-23 (was 4)
     attack: 4,
     health: 4,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'summons' } }],
-    text: '**Equip Summons (2):** get a random **Demon**.',
-    goldenText: '**Equip Summons (2):** get **2** random **Demons**.',
+    text: '**Equip Summons (1):** get a random **Demon**.',
+    goldenText: '**Equip Summons (1):** get **2** random **Demons**.',
   },
   {
     // QUEST (play, Demons): the reward is the permanent Shop buff ("give minions in the Shop"). Gilded: +14/+10.
@@ -72,7 +72,7 @@ export const SET5_DEMONS: CardDef[] = [
     id: 'dm_pitwarden',
     name: 'Jargus',
     tribe: 'demon',
-    tier: 5,
+    tier: 4, // owner planner 2026-12-23 (was 5)
     attack: 5,
     health: 6,
     keywords: [],

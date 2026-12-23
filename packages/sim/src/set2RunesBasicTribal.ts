@@ -1,6 +1,7 @@
 import { CARD_INDEX } from '@game/content';
 import { ALE_IDS, DRAGONFLAME_ID, SET2_TRIBAL_RUNES, makeRng, type CardDef, type EffectDef, type Keyword } from '@game/core';
 import { addBuff, applyRunShopBuff, captureBuffFx, defIsTribe, fireOnRubyPlayed, hasBattlecry, isTribe } from './recruit';
+import { captureRuneStir } from './shopStir';
 import { runeStacksOf } from './runeDup';
 import { procRuneId, recordBounceFx, type BoardCard, type RunState } from './state';
 
@@ -28,7 +29,7 @@ export function collectionsOnSale(state: RunState, sold: BoardCard): void {
   if (!state.questFlags?.runeCollections || !isTribe(sold, 'demon')) return;
   const n = runeStacksOf(state, 'rune_collections');
   procRuneId(state, 'rune_collections');
-  applyRunShopBuff(state, SET2_TRIBAL_RUNES.collections.attack * n, SET2_TRIBAL_RUNES.collections.health * n, 'Collections');
+  captureRuneStir(state, 'rune_collections', () => applyRunShopBuff(state, SET2_TRIBAL_RUNES.collections.attack * n, SET2_TRIBAL_RUNES.collections.health * n, 'Collections'));
 }
 
 /** DRUNK SHOPKEEPER (Set 2 Basic Dwarf rune, owner 2026-11-13; reworked 2026-11-14): When you cast an Ale, Shop minions get
@@ -47,7 +48,7 @@ export function drunkShopkeeperOnCast(state: RunState, spellDef: CardDef): void 
   if (!state.questFlags?.runeDrunkShopkeeper || !ALE_IDS.includes(spellDef.id)) return;
   const n = runeStacksOf(state, 'rune_drunk_shopkeeper');
   procRuneId(state, 'rune_drunk_shopkeeper');
-  applyRunShopBuff(state, DRUNK_SHOPKEEPER_GRANT.attack * n, DRUNK_SHOPKEEPER_GRANT.health * n, DRUNK_SHOPKEEPER_SOURCE);
+  captureRuneStir(state, 'rune_drunk_shopkeeper', () => applyRunShopBuff(state, DRUNK_SHOPKEEPER_GRANT.attack * n, DRUNK_SHOPKEEPER_GRANT.health * n, DRUNK_SHOPKEEPER_SOURCE));
 }
 
 /** FLAMEKEEPER: one Dragonflame cast resolved in the Shop (each repetition reaches here). */

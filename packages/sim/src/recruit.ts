@@ -47,7 +47,7 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling, setIdOf } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
-import { captureShopStir } from './shopStir';
+import { captureRuneStir, captureShopStir } from './shopStir';
 import { handCap, heldRuneId, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
@@ -2688,7 +2688,7 @@ export function addTurnShopBuff(state: RunState, attack: number, health: number,
 }
 
 /** The shop-wide buff the FX stamps diff: the permanent channel, plus the THIS-TURN one when the change named its card
- *  (Enigma). An unnamed turn buff (Merchant's Chorus, Night Market Horror) keeps playing no shop-wide effect. */
+ *  (Enigma). An unnamed turn buff (Merchant's Chorus, Night Market Horror) plays no shop-wide burst: its mist shows it (`shopStir.ts`). */
 export function shopWideDelta(before: { a: number; h: number; ta: number; th: number }, state: RunState): { attack: number; health: number } {
   const now = shopWideTotals(state);
   const named = state.shopBuffAllSource !== undefined;
@@ -2758,7 +2758,7 @@ export function applyShopRefreshQuestBuff(state: RunState): void {
       w.tick -= w.per;
       w.grown += w.step;
       if (state.ownedRunes?.includes('rune_wheel')) procRuneId(state, 'rune_wheel');
-      applyRunShopBuff(state, w.step, w.step, 'Wheel');
+      captureRuneStir(state, 'rune_wheel', () => applyRunShopBuff(state, w.step, w.step, 'Wheel'));
     }
   }
 }
@@ -2950,6 +2950,10 @@ function payRuneThresholdInner(state: RunState, t: NonNullable<RunState['runeThr
   }
   const b = t.buff;
   if (!b) return;
+  if (t.sourceId && (b.target === 'shop' || b.target === 'shopTurn' || b.target === 'shopRightmost')) captureRuneStir(state, t.sourceId, () => payThresholdBuff(state, t, b));
+  else payThresholdBuff(state, t, b);
+}
+function payThresholdBuff(state: RunState, t: NonNullable<RunState['runeThresholds']>[number], b: NonNullable<typeof t.buff>): void {
   // ESCALATION (Rune of Compounding Wages): the payout improves itself. Applied AFTER this payout so the
   // printed "give +1/+1 and improve this by +1/+1" pays 1, then 2, then 3 — not 2 on the first trip. The
   // buff object is the run's own clone (see the reducer), so growing it never writes through to the rune def.
@@ -15406,7 +15410,7 @@ export function consumeShopOffer(
   if (om && !om.usedThisTurn && state.shop[offerIndex]) {
     om.usedThisTurn = true;
     procRuneId(state, 'rune_open_market');
-    applyRunShopBuff(state, om.attack, om.health, 'Open Market');
+    captureRuneStir(state, 'rune_open_market', () => applyRunShopBuff(state, om.attack, om.health, 'Open Market'));
   }
   if (state.consumeDoubleFirstEachTurn && !state.consumeDoubleUsedThisTurn && CARD_INDEX[state.shop[offerIndex]?.cardId ?? '']) {
     state.consumeDoubleUsedThisTurn = true;

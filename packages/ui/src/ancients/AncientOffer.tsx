@@ -354,7 +354,7 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
         <div className={`anc-choose${settled && !closing ? ' in' : ''}`} aria-hidden="true">Choose one</div>
       </div>
       {tip && !closing && createPortal(
-        <div className="cardref questref anc-ref" ref={popRef} style={{ left: tip.left, top: tip.top } as CSSProperties}>
+        <div className="cardref questref anc-ref offbook" ref={popRef} style={{ left: tip.left, top: tip.top } as CSSProperties}>
           <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${tip.origin} center` } as CSSProperties}>
             {tip.views.map((v, i) => <Card key={`${v.cardId ?? i}-${i}`} card={v} forceFull suppressPop plated />)}
           </div></div>

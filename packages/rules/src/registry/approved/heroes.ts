@@ -4974,7 +4974,7 @@ export const HEROES_RULES: GameRule[] = [
     id: 'R-ANCFORT-SOREN-01',
     title: 'Soren × Ancient of Fortune: Reclaim becomes "Target a friendly minion to destroy it and gain 1 Gold"',
     statement:
-      'With the Ancient of Fortune, Reclaim targets a friendly board minion, destroys it right away in the Recruit phase and '
+      'With the Ancient of Fortune, Reclaim targets a friendly board minion, destroys it right away in the Shop phase and '
       + 'gains 1 Gold. No copy is resummoned and nothing is marked for Start of Combat. The destroy is the shared Shop destroy '
       + '(destroyMinionInShop with default options), exactly as every other Recruit-phase destroy: a real death, so its Echo '
       + 'fires and death watchers hear it, and a Rise, Rebirth or Open Grave brings it back. Still free and once per turn; '
@@ -5006,9 +5006,9 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: 'R-ANCFORT-AUCT-01',
-    title: 'Auctioneer × Ancient of Fortune: every 2 Shouts triggered in the Recruit phase bank 1 Gold for next turn',
+    title: 'Auctioneer × Ancient of Fortune: every 2 Shouts triggered in the Shop phase bank 1 Gold for next turn',
     statement:
-      'Every Shout FIRE in the Recruit phase (played from hand, Pulse, any replay, End-of-Turn replays) advances one running '
+      'Every Shout FIRE in the Shop phase (played from hand, Pulse, any replay, End-of-Turn replays) advances one running '
       + 'count (AncientsState.shoutTick) that carries across turns. Every 2nd fire banks 1 Gold for next turn the moment it '
       + 'fires and plays the Ancient proc; the other fires bank nothing. Shouts fired in combat do not count. The power text '
       + 'prints the Shouts still needed for the next Gold ("(N more to go)") and the Gold banked so far this turn.',

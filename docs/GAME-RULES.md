@@ -2271,7 +2271,7 @@ Source: `packages/sim/src/config.ts`, `packages/sim/src/heroes.ts` (`resolve`/`a
 
 Each round: shop the tavern (buy/sell/reroll/tier-up), arrange your board and hand, then **Face the
 Omen** to fight the served opponent. Combat is a **pure, deterministic simulation** (`simulate`) that
-returns an event log; the UI only replays it and never computes outcomes. Recruit-phase effects
+returns an event log; the UI only replays it and never computes outcomes. Shop phase effects
 (Shouts/Battlecries, buff-on-summon, Consume) bake into stats *before* combat; the simulator runs
 combat-time effects (Start of Combat, Echoes/Deathrattles, on-kill, etc.) and emits log events.
 
@@ -3298,7 +3298,7 @@ carry it back from combat."*
   combat. A keyword the body already had when the fight opened is not a gain, so it is never added twice. That
   includes the **next-combat-only** spells (Field Maneuvers, Last Stand, Executioner's Edge, Marked Target) and every
   other Shop-granted one-combat keyword (a Maw of the Pit Ward, a Lord of the Risen Rise, a Whisper's keyword): they
-  were cast in the recruit phase and expire as usual. A future spell that grants a keyword AT Start of Combat would count.
+  were cast in the Shop phase and expire as usual. A future spell that grants a keyword AT Start of Combat would count.
 - **Engraved is not a buff type** (owner 2026-11-03, R-ENGRAVE-05): *"'Engraved' isn't a buff type, it just makes buffs
   and enchantments gained in combat permanent."* Each kept stat gain goes home as itself, under the source the Shop
   would name: a combat Growth is "+20/+20 Growth", a minion's buff is that minion's, a rune's is the rune's. Nothing is

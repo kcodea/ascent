@@ -18,6 +18,8 @@ import fixture from './fixtures/originMainPools.json';
 
 /** The thirteen existing cards the owner changed for every set (shared defs, one design each). */
 const CHANGED_CARDS: Readonly<Record<string, string>> = {
+  packleader: 'Pack Leader: the text says Shop phase, not Recruit phase (owner 2026-12-21)',
+  guel: 'Guel: the text says Shop phase, not Recruit phase (owner 2026-12-21)',
   dm_curator: 'Soul Defiler: casts Staff of Guel only (owner 2026-12-10)',
   dm_velvet: 'Big Huggies: Echo gets 1 Staff of Guel (owner 2026-12-10)',
   dm_jumbo: 'Enigma: +4/+5 for the turn (owner 2026-12-10)',

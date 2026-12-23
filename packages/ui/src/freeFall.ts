@@ -1,0 +1,281 @@
+import { useSyncExternalStore } from 'react';
+import { shopActionEpoch, shopInputRapid } from './fx/actionPressure';
+import { shopFxLater } from './fx/shopFxQueue';
+import { playCoalesceDrift, warmCoalesceDrift } from './coalesceDrift';
+import { fallLandMs, fallMotion, getFallConfig, poseTransform, REF_W, sampleTimes } from './freeFallMotion';
+import { rectToStage, toStage } from './stage';
+import { prefersReducedMotion } from './heroAttack/easing';
+
+/**
+ * FREE FALL: a minion played from the hand drops onto the board (R-PLAY-FREE-FALL-01, owner 2026-12-22: "create a
+ * moment where we have an animation of that minion frame drop and free fall onto the board").
+ *
+ * The play itself counts the instant the card is let go. Only its PRESENTATION has a fall in it:
+ *
+ *   release     `armFall`: the plate burns off (`coalesceDrift.ts`) while the bare minion hangs
+ *   the commit  `startFall` (RowFlip, once the card is laid out in its slot): one baked transform animation on the real
+ *               board card, one on its shadow, one on the light that rides it. Nothing runs per frame but the dust.
+ *   touchdown   everything queued with `onTouchdown` runs on that frame: the landing dust, the thump, the voice. What
+ *               the play set off (a Shout's burst, buffs, summons, offers) waits for it through `fallLeadMs`.
+ *
+ * It cannot be hovered or picked up while it falls, and can the moment it lands (`data-falling`, styles.css).
+ * Every path ends in a landing: a play whose card never reaches the board, a cancelled animation and a missed commit
+ * all land at once or on the backstop, so no sound, effect or offer can be lost with it.
+ */
+
+interface ScreenRect { left: number; top: number; width: number; height: number }
+
+export interface HeldMinion {
+  /** The held card's minion FRAME, screen px (its plate and text are not part of what lands). */
+  frame: ScreenRect;
+  /** Its `.card` box and its plate box, screen px. */
+  card: ScreenRect;
+  plate: ScreenRect | null;
+  /** The held card itself: its plate and text are copied off it, so call `armFall` while it is still mounted. */
+  el: HTMLElement | null;
+  /** The held card's own layout width, before its zoom. */
+  width: number;
+  /** The hand's velocity at release, screen px per ms. */
+  vx: number; vy: number;
+}
+
+interface Fall {
+  held: HeldMinion;
+  rapid: boolean;
+  landsAt: number;
+  epoch: number;
+  waiting: (() => void)[];
+  shell: HTMLElement | null;
+  backstop: number;
+}
+
+/** Released and not down yet, by uid. */
+const falls = new Map<string, Fall>();
+/** The light still on a minion after it landed, by uid (`endFallLight`). */
+const lights = new Map<string, () => void>();
+const watchers = new Set<() => void>();
+const now = (): number => performance.now();
+const tell = (): void => { for (const w of [...watchers]) w(); };
+
+/** The minion's frame inside a card (its standard or Taunt frame), or the card box itself when it has neither. */
+export function minionFrameRect(card: Element): DOMRect {
+  const f = card.querySelector('.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)')?.getBoundingClientRect();
+  return f && f.width > 0 ? f : card.getBoundingClientRect();
+}
+
+/**
+ * The held card without its minion: the plate, its tribe gem and its text, in the card's own classes so every plate look
+ * draws as it did in the hand. Never carries the uid: nothing may find it as a card.
+ */
+function plateShell(card: HTMLElement): HTMLElement {
+  const shell = card.cloneNode(true) as HTMLElement;
+  for (const el of [shell, ...shell.querySelectorAll('[data-uid]')]) el.removeAttribute('data-uid');
+  shell.querySelectorAll('.tierbadge, .handpad, .stepcounter, .alignarc').forEach((el) => el.remove());
+  shell.querySelector('.archbox')?.replaceChildren(); // the minion itself; its box stays, so the text keeps its place
+  shell.classList.remove('popin', 'popdelay');
+  shell.setAttribute('aria-hidden', 'true');
+  return shell;
+}
+
+/**
+ * A minion was let go over the board: from here until it lands it is falling. Call BEFORE the play is dispatched (its
+ * sounds and effects ask on the way through). False = no fall (reduced motion, or a browser without Web Animations);
+ * the play then lands the plain way, at once.
+ */
+export function armFall(uid: string, held: HeldMinion): boolean {
+  if (typeof document === 'undefined' || typeof Element.prototype.animate !== 'function' || prefersReducedMotion() || held.frame.width <= 0) return false;
+  land(uid);
+  const rapid = shopInputRapid();
+  const landsIn = fallLandMs(rapid) / getFallConfig().speed;
+  falls.set(uid, {
+    held, rapid, landsAt: now() + landsIn, epoch: shopActionEpoch(), waiting: [],
+    shell: !rapid && held.plate && held.el ? plateShell(held.el) : null,
+    backstop: window.setTimeout(() => land(uid), landsIn + 400),
+  });
+  tell();
+  return true;
+}
+
+/** Is this minion still in the air? */
+export function isFalling(uid: string): boolean { return falls.has(uid); }
+
+/** Run `fn` the moment `uid` lands: at once when it is not falling. */
+export function onTouchdown(uid: string, fn: () => void): void {
+  const f = falls.get(uid);
+  if (f) f.waiting.push(fn); else fn();
+}
+
+/**
+ * How long THIS action's effects wait for the minion that caused them to land (0 = nothing is falling, or something else
+ * was done since). Under rapid input nothing waits: everything lands at once (R-PERF-APM-01).
+ */
+export function fallLeadMs(): number {
+  let ms = 0;
+  for (const f of falls.values()) if (!f.rapid && shopActionEpoch() <= f.epoch + 1) ms = Math.max(ms, f.landsAt - now());
+  return ms;
+}
+
+/** Present part of this action once its minion has landed (at once when none is falling). */
+export function afterFall(fn: () => void): void {
+  const ms = fallLeadMs();
+  if (ms > 0) shopFxLater(fn, ms); else fn();
+}
+
+/** Hold an overlay while a minion falls. Re-renders its caller only when `wanted` and the answer changes. */
+export function useFallHold(wanted: boolean): boolean {
+  return useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w); }; }, () => wanted && falls.size > 0, () => false);
+}
+
+/** Down. Everything waiting on it runs, in the order it asked; one that throws never stops the next. */
+function land(uid: string): void {
+  const f = falls.get(uid);
+  if (!f) return;
+  falls.delete(uid);
+  window.clearTimeout(f.backstop);
+  if (import.meta.env?.DEV) last = { uid, fall: f };
+  for (const fn of f.waiting) { try { fn(); } catch (e) { console.warn('[free fall] a landing cue failed', e); } }
+  tell();
+}
+
+/** The last drop, kept in a DEV build only (`replayLastFall`). */
+let last: { uid: string; fall: Fall } | null = null;
+
+/** DEV tuner: the last drop again, from the same spot with the same throw, its landing dust and sounds included. */
+export function replayLastFall(): boolean {
+  const card = last && document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${last.uid}"]`);
+  if (!last || !card || falls.size > 0) return false;
+  const { uid, fall } = last, landsIn = fallLandMs(fall.rapid) / getFallConfig().speed;
+  falls.set(uid, { ...fall, landsAt: now() + landsIn, epoch: -1, shell: fall.shell?.cloneNode(true) as HTMLElement ?? null, backstop: window.setTimeout(() => land(uid), landsIn + 400) });
+  return startFall(uid, card);
+}
+
+/** The play's card never reached the board (it was merged or destroyed in the same action): land it at once. */
+export function abandonFall(uid: string): void { land(uid); }
+
+/** Put out the light still on a minion that has landed: it was picked up again, and light travels with its minion. */
+export function endFallLight(uid: string): void { lights.get(uid)?.(); }
+
+/** A soft oval: static paint, only ever moved, scaled and faded. */
+const SHADOW = 'radial-gradient(closest-side, rgba(18,10,6,1) 34%, rgba(18,10,6,.9) 45%, rgba(18,10,6,.5) 58%, rgba(18,10,6,.14) 70%, transparent 82%)';
+
+/** The slot a falling card will land in, screen px: its layout box, which no animation on it moves. */
+export function restingRect(el: HTMLElement): DOMRect {
+  const host = el.offsetParent;
+  if (!el.hasAttribute('data-falling') || !host) return el.getBoundingClientRect();
+  const h = host.getBoundingClientRect(), k = toStage(1) || 1;
+  return new DOMRect(h.left + el.offsetLeft / k, h.top + el.offsetTop / k, el.offsetWidth / k, el.offsetHeight / k);
+}
+
+/**
+ * Drop the armed minion into `card`, its real board card, already laid out in its slot. False when `uid` is not falling
+ * (the caller slides it home instead).
+ */
+export function startFall(uid: string, card: HTMLElement): boolean {
+  const f = falls.get(uid), row = card.offsetParent as HTMLElement | null;
+  if (!f) return false;
+  // The fall is its entrance: the mount pop ends here, or it would fade in over the first frames (see `buySlide.ts`).
+  for (const a of card.getAnimations()) if (/^(cardpop|handpop)/.test((a as { animationName?: string }).animationName ?? '')) a.finish();
+  const seat = rectToStage(card.getBoundingClientRect()), seatFrame = rectToStage(minionFrameRect(card));
+  if (!row || seat.width <= 0) { land(uid); return true; }
+  const rowBox = rectToStage(row.getBoundingClientRect());
+  const heldFrame = rectToStage(f.held.frame), landMs = fallLandMs(f.rapid), W = seat.width, scale = heldFrame.width / seatFrame.width;
+  const mid = (r: ScreenRect): { x: number; y: number } => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const a = mid(heldFrame), b = mid(seatFrame), s = mid(seat);
+  // Frame centre to frame centre. The frame is not dead centre in the card, so its own offset scales with it.
+  const x0 = a.x - s.x - (b.x - s.x) * scale, y0 = a.y - s.y - (b.y - s.y) * scale;
+  const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid });
+  const F = getFallConfig(), rate = F.speed;
+  const paced = (a: Animation): Animation => { if (rate !== 1) a.playbackRate = rate; return a; };
+  const poses = sampleTimes(landMs).map(at), end = landMs + F.pressMs;
+  const body = poses.map((p) => ({ transform: poseTransform(p, W) }));
+
+  /* THE LAYER: the shadow, the plate and its light, in the row itself so they sort under the falling minion and over
+     its neighbours. `data-fallrow` lifts the row over the table for exactly as long as something falls. */
+  const layer = document.createElement('div');
+  layer.className = 'fall-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  const box = (cls: string, l: number, t: number, w: number, h: number): HTMLElement => {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`;
+    layer.appendChild(d);
+    return d;
+  };
+  const seatL = seat.left - rowBox.left, seatT = seat.top - rowBox.top, k = W / REF_W;
+  const shadow = box('fall-shadow', seatL + W / 2 - 110 * k, seatT + seat.height / 2 - 130 * k, 220 * k, 260 * k);
+  shadow.style.background = SHADOW;
+  paced(shadow.animate(sampleTimes(landMs + 90).map((t) => {
+    const p = at(t), far = F.shadow * k * p.z;
+    const fade = t < landMs ? Math.min(1, t / 50) : Math.max(0, 1 - (t - landMs) / 90);
+    return { offset: t / (landMs + 90), opacity: fade * (0.75 - 0.25 * p.z), transform: `translate(${p.x - far * 0.75}px, ${p.y + far * 0.8}px) scale(${1.18 - 0.18 * p.z})` };
+  }), { duration: landMs + 90, fill: 'both' }));
+
+  let stopLight: (() => void) | null = null;
+  if (!f.rapid && f.held.plate) {
+    const drift = box('fall-drift', 0, 0, 0, 0);
+    const c = rectToStage(f.held.card), p = rectToStage(f.held.plate);
+    let plate: HTMLElement | null = null;
+    if (f.shell) {
+      // Drawn at the held card's own zoom, like the drag card it was copied from, so it is as crisp and as big.
+      plate = document.createElement('div');
+      plate.className = 'fall-plate';
+      const own = f.held.width || W, zoom = c.width / own;
+      plate.style.cssText = `--ccw:${own}px;--cw:${own / 0.85}px;left:${(c.left - rowBox.left) / zoom}px;top:${(c.top - rowBox.top) / zoom}px;width:${own}px;height:${c.height / zoom}px;zoom:${zoom}`;
+      plate.appendChild(f.shell);
+      drift.appendChild(plate);
+      // Its words and its blue "let go" glow go first, so no line of text hangs in the air.
+      for (const el of f.shell.querySelectorAll<HTMLElement>('.drawer > :not(.plate-frame), .plate-tribe, .plateglow')) el.animate([{}, { opacity: 0 }], { duration: 70, easing: 'ease-in-out', fill: 'both' });
+    }
+    paced(drift.animate(poses.map((q) => ({ transform: `translate(${q.driftX}px, ${q.driftY}px)` })), { duration: landMs, fill: 'both' }));
+    const ride = box('fall-ride', seatL, seatT, W, seat.height);
+    paced(ride.animate(body, { duration: landMs, fill: 'both' }));
+    stopLight = playCoalesceDrift({
+      plate, over: drift, ride, rideW: W, gone: F.hangMs + 55, speed: rate,
+      plateBox: { left: p.left - rowBox.left, top: p.top - rowBox.top, width: p.width, height: p.height },
+    });
+  }
+  row.appendChild(layer);
+  row.setAttribute('data-fallrow', '');
+  card.setAttribute('data-falling', '');
+  f.landsAt = now() + landMs / rate;
+
+  let down = false, timer = 0;
+  const putOut = (): void => {
+    window.clearTimeout(timer);
+    if (lights.get(uid) === putOut) lights.delete(uid);
+    stopLight?.();
+    layer.remove();
+  };
+  endFallLight(uid);
+  lights.set(uid, putOut);
+  const touchdown = (): void => {
+    if (down) return;
+    down = true;
+    card.removeAttribute('data-falling');
+    if (!row.querySelector('[data-falling]')) row.removeAttribute('data-fallrow');
+    timer = window.setTimeout(putOut, Math.max(F.pressMs, stopLight ? F.hangMs + 55 + 235 - landMs : 0) / rate);
+    if (card.isConnected) {
+      // THE PRESS, added on top of wherever the card rests. A card picked up behind this one may have opened a gap while
+      // it fell: it lands in its old place and then makes room, instead of jumping to it.
+      const rest = getComputedStyle(card).transform;
+      if (rest !== 'none' && rest !== 'matrix(1, 0, 0, 1, 0, 0)') card.animate([{ transform: 'none' }, {}], { duration: 240, easing: 'cubic-bezier(.12,.82,.12,1)' });
+      paced(card.animate(sampleTimes(end - landMs).map((t) => ({ scale: String(at(landMs + t).scale) })), { duration: end - landMs }));
+    }
+    land(uid);
+  };
+  const fall = paced(card.animate(body, { duration: landMs }));
+  fall.addEventListener('finish', touchdown);
+  fall.addEventListener('cancel', touchdown);
+  return true;
+}
+
+if (typeof window !== 'undefined') {
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+  if (idle) idle(() => warmCoalesceDrift()); else window.setTimeout(() => warmCoalesceDrift(), 500);
+}
+
+/** Forget every fall without landing it (tests). */
+export function resetFallsForTests(): void {
+  for (const f of falls.values()) window.clearTimeout(f.backstop);
+  falls.clear(); lights.clear();
+}

@@ -247,6 +247,8 @@ import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
 import { playPlateDissolve } from './plateDissolve';
+import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
+import { releaseVelocity } from './freeFallMotion';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
 import { playPlateCoalesce } from './plateCoalesce';
 /* THE LASSO BEAM (owner ask 2026-09-22). Stealing a Shop minion throws the owner-authored `lasso` def from
@@ -637,7 +639,13 @@ function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
 const SELL_FLOAT_MS = 1000;
 
 /** No drop in progress: nothing was read ahead (R-PERF-APM-03, `dropRectsRef`). */
-const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null } = {};
+const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null } = {};
+
+/** The held card as `armFall` wants it (freeFall.ts): one layout read, before the drag's body class comes off. */
+function heldMinionOf(sel: string, v: { vx: number; vy: number }): HeldMinion | null {
+  const el = document.querySelector<HTMLElement>(sel);
+  return el ? { el, width: el.offsetWidth, frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
+}
 
 type DragSource = 'shop' | 'hand' | 'board';
 
@@ -2634,7 +2642,8 @@ export function Recruit() {
   if (!swapped && run.shopFxSeq !== destroyPopSeen) {
     setDestroyPopSeen(run.shopFxSeq);
     const n = run.phase === 'recruit' && getShopDeathFxConfig().deathEnabled ? planShopDestroys(run.shopDeathFx ?? []).length : 0;
-    const ms = shopDestroyBeatMs(n, { reduced: prefersReducedMotion(), rapid: shopInputRapid() });
+    const beat = shopDestroyBeatMs(n, { reduced: prefersReducedMotion(), rapid: shopInputRapid() });
+    const ms = beat > 0 ? beat + fallLeadMs() : 0; // the destroys themselves wait for the minion that caused them to land
     const before = new Set(committedRunRef.current.board.map((c) => c.uid));
     const placed = playerPlacedRef.current;
     const uids = ms > 0 ? new Set(run.board.filter((c) => !before.has(c.uid) && !placed.has(c.uid)).map((c) => c.uid)) : null;
@@ -2732,6 +2741,8 @@ export function Recruit() {
   // Tokens summoned by a battlecry this play — their card mount-pop is held ~0.2s so the trigger pulse
   // reads first, THEN the token appears (e.g. Alleycat's pulse → Stray pops in just after).
   const [summonDelayUids, setSummonDelayUids] = useSwapState<Set<string>>(new Set(), swapped);
+  /** The pop delay of a played minion's tokens while it falls (0 = the stylesheet's own 0.2 s). */
+  const [summonPopMs, setSummonPopMs] = useSwapState(0, swapped);
   // …and the destroy beat's arrivals ride the same mount-pop hold, with the window's length (`destroyPop` above).
   const boardPopDelayUids = useMemo<ReadonlySet<string>>(
     () => (destroyPopLive ? new Set([...summonDelayUids, ...destroyPop!.uids]) : summonDelayUids),
@@ -3158,7 +3169,9 @@ export function Recruit() {
   // hero Discover, hero-quest offer or any other opening offer waits for the lobby reveal AND the Good Luck words (the
   // reveal keeps that store active while it plays). The same signal holds the shop clock (`introPlaying` below).
   const introHold = useGoodLuckIntroActive();
-  const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold);
+  // …and for the minion whose play opened them to land (R-PLAY-FREE-FALL-01).
+  const fallHold = useFallHold(!!run.discover || !!run.chooseOne);
+  const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold || fallHold);
   // A DISCOVER WAITS FOR THE DEATH IT FOLLOWS (owner 2026-09-18: Cage Breaker's Shout destroys a minion and opens a
   // Discover in the SAME commit, and the overlay used to land on top of the body before it had even begun to die).
   // Presentation only — the reducer's order is untouched (`run.discover` is set at once; the pending death settles on
@@ -3413,7 +3426,7 @@ export function Recruit() {
   useEffect(() => {
     if (!pendingDeathUid || versusPaused) return;
     const cfg = getShopDeathFxConfig();
-    const ms = Math.max(0, cfg.landingMs);
+    const ms = Math.max(0, cfg.landingMs) + fallLeadMs(); // the beat it rests on the board starts when it is ON the board
     // THE ECHO LEAD (owner 2026-08-28: "trigger slightly earlier"). A negative `echoDelayMs` fires the skull
     // BEFORE the destruction, while the body is still on the board — so the departure lands INTO the burst
     // instead of following it. This is the only place a lead can happen: once the death commits, the moment
@@ -3477,7 +3490,7 @@ export function Recruit() {
   };
   const equipBeams = useEquipBeamCascade({
     seq: run.equipFxSeq, cues: run.equipFx, phase: run.phase,
-    baseDelayMs: () => getEquipFxConfig().useDelayMs, anchors: equipBeamAnchorsRef, screen: screenId,
+    baseDelayMs: () => fallLeadMs() + getEquipFxConfig().useDelayMs, anchors: equipBeamAnchorsRef, screen: screenId,
   });
   /** Retire fns for USE defs (Deathfibrillator, Bloodpot) and for every beam of the cascade above — ONE list.
    *  Held OUTSIDE the cue effect on purpose: that effect re-runs (and cleans up) on the very next action — and
@@ -3502,6 +3515,7 @@ export function Recruit() {
     const slot = slotR ? { x: slotR.left + slotR.width / 2, y: slotR.top + slotR.height / 2 } : null;
     const timers: number[] = [];
     const retire: Array<() => void> = [];
+    const lead = fallLeadMs(); // the minion that brought it is still falling (R-PLAY-FREE-FALL-01)
     // USING an Equipment is its own shape: the Equipment's authored def travels FROM the slot TO what it was
     // cast on (owner 2026-08-28), with the clip the Equipment names. Handled before the grant cues below
     // because it shares nothing with them but the channel.
@@ -3566,12 +3580,12 @@ export function Recruit() {
       const el = cue.runeId
         ? runeNodeEl(cue.runeId) ?? document.querySelector('.questbadges .runebadge') ?? document.querySelector('.questbadges')
         : findEl(cue.uid);
-      const r = el?.getBoundingClientRect();
+      const r = el ? restingRect(el as HTMLElement) : null;
       const from = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
       // A REBUILD fires one cue per surviving source, so it is staggered and (by default) quieter than a
       // fresh equip — a full spark per source every turn is a lot of screen for a bookkeeping step.
       const isRe = cue.kind === 'reequip';
-      const base = i * cfg.staggerMs;
+      const base = lead + i * cfg.staggerMs;
       // Both halves carry the SOURCE uid. The slot burst plays at a button rather than on a card, but it is
       // still ABOUT that minion's equip — so a react layer bound to the source fires for either half, which
       // is what `uids` is for. The target is the unit only where the burst actually sits on one.
@@ -3607,7 +3621,7 @@ export function Recruit() {
         retire.push(() => n.remove());
       }
     });
-    const sweep = window.setTimeout(() => { for (const f of retire.splice(0)) f(); }, 1600);
+    const sweep = window.setTimeout(() => { for (const f of retire.splice(0)) f(); }, 1600 + lead);
     return () => {
       window.clearTimeout(sweep);
       for (const t of timers) window.clearTimeout(t);
@@ -5216,6 +5230,8 @@ export function Recruit() {
       const el = e.currentTarget as HTMLElement;
       const uid = el.dataset.uid;
       if (!uid) return;
+      if (isFalling(uid)) return; // in the air: not selectable until the frame it lands (R-PLAY-FREE-FALL-01)
+      endFallLight(uid);
       const zone = el.closest('[data-zone]')?.getAttribute('data-zone');
       const source: DragSource = zone === 'warband' ? 'board' : zone === 'hand' ? 'hand' : 'shop';
       // Pressing a shop card mid-deal snaps the deal to its end, so the card under the pointer is at rest and takeable.
@@ -5351,7 +5367,7 @@ export function Recruit() {
     // the board/shop don't shift during a spell drag, so targeting hit-tests these instead of elementFromPoint.
     const measureCards = (sel: string): { uid: string; r: DOMRect }[] =>
       [...document.querySelectorAll<HTMLElement>(sel)]
-        .map((el) => ({ uid: el.getAttribute('data-uid') ?? '', r: el.getBoundingClientRect() }))
+        .map((el) => ({ uid: el.getAttribute('data-uid') ?? '', r: restingRect(el) }))
         .filter((c) => c.uid);
     targetRectsRef.current =
       (drag.view.spell || drag.view.ruby) && (drag.view.target === 'friendly' || drag.view.target === 'any')
@@ -5368,7 +5384,7 @@ export function Recruit() {
     const measureSlots = (sel: string): { uid: string; left: number; width: number }[] =>
       [...document.querySelectorAll<HTMLElement>(sel)]
         .map((el) => {
-          const r = el.getBoundingClientRect();
+          const r = restingRect(el); // a minion still falling counts where it will land
           return { uid: el.getAttribute('data-uid') ?? '', left: r.left, width: r.width };
         })
         .filter((c) => c.uid);
@@ -5607,7 +5623,8 @@ export function Recruit() {
       // actually sits to its final slot — no jump when a fast "land it far over" release outran the throttled
       // preview, and no replay of the dragged card's whole move.
       // A hand minion released between the react and commit lines goes back to hand (R-PLAYLINE-01): not a play.
-      const handMinionDrop = d.source === 'hand' && !d.view.spell && !d.view.ruby && zone === 'warband'
+      // Over the warband OR anywhere above it: a play lands from wherever it was let go (R-PLAY-FREE-FALL-01).
+      const handMinionDrop = d.source === 'hand' && !d.view.spell && !d.view.ruby && zone !== 'hand'
         && handMinionCommits(e.clientY, playFloorRef.current, commitFloorRef.current);
       const boardReorderDrop = d.source === 'board' && zone === 'warband';
       const shopReorderDrop = d.source === 'shop' && zone === 'tavern' && d.uid !== run.spell?.uid;
@@ -5654,6 +5671,7 @@ export function Recruit() {
         // Any hand minion, not only one released over the warband zone: a play needs the play line, not the zone.
         plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null : undefined,
         gold: sellDrop ? document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect() ?? null : undefined,
+        held: handMinionDrop ? heldMinionOf('.dragcard .card', releaseVelocity(pointerTrailRef.current, performance.now())) : null,
       };
       document.body.classList.remove('dragging'); // cursor reverts on release
       hideDragCursorVeil();
@@ -6012,10 +6030,10 @@ export function Recruit() {
     // aim), coordinates driven straight into Pixi, and React state touched only when the target changes.
     // Common Ground's source is a SPELL in HAND (not a board minion), so fall back to the hand card as the
     // aim origin — otherwise the picker never activates and the second target can't be chosen.
-    const originEl = document.querySelector(`[data-zone="warband"] .row .card[data-uid="${pendingTarget.uid}"]`)
-      ?? document.querySelector(`[data-zone="hand"] .card[data-uid="${pendingTarget.uid}"]`);
+    const originEl = document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${pendingTarget.uid}"]`)
+      ?? document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${pendingTarget.uid}"]`);
     if (!originEl) { boardRects.dispose(); shopRects?.dispose(); return; }
-    const orr = originEl.getBoundingClientRect();
+    const orr = restingRect(originEl); // a Shout minion may still be falling: aim from where it lands (R-PLAY-FREE-FALL-01)
     const ox = orr.left + orr.width / 2;
     const oy = orr.top + orr.height / 2;
     let raf = 0;
@@ -6025,7 +6043,7 @@ export function Recruit() {
       raf = 0;
       const pt = pending;
       pending = null;
-      if (!pt) return;
+      if (!pt || isFalling(pendingTarget.uid)) return; // no arrow until it is down
       const target = minionAt(pt.x, pt.y);
       const uid = target?.uid ?? null;
       pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig());
@@ -6366,7 +6384,11 @@ export function Recruit() {
         // pointer, the hero portrait or the hero power slot, and its dome and blast wait for the landing.
         const wardFrom = had === false ? keywordOriginPoint(shopKeywordOrigin()) : null;
         if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX })) { wardBeams++; continue; }
-        playWardGained(c.uid, c.cardId, { index: formed++ });
+        const index = formed++, lead = fallLeadMs();
+        if (lead <= 0) { playWardGained(c.uid, c.cardId, { index }); continue; }
+        // Given by a minion that is still falling (R-PLAY-FREE-FALL-01): the shell forms once it is down.
+        holdKeywordLook('DS', c.uid, lead + 50);
+        shopFxLater(() => { holdKeywordLook('DS', c.uid, 0); playWardGained(c.uid, c.cardId, { index }); }, lead);
       }
     }
     prevWardRef.current = new Map(run.board.map((c) => [c.uid, c.keywords.includes('DS')]));
@@ -6414,7 +6436,7 @@ export function Recruit() {
           const r = document.querySelector(unitSelector(g.source))?.getBoundingClientRect();
           return r && (r.width > 0 || r.height > 0) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
         };
-        if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
+        if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs() })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
       }
       if (pairs.length > 0) {
         const cur = riseBeamOwnedRef.current.seq === run.recruitFxSeq ? [...riseBeamOwnedRef.current.pairs] : [];
@@ -6943,7 +6965,7 @@ export function Recruit() {
     const links = run.shoutLinkFx ?? [];
     if (links.length === 0 || inCombat || wipe !== 'idle') return;
     const departedAtLink = departedCentreRef.current;
-    const beatsLead = drakkoPlan ? shopDestroyBeatRemainingMs() : 0;
+    const beatsLead = drakkoPlan ? shopDestroyBeatRemainingMs() : fallLeadMs();
     // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): one call per pair of links, instead of a tendril each. A destroyed
     // one calls as a spirit of its card, from where it stood: its picture is taken now, while its ghost is still on the board.
     const wrapCalls = new Map<string, { at: number; from: string; to: string[] }>();
@@ -6998,7 +7020,8 @@ export function Recruit() {
     if (run.epicFireFxSeq === prevEpicFireSeq.current) return;
     prevEpicFireSeq.current = run.epicFireFxSeq;
     if (inCombat || wipe !== 'idle') return;
-    fireEpicWatchers(run.epicFireFx ?? []);
+    const fires = run.epicFireFx ?? [];
+    afterFall(() => fireEpicWatchers(fires));
   }, [run.epicFireFxSeq]);
   useEffect(() => () => { for (const t of shoutChainTimersRef.current) cancelShopFx(t); shoutChainTimersRef.current = []; clearWraiths(); clearShopWhips(); }, [screenId]);
   // …and the parked wave plays once the curtain has revealed the shop (`wipe` back to `idle` with the phase on
@@ -7426,7 +7449,8 @@ export function Recruit() {
     if ((run.auraFxSeq ?? 0) === prevAuraSeq.current) return;
     prevAuraSeq.current = run.auraFxSeq ?? 0;
     if (inCombat) return;
-    for (const entry of run.auraFx ?? []) fireAuraWave(entry.tribe, undefined, entry.targets);
+    const waves = run.auraFx ?? [];
+    afterFall(() => { for (const entry of waves) fireAuraWave(entry.tribe, undefined, entry.targets); });
   }, [run.auraFxSeq]);
 
   // A freshly-played minion with a Battlecry gets a one-shot flourish beneath it. Diff the
@@ -7460,6 +7484,8 @@ export function Recruit() {
     );
     // Only when a card actually takes the medallion pulse (R-PERF-APM-03): the unconditional write handed React a NEW
     // Set on every played Shout, bound burst or not, which is one whole extra `Recruit` render per play.
+    // Its Shout is heard and seen when it LANDS (R-PLAY-FREE-FALL-01).
+    const announce = (): void => {
     if (pulseFallback.length > 0) setBattlecryUids((s) => new Set([...s, ...pulseFallback]));
     // ...except when the card that just landed is the one that raised RUBY strength in this same action: the Ruby
     // cue rings its own whoosh + pickaxe strike, and the generic chime on top was one sound too many (owner
@@ -7514,6 +7540,8 @@ export function Recruit() {
         });
       }, 760));
     }
+    };
+    afterFall(announce);
   }, [run.board, inCombat]);
 
   // `minionPlayed` cue — fire the by-card "played from hand" binding (e.g. Void Panther → its growl). A minion
@@ -7536,7 +7564,7 @@ export function Recruit() {
     // ONE moment per minion, each naming its own card as the source, so two minions played in the same action
     // each resolve their own binding (mirrors the Shout cue's per-uid loop).
     for (const c of played) {
-      runRecruitMomentCues(
+      onTouchdown(c.uid, () => runRecruitMomentCues(
         minionPlayedMoment(c.uid, c.cardId),
         {
           cardIdOf: (u) => runRef.current.board.find((b) => b.uid === u)?.cardId ?? null,
@@ -7545,7 +7573,7 @@ export function Recruit() {
             return el ? restingCenterOf(el) : null;
           },
         },
-      );
+      ));
     }
   }, [run.board, run.hand, inCombat]);
 
@@ -7901,7 +7929,7 @@ export function Recruit() {
   const holdFodderGains = useCallback((gains: readonly FodderGain[], delayed?: ReadonlySet<string>): void => {
     // The number goes up ON the hit: the last of the meal landing in the eater (R-FX-CONSUME-SHARDS-01).
     // A Dark Ruby eater's consume waits for its first gem (`DARK_RUBY_CONSUME_DELAY_MS`), so its release waits too.
-    for (const g of gains) holdStat(g.uid, { attack: g.attack, health: g.health }, { origin: 'cue', startAt: SHARD.hit + (delayed?.has(g.uid) ? DARK_RUBY_CONSUME_DELAY_MS : 0) });
+    for (const g of gains) holdStat(g.uid, { attack: g.attack, health: g.health }, { origin: 'cue', startAt: fallLeadMs() + SHARD.hit + (delayed?.has(g.uid) ? DARK_RUBY_CONSUME_DELAY_MS : 0) });
   }, []);
 
   // The mid-shop consume's raise arrives on `run.board` in the same commit as the seq bump, so the hold goes
@@ -7945,7 +7973,7 @@ export function Recruit() {
     prevFodderSeq.current = run.fodderEatenSeq;
     const events = run.fodderEaten ?? [];
     if (events.length === 0) return;
-    playFodderEat(events); // no cleanup: a second Consume must not cut the first one short (`liveEatsRef` ends them on leaving)
+    playFodderEat(events, fallLeadMs()); // no cleanup: a second Consume must not cut the first one short (`liveEatsRef` ends them on leaving)
     // Keyed on the seq ONLY: `run.fodderEaten` gets a fresh array ref every action. The seq only changes when
     // Fodder is actually eaten, so the snapshot read of `run.fodderEaten` here is current.
   }, [run.fodderEatenSeq]);
@@ -7961,7 +7989,7 @@ export function Recruit() {
     // DARK RUBY (owner Ruby batch 2026-09-24): "Ruby played -> consume effect -> Ruby played" — its consume waits
     // for the first gem to land, then the second gem lands on the Consume's hit (`spaceLands` in the cue).
     // The copy is placed NOW (its slot is measured this commit) and only the Consume waits.
-    const delay = darkRubyDelayOf(run);
+    const delay = darkRubyDelayOf(run) + fallLeadMs();
     playFodderEat(events, delay);
     // HYDRASKUS'S END OF TURN SET OFF MID-SHOP (Dusk's power, a Roomworks Shout): every bite lands at once and he breathes once with
     // them (R-FX-HYDRA-BREATH-01). The End of Turn's own feast plays on its beats and never reaches here.
@@ -9865,12 +9893,14 @@ export function Recruit() {
     dispatch(action);
     const tokens = useGame.getState().run.board.filter((c) => !before.has(c.uid) && c.uid !== action.uid).map((c) => c.uid);
     if (tokens.length === 0) return;
+    const lead = fallLeadMs(); // its tokens pop after it has landed
+    setSummonPopMs(lead > 0 ? Math.round(lead) + 200 : 0);
     setSummonDelayUids((s) => new Set([...s, ...tokens]));
     window.setTimeout(() => setSummonDelayUids((s) => {
       const n = new Set(s);
       for (const u of tokens) n.delete(u);
       return n;
-    }), 600);
+    }), 600 + lead);
   };
 
   /* ONE ACTION, ONE PRESENTATION (`actionPresenter.ts`, owner 2026-10-15: spectators get everything the player gets).
@@ -9879,13 +9909,15 @@ export function Recruit() {
      dust, not counted as an arrival), a spell's cast FX or sparks, a reposition's dust, a sale's Gold float and coins. */
   /** The rects the player's own drop read before the drag's body class came off (see `onUp`). `undefined` = not read
    *  for this drop (the consumer measures for itself); `null` = read, and the element was not there. */
-  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null }>(NO_DROP_RECTS);
+  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null }>(NO_DROP_RECTS);
   const presentRef = useRef<(a: PresentedAction) => void>(() => undefined);
   presentRef.current = (a: PresentedAction): void => {
     switch (a.kind) {
       case 'touch': sfx.cardTouch(); return;
       case 'placing': playerPlacedRef.current.add(a.uid); return;
       case 'played':
+        // IT IS FALLING (freeFall.ts, R-PLAY-FREE-FALL-01): its plate already burns off up there, and the dust is the landing's.
+        if (isFalling(a.uid)) { onTouchdown(a.uid, () => puffOnBoard(a.uid)); return; }
         // The hand-card backplate's exit: an arcane wireframe of itself burning off to blue dust (`plateDissolve.ts`),
         // on its own clock, built on <body> at the plate's rect so it survives the card unmounting under it.
         // (Not under rapid input, R-PERF-APM-01: a per-frame 2D canvas for each play, stacking when plays do.)
@@ -9905,6 +9937,7 @@ export function Recruit() {
         handFlipSelRef.current = sel;
         handPlaySnapRef.current = true;
         const from = a.from && a.from.width > 0 ? { x: a.from.left, y: a.from.top, w: a.from.width, h: a.from.height } : null;
+        if (from && a.drop === 'place') { const held = heldMinionOf('.replay-dragghost .ghostcardwrap .card, .vsspec-cursor .ghostcardwrap .card', { vx: 0, vy: 0 }); if (held) armFall(a.uid, held); }
         if (from && a.drop !== 'sell' && a.drop !== 'buy') placePendingRef.current = { uid: a.uid, sel, from };
         if (from && a.drop === 'buy' && a.boughtUid) buyPendingRef.current = { uid: a.boughtUid, from };
         return;
@@ -10104,6 +10137,7 @@ export function Recruit() {
       // (read with the drop's row snapshot, before the drag's body class came off: `dropRectsRef`, R-PERF-APM-03)
       const plate = dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null;
       noteDuosRelease(d, x, y, false);
+      if (dropRectsRef.current.held) armFall(d.uid, dropRectsRef.current.held); // BEFORE the play: its sounds and effects wait for the landing
       playWithSummonDelay({ type: 'play', uid: d.uid, toIndex: to });
       presentAction({ kind: 'played', uid: d.uid, plate }); // the plate dissolves, the minion lands in its dust
       return true;
@@ -10383,7 +10417,7 @@ export function Recruit() {
         soulboundUids={soulboundUids} battlecryUids={battlecryUids} eotProcUids={eotProcUids} eotPulseUids={eotPulseUids}
         summonDelayUids={boardPopDelayUids} electrifyUids={electrifyUids} karwindFlameUids={karwindFlameUids}
         returningFromCombat={returningFromCombat} hasPendingTarget={!!pendingTarget} onCardPointerDown={onCardPointerDown}
-        destroyPopMs={destroyPopLive ? destroyPop!.ms : undefined}
+        destroyPopMs={Math.max(destroyPopLive ? destroyPop!.ms : 0, summonPopMs) || undefined}
       />
       </PerfProfiler>
 
@@ -11379,7 +11413,7 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
       for (const plan of planShopDestroys(cues)) {
         const box = lastBoxRef.current.get(plan.uid);
         if (!box || box.el.isConnected) continue; // never measured, or still on the board (not a departure)
-        const delayMs = k * DESTROY_BEAT.staggerMs;
+        const delayMs = fallLeadMs() + k * DESTROY_BEAT.staggerMs;
         // A Rising body's sound is its return (the `rise` cue); every other death rings combat's death bed.
         const played = playShopDestroyGhost(plan.uid, box, plan.variant, { reduced, rapid, delayMs, ...(plan.variant === 'pop' ? { onStart: () => sfx.death() } : {}) });
         if (played <= 0) continue;
@@ -11387,7 +11421,7 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
         ghostDelay.set(plan.uid, delayMs);
         if (plan.smoke && !reduced) destroyedRect.set(plan.uid, box.rect);
       }
-      startShopDestroyBeat(shopDestroyBeatMs(k, { reduced, rapid }));
+      startShopDestroyBeat(k > 0 ? fallLeadMs() + shopDestroyBeatMs(k, { reduced, rapid }) : 0);
       // A RISE (R-FX-RISE-RETURN-01): the fallen body's copy comes apart where combat's would (after its dip), the pieces are drawn to
       // where the new body stands, and that body shows on the frame it lands. The landing is when it always was.
       const lands = Math.max(0, cfg.deathDelayMs + RISE_REFORM_MS);
@@ -11613,7 +11647,9 @@ const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeat
           const card = document.querySelector<HTMLElement>(
             place.sel.replace('[data-uid]', `[data-uid="${place.uid}"]`),
           );
-          if (card) playBuySlide(place.from, card, 0.7);
+          // A minion played from the hand FALLS into its slot; anything already on the table slides (R-PLAY-FREE-FALL-01).
+          if (!card) abandonFall(place.uid);
+          else if (!startFall(place.uid, card)) playBuySlide(place.from, card, 0.7);
         }
         // THE OTHER ROW (R-SLIDE-01). The capture above only covers the row the card was dragged in, but this
         // commit can re-lay-out the other one too — a buy that completes a triple takes copies out of the

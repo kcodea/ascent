@@ -189,7 +189,7 @@ describe('the Shop plays the beats after the wipe (source pins)', () => {
     expect(RECRUIT).toContain("transitionPlaying: wipe !== 'idle',");
     expect(RECRUIT).not.toContain('startOfTurnPlaying: sotPlaying,');
     // (…and, since 2026-10-31, for the game-start reveal and Good Luck words: R-LOBBY-REVEAL-01.)
-    expect(RECRUIT).toContain("const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold);");
+    expect(RECRUIT).toContain("const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold || fallHold);");
   });
 
   it('leaving the Shop resets the holds ONLY when something is queued or playing (the coveredOut race)', () => {

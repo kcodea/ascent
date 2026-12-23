@@ -31,6 +31,7 @@
 
 import { DESTROY_BEAT, destroyWindowMs } from '../choreographer/destroyBeat';
 import { shopFxLater } from './shopFxQueue';
+import { fallLeadMs } from '../freeFall';
 
 /** Timings, in ms. `struckMs` + `popMs` is the whole beat; the smoke tail runs a little past it. */
 export const SHOP_DESTROY_FX = {
@@ -115,7 +116,8 @@ export function startShopDestroyBeat(ms: number): void {
 }
 /** How much of the current destroy window is left (0 when none is running). */
 export function shopDestroyBeatRemainingMs(): number {
-  return Math.max(0, beatEndsAt - nowMs());
+  // …and the fall of the minion whose play this is (R-PLAY-FREE-FALL-01): nothing it causes shows before it lands.
+  return Math.max(0, beatEndsAt - nowMs(), fallLeadMs());
 }
 
 /** PURE: the ghost's keyframes and total length for one variant. Exported for the test. */

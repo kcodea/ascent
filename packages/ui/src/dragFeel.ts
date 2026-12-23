@@ -107,7 +107,7 @@ const DEFAULTS: DragFeel = {
   spellLine: -1,    // owner-tuned 2026-10-31 (was 0)
   playLine: -4,     // owner-tuned 2026-10-31 (was -3): LOWER = the warband opens the slot sooner (reacts with less drag
                     // up). Owner set this well below the old slider floor for a very eager make-room.
-  playCommitLine: 2.6, // owner-tuned 2026-10-31: the release-to-play line, split off playLine so the early react no longer
+  playCommitLine: 1.48, // owner-tuned 2026-12-23 (was 2.6, 2026-10-31): the release-to-play line, split off playLine so the early react no longer
                       // shrinks the cancel area. Tuned against the Drag Feel panel's guide lines.
   handFloor: 0,     // owner-tuned 2026-07-20: no floor offset — the pop lift alone places the card
   handPop: 0.22,    // owner-tuned 2026-08-12: a gentler upward pop (× --ch) (was 0.53)
@@ -198,7 +198,7 @@ const KEY = 'ascent.dragfeel';
  * Forget the bump and step 3 silently doesn't happen for anyone who has ever touched the tuner — which is the
  * exact bug this comment exists to prevent, so `dragFeel.test.ts` fails if `DEFAULTS` changes without it.
  */
-export const DRAG_DEFAULTS_VERSION = 14;
+export const DRAG_DEFAULTS_VERSION = 15;
 
 /** Shape actually written to localStorage: the values plus the defaults-version they were tuned against. */
 type SavedDragFeel = Partial<DragFeel> & { __v?: number };

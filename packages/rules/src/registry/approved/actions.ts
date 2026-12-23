@@ -194,6 +194,7 @@ export const ACTIONS_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-31 (drop zone misplays)', quote: 'can we have it glow green when in the playable zone? i want to do 1, but right clicking should also pull it back to hand' },
       { kind: 'code', ref: 'packages/ui/src/dragDecision.ts handMinionCommits / willCommit; packages/ui/src/Recruit.tsx commitFloorRef + applyDrop + onCtx; packages/ui/src/dragFeel.ts playCommitLine; styles.css .dragcard.willplay' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23 (free fall drop)', quote: 'i want to change the play line to be lower' },
     ],
     currentBehaviour: 'Conforms (2026-10-31). Before this one line (playLine) set both the react point and the release-to-play point, so lowering it for an earlier react shrank the cancel area and caused misplays. The right-click cancel is wired in the drag session handler and is not pinned by an automated test (PARTIAL).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-10-31' },

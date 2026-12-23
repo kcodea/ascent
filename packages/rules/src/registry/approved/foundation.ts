@@ -19864,7 +19864,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'When a minion lands on the board in the Shop (played, summoned or moved), its landing dust starts on the very next '
       + 'frame, never after a wait for the slide into its slot, and it is centred on the slot the card comes to rest in, '
-      + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck.',
+      + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck. '
+      + 'A minion played from the hand lands when it touches down from its fall (R-PLAY-FREE-FALL-01), so its dust starts then.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -19873,7 +19874,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms as of 2026-12-02 (feat/landing-dust-plume). Before, puffOnBoard waited 200 ms for the Flip to settle and '
-      + 'measured the card rect, and the def\x27s puffs were born at a third of their size.',
+      + 'measured the card rect, and the def\x27s puffs were born at a third of their size. From 2026-12-23 a hand play\x27s dust '
+      + 'waits for touchdown.',
     example: 'Drop a minion between two others: the dust billows out from its final slot as the card slides into place.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
@@ -23303,6 +23305,31 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms from 2026-12-22. Before: they stayed in memory to the end of the match.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts', 'packages/ui/src/audio/desktopSfxMemory.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PLAY-FREE-FALL-01',
+    title: 'A minion played from the hand hangs, then free falls onto the board, and everything it does waits for it to land',
+    statement:
+      'When a minion is played from the hand, its card plate burns off where it was let go while the bare minion hangs, then the '
+      + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand, and nothing pulls it before it '
+      + 'is let go. The play counts at the moment of release; what the player sees and hears of it (landing dust, sounds, '
+      + 'Shout, buffs, summons, destroys, Discover) starts when it touches down. While it is in the air it cannot be hovered or picked up, and it can '
+      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls, and under rapid input the drop is '
+      + 'shorter, with no hang and no plate effect. A fall that is cut short lands at once and loses nothing. Minions moved on '
+      + 'the board, spells, Rubies and Magnetic merges do not fall.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22 (free fall session)', quote: 'create a moment where we have an animation of that minion frame drop and free fall onto the board' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22 (free fall session)', quote: 'lets make it so the unit cannot be selected while its falling, but can be selected the MOMENT it hits the ground' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, the final settings)', quote: 'these settings are amazing. lets build into the game' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, tuned again in the game: hang 180, fall 120, height 4%, tilt 29, pull 135%)', quote: 'here are the free fall values. lets open a pr' },
+      { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-23. Before, the minion slid into its slot in about 0.12 s, slowing as it arrived. Under reduced '
+      + 'motion it still slides, and its effects start at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-CI-LAUNCHER-PICTURES-01',

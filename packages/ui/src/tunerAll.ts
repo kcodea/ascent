@@ -110,6 +110,7 @@ import { SPEC as LoadScreenSpec } from './LoadScreenTuner';
 import { SPEC as LungeSpec } from './LungeTuner';
 import { SPEC as PlateCoalesceSpec } from './PlateCoalesceTuner';
 import { SPEC as PlateDissolveSpec } from './PlateDissolveTuner';
+import { SPEC as FreeFallSpec } from './FreeFallTuner';
 import { SPEC as HandSummonSpec } from './HandSummonTuner';
 import { SPEC as DuosPassSpec } from './versus/DuosPassTuner';
 import { SPEC as RefreshSpec } from './RefreshTuner';
@@ -230,6 +231,7 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   LungeSpec,
   PlateCoalesceSpec,
   PlateDissolveSpec,
+  FreeFallSpec,
   HandSummonSpec,
   DuosPassSpec,
   RefreshSpec,

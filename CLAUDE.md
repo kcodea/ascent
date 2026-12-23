@@ -198,7 +198,8 @@ picture for each. So on "Ship Ascent", BEFORE `npm run ship`:
    Kevin handed over an image, use it (`"layout": "image"`, any size, it is cropped to the tile). If not, do not ask:
    compose one from the game's own art (`"panels"` for heroes, skins and packs; `"minions"` for minions in their real
    frames), and look at the result before you commit it.
-3. `npm run launcher:art`, then PR, merge, and wait for `verify` on `origin/main`. Show both pictures in the same
+3. `npm run launcher:art`, then PR, merge, and wait for `verify` on `origin/main`. A PR with only these files skips the game
+   tests (R-CI-LAUNCHER-PICTURES-01), so keep anything else out of it, and merge it after `main` itself is green. Show both pictures in the same
    message as the ship result.
 
 `npm run ship` refuses a commit whose pictures are the previous release's; `--keep-launcher-art` ships with the old ones

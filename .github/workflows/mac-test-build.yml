@@ -84,8 +84,10 @@ jobs:
           lipo -archs "$APP/Contents/MacOS/ASCENT"
           test ! -e "$APP/Contents/Resources/app-update.yml" || { echo "a test build must not be able to update itself"; exit 1; }
       - name: Smoke-test the game
+        # Offline: this commit's Versus Worker exists only once it is shipped, so calls to it are refused. That is not a
+        # defect in the build (the Windows pull request smoke allows the same).
         run: |
-          ASCENT_SMOKE=1 ASCENT_SMOKE_OUT="$PWD/smoke.json" "$APP/Contents/MacOS/ASCENT" || true
+          ASCENT_SMOKE=1 ASCENT_SMOKE_OFFLINE=1 ASCENT_SMOKE_OUT="$PWD/smoke.json" "$APP/Contents/MacOS/ASCENT" || true
           cat smoke.json
           node -e "const r = JSON.parse(require('fs').readFileSync('smoke.json', 'utf8')); process.exit(r.ok === true && r.fromPak > 0 ? 0 : 1);"
       - name: Smoke-test the launcher, into fullscreen
@@ -94,7 +96,7 @@ jobs:
           mkdir -p shots
           (for i in $(seq 1 60); do screencapture -x "shots/$(printf %02d "$i").png" 2>/dev/null || true; sleep 2; done) &
           shots=$!
-          ASCENT_SMOKE=launcher ASCENT_SMOKE_FULLSCREEN=1 ASCENT_SMOKE_OUT="$PWD/smoke-launcher.json" "$APP/Contents/MacOS/ASCENT" || true
+          ASCENT_SMOKE=launcher ASCENT_SMOKE_OFFLINE=1 ASCENT_SMOKE_FULLSCREEN=1 ASCENT_SMOKE_OUT="$PWD/smoke-launcher.json" "$APP/Contents/MacOS/ASCENT" || true
           kill "$shots" 2>/dev/null || true
           cat smoke-launcher.json
           node -e "const r = JSON.parse(require('fs').readFileSync('smoke-launcher.json', 'utf8')); const l = r.launcher || {}; process.exit(r.ok === true && l.shown && l.ready && l.entered ? 0 : 1);"

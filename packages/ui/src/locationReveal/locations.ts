@@ -258,9 +258,9 @@ export const CASCADES: LocationDef & { setId: SetId } = {
 
 /**
  * SEASON 1's OTHER TWO PLACES (owner 2026-12-22: "make sunken + emberforge the 2nd and 3rd locations for season 1"; "parallax them"). Cut the
- * Cascades' way: rigid pieces on three depths, a ground that never bends, the owner's own background behind them. NOT WIRED TO A SET:
- * a season's places share one set, and which one a game is played at is not built yet, so no build shows them outside the tools
- * (`locationById`). Neither has its sound, its line or (Sunken) every parchment.
+ * Cascades' way: rigid pieces on three depths, a ground that never bends, the owner's own background behind them. Season 1
+ * plays each as its own set (`SEASON_PLACES`: set8 and set9). `provisional` until the season opens, so a player build never shows them. Their
+ * sounds and lines are in and approved (owner 2026-12-22); the Undead parchment is The Underbelly's.
  *
  * THE SUNKEN ARCHIVE (no Dwarves). Its own idea is the living ink (`ink`): the ribbons that rise from the books weave, and gold runs up them.
  */

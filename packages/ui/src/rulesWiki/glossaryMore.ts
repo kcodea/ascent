@@ -4,7 +4,7 @@ import type { WikiEntry } from './types';
 // packages/core/src/tribeGate.ts, packages/content/src/sets.ts, packages/sim/src/recruit.ts (playCard, fire
 // 'onSummon', settleMinionSale, addTurnShopBuff), reducer.ts (sell, spendGold, combineIntoGolden, buy),
 // packages/ui/src/Card.tsx (tribe plate) and the approved rules cited in `covers`, on 2026-09-28. Re-checked
-// 2026-11-27: R-TEXT-RECRUIT-PHASE-01 (the phase is the Recruit phase, "the Shop" is the offer row), R-AURA-03 (no Beast
+// 2026-11-27: R-TEXT-RECRUIT-PHASE-01 (the phase is the Shop phase, "the Shop" is the offer row), R-AURA-03 (no Beast
 // Aura) and the live set's dual-tribe minions (set2/dwarves.ts).
 export const ENTRIES: readonly WikiEntry[] = [
   // ── Tribes ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -150,7 +150,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'what-cast-means',
     topic: 'glossary',
     q: 'If a minion casts a spell for me, does that count as me casting it?',
-    a: "Yes. A spell a minion (or rune) casts **counts as a spell cast** everywhere: your \"whenever you cast a spell\" cards react, and it counts toward spell tallies, in the Recruit phase, at End of Turn and in combat. It just **isn't a card played from hand**, so it doesn't count as \"played\".",
+    a: "Yes. A spell a minion (or rune) casts **counts as a spell cast** everywhere: your \"whenever you cast a spell\" cards react, and it counts toward spell tallies, in the Shop phase, at End of Turn and in combat. It just **isn't a card played from hand**, so it doesn't count as \"played\".",
     aliases: ['cast', 'casts', 'minion casts a spell', 'does it count as a spell', 'spell cast by minion'],
     seeAlso: ['cast-multipliers-from-hand', 'what-counts-as-played'],
     covers: [{ rule: 'R-MINIONCAST-01', fp: 'fe99a8c1' }, { rule: 'R-PLAY-01', fp: '55820196' }],
@@ -179,7 +179,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'destroy-vs-dies',
     topic: 'glossary',
     q: 'Is "destroy" different from a minion dying?',
-    a: "**Destroy** kills a minion outright, no matter how much Health it has. It's still a real death: its **Echo goes off** and a **Rise** minion comes back, in the Recruit phase just like in combat. It even goes **straight through a Ward**.",
+    a: "**Destroy** kills a minion outright, no matter how much Health it has. It's still a real death: its **Echo goes off** and a **Rise** minion comes back, in the Shop phase just like in combat. It even goes **straight through a Ward**.",
     aliases: ['destroy', 'destroyed', 'kill', 'dies', 'death', 'sacrifice', 'destroy in shop'],
     seeAlso: ['selling-is-not-dying', 'rise-in-shop'],
     covers: [{ rule: 'R-RISE-02', fp: '0487dd36' }],
@@ -234,7 +234,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'enemy-meaning',
     topic: 'glossary',
     q: 'What counts as an "enemy"?',
-    a: "The minions on your **opponent's** side in a fight. Enemies only exist in **combat**; in the Recruit phase it's just you and your board.",
+    a: "The minions on your **opponent's** side in a fight. Enemies only exist in **combat**; in the Shop phase it's just you and your board.",
     aliases: ['enemy', 'enemies', 'opponent minions', 'foe', 'their minions'],
     seeAlso: ['friendly', 'who-do-i-fight'],
   },
@@ -310,8 +310,8 @@ export const ENTRIES: readonly WikiEntry[] = [
   {
     id: 'this-turn-includes-combat',
     topic: 'glossary',
-    q: 'Does "this turn" include the fight after the Recruit phase?',
-    a: "Yes. A turn is your Recruit phase **plus the fight that ends it**. Something that lasts \"this turn\" (or counts \"this turn\") is still live in that combat, and it resets when your next Recruit phase starts.",
+    q: 'Does "this turn" include the fight after the Shop phase?',
+    a: "Yes. A turn is your Shop phase **plus the fight that ends it**. Something that lasts \"this turn\" (or counts \"this turn\") is still live in that combat, and it resets when your next Shop phase starts.",
     aliases: ['this turn', 'turn', 'until end of turn', 'when does it reset', 'per turn'],
     seeAlso: ['each-turn-vs-start-of-turn', 'combat-vs-permanent-wording'],
     covers: [{ rule: 'R-TURN-01', fp: '61026a27' }],
@@ -320,10 +320,10 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'each-turn-vs-start-of-turn',
     topic: 'glossary',
     q: 'What\'s the difference between "each turn", "Start of Turn" and "End of Turn"?',
-    a: "**Start of Turn** fires as your Recruit phase opens. **End of Turn** fires after you press End Turn, right before the fight. **Each turn** (or \"once per turn\") is a limit: you get it once per turn, and it's ready again when your next Recruit phase opens.",
+    a: "**Start of Turn** fires as your Shop phase opens. **End of Turn** fires after you press End Turn, right before the fight. **Each turn** (or \"once per turn\") is a limit: you get it once per turn, and it's ready again when your next Shop phase opens.",
     aliases: ['each turn', 'once per turn', 'start of turn', 'end of turn', 'every turn', 'resets'],
     seeAlso: ['this-turn-includes-combat', 'end-turn'],
-    covers: [{ keyword: 'startofturn', fp: '702c8f9f' }, { keyword: 'endofturn', fp: '5d1f6a10' }],
+    covers: [{ keyword: 'startofturn', fp: '78039117' }, { keyword: 'endofturn', fp: 'be971618' }],
   },
   {
     id: 'when-vs-whenever',
@@ -406,7 +406,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "An **Aura** is a run-wide bonus for a whole group, like your **Imp Aura** or **Undead Aura**. Improving your Imp Aura by +3/+3 buffs **every Imp you have**, on your board and in your hand, **plus every Imp you get later**. It never wears off, even if it happened in combat. Heads up: Beasts have no Aura. \"Give all Friendly and summoned Beasts\" is a normal buff, and one given during a fight only lasts that fight.",
     aliases: ['aura', 'beast aura', 'imp aura', 'undead aura', 'run wide', 'everywhere', 'wherever they are'],
     seeAlso: ['combat-vs-permanent-wording', 'plain-copy'],
-    covers: [{ keyword: 'aura', fp: 'b871a698' }, { rule: 'R-AURA-02', fp: '5884cd85' }],
+    covers: [{ keyword: 'aura', fp: 'aea39d26' }, { rule: 'R-AURA-02', fp: '5884cd85' }],
   },
   {
     id: 'card-tier-meaning',
@@ -419,8 +419,8 @@ export const ENTRIES: readonly WikiEntry[] = [
   {
     id: 'recruit-phase',
     topic: 'glossary',
-    q: 'What is the "Recruit phase"? Is it the same as the Shop?',
-    a: "The **Recruit phase** is the part of your turn before the fight, when you buy, sell and play cards. **The Shop** is just the row of cards on offer. So \"in the Recruit phase\" means any time before combat, and \"minions in the Shop\" means the ones you haven't bought yet.",
+    q: 'What is the "Shop phase"? Is it the same as the Shop?',
+    a: "The **Shop phase** is the part of your turn before the fight, when you buy, sell and play cards. **The Shop** is just the row of cards on offer. So \"in the Shop phase\" means any time before combat, and \"minions in the Shop\" means the ones you haven't bought yet.",
     aliases: ['recruit', 'recruit phase', 'shop phase', 'in the shop', 'buy phase'],
     seeAlso: ['this-turn-includes-combat', 'each-turn-vs-start-of-turn'],
   },

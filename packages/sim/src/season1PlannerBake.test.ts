@@ -137,9 +137,10 @@ describe('Recycler: Sell a Tier 2 minion, get a Tier 1 minion', () => {
   });
 });
 
-describe('Engrave (spell, Tier 6, 2 Gold)', () => {
+describe('Engrave (spell, Tier 6, 4 Gold)', () => {
   it('what the minion gains in the next fight stays, and only from that fight', () => {
     expect(poolFor('set6').spells.some((c) => c.id === 's6_sp_engrave')).toBe(true);
+    expect(CARD_INDEX.s6_sp_engrave!.cost).toBe(4); // the planner, owner 2026-12-22
     const board = (): BoardCard[] => [card('pup', 'p', { attack: 0, health: 60, keywords: ['T'] }), card('s6_b_phil', 'ph', { attack: 0, health: 60 })];
     const cast = act(run({ board: board(), hand: [card('s6_sp_engrave', 'k')] }), { type: 'play', uid: 'k', targetUid: 'p' } as Action);
     expect(cast.pendingCombatKeywords).toEqual([{ uid: 'p', keyword: 'EG' }]);

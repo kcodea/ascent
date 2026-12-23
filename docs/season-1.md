@@ -84,7 +84,7 @@ Play it from Practice's dev-only Locations row. Source of the design: the owner'
 **Spells**
 
 - **Bloodletting** (Tier 6, 1 Gold): Deal **1** damage to your minions, then give them **+2/+2**.
-- **Engrave** (Tier 6, 2 Gold): **Engrave** a friendly minion for the next combat.
+- **Engrave** (Tier 6, 4 Gold): **Engrave** a friendly minion for the next combat.
 
 **Only from their rune**
 

@@ -104,7 +104,7 @@ export const SEASON1_SPELLS_NEW: readonly CardDef[] = [
     health: 1,
     keywords: [],
     spell: true,
-    cost: 2,
+    cost: 4,
     target: 'friendly',
     effects: [{ on: 'cast', do: 'spellGrantKeywordNextCombat', params: { keyword: 'EG', label: 'Engrave' } }],
     text: '**Engrave** a friendly minion for the next combat.',

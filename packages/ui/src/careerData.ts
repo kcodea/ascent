@@ -1,4 +1,5 @@
 import type { Tribe } from '@game/core';
+import { SETS, type SetId } from '@game/content';
 import { RANK_RULES, parseBoardStrength, parseLobbyStrength, parseMatchDetails, type BoardSnapshot, type LobbyStrength, type MatchDetails, type ReplayV2 } from '@game/sim';
 import { lengthText, matchLength, matchLengthMs, type MatchLength } from './activePlayClock';
 import { careerGameRankOf } from './gameRankData';
@@ -50,6 +51,8 @@ export interface CareerRun {
   ratingAfter: number | null;
   seed: number | null;
   dominantTribe: Tribe | null;
+  /** The set the run was played on (its final board's), which names its season and location (R-SEASON-06). Null = no board. */
+  setId?: SetId | null;
   mode: string | null;
   /** The final warband: on the newest rows (read with the BOARD select) and on rows read in full; null on light rows
    *  AND on runs with no board. */
@@ -109,6 +112,8 @@ export interface RunHistoryRowLike {
   board_strength?: unknown;
   /** `active_ms:entry->>activeMs` (text) — the run's active play ms (R-MATCH-LENGTH-01). */
   active_ms?: unknown;
+  /** `set_id:entry->board->>setId` (text). A board from before sets has none: Set 1. */
+  set_id?: unknown;
   /** `rank_before:entry->rank->before` (`->`, the JSON object) — the position the game settled from (R-GAME-RANK-01). */
   rank_before?: unknown;
   /** `board:entry->board` (the BOARD select, Supabase cleanup P1.3): the final board without the rest of the entry.
@@ -141,6 +146,9 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 
 const TRIBES: readonly Tribe[] = ['beast', 'dragon', 'mech', 'undead', 'demon', 'neutral', 'kobold', 'dwarf', 'celestial', 'spirit'];
 const tribeOf = (v: unknown): Tribe | null => (typeof v === 'string' && (TRIBES as readonly string[]).includes(v) ? (v as Tribe) : null);
+
+/** A stored set id, or null for one this build does not know. */
+export const rowSetId = (v: unknown): SetId | null => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(SETS, v) ? (v as SetId) : null);
 
 /** Human tribe names for the Favorite Tribe tile. */
 export const TRIBE_LABEL: Record<Tribe, string> = {
@@ -180,6 +188,7 @@ export function careerRunOf(row: RunHistoryRowLike): CareerRun {
     ratingAfter: num(e.ratingAfter) ?? num(row.rating_after),
     seed: num(e.seed) ?? num(row.seed),
     dominantTribe: tribeOf(e.dominantTribe) ?? tribeOf(row.dominant_tribe),
+    setId: board ? rowSetId((board as { setId?: unknown }).setId ?? 'set1') : rowSetId(row.set_id),
     mode: str(e.mode) ?? str(row.mode),
     board,
     detailed,

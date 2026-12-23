@@ -81,3 +81,7 @@ export const practicePlaceChoices = (): { id: SetId; name: string; live: boolean
 export function isPracticeDevSetRun(run: Pick<RunState, 'mode' | 'practiceConfig'>): boolean {
   return run.mode === 'practice' && !!run.practiceConfig?.setId;
 }
+
+/** The place a PLAYER's Practice draft names: one of the choices below, else the live set (never an unreleased one). */
+export const playerPracticeSetOf = (config: Pick<PracticeConfig, 'setId'> | undefined): SetId =>
+  practicePlaceChoices().find((p) => p.id === config?.setId)?.id ?? activeSet().id;

@@ -112,6 +112,12 @@ Flipping `enabled` is one line, but two things follow from it:
 Supabase boards, runs and leaderboard rows are already partitioned by `patch`; the set rides alongside as
 `BoardSnapshot.setId`.
 
+### Several sets live at once (Season 1, R-SEASON-02)
+
+`liveSets()` lists them and `liveSetFor(seed)` (sim) rolls the one a game is played on. `activeSet()` is the FIRST live set: right
+for a menu default, wrong for "where is this game played". A game already created reads its pinned set, as always. A set with
+`tribeGated` drops every card and rune whose tribes it lacks, so several sets can share one list.
+
 ## What else is gated by set, and how a set follows another set's rules
 
 A set is a card pool. Other things are gated by set id too: a rune and a run-level quest carry `sets: [...]` (absent =

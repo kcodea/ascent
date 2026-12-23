@@ -14,9 +14,9 @@
  * seeds should still pin to the committed pool only (see docs/board-pool.md).
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { activeSet, snapshotFallbackOf, type SetId } from '@game/content';
+import { SETS, activeSet, liveSets, snapshotFallbackOf, type SetId } from '@game/content';
 import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game/sim';
-import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, STRENGTH_SETS, strengthRefVersionOf, strengthSetOf, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
+import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, STRENGTH_SETS, strengthRefVersionOf, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
 import { SUSPENDED_SIGN_IN_TEXT, setMutedFromToken, setSuspendedNotice, suspensionOf } from './moderation/sanctions';
 import { isMobileShell } from './mobileShell';
@@ -32,7 +32,8 @@ import { telemetryGameRankOf } from './gameRankData';
 import { hallHistoryKeyOf, ownGameRecordsOf, type HallLedgerFight, type HallOwnRecord } from './leaderboardData';
 import { fetchAllRows } from './supabaseRows';
 import { kvDel, kvGet, kvSet, maxId, mergeNewestFirst } from './net/idbKv';
-import { cachedSample, idbRunCache, type DeltaStats } from './opponentPool/poolRunCache';
+import { cachedSample, idbRunCache, type DeltaRpc, type DeltaStats } from './opponentPool/poolRunCache';
+import { OWN_ENOUGH, fetchBorrowed, fetchLivePool, setTakesBand } from './opponentPool/livePool';
 import { createOutbox, idbOutboxStore, type Outbox, type OutboxItem, type OutboxKind } from './net/runOutbox';
 import { careerTotalsOf } from './runHistory';
 import { matchLength } from './activePlayClock';
@@ -606,9 +607,9 @@ const currentPoolBand = (): StrengthBand | null => {
   try { return (poolBandProvider ?? bandFallback)(); } catch { return null; }
 };
 
-/** The live set's pool band. A set with a snapshot fallback (`SetDef.snapshotFallback`) has few games of its own, so it
- *  asks for ALL of them, whatever the player's rank (owner 2026-12-12: "favor all cascades snapshots"). */
-const liveSetPoolBand = (): StrengthBand | null => (snapshotFallbackOf(activeSet().id) ? null : currentPoolBand());
+/** The pool's band. A set with few games of its own (`setTakesBand`) asks for ALL of them, whatever the player's rank
+ *  (owner 2026-12-12: "favor all cascades snapshots"); with none that takes a band, the pool has none. */
+const liveSetPoolBand = (): StrengthBand | null => (liveSets().some((s) => setTakesBand(s.id)) ? currentPoolBand() : null);
 
 /** What the pool mirror answered this session (R-POOL-MIRROR-01; the measurement probe and the tests read it). */
 export const poolMirrorStats = { keys: 0, boards: 0, fallbacks: 0 };
@@ -616,8 +617,21 @@ export const poolMirrorStats = { keys: 0, boards: 0, fallbacks: 0 };
 /** DEV: what the per-run pool cache did this session (`window.__ascentPoolCache`). */
 export const poolRunCacheStats: DeltaStats = { calls: 0, runs: 0, hits: 0, fetched: 0, fallbacks: 0 };
 
+const poolErr = (e: { code?: string; message: string } | null) => (e ? { code: e.code, message: e.message } : null);
+/** The boards of named runs: the hub's mirror first, then Supabase. */
+const poolBoards = (c: SupabaseClient): DeltaRpc['boards'] => async (ids, signal) => {
+  if (await prefetchSessionConfig()) {
+    const m = await mirrorRpc<never>('boards', { ids });
+    if (!m.error) { poolMirrorStats.boards += 1; return m; }
+    poolMirrorStats.fallbacks += 1;
+  }
+  // rows: one per id asked for (POOL_BOARDS_CHUNK = 100 at a time; the RPC refuses more than 300).
+  const res = await c.rpc('pool_runs_boards', { p_ids: ids }).abortSignal(signal);
+  return { data: (res.data ?? null) as never, error: poolErr(res.error) };
+};
+
 function poolApi(c: SupabaseClient): PoolApi {
-  const err = (e: { code?: string; message: string } | null) => (e ? { code: e.code, message: e.message } : null);
+  const err = poolErr;
   // SUPABASE CLEANUP P1.5 (owner 2026-10-28, "yes, cache them"): the same draw as `pool_runs_sample`, but only the runs
   // this device does not already hold cross the wire (`opponentPool/poolRunCache.ts`). Falls back to the whole-run
   // sample on a server without the delta SQL.
@@ -634,16 +648,7 @@ function poolApi(c: SupabaseClient): PoolApi {
       const res = await c.rpc('pool_runs_sample_keys', args).abortSignal(signal);
       return { data: (res.data ?? null) as never, error: err(res.error) };
     },
-    async boards(ids, signal) {
-      if (await prefetchSessionConfig()) {
-        const m = await mirrorRpc<never>('boards', { ids });
-        if (!m.error) { poolMirrorStats.boards += 1; return m; }
-        poolMirrorStats.fallbacks += 1;
-      }
-      // rows: one per id asked for (POOL_BOARDS_CHUNK = 100 at a time; the RPC refuses more than 300).
-      const res = await c.rpc('pool_runs_boards', { p_ids: ids }).abortSignal(signal);
-      return { data: (res.data ?? null) as never, error: err(res.error) };
-    },
+    boards: poolBoards(c),
     async sample(args, signal) {
       // rows: one row per RUN, at most p_limit (POOL_SAMPLE_RUNS = 150; the RPC caps itself at 300), each run whole.
       const res = await c.rpc('pool_runs_sample', args).abortSignal(signal);
@@ -679,16 +684,18 @@ export function opponentPoolLoader(patchPrefix = POOL_PATCH_PREFIX): PoolLoader 
     // The pool answers only a session (sessionReady above): a first boot waits for its sign-in before sampling.
     fetchRuns: async (signal) => {
       await sessionReady();
-      const got = await fetchPoolRuns(api, { setId: activeSet().id, patchPrefix, random: Math.random, band: liveSetPoolBand() }, signal, session);
+      const got = await fetchLivePool(api, { patchPrefix, random: Math.random, band: liveSetPoolBand() }, signal, session);
       // SNAPSHOT FALLBACK (R-LOBBY-FALLBACK-01): the live set's fill games arrive with its own sample, so a pool that
       // reports ready can seat a whole table. Best effort: without them the table fills with generated seats.
-      await ensureSnapshotFallbackPool(activeSet().id, patchPrefix);
+      // Each Season 1 place short of games of its own borrows here too (R-SEASON-04).
+      await Promise.all(liveSets().map((s) => ensureSnapshotFallbackPool(s.id, patchPrefix, got.own.get(s.id))));
       return got;
     },
     band: liveSetPoolBand,
     registerRuns: registerOpponentRuns,
     cache: idbPoolCache(),
     setId: () => activeSet().id,
+    keepSets: () => liveSets().map((s) => s.id),
     now: () => Date.now(),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
@@ -724,6 +731,7 @@ export function opponentTrialPool(patchPrefix = POOL_PATCH_PREFIX): TrialPool | 
 let fallbackPoolSingleton: TrialPool | null = null;
 const FALLBACK_LANE_OWN = 'fallback-own';
 const FALLBACK_LANE_FILL = 'fallback-fill';
+const FALLBACK_LANE_BORROW = 'fallback-borrow';
 
 /**
  * SNAPSHOT FALLBACK (owner 2026-12-12, R-LOBBY-FALLBACK-01): the opponents of a table of a set that names a fallback
@@ -732,10 +740,15 @@ const FALLBACK_LANE_FILL = 'fallback-fill';
  * not the live set (the pool loader already holds the live set's), every game of `setId` itself. Seat selection does
  * the favouring (`seatRunLobby`: own set first). Resolves at once for a set without a fallback or with no backend;
  * never rejects.
+ *
+ * A Season 1 place (`SetDef.borrowsNewest`, R-SEASON-04) borrows the newest games from anywhere else that fit its tribes
+ * (`fetchBorrowed`), unless `own` says its own sample already holds plenty.
  */
-export async function ensureSnapshotFallbackPool(setId: SetId | undefined | null, patchPrefix = POOL_PATCH_PREFIX): Promise<void> {
+export async function ensureSnapshotFallbackPool(setId: SetId | undefined | null, patchPrefix = POOL_PATCH_PREFIX, own = 0): Promise<void> {
   const fb = snapshotFallbackOf(setId);
-  if (!fb || !setId) return;
+  const borrows = !!setId && !!SETS[setId]?.borrowsNewest && own < OWN_ENOUGH;
+  const ownLane = !!setId && !liveSets().some((s) => s.id === setId); // the loader holds every live set's
+  if (!setId || (!fb && !borrows)) return;
   const c = client();
   if (!c) return;
   if (!fallbackPoolSingleton) {
@@ -744,6 +757,13 @@ export async function ensureSnapshotFallbackPool(setId: SetId | undefined | null
     fallbackPoolSingleton = createTrialPool({
       fetchRuns: async (lane, set, signal) => {
         await sessionReady();
+        if (lane === FALLBACK_LANE_BORROW) {
+          return fetchBorrowed({
+            api, boards: poolBoards(c), store: idbRunCache(), now: () => Date.now(), stats: poolRunCacheStats,
+            // rows: one per run, at most p_limit (the RPC caps itself at 100): ids, strengths and the content rev, no boards.
+            newestKeys: async (args, sig) => { const r = await c.rpc('pool_runs_newest_keys', args).abortSignal(sig); return { data: (r.data ?? null) as never, error: poolErr(r.error) }; },
+          }, set, { patchPrefix, random: Math.random }, signal, session);
+        }
         const band = lane === FALLBACK_LANE_FILL ? STRENGTH_BANDS[snapshotFallbackOf(setIdOfFill.get(set) ?? null)?.rank ?? 'Bronze'] : null;
         return fetchPoolRuns(api, { setId: set, patchPrefix, random: Math.random, band }, signal, session);
       },
@@ -752,11 +772,12 @@ export async function ensureSnapshotFallbackPool(setId: SetId | undefined | null
       schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
     });
   }
-  setIdOfFill.set(fb.setId, setId);
+  if (fb) setIdOfFill.set(fb.setId, setId);
   try {
     await Promise.all([
-      fallbackPoolSingleton.ensure(FALLBACK_LANE_FILL, fb.setId),
-      setId !== activeSet().id ? fallbackPoolSingleton.ensure(FALLBACK_LANE_OWN, setId) : null,
+      fb ? fallbackPoolSingleton.ensure(FALLBACK_LANE_FILL, fb.setId) : null,
+      borrows ? fallbackPoolSingleton.ensure(FALLBACK_LANE_BORROW, setId) : null,
+      ownLane ? fallbackPoolSingleton.ensure(FALLBACK_LANE_OWN, setId) : null,
     ]);
   } catch { /* best effort: the table fills with generated seats */ }
 }
@@ -2314,7 +2335,7 @@ export const CAREER_DETAIL_ROWS = 50; // owner 2026-10-16: 50 games (was 25); tr
  *  `entry` jsonb server-side so a 100-row pull stays a few KB instead of shipping 100 boards. `rating_after` is
  *  the MMR after settle that `settle_rank` stamps onto the row (the MMR trend); a row the stamp never reached
  *  simply projects NULL for it — a JSON path to a missing key is never an error. */
-const CAREER_LIGHT_SELECT = 'id, created_at, hero_id, wave, wins, placement, mode, losses:entry->>losses, draws:entry->>draws, apt:entry->>apt, seed:entry->>seed, gold_spent:entry->>goldSpent, rating_delta:entry->>ratingDelta, rating_after:entry->>ratingAfter, at:entry->>at, dominant_tribe:entry->>dominantTribe, lobby_strength:entry->lobbyStrength, board_strength:entry->>boardStrength, active_ms:entry->>activeMs, rank_before:entry->rank->before';
+const CAREER_LIGHT_SELECT = 'id, created_at, hero_id, wave, wins, placement, mode, losses:entry->>losses, draws:entry->>draws, apt:entry->>apt, seed:entry->>seed, gold_spent:entry->>goldSpent, rating_delta:entry->>ratingDelta, rating_after:entry->>ratingAfter, at:entry->>at, dominant_tribe:entry->>dominantTribe, set_id:entry->board->>setId, lobby_strength:entry->lobbyStrength, board_strength:entry->>boardStrength, active_ms:entry->>activeMs, rank_before:entry->rank->before';
 
 /** The BOARD select (Supabase cleanup P1.3): the final board out of `entry`, nothing else of it. */
 export const CAREER_BOARD_SELECT = 'id, created_at, placement, board:entry->board';
@@ -2740,7 +2761,7 @@ export const strengthHistogram = (setId: SetId | null | undefined = activeSet().
 // strength is a percentile among runs (owner-approved 2026-09-30; restored 2026-10-06 after the final-board formula,
 // R-LOBBY-12). Read whole through `fetchAllRows` too (R-NET-01), although it is at most one row per average 1..100.
 const runStrengthHistograms = new Map<string, RunStrengthHistogramEntry[]>();
-export const runStrengthHistogram = (setId: SetId | null | undefined = activeSet().id): RunStrengthHistogramEntry[] | null => runStrengthHistograms.get(strengthSetOf(setId)) ?? null;
+export const runStrengthHistogram = (setId: SetId | null | undefined = activeSet().id): RunStrengthHistogramEntry[] | null => (setId ? runStrengthHistograms.get(setId) : null) ?? null;
 
 /** Rows of `run_strength_histogram` into entries (exported for the tests); null when empty. */
 export function runHistogramOf(rows: ReadonlyArray<{ avg: unknown; n: unknown }>): RunStrengthHistogramEntry[] | null {

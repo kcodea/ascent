@@ -11,12 +11,12 @@
  * Built from the shell kit only. Static paint.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { activeSet, gauntletStage, type SetId } from '@game/content';
+import { activeSet, gauntletStage, liveSets, type SetId } from '@game/content';
 import {
-  normalizePracticeRank, normalizePracticeTribes, PRACTICE_RANKS, practiceSetOf, practiceSetOptions, practiceTribeOptions,
+  normalizePracticeRank, normalizePracticeTribes, PRACTICE_RANKS, practicePlaceChoices, playerPracticeSetOf, practiceSetOf, practiceSetOptions, practiceTribeOptions,
   togglePracticeTribe, RIFTS, type PracticeConfig, type PracticeRank, type PracticeTribe, type UnrankedTrial,
 } from '@game/sim';
-import { locationArt, locationName, locationOfSet } from '../locationReveal/locations';
+import { locationArt, locationName, locationOfSet, type LocationDef } from '../locationReveal/locations';
 import { sfx } from '../sfx';
 import { useGame } from '../store';
 import { fuseGoldOf } from '../goldClock';
@@ -59,9 +59,9 @@ export function PracticePanel() {
   const cfg = useGame((s) => s.practiceDraft);
   const setDraft = useGame((s) => s.setPracticeDraft);
   const god = cfg.godMode === true;
-  const setId = practiceSetOf(import.meta.env.DEV ? cfg : undefined);
-  const devSet = import.meta.env.DEV && setId !== practiceSetOptions().find((o) => o.live)?.id;
-  const setOptions = useMemo(() => (import.meta.env.DEV ? practiceSetOptions().map((o) => ({ value: o.id as SetId, label: o.name })) : []), []);
+  const setId = import.meta.env.DEV ? practiceSetOf(cfg) : playerPracticeSetOf(cfg);
+  const devSet = import.meta.env.DEV && !practiceSetOptions().find((o) => o.id === setId)?.live;
+  const setOptions = useMemo(() => (import.meta.env.DEV ? practiceSetOptions() : practicePlaceChoices()).map((o) => ({ value: o.id as SetId, label: o.name })), []);
   useEffect(() => { warmRankedGate({ fx: false }); }, []); // START closes the gate: its art and cues are ready first
   const tribes: { value: PracticeTribe | null; label: string }[] = [
     { value: null, label: 'Normal' },
@@ -83,11 +83,11 @@ export function PracticePanel() {
         </div>
       ) : (
         <div className="pho-rows">
-          {import.meta.env.DEV && (
+          {setOptions.length > 0 && (
             // Five places since Cascades (2026-11-29): one strip cut every name short ("Cascad"), so this row uses the
-            // three-a-row grid the Tribes row has, with the one pick lit. Dev builds only.
+            // three-a-row grid the Tribes row has, with the one pick lit. A player sees it once several places are live (R-SEASON-03).
             <OptRow label="Locations" multi isOn={(v) => v === setId} options={setOptions}
-              hint={devSet ? 'Dev builds only. Your opponents are bots playing here.' : 'Dev builds only. Where this game is played.'}
+              hint={devSet ? 'Dev builds only. Your opponents are bots playing here.' : 'Where this game is played.'}
               onPick={(v) => { sfx.tick(); setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) }); }} />
           )}
           <OptRow label="Heroes" value={cfg.heroes ?? 'beginner'} options={HERO_MODES} onPick={pick('heroes')}
@@ -196,7 +196,10 @@ export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
       <div className="pho-note"><span>No trial is open right now. Check back soon.</span></div>
     );
   }
-  const place = locationOfSet(trial.setId ?? activeSet().id); // the standard game shows the live location
+  // The standard game shows the live location. With several live the place is rolled at Start (R-SEASON-02), so it shows them all.
+  const places = trial.setId ? [] : liveSets();
+  const place = places.length > 1 ? null : locationOfSet(trial.setId ?? activeSet().id);
+  const arts = places.length > 1 ? places.map((s) => locationOfSet(s.id)).filter((l): l is LocationDef => !!l) : [];
   const rift = trial.rift ? RIFTS[trial.rift] : null;
   const focus = place ? ({ '--pho-fx': `${Math.round(place.focus[0] * 100)}%`, '--pho-fy': `${Math.round(place.focus[1] * 100)}%` } as CSSProperties) : undefined;
   return (
@@ -204,10 +207,11 @@ export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
       <div className={loaded ? 'pho-trialart in' : 'pho-trialart'} style={focus}>
         {place && <img className="pho-trialblur" src={locationArt(place.id, 'blur')} alt="" draggable={false} decoding="sync" />}
         {place && <img className="pho-trialimg" src={locationArt(place.id, 'flat')} alt="" draggable={false} decoding="sync" onLoad={() => setLoaded(true)} />}
+        {arts.length > 0 && <div className="pho-trialtrio">{arts.map((l) => <img key={l.id} src={locationArt(l.id, 'flat')} alt="" draggable={false} decoding="sync" />)}</div>}
         <i className="pho-trialsheen" aria-hidden="true" />
         <span className="pho-trialkind">{trial.rankedTable ? 'No rank at stake' : 'Location Trial'}</span>
         {rift && <PhChip tone="gold" className="pho-trialrift"><span>Rift</span><i aria-hidden="true" /><b>{rift.name}</b></PhChip>}
-        <span className="pho-trialplace">{place ? locationName(place) : trial.name}</span>
+        <span className="pho-trialplace">{place ? locationName(place) : places.length > 1 ? 'A random location' : trial.name}</span>
       </div>
       <div className="pho-trialhead">
         <span className="pho-trialname">{trial.name}</span>

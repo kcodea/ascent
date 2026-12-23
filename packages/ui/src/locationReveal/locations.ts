@@ -272,6 +272,10 @@ export const locationById = (id: LocationId): LocationDef => (id === 'terys' ? T
 /** Whether this build shows places that are not finished: developer builds, and a bench build (`VITE_PERF_BENCH`, never a player's) so its frames can be measured on a production bundle. */
 export const showsProvisional = (): boolean => import.meta.env.DEV === true || import.meta.env.VITE_PERF_BENCH === '1';
 
+/** SEASON 1's PLACES (R-SEASON-01): each is its own set, played at a place drawn once. Cascades is the same place in both seasons. */
+const SEASON_PLACES: Partial<Record<SetId, string>> = { set7: 'cascades', set8: 'sunkenarchive', set9: 'emberforge' };
+const seasonDefs = new Map<SetId, LocationDef>();
+
 /**
  * The location a set is played at, or null for a set that has none here yet.
  *
@@ -281,6 +285,14 @@ export const showsProvisional = (): boolean => import.meta.env.DEV === true || i
  * row. It never borrows another location's art. A developer build shows the provisional place so it can be judged.
  */
 export function locationOfSet(setId: SetId, provisional: boolean = showsProvisional()): LocationDef | null {
+  const place = SEASON_PLACES[setId];
+  if (place) {
+    const def = locationById(place as LocationId) as LocationDef | undefined; // undefined until the place's art is in
+    if (!def || (def.provisional && !provisional)) return null;
+    let own = seasonDefs.get(setId);
+    if (!own) seasonDefs.set(setId, own = { ...def, setId });
+    return own;
+  }
   return Object.values(LOCATIONS).find((l) => l.setId === setId) ?? (CASCADES.setId === setId && (provisional || !CASCADES.provisional) ? CASCADES : null);
 }
 

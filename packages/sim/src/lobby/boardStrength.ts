@@ -69,10 +69,13 @@ export type StrengthSetId = keyof typeof STRENGTH_SETS;
 /** The set whose files a board of `setId` is handed. A set with no reference gets Set 2's, which then refuses the board
  *  (`createStrengthProbe` checks the set), so it scores nothing. */
 export const strengthSetOf = (setId: SetId | null | undefined): StrengthSetId => (setId && setId in STRENGTH_SETS ? setId as StrengthSetId : 'set2');
+/** What a set with no reference is scored against: nothing. No histogram and no SQL version carries this name, so its games
+ *  stay unscored and never rank among another place's (R-SEASON-05). */
+export const NO_STRENGTH_REF = 'unscored';
 /** The reference version a board of `setId` is scored against. */
-export const strengthRefVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[strengthSetOf(setId)].version;
+export const strengthRefVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[(setId ?? 'set2') as StrengthSetId]?.version ?? NO_STRENGTH_REF;
 /** The version of the round sets a board of `setId` is scored against. */
-export const roundSetsVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[strengthSetOf(setId)].rounds;
+export const roundSetsVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[(setId ?? 'set2') as StrengthSetId]?.rounds ?? NO_STRENGTH_REF;
 
 /** The Outskirts' reference (`STRENGTH_SETS.set2`). Scores against one version are comparable; bump the file (and this) to re-baseline. */
 export const STRENGTH_REF_VERSION = 'set2-v2';

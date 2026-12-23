@@ -135,7 +135,7 @@ import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
 import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueKnockedOutFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
 import { roundSetsVersionOf, strengthRefVersionOf, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
-import { withRecordedEmotes } from '@game/sim';
+import { liveSetFor, playerPracticeSetOf, withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
 import { takeShopEmotes } from './emotes/emoteRecording';
 import { pushProfileAvatar, backfillProfileAvatar, fetchRankedProfile, remoteEnabled, setPoolBandFallback, setPoolBandProvider, strengthHistogram, runStrengthHistogram, refreshStrengthHistogram, fetchAndRegisterPool, ensureTrialPool, opponentPoolLoader, recordLobbyFights, fetchLobbyStrength, refreshOpponentPoolAndRecords, supabaseAuthProvider, uploadBoards, uploadPlayerProfile, uploadRunHistory, uploadRunTelemetry, uploadVictory, uploadPracticeGame, fetchCareerTotals, claimHandle, flushUploadQueue, supabaseClient } from './remoteBoards';
@@ -1136,10 +1136,11 @@ function loadPracticeConfig(): PracticeConfig {
 }
 /** The dev-only Practice Set pick (owner 2026-10-26) as a partial config: `{ setId }` in a DEV build when it names a
  *  defined set, else `{}`. A player build NEVER carries one, whatever storage or a draft holds, so a player can never
- *  start a game on an unreleased set. */
+ *  start a game on an unreleased set; with several places live it keeps a pick of one of those (R-SEASON-03). */
 function devPracticeSet(cfg: Pick<PracticeConfig, 'setId'> | null | undefined): Pick<PracticeConfig, 'setId'> {
-  if (!(import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') || !cfg?.setId) return {};
-  return practiceSetOf(cfg) === cfg.setId ? { setId: cfg.setId } : {};
+  if (!cfg?.setId) return {};
+  const dev = import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1';
+  return (dev ? practiceSetOf(cfg) : playerPracticeSetOf(cfg)) === cfg.setId ? { setId: cfg.setId } : {};
 }
 /** A Practice draft with any Set pick a player build must not honour removed (see `devPracticeSet`). */
 function practiceDraftForRun(cfg: PracticeConfig): PracticeConfig {
@@ -3708,7 +3709,7 @@ const dealBandKey = (profile: Parameters<typeof lobbyBandFor>[0]): string => JSO
 function dealRankedTable(profile: Parameters<typeof lobbyBandFor>[0]): RankedDeal {
   const seed = randomSeed();
   const t0 = performance.now();
-  const table = perfMonitor.measure('ranked:table', () => createLobbyTable(seed, {}, activeSet().id, ratedSeatOptions(profile)));
+  const table = perfMonitor.measure('ranked:table', () => createLobbyTable(seed, {}, liveSetFor(seed), ratedSeatOptions(profile)));
   resetLobbyDrivers(table.seats);
   const { offer, toppedUp } = rankedHeroOffer(tribesForSeed(seed), lobbyTableHeroes(table), Math.random);
   lastRankedTableMs = performance.now() - t0;

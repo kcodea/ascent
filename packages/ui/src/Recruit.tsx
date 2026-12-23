@@ -111,7 +111,9 @@ import { FightRecap } from './FightRecap';
 import { instView, liveCardText, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
-import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
+import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubies, spellScalesWithSpellPower } from './handBuffFx';
+import { fireSpellBuff } from './spellEdge/spellBuffFx';
+import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { HudBar } from './HudBar';
 import { LobbyPanel } from './LobbyPanel';
 import { useStableLobby } from './stableLobby';
@@ -1852,6 +1854,7 @@ export function Recruit() {
   // Named apart from the stat-diff watcher's own `prevPhaseRef`, which exists lower down for the same class of
   // reason (suppressing a spurious flash across the combat↔recruit transition) but tracks its own cadence.
   const handBuffPhaseRef = useSwapRef(run.phase, swapped);
+  const handSpellSeqRef = useSwapRef(run.spellPowerFxSeq, swapped); // the last spell power gain the hand watcher saw
   // Last weld seq the stat-diff watcher has seen — lets it suppress the generic buff cues for the minions a
   // FRESH weld just landed on (the weld has its own ring + wiggle), without touching any other buff.
   const weldStatSeqRef = useSwapRef<number | undefined>(undefined, swapped);
@@ -1978,8 +1981,8 @@ export function Recruit() {
   // only lands after every beat has played and the phase has flipped, so an effect keyed off the committed
   // state ran too late to find its target and drew nothing.
   // Spell Power — SPELL POWER JUST WENT UP in the shop, from any source and by any amount (Cinderwing
-  // Matron's Shout, a quest reward, a rune…): rising pink/purple/gold arrows + a mote blast, and the GAIN
-  // floats up once they land. Keyed off `spellPowerFxSeq`, the same one-shot dedupe as swapFx; inits to the
+  // Matron's Shout, a quest reward, a rune…): EDGE FIRE (R-SPELL-EDGE-FIRE-01) runs round its source and into
+  // every held spell it improves. Keyed off `spellPowerFxSeq`, the same one-shot dedupe as swapFx; inits to the
   // current value so a restored save never fires on load. Anchored to the shop row — the cue means "your
   // spells got stronger", which is a tavern-wide fact rather than one card's.
   const prevSpellPowerSeq = useSwapRef(run.spellPowerFxSeq, swapped);
@@ -1998,15 +2001,8 @@ export function Recruit() {
       // Over the CARD that caused the gain (owner ask 2026-07-21) — read a frame late so React has committed
       // it to the board. A sourceless gain (quest reward, rune tick) has no uid, and a card that LEAVES play
       // as it resolves won't be found, so both fall back to the shop row rather than firing nowhere.
-      const el = (uid === EQUIPMENT_FX_ANCHOR ? document.querySelector('.equipslot .heropowerbtn') : null)
-        ?? (uid && document.querySelector(`[data-uid="${uid}"]`))
-        ?? document.querySelector('[data-zone="tavern"]');
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const x = r.left + r.width / 2;
-      const y = r.top + r.height / 2;
-      pixiFx.spellPower(x, y, getSpellPowerFxConfig());
-      floatSpellPowerNumber(x, y - r.height * 0.3, gainA, gainH);
+      // A minion's Shout waits for that minion to land (R-PLAY-FREE-FALL-01).
+      afterFall(() => fireSpellBuff({ attack: gainA, health: gainH }, { hand: useGame.getState().run.hand, by: uid }));
     });
     return () => cancelAnimationFrame(raf);
   }, [run.spellPowerFxSeq, run.spellPowerFxAtk, run.spellPowerFxHp, run.spellPowerFxUid]);
@@ -2733,6 +2729,11 @@ export function Recruit() {
   // Only while the End-of-Turn lock holds: the commit and the lock release land in one tick, so the HUD never adds a
   // delivered delta on top of the committed run (the deltas are cleared when the next End of Turn starts).
   const eotRes = eotAnimating ? eotResources : null;
+  // SPELL POWER gained so far this End of Turn. The run only moves at the commit, so the hand prints through this until
+  // then (R-REALTIME-01): Edge Fire's number lands on a card that already says it.
+  const [eotSpells, setEotSpells] = useSwapState<{ attack: number; health: number } | null>(null, swapped);
+  const gainEotSpells = (attack: number, health: number): void => setEotSpells((p) => ({ attack: (p?.attack ?? 0) + attack, health: (p?.health ?? 0) + health }));
+  const eotSpellA = eotAnimating ? eotSpells?.attack ?? 0 : 0, eotSpellH = eotAnimating ? eotSpells?.health ?? 0 : 0;
   // The same flourish under minions whose End-of-Turn effect just procced (as the turn ends).
   const [eotProcUids, setEotProcUids] = useSwapState<Set<string>>(new Set(), swapped);
   // Subset of eotProcUids whose effect OFFICIALLY fired this beat (cadence paid off / non-cadence EOT) —
@@ -2847,6 +2848,7 @@ export function Recruit() {
     if (held) { eotHeldRef.current = null; window.clearTimeout(held.timer); held.settle(); }
     releaseAllStats();
     clearAllHandBuffs();
+    clearSpellEdges();
     pixiFx.clearParticles(); // the old screen's dust, sparks and tendrils never play over the new one
   }, [screenId]);
 
@@ -5061,12 +5063,13 @@ export function Recruit() {
   };
   const handViews = useMemo(
     () => perfMonitor.measure('view:hand', () => {
-      const fresh = new Map(run.hand.map((m) => [m.uid, handCardView(run, m, live, handStatOverride(m))] as const));
+      const shown: RunState = eotSpellA || eotSpellH ? { ...run, fxSpellPowerPreview: { attack: eotSpellA, health: eotSpellH } } : run;
+      const fresh = new Map(run.hand.map((m) => [m.uid, handCardView(shown, m, live, handStatOverride(m))] as const));
       handViewCache.current = stabilizeViewMap(fresh, handViewCache.current);
       return handViewCache.current;
     }),
     // `handStatOverride` is a per-render closure over `eotAnimStats` + `combatHandBuffs`; both are listed below.
-    [run.hand, run.tier, eotAnimStats, combatHandBuffs, spellBonus, spellBonusH, run.spellsThisTurn, run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, ftbBonus, run.wave, run.spellsCast, run.cardBuffs, run.fodderConsumedThisTurn, live, run.board, run.nextSpellExtraCasts, run.edictCharges, run.edictExtra],
+    [run.hand, run.tier, eotAnimStats, eotSpellA, eotSpellH, combatHandBuffs, spellBonus, spellBonusH, run.spellsThisTurn, run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, ftbBonus, run.wave, run.spellsCast, run.cardBuffs, run.fodderConsumedThisTurn, live, run.board, run.nextSpellExtraCasts, run.edictCharges, run.edictExtra],
   );
   // DUOS, THE FIGHTER VIEW (owner 2026-11-12, R-DUOS-FIGHTER-VIEW-01): "the player that is fighting should show their
   // full view, so their runes, cards in hand etc." While my TEAMMATE's board fights on my side the hand row shows THEIR
@@ -5145,8 +5148,11 @@ export function Recruit() {
     // stays current and a real shop buff on the very next render fires normally.
     const phaseFlipped = handBuffPhaseRef.current !== run.phase;
     handBuffPhaseRef.current = run.phase;
-    if (phaseFlipped || run.phase !== 'recruit' || changed.length === 0) return;
-    fireHandBuff(changed);
+    // A spell whose number spell power just raised has Edge Fire on its way (R-SPELL-EDGE-FIRE-01): one buff, one effect.
+    const spellBuffed = handSpellSeqRef.current !== run.spellPowerFxSeq;
+    handSpellSeqRef.current = run.spellPowerFxSeq;
+    if (phaseFlipped || run.phase !== 'recruit' || eotAnimating || changed.length === 0) return;
+    fireHandBuff(spellBuffed ? changed.filter((uid) => !spellScalesWithSpellPower(run.hand.find((c) => c.uid === uid)?.cardId ?? '')) : changed);
   }, [handViews, run.phase]);
   // DEV: `window.__handBuffTest()` fires the cue on every card currently in hand, so the def can be checked
   // without waiting for a real buff. It goes through the SAME `fireHandBuff` the real watcher uses.
@@ -8610,6 +8616,7 @@ export function Recruit() {
     endTurnPendingRef.current = true;
     setEndTurnAnimating(true); // interaction lock (§12.5): shop, board, hero power and End Turn all disabled
     setEotShopStats(null);
+    setEotSpells(null);
     setEotResources(null); // read only while `eotAnimating`, so the commit (same tick) never double-counts
     setEotAmplified(new Set()); // Rune of Amplification's slot state, also read only while the lock holds
 
@@ -8819,13 +8826,9 @@ export function Recruit() {
           },
         );
       },
-      spellPower: (sourceUid, attack, health) => {
-        const at = sourceUid ? centreOf(sourceUid) : null;
-        if (at) {
-          pixiFx.spellPower(at.x, at.y, getSpellPowerFxConfig());
-          floatSpellPowerNumber(at.x, at.y - 30, attack, health);
-        }
-        fireHandBuffOnHandSpells(runRef.current.hand); // the held spells whose printed values just rose
+      spellPower: (by, attack, health) => {
+        gainEotSpells(attack, health); // the held spells print it on this beat, not at the commit
+        fireSpellBuff({ attack, health }, { hand: runRef.current.hand, by });
       },
       impAura: (giverUid) => fireAuraWave('demon', giverUid),
       undeadAura: () => sfx.undeadAura(),
@@ -9377,6 +9380,7 @@ export function Recruit() {
     if (equipArmed) armEquipment();
     endTurnPendingRef.current = true;
     setEndTurnAnimating(true); // lock the shop / board / hero power while the beats play
+    setEotSpells(null);
     setEotShopStats(null); // fresh shop-buff climb for this turn (drained + baked when combat starts)
     const BEAT = 760;
     const GAP = 170;
@@ -9430,15 +9434,8 @@ export function Recruit() {
         // the phase as it lands, so a state-driven cue arrives at Start of Combat instead of on the proc.
         const spGain = beatFx[i]?.spellPower;
         if (spGain) {
-          const el = document.querySelector(`[data-uid="${b.uid}"]`);
-          if (el) {
-            const r = el.getBoundingClientRect();
-            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-            pixiFx.spellPower(cx, cy, getSpellPowerFxConfig());
-            floatSpellPowerNumber(cx, cy - r.height * 0.3, spGain.attack, spGain.health);
-            // …and pop the held SPELLS, whose printed values this proc just raised.
-            fireHandBuffOnHandSpells(run.hand);
-          }
+          gainEotSpells(spGain.attack, spGain.health);
+          fireSpellBuff(spGain, { hand: run.hand, by: b.uid });
         }
         // IMP AURA washed on this beat (Void Curator). The action-level wash watcher is gated on the run still
         // being in recruit AFTER the action, and End of Turn flips to combat — so an End-of-Turn imp buff never

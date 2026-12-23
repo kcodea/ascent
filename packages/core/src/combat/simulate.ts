@@ -2278,7 +2278,7 @@ export function simulate(
       emit({ type: 'handBuff', uid, cardId: card.cardId, side, attack, health, ...(sourceUid ? { source: sourceUid } : {}) });
       if (attack > 0 || health > 0) hauntedHandCombat(side, card.cardId); // Set 3 new hybrid runes: a hand minion gained stats
     },
-    grantSpellPower: (attack, health, side, sourceUid) => {
+    grantSpellPower: (attack, health, side, sourceUid, rune) => {
       // Either side (R-SYMMETRY-01): accumulate the carry-back delta AND keep the side's spell power LIVE, so a
       // Taragosa's Growth on that side scales with the gain at once.
       spellPowerGain[side].attack += attack;
@@ -2287,7 +2287,8 @@ export function simulate(
       spellPowerOf[side].health += health;
       // Telegraph it mid-combat (it otherwise applies silently at settle) so the gain is seen. `side` rides the
       // event (as on the Ruby Power twin) so the Buffs drawer never counts a foe's gain into your row.
-      if (sourceUid && (attack !== 0 || health !== 0)) emit({ type: 'sc', source: sourceUid, side, text: `+${attack}/+${health} Spell Power` });
+      // A rune's own gain has no body, so it is narrated under the rune.
+      if ((sourceUid || rune) && (attack !== 0 || health !== 0)) emit({ type: 'sc', source: sourceUid ?? '', side, text: `+${attack}/+${health} Spell Power`, ...(rune ? { rune } : {}) });
     },
     grantRubies: (count, side, sourceUid) => {
       // Set 2 (Rikk / Gemline) — either side: mint `count` Rubies into hand after combat (carried back via
@@ -8155,7 +8156,7 @@ export function simulate(
       if (((m.runeSpellTemperingTick ?? 0) + carry.whispersCast) % DRAGON_RUNES_BASIC.spellTemperingPer === 0) {
         fireTrigger('runeSpellTempering', side);
         const n = ctx.improveRepsFor(side) * flagCopiesOf(side, 'runeSpellTempering');
-        ctx.grantSpellPower(n, n, side, casterUid);
+        ctx.grantSpellPower(n, n, side, casterUid, 'rune_spell_tempering');
       }
     }
   }
@@ -8714,7 +8715,7 @@ export function simulate(
       emit({ type: 'sc', source: victim?.uid ?? '', text: `+${a}/+${h} Spell Power`, side, heroPower: true });
     }
   });
-  runeAvenge(3, 'runeAppraisal', (m) => !!m.runeAppraisal, (side) => { const r = ctx.improveRepsFor(side); ctx.grantSpellPower(r, r, side, undefined); }, true); // "improve your spells +1/+1" — ×2 under Rune of Mastery
+  runeAvenge(3, 'runeAppraisal', (m) => !!m.runeAppraisal, (side) => { const r = ctx.improveRepsFor(side); ctx.grantSpellPower(r, r, side, undefined, 'rune_appraisal'); }, true); // "improve your spells +1/+1" — ×2 under Rune of Mastery
   // Batch 5 (owner sheet 2026-07-30). All three go through `runeAvenge`, which already owns the modulo, the
   // per-side mask and the Rune of Fury re-fire — so these are registrations, not new machinery.
   runeAvenge(4, 'runeLastCall', (m) => !!m.runeLastCall, (side) => {

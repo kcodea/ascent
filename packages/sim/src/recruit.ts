@@ -48,7 +48,7 @@ import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeilin
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
 import { captureShopStir } from './shopStir';
-import { handCap, heldRuneId, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -388,6 +388,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       state.spellBonus ??= { attack: 0, health: 0 };
       state.spellBonus.attack += a;
       state.spellBonus.health += h;
+      spellPowerBy(state, self.uid);
     },
     targetTribe: () => effectiveTargetTribe(state, CARD_INDEX[self.cardId]), // after runes (Open Appetite)
     isTribe: (t, tribe) => isTribe(t as BoardCard, tribe as Tribe),
@@ -2979,6 +2980,7 @@ function payRuneThresholdInner(state: RunState, t: NonNullable<RunState['runeThr
   }
   else if (b.target === 'spells') {
     state.spellBonus = { attack: (state.spellBonus?.attack ?? 0) + b.attack, health: (state.spellBonus?.health ?? 0) + b.health };
+    if (t.sourceId) spellPowerBy(state, runeFxAnchor(heldRuneId(state, t.sourceId)));
   }
   // `hand` (Rune of the Full Hand): every MINION in your hand +A/+H — permanent, as every hand buff is (R-HAND-02).
   // Doubled per copy held (threshold family: same meter, doubled payoff). Spells in hand have no stats to take.
@@ -8462,6 +8464,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const h = num(params.health, 1) * gold(self);
     const cur = ctx.state.spellBonus ?? { attack: 0, health: 0 };
     ctx.state.spellBonus = { attack: cur.attack + a, health: cur.health + h };
+    spellPowerBy(ctx.state, self.uid);
     // The Imp half takes its OWN magnitude when the card asks for one (Void Curator 2026-08-07: Imps +3/+1
     // while its Spells stay +1/+1). Defaulting to the spell numbers keeps every existing caller unchanged.
     const ia = num(params.impAttack, num(params.attack, 1)) * gold(self);
@@ -8816,6 +8819,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       attack: prev.attack + num(params.attack, 2) * gold(self),
       health: prev.health + num(params.health, 2) * gold(self),
     };
+    spellPowerBy(ctx.state, self.uid);
   },
 
   /** Set 3 Celestials — Astral Spellcore: every `every` Shop spells cast WHILE THIS IS ON THE BOARD (owner
@@ -9245,6 +9249,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       attack: b.attack + num(params.attack) * gold(self),
       health: b.health + num(params.health) * gold(self),
     };
+    spellPowerBy(ctx.state, self.uid);
   },
 
   /** Worldseed Gardener: cast a named spell for free. Routes through the real `castSpell`, so the cast
@@ -13561,6 +13566,7 @@ export function fireStarformRemoved(state: RunState, reason: 'consume' | 'collap
     procRuneId(state, 'rune_eventide');
     const ev = runeStacksOf(state, 'rune_eventide');
     state.spellBonus = { attack: (state.spellBonus?.attack ?? 0) + ev, health: (state.spellBonus?.health ?? 0) + ev };
+    spellPowerBy(state, runeFxAnchor(heldRuneId(state, 'rune_eventide')));
   }
   // RUNE OF THE OPEN CONSTELLATION: the first CONSUME each turn re-creates a token carrying the consumed one's
   // stats — created, then topped up to EXACTLY those stats (a Zenith rebirth that fired in the watcher loop above

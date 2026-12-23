@@ -150,6 +150,10 @@ describe('Rune of Borrowed Flame + Rune of Spell Tempering: combat Whisper casts
     expect(r.playerShoutCarry?.whispersCast).toBe(3);
     expect(triggers(r.events, 'runeSpellTempering')).toHaveLength(1); // 2 + 2nd cast = 4
     expect(r.playerSpellPower).toEqual({ attack: 1, health: 1 });
+    // Narrated under the rune, so the effect plays from its badge (R-SPELL-EDGE-FIRE-01).
+    const said = r.events.filter((e) => e.type === 'sc' && / Spell Power$/.test(e.text ?? ''));
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatchObject({ side: 'player', rune: 'rune_spell_tempering', text: '+1/+1 Spell Power' });
   });
   it('is deterministic', () => {
     const a = fight(whaloo(), [foe('f', 0, 5000)], { runeBorrowedFlame: 2, runeSpellTempering: true, runeDeepBreaths: true, runeSpellFedScales: true }, 11);

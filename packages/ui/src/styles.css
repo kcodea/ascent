@@ -11094,6 +11094,10 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
    because the caller passes VIEWPORT coords straight from getBoundingClientRect. */
 /* `.rubypower-float` shares this block: the Ruby Power float is the same one-shot element with the same inline
    `--spf-*` colour vars set from its OWN tuner, so the two diverge through those values, not through CSS. */
+/* EDGE FIRE's numbers (spellEdge/spellEdgeNumber.ts): two painted canvases on one layer, moved by transform and opacity only. */
+.spelledge-num { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 121; pointer-events: none; will-change: transform, opacity; }
+.spelledge-num canvas { position: absolute; max-width: none; }
+
 .spellpower-float,
 .rubypower-float {
   position: fixed;

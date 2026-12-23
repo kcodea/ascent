@@ -5056,8 +5056,32 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-10-05. Before, every spell in hand popped on any spell-power gain (about 100 spells whose '
       + 'value never moves), on the End-of-Turn beat, mid-combat and on a Front to Back improvement. PARTIAL against '
       + 'the owner report: this is the false hand cue an End-of-Turn sweep could find. No End-of-Turn stat buff aims at '
-      + 'a hand card it does not change (checked across the Doc Bot corpus), so a different card may still be involved.',
+      + 'a hand card it does not change (checked across the Doc Bot corpus), so a different card may still be involved. '
+      + 'Since 2026-12-23 the cue for a spell-power gain is Edge Fire (R-SPELL-EDGE-FIRE-01), on the same spells.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/handBuffSpellScaling.test.ts'], lastVerifiedAt: '2026-10-05' },
+  },
+  // ── One effect for every spell buff (owner pick 2026-12-23) ─────────────────────────────────────────────────
+  {
+    id: 'R-SPELL-EDGE-FIRE-01',
+    title: 'Edge Fire is the one effect for every spell buff, whatever raised it and in every phase',
+    statement:
+      'When your Spell Power rises, Edge Fire plays: two blades of fire race round what raised it, meet under it and run '
+      + 'round the edge of each held spell that got stronger, and that spell\'s new value stands on it. It is the same for a minion, '
+      + 'a rune, the hero\'s power and an Equipment, in the Shop, at End of Turn and in combat, and it plays once per gain. It '
+      + 'starts on the thing that raised it: the minion\'s card, the rune\'s badge, the power or the Equipment slot. A held spell '
+      + 'the gain does not change is left alone (R-HANDFX-01). A Shout waits for its minion to land (R-PLAY-FREE-FALL-01).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'Edge fire is great. This should be our generic spell buff for any spell buff minions and runes as well.' },
+      { kind: 'fix-pr', ref: 'feat/spell-power-edge-fire: packages/ui/src/spellEdge/spellBuffFx.ts (fireSpellBuff, the one entry), sim spellPowerBy, core grantSpellPower(rune)' },
+    ],
+    example: 'Drunk Daniel at End of Turn with a Growth and a Lasso in hand: fire races round Daniel, then round Growth, and +2/+2 stands on Growth. Lasso does not react.',
+    currentBehaviour:
+      'Conforms as of 2026-12-23. Before, arrows rose over the minion and the spells sparked on their own, and a rune\'s gain '
+      + 'in combat (Spell Tempering, Appraisal) showed nothing. With reduced motion the gain floats over its source and the '
+      + 'spells pop as before. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   // ── Split early / late matchmaking bands by medal (owner design 2026-10-06) ──────────────────────────────────
   {

@@ -5157,7 +5157,8 @@ export interface CombatContext {
   /** Permanently raise the run-wide spell power by +atk/+hp (Skullblade's Deathrattle). Player-only;
    *  accumulated and carried back via `CombatResult.playerSpellPower`, applied in the run loop. `sourceUid`
    *  (the granting minion) telegraphs it mid-combat as an `sc` narration. */
-  grantSpellPower(attack: number, health: number, side: Side, sourceUid?: string): void;
+  /** `rune`: a RUNE raised it (its id), so the effect plays from its badge. */
+  grantSpellPower(attack: number, health: number, side: Side, sourceUid?: string, rune?: string): void;
   /** Permanently buff a card type run-wide by +atk/+hp (Grave Knit's combat death). Player-only;
    *  accumulated and carried back via `CombatResult.playerCardBuffs`, applied in the run loop. */
   grantCardBuff(cardId: string, attack: number, health: number, side: Side): void;

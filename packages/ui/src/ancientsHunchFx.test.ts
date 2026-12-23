@@ -57,6 +57,9 @@ describe('Hunch × Death: the +1/+1 plays at the hero power, not on the board', 
     expect(spellPowerNarrationAnchor({ type: 'sc', source: 'm1', text: '+2/+2 Spell Power' }, players))
       .toEqual({ kind: 'unit', uid: 'm1', attack: 2, health: 2 });
     expect(spellPowerNarrationAnchor({ type: 'sc', source: 'e1', text: '+2/+2 Spell Power' }, players)).toBeNull();
+    expect(spellPowerNarrationAnchor({ type: 'sc', source: '', side: 'player', rune: 'rune_appraisal', text: '+1/+1 Spell Power' }, players))
+      .toEqual({ kind: 'rune', runeId: 'rune_appraisal', attack: 1, health: 1 }); // a rune's gain plays from its badge
+    expect(spellPowerNarrationAnchor({ type: 'sc', source: '', side: 'enemy', rune: 'rune_appraisal', text: '+1/+1 Spell Power' }, players)).toBeNull();
     expect(spellPowerNarrationAnchor({ type: 'sc', source: 'm1', text: 'hello' }, players)).toBeNull();
   });
 });

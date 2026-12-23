@@ -549,10 +549,10 @@ const FLIP_SEL_TAVERN = '[data-zone="tavern"] .row .card[data-uid]';
 const FLIP_SEL_WARBAND = '[data-zone="warband"] .row .card[data-uid]';
 const FLIP_SELECTOR = `${FLIP_SEL_TAVERN}, ${FLIP_SEL_WARBAND}`;
 
-/** How many copies make a gild: two under Rune of Twin Gilding or Midas' Touch, else three. Mirrors the sim's `need`
- *  (`gildCopiesNeeded`); the trail count comes from this rule, never from counting the uids that vanished. */
-function gildNeedOf(run: RunState): number {
-  return gildCopiesNeeded(run); // the sim's rule: reads the WIELDED power (R-HERO-POWER-REPLACED-01)
+/** How many copies make a gild of this card: two under Rune of Twin Gilding, Midas' Touch or (his Setlist cards) Disco
+ *  Dan's Ancient of Bonds, else three. Mirrors the sim's `need` (`gildCopiesNeeded`); the trail count comes from this rule, never from counting the uids that vanished. */
+function gildNeedOf(run: RunState, cardId: string): number {
+  return gildCopiesNeeded(run, cardId); // the sim's rule: reads the WIELDED power (R-HERO-POWER-REPLACED-01)
 }
 
 /** A hand or warband card's on-screen centre, for the gild's trail sources — null when it isn't laid out. */
@@ -2974,7 +2974,7 @@ export function Recruit() {
           prev: gildSnapRef.current,
           present: new Set(onScreen.map((c) => c.uid)),
           cardId: gold.cardId,
-          need: gildNeedOf(run),
+          need: gildNeedOf(run, gold.cardId),
           bought: null,
           fallback: { x: window.innerWidth / 2, y: window.innerHeight * 0.46 },
         });
@@ -4457,7 +4457,6 @@ export function Recruit() {
        Midas) mirror `need` at reducer.ts (`runeTwinGilding || midasTouch`) — never from counting the uids
        that vanished: a third copy you BUY is minted and consumed inside one commit, so it never shows up as
        "gone" (owner report 2026-07-23). `resolveGildSources` launches that one from the buy's release point. */
-    const gildNeed = gildNeedOf(run);
     const onScreen = [...run.hand, ...run.board];
     // A triple parked for the Shop (R-SOT-GILD-01) plays from the release below, not here.
     if (tripled && run.phase === 'recruit' && !gildHold) {
@@ -4468,7 +4467,7 @@ export function Recruit() {
           prev: gildSnapRef.current,
           present: new Set(onScreen.map((c) => c.uid)),
           cardId: gold.cardId,
-          need: gildNeed,
+          need: gildNeedOf(run, gold.cardId),
           bought: bought
             ? { uid: bought.uid, at: { x: bought.from.x + bought.from.w / 2, y: bought.from.y + bought.from.h / 2 } }
             : null,
@@ -4481,7 +4480,7 @@ export function Recruit() {
        the read, so the read always sees the previous layout. Skipped mid-drag (renders are frequent there and
        the settled pre-drag layout is the one worth launching from), and outside the recruit phase. */
     if (run.phase === 'recruit' && !dragStore.get().drag?.active) {
-      gildSnapRef.current = snapshotGildCandidates(onScreen, gildNeed, measureGildCentre);
+      gildSnapRef.current = snapshotGildCandidates(onScreen, (cardId) => gildNeedOf(run, cardId), measureGildCentre);
     }
 
     if (!fresh.length) return;

@@ -71,7 +71,7 @@ function drift(q: number, j: number, b: Bite): void {
   at.x = b.M.x + c.x + Math.cos(a) * f; at.y = b.M.y + c.y + Math.sin(a) * f;
   at.r = (R(j, 82) - 0.5) * 7 * (1 - Math.exp(-q * 0.006));
 }
-export interface PiecePose { x: number; y: number; r: number; s: number; er: number; flash: number }
+export interface PiecePose { x: number; y: number; r: number; s: number; er: number; flash: number; /** See-through: 1 (or left out) is solid. */ a?: number }
 /** Piece `j` at `t`, written into `out`; false when it is not on screen. */
 export function piecePose(time: number, j: number, b: Bite, out: PiecePose): boolean {
   const t = time - CAST, s0 = crumbleAt(b, j);

@@ -49,7 +49,7 @@ export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy
 /** `follow`: where its card is right now (null: it has left the board, and its light stays where it stood). */
 interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean }
 /** An Attack or a Health on a card: where it is from the card's middle, at the card's own size. Light that crosses over cards leaves it out. */
-interface Num { follow: CardFollow; x: number; y: number; r: number }
+export interface Num { follow: CardFollow; x: number; y: number; r: number }
 interface Run { look: TribeLook; key: string; from: number; asked: number; end: number; first: number; row: Row; giver: Member; allies: Map<string, Member>; gone: boolean; begun: boolean; sound: SfxHandle | null }
 interface Play { shop: boolean; stage: TribeStage; t: number; scale: number; speed: number; runs: Run[]; rows: Set<Element>; numbers: Num[]; pictures: Map<Element, HTMLCanvasElement | null>; arm: () => void; end: () => void }
 
@@ -171,20 +171,21 @@ function open(scale: number, speed: number, shop: boolean): Play {
   return play;
 }
 /** Where every Attack and Health of the row is right now: nothing that crosses over the cards is drawn there. */
-function keepNumbers(play: Play): void {
-  const holes = play.stage.over.holes;
+function keepNumbers(play: Play): void { keepNumbersOff(play.stage.over.holes, play.numbers, play.scale); }
+/** The same for any surface that crosses over cards (`OVER_FUEL`): `scale` is the surface's own. */
+export function keepNumbersOff(holes: Float32Array | null, numbers: readonly Num[], scale: number): void {
   if (!holes) return;
   let n = 0;
-  for (const { follow: f, x, y, r } of play.numbers) {
+  for (const { follow: f, x, y, r } of numbers) {
     if (n >= MOST_NUMBERS || f.gone) continue;
-    const { now } = f.update(), k = now.s / play.scale, C = Math.cos(now.tilt) * k, S = Math.sin(now.tilt) * k;
-    holes.set([now.x / play.scale + C * x - S * y, now.y / play.scale + S * x + C * y, r * k, 0], n * 4);
+    const { now } = f.update(), k = now.s / scale, C = Math.cos(now.tilt) * k, S = Math.sin(now.tilt) * k;
+    holes.set([now.x / scale + C * x - S * y, now.y / scale + S * x + C * y, r * k, 0], n * 4);
     n += 1;
   }
   if (n < MOST_NUMBERS) holes[n * 4 + 2] = 0;
 }
 /** The numbers of the row this card stands in, measured once. */
-function readNumbers(play: Play, el: Element | null): void {
+export function readNumbers(play: { rows: Set<Element>; numbers: Num[] }, el: Element | null): void {
   const row = el?.closest('.row');
   if (!row || play.rows.has(row)) return;
   play.rows.add(row);

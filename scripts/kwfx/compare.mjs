@@ -27,7 +27,7 @@ const port = Number(arg('port', '5252'));
 const OUT = path.resolve(arg('out', path.join(REPO_ROOT, 'shots/kwfx')));
 const only = arg('only', '') ? new Set(arg('only').split(',')) : null;
 const TIMES = [0, 0.27, 0.61, 0.83]; // fractions of the loop
-const BAKED_SEL = { '.reborn': '.kwfx-rise', '.flurry': '.kwfx-flurry', '.execute': '.kwfx-execute', '.rebirth-crown': '.kwfx-rebirth' };
+const BAKED_SEL = { '.reborn': '.kwfx-rise', '.flurry': '.kwfx-flurry', '.rebirth-crown': '.kwfx-rebirth' };
 fs.mkdirSync(OUT, { recursive: true });
 
 const server = await serve(dist, port);

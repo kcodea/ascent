@@ -1,46 +1,27 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Ref } from 'react';
-import { ANCIENTS, type AncientId, type RunState } from '@game/sim';
-import { useGame } from '../store';
+import { memo, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Ref } from 'react';
+import { type AncientId, type RunState } from '@game/sim';
 import { sfx } from '../sfx';
 import { AncientFace } from './AncientFace';
 import { ancientPowerArt } from '../art';
-import { AncientPreview, useAncientCycler, type PreviewAnchor } from './AncientPreview';
-import { ancientVars, getAncientsConfig, subscribeAncientsConfig, type AncientsFullConfig } from './ancientsConfig';
-import { markRingSettled, prefersReducedMotion, takePickRelease, tickAllowed, useAwakenDemo } from './ancientsFx';
+import { getAncientsConfig, subscribeAncientsConfig, type AncientsFullConfig } from './ancientsConfig';
+import { prefersReducedMotion, takePickRelease, useAwakenDemo } from './ancientsFx';
 import { playPickImpactNow } from './ancientPickSlam';
-import { rectToStage } from '../stage';
 import './ancients.css';
 
 /**
- * THE ANCIENTS METER + the AWAKENED hero power (proof of concept, owner rulings 2026-09-25 + the first-playable
- * direction: "fill the meter not deplete it", "cleaner and more minimalistic", "1 gradient bar not chunks").
+ * THE AWAKENED HERO POWER (owner rulings 2026-09-25: "cleaner and more minimalistic"). Once picked, the Ancient is simply
+ * the right HALF of the round hero-power button (`AncientSplit`, rendered inside the button). Nothing else overlays it;
+ * its hover is the power's own tip, which prints the combined text. The meter that leads here is `AncientPlate.tsx`, on
+ * the table frame (R-ANCIENT-PLATE-01; it replaced the ring round the button and its "Ancients 7/16" pill).
  *
- * ── The meter ─────────────────────────────────────────────────────────────────────────────────────────────────
- * ONE thin continuous gradient arc around the hero-power button, filling clockwise from 12 o'clock over a faint
- * track, with a small "7/16" readout at its lower right. The SIM owns the number (`run.ancients.points`); this
- * only PRESENTS it, lagging the real value so each gain reads:
- *  · a refresh's point sweeps in as the refresh happens;
- *  · a combat's two sweep in on the return to the Shop, AFTER the wipe (the displayed value waits for the curtain);
- *  · a sweep is ONE eased `stroke-dashoffset` transition per change (one-shot, never looped), with a gap-gated tick;
- *  · at full the ring flashes once, and only then may the offer rise (`markRingSettled`).
- * ONLY the "Ancients 7/16" pill opens the preview card (`AncientPreview`) on hover / focus (owner 2026-09-25: "that
- * be the mouseover for the ancient previews, not the hero power progress bar"). The ring takes no pointer events,
- * so the hero power keeps its own tip.
- *
- * ── Awakened ──────────────────────────────────────────────────────────────────────────────────────────────────
- * The ring and readout are gone. The Ancient is simply the right HALF of the round hero-power button
- * (`AncientSplit`, rendered inside the button). Nothing else overlays it; its hover is the power's own tip, which
- * prints the combined text.
- *
- * PERF: loop-free. One layout read per hover open; everything else is a one-shot transition or WAAPI
- * transform/opacity.
+ * PERF: loop-free. Everything is a one-shot WAAPI transform / opacity.
  */
-function useAncCfg(): AncientsFullConfig {
+export function useAncCfg(): AncientsFullConfig {
   return useSyncExternalStore(subscribeAncientsConfig, getAncientsConfig, getAncientsConfig);
 }
 
 /**
- * THE MEMO THAT HOLDS (R-PERF-LOBBY-STABLE-01, perf pass 2026-11-18). The three components below are `memo`'d on
+ * THE MEMO THAT HOLDS (R-PERF-LOBBY-STABLE-01, perf pass 2026-11-18). The Ancient components are `memo`'d on
  * `{ run }`, and the reducer clones the run on every dispatch, so the default identity check never held: each one
  * re-rendered on every buy, sell and roll. They read four things off the run (whether Ancients are on, the phase, the
  * hero, and the small `ancients` record), so this compares those. The record is a few numbers and ids; its JSON is a
@@ -51,160 +32,6 @@ export function sameAncientRun(a: { run: RunState }, b: { run: RunState }): bool
   if (x === y) return true;
   if (x.ancientsEnabled !== y.ancientsEnabled || x.phase !== y.phase || x.heroId !== y.heroId) return false;
   return x.ancients === y.ancients || JSON.stringify(x.ancients) === JSON.stringify(y.ancients);
-}
-
-export const AncientMeter = memo(function AncientMeter({ run }: { run: RunState }) {
-  const anc = run.ancientsEnabled ? run.ancients : undefined;
-  const cfg = useAncCfg();
-  const wipeIdle = useGame((s) => s.wipeIdle);
-  const combatStaged = useGame((s) => s.combatStaged);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-
-  const total = Math.max(1, anc?.cost ?? 16);
-  const target = anc ? (anc.picked ? total : anc.points) : 0;
-  const [shown, setShown] = useState(target);
-  const canAnimate = run.phase === 'recruit' && wipeIdle && !combatStaged;
-  const [flashKey, setFlashKey] = useState(0);
-  const enabled = !!anc;
-
-  // FILL: follow the sim's value once the Shop is at rest (a gain under a curtain waits for it). A drop (a restart,
-  // the rig lowering it) snaps without a sweep.
-  const [sweep, setSweep] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    if (target < shown) { setSweep(false); setShown(target); return; }
-    if (target === shown || !canAnimate) return;
-    setSweep(true);
-    setShown(target);
-    if (cfg.tickGain > 0 && tickAllowed()) sfx.ancientFillTick(cfg.tickGain); // soft + immediate (owner 2026-09-26)
-  }, [enabled, target, shown, canAnimate, cfg.tickGain]);
-
-  // FULL: the displayed ring completes with the offer open → one flash, then release the offer.
-  const offerSeq = anc?.offerSeq ?? 0;
-  const offerOpen = !!anc?.offer?.length;
-  useEffect(() => {
-    if (!offerOpen || shown < total || !canAnimate) return;
-    if (prefersReducedMotion() || cfg.flashMs <= 0) { markRingSettled(offerSeq); return; }
-    const land = sweep ? cfg.fillMs : 0; // let the sweep land first, then flash
-    const t1 = window.setTimeout(() => {
-      setFlashKey((k) => k + 1);
-      if (cfg.revealGain > 0) sfx.goodLuckShine(cfg.revealGain);
-    }, land);
-    // The awakening starts as the flash PEAKS, not after it has faded (whole-sequence pass 2026-09-27: waiting out the
-    // flash left ~0.5 s of nothing between the full ring and the omen). The flash plays on under the omen's first beat.
-    const t2 = window.setTimeout(() => markRingSettled(offerSeq), land + cfg.flashMs * 0.4);
-    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
-  }, [offerOpen, offerSeq, shown, total, canAnimate, sweep, cfg.flashMs, cfg.fillMs, cfg.revealGain]);
-
-  // PREVIEW (hover / focus): one anchor read per open; a short grace period lets the pointer cross to the card.
-  const cycler = useAncientCycler('death');
-  // In: slide + fade (`pvInMs`). Leave: after a short grace (`pvGraceMs`, the ring → card bridge) it slides + fades
-  // out quickly (`pvOutMs`) and then really unmounts; re-entering at any point cancels the leave.
-  const [anchor, setAnchor] = useState<PreviewAnchor | null>(null);
-  const [leaving, setLeaving] = useState(false);
-  const closeTimer = useRef(0);
-  const goneTimer = useRef(0);
-  const cancelLeave = useCallback(() => {
-    window.clearTimeout(closeTimer.current);
-    window.clearTimeout(goneTimer.current);
-    setLeaving(false);
-  }, []);
-  const open = useCallback(() => {
-    cancelLeave();
-    const sr = rootRef.current?.querySelector('.anc-ring')?.getBoundingClientRect();
-    const r = sr && rectToStage(sr); // stage px (stage.ts): the preview is placed with CSS left/top
-    if (r) setAnchor((a) => a ?? { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-  }, [cancelLeave]);
-  const leave = useCallback(() => {
-    window.clearTimeout(closeTimer.current);
-    window.clearTimeout(goneTimer.current);
-    const c = getAncientsConfig();
-    closeTimer.current = window.setTimeout(() => {
-      setLeaving(true);
-      goneTimer.current = window.setTimeout(() => { setAnchor(null); setLeaving(false); }, prefersReducedMotion() ? 80 : c.pvOutMs);
-    }, c.pvGraceMs);
-  }, []);
-  const stay = cancelLeave;
-  useEffect(() => () => { window.clearTimeout(closeTimer.current); window.clearTimeout(goneTimer.current); }, []);
-  // The preview never outlives the Shop (a fight starting mid-hover), nor the meter (the awakening offer, a pick).
-  const picked = !!anc?.picked;
-  useEffect(() => { if (run.phase !== 'recruit' || picked || offerOpen) setAnchor(null); }, [run.phase, picked, offerOpen]);
-  const onKeyDown = (e: React.KeyboardEvent): void => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); if (!anchor) open(); cycler.step(1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!anchor) open(); cycler.step(-1); }
-    else if (e.key === 'Escape') setAnchor(null);
-  };
-
-  if (!anc || anc.picked) return null;
-  // Geometry in DESIGN PX (the SVG box is sized in --u, so its user units ARE design px): the button is a 128 circle,
-  // and the ring sits `ringOffset` outside its edge so it never merges with the power's own frame.
-  const sw = Math.max(1, cfg.ringWidth);
-  const r = 64 + cfg.ringOffset + sw / 2;
-  const cap = cfg.capSize > 0 ? (sw * cfg.capSize) / 2 : 0;
-  const pad = Math.max(sw / 2, cap) + 3;
-  const D = 2 * (r + pad);
-  const c = D / 2;
-  const C = 2 * Math.PI * r;
-  const frac = Math.max(0, Math.min(1, shown / total));
-  const label = `Ancient meter: ${shown} of ${total}. Refreshes and combats fill it; when it is full an Ancient awakens. Hover or use the arrow keys to preview the Ancients.`;
-
-  return (
-    <div ref={rootRef} className="anc-meter"
-      style={{ '--anc-ring-d': String(D), '--anc-ring-r': String(r + sw / 2), '--anc-fill-ms': `${sweep ? cfg.fillMs : 0}ms` } as CSSProperties}>
-      <div className="anc-ring" aria-hidden="true">
-        <svg viewBox={`0 0 ${D} ${D}`} className="anc-ring-svg">
-          <defs>
-            {/* Tail (12 o'clock) → the bottom of the ring: warm gold into amber. */}
-            <linearGradient id="anc-arc-grad" gradientUnits="userSpaceOnUse" x1={c} y1={c - r} x2={c} y2={c + r}>
-              <stop offset="0%" stopColor={cfg.fillFrom} />
-              <stop offset="100%" stopColor={cfg.fillTo} />
-            </linearGradient>
-          </defs>
-          <circle className="anc-ring-track" cx={c} cy={c} r={r} strokeWidth={sw} stroke={cfg.trackColor} strokeOpacity={cfg.trackAlpha} />
-          {cfg.ticks > 0 && [0.25, 0.5, 0.75].map((q) => {
-            const a = q * Math.PI * 2 - Math.PI / 2;
-            const i = r - sw / 2 + 1, o = r + sw / 2 - 1;
-            return <line key={q} className="anc-ring-tick" x1={c + i * Math.cos(a)} y1={c + i * Math.sin(a)} x2={c + o * Math.cos(a)} y2={c + o * Math.sin(a)} />;
-          })}
-          <circle className="anc-ring-fill" cx={c} cy={c} r={r} strokeWidth={sw}
-            strokeDasharray={C.toFixed(2)} strokeDashoffset={(C * (1 - frac)).toFixed(2)} transform={`rotate(-90 ${c} ${c})`}
-            style={{ opacity: frac > 0 ? 1 : 0 }} />
-        </svg>
-        {/* The leading-edge cap: a bright dot riding the head. The layer ROTATES (a one-shot transform transition in
-            step with the arc's sweep), so the dot is never repainted. */}
-        {cap > 0 && frac > 0 && (
-          <div className="anc-ring-headrot" style={{ transform: `rotate(${frac * 360}deg)` }}>
-            <span className="anc-ring-cap" style={{ width: `calc(${cap * 2} * var(--u))`, height: `calc(${cap * 2} * var(--u))`, top: `calc(${c - r} * var(--u))` }} />
-          </div>
-        )}
-        {flashKey > 0 && <Flash key={flashKey} ms={cfg.flashMs} />}
-      </div>
-      <button type="button" className="anc-chip" aria-label={label}
-        onPointerEnter={open} onPointerLeave={leave} onFocus={open} onBlur={leave}
-        onWheel={(e) => { open(); cycler.onWheel(e); }} onKeyDown={onKeyDown}>
-        <span className="anc-chip-lbl">Ancients</span><b key={shown}>{shown}</b><span>/{total}</span>
-      </button>
-      {anchor && run.phase === 'recruit' && !offerOpen && (
-        <AncientPreview heroId={run.heroId} anchor={anchor} leaving={leaving} inMs={cfg.pvInMs} outMs={cfg.pvOutMs} index={cycler.index} dir={cycler.dir} step={cycler.step} go={cycler.go}
-          onWheel={cycler.onWheel} onPointerEnter={stay} onPointerLeave={leave} />
-      )}
-    </div>
-  );
-}, sameAncientRun);
-
-/** The full-ring flash: a light halo blooms once. */
-function Flash({ ms }: { ms: number }): JSX.Element {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || typeof el.animate !== 'function') return;
-    el.animate([
-      { transform: 'scale(0.96)', opacity: 0 },
-      { transform: 'scale(1.02)', opacity: 1, offset: 0.3 },
-      { transform: 'scale(1.1)', opacity: 0 },
-    ], { duration: ms, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'forwards' });
-  }, [ms]);
-  return <span ref={ref} className="anc-flash" />;
 }
 
 /**

@@ -68,6 +68,8 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',
   'fx/vo-b2-sunmane',
+  'fx/ward-seal1',
+  'fx/ward-seal2',
   'fx/warhost-drum',
   'fx/whoosh-03',
   'fx/wrestle-thud',
@@ -75,6 +77,16 @@ export const CODE_FX_CLIPS: readonly string[] = [
 
 /** A card's own clips: the ones its effect folder names (`CARD_DIRS` in codeClips.test.ts says which folder is whose; a folder can belong to several cards). */
 export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  b4_eatah: [
+    'fx/axe-thud-b',
+    'fx/execute-slice',
+    'fx/flurry-whoosh',
+  ],
+  b4_hawg: [
+    'fx/axe-thud-b',
+    'fx/execute-slice',
+    'fx/flurry-whoosh',
+  ],
   b2_dawnclaw: [
     'fx/dc-runehit',
     'fx/dc-runerush',
@@ -90,6 +102,10 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/universfield-ground-impact-352053',
     'fx/wrestle-bigslam',
   ],
+  venom: ['fx/combo-heavy', 'fx/execute-blood', 'fx/execute-slice', 'fx/gen-ignite', 'fx/snap-bite', 'fx/warhost-thunk'], // the minions that have Execute or give it (R-FX-EXECUTE-THROUGH-01)
+  labexperiment: ['fx/combo-heavy', 'fx/execute-blood', 'fx/execute-slice', 'fx/gen-ignite', 'fx/snap-bite', 'fx/warhost-thunk'],
+  b2_raven: ['fx/combo-heavy', 'fx/execute-blood', 'fx/execute-slice', 'fx/gen-ignite', 'fx/snap-bite', 'fx/warhost-thunk'],
+  b2_tort: ['fx/combo-heavy', 'fx/execute-blood', 'fx/execute-slice', 'fx/gen-ignite', 'fx/snap-bite', 'fx/warhost-thunk'],
   d2_flashover: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
   d2_flashover_lit: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'], // Suulo evolves into it mid-fight
   ce3_accretionwarden: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // a Shop buff given in a fight (R-SHOP-STIR-02): this one,

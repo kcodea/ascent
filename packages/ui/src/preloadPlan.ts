@@ -110,6 +110,8 @@ const EXTRA_ART: string[] = Object.values({
   // The Ancients awakening's layered panel paintings (back, figure, front per Ancient): first shown mid-sequence, where a
   // cold load would pop in.
   ...(import.meta.glob('./art/ancients/panels/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
+  // The Ancient plate on the table frame: its liquids and glows change colour the moment an Ancient is picked.
+  ...(import.meta.glob('./art/ancients/plate/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   // The party home's painted ornaments.
   ...(import.meta.glob('./partyHome/ornaments/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   // The skin finishes' shared textures (the glitter flecks, the aurora wisps): CSS masks on a holographic card, so an

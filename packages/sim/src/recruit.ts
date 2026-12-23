@@ -8240,7 +8240,10 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       const rng = makeRng(ctx.state.rngCursor);
       const pick = edible[rng.int(edible.length)]!;
       ctx.state.rngCursor = rng.state();
+      const ate = ctx.state.shopEaten?.length ?? 0;
       consumeShopMinion(ctx.state, eater, pick, times);
+      // Which Hydraskus fed these meals, for his own effect (display only, R-FX-HYDRA-BREATH-01).
+      for (const e of ctx.state.shopEaten?.slice(ate) ?? []) e.feast = self.uid;
     });
   },
 

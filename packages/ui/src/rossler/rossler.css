@@ -1,5 +1,5 @@
 /* ROSSLER's faces (owner 2026-12-03). Geometry and the term's underline only: the pop-up's paint is the shared tooltip
-   skin (`.atip`, tooltips.css) and the paged card's is the Ancients preview's (`.anc-pv`, ancients.css). No cursor rule:
+   skin (`.atip`, tooltips.css). No cursor rule:
    the game paints its own (CLAUDE.md, the gauntlet cursor). No looping animation. */
 
 /* The hover terms: Handsome / Intelligent / Charming in his power text. */
@@ -21,6 +21,4 @@
 .rs-facepop .atip-ico img { width: 1.4em; height: 1.4em; border-radius: 50%; object-fit: cover; vertical-align: middle; }
 .rs-facepop-art { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: center 25%; border-radius: 8px; margin: 0 0 6px; }
 
-/* The in-game hover: the paged card carries the Choose One summary on top. */
-.rs-pv-summary { margin: 0 0 8px; font-size: 0.86em; line-height: 1.3; }
 .hphead .hpb-tally.spent { opacity: 0.5; } /* Rossler: both Handsome fires spent this combat (the header-stack pill) */

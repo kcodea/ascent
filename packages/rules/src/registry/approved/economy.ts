@@ -726,4 +726,23 @@ export const ECONOMY_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-11. Live in The Outskirts. Supersedes R-CARDNOTES-1129-13 for the second option. Builder reading the owner has not confirmed: the Rise option keeps +2/+1 (it was +1/+1 when the Flurry option last existed). A Beardsley change asked for in the same message was withdrawn by the owner the same day; Beardsley is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesRoster.test.ts', 'packages/sim/src/run.test.ts'], lastVerifiedAt: '2026-12-11' },
   },
+  {
+    id: 'R-TRIPLE-REWARD-FIRST-01',
+    title: 'A Triple Reward goes into your hand before the cards the minion gives',
+    statement:
+      'When you play a Gilded minion, its Triple Reward goes into your hand first, before anything the play itself gives (its Shout, '
+      + 'Drakko repeating it, a Whisper, Refrain returning it). If the hand fills up, the other cards are the ones lost. Extra Triple '
+      + 'Rewards (Corrupted Tome and the Ancients) go in with the first one. It holds for a normal play, an aimed Shout, a '
+      + 'Choose One and a welded Magnetic, and each play pays once.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report by Suulomade, 2026-12-22, sent to Claude Code by the owner', quote: 'Triple Rewards should go before summoned cards. I played a Defender with a Drakko out and it gobbled the double triple rune reward I took for the triple.' },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts case 'play' (grantGildedPlayRewards right after the body lands, and before a weld)" },
+    ],
+    currentBehaviour: 'Fixed 2026-12-22. Before, the reward was given last, so a Shout that filled the hand pushed it out.',
+    example: 'You hold 4 cards and Corrupted Tome, with Drakko on the board, and play a Gilded Defender. You get 2 Triple Rewards, then Tower Shields until your hand is full.',
+    contentIds: ['n3_defender', 'drummer', 'rune_corrupted_tome', 'discoverspell'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleRewardFirst.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

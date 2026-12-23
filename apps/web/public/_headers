@@ -58,6 +58,8 @@
 # The build's phone copies (phoneArtPlugin.ts): without a rule a phone asked the server about each one on every visit.
 /m1/*
   Cache-Control: public, max-age=86400
+/intro/*
+  Cache-Control: public, max-age=86400
 /music/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /announcer/*

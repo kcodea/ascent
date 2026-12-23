@@ -5,6 +5,7 @@ import { getLungeConfig } from '../lungeConfig';
 import { combatKeyedHoldMs } from '../choreographer/combatHolds';
 import { HIT_REACTION_LEAD_MS, reactionChainMs } from './hitReactions';
 import { isWardReformEvent } from './clashOrder';
+import { WARD_FORM_READ_MS } from '../fx/wardSnapClock';
 
 /** A WARD RE-FORM (R-DWARF-1021-03, Foamguard): base-speed (1x) gap from the buff beat that precedes it to the Ward
  *  re-forming. The buff beat itself shows `beatDelay('buff')` x tempo (210 ms) after the break, so break to re-form
@@ -90,7 +91,9 @@ export function holdMs(next: Moment, shown: Moment | undefined, combatSpeed: num
   if (whip != null) return Math.min(whip, baseHoldMs(next, shown, combatSpeed));
   // SYLUS'S REPEAT (R-SYLUS-ECHO-AGAIN-01): the Echo goes off again exactly as the ring closes, whatever kind of beat that is.
   if (shown?.kind === 'echoAgain') return ECHO_AGAIN.payout / spd;
-  const base = baseHoldMs(next, shown, combatSpeed);
+  let base = baseHoldMs(next, shown, combatSpeed);
+  // A WARD THE NEXT BEAT BREAKS forms first (R-FX-WARD-GAIN-THEN-BREAK-01): the ring has to be back on the shell before the hit.
+  if (shown?.kind === 'shieldGain' && next.kind === 'shieldPop') base = Math.max(base, WARD_FORM_READ_MS / spd);
   return shown && next.kind === 'handSummon' ? Math.max(base, HAND_SUMMON_LEAD_MS / spd) : base;
 }
 

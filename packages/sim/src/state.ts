@@ -1911,8 +1911,9 @@ export interface RunState {
    *  will get different animations, and sharing one payload meant one couldn't be restyled without the other.
    *  Same shape, so the UI can share choreography until they diverge. Transient, cleared each action. */
   /** `silent` (2026-09-14): a STARFORM CREATION's meal — the token took the victim's slot in place and the
-   *  owner's `starform-create` cue covers the moment, so the UI draws NO ghost, NO pull and holds NO slot. */
-  shopEaten?: { uid: string; eaterUid: string; cardId: string; attack: number; health: number; gainA: number; gainH: number; silent?: boolean }[];
+   *  owner's `starform-create` cue covers the moment, so the UI draws NO ghost, NO pull and holds NO slot.
+   *  `feast` (display only, R-FX-HYDRA-BREATH-01): the Hydraskus whose End of Turn fed this meal, so his own effect plays with it. */
+  shopEaten?: { uid: string; eaterUid: string; cardId: string; attack: number; health: number; gainA: number; gainH: number; silent?: boolean; feast?: string }[];
   /** Bumps each time a Shop minion is consumed — the UI keys its own animation off this. */
   shopEatenSeq: number;
   /** Set 3 (Celestials) — the Starform's three pulls this action, for the authored `starform-pull` def (owner

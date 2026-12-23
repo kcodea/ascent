@@ -108,8 +108,6 @@ import { AimFxTuner } from './AimFxTuner';
 import { DragTuner } from './DragTuner';
 import { FlipTuner } from './FlipTuner';
 import { WardTuner } from './WardTuner';
-import { ExecuteTuner } from './ExecuteTuner';
-import { ExecuteFxTuner } from './ExecuteFxTuner';
 import { TrailTuner } from './TrailTuner';
 import { SmokeTuner } from './SmokeTuner';
 import { FloatTuner } from './FloatTuner';
@@ -348,7 +346,6 @@ const GROUPS: Group[] = [
       { key: 'critfx', icon: '⚡', label: 'Critical Strike', C: CritFxTuner, hint: 'The crimson-gold crit flourish', alt: 'crit fx' },
       { key: 'flurryswing', icon: '🌬️', label: 'Flurry Swing', C: FlurrySwingTuner, hint: "The wind-slash sparkle on a Flurry minion's extra swing", alt: 'windfury' },
       { key: 'cleavefx', icon: '🪓', label: 'Cleave Slash', C: CleaveFxTuner, hint: 'The hit-stop and red gash a Cleave attacker plays' },
-      { key: 'executefx', icon: '🩸', label: 'Execute Strike', C: ExecuteFxTuner, hint: 'The one-shot crescent slash when Execute kills', alt: 'venomous poison' },
     ],
   },
   {
@@ -400,7 +397,6 @@ const GROUPS: Group[] = [
     title: 'Status & World',
     items: [
       { key: 'ward', icon: '🔵', label: 'Ward Dome', C: WardTuner, hint: 'The glassy energy shell on a warded card', alt: 'divine shield' },
-      { key: 'execute', icon: '☠️', label: 'Execute Aura', C: ExecuteTuner, hint: 'The rage aura on an Execute minion', alt: 'venomous poison' },
       { key: 'swapfx', icon: '↔️', label: 'Swap', C: SwapFxTuner, hint: 'The Displacement exchange arrows', alt: 'displacement' },
       { key: 'trail', icon: '🌠', label: 'Trail', C: TrailTuner, hint: 'The wisp trail behind a moving card' },
       { key: 'smoke', icon: '🌫️', label: 'Strike pulse', C: SmokeTuner, hint: 'The energy rings that ripple out of a melee clack', alt: 'smoke dust impact' },

@@ -52,6 +52,6 @@ describe('a Rally forced in the Shop', () => {
   it('Raven\'s grant is one its effect travels to, and the Shop cue launches it in place of the generic flash', () => {
     expect(isTravelledExecute({ cardId: 'b2_raven', source: 'r', target: 'a' })).toBe(true);
     const src = readFileSync(new URL('../../Recruit.tsx', import.meta.url), 'utf8');
-    expect(src).toContain("if (keyword === 'V' && from && launchShopExecuteGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId, index)) return;");
+    expect(src).toContain("if (keyword === 'V' && from && launchShopExecuteGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId)) return;");
   });
 });

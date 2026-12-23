@@ -1076,12 +1076,12 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   yours when you win, the opponent's (from their recorded snapshot) when they win. Recorded per run like skins;
   unknown or retired ids play Classic. Presentation only: the same blow, landed once on the impact beat.
 - **Portrait frames (2026-10-01; oracle R-PROG-FRAME-01..04).** A cosmetic ring that replaces the default ring
-  around a player's hero portrait. 64 frames, all from chests at the rarity of the folder their master sits in
+  around a player's hero portrait. 65 frames, all from chests at the rarity of the folder their master sits in
   (`Skins/Portraits/<Common|Rare|Epic|Legendary|Ancient>/`; the folder IS the rarity, except that a rarity Mike set in batch 4
   wins over the folder, owner 2026-10-02): Common Honey, Ale, Ruby, Steel, Wood, Dark Scale, Burnished, Sterling,
   Gilded, Seaglass; Rare Glass Shard, Paragon, Vine, Magic, Simple Ring, Void, Shard, Prism, Color Doodle, Neon Ring; Epic Aura, Amethyst,
   Frost, Pearlescent, Crimson, Nimbus, Wedding, Multichrome Energy, Blue Energy, Crackling Ruby, Topaz, Jade, Cherry
-  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare, 8 Bit Cyber, 8 Bit Electric, 8 Bit Jade Energy, 8 Bit Pearl, 8 Bit Ruby, 8 Bit Water; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
+  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare, 8 Bit Cyber, 8 Bit Electric, 8 Bit Jade Energy, 8 Bit Pearl, 8 Bit Ruby, 8 Bit Water, Winter Wreath; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
   Glass, Wind, Chromatic Scale; Ancient (2026-10-02) Bonds, Death, Fortune, Genesis, Time, War, Reflective. A rarity
   change only moves chest odds: an owned frame stays owned. A frame's name is just its name, with
   no "Frame" or "Portrait" on it (owner 2026-10-01); the names avoid the ranked medal words so a chest frame never reads
@@ -2271,7 +2271,7 @@ Source: `packages/sim/src/config.ts`, `packages/sim/src/heroes.ts` (`resolve`/`a
 
 Each round: shop the tavern (buy/sell/reroll/tier-up), arrange your board and hand, then **Face the
 Omen** to fight the served opponent. Combat is a **pure, deterministic simulation** (`simulate`) that
-returns an event log; the UI only replays it and never computes outcomes. Recruit-phase effects
+returns an event log; the UI only replays it and never computes outcomes. Shop phase effects
 (Shouts/Battlecries, buff-on-summon, Consume) bake into stats *before* combat; the simulator runs
 combat-time effects (Start of Combat, Echoes/Deathrattles, on-kill, etc.) and emits log events.
 
@@ -2604,7 +2604,8 @@ playable hero, that placeholder was reachable in real games until this ruling.
 > Everything below describes what turning it on does.
 
 - **The loop.** A run with Ancients carries a meter that FILLS: +1 per Shop Refresh (paid or free), +2 per combat
-  fought (as the next Shop opens); it awakens at 16 (`ANCIENT_METER_DEFAULTS`). At full, the Shop pauses behind an
+  fought (as the next Shop opens); it awakens at 16 (`ANCIENT_METER_DEFAULTS`). The meter is the bronze plate on
+  the board frame beside the hero power, in the Shop and in fights, until an Ancient is picked (R-ANCIENT-PLATE-01). At full, the Shop pauses behind an
   offer of three of the six Ancients (a seeded draw off the run seed + wave, never the run cursor). The pick locks in
   for the run; its effect is the PAIRING for the hero whose power sits in slot 0 (`ANCIENT_PAIRINGS`).
 - **The awakening leads the Runeforge** (R-ANCIENT-ORDER-01, owner 2026-11-19). When a fight's points fill the meter
@@ -3298,7 +3299,7 @@ carry it back from combat."*
   combat. A keyword the body already had when the fight opened is not a gain, so it is never added twice. That
   includes the **next-combat-only** spells (Field Maneuvers, Last Stand, Executioner's Edge, Marked Target) and every
   other Shop-granted one-combat keyword (a Maw of the Pit Ward, a Lord of the Risen Rise, a Whisper's keyword): they
-  were cast in the recruit phase and expire as usual. A future spell that grants a keyword AT Start of Combat would count.
+  were cast in the Shop phase and expire as usual. A future spell that grants a keyword AT Start of Combat would count.
 - **Engraved is not a buff type** (owner 2026-11-03, R-ENGRAVE-05): *"'Engraved' isn't a buff type, it just makes buffs
   and enchantments gained in combat permanent."* Each kept stat gain goes home as itself, under the source the Shop
   would name: a combat Growth is "+20/+20 Growth", a minion's buff is that minion's, a rune's is the rune's. Nothing is

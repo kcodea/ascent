@@ -28,6 +28,7 @@ const RELIEF: Readonly<Record<string, PackMaterial>> = {
   eightbit: FOIL, voxel: FOIL, lowpoly: FOIL, encore: FOIL, sports: FOIL, stainedglass: FOIL, scifi: FOIL,
   chibi: FOIL, // glossy candy-pastel cartoon print (owner 2026-12-07)
   thirtytwobit: FOIL, // printed foil, a foggy 1997 console scene (owner 2026-12-12)
+  holiday: FOIL, // painted foil, a snowy island under the northern lights (owner 2026-12-22)
   watercolor: { band: 0.8, fuzz: 0.5, depth: 0.1 }, // watercolor on paper, like Crayon (owner 2026-12-06: "here is the watercolor card pack art")
   heroskin: FOIL, minionskin: FOIL, emote: FOIL, cardplate: FOIL,
   portraitframe: FOIL, title: FOIL, heroattack: FOIL,

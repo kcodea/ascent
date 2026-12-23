@@ -15,6 +15,7 @@ const KEY = 'ascent.dev.tribeBuffLooks';
 const ROWS: readonly { tribe: Tribe; name: string; looks: readonly [TribeLook, string][] }[] = [
   { tribe: 'dragon', name: 'Dragons', looks: [['uncoil', 'Uncoil'], ['softBreath', 'Soft Breath']] },
   { tribe: 'beast', name: 'Beasts', looks: [['packRun', 'Pack Run'], ['greenLights', 'Green Lights']] },
+  { tribe: 'undead', name: 'Undead', looks: [['soulDive', 'Soul Dive']] },
 ];
 try {
   const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;

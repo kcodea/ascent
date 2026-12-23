@@ -103,7 +103,7 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
   // unit, and the element is already in hand. `null` when the caller had no defender element, which a
   // react layer reads as "no subject" and skips.
   const defenderUid = defender?.getAttribute('data-uid') ?? null;
-  if (crit) sfx.critHit(); else sfx.hit();
+  if (crit) sfx.critHit(); else if (!executeSlash) sfx.hit(); // an Execute's own mix carries its smack
   if (flurryHit) sfx.flurryHit(); // the Flurry hit layers OVER the smack on EVERY swing (owner note 2026-07-17)
   if (!defender) return;
   const r = defender.getBoundingClientRect();
@@ -117,9 +117,7 @@ export function playContactImpact(defender: Element | null, dx: number, dy: numb
   // showing the rake is the intended behaviour. In every case the smack/crit SOUND and the crit board-shake
   // still fire, so a crit is always audibly a crit.
   if (executeSlash) {
-    // EXECUTE REPLACES the standard strike VFX with the execution crescent (owner 2026-07-22: the standard
-    // burst was playing INSTEAD of it).
-    pixiFx.executeStrike(fx.x, fx.y, dx, dy);
+    // EXECUTE has its own picture and its own smack (`executeFx/`), started by the replay on this same contact: nothing stock plays under it.
   } else if (cleave) {
     // CLEAVE replaces it with the claw rake, and `sfx.cleave` layers over the smack.
     //

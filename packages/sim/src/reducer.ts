@@ -3083,6 +3083,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const target = s.board[action.toIndex];
         if (target && magnetizesTo(card.cardId, target.cardId, target.addedTribes, target.allTribes)) {
           s.hand.splice(i, 1);
+          // A golden Magnetic still "plays" the triple when welded in. First into the hand (R-TRIPLE-REWARD-FIRST-01).
+          if (card.golden) grantGildedPlayRewards(s, card);
           s.playedThisTurn = [...(s.playedThisTurn ?? []), card.cardId]; // a welded Magnetic is still a card played (Rune of Action)
           // Playing a Magnetic minion IS a summon — fire summon-buffs on it BEFORE welding, so the absorbed
           // body carries any tribe summon-buff into the host (Chaos Attachment counts as a Beast → Mama
@@ -3140,8 +3142,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
               for (let k = 0; k < runeStacksOf(s, 'rune_replication'); k++) weldMagnetic(s, leftMech, { ...weldPayload, source: `${weldPayload.source} (Replication)` }, card.cardId === 'cling' ? 1 : 0);
             }
           }
-          // A golden Magnetic still "plays" the triple when welded in — grant its Discover.
-          if (card.golden) grantGildedPlayRewards(s, card);
           return s;
         }
       }
@@ -3158,6 +3158,10 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           ? s.board.length
           : Math.max(0, Math.min(s.board.length, action.toIndex));
       s.board.splice(to, 0, card);
+      // THE TRIPLE REWARD GOES IN FIRST (R-TRIPLE-REWARD-FIRST-01): ahead of everything the play itself gives, so a Shout
+      // that fills the hand never pushes it out. A play that only opens an aim drops this whole draft, reward included,
+      // and pays when the pick replays it.
+      if (card.golden) grantGildedPlayRewards(s, card);
       // Odelle (Exhibition): landing a minion BETWEEN two others, where the three can be read as three
       // different types, buffs all three. Checked on the PLAY only (owner ruling 2026-08-16) — repositioning
       // into the same sandwich later does nothing — and read from the drop index, so it needs a real neighbour
@@ -3282,7 +3286,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (s.runeRefrain && aimedDef && hasBattlecry(aimedDef)) rollRefrainReturn(s, card);
       }
       checkTriples(s);
-      if (card.golden) grantGildedPlayRewards(s, card);
       return s;
     }
 
@@ -3427,6 +3430,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // A deferred targeted Choose One (Runic Beetle) resolves the CHOSEN option's effects on the target; a
       // normal targeted Battlecry (Toxin Tender) re-fires the card's own onPlay effects.
       const opt = pt.optionIndex !== undefined ? CARD_INDEX[pt.cardId]?.chooseOne?.[pt.optionIndex] : undefined;
+      if (card.golden) grantGildedPlayRewards(s, card); // first into the hand (R-TRIPLE-REWARD-FIRST-01)
       if (opt) applyChooseOneTarget(s, card, opt.effects, target);
       else applyBattlecryTarget(s, card, target);
       s.pendingTarget = undefined;
@@ -3434,7 +3438,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // Same gate as the play-time roll (a real Shout minion — never a Mage-Pup's taught spell).
       if (!opt && s.runeRefrain && ptDef && hasBattlecry(ptDef)) rollRefrainReturn(s, card);
       checkTriples(s);
-      if (card.golden) grantGildedPlayRewards(s, card);
       openNextStartOfTurnModal(s); // this modal owned the screen — open whatever queued behind it
       return s;
     }

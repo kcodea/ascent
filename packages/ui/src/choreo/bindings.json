@@ -56,7 +56,7 @@
       "def": "spell-cast"
     },
     "shieldGain": {
-      "def": "ward-gain-blast"
+      "def": "ward-gain-snap"
     },
     "shopBuffAll": {
       "def": "shop-buff-purple"
@@ -270,14 +270,6 @@
       }
     },
     "karwind": {
-      "buffWave": {
-        "def": "flame-ring",
-        "fanOut": "buffed"
-      },
-      "minionBuffed": {
-        "def": "flame-ring",
-        "critDef": "flame-ring-crit"
-      },
       "minionPlayed": {
         "def": "sfx-vo-karwind",
         "gain": 0.3
@@ -1349,7 +1341,7 @@
         "gain": 0.3
       },
       "wardGiven": {
-        "def": "lastlight-beam"
+        "def": "ward-twin-shot"
       }
     },
     "k_pouchpincher": {
@@ -1718,9 +1710,6 @@
         "def": "sfx-vo-beetle-death",
         "gain": 0.3
       },
-      "riseGiven": {
-        "def": "rise-beam"
-      },
       "flurryGiven": {
         "def": "flurry-beam"
       }
@@ -1846,9 +1835,6 @@
       "death": {
         "def": "sfx-vo-b2-wolvie-death",
         "gain": 0.3
-      },
-      "riseGiven": {
-        "def": "rise-beam"
       }
     },
     "b2_armadiyo": {
@@ -1909,9 +1895,6 @@
       "death": {
         "def": "sfx-vo-b2-raven-death",
         "gain": 0.3
-      },
-      "executeGiven": {
-        "def": "execute-beam"
       }
     },
     "b2_tort": {
@@ -1922,9 +1905,6 @@
       "death": {
         "def": "sfx-vo-b2-tort-death",
         "gain": 0.3
-      },
-      "executeGiven": {
-        "def": "execute-beam"
       }
     },
     "b2_beev": {
@@ -2019,18 +1999,6 @@
         "scene": "gasket"
       }
     },
-    "b4_hawg": {
-      "damage": {
-        "def": "beast-self-damage"
-      }
-    },
-    "b4_eatah": {
-      "damage": {
-        "def": "beast-damage-dealt",
-        "fanOut": "struck",
-        "launchOnDeath": true
-      }
-    },
     "attachmentconductor": {
       "watcher": {
         "def": "drakko-effect"
@@ -2089,21 +2057,6 @@
     "quicksale": {
       "sell": {
         "def": "sell"
-      }
-    },
-    "mumi": {
-      "riseGiven": {
-        "def": "rise-beam"
-      }
-    },
-    "anubis": {
-      "riseGiven": {
-        "def": "rise-beam"
-      }
-    },
-    "gravewarden": {
-      "riseGiven": {
-        "def": "rise-beam"
       }
     },
     "rune_pitchforks": {

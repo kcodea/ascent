@@ -11,7 +11,7 @@ import type { Moment } from './compile';
  * WARD RE-FORM BEATS (R-DWARF-1021-03, owner 2026-10-21: "can you show the ward break and then get re-applied? i think
  * it'd be more satisfying"). Foamguard's "the first time this loses Ward each combat, gain +10/+10 and Ward" plays as
  * three beats: the Ward BREAKS on the impact, the +10/+10 lands on the next (buff) beat, then the Ward RE-FORMS on its
- * own `shieldGain` moment (`ward-gain-blast`), ~250-400 ms after the break. Same on either side and on a risen body.
+ * own `shieldGain` moment (`ward-gain-snap`), ~250-400 ms after the break. Same on either side and on a risen body.
  */
 const bm = (uid: string, cardId: string, attack: number, health: number, keywords: string[]): BoardMinion =>
   ({ uid, sourceUid: uid, cardId, attack, health, keywords, golden: false } as unknown as BoardMinion);
@@ -56,7 +56,7 @@ describe('Foamguard: Ward break, then +10/+10, then the Ward re-forms', () => {
       expect(f.buffAt).toBeLessThan(f.reformAt);
       // The break's own moment no longer carries the Ward coming back (the break used to be hidden by it).
       expect(ordered.slice(moments[f.breakAt]!.start, moments[f.breakAt]!.end).some((e) => e.type === 'shieldUp')).toBe(false);
-      // The re-form is its own Ward-gain moment, so the existing `ward-gain-blast` binding plays on it.
+      // The re-form is its own Ward-gain moment, so the existing `ward-gain-snap` binding plays on it.
       expect(moments[f.reformAt]!.kind).toBe('shieldGain');
       expect(isWardReformEvent(moments[f.reformAt]!.primary)).toBe(true);
       expect(holdMs(moments[f.reformAt]!, moments[f.reformAt - 1], 1)).toBe(WARD_REFORM_AFTER_BUFF_MS);

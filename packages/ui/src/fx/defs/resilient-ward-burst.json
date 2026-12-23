@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "resilient-ward-burst",
+  "duration": 565,
+  "layers": [
+    {
+      "primitive": "wardSnap",
+      "name": "orange layer bursting",
+      "anchor": "target",
+      "at": 0,
+      "params": {
+        "mode": "break",
+        "resilient": true
+      }
+    }
+  ]
+}

@@ -563,11 +563,8 @@ export function playEmerge(opts: { from: Box; target: HTMLElement; onLand?: () =
   const form = (): void => {
     if (formed) return;
     formed = true;
-    showCard(card); // the coalesce hides it again itself (with !important) and shows it as it resolves
-    if (card.isConnected) {
-      const r = plateBox(card);
-      if (r.width > 0) playPlateCoalesce(r, card);
-    }
+    showCard(card); // the coalesce hides it again itself and shows it as it resolves
+    if (card.isConnected) playPlateCoalesce(card);
     opts.onLand?.();
   };
   if (!canPlayDefs()) { sfx.duosPassReceive(0); form(); return; }

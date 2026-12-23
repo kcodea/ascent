@@ -23,8 +23,13 @@ import { warmWrap } from './dawnclawWrap/wrapFx';
 import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
+import { warmRiseReturn } from './riseReturn/riseFx';
+import { warmExecute } from './executeFx/executeFx';
+import { warmRiseGiven } from './riseReturn/riseGivenFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
+import { warmDeepBreaths } from './hydraBreath/breathFx';
+import { warmRedRake } from './redRake/rakeFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -77,9 +82,10 @@ import { TutorialController } from './tutorial/TutorialController';
 import { CourseOutroHost } from './tutorial/CourseOutro';
 import { CrashLogReadout } from './CrashLogReadout';
 import { PerfLogReadout } from './PerfLogReadout';
-import { PHONE_BENCH_ON } from './perfLogFlag';
+import { FIGHT_BENCH_ON, PHONE_BENCH_ON } from './perfLogFlag';
 // The on-device auto-bench (R-PHONE-BENCH-01): fetched only with ?phonebench=1.
 const PhoneBenchCard = lazy(() => import('./PhoneBenchCard'));
+const FightBenchCard = lazy(() => import('./FightBenchCard')); // the same, with ?fightbench=1 (R-PHONE-FIGHT-BENCH-01)
 import { installPerfLog } from './phonePerfLog';
 import { CRASH_REPORT_TABLE, scheduleCrashReportUpload } from './crashReport';
 import { setErrorReportTransport } from './errorReport';
@@ -177,6 +183,7 @@ import { PackShopIntro } from './progression/PackShopIntroPopup';
 import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
 import { whenEntered } from './entered';
+import { IntroFilm } from './IntroFilmPlayer';
 import { LiveGames } from './live/LiveGames';
 import { LiveJoining, LiveWatchBar } from './live/LiveWatchBar';
 import { LiveTheater } from './live/LiveTheater';
@@ -330,8 +337,13 @@ export function Game() {
     warmWraiths(); // Squatimus paying out an Overflow: the same
     warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
+    warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
+    warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one
+    warmExecute(); // …and Execute, given and spent
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same
+    warmRedRake(); // Red Rake (damage to your own minions): its surface built, its shaders linked and its three sounds decoded
+    warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),
@@ -869,6 +881,8 @@ export function Game() {
       {PhSteady && (shellMenus || inGamePage || (partyHomeOn && heroPicking)) && <PhSteady steady over={inGamePage} />}
       {PhSteadyNav && PhGuard && shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}
       <Title onSettings={openSettings} />
+      {/* THE INTRO FILM (R-INTRO-FILM-01): once, on a new player's way in, and from Settings. Self-gates; over everything. */}
+      <IntroFilm />
       {/* THE RANKED GATE (owner 2026-10-12): "Yes, let's go." slams two doors shut over the mode picker and opens
           them on hero select. Mounted here, after the Title and the picker, because it must outlive the Title:
           the swap happens behind the shut doors. Renders nothing between gates. */}
@@ -967,6 +981,7 @@ export function Game() {
       <CrashLogReadout />
       <PerfLogReadout />
       {PHONE_BENCH_ON && <Suspense fallback={null}><PhoneBenchCard /></Suspense>}
+      {FIGHT_BENCH_ON && <Suspense fallback={null}><FightBenchCard /></Suspense>}
       {/* First-launch welcome RETIRED as an auto-popup (owner 2026-08-17): the tutorial nudge now fires when a
           new player first hits Play (see Title's `onPlay` + tutorial prompt), not on load. */}
     </ErrorBoundary>

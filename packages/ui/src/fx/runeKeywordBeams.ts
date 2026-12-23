@@ -175,6 +175,6 @@ export function startRuneKeywordBeams(moment: Moment, events: CombatEvent[], spe
     let at: { x: number; y: number } | null = null;
     for (const id of badgeIdsForCombatFlag(g.flag)) { at = g.side === 'enemy' ? foeRuneSlotPoint(id) : runeSlotPoint(id); if (at) break; }
     if (!at) continue; // the flag belongs to something with no slot on screen (a quest): today's cue stands
-    if (launchKeywordBeam(g.kw, at, g.target, { launchAt: first + k * KEYWORD_BEAM_GAP_MS, speed, sound: k < KEYWORD_BEAM_SOUND_MAX, register })) k++;
+    if (launchKeywordBeam(g.kw, at, g.target, { launchAt: first + k * KEYWORD_BEAM_GAP_MS, index: k, speed, sound: k < KEYWORD_BEAM_SOUND_MAX, register })) k++;
   }
 }

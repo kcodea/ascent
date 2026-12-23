@@ -81,8 +81,8 @@ describe('a buffer with its own buff effect (R-FX-BUFF-WATCHER-01)', () => {
     expect(oneBitePerTarget([bA, { ...bA, sourceUid: 'bB' }]).map((m) => m.sourceUid)).toEqual(['bA']);
   });
 
-  it('combat plays one bite per minion too, but only for a buffer with a watcher (Karwind and King Oona still play per buffer)', async () => {
-    const k = { kind: 'minionBuffed' as const, sourceCardId: 'karwind', sourceUid: 'k1', recipients: [{ uid: 'd', count: 1 }] };
+  it('combat plays one bite per minion too, but only for a buffer with a watcher (King Oona still plays per buffer)', async () => {
+    const k = { kind: 'minionBuffed' as const, sourceCardId: 'b2_oona', sourceUid: 'k1', recipients: [{ uid: 'd', count: 1 }] };
     expect(oneBitePerTarget([k, { ...k, sourceUid: 'k2' }])).toHaveLength(2);
     const src = await import('node:fs').then((m) => m.readFileSync(new URL('../useCombatReplay.ts', import.meta.url), 'utf8'));
     expect(src).toContain("const oneBite = bindingFor(cardId, 'watcher') !== null;");

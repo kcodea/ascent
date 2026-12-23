@@ -126,6 +126,7 @@ async function measureScreen(name, clicks, profile) {
   const c = await launch(profile);
   try {
     await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('DOM.enable');
+    await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('ascent.introSeen.v1', '1'); } catch {}` }); // no intro film over the run (R-INTRO-FILM-01)
     await c.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
     c.on('Fetch.requestPaused', (p) => {
       const local = /^https?:\/\/127\.0\.0\.1[:/]/.test(p.request.url) || /^(data|blob):/.test(p.request.url);

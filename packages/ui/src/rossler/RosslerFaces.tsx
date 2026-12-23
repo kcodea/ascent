@@ -1,13 +1,10 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import './rossler.css';
 import { createPortal } from 'react-dom';
 import { ROSSLER_FACES, ROSSLER_FACE_NAME, rosslerFaceId, rosslerFaceText, type RosslerFace, type RosslerLive, type RunState } from '@game/sim';
 import { heroPowerArt } from '../art';
 import { mdBold } from '../Card';
 import { TipPanel } from '../TipPanel';
-import { PagedPreview, usePageCycler, type PreviewAnchor } from '../ancients/PagedPreview';
-import { prefersReducedMotion } from '../ancients/ancientsFx';
-import { getAncientsConfig } from '../ancients/ancientsConfig';
 import { rectToStage, stageHost, stageViewport } from '../stage';
 
 /**
@@ -17,30 +14,11 @@ import { rectToStage, stageHost, stageViewport } from '../stage';
  *
  *  · `RosslerRuleText`  renders power text with the three face words as underlined hover terms. Hovering (or focusing)
  *    one opens the shared tooltip skin (`TipPanel`, `.atip`) with that face's art, name and LIVE text. One rect read per
- *    open, never per frame. Every surface that prints his power text uses it (the panel's hover card, Hero Select, the
+ *    open, never per frame. The surfaces a pointer can reach use it (Hero Select, the
  *    Compendium, a foe's power tip, the scout card, a seat's power).
- *  · `RosslerPowerPreview`  the in-game hover on his power button: the Ancients preview's own paged card
- *    (`PagedPreview`), ONE face at a time with three dots and the wheel, before the pick; the picked face alone after.
+ *
+ * His power's own in-game hover is the standard hero tip, like every hero's (owner 2026-12-22, R-HERO-ROSSLER-TIP-01).
  */
-
-/** The faces' accent (his art's gold), the `--anc-c` the shared card frame reads. */
-const ROSSLER_GOLD = '#e8b23a';
-
-/** One face as a card, in the Ancients card frame: its art, its name, its live text. */
-export const RosslerFaceCard = memo(function RosslerFaceCard({ face, run, live }: { face: RosslerFace; run?: Pick<RunState, 'firstShopSpellThisTurnId'>; live?: RosslerLive }) {
-  const art = heroPowerArt(rosslerFaceId(face)) ?? heroPowerArt('rossler');
-  return (
-    <div className="anc-cardx rs-facecard" data-rs-face={face} style={{ '--anc-c': ROSSLER_GOLD } as CSSProperties}>
-      <div className="anc-art-frame">
-        {art && <img decoding="sync" className="anc-art" src={art} alt="" aria-hidden="true" draggable={false} />}
-        <span className="anc-glint" aria-hidden="true" />
-      </div>
-      <div className="anc-cardx-name">{ROSSLER_FACE_NAME[face]}</div>
-      <span className="anc-cardx-rulebar" aria-hidden="true" />
-      <div className="anc-cardx-rule"><span dangerouslySetInnerHTML={{ __html: mdBold(rosslerFaceText(face, run, live)) }} /></div>
-    </div>
-  );
-});
 
 const FACE_BY_NAME: Record<string, RosslerFace> = Object.fromEntries(ROSSLER_FACES.map((f) => [ROSSLER_FACE_NAME[f], f]));
 
@@ -113,75 +91,5 @@ export function RosslerRuleText({ text, className, run, live, as = 'span', terms
       <Tag className={className} dangerouslySetInnerHTML={{ __html: html }} {...(terms ? handlers : {})} />
       {pop && <FacePop pop={pop} run={run} live={live} />}
     </>
-  );
-}
-
-/**
- * THE IN-GAME HOVER on Rossler's power button BEFORE the pick (after it he has the standard hero tip, StatusBar): the Ancients preview's paged card with all three faces
- * (one at a time, three dots, the wheel), headed by the Choose One summary (its face words are hover terms too). Spectators see the same (it reads the run on screen). It listens on
- * `targetRef` (the power button): open on pointer enter / focus, one rect read per open, a short grace to cross to the
- * card, and the wheel pages while the card is open.
- */
-export function RosslerPowerPreview({ run, summary, live, targetRef }: { run: RunState; summary: string; live?: RosslerLive; targetRef: React.RefObject<HTMLElement | null> }): JSX.Element | null {
-  const cycler = usePageCycler(ROSSLER_FACES.length, 0);
-  const pages = useMemo(() => ROSSLER_FACES.map((f) => ({
-    key: f, label: ROSSLER_FACE_NAME[f], color: ROSSLER_GOLD,
-    node: <RosslerFaceCard face={f} run={run} live={live} />,
-  })), [run, live]);
-  const [anchor, setAnchor] = useState<PreviewAnchor | null>(null);
-  const [leaving, setLeaving] = useState(false);
-  const closeTimer = useRef(0);
-  const goneTimer = useRef(0);
-  const cancelLeave = useCallback(() => { window.clearTimeout(closeTimer.current); window.clearTimeout(goneTimer.current); setLeaving(false); }, []);
-  const open = useCallback(() => {
-    cancelLeave();
-    const sr = targetRef.current?.getBoundingClientRect(); // ONE read per open
-    const r = sr && rectToStage(sr);
-    if (r) setAnchor((a) => a ?? { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-  }, [cancelLeave, targetRef]);
-  const leave = useCallback(() => {
-    window.clearTimeout(closeTimer.current);
-    window.clearTimeout(goneTimer.current);
-    const c = getAncientsConfig();
-    closeTimer.current = window.setTimeout(() => {
-      setLeaving(true);
-      goneTimer.current = window.setTimeout(() => { setAnchor(null); setLeaving(false); }, prefersReducedMotion() ? 80 : c.pvOutMs);
-    }, c.pvGraceMs);
-  }, []);
-  const stepRef = useRef(cycler.step);
-  stepRef.current = cycler.step;
-  useEffect(() => {
-    const el = targetRef.current;
-    if (!el) return undefined;
-    let last = 0;
-    const onWheel = (e: WheelEvent): void => {
-      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      const now = performance.now();
-      if (Math.abs(d) < 1 || now - last < 140) return;
-      last = now;
-      stepRef.current(d > 0 ? 1 : -1);
-    };
-    el.addEventListener('pointerenter', open);
-    el.addEventListener('pointerleave', leave);
-    el.addEventListener('focus', open);
-    el.addEventListener('blur', leave);
-    el.addEventListener('wheel', onWheel, { passive: true });
-    return () => {
-      el.removeEventListener('pointerenter', open);
-      el.removeEventListener('pointerleave', leave);
-      el.removeEventListener('focus', open);
-      el.removeEventListener('blur', leave);
-      el.removeEventListener('wheel', onWheel);
-    };
-  }, [targetRef, open, leave]);
-  useEffect(() => () => { window.clearTimeout(closeTimer.current); window.clearTimeout(goneTimer.current); }, []);
-  if (!anchor) return null;
-  const cfg = getAncientsConfig();
-  return (
-    <PagedPreview pages={pages} kicker="Choose One on turn 4" hint="scroll to browse"
-      header={<div className="rs-pv-summary"><RosslerRuleText text={summary} run={run} live={live} /></div>}
-      ariaLabel="The Light" dotsLabel="Browse the three choices" prevLabel="Previous choice" nextLabel="Next choice"
-      anchor={anchor} leaving={leaving} inMs={cfg.pvInMs} outMs={cfg.pvOutMs} index={cycler.index} dir={cycler.dir} step={cycler.step} go={cycler.go}
-      onWheel={cycler.onWheel} onPointerEnter={cancelLeave} onPointerLeave={leave} measureKey="all" className="rs-pv" />
   );
 }

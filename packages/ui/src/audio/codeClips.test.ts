@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CARD_INDEX } from '@game/content';
 import { HERO_ATTACK_STYLES } from '../heroBlast/heroAttackStyle';
 import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 
@@ -16,10 +17,12 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   dawnclawWrap: ['b2_dawnclaw'],
   grimSkull: ['grim'],
   jensenGift: ['jenkins'],
+  executeFx: ['venom', 'labexperiment', 'b2_raven', 'b2_tort'], // every minion that has Execute or gives it (R-FX-EXECUTE-THROUGH-01)
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],
   overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk'],
   rachelHorns: ['dm_radrachel'],
   spinWhip: ['s6_b_spinetail'],
+  redRake: ['b4_hawg', 'b4_eatah'], // the cards that play Red Rake (RED_RAKE_CARDS); a rune or pointer source would make these shared
   shopStirFight: ['ce3_accretionwarden', 'ce3_orbitkeeper', 'ce3_shootingstar', 'dm_butcher', 'dm_curator', 'dm_hank', 'dm_hungerling', 'dm_malphas', 'dm_tormentor', 'dw_aleus', 's6_dm_stanley'], // the minions that buff the Shop in a fight (R-SHOP-STIR-02)
 };
 function scan(): { shared: string[]; byStyle: Record<string, string[]>; byCard: Record<string, string[]> } {
@@ -54,6 +57,11 @@ describe('CODE_FX_CLIPS / ATTACK_FX_CLIPS (R-TOUCH-AUDIO-QUALITY-01, R-AUDIO-PRE
     expect([...CODE_FX_CLIPS].sort()).toEqual(s.shared);
     expect(Object.fromEntries(Object.entries(ATTACK_FX_CLIPS).map(([k, v]) => [k, [...v].sort()]))).toEqual(s.byStyle);
     expect(CARD_FX_CLIPS).toEqual(s.byCard);
+  });
+
+  it('every minion that has Execute or gives it brings the Execute sounds (R-FX-EXECUTE-THROUGH-01)', () => {
+    const ids = Object.values(CARD_INDEX).filter((c) => c.keywords?.includes('V') || /Execute/.test(c.text ?? '')).map((c) => c.id).sort();
+    expect(ids).toEqual([...CARD_DIRS.executeFx!].sort());
   });
 
   it('every attack folder with clips is a real hero-attack style (so the prewarm can find it by style)', () => {

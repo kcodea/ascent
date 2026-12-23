@@ -1,7 +1,7 @@
 /**
  * THE TRIBE BUFF EFFECTS, who plays which and when each ally is reached (R-TRIBE-BUFF-01, owner 2026-12-20: "I want to build all of
  * those into the game now"). These took over from the shared recoloured ribbon for Dwarf, Demon, Spirit, Mech and Neutral minions and
- * the all-types ones ("Paragon"), then (2026-12-21) for Dragons and Beasts. Undead, Kobold and Celestial keep the ribbon.
+ * the all-types ones ("Paragon"), then (2026-12-21) for Dragons and Beasts, and (2026-12-22) for Undead. Kobold and Celestial keep the ribbon.
  *
  * Pure and picture-free: the beat clocks, the numbers and the tests read it with nothing drawn behind it.
  */
@@ -9,13 +9,13 @@ import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
 import { isWhipGiver } from '../spinWhip/whipTiming';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge';
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge' | 'soulDive';
 
 // ── WHO PLAYS WHAT: the one place that decides it ──
 /** What every minion of a tribe plays. A tribe that is not here keeps the ribbon.
  *  To switch all Dragons to the spare: `dragon: 'softBreath'`. All Beasts: `beast: 'greenLights'`. */
 export const TRIBE_LOOK: Readonly<Partial<Record<Tribe, TribeLook>>> = {
-  dwarf: 'dwarf', demon: 'demon', spirit: 'spirit', mech: 'mech', neutral: 'neutral', dragon: 'uncoil', beast: 'packRun',
+  dwarf: 'dwarf', demon: 'demon', spirit: 'spirit', mech: 'mech', neutral: 'neutral', dragon: 'uncoil', beast: 'packRun', undead: 'soulDive',
 };
 /** A card that plays another look than its tribe's. To give one Dragon the spare: `d2_someone: 'softBreath'`. Any look fits any card. */
 export const CARD_LOOK: Readonly<Record<string, TribeLook>> = {
@@ -49,6 +49,7 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   packRun: [290, 0.17],
   greenLights: [230, 0],
   emerge: [130, 0.12], // no minion's: a helpful Refresh (`refreshWarble.ts`)
+  soulDive: [390, 0.13],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -66,11 +67,13 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   packRun: 660,
   greenLights: 620,
   emerge: 560,
+  soulDive: 700,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 
-/** The colours an ally is lit in by an all-types giver: its own tribe's. */
-export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial'] as const;
+/** The colours an ally is lit in by an all-types giver: its own tribe's. `blood` is no tribe's: damage to your own minions (`redRake/`). */
+export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial', 'blood'] as const;
+export const BLOOD_SET = TRIBE_SETS.indexOf('blood');
 export const setOf = (tribe: Tribe): number => Math.max(0, tribe === 'dwarf' ? 0 : TRIBE_SETS.indexOf(tribe));
 
 /** Gains that belong to one buff arrive within this long of each other (ms) and share one play. Later ones are a new play over it. */

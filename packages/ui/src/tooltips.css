@@ -166,7 +166,9 @@
   letter-spacing: normal; text-transform: none; font-variant-numeric: tabular-nums;
 }
 /* A live value line (rune reward naming the spell you get): highlighted body, not a pill. */
-.questbadge-tip .questbadge-tip-live { color: var(--atip-title); font-size: var(--atip-z-body); font-weight: 700; }
+.nextspell { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.nextspell-art { flex: none; width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ui-chip-edge); }
+.herotip .questbadge-tip-live, .questbadge-tip .questbadge-tip-live { color: var(--atip-title); font-size: var(--atip-z-body); font-weight: 700; }
 /* Small uppercase kind labels that sit beside a title. */
 .herotip-tag, .cv2-rune-tip-kind { color: var(--atip-muted); font-family: var(--font-ui); font-size: var(--atip-z-pill); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 
@@ -226,6 +228,29 @@
 .hptip-anc-sec + .hptip-foot { margin-top: 0; }
 /* A footer with no kind on its left (the kind sits in the head): the live readouts spread across the strip. */
 .hptip-foot > .hptip-right:first-child { margin-left: 0; flex: 1; justify-content: space-between; }
+
+/* THE ANCIENT BAR (AncientTipBar.tsx, owner 2026-12-22, R-ANCIENT-PLATE-02): the tip's last strip until an Ancient is
+   picked. It takes over the panel's bottom edge from the footer above it. Static paint. */
+.hptip-meter {
+  display: flex; align-items: center; gap: 0.9em;
+  margin: -6px calc(var(--atip-z-pad) * -1.35) calc(var(--atip-z-pad) * -1.1);
+  padding: 0.5em calc(var(--atip-z-pad) * 1.35) 0.6em;
+  background: color-mix(in srgb, var(--ui-chip-bg) 80%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ui-edge-main, #c9a45a) 35%, transparent);
+  border-radius: 0 0 calc(var(--atip-radius) - 1px) calc(var(--atip-radius) - 1px);
+}
+.hptip-foot:has(+ .hptip-meter) { margin-bottom: 0; border-radius: 0; }
+.hptip-bar {
+  position: relative; flex: 1; min-width: 7em; height: 1.35em; overflow: hidden; border-radius: 999px;
+  background: var(--ui-chip-bg); box-shadow: 0 0 0 1px var(--ui-edge-main, #c9a45a);
+}
+/* `liquidX` slides a strip 170.5 / 156.5 as wide as its window. */
+.hptip-bar > img { position: absolute; left: 0; top: 0; width: 108.95%; max-width: none; height: 100%; }
+.hptip-bar-n {
+  position: absolute; inset: 0; display: grid; place-items: center; line-height: 1;
+  font-family: var(--font-ui); font-size: calc(var(--atip-z-pill) * 0.9); font-weight: 800; color: var(--atip-title); font-variant-numeric: tabular-nums;
+  --ol-r: 0.11em; --ol-c: rgba(0, 0, 0, 0.82); --ol-ring: var(--ol-r) 0 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), 0 var(--ol-r) 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * -1) 0 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), 0 calc(var(--ol-r) * -1) 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c); text-shadow: var(--ol-ring);
+}
 
 /* ── 3. SIMPLE TIPS: one line, the same panel ── */
 .atip-simple, .sbtip, .tvb-tip, .etb-tip, .rfb-tip,

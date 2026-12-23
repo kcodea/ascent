@@ -23000,4 +23000,49 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann reaches round 12 on her phone. Hundreds of card sounds are ready, but they take half the memory they used to, and only the ones she has just heard are held at full size.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/packedClips.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
+  {
+    id: 'R-PERF-FX-READS-FIRST-01',
+    title: 'A frame measures its cards before any effect moves something',
+    statement:
+      'The cards and card parts that effects are riding are all measured together at the start of a frame, before any effect of that frame writes to the page. Measuring a card never falls between two effects\x27 movements, and a card no effect rides any more is not measured.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need it to be 60 though.' },
+      { kind: 'code', ref: 'packages/ui/src/fx/unitFrameReads.ts (startFrame); packages/ui/src/fx/playDef.ts (withCamera); packages/ui/src/useCombatReplay.ts (layoutRectsOf)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 for authored effects (playDef), which measure the cards the last frame\x27s effects asked for. A card an effect asks for the first time is measured on the spot. In the heavy test fight the time spent measuring cards fell by about 30%; the frame rate on the test PC did not change.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/unitFrameReads.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PERF-COIN-BATCH-01',
+    title: 'Stat coins launched together are all measured, then all built',
+    statement:
+      'When several stats cross a milestone on one step, every card is measured before the first coin is added to the page, and the coins still appear in that same frame.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need it to be 60 though.' },
+      { kind: 'code', ref: 'packages/ui/src/fx/milestoneCoin.ts (launchMedallion, launchAll)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before, each launch measured its card and then built its coin, so every coin laid the page out again.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/lockIn.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-FIGHT-BENCH-01',
+    title: 'One link plays the same heavy fight several ways on a phone and shows the frame rates side by side',
+    statement:
+      'Opening the game with ?fightbench=1 plays one fixed heavy fight once per setup, each in a fresh page load, with nothing touched: as it is, then with one thing switched off at a time, then as it is again. It ends on one screen with every setup\x27s frame rate, its worst two seconds and its longest freeze. It uses a Practice game that is never saved and puts back every setting it changed. A normal load never fetches it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need it to be 60 though.' },
+      { kind: 'code', ref: 'packages/ui/src/fightBench.ts; packages/ui/src/FightBenchCard.tsx; packages/ui/src/perfLogFlag.ts (FIGHT_BENCH_ON)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. The owner\x27s iPhone, first run: 57 to 59 fps in every setup, about 4.5 ms of work a frame. The first visit to a link downloads art while the first fights play, so its longest freezes are not the fight\x27s own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fightBench.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

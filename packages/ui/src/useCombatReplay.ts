@@ -1611,8 +1611,7 @@ const DR_BUFF_LEAD = { defender: 500, attacker: 500 };    // Deathrattle death â
  * correcting here too would double it), and not for the buff tendril's endpoints (a *travelling* FX drawn
  * between two cards, where anchoring to the visible card is defensible â€” left as its own call).
  */
-export function layoutRectOf(el: Element): { cx: number; cy: number; w: number; h: number } {
-  const r = el.getBoundingClientRect();
+export function layoutRectOf(el: Element, r: DOMRect = el.getBoundingClientRect()): { cx: number; cy: number; w: number; h: number } {
   const sx = Number(gsap.getProperty(el, 'scaleX')) || 1;
   const sy = Number(gsap.getProperty(el, 'scaleY')) || 1;
   return { // screen px (feeds FX): the GSAP offset is layout px -> toScreen (stage.ts)
@@ -1621,6 +1620,11 @@ export function layoutRectOf(el: Element): { cx: number; cy: number; w: number; 
     w: r.width / sx,
     h: r.height / sy,
   };
+}
+
+/** `layoutRectOf` for many units: every box is measured before any GSAP value is looked up (R-PERF-FX-READS-FIRST-01). */
+function layoutRectsOf(els: ReadonlyMap<string, Element>): [string, ReturnType<typeof layoutRectOf>][] {
+  return [...els].map(([uid, el]) => ({ uid, el, box: el.getBoundingClientRect() })).map(({ uid, el, box }) => [uid, layoutRectOf(el, box)]);
 }
 
 export function deathConsequenceLead(
@@ -3877,13 +3881,13 @@ export function useCombatReplay(
     // body's selector misses, so each miss walked the whole document. The first element per uid in document order is
     // the one `findEl` would have returned (a unit's wrapper comes before the card inside it).
     const rects = lastRectRef.current;
-    const swept = new Set<string>();
+    const swept = new Map<string, Element>();
     for (const el of document.querySelectorAll('[data-zone="warband"] [data-uid], [data-zone="tavern"] [data-uid]')) {
       const uid = el.getAttribute('data-uid');
       if (!uid || swept.has(uid) || !cardIds.has(uid)) continue;
-      swept.add(uid);
-      rects.set(uid, layoutRectOf(el));
+      swept.set(uid, el);
     }
+    for (const [uid, r] of layoutRectsOf(swept)) rects.set(uid, r);
     /** The slot to hang a source-anchored effect on: live if the unit is still up, else where it last was. */
     const anchorOf = (uid: string): { cx: number; cy: number; w: number; h: number } | null => {
       const el = findEl(uid);
@@ -4053,9 +4057,9 @@ export function useCombatReplay(
     // an Echo's as its minion falls.
     const pops = popsIn(events, beat.start, beat.end, (uid) => playerUids.has(uid));
     if (pops.length > 0) {
-      const foes = [...swept].filter((uid) => unitSides.get(uid) === 'enemy').map((uid) => rects.get(uid)!.cy).sort((x, y) => x - y);
+      const foes = [...swept.keys()].filter((uid) => unitSides.get(uid) === 'enemy').map((uid) => rects.get(uid)!.cy).sort((x, y) => x - y);
       // A card's size off the whole board, so a giver caught mid-swing does not size its own pop-up.
-      const widths = [...swept].map((uid) => rects.get(uid)!.w).sort((x, y) => x - y);
+      const widths = [...swept.keys()].map((uid) => rects.get(uid)!.w).sort((x, y) => x - y);
       for (const p of pops) {
         const at = anchorOf(p.uid);
         if (!at) continue;

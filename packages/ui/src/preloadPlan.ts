@@ -119,6 +119,7 @@ const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob(['./skinFinish/maps/glitter.webp', './skinFinish/maps/aurora.webp'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   ...(import.meta.glob('./thaneClang/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Lieutenant Thane's sword (thaneClang/swordMesh.ts)
   ...(import.meta.glob('./grimSkull/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Grim's bone mask (grimSkull/maskMesh.ts)
+  ...(import.meta.glob('./gallowsAxe/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Gallows' thrown axe (gallowsAxe/axeMesh.ts)
   ...(import.meta.glob('./jensenGift/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Jensen & Fi's dynamite (jensenGift/dynamiteArt.ts)
 }).map(([key, url]) => phoneAssetUrl(key, url)); // the phone copy where there is one: the app ships no original of those
 

@@ -56,6 +56,7 @@ import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } fro
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
+import { AXE_THROW } from './gallowsAxe/axeMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
 import { fightStirMix } from './shopStirFight/fightMix';
@@ -2316,6 +2317,10 @@ export const sfx = {
     const voices = cues.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
+  /** Boot: Gallows' axe, decoded before the first throw. A phone does it when he is in play. */
+  warmGallowsAxe: (): void => { if (!LITE_ART) for (const c of AXE_THROW) loadSample(c[1]); },
+  /** Gallows throws his axe. `lead` (0 or less): how late it is called, so its thud still lands on the hit. */
+  gallowsAxe: (lead: number, speed = 1): SfxHandle | null => playCut(AXE_THROW, Math.min(0, lead), speed),
   /** Boot: Jensen & Fi's dynamite, decoded before the first one is thrown. A phone does it when they are in play. */
   warmGift: (): void => { if (!LITE_ART) for (const c of [...GIFT_FUSE, ...GIFT_BOOM]) loadSample(c[1]); },
   /** Jensen & Fi's dynamite, from the moment the purple skull bursts: thrown, lit, dropped on the killer. */

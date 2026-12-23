@@ -5,6 +5,7 @@ import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart, wardGainSplitEnd } from './hitReactions';
 import { isJoinedShout } from './dawnclawCalls';
 import { giftEnd } from './partingGift';
+import { strikeJoinsAxe } from '../gallowsAxe/axePlan';
 import { isGiftHit } from '../jensenGift/giftTiming';
 import { isQuestBeat } from './questBeats';
 
@@ -158,14 +159,14 @@ function groupBySteps(events: CombatEvent[], start: number, end: number): number
  */
 function swingOpeners(events: CombatEvent[]): boolean[] {
   const flags = new Array<boolean>(events.length).fill(false);
-  const pending = new Set<string>();
+  const pending = new Map<string, number>();
   for (let i = 0; i < events.length; i++) {
     const e = events[i]!;
-    if (e.type === 'attack') pending.add(e.attacker);
+    if (e.type === 'attack') pending.set(e.attacker, i);
     // A WAVE hit is never the swing's own strike (`ownStrikeAt` reads it the same way): a volley the attacker deals as it
     // winds up (Hellfire, Gasket's Rally pass) must not spend the opener, or the strike merges into the volley's deaths.
     else if (e.type === 'dmg' && e.wave === undefined && typeof e.source === 'string' && pending.has(e.source)) {
-      flags[i] = true;
+      flags[i] = !strikeJoinsAxe(events, pending.get(e.source)!, i); // Gallows' axe and his swing are one blow (R-GALLOWS-AXE-01)
       pending.delete(e.source); // its swing has landed; later damage from it belongs to whatever caused that
     }
   }

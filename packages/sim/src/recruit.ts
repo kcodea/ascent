@@ -17662,17 +17662,14 @@ export function fireStatGainReactors(state: RunState, before: Map<string, { atta
 
 /** SUMMON A TOKEN IN THE SHOP from outside an effect body (a minion Quest's `summon` reward, Season 1 Chelsea Grin): the
  *  shop's one summon path (`makeContext(state).summon`: the creation auras, the rune grafts, `onSummon`, and a full board
- *  Overflows), beside `nearUid`. `golden`: a Gilded token (the doubled base + the flag, the arena's `summonToken` rule).
- *  Returns the body, or undefined when it did not fit. */
-export function summonTokenShop(state: RunState, cardId: string, nearUid: string | undefined, golden = false): BoardCard | undefined {
+ *  Overflows), beside `nearUid`. Returns the body, or undefined when it did not fit. */
+export function summonTokenShop(state: RunState, cardId: string, nearUid: string | undefined): BoardCard | undefined {
   const def = CARD_INDEX[cardId];
   if (!def) return undefined;
   const before = state.board.length;
-  const made0 = makeContext(state).summon(def, nearUid ?? '');
+  const made = makeContext(state).summon(def, nearUid ?? '');
   if (state.board.length === before) return undefined; // board full: it Overflowed
-  const made = made0 ?? state.board[state.board.length - 1];
-  if (made && golden && markGilded(made)) { made.attack *= 2; made.health *= 2; }
-  return made;
+  return made ?? state.board[state.board.length - 1];
 }
 
 export function summonCopyFromHandShop(state: RunState, uid: string, near: BoardCard | undefined, ward: boolean): BoardCard | undefined {

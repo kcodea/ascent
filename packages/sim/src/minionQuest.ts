@@ -260,10 +260,10 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
     conjureToHand(state, pool, (reward.count ?? 1) * g, true);
   },
   /** "Summon 3 Skeletons" (Chelsea Grin, Season 1): `count` copies of the token beside the Quest minion, through the shop's
-   *  one summon path (a full board Overflows each one that has no room). A Gilded Quest minion summons Gilded copies, one
-   *  per plain copy (the `card` reward's rule). */
+   *  one summon path (a full board Overflows each one that has no room). A Gilded Quest minion summons twice as many
+   *  plain copies, never Gilded ones (owner 2026-12-23, R-MINIONQUEST-SUMMON-01). */
   summon: (state, card, reward, g) => {
-    for (let i = 0; i < (reward.count ?? 1); i++) summonTokenShop(state, reward.cardId, card.uid, g > 1);
+    for (let i = 0; i < (reward.count ?? 1) * g; i++) summonTokenShop(state, reward.cardId, card.uid);
   },
   /** What the game gives for a triple: the reducer's one Triple Reward grant. Gilded doubles. */
   tripleReward: (state, _card, reward, g, opts) => { for (let i = 0; i < (reward.count ?? 1) * g; i++) opts.tripleReward(state); },

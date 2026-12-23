@@ -38,3 +38,41 @@ describe('R-PERF-FX-SHARED-READS-01: one reading of a card per frame', () => {
     expect(c.box).toHaveBeenCalledTimes(2);
   });
 });
+
+// R-PERF-FX-READS-FIRST-01: a frame's cards are all measured before any of its effects moves something.
+describe('R-PERF-FX-READS-FIRST-01: a frame measures its cards first', () => {
+  const board = () => {
+    const log: string[] = [];
+    const make = (id: string) => ({
+      getBoundingClientRect: () => { log.push(id); return { left: 0, top: 0, width: 10, height: 20 }; },
+      querySelector: (s: string) => ({ getBoundingClientRect: () => { log.push(`${id}${s}`); return { left: 1, top: 1, width: 2, height: 2 }; } }),
+    });
+    const cards: Record<string, ReturnType<typeof make>> = { '#a': make('#a'), '#b': make('#b') };
+    vi.stubGlobal('document', { querySelector: (s: string) => cards[s] ?? null });
+    return { log, cards };
+  };
+  const effect = (sel: string, frame: number, log: string[]): void => { unitFrameRead(sel, frame)?.parts.querySelector('.gem'); log.push('move'); };
+
+  it('from the second frame on, every read comes before the first move', () => {
+    const { log } = board();
+    effect('#a', 1, log); effect('#b', 1, log);
+    log.length = 0;
+    effect('#a', 2, log); effect('#b', 2, log);
+    expect(log).toEqual(['#a', '#a.gem', '#b', '#b.gem', 'move', 'move']);
+  });
+  it('a card or part no effect asks for any more is let go', () => {
+    const { log } = board();
+    effect('#a', 1, log); effect('#b', 1, log);
+    effect('#a', 2, log);
+    unitFrameRead('#a', 3);
+    log.length = 0;
+    unitFrameRead('#a', 4);
+    expect(log).toEqual(['#a']);
+  });
+  it('a card that left the board reads as gone', () => {
+    const { log, cards } = board();
+    effect('#a', 1, log);
+    delete cards['#a'];
+    expect(unitFrameRead('#a', 2)).toBeNull();
+  });
+});

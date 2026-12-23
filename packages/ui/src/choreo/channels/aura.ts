@@ -2,6 +2,7 @@ import type { RiseTint } from '@game/core';
 import { playDef } from '../../fx/playDef';
 import type { RiseAhead } from '../../riseReturn/riseAhead';
 import { breakRise, landRise } from '../../riseReturn/riseFx';
+import { wardLost } from '../../fx/wardSnapLive';
 import { sfx } from '../../sfx';
 import { getRebirthConfig, rebirthPalette } from '../../rebirthConfig';
 import { pillarHostFor, spawnRebirthBurn, spawnRebirthPillar } from '../../fx/rebirthPillar';
@@ -15,14 +16,14 @@ import { pillarHostFor, spawnRebirthBurn, spawnRebirthPillar } from '../../fx/re
  */
 
 /** A unit DIES while still carrying auras → each explodes in place at the passed `rect`: the Ward bursts
- *  (owner-authored `ward-lost-blast`) and a Rise body comes apart in mist (`riseReturn/`, R-FX-RISE-RETURN-01). Both are read off the
- *  dying unit's card markers (`.dscard` / `.reborncard`); a unit can carry both. `ahead`: what the log says comes next (`riseAhead.ts`). The Ward SOUND
- *  (`sfx.shieldBreak`) is unchanged — only its visual moved from the `shatterAt` shard-burst to the def. */
+ *  (owner-authored `ward-break-burst`) and a Rise body comes apart in mist (`riseReturn/`, R-FX-RISE-RETURN-01). Both are read off the
+ *  dying unit's card markers (`.dscard` / `.reborncard`); a unit can carry both. `ahead`: what the log says comes next (`riseAhead.ts`). */
 export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: number; h: number } | null = null, speed = 1, ahead?: RiseAhead): void {
   if (!rect || typeof document === 'undefined') return;
   const card = document.querySelector<HTMLElement>(`.unit[data-uid="${uid}"] .card`);
   if (!card) return;
-  if (card.classList.contains('dscard')) { playDef('ward-lost-blast', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } }); sfx.shieldBreak(); }
+  wardLost(uid); // a Ward still on its way here never lands
+  if (card.classList.contains('dscard')) { playDef('ward-break-burst', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } }); sfx.wardBreak(); }
   if (card.classList.contains('reborncard')) {
     // Ancients × Lord of the Risen: a tinted Rise (War red, Death's regained blue) releases its spirit in its own colour.
     const tint: RiseTint | undefined = card.classList.contains('risetint-red') ? 'red' : card.classList.contains('risetint-blue') ? 'blue' : undefined;
@@ -33,24 +34,24 @@ export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: 
   if (card.classList.contains('rebirthcard')) spawnRebirthBurn(rect);
 }
 
-/** A Ward was consumed → play `ward-lost-blast` now + the unchanged `sfx.shieldBreak` sound, at the unit's
+/** A Ward was consumed → play `ward-break-burst` now + its sound (R-FX-WARD-SNAP-01), at the unit's
  *  `rect` — the persistent bubble is CSS now, so there's no Pixi bubble to read coords from. The anchor is the
  *  caller's (the lunge's `contact` for an attack; the auraBreak cue offset for a non-attack break). `uid` is
  *  the unit that lost the Ward — handed to `playDef` so a `react` layer (if the def ever grows one) knows which
- *  card this is about (see `playDefUids.test.ts`). Owner ask 2026-09-09: the def replaced the old `shatterAt`
- *  gold-shard burst; the sound stays. */
-export function breakShieldAura(rect: { cx: number; cy: number; w: number; h: number } | null, uid: string | null = null): void {
-  if (rect) playDef('ward-lost-blast', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } });
-  sfx.shieldBreak();
+ *  card this is about (see `playDefUids.test.ts`). `from`: where the blow came from, so the shell bursts away from it; with
+ *  none it bursts away from the other side of the table. */
+export function breakShieldAura(rect: { cx: number; cy: number; w: number; h: number } | null, uid: string | null = null, from: { cx: number; cy: number } | null = null): void {
+  if (uid) wardLost(uid);
+  if (rect) playDef('ward-break-burst', { ...(from ? { source: { x: from.cx, y: from.cy } } : {}), target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } });
+  sfx.wardBreak();
 }
 
-/** A RESILIENT Ward took its first hit and dropped to a plain Ward (`wardDowngrade`). The shell shatter itself is the
- *  card's own one-shot (`WardGlass` in Card.tsx: flash, outline kick, six angular shards, as the frame drops `RW`);
- *  this adds the `resilient-ward-shatter` spark burst off the shell's edge at the unit's `rect` (owner 2026-09-26,
- *  "a burst/shatter effect ... really clean") and the Ward-break sound (unless `quiet`), on the same beat the Ward break uses. */
-export function crackResilientWard(rect: { cx: number; cy: number; w: number; h: number } | null = null, uid: string | null = null, quiet = false): void {
-  if (rect) playDef('resilient-ward-shatter', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid }, scale: rect.w / 120 });
-  if (!quiet) sfx.shieldBreak(); // `quiet`: a real Ward break in the same exchange already plays the sound
+/** A RESILIENT Ward took its first hit and dropped to a plain Ward (`wardDowngrade`): the orange layer bursts away from the
+ *  blow exactly as a Ward does, over the plain Ward the card now wears (R-FX-WARD-SNAP-01), on the same beat a break uses.
+ *  `quiet`: a real Ward break in the same exchange already plays the sound. */
+export function crackResilientWard(rect: { cx: number; cy: number; w: number; h: number } | null = null, uid: string | null = null, quiet = false, from: { cx: number; cy: number } | null = null): void {
+  if (rect) playDef('resilient-ward-burst', { ...(from ? { source: { x: from.cx, y: from.cy } } : {}), target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } });
+  if (!quiet) sfx.wardCrack();
 }
 
 /** A unit is back from its Rise: the landing + its sound, on the frame the body appears whole (R-FX-RISE-RETURN-01). `unit`: the

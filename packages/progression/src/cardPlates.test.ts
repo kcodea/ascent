@@ -130,6 +130,9 @@ describe('the card plate catalog', () => {
       ['plate_stained_glass', 'Stained Glass', 'epic', 'crate', 'plate_stained_glass', 'Stained Glass Plate.png', undefined],
       ['plate_clockwork', 'Clockwork', 'epic', 'crate', 'plate_clockwork', 'Clockwork Plate.png', undefined],
       ['plate_starfall', 'Starfall', 'ancient', 'crate', 'plate_starfall', 'Starfall Plate.png', undefined],
+      // batch 10 (2026-12-22), the Holiday Pack's plates
+      ['plate_gingerbread', 'Gingerbread', 'rare', 'crate', 'plate_gingerbread', 'Gingerbread Plate.png', undefined],
+      ['plate_yule_garland', 'Yule Garland', 'legendary', 'crate', 'plate_yule_garland', 'Yule Garland Plate.png', undefined],
       // The Secret Plushie Plate (owner 2026-10-27): the Plushie Collector's reward, never in a crate.
       ['plate_plushie', 'Plushie', 'secret', 'achievement', 'plate_plushie', 'Plushie Plate.png', undefined],
     ]);

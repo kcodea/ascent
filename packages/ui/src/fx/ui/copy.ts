@@ -46,6 +46,10 @@ export const PRIMITIVE_COPY: Record<string, FxCopy> = {
     label: 'Ward glass',
     blurb: 'A Ward breaks at the source and charges a rune, whose tendril carries the glass into the target.',
   },
+  wardSnap: {
+    label: 'Ward snap',
+    blurb: 'A Ward arriving, the two shots that carry one from its giver, or a Ward bursting. Its timing is shared with the sounds and the beats.',
+  },
   skewer: {
     label: 'Skewer',
     blurb: 'A fel crystal that forms at the source, flies clean through the target card and shatters. The tip shows behind the card.',

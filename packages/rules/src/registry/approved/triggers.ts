@@ -1516,7 +1516,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     statement:
       'When Foamguard loses Ward and its trigger fires, the replay shows three beats in order: the normal Ward break on '
       + 'the hit, then the +10/+10 buff beat, then the Ward re-forming on its own Ward-gain moment (the existing '
-      + 'ward-gain-blast FX and Ward-gain sound), about 250 to 400 ms after the break at 1x speed. The break moment never '
+      + 'Ward-gained effect and its sound), about 250 to 400 ms after the break at 1x speed. The break moment never '
       + 'carries the Ward coming back. Same on both sides, in replays and spectating (one replay path), and on a risen '
       + 'or reborn body. Presentation only: a triggered Ward gain is moved to the end of the slice that broke that Ward, '
       + 'unless something later in that slice touches the same body, so the folded end state is unchanged.',

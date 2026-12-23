@@ -1107,7 +1107,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1630,45 +1630,13 @@ export const Card = memo(function Card({
   );
 });
 
-/** The shards the orange RESILIENT layer bursts into when its first hit lands (owner 2026-09-26: "a burst/shatter
- *  effect ... really clean"): eight sharp glass slivers born ON the shell's rim, each pointing outward, that fly
- *  straight out, spin a little, shrink and fade. Few, sharp, no debris. `x`/`y` seat the sliver on the rim (% of the
- *  shell box), `w` sizes it, `r0` aims it outward; `dx`/`dy` is its flight (% of the shell box) and `spin` its turn.
- *  Only transform + opacity animate (one-shot, `wgshardfly` on the wrapper, `wgshardspin` on the sliver). */
-const SHARD_A = 'polygon(50% 0%, 100% 34%, 70% 100%, 22% 86%, 0% 28%)';
-const SHARD_B = 'polygon(38% 0%, 100% 52%, 58% 100%, 0% 64%)';
-const SHARD_C = 'polygon(52% 0%, 88% 66%, 34% 100%, 6% 44%)';
-const RESIL_SHARDS: readonly { x: string; y: string; w: string; r0: string; dx: string; dy: string; spin: string; shape: string }[] = [
-  { x: '44%', y: '4%', w: '17%', r0: '-8deg', dx: '-5%', dy: '-34%', spin: '-40deg', shape: SHARD_A },
-  { x: '81%', y: '16%', w: '14%', r0: '42deg', dx: '20%', dy: '-22%', spin: '55deg', shape: SHARD_B },
-  { x: '96%', y: '48%', w: '19%', r0: '88deg', dx: '36%', dy: '-1%', spin: '-30deg', shape: SHARD_C },
-  { x: '83%', y: '82%', w: '14%', r0: '134deg', dx: '22%', dy: '22%', spin: '48deg', shape: SHARD_A },
-  { x: '48%', y: '96%', w: '18%', r0: '182deg', dx: '-1%', dy: '35%', spin: '-52deg', shape: SHARD_B },
-  { x: '16%', y: '81%', w: '13%', r0: '228deg', dx: '-22%', dy: '19%', spin: '36deg', shape: SHARD_C },
-  { x: '4%', y: '45%', w: '16%', r0: '276deg', dx: '-33%', dy: '-3%', spin: '-44deg', shape: SHARD_A },
-  { x: '22%', y: '14%', w: '14%', r0: '322deg', dx: '-18%', dy: '-24%', spin: '60deg', shape: SHARD_B },
-];
-
 /**
  * WARD GLASS — the energy shell (see styles.css "WARD GLASS"). A RESILIENT Ward (`RW`, owner 2026-09-26) wears the
- * same shell re-tinted red-and-orange (`.resil` swaps the shell's colour vars) with a clean orange outline. When the
- * Resilient layer's first hit strips `RW` (combat's `wardDowngrade`), the shell reverts to the plain Ward at once and
- * the orange layer plays ONE clean shatter on top (owner 2026-09-26, "a burst/shatter effect ... really clean"): a
- * hot flare of the orange rim, its outline kicks outward, and eight sharp slivers fly off the rim and fade (~400 ms).
- * The Pixi `resilient-ward-shatter` sparks fire with it (aura channel). Transform/opacity only; the layer unmounts on
- * its animation end. No loop touches a paint property.
+ * same shell re-tinted red-and-orange (`.resil` swaps the shell's colour vars) with a clean orange outline. When its first
+ * hit strips `RW` (combat's `wardDowngrade`) the shell is a plain Ward at once, and the orange layer bursts off it on the FX
+ * canvas (`resilient-ward-burst`, aura channel, R-FX-WARD-SNAP-01). No loop touches a paint property.
  */
 const WardGlass = memo(function WardGlass({ resilient }: { resilient: boolean }) {
-  const was = useRef(resilient);
-  const [crack, setCrack] = useState(0);
-  const screen = useContext(ScreenContext);
-  const wasScreen = useRef(screen);
-  useEffect(() => {
-    // Not on a Duos teammate swap: the other screen's card with this uid never had this ward (R-DUOS-VIEW-NOREMOUNT-01).
-    if (was.current && !resilient && wasScreen.current === screen) setCrack((n) => n + 1);
-    was.current = resilient;
-    wasScreen.current = screen;
-  }, [resilient, screen]);
   return (
     <div className={`wardglass${resilient ? ' resil' : ''}`} aria-hidden="true">
       <div className="wg-fill" />
@@ -1676,17 +1644,6 @@ const WardGlass = memo(function WardGlass({ resilient }: { resilient: boolean })
       <div className="wg-sheen" />
       <div className="wg-rim" />
       {resilient && <div className="wg-resil-rim" />}
-      {crack > 0 && (
-        <div key={crack} className="wg-crack" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setCrack(0); }}>
-          <div className="wg-flash" />
-          <div className="wg-burstring" />
-          {RESIL_SHARDS.map((sh, i) => (
-            <div key={i} className="wg-shardfly" style={{ '--dx': sh.dx, '--dy': sh.dy } as CSSProperties}>
-              <div className="wg-shard" style={{ left: sh.x, top: sh.y, width: sh.w, clipPath: sh.shape, '--r0': sh.r0, '--spin': sh.spin } as CSSProperties} />
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 });

@@ -17,15 +17,24 @@ export interface UnitFrameRead {
   parts: UnitElementLike;
 }
 
-let keptFrame: number | undefined;
-const kept = new Map<string, UnitFrameRead | null>();
+interface Kept {
+  read: UnitFrameRead | null;
+  /** Asked for in this frame (not only measured ahead). */
+  used: boolean;
+  /** The parts asked for in this frame. */
+  parts: Set<string>;
+}
 
-function measure(selector: string): UnitFrameRead | null {
+let keptFrame: number | undefined;
+let kept = new Map<string, Kept>();
+
+function measure(selector: string, asked?: Set<string>): UnitFrameRead | null {
   const el = document.querySelector<HTMLElement>(selector);
   if (!el) return null;
   const rect = el.getBoundingClientRect();
   const boxes = new Map<string, UnitElementLike | null>();
   const part = (sel: string): UnitElementLike | null => {
+    asked?.add(sel);
     const kept = boxes.get(sel);
     if (kept !== undefined) return kept;
     const r = el.querySelector(sel)?.getBoundingClientRect();
@@ -36,18 +45,38 @@ function measure(selector: string): UnitFrameRead | null {
   return { el, rect, parts: { getBoundingClientRect: () => rect, querySelector: part } };
 }
 
+/**
+ * A new frame: measure every card and part the last frame's effects used, in one go, before any of this frame's
+ * effects moves something (R-PERF-FX-READS-FIRST-01). Measured one at a time between those moves, each card made the
+ * browser lay the page out again. A card nobody asked for last frame is let go.
+ */
+function startFrame(): void {
+  const last = kept;
+  kept = new Map();
+  for (const [selector, k] of last) {
+    if (!k.used) continue;
+    const parts = new Set<string>();
+    const read = measure(selector, parts);
+    if (read) for (const sel of k.parts) read.parts.querySelector(sel);
+    parts.clear();
+    kept.set(selector, { read, used: false, parts });
+  }
+}
+
 export function unitFrameRead(selector: string, frame: number | undefined): UnitFrameRead | null {
   if (frame === undefined) return measure(selector);
   if (frame !== keptFrame) {
-    kept.clear();
     keptFrame = frame;
+    startFrame();
   }
-  let read = kept.get(selector);
-  if (read === undefined) {
-    read = measure(selector);
-    kept.set(selector, read);
+  let k = kept.get(selector);
+  if (!k) {
+    const parts = new Set<string>();
+    k = { read: measure(selector, parts), used: true, parts };
+    kept.set(selector, k);
   }
-  return read;
+  k.used = true;
+  return k.read;
 }
 
 /** Drop the kept boxes, so a finished fight's cards are not held until the next effect. */

@@ -35,7 +35,7 @@
   transition: transform var(--anc-fill-ms, 520ms) cubic-bezier(0.22, 0.8, 0.26, 1), opacity 0.3s ease;
 }
 .anc-plate[data-state='empty'] .anc-spill { opacity: 0; }
-.anc-plate:is([data-state='full'], [data-state='picked']) .anc-spill { opacity: 0.9; }
+.anc-plate[data-state='full'] .anc-spill { opacity: 0.9; }
 
 /* The gain: the liquid lightens once and the count bumps once. */
 .anc-lite { position: absolute; inset: 0; background: #fff6dc; opacity: 0; animation: ancplatelite 620ms ease-out; }
@@ -48,23 +48,22 @@
   -webkit-tap-highlight-color: transparent;
 }
 .anc-plate-btn:focus-visible { outline: 2px solid var(--gold, #c8922e); outline-offset: 0; border-radius: calc(10 * var(--pu)); }
-.anc-plate-count, .anc-plate-name {
+.anc-plate-count {
   position: absolute; left: calc(90.5 * var(--pu)); top: calc(24.6 * var(--pu)); white-space: nowrap; line-height: 1;
   translate: -50% -50%; transition: translate 0.25s ease, scale 0.25s ease;
   font-family: var(--font-ui); font-weight: 800; color: #fff4da; font-variant-numeric: tabular-nums;
   -webkit-text-stroke: calc(4.4 * var(--pu)) rgba(16, 10, 26, 0.82); paint-order: stroke fill; stroke-linejoin: round;
 }
 .anc-plate-count { font-size: calc(20 * var(--pu)); letter-spacing: 0.02em; }
-.anc-plate-name { font-size: calc(19 * var(--pu)); letter-spacing: 0.08em; text-indent: 0.08em; }
 /* A big hand lies over the plate: the words step into the gap its cards leave (measured on a desktop hand). */
-.anc-plate[data-hand='8'] :is(.anc-plate-count, .anc-plate-name) { translate: calc(-50% - 45 * var(--pu)) -50%; }
-.anc-plate[data-hand='9'] :is(.anc-plate-count, .anc-plate-name) { translate: calc(-50% + 19 * var(--pu)) calc(-50% - 6 * var(--pu)); scale: 0.88; }
-.anc-plate[data-hand='10'] :is(.anc-plate-count, .anc-plate-name) { translate: calc(-50% - 47 * var(--pu)) calc(-50% - 6 * var(--pu)); scale: 0.88; }
+.anc-plate[data-hand='8'] .anc-plate-count { translate: calc(-50% - 45 * var(--pu)) -50%; }
+.anc-plate[data-hand='9'] .anc-plate-count { translate: calc(-50% + 19 * var(--pu)) calc(-50% - 6 * var(--pu)); scale: 0.88; }
+.anc-plate[data-hand='10'] .anc-plate-count { translate: calc(-50% - 47 * var(--pu)) calc(-50% - 6 * var(--pu)); scale: 0.88; }
 .anc-plate-count.pop { animation: ancplatepop 320ms cubic-bezier(0.2, 0.7, 0.3, 1); }
 @keyframes ancplatepop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
 /* THE SOCKET'S RIM: a soft ring of light on the bronze round the hero power (the button covers its middle). Warm when one
-   point is missing, bright at full, the Ancient's colour after the pick. Static paint; only its opacity changes. */
+   point is missing, bright at full. Static paint; only its opacity changes. */
 .anc-rim {
   --_rc: #ffb23c;
   position: absolute; left: calc(-100 * var(--pu)); top: calc(-100 * var(--pu)); width: calc(200 * var(--pu)); height: calc(200 * var(--pu));
@@ -73,15 +72,13 @@
 }
 .anc-plate[data-state='near'] .anc-rim { opacity: 0.3; }
 .anc-plate[data-state='full'] .anc-rim { opacity: 0.6; }
-.anc-plate[data-state='picked'] .anc-rim { --_rc: var(--anc-c, #ffb23c); opacity: 0.5; }
 .anc-plate .anc-rim.flash { --_rc: #fff0bd; opacity: 0; animation: ancplateflash var(--anc-flash-ms, 480ms) cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes ancplateflash { 0% { opacity: 0; transform: scale(0.97); } 30% { opacity: 1; transform: scale(1.01); } 100% { opacity: 0; transform: scale(1.05); } }
 
-/* AFTER THE PICK: the Ancient's colour runs in from the socket over the gold, then its name shows. Once. */
-.anc-liquid.pour, .anc-spill.pour { animation: ancplatepour 520ms cubic-bezier(0.22, 0.8, 0.26, 1) backwards; }
-@keyframes ancplatepour { 0% { transform: translateX(-100%); } 100% { transform: translateX(0); } }
-.anc-plate-name.pour { animation: ancplatename 320ms ease-out 200ms backwards; }
-@keyframes ancplatename { 0% { opacity: 0; } 100% { opacity: 1; } }
+/* THE PICK: it slips up under the rail and fades, once, then unmounts. */
+.anc-plate[data-leave] .anc-plate-seat { animation: ancplateleave var(--anc-leave-ms, 340ms) cubic-bezier(0.5, 0, 0.75, 0.4) forwards; }
+.anc-plate[data-leave] .anc-plate-btn { pointer-events: none; }
+@keyframes ancplateleave { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-10px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .anc-liquid, .anc-spill, .anc-rim { transition: none; }

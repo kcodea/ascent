@@ -61,20 +61,35 @@ describe('the count', () => {
   });
 });
 
-describe('after the pick', () => {
-  it('names the Ancient in its own liquid, settled on a restored run', () => {
+describe('the pick (owner 2026-12-22: "it should just be gone, freeing up that ui space")', () => {
+  it('a restored run with an Ancient has no plate at all', () => {
     m = mount(<AncientPlate run={run({ picked: 'war', pickSeq: 1 })} />);
-    expect(state()).toBe('picked');
-    expect(q('.anc-plate-name')?.textContent).toBe('War');
-    expect(q('.anc-plate-count')).toBeNull();
-    expect(q('.anc-liquid.own')?.getAttribute('src')).toBe(plateArt('liquid-war'));
-    expect(q('.pour')).toBeNull();
+    expect(q('.anc-plate')).toBeNull();
   });
-  it('pours in on a live pick', () => {
+  it('a live pick slides it away, full, then it is gone and stays gone', () => {
+    vi.useFakeTimers();
     m = mount(<AncientPlate run={run({ points: 16 })} />);
-    m.render(<AncientPlate run={run({ points: 16, picked: 'time', pickSeq: 1 })} />);
-    expect(q('.anc-liquid.own.pour')).not.toBeNull();
-    expect(q('.anc-plate-name')?.textContent).toBe('Time');
+    const after = run({ points: 16, picked: 'time', pickSeq: 1 });
+    m.render(<AncientPlate run={after} />);
+    act(() => { vi.advanceTimersByTime(20); });
+    expect(q('.anc-plate')?.hasAttribute('data-leave')).toBe(true);
+    expect(q('.anc-plate-count')?.textContent).toBe('16/16');
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(q('.anc-plate')).toBeNull();
+    m.render(<AncientPlate run={{ ...after, phase: 'combat' }} />);
+    expect(q('.anc-plate')).toBeNull();
+  });
+  it('comes back with a new run', () => {
+    m = mount(<AncientPlate run={run({ picked: 'war', pickSeq: 1 })} />);
+    m.render(<AncientPlate run={run({ points: 0 })} />);
+    expect(q('.anc-plate-count')?.textContent).toBe('0/16');
+  });
+  it('a teammate who has picked shows none; my own is still there afterwards', () => {
+    m = mount(<AncientPlate run={run()} />);
+    m.render(<AncientPlate run={run({ picked: 'war', pickSeq: 1 })} borrowed />);
+    expect(q('.anc-plate')).toBeNull();
+    m.render(<AncientPlate run={run()} />);
+    expect(q('.anc-plate-count')?.textContent).toBe('4/16');
   });
 });
 
@@ -96,13 +111,6 @@ describe('the panel', () => {
     expect(panel()).not.toBeNull();
     fire(document.body, 'pointerdown', { pointerType: 'touch' });
     expect(panel()).toBeNull();
-  });
-  it('after the pick it shows that Ancient alone', () => {
-    m = mount(<AncientPlate run={run({ picked: 'war', pickSeq: 1 })} />);
-    fire(q('.anc-plate-btn')!, 'pointerover');
-    expect(panel()?.querySelector('.anc-pv-dots')).toBeNull();
-    expect(panel()?.querySelector('.anc-pv-meter')).toBeNull();
-    expect(panel()?.textContent).toContain('Ancient of War');
   });
   it('carries no native tooltip', () => {
     m = mount(<AncientPlate run={run()} />);
@@ -140,8 +148,7 @@ describe('it is cast into the board, and cheap', () => {
     expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/infinite|filter:|mask|cursor:/);
   });
   it('every picture it can ask for exists', () => {
-    for (const n of ['back', 'front']) expect(plateArt(n)).toBeTruthy();
-    for (const id of ['gold', 'death', 'fortune', 'war', 'genesis', 'time', 'bonds']) { expect(plateArt(`liquid-${id}`)).toBeTruthy(); expect(plateArt(`glow-${id}`)).toBeTruthy(); }
+    for (const n of ['back', 'front', 'liquid-gold', 'glow-gold']) expect(plateArt(n)).toBeTruthy();
   });
 });
 

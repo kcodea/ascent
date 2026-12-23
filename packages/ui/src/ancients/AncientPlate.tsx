@@ -1,9 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ANCIENTS, type RunState } from '@game/sim';
+import { type RunState } from '@game/sim';
 import { useGame } from '../store';
 import { sfx } from '../sfx';
 import { AncientPreview, useAncientCycler, type PreviewAnchor } from './AncientPreview';
-import { ancientVars, getAncientsConfig } from './ancientsConfig';
+import { getAncientsConfig } from './ancientsConfig';
 import { markRingSettled, peekPickRelease, prefersReducedMotion, tickAllowed } from './ancientsFx';
 import { plateArt } from './plateArt';
 import { sameAncientRun, useAncCfg } from './AncientMeter';
@@ -22,7 +22,8 @@ import './ancientPlate.css';
  *  · a fight's points pour in on the return to the Shop, AFTER the wipe (the shown value waits for the curtain);
  *  · one point short, the socket's rim warms;
  *  · at full the rim lights, and only then may the offer rise (`markRingSettled`);
- *  · after the pick the Ancient's own colour pours in at the slam's release, and the window names the Ancient.
+ *  · on the pick it slides away as the slam releases and is gone for the rest of the game (owner 2026-12-22: "it should
+ *    just be gone, freeing up that ui space"). The cracked hero power and its tooltip carry the Ancient from there.
  *
  * ── Where it sits ─────────────────────────────────────────────────────────────────────────────────────────────
  * On the BOARD ART, not on the hero-power button: `ancientPlate.css` places it by fractions of the painted board (the
@@ -43,6 +44,9 @@ const handSeat = (run: RunState): number | undefined => (run.hand.length >= 8 ? 
 const WELL = 156.5, STRIP = 170.5;
 export const liquidX = (frac: number): string =>
   `${(frac >= 1 ? 0 : -((STRIP - 2.5 - WELL * Math.max(0, frac)) / STRIP) * 100).toFixed(2)}%`;
+
+/** How long it takes to slide away on the pick. */
+const LEAVE_MS = 340;
 
 /** "A Refresh gives 1. A fight gives 2.", from the run's own numbers. */
 export function plateRule(refresh: number, combat: number): string {
@@ -94,26 +98,26 @@ export const AncientPlate = memo(function AncientPlate({ run, borrowed = false }
     return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
   }, [offerOpen, offerSeq, shown, total, canAnimate, sweep, cfg.flashMs, cfg.fillMs, cfg.revealGain]);
 
-  // AFTER THE PICK: the Ancient's colour pours in as the card's slam releases (the frame the hero power cracks open).
-  // Mounting on an already-picked run shows it settled.
+  // THE PICK: it stays full until the card's slam releases (the frame the hero power cracks open), slides away, and is
+  // gone. Mounting on an already-picked run shows nothing.
   const picked = anc?.picked;
   const pickSeq = anc?.pickSeq ?? 0;
   const lastPick = useRef(pickSeq);
-  const [pour, setPour] = useState<'none' | 'wait' | 'play'>('none');
+  const [exit, setExit] = useState<'here' | 'leave' | 'gone'>(picked ? 'gone' : 'here');
   useLayoutEffect(() => {
-    const fresh = pickSeq > lastPick.current && !borrowed;
+    if (borrowed) return; // a teammate's run: their pick is not ours
+    const fresh = pickSeq > lastPick.current;
     lastPick.current = pickSeq;
-    if (!picked || !fresh || prefersReducedMotion()) return;
-    const wait = (peekPickRelease() ?? 0) - performance.now();
-    if (wait <= 0) { setPour('play'); return; }
-    setPour('wait');
-    const t = window.setTimeout(() => setPour('play'), wait);
-    return () => { window.clearTimeout(t); setPour('play'); };
+    if (!picked) { setExit('here'); return; }
+    if (!fresh || prefersReducedMotion()) { setExit('gone'); return; }
+    const wait = Math.max(0, (peekPickRelease() ?? 0) - performance.now());
+    const t1 = window.setTimeout(() => setExit('leave'), wait);
+    const t2 = window.setTimeout(() => setExit('gone'), wait + LEAVE_MS);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
   }, [picked, pickSeq, borrowed]);
-  const mine = picked && pour !== 'wait' ? picked : undefined;
 
   // THE PANEL (hover / focus / tap): one anchor read per open; a short grace period lets the pointer cross to the card.
-  const cycler = useAncientCycler(picked ?? 'death');
+  const cycler = useAncientCycler('death');
   // In: slide + fade (`pvInMs`). Leave: after a short grace (`pvGraceMs`, the plate → card bridge) it slides + fades
   // out quickly (`pvOutMs`) and then really unmounts; re-entering at any point cancels the leave.
   const [anchor, setAnchor] = useState<PreviewAnchor | null>(null);
@@ -158,51 +162,45 @@ export const AncientPlate = memo(function AncientPlate({ run, borrowed = false }
   // The panel never outlives the Shop (a fight starting mid-hover), nor the count it explains (the offer, the pick).
   useEffect(() => { setAnchor(null); }, [run.phase, picked, offerOpen]);
   const onKeyDown = (e: React.KeyboardEvent): void => {
-    if (e.key === 'ArrowRight' && !picked) { e.preventDefault(); if (!anchor) open(); cycler.step(1); }
-    else if (e.key === 'ArrowLeft' && !picked) { e.preventDefault(); if (!anchor) open(); cycler.step(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); if (!anchor) open(); cycler.step(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!anchor) open(); cycler.step(-1); }
     else if (e.key === 'Escape' && anchor) { e.stopPropagation(); setAnchor(null); } // it closes the panel, not the whole game's Settings
   };
 
-  if (!anc) return null;
+  if (!anc || (borrowed ? picked : exit === 'gone')) return null;
   const frac = Math.max(0, Math.min(1, shown / total));
-  const state = mine ? 'picked' : frac >= 1 ? 'full' : frac > 0 && total - shown === 1 ? 'near' : frac > 0 ? 'some' : 'empty';
+  const state = frac >= 1 ? 'full' : frac > 0 && total - shown === 1 ? 'near' : frac > 0 ? 'some' : 'empty';
   const rule = plateRule(anc.refresh, anc.combat);
-  const short = mine ? ANCIENTS[mine].name.replace(/^Ancient of /, '') : '';
-  const label = picked ? `${ANCIENTS[picked].name}, your Ancient.` : `Ancients: ${shown} of ${total}. ${rule}`;
+  const label = `Ancients: ${shown} of ${total}. ${rule}`;
   const x = liquidX(frac);
-  const spill = (id: string, cls: string): JSX.Element => <img className={`anc-spill ${cls}`} src={plateArt(`glow-${id}`)} alt="" draggable={false} style={cls.includes('own') ? undefined : { transform: `translateX(${x})` }} />;
 
   return (
-    <div className="anc-plate" data-state={state} data-hand={handSeat(run)}
-      style={{ '--anc-fill-ms': `${sweep ? cfg.fillMs : 0}ms`, '--anc-flash-ms': `${cfg.flashMs}ms`, ...(mine ? ancientVars(mine) : {}) } as CSSProperties}>
+    <div className="anc-plate" data-state={state} data-hand={handSeat(run)} data-leave={exit === 'leave' || undefined}
+      style={{ '--anc-fill-ms': `${sweep ? cfg.fillMs : 0}ms`, '--anc-flash-ms': `${cfg.flashMs}ms`, '--anc-leave-ms': `${LEAVE_MS}ms` } as CSSProperties}>
       <div className="anc-plate-seat">
         <span className="anc-rim" aria-hidden="true" />
         {flashKey > 0 && !picked && <span key={flashKey} className="anc-rim flash" aria-hidden="true" />}
         <img className="anc-plate-back" src={plateArt('back')} alt="" decoding="sync" draggable={false} />
         <span className="anc-well" aria-hidden="true">
           <img className="anc-liquid" src={plateArt('liquid-gold')} alt="" decoding="sync" draggable={false} style={{ transform: `translateX(${x})` }} />
-          {mine && <img className={`anc-liquid own${pour === 'play' ? ' pour' : ''}`} src={plateArt(`liquid-${mine}`)} alt="" decoding="sync" draggable={false} />}
           {sweep && !picked && <span key={`l${shown}`} className="anc-lite" />}
         </span>
         <img className="anc-plate-lip" src={plateArt('front')} alt="" decoding="sync" draggable={false} />
         <span className="anc-spillbox" aria-hidden="true">
-          {!mine && spill('gold', 'gold')}
-          {mine && spill(mine, `own${pour === 'play' ? ' pour' : ''}`)}
+          <img className="anc-spill" src={plateArt('glow-gold')} alt="" draggable={false} style={{ transform: `translateX(${x})` }} />
         </span>
         <button ref={btnRef} type="button" className="anc-plate-btn" aria-label={label}
           onPointerDown={(e) => { touch.current = e.pointerType === 'touch'; }}
           onPointerEnter={(e) => { if (e.pointerType !== 'touch' && !e.buttons) { touch.current = false; open(); } }}
           onPointerLeave={leave} onFocus={() => { if (!touch.current) open(); }} onBlur={leave}
           onClick={() => { if (touch.current && anchor) setAnchor(null); else open(); }}
-          onWheel={(e) => { if (picked) return; open(); cycler.onWheel(e); }} onKeyDown={onKeyDown}>
-          {mine
-            ? <span key={mine} className={`anc-plate-name${pour === 'play' ? ' pour' : ''}`}>{short}</span>
-            : <span key={shown} className={`anc-plate-count${sweep ? ' pop' : ''}`}>{shown}/{total}</span>}
+          onWheel={(e) => { open(); cycler.onWheel(e); }} onKeyDown={onKeyDown}>
+          <span key={shown} className={`anc-plate-count${sweep ? ' pop' : ''}`}>{shown}/{total}</span>
         </button>
       </div>
-      {anchor && run.phase === 'recruit' && !offerOpen && (
+      {anchor && run.phase === 'recruit' && !offerOpen && !picked && (
         <AncientPreview heroId={run.heroId} anchor={anchor} leaving={leaving} inMs={cfg.pvInMs} outMs={cfg.pvOutMs} index={cycler.index} dir={cycler.dir} step={cycler.step} go={cycler.go}
-          onWheel={cycler.onWheel} onPointerEnter={cancelLeave} onPointerLeave={leave} pickedId={picked} meter={picked ? undefined : { points: anc.points, cost: total, rule }} />
+          onWheel={cycler.onWheel} onPointerEnter={cancelLeave} onPointerLeave={leave} meter={{ points: anc.points, cost: total, rule }} />
       )}
     </div>
   );

@@ -23005,8 +23005,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'The Ancient meter is a bronze plate cast into the table frame beside the hero power',
     statement:
       'The Ancient meter is a bronze plate built into the board frame, under the bottom rail beside the hero power. Nothing rings the hero power and there is no separate Ancients label. '
-      + 'Gold fills its window behind the count, printed as points/cost from the run itself. It is there in the Shop and in fights, wherever the run has Ancients. '
-      + 'A gain made in a fight pours in once the Shop is back. When it is full the rim lights and only then does the offer rise. After the pick it takes the Ancient\x27s own colour and prints its name. '
+      + 'Gold fills its window behind the count, printed as points/cost from the run itself. It is there in the Shop and in fights, wherever the run has Ancients, until one is picked. '
+      + 'A gain made in a fight pours in once the Shop is back. When it is full the rim lights and only then does the offer rise. On the pick it slides away and is gone for the rest of the game, leaving that space free. '
       + 'Hover, keyboard focus or a tap opens the Ancients panel, which gives the exact count and what fills it. It sits on the painted board at every window size and on a phone, '
       + 'and moves by sliding and fading ready-made pictures only.',
     domain: 'foundation',
@@ -23014,10 +23014,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 1 rings)', quote: 'The ancient rings are all bad, try again and also remove the ancients 1/16 pill and design it better somehow in that area, maybe built into the board frame or something' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 2 concepts: The Plate)', quote: 'I like the ancient plate the most. Build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the plate after the pick)', quote: 'when an ancient is selected, that bar should go away as well. the one that now says "Death" or w/e it should just be gone, freeing up that ui space.' },
       { kind: 'code', ref: 'packages/ui/src/ancients/AncientPlate.tsx; ancientPlate.css; plateArt.ts; packages/ui/src/StatusBar.tsx' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-22 (feat/ancient-plate). From eight cards in hand the words step into the gap the cards leave, because the hand covers the middle of the plate. '
+      'Conforms from 2026-12-22 (feat/ancient-plate). From eight cards in hand the count steps into the gap the cards leave, because the hand covers the middle of the plate. '
       + 'On a phone nine or ten cards still cover the plate. The hand\x27s empty strip lets the pointer through to it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },

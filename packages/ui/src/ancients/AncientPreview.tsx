@@ -10,8 +10,7 @@ import { PagedPreview, usePageCycler, type PreviewAnchor } from './PagedPreview'
  * page dots. The mouse wheel cycles all of them (a smooth slide + cross-fade), the arrow buttons do the same for a
  * pointer without a wheel, and ←/→ do it while the card (or the meter) has focus.
  *
- * The shell (placement, motion, wheel, dots) is `PagedPreview`, shared with Rossler's power faces (2026-12-03), so the
- * two browse cards cannot drift. Motion: WAAPI on transform + opacity only, one-shot per step. Layout is read ONCE per
+ * The shell (placement, motion, wheel, dots) is `PagedPreview`. Motion: WAAPI on transform + opacity only, one-shot per step. Layout is read ONCE per
  * open (the anchor rect), never per frame. Reduced motion: a plain fade.
  */
 export type { PreviewAnchor } from './PagedPreview';
@@ -22,7 +21,7 @@ export function useAncientCycler(start: AncientId): {
   return usePageCycler(ANCIENT_IDS.length, Math.max(0, ANCIENT_IDS.indexOf(start)));
 }
 
-export function AncientPreview({ heroId, anchor, leaving = false, inMs = 180, outMs = 110, index, dir, step, go, onWheel, pickedId, meter, onPointerEnter, onPointerLeave }: {
+export function AncientPreview({ heroId, anchor, leaving = false, inMs = 180, outMs = 110, index, dir, step, go, onWheel, meter, onPointerEnter, onPointerLeave }: {
   heroId: string;
   anchor: PreviewAnchor;
   /** Sliding + fading out (the pointer left); the parent unmounts it after `outMs`. */
@@ -34,20 +33,18 @@ export function AncientPreview({ heroId, anchor, leaving = false, inMs = 180, ou
   step: (d: 1 | -1) => void;
   go: (i: number) => void;
   onWheel: (e: ReactWheelEvent) => void;
-  /** The Ancient locked in for this run, marked on its page. */
-  pickedId?: AncientId;
-  /** The meter's exact count and what fills it, above the pages. Absent once an Ancient is picked. */
-  meter?: { points: number; cost: number; rule: string };
+  /** The meter's exact count and what fills it, above the pages. */
+  meter: { points: number; cost: number; rule: string };
   onPointerEnter: () => void;
   onPointerLeave: () => void;
 }): JSX.Element {
-  const pages = useMemo(() => (pickedId ? [pickedId] : ANCIENT_IDS).map((a) => ({
+  const pages = useMemo(() => ANCIENT_IDS.map((a) => ({
     key: a, label: ANCIENTS[a].name, color: ancientColor(a),
-    node: <AncientCard id={a} heroId={heroId} tag={a === pickedId ? 'yours' : undefined} />,
-  })), [heroId, pickedId]);
+    node: <AncientCard id={a} heroId={heroId} />,
+  })), [heroId]);
   return (
-    <PagedPreview pages={pages} kicker={pickedId ? 'Your Ancient' : 'The Ancients'} hint="scroll to browse"
-      header={meter && <div className="anc-pv-meter"><b>{meter.points}/{meter.cost}</b><span>{meter.rule}</span></div>} ariaLabel="The Ancients" dotsLabel="Choose an Ancient"
+    <PagedPreview pages={pages} kicker="The Ancients" hint="scroll to browse"
+      header={<div className="anc-pv-meter"><b>{meter.points}/{meter.cost}</b><span>{meter.rule}</span></div>} ariaLabel="The Ancients" dotsLabel="Choose an Ancient"
       prevLabel="Previous Ancient" nextLabel="Next Ancient" anchor={anchor} leaving={leaving} inMs={inMs} outMs={outMs}
       index={index} dir={dir} step={step} go={go} onWheel={onWheel} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave} measureKey={heroId} />
   );

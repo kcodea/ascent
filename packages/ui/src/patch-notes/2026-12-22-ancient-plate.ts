@@ -7,7 +7,7 @@ export default patchNote({
   details: [
     'It replaces the ring around the hero power and the Ancients label.',
     'Your hero power tooltip shows the same bar until you pick an Ancient.',
-    'Once you pick an Ancient, the plate takes its color and shows its name.',
+    'Once you pick an Ancient, the plate and the bar are gone.',
     'Point at the plate, or tap it, to see your exact count and all six Ancients.',
   ],
 });

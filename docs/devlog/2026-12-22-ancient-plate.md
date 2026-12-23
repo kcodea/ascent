@@ -7,9 +7,9 @@ in that area, maybe built into the board frame or something". On the round 2 con
 
 A bronze plate cast into the table frame under the bottom rail, beside the hero power, replaces the ring round the hero power and the
 "Ancients 7/16" pill. Gold runs in behind the count. The states: empty, a Refresh's point, a fight's points (after the gate, as before), one
-short (the socket's rim warms), full (the rim lights, then the offer rises), and after the pick (the Ancient's colour pours in on the frame
-the hero power cracks, and the window names it). Hover, focus or a tap opens the Ancients panel, which now starts with the exact count and
-"A Refresh gives 1. A fight gives 2."; after the pick it shows that Ancient alone. The awakening, the pick and the sounds are unchanged.
+short (the socket's rim warms), full (the rim lights, then the offer rises), and the pick (it slides away as the hero power
+cracks and is gone for the rest of the game: the owner cut the first build's coloured, named plate the same day). Hover, focus or a tap opens the Ancients panel, which now starts with the exact count and
+"A Refresh gives 1. A fight gives 2.". The awakening, the pick and the sounds are unchanged.
 
 - `packages/ui/src/ancients/AncientPlate.tsx` + `ancientPlate.css` + `plateArt.ts`; pictures in `art/ancients/plate/` (about 70 KB in all).
 - `AncientMeter.tsx` keeps only the split hero-power face. The ring's tuner dials are gone.
@@ -20,8 +20,6 @@ the hero power cracks, and the window names it). Hover, focus or a tap opens the
   painted socket. It is drawn inside `.statusbar`, so it hides with the hero cluster and sits under the units and the hand.
 - **The window is a hole in the plate's own picture.** The liquid is one strip that slides behind it, so there is no mask, no filter and no
   repaint. The light on the bronze is a second strip sliding in step.
-- **The colours are the game's own** (`ANCIENTS[id].color`), so the plate matches the names and glows elsewhere. The concept page had
-  Death green and Genesis teal; in the game Death is teal and Genesis is green.
 - **The numbers come from the run** (`cost`, `refresh`, `combat`), including the rule line. Nothing assumes 16.
 - **`markRingSettled` is still the gate** the offer waits on, called at the same moment as before.
 - **A big hand lies over the middle of the plate.** From eight cards the count steps into the gap the cards leave

@@ -1332,7 +1332,7 @@ export type MinionQuestGoal =
  *  - `shopBuff`     minions in the Shop get +attack/+health (this Shop's row and every later offer).
  *  - `maxGold`      +`amount` max Gold.
  *  - `tripleReward` a Triple Reward (`count`, default 1).
- *  - `summon`       summon `count` (default 1) `cardId` beside this minion. Gilded: Gilded copies. Season 1, Chelsea Grin.
+ *  - `summon`       summon `count` (default 1) `cardId` beside this minion. Gilded doubles the count. Season 1, Chelsea Grin.
  *  - `randomMinion` get `count` (default 1) random minions of a class (`filter`: a Shout minion) at or below your Shop
  *                   tier, from the run's pool. Gilded doubles the count. Season 1, Eugie (owner planner 2026-12-21).
  */
@@ -1349,7 +1349,7 @@ export type MinionQuestReward =
   | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number }
   /** Chelsea Grin (Season 1 Undead, owner planner 2026-12-21): "summon 3 Skeletons". `count` copies of `cardId` summoned
    *  onto the board beside the Quest minion (a full board Overflows, like any Shop summon). A Gilded Quest minion summons
-   *  Gilded copies, one per plain copy (the `card` reward's rule). */
+   *  twice as many plain copies (owner 2026-12-23). */
   | { kind: 'summon'; cardId: string; count?: number };
 export interface MinionQuestDef {
   goal: MinionQuestGoal;

@@ -23304,4 +23304,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-22. Before: they stayed in memory to the end of the match.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts', 'packages/ui/src/audio/desktopSfxMemory.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
+  {
+    id: 'R-CI-LAUNCHER-PICTURES-01',
+    title: 'A change made only of launcher pictures does not run the game tests',
+    statement:
+      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change only counts as passed when the version before it passed all the tests, so a release still always rests on a tested game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'do not run tests on the launcher images' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: set up the rule that lets picture-only launcher changes skip the game tests?)', quote: 'Set up the rule' },
+      { kind: 'code', ref: 'scripts/ci-launcher-only.mjs (isLauncherFile, pictureProblems, decide); .github/workflows/ci.yml (jobs changes, verify); .github/workflows/phone-budgets.yml (paths)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

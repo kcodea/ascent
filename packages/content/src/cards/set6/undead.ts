@@ -130,7 +130,7 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
   },
   {
     // CHELSEA GRIN: a Quest minion. Play 5 Undead, then summon 3 Skeletons beside it (a new `summon` reward; a full board
-    // Overflows). Resets at the next Start of Turn like every Quest. Gilded: 3 Gilded Skeletons.
+    // Overflows). Resets at the next Start of Turn like every Quest. Gilded: 6 Skeletons (owner 2026-12-23).
     id: 's6_u_chelseagrin',
     name: 'Chelsea Grin',
     tribe: 'undead',
@@ -141,7 +141,7 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     effects: [],
     quest: { goal: { kind: 'play', count: 5, tribe: 'undead' }, reward: { kind: 'summon', cardId: SKELETON, count: 3 } },
     text: '**Quest:** play **5 Undead** minions. **Reward:** summon **3 Skeletons**.',
-    goldenText: '**Quest:** play **5 Undead** minions. **Reward:** summon **3 Gilded Skeletons**.',
+    goldenText: '**Quest:** play **5 Undead** minions. **Reward:** summon **6 Skeletons**.',
   },
   {
     // GIPSIE: Flo Rida's watcher with the whole board as the target (`buffAll`): another friendly Undead arriving (played

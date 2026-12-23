@@ -349,7 +349,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onFriendlyDamagedBuffVictim:onDamaged': { policy: 'ownBeat', family: 'react' }, // Phil (Season 1): a friendly Beast took damage, it gains +3/+3
   'factory:deathrattlePlayRubiesRandomFriendly:onDeath': { policy: 'ownBeat', family: 'echo' }, // Harry (Season 1): Echo, a Ruby on a random friendly minion
   'factory:adjacentGainsOnly:passive': { policy: 'passive', family: 'passive' }, // Subject 1 (Season 1): a marker read where stat gains land, never dispatched
-  'factory:battlecryRubiesSelfStealAdjacent:onPlay': { policy: 'ownBeat', family: 'shout' }, // Soulminer (Season 1): 2 Rubies on this, then the adjacent Ruby buffs move onto it
+  'factory:battlecryRubiesTargetStealAdjacent:onPlay': { policy: 'ownBeat', family: 'shout' }, // Soulminer (Season 1): 2 Rubies on the picked minion, then its neighbours' Ruby buffs move onto it
   'factory:deathrattleBuffUndeadAttack:onDeath': { policy: 'ownBeat', family: 'echo' }, // Gulaag (Season 1): Echo, your Undead Aura +2 Attack (double in the Shop)
   'factory:tribeAttackGainAlsoHealth:passive': { policy: 'passive', family: 'passive' }, // Waster (Season 1): a marker read where stat gains land, never dispatched
   'factory:avengeGrantTribeMinionHeld:avenge': { policy: 'ownBeat', family: 'avenge' }, // Husk (Season 1): Avenge (4), a random Undead to hand

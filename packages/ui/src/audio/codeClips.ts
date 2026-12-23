@@ -169,6 +169,9 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/ancient-tendril-death-launch',
     'fx/ancient-tendril-genesis-hit',
   ],
+  s6_u_gallows: [
+    'fx/gallows-axe-throw',
+  ],
 };
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */

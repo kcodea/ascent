@@ -87,6 +87,8 @@ import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
+import { axeStruck, clearAxes, throwAxes } from './gallowsAxe/axeFx';
+import { axeHits, axeNumberShift } from './gallowsAxe/axePlan';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
 import { RISE } from './riseReturn/riseDraw';
@@ -2602,6 +2604,7 @@ export function useCombatReplay(
   // lunge is killed here too (`killLiveLunges`, lunge.ts).
   useEffect(() => () => {
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
+    clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
     clearRiseReturns();
     clearExecutes();
     heldLungeRef.current?.tl.kill();
@@ -2985,6 +2988,7 @@ export function useCombatReplay(
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
+    clearAxes(); // …and Gallows' axes
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearRiseReturns(); // …and every Rise between its death and its return
@@ -4442,7 +4446,7 @@ export function useCombatReplay(
         // …and neither is a needle of Spinetail's whip: it sticks in the card, and the Health badge counts the 1 as it lands (R-SPINETAIL-WHIP-01)
         const lasher = beat.whip?.beat === 'hits' ? beat.whip.giver : null;
         const needle = (id: number): boolean => { const e = events[id]; return lasher !== null && e?.type === 'dmg' && e.source === lasher; };
-        const spawned = (blast ? spawnedRaw.filter((s) => s.id !== blast.hit) : spawnedRaw).filter((s) => !needle(s.id)).map((s) => ({ ...s, sv })); // a blast is not a number
+        const spawned = (blast ? spawnedRaw.filter((s) => s.id !== blast.hit) : spawnedRaw).filter((s) => !needle(s.id)).map((s) => ({ ...s, y: s.y + s.h * axeNumberShift(events, s.id), sv })); // a blast is not a number
         // Upsert by id: a re-spawned float (a climbing Fel Spikes volley number — same stable id, higher
         // running total) REPLACES the prior one in place so the number ticks up on ONE anchor instead of
         // stacking a pop per volley. Non-climbing floats always carry a fresh event-index id, so for them this
@@ -4462,7 +4466,8 @@ export function useCombatReplay(
         // The blow that fells a Grim has gone by the time his mask comes up in its place (R-GRIM-SKULL-01), and the one that fells Jensen &
         // Fi by the time their dynamite is thrown out of it (R-JENSEN-GIFT-01).
         const fallen = (id: number): boolean => { const e = events[id]; return e?.type === 'dmg' && (grimFires.some((g) => g.uid === e.target && g.died !== undefined && g.died >= beat.start && g.died < beat.end) || gifts.some((g) => g.uid === e.target && g.died >= beat.start && g.died < beat.end)); };
-        const deaths = (blast ? deathsRaw.filter((s) => s.id !== blast.hit) : deathsRaw).map((d) => ({ ...d, sv: fallen(d.id) ? { ...sv, '--death-float-dur': `${Math.round((ECHO_BURST_MS + 60) / combatSpeedRef.current)}ms` } : sv }));
+        const axeShift = (id: number): number => { const k = axeNumberShift(events, id), e = events[id]; return k && e?.type === 'dmg' ? k * (rectOf(e.target)?.h ?? 0) : 0; };
+        const deaths = (blast ? deathsRaw.filter((s) => s.id !== blast.hit) : deathsRaw).map((d) => ({ ...d, y: d.y + axeShift(d.id), sv: fallen(d.id) ? { ...sv, '--death-float-dur': `${Math.round((ECHO_BURST_MS + 60) / combatSpeedRef.current)}ms` } : sv }));
         setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
@@ -4529,7 +4534,7 @@ export function useCombatReplay(
         const cut = swing ? cutHits(events, beat.start, beat.end, swing) : [];
         const raked = rakeRef.current.start === beat.start ? rakeRef.current.at : null; // a Red Rake has its own hit (R-FX-RED-RAKE-01)
         for (const uid of uids) {
-          if (raked?.has(uid)) continue;
+          if (raked?.has(uid) || axeStruck(uid)) continue; // …and so has Gallows' axe (R-GALLOWS-AXE-01)
           if (cut.some((h) => h.uid === uid) || uid === blast?.target || beingExecuted(uid)) continue; // …nor on the one Jensen & Fi have just blown up, or an executed one
           const el = findEl(uid);
           if (!el) continue;
@@ -5231,6 +5236,8 @@ export function useCombatReplay(
         } : undefined;
         // BROAD-AXE BRAKKA (R-BRAKKA-CUT-01): the Clean Cut IS this card's attack. Same context, same timeline contract.
         const defenderUid = cur.primary.defender;
+        // GALLOWS (R-GALLOWS-AXE-01): his Rally's damage is his axe, thrown as he swings. A parked swing lands on a later beat than the axe.
+        const axes = heldWindup ? [] : axeHits(events, cur.start);
         const swingCues: typeof runAttackExchangeCues = cardIds.get(atkUid) === BRAKKA_ID
           ? (m, from, to, _dx, _dy, ctx) => runCleanCutCues(m, from, to, blow ? cutHits(events, blow.start, blow.end, atkUid) : [], findEl, ctx)
           : runAttackExchangeCues;
@@ -5292,6 +5299,7 @@ export function useCombatReplay(
             }
             : undefined,
           onImpactAuras: executes ? () => { breakWards?.(); executes(); } : breakWards,
+          onSwing: axes.length ? (tl, contactS) => throwAxes(atkEl, axes, findEl, { tl, contactS }, combatSpeedRef.current) : undefined,
           onStrikeLead: executes ? (leadMs) => aimExecute(strikesOf(kills), leadMs, combatSpeedRef.current) : undefined,
           // The Solar Wave: launched inside the wind-up; the strike connects no sooner than its first Beast lit + 150
           // (and the attacker's own gain + 90), the times measured from the launch.

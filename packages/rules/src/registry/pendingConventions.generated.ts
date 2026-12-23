@@ -979,11 +979,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-global-dual-tribe",
-    "title": "Dual & universal tribes · 39 carriers",
+    "title": "Dual & universal tribes · 40 carriers",
     "statement": "A dual-tribe minion counts as both tribes, everywhere. A universal minion counts as every tribe. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "categories",
     "currentBehaviour": "isTribe/tribe predicates fold tribe2 and universalTribe; the tribePredicates lane sweeps raw comparisons.",
-    "cardText": "Exemplar — Bane: \"After you trigger a Shout, give your Imps +3/+3 this run.\" · Carriers: Bane · Crypt Drake · Crypt Wolf · Gravus · Scrollz · Monstrocity · Goldilox · Han Gover · Aleus · Baal · High King Mykel · Mountainbond · … and 27 more",
+    "cardText": "Exemplar — Bane: \"After you trigger a Shout, give your Imps +3/+3 this run.\" · Carriers: Bane · Crypt Drake · Crypt Wolf · Gravus · Scrollz · Monstrocity · Goldilox · Han Gover · Aleus · Baal · High King Mykel · Mountainbond · … and 28 more",
     "example": "Bane receives BOTH tribes' buffs and satisfies either tribe's quest counters.",
     "contentIds": [
       "bane",
@@ -1010,6 +1010,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "philippe",
       "s6_b_spinetail",
       "s6_d3_choosey",
+      "s6_dm_hungerling",
       "s6_dm_voxus",
       "s6_eugie",
       "s6_k3_runespark",
@@ -2629,7 +2630,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 2 of these fire on one trigger: a card is added to your hand. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "2 effect factories across 2 cards dispatch on 'onGainCard' (both) — re-clustered by TRIGGER out of the 'economyReact' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Gangplank: \"When a card is added to your hand, give a random friendly Dwarf +2/+2.\" · Members: Gangplank · Kegheart Dwarf",
+    "cardText": "Exemplar — Gangplank: \"When a card is added to your hand, give a random friendly Dwarf +3/+2.\" · Members: Gangplank · Kegheart Dwarf",
     "example": "Gangplank fires when a card is added to your hand, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "dw_gangplank",

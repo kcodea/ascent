@@ -40,7 +40,7 @@ describe('the card changes, as data', () => {
     expect(def('dw_aleus').text).toContain('**+4/+4**');
     expect(eff('dm_hungerling')).toMatchObject({ attack: 4, health: 4 });
     expect(def('dm_hungerling').goldenText).toContain('**+8/+8**');
-    expect(eff('dw_coinfire')).toMatchObject({ attack: 3, health: 1, every: 6 });
+    expect(eff('dw_coinfire')).toMatchObject({ attack: 2, health: 2, every: 6 }); // +3/+1 until 2026-12-23 (owner planner)
     expect([def('dm_knocked').attack, def('dm_knocked').health]).toEqual([2, 1]);
     expect(eff('dw_kegheart')).toMatchObject({ attack: 6, health: 3 });
     expect(eff('dm_ruinouslord')).toMatchObject({ attack: 2, health: 2 });

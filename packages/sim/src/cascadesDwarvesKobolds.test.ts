@@ -69,8 +69,8 @@ describe('Cascades, Dwarves + Kobolds: the data', () => {
     const line = (id: string): [number, number, number] => [CARD_INDEX[id]!.tier, CARD_INDEX[id]!.attack, CARD_INDEX[id]!.health];
     expect(line('dw_piggy')).toEqual([1, 1, 3]);
     expect(line('dw_goldminer')).toEqual([3, 3, 4]);
-    expect(line('dw_recruiter')).toEqual([4, 4, 4]);
-    expect(line('dw_youngthane')).toEqual([4, 5, 4]);
+    expect(line('dw_recruiter')).toEqual([4, 4, 6]); // 4/4 until 2026-12-23 (owner planner)
+    expect(line('dw_youngthane')).toEqual([4, 5, 5]); // 5/4 until 2026-12-23 (owner planner)
     expect(line('dw_vaultguard')).toEqual([5, 4, 8]);
     expect(line('k_rookieminer')).toEqual([1, 1, 3]);
     expect(line('k_gemgambler')).toEqual([2, 2, 3]);

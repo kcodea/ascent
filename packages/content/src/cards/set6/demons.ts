@@ -31,8 +31,9 @@ export const SEASON1_DEMONS_FORKS: readonly CardDef[] = [
     text: '**Shout:** give minions in the Shop **+2/+3**.',
     goldenText: '**Shout:** give minions in the Shop **+4/+6**.',
   }),
-  // DEMON HORSE: the Rally's Shop buff +4/+4 -> +3/+3.
+  // DEMON HORSE: the Rally's Shop buff +4/+4 -> +3/+3. Also a Beast (owner planner 2026-12-23).
   fork(base('dm_hungerling'), {
+    tribe2: 'beast',
     effects: [{ on: 'onAttack', do: 'rallyBuffShopPermanent', params: { attack: 3, health: 3 } }],
     text: '**Rally:** give minions in the Shop **+3/+3**.',
     goldenText: '**Rally:** give minions in the Shop **+6/+6**.',

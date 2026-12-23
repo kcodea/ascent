@@ -24,9 +24,9 @@ describe('End of Turn: a card added to hand fires Gangplank in that step (R-GAIN
     expect(after.hand.filter((c) => c.cardId === 'growth'), 'the copy arrived').toHaveLength(1);
     expect(after.phase).toBe('combat');
     const fought = after.lastCombat!.initial.player.find((m) => m.cardId === 'dw_pimm')!;
-    expect([fought.attack, fought.health], 'the +2/+2 is IN the fight').toEqual([pimm.attack + 2, pimm.health + 2]);
+    expect([fought.attack, fought.health], 'the +3/+2 is IN the fight').toEqual([pimm.attack + 3, pimm.health + 2]);
     const home = after.board.find((c) => c.uid === 'y')!;
-    expect([home.attack, home.health], 'paid once, not again by the end-of-action hand check').toEqual([pimm.attack + 2, pimm.health + 2]);
+    expect([home.attack, home.health], 'paid once, not again by the end-of-action hand check').toEqual([pimm.attack + 3, pimm.health + 2]);
   });
 
   it('the buff is a presentation event under Steward of Spells\' End of Turn beat', () => {
@@ -51,9 +51,9 @@ describe('End of Turn: Stopwatch\'s minion fires Gangplank in that step (R-GAIN-
     const after = reduce(sw(), { type: 'faceOmen' });
     expect(after.hand.filter((c) => !CARD_INDEX[c.cardId]!.spell), 'Stopwatch gave a minion').toHaveLength(1);
     const fought = after.lastCombat!.initial.player.find((m) => m.cardId === 'dw_pimm')!;
-    expect([fought.attack, fought.health], 'the +2/+2 is IN the fight').toEqual([pimm.attack + 2, pimm.health + 2]);
+    expect([fought.attack, fought.health], 'the +3/+2 is IN the fight').toEqual([pimm.attack + 3, pimm.health + 2]);
     const home = after.board.find((c) => c.uid === 'y')!;
-    expect([home.attack, home.health], 'paid once').toEqual([pimm.attack + 2, pimm.health + 2]);
+    expect([home.attack, home.health], 'paid once').toEqual([pimm.attack + 3, pimm.health + 2]);
   });
   it('the buff is a presentation event under Stopwatch\'s End of Turn beat', () => {
     const { batch } = reduceWithPresentation(sw(), { type: 'faceOmen' }, true);

@@ -20,7 +20,7 @@
     ["beast", "mech"],
     ["beast", "undead"],
     ["celestial", "undead"],
-    ["demon", "dragon"],
+    ["demon", "beast"], ["demon", "dragon"],
     ["demon", "mech"],
     ["dragon", "beast"],
     ["dragon", "demon"],

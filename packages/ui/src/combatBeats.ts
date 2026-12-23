@@ -2,6 +2,7 @@ import type { CombatEvent } from '@game/core';
 import { hitReactionStart, wardGainSplitEnd } from './choreo/hitReactions';
 import { isJoinedShout } from './choreo/dawnclawCalls';
 import { giftEnd } from './choreo/partingGift';
+import { strikeJoinsAxe } from './gallowsAxe/axePlan';
 import { isGiftHit } from './jensenGift/giftTiming';
 import { isOverflowTally } from './choreo/overflowBodies';
 import { isQuestBeat } from './choreo/questBeats';
@@ -118,13 +119,13 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
   // collapse into a single beat (owner report 2026-09-01).
   const opensSwing = new Array<boolean>(events.length).fill(false);
   {
-    const pending = new Set<string>();
+    const pending = new Map<string, number>();
     for (let i = 0; i < events.length; i++) {
       const e = events[i]!;
-      if (e.type === 'attack') pending.add(e.attacker);
+      if (e.type === 'attack') pending.set(e.attacker, i);
       // A WAVE hit is never the swing's own (R-RUNE-SPIKE-FX-01: a Hellfire volley the attacker deals as it winds up).
       else if (e.type === 'dmg' && e.wave === undefined && typeof e.source === 'string' && pending.has(e.source)) {
-        opensSwing[i] = true;
+        opensSwing[i] = !strikeJoinsAxe(events, pending.get(e.source)!, i); // Gallows' axe and his swing are one blow (R-GALLOWS-AXE-01)
         pending.delete(e.source);
       }
     }

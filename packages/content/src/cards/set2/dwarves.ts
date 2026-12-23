@@ -77,13 +77,14 @@ export const SET2_DWARVES: CardDef[] = [
     tribe: 'dwarf',
     tier: 3,
     attack: 3,
-    health: 5,
+    health: 6, // was 5 (owner planner 2026-12-23)
     keywords: [],
     // Owner balance 2026-11-06: +2 Attack per 5 Gold -> +2/+1 per 6 Gold.
     // Owner balance 2026-12-10: +2/+1 -> +3/+1 (Gilded +6/+2).
-    effects: [{ on: 'goldSpent', do: 'goldSpentBuffTribeAttack', params: { every: 6, tribe: 'dwarf', attack: 3, health: 1 } }],
-    text: 'Every **6 Gold** spent, give your **Dwarves +3/+1**.',
-    goldenText: 'Every **6 Gold** spent, give your **Dwarves +6/+2**.',
+    // Owner planner 2026-12-23: +3/+1 -> +2/+2 (Gilded +4/+4).
+    effects: [{ on: 'goldSpent', do: 'goldSpentBuffTribeAttack', params: { every: 6, tribe: 'dwarf', attack: 2, health: 2 } }],
+    text: 'Every **6 Gold** spent, give your **Dwarves +2/+2**.',
+    goldenText: 'Every **6 Gold** spent, give your **Dwarves +4/+4**.',
   },
   {
     id: 'dw_brakka',
@@ -139,7 +140,7 @@ export const SET2_DWARVES: CardDef[] = [
     tribe: 'dwarf',
     tier: 4,
     attack: 4,
-    health: 2,
+    health: 3, // was 2 (owner planner 2026-12-23)
     keywords: [],
     effects: [{ on: 'endOfTurn', do: 'grantRandomAle', params: { count: 1, bonusAtTier: 5, bonusCount: 1 } }],
     text: '**End of Turn:** get a **Dwarven Ale**. Get another if you are **Shop Tier 5+**.',
@@ -314,13 +315,13 @@ export const SET2_DWARVES: CardDef[] = [
     name: 'Gangplank',
     tribe: 'dwarf',
     tier: 3,
-    attack: 3,
+    attack: 4, // was 3 (owner planner 2026-12-23)
     health: 5,
     keywords: [],
-    // Owner balance 2026-11-06: +1/+2 -> +2/+2.
-    effects: [{ on: 'onGainCard', do: 'onGainCardBuffTribe', params: { tribe: 'dwarf', attack: 2, health: 2 } }],
-    text: 'When a card is added to your hand, give a **random** friendly **Dwarf +2/+2**.',
-    goldenText: 'When a card is added to your hand, give a **random** friendly **Dwarf +4/+4**.',
+    // Owner balance 2026-11-06: +1/+2 -> +2/+2. Owner planner 2026-12-23: +2/+2 -> +3/+2 (Gilded +6/+4).
+    effects: [{ on: 'onGainCard', do: 'onGainCardBuffTribe', params: { tribe: 'dwarf', attack: 3, health: 2 } }],
+    text: 'When a card is added to your hand, give a **random** friendly **Dwarf +3/+2**.',
+    goldenText: 'When a card is added to your hand, give a **random** friendly **Dwarf +6/+4**.',
   },
 ];
 

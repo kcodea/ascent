@@ -81,9 +81,9 @@ describe('2026-10-10 set membership: Striker, Drunk Daniel and Hydraskus appende
 });
 
 describe('Doubletap Brewer: "End of Turn: Get a Dwarven Ale. Get another if you are Shop Tier 5+."', () => {
-  it('the card: T4 4/2, one End of Turn effect, no Shout or Echo', () => {
+  it('the card: T4 4/3 (4/2 until 2026-12-23), one End of Turn effect, no Shout or Echo', () => {
     const c = CARD_INDEX['dw_brewer']!;
-    expect([c.tier, c.attack, c.health]).toEqual([4, 4, 2]);
+    expect([c.tier, c.attack, c.health]).toEqual([4, 4, 3]);
     expect(c.effects).toEqual([{ on: 'endOfTurn', do: 'grantRandomAle', params: { count: 1, bonusAtTier: 5, bonusCount: 1 } }]);
     expect(c.text).toBe('**End of Turn:** get a **Dwarven Ale**. Get another if you are **Shop Tier 5+**.');
   });

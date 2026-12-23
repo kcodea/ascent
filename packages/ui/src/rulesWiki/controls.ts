@@ -58,7 +58,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'end-turn',
     topic: 'controls',
     q: 'How do I end my turn?',
-    a: "Click the big diamond gem on the right side of your board. It ignores clicks for the first couple of seconds of each Recruit phase, so a stray double-click can't skip your whole turn. After combat, the same gem takes you back to the shop.",
+    a: "Click the big diamond gem on the right side of your board. It ignores clicks for the first couple of seconds of each Shop phase, so a stray double-click can't skip your whole turn. After combat, the same gem takes you back to the shop.",
     aliases: ['start combat', 'fight', 'done', 'finish turn', 'go'],
     seeAlso: ['timer-runs-out'],
   },

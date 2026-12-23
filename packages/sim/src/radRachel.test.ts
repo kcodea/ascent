@@ -100,7 +100,7 @@ describe('Rad Rachel in COMBAT: every landed Demon hit gives every friendly mini
   });
 });
 
-describe('Rad Rachel in the SHOP: a Demon dealing damage in the Recruit phase gives a PERMANENT buff (CASE 3)', () => {
+describe('Rad Rachel in the SHOP: a Demon dealing damage in the Shop phase gives a PERMANENT buff (CASE 3)', () => {
   it('a Shop-fired Gasket Rally hitting a non-Demon gives every minion +2/+1 permanently, per landed hit', () => {
     const s = shopRun([bc('g', 'dm_gasket'), bc('r', 'dm_radrachel'), bc('n', 'trainingdummy', { health: 10, keywords: [] })]);
     fireRallies(s);

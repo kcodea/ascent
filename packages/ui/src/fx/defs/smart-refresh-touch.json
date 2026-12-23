@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "id": "smart-refresh-touch",
+  "duration": 480,
+  "layers": [
+    {
+      "primitive": "react",
+      "name": "pop",
+      "anchor": "target",
+      "at": 0,
+      "params": {
+        "part": "card",
+        "reach": "self",
+        "hold": 170,
+        "peak": 0.25,
+        "scale": 1.08,
+        "lift": -6,
+        "ease": "overshoot"
+      }
+    },
+    {
+      "primitive": "burst",
+      "name": "sparks",
+      "anchor": "target",
+      "at": 0,
+      "params": {
+        "spread": 1,
+        "coreBias": 0.7,
+        "bands": 3,
+        "plateau": 0.4,
+        "fade": 2,
+        "tintMode": "palette",
+        "palette": [
+          3538843,
+          16769101,
+          16774852,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.6,
+        "erode": 0,
+        "gain": 1.8,
+        "count": 40,
+        "speed": 760,
+        "speedVar": 0.6,
+        "drag": 0.86,
+        "gravity": 260,
+        "life": 380,
+        "orientToVelocity": true,
+        "shape": "shard",
+        "size": 24,
+        "sizeVar": 0.55,
+        "stretchX": 3.2,
+        "stretchY": 0.5,
+        "sizeCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "alphaCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            0.6,
+            0.9
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "emitShape": "ring",
+        "emitRadius": 100,
+        "squashY": 1.25
+      }
+    }
+  ]
+}

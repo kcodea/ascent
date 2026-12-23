@@ -108,7 +108,7 @@ const richBag = (id: string): LiveTextParams => ({
   spellsThisTurn: 3, spellsCast: 7, deathrattlesTriggered: 5, rubyCasts: 4, improveReps: 1,
   clingEnchant: { attack: 2, health: 3 }, fodderConsumed: { attack: 2, health: 2 },
   undeadBuyAtk: 2, soulsmanGold: 6,
-  cardBuffs: { [id]: { attack: 2, health: 3 } }, impAura: { attack: 2, health: 3 },
+  cardBuffs: { [id]: { attack: 2, health: 3 }, [`${id}_played`]: { attack: 2, health: 3 } /* Season 1 Symphony's play tally */ }, impAura: { attack: 2, health: 3 },
   spellProgress: 5, ascendProgress: 2, summonBonus: 6, /* ≥ Hunter's every-5 improve step */ overflowBonus: 2, hpGrantBonus: 2,
   eotTick: 2, eotBonus: 2, sellBonus: 2, soldProgress: 6,
   playedThisTurn: ['alley', 'alley', 'alley'], tribesPlayed: { undead: 2 }, /* Bicycle Bob's per-tribe channel (2026-09-18) */ attackSeen: 9, permaGain: { attack: 2, health: 2 },

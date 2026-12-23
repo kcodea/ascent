@@ -287,7 +287,18 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // Recaller)"; the card-exclusion clause has no grammar yet; pinned by packages/sim/src/ownerFixes0807b.test.ts.
 // 285 -> 287 (owner 2026-12-15): new Cascades content whose text the grammar does not parse yet. Each new card alone
 // stayed inside the cap; White Belt Walter, Gilligan, Again! and Questie together reach 287.
-const UNRESOLVED_CAP = 287;
+// 287 -> 325 (Season 1, set 6, dev only, 2026-12-21): 41 new Season 1 objects the grammar does not parse. 20 are forks of
+// cards already in this queue (the same sentences, new numbers); 21 are new wording (Phil, Pupu, Two-Tusk, Xavier, Angie,
+// Isaac, Livapool, Charlie, Eugie, Danny, Soulminer, Theo, Fatecarver, Subject 1, Revenant, Black Ice, Chelseagrin, Gallows,
+// Gulaag, Husk, Waster), each driven in its tribe's packages/sim/src/season1*.test.ts. 325 of 1452 is 22.4%.
+// 325 -> 326 (2026-12-21): Season 1's Menagerie, "a random minion of each type in this game" (packages/sim/src/season1Runes.test.ts).
+// 326 -> 339 (2026-12-21): Season 1's second planner pass, 13 more runes and cards in wording the grammar does not parse
+// (Symphony and the changed and new runes), each driven in packages/sim/src/season1RuneRules.test.ts.
+// 339 -> 343 (2026-12-22): Season 1's third planner pass, new wording among the rune reward minions, Engrave and the new runes
+// (each driven in packages/sim/src/season1PlannerBake.test.ts).
+// 343 -> 344 (owner 2026-12-22, R-S6-MORT-01): Mort, "Summons 1 more for every 2 Morts that died this game"
+// (packages/sim/src/season1Undead.test.ts).
+const UNRESOLVED_CAP = 344;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

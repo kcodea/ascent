@@ -431,7 +431,7 @@ function SceneBuilderInner({ closed }: { closed: boolean }) {
                 aria-label="Click a minion on either row to set its card, attack, health and keywords"><b>✎</b> {sbEditMode ? 'editing' : 'edit'}</button>
               {/* Tuning an effect means watching the same moment many times. This re-mounts the replay on the
                   CombatResult already stored — same boards, same seed, same beats — and resolves nothing.
-                  Recruit phase ONLY: a click DURING a live fight re-entered a phase it was already in. */}
+                  Shop phase ONLY: a click DURING a live fight re-entered a phase it was already in. */}
               <button className="sb-tile" disabled={run?.lastCombat === undefined || run.phase !== 'recruit'} onClick={replayLastCombat}
                 aria-description="Watch the last fight again — nothing advances"><b>↻</b> rewatch</button>
             </div>

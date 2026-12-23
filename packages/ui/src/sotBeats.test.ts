@@ -42,7 +42,7 @@ describe('a Start of Turn source that gives keywords (R-FX-KEYWORD-ORIGIN-01)', 
   });
   it('the Shop sends the beam from the source and hides the look until it lands', () => {
     const recruit = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'Recruit.tsx'), 'utf8');
-    expect(recruit).toContain("if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { sound: cue.index < KEYWORD_BEAM_SOUND_MAX });");
+    expect(recruit).toContain("if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { index: cue.index, sound: cue.index < KEYWORD_BEAM_SOUND_MAX });");
     expect(recruit).toContain("if (cue.kind === 'keyword' && isBeamKeyword(cue.keyword)) holdKeywordLook(cue.keyword, cue.uid, cue.at + 600);");
   });
 });
@@ -174,7 +174,7 @@ describe('the Shop plays the beats after the wipe (source pins)', () => {
     expect(RECRUIT).toContain('const prevSotSeq = useSwapRef(run.sotBeatFxSeq ?? 0, swapped);');
     const i = RECRUIT.indexOf('if (!sotBeatsMayPlay(run.phase, wipe)');
     expect(i).toBeGreaterThan(-1);
-    const block = RECRUIT.slice(i, i + 7600);
+    const block = RECRUIT.slice(i, RECRUIT.indexOf('}, [inCombat, wipe, run.phase, sotQueued]);', i) + 60); // the whole effect, whatever its length
     expect(block).toContain('pixiFx.heroPowerBurst(');
     expect(block).toContain('sfx.heroPower(src.id)');
     expect(block).toContain('pulseUnit(src.uid)');
@@ -189,7 +189,7 @@ describe('the Shop plays the beats after the wipe (source pins)', () => {
     expect(RECRUIT).toContain("transitionPlaying: wipe !== 'idle',");
     expect(RECRUIT).not.toContain('startOfTurnPlaying: sotPlaying,');
     // (…and, since 2026-10-31, for the game-start reveal and Good Luck words: R-LOBBY-REVEAL-01.)
-    expect(RECRUIT).toContain("const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold);");
+    expect(RECRUIT).toContain("const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold || fallHold);");
   });
 
   it('leaving the Shop resets the holds ONLY when something is queued or playing (the coveredOut race)', () => {

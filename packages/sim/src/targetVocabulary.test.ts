@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * R-TARGET-02 (owner 2026-09-10) — the targeting vocabulary:

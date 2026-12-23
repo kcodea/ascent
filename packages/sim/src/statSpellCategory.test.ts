@@ -3,6 +3,9 @@ import { CARD_INDEX } from '@game/content';
 import { createRun, reduce, spellCostReduction, isStatSpell, type BoardCard, type RunState } from './index';
 import { advanceRuneThresholds, castSpellWithoutAim, isStatGrantingSpell } from './recruit';
 import { poolOf } from './cardPool';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * THE STAT-GRANTING SPELL CATEGORY (owner ruling 2026-09-23): "all targeted spells should be castable and fit

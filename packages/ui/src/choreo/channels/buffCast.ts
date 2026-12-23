@@ -14,13 +14,26 @@ import type { Moment } from '../compile';
  *  `source` is then the minion, and the label still names the Ancient (R-FX-ANCIENT-TENDRIL-02). */
 /** `imp` = the buff is an "your Imps get +X/+Y" one (R-IMP-GRIN-01): an Imp it lands on shows the grin, not the ribbon. */
 /** `count`: how many buffs were summed into this one (2+ only: a spell cast twice in one moment, Sparkscale beside Queen Morro). */
-export interface BuffCast { source: string; target: string; attack: number; health: number; spellId?: string; label?: string; imp?: true; count?: number; }
+/** `arrived`: the target had only just been summoned, so this is what was waiting for it (an Echo's "summoned Beasts" half, a watcher's
+ *  welcome), not the giver's effect going off. */
+export interface BuffCast { source: string; target: string; attack: number; health: number; spellId?: string; label?: string; imp?: true; count?: number; arrived?: true }
 
 /** Where a buff VISIBLY comes from: the body the sim stamped on a label grant (`from`, R-FX-ANCIENT-ORIGIN-01: an
  *  Ancient's grant that starts at the minion that set it off, or at the recipient itself for a self-buff), else its
  *  `source`. Both stock channels read this one answer, so an origin moves a grant between them without a special case. */
 export function buffOriginOf(e: Extract<CombatEvent, { type: 'buff' }>): string {
   return e.from ?? e.source;
+}
+
+/** Was `uid` summoned right before the event at `i`, with nothing since but what lands on an arrival? */
+function justArrived(events: readonly CombatEvent[], i: number, uid: string): boolean {
+  for (let j = i - 1; j >= 0 && j > i - 24; j--) {
+    const e = events[j]!;
+    if (e.type === 'summon') return e.minion.uid === uid;
+    if (e.type === 'reborn') return e.target === uid;
+    if (e.type === 'attack' || e.type === 'dmg' || e.type === 'death' || e.type === 'tribeAura') return false;
+  }
+  return false;
 }
 
 /** Collect this moment's buff events into per-(source,target) casts, EXCLUDING self-buffs (source === target),
@@ -46,6 +59,7 @@ export function groupBuffCasts(moment: Moment, events: CombatEvent[], skip?: Rea
       if (e.spellId !== undefined) c.spellId = e.spellId;
       if (e.from !== undefined) c.label = e.source;
       if (imp) c.imp = true;
+      if (justArrived(events, i, e.target)) c.arrived = true;
       byKey.set(key, c); order.push(key);
     }
   }

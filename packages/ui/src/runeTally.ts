@@ -2,7 +2,7 @@ import { RETURN_CUSTOMERS_PER_TURN, CLEAR_VOICES_DISTINCT, SPELL_TEMPERING_PER, 
 import { countedGoldSpentThisTurn } from '@game/sim';
 import { requiemLeftThisTurn } from '@game/sim';
 import { CARD_INDEX } from '@game/content';
-import { CASCADES_DK_RUNES, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE, BROODPIT_AVENGE, SET2_BASIC_NEUTRAL, SET2_TRIBAL_RUNES, ROYAL_TREASURY_PER, SEQUENCING_DISTINCT, SET3_UNDEAD_RUNES, WIZENED_GEMS } from '@game/core';
+import { SEASON1_RUNES, forkBaseId, CASCADES_DK_RUNES, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE, BROODPIT_AVENGE, SET2_BASIC_NEUTRAL, SET2_TRIBAL_RUNES, ROYAL_TREASURY_PER, SEQUENCING_DISTINCT, SET3_UNDEAD_RUNES, WIZENED_GEMS, isCardOrFork } from '@game/core';
 
 /**
  * LIVE RUNE TALLIES (owner ask 2026-08-03: "make sure our runes/quests all have tally trackers like the
@@ -36,7 +36,29 @@ const METER_SUFFIX: Record<string, string> = {
  * The live `x/N` tally for a rune, or null when it has no meter to show (most runes are passive or
  * one-shot). Pure — safe to call per render.
  */
+/** SEASON 1 (set 6): the badge of a rune whose rule the season changed. `undefined` = it reads like the shipped one. */
+function season1RuneTally(run: RunState, runeId: string): string | null | undefined {
+  switch (runeId) {
+    // Trade-In: this turn's sales out of 3, then the free card it armed.
+    case 's6_rune_trade_in':
+      if (!run.runeTradeInSells) return null;
+      return run.tradeInFree ? 'next card free' : `${Math.min(run.soldThisTurn?.length ?? 0, run.runeTradeInSells)}/${run.runeTradeInSells}`;
+    // Echoed Arrival: once a turn, 1/1 when it is spent.
+    case 's6_rune_echoed_arrival':
+      return run.runeEchoedArrival ? `${Math.min(1, run.runeEchoedArrival.tick)}/1` : null;
+    case 's6_rune_warm_up': case 's6_rune_requiem': return null; // no meter, no cap
+    default: return undefined;
+  }
+}
+
 export function runeTally(run: RunState, runeId: string): string | null {
+  const s1 = season1RuneTally(run, runeId);
+  if (s1 !== undefined) return s1;
+  // A Season 1 fork carries its base's badge (a meter armed by the fork is stamped with the fork's own id, so it reads first).
+  return tallyOf(run, runeId) ?? (forkBaseId(runeId) !== runeId ? tallyOf(run, forkBaseId(runeId)) : null);
+}
+
+function tallyOf(run: RunState, runeId: string): string | null {
   // DUOS-ONLY RUNES (R-DUOS-RUNES-01): the meters, per-turn and per-game allowances, live.
   const duos = duosRuneTally(run, runeId);
   if (duos) return duos;
@@ -141,7 +163,7 @@ export function runeTally(run: RunState, runeId: string): string | null {
   }
   // Rune of Festival Wages: an armed free card is the whole point — say so while it is held; otherwise the meter.
   if (runeId === 'rune_festival_wages') {
-    if ((run.nextCardFree ?? 0) > 0) return `next card free`;
+    if ((run.nextCardFree ?? 0) - (run.tradeInFree ?? 0) > 0) return `next card free`;
     return `${(run.revelersSoldThisTurn ?? 0) % REVELER_METER}/${REVELER_METER}`;
   }
   // Rune of Spellslinging keeps its own Gold meter rather than joining `runeThresholds`.
@@ -274,7 +296,7 @@ export function runeTally(run: RunState, runeId: string): string | null {
   // `chefGrantedLast`, summed across the board (two Chefs each pay their own Dwarf, so the total is what the
   // rune pays this combat). Nothing banked → no pill, which correctly reads as "this fight pays nothing".
   if (runeId === 'rune_chef' && run.questFlags?.runeChef) {
-    const banked = run.board.reduce((n, c) => n + (c.cardId === 'dw_chef' ? (c.chefGranted ?? 0) : 0), 0);
+    const banked = run.board.reduce((n, c) => n + (isCardOrFork(c.cardId, 'dw_chef') ? (c.chefGranted ?? 0) : 0), 0);
     return banked > 0 ? `+${banked}/+${banked}` : null;
   }
   // RUNE OF BEASTIAL SWARM (owner ask 2026-08-24): show the CURRENT per-death buff, not just the Avenge (2)
@@ -385,6 +407,11 @@ export function runeLiveTally(runeId: string, live: RuneLiveState | null | undef
 }
 
 export function runeCombatTally(runeId: string, deaths: number, summons: number, reinvestCopies = 1, fires = 0, run?: RunState): string | null {
+  // SEASON 1 (set 6): Bulwark Line's Wards given out of the fight's 3; Requiem and Grave Tithe have no cap any more. Every
+  // other fork counts like its base.
+  if (runeId === 's6_rune_bulwark_line') return `${Math.min(fires, SEASON1_RUNES.bulwarkLinePerTurn)}/${SEASON1_RUNES.bulwarkLinePerTurn}`;
+  if (runeId === 's6_rune_requiem' || runeId === 's6_rune_grave_tithe') return null;
+  runeId = forkBaseId(runeId);
   // REQUIEM (Set 3 Undead rune, 2026-11-23): what is left of its 5 a turn, live: the Shop's leftover budget less this
   // fight's fires (each fire is one paid Aura rise).
   if (runeId === 'rune_requiem' && run?.questFlags?.runeRequiem) return `${Math.max(0, requiemLeftThisTurn(run) - fires)}/${SET3_UNDEAD_RUNES.requiemPerTurn}`;

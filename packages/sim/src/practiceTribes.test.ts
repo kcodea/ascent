@@ -128,8 +128,8 @@ describe('a Practice game with picked tribes plays only those tribes plus neutra
   it('Normal (no tribes picked) is the usual seeded roll and the full set pool', () => {
     for (const seed of [1, 2, 3]) {
       const run = practice(seed, []);
-      expect(run.tribes).toEqual(runTribesForSeed(seed));
-      expect(practiceRunTribes(seed, cfg([]))).toEqual(runTribesForSeed(seed));
+      expect(run.tribes).toEqual(runTribesForSeed(seed, run.setId)); // the place Practice opens on, not the one Play would roll
+      expect(practiceRunTribes(seed, cfg([]))).toEqual(run.tribes);
       expect(poolOf(run)).toBe(poolOf({ setId: run.setId }));
     }
   });

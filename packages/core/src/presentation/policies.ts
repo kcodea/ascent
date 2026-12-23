@@ -206,6 +206,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:deathrattleReplayAdjacentBattlecry:onDeath': { policy: 'ownBeat', family: 'echo', children: 'sequential' },
   'factory:deathrattleRubyStatGain:onDeath': { policy: 'ownBeat', family: 'echo' },
   'factory:deathrattleSummon:onDeath': { policy: 'ownBeat', family: 'echo' },
+  'system:echoAgain:repeat': { policy: 'ownBeat', family: 'echo' }, // one Echo repeat a Sylus adds (R-SYLUS-ECHO-AGAIN-01)
   'factory:deathrattleBuffRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Noggin (set 3)
   'factory:deathrattleBuffSpellPower:onDeath': { policy: 'ownBeat', family: 'echo' }, // Adeptus (set 3) / Skullblade
   'factory:deathrattleSummonOverflowBuff:onDeath': { policy: 'ownBeat', family: 'echo' },
@@ -295,6 +296,10 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rubyStatGain:onSell': { policy: 'ownBeat', family: 'economy' }, // Gramps (set 3, rework 2026-10-27): Sell, your Rubies gain +1 Attack
   'factory:battlecryPlayRubiesRandomTribe:onSell': { policy: 'ownBeat', family: 'economy' }, // Gramps (set 3, rework 2026-10-27): Sell, then cast a Ruby on a friendly Kobold
   'factory:battlecryBuffTribe:onSell': { policy: 'ownBeat', family: 'economy' }, // Sailsey (set 3, 2026-10-21): Sell, give your Dwarves +2/+3
+  'factory:anyAttacksAttackNow:onAttack': { policy: 'ownBeat', family: 'rally' }, // Charlie (Season 1, 2026-12-21): its strike is its own attack beat
+  'factory:onFriendlyDamagedBuffImps:onDamaged': { policy: 'ownBeat', family: 'react' }, // Angie (Season 1, 2026-12-21): a friendly minion took damage, your Imps +3/+4 this game
+  'factory:whenAttackedSummonDecoy:passive': { policy: 'ownBeat', family: 'react' }, // Isaac (Season 1, 2026-12-21): its Decoy Imp lands as the swing winds up (the resolver calls the marker)
+  'factory:battlecryBuffTribe:minionSold': { policy: 'ownBeat', family: 'economy' }, // Sailsey (Season 1 fork): when you Sell a minion, give your Dwarves +1/+2
   'factory:friendlyAttacksPlayRubiesSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Frack Attack (2026-10-22): every 3 friendly attacks, 3 Rubies on itself
   'factory:onAllyAttackBuffAll:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:onAllyAttackCastGrowth:onAttack': { policy: 'ownBeat', family: 'rally' },
@@ -336,6 +341,23 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
   'factory:onTribeDeathDamageRandomEnemy:onDeath': { policy: 'ownBeat', family: 'react' }, // Backdraft: its shot answers a friendly Demon's death, on its own beat
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Tyrant: the damaged Demon's volley is its own wave
+  'factory:onFriendlyDamagedRubyVictimAndSelf:onDamaged': { policy: 'ownBeat', family: 'react' }, // Theo (Season 1): a permanent Ruby on the hurt minion and on Theo
+  'factory:shoutWoundBuffAll:onPlay': { policy: 'ownBeat', family: 'shout' }, // Spinetail (Season 1): the hits, their reactions, then the +1/+1 (Hawg's beats)
+  'factory:afterTribeAttackWoundBuffAll:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon (Season 1 fork): after a Beast's swing, 1 damage then +4/+4
+  'factory:onTribeDamagedBuffAllTribe:onDamaged': { policy: 'ownBeat', family: 'react' }, // Xavier (Season 1): a friendly Beast took damage, your Beasts +3/+2
+  'factory:onTribeAttackBuffAllTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Glowhorn (Season 1): a friendly Beast attacks, your Beasts +6 Attack
+  'factory:onFriendlyDamagedBuffVictim:onDamaged': { policy: 'ownBeat', family: 'react' }, // Phil (Season 1): a friendly Beast took damage, it gains +3/+3
+  'factory:deathrattlePlayRubiesRandomFriendly:onDeath': { policy: 'ownBeat', family: 'echo' }, // Harry (Season 1): Echo, a Ruby on a random friendly minion
+  'factory:adjacentGainsOnly:passive': { policy: 'passive', family: 'passive' }, // Subject 1 (Season 1): a marker read where stat gains land, never dispatched
+  'factory:battlecryRubiesSelfStealAdjacent:onPlay': { policy: 'ownBeat', family: 'shout' }, // Soulminer (Season 1): 2 Rubies on this, then the adjacent Ruby buffs move onto it
+  'factory:deathrattleBuffUndeadAttack:onDeath': { policy: 'ownBeat', family: 'echo' }, // Gulaag (Season 1): Echo, your Undead Aura +2 Attack (double in the Shop)
+  'factory:tribeAttackGainAlsoHealth:passive': { policy: 'passive', family: 'passive' }, // Waster (Season 1): a marker read where stat gains land, never dispatched
+  'factory:avengeGrantTribeMinionHeld:avenge': { policy: 'ownBeat', family: 'avenge' }, // Husk (Season 1): Avenge (4), a random Undead to hand
+  'factory:deathrattleSummonHeldFromHand:onDeath': { policy: 'ownBeat', family: 'echo' }, // Husk (Season 1): Echo, summon that Undead from hand
+  'factory:onSummonBuffTribeAll:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gipsie (Season 1): an Undead arrives, your minions +3/+4 (rides the summon, like Flat)
+  'factory:avengeGainWard:avenge': { policy: 'ownBeat', family: 'avenge' }, // Black Ice (Season 1): Avenge (5), gain Ward
+  'factory:tauntWhileWarded:passive': { policy: 'passive', family: 'passive' }, // Black Ice (Season 1): a marker the sim reads on every Ward change, never dispatched
+  'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
   'factory:onBattlecryBuffSelfImproving:battlecryTriggered': { policy: 'foldedCue', family: 'shoutReact' }, // Sunscale (the gain)
@@ -528,6 +550,11 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellDiscoverMinion:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellDiscoverShopSpell:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffPerDragonPlayed:cast': { policy: 'ownBeat', family: 'spellCast' },
+  'factory:shoutBuffDifferentTypes:onPlay': { policy: 'ownBeat', family: 'shout' }, // Symphony (Season 1)
+  'factory:copyLeftAtCombat:passive': { policy: 'passive', family: 'passive' }, // Wick (Season 1): copied before the boards are built (wick.ts), never a beat
+  'factory:scGainAdjacentStats:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // N-Gin 1 (Season 1)
+  'factory:minionSoldOfTierGetMinion:minionSold': { policy: 'ownBeat', family: 'economy' }, // Recycler (Season 1)
+  'factory:spellBuffAllWound:cast': { policy: 'ownBeat', family: 'spellCast' }, // Bloodletting (Season 1): the hits, their reactions, then the +2/+2
   'factory:spellBuffRandomFriendlies:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffRandomPerTribe:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffHealthGrantFlurryDragon:cast': { policy: 'ownBeat', family: 'spellCast' },
@@ -632,6 +659,46 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:triggerAdjacentOrbits:onPlay': { policy: 'ownBeat', family: 'shout' },
 
   // ── RUNES — bucketed by reward mechanics ──
+  'rune:s6_rune_aggressive:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_armored_hide:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_bastion:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_body_counting:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_bulwark_line:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_fated:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_food_chain:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_golden_handshake:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_grave_tithe:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_gravedigger:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_horned_up:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_night_watch:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_overflow:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_pack_tactics:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_requiem:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_second_wind:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_twilight:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_warm_up:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6)
+  'rune:s6_rune_smart_refreshes:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
+  'rune:s6_rune_discoverability:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
+  'rune:s6_rune_grevlin_inc:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
+  'rune:s6_rune_insatiability:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Season 1 (set 6): a Shop-only flag
+  'rune:s6_rune_deep_pockets:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_echoed_arrival:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_shared_pour:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_trade_in:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_five_banners:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Season 1 (set 6)
+  'rune:s6_rune_strange_caravan:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Season 1 (set 6)
+  'rune:s6_rune_open_appetite:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_s_tier_pot:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_carnegie_hall:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Season 1 (set 6)
+  'rune:s6_rune_everything:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_elder_shrieker:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_wick:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_ngin1:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_recycler:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_carved_fate:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_grim_fate:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_high_king:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 (set 6)
+  'rune:s6_rune_menagerie_set2:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Season 1 Menagerie: five minions to hand
   'rune:rune_abomination:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_megamimed:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Duos rune: a Megamimic to hand
   'rune:rune_action:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
@@ -650,6 +717,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_ashen_payroll:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_assembly:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_attacking_gems:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:s6_rune_attacking_gems:combat': { policy: 'foldedCue', family: 'combatModifier' }, // the Season 1 fork (set 6)
   'rune:rune_baal:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_drakko:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Rune of Drakko (2026-10-03): a Drakko + every Drakko is a Dragon / Spirit
   'rune:rune_backbeat:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -742,6 +810,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_coffers:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
   'rune:rune_collector:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_conductor:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_conductor:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_conduit:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_consumption:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   // rune_contraband archived 2026-10-07 (ARCHIVED_RUNES, owner balance batch) — entry removed so the registry carries no ghost.
@@ -756,6 +825,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_deep:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_den_mother:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_display_case:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_display_case:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_distillation:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_double_fisting:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
   'rune:rune_dragonscale:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -929,6 +999,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // rune_second_litter archived 2026-09-23 (ARCHIVED_RUNES, Balance 9/23) — entry removed so the registry carries no ghost.
   'rune:rune_second_path:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_sellers_market:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_sellers_market:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_shared_pour:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_shared_reflection:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_shared_scripture:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -966,6 +1037,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_twilight:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_twin_gilding:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_unbroken_vein:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:s6_rune_unbroken_vein:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // the Season 1 fork (set 6)
   'rune:rune_underdog:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_stoked_menagerie:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_embers:recruit': { policy: 'foldedCue', family: 'shopEconomy' },
@@ -1376,6 +1448,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // The card-effect key the `equip` trigger produces. Its own beat: the grant is a visible moment (the
   // icon flying into the slot), not a fold-in on the Shout's.
   'factory:grantEquipment:equip': { policy: 'ownBeat', family: 'grant' },
+  'system:shoutAgain:repeat': { policy: 'ownBeat', family: 'shout' }, // one Shout repeat a Drakko adds (R-DRAKKO-BEAT-01)
   'system:equipment:equip': { policy: 'ownBeat', family: 'grant' },
   'system:equipment:trigger': { policy: 'ownBeat', family: 'heroPayout' },
   // ── Set 2 rune batch, Basic neutral (owner 2026-11-12) ──

@@ -1,4 +1,4 @@
-import type { Tribe } from '@game/core';
+import { forkBaseId, type Tribe } from '@game/core';
 import { playDef } from './fx/playDef';
 import runeBuffTrail from './fx/defs/rune-buff-trail.json';
 import tendrilTrailSpirit from './fx/defs/tendril-trail-spirit.json';
@@ -12,6 +12,16 @@ import { getDef } from './fx/fxDefs';
 import { heldFor, holdOrigin, replaceHold } from './fx/statHold';
 import { askClang } from './thaneClang/clangFx';
 import { THANE_ID } from './thaneClang/clangTiming';
+import { askSkull } from './grimSkull/skullFx';
+import { GRIM_ID, isGrim } from './grimSkull/skullTiming';
+import { askHorn } from './captainHorn/hornFx';
+import { hornNumber } from './captainHorn/hornNumber';
+import { CAPTAIN_ID } from './captainHorn/hornTiming';
+import { askStorm } from './rachelHorns/hornsFx';
+import { RACHEL_ID } from './rachelHorns/hornsTiming';
+import { askTribe, askTribeShop, type TribeEnd } from './tribeBuff/tribeFx';
+import { buffLookOf } from './tribeBuff/buffLook';
+import type { TribeLook } from './tribeBuff/tribeTiming';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -94,7 +104,7 @@ const TENDRIL_TRIBES =new Set<Tribe>(['beast', 'celestial', 'demon', 'dragon', '
  * A LIVING source plays the owner-authored `rune-buff-trail` def (2026-11-13) — a ribbon streaming source→target
  * with a flick of shards at the source — and returns the ribbon's flight time. It replaced the stripped
  * procedural tendril on the same moment, and it is GENERIC by design: a card's own authored def (Dragonflame,
- * Karwind, Broodfire, a label-sourced hero power) is resolved UPSTREAM of this function and never reaches it,
+ * Broodfire, a label-sourced hero power) is resolved UPSTREAM of this function and never reaches it,
  * so binding a card never draws two effects for one buff.
  *
  * `sourceless` (a spell, a fallen Echo, or a missing source rect) has no replacement authored yet: it draws
@@ -106,6 +116,16 @@ export function defImpactMs(defId: string): number {
   let at = 0;
   for (const l of getDef(defId)?.layers ?? []) if (l.anchor === 'target') at = Math.max(at, l.at ?? 0);
   return at;
+}
+
+/** The minions whose buffs have an effect of their own in code; the rest of the bespoke ones are bindings, resolved before this. */
+const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
+/** The tribe effect this giver's buff plays (R-TRIBE-BUFF-01), or null: it has one of its own, it is an Ancient's grant, its tribe
+ *  keeps the ribbon, or it is not a minion. `fight`: a card's own effect may be the Shop's only (Broodfire). */
+export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown; fight?: unknown; arrived?: boolean } = {}): TribeLook | null {
+  if (o.ancient || OWN_EFFECT.has(forkBaseId(cardId)) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
+  const look = buffLookOf(cardId, !o.fight);
+  return look === 'greenLights' && o.arrived ? null : look; // a Beast summoned after Armadiyo's Echo: his lights are long gone, it keeps the ribbon
 }
 
 export function fireBuffFx(o: {
@@ -123,6 +143,16 @@ export function fireBuffFx(o: {
   /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): its own `ancient-tendril-<id>` def plays in place of
    *  the stock trail once one is saved (`fx/ancientTendrils.ts`). Unsaved, or absent, the stock path runs as before. */
   ancient?: AncientId;
+  /** The source's Shout gave it, this many times (`BuffFxEvent.shoutFires`), `gain` Attack and Health in all (R-CAPTAIN-HORN-01). */
+  shout?: { fires: number; gain: number };
+  /** What this buff gives (Attack and Health together), in the Shop: its part of a number that several buffs bring waits for its own. */
+  gain?: number;
+  /** One minion setting ANOTHER'S trigger off (a Shout chain), not a buff: always the ribbon. */
+  link?: true;
+  /** In a fight: the playback speed, whose side it is, and the two minions at their slots (R-TRIBE-BUFF-01). */
+  fight?: { speed: number; enemy: boolean; from: TribeEnd; to: TribeEnd };
+  /** The target had only just been summoned (`BuffCast.arrived`). */
+  arrived?: boolean;
 }): number {
   if (o.sourceless || !o.source) {
     return tunedDescend(DESCEND_PRESETS[descendPreset(o.cardId, o.tribe)]!).dropMs;
@@ -173,6 +203,46 @@ export function fireBuffFx(o: {
     if (landMs !== null) {
       const held = heldFor(uid);
       if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      return landMs;
+    }
+  }
+  // GRIM'S SKULL BREAKS instead of throwing a ribbon (R-GRIM-SKULL-01), and the number waits for its shard.
+  if (isGrim(o.cardId) && !o.ancient && o.uids?.source && o.uids.target) {
+    const uid = o.uids.target, landMs = askSkull(o.uids.source, o.source ?? null, uid);
+    if (landMs !== null) {
+      const held = heldFor(uid);
+      if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      return landMs;
+    }
+  }
+  // RAD RACHEL'S LIGHTNING HORNS instead of a ribbon (R-RACHEL-HORNS-01): one run of lightning down her row, and each number waits
+  // for it to reach that minion. Her only Shop gift is her Demon-damage reaction; a spell or an Ancient's grant leaving her keeps its own.
+  if (o.cardId === RACHEL_ID && !o.ancient && !o.shout && o.uids?.source && o.uids.target) {
+    const uid = o.uids.target, landMs = askStorm(o.uids.source, uid);
+    if (landMs !== null) {
+      const held = heldFor(uid);
+      if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      return landMs;
+    }
+  }
+  // WARHORN CAPTAIN SOUNDS THE HORN instead of throwing a ribbon (R-CAPTAIN-HORN-01), once for every time its Shout fired, and
+  // each part of the number waits for its own Shout.
+  if (o.cardId === CAPTAIN_ID && o.shout && !o.ancient && o.uids?.source && o.uids.target) {
+    const hits = askHorn(o.uids.source, o.uids.target, o.shout.fires);
+    if (hits !== null) { hornNumber(o.uids.target, hits, o.shout.gain / hits.length); return hits[0]!; }
+  }
+  // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01, owner 2026-12-20 and 2026-12-21): a minion with no effect of its own whose tribe has a
+  // look (`tribeTiming.ts` says which). One play for the giver's whole row; each number waits until the effect reaches that ally.
+  // Undead, Kobold and Celestial, and a giver that is not in the row (its ally is elsewhere), keep the ribbon.
+  const look = o.link ? null : tribeLookFor(o.cardId, o);
+  if (look) {
+    const uid = o.uids?.target, landMs = o.fight ? askTribe({ look, ...o.fight }) : askTribeShop(look, o.source, o.target, o.uids ?? {});
+    if (landMs !== null) {
+      if (!o.fight && uid) {
+        const held = heldFor(uid);
+        if (o.gain) hornNumber(uid, [landMs], o.gain);
+        else if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      }
       return landMs;
     }
   }

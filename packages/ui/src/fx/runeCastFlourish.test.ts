@@ -106,6 +106,17 @@ describe('the flourish itself', () => {
     expect(mockPlayDef).not.toHaveBeenCalled();
   });
 
+  it('the swell keeps the badge in its socket (its own transform stays in every keyframe)', () => {
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    el.style.transform = 'translate(-4px, 40px)';
+    const calls: Keyframe[][] = [];
+    el.animate = ((k: Keyframe[]) => { calls.push(k); }) as unknown as HTMLElement['animate'];
+    expect(pulseRuneBadge(el, { ...runeCastFlourishLook(), pulse: 0.2, pulseMs: 200 })).toBe(true);
+    expect(calls[0]!.map((k) => k.transform)).toEqual(['translate(-4px, 40px) scale(1)', 'translate(-4px, 40px) scale(1.2)', 'translate(-4px, 40px) scale(1)']);
+    el.remove();
+  });
+
   it('pulseRuneBadge is a no-op without Web Animations (jsdom / an old runtime) and with a zero pulse', () => {
     const el = document.createElement('div');
     expect(pulseRuneBadge(el, { ...runeCastFlourishLook(), pulse: 0.2 })).toBe(typeof el.animate === 'function');

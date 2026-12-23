@@ -2082,7 +2082,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms as of 2026-09-24 for a MINION\x27s authored buff def (the `buffWave`/`buffed` source-authored path in '
-      + '`fireBuffCasts`: King Oona, Karwind, Paragon, Standard Bearer). The target is the unit\x27s SETTLED slot, '
+      + '`fireBuffCasts`: King Oona; Karwind, Paragon and Standard Bearer play a tribe buff since 2026-12-21, which follows its cards: R-TRIBE-BUFF-01). The target is the unit\x27s SETTLED slot, '
       + 'computed from its row (centre + index x pitch, a growing slot counted at full width, a dying one dropped), '
       + 're-measured every 100ms for the flight only (never per frame), and the effect eases onto each new goal. '
       + 'PARTIAL: the stock buff tendril and spell-authored buff defs still aim at the fire-time rect. The pin '
@@ -5646,12 +5646,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Gilded Shrieker runs the whole left-to-right pass twice (A, B, C, then A, B, C), each Shout again with its own '
       + 'tendril and beat, which is the order the engine resolves them in. A repeated Shout (Orivax, Drakko) stays '
       + 'inside that minion\'s one beat. A Shout that changes nothing plays no beat. Each beat is about 480 ms, so six '
-      + 'Shouts read in under 3 seconds. The same holds for Dawnclaw\'s Echo (and Ryme\'s, the same effect) and High '
-      + 'King Mykel: each Shout they trigger is its own beat, left neighbour first, with the trigger-er\'s tribe tendril '
-      + '(beast for Dawnclaw, dwarf for Mykel). A plain Dawnclaw fires one neighbour, a gilded Dawnclaw fires both once (L, R), and a gilded Ryme fires each neighbour '
-      + 'twice in a row (L, L, R, R), the engine order in both phases. In the Shop this plays one fire per slot from the `shoutLinkFx` records; in '
-      + 'combat each fire is already its own moment and the tendril plays on it. Presentation only: no outcome or '
-      + 'order changes.',
+      + 'Shouts read in under 3 seconds. The same holds for Ryme\'s Echo and High King Mykel: each Shout they trigger is its '
+      + 'own beat, left neighbour first, with the trigger-er\'s tribe tendril (beast for Ryme, dwarf for Mykel). A gilded Ryme fires '
+      + 'each neighbour twice in a row (L, L, R, R), the engine order in both phases. In the Shop this plays one fire per slot from the '
+      + '`shoutLinkFx` records; in combat each fire is already its own moment and the tendril plays on it. DAWNCLAW IS THE EXCEPTION '
+      + '(since 2026-12-20, R-DAWNCLAW-WRAP-01): its Echo fires both neighbours (each twice when Gilded, R-CARDNOTES-1129-07), and both '
+      + 'neighbours\' Shouts of one call go off at the SAME moment, with its own call in place of the tendril. Presentation only: no '
+      + 'outcome or order changes.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5665,15 +5666,22 @@ export const FOUNDATION_RULES: GameRule[] = [
         ref: 'Owner follow-up relayed by the coordinator, 2026-10-10 (same PR)',
         quote: 'dawnclaw and mykel should also do one at a time.',
       },
+      {
+        kind: 'owner-chat',
+        ref: 'Owner (Mike), 2026-12-20, picking Dawnclaw\'s Wrapped in Sound (relayed by the session running the effect pages); replaces the Dawnclaw half of the line above',
+        quote: 'the effect needs to happen at the same time for both. Both sides need to happen.',
+      },
       { kind: 'fix-pr', ref: 'PR fix/shrieker-sequential-beats (2026-10-10)' },
+      { kind: 'fix-pr', ref: 'PR feat/dawnclaw-wrapped-in-sound (2026-12-20): Dawnclaw\'s neighbours go off together' },
       { kind: 'code', ref: 'packages/core/src/presentation/policies.ts (`children: \'sequential\'` on factory:endOfTurnTriggerShouts:endOfTurn); packages/core/src/presentation/types.ts PresentationPolicyEntry.children; packages/ui/src/choreographer/adapters/presentationBatchAdapter.ts (childOrder); packages/ui/src/choreographer/compileTimeline.ts placeChildren / CHAIN_LINK_PACING / chainLinkTiming; packages/ui/src/Recruit.tsx onBeatActivate (the chainLink tendril via fireBuffFx); packages/sim/src/recruit.ts endOfTurnTriggerShouts (one nested trigger per Shout, already left to right), replayShoutsAsChain (Dawnclaw / Ryme / Mykel: one nested trigger + one `shoutLinkFx` record per fire); packages/ui/src/choreo/shoutChain.ts planShoutChain / isShoutChainTrigger; packages/ui/src/Recruit.tsx the `shoutLinkFxSeq` watcher + the chained recruitFxSeq wave; packages/ui/src/useCombatReplay.ts onShoutProc (the combat tendril)' },
     ],
     contentIds: ['d2_shrieker', 'b2_moira', 'b2_dawnclaw', 'ryme', 'dw_brisbane'],
     currentBehaviour:
       'Conforms from 2026-10-10. The engine already resolved the Shouts left to right and emitted one nested trigger per '
       + 'Shout, but the compiler placed every nested trigger at its parent\'s delivery, so all the Shouts and their buffs '
-      + 'landed in the same moment with no tendril. A registry flag now makes this parent\'s children play as a chain.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/shriekerChainBeats.test.ts', 'packages/ui/src/choreographer/shoutChainDawnclawMykel.test.ts'], lastVerifiedAt: '2026-10-10' },
+      + 'landed in the same moment with no tendril. A registry flag now makes this parent\'s children play as a chain. From 2026-12-20 '
+      + 'Dawnclaw\'s links pair into calls instead (both neighbours at once), in the beat batch, the Shop chain and in combat.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/shriekerChainBeats.test.ts', 'packages/ui/src/choreographer/shoutChainDawnclawMykel.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
   {
     id: 'R-PRESENT-33',
@@ -6949,7 +6957,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SPECTATE-ANCIENT-01',
     title: 'A spectator who joins while the player picks an Ancient sees the choice at once',
     statement:
-      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, its ring flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
+      'The Ancient awakening is a chain of local beats on the player screen: the meter fills, the hero power\x27s rim flashes, then the omen, the eruption and the panels, and only then the choice, with the Shop row stepped back from the omen on. '
       + 'A watch screen whose first look at the game finds the choice already open goes straight to it (the reveal), the way every other open decision (a Discover, a Quest pick, a hero-power pick) shows to the stands at once. '
       + 'A spectator who is watching when the meter fills sees the whole awakening, as the player does. '
       + 'The awakening never sits part way with the Shop row hidden: a gate whose sequence is cut off (an unmount, or dev StrictMode running its effects again on the same gate) starts the offer over, and leaving a screen hands no beat to the next one. '
@@ -7812,7 +7820,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'lane, ahead of the background art stream; (3) the clips the scene will need are decoded ahead of their first '
       + 'play: the heroes on offer in hero select, the player\'s hero, every card on the board, in the hand, in the Shop '
       + 'and in the fight (with the FX defs bound to them), and the fx clips named in code (hero attacks); (4) the '
-      + 'on-demand clips live in a 51 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09, to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare, to 50 MB on 2026-11-19 for the Ancients awakening, and to 51 MB on 2026-12-06 for the Fold hero attack), sized above a busy game\'s working set. Desktop '
+      + 'on-demand clips live in a 52 MB least-recently-played cache (40 MB, raised to 44 MB on 2026-11-09, to 46 MB on 2026-11-13 when Magician\x27s six voice clips plus the batch of eight hero attacks filled the 10% spare, to 50 MB on 2026-11-19 for the Ancients awakening, to 51 MB on 2026-12-06 for the Fold hero attack, and to 52 MB on 2026-12-23 for the Ward, Rise and Execute sounds), sized above a busy game\'s working set. Desktop '
       + 'shares (2) to (4) since R-AUDIO-MEMORY-02 (its own cap, stereo at the context rate); (1) is phone only.',
     domain: 'foundation',
     status: 'approved',
@@ -7850,7 +7858,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Coordinator, 2026-11-02 (relaying the owner\x27s approval of the soccer attack)', quote: 'phones decode-ahead only the hero attack styles actually in play' },
       { kind: 'code', ref: 'packages/ui/src/audio/codeClips.ts (CODE_FX_CLIPS, ATTACK_FX_CLIPS); packages/ui/src/audio/clipIndex.ts (forAttack, prewarmList attackStyles); packages/ui/src/audio/phonePrewarm.ts (attackStylesOf, sceneOf)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-02 (perf/phone-prewarm-equipped-attacks). Before, every hero attack\x27s clips were decoded ahead in every game, so each new attack ate into the phone working set whether anyone had it equipped or not.',
+    currentBehaviour: 'Conforms from 2026-11-02 (perf/phone-prewarm-equipped-attacks). Before, every hero attack\x27s clips were decoded ahead in every game, so each new attack ate into the phone working set whether anyone had it equipped or not. Since 2026-12-19 one card\x27s own effect can list its clips the same way (CARD_FX_CLIPS, first for Broad-Axe Brakka): decoded ahead only while that card can act.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts', 'packages/ui/src/audio/codeClips.test.ts'], lastVerifiedAt: '2026-11-02' },
   },
   {
@@ -10864,24 +10872,24 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-COALESCE-DUST-01',
-    title: 'Generated-card coalesce: dust draws at most 120 times a second and on at most 3 cards at once; the rest still coalesce',
+    title: 'Generated-card coalesce: dust draws at most 120 times a second, on one canvas for a batch, within a fixed speck budget; every card still coalesces',
     statement:
-      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust motes at most 120 times a '
-      + 'second, whatever the display rate, and at most three coalesces carry dust at the same time. A coalesce past that '
-      + 'cap still plays the rest of the effect: the wireframe forms over the card and resolves into it, the card held '
-      + 'hidden until then. The trail smear is per elapsed time at the rate it was tuned on (360 Hz), so the look on that '
-      + 'panel does not change with the draw rate. The effect writes its animated styles (the wireframe opacity and scale, '
-      + 'the hidden card opacity) only when the value changes.',
+      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust at most 120 times a second, '
+      + 'whatever the display rate, and never more than 900 specks at once, all cards together. Cards that arrive together '
+      + 'start together on the next frame, share one canvas and share the budget, so every one of them gathers dust; a card '
+      + 'that arrives with the budget spent still forms its outline and fades up. Nothing else in the effect is drawn or '
+      + 'written per frame: the outline, its glow and the landed specks are pictures made once and only moved, scaled and faded.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27 (late-game shop perf pass)', quote: 'draw dust at 120 and cap it to 3 concurrent. the remaining should still get the coalesce effect' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'im FAR more worried about the shop performance than the fight performance so lets prioritize that' },
-      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_CONCURRENT_DUST, TRAIL_REF_MS, write-only-what-changed)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: "build the today's lighter animation but make it at the quicker pace" },
+      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_SPECKS, launch)' },
     ],
-    currentBehaviour: 'Conforms from 2026-10-27 (perf/shop-coalesce-writes). Found with npm run perf:gauntlet --profile shop-actions: the coalesce canvases were the biggest named cost of a late-game Ale-engine shop turn (390 motes, two sprites each, every display frame, one canvas per generated card). On a 60 Hz panel the trail is now shorter than before (it used to smear per drawn frame).',
-    example: 'A Tapkeeper turn generates five Dwarven Ales at once: three of them gather dust onto their wireframes, the other two form their wireframe and resolve without dust, and on a 360 Hz panel the dust redraws 120 times a second instead of 360.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-10-27' },
+    currentBehaviour: 'Conforms. From 2026-10-27 the cap was three cards with dust (390 motes each, drawn twice); the lighter build of 2026-12-22 (R-FX-COALESCE-01) draws 180 specks a card once each, so the cap became a speck budget of five full cards (900 blits, against 2,340 for three cards before) and a bigger batch thins evenly instead of leaving cards without dust.',
+    example: 'A Tapkeeper turn generates five Dwarven Ales at once: all five gather dust on one canvas, redrawn 120 times a second on a 360 Hz panel. Ten at once gather half as many specks each.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-PERF-RING-LAZY-01',
@@ -10913,10 +10921,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Mountainbond and Chef Gary Toast (printed into the shop, tripled by buying three copies, played from hand), and the '
       + 'walk never sells those five. Every turn, with the Gold topped up, it buys and plays as many cards as it can; when the '
       + 'hand is full it sells every other unit, plays the hand and sells those units too, then carries on; a Discover takes '
-      + 'the middle option and sells the card it gave. Rounds 1-8 are fast-forwarded (played, unmeasured); rounds 9-14 are '
+      + 'the middle option and sells the card it gave, and the walk answers every choice that can refuse End Turn, the Ancient '
+      + 'awakening included (the first of the three offered). Rounds 1-8 are fast-forwarded (played, unmeasured, and never '
+      + 'using up the frame recorder, so the measured rounds always have their frames); rounds 9-14 are '
       + 'MEASURED (shop idle, refresh, drags, the buy-and-play turn, End Turn, the whole fight, the return). Each scene '
       + 'reports worst / p99 / p95 frame, long (2+ refresh intervals) and jank (3+), frames over budget, main-thread ms per '
-      + 'frame and long-animation-frame blocking. A scene PASSES only when its worst frame is within 4.17 ms (with 20% vsync '
+      + 'frame, long-animation-frame blocking, and WebGL draw calls and passes (framebuffer binds) per frame, mean and p95. A scene PASSES only when its worst frame is within 4.17 ms (with 20% vsync '
       + 'slack) and no frame went over; a display under 240 Hz or a headless run reports n/a instead. Runs alternate between '
       + 'the builds, which are shuffled into X and Y; a metric names a winner only when every run of one beats every run of '
       + 'the other AND the medians differ by a real margin (10% on frame times and work, at least one refresh on p95 / p99, '
@@ -10930,11 +10940,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'its on turns 9-14 when a LOT of cards have been played throughout the game' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'put the following on the board. a gilded edward keg hands, two gilded tapkeepers, a mountainbond, aand a chef gary toast. buy and play as many cards as you can' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'when discovering a card - simply select the middle one and sell it, whether its from a triple reward or anything else' },
-      { kind: 'code', ref: 'scripts/perf-gauntlet.mjs (build, serve, drive, report); packages/tools/src/perfGauntletStats.ts (the judging rules)' },
+      { kind: 'code', ref: 'scripts/perf-gauntlet.mjs (build, serve, drive, report); packages/tools/src/perfGauntletPage.ts (the code run in the page: frame recorder, WebGL counters, open choices); packages/tools/src/perfGauntletStats.ts (the judging rules)' },
     ],
-    currentBehaviour: 'Built 2026-10-27 (feat/perf-gauntlet). A judge for a perf loop, not a CI gate: the budget verdict never fails the exit code. Fights are against level-10 bots, not real player boards (God Mode boards need the network). The Gold top-up and the turn-1 print are bench-only state writes on a throwaway Practice run.',
+    currentBehaviour: 'Built 2026-10-27 (feat/perf-gauntlet). A judge for a perf loop, not a CI gate: the budget verdict never fails the exit code. Fights are against level-10 bots, not real player boards (God Mode boards need the network). The Gold top-up and the turn-1 print are bench-only state writes on a throwaway Practice run. From 2026-11-17 (Ancients went live) to 2026-12-20 the walk stalled at the first awakening, which is its own gate and not a modalOpen member, and the frame recorder could fill up in the fast-forward; both fixed 2026-12-20 (fix/perf-gauntlet-ancients), which also added draws and passes per scene.',
     example: 'A candidate that removes a shop-actions hitch prints "shop-actions ... worst 9.0 ... winner worst:X long:X" with X = the working tree once the key is revealed; a change that does nothing prints "~" on every metric.',
-    enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfGauntletStats.test.ts'], lastVerifiedAt: '2026-10-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfGauntletStats.test.ts', 'packages/tools/src/perfGauntletPage.test.ts'], lastVerifiedAt: '2026-12-20' },
   },
   {
     id: 'R-PROG-SKINS-21',
@@ -13502,7 +13512,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-11-18 (perf/always-on). Before, LobbyPanel rebuilt all eight seat rows on every dispatch '
       + '(and on every mid-fight preview dispatch with the rail slid away), and the three Ancient components and the '
       + 'shop and hand rows re-ran for props that had not changed.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stableLobby.test.ts', 'packages/ui/src/cardViewEqual.test.ts', 'packages/ui/src/ancients/AncientMeter.test.tsx'], lastVerifiedAt: '2026-11-18' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stableLobby.test.ts', 'packages/ui/src/cardViewEqual.test.ts', 'packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-11-18' },
   },
   {
     id: 'R-DUOS-EFFECT-PASS-QUEUE-01',
@@ -17209,13 +17219,18 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'mask on it. The authored DOM and '
       + 'CSS aura stays the source of truth: the pictures are generated from it by a committed script, and a change to '
       + 'the authored aura without a new capture fails the suite. The authored aura itself renders until the pictures '
-      + 'have loaded, while a tuner has moved it, and on phones. A board covered by a full-screen choice shows the still.',
+      + 'have loaded, while a tuner has moved it, and on phones. Rise is the exception: it is drawn, not captured. Its look is two souls half a lap apart, passing slowly '
+      + 'and close round the rim, each leaving vapor that fades where it was left, with a faint glow lifting over the painting. It never pulses, and one committed '
+      + 'painter makes its pictures in teal, blue and red. A phone shows its still.'
+      + ' A board covered by a full-screen choice shows the still.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-11-18 (top priority: over 240 fps at all times, no hitching, the recruit phase above all)', quote: 'make every keyword aura cost ~1 layer and ~0 main-thread per card while looking the same' },
       { kind: 'code', ref: 'packages/ui/src/kwfx/kwfx.ts; packages/ui/src/Card.tsx (RiseAura, FlurryAura, ExecuteAura, RebirthCrown); packages/ui/src/styles.css (.kwfx); scripts/kwfx/capture.mjs' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-11-19 (plays at 240 Hz; perf fixes keep animations as smooth as the display unless the cost is massive)', quote: 'Can we keep flurry rise etc animations faster than 60fps?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, picking the Rise look (concept "Two Souls, vapor", strength Soft)', quote: 'two souls, vapor is perfect. build that for rise' },
+      { kind: 'code', ref: 'scripts/kwfx/riseLook.mjs (the Rise painter); scripts/kwfx/rise-bake.mjs' },
     ],
     currentBehaviour:
       'Conforms from 2026-11-18 (perf/keyword-loops). Before, each of these auras was 10 to 40 animating compositor layers '
@@ -17988,16 +18003,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'slides to the next, and its colour washes once over the page. Another '
       + 'parchment switches; the open one, a press outside, Esc or the key closes. It has tier filters, Gilded, and one search that '
       + 'looks through every card and rune of the game. Runes are split Basic and Epic, with a tribe filter. Full Compendium opens the '
-      + 'full page over the game, for that opening only. A touch screen, and a view only the full page has (a guide being edited), get the full page.',
+      + 'full page over the game, for that opening only. A touch screen, and a view only the full page has (a guide being edited), get the full page. '
+      + 'It names the location of the game above its title, on every page. It is over everything in the game: the popup of a card '
+      + 'hovered outside it stays under it, and only its own cards show their popup over it.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'can we make it so that there are 2 versions of the compendium? one from the main menu view and another that is like an overlay that is more minimal and easier to navigate while in game etc? this is the version that should launch from the scrolls as well' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24, on the first look (a box, parchments leaning out)', quote: "the side compendium and how the parchments move when you click on one of the tribes etc. it doesn't fit the vibe and isn't particularly clean either" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, with a screenshot', quote: 'the compendium should say the location name here somewhere so spectators know etc' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, with a card popup of the board drawn over the Compendium', quote: 'it should also go on top of any player mouseover etc' },
       { kind: 'code', ref: 'packages/ui/src/quickBook/QuickBook.tsx; packages/ui/src/quickBook/quickBookModel.ts; packages/ui/src/MinionBook.tsx; packages/ui/src/store.ts (bookFull, expandBook)' },
     ],
     currentBehaviour: 'Built 2026-11-24; its look and motion were remade the same day. The owner has not approved the new look yet.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/quickBook/quickBook.test.tsx', 'packages/ui/src/partyHome/pages/phInfoPages.test.tsx'], lastVerifiedAt: '2026-11-24' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/quickBook/quickBook.test.tsx', 'packages/ui/src/partyHome/pages/phInfoPages.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-GOODLUCK-STAR-01',
@@ -19849,7 +19868,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'When a minion lands on the board in the Shop (played, summoned or moved), its landing dust starts on the very next '
       + 'frame, never after a wait for the slide into its slot, and it is centred on the slot the card comes to rest in, '
-      + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck.',
+      + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck. '
+      + 'A minion played from the hand lands when it touches down from its fall (R-PLAY-FREE-FALL-01), so its dust starts then.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -19858,7 +19878,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms as of 2026-12-02 (feat/landing-dust-plume). Before, puffOnBoard waited 200 ms for the Flip to settle and '
-      + 'measured the card rect, and the def\x27s puffs were born at a third of their size.',
+      + 'measured the card rect, and the def\x27s puffs were born at a third of their size. From 2026-12-23 a hand play\x27s dust '
+      + 'waits for touchdown.',
     example: 'Drop a minion between two others: the dust billows out from its final slot as the card slides into place.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
@@ -21958,7 +21979,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANK-SEASON-01',
     title: 'Ranked: a new season starts every player and every Ranked Duos team at Bronze I, 0 MMR, and a build from before it cannot move a rank',
     statement:
-      'The ladder has one live season, and the season has a name players read ("Season 0 - Pre Alpha"), shown above the '
+      'The ladder has one live season, and the season has a name players read ("Season 1"; before it, "Season 0 - Pre Alpha"), shown above the '
       + 'Leaderboard title and beside the rank on the Career page. When the season changes, every player and every '
       + 'Ranked Duos team starts it at Bronze I, 0 MMR, with a fresh career best for that season. The standing each one '
       + 'ended the old season on is kept in an archive, never deleted. A game finished on a build from before the change '
@@ -21972,6 +21993,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: which ladders reset)', quote: 'Solo + Duos' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: games on a build from before the reset)', quote: 'Don\'t count' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: where the name shows)', quote: 'Leaderboard + Career' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-22', quote: 'we\'re going to wipe cascades snapshots and mmr with this release as well' },
       { kind: 'code', ref: 'feat/season-0-reset: supabase/migrations/2027-01-06-season-0.sql (rank_season(), the six season readers, rank_season_archive, archive_rank_season); packages/sim/src/rank.ts RANK_SEASON + RANK_SEASON_NAME; supabase/functions/_shared/lobbyRating.ts RANK_SEASON; packages/ui/src/remoteBoards.ts fetchTopPlayers (rank_season filter, topPlayersReadAnswered); PhLeaderboard.tsx + phLeaderboard.css (the line above the title), PhCareer.tsx (the line under the MMR), Rankings.tsx and Career.tsx (the older layout)' },
     ],
     currentBehaviour:
@@ -21979,7 +22001,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'submit-rating and versus-resolve functions and the Versus worker are deployed and archive_rank_season(3) is run, '
       + 'at the Cascades release (docs/rank-season-runbook.md, 6f). The season players read as "Season 0" is the internal '
       + 'counter 4. A solo row zeroed by the archive step keeps its old season stamp until its first game of the new season, '
-      + 'which is what keeps it off the new Leaderboard. A refused old-build result is dropped by that build, not held for later.',
+      + 'which is what keeps it off the new Leaderboard. Season 1 is the counter 5 and closes Season 0 the same way '
+      + '(supabase/migrations/2027-01-11-season-1.sql; runbook 6g). A refused old-build result is dropped by that build, not held for later.',
     example:
       'A Gold III player updates and finishes 1st: the game starts from Bronze I, 0 MMR and lands on +100. Their friend, '
       + 'still on the old build, also finishes 1st: the server answers unsupported_season and no rank moves.',
@@ -22826,5 +22849,540 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-12-19 (feat/phone-swipe-guard), app runtime 2. PARTIAL: compiled in CI, not yet felt on an iPhone. Android keeps the screen on but has no way to hold back the swipe home.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-INTRO-FILM-01',
+    title: 'The intro film plays once on the way into the menu, and never holds a player up',
+    statement:
+      'A player who has not seen the intro film gets it once, right after Enter Ascent (or as the loading screen leaves), before '
+      + 'the menu. It plays to its end and stays on the final logo until the player presses Skip. Skip is on screen from the first second and Esc skips too. A film that cannot start within a few seconds is '
+      + 'dropped and the player lands on the menu, and it does not count as seen. The menu music waits until the player leaves the film. '
+      + 'Settings on the main menu can play it again.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (trailer session)', quote: 'how do we also have this auto play when the game loads when players havent seen it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, to "the full film without the logo, playing once after Enter Ascent, with a Skip button and a Watch intro option in Settings ... Want me to start building the intro into the game?"', quote: 'Amazing. Yes' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, after trying the preview', quote: 'i want the FULL video to play out and say on that final logo screen until the player clicks skip' },
+      { kind: 'code', ref: 'packages/ui/src/introFilm.ts; packages/ui/src/IntroFilmPlayer.tsx; packages/ui/src/music.ts (holdMusic); packages/ui/src/Boot.tsx and launcherBoot.ts (releaseIntro)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/intro-film). "Seen" is saved per device, when the film starts playing. It does not start by itself '
+      + 'with reduced motion on, with a Versus match to resume, on a dev server or under browser automation; those were not named by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/introFilm.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PERF-FX-IMAGE-HELD-01',
+    title: 'On desktop an effect\'s picture is on the GPU before its first play, and stays there',
+    statement:
+      'On desktop every picture a committed effect draws is uploaded to its canvas during the boot warm-up and is never '
+      + 'dropped while that canvas lives, so no play, first or later, uploads a picture in the middle of the game. A picture is '
+      + 'also no bigger than its drawn size needs: the spell aim\'s orb, drawn at 48 px, ships as 128 px frames. Phones and '
+      + 'iPads (LITE_ART) keep decoding a picture on its first use and handing it back when idle.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-20 (after the frame-cost measurement named the upload)', quote: 'fix the drag hitch from test-orb.png' },
+      { kind: 'code', ref: 'packages/ui/src/fx/imagePrewarm.ts; packages/ui/src/fx/primitives/index.ts (fxPrewarmSteps, slotPrewarmSteps); packages/ui/src/fx/playDef.ts (schedulePrewarm waits on a step)' },
+    ],
+    example: 'Prod bench build, headless Chrome on the real GPU, a returning player: the first spell aim blocked 18 ms uploading the orb, and 19 ms again after 95 s of other effects (Pixi drops an unused picture after 60 s). Now neither aim uploads anything.',
+    currentBehaviour:
+      'Conforms from 2026-12-20 (fix/fx-image-first-upload). About 32 MB of GPU memory is held on desktop for the 12 pictures. '
+      + 'On a first ever launch, with no shader cache, the 4 s splash cap can run out first and the uploads then land in the title\'s first moments, as the shader links already did (R-PERF-BOOT-WARM-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/imagePrewarm.test.ts', 'packages/ui/src/fx/primitives/prewarm.test.ts'], lastVerifiedAt: '2026-12-20' },
+  },
+  {
+    id: 'R-PROG-SKINS-36',
+    title: 'Skins batch 36: the Holiday set, twenty hero skins and forty Cascades minion skins',
+    statement:
+      'The Holiday set is sixty crate skins, each targeting one hero or one Cascades minion by stable id and shipping its own 512px '
+      + 'WebP in packages/ui/src/art/skins/: twenty playable heroes and forty minions drawn at random, painted in the game own style '
+      + 'with a Christmas or winter outfit and scene. A minion skin rarity follows its tavern tier (Tier 1 and 2 Common, 3 and 4 '
+      + 'Rare, 5 and 6 Epic, 7 Legendary); the hero skins are 3 Common, 6 Rare, 8 Epic and 3 Legendary. Every one belongs to the '
+      + 'Holiday Pack (R-PROG-PACK-45).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (New Year Inu)', quote: 'this is a fixed version of Inu i think is her name. make sure we use this and not the other' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 36; PACK_STYLE_MEMBERS themed-holiday); packages/ui/src/art/skins/ (60 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/holiday-pack). Names, picks and rarities are Claude calls from the art kit, returned by the '
+      + 'owner in the same rarity folders. New Year Inu ships the corrected painting the owner sent the same day. Cascades includes '
+      + 'minions it shares with other sets. Reaches the database through the catalog sync.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/skins.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PROG-PLATE-09',
+    title: 'Card plates batch 10: Gingerbread (Rare) and Yule Garland (Legendary)',
+    statement:
+      'Gingerbread and Yule Garland are targetless crate card plates at the rarity of the folder their master sits in, Rare and '
+      + 'Legendary. Gingerbread sits on the dark brown interior and Yule Garland on the dark one, both without a text darkening. Both '
+      + 'belong to the Holiday Pack (R-PROG-PACK-45).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/cosmetics.ts (card plates batch 10); packages/ui/src/cardPlate/cardPlateLook.ts; apps/web/public/frames/plates/plate_gingerbread*.webp, plate_yule_garland*.webp' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/holiday-pack). The interiors are the art kit suggestion, seated by plates:build --fit.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/cardPlates.test.ts', 'packages/progression/src/cardPlates.db.test.ts', 'packages/progression/src/packStyleMembers.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PROG-FRAME-06',
+    title: 'Portrait frames batch 11: Winter Wreath, Epic',
+    statement:
+      'Winter Wreath is a targetless Epic crate portrait frame, an evergreen ring with a red bow and a bell at its foot. The portrait '
+      + 'fills its opening to the gold inner rim, with no gap beside the picture. It belongs to the Holiday Pack (R-PROG-PACK-45).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/cosmetics.ts (frames batch 11); packages/ui/src/portraitFrame/frameSkins.data.json; packages/ui/src/art/frames/skins/frame_winter_wreath.webp' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/holiday-pack). Its opening in frameSkins.data.json is seated by hand: the bow reaches into the '
+      + 'ring, so the art:frames measurement comes out small and high and leaves a gap. A later art:frames --apply that finds this '
+      + 'master overwrites the hand-set numbers; portraitFrames.test.ts pins them.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/portraitFrames.test.ts', 'packages/progression/src/portraitFrames.db.test.ts', 'packages/ui/src/progression/CollectionFrames.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PROG-PACK-45',
+    title: 'The Holiday Pack is a Themed Pack of the Holiday skins, card plates and portrait frame',
+    statement:
+      'The Holiday Pack (look id themed-holiday) stands on the Themed Packs shelf after the other style packs, at the themed pack '
+      + 'price, and its guaranteed fifth card is always one of its sixty-three items: a hero skin, a minion skin, a card plate or the '
+      + 'portrait frame. The server own list of style packs (the c_styles constant in the pack look, shelf and roll functions) carries '
+      + 'it, in the same order as STYLE_PACK_IDS. Its wrapper wears the owner Holiday art and the owner own shine mask, cut so the '
+      + 'dashed tear line lands on the template tear row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the brief)', quote: 'we want to make a christmas themed costmetic skin pack for ascent. provide me a folder full of all of the components i need to make 20 random christmas / winter themed hero portraits, 40 random minion cosmetics from the Cascades set, 2 card plates, 1 portrait frame' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-22 (the finished art, a zip)', quote: 'here is everythign you need in this zip' },
+      { kind: 'code', ref: 'feat/holiday-pack: packages/progression/src/packs.ts (STYLE_PACK_IDS, STYLE_PACK_NAMES); packages/ui/src/progression/packOpening/packArt.ts (STYLE_PACKS); scripts/pack-relief-maps.cjs; supabase/migrations/2027-01-10-holiday-pack.sql' },
+    ],
+    example: 'The Themed Packs tab lists Scribble, Plushie, 8 Bit and the rest, then 32 Bit, then the Holiday Pack. Opening one gives five cards; the fifth could be Father Frost Brackus, Krampus Malphas, the Yule Garland plate or the Winter Wreath frame.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-22 (feat/holiday-pack). The pack has no end date: it stays on the shelf like every other style '
+      + 'pack until someone takes it off. Only minion skins have a holographic version, so any other duplicate refunds Aether. The '
+      + 'live shop offers the pack only once 2027-01-10-holiday-pack.sql has run in Supabase AND the progression-inventory function '
+      + 'serving the new catalog is deployed.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PERF-SIBLING-SUBJECT-01',
+    title: 'No sibling rule matches any element next to any element',
+    statement:
+      'A stylesheet rule that uses + or ~ names a class, an id or an attribute on the element before it or on what it styles. '
+      + 'A rule that names neither makes the browser restyle everything under the game stage whenever cards arrive or leave.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22', quote: 'i want this to be a pinnacle experience, providing a near perfect 60 frames per second at all times, no matter how many effects are running at the same time.' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/pages/gamesPages.css (.rgp-endhp)' },
+    ],
+    example: 'A match-history rule, .rgp-endhp svg + *, restyled about 850 elements in one 80 ms frame as a fight opened (phone emulation, 4x slower CPU).',
+    currentBehaviour: 'Conforms from 2026-12-22 (perf/phone-memory). The rule also carried a selector that covers its only real case, so the match page looks the same.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/featureSubjects.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PERF-FX-SHARED-READS-01',
+    title: 'A card is measured once per frame, however many effects ride it',
+    statement:
+      'Effects that follow a moving card share one lookup and one measurement of that card per frame. Adding effects to the same cards never adds layout reads.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22', quote: 'i want this to be a pinnacle experience, providing a near perfect 60 frames per second at all times, no matter how many effects are running at the same time.' },
+      { kind: 'code', ref: 'packages/ui/src/fx/unitFrameReads.ts; packages/ui/src/fx/playDef.ts (trackedAnchors, liveSourcePoint); packages/ui/src/pixiFx.ts (frameId)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (perf/phone-memory) for authored effects (playDef). Hand-built effects with their own updater still read their own cards. '
+      + 'An effect reads the card where it stood when the first effect of that frame asked, so it can trail a card moved later in the same frame by one frame.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/unitFrameReads.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-AUDIO-PACKED-01',
+    title: 'A phone keeps its decoded sounds at half size and builds the full one only to play it',
+    statement:
+      'On a phone every decoded sound in the bank is held as 16-bit samples, half the memory of the float buffer the '
+      + 'browser plays, and the float buffer is built when the sound plays. Only the most recently played sounds stay '
+      + 'built, under a fixed cap. A sound plays the same as before, within one 16-bit step of its own peak, and reading '
+      + 'a sound\x27s length never builds it. Desktop keeps its sounds as they were.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need to continue to work through performance. i experienced many crashes today on my phone' },
+      { kind: 'code', ref: 'packages/ui/src/audio/packedClips.ts (createPackedClips, PHONE_AUDIO_HOT_BYTES); packages/ui/src/sfx.ts (buffers)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: a phone held 73 to 97 MB of decoded sound in 9 of the 10 in-game crash reports '
+      + 'from the owner\x27s iPhone (v0.2.38), the largest memory the game can measure. The same test fight in Chrome set up '
+      + 'as an iPhone went from 78 MB to 51 MB. The reports do not prove sound caused the crashes.',
+    example: 'Ann reaches round 12 on her phone. Hundreds of card sounds are ready, but they take half the memory they used to, and only the ones she has just heard are held at full size.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/packedClips.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-ANCIENT-PLATE-01',
+    title: 'The Ancient meter is a bronze plate cast into the table frame beside the hero power',
+    statement:
+      'The Ancient meter is a bronze plate built into the board frame, under the bottom rail beside the hero power. Nothing rings the hero power and there is no separate Ancients label. '
+      + 'Gold fills its window behind the count, printed as points/cost from the run itself. It is there in the Shop and in fights, wherever the run has Ancients, until one is picked. '
+      + 'A gain made in a fight pours in once the Shop is back. When it is full the rim lights and only then does the offer rise. On the pick it slides away and is gone for the rest of the game, leaving that space free. '
+      + 'Hover, keyboard focus or a tap opens the Ancients panel, which gives the exact count and what fills it. It sits on the painted board at every window size and on a phone, '
+      + 'and moves by sliding and fading ready-made pictures only.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 1 rings)', quote: 'The ancient rings are all bad, try again and also remove the ancients 1/16 pill and design it better somehow in that area, maybe built into the board frame or something' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the round 2 concepts: The Plate)', quote: 'I like the ancient plate the most. Build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the plate after the pick)', quote: 'when an ancient is selected, that bar should go away as well. the one that now says "Death" or w/e it should just be gone, freeing up that ui space.' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientPlate.tsx; ancientPlate.css; plateArt.ts; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 (feat/ancient-plate). From eight cards in hand the count steps into the gap the cards leave, because the hand covers the middle of the plate. '
+      + 'On a phone nine or ten cards still cover the plate. The hand\x27s empty strip lets the pointer through to it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-ANCIENT-PLATE-02',
+    title: 'Hovering your hero power shows the Ancient meter until you pick an Ancient',
+    statement:
+      'The tooltip of your hero power ends in a bar with the same gold and the same count as the plate on the table, in the Shop and in fights. '
+      + 'It is gone once an Ancient is picked, and never there in a run without Ancients.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (the plate, built)', quote: 'Add the bar under the hero power mouse over too so players see the ancient progress on their hero power mouse over. This can go away after ancients are granted' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientTipBar.tsx; packages/ui/src/tooltips.css; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/ancient-plate). Void\x27s second power does not repeat it: the main power\x27s tooltip has it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientTipBar.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PERF-FX-READS-FIRST-01',
+    title: 'A frame measures its cards before any effect moves something',
+    statement:
+      'The cards and card parts that effects are riding are all measured together at the start of a frame, before any effect of that frame writes to the page. Measuring a card never falls between two effects\x27 movements, and a card no effect rides any more is not measured.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need it to be 60 though.' },
+      { kind: 'code', ref: 'packages/ui/src/fx/unitFrameReads.ts (startFrame); packages/ui/src/fx/playDef.ts (withCamera); packages/ui/src/useCombatReplay.ts (layoutRectsOf)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22 for authored effects (playDef), which measure the cards the last frame\x27s effects asked for. A card an effect asks for the first time is measured on the spot. In the heavy test fight the time spent measuring cards fell by about 30%; the frame rate on the test PC did not change.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/unitFrameReads.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PERF-COIN-BATCH-01',
+    title: 'Stat coins launched together are all measured, then all built',
+    statement:
+      'When several stats cross a milestone on one step, every card is measured before the first coin is added to the page, and the coins still appear in that same frame.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need it to be 60 though.' },
+      { kind: 'code', ref: 'packages/ui/src/fx/milestoneCoin.ts (launchMedallion, launchAll)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before, each launch measured its card and then built its coin, so every coin laid the page out again.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/lockIn.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-FIGHT-BENCH-01',
+    title: 'One link plays the same heavy fight several ways on a phone and shows the frame rates side by side',
+    statement:
+      'Opening the game with ?fightbench=1 plays one fixed heavy fight once per setup, each in a fresh page load, with nothing touched: as it is, then with one thing switched off at a time, then as it is again. It ends on one screen with every setup\x27s frame rate, its worst two seconds and its longest freeze. It uses a Practice game that is never saved and puts back every setting it changed. A normal load never fetches it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'we need it to be 60 though.' },
+      { kind: 'code', ref: 'packages/ui/src/fightBench.ts; packages/ui/src/FightBenchCard.tsx; packages/ui/src/perfLogFlag.ts (FIGHT_BENCH_ON)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. The owner\x27s iPhone, first run: 57 to 59 fps in every setup, about 4.5 ms of work a frame. The first visit to a link downloads art while the first fights play, so its longest freezes are not the fight\x27s own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fightBench.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-FORK-BASE-01',
+    title: 'A Season 1 fork keeps everything keyed on its base card, through one helper',
+    statement:
+      'A Season 1 fork (id s6_<base>) keeps every effect, sound, voice line, announcer line, related-card link and rune '
+      + 'payout that is keyed on its base card\'s id, unless the fork has its own entry there or its own rules say otherwise. '
+      + 'Every such check asks the one helper (forkBaseId / isCardOrFork in core, season1ForkBase in content), never the '
+      + 'shipped id alone.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 fork id audit)', quote: 'route them through one shared "base id of a fork" helper so forks behave like their base' },
+      { kind: 'code', ref: 'packages/core/src/forkBase.ts; packages/core/src/combat/simulate.ts (runeChef); packages/sim/src/recruit.ts + reducer.ts (High King); packages/ui/src/choreo/bindings.ts (cardLayer); packages/ui/src/grimSkull/skullTiming.ts (isGrim); packages/ui/src/dawnclawWrap/wrapTiming.ts (isDawnclaw); packages/ui/src/sfx.ts (cardClipName); packages/ui/src/audio/clipIndex.ts; announcer.ts; announcerCombat.ts; runeTally.ts; cardRefs.ts; packages/core/src/combat/bankedOpeners.ts (bankedSpellIdIn); growthSeeds/seedDraw.ts (isGrowth); rubyAim.ts; art.ts (runeArt, artVariantKey); reducer.ts (Living Growth, Veinstorm grants)' },
+    ],
+    example: 'Season 1 Grim dies: its skull breaks over each Beast and the Grim payout line plays, as for the shipped Grim. Before, the fork drew no skull, no play or death effect, and no line.',
+    currentBehaviour:
+      'Conforms since 2026-12-21 (fix/s1-fork-base-ids). A next-combat bank\'s Start of Combat cast names the side\'s own fork when its pinned pool holds one '
+      + '(Overflowing Crypt, Rally Offensive). Rune grants of a single spell use the pinned set\'s fork (Red Storm and Storming Veins give the set 6 Veinstorm). A fork wearing its base\'s picture keeps its framing, and rune forks show the base rune\'s badge art. '
+      + 'Balance bots, docbot, tutorials, generated pool data and Ancient grants still name base ids on purpose and were left alone.',
+    contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood', 's6_sp_overflowingcrypt', 's6_rallyoffensive', 's6_growth', 's6_rubytransfer', 's6_veinstorm', 's6_rune_attacking_gems'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1ForkBase.test.ts', 'packages/sim/src/season1ForkBase.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-SUBJECT1-01',
+    title: 'Subject 1 gains stats only when an adjacent minion does, once per gain',
+    statement:
+      'A stat gain aimed at Subject 1 does nothing. When a minion beside it gains stats, Subject 1 gains the same (double if '
+      + 'Gilded). Adjacent Subject 1s pass a gain on to each other, and each takes any one gain at most once. In combat its '
+      + 'gains last for that fight, unless it is Engraved: then it keeps its combat stats like any Engraved minion.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'they should feed each other once per instance' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'if he is engraved he keeps any combat stats as normal' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts addBuff (the Shop gate and mirror); packages/core/src/combat/simulate.ts ctx.buff' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Season 1\'s three locations share it.',
+    contentIds: ['s6_n_subject1'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-UNDEAD-RUNES-01',
+    title: 'Season 1 offers The Underbelly\'s Undead runes, except the Spirit ones',
+    statement:
+      'A Season 1 game that has Undead offers the 29 Undead runes built for The Underbelly. The three that carry the Spirit tribe '
+      + '(The Underbelly\'s Menagerie, Pallbearer, Haunted Hand) stay out. A game without Undead offers no Undead-only rune.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rune review)', quote: 'Turn on the undead runes for season 1 that aren\'t spirit related.' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts SEASON1_UNDEAD_RUNE_IDS; sets.ts set6.runes.include' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, an Undead board\'s guaranteed Basic slot was Pillaging every time. Season 1\'s three locations share it.',
+    contentIds: ['rune_basic_undead', 'rune_epic_undead', 'rune_menagerie_set3', 'rune_pallbearer', 'rune_haunted_hand'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-GULAAG-SOUL-01',
+    title: 'Gulaag raising the Undead Aura shows the Soul Edge',
+    statement: 'Season 1\'s Gulaag raises the Undead Aura with his Echo, so the buff on each Undead shows the Soul Edge like every other minion that raises it, in the Shop and in a fight.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'code', ref: 'packages/ui/src/choreo/undeadAura.ts RISER_EFFECTS (deathrattleBuffUndeadAttack)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, his buff showed the plain ribbon. Season 1\'s three locations share it.',
+    contentIds: ['s6_u_gulaag'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-MORT-01',
+    title: 'Mort summons 1 more Skeleton for every 2 Morts that died this game',
+    statement: 'Mort\'s Echo summons 2 Skeletons, and 1 more for every 2 friendly Morts that died this game. Any Morts count, in any fight or Shop phase (a destroy, EMS, Funeral on Loan), and a Rise body dying again counts again. '
+      + 'The Mort that is dying counts itself. Permanent. Gilded doubles the total. His text prints the live number and how many deaths are left to the next one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'mort\'s increases are permanent, not per fight' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'it\'s every 2 mort deaths across any fights or shop phase (funeral or ems etc)' },
+      { kind: 'code', ref: 'packages/core/src/effects/season1Undead.ts deathTallySummon; the cardDeathScaler marker (simulate.ts noteCardDeath, recruit.ts noteShopCardDeath); packages/ui/src/cardText.ts deathTallySummonText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1\'s three locations share it.',
+    contentIds: ['s6_u_mort'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-01',
+    title: 'Season 1 has three locations that share its cards, each with its own five tribes',
+    statement: 'Season 1 is played at Cascades (Beast, Demon, Dragon, Dwarf, Kobold), The Sunken Archive (Beast, Demon, Dragon, Kobold, Undead) and The Emberforge (Demon, Dragon, Dwarf, Kobold, Undead). They share one card list. A minion, spell, rune, quest, gift, Discover, rune reward or hero that needs a tribe never appears at a location without that tribe.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Make three locations that share the same cards, each with its own five tribes. - and make sure runes/spells only show up if those tribes are in' },
+      { kind: 'code', ref: 'packages/content/src/sets.ts (season1Place, tribeGated)' },
+    ],
+    currentBehaviour: 'Live with the Season 1 release. Each location is its own set (set7, set8, set9) over the shared list in set6. Two runes are left out by name because their text needs a tribe the location lacks: Grim Toast at Cascades and The Sunken Archive, Uninvited Guests at The Emberforge.',
+    example: 'The Emberforge never offers a Beast, a Beast spell or a Beast rune.',
+    enforcement: { kind: 'scenario', refs: ['packages/content/src/season1Places.test.ts', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-02',
+    title: 'With several locations live, each game rolls one at Play',
+    statement: 'When several locations are live, pressing Play rolls one of them with an even chance, before hero select. The roll comes from the game\x27s seed and is saved on the game, so the reveal, hero select, the table and the game all use the same location. A Versus room rolls once, when it is opened.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Roll 1/3 when you press Play, before hero select, and save it on the game. Practice lets you choose. yes' },
+      { kind: 'code', ref: 'packages/sim/src/runTribes.ts (liveSetFor)' },
+    ],
+    currentBehaviour: 'With one location live nothing rolls and every game is played there, as before. A Versus room keeps its location for every match played in it.',
+    example: 'Of 3,000 seeds about 1,000 land on each of the three locations, and a seed always lands on the same one.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Places.test.ts', 'packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-03',
+    title: 'Practice lets the player choose the location',
+    statement: 'With several locations live, Practice shows a Locations row with the live ones, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Roll 1/3 when you press Play, before hero select, and save it on the game. Practice lets you choose. yes' },
+      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf)' },
+    ],
+    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location. God Mode has no row and plays the first live location.',
+    example: 'A Practice pick of The Sunken Archive is dropped while only Cascades is live.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-04',
+    title: 'A location seats its own games first, then the newest that fit from the season\'s other two',
+    statement: 'A Season 1 table takes recorded games from its own location first. Empty seats take the newest recorded games from the season\'s other two locations, but only games whose every board uses only tribes the location has. Games from older sets, such as The Outskirts, are never used. Seats still empty are generated at that location, so at launch every opponent is generated.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-22, relayed by the coordinating session (not a verbatim quote): at launch opponents are generated at first; do not borrow old Outskirts games; borrow only between the three Season 1 locations' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Seat that location\x27s own games first, then backfill with the newest games from anywhere else. I\x27d only borrow boards whose tribes exist at that location.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/snapshotSeats.ts (borrowableRuns), packages/ui/src/opponentPool/livePool.ts' },
+    ],
+    currentBehaviour: 'The newest-first read needs supabase/migrations/2027-01-10-borrow-newest.sql, applied at the release. Without it the game borrows from a sample of the other two locations and checks the tribes on the device.',
+    example: 'A Season 1 Cascades game with one Dwarf on its last board is never seated at The Sunken Archive, but can be at The Emberforge. With no recorded games at all, all seven opponents are generated.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/borrowNewest.test.ts', 'packages/sim/src/lobby/borrowNewest.db.test.ts', 'packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-05',
+    title: 'A location\x27s games are scored and ranked only against its own',
+    statement: 'The strength of a Season 1 game is measured and ranked only against games from the same location. Until a location has a strength reference its games are unscored: they never use another location\x27s, and its tables ask for games of every strength.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Add strength scores for each location once it has enough games. yes and they must be s trength based on their locations only as well.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/boardStrength.ts (NO_STRENGTH_REF)' },
+    ],
+    currentBehaviour: 'None of the three has a reference yet. How to make one is in docs/season-1.md.',
+    example: 'A game at The Emberforge shows no strength until The Emberforge has its own reference.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/sim/src/lobby/strengthSets.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-06',
+    title: 'A career can be read by season and by location',
+    statement: 'A player\x27s Career has a Season pick and a Location pick. The games, the numbers, the heroes and the trends count only the games in the picks. All seasons and all locations is the default. Only seasons and locations the player has played are offered.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'id also like to add stats for each location in player profiles, so they can filter by location and see games/stats based on those within a season.' },
+      { kind: 'code', ref: 'packages/ui/src/careerScope.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. The picks show only when there is more than one season or location to choose from. A game whose final board was not saved counts only under All. The rank shown stays the current season\x27s.',
+    example: 'Season 1 with The Sunken Archive shows only the games, average place and heroes from there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerScope.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-HUD-ART-01',
+    title: 'A phone loads small interface art near the size it draws it',
+    statement:
+      'On a phone, a small piece of the match interface (a rune slot, its chains and sheen, a tier badge, a stat milestone disc, the End Turn, Freeze and Tier Up buttons and gems, a portrait frame, the logo) loads as a copy sized for the phone, with room to spare over the size it is drawn at, never as the full-size file. The copy keeps enough detail for an enlarged card. Art that fills the screen and hero portraits keep their own sizes. Desktop loads the originals.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'does it make sense to cut down the pictures that are the most memory right now? any that stand out as unecessarily large feor a mobile screen?' },
+      { kind: 'code', ref: 'packages/ui/src/phoneArt.ts (phonePublicCap, PHONE_ASSET_CAPS, PHONE_CSS_VARS); packages/ui/src/portraitFrame/portraitFrameConfig.ts (frameSrc)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: these pieces loaded at up to 512 px and were drawn at 60 to 240, and the portrait frames and the logo had no phone copy at all.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneArt.test.ts', 'apps/web/phoneArtPlugin.test.ts', 'packages/ui/src/phoneGameMemory.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-AUDIO-TRIM-01',
+    title: 'Silence at the ends of a sound costs a phone no memory',
+    statement:
+      'On a phone, the silent start and end of a decoded sound (quieter than a thousandth of its own peak) are not stored. The sound still plays at its full length and with the same timing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'anything else sound related that we can optimize?' },
+      { kind: 'code', ref: 'packages/ui/src/audio/packedClips.ts (packChannel, unpackChannel)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: one short whoosh held 6.5 seconds of silence.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/packedClips.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-AUDIO-ENTRY-01',
+    title: 'A phone lets go of the sounds of entering a match once the match is under way',
+    statement:
+      'On a phone, from the first fight on, the sounds heard only on the way into a match (the location gate forming and breaking, the hero pick song and reveal) and the voice lines of heroes that were offered and not picked are let go. A sound still playing is never cut. They are loaded again at the title or the next hero select, before they are needed. A sound that also plays later in a match is not one of them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'anything else sound related that we can optimize?' },
+      { kind: 'code', ref: 'packages/ui/src/sfx.ts (ENTRY_CLIPS, releaseEntryClips, warmGate); packages/ui/src/audio/phonePrewarm.ts (sceneOf underWay)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: they stayed in memory to the end of the match.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts', 'packages/ui/src/audio/desktopSfxMemory.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PLAY-FREE-FALL-01',
+    title: 'A minion played from the hand hangs, then free falls onto the board, and everything it does waits for it to land',
+    statement:
+      'When a minion is played from the hand, its card plate burns off where it was let go while the bare minion hangs, then the '
+      + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand, and nothing pulls it before it '
+      + 'is let go. The play counts at the moment of release; what the player sees and hears of it (landing dust, sounds, '
+      + 'Shout, buffs, summons, destroys, Discover) starts when it touches down. While it is in the air it cannot be hovered or picked up, and it can '
+      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls, and under rapid input the drop is '
+      + 'shorter, with no hang and no plate effect. A fall that is cut short lands at once and loses nothing. Minions moved on '
+      + 'the board, spells, Rubies and Magnetic merges do not fall.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22 (free fall session)', quote: 'create a moment where we have an animation of that minion frame drop and free fall onto the board' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22 (free fall session)', quote: 'lets make it so the unit cannot be selected while its falling, but can be selected the MOMENT it hits the ground' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, the final settings)', quote: 'these settings are amazing. lets build into the game' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, tuned again in the game: hang 180, fall 120, height 4%, tilt 29, pull 135%)', quote: 'here are the free fall values. lets open a pr' },
+      { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-23. Before, the minion slid into its slot in about 0.12 s, slowing as it arrived. Under reduced '
+      + 'motion it still slides, and its effects start at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-CI-LAUNCHER-PICTURES-01',
+    title: 'A change made only of launcher pictures does not run the game tests',
+    statement:
+      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change only counts as passed when the version before it passed all the tests, so a release still always rests on a tested game.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'do not run tests on the launcher images' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: set up the rule that lets picture-only launcher changes skip the game tests?)', quote: 'Set up the rule' },
+      { kind: 'code', ref: 'scripts/ci-launcher-only.mjs (isLauncherFile, pictureProblems, decide); .github/workflows/ci.yml (jobs changes, verify); .github/workflows/phone-budgets.yml (paths)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-SHOP-HOLDS-COVER-01',
+    title: 'The Shop stays exactly as End of Turn left it until the gate has covered it',
+    statement:
+      'When the turn ends, the game moves into combat about half a second before the falling gate hides the Shop. Until the gate '
+      + 'covers the screen, the Shop keeps showing what End of Turn showed: a frozen Shop keeps its ice, Freeze, Refresh and the '
+      + 'Shop tier stone stay dim and keep their prices, the clock stays, and the hero power and the Equipment slot stay as they '
+      + 'were (charges, cost, Amplified). The fight\'s own pieces (the round label, the fight look of those controls) come in only '
+      + 'under the gate. Nothing can be pressed while the Shop is held.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'it showed 7/7, then showed 6/7 when the curtain was closing [...] looks like when curtain closes / going into combat, some of the game redraws or something? like freeze is lost and some of the end of turn stuff seems lost' },
+      { kind: 'code', ref: 'packages/ui/src/wipeMachine.ts shopHeldForCover; packages/ui/src/screenSwap.ts useHeldWhile; packages/ui/src/Recruit.tsx ShopControls + TavernRow; packages/ui/src/StatusBar.tsx' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-23. Before, all of these switched to their fight look the moment the turn committed, in plain view.',
+    example: 'You freeze the Shop and end the turn. The ice stays on the cards while the gate falls over them.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHeldForCover.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
 ];

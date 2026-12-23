@@ -1,5 +1,7 @@
 import type { RuneDef } from '@game/core';
 import { RuneDefSchema } from './schema';
+import { season1RuneForks } from './runes.set6';
+import { SEASON1_FORK_PREFIX } from './cards/set6/fork';
 
 /**
  * Runes — the Basic Runeforge stock (opened by the Runesmith hero on turn 5; the Epic Runeforge — via the
@@ -1522,7 +1524,7 @@ export const RUNES: RuneDef[] = [
     name: 'Last Rites',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     tribes: ['undead'],
-    text: 'The first **Undead** you destroy in the Recruit phase each turn returns a plain copy to your hand.',
+    text: 'The first **Undead** you destroy in the Shop phase each turn returns a plain copy to your hand.',
     reward: { kind: 'runeLastRites' },
     sets: ['set3'],
   },
@@ -1533,7 +1535,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['undead'], // RE-TAG Neutral -> Undead (owner 2026-09-27, Set 3 rune design pass): in Set 3 only Undead print Overflow
     name: 'Crowded Crypt',
     cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: '**Overflow:** give your minions **+1/+1 permanently**. Triggers **twice** in the Recruit phase.',
+    text: '**Overflow:** give your minions **+1/+1 permanently**. Triggers **twice** in the Shop phase.',
     reward: { kind: 'multi', rewards: [
       { kind: 'combatFlag', flag: 'runeOverflow', amount: 1 },
       { kind: 'runeCrowdedCrypt', attack: 1, health: 1, times: 2 },
@@ -1717,7 +1719,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['undead'],
     name: 'Gravedigger',
     cost: 2, // owner 2026-10-23 -1 (was 3)
-    text: 'After you destroy a friendly minion in the **Recruit phase**, give your **Undead +2/+2**.',
+    text: 'After you destroy a friendly minion in the **Shop phase**, give your **Undead +2/+2**.',
     reward: { kind: 'combatFlag', flag: 'runeGravedigger' },
     sets: ['set3'],
   },
@@ -2922,14 +2924,14 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'grant', grantGolden: ['yazzus'], cards: ['fronttoback'] },
   },
   {
-    // Owner 2026-08-20: ENABLED in every set (was gated to the disabled set 1) and repriced 4 -> 3. Souls Man
+    // Owner 2026-08-20: ENABLED in every set (was gated to the disabled set 1) and repriced 4 -> 3. Soulsman
     // is an out-of-set UNDEAD body, granted rather than drawn — same acceptance as Rune of Pillaging.
     id: 'rune_soul_taxes',
     tribes: ['undead'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
     name: 'Soul Taxes',
     cost: 3,
     epic: true,
-    text: '**Avenge (4):** gain **+1 max Gold**. Get **Souls Man**.',
+    text: '**Avenge (4):** gain **+1 max Gold**. Get **Soulsman**.',
     reward: { kind: 'multi', rewards: [{ kind: 'combatFlag', flag: 'runeSoulTaxes' }, { kind: 'grant', cards: ['soulsman'] }] },
     sets: ['set1', 'set3'], // OUT OF SET 2 (owner 2026-11-23: "remove soul taxes from set 2's offerings"); + set3 the same day (owner Set 3 rune review board)
   },
@@ -4624,7 +4626,7 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Open Grave',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
-    text: 'The first friendly minion you destroy in the **Recruit phase** each turn gains **Rise** before it dies.',
+    text: 'The first friendly minion you destroy in the **Shop phase** each turn gains **Rise** before it dies.',
     reward: { kind: 'combatFlag', flag: 'runeOpenGrave' },
     sets: ['set3'],
   },
@@ -6080,6 +6082,14 @@ export const ARCHIVED_RUNES: RuneDef[] = [
   },
 ];
 
+// SEASON 1 RUNE FORKS (set 6, dev only): each appended to its base's forge, after every shipped rune, so no existing
+// forge position moves. Gated to `set6`, which withholds their bases (`runes.set6.ts`).
+{
+  const s6 = season1RuneForks(RUNES, EPIC_RUNES);
+  RUNES.push(...s6.basic);
+  EPIC_RUNES.push(...s6.epic);
+}
+
 /** Lookup across BOTH runesets AND the archive — the forge stocks share one id space with the archived
  *  runes, so the owned-rune badges / card lookups resolve any rune a run has ever picked up. */
 export const RUNE_INDEX: Record<string, RuneDef> = Object.fromEntries(
@@ -6100,7 +6110,9 @@ export function validateRunes(runes: RuneDef[] = [...RUNES, ...EPIC_RUNES, ...AR
     RuneDefSchema.parse(r);
     if (ids.has(r.id)) throw new Error(`duplicate rune id: ${r.id}`);
     ids.add(r.id);
-    const scopes = r.sets ?? ['*'];
+    // A Season 1 fork shares its base's name on purpose: set 6 withholds the base (`runes.exclude`), so no run is
+    // ever offered both, and the base's own scopes are checked as usual.
+    const scopes = r.id.startsWith(SEASON1_FORK_PREFIX) ? [] : r.sets ?? ['*'];
     const seen = names.get(r.name) ?? new Set<string>();
     for (const sc of scopes) {
       if (seen.has(sc) || seen.has('*') || (sc === '*' && seen.size > 0)) {

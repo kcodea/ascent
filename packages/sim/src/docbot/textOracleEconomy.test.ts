@@ -112,7 +112,8 @@ describe('Doc Bot — text as oracle tranche 3 (printed economy)', () => {
     // +1 → 13 on 2026-11-23: grave_tithe (Set 3 Undead runes) banks 2 Gold next turn on the 3rd friendly Rise of a combat (once per combat; the trophy_hunter shape).
     // +1 → 14 on 2026-11-29 (Cascades): bounty_board pays 3 Gold when a minion Quest completes (an event shape outside
     // the grammar: "When you complete a Quest"), pinned by sim/src/cascadesNeutrals.test.ts.
-    expect(skipped.length, `runes mentioning a flat Gold gain that the grammar did not parse: ${skipped.join(', ')}`).toBeLessThanOrEqual(14);
+    // +2 → 16 on 2026-12-21: the Season 1 copies of warm_up and grave_tithe, pinned by sim/src/season1RuneRules.test.ts.
+    expect(skipped.length, `runes mentioning a flat Gold gain that the grammar did not parse: ${skipped.join(', ')}`).toBeLessThanOrEqual(16);
     expect(skipped, 'Ornate Clock is IN the oracle (its Gold is paid on resolve)').not.toContain('rune_ornate_clock');
   });
 

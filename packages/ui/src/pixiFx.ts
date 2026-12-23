@@ -1,15 +1,11 @@
 import { Application, Container, Filter, GCSystem, Graphics, Sprite, Texture, UPDATE_PRIORITY, type BLEND_MODES, type Renderer, type Ticker } from 'pixi.js';
-import type { RiseTint } from '@game/core';
+import { clearUnitFrameReads } from './fx/unitFrameReads';
 import { liveAim } from './aimState';
 import { getSmokeConfig } from './smokeConfig';
 import { stageHost, stageScale } from './stage';
 import { perfMonitor } from './perfMonitor';
 import { getCritFxConfig, type CritFxConfig } from './critFxConfig';
 import { getFlurrySwingConfig } from './flurrySwingConfig';
-import {
-  EXEC_CRESCENT_TEX_W, executeCrescentKey, executeCrescentRadius, executeCrescentSegments,
-  getExecuteFxConfig, type ExecuteFxConfig,
-} from './executeFxConfig';
 import { getCleaveFxConfig, type CleaveFxConfig } from './cleaveFxConfig';
 import { getTrailConfig } from './trailConfig';
 import { sfx } from './sfx';
@@ -108,13 +104,13 @@ interface Particle {
   ride: Ride | null; // the sliding slot this particle belongs to (an Echo's poof), or null = it stays where it was born
 }
 
-/** How far a sliding slot has moved since an effect was born on it (`slotFollow.ts`), read at most once per frame and shared
+/** How far a card has moved since an effect was born on it: along the row with its slot (`slotFollow.ts`), or anywhere (`cardFollow.ts`). Read at most once per frame and shared
  *  by everything that rides it. */
-interface Ride { read: () => number; dx: number; frame: number }
+interface Ride { read: () => number | { x: number; y: number }; dx: number; dy: number; frame: number }
 
 /** A live Echo (Deathrattle) skull "pop" — the purple glowing ☠ scaling in with an elastic overshoot over an
  *  additive glow sprite; when its pop+hold elapses it POOFS into smoke + embers (see `burstSkull`). */
-interface SkullPop { sprite: Sprite; glow: Sprite; x: number; y: number; scale: number; age: number; ride: Ride | null; }
+interface SkullPop { sprite: Sprite; glow: Sprite; x: number; y: number; scale: number; age: number; rate: number; ride: Ride | null; }
 
 /** One live CRITICAL-STRIKE flourish (Commander Impala's CR). The one-shot burst (core flash / shockwave /
  *  sparks) fires as fire-and-forget particles at birth; the three PERSISTENT-for-a-beat elements — the bold
@@ -364,24 +360,13 @@ interface DescendFx {
  *  persistent bubbles themselves are CSS dome stacks now (see `.card.dscard` / `.reborncard` and
  *  `Card.tsx`); Pixi only draws the one-shot shatter. (Taunt has no aura — it signifies via a static grey
  *  card border; see `.card.taunt` in styles.css.) */
-type AuraKind = 'shield' | 'reborn';
-
-/** The Rise FX palette: the ordinary aqua-green, plus the two Ancients × Lord of the Risen tints (Death's regained
- *  BLUE Rise, War's RED Undying Rise). The same shapes, timings and blends: only the colours change. */
-interface RisePalette { flash: number; ring: number; bloom: number; wispA: number; wispB: number; mote: number; knit: number }
-const RISE_PALETTES: Record<'green' | RiseTint, RisePalette> = {
-  green: { flash: 0xe6fff6, ring: 0x45e8c0, bloom: 0x8ff2d8, wispA: 0x2fd6b0, wispB: 0xa8f5df, mote: 0xd6fff2, knit: 0xcffff0 },
-  blue: { flash: 0xe6f2ff, ring: 0x4596e8, bloom: 0x8fbef2, wispA: 0x2f7cd6, wispB: 0xa8cdf5, mote: 0xd6e8ff, knit: 0xcfe2ff },
-  red: { flash: 0xffe9e6, ring: 0xe84545, bloom: 0xf28f8f, wispA: 0xd62f2f, wispB: 0xf5a8a8, mote: 0xffd9d6, knit: 0xffd2cf },
-};
+type AuraKind = 'shield';
 
 const BUBBLE_TEX_R = 40;       // shatter ring/rim scale reference (px)
 const PULSE_TEX_R = 50;        // impact pulse-ring texture radius (px); callers scale wantedRadius / PULSE_TEX_R
-/** Per-kind footprint margin for the break burst: shield sits INSIDE the card frame, reborn rides slightly
- *  PROUD of it. (Both land on the same value today; kept per-kind so they can diverge again.) */
+/** Footprint margin for the break burst: the Ward's shell sits just inside the card frame. */
 const AURA: Record<AuraKind, { margin: number }> = {
   shield: { margin: 1.16 },
-  reborn: { margin: 1.16 },
 };
 
 /**
@@ -467,8 +452,6 @@ class FxController {
   private veinTex: Texture | null = null;       // thin streak — shield energy vein
   private wispTex: Texture | null = null;
   private crescentTex: Texture | null = null;      // thin curved wind-blade — the Flurry-swing slash
-  private execCrescentTex: Texture | null = null;  // tapered gradient crescent — the Execute strike (baked lazily)
-  private execCrescentKey = '';                    // the shape/colour dials the bake depends on (see executeCrescentKey)
   private skullTex: Texture | null = null;         // the purple glowing ☠, glow baked in (Echo/Deathrattle FX)
   private skullSrcW = 1;
   private skullSrcH = 1;
@@ -1174,9 +1157,6 @@ class FxController {
     this.veinTex = null;
     this.wispTex = null;
     this.crescentTex = null;
-    this.execCrescentTex?.destroy(true);
-    this.execCrescentTex = null;
-    this.execCrescentKey = '';
     this.ready = false;
     this.initing = null;
   }
@@ -1376,145 +1356,6 @@ class FxController {
         tint: hexNum(c.sparkColor), blend: 'add', stretchX: 1.8, peakAlpha: 0.95,
       });
     }
-  }
-
-  /**
-   * EXECUTION STRIKE — the one-shot flourish when an Execute (`V`) minion procs and destroys its target. Fires
-   * at the VICTIM's slot on the `poison` event (choreo `executeFx` cue on the `poisonTick` moment).
-   *
-   * Four beats, all fire-and-forget pooled particles — nothing touches the beat clock:
-   *   1. a hot core FLASH under the cut, so the crescent reads as cutting THROUGH something lit
-   *   2. the CRESCENT(S) — a baked tapered/gradient arc, expanding and sweeping as it fades
-   *   3. EMBERS flung along the cut
-   *   4. BLOOD droplets, heavier (high gravity) so they arc and fall instead of drifting
-   *
-   * The crescent texture is baked once and cached; only a shape/colour dial invalidates it (see
-   * `executeCrescentKey`), so a proc costs sprite spawns alone.
-   */
-  executeStrike(x: number, y: number, dx = 1, dy = 0, cfg: ExecuteFxConfig = getExecuteFxConfig()): void {
-    perfMonitor.mark('fx:execute');
-    if (!this.ready || !this.glowTex || !this.sparkTex) return;
-    const tex = this.executeCrescentTexture(cfg);
-    if (!tex) return;
-    const p = cfg.power;
-    const GLOW_D = 80, SPARK_D = 16;
-    const CRESCENT_W = EXEC_CRESCENT_TEX_W; // the baked texture's nominal width, so arcSize is honest px
-
-    // The blow direction (attacker → victim). The whole flourish is oriented off it, so the cut launches out
-    // of the attacker's side and travels INTO the victim. A zero vector (a non-melee proc — a Start-of-Combat
-    // nuke has no attacker to point from) falls back to a rightward blow.
-    const len = Math.hypot(dx, dy) || 1;
-    const ux = (Math.hypot(dx, dy) === 0 ? 1 : dx) / len;
-    const uy = (Math.hypot(dx, dy) === 0 ? 0 : dy) / len;
-    const dir = Math.atan2(uy, ux);
-
-    // 1 · core flash
-    if (cfg.flashSize > 0 && cfg.flashAlpha > 0) {
-      this.spawn(this.glowTex, {
-        x, y, vx: 0, vy: 0, drag: 1, life: cfg.flashLife,
-        fromScale: (cfg.flashSize * 0.5 * p) / GLOW_D, toScale: (cfg.flashSize * 1.25 * p) / GLOW_D, spin: 0,
-        tint: hexNum(cfg.flashColor), blend: 'add', peakAlpha: cfg.flashAlpha,
-      });
-    }
-
-    // 2 · the crescent cut(s) — launched along the blow and travelling through the victim. The baked crescent
-    // is centred on "up", so `dir + 90°` turns its chord PERPENDICULAR to the travel: the blade cuts square
-    // across the line of attack instead of trailing edge-on (the same construction as the Flurry blade).
-    // `arcTilt` is an offset on that. Spawned `arcBack` px back toward the attacker so the cut is visibly
-    // arriving rather than appearing on top of the victim. Extra cuts fan off the tilt and alternate their
-    // sweep direction, so a multi-cut strike crosses itself instead of chasing its own tail.
-    const spread = (cfg.arcSpread * Math.PI) / 180;
-    const baseTilt = (cfg.arcTilt * Math.PI) / 180;
-    const bladeRot = dir + Math.PI / 2 + baseTilt;
-    const sx = x - ux * cfg.arcBack * p;
-    const sy = y - uy * cfg.arcBack * p;
-    for (let i = 0; i < Math.round(cfg.arcCount); i++) {
-      const rot = bladeRot + (i === 0 ? 0 : (Math.random() - 0.5) * spread);
-      const sweepDir = i % 2 ? -1 : 1;
-      const speed = cfg.arcSpeed * p * (i === 0 ? 1 : 0.75 + Math.random() * 0.5);
-      this.spawn(tex, {
-        x: sx, y: sy, vx: ux * speed, vy: uy * speed, drag: cfg.arcDrag,
-        life: cfg.arcLife * (i === 0 ? 1 : 0.72 + Math.random() * 0.4),
-        fromScale: (cfg.arcSize * p) / CRESCENT_W,
-        toScale: (cfg.arcSize * cfg.arcGrow * p) / CRESCENT_W,
-        spin: ((cfg.arcSpin * Math.PI) / 180) * sweepDir,
-        rotation: rot,
-        // white tint: the gradient is BAKED into the texture, so tinting would multiply it away
-        tint: 0xffffff, blend: 'add', peakAlpha: cfg.arcAlpha * (i === 0 ? 1 : 0.72),
-      });
-    }
-
-    // 3 · embers, thrown ALONG the blow (a cone about the travel direction) so the debris carries the hit
-    const eSpread = (cfg.emberSpread * Math.PI) / 180;
-    for (let i = 0; i < Math.round(cfg.emberCount); i++) {
-      const a = dir + (Math.random() - 0.5) * eSpread;
-      const speed = cfg.emberSpeed * (0.5 + Math.random() * 0.9);
-      this.spawn(this.sparkTex, {
-        x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, drag: 0.1,
-        life: cfg.emberLife * (0.6 + Math.random() * 0.7),
-        fromScale: (cfg.emberSize * p) / SPARK_D * (0.8 + Math.random() * 0.6), toScale: 0.03,
-        spin: (Math.random() - 0.5) * 6, rotation: a, gravity: cfg.emberGravity,
-        tint: hexNum(cfg.emberColor), blend: 'add', stretchX: 1.7, peakAlpha: 0.95,
-      });
-    }
-
-    // 4 · blood — NORMAL blend (add would wash it out to pink) and heavy gravity, so it reads as wet mass
-    // thrown off the cut rather than more sparks.
-    const bSpread = (cfg.bloodSpread * Math.PI) / 180;
-    for (let i = 0; i < Math.round(cfg.bloodCount); i++) {
-      const a = dir + (Math.random() - 0.5) * bSpread;
-      const speed = cfg.bloodSpeed * (0.45 + Math.random() * 1.0);
-      this.spawn(this.sparkTex, {
-        x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, drag: 0.22,
-        life: cfg.bloodLife * (0.6 + Math.random() * 0.7),
-        fromScale: (cfg.bloodSize * p) / SPARK_D * (0.7 + Math.random() * 0.8), toScale: 0.05,
-        spin: (Math.random() - 0.5) * 4, rotation: a, gravity: cfg.bloodGravity,
-        tint: hexNum(cfg.bloodColor), blend: 'normal', stretchX: 1.3, peakAlpha: 0.9,
-      });
-    }
-  }
-
-  /** DEV: fire the Execution Strike at screen centre (🩸 Execute Strike tuner's Test button / console), so the
-   *  look can be dialled without hunting for a real Execute proc. */
-  testExecute(): void {
-    if (!this.ready) { console.warn('[pixiFx.testExecute] not ready — refresh the page.'); return; }
-    this.executeStrike(window.innerWidth / 2, window.innerHeight / 2, 1, 0); // blows rightward, like testFlurry
-  }
-
-  /**
-   * Bake (and cache) the Execute crescent.
-   *
-   * Drawn as many SHORT ARC SEGMENTS rather than one stroke, which is what buys both properties the single
-   * stroke can't have at once:
-   *   - a TAPER along the path: each segment sets its own width, so the cut starts as a fine hairline, swells
-   *     through the body, and draws back out to a point at the tip
-   *   - a GRADIENT along the path: each segment sets its own colour, ramping tail → mid → tip (crimson →
-   *     orange → white-hot), plus a rising alpha so the tail fades out rather than ending abruptly
-   * A soft wide underlay is drawn first so the blade carries its own bloom.
-   *
-   * Cached on `executeCrescentKey` — only the shape/colour dials invalidate it, so dialling counts or speeds
-   * in the tuner never pays for a re-bake.
-   */
-  private executeCrescentTexture(cfg: ExecuteFxConfig): Texture | null {
-    const app = this.app;
-    if (!app) return null;
-    const key = executeCrescentKey(cfg);
-    if (this.execCrescentTex && this.execCrescentKey === key) return this.execCrescentTex;
-    this.execCrescentTex?.destroy(true);
-
-    const g = new Graphics();
-    const R = executeCrescentRadius(cfg);
-    // bloom pass first (the wide faint underlay), then the sharp blade over it
-    for (const bloom of [true, false]) {
-      for (const s of executeCrescentSegments(cfg, bloom)) {
-        g.arc(0, 0, R, s.a0, s.a1).stroke({ width: s.width, color: s.color, alpha: s.alpha, cap: 'round' });
-      }
-    }
-    const tex = app.renderer.generateTexture({ target: g, resolution: 2 });
-    g.destroy();
-    this.execCrescentTex = tex;
-    this.execCrescentKey = key;
-    return tex;
   }
 
   /**
@@ -1981,9 +1822,8 @@ class FxController {
    * explosion: fracture lines + shockwave rings + shrapnel shards + energy motes. Deliberately NO bubble/shield
    * DISC flash — the old hex-shield bubble is retired, so the break reads as a shatter, not a shield reappearing.
    */
-  shatterAt(cx: number, cy: number, w: number, h: number, kind: AuraKind = 'shield', tint?: RiseTint): void {
+  shatterAt(cx: number, cy: number, w: number, h: number, kind: AuraKind = 'shield'): void {
     if (!this.ready) return;
-    if (kind === 'reborn') { this.rebornShatter(cx, cy, w, h, tint); return; } // wispy spirit release, not shards
     const rad = Math.max(w, h) * 0.5 * AURA[kind].margin;
 
     // NB: additive colour washes out to near-white on the light "Sunward" cream board (the burst was invisible —
@@ -2035,80 +1875,6 @@ class FxController {
         x: cx, y: cy, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, drag: 0.5,
         life: 500 + Math.random() * 400, fromScale: 0.9 + Math.random() * 0.8, toScale: 0.05,
         spin: 0, tint: 0xcfe6ff, blend: 'add', peakAlpha: 0.95,
-      });
-    }
-  }
-
-  /** The REBORN aura SHATTERS — the wraith spirit EXPLODES free (owner: aura deaths should pop like the
-   *  ward break, not sigh out): a bright blue crack-flash + an expanding shockwave ring, then the spirit
-   *  release — outward/RISING smoke wisps + bright motes streaking up. Still no hard shards (it's a spirit,
-   *  not glass), but the flash/ring/speed put it in the same punch class as the gold shatter. */
-  private rebornShatter(cx: number, cy: number, w: number, h: number, tint?: RiseTint): void {
-    const pal = RISE_PALETTES[tint ?? 'green'];
-    const rad = Math.max(w, h) * 0.5 * AURA.reborn.margin;
-    // CRACK — a hot white-teal flash at the moment the spirit tears free.
-    this.spawn(this.glowTex!, {
-      x: cx, y: cy, vx: 0, vy: 0, drag: 1, life: 170, fromScale: 0.5, toScale: (rad / 40) * 2.4,
-      spin: 0, tint: pal.flash, blend: 'add', peakAlpha: 0.95,
-    });
-    // SHOCKWAVE — a crisp teal ring expanding past the aura edge (the ward-break punctuation).
-    this.spawn(this.rimTex!, {
-      x: cx, y: cy, vx: 0, vy: 0, drag: 1, life: 420, fromScale: (rad / BUBBLE_TEX_R) * 0.7,
-      toScale: (rad / BUBBLE_TEX_R) * 2.2, spin: 0, tint: pal.ring, blend: 'add', peakAlpha: 0.9,
-    });
-    // soft teal bloom that swells + fades under the flash
-    this.spawn(this.bubbleTex!, {
-      x: cx, y: cy, vx: 0, vy: 0, drag: 1, life: 300, fromScale: (rad / BUBBLE_TEX_R) * 0.8,
-      toScale: (rad / BUBBLE_TEX_R) * 2.0, spin: 0, tint: pal.bloom, blend: 'add', peakAlpha: 0.8,
-    });
-    // smoke wisps — soft blobs BLASTED outward (faster than the old sigh) that bias UPWARD (spirits rising)
-    const wisps = 18;
-    for (let i = 0; i < wisps; i++) {
-      const a = (i / wisps) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-      const speed = 110 + Math.random() * 220;
-      this.spawn(this.glowTex!, {
-        x: cx + (Math.random() - 0.5) * rad, y: cy + (Math.random() - 0.5) * rad,
-        vx: Math.cos(a) * speed * 0.7, vy: Math.sin(a) * speed * 0.5 - (70 + Math.random() * 140), // rise
-        drag: 0.4, life: 600 + Math.random() * 520, fromScale: 0.5 + Math.random() * 0.5,
-        toScale: 1.4 + Math.random() * 0.8, spin: (Math.random() - 0.5) * 1.0,
-        tint: Math.random() < 0.5 ? pal.wispA : pal.wispB, blend: 'add', peakAlpha: 0.5 + Math.random() * 0.2,
-      });
-    }
-    // bright spirit motes streaking up — more of them, flung harder
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
-      const speed = 260 + Math.random() * 320;
-      this.spawn(this.sparkTex!, {
-        x: cx + (Math.random() - 0.5) * rad * 0.6, y: cy,
-        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, drag: 0.35,
-        life: 500 + Math.random() * 400, fromScale: 0.8 + Math.random() * 0.6, toScale: 0.05,
-        spin: 0, tint: pal.mote, blend: 'add', peakAlpha: 0.9,
-      });
-    }
-  }
-
-  /** The REBORN rebirth — the unit re-forms from the spirit: teal wisps CONVERGE inward + rise into the
-   *  reborn unit + a soft teal flash. The wispy counterpart of a summon poof (fired on the `reborn` beat). */
-  rebornSummon(cx: number, cy: number, w: number, h: number, tint?: RiseTint): void {
-    if (!this.ready) return;
-    const pal = RISE_PALETTES[tint ?? 'green'];
-    const rad = Math.max(w, h) * 0.5 * AURA.reborn.margin;
-    // soft teal flash as the body knits back together
-    this.spawn(this.bubbleTex!, {
-      x: cx, y: cy, vx: 0, vy: 0, drag: 1, life: 320, fromScale: (rad / BUBBLE_TEX_R) * 0.3,
-      toScale: (rad / BUBBLE_TEX_R) * 1.2, spin: 0, tint: pal.knit, blend: 'add', peakAlpha: 0.65,
-    });
-    // wisps starting below + around, rising and converging into the unit
-    const n = 16;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-      const r0 = rad * (1.1 + Math.random() * 0.4);
-      const speed = 220 + Math.random() * 220;
-      this.spawn(this.glowTex!, {
-        x: cx + Math.cos(a) * r0, y: cy + Math.sin(a) * r0 + rad * 0.4, // start a touch low → rise in
-        vx: -Math.cos(a) * speed * 0.6, vy: -Math.abs(Math.sin(a)) * speed - 40, // inward + up
-        drag: 0.12, life: 360 + Math.random() * 220, fromScale: 0.6 + Math.random() * 0.5, toScale: 0.05,
-        spin: 0, tint: Math.random() < 0.5 ? pal.wispA : pal.mote, blend: 'add', peakAlpha: 0.7,
       });
     }
   }
@@ -2214,8 +1980,8 @@ class FxController {
    *  skull dissolves outward as a purple flash pulses, a smoke plume blasts out, and glowing embers scatter.
    *  `(x, y)` = the unit's viewport center; `size` ≈ its card width. No-op if the skull texture never built.
    *  `slide` (combat) = how far the unit's slot has moved since: the skull and its whole poof ride it
-   *  (R-FX-ECHO-FOLLOW-01, `followSlot`). */
-  deathrattle(x: number, y: number, size: number, slide: (() => number) | null = null): void {
+   *  (R-FX-ECHO-FOLLOW-01, `followSlot`). `rate` = how fast it pops and holds: what follows its burst can keep the fight's pace (Sylus's ring, Grim's mask). */
+  deathrattle(x: number, y: number, size: number, slide: Ride['read'] | null = null, rate = 1): void {
     if (!this.ready || !this.skullTex || !this.glowTex || !this.layer) return;
     const scale = (size * DR_SKULL_SCALE) / this.skullSrcW; // maps the padded skull texture → display px
     const sprite = this.pool.pop() ?? new Sprite();
@@ -2241,7 +2007,7 @@ class FxController {
     glow.visible = true;
     this.layer.addChild(glow); // behind…
     this.layer.addChild(sprite); // …the skull
-    this.skullPops.push({ sprite, glow, x, y, scale, age: 0, ride: slide ? { read: slide, dx: 0, frame: -1 } : null });
+    this.skullPops.push({ sprite, glow, x, y, scale, age: 0, rate, ride: slide ? { read: slide, dx: 0, dy: 0, frame: -1 } : null });
     this.wake();
   }
 
@@ -3112,7 +2878,7 @@ class FxController {
     sprite.tint = cfg.tint;
     sprite.alpha = peakAlpha;
     sprite.x = cfg.x + (cfg.ride?.dx ?? 0);
-    sprite.y = cfg.y;
+    sprite.y = cfg.y + (cfg.ride?.dy ?? 0);
     sprite.scale.set(fromScale * (cfg.stretchX ?? 1), fromScale);
     sprite.rotation = cfg.rotation ?? 0;
     sprite.visible = true;
@@ -3131,6 +2897,7 @@ class FxController {
   /** Run every external updater once (sandboxed — see the body). Shared by the main ticker's `update` and the
    *  detached clock, so a def advances the same way whether or not the main overlay exists. */
   private runExtraUpdaters(dtMs: number): void {
+    this.updaterFrame++;
     if (this.extraUpdaters.length > 0) {
       // Sandboxed: a workbench updater plays hand-authored, frequently-malformed effect data, and PixiJS's
       // Ticker doesn't catch listener exceptions — an uncaught throw here would skip the rest of this method
@@ -3145,8 +2912,13 @@ class FxController {
           if (i >= 0) this.extraUpdaters.splice(i, 1);
         }
       }
+      if (this.extraUpdaters.length === 0) clearUnitFrameReads(); // the last effect ended: hold no cards
     }
   }
+
+  /** The current updater pass, for anything the effects of one frame can share (`fx/unitFrameReads.ts`). */
+  private updaterFrame = 0;
+  frameId(): number { return this.updaterFrame; }
 
   private update = (ticker: Ticker): void => {
     perfMonitor.begin(this.simLabel);
@@ -3155,9 +2927,9 @@ class FxController {
   };
 
   private frame = 0;
-  private rideX(r: Ride): number {
-    if (r.frame !== this.frame) { r.frame = this.frame; r.dx = r.read(); }
-    return r.dx;
+  private ridden(r: Ride): Ride {
+    if (r.frame !== this.frame) { r.frame = this.frame; const d = r.read(); r.dx = typeof d === 'number' ? d : d.x; r.dy = typeof d === 'number' ? 0 : d.y; }
+    return r;
   }
 
   private updateInner(ticker: Ticker): void {
@@ -3196,8 +2968,8 @@ class FxController {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       const s = p.sprite;
-      s.x = p.ride ? p.x + this.rideX(p.ride) : p.x;
-      s.y = p.y;
+      s.x = p.ride ? p.x + this.ridden(p.ride).dx : p.x;
+      s.y = p.ride ? p.y + p.ride.dy : p.y;
       s.rotation += p.spin * dt;
       const sc = p.fromScale + (p.toScale - p.fromScale) * t;
       s.scale.set(sc * p.stretchX, sc);
@@ -3208,14 +2980,14 @@ class FxController {
     // Echo skulls: elastic pop-in (+ a tiny wind-up jiggle) over an additive glow, then POOF into smoke/embers.
     for (let i = this.skullPops.length - 1; i >= 0; i--) {
       const sp = this.skullPops[i]!;
-      sp.age += dtMs;
-      if (sp.ride) sp.sprite.x = sp.glow.x = sp.x + this.rideX(sp.ride);
+      sp.age += dtMs * sp.rate;
+      if (sp.ride) sp.sprite.x = sp.glow.x = sp.x + this.ridden(sp.ride).dx;
       if (sp.age < DR_POP_MS + DR_HOLD_MS) {
         const k = Math.min(1, sp.age / DR_POP_MS);
         const e = k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k - 0.075) * (2 * Math.PI / 0.32)) + 1; // elastic-out
         const jig = sp.age > DR_POP_MS ? 1 + Math.sin((sp.age - DR_POP_MS) / DR_HOLD_MS * Math.PI) * 0.03 : 1;
         const sc = sp.scale * (0.2 + 0.8 * e) * jig;
-        const y = sp.y - k * DR_RISE; // pops upward a touch
+        const y = sp.y + (sp.ride?.dy ?? 0) - k * DR_RISE; // pops upward a touch
         sp.sprite.scale.set(sc);
         sp.sprite.y = y;
         // the glow tracks the skull's display LONG edge (glowTex is 80px wide at scale 1), so a tall
@@ -3538,7 +3310,7 @@ discoverFx.enableAutoIdle();
 // with whether its controller could draw it. Nothing is wrapped otherwise (desktop without `?perflog=1`).
 const LEDGER_METHODS = [
   'auraWave', 'blastBolt', 'buffTendril', 'cleaveSlash', 'critImpact', 'deathrattle', 'descend', 'discoverBurst',
-  'executeStrike', 'flashBloom', 'heroPowerBurst', 'impactPulse', 'procCritText', 'pulse', 'rebornSummon', 'refreshBlast',
+  'flashBloom', 'heroPowerBurst', 'impactPulse', 'procCritText', 'pulse', 'refreshBlast',
   'rubyPower', 'shatterAt', 'spellPower', 'swapArc', 'trail', 'weldPulse', 'windSlash',
 ] as const;
 for (const [ctrl, prefix] of [[pixiFx, 'pixi'], [discoverFx, 'discover']] as const) {

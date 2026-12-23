@@ -1,12 +1,12 @@
 import type { CardDef } from '@game/core';
-import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId } from '@game/content';
+import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId, season1ForkBase } from '@game/content';
 import { poolOf, type RunState } from '@game/sim';
 import { ART_URL_GROUPS, artFor, heroThumb } from './art';
 import { ART_ALIAS } from './artAlias';
 import { requestArtList, requestHeldArtList, requestMaskArt } from './artPreload';
 import { MECH_MEDALLION_MASK_ARTS } from './mechMedallion';
 import { CARD_PLATE_LOOKS, cardPlateLookOf, plateLookUrls } from './cardPlate/cardPlateLook';
-import { LITE_ART, phonePublicUrl } from './phoneArt';
+import { LITE_ART, phoneAssetUrl, phonePublicUrl } from './phoneArt';
 import { minionFrameStyle } from './minionFrameStyle';
 import type { Lane } from './assetQueue';
 import { crumb } from './crashLog';
@@ -44,8 +44,8 @@ const PUBLIC_CHROME_ORDER: readonly RegExp[] = [
   // 2. the shop: board, card frames, tier badges, keyword medallions, the first stat-milestone disc, the shop
   //    buttons (every state they mount with, e.g. the cracked gem sits hidden in the DOM), the opponent rail
   /^(?:playingboard(?:-combat)?\.webp|opponents-backplate\.webp|(?:opp-)?rune-slot-|medallions\/|frames\/(?:rune-|milestone-(?:atk|hp)-1\.|minion\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|taunt\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|spell-|spell\/|tier\/silver-|desc-backbox|end_button|summary_gem|freeze_|refresh_button|tavernup_|heropowerbutton))/,
-  // 3. a card in hand (the plate)
-  /^frames\/cardplate/,
+  // 3. a card in hand (the plate, and the light it burns off in when its minion is played)
+  /^frames\/(?:cardplate|coalesce-)/,
 ];
 /** A per-tribe frame / plate file names its tribe: `minion/silver-beast.webp` (a two-tribe `minion/silver-beast-dragon.webp`
  *  counts as its FIRST tribe), `taunt/gilded-kobold.webp`, `cardplate-dwarf.webp`. */
@@ -99,7 +99,7 @@ export function poolArtOrder(cards: readonly CardDef[], earlyTier: number): { ea
  *  Pixi into the entry chunk. The frame skins, emotes, pings and arena were missing until 2026-11-04: a player who OWNS
  *  cosmetics paid a cold load on every one (R-PERF-ART-PLAN-COMPLETE-01). `artPlanCoverage.test.ts` fails on any image
  *  file under `src/` that reaches neither this plan nor its exempt list. */
-const EXTRA_ART: string[] = Object.values({
+const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob('./fx/defs/images/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   ...(import.meta.glob('./fx/defs/art/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   ...(import.meta.glob('./art/frames/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
@@ -110,13 +110,17 @@ const EXTRA_ART: string[] = Object.values({
   // The Ancients awakening's layered panel paintings (back, figure, front per Ancient): first shown mid-sequence, where a
   // cold load would pop in.
   ...(import.meta.glob('./art/ancients/panels/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
+  // The Ancient plate on the table frame: its liquids and glows change colour the moment an Ancient is picked.
+  ...(import.meta.glob('./art/ancients/plate/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   // The party home's painted ornaments.
   ...(import.meta.glob('./partyHome/ornaments/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   // The skin finishes' shared textures (the glitter flecks, the aurora wisps): CSS masks on a holographic card, so an
   // undecoded one would pop the foil in a frame late.
   ...(import.meta.glob(['./skinFinish/maps/glitter.webp', './skinFinish/maps/aurora.webp'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   ...(import.meta.glob('./thaneClang/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Lieutenant Thane's sword (thaneClang/swordMesh.ts)
-});
+  ...(import.meta.glob('./grimSkull/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Grim's bone mask (grimSkull/maskMesh.ts)
+  ...(import.meta.glob('./jensenGift/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Jensen & Fi's dynamite (jensenGift/dynamiteArt.ts)
+}).map(([key, url]) => phoneAssetUrl(key, url)); // the phone copy where there is one: the app ships no original of those
 
 /** Every public image a stylesheet draws as a `mask` (`artPlanCoverage.test.ts` checks the list against styles.css). */
 export const PUBLIC_MASK_ART: readonly string[] = [
@@ -160,6 +164,11 @@ export function splitCardArt(gated: ReadonlySet<SetId>): { gated: string[]; othe
   };
   const borrowed = new Set<string>();
   for (const [cardId, target] of Object.entries(ART_ALIAS)) if (inGate(cardId)) borrowed.add(target);
+  // A Season 1 fork with no picture of its own wears its base card's (`artFor`), so that file belongs to the gate too.
+  for (const id of gated) for (const c of poolFor(id).all) {
+    const base = season1ForkBase(c.id);
+    if (base !== c.id && !(c.id in ART_URL_GROUPS.minion) && !(c.id in ART_URL_GROUPS.spell)) borrowed.add(base);
+  }
   const g: string[] = [];
   const other: string[] = [];
   for (const group of [ART_URL_GROUPS.minion, ART_URL_GROUPS.spell]) {

@@ -1,4 +1,4 @@
-import { WIZENED_GEMS, type QuestCombatMods } from '@game/core';
+import { TRIBES, WIZENED_GEMS, type QuestCombatMods, type Tribe } from '@game/core';
 import { RUNE_INDEX } from '@game/content';
 import { PACKCRAFT_STEP, type RunState } from './state';
 import type { BoardSnapshot } from './snapshot';
@@ -60,7 +60,17 @@ export interface RuneLiveState {
   /** Rune of Grave Refreshment (2026-12-03): friendly Echoes triggered this fight toward the next free refresh, out of `per`
    *  (the held threshold). Combat-local, like the Returning Pack. */
   graveRefreshment?: { count: number; per: number };
+  /** Season 1 Golden Handshake: how many times it has improved this game (`handshakeGrant` = what the next Gild gives). */
+  handshake?: number;
+  /** Season 1 Menagerie (owner 2026-12-21): the game's tribes, in the order the rune hands them out. */
+  gameTribes?: Tribe[];
 }
+
+/** The run's tribes in one fixed order (never the roll order), neutral left out. */
+export function runTribesInOrder(run: Pick<RunState, 'tribes'>): Tribe[] {
+  return TRIBES.filter((t) => t !== 'neutral' && run.tribes.includes(t));
+}
+const S6_MENAGERIE = 's6_rune_menagerie_set2';
 
 /** Rune of the Haunted Hand's per-turn cap: the first N hand gains each turn pay (Shop through that turn's combat). */
 export const HAUNTED_HAND_CAP = 5;
@@ -118,6 +128,7 @@ export function runeLiveStateOfRun(run: RunState): RuneLiveState {
     // The reducer pays step × ceil(next/3) × copies; the badge text is per copy.
     out.baller = { amount: run.runeBaller.step * Math.ceil(next / 3), stat: next % 2 === 1 ? 'Attack' : 'Health' };
   }
+  if (f?.runeGoldenHandshake && run.season1Runes?.runeGoldenHandshake) out.handshake = run.season1HandshakeImproves ?? 0;
   if (f?.runeBorrowedFlame) out.borrowedFlame = run.runeBorrowedFlame ?? 1;
   if (f?.runeDrunkShopkeeper) {
     const v = run.tavernBuyBonusSources?.[DRUNK_SHOPKEEPER_SOURCE];
@@ -131,6 +142,7 @@ export function runeLiveStateOfRun(run: RunState): RuneLiveState {
   // Returning Pack's meter resets every combat, so outside one it always reads 0 of its threshold.
   if (f?.runeReturningPack) out.returningPack = { count: 0, per: f.runeReturningPack };
   if (f?.runeGraveRefreshment) out.graveRefreshment = { count: 0, per: f.runeGraveRefreshment };
+  if (run.runeforgeOffer?.includes(S6_MENAGERIE) || run.ownedRunes?.includes(S6_MENAGERIE)) out.gameTribes = runTribesInOrder(run);
   return out;
 }
 
@@ -155,6 +167,7 @@ export function runeLiveStateOfSnapshot(snap: object | null | undefined): RuneLi
   if (m?.runeBeastialSwarm || bs) out.beastialSwarm = bs || BEASTIAL_SWARM_BASE;
   const bf = intIn(m?.runeBorrowedFlame); // the captured per-copy value (the mod IS the value)
   if (bf) out.borrowedFlame = bf;
+  if (m?.runeGoldenHandshake && m.season1Runes?.runeGoldenHandshake) out.handshake = intIn(m.season1HandshakeImproves) ?? 0;
   if (m?.runeSequencing) out.sequence = idsIn(m.runeSequence) ?? [];
   if (m?.runeWizenedGems) out.wizenedGems = intIn(m.runeWizenedGemsTick) ?? 0;
   const rp = intIn(m?.runeReturningPack); // the captured threshold; the count is combat-local, so 0 going in
@@ -206,6 +219,9 @@ export function runeLiveStateInCombat(base: RuneLiveState, prog: RuneCombatProgr
   // here, so a Mastery run under-reads mid-fight until settle banks the true value).
   const bf = prog.triggers['runeBorrowedFlame'] ?? 0;
   if (bf > 0 && base.borrowedFlame != null) out.borrowedFlame = base.borrowedFlame + bf;
+  // Season 1 Golden Handshake: every fire is one combat Gild, one improve.
+  const hs = prog.triggers['runeGoldenHandshake'] ?? 0;
+  if (hs > 0 && base.handshake != null) out.handshake = base.handshake + hs;
   // Rune of Sequencing: the replay's latest sequence REPLACES the pre-fight one (each event carries the whole list).
   if (prog.sequence) out.sequence = [...prog.sequence];
   // Wizened Gems: the replay's latest count replaces the pre-fight one.
@@ -240,6 +256,7 @@ export function parseRuneLiveState(v: unknown): RuneLiveState | undefined {
   if (ba !== undefined && (b!.stat === 'Attack' || b!.stat === 'Health')) out.baller = { amount: ba, stat: b!.stat };
   const bfl = intIn(o.borrowedFlame); if (bfl) out.borrowedFlame = bfl;
   const ds = pairIn(o.drunkShopkeeper); if (ds) out.drunkShopkeeper = ds;
+  const hs = intIn(o.handshake); if (hs !== undefined) out.handshake = hs;
   const sq = idsIn(o.sequence); if (sq) out.sequence = sq;
   const hhl = intIn(o.hauntedHandLeft); if (hhl !== undefined) out.hauntedHandLeft = Math.min(HAUNTED_HAND_CAP, hhl);
   const dt = intIn(o.doubleTapLeft); if (dt !== undefined) out.doubleTapLeft = dt;

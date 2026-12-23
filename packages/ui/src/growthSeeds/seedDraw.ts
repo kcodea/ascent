@@ -10,7 +10,11 @@
  *
  * Units: card units, a minion is 190 wide (`SEED_CARD_W`); the layer is scaled to the real size on screen.
  */
+import { isCardOrFork } from '@game/core';
 import { type FireBuf, K, R, type StripPoint } from '../felFire/fireMesh';
+
+/** Growth or its Season 1 fork (`s6_growth`): every seed check asks this, never `=== 'growth'` (R-S6-FORK-BASE-01). */
+export const isGrowth = (spellId: string | null | undefined): boolean => isCardOrFork(spellId, 'growth');
 
 const TAU = Math.PI * 2;
 const clamp = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);

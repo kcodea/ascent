@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CONFIG, createRun, reduce, questOfferPlan, type RunState } from './index';
+import { liveSetFor } from './runTribes';
 
 // The three global "systems" (quests, runeforge, rifts) share a contract: a master on/off switch that, when
 // OFF, still leaves the heroes NATIVE to that system able to access it. Rifts are covered in rifts.test.ts;
@@ -9,11 +10,14 @@ import { CONFIG, createRun, reduce, questOfferPlan, type RunState } from './inde
  * THE LIVE DEFAULTS (set 2 go-live, 2026-07-31): set 2 active, quests OFF, the Runeforge ON. These tests run
  * against the shipped config untouched — they are the owner's go-live checklist, not toggle exercises.
  */
-describe('go-live defaults (set 2, 2026-07-31; Cascades since its release, owner 2026-12-14)', () => {
+describe('go-live defaults (set 2, 2026-07-31; the three Season 1 places, owner 2026-12-22)', () => {
   const win = { events: [], result: 'win' as const, playerDamage: 0, playerDeathrattles: 0, enemyDeaths: 0, initial: { player: [], enemy: [] } };
 
-  it('a new run pins CASCADES (Set 5), the live set', () => {
-    expect(createRun(1).setId).toBe('set5');
+  it('a new run pins the live place its seed rolls', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      expect(createRun(seed).setId).toBe(liveSetFor(seed));
+      expect(['set7', 'set8', 'set9']).toContain(createRun(seed).setId);
+    }
   });
 
   it('quests are OFF: no universal offer on turns 5 or 11', () => {

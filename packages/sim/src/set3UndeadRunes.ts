@@ -57,7 +57,8 @@ export function requiemLeftThisTurn(state: RunState): number {
 /** REQUIEM, Shop half: the Undead Aura just rose (any Shop writer). Your board Undead gain +1/+1 per copy (a Shop buff
  *  is permanent), while the turn's budget lasts. The grant is a plain buff, never an Aura rise, so it cannot loop. */
 export function requiemOnAuraRise(state: RunState): void {
-  if (!state.questFlags?.runeRequiem || requiemLeftThisTurn(state) <= 0) return;
+  const s1 = !!state.season1Runes?.runeRequiem; // Season 1: no cap
+  if (!state.questFlags?.runeRequiem || (!s1 && requiemLeftThisTurn(state) <= 0)) return;
   state.requiemUsedThisTurn = (state.requiemUsedThisTurn ?? 0) + 1;
   procRuneId(state, 'rune_requiem');
   const undead = state.board.filter((c) => isTribe(c, 'undead'));
@@ -106,7 +107,7 @@ export function set3UndeadSocReplays(state: RunState): SocRuneReplay[] {
   } });
   // NIGHT WATCH: a Spear Warden with double its bonus: its summon carries the Warden enchant once, and the rune adds
   // it once more (a permanent Shop buff at the enchant's current size), per copy. A plain summon.
-  if (f?.runeNightWatch) out.push({ id: 'rune_night_watch', kind: 'rune', label: 'Night Watch', fire: (st) => {
+  if (f?.runeNightWatch && !state.season1Runes?.runeNightWatch) out.push({ id: 'rune_night_watch', kind: 'rune', label: 'Night Watch', fire: (st) => {
     const knit = CARD_INDEX[SPEAR_WARDEN_ID];
     if (!knit) return;
     for (let k = 0; k < runeStacksOf(st, 'rune_night_watch'); k++) {

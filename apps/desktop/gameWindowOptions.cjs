@@ -12,14 +12,16 @@ const path = require('node:path');
  * the hand-off (measured: a held normal window boots and reveals cleanly and keeps its frame after leaving fullscreen;
  * a `transparent` window lost its frame, so it is not used).
  *
- * @param {{ dirname: string, fullscreen: boolean, behindLauncher?: boolean }} o
+ * macOS: never created fullscreen (fullscreen.cjs says why); main.cjs and the launcher shell make it so when it is shown.
+ *
+ * @param {{ dirname: string, fullscreen: boolean, behindLauncher?: boolean, platform?: string }} o
  */
-function gameWindowOptions({ dirname, fullscreen, behindLauncher = false }) {
+function gameWindowOptions({ dirname, fullscreen, behindLauncher = false, platform = process.platform }) {
   return {
     // BORDERLESS FULLSCREEN by default. Electron's `fullscreen` on Windows is the borderless kind (it does not take an
     // exclusive display mode), which is what a game wants: no chrome, instant alt-tab. The width/height below are the
     // WINDOWED size: what you get after F11 or the Fullscreen toggle, never the initial state.
-    fullscreen,
+    fullscreen: fullscreen && platform !== 'darwin',
     width: 1600,
     height: 950,
     minWidth: 1024,

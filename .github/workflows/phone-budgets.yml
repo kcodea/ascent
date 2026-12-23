@@ -18,6 +18,9 @@ on:
     paths:
       - 'packages/ui/**'
       - 'apps/web/**'
+      # The launcher's update pictures are never shown on a phone (R-CI-LAUNCHER-PICTURES-01).
+      - '!apps/web/public/launcher/**'
+      - '!packages/ui/src/launcherArt.ts'
       - 'scripts/phone-run-memory.mjs'
       - '.github/workflows/phone-budgets.yml'
 

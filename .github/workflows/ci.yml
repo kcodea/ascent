@@ -27,8 +27,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # LAUNCHER PICTURES SKIP THE GAME TESTS (R-CI-LAUNCHER-PICTURES-01). A change made only of the launcher's two update
+  # pictures (and the spec + generated file that wire them) cannot change the game, so `checks`, `test` and `test-heavy`
+  # are skipped for it. scripts/ci-launcher-only.mjs decides; anything unclear runs everything.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read # on main: did the commit before pass verify?
+    outputs:
+      launcher_only: ${{ steps.decide.outputs.launcher_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # HEAD^1 = the PR's base, or the commit before on main
+      - id: decide
+        run: node scripts/ci-launcher-only.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          HEAVY_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:heavy') }}
+
   # Everything that is not vitest, in one job that runs alongside the test shards (~2 min total).
   checks:
+    needs: changes
+    if: needs.changes.outputs.launcher_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +86,8 @@ jobs:
   # matrix entry here; if you change the light shard count, keep the `--shard=N/<total>` denominator in sync.
   # The strategist benchmark (~13 min) is NIGHTLY-ONLY — see nightly-slow-tests.yml / `npm run test:slow`.
   test:
+    needs: changes
+    if: needs.changes.outputs.launcher_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false  # one red shard must not hide the others' failures
@@ -85,9 +111,11 @@ jobs:
   # and do not hog GitHub's concurrent-job cap; ON for push to main, the nightly schedule and manual
   # dispatch. A PR opts in with the `ci:heavy` label (adding it re-runs CI; it stays on for later pushes).
   test-heavy:
+    needs: changes
     if: >-
-      github.event_name != 'pull_request'
-      || contains(github.event.pull_request.labels.*.name, 'ci:heavy')
+      needs.changes.outputs.launcher_only != 'true'
+      && (github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'ci:heavy'))
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -111,16 +139,23 @@ jobs:
   # this job. It always runs (`if: always()`) and fails unless checks + every light shard SUCCEEDED, so a failed,
   # skipped or cancelled light shard can never read as green. The heavy shards may be `skipped` (their normal
   # state on a PR) but when they ran (main, nightly, dispatch, `ci:heavy`) anything other than success fails it.
+  # The one exception: when `changes` SUCCEEDED and said the change is only launcher pictures, all three must be `skipped`.
   verify:
     if: always()
-    needs: [checks, test, test-heavy]
+    needs: [changes, checks, test, test-heavy]
     runs-on: ubuntu-latest
     steps:
       - name: All checks and test shards passed
         env:
           REQUIRED: ${{ needs.checks.result }} ${{ needs.test.result }}
           HEAVY: ${{ needs.test-heavy.result }}
+          CHANGES: ${{ needs.changes.result }}
+          LAUNCHER_ONLY: ${{ needs.changes.outputs.launcher_only }}
         run: |
+          if [ "$CHANGES" = "success" ] && [ "$LAUNCHER_ONLY" = "true" ] && [ "$REQUIRED $HEAVY" = "skipped skipped skipped" ]; then
+            echo "only the launcher pictures changed: the build and the game tests were skipped on purpose"
+            exit 0
+          fi
           echo "checks + light tests: $REQUIRED | heavy tests: $HEAVY"
           for r in $REQUIRED; do
             if [ "$r" != "success" ]; then

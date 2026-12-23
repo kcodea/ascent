@@ -7,8 +7,9 @@
  *
  *  - COMMON: the clips of every FX def bound to a generic moment kind (`choreo/bindings.json` `kinds`) or played
  *    straight from code (`fx/directCalls.ts`). They play in every game, so a phone keeps them with the core bank.
- *  - PER CARD: the card's own voice clips (`cards/<id>`, `.effect`, `.death`) and the clips of every FX def bound to
- *    it (`bindings.json` `cards[<id>]`: its Shout, Rally, death, cast, ...).
+ *  - PER CARD: the card's own voice clips (`cards/<id>`, `.effect`, `.death`), the clips of every FX def bound to
+ *    it (`bindings.json` `cards[<id>]`: its Shout, Rally, death, cast, ...) and the clips its own coded effect names
+ *    (`CARD_FX_CLIPS`, e.g. Flashover's fuse).
  *  - PER HERO: the hero's lines (`heroes/<id>`, `heroes/<id>.power`).
  *  - CODE: the shared `fx/` clips named in code (the Discover and Ancients entrances, the crate, the lobby reveal),
  *    listed in audio/codeClips.ts and pinned by its scan test.
@@ -19,9 +20,10 @@
  *
  * Pure apart from the two static imports and the glob, so the selection is unit-tested on the real data.
  */
+import { forkBaseId } from '@game/core';
 import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
-import { ATTACK_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
+import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 
 /** Every `clip` string in a def's layers' params (the `sound` primitive's clip). */
 export function clipsOfDef(def: unknown): string[] {
@@ -35,11 +37,11 @@ export function clipsOfDef(def: unknown): string[] {
   return out;
 }
 
-/** Every def id named anywhere inside a bindings value (`def`, `critDef`, nested per-kind entries). */
+/** Every def id named anywhere inside a bindings value (`def`, nested per-kind entries). */
 function defIdsIn(v: unknown, out: Set<string>): Set<string> {
   if (!v || typeof v !== 'object') return out;
   for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-    if ((k === 'def' || k === 'critDef') && typeof x === 'string' && x) out.add(x);
+    if (k === 'def' && typeof x === 'string' && x) out.add(x);
     else if (x && typeof x === 'object') defIdsIn(x, out);
   }
   return out;
@@ -48,7 +50,7 @@ function defIdsIn(v: unknown, out: Set<string>): Set<string> {
 export interface ClipIndex {
   /** Clips every game plays: a phone decodes them with the core bank and never evicts them. */
   readonly common: ReadonlySet<string>;
-  /** The clips a card can play: its voice clips plus its bound FX defs' clips. */
+  /** The clips a card can play: its voice clips, its bound FX defs' clips, and its own from code (`CARD_FX_CLIPS`). */
   forCard(cardId: string): readonly string[];
   /** The hero's own lines. */
   forHero(heroId: string): readonly string[];
@@ -70,6 +72,8 @@ export function buildClipIndex(
   clipNames: readonly string[],
   codeClips: readonly string[] = [],
   attackClips: Readonly<Record<string, readonly string[]>> = {},
+  /** A card's own code-named clips (`CARD_FX_CLIPS` by card id): decoded with that card's other clips. */
+  cardClips: Readonly<Record<string, readonly string[]>> = {},
 ): ClipIndex {
   const bank = new Set(clipNames);
   const clipsOf = (ids: Iterable<string>): string[] => {
@@ -91,8 +95,14 @@ export function buildClipIndex(
     forCard(cardId) {
       let hit = cardCache.get(cardId);
       if (!hit) {
-        const own = b.cards && Object.prototype.hasOwnProperty.call(b.cards, cardId) ? clipsOf(defIdsIn(b.cards[cardId], new Set())) : [];
-        hit = [...voice(`cards/${cardId}`), ...own.filter((c) => !common.has(c))];
+        const one = (id: string): string[] => {
+          const own = b.cards && Object.prototype.hasOwnProperty.call(b.cards, id) ? clipsOf(defIdsIn(b.cards[id], new Set())) : [];
+          const coded = Object.prototype.hasOwnProperty.call(cardClips, id) ? cardClips[id]!.filter((c) => bank.has(c)) : [];
+          return [...voice(`cards/${id}`), ...[...own, ...coded].filter((c) => !common.has(c))];
+        };
+        // A Season 1 fork plays its base card's clips (R-S6-FORK-BASE-01), so it decodes them with its own.
+        const base = forkBaseId(cardId);
+        hit = [...new Set([...one(cardId), ...(base !== cardId ? one(base) : [])])];
         cardCache.set(cardId, hit);
       }
       return hit;
@@ -105,6 +115,8 @@ export function buildClipIndex(
 export interface PrewarmScene {
   /** The heroes on offer in hero select (their pick lines). */
   heroChoices?: readonly string[] | null;
+  /** The match has had its first fight: hero select and the opening gate are behind it (R-PHONE-AUDIO-ENTRY-01). */
+  underWay?: boolean;
   /** The player's hero. */
   heroId?: string | null;
   /** Cards that can act soon, most urgent first: the board, the hand, the Shop, the fight's minions. */
@@ -149,6 +161,6 @@ export function shippedClipIndex(clipNames: readonly string[]): ClipIndex {
   } catch { /* a loader without Vite's glob: no defs, so only voice clips are found */ }
   const defs: Record<string, unknown> = {};
   for (const [p, d] of Object.entries(mods)) defs[p.split('/').pop()!.replace(/\.json$/, '')] = d;
-  shipped = buildClipIndex(defs, rawBindings, Object.keys(DIRECT_CALL_SITES), clipNames, CODE_FX_CLIPS, ATTACK_FX_CLIPS);
+  shipped = buildClipIndex(defs, rawBindings, Object.keys(DIRECT_CALL_SITES), clipNames, CODE_FX_CLIPS, ATTACK_FX_CLIPS, CARD_FX_CLIPS);
   return shipped;
 }

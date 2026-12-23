@@ -46,6 +46,7 @@ export const FAMILY_BY_MOMENT: Record<MomentKind, string> = {
   riseDeath: 'death',
   scCast: 'startOfCombat',
   scNarrate: 'reaction',
+  echoAgain: 'echo', // Sylus makes an Echo go off again (R-SYLUS-ECHO-AGAIN-01)
   summon: 'summon',
   handSummon: 'summon', // a summon from the hand: its own beat (R-HANDSUMMON-BEAT-01), the summon family
   buffWave: 'stats',

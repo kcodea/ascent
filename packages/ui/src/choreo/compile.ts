@@ -3,6 +3,9 @@ import { RESULT_TYPES, attackerOfImpact, isRider, type Beat } from '../combatBea
 import { momentDeathWait } from './deathWait';
 import { momentKind, type MomentKind } from './kinds';
 import { chainTickCount, hitReactionStart, wardGainSplitEnd } from './hitReactions';
+import { isJoinedShout } from './dawnclawCalls';
+import { giftEnd } from './partingGift';
+import { isGiftHit } from '../jensenGift/giftTiming';
 import { isQuestBeat } from './questBeats';
 
 /**
@@ -105,6 +108,8 @@ export interface Moment extends Beat {
   /** Set on a wave pass's REACTION beat, split off the pass's tail (`hitReactions.ts`, R-DEMON-DMG-BEATS-01): the
    *  clock starts it right after the pass lands and holds it until its tendrils have read. */
   hitReaction?: true;
+  /** It is part of a Spin Whip (R-SPINETAIL-WHIP-01, `spinWhip/whipTiming.ts`): his hits, or one of the two waves of his gain. */
+  whip?: { giver: string; beat: 'hits' | 'gain' };
   /** How many trigger-fire TICKS this moment's buffs play as (R-DEMON-DMG-BEATS-02): set on a hit-reaction beat
    *  (always, 1 included) and on a stand-alone buff wave whose buffs are more than one fire. The beat clock holds the
    *  moment for `reactionChainMs(ticks)` and the `buffCast` cue plays one tick per fire. Absent = one ordinary wave. */
@@ -184,12 +189,15 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       if (prev.kind === 'buffWave' && !prev.hitReaction) { const n = chainTickCount(events, prev.start, prev.end); if (n > 1) prev.ticks = n; }
       continue;
     }
-    if (w !== undefined) {
+    if (giftEnd(events, start) > start) {
+      // Jensen & Fi's blast is its own beat: the killer stands until it goes off (R-JENSEN-GIFT-01). MUST mirror `buildBeats`.
+      i = giftEnd(events, start);
+    } else if (w !== undefined) {
       // A presentation WAVE (multi-pass AoE echo — Fel Spikes): the whole pass — its volley of damage, the
       // reactor buffs it fires, its deaths — shares one wave id and collapses into ONE moment regardless of
       // event type; the next pass (a new id) is its own moment (a pause between waves). MUST mirror `buildBeats`
       // (the equivalence oracle) exactly. Real logs today carry no wave tags, so equivalence is untouched.
-      while (i < events.length && events[i]!.wave === w) i++;
+      while (i < events.length && events[i]!.wave === w && !(i > start && isGiftHit(events[i]))) i++;
       // The pass's REACTIONS (a Demon's landed hits buffing through Rad Rachel / Ruinous Lord / Todd) are their own
       // beat, right after the pass (R-DEMON-DMG-BEATS-01). MUST mirror `buildBeats`.
       const split = hitReactionStart(events, start, i);
@@ -207,7 +215,7 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       // `i > start` so a run always keeps its OWN opening damage — it is only a LATER swing's first damage
       // that starts a new moment.
       while (i < events.length && events[i]!.wave === undefined && (rules.collapse.has(events[i]!.type) || isRider(events[i]!))
-        && !(i > start && opensSwing[i])) i++;
+        && !(i > start && (opensSwing[i] || isGiftHit(events[i])))) i++;
     } else if (rules.collapseRuns.has(t)) {
       while (i < events.length && events[i]!.wave === undefined && (events[i]!.type === t || isRider(events[i]!))) i++;
     } else if (t === 'attack') {
@@ -224,7 +232,8 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       i++;
       while (i < events.length && events[i]!.wave === undefined
         && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
-        && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
+        && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!)
+          || isJoinedShout(events[i]))) i++; // Dawnclaw's other neighbour Shouts in the same moment (dawnclawCalls.ts)
     } else {
       i++;
     }

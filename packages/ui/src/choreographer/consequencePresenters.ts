@@ -46,12 +46,24 @@ export interface PresenterContext {
    *  wired to play whenever a spell or minion is cast/played from any source"). Returns whether it drew; false keeps
    *  the ordinary path. Optional. */
   castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number, gain: { attack: number; health: number }) => boolean;
+  /** A gain a minion's own SHOUT gave (`statsChanged.shouts`), whatever set the Shout off: its card may present it itself
+   *  (Warhorn Captain's horn, R-CAPTAIN-HORN-01). Returns whether it did; false keeps the ordinary path. Optional. */
+  shoutGain?: (shouts: readonly { uid: string; cardId: string; fires: number }[], uid: string, gain: { attack: number; health: number }) => boolean;
+  /** A gain an OVERFLOW minion gave because a summoned one had no room (`statsChanged.overflows`): its card may present it itself
+   *  (Squatimus, R-SQUATIMUS-WRAITHS-01). Returns whether it did; false keeps the ordinary path. Optional. */
+  overflowGain?: (overflows: readonly { uid: string; cardId: string; n: number; body: string; to: string; golden?: true; from?: string }[], uid: string, gain: { attack: number; health: number }) => boolean;
   /** The run-wide shop buff rose this beat (Staff of Guel, however it was cast): the shop-wide effect
    *  (`shopBuffAll`, the same cue the Shop and the legacy End of Turn play). Optional. */
   shopBuffAll?: (attack: number, health: number, sourceCardId: string | undefined) => void;
   /** A minion buffed ITSELF this beat — the authored self-buff def (`self-buff-gold`), the richer twin of the
    *  green `statGain` burst. Matches the per-action path so a self-buff looks the same on any beat. */
   selfBuff: (uid: string) => void;
+  /** …and a gain its own effect delivers (a Grim whose Echo goes off while he stands, R-GRIM-SKULL-01): true = the number is on
+   *  its way and nothing else plays. Optional. */
+  selfGain?: (uid: string, cardId: string, attack: number, health: number) => boolean;
+  /** The minion whose Echo this beat repeats, when the beat is one of Sylus's (R-SYLUS-ECHO-AGAIN-01): what the beat gives comes from
+   *  THAT minion, in its own effect, not from Sylus. Optional. */
+  echoOwner?: (beatId: string) => { uid: string; cardId: string } | undefined;
   /** Rubies landing on a board minion — the bound gem cascade. */
   rubyLanded: (uid: string, count: number) => void;
   /** Spell power rose: flourish on the source + pop the held spells whose printed values just changed. */
@@ -74,6 +86,12 @@ export interface PresenterContext {
   /** An Echo fired on a body still on the board (Ossuary Rite, Deathsayer, Rune of the Reliquary) — the
    *  skull-shatter on that minion, at its beat. */
   echoFired: (uid: string, cardId: string) => void;
+  /** A Drakko makes this minion's Shout go off again (R-DRAKKO-BEAT-01): his heartbeat and the ring that closes on it. What the
+   *  Shout does follows on the same beat. `speed` > 1 when there are many to play. */
+  shoutAgain: (drakkoUid: string, uid: string, speed: number) => void;
+  /** A Sylus makes this minion's Echo go off again (R-SYLUS-ECHO-AGAIN-01): his smoke, the ghost and the skull. What the Echo
+   *  does follows on the same beat, as the ring closes. `speed` > 1 in a paced repeat tick. */
+  echoAgain: (sylusUid: string, uid: string, speed: number, cardId: string) => void;
   /** A card left play — Fodder eaten, a shop offer consumed, a BOARD minion destroyed in the shop
    *  (Graverobber, Funeral on Loan). `cardId` and `rise` let the board case pick the same death visual combat
    *  picks: the Echo skull when the card has an onDeath effect, the authored dissolve when it does not, and
@@ -135,6 +153,9 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // A CAST of a spell with its own effect, by a card OR A RUNE (owner rulings 2026-09-24): the effect plays on the
     // cast's beat (`spellResolved`) and replaces every ribbon for the gains it produced, the rail's included.
     if (c.spellId && ctx.spellHasCastFx?.(c.spellId)) return;
+    // Ahead of the rune's and the hero power's ribbons: a Shout one of them set off is still that minion's Shout.
+    if (c.shouts && c.target.zone === 'board' && ctx.shoutGain?.(c.shouts, c.target.uid, { attack: c.attack, health: c.health })) return;
+    if (c.overflows && c.target.zone === 'board' && ctx.overflowGain?.(c.overflows, c.target.uid, { attack: c.attack, health: c.health })) return;
     // A RUNE'S cast of any other spell (Rune of Recurrence re-casting an Ale): the gain lands under the spell's own
     // child beat, with no body to ribbon from, so it stems from the rune's node instead of drawing nothing.
     if (c.castByRune && c.target.zone === 'board' && ctx.runeCastGain) {
@@ -154,7 +175,9 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // A SELF-buff — the minion that triggered this beat is the one gaining stats — gets the authored self-buff
     // def (the beat twin of the per-action `minionSelfBuffed` path). Everything else (a buff FROM another minion,
     // an aura, a rune/quest reward whose ribbon already drew above) keeps the generic green burst.
-    if (beat.source.kind === 'minion' && beat.source.uid && beat.source.uid === c.target.uid) {
+    const giver = ctx.echoOwner?.(beat.id) ?? (beat.source.kind === 'minion' && beat.source.uid ? { uid: beat.source.uid, cardId: beat.source.id } : undefined);
+    if (giver && giver.uid === c.target.uid) {
+      if (ctx.selfGain?.(c.target.uid, giver.cardId, c.attack, c.health)) return;
       ctx.selfBuff(c.target.uid);
       return;
     }
@@ -167,8 +190,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // spell's effect REPLACES the caster's tendril, owner ruling 2026-09-24: "the growth and waking rift effects
     // should replace the tendril for a card that carried those effects, like fatecarver as an example". The stat
     // change itself still lands through the projection; only the ribbon is dropped.)
-    ctx.statGain(c.target.uid, c.target.zone, c.attack, c.health,
-      beat.source.kind === 'minion' && beat.source.uid ? { uid: beat.source.uid, cardId: beat.source.id } : undefined);
+    ctx.statGain(c.target.uid, c.target.zone, c.attack, c.health, giver);
   },
   rubyPlayed: ({ consequence: c, beat, ctx, index = 0 }) => {
     if (c.type !== 'rubyPlayed' || !c.target.uid) return;
@@ -200,6 +222,14 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
   echoFired: ({ consequence: c, ctx }) => {
     if (c.type !== 'echoFired' || !c.target.uid) return;
     ctx.echoFired(c.target.uid, c.cardId);
+  },
+  shoutAgain: ({ consequence: c, beat, ctx }) => {
+    if (c.type !== 'shoutAgain' || !c.target.uid) return;
+    ctx.shoutAgain(c.drakkoUid, c.target.uid, 1 / (beat.pace?.scale ?? 1));
+  },
+  echoAgain: ({ consequence: c, beat, ctx }) => {
+    if (c.type !== 'echoAgain' || !c.target.uid || !beat.source.uid) return;
+    ctx.echoAgain(beat.source.uid, c.target.uid, 1 / (beat.pace?.scale ?? 1), c.cardId);
   },
   cardDestroyed: ({ consequence: c, ctx }) => {
     if (c.type !== 'cardDestroyed') return;

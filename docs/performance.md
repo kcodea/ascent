@@ -507,6 +507,8 @@ npm run perf:gauntlet -- --round-probe --round-scenes --from 2 --to 14 --headles
                                               # --cpu-throttle 5 --headless it is the phone late-game run (2026-11-08);
                                               # CHROME_PATH=<Playwright chrome-headless-shell.exe>. Probes add `shownMB`:
                                               # the decoded size of the distinct pictures on screen.
+node node_modules/tsx/dist/cli.mjs scripts/perf-gauntlet.mjs --init-js "<multi-line code>"  # skip npm for a multi-line
+                                              # snippet: npm on Windows cuts it at the first line break
 npm run perf:gauntlet -- --base <ref>         # another baseline; --a <dist> --b <dist> skips building; --only <dist>
 ```
 
@@ -522,13 +524,15 @@ npm run perf:gauntlet -- --base <ref>         # another baseline; --a <dist> --b
     they land, buy (refreshing when the shop runs dry), tier up once. **When the hand is full:** sell every non-key
     unit, play the hand (selling a non-key unit again whenever the board fills), sell the non-key units, carry on.
     **A Discover** (triple reward or anything else) takes the middle option and sells the card it gave; any other
-    choice gets the balance bot's pick.
+    choice gets the balance bot's pick, and the **Ancient awakening** takes the first of the three offered.
   - **Rounds 1-8 are fast-forwarded** (that turn loop, fights played out, all unmeasured). **Rounds 9-14 are measured**
     (`--from` / `--to`): shop idle, tier up + refresh, mouse drags (sell a filler, buy, play, reorder),
     `shop-actions` (the buy-and-play turn), End Turn, the whole fight, the return. Plus title, hero select and run
     start once per run. Real mouse input through CDP; every request off 127.0.0.1 is blocked.
 - **Numbers per scene:** worst / p99 / p95 frame, long (2+ refresh intervals), jank (3+), frames over budget,
-  main-thread ms per frame (`Performance.getMetrics`) and long-animation-frame blocking. Judged in the §0 order: worst,
+  main-thread ms per frame (`Performance.getMetrics`), long-animation-frame blocking, and **WebGL draw calls and passes** per frame (mean and
+  p95, every context; a pass is one framebuffer bind: each filter pass binds its own target and switching back counts too, so it runs above the number of filters; a frame drawn straight to the canvas binds none). The
+  fast-forward's frames are not recorded, so a long one cannot fill the recorder. Judged in the §0 order: worst,
   then long / jank, then p95.
 - **Verdict.** A scene **PASSES** only when its worst frame is within 4.17 ms (20% vsync slack) and no frame went
   over. On a display under 240 Hz, or `--headless`, it says `n/a` instead: an interval can never be shorter than one
@@ -958,6 +962,10 @@ numbers and the method are in `docs/devlog/2026-10-10-gameplay-perf-recruit.md`.
   differences as the same box.
 - **Filters link their programs on first use too.** `fx/filterPrewarm.ts` pre-links every filter kind the committed
   defs switch on, alongside the primitive warm-up (a Bloom's first play was a 97-132 ms freeze).
+- **A picture's first draw uploads it, and an idle minute drops it** (R-PERF-FX-IMAGE-HELD-01). `texImage2D` on an
+  `<img>` decodes the PNG again on the main thread (12-18 ms for a detailed 1024 px sheet), and Pixi's GCSystem frees an
+  `<img>` texture unused for 60 s, so the hitch comes back. `fx/imagePrewarm.ts` uploads every committed def's pictures in
+  the same warm-up and holds them (`autoGarbageCollect = false`), desktop only. Art drawn outside a def needs its own.
 - **Tried and reverted:** holding the hover glow (`.cglow`) on its own layer permanently. It halved the hover
   re-raster but added ~10 render passes per frame at idle (a filtered layer costs a pass even at opacity 0).
 

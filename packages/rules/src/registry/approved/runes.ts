@@ -1303,7 +1303,7 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/sim/src/recruit.ts armOpenGrave (destroyMinionInShop + settlePendingDeath); packages/sim/src/reducer.ts turn reset" },
     ],
     contentIds: ["rune_open_grave"],
-    cardText: "The first friendly minion you destroy in the **Recruit phase** each turn gains **Rise** before it dies.",
+    cardText: "The first friendly minion you destroy in the **Shop phase** each turn gains **Rise** before it dies.",
     currentBehaviour: 'Conforms (built with the rune, 2026-09-27).',
     enforcement: {
       kind: 'scenario',
@@ -1364,17 +1364,18 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-SET3-UNDEAD-1123-04',
     title: 'Rank and File: friendly Footmen and Spear Wardens have Taunt',
     statement:
-      'Every friendly Footman and Spear Warden has Taunt: on the board, in hand, every later arrival, every combat summon, and a Rise or Rebirth return (a return is a summon). Other minions are unaffected.',
+      'Every friendly Footman and Spear Warden has Taunt: on the board, in hand (the ones held when the rune is taken too), every later arrival, every combat summon, and a Rise or Rebirth return (a return is a summon). Other minions are unaffected.',
     domain: 'runes',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'this should work from hand too, like playing one from hand' },
       { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
       { kind: 'code', ref: 'packages/sim/src/set3UndeadRunes.ts rankAndFileGraft (applyRuneGrafts); simulate.ts rankAndFileTaunt (summonMinion + returnSummonGrants)' },
     ],
     contentIds: ['rune_rank_and_file'],
-    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    currentBehaviour: 'Conforms since 2026-12-21. Before, the ones already in hand or on the board when the rune was taken never got Taunt.',
     example: 'A Footman Captain dies in combat: its Footman lands with Taunt, and when the Footman Rises it still has Taunt.',
-    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-SET3-UNDEAD-1123-05',
@@ -2173,12 +2174,16 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner follow-up 2026-10-03 (gate)', quote: 'if either tribe is in a set it should be offered. categorize it as a dragon and/or spirit rune' },
       { kind: 'owner-chat', ref: 'Owner follow-up 2026-10-03 (pool, name)', quote: 'Epic. Rune of Drakko' },
       { kind: 'owner-chat', ref: 'Owner rework 2026-10-03', quote: "for drakko - it SHOULD triple with regular drakkos. sorry, reword the rune a bit. It should be Get a Drakko. Drakko is a Dragon/Spirit this game. this makes all drakkos in shop and everywhere a dragon/spirit. it isnt a new minion, it's just a drakko that has new types." },
-      { kind: 'code', ref: 'packages/sim/src/state.ts RunState.cardTribes; packages/sim/src/recruit.ts defIsTribe / hasRunTribe / syncRunTribes; packages/core/src/combat/minion.ts foldTribes' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts RunState.cardTribes; packages/sim/src/recruit.ts defIsTribe / hasRunTribe / syncRunTribes; packages/core/src/combat/minion.ts foldTribes; packages/ui/src/Recruit.tsx shopView and packages/ui/src/instView.ts (the Auras a card shows)' },
+      { kind: 'owner-chat', ref: 'Owner ask 2026-12-21', quote: 'fix the Rune of Drakko buy aura display too' },
     ],
     contentIds: ['rune_drakko', 'drummer'],
     cardText: 'Get a **Drakko**. **Drakko** is a **Dragon** and a **Spirit** this game.',
-    currentBehaviour: 'Conforms (built with the rune, 2026-10-03).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeDrakko.test.ts'], lastVerifiedAt: '2026-10-03' },
+    currentBehaviour:
+      'Conforms (built with the rune, 2026-10-03). Until 2026-12-21 the Shop card, and the Undead Aura shown on the board and '
+      + 'in hand, did not read a type the run gave a card, so its Auras were paid and not shown. No player could meet it: the rune gives '
+      + 'Dragon and Spirit, which have no buy Aura (Undead and Beast do).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeDrakko.test.ts', 'packages/ui/src/goldenOfferStats.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-RUNESLOT-02',
@@ -4100,5 +4105,159 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: ['rune_earthquaking', 'rune_walk_the_plank', 'rune_orchestra', 'rune_good_boy', 'rune_mama_drake', 'rune_sharpened_mugs', 'rune_symphony', 'rune_griffs_nest', 'rune_delayed_duplication', 'rune_ascension'],
     currentBehaviour: 'Conforms since 2026-12-10. Builder readings the owner has not confirmed: Good Boy Health equals the Attack given; Mama Drake is Shop only; the trigger-twice runes do not stack.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1210.test.ts'], lastVerifiedAt: '2026-12-10' },
+  },
+  {
+    id: 'R-S6-MENAGERIE-01',
+    title: 'Season 1\'s Menagerie gives one minion of each type in the game',
+    statement:
+      'In Season 1, Menagerie can be offered in every game, whichever tribe sits out. It gives one random minion of each of that game\'s five tribes, never the same card twice, '
+      + 'and its text names those five tribes in the Runeforge.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'this rune should always be present and should always include the 5 tribes in that game.' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts rune_menagerie_set2; packages/sim/src/reducer.ts eachRunTribe; packages/ui/src/runeText.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, it never gave an Undead and gave a minion short whenever a named tribe sat out. The other sets keep their own Menagerie.',
+    contentIds: ['s6_rune_menagerie_set2'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-RUNE-RULES-01',
+    title: 'The runes Season 1 changes',
+    statement:
+      'Season 1 only; every other set keeps its own version. Deep Pockets: every 10 Gold spent gets a random Dwarf, with no per-turn limit. High King: gets a Dwarf King, Brill, and changes nothing else. '
+      + 'Echoed Arrival: the first Echo minion played each turn triggers its Echo. Golden Handshake: a Gild gives your minions +3/+2, and each Gild improves that by +3/+2 for the rest of the game, combat Gilds included. '
+      + 'Bastion: at Start of Combat the 2 left-most minions gain Ward, and one that already has Ward gains Resilient Ward. Bulwark Line: a lost Ward gives a random other friendly minion without a Ward one, 3 times per combat. '
+      + 'Warm-Up: your minions have Rally: gain 1 Gold next turn. Grave Tithe: each Rise gives 1 Gold next turn. Gravedigger gives +3/+4. Night Watch: at Start of Combat every friendly Spear Warden gains Rise. '
+      + 'Requiem has no limit. Second Wind: a Rise gives all of your minions +3/+2 permanently. Trade-In: the 3rd minion sold in a turn makes the next card bought free, once per turn; the charge waits if it is not used. '
+      + 'Grave Tithe, Gravedigger, Second Wind, Requiem, Warm-Up and Golden Handshake work in the Shop too. Each copy held pays again.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21; the rule texts are the owner\'s on the Location Builder board', quote: 'go ahead and add the changes that we committed to the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts PATCHES; packages/core/src/season1Runes.ts; packages/core/src/combat/simulate.ts s1Rune; packages/sim/src/season1Runes.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Builder readings the owner has not confirmed: a Trade-In charge carries to the next turn; Bulwark Line picks its minion at random.',
+    contentIds: ['s6_rune_deep_pockets', 's6_rune_high_king', 's6_rune_echoed_arrival', 's6_rune_golden_handshake', 's6_rune_bastion', 's6_rune_bulwark_line', 's6_rune_warm_up', 's6_rune_grave_tithe', 's6_rune_gravedigger', 's6_rune_night_watch', 's6_rune_requiem', 's6_rune_second_wind', 's6_rune_trade_in'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-NEW-RUNES-01',
+    title: 'The runes Season 1 adds',
+    statement:
+      'Aggressive: a friendly Beast that attacks takes 1 damage and gains +3/+3, twice, and is never killed by it. Armored Hide: a friendly Beast that takes damage gains +2/+2. '
+      + 'Horned Up: a friendly Beast that attacks gives all friendly and summoned Beasts +3 Attack. Fated: each Shop spell cast gives one random friendly minion of each type +2/+3. '
+      + 'Discoverability: Discover a Shop spell; every Shop spell Discovered while it is held casts twice, and the offer shows it. Insatiability: get a Devour Soul; a Devour Soul also gives the full stats to one more friendly minion. '
+      + 'Grevlin Incorporated: get a Grevlin & Co.; yours need 2 Sells. Grim Fate: get a Grim with Rise. The four stat runes work in the Shop and in combat, permanent in the Shop and for the fight in combat. Each copy held pays again.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21; the rule texts are the owner\'s on the Location Builder board', quote: 'go ahead and add the changes that we committed to the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts NEW_RUNES; packages/core/src/combat/simulate.ts; packages/sim/src/season1Runes.ts; packages/sim/src/discoverPick.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. In the Shop, a Beast attacking means its Rally firing.',
+    contentIds: ['s6_rune_aggressive', 's6_rune_armored_hide', 's6_rune_horned_up', 's6_rune_fated', 's6_rune_discoverability', 's6_rune_insatiability', 's6_rune_grevlin_inc', 's6_rune_grim_fate'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-SMART-REFRESH-01',
+    title: 'Smart Refreshes: 1 Refresh in 4 is helpful, the 6th is certain',
+    statement:
+      'While you hold Smart Refreshes, each Refresh you press has a 1 in 4 chance to be helpful, and the 6th since the last one always is; a second copy doubles the chance and is certain by the 3rd. '
+      + 'A helpful Refresh gets one outcome, only one that helps now and never the same one twice in a row: a copy that makes a triple; plain copies of your board; all your most common type; all from the Tier above; all Shout minions; or one bonus for the whole Shop (stats equal to your Shop Tier, Ward, Rise, one Gilded minion, or 1 Gold off). '
+      + 'It can also hold a Tier 7 minion (15%), a minion that only runes give (5%) and a free Gift in the spell slot (25%), each on its own. The Gilded bonus never picks a minion that cannot be Gilded. A Guiding Candle, Muster or Bargain Bin Refresh neither helps nor counts. Kept offers and the Starform are never touched.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the Shout outcome is from the owner\'s own card notes on the Location Builder board; the three extra chances are Claude\'s numbers', quote: 'I\'d use a 1 in 4 chance, guaranteed by the 6th. i like this.' },
+      { kind: 'code', ref: 'packages/sim/src/helpfulRefresh.ts; packages/core/src/season1Runes.ts SMART_REFRESH; packages/sim/src/reducer.ts case roll' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. Shop only.',
+    contentIds: ['s6_rune_smart_refreshes'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/helpfulRefresh.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-SMART-REFRESH-FX-01',
+    title: 'A helpful Refresh shows magic, never words',
+    statement:
+      'When Smart Refreshes makes a Refresh helpful, the rune flashes and throws sparks on its badge, which stays still in its socket, a streak of light flies to the Shop, light runs along the Shop edge, and a clear bubble rolls out through each changed card from the middle outward: the ordinary cards that were just dealt fade off and the helpful ones are there. Every card can be read throughout and it is over within 0.9 seconds. No text says what the Refresh did. '
+      + 'When no changed card is on record, a flash with sparks runs along the row instead. '
+      + 'It plays once per helpful Refresh, looks the same for every outcome, never plays on a restored run and never blocks a click.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'I don\'t want a text box saying the refresh result. It should just have a magic animation when it occurs that shows it was a helpful refresh' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the first animation', quote: 'it needs to be SO much faster and it but less blotchy/swampy, more like a flash with sparks' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second animation', quote: 'this looks great, the rune hops in place though and raises when it activates, fix that please' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second version of the warble', quote: 'Warble Refresh: keep, tweak or kill. keep' },
+      { kind: 'code', ref: 'packages/ui/src/refreshWarble.ts; packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/fx/defs/smart-refresh-*.json' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22.',
+    contentIds: ['s6_rune_smart_refreshes'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshWarble.test.tsx', 'packages/ui/src/helpfulRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-FORK-RUNE-01',
+    title: 'A Season 1 rune counts and lights up like the rune it replaces',
+    statement:
+      'A Season 1 version of a shipped rune pulses its own badge when it fires, shows its counter, and a second copy pays twice, exactly like the shipped rune.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'go ahead and add the changes that we committed to the season 1 branch' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts heldRuneId, procRuneId; packages/sim/src/runeDup.ts runeStacksOf; packages/ui/src/runeTally.ts' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-21. These three helpers compared exact ids, so a Season 1 rune that reused a shipped rune\'s code missed its badge pulse, its counter and its second copy.',
+    contentIds: [],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts', 'packages/ui/src/season1RunesText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-REWARD-MINIONS-01',
+    title: 'The minions only a Season 1 rune gives',
+    statement:
+      'Everything: Equip Disperse (3), which gives a friendly minion this minion\'s current stats while it keeps its own. Elder Shrieker: Equip Shriek (3), which triggers every End of Turn effect you have, minions, runes and quests; with none it cannot be used and costs nothing. '
+      + 'Wick: at Start of Combat it is an exact copy of the minion to its left, for that fight only; Wicks resolve left to right, and one with nothing to its left stays itself. N-Gin 1: at Start of Combat it gains the stats of both neighbours. Recycler: Sell a minion printed as Tier 2, get a random Tier 1 minion. '
+      + 'Gilded: Disperse gives double, Shriek triggers twice, Wick\'s copy has double stats, N-Gin 1 gains double, Recycler gives 2. None of them is ever drawn from the Shop pool.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the texts and stats are the owner\'s on the Location Builder board', quote: 'okay bake the location planner into the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/neutral.ts, dragons.ts; packages/content/src/equipment.ts DISPERSE, SHRIEK; packages/core/src/combat/wick.ts; packages/sim/src/recruit.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. The Gilded versions are Claude\'s choice and wait for the owner.',
+    contentIds: ['s6_n_everything', 's6_eldershrieker', 's6_n_wick', 's6_n_ngin1', 's6_recycler'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1PlannerBake.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-NEW-RUNES-02',
+    title: 'The second set of runes Season 1 adds or changes',
+    statement:
+      'Everything, Elder Shrieker, Wick, N-Gin 1 and Recycler each hand over the minion of that name. Carved Fate: a Gilded Fatecarver with no Triple Reward. S Tier Pot: a Great Pot now and each Start of Turn, and every Great Pot casts twice this game. Carnegie Hall: a Symphony for every 3 cards bought. '
+      + 'Changed: Open Appetite costs 2; Five Banners costs 2 and gives +5/+5; Strange Caravan pays at End of Turn instead of Start of Turn.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the texts and stats are the owner\'s on the Location Builder board', quote: 'okay bake the location planner into the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts; packages/sim/src/recruit.ts recurringEotEffects' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22.',
+    contentIds: ['s6_rune_everything', 's6_rune_elder_shrieker', 's6_rune_wick', 's6_rune_ngin1', 's6_rune_recycler', 's6_rune_carved_fate', 's6_rune_s_tier_pot', 's6_rune_carnegie_hall', 's6_rune_open_appetite', 's6_rune_five_banners', 's6_rune_strange_caravan'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1PlannerBake.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-ENGRAVE-SPELL-01',
+    title: 'The Engrave spell lasts one fight',
+    statement:
+      'Engrave makes a friendly minion Engraved for the next combat only. What it gains in that fight stays, the way any Engraved minion keeps it. The keyword is gone after the fight and is never on the Shop card.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22; the texts and stats are the owner\'s on the Location Builder board', quote: 'okay bake the location planner into the season 1 branch' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/spells.ts s6_sp_engrave; packages/core/src/combat/bankedOpeners.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22.',
+    contentIds: ['s6_sp_engrave'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1PlannerBake.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
 ];

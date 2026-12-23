@@ -1,5 +1,5 @@
 import { afterAll, beforeAll } from 'vitest';
-import { SETS } from '@game/content';
+import { SETS, liveSets, type SetId } from '@game/content';
 import { CONFIG } from './config';
 
 /**
@@ -15,19 +15,29 @@ import { CONFIG } from './config';
  * into another file. Call at the top of the file, outside any `describe`.
  */
 export function pinSet1Era(): void {
-  let prev: { s1: boolean; s2: boolean; quests: boolean; forge: boolean } | undefined;
+  let prev: { live: SetId[]; quests: boolean; forge: boolean } | undefined;
   beforeAll(() => {
-    prev = { s1: SETS.set1.enabled, s2: SETS.set2.enabled, quests: CONFIG.questsEnabled, forge: CONFIG.runeforgeEnabled };
-    SETS.set1.enabled = true;
-    SETS.set2.enabled = false;
+    // Set 1 ALONE: with two sets live a new game rolls between them (`liveSetFor`, R-SEASON-02).
+    prev = { live: liveSets().map((d) => d.id), quests: CONFIG.questsEnabled, forge: CONFIG.runeforgeEnabled };
+    for (const d of Object.values(SETS)) d.enabled = d.id === 'set1';
     CONFIG.questsEnabled = true;
     CONFIG.runeforgeEnabled = false;
   });
   afterAll(() => {
     if (!prev) return;
-    SETS.set1.enabled = prev.s1;
-    SETS.set2.enabled = prev.s2;
+    for (const d of Object.values(SETS)) d.enabled = prev.live.includes(d.id);
     CONFIG.questsEnabled = prev.quests;
     CONFIG.runeforgeEnabled = prev.forge;
   });
+}
+
+/** Pin a test FILE to one live set: for suites about that set's cards, or that need its tribes in every game. With several
+ *  sets live a new game rolls between them (R-SEASON-02), so a suite that means one set has to say so. */
+export function pinLiveSet(id: SetId): void {
+  let prev: SetId[] | undefined;
+  beforeAll(() => {
+    prev = liveSets().map((d) => d.id);
+    for (const d of Object.values(SETS)) d.enabled = d.id === id;
+  });
+  afterAll(() => { if (prev) for (const d of Object.values(SETS)) d.enabled = prev.includes(d.id); });
 }

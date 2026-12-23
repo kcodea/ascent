@@ -221,6 +221,7 @@ export function auditFireSites(): FireSiteAudit {
  *  the staging (`fight()` below); a factory that starts emitting makes its entry stale and fails the lane. */
 export const FIRE_UNOBSERVED: Readonly<Record<string, string>> = {
   // (giftTeammate left 2026-10-30: a combat team gift now emits its real-time `teamSend` event, R-DUOS-RUNES-02.)
+  anyAttacksAttackNow: 'Charlie (Season 1 Dwarf) swings after every 4th minion attack; no staged path makes four (season1Dwarves.test.ts does)',
   onAttackStripKeywords: 'Tauntbreaker strips keywords from the body it HITS; the staged dummy carries none',
   onFriendlyAttackBuffTribe: 'Raptor reacts to a friendly BEAST attacking; the reference rallier is a Dragon and the Beast filler never swings',
   rallySummonRandomTribeFromHand: 'Seedling summons from HAND; combat sides carry no hand',

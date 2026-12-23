@@ -34,7 +34,7 @@ const play = (uid: string, targetUid?: string): Action => ({ type: 'play', uid, 
 const fight = (s: RunState, attack = 0, health = 400): RunState =>
   reduce({ ...s, servedBoards: { ...s.servedBoards, [s.wave]: foes(s.wave, attack, health) } }, { type: 'faceOmen' });
 
-const FLINT = createRun(7, 'flint');
+const FLINT = createRun(7, 'flint', 'ascent', undefined, 'set5');
 const DWARF = poolOf(FLINT).buyable.filter((c) => !c.spell && !c.ruby && !c.token && c.tier <= 2 && defIsTribe(c, 'dwarf', FLINT)).map((c) => c.id);
 const NON_DWARF = poolOf(FLINT).buyable.find((c) => !c.spell && !c.ruby && !c.token && c.tier <= 2 && !defIsTribe(c, 'dwarf', FLINT) && c.effects.length === 0)!.id;
 

@@ -18,6 +18,8 @@ import fixture from './fixtures/originMainPools.json';
 
 /** The thirteen existing cards the owner changed for every set (shared defs, one design each). */
 const CHANGED_CARDS: Readonly<Record<string, string>> = {
+  packleader: 'Pack Leader: the text says Shop phase, not Recruit phase (owner 2026-12-21)',
+  guel: 'Guel: the text says Shop phase, not Recruit phase (owner 2026-12-21)',
   dm_curator: 'Soul Defiler: casts Staff of Guel only (owner 2026-12-10)',
   dm_velvet: 'Big Huggies: Echo gets 1 Staff of Guel (owner 2026-12-10)',
   dm_jumbo: 'Enigma: +4/+5 for the turn (owner 2026-12-10)',
@@ -87,6 +89,15 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   taragosa: 'Taragosa: its cast of Growth carries the same +1/+1',
   d3_choosey: 'Picky Dragon: Tier 4, 4/5 (was Tier 3, 3/4)',
   d2_herzog: 'Vaultkeeper: +1/+1 per Dragon played, improving +1/+1 every 4 spells (was +2/+2 and +2/+2)',
+  // Owner 2026-12-21: "doesn't allow targeting shop but also does not say friendly on the card" (R-TEXT-TARGETFRIENDLY-01).
+  aresmar: 'Eyes of Aresmar: text says "a friendly" minion (it never targeted the Shop)',
+  laststand: 'Last Stand: text says "a friendly minion"',
+  executionersedge: 'Executioner\'s Edge: text says "a friendly minion"',
+  fieldmaneuvers: 'Field Maneuvers: text says "a friendly minion"',
+  sp_flutter: 'Flutter: text says "a friendly minion"',
+  'warding-ruby': 'Warding Ruby: text says "a friendly minion"',
+  'splintered-ruby': 'Splintered Ruby: text says "a friendly minion"',
+  'dark-ruby': 'Dark Ruby: text says "a friendly minion"',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */
@@ -187,8 +198,8 @@ describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
     expect(EPIC_RUNES.find((r) => r.id === 'rune_high_king')!.text).toBe('Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger.');
   });
 
-  it('the new set is the live one (the Cascades release, owner 2026-12-14), and adds no card to an older set', () => {
-    expect(activeSet().id).toBe('set5');
+  it('the live sets are Season 1\'s, and Cascades adds no card to an older set', () => {
+    expect(activeSet().id).toBe('set7');
     expect(SETS.set2.enabled).toBe(false);
     const older = new Set(MAIN_SETS.flatMap((id) => now.sets[id]!.pool));
     const added = Object.keys(now.defs).filter((id) => !(id in MAIN.defs));

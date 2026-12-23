@@ -1,6 +1,7 @@
 import { noteShopActionOrigin, shopKeywordOrigin } from './fx/keywordOrigin';
 import { noteShopAction } from './fx/actionPressure';
 import { KEYWORD_BEAMS } from './fx/keywordBeam';
+import { clearWardSnaps } from './fx/wardSnapLive';
 import { canPlayDefs } from './fx/playDef';
 import { getDef } from './fx/fxDefs';
 import { create } from 'zustand';
@@ -118,6 +119,7 @@ export interface CombatQuestDelta {
   /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
   avengeDeaths?: number;
 }
+import { onTouchdown } from './freeFall';
 import { sfx } from './sfx';
 import { ancientMeterOverride } from './ancients/ancientsConfig';
 import { releaseAllStats } from './fx/statHold';
@@ -135,7 +137,7 @@ import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
 import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueKnockedOutFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
 import { roundSetsVersionOf, strengthRefVersionOf, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
-import { withRecordedEmotes } from '@game/sim';
+import { liveSetFor, playerPracticeSetOf, withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
 import { takeShopEmotes } from './emotes/emoteRecording';
 import { pushProfileAvatar, backfillProfileAvatar, fetchRankedProfile, remoteEnabled, setPoolBandFallback, setPoolBandProvider, strengthHistogram, runStrengthHistogram, refreshStrengthHistogram, fetchAndRegisterPool, ensureTrialPool, opponentPoolLoader, recordLobbyFights, fetchLobbyStrength, refreshOpponentPoolAndRecords, supabaseAuthProvider, uploadBoards, uploadPlayerProfile, uploadRunHistory, uploadRunTelemetry, uploadVictory, uploadPracticeGame, fetchCareerTotals, claimHandle, flushUploadQueue, supabaseClient } from './remoteBoards';
@@ -277,6 +279,7 @@ const countGolden = (s: RunState): number =>
  */
 function dropBoardFx(): void {
   releaseAllStats();
+  clearWardSnaps();
   clearAllHandBuffs();
 }
 
@@ -302,6 +305,7 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
       // sounds later). Look up the played card in the pre-dispatch hand.
       const card = prev.hand.find((c) => c.uid === action.uid);
       const def = card ? CARD_INDEX[card.cardId] : undefined;
+      const sounds = (): void => {
       // THREE kinds of played card, not two. A Ruby is spell-LIKE but not a spell, so it fell to the else and
       // played the minion-landing thump — a card that never lands on the board, thumping. It now makes NO cast
       // sound: `sfx.gemApply` fires when the gem lands on its target, and for a hand-played Ruby the cast IS
@@ -330,7 +334,12 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
       if (next.board.find((m) => m.uid === action.uid)?.keywords.includes('T')) sfx.taunt();
       // A minion that arrives WITH Ward ('DS') — play the same shield cue combat uses when Ward is applied, so
       // playing a warded unit in the shop reads audibly too (owner ask 2026-08-19).
-      if (next.board.find((m) => m.uid === action.uid)?.keywords.includes('DS')) sfx.shield();
+      // One whose own Shout gave it (Oathshield Orin) plays the Ward-gained effect instead, which brings its own sound.
+      const landed = next.board.find((m) => m.uid === action.uid);
+      if (landed?.keywords.includes('DS') && (!canPlayDefs() || CARD_INDEX[landed.cardId]?.keywords.includes('DS'))) sfx.shield();
+      };
+      // A minion sounds when it LANDS (R-PLAY-FREE-FALL-01): at once, unless the player just let it go and it is still falling.
+      onTouchdown(action.uid, sounds);
       break;
     }
     case 'sell': sfx.sell(); break;
@@ -360,8 +369,9 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
   if (!tauntBeamComing && next.board.some((m) => m.keywords.includes('T') && wasTaunt.get(m.uid) === false)) sfx.taunt();
   // A friendly minion was just GIVEN Ward ('DS') in the shop — it was on the board WITHOUT Ward and now has it
   // (skips minions bought/played already-warded, handled on-play above). Plays the same shield cue as combat.
+  // The Ward-gained effect brings its own sound (R-FX-WARD-SNAP-01, `fx/wardGivenLaunch.ts`); this is the cue without it.
   const wasWard = new Map(prev.board.map((m) => [m.uid, m.keywords.includes('DS')]));
-  if (next.board.some((m) => m.keywords.includes('DS') && wasWard.get(m.uid) === false)) {
+  if (!canPlayDefs() && next.board.some((m) => m.keywords.includes('DS') && wasWard.get(m.uid) === false)) {
     // A Ruby-granted Ward (Warding Ruby on a Kobold) rings a beat AFTER the gem's own landing sound, so the Ward
     // reads as its own hit instead of being buried under the gem (owner 2026-11-10).
     const rubyPlay = action.type === 'play' && !!CARD_INDEX[prev.hand.find((c) => c.uid === action.uid)?.cardId ?? '']?.ruby;
@@ -1136,10 +1146,11 @@ function loadPracticeConfig(): PracticeConfig {
 }
 /** The dev-only Practice Set pick (owner 2026-10-26) as a partial config: `{ setId }` in a DEV build when it names a
  *  defined set, else `{}`. A player build NEVER carries one, whatever storage or a draft holds, so a player can never
- *  start a game on an unreleased set. */
+ *  start a game on an unreleased set; with several places live it keeps a pick of one of those (R-SEASON-03). */
 function devPracticeSet(cfg: Pick<PracticeConfig, 'setId'> | null | undefined): Pick<PracticeConfig, 'setId'> {
-  if (!(import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') || !cfg?.setId) return {};
-  return practiceSetOf(cfg) === cfg.setId ? { setId: cfg.setId } : {};
+  if (!cfg?.setId) return {};
+  const dev = import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1';
+  return (dev ? practiceSetOf(cfg) : playerPracticeSetOf(cfg)) === cfg.setId ? { setId: cfg.setId } : {};
 }
 /** A Practice draft with any Set pick a player build must not honour removed (see `devPracticeSet`). */
 function practiceDraftForRun(cfg: PracticeConfig): PracticeConfig {
@@ -3708,7 +3719,7 @@ const dealBandKey = (profile: Parameters<typeof lobbyBandFor>[0]): string => JSO
 function dealRankedTable(profile: Parameters<typeof lobbyBandFor>[0]): RankedDeal {
   const seed = randomSeed();
   const t0 = performance.now();
-  const table = perfMonitor.measure('ranked:table', () => createLobbyTable(seed, {}, activeSet().id, ratedSeatOptions(profile)));
+  const table = perfMonitor.measure('ranked:table', () => createLobbyTable(seed, {}, liveSetFor(seed), ratedSeatOptions(profile)));
   resetLobbyDrivers(table.seats);
   const { offer, toppedUp } = rankedHeroOffer(tribesForSeed(seed), lobbyTableHeroes(table), Math.random);
   lastRankedTableMs = performance.now() - t0;

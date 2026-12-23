@@ -23,8 +23,8 @@ describe('Ruby live text — each type keeps its rider, the grant is live', () =
   });
 
   it('a Ruby in hand prints the stats it was minted with (green above its printed base)', () => {
-    expect(instView(ruby('warding-ruby', 1, 2)).text).toBe('Give a minion **+1/+2**. If it is a **Kobold**, give it **Ward**.');
-    expect(instView(ruby('warding-ruby', 2, 3)).text).toBe('Give a minion **{{+2/+3}}**. If it is a **Kobold**, give it **Ward**.');
+    expect(instView(ruby('warding-ruby', 1, 2)).text).toBe('Give a friendly minion **+1/+2**. If it is a **Kobold**, give it **Ward**.');
+    expect(instView(ruby('warding-ruby', 2, 3)).text).toBe('Give a friendly minion **{{+2/+3}}**. If it is a **Kobold**, give it **Ward**.');
     for (const id of ['golden-ruby', 'splintered-ruby', 'ripple-ruby', 'dark-ruby']) {
       const t = instView(ruby(id, 3, 3)).text;
       expect(t, id).toBe(CARD_INDEX[id]!.text.replace('**+1/+1**', '**{{+3/+3}}**'));

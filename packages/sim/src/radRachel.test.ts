@@ -100,7 +100,7 @@ describe('Rad Rachel in COMBAT: every landed Demon hit gives every friendly mini
   });
 });
 
-describe('Rad Rachel in the SHOP: a Demon dealing damage in the Recruit phase gives a PERMANENT buff (CASE 3)', () => {
+describe('Rad Rachel in the SHOP: a Demon dealing damage in the Shop phase gives a PERMANENT buff (CASE 3)', () => {
   it('a Shop-fired Gasket Rally hitting a non-Demon gives every minion +2/+1 permanently, per landed hit', () => {
     const s = shopRun([bc('g', 'dm_gasket'), bc('r', 'dm_radrachel'), bc('n', 'trainingdummy', { health: 10, keywords: [] })]);
     fireRallies(s);
@@ -130,7 +130,7 @@ describe('Cavern Fiend: archived 2026-10-10, restored to Set 3 2026-10-22 (owner
   it('is out of the archive, drawable in set 3 and in Cascades, never in set 2, and still resolves by id', () => {
     expect(ARCHIVED_CARDS.some((c) => c.id === 'k_gemgorge')).toBe(false);
     for (const id of Object.keys(SETS) as (keyof typeof SETS)[]) {
-      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set3' || id === 'set5');
+      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set3' || id === 'set5' || id === 'set6' || SETS[id].inherits === 'set6'); // Season 1 (set 6 and its places) keeps it (owner board 2026-12-21)
     }
     expect(CARD_INDEX['k_gemgorge']?.name).toBe('Cavern Fiend');
   });

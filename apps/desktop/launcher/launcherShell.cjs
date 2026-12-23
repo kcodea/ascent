@@ -24,6 +24,7 @@ const T = require('./launchTiming.cjs');
 const { launcherView } = require('./launcherView.cjs');
 const { cleanProgress, cleanNews, cleanNotes, cleanFriends } = require('./launcherInput.cjs');
 const { createLauncherWindow, fitZoom } = require('./launcherWindow.cjs');
+const { isFullscreen, setFullscreen } = require('../fullscreen.cjs');
 
 const TICK_MS = 1000;
 const UPDATE_STATES = ['off', 'checking', 'current', 'downloading', 'ready', 'error'];
@@ -48,7 +49,7 @@ function holdGameWindow(win) {
  */
 function raiseGameWindow(win, fullscreen) {
   win.setAlwaysOnTop(true, 'screen-saver');
-  if (fullscreen && !win.isFullScreen()) win.setFullScreen(true);
+  if (fullscreen && !isFullscreen(win)) setFullscreen(win, true);
 }
 
 function revealGameWindow(win, fullscreen) {
@@ -57,7 +58,7 @@ function revealGameWindow(win, fullscreen) {
   win.setIgnoreMouseEvents(false);
   win.setSkipTaskbar(false);
   win.setFocusable(true);
-  if (fullscreen && !win.isFullScreen()) win.setFullScreen(true);
+  if (fullscreen && !isFullscreen(win)) setFullscreen(win, true);
   win.show();
   win.focus();
 }

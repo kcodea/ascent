@@ -74,6 +74,8 @@ export function useGateDemo(): GateDemo | null {
  *  with none noted (the tuner's ▶ Awaken) the split plays the impact itself. */
 let pickReleaseAt: number | null = null;
 export function notePickRelease(at: number): void { pickReleaseAt = at; }
+/** The same moment, read without taking it: the plate's pour starts with the crack (AncientPlate.tsx). */
+export function peekPickRelease(): number | null { return pickReleaseAt; }
 export function takePickRelease(): number | null {
   const at = pickReleaseAt;
   pickReleaseAt = null;

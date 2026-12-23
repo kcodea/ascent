@@ -48,7 +48,7 @@ export interface EquipmentDefinition {
   targetMode: EquipmentTargetMode;
   /** A RANDOM second pick (`randomSecond`) may land on the body that granted the Equipment. Default (absent) = the
    *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
-   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). No Equipment sets it today. */
+   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). Set by the Culling Knife (owner 2026-12-21). */
   mayTargetSelf?: true;
   /** An AIM may never land on a body that granted this Equipment: the one exception to R-EQUIP-AIM-03. Only the Leash sets
    *  it (owner 2026-12-15): every Equip minion played adds a charge, so a Houndmaster that Leashed itself and was replayed
@@ -89,6 +89,8 @@ export interface EquipmentDefinition {
   /** This Equipment acts on a minion standing in the SHOP (Napkin's random meal), so it cannot be used while the Shop
    *  has none: the activation is refused before anything is paid. */
   needsShopMinion?: true;
+  /** Shriek (Season 1): with no End of Turn effect to trigger it cannot be used, so nothing is spent. */
+  needsEndOfTurn?: true;
   /** The pill shown over the board while this Equipment is being aimed: what the pick will do, one entry per aim (a
    *  two-aim Equipment has two). Absent = no pill (the older Equipment). */
   aimPrompt?: readonly [string, string?];
@@ -342,6 +344,25 @@ export const POURMANS_KEG: EquipmentDefinition = {
   effectId: 'equipmentCastRandomAle',
   params: { count: 1 },
   gildedParams: { count: 2 },
+};
+
+/**
+ * POURMAN'S KEG, SEASON 1 (set 6, owner planner 2026-12-21: "Equip Pourman's Keg (1): get a random Dwarven Ale"). The
+ * Season 1 Pourman fork's Keg: the Ale goes to your HAND instead of being cast, so it is a card gained (Gangplank hears
+ * it) and Edward Keg-hands' from-hand double applies when you cast it. `grantRandomAle`, the Doubletap Brewer / Brunni
+ * grant (the run's Ale pool, seeded). That factory multiplies by the source body's gilding, so `gildedParams` restates
+ * the plain count (the Enlistment convention): a Gilded Pourman's Keg gets 2. Wears the Keg's icon (`equipmentArtFor`).
+ */
+export const S6_POURMANS_KEG: EquipmentDefinition = {
+  id: 's6_pourmans_keg',
+  name: "Pourman's Keg",
+  text: 'Get a random **Dwarven Ale**.',
+  goldenText: 'Get **2 random Dwarven Ales**.',
+  baseCost: 1,
+  targetMode: 'none',
+  effectId: 'grantRandomAle',
+  params: { count: 1 },
+  gildedParams: { count: 1 },
 };
 
 /**
@@ -644,6 +665,20 @@ export const ROYAL_EDICT: EquipmentDefinition = {
   gildedParams: { attack: 4, health: 4, count: 1, extra: 2 },
 };
 
+/** ROYAL EDICT, SEASON 1 (owner planner 2026-12-21): the Season 1 Vellum fork's Equipment (`s6_d3_vellum`). The same
+ *  effect as `ROYAL_EDICT`, cheaper and bigger: "Equip Royal Edict (1): Improve your Shop spells by +3/+3. Your next
+ *  Shop spell this turn casts twice." Gilded keeps the shipped gilding rule (double the improve, 2 additional times).
+ *  A separate def so the shipped Vellum stays exactly as it is. */
+export const ROYAL_EDICT_S6: EquipmentDefinition = {
+  ...ROYAL_EDICT,
+  id: 's6_royal_edict',
+  text: 'Improve your **Shop spells** by **+3/+3**. Your next **Shop spell** this turn casts twice.',
+  goldenText: 'Improve your **Shop spells** by **+6/+6**. Your next **Shop spell** this turn casts **3** times.',
+  baseCost: 1,
+  params: { attack: 3, health: 3, count: 1, extra: 1 },
+  gildedParams: { attack: 6, health: 6, count: 1, extra: 2 },
+};
+
 /** GOLD GIFTER — the Gold Gifts Duos rune (owner design 2026-10-30, R-DUOS-RUNES-01): "Equip Gold Gifter (1): Give your
  *  teammate 3 gold." The "(1)" is the Gold cost (the Equip convention); one use per turn like every Equipment. The Gold
  *  rides the team channel (`giftTeammateGold`, landed by the teammate's run, a Gold gain like any other). Never gilded
@@ -775,6 +810,9 @@ export const CULLING_KNIFE: EquipmentDefinition = {
   targetNotTribe: 'beast',
   randomSecond: 'friendly',
   randomSecondTribe: 'beast',
+  // The granting Umbra may be the random Beast (owner 2026-12-21: "Umbra can take them"), so the Knife always has
+  // an heir while Umbra stands.
+  mayTargetSelf: true,
   aimPrompt: ['Select a non-Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
   params: { notTribe: 'beast', mult: 1 },
@@ -904,12 +942,94 @@ export const CONTRACT: EquipmentDefinition = {
   gildedParams: { tribe: 'uncontrolled', count: 2 },
 };
 
+/** CULLING KNIFE, SEASON 1 (owner planner 2026-12-21): the Season 1 Umbra fork's Equipment (`s6_b2_packelder`). "Destroy
+ *  a friendly non-Beast and give its stats to your left-most Beast." The same aim (a non-Beast) and the same real Shop
+ *  death as `CULLING_KNIFE`; the heir is no longer a seeded random Beast but the LEFT-MOST friendly Beast on the board
+ *  (`heir: 'leftmost'`), the granting Umbra included when it is the left-most. No random pick, so no `randomSecond`.
+ *  Gilded gives double the stats. A separate def so the shipped Umbra stays exactly as it is. */
+export const CULLING_KNIFE_S6: EquipmentDefinition = {
+  id: 's6_culling_knife',
+  name: 'Culling Knife',
+  text: 'Destroy a friendly non-**Beast** and give its stats to your left-most **Beast**.',
+  goldenText: 'Destroy a friendly non-**Beast** and give **double** its stats to your left-most **Beast**.',
+  baseCost: 3,
+  targetMode: 'friendly',
+  targetNotTribe: 'beast',
+  aimPrompt: ['Select a non-Beast to destroy'],
+  effectId: 'equipmentDestroyGiveStats',
+  params: { notTribe: 'beast', mult: 1, heir: 'leftmost', heirTribe: 'beast' },
+  gildedParams: { notTribe: 'beast', mult: 2, heir: 'leftmost', heirTribe: 'beast' },
+};
+
+/** POOP, Pupu's Equipment (Season 1 Beast, owner planner 2026-12-21): "Give a friendly Beast Taunt and Rise next
+ *  combat." Aimed at a friendly Beast (`targetTribe`; Pupu itself is a legal aim, R-EQUIP-AIM-03). Both keywords are
+ *  banked for the NEXT combat only, Last Stand's channel (`pendingCombatKeywords`). A keyword cannot double, so Gilded
+ *  Pupu's Poop has 2 charges each turn instead (the Gilded Loupe precedent). */
+export const POOP: EquipmentDefinition = {
+  id: 's6_poop',
+  name: 'Poop',
+  text: 'Give a friendly **Beast** **Taunt** and **Rise** next combat.',
+  goldenText: 'Give a friendly **Beast** **Taunt** and **Rise** next combat. Can be used **twice** per turn.',
+  baseCost: 1,
+  gildedCharges: 2,
+  targetMode: 'friendly',
+  targetTribe: 'beast',
+  aimPrompt: ['Select a Beast to give Taunt and Rise'],
+  effectId: 'equipmentGrantKeywordsNextCombat',
+  params: { tribe: 'beast', keywords: 'T,R', label: 'Poop' },
+  gildedParams: { tribe: 'beast', keywords: 'T,R', label: 'Poop' },
+};
+
+/** DISPERSE, Everything's Equipment (Season 1 rune reward, owner planner 2026-12-22): "Give a friendly minion this minion's
+ *  stats." The aimed minion gains the granting body's CURRENT Attack and Health; the granter keeps its own ("it just
+ *  grants stats to another minion"). The granter is a legal aim like any other (R-EQUIP-AIM-03). If it was sold this turn,
+ *  its printed stats are given (`card`). Gilded: double. */
+export const DISPERSE: EquipmentDefinition = {
+  id: 's6_disperse',
+  name: 'Disperse',
+  text: "Give a friendly minion this minion's stats.",
+  goldenText: "Give a friendly minion **double** this minion's stats.",
+  baseCost: 3,
+  targetMode: 'friendly',
+  aimPrompt: ['Select a minion to give stats to'],
+  effectId: 'equipmentGiveOwnStats',
+  params: { mult: 1, card: 's6_n_everything' },
+  gildedParams: { mult: 2, card: 's6_n_everything' },
+};
+
+/** SHRIEK, Elder Shrieker's Equipment (Season 1 rune reward, owner planner 2026-12-22): "Trigger your End of Turn
+ *  effects." Djinni's power: every board minion's, then the rune and quest ones. With none to trigger it cannot be used
+ *  (`needsEndOfTurn`), so no Gold is lost. Gilded: twice. */
+export const SHRIEK: EquipmentDefinition = {
+  id: 's6_shriek',
+  name: 'Shriek',
+  text: 'Trigger your **End of Turn** effects.',
+  goldenText: 'Trigger your **End of Turn** effects **twice**.',
+  baseCost: 3,
+  targetMode: 'none',
+  needsEndOfTurn: true,
+  effectId: 'equipmentTriggerEndOfTurns',
+  params: { times: 1 },
+  gildedParams: { times: 2 },
+};
+
+/** SEASON 1 UNDEAD (owner planner 2026-12-21): the Robinson and EMS forks' Equipment, one Gold cheaper ("Equip Coffin Flop
+ *  (2)", "Equip Deathfibrillator (2)"). The same effects; separate defs so the shipped cards stay exactly as they are. Each
+ *  wears its base Equipment's icon (`equipmentArtFor`) and keeps its clip. */
+export const COFFIN_FLOP_S6: EquipmentDefinition = { ...COFFIN_FLOP, id: 's6_coffin_flop', text: '**Discover** an **Undead** minion.', goldenText: '**Discover** an **Undead** minion, twice.', baseCost: 2 };
+export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2 };
+
 export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
   ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)
   TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Cascades Beasts (owner 2026-11-29)
   NAPKIN, SUMMONS, SOUL_JAR, HOARD, // Cascades: Demons + Dragons (2026-11-29)
   CONTRACT, // Cascades, Neutrals (2026-11-29)
   RECOLLECTION, // Recaller, every set (owner balance 2026-12-11)
+  S6_POURMANS_KEG, // Season 1 (set 6, dev only): the Pourman fork's Keg
+  ROYAL_EDICT_S6, // Season 1 Vellum (owner planner 2026-12-21)
+  CULLING_KNIFE_S6, POOP, // Season 1 Beasts: Umbra fork's Knife, Pupu (owner planner 2026-12-21)
+  DISPERSE, SHRIEK, // Season 1 rune rewards: Everything, Elder Shrieker (owner planner 2026-12-22)
+  COFFIN_FLOP_S6, DEATHFIBRILLATOR_S6, // Season 1 Robinson / EMS (owner planner 2026-12-21)
 ];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =

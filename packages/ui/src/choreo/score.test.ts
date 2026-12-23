@@ -148,8 +148,7 @@ describe('score', () => {
     expect(burst.offset ?? 0).toBe(0);
     expect(brk.offset).toBe(300);
     expect(brk.scaled ?? true).toBe(true);
-    expect(reform.offset).toBe(460);
-    expect(reform.scaled).toBe(false);
+    expect(reform.offset).toBe(0); // a Rise's body is whole as its beat starts (R-FX-RISE-RETURN-01)
   });
 
   it('runMomentCues routes a real death → onAuraBurst (sync), a shield → onShieldBreak, a reborn → onReborn', () => {
@@ -163,12 +162,11 @@ describe('score', () => {
     expect(c2.onShieldBreak).toHaveBeenCalledWith('s', 0); // + the event index (a lunge-shattered Ward is skipped by it)
     const c3 = baseCtx([{ type: 'reborn', target: 'r', hp: 1, attack: 2, keywords: [] }] as CombatEvent[]);
     runMomentCues(moment('reborn', c3.events), c3);
-    vi.advanceTimersByTime(460); // auraReform +460ms fixed
     expect(c3.onReborn).toHaveBeenCalledWith('r', false); // a Rise re-form (a Rebirth passes true)
     vi.useRealTimers();
   });
 
-  it('a REBIRTH bursts at the beat START on its own rebirthFx cue (the unit re-forms out of the flame), never again at +460', () => {
+  it('a REBIRTH bursts at the beat START on its own rebirthFx cue (the unit re-forms out of the flame), exactly once', () => {
     vi.useFakeTimers();
     const cue = SCORE_DEFAULTS.reborn.find((c) => c.ch === 'rebirthFx');
     expect(cue?.offset ?? 0).toBe(0);
@@ -211,13 +209,12 @@ describe('score', () => {
     vi.advanceTimersByTime(2); expect(c.onShieldBreak).toHaveBeenCalledWith('s', 0);
     cleanup(); vi.useRealTimers();
   });
-  it('a scaled:false offset does NOT divide by speed (reborn re-form)', () => {
-    vi.useFakeTimers();
-    const c = baseCtx([{ type: 'reborn', target: 'r', hp: 1, attack: 2, keywords: [] }] as CombatEvent[], { combatSpeed: 2 });
-    runMomentCues(moment('reborn', c.events), c);
-    vi.advanceTimersByTime(459); expect(c.onReborn).not.toHaveBeenCalled();  // fixed 460 despite speed 2
-    vi.advanceTimersByTime(2); expect(c.onReborn).toHaveBeenCalledWith('r', false);
-    vi.useRealTimers();
+  it('a Rise lands as its beat starts, at any speed (R-FX-RISE-RETURN-01)', () => {
+    for (const speed of [1, 4]) {
+      const c = baseCtx([{ type: 'reborn', target: 'r', hp: 1, attack: 2, keywords: [] }] as CombatEvent[], { combatSpeed: speed });
+      runMomentCues(moment('reborn', c.events), c);
+      expect(c.onReborn).toHaveBeenCalledTimes(1);
+    }
   });
   it('the returned cleanup cancels a pending offset timer', () => {
     vi.useFakeTimers();
@@ -431,9 +428,9 @@ describe('fxDef channel', () => {
     // a shieldUp carries a target but no source → the missing side is passed as null
     expect(mockAnchors).toHaveBeenCalledWith(null, 'b');
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
-    expect(mockPlayDef).toHaveBeenCalledWith('ward-gain-blast', { target: { x: 5, y: 7 } },
-      // the uids ride alongside the anchors so a `react` layer can find the CARD, not just the point
-      { uids: { source: null, target: 'b' } });
+    expect(mockPlayDef).toHaveBeenCalledWith('ward-gain-snap', { target: { x: 5, y: 7 } },
+      // the uids ride alongside the anchors so the effect can find the CARD it wards, and it follows that card
+      expect.objectContaining({ uids: { source: null, target: 'b' }, trackUnits: true }));
   });
 
   it('no-ops when canPlayDefs() is false (production: defs do not ship)', () => {
@@ -458,12 +455,12 @@ describe('fxDef channel', () => {
     expect(mockPlayDef).not.toHaveBeenCalled();
   });
 
-  // An unknown def id is `playDef`'s own null return — a build without ward-gain-blast.json must not throw here.
+  // An unknown def id is `playDef`'s own null return — a build without ward-gain-snap.json must not throw here.
   it('tolerates an unknown def (playDef returns null)', () => {
     mockPlayDef.mockReturnValue(null);
     const c = baseCtx([{ type: 'shieldUp', target: 'b' }] as CombatEvent[]);
     expect(() => runMomentCues(shieldUpMoment(), c)).not.toThrow();
-    expect(mockPlayDef).toHaveBeenCalledWith('ward-gain-blast', expect.anything(), expect.anything());
+    expect(mockPlayDef).toHaveBeenCalledWith('ward-gain-snap', expect.anything(), expect.anything());
   });
 
   it('honours `enabled: false`', () => {
@@ -506,8 +503,8 @@ describe('fxDef channel', () => {
   it('resolves an attack primary to its attacker/defender pair', () => {
     const events = [{ type: 'attack', attacker: 'a', defender: 'd', swing: 0 }] as CombatEvent[];
     const c = baseCtx(events);
-    // a `shieldGain`-scored moment whose primary happens to be an attack — exercises the resolution, not the binding
-    runMomentCues({ start: 0, end: 1, primary: events[0]!, stepGroups: [[0]], kind: 'shieldGain' }, c);
+    // an `scCast`-scored moment whose primary happens to be an attack — exercises the resolution, not the binding
+    runMomentCues({ start: 0, end: 1, primary: events[0]!, stepGroups: [[0]], kind: 'scCast' }, c);
     expect(mockAnchors).toHaveBeenCalledWith('a', 'd');
   });
 
@@ -517,7 +514,7 @@ describe('fxDef channel', () => {
   // `[source, target]` is what `anchorsForUnits` receives: `null` = "this moment has no such end", which folds
   // onto the other end (see combatAnchors.ts). Both null = no anchors at all in the real DOM.
   it.each([
-    [{ type: 'shieldUp', target: 'b' }, 'shieldGain', 'ward-gain-blast', [null, 'b']],
+    [{ type: 'shieldUp', target: 'b' }, 'shieldGain', 'ward-gain-snap', [null, 'b']],
     [{ type: 'venomLost', target: 'b' }, 'venomSpent', 'venom-spent', [null, 'b']],
     // the CASTER: an `sc` carries a source and no target, so the flash folds onto the unit that cast
     [{ type: 'sc', source: 'a', text: 'zap', cast: true }, 'scCast', 'spell-cast', ['a', null]],
@@ -537,7 +534,7 @@ describe('fxDef channel', () => {
       runMomentCues(moment(kind, c.events), c);
       expect(mockAnchors).toHaveBeenCalledWith(source, target);
       expect(mockPlayDef).toHaveBeenCalledTimes(1);
-      expect(mockPlayDef).toHaveBeenCalledWith(def, { target: { x: 5, y: 7 } }, { uids: { source, target } });
+      expect(mockPlayDef).toHaveBeenCalledWith(def, { target: { x: 5, y: 7 } }, expect.objectContaining({ uids: { source, target } }));
     },
   );
 
@@ -562,7 +559,7 @@ describe('fxDef channel', () => {
   // of these would fire the sibling's def on the wrong beat: `poison` (an Execute KILL) would play "venom spent",
   // a spell-power narration line would flash a caster muzzle, and every hit in the fight would play a quest tick.
   it.each([
-    [{ type: 'shield', target: 'b' }, 'shieldPop'],          // Ward CONSUMED — must not play `ward-gain-blast`
+    [{ type: 'shield', target: 'b' }, 'shieldPop'],          // Ward CONSUMED — must not play `ward-gain-snap`
     [{ type: 'poison', target: 'b' }, 'poisonTick'],         // Execute proc — must not play `venom-spent`
     [{ type: 'sc', source: 'a', text: '+1/+1 Spell Power' }, 'scNarrate'], // narration — must not play `spell-cast`
     [{ type: 'dmg', target: 'b', amount: 3, remainingHp: 1 }, 'damage'],   // a real hit — must not play a quest def
@@ -837,7 +834,7 @@ describe('fxDef channel — self-buff fan-out', () => {
   });
 });
 
-/** The cross-buff fan-out: one play per unit the SOURCE empowered, anchored source→each target (Karwind → flame-ring). */
+/** The cross-buff fan-out: one play per unit the SOURCE empowered, anchored source→each target (King Oona → banana). */
 describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   const buffOther = (src: string, tgt: string): CombatEvent =>
     ({ type: 'buff', source: src, target: tgt, attack: 3, health: 3 }) as CombatEvent;
@@ -851,7 +848,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   // stands down for it, so the def plays once per unit, not twice.
   it("hands a minion's own buffs to the tendril path and does not play the def a second time", () => {
     const events = [buffOther('k', 'd1'), buffOther('k', 'd2')];
-    const ctx = baseCtx(events, withCard('k', 'karwind'));
+    const ctx = baseCtx(events, withCard('k', 'b2_oona'));
     runMomentCues(moment('buffWave', events), ctx);
     expect(mockPlayDef).not.toHaveBeenCalled();
     expect(ctx.onBuffCasts).toHaveBeenCalledWith(expect.arrayContaining([
@@ -863,7 +860,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
     const events = [{ ...buffOther('k', 'd1'), spellId: 'zz_spell' }, { ...buffOther('k', 'd2'), spellId: 'zz_spell' }] as CombatEvent[];
     setBinding('zz_spell', 'buffWave', { def: 'spell-ring', fanOut: 'buffed' });
     try {
-      runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'karwind')));
+      runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'b2_oona')));
       expect(mockPlayDef).toHaveBeenCalledTimes(2);
       expect(mockPlayDef.mock.calls.every((c) => c[0] === 'spell-ring')).toBe(true);
       expect(mockAnchors).toHaveBeenCalledWith('k', 'd1');
@@ -874,7 +871,7 @@ describe('fxDef channel — buffed (cross-buff) fan-out', () => {
   // A self-buff is the OTHER channel's job — the buffed fan-out rides only source→target (cross) buffs.
   it('ignores a self-buff in the same moment', () => {
     const events = [selfBuff('k')];
-    runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'karwind')));
+    runMomentCues(moment('buffWave', events), baseCtx(events, withCard('k', 'b2_oona')));
     expect(mockPlayDef).not.toHaveBeenCalled();
   });
 });

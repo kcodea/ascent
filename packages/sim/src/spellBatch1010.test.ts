@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { ARCHIVED_CARDS, CARD_INDEX, poolFor, type SetId } from '@game/content';
 import { createRun, poolOf, reduce, type BoardCard, type RunState } from './index';
 import { setStatsValue, spellDisplayText, strangeRevisionTier } from './recruit';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * OWNER SPELL BATCH 2026-10-10. Every change is proved through the real play path (`reduce` → `play`), and every

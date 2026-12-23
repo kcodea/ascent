@@ -39,7 +39,7 @@ describe('R-RUNE-COMBAT-FLASH-01 — every rune flag resolves to its badge', () 
   });
 
   it('a SHARED flag pulses every rune that arms it (Crowded Crypt and Overflow both arm runeOverflow)', () => {
-    expect([...badgeIdsForCombatFlag('runeOverflow')].sort()).toEqual(['rune_crowded_crypt', 'rune_overflow']);
+    expect([...badgeIdsForCombatFlag('runeOverflow')].sort()).toEqual(['rune_crowded_crypt', 'rune_overflow', 's6_rune_overflow']); // + the Season 1 fork
   });
 
   it('runes whose reward kind is its own primitive still resolve (Enchantment, Held Strength, Last Tool, Five Banners, Ancestral Roar)', () => {

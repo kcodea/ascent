@@ -1,37 +1,29 @@
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../choreo/compile';
 import { bindingFor } from '../choreo/bindings';
-import { executesGivenIn, type ExecuteGiven } from '../choreo/channels/executeGiven';
-import { anchorsForUnits, unitSelector } from './combatAnchors';
-import { trackSettledSlot } from './settledSlot';
-import { defArrivalMs } from './defArrival';
-import { getDef } from './fxDefs';
-import { canPlayDefs, playDef } from './playDef';
-import { holdExecute } from './executeHold';
+import { executesGivenIn, givesExecute, type ExecuteGiven } from '../choreo/channels/executeGiven';
+import { giveExecute } from '../executeFx/executeFx';
+import { unitSelector } from './combatAnchors';
+import { launchKeywordBeam } from './keywordBeam';
+import { canPlayDefs } from './playDef';
 
 /**
  * "ON EXECUTE GIVEN" in combat (R-FX-EXECUTE-GIVEN-01): a minion that gives another minion Execute (Raven's Rally,
- * Tort's Avenge) launches its bound effect from itself to each minion it gave it to, and that minion's Execute aura
- * appears when the effect lands. The twin of "On Ward given" (`wardGivenLaunch.ts`), simpler in one way: the giver is
- * always alive on the board, so there is no dying slot or collapsing row to aim around.
+ * Tort's Avenge) sends it across as a light, and that minion's Execute look appears where the light closes round it
+ * (`executeFx/`). The giver is always alive on the board, so there is no dying slot to aim around.
  *
  * WHEN IT LEAVES. A Rally's grant is absorbed into the giver's own wind-up, so the frame commits it the moment the
  * swing starts; `launchDelayMs` (the wind-up's length, from the caller) holds the launch to the Rally medallion pulse.
  * Any other grant (Tort's Avenge) launches as its beat starts.
  *
- * THE SOUNDS (owner 2026-11-12). The slice plays as the effect LEAVES; the blood + ding play as it LANDS and the aura
- * appears. Each rings ONCE per giver per beat, so a Gilded Raven's two beams are one slice and one landing, not two
- * stacked copies (the Ward path's one-sound-per-fire rule).
+ * THE SOUND rings ONCE per giver per beat, so a Gilded Raven's two lights are one sound, not two stacked copies.
+ *
+ * A card can still have an effect of its own bound to "On Execute given" (the workbench's slot): that plays instead.
  */
 
-/** The sound as an effect leaves its giver. */
-export const EXECUTE_LAUNCH_SFX = 'sfx-execute-slice';
-/** The sounds as it lands and the Execute appears. */
-export const EXECUTE_LAND_SFX = 'sfx-execute-applied';
-
-/** Is this grant one its giver travels to (its card has an "On Execute given" effect bound)? */
+/** Is this grant one its giver travels to? */
 export function isTravelledExecute(g: ExecuteGiven): boolean {
-  return !!bindingFor(g.cardId, 'executeGiven');
+  return givesExecute(g.cardId);
 }
 
 /** When each grant's effect LEAVES (ms at 1x from the beat's start): the attacker's own leave at its Rally pulse. */
@@ -39,45 +31,30 @@ export function executeLaunchDelayMs(g: ExecuteGiven, attackerUid: string | null
   return attackerUid !== null && g.source === attackerUid ? Math.max(0, windupMs) : 0;
 }
 
-/** Once-per-giver sound gates for one beat: a giver's two beams are one slice and one landing. */
-export interface ExecuteSoundGate { sliced: Set<string>; landed: Set<string> }
-export const executeSoundGate = (): ExecuteSoundGate => ({ sliced: new Set(), landed: new Set() });
+/** The givers already heard in one beat. */
+export type ExecuteSoundGate = Set<string>;
+export const executeSoundGate = (): ExecuteSoundGate => new Set();
+
+/** The middle of a unit on screen now. */
+const middleOf = (uid: string): { x: number; y: number } | null => {
+  const r = document.querySelector(unitSelector(uid))?.getBoundingClientRect();
+  return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+};
 
 /**
- * ONE grant, in either phase: hide the receiver's Execute aura, launch the giver's bound effect after `launchAt` ms
- * (at 1x), and show the aura with the landing sounds when it arrives. `register` receives every timer id.
+ * ONE grant, in either phase: hide the receiver's Execute look, send the light after `launchAt` ms (at 1x), and show the
+ * look where it lands. `register` receives every timer id.
  */
 export function launchExecuteGiven(
   g: ExecuteGiven,
-  index: number,
   opts: { speed: number; launchAt: number; gate: ExecuteSoundGate; register: (id: number) => void },
 ): void {
-  const b = bindingFor(g.cardId, 'executeGiven');
-  if (!b || !canPlayDefs()) return;
-  const s = opts.speed > 0 ? opts.speed : 1;
-  const { sliced, landed } = opts.gate;
-  const arrive = defArrivalMs(getDef(b.def));
-  holdExecute(g.target, (opts.launchAt + arrive) / s + 50); // safety net; `land` releases it on time
-  const land = (): void => {
-    holdExecute(g.target, 0);
-    if (landed.has(g.source)) return;
-    landed.add(g.source);
-    const at = anchorsForUnits(g.target, g.target);
-    if (at) playDef('sfx-execute-applied', at, { uids: { source: g.target, target: g.target } });
-  };
-  const launch = (): void => {
-    const anchors = anchorsForUnits(g.source, g.target);
-    if (!anchors) { land(); return; } // a unit already left the screen: just show the aura
-    // LAND WHERE THE MINION ENDS UP (owner 2026-11-12): the death that fired an Avenge collapses the row while the
-    // effect flies, so aim at the receiver's SETTLED slot and keep following it until the effect retires.
-    const settle = trackSettledSlot(() => document.querySelector(unitSelector(g.target)));
-    const stop = playDef(b.def, settle ? { ...anchors, target: settle.start } : anchors,
-      { uids: { source: g.source, target: g.target }, index, gain: b.gain, target: settle?.get, onDone: settle?.stop });
-    if (!stop) settle?.stop(); // nothing played: no retire will ever call onDone
-    if (!sliced.has(g.source)) { sliced.add(g.source); playDef('sfx-execute-slice', anchors, { uids: { source: g.source, target: g.target } }); }
-    if (arrive <= 0) land(); else opts.register(window.setTimeout(land, arrive / s));
-  };
-  if (opts.launchAt <= 0) launch(); else opts.register(window.setTimeout(launch, opts.launchAt / s));
+  if (!canPlayDefs()) return;
+  const sound = !opts.gate.has(g.source), own = bindingFor(g.cardId, 'executeGiven');
+  opts.gate.add(g.source);
+  const { speed, launchAt, register } = opts;
+  if (own && launchKeywordBeam('V', () => middleOf(g.source), g.target, { launchAt, speed, sound, register, def: own.def, gain: own.gain })) return;
+  giveExecute(g.target, () => middleOf(g.source), { launchAt, speed, sound, register });
 }
 
 /**
@@ -96,8 +73,8 @@ export function startExecutesGiven(
 ): void {
   if (!canPlayDefs()) return;
   const gate = executeSoundGate();
-  executesGivenIn(moment, events, cardIds).filter(isTravelledExecute).forEach((g, k) => {
-    launchExecuteGiven(g, k, { speed, launchAt: executeLaunchDelayMs(g, attackerUid, windupMs), gate, register });
+  executesGivenIn(moment, events, cardIds).filter(isTravelledExecute).forEach((g) => {
+    launchExecuteGiven(g, { speed, launchAt: executeLaunchDelayMs(g, attackerUid, windupMs), gate, register });
   });
 }
 
@@ -107,7 +84,7 @@ export function startExecutesGiven(
  * already pulsed the giver, so the effect leaves at once. One sound gate per (beat, giver).
  */
 const shopGates = new Map<string, ExecuteSoundGate>();
-export function launchShopExecuteGiven(g: ExecuteGiven, beatId: string, index: number): boolean {
+export function launchShopExecuteGiven(g: ExecuteGiven, beatId: string): boolean {
   if (!isTravelledExecute(g) || g.source === g.target || !canPlayDefs()) return false;
   const key = `${beatId}|${g.source}`;
   let gate = shopGates.get(key);
@@ -116,6 +93,6 @@ export function launchShopExecuteGiven(g: ExecuteGiven, beatId: string, index: n
     gate = executeSoundGate();
     shopGates.set(key, gate);
   }
-  launchExecuteGiven(g, index, { speed: 1, launchAt: 0, gate, register: () => {} });
+  launchExecuteGiven(g, { speed: 1, launchAt: 0, gate, register: () => {} });
   return true;
 }

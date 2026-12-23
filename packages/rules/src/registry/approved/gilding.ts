@@ -335,4 +335,100 @@ export const GILDING_RULES: GameRule[] = [
     example: 'Two Pennycats on the board and a Setlist Pennycat locked until Tier 3: nothing combines at Tier 2. The tier up to 3 combines all three.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleLocked.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
+  {
+    id: 'R-TRIPLE-FEWER-01',
+    title: 'When a Gild starts to need fewer copies, the copies you already hold Gild at once',
+    statement:
+      'Anything that lowers how many copies a Gild needs (Disco Dan with Ancient of Bonds for his Setlist cards, Rune of '
+      + 'Twin Gilding, Gilded Shortcut, a gained Midas Touch) counts the copies already on the board and in hand on that '
+      + 'same action. Two unlocked copies Gild right then, with no other card needed.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-12-22', quote: 'disco dan ancient of bonds needs a triple check, it didnt proc for someone with 2 copies on board' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts fewerCopiesTripleSweep; packages/sim/src/heroes.ts gildCopiesNeeded' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Was: the lower count was stored, but nothing counted again until another card arrived.',
+    example: 'Two copies of a Setlist minion on the board: picking Ancient of Bonds Gilds them at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDiscoDan.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-GILD-SHOP-STATS-01',
+    title: 'A Gilded minion in the Shop shows exactly the stats its buy pays: its base doubled, every buff once',
+    statement:
+      'Gilding a minion that stands in the Shop (Golden Touch, an exact copy of a Gilded minion) doubles its printed base '
+      + 'stats only. Every buff on it counts once: buffs on that Shop card, the run-wide Shop bonus, the this-turn Shop '
+      + 'enchant, the per-card run buff and the tribe Auras. The Shop card shows that total, the buy pays it, and a consume '
+      + 'reads it. The buff list in the inspect plus the printed base adds up to the shown stats, and a buff held back or '
+      + 'counted up (the Shop mist, Start of Turn, End of Turn) moves the number by the amount the minion really gains, once: it '
+      + 'never drops below the number shown before the buff. The same holds for a minion swapped into the Shop and the Starform.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report on Eyes of Aresmar and Indy, and the follow-up that took the base-only gild to Gilded Shop offers (recorded in docs/devlog.md, "goldening doubles BASE stats only (not accrued buffs)")', quote: 'the two highest copies\' stats' },
+      { kind: 'fix-pr', ref: 'PR #192: the buy, the Swap and offerBuyStats double the base only' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx shopView (what the Shop shows); packages/ui/src/shopStir/stirShop.ts holdStirs and holdStruck (what the mist withholds); packages/sim/src/recruit.ts offerBuyStats and buildBoughtBody (what the buy pays)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-21. Was: PR #192 changed what the buy pays and left the Shop card showing (base + every buff) x 2, so a '
+      + 'Gilded offer with buffs promised more than it sold, and its inspect list did not add up to it. The inspect list also left '
+      + 'out the share of the Undead Aura a Dwarf shows under Rune of the Grim Toast, Gilded or not. The Shop mist (R-SHOP-STIR-01, '
+      + '#3273) withheld twice the buff from a Gilded offer, so its number dipped below the old one before it climbed, and a swapped-in '
+      + 'minion and the Starform did not count up at End of Turn, so the mist made theirs dip too. The shown stats include the live '
+      + 'Undead Aura, which the buy does not bake in because the bought card shows it too. A card '
+      + 'the run gave a type (Drakko, R-RUNE-35) shows that type\'s Auras in the Shop like any other card of the type.',
+    example: 'A Gilded 7/6 with +3/+4 on it and a +5/+6 Shop bonus shows 22/22 and is bought as 22/22 (it used to show 30/32).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldenOfferStats.test.ts', 'packages/ui/src/shopStir/gildedStir.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-TRIPLE-SUMMON-01',
+    title: 'A minion summoned in the Shop phase counts for a triple at once',
+    statement:
+      'Any minion that joins the board in the Shop phase, tokens such as Skeletons, Pups and Imps included, counts for a triple the moment the '
+      + 'action that summoned it finishes, whatever summoned it: a minion Quest, a sale, an Echo, a rune, a spell or an Equipment. While a minion is '
+      + 'still dying or a Shout is still being aimed, the check waits for that to finish.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'make sure we check for triples for skeletons etc in shop phase too.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts arrivalTripleSweep' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-21. A Quest reward or a sale only checked when a card reached the hand, so Chelsea Grin\'s three Skeletons stayed as three plain ones.',
+    contentIds: ['s6_u_chelseagrin', 'u3_skeleton'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleOnSummon.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-MINIONQUEST-SUMMON-01',
+    title: 'A Gilded Quest minion that summons, summons twice as many plain minions',
+    statement:
+      'When a Quest minion\'s Reward summons minions, the Gilded version summons twice as many of the same plain minions. It does not summon Gilded ones. '
+      + 'Each one that has no room Overflows, and the ones that land count for a triple as usual.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'gilded chelsea grin should summon 6 skeletons, not 3 gilded' },
+      { kind: 'code', ref: 'packages/sim/src/minionQuest.ts REWARDS.summon' },
+    ],
+    currentBehaviour: 'Since 2026-12-23. Before that a Gilded Chelsea Grin summoned three Gilded Skeletons.',
+    contentIds: ['s6_u_chelseagrin', 'u3_skeleton'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-TRIPLE-HINT-DISCOVER-01',
+    title: 'A Discover option that completes a triple wears the Shop\'s triple hint',
+    statement:
+      'When picking a Discover option would complete a triple, that option shows the same gold glow and rising arrows a Shop offer shows. '
+      + 'One rule decides both: it counts the plain, unlocked copies on the board and in hand against the copies this run needs. '
+      + 'An option that lands Gilded, locked, or in the Shop instead of the hand shows no hint.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23 (screenshot: two Spear Wardens held, a third in the Discover)', quote: 'spear warden is a triple for me here - it should show that in the discover window with the same triple animation we have' },
+      { kind: 'code', ref: 'packages/ui/src/tripleHint.ts; packages/ui/src/discoverEntrance/DiscoverDialog.tsx' },
+    ],
+    currentBehaviour: 'Since 2026-12-23. Before that only the Shop showed the hint.',
+    example: 'You hold two Spear Wardens and a Discover offers a third: it glows gold with arrows, and the other two options do not.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tripleHint.test.tsx'], lastVerifiedAt: '2026-12-23' },
+  },
 ];

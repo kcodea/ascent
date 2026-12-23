@@ -83,14 +83,14 @@ export function gildArrivalMs(def: { layers: readonly TimedLayer[] } | undefined
  */
 export function snapshotGildCandidates(
   cards: readonly { uid: string; cardId: string; golden?: boolean }[],
-  need: number,
+  need: number | ((cardId: string) => number),
   measure: (uid: string) => Pt | null,
 ): Map<string, GildSnap> {
   const held = new Map<string, number>();
   for (const c of cards) if (!c.golden) held.set(c.cardId, (held.get(c.cardId) ?? 0) + 1);
   const out = new Map<string, GildSnap>();
   for (const c of cards) {
-    if (c.golden || (held.get(c.cardId) ?? 0) < need - 1) continue;
+    if (c.golden || (held.get(c.cardId) ?? 0) < (typeof need === 'number' ? need : need(c.cardId)) - 1) continue;
     const p = measure(c.uid);
     if (p) out.set(c.uid, { cardId: c.cardId, x: p.x, y: p.y });
   }

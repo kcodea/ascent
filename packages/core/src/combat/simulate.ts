@@ -27,20 +27,23 @@ import type {
   Tribe,
 } from '../types';
 import { CASCADES_DK_RUNES } from '../cascadesDwarvesKobolds';
-import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, BROODPIT_AVENGE, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
+import { ALE_IDS, DRAGON_RUNES_BASIC, ENGRAVE_KEEPS_KEYWORDS, SPECIAL_RUBY_IDS, damageMeterOf, alignAllows, echoRepeatSources, extraTriggerContributors, extraTriggerFires, boardShoutExtras, foldEchoExtraFires, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, GOLEMING_AVENGE, GOLEMING_RUBIES, BROODPIT_AVENGE, ROSEYS_GARDEN_GAIN, RUPTURED_RUBY_BOUNCES, soulFurnaceHealth } from '../types';
 import { SET2_BASIC_NEUTRAL } from '../set2RunesBasicNeutral';
 import { makeRng, type Rng } from '../rng';
 import { CombatBus } from '../events';
 import { inRunTribes } from '../tribeGate';
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
+import { isCardOrFork } from '../forkBase'; // a Season 1 fork pays as its base (R-S6-FORK-BASE-01)
 import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared with the card text (R-GRIFF-TEXT-01)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
-import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
-import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
+import { FACTORIES, woundThenBuffCombat, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoMark, drakkoRepeats, fireShout, livingNeighbours, logEchoAgain, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
+import { SEASON1_RUNES } from '../season1Runes'; // Season 1 runes (set 6)
+import { pickAutoTarget, randomClaimOrder, woundActive } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
-import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
+import { ATTACK_TO_HEALTH_EFFECT, WARD_TAUNT_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster, Black Ice)
+import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
@@ -49,7 +52,7 @@ import { DRAGONFLAME_ID, SET2_TRIBAL_RUNES } from '../set2TribalRunes'; // Set 2
 import { SET3_UNDEAD_RUNES, SKELETON_TOKEN_ID, SPEAR_WARDEN_ID, rankAndFileTaunts } from '../set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { advanceSequence } from '../runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { advanceWizenedGems, WIZENED_GEMS } from '../runeWizenedGems'; // Set 2 + 3 Basic (2026-11-23)
-import { applyBankedOpeners, openingEvents, BANKED_CAST_KEY, BANKED_SPELL_OF } from './bankedOpeners';
+import { applyBankedOpeners, bankedSpellIdIn, openingEvents, BANKED_CAST_KEY, BANKED_SPELL_OF } from './bankedOpeners';
 import { tallyKey } from '../effects/cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 
 /** Rune of Enchantment's combat grant (balance 9/23: +4/+6 → +6/+8, and the rune is combat-only). */
@@ -197,6 +200,9 @@ export function simulate(
   enemyState = { ...enemyState, questMods: { ...enemyState.questMods }, handMinions: cloneHand(enemyState) };
   /** This side's run-level combat context (the per-side struct). */
   const stateOf = (side: Side): CombatSideState => (side === 'player' ? playerState : enemyState);
+  /** A bank's cast beat names the side's own Season 1 fork of the spell when its pool holds one (R-S6-FORK-BASE-01). */
+  const bankedSpellOf = (side: Side, spellId: string): string => bankedSpellIdIn(stateOf(side).poolIds, spellId);
+  const forkBankedCasts = (evs: readonly CombatEvent[]): void => { for (const e of evs) if (e.type === 'bankedCast') e.spellId = bankedSpellOf(e.side, e.spellId); };
   // ── TAG-TEAM (Versus Duos, owner 2026-10-25, R-DUOS-TAGTEAM-01) ─────────────────────────────────────────────────
   // "one combat per round, team vs team. Your board fights first; when it is wiped, your teammate's board steps in
   // against whatever survived on the other side." `config.reserve[side]` is that side's SECOND board (its own run
@@ -265,6 +271,8 @@ export function simulate(
   // combat flag this side holds — repeatable flag dispatchers fire once per copy. `flagCopies` is the same
   // channel the rune Avenge dispatchers have consumed since 2026-08-06; `?? 1` keeps every single-copy run
   // (and every pre-counter snapshot) byte-identical.
+  /** SEASON 1 (set 6): does this side hold `flag` under its Season 1 rule (`season1Runes.ts`) instead of the shipped one? */
+  const s1Rune = (side: Side, flag: string): boolean => !!modsFor(side).season1Runes?.[flag];
   const flagCopiesOf = (side: Side, flag: string): number => Math.max(1, modsFor(side).flagCopies?.[flag] ?? 1);
   // ── SET 2 RUNE BATCH, EPIC TRIBAL (owner 2026-11-12, reworked 2026-11-13): Wildfire's bookkeeping ──
   /** Wildfire: hits left this fight per side (3 per copy held, the Deathtouched Apple budget shape). */
@@ -293,7 +301,9 @@ export function simulate(
     }
     // ANCIENT OF WAR × Tradesman (owner 2026-10-02): "Your minions gain Rally: Gain 1g next turn" — a body summoned in
     // the fight carries the graft too (the board's own bodies brought it from the Shop). Never on a spell / Ruby body.
-    const rg = m.ancientRallyGold;
+    // Season 1 Warm-Up: "Your minions gain Rally: gain 1 Gold next turn." The same graft, one Gold per copy held.
+    const warmUp = m.runeWarmUp && s1Rune(side, 'runeWarmUp') ? SEASON1_RUNES.warmUpGold * flagCopiesOf(side, 'runeWarmUp') : 0;
+    const rg = m.ancientRallyGold || warmUp ? { gold: (m.ancientRallyGold?.gold ?? 0) + warmUp } : undefined;
     if (rg && !card.spell && !card.ruby && !minion.effects.some((e) => e.do === 'rallyGoldNextTurn')) {
       minion.effects = [...minion.effects, { on: 'onAttack', do: 'rallyGoldNextTurn', params: { gold: rg.gold, fixed: true } }];
       if (!minion.keywords.includes('RL')) minion.keywords.push('RL');
@@ -410,6 +420,10 @@ export function simulate(
   // Has any body in this fight ever carried Flashover's marker? `ctx.buff` is the hottest path in a fight, so its
   // Flashover read is skipped outright until one has (set at effect registration, which an evolve goes through).
   let healthToAttackSeen = false;
+  // SUBJECT 1 (Season 1): has any body in this fight carried its `adjacentGainsOnly` marker? Same hot-path skip as above.
+  let subjectSeen = false;
+  // WASTER (Season 1 Undead): has any body in this fight carried its `tribeAttackGainAlsoHealth` marker? Same hot-path skip.
+  let attackToHealthSeen = false;
   let pendingCountsLiving = false;
   // ── EXECUTE ALWAYS KILLS (R-EXECUTE-04, owner 2026-10-15) ─────────────────────────────────────────────────────
   // *"can you make sure execute full kills any minion it hits as long as it deals dmg to it"*. An Execute hit that
@@ -477,7 +491,17 @@ export function simulate(
   const engraveKwLost: Record<Side, Map<string, Set<Keyword>>> = sideReset(() => ({ player: new Map(), enemy: new Map() }));
   const engraveKwGained: Record<Side, Map<string, Keyword[]>> = sideReset(() => ({ player: new Map(), enemy: new Map() }));
   let engraveKwScan: (() => void) | undefined;
-  const emit = (e: CombatEvent): void => { events.push({ ...e, step: stepN, ...(inAvenge ? { avenge: true as const } : {}), ...(effectCtx ? { key: effectCtx.key, srcCard: effectCtx.srcCard } : {}), ...(waveN !== undefined ? { wave: waveN } : {}) }); if (engraveKwScan) engraveKwScan(); };
+  // BLACK ICE (Season 1 Undead): "this minion has Taunt while Warded". Every Ward change in the sim is logged (`shield` =
+  // a break, `shieldUp` = a gain, a granted `DS` keyword), so the sync rides the one place they all pass: `emit`. Unset
+  // until a body with the `tauntWhileWarded` marker registers, so other fights pay nothing. `wardTauntOwned` = the bodies
+  // whose Taunt came from this rule (a Taunt from anywhere else is never taken away, and never Engraved home).
+  let wardTauntScan: ((uid: string) => void) | undefined;
+  const wardTauntOwned = new Set<string>();
+  const emit = (e: CombatEvent): void => {
+    events.push({ ...e, step: stepN, ...(inAvenge ? { avenge: true as const } : {}), ...(effectCtx ? { key: effectCtx.key, srcCard: effectCtx.srcCard } : {}), ...(waveN !== undefined ? { wave: waveN } : {}) });
+    if (engraveKwScan) engraveKwScan();
+    if (wardTauntScan && (e.type === 'shield' || e.type === 'shieldUp' || (e.type === 'keyword' && e.keyword === 'DS'))) wardTauntScan(e.target);
+  };
   // A completed quest / owned rune's COMBAT effect just fired — emit a marker the UI folds into a badge pulse
   // (the `flag` maps to the quest/rune id via content). Purely cosmetic; zero effect on resolution.
   const fireTrigger = (flag: string, side: Side, from?: string): void => emit({ type: 'questTrigger', flag, side, ...(from !== undefined ? { from } : {}) });
@@ -507,6 +531,17 @@ export function simulate(
       const e = events[i]!;
       if ((e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && e.target === target.uid) {
         events[i] = { ...e, key: RICOCHET_HIT_KEY, srcCard: attacker.cardId };
+        return;
+      }
+    }
+  };
+  /** CHARGE: stamp the halved hit back on `attacker` (its `dmg`, or the Ward pop / downgrade that absorbed it) so the
+   *  presentation can meet it with the Charge flare. PRESENTATION ONLY: resolution never reads it. */
+  const tagChargeHit = (attacker: Minion, from: number): void => {
+    for (let i = from; i < events.length; i++) {
+      const e = events[i]!;
+      if ((e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && e.target === attacker.uid) {
+        events[i] = { ...e, key: CHARGE_HALVED_KEY, srcCard: attacker.cardId };
         return;
       }
     }
@@ -623,8 +658,7 @@ export function simulate(
     for (const m of boards[side]) {
       if (m.dead || m.health <= 0 || m.cardId !== sb.cardId) continue;
       buffFromNext = grantFrom(sb.origin, (payload as { minion?: Minion }).minion, m);
-      const keptBy = ctx.buff(m, cur.a, cur.h, sb.label).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-      if (!keptBy) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + cur.a, health: (m.permaGain?.health ?? 0) + cur.h };
+      ctx.buffForGood(m, cur.a, cur.h, sb.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
     if (sb.improveEvery && sb.improveEvery > 0) {
       cur.n += 1;
@@ -885,7 +919,7 @@ export function simulate(
     permaGain?: { attack: number; health: number };
     permaRuby?: { attack: number; health: number };
     permaRows?: { label: string; attack: number; health: number }[];
-    permaLabel?: string;
+    permaGifts?: { label: string; attack: number; health: number }[];
     engraved: boolean;
   }>();
   /** R-ENGRAVE-05 (owner ruling 2026-11-03): the ledger label an Engraved body's kept combat gain carries home, the
@@ -944,6 +978,7 @@ export function simulate(
         let engraved: boolean | undefined;
         for (const k of m.keywords) {
           if (!ENGRAVE_KEEPS_KEYWORDS.has(k) || perm?.has(k)) continue;
+          if (k === 'T' && wardTauntOwned.has(m.uid)) continue; // Black Ice's Ward-Taunt is a state, not a gained keyword
           if (base.has(k) && !lost?.has(k)) continue;
           const got = gained.get(su);
           if (got && got.includes(k)) continue;
@@ -994,6 +1029,8 @@ export function simulate(
   const ancientPummelChargePaid: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
   /** WARM-UP (Set 2 batch): the side-wide Pummel (180) tally (seeded LIFETIME from the run) and its payouts this fight (max 2). */
   const warmUpDealt: Record<Side, number> = sideReset(() => ({ player: modsFor('player').runeWarmUpDealt ?? 0, enemy: modsFor('enemy').runeWarmUpDealt ?? 0 }));
+  /** Season 1 Golden Handshake: improves so far this game, per side. */
+  const handshakeImproves: Record<Side, number> = sideReset(() => ({ player: modsFor('player').season1HandshakeImproves ?? 0, enemy: modsFor('enemy').season1HandshakeImproves ?? 0 }));
   const warmUpPaid: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
 
   /** ANCIENT OF DEATH × Hunch: the spell improvement this fight's Avenges granted, per side (carried back). */
@@ -1359,8 +1396,7 @@ export function simulate(
         if (band.length > 0) {
           const heir = band[grantRngFor(side).int(band.length)]!;
           nextStep();
-          const keptBy = ctx.buff(heir, def.attack, def.health, fl.label).kept; // true = an Engrave already kept it (R-ENGRAVE-05)
-          if (!keptBy) heir.permaGain = { attack: (heir.permaGain?.attack ?? 0) + def.attack, health: (heir.permaGain?.health ?? 0) + def.health };
+          ctx.buffForGood(heir, def.attack, def.health, fl.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
         }
       }
     }
@@ -1685,6 +1721,11 @@ export function simulate(
   let sharpening = false; // Sharpened (Cascades): its own Health grant never Sharpens again (see ctx.buff)
   let xeroxBondMirroring = false; // Xerox × Ancient of Bonds: the one-hop guard (see ctx.buff)
   let duosLinkMirroring = false; // Cindy × Ancient of Bonds: the one-hop guard (see ctx.buff)
+  /** SUBJECT 1 (Season 1): `subjectGrantTarget` is the body the mirror is paying RIGHT NOW (claimed by that one `ctx.buff`
+   *  call, so nothing nested inside it counts as the mirror); `subjectMirroring` is the one-hop guard. */
+  let subjectGrantTarget: Minion | undefined;
+  let subjectMirroring = false;
+  const isSubjectMinion = (m: Minion): boolean => m.effects.some((e) => e.do === 'adjacentGainsOnly');
   /** ANCIENT OF BONDS: set while its own +Attack lands, so that grant can never trigger Bonds again. */
   let ancientBondsFiring = false;
   let ancientGildedBondsFiring = false; // Midas × Ancient of Bonds: its own grant never re-triggers it
@@ -1838,7 +1879,27 @@ export function simulate(
       const allow = new Set(ids);
       return Object.values(cards).filter((c) => allow.has(c.id));
     },
+    // R-PERMA-LABEL-01: a gain that stays after the fight, booked under the name of what gave it. An Engraved body has
+    // already kept it inside `ctx.buff` (`permaRows`), so it is never booked twice.
+    buffForGood: (target, attack, health, source) => {
+      const label = engravedLabelOf(source, undefined); // read first: a reaction inside the buff may cast a spell of its own
+      if (ctx.buff(target, attack, health, source).kept) return;
+      target.permaGain = { attack: (target.permaGain?.attack ?? 0) + attack, health: (target.permaGain?.health ?? 0) + health };
+      const rows = (target.permaGifts ??= []);
+      const row = rows.find((r) => r.label === label);
+      if (row) { row.attack += attack; row.health += health; } else rows.push({ label, attack, health });
+    },
     buff: (target, attack, health, source, ruby, bounce, rider) => {
+      // SUBJECT 1 (Season 1, owner planner 2026-12-21): "This minion only gains stats when adjacent minions do." A gain
+      // aimed at a Subject 1 loses its positive part unless it IS the mirror's grant (claimed here, so a reaction nested
+      // inside the grant is gated like any other). A loss still lands. Its own carry-back is gated at settle (`addBuff`).
+      const subjectGrant = subjectGrantTarget === target;
+      if (subjectGrant) subjectGrantTarget = undefined;
+      if (subjectSeen && !subjectGrant && (attack > 0 || health > 0) && isSubjectMinion(target)) {
+        attack = Math.min(0, attack);
+        health = Math.min(0, health);
+        if (attack === 0 && health === 0) return { attack: 0, health: 0, kept: false };
+      }
       // TRANSCENDANT: Engraved as a LIVE ADJACENCY AURA rather than a one-shot grant (owner respec
       // 2026-08-17). Resolved HERE, at the moment stats are gained, which is what makes "while alive and
       // adjacent" literally true: gains made beside a living Transcendant carry back, and gains made after it
@@ -1951,6 +2012,17 @@ export function simulate(
           withHealthToAttack(() => { ctx.buff(target, health * rate, 0, giver?.uid ?? 'Flashover'); });
         }
       }
+      // WASTER (Season 1 Undead, owner planner 2026-12-21): "Your Undead gain Health when they gain Attack." Flashover's
+      // mirror, read here off the LIVING bodies' live effect lists: one per copy, two for a Gilded one. One hop each way:
+      // it never answers its own grant or a Flashover grant, and its grant lands under Flashover's guard too, so the two
+      // can never feed each other. A plain combat buff: combat-only unless Engraved.
+      if (attack > 0 && attackToHealthSeen && !target.dead && !attackToHealthLanding() && !healthToAttackLanding()) {
+        const rate = attackToHealthRate(living(target.side), (m) => m.effects, (tribe) => isTribeOf(target, tribe, cards));
+        if (rate > 0) {
+          const giver = living(target.side).find((m) => m.effects.some((e) => e.do === ATTACK_TO_HEALTH_EFFECT));
+          withAttackToHealth(() => withHealthToAttack(() => { ctx.buff(target, 0, attack * rate, giver?.uid ?? 'Waster'); }));
+        }
+      }
       // Sable's Soulbind: a stat gain on one bound body is gained by the other, in full and ONCE. The mirrored
       // grant re-enters this very function, so `soulbindMirroring` is the load-bearing guard — without it the
       // pair buff each other forever. Player-side only: the bond is forged in the player's shop.
@@ -2040,6 +2112,28 @@ export function simulate(
           try { ctx.buff(partner, attack, health, source ?? 'Soulbind', ruby); } finally { soulbindMirroring = false; }
         }
       }
+      // SUBJECT 1: the positive part of this gain is gained by each living Subject 1 beside the target (x2 if that one is
+      // Gilded), a plain combat buff sourced from the Subject itself, kept only by an Engraved one. ONCE PER INSTANCE (owner
+      // ruling 2026-12-21): it passes on down a chain of adjacent Subject 1s, each taking the original gain at most once
+      // (`fed`), so it never bounces back. Nothing a copied gain sets off starts a new instance (`subjectMirroring`).
+      if (subjectSeen && !subjectMirroring && (attack > 0 || health > 0)) {
+        const fed = new Set<Minion>([target]);
+        const queue: Minion[] = [target];
+        subjectMirroring = true;
+        try {
+          while (queue.length > 0) {
+            const cur = queue.shift()!;
+            for (const nb of livingNeighbours(ctx, cur)) {
+              if (fed.has(nb) || !isSubjectMinion(nb)) continue;
+              fed.add(nb);
+              queue.push(nb);
+              const g = nb.golden ? 2 : 1;
+              subjectGrantTarget = nb;
+              try { ctx.buff(nb, Math.max(0, attack) * g, Math.max(0, health) * g, nb.uid); } finally { subjectGrantTarget = undefined; }
+            }
+          }
+        } finally { subjectMirroring = false; }
+      }
       return { attack, health, kept };
     },
     addTribeAura: (side, tribe, attack, health, source) => {
@@ -2115,6 +2209,7 @@ export function simulate(
     },
     // The one Echo-multiplier read, shared with the Rally-proc factories (see the CombatContext doc).
     echoExtras: (minion) => playerEchoExtras(minion),
+    echoRepeatSources: (minion) => sylusRepeats(minion),
     grantToHand: (cardId, side, sourceUid) => {
       // Combat can't touch the recruit hand directly; record player-side grants so the
       // run loop can add them after the replay (Arcane Weaver → a Spirit Fire copy), and log a
@@ -2279,6 +2374,11 @@ export function simulate(
       const e = cardBuffGains[side].find((g) => g.cardId === cardId);
       if (e) { e.attack += attack; e.health += health; }
       else cardBuffGains[side].push({ cardId, attack, health });
+    },
+    cardBuffOf: (cardId, side) => {
+      const run = stateOf(side).cardBuffs?.[cardId];
+      const gain = cardBuffGains[side].find((g) => g.cardId === cardId);
+      return { attack: (run?.attack ?? 0) + (gain?.attack ?? 0), health: (run?.health ?? 0) + (gain?.health ?? 0) };
     },
     grantTavernFodder: (count, side) => {
       fodderGrants[side] += count;
@@ -2470,9 +2570,11 @@ export function simulate(
       // NO `sc` telegraph here on purpose: the `tribeAura` emit above ALREADY drives the board aura-wash in the
       // replay, so adding one would double-cue the same gain. The Imp path was never silent — only the Shop one.
     },
-    grantRightmostSlotBuff: (attack, health, side) => {
+    grantRightmostSlotBuff: (attack, health, side, sourceUid) => {
       // Player-side only — the enemy shop is regenerated each wave, so its slot buff would never be read.
       rightmostSlotGain[side].attack += attack; rightmostSlotGain[side].health += health;
+      // Told like the whole-Shop buff (`gainTavernBuy`), so the replay can show who gave it and how much (R-SHOP-STIR-02).
+      if (sourceUid && (attack > 0 || health > 0)) emit({ type: 'sc', source: sourceUid, side, text: `+${attack}/+${health} right-most Shop minion` });
     },
     queueNextSummonBuff: (side, tribe, attack, health, sourceUid) => {
       if (attack > 0 || health > 0) nextSummonBuffs[side].push({ tribe, attack, health, sourceUid });
@@ -2654,6 +2756,15 @@ export function simulate(
       if (modsFor(side).runeRubywire) {
         fireTrigger('runeRubywire', side);
         for (let k = 0; k < flagCopiesOf(side, 'runeRubywire'); k++) rubyOnRandomKobolds(side, 2, false);
+      }
+      // FATED (Season 1): the same Shop-spell test; one random living friend of each type +2/+3, this fight, per copy.
+      if (modsFor(side).runeFated) {
+        for (let k = 0; k < flagCopiesOf(side, 'runeFated'); k++) {
+          const each = unitedFrontRecipients(side);
+          if (each.length === 0) break;
+          fireTrigger('runeFated', side);
+          for (const m of each) ctx.buff(m, SEASON1_RUNES.fated.attack, SEASON1_RUNES.fated.health, 'Fated');
+        }
       }
       // SPELL-FED SCALES (Set 3 Dragon runes, owner 2026-10-21): the same Shop-spell test; a random living friendly Dragon
       // +6/+7 per copy, a combat buff (R-BUFF-PERM). No Dragon: nothing.
@@ -3094,6 +3205,13 @@ export function simulate(
     }
   }
 
+  /** A BODY WITH NO ROOM: log which one it was (display only, R-SQUATIMUS-WRAITHS-01), then tell the Overflow watchers. The one
+   *  way an Overflow is announced, so the replay always knows whose picture to show. */
+  function overflowed(side: Side, body: { cardId: string; golden?: boolean }, source: string | undefined): void {
+    emit({ type: 'overflow', side, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), ...(source ? { source } : {}) });
+    bus.emit('summonOverflow', { side });
+  }
+
   /**
    * Land an already-instantiated summon on the board: board-cap check, splice, auras, granted keywords,
    * effect registration, the `summon` event, quest tallies, onSummon + tribe auras, the attack-on-summon
@@ -3114,7 +3232,7 @@ export function simulate(
       // Rune of the Food Chain: likewise, a deferred body that never landed was not the first summon
       // (R-FOODCHAIN-LANDED-01) — the chance re-opens for the next body that does land.
       if (foodChainTaken.delete(minion)) foodChainUsed[side] = false;
-      bus.emit('summonOverflow', { side });
+      overflowed(side, minion, nearUid);
       // Rune of Overflow: a summon that does not fit buffs your whole board PERMANENTLY. Buffed live here so it
       // matters this fight, and banked for the carry-back so it survives the settle — the word "permanently" is
       // the whole card, and a combat-only buff would silently drop it.
@@ -3303,8 +3421,30 @@ export function simulate(
   }));
   /** ANCIENT OF WAR × Rayse: friendly summons that have already used the "attacks immediately" grant this fight. */
   const summonsAttackUsed: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
+  /**
+   * DECOY (keyword `DY`, owner 2026-12-19, R-DECOY-01): *"When this minion is summoned, the attacker hits this first. if
+   * it kills it, it then attacks its first target, too."* Each side's Decoys SUMMONED this fight, in arrival order (first
+   * summoned, first to step in). A Decoy enters the queue at the one summon-entry chokepoint below, so a token, a hand
+   * summon, a Reclaim and a Rise (a Rise IS a summon, owner 2026-08-12) all count; the opening board never does ("when
+   * summoned"). The next enemy attack at that side takes the first live, attackable one off the queue (`takeDecoy`).
+   */
+  const pendingDecoys: Record<Side, Minion[]> = sideReset(() => ({ player: [] as Minion[], enemy: [] as Minion[] }));
+  /** DECOY: the first live Decoy waiting on `side`, taken off the queue (spent). A dead or removed one is dropped; a
+   *  Stealthed one cannot be attacked, so it keeps its place and the next one steps in. */
+  function takeDecoy(side: Side): Minion | undefined {
+    const q = pendingDecoys[side];
+    for (let i = 0; i < q.length; ) {
+      const m = q[i]!;
+      if (m.dead || m.health <= 0 || !boards[side].includes(m) || !m.keywords.includes('DY')) { q.splice(i, 1); continue; }
+      if (m.keywords.includes('ST')) { i += 1; continue; }
+      q.splice(i, 1);
+      return m;
+    }
+    return undefined;
+  }
   function summonEntryEffects(minion: Minion, side: Side): void {
     syncUnityCombat(side); // Rune of Unity: a summon can complete the full house, and a new body joins it
+    if (minion.keywords.includes('DY') && !minion.dead && !pendingDecoys[minion.side].includes(minion)) pendingDecoys[minion.side].push(minion);
     if (summonTauntsLeft[side] > 0 && !minion.dead && !minion.keywords.includes('T')) {
       summonTauntsLeft[side] -= 1;
       minion.keywords.push('T');
@@ -3314,6 +3454,7 @@ export function simulate(
     {
       bumpQuestTally('summonCombat', minion, side); // "Summon N minions in combat" quests
       tickMinionQuests(side, 'summonCombat', 1, minion); // QUEST (minion keyword): the same summons, per Quest minion
+      tickMinionQuests(side, 'summon', 1, minion); // QUEST (minion keyword): "summon N" counts in every phase (Season 1 Moshmellows)
       // Rune of the Remains / Rune of Reinvestment both key off friendly summons. Counted here, at the single
       // entry chokepoint, so a token, a Rise and a resummon all count exactly once each.
       if (minion.side === side) {
@@ -3657,6 +3798,12 @@ export function simulate(
   const avengeDoubleSpent: Record<string, boolean> = {};
   function registerEffect(minion: Minion, effect: EffectDef): void {
     if (effect.do === HEALTH_TO_ATTACK_EFFECT) healthToAttackSeen = true; // Flashover's marker is in this fight (see `ctx.buff`)
+    if (effect.do === 'adjacentGainsOnly') subjectSeen = true; // Subject 1 is in this fight (see `ctx.buff`)
+    if (effect.do === ATTACK_TO_HEALTH_EFFECT) attackToHealthSeen = true; // Waster is in this fight (see `ctx.buff`)
+    if (effect.do === WARD_TAUNT_EFFECT) { // Black Ice: arm the Ward-Taunt sync (see `emit`); a body that arrives Warded has Taunt from its first frame
+      wardTauntScan ??= (uid) => { for (const s of SIDES) { const m = boards[s].find((b) => b.uid === uid); if (m) { syncWardTaunt(m, false); return; } } };
+      syncWardTaunt(minion, true);
+    }
     const fn = FACTORIES[effect.do];
     if (!fn) return; // recruit-phase effects without a combat factory are inert here
     // CELESTIAL: an alignment-gated half is inert for a body on the wrong side of the sky. Checked ONCE at
@@ -3728,6 +3875,20 @@ export function simulate(
         }
       }
     });
+  }
+  /** Black Ice: Warded → it has Taunt (marked as this rule's); not Warded → the Taunt this rule gave goes. `quiet` at
+   *  registration, where the body's snapshot (the `initial` board, its `summon` event) already carries the keyword. */
+  function syncWardTaunt(m: Minion, quiet: boolean): void {
+    if (!m.effects.some((e) => e.do === WARD_TAUNT_EFFECT)) return;
+    if (m.divineShield && !m.dead) {
+      if (m.keywords.includes('T')) return;
+      m.keywords.push('T');
+      wardTauntOwned.add(m.uid);
+      if (!quiet) emit({ type: 'keyword', target: m.uid, keyword: 'T', source: m.uid });
+    } else if (wardTauntOwned.delete(m.uid)) {
+      m.keywords = m.keywords.filter((k) => k !== 'T');
+      if (!quiet) emit({ type: 'keywordLost', target: m.uid, keyword: 'T', source: m.uid });
+    }
   }
   function registerEffects(minion: Minion): void {
     for (const effect of minion.effects) registerEffect(minion, effect);
@@ -3842,6 +4003,9 @@ export function simulate(
     return foldEchoExtraFires({ reaperExtras, beastRitualExtra, echoExtraAlways: mods.echoExtraAlways ?? 0, firstEchoBonus }) + reclaimExtra;
   }
 
+  /** The Sylus behind each extra fire `playerEchoExtras` just counted (the same bodies it reads). Presentation only. */
+  const sylusRepeats = (minion: Minion): string[] => echoRepeatSources(boards[minion.side].filter((m) => !m.dead));
+
   // How many EXTRA times a player minion's Rally (on-attack effects) fires beyond the base trigger — every
   // Rally doubler folded in ADDITIVELY: Law of Teeth (Beast RL) + Rallying Offensive (`playerRallyDouble`) +
   // Infinite Assembly (`rallyExtraAlways`) + Spark Permit / Overclocked Core (`rallyFirstEachCombat`, the FIRST
@@ -3911,7 +4075,8 @@ export function simulate(
       fireOnce();
       if (!minion.effects.some(isEchoEffect)) return; // no Echo → no extra fires / tally to spend
       const extra = playerEchoExtras(minion);
-      for (let r = 0; r < extra; r++) fireOnce();
+      const again = extra > 0 ? sylusRepeats(minion) : [];
+      for (let r = 0; r < extra; r++) { logEchoAgain({ log: emit }, again, minion.uid, r + 1); fireOnce(); }
       // Doubler re-triggers count as extra Echo triggers (Reborn / Echoing Coop / Bone Throne). The caller
       // already counted the base trigger; add the extras (player only — enemy Echoes don't feed quests).
       bumpDeathrattles(extra, minion.side);
@@ -4121,7 +4286,7 @@ export function simulate(
    */
   function noteWarmUp(dealer: Minion, amount: number): void {
     const side = dealer.side;
-    if (!modsFor(side).runeWarmUp || amount <= 0) return;
+    if (!modsFor(side).runeWarmUp || s1Rune(side, 'runeWarmUp') || amount <= 0) return;
     const heavy = modsFor(side).runeHeavyHand ? flagCopiesOf(side, 'runeHeavyHand') : 0;
     const before = warmUpDealt[side];
     const after = before + amount * (1 + heavy);
@@ -4149,7 +4314,12 @@ export function simulate(
     const k = flagCopiesOf(gside, 'runeGoldenHandshake');
     nextStep();
     fireTrigger('runeGoldenHandshake', gside);
-    for (const m of band) ctx.buff(m, SET2_BASIC_NEUTRAL.goldenHandshake.attack * k, SET2_BASIC_NEUTRAL.goldenHandshake.health * k, 'Golden Handshake');
+    // Season 1: +3/+2, and every Gild improves it by the same amount for the rest of the game (the count goes home).
+    const s1 = s1Rune(gside, 'runeGoldenHandshake');
+    const level = s1 ? handshakeImproves[gside] + 1 : 1;
+    const grant = s1 ? SEASON1_RUNES.goldenHandshake : SET2_BASIC_NEUTRAL.goldenHandshake;
+    if (s1) { handshakeImproves[gside] += 1; shoutCarry[gside].season1HandshakeImproves = handshakeImproves[gside]; }
+    for (const m of band) ctx.buff(m, grant.attack * level * k, grant.health * level * k, 'Golden Handshake');
   }
 
   /** `struck`: the body this hit landed on (it may already be at <=0, its death not yet resolved). */
@@ -4289,7 +4459,7 @@ export function simulate(
       // Echo first, THEN the return (owner 2026-09-18): the Echo's summons took the freed room; no room now = an
       // overflow and the body stays dead — the same rule as a Rise.
       if (living(minion.side).length >= 7) {
-        bus.emit('summonOverflow', { side: minion.side });
+        overflowed(minion.side, minion, minion.uid);
         if (isUndeadMinion(minion)) finalGateGraves[minion.side].push({ cardId: minion.cardId, golden: !!minion.golden }); // it stayed dead
         summonReturnExtras(minion, true); // ANCIENT OF GENESIS: the extra does not fit either (a real overflow)
         handSummonOnDeath(minion); // the return was attempted first and did not fit: the board is full, so Griff is not spent
@@ -4395,7 +4565,7 @@ export function simulate(
       // fit"): the overflow watchers fire, and the body stays dead for real. Its (rise-flagged) death was
       // already emitted and tallied above, so nothing is pushed twice.
       if (living(minion.side).length >= 7) {
-        bus.emit('summonOverflow', { side: minion.side });
+        overflowed(minion.side, minion, minion.uid);
         if (isUndeadMinion(minion)) finalGateGraves[minion.side].push({ cardId: minion.cardId, golden: !!minion.golden }); // Final Gate: it stayed dead
         summonReturnExtras(minion, true); // ANCIENT OF GENESIS: the extra does not fit either (a real overflow)
         handSummonOnDeath(minion); // the return was attempted first and did not fit: the board is full, so Griff is not spent
@@ -4415,7 +4585,7 @@ export function simulate(
           permaGain: minion.permaGain ? { ...minion.permaGain } : undefined,
           permaRuby: minion.permaRuby ? { ...minion.permaRuby } : undefined,
           permaRows: minion.permaRows ? minion.permaRows.map((r) => ({ ...r })) : undefined,
-          permaLabel: minion.permaLabel,
+          permaGifts: minion.permaGifts ? minion.permaGifts.map((r) => ({ ...r })) : undefined,
           engraved: minion.keywords.includes('EG') || !!minion.auraEngraved,
         });
       }
@@ -4602,7 +4772,7 @@ export function simulate(
         let anchor: Minion = minion;
         for (const b of bank) {
           if (!cards[b.board.cardId]) continue;
-          if (occupied(minion.side) >= 7) { bus.emit('summonOverflow', { side: minion.side }); continue; }
+          if (occupied(minion.side) >= 7) { overflowed(minion.side, b.board, minion.uid); continue; }
           anchor = landResummon(anchor, { ...b.board, keywords: [...(b.board.keywords ?? [])] }, minion.side, undefined, b.live);
         }
       }
@@ -4629,7 +4799,9 @@ export function simulate(
       // first-echo-each-combat bonus, all folded additively in `playerEchoExtras` (see its note). Only for a
       // minion that actually has a Deathrattle (so the first-echo bonus isn't spent on a rattle-less body).
       const extra = hasDeathrattle ? playerEchoExtras(minion) : 0;
+      const again = extra > 0 ? sylusRepeats(minion) : [];
       for (let r = 0; r < extra; r++) {
+        logEchoAgain({ log: emit }, again, minion.uid, r + 1);
         // One wrap around the whole re-trigger: a body with two Echo effects is still ONE Echo triggering.
         asEcho(minion.side, () => {
           for (const effect of minion.effects) {
@@ -4743,7 +4915,7 @@ export function simulate(
       // q-interact-combat-shout-multipliers (owner APPROVE 2026-08-27): the granted Echo's Shout folds the
       // Battlecry multipliers (Drakko) like every other combat Shout re-fire (Ryme / Sovereign / Dawnclaw).
       const roarReps = drakkoRepeats(ctx, minion.side);
-      for (let r = 0; r < roarReps; r++) fireShout(ctx, minion, minion); // R-SHOUT-TRIGGER-01: the shared Shout path
+      for (let r = 0; r < roarReps; r++) fireShout(ctx, minion, minion, r); // R-SHOUT-TRIGGER-01: the shared Shout path
     }
     // RUNE OF RUBY SHRAPNEL: a dying Ruby-buffed body scatters its Ruby stats across the survivors. The tally
     // is the same read the Gemheart line and Rune of the Gem Golem use — the carried shop 'Ruby' buff plus
@@ -4932,7 +5104,7 @@ export function simulate(
         // multipliers (Drakko) like every other combat Shout re-fire — one sc + emit per fire, Ryme-style.
         const reps = drakkoRepeats(ctx, minion.side);
         for (let r = 0; r < reps; r++) {
-          emit({ type: 'sc', source: minion.uid, text: `${minion.name}'s parting cry`, cast: true });
+          emit({ type: 'sc', source: minion.uid, text: `${minion.name}'s parting cry`, cast: true, ...drakkoMark(ctx, minion.side, r) });
           replayCombatBattlecry(ctx, minion); // emits `battlecryTriggered` per fire (R-SHOUT-TRIGGER-01)
         }
       }
@@ -5087,7 +5259,7 @@ export function simulate(
         // multipliers (Drakko). R-SHOUT-TRIGGER-01: a forced Shout is a Shout, fired through the shared `fireShout`
         // (a counted `shout` beat, the side's Shout extras, `battlecryTriggered` per fire), never a hand-rolled loop.
         const reps = drakkoRepeats(ctx, side);
-        for (let r = 0; r < reps; r++) fireShout(ctx, shout, shout);
+        for (let r = 0; r < reps; r++) fireShout(ctx, shout, shout, r);
       }
       // R-RALLY-FORCED-01: `fireFreeRally` folds Uron / Elderhorn and the additive Rally doublers itself.
       if (rally && !rally.dead && rally.health > 0) fireFreeRally(rally, side);
@@ -5453,14 +5625,15 @@ export function simulate(
     for (const fn of run) fn();
   }
   /** Every attack enters here: it opens the attack's after-the-swing frame around `performAttack` (the swings). */
-  function resolveAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
+  function resolveAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion, followUp = false): void {
     afterSwingFrames.push([]);
     try {
-      performAttack(attacker, defenderSide, depth, forcedTarget);
+      performAttack(attacker, defenderSide, depth, forcedTarget, followUp);
       flushAfterSwing();
     } finally { afterSwingFrames.pop(); }
   }
-  function performAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
+  /** `followUp`: DECOY's follow-up attack at the attacker's first target (R-DECOY-01): one swing, never redirected. */
+  function performAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion, followUp = false): void {
     if (attacker.dead || attacker.health <= 0) return;
     // STOLEN INITIATIVE (spell): after the OPPONENT'S FIRST attack, the caster's right-most body strikes out of
     // turn order. Queued through the existing `attackNow` lane (the same one Solaris Fang / attack-on-summon
@@ -5482,7 +5655,7 @@ export function simulate(
       attacker.keywords = attacker.keywords.filter((k) => k !== 'ST');
       emit({ type: 'reveal', target: attacker.uid });
     }
-    const swings = attacker.keywords.includes('W') ? 2 : 1; // Windfury (A.3 step 5)
+    const swings = !followUp && attacker.keywords.includes('W') ? 2 : 1; // Windfury (A.3 step 5); a Decoy follow-up is one attack
     // A Flurry minion that DIES on its first swing and RISES does not get the second swing (owner ruling
     // 2026-07-21). Rise sets `dead = false` and restores Health mid-exchange, so the plain liveness guard
     // below saw a healthy attacker and let swing 2 through — the minion appeared to attack twice after dying.
@@ -5511,6 +5684,30 @@ export function simulate(
         if (forced) target = forced;
       }
       if (!target) break;
+      // DECOY (R-DECOY-01): the first Decoy summoned on the defending side steps in front of THIS swing, whatever it
+      // was aimed at (a Taunt included: the Decoy's own rule is the explicit one). One swing per Decoy, then it is spent.
+      // An aimed swing (a vanguard golem, a forced strike) and a Decoy's own follow-up are never redirected. A swing that
+      // was already aimed at the Decoy simply spends it. `decoyFrom` remembers the first target for the follow-up.
+      let decoyFrom: Minion | undefined;
+      if (!forcedTarget && !followUp) {
+        const decoy = takeDecoy(defenderSide);
+        if (decoy && decoy !== target) { decoyFrom = target; target = decoy; }
+      }
+      // WHEN THIS IS ATTACKED (Isaac, Season 1, 2026-12-21: "When this is attacked, summon an Imp with Decoy"): a swing
+      // aimed at a body carrying the marker runs it now, before the swing lands, and then looks for a Decoy again, so the
+      // Imp it summoned takes THIS swing (and, if it dies, the attacker follows up onto the body it was aimed at). A
+      // swing an older Decoy already took never reached the body; a follow-up is the same attack, so neither fires it.
+      if (!followUp && !decoyFrom && !target.dead && target.health > 0 && target.effects.some((e) => e.do === 'whenAttackedSummonDecoy')) {
+        nextStep();
+        const victim = target;
+        for (const e of victim.effects.filter((x) => x.do === 'whenAttackedSummonDecoy')) {
+          withEffect(victim, e, () => FACTORIES.whenAttackedSummonDecoy?.(ctx, victim, e.params ?? {}, { minion: victim, side: victim.side, attacker }));
+        }
+        if (!forcedTarget) {
+          const decoy = takeDecoy(defenderSide);
+          if (decoy && decoy !== target) { decoyFrom = target; target = decoy; }
+        }
+      }
       /** Set by the vanguard block below when its swing killed the target — including a death a Rise undid. */
       let vanguardKilled = false;
       // ── PORKBELLY: the vanguard swing (owner spec 2026-08-31) ────────────────────────────────────────────
@@ -5566,7 +5763,10 @@ export function simulate(
       // flag the swing the clash below will exempt from retaliation, read off the SAME charge count, so the shield
       // forms only on a swing the immunity actually covers (a spent "Twice per combat" swing carries no flag).
       const immuneSwing = (attacker.attackImmuneLeft ?? 0) > 0;
-      emit({ type: 'attack', attacker: attacker.uid, defender: target.uid, swing: s, ...(crit ? { crit: true } : {}), ...(immuneSwing ? { immune: true as const } : {}) });
+      // CHARGE (R-CHARGE-01): marked for the presentation (the flare); the halving itself is read at the clash below.
+      const chargeSwing = !immuneSwing && attacker.keywords.includes('CH');
+      emit({ type: 'attack', attacker: attacker.uid, defender: target.uid, swing: s, ...(crit ? { crit: true } : {}), ...(immuneSwing ? { immune: true as const } : {}),
+        ...(chargeSwing ? { charge: true as const } : {}), ...(decoyFrom ? { decoyFrom: decoyFrom.uid } : {}), ...(followUp ? { followUp: true as const } : {}) });
       bus.emit('onAttack', { minion: attacker, side: attacker.side, target }); // Rally + on-attack effects (target = the enemy being hit this swing)
       // RUNE OF THE SUNPONY (owner 2026-10-07): "When a Beast attacks, give all of your Beasts +1 Attack and this
       // Rune's effect." Sunmane Herald's spreading Rally with the RUNE as the source: the SAME arena body
@@ -5576,6 +5776,27 @@ export function simulate(
       if (modsFor(attacker.side).runeSunpony && !attacker.dead && isTribeOf(attacker, 'beast', cards)) {
         fireTrigger('runeSunpony', attacker.side);
         FACTORIES.rallySpreadTribeBuff?.(ctx, attacker, { tribe: 'beast', attack: flagCopiesOf(attacker.side, 'runeSunpony'), fixed: true, includeSelf: true }, { minion: attacker, side: attacker.side });
+      }
+      // SEASON 1 BEAST RUNES, per friendly Beast swing. HORNED UP: "When a friendly Beast attacks, give all friendly and
+      // summoned Beasts +3 Attack" (the living Beasts now, later arrivals through the side's Beast aura, this fight only).
+      // AGGRESSIVE: "When a friendly Beast attacks, deal 1 damage to it and give it +3/+3, twice" (each hit wakes every
+      // damage-taken effect; the +3 Health heals it inside the same step, so it never kills).
+      if ((modsFor(attacker.side).runeHornedUp || modsFor(attacker.side).runeAggressive) && !attacker.dead && attacker.health > 0 && isTribeOf(attacker, 'beast', cards)) {
+        const aside = attacker.side;
+        if (modsFor(aside).runeHornedUp) {
+          const n = SEASON1_RUNES.hornedUpAttack * flagCopiesOf(aside, 'runeHornedUp');
+          fireTrigger('runeHornedUp', aside, attacker.uid);
+          const pack = living(aside).filter((m) => isTribeOf(m, 'beast', cards));
+          ctx.addTribeAura(aside, 'beast', n, 0, attacker.uid);
+          for (const m of pack) ctx.buff(m, n, 0, 'Horned Up');
+        }
+        if (modsFor(aside).runeAggressive) {
+          const ag = SEASON1_RUNES.aggressive;
+          for (let k = 0; k < ag.times * flagCopiesOf(aside, 'runeAggressive') && !attacker.dead && attacker.health > 0; k++) {
+            fireTrigger('runeAggressive', aside, attacker.uid);
+            woundThenBuffCombat(ctx, attacker, ag.damage, ag.attack, ag.health, 'Aggressive');
+          }
+        }
       }
       // PACK TACTICS (Set 2 Epic Beast rune, owner 2026-11-12): "Your Beasts' Rallies also trigger when that Beast is
       // attacked." The swing's TARGET, if it is a living friendly-to-the-rune Beast that can Rally, fires its Rally as a
@@ -5626,7 +5847,7 @@ export function simulate(
       // over. Two Chefs CAN feed each other, since each is "another" from the other's view.
       {
         const banked = attacker.chefGrantedLast ?? 0;
-        if (banked > 0 && modsFor(attacker.side).runeChef && !attacker.dead && attacker.cardId === 'dw_chef') {
+        if (banked > 0 && modsFor(attacker.side).runeChef && !attacker.dead && isCardOrFork(attacker.cardId, 'dw_chef')) { // the Season 1 fork too
           const dwarves = boards[attacker.side].filter((m) => m !== attacker && !m.dead && m.health > 0
             && (m.tribe === 'dwarf' || m.tribe2 === 'dwarf' || (!!m.universalTribe || !!cards[m.cardId]?.universalTribe)));
           if (dwarves.length > 0) {
@@ -5694,7 +5915,7 @@ export function simulate(
           // the Battlecry multipliers (Drakko) like every other combat Shout re-fire — AND fires once per
           // rune copy held (boolean-flag duplicate family, owner 2026-08-27). The two multiply.
           const chorusReps = drakkoRepeats(ctx, attacker.side) * flagCopiesOf(attacker.side, 'runeWarChorus');
-          for (let r = 0; r < chorusReps; r++) fireShout(ctx, lead, lead); // R-SHOUT-TRIGGER-01: the shared Shout path
+          for (let r = 0; r < chorusReps; r++) fireShout(ctx, lead, lead, r); // R-SHOUT-TRIGGER-01: the shared Shout path
         }
       }
       // The Burning Legion: an attacking Imp summons a copy of itself, while uses remain AND there is room.
@@ -5797,9 +6018,12 @@ export function simulate(
           // the marked body's gild — like every other forced-Echo path (Rune of the Herald, `triggerEcho`).
           // One `asEcho` wrap PER PROC (a two-Echo body is still one trigger; each multiplier proc is its
           // own), deaths deferred across all procs to mirror the death-fired path's scope.
-          const procs = (1 + playerEchoExtras(echo)) * (attacker.golden ? 2 : 1);
+          const fires = 1 + playerEchoExtras(echo);
+          const again = sylusRepeats(echo);
+          const procs = fires * (attacker.golden ? 2 : 1);
           withEchoDefer(() => {
             for (let r = 0; r < procs; r++) {
+              logEchoAgain({ log: emit }, again, echo.uid, r % fires);
               asEcho(attacker.side, () => {
                 for (const effect of echo.effects) {
                   if (!isEchoEffect(effect)) continue;
@@ -5970,7 +6194,14 @@ export function simulate(
         if (!cards[attacker.cardId]?.attackImmuneAlways) attacker.attackImmuneLeft = attacker.attackImmuneLeft! - 1;
       } else {
         victims.push({ m: attacker, killer: target, rises0: risesOf(attacker) });
-        applyDamage(attacker, counterAttack, counterVenom, false, target); // retaliation
+        // CHARGE (keyword `CH`, owner 2026-12-19, R-CHARGE-01: "this minion takes 50% damage while attacking"): the hit
+        // back from the defender during its OWN swing is halved, rounded down (1 deals 0). Nothing else is halved: not a
+        // hit it takes when attacked, not effect damage. A Ward still takes the (halved) hit; a halved hit of 0 is no hit
+        // at all, so it pops no Ward and carries no Execute. A Gilded Charge is the same keyword (no doubling).
+        const charged = attacker.keywords.includes('CH');
+        const at = events.length;
+        applyDamage(attacker, charged ? chargeCounterDamage(counterAttack) : counterAttack, counterVenom, false, target); // retaliation
+        if (charged) tagChargeHit(attacker, at);
       }
       // RICOCHET (keyword `RC`, owner 2026-11-30: "half of this minion's damage is also dealt to 2 random enemy minions").
       // Part of the same simultaneous clash as Cleave: its hits land in PHASE 1 and its deaths resolve in PHASE 2 with
@@ -6150,6 +6381,18 @@ export function simulate(
         }
       }
       flushAfterSwing(); // "after it attacks": this swing's deferred reactions land now, as one step
+      // DECOY (R-DECOY-01): the swing killed the Decoy that stepped in, and the attacker still stands (not risen), so it
+      // makes a separate attack at the target it first aimed at, if that one is still on the board and attackable. A
+      // Rise that undid the Decoy's death still counts as the kill (the Porkbelly rule). The follow-up is its own attack
+      // (its own wind-up, Rally and triggers), one swing, never redirected by another Decoy.
+      if (decoyFrom) {
+        const back = decoyFrom;
+        const decoyKilled = targetWasAlive && (target.dead || target.health <= 0 || risesOf(target) !== targetRises0);
+        if (decoyKilled && !attacker.dead && attacker.health > 0 && risesOf(attacker) === risesAtStart
+            && !back.dead && back.health > 0 && boards[back.side].includes(back) && !back.keywords.includes('ST') && depth < REATTACK_GUARD) {
+          resolveAttack(attacker, defenderSide, depth + 1, back, true);
+        }
+      }
       // On-kill re-attack (Gnasher) stays keyed to the MAIN target's kill only.
       const killed =
         targetWasAlive &&
@@ -6304,7 +6547,7 @@ export function simulate(
    *  at settle like Rosey's Garden). On its own beat. A plain buff, never an Aura rise, so it cannot re-trigger. */
   function requiemCombat(side: Side): void {
     const m = modsFor(side);
-    if (!m.runeRequiem || requiemPaid[side] >= (m.requiemLeft ?? SET3_UNDEAD_RUNES.requiemPerTurn)) return;
+    if (!m.runeRequiem || (!s1Rune(side, 'runeRequiem') && requiemPaid[side] >= (m.requiemLeft ?? SET3_UNDEAD_RUNES.requiemPerTurn))) return; // Season 1: no cap
     requiemPaid[side] += 1;
     const n = flagCopiesOf(side, 'runeRequiem');
     const a = SET3_UNDEAD_RUNES.requiem.attack * n;
@@ -6313,8 +6556,7 @@ export function simulate(
     fireTrigger('runeRequiem', side);
     for (const u of living(side)) {
       if (!isUndeadMinion(u)) continue;
-      const keptBy = ctx.buff(u, a, h, 'Requiem').kept; // true = an Engrave already kept it (R-ENGRAVE-05)
-      if (!keptBy) u.permaGain = { attack: (u.permaGain?.attack ?? 0) + a, health: (u.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(u, a, h, 'Requiem'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
   }
   bus.on('onRise', (payload) => {
@@ -6324,7 +6566,11 @@ export function simulate(
     // GRAVE TITHE: the side's 3rd Rise this fight banks 2 Gold next turn, per copy, once per combat (`===`). Shown on
     // the Rise that paid it (`grantBonusGold` logs the replay's Gold beat).
     graveTitheRises[side] += 1;
-    if (modsFor(side).runeGraveTithe && graveTitheRises[side] === SET3_UNDEAD_RUNES.graveTitheRises) {
+    if (modsFor(side).runeGraveTithe && s1Rune(side, 'runeGraveTithe')) { // Season 1: every Rise banks 1 Gold next turn
+      nextStep();
+      fireTrigger('runeGraveTithe', side);
+      ctx.grantBonusGold(SEASON1_RUNES.graveTitheGold * flagCopiesOf(side, 'runeGraveTithe'), side, minion.uid);
+    } else if (modsFor(side).runeGraveTithe && graveTitheRises[side] === SET3_UNDEAD_RUNES.graveTitheRises) {
       nextStep();
       fireTrigger('runeGraveTithe', side);
       ctx.grantBonusGold(SET3_UNDEAD_RUNES.graveTitheGold * flagCopiesOf(side, 'runeGraveTithe'), side, minion.uid);
@@ -6401,8 +6647,7 @@ export function simulate(
       const a = SET2_TRIBAL_RUNES.bloodscent.attack * n, h = SET2_TRIBAL_RUNES.bloodscent.health * n;
       nextStep();
       fireTrigger('runeBloodscent', side);
-      const kept = ctx.buff(killer, a, h, 'Bloodscent').kept; // an Engrave already kept it (R-ENGRAVE-05)
-      if (!kept) killer.permaGain = { attack: (killer.permaGain?.attack ?? 0) + a, health: (killer.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(killer, a, h, 'Bloodscent'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
     if (m.runeTrophyHunter && trophyHunterPaid[side] < SET2_TRIBAL_RUNES.trophyHunterPerCombat) {
       trophyHunterPaid[side] += 1;
@@ -6420,8 +6665,7 @@ export function simulate(
     const a = SET2_TRIBAL_RUNES.flamekeeper.attack * n, h = SET2_TRIBAL_RUNES.flamekeeper.health * n;
     fireTrigger('runeFlamekeeper', side);
     for (const d of dragons) {
-      const kept = ctx.buff(d, a, h, 'Flamekeeper').kept;
-      if (!kept) d.permaGain = { attack: (d.permaGain?.attack ?? 0) + a, health: (d.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(d, a, h, 'Flamekeeper'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     }
   }
   /** RUNE OF SEQUENCING: one combat cast resolved on `side` (`castInCombat`'s per-cast hook, any caster, every spell kind
@@ -6595,9 +6839,9 @@ export function simulate(
           nextStep();
           ancientProc(scSide); // Braum / Flint × War (every `ancientSocBuffAll` source) fired (R-FX-ANCIENT-PROC-01)
           for (const m of band) {
-            const kept = ctx.buff(m, socAll.attack, socAll.health, socAll.label).kept;
             // BRAUM × WAR (ancient pass 1): a permanent grant rides home (`permaGain`; an Engraved body already kept it).
-            if (socAll.permanent && !kept) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + socAll.attack, health: (m.permaGain?.health ?? 0) + socAll.health };
+            if (socAll.permanent) ctx.buffForGood(m, socAll.attack, socAll.health, socAll.label);
+            else ctx.buff(m, socAll.attack, socAll.health, socAll.label);
           }
         }
       }
@@ -6795,7 +7039,7 @@ export function simulate(
           nextStep();
           if (!edgeProc) { edgeProc = true; ancientProc(scSide); } // AUCTIONEER / DRAKKO × TIME fires
           emit({ type: 'sc', source: m.uid, text: `${smods.ancientEdgeShouts.label}: ${m.name}'s Shout` });
-          for (let r = 0; r < drakkoRepeats(ctx, scSide); r++) fireShout(ctx, m, m);
+          for (let r = 0; r < drakkoRepeats(ctx, scSide); r++) fireShout(ctx, m, m, r);
         }
       }
       // ANCIENT OF WAR × Nadja (owner 2026-10-06): "Start of Combat: Your left-most minion gains Rally: give your minions +3
@@ -7064,7 +7308,7 @@ export function simulate(
     if (weaken > 0) {
       // The Start of Combat cast beat, inline so the card shows right before the Health drops. No `nextStep()`:
       // a pure presentation marker must not re-number the steps after it.
-      emit({ type: 'bankedCast', side: rside, spellId: BANKED_SPELL_OF.weakenTargets, ...(weaken > 1 ? { count: weaken } : {}), key: BANKED_CAST_KEY });
+      emit({ type: 'bankedCast', side: rside, spellId: bankedSpellOf(rside, BANKED_SPELL_OF.weakenTargets), ...(weaken > 1 ? { count: weaken } : {}), key: BANKED_CAST_KEY });
       const other: Side = rside === 'player' ? 'enemy' : 'player';
       const pool = boards[other].filter((m) => !m.dead && m.health > 1);
       for (let w = 0; w < weaken && pool.length > 0; w++) {
@@ -7086,7 +7330,7 @@ export function simulate(
     const skeletonDef = cards['u3_skeleton'];
     if (skeletons > 0 && skeletonDef) {
       twilightPulse(rside, pass);
-      emit({ type: 'bankedCast', side: rside, spellId: BANKED_SPELL_OF.bankedSkeletons, key: BANKED_CAST_KEY });
+      emit({ type: 'bankedCast', side: rside, spellId: bankedSpellOf(rside, BANKED_SPELL_OF.bankedSkeletons), key: BANKED_CAST_KEY });
       for (let k = 0; k < skeletons; k++) {
         nextStep();
         summonMinion(rside, skeletonDef, undefined);
@@ -7199,7 +7443,18 @@ export function simulate(
     // bonus." A plain Warden summon per copy held; its summon carries the Warden enchant once (`applyAuras`: the run's
     // `cardBuffs` plus this fight's gains), the rune adds it once more, and every Warden death this fight pays it twice
     // (`nightWatchUids` in `noteCardDeath`). Combat-only like any combat summon. Twilight repeats it.
-    if (rmods.runeNightWatch) {
+    // SEASON 1: "Start of Combat: give all friendly Spear Wardens Rise." Every living Warden without Rise, on one beat.
+    if (rmods.runeNightWatch && s1Rune(rside, 'runeNightWatch')) {
+      const wardens = boards[rside].filter((x) => !x.dead && x.health > 0 && !x.rebornAvailable && isCardOrFork(x.cardId, SPEAR_WARDEN_ID));
+      if (wardens.length > 0) {
+        nextStep(); twilightPulse(rside, pass); fireTrigger('runeNightWatch', rside);
+        for (const x of wardens) {
+          x.rebornAvailable = true;
+          if (!x.keywords.includes('R')) x.keywords.push('R');
+          emit({ type: 'keyword', target: x.uid, keyword: 'R', source: x.uid });
+        }
+      }
+    } else if (rmods.runeNightWatch) {
       const knit = cards[SPEAR_WARDEN_ID];
       for (let k = 0; knit && k < flagCopiesOf(rside, 'runeNightWatch'); k++) {
         nextStep(); twilightPulse(rside, pass); fireTrigger('runeNightWatch', rside);
@@ -7275,8 +7530,11 @@ export function simulate(
         const heraldReps = flagCopiesOf(rside, 'runeHerald');
         for (const target of echoes) {
           // Every Echo multiplier the side has, either side (R-SYMMETRY-01: the enemy's Herald used to fold none).
-          const procs = (1 + playerEchoExtras(target)) * heraldReps;
+          const fires = 1 + playerEchoExtras(target);
+          const again = sylusRepeats(target);
+          const procs = fires * heraldReps;
           for (let r = 0; r < procs; r++) {
+            logEchoAgain({ log: emit }, again, target.uid, r % fires);
             // ONE wrap per proc: each re-fire is its own Echo TRIGGER, and everything hanging off `asEcho`
             // (Aftershocks, Burrow) must see a Herald-forced Echo exactly like a death-fired one.
             asEcho(rside, () => {
@@ -7298,7 +7556,7 @@ export function simulate(
     // printed-text membership rule (a rune whose text does not begin "Start of Combat:" fires once per pass set).
     if (base && rmods.runeDawnclaw) {
       const socBoard = (): Minion[] => boards[rside].filter((x) => !x.dead && x.health > 0);
-      const dawnclaws = socBoard().filter((x) => x.cardId === 'b2_dawnclaw');
+      const dawnclaws = socBoard().filter((x) => x.cardId === 'b2_dawnclaw' || x.cardId === 's6_b2_dawnclaw'); // the Season 1 fork too
       if (dawnclaws.length > 0) {
         const uronReps = 1 + extraTriggerFires('startOfCombat', socBoard(), (id) => cards[id]);
         if (uronReps > 1) logEpicFire({ log: emit }, extraTriggerContributors('startOfCombat', socBoard(), (id) => cards[id])); // R-FX-EPIC-FIRE-01
@@ -7308,7 +7566,9 @@ export function simulate(
             if (m.dead || m.health <= 0) break;
             nextStep(); fireTrigger('runeDawnclaw', rside);
             const procs = 1 + playerEchoExtras(m);
+            const again = sylusRepeats(m);
             for (let r = 0; r < procs; r++) {
+              logEchoAgain({ log: emit }, again, m.uid, r);
               // A Dawnclaw firing its own Echo without dying is still an Echo TRIGGER (see `asEcho`): one wrap per proc.
               asEcho(rside, () => {
                 // The card's OWN params (both neighbours since 2026-11-29), never a copy that can drift from the print.
@@ -7548,9 +7808,29 @@ export function simulate(
       }
     }
     // ── SET 2 RUNE BATCH, EPIC NEUTRAL (owner 2026-11-12). Both texts begin "Start of Combat:", so Twilight repeats them. ──
+    // BASTION, Season 1: "Start of Combat: give your 2 left-most minions Ward. If they have Ward, upgrade it to Resilient
+    // Ward." The 2 left-most living bodies: no Ward = a Ward; a plain Ward = Resilient (`RW` beside `DS`); already Resilient =
+    // nothing. Once per copy held and per Twilight pass, so a second pass upgrades what the first one gave.
+    if (rmods.runeBastion && s1Rune(rside, 'runeBastion')) {
+      for (let k = 0; k < flagCopiesOf(rside, 'runeBastion'); k++) {
+        const ends = boards[rside].filter((m) => !m.dead && m.health > 0).slice(0, SEASON1_RUNES.bastionTargets).filter((m) => !(m.divineShield && m.keywords.includes('RW')));
+        if (ends.length === 0) break;
+        nextStep(); twilightPulse(rside, pass); fireTrigger('runeBastion', rside);
+        for (const m of ends) {
+          if (m.divineShield) {
+            m.keywords.push('RW');
+            emit({ type: 'keyword', target: m.uid, keyword: 'RW', source: m.uid });
+            continue;
+          }
+          m.divineShield = true;
+          if (!m.keywords.includes('DS')) m.keywords.push('DS');
+          emit({ type: 'shieldUp', target: m.uid });
+        }
+      }
+    }
     // BULWARK LINE: every living friendly Taunt minion without a Ward gains one (a normal Ward). One beat; idempotent,
     // so a duplicate pays the sweetener instead (RUNE_DUP_SWEETENER).
-    if (rmods.runeBulwarkLine) {
+    if (rmods.runeBulwarkLine && !s1Rune(rside, 'runeBulwarkLine')) {
       const taunts = boards[rside].filter((m) => !m.dead && m.health > 0 && m.keywords.includes('T') && !m.divineShield);
       if (taunts.length > 0) {
         nextStep(); twilightPulse(rside, pass); fireTrigger('runeBulwarkLine', rside);
@@ -7573,7 +7853,7 @@ export function simulate(
           for (const m of ends) {
             if (m.dead || m.health <= 0) continue;
             const reps = drakkoRepeats(ctx, rside);
-            for (let r = 0; r < reps; r++) fireShout(ctx, m, m);
+            for (let r = 0; r < reps; r++) fireShout(ctx, m, m, r);
           }
         }
       }
@@ -7643,12 +7923,29 @@ export function simulate(
   function runeRiseRunes(minion: Minion): void {
     const side = minion.side;
     const m = modsFor(side);
-    if (m.runeSecondWind && !minion.dead && minion.health > 0) {
+    if (m.runeSecondWind && s1Rune(side, 'runeSecondWind')) {
+      // SEASON 1: "After a friendly minion Rises, give your minions +3/+2 permanently." Every living friend, the risen body
+      // included, booked home like the shipped one below (a body that Rose this fight keeps it through its `riseCarry`).
+      const k = flagCopiesOf(side, 'runeSecondWind');
+      const a = SEASON1_RUNES.secondWind.attack * k;
+      const h = SEASON1_RUNES.secondWind.health * k;
+      const band = living(side);
+      if (band.length > 0) { nextStep(); fireTrigger('runeSecondWind', side); }
+      const plus = (g?: { attack: number; health: number }): { attack: number; health: number } => ({ attack: (g?.attack ?? 0) + a, health: (g?.health ?? 0) + h });
+      for (const f of band) {
+        ctx.buffForGood(f, a, h, 'Second Wind');
+        const snap = riseCarry.get(f.uid);
+        if (!snap) continue;
+        snap.permaGain = plus(snap.permaGain);
+        const rows = (snap.permaRows ??= []);
+        const row = rows.find((r) => r.label === 'Second Wind');
+        if (row) { row.attack += a; row.health += h; } else rows.push({ label: 'Second Wind', attack: a, health: h });
+      }
+    } else if (m.runeSecondWind && !minion.dead && minion.health > 0) {
       const n = 2 * flagCopiesOf(side, 'runeSecondWind');
       nextStep();
       fireTrigger('runeSecondWind', side);
-      const keptBy = ctx.buff(minion, n, n, 'Second Wind').kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-      if (!keptBy) minion.permaGain = { attack: (minion.permaGain?.attack ?? 0) + n, health: (minion.permaGain?.health ?? 0) + n };
+      ctx.buffForGood(minion, n, n, 'Second Wind'); // booked home under its giver's own name (R-PERMA-LABEL-01)
       // R-RISE-06 x R-SET3RUNE-08: the risen copy's gains stay in combat, but this one is ABOUT the Rise and prints
       // "permanently", so it is booked onto the original's frozen carry-back and reaches the board card.
       const snap = riseCarry.get(minion.uid);
@@ -7791,8 +8088,7 @@ export function simulate(
         if (pool.length === 0) break;
         if (!fired) { fireTrigger('runeRoseysGarden', side); fired = true; }
         const pick = pool[rng.int(pool.length)]!;
-        const keptBy = ctx.buff(pick, ROSEYS_GARDEN_GAIN.attack, ROSEYS_GARDEN_GAIN.health, "Rosey's Garden").kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-        if (!keptBy) pick.permaGain = { attack: (pick.permaGain?.attack ?? 0) + ROSEYS_GARDEN_GAIN.attack, health: (pick.permaGain?.health ?? 0) + ROSEYS_GARDEN_GAIN.health };
+        ctx.buffForGood(pick, ROSEYS_GARDEN_GAIN.attack, ROSEYS_GARDEN_GAIN.health, "Rosey's Garden"); // booked home under its giver's own name (R-PERMA-LABEL-01)
       }
     }
     void target;
@@ -8152,8 +8448,7 @@ export function simulate(
       for (const m of boards[side]) {
         const d = cards[m.cardId];
         if (m.dead || m.health <= 0 || !d || d.spell || !(ba.tiers ?? [7]).includes(d.tier)) continue; // ancient pass 1: Tiers 5 and 6
-        const keptBy = ctx.buff(m, ba.attack, ba.health, ba.label).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-        if (!keptBy) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + ba.attack, health: (m.permaGain?.health ?? 0) + ba.health };
+        ctx.buffForGood(m, ba.attack, ba.health, ba.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
       }
     }
   });
@@ -8532,8 +8827,7 @@ export function simulate(
       nextStep(); // its own beat, not the death's
       ancientProc(side); // INDY × WAR fires (R-FX-ANCIENT-PROC-01)
       for (const m of gilded) {
-        const keptBy = ctx.buff(m, war.attack, war.health, war.label).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)
-        if (!keptBy) m.permaGain = { attack: (m.permaGain?.attack ?? 0) + war.attack, health: (m.permaGain?.health ?? 0) + war.health };
+        ctx.buffForGood(m, war.attack, war.health, war.label); // booked home under its giver's own name (R-PERMA-LABEL-01)
       }
     });
   }
@@ -8619,8 +8913,7 @@ export function simulate(
       const h = SET2_BASIC_NEUTRAL.shatterproof.health * k;
       nextStep(); // its own beat, after the break
       fireTrigger('runeShatterproof', uside);
-      const keptBy = ctx.buff(minion, a, h, 'Shatterproof').kept;
-      if (!keptBy) minion.permaGain = { attack: (minion.permaGain?.attack ?? 0) + a, health: (minion.permaGain?.health ?? 0) + h };
+      ctx.buffForGood(minion, a, h, 'Shatterproof'); // booked home under its giver's own name (R-PERMA-LABEL-01)
     });
   };
   for (const uside of SIDES) registerShatterproof(uside, 0);
@@ -8635,7 +8928,27 @@ export function simulate(
   // fresh seeded pick. The minion is the damage source (kill credit, "a friendly minion dealt damage" watchers).
   const BASTION_KEY = 'rune:runeBastion';
   const registerWardRunes = (wside: Side, member: number): void => {
-    if (modsFor(wside).runeBastion) {
+    // BULWARK LINE, Season 1: "When a minion loses Ward, give another friendly minion Ward. (3 times per turn.)" A random
+    // OTHER living friend without a Ward (one per copy held). A use is spent only when a Ward lands. Ward is only ever lost
+    // in combat, so the turn's 3 are the fight's 3.
+    if (modsFor(wside).runeBulwarkLine && s1Rune(wside, 'runeBulwarkLine')) {
+      let left: number = SEASON1_RUNES.bulwarkLinePerTurn;
+      bus.on('onLoseDivineShield', (payload) => {
+        const { minion, side } = payload as { minion: Minion; side: Side };
+        if (side !== wside || activeMember[wside] !== member || left <= 0) return;
+        const pool = living(wside).filter((m) => m !== minion && m.health > 0 && !m.divineShield);
+        if (pool.length === 0) return;
+        left--;
+        fireTrigger('runeBulwarkLine', wside);
+        for (let k = 0; k < flagCopiesOf(wside, 'runeBulwarkLine') && pool.length > 0; k++) {
+          const got = pool.splice(rng.int(pool.length), 1)[0]!;
+          got.divineShield = true;
+          if (!got.keywords.includes('DS')) got.keywords.push('DS');
+          emit({ type: 'shieldUp', target: got.uid });
+        }
+      });
+    }
+    if (modsFor(wside).runeBastion && !s1Rune(wside, 'runeBastion')) {
       let left = flagCopiesOf(wside, 'runeBastion');
       bus.on('onLoseDivineShield', (payload) => {
         const { minion, side } = payload as { minion: Minion; side: Side };
@@ -8665,6 +8978,15 @@ export function simulate(
       });
     }
   };
+  // ARMORED HIDE (Season 1): "When a friendly Beast takes damage, give it +2/+2." Any landed hit on a living Beast (one at 0
+  // Health answers only inside a never-lethal self-damage step, R-WOUND-01). This fight only, per copy held.
+  bus.on('onDamaged', (payload) => {
+    const { minion, side, amount } = payload as { minion: Minion; side: Side; amount?: number };
+    if (!modsFor(side).runeArmoredHide || (amount ?? 1) <= 0 || minion.dead || (minion.health <= 0 && !woundActive()) || !isTribeOf(minion, 'beast', cards)) return;
+    const k = flagCopiesOf(side, 'runeArmoredHide');
+    fireTrigger('runeArmoredHide', side, minion.uid);
+    ctx.buff(minion, SEASON1_RUNES.armoredHide.attack * k, SEASON1_RUNES.armoredHide.health * k, 'Armored Hide');
+  });
   for (const wside of SIDES) registerWardRunes(wside, 0);
   // Rune of First Claws: at Start of Combat, the left-most + right-most Beasts attack immediately. Per side. It
   // stays at THIS site (after the Avenge / Inheritance / Passing Spears listeners exist, so its kills feed them)
@@ -8780,7 +9102,7 @@ export function simulate(
       permaGain: m.permaGain,
       permaRuby: m.permaRuby,
       permaRows: m.permaRows,
-      permaLabel: m.permaLabel,
+      permaGifts: m.permaGifts,
       engraved: m.keywords.includes('EG') || !!m.auraEngraved,
     };
     const carriers = board.filter((m) => m.sourceUid !== undefined).map((m) => ({ m, v: view(m) }));
@@ -8833,14 +9155,25 @@ export function simulate(
         // Monk, Kindled Sprite...) and keeps the older split below. Gains are booked before losses so the run card's
         // Attack floor never clips a gain that a later debuff only partly undoes.
         const keptRows = v.permaRows ?? [];
+        // SUBJECT 1 (owner ruling 2026-12-21): only what it KEPT by being Engraved comes home (its copies of its neighbours'
+        // gains, one row per source). Every other permanent gift aimed at it was gated, so none of it carries.
+        if (isSubjectMinion(m)) {
+          const home: { sourceUid: string; attack: number; health: number; engraved: boolean; ruby?: boolean; label?: string }[] = keptRows
+            .filter((r) => r.attack !== 0 || r.health !== 0)
+            .map((r) => ({ sourceUid: m.sourceUid!, attack: r.attack, health: r.health, engraved: true, label: r.label }));
+          return home;
+        }
         let keptA = 0;
         let keptH = 0;
         for (const r of keptRows) { keptA += r.attack; keptH += r.health; }
         const rubyRes = v.permaRuby ?? { attack: 0, health: 0 };
         const keptRuby = keptRows.find((r) => r.label === 'Ruby');
         const ruby = { attack: rubyRes.attack + (keptRuby?.attack ?? 0), health: rubyRes.health + (keptRuby?.health ?? 0) };
-        const restA = v.permaGain!.attack - keptA - rubyRes.attack;
-        const restH = v.permaGain!.health - keptH - rubyRes.health;
+        // R-PERMA-LABEL-01: every other permanent gift goes home under its giver's name, one row per giver.
+        const gifts = (v.permaGifts ?? []).filter((r) => r.attack !== 0 || r.health !== 0);
+        let restA = v.permaGain!.attack - keptA - rubyRes.attack;
+        let restH = v.permaGain!.health - keptH - rubyRes.health;
+        for (const r of gifts) { restA -= r.attack; restH -= r.health; }
         const out: { sourceUid: string; attack: number; health: number; engraved: boolean; ruby?: boolean; label?: string }[] = [];
         if (ruby.attack > 0 || ruby.health > 0) {
           out.push({ sourceUid: m.sourceUid!, attack: ruby.attack, health: ruby.health, engraved: false, ruby: true });
@@ -8850,9 +9183,8 @@ export function simulate(
           if (r.label === 'Ruby' || (r.attack === 0 && r.health === 0)) continue;
           out.push({ sourceUid: m.sourceUid!, attack: r.attack, health: r.health, engraved: true, label: r.label });
         }
-        if (restA > 0 || restH > 0) {
-          out.push({ sourceUid: m.sourceUid!, attack: restA, health: restH, engraved: v.engraved, ...(v.permaLabel ? { label: v.permaLabel } : {}) });
-        }
+        for (const r of gifts) out.push({ sourceUid: m.sourceUid!, attack: r.attack, health: r.health, engraved: v.engraved, label: r.label });
+        if (restA > 0 || restH > 0) out.push({ sourceUid: m.sourceUid!, attack: restA, health: restH, engraved: v.engraved }); // nothing named it: not expected
         return out;
       });
     // ENGRAVED COPY FROM HAND (owner 2026-12-04, R-GRIFF-ENGRAVED-01: Griff is Engraved). A body summoned as a COPY of a
@@ -9110,6 +9442,7 @@ export function simulate(
     // 5. The step-in beat: the board as it enters (rewound to before its next-combat banks), then those banks' casts.
     const snap = { [s]: boards[s].map(snapshot), [other]: [] } as unknown as Record<Side, MinionSnapshot[]>;
     const opening = openingEvents(snap, open.records, sideMods, sideBoards, { player: false, enemy: false }, [s]);
+    forkBankedCasts(opening);
     nextStep();
     emit({ type: 'tagIn', side: s, member: activeMember[s], minions: snap[s] });
     for (const e of opening) emit(e);
@@ -9275,6 +9608,7 @@ export function simulate(
     { player: playerAttacksFirst && !enemyAttacksFirst, enemy: enemyAttacksFirst && !playerAttacksFirst },
     SIDES,
   );
+  forkBankedCasts(opening);
   if (opening.length) events.unshift(...opening);
 
   /** TAG-TEAM: per side that HAD a reserve, every member's carry-backs in order (the fallen board's, frozen when it

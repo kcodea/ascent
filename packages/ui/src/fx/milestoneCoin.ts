@@ -285,9 +285,29 @@ function inTheAir(): { near: number; nearBoth: boolean } {
 /** Fly one badge's medallion. Returns false when it cannot (nothing on screen to fly). */
 export function launchMedallion(f: CoinLaunch): boolean {
   const card = f.badge.closest<HTMLElement>('.card');
-  if (!card || combatHeld() || card.classList.contains('dragsrc')) return false;
-  const here = centre(f.badge);
-  if (!here) return false;
+  if (!card || !f.badge.isConnected || combatHeld() || card.classList.contains('dragsrc')) return false;
+  if (launching.push({ f, card }) === 1) queueMicrotask(launchAll);
+  return true;
+}
+
+/**
+ * Several stats cross on one step. Each launch measures its card and then builds a coin on the stage, so launching them
+ * one at a time laid the page out again for every coin. They are all measured, then all built, still before the frame is
+ * drawn (R-PERF-COIN-BATCH-01).
+ */
+const launching: { f: CoinLaunch; card: HTMLElement }[] = [];
+/** Exported for tests: the game runs it itself, at the end of the step that launched them. */
+export function launchAll(): void {
+  const ready = launching.splice(0).flatMap(({ f, card }) => {
+    const here = combatHeld() ? null : centre(f.badge);
+    if (!here) return [];
+    const own = badgeScale(f.badge);
+    return [{ f, card, here, own, k: cardScale(card, leanOf(card)) * own }];
+  });
+  for (const r of ready) build(r);
+}
+
+function build({ f, card, here, own, k }: { f: CoinLaunch; card: HTMLElement; here: { x: number; y: number }; own: number; k: number }): void {
   for (const x of [...flights]) if (x.badge === f.badge) end(x); // a higher milestone takes over from one in the air
 
   const now = performance.now();
@@ -300,16 +320,14 @@ export function launchMedallion(f: CoinLaunch): boolean {
 
   layer ??= node('mscoins', stageHost());
   if (!layer.isConnected) stageHost().appendChild(layer);
-  const own = badgeScale(f.badge);
   const flight: Flight = {
     ...f,
-    ...buildCoin(f, layer, here, cardScale(card, leanOf(card)) * own, -delay, many ? SLICES_MANY : SLICES),
+    ...buildCoin(f, layer, here, k, -delay, many ? SLICES_MANY : SLICES),
     card, uid: card.dataset.uid, own, show: hide(f.badge), batch, stop: null, did: { start: false, lock: false, slap: false },
   };
   flights.push(flight);
   pose(flight);
   stopTicking ??= pixiFx.addUpdater(tick);
-  return true;
 }
 
 function end(f: Flight): void {
@@ -325,6 +343,7 @@ function end(f: Flight): void {
 
 /** Put every medallion in the air back on its card, now. */
 export function groundMedallions(): void {
+  launching.length = 0;
   for (const f of [...flights]) end(f);
 }
 

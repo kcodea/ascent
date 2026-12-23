@@ -22,13 +22,15 @@
  * count that is 1 unless a duplicate was actually applied, so existing replays and saves do not move.
  */
 import { RUNE_DUP_SWEETENER, RUNE_DUP_UNIQUE } from '@game/content';
+import { SEASON1_FORK_PREFIX } from '@game/core';
 import type { RunState } from './state';
 
 /** How many applied copies of `runeId` this run holds. 1 for a single copy AND for legacy saves from before
  *  the counter existed (they can only have reached >1 copies through paths that were no-ops then). Only
  *  meaningful once the rune's own arming field says it is owned — this does not check ownership. */
 export function runeStacksOf(s: Pick<RunState, 'runeStacks'>, runeId: string): number {
-  return Math.max(1, s.runeStacks?.[runeId] ?? 1);
+  // A Season 1 fork counts under its own id; code names the shipped one (`heldRuneId`, state.ts).
+  return Math.max(1, s.runeStacks?.[runeId] ?? s.runeStacks?.[SEASON1_FORK_PREFIX + runeId] ?? 1);
 }
 
 /**

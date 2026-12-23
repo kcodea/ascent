@@ -8,6 +8,7 @@ import { handoffsIn, playHandoffFx } from './channels/duosHandoff';
 import { spawnFloats, type Float, type DeathFloat } from './channels/float';
 import { groupBuffCasts } from './channels/buffCast';
 import { groupSelfBuffs } from './channels/buffSelf';
+import { wraithGivers } from '../overflow/overflowPlan';
 import { rubiedLandsIn, RUBY_BEAT_MS, RUBY_GAP_MS } from './channels/rubyLanded';
 import { bouncesIn } from './channels/bounce';
 import {
@@ -119,7 +120,7 @@ const BASE: Cue[] = [
   // exchange far more often than a `death` moment of its own, and the `fxDef` row resolves a moment's card from
   // its SOURCE (the killer), so it could never name the dying card. That row now stands down for death kinds.
   { ch: 'deathFx', at: 'start', offset: 0 },
-  // `wardGainFx` — the Ward-gained effect (Oathshield Orin's `ward-gain-blast`, the `shieldGain` binding) on EVERY
+  // `wardGainFx` — the Ward-gained effect (Oathshield Orin's `ward-gain-snap`, the `shieldGain` binding) on EVERY
   // minion that gains a Ward in this moment (R-FX-WARD-GAIN-EVERY-01), not only a `shieldGain` moment's primary (the
   // `fxDef` row plays that one): an Echo's or a Start of Combat's Wards ride other moments. A Ward its giver travels to
   // (Lastlight's "On Ward given") is skipped here: `fx/wardGivenLaunch.ts` plays it as the dome appears.
@@ -137,8 +138,8 @@ const BASE: Cue[] = [
 ];
 // `rebirthFx` — a REBIRTH (`reborn { rebirth: true }`) plays its phoenix burst at the beat's START (owner 2026-09-26:
 // "its not noticeable"): the unit's `rebirthing` re-form (styles.css) rises OUT of the flame, so the two must start
-// together. Rise keeps its +460ms `auraReform` glow; `auraReform` skips rebirth events so nothing plays twice.
-const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offset: 460, scaled: false }, { ch: 'rebirthFx', at: 'start', offset: 0 }];
+// together. A Rise lands at the start too (`auraReform`, R-FX-RISE-RETURN-01); it skips rebirth events so nothing plays twice.
+const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offset: 0 }, { ch: 'rebirthFx', at: 'start', offset: 0 }];
 /** Every kind runs sfx + float + auraBurst + auraBreak + executeFx + fxDef at start (all adapters no-op for
  *  moments with nothing to show) EXCEPT `attackExchange`, which ALSO still needs sfx (the wind-up whoosh,
  *  `sfx.attack`) + float (absorbed windup events like Rally/buff can carry a float) at `start`, PLUS `lunge`
@@ -151,8 +152,8 @@ const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offse
  *  gating them on death/shieldPop kinds would miss those grouped effects. `auraReform` (the reborn re-form
  *  glow) rides only on the `reborn` kind, since a reborn is never grouped into another kind's moment. The three
  *  aura sub-channels (`auraBurst` = a real death bursting its auras in place at offset 0; `auraBreak` = a
- *  Divine-Shield consume's delayed gold shatter at +300ms scaled; `auraReform` = a reborn re-form glow at
- *  +460ms fixed wall-clock) each carry their own offset so a later authoring pass can retime each
+ *  Divine-Shield consume's delayed gold shatter at +300ms scaled; `auraReform` = a Rise's landing at
+ *  the start) each carry their own offset so a later authoring pass can retime each
  *  independently. Each kind gets its OWN array (not a shared reference) so a future authoring pass can vary
  *  one kind's cues without mutating others.
  *
@@ -206,6 +207,7 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // A real Start-of-Combat CAST (`sc` with `cast: true`) vs. mid-combat NARRATION, which classifies as
   // `scNarrate` and stays unbound so a spell-power line is silent.
   scCast: [...BASE], scNarrate: [...BASE],
+  echoAgain: [...BASE], // drawn by `sylusEcho/`, launched from the beat itself (useCombatReplay)
   // A Shout re-fire's own moment: what a buff wave / a summon show, plus `shoutFx` (in BASE) for the fire itself.
   shout: [...BASE, { ch: 'buffCast', at: 'start', offset: 0 }, { ch: 'buffSelf', at: 'start', offset: 0 }, { ch: 'rubyFx', at: 'start', offset: 0 }, { ch: 'bounceFx', at: 'start', offset: 0 }, { ch: 'summonFx', at: 'start', offset: 250 }],
   // `summonFx` = a dust poof at the arriving unit, at +250ms (scaled) to land on the `summonpop` overshoot (the
@@ -330,6 +332,9 @@ export interface CueContext {
   /** The attacker whose OWN retaliation damage number is suppressed this moment (or null). */
   attackerUid: string | null;
   onFloats: (floats: Float[]) => void;
+  /** How long (wall ms from the moment's start) a unit's damage number waits: its hit lands later than the beat starts
+   *  (a Red Rake's cut, R-FX-RED-RAKE-01). Absent or 0: on time. */
+  floatDelayOf?: (uid: string) => number;
   onDeathFloats: (deaths: DeathFloat[]) => void;
   /** A REAL (non-Rise) death carrying auras → burst them (uid). Wired to channels/aura.ts's burstDeathAuras.
    *  Rise deaths are handled by the replay/engine (defender bursts in place; a pulled-home attacker bursts at
@@ -625,7 +630,12 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           const wait = Math.max(0, ownRallyFloatDelayMs(getLungeConfig().windupDur) / speed - (cue.offset ?? 0));
           timers.push(setTimeout(() => ctx.onFloats(later), wait));
         }
-      } else if (floats.length) ctx.onFloats(floats);
+      } else if (floats.length) {
+        const wait = (f: Float): number => (f.kind === 'dmg' && ctx.floatDelayOf ? Math.max(0, ctx.floatDelayOf(f.uid) - (cue.offset ?? 0)) : 0);
+        const now = floats.filter((f) => wait(f) <= 0);
+        if (now.length) ctx.onFloats(now);
+        for (const f of floats) { const ms = wait(f); if (ms > 0) timers.push(setTimeout(() => ctx.onFloats([f]), ms)); }
+      }
       if (deathFloats.length) ctx.onDeathFloats(deathFloats);
     });
     // a real (non-Rise) death anywhere in the moment bursts its auras in place. `death` with `rise` is
@@ -668,8 +678,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // effect."* A `buffedOn` def plays ON each buffed minion — the same bodies the tendril reaches for and
       // the same beat — so the two read as one effect drawn twice. This is the combat twin of the shop's rule
       // (`Recruit.tsx` skips a tendril whose source has a `minionBuffed` binding), and the reason it keys off
-      // the FAN-OUT rather than "is anything bound": `buffed` is deliberately ADDITIVE (Karwind's flame-ring
-      // rides on top of its tendrils, owner ruling 2026-08-11), and `buffedOn` is the one that replaces.
+      // the FAN-OUT rather than "is anything bound": `buffed` is deliberately ADDITIVE (written for Karwind's old
+      // flame ring riding on top of its tendrils, owner ruling 2026-08-11), and `buffedOn` is the one that replaces.
       // NB: the authored-def substitution is NOT made here. Both this channel and the attack wind-up hand their
       // casts to the SAME `fireBuffCasts`, which owns that rule — one place, so a spell cannot animate on a
       // standalone buff wave and tendril on a swing (which is exactly the bug that produced it).
@@ -987,7 +997,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       if (!canPlayDefs()) continue;
       const gains = extraWardGainsIn(moment, ctx.events, ctx.cardIds, isTravelledWard);
       if (!gains.length) continue;
-      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, k)); });
+      // The moment's own primary is the first of the group (the `fxDef` row plays that one).
+      const first = moment.kind === 'shieldGain' ? 1 : 0;
+      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, { index: first + k, speed: ctx.combatSpeed })); });
     }
     else if (cue.ch === 'avengeFx') {
       if (!canPlayDefs()) continue;
@@ -1097,6 +1109,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // two lookups of the same key are two chances to disagree.
       const binding = bindingFor(cardId, moment.kind);
       if (!binding) continue;                    // nothing bound at this kind/card → nothing to schedule
+      // A WARD GAINED has one owner in every phase: it hides the card's own Ward until the effect seats it, brings the
+      // sound, and stands down for a Ward still flying in from a rune (R-FX-WARD-SNAP-01).
+      if (moment.kind === 'shieldGain' && target) { at(cue, () => { playWardGained(target, cardId, { speed: ctx.combatSpeed }); }); continue; }
       // A thrown hit is told once, above. The minion that DEALT it (a Gasket or a Fel Spikes swinging with Hellfire, or
       // hurt beside a Tyrant) does not also play its own volley.
       if ((binding.fanOut === 'pass' || binding.launchOnDeath) && hasRuneHit(moment, ctx.events)) continue;
@@ -1160,14 +1175,17 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         at(cue, () => {
           // Both ends are the same unit: a self-buff has no pair to travel between, so `source` and `target`
           // resolve to the same card and a travelling layer simply stays put on it.
+          const waves = wraithGivers(moment, ctx.events, ctx.cardIds); // an Overflow card's own effect lifts it too (R-SQUATIMUS-WRAITHS-01)
           for (const sb of groupSelfBuffs(moment, ctx.events)) {
+            if (waves.has(sb.uid)) continue;
+            if (moment.whip?.beat === 'gain' && moment.whip.giver === sb.uid) continue; // his own +1/+1 is his spines bursting (R-SPINETAIL-WHIP-01)
             const selfAnchors = anchorsForUnits(sb.uid, sb.uid);
             if (selfAnchors) playDef(binding.def, selfAnchors, { uids: { source: sb.uid, target: sb.uid }, gain: binding.gain });
           }
         });
       } else if (binding.fanOut === 'buffed') {
         at(cue, () => {
-          // Once per unit the source EMPOWERED (source !== target) — Karwind pumping every Dragon. Rides the
+          // Once per unit the source EMPOWERED (source !== target) — King Oona's banana on each Beast. Rides the
           // exact same `groupBuffCasts` the tendril channel uses, so the def lands on precisely the units that
           // grew, at their own anchor (`target`). `index` drives per-recipient `stagger`, matching `damaged`.
           // ONE PLAY PER BUFF (owner 2026-09-24, King Oona's banana: "banana replaces tendril"). A buff a MINION

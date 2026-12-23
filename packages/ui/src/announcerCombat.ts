@@ -12,7 +12,7 @@
  * player-side summon), the same way the replay's trigger pulse tells sides apart.
  */
 import { CARD_INDEX } from '@game/content';
-import type { CombatEvent, Keyword, MinionSnapshot } from '@game/core';
+import { forkBaseId, type CombatEvent, type Keyword, type MinionSnapshot } from '@game/core';
 import type { AnnouncerEvent } from './announcerSlice';
 
 /** The catalog's thresholds, as it words them. */
@@ -136,7 +136,7 @@ export function scanCombat(scan: CombatScan, events: readonly CombatEvent[], to:
       if (scan.echoSteps.size >= T.echo) hit('echoChain');
     }
     // THE FIGHT SPECIALS (the player's own cards; `srcCard` = the card whose effect emitted the event).
-    const src = e.srcCard;
+    const src = e.srcCard === undefined ? undefined : forkBaseId(e.srcCard); // a Season 1 fork is its base card here (R-S6-FORK-BASE-01)
     if (src === C.grim && (e.type === 'buff' || e.type === 'tribeAura') && e.key?.endsWith(':onDeath')) {
       // Grim's Echo pays out (a flat "+8/+8 this combat" since 2026-09-28, R-AURA-03 — the old 6+-Echo tally
       // threshold went with the tally). Its source body tells the side.

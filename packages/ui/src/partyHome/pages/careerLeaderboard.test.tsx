@@ -82,7 +82,7 @@ describe('Career on the app shell', () => {
     const text = m.container.textContent ?? '';
     for (const s of ['141', '66', '74%', '37', 'Demon', 'MMR']) expect(text).toContain(s);
     expect(m.container.querySelector('.phc-strip .rankbar')).not.toBeNull();
-    expect(m.container.querySelector('.phc-rankcell .phc-mmr .phc-season')?.textContent, 'the season the MMR belongs to (R-RANK-SEASON-01)').toBe('Season 0 - Pre Alpha');
+    expect(m.container.querySelector('.phc-rankcell .phc-mmr .phc-season')?.textContent, 'the season the MMR belongs to (R-RANK-SEASON-01)').toBe('Season 1');
     expect(m.container.querySelector('.rgp-item')?.textContent).not.toContain('+6'); // Recent Games' row: no rating change on it any more (owner 2026-11-06)
     expect(m.container.querySelector('.rgp-banner')).not.toBeNull();
     m.unmount();
@@ -267,9 +267,9 @@ describe('Leaderboard on the app shell', () => {
     expect([...m.container.querySelectorAll('button')].some((b) => b.textContent === 'Retry')).toBe(false);
     m.unmount();
   });
-  it('the header names the season: "Season 0 - Pre Alpha" above LEADERBOARD (owner 2026-12-14)', () => {
+  it('the header names the season: "Season 1" above LEADERBOARD (owner 2026-12-14)', () => {
     const m = mount(<PhLeaderboard {...boardProps()} />);
-    expect(m.container.textContent).toContain('Season 0 - Pre Alpha');
+    expect(m.container.textContent).toContain('Season 1');
     expect(m.container.textContent).not.toContain('Season ranked');
     m.unmount();
   });

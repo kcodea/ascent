@@ -31,6 +31,7 @@
 
 import { DESTROY_BEAT, destroyWindowMs } from '../choreographer/destroyBeat';
 import { shopFxLater } from './shopFxQueue';
+import { fallLeadMs } from '../freeFall';
 
 /** Timings, in ms. `struckMs` + `popMs` is the whole beat; the smoke tail runs a little past it. */
 export const SHOP_DESTROY_FX = {
@@ -115,7 +116,8 @@ export function startShopDestroyBeat(ms: number): void {
 }
 /** How much of the current destroy window is left (0 when none is running). */
 export function shopDestroyBeatRemainingMs(): number {
-  return Math.max(0, beatEndsAt - nowMs());
+  // …and the fall of the minion whose play this is (R-PLAY-FREE-FALL-01): nothing it causes shows before it lands.
+  return Math.max(0, beatEndsAt - nowMs(), fallLeadMs());
 }
 
 /** PURE: the ghost's keyframes and total length for one variant. Exported for the test. */
@@ -148,7 +150,7 @@ export function shopDestroyKeyframes(variant: ShopDestroyVariant, opts: ShopDest
   return { frames, ms };
 }
 
-interface GhostEntry { ghost: HTMLElement; anim: Animation | null; timer: ReturnType<typeof setTimeout> }
+interface GhostEntry { uid: string; ghost: HTMLElement; anim: Animation | null; timer: ReturnType<typeof setTimeout> }
 const live = new Set<GhostEntry>();
 function dropGhost(e: GhostEntry): void {
   clearTimeout(e.timer);
@@ -206,7 +208,7 @@ export function playShopDestroyGhost(uid: string, box: ShopDestroyBox, variant: 
   box.host.appendChild(g);
   const { frames, ms } = shopDestroyKeyframes(variant, opts);
   const delay = Math.max(0, play.delayMs ?? 0);
-  const entry: GhostEntry = { ghost: g, anim: null, timer: setTimeout(() => dropGhost(entry), delay + ms + 80) };
+  const entry: GhostEntry = { uid, ghost: g, anim: null, timer: setTimeout(() => dropGhost(entry), delay + ms + 80) };
   if (typeof g.animate === 'function') {
     // A staggered ghost holds its first frame (the card as it stood) through its delay: `fill: both`.
     entry.anim = g.animate(frames, { duration: ms, delay, fill: 'both' });
@@ -216,6 +218,12 @@ export function playShopDestroyGhost(uid: string, box: ShopDestroyBox, variant: 
   // Its sound rings as it starts (once per ghost, staggered with it). A paced step, so rapid input can drop it.
   if (play.onStart) { if (delay > 0) shopFxLater(play.onStart, delay); else play.onStart(); }
   return delay + ms;
+}
+
+/** The ghost standing in for this body right now: the last picture of the card there is (Sylus's Echo Again copies it). */
+export function shopDestroyGhostOf(uid: string): HTMLElement | null {
+  for (const e of live) if (e.uid === uid) return e.ghost;
+  return null;
 }
 
 /** Drop every live ghost at once: the Shop unmounting or the phase flipping. Same final screen, no tail. */

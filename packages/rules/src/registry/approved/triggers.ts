@@ -18,11 +18,12 @@ export const TRIGGERS_RULES: GameRule[] = [
     statement:
       'When the minion Discovered by Funeral on Loan is played that turn, it lands, fires its Shout and Echo, and dies. '
       + 'That death is a friendly Shop death like any other: Huntsman gains (doubled in the Shop), Avenge counts tick, and '
-      + 'every other "when a minion dies" effect triggers. Rune of Last Rites still pays only on a destroy.',
+      + 'every other "when a minion dies" effect triggers. It counts for every "died this game" tally (Mort, Grim, Spear Warden). Rune of Last Rites still pays only on a destroy.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'i played funeral on loan and it didnt buff huntsman. please fix this' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'every 2 mort deaths across any fights or shop phase (funeral or ems etc)' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts settlePendingDeath (fireOnFriendDeath for a loan death too)' },
     ],
     contentIds: ['funeralonloan', 'n2_huntsman'],
@@ -1516,7 +1517,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     statement:
       'When Foamguard loses Ward and its trigger fires, the replay shows three beats in order: the normal Ward break on '
       + 'the hit, then the +10/+10 buff beat, then the Ward re-forming on its own Ward-gain moment (the existing '
-      + 'ward-gain-blast FX and Ward-gain sound), about 250 to 400 ms after the break at 1x speed. The break moment never '
+      + 'Ward-gained effect and its sound), about 250 to 400 ms after the break at 1x speed. The break moment never '
       + 'carries the Ward coming back. Same on both sides, in replays and spectating (one replay path), and on a risen '
       + 'or reborn body. Presentation only: a triggered Ward gain is moved to the end of the slice that broke that Ward, '
       + 'unless something later in that slice touches the same body, so the folded end state is unchanged.',
@@ -2265,5 +2266,39 @@ export const TRIGGERS_RULES: GameRule[] = [
     contentIds: ['dm_hydraskus', 'cupcakes'],
     currentBehaviour: 'Conforms as of 2026-12-18. PARTIAL by choice: a minion that consumes or collapses the STARFORM itself keeps its own authored pull (`starform-pull`) and the old gulp, since no card shatters there. Phones and very large meals draw fewer sparks and less mist. With reduced motion the cards do not move; the pictures and the timing are the same.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shardStream/shard.test.ts', 'packages/ui/src/choreographer/shopMadnessBeats.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-S6-SYMPHONY-01',
+    title: 'Symphony improves by its own +2/+2 for every Symphony played',
+    statement:
+      'Symphony\'s Shout gives 3 random friendly minions of different types +2/+2. Every Symphony played from hand this game improves that by +2/+2, after its own Shout has paid. Gilded doubles the whole amount and counts as one Symphony. '
+      + 'A triggered Shout pays the current amount and does not improve it. Its text shows the current amount. A minion with no type is never picked.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'it improves +2/+2, like other improve effects do, it imprOves by the same amount.' },
+      { kind: 'code', ref: 'packages/core/src/effects/season1Neutral.ts; packages/sim/src/season1Runes.ts symphonyOnPlayed; packages/ui/src/cardText.ts playedTallyText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. The timing follows Conductor (R-CONDUCTOR-PER-PLAYED-01).',
+    contentIds: ['s6_n_symphony'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-GAIN-CARD-EOT-02',
+    title: 'Every card added to your hand at End of Turn counts in that step, whatever added it',
+    statement:
+      'When any End of Turn effect puts a card in your hand, everything that counts or reacts to a card being added (Eugie\'s '
+      + 'Quest, Gangplank, Rune of Heavy Payroll, Rune of the Satchel) does so as that step ends, on its beat and before the fight '
+      + 'is built. The fight starts with the same Quest count and stats the Shop showed. Each card counts once. This widens '
+      + 'R-GAIN-CARD-EOT-01 from two named effects to all of them.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'it showed 7/7, then showed 6/7 when the curtain was closing [...] looks like when curtain closes / going into combat, some of the game redraws or something? like freeze is lost and some of the end of turn stuff seems lost' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireHandArrivals, withRecruitTrigger, withEotHandArrivals; packages/sim/src/reducer.ts endRecruitTurn' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-23. Before, a card given by a granting minion (Earwing\'s Brood Whelp) was counted only at the end of the action, after the fight was built.',
+    example: 'Eugie is at 6 of 7. At End of Turn your other Dragon gives you a Brood Whelp. Eugie reads 7 of 7 on that beat, and still reads 7 of 7 in the fight.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/eotHandArrivals.test.ts', 'packages/sim/src/gainCardEndOfTurn.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
 ];

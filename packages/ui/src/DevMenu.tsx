@@ -1,4 +1,5 @@
 import { heroShowcaseOn, setHeroShowcase } from './hero-select/heroShowcaseFlag';
+import { refreshWarbleOn, setRefreshWarble } from './refreshWarbleSwitch';
 import { partyDemoOn, partyHomeOn, partyRoomOn, setPartyDemo, setPartyHome, setPartyRoom } from './partyHome/partyHomeFlag';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -22,6 +23,7 @@ import { FlurrySwingTuner } from './FlurrySwingTuner';
 import { CleaveFxTuner } from './CleaveFxTuner';
 import { SwapFxTuner } from './SwapFxTuner';
 import { SpellPowerFxTuner } from './SpellPowerFxTuner';
+import { TribeBuffLooks } from './TribeBuffLooks';
 import { RubyPowerFxTuner } from './RubyPowerFxTuner';
 import { CardPillsTuner } from './CardPillsTuner';
 import { CardArtTuner } from './CardArtTuner';
@@ -106,8 +108,6 @@ import { AimFxTuner } from './AimFxTuner';
 import { DragTuner } from './DragTuner';
 import { FlipTuner } from './FlipTuner';
 import { WardTuner } from './WardTuner';
-import { ExecuteTuner } from './ExecuteTuner';
-import { ExecuteFxTuner } from './ExecuteFxTuner';
 import { TrailTuner } from './TrailTuner';
 import { SmokeTuner } from './SmokeTuner';
 import { FloatTuner } from './FloatTuner';
@@ -151,6 +151,7 @@ import { PackShopLab } from './progression/packShop/PackShopLab';
 import { BackgroundTuner } from './BackgroundTuner';
 import { CardTextTuner } from './CardTextTuner';
 import { PlateDissolveTuner } from './PlateDissolveTuner';
+import { FreeFallTuner } from './FreeFallTuner';
 import { HandSummonTuner } from './HandSummonTuner';
 import { RosslerHealTuner } from './RosslerHealTuner'; // Rossler's Handsome restoration (2026-12-03)
 import { DuosPassTuner } from './versus/DuosPassTuner';
@@ -346,7 +347,6 @@ const GROUPS: Group[] = [
       { key: 'critfx', icon: '⚡', label: 'Critical Strike', C: CritFxTuner, hint: 'The crimson-gold crit flourish', alt: 'crit fx' },
       { key: 'flurryswing', icon: '🌬️', label: 'Flurry Swing', C: FlurrySwingTuner, hint: "The wind-slash sparkle on a Flurry minion's extra swing", alt: 'windfury' },
       { key: 'cleavefx', icon: '🪓', label: 'Cleave Slash', C: CleaveFxTuner, hint: 'The hit-stop and red gash a Cleave attacker plays' },
-      { key: 'executefx', icon: '🩸', label: 'Execute Strike', C: ExecuteFxTuner, hint: 'The one-shot crescent slash when Execute kills', alt: 'venomous poison' },
     ],
   },
   {
@@ -354,6 +354,7 @@ const GROUPS: Group[] = [
     title: 'Buffs & Auras',
     items: [
       { key: 'bufffx', icon: '⬆️', label: 'Buff', C: BuffFxTuner, hint: 'What plays on a minion when something buffs it', alt: 'stat gain' },
+      { key: 'tribebufflooks', icon: '🐉', label: 'Tribe buff looks', C: TribeBuffLooks, hint: 'Switch what Dragons and Beasts play when they buff others: Uncoil or Soft Breath, Pack Run or Green Lights', alt: 'dragon beast uncoil soft breath pack run green lights armadiyo' },
       { key: 'spellpowerfx', icon: '✨', label: 'Spell Power', C: SpellPowerFxTuner, hint: 'The flourish when a spell resolves' },
       { key: 'castpreview', icon: '🔮', label: 'Cast Preview', C: CastPreviewTuner, hint: 'The spell card a rune or minion casts, floated above its caster — size, side, offset, fade, linger and opacity, separately for the shop and combat. Has a Preview test button', alt: 'spell cast preview pop card rune minion fatecarver warflame linger size opacity alpha' },
       { key: 'rubypowerfx', icon: '♦️', label: 'Ruby Power', C: RubyPowerFxTuner, hint: 'The Ruby-strength flourish', alt: 'gem' },
@@ -385,6 +386,7 @@ const GROUPS: Group[] = [
     id: 'plate',
     title: 'Plate FX',
     items: [
+      { key: 'freefall', icon: '🪂', label: 'Free Fall', C: FreeFallTuner, hint: 'A minion played from the hand: hang, fall, throw, slot pull, tilt, shadow and landing. Live on the next drop', alt: 'drop play coalesce tilt throw' },
       { key: 'platedissolve', icon: '🌀', label: 'Dissolve', C: PlateDissolveTuner, hint: "What plays when a hand card's backplate leaves", alt: 'plate' },
       { key: 'platecoalesce', icon: '🪄', label: 'Coalesce', C: PlateCoalesceTuner, hint: 'What plays when a card is generated into hand', alt: 'plate' },
       { key: 'handsummon', icon: '🃏', label: 'Hand Summon', C: HandSummonTuner, hint: 'A minion summoned from the hand (Spirits, Waking Reserve): pick Lift and land / Quick fly / Spirit pull, every timing and size, the landing ring, dust and sound. Live. ▶ Preview plays it on screen', alt: 'summon from hand spirit ghost lift fly pull landing' },
@@ -397,7 +399,6 @@ const GROUPS: Group[] = [
     title: 'Status & World',
     items: [
       { key: 'ward', icon: '🔵', label: 'Ward Dome', C: WardTuner, hint: 'The glassy energy shell on a warded card', alt: 'divine shield' },
-      { key: 'execute', icon: '☠️', label: 'Execute Aura', C: ExecuteTuner, hint: 'The rage aura on an Execute minion', alt: 'venomous poison' },
       { key: 'swapfx', icon: '↔️', label: 'Swap', C: SwapFxTuner, hint: 'The Displacement exchange arrows', alt: 'displacement' },
       { key: 'trail', icon: '🌠', label: 'Trail', C: TrailTuner, hint: 'The wisp trail behind a moving card' },
       { key: 'smoke', icon: '🌫️', label: 'Strike pulse', C: SmokeTuner, hint: 'The energy rings that ripple out of a melee clack', alt: 'smoke dust impact' },
@@ -489,6 +490,9 @@ export function DevMenu() {
     { id: 'partyroom', icon: '⚔️', label: 'Party home: sample room',
       hint: 'A mocked Versus room on the party home (host, guest, an open seat, spectators, rules, Open rooms). No backend. The mode tabs cycle 1v1, Group, Duos',
       run: () => setPartyRoom(!partyRoomOn()), live: () => partyRoomOn() },
+    { id: 'refreshwarble', icon: '🌊', label: 'Helpful Refresh: warble',
+      hint: 'Smart Refreshes (Season 1 rune), Mike\'s version: the ordinary Shop deals in, then warbles into the helpful one. On by default. Off = the older flash with sparks, to compare. Remembered on this machine',
+      run: () => setRefreshWarble(!refreshWarbleOn()), live: () => refreshWarbleOn() },
     { id: 'chatsandbox', icon: '🗨️', label: 'Chat sandbox',
       hint: 'Lobby chat in any game, Practice included, with no second browser: a pretend chat server on this machine answers the real chat panel. Remembered on this machine',
       run: () => setDevChatSandbox(!devChatSandboxOn()), live: () => devChatSandboxOn() },

@@ -107,6 +107,7 @@ jobs:
         # in both. About 9,600 loose files become one; release.json also stays loose for the artifact upload below.
         run: |
           set -euo pipefail
+          rm -f apps/web/dist/m1/intro/intro.mp4 # the phone's intro film: this computer build plays the full one
           node apps/desktop/gamePak.cjs apps/web/dist
           test -f apps/web/dist/game.pak || { echo "missing apps/web/dist/game.pak"; exit 1; }
           test -f apps/web/dist/release.json || { echo "release.json did not stay beside the pak"; exit 1; }

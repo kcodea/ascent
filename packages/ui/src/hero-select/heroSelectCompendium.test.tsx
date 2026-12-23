@@ -3,6 +3,7 @@
  * VIEW COMPENDIUM FROM HERO SELECT (owner ask 2026-11-20): a small button under the heroes opens the Compendium through the
  * store's own `toggleBook` (the corner button's and Tab's path), over the picker, and closing it leaves the offer as it was.
  */
+import { liveSetFor } from '@game/sim';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { mount, type Mounted } from '../renderedText.mount';
@@ -71,7 +72,7 @@ describe('View Compendium on hero select', () => {
     act(() => { sheets[0]!.click(); });
     const st = useGame.getState();
     expect(st.showBook).toBe(true);
-    expect(st.bookTribe?.setId).toBe('set5'); // the live set: Cascades since its release (owner 2026-12-14)
+    expect(st.bookTribe?.setId).toBe(liveSetFor(11)); // the place this seed rolls (R-SEASON-02)
     expect(sheets[0]!.textContent).toBe(POSTER_NAME[st.bookTribe!.tribe]);
     act(() => { useGame.getState().closeBook(); });
     expect(useGame.getState().bookTribe).toBeNull();

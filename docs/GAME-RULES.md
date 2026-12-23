@@ -551,13 +551,13 @@ Source: `packages/sim/src/lobby/matchDetails.ts`, `packages/ui/src/store.ts` (`m
 
 ---
 
-## Ranked ladder — the MMR ladder (Season 0 - Pre Alpha; owner rules 2026-09-20, the MMR ladder 2026-11-28)
+## Ranked ladder — the MMR ladder (Season 1; owner rules 2026-09-20, the MMR ladder 2026-11-28)
 
-**The live season is "Season 0 - Pre Alpha"** (owner 2026-12-14; R-RANK-SEASON-01). It starts with the Cascades release:
+**The live season is "Season 1"** (owner 2026-12-22; R-RANK-SEASON-01). It starts with the release of its three locations:
 every player and every Ranked Duos team begins at Bronze I, 0 MMR, with a fresh career best. The name shows above the
 Leaderboard title and under the MMR on the Career page. Old standings are archived, never deleted; match history,
 career totals and the MMR chart are kept. The Leaderboard lists a player once they finish a Ranked game this season. A
-game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 4:
+game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 5; 4 was "Season 0 - Pre Alpha":
 `RANK_SEASON` in `packages/sim/src/rank.ts`, `rank_season()` in SQL. Players only ever read the name.)
 
 The visible ladder is a **medal + division**, not a number. Only a finished **rated lobby** (the `Play`
@@ -716,8 +716,8 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
 - **The switch to the MMR ladder converted everything in place** (owner 2026-11-28: *"Convert in place"*, *"Convert
   history too"*; R-RANK-MMR-02). Every profile, Ranked Duos team, rank result and run-history rank stamp moved to the
   same fraction of the same medal: MMR = round((100 × old division index + old points) × 10 / 3), so Gold II 50
-  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so does
-  Season 0 - Pre Alpha (above).
+  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so did
+  Season 0 - Pre Alpha.
 
 Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`, `positionFromMmr`,
 `convertV1Position`), `supabase/functions/_shared/lobbyRating.ts`, `supabase/migrations/2026-12-02-mmr-ladder.sql`
@@ -1076,12 +1076,12 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   yours when you win, the opponent's (from their recorded snapshot) when they win. Recorded per run like skins;
   unknown or retired ids play Classic. Presentation only: the same blow, landed once on the impact beat.
 - **Portrait frames (2026-10-01; oracle R-PROG-FRAME-01..04).** A cosmetic ring that replaces the default ring
-  around a player's hero portrait. 64 frames, all from chests at the rarity of the folder their master sits in
+  around a player's hero portrait. 65 frames, all from chests at the rarity of the folder their master sits in
   (`Skins/Portraits/<Common|Rare|Epic|Legendary|Ancient>/`; the folder IS the rarity, except that a rarity Mike set in batch 4
   wins over the folder, owner 2026-10-02): Common Honey, Ale, Ruby, Steel, Wood, Dark Scale, Burnished, Sterling,
   Gilded, Seaglass; Rare Glass Shard, Paragon, Vine, Magic, Simple Ring, Void, Shard, Prism, Color Doodle, Neon Ring; Epic Aura, Amethyst,
   Frost, Pearlescent, Crimson, Nimbus, Wedding, Multichrome Energy, Blue Energy, Crackling Ruby, Topaz, Jade, Cherry
-  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare, 8 Bit Cyber, 8 Bit Electric, 8 Bit Jade Energy, 8 Bit Pearl, 8 Bit Ruby, 8 Bit Water; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
+  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare, 8 Bit Cyber, 8 Bit Electric, 8 Bit Jade Energy, 8 Bit Pearl, 8 Bit Ruby, 8 Bit Water, Winter Wreath; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
   Glass, Wind, Chromatic Scale; Ancient (2026-10-02) Bonds, Death, Fortune, Genesis, Time, War, Reflective. A rarity
   change only moves chest odds: an owned frame stays owned. A frame's name is just its name, with
   no "Frame" or "Portrait" on it (owner 2026-10-01); the names avoid the ranked medal words so a chest frame never reads
@@ -1520,7 +1520,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   second, by how steady the connection is), so it never stalls and jumps. What the hand does (picking a card up, the
   gap the board opens for it, a targeting arrow, a hover preview) happens as the drawn hand gets there. When the player
   lets a card go, it stays where they let go until the action lands, then slides into place once (a bought card slides
-  into the hand); a card they put back springs home to its slot.
+  into the hand; a minion played from the hand free falls, R-PLAY-FREE-FALL-01); a card they put back springs home to its slot.
 - **The spectator rail** (owner 2026-11-06; R-SPECTATE-RAIL-01, replacing the look of R-SPECTATE-HUD-03). Everyone in the game
   sees the spectators top left as slices cut like the lobby rail: small tabs showing their art, up to eight, then a +N chip.
   A tab slides out to full width with the name while that spectator types, talks or emotes, or while hovered. Only the tab
@@ -2271,7 +2271,7 @@ Source: `packages/sim/src/config.ts`, `packages/sim/src/heroes.ts` (`resolve`/`a
 
 Each round: shop the tavern (buy/sell/reroll/tier-up), arrange your board and hand, then **Face the
 Omen** to fight the served opponent. Combat is a **pure, deterministic simulation** (`simulate`) that
-returns an event log; the UI only replays it and never computes outcomes. Recruit-phase effects
+returns an event log; the UI only replays it and never computes outcomes. Shop phase effects
 (Shouts/Battlecries, buff-on-summon, Consume) bake into stats *before* combat; the simulator runs
 combat-time effects (Start of Combat, Echoes/Deathrattles, on-kill, etc.) and emits log events.
 
@@ -2604,7 +2604,8 @@ playable hero, that placeholder was reachable in real games until this ruling.
 > Everything below describes what turning it on does.
 
 - **The loop.** A run with Ancients carries a meter that FILLS: +1 per Shop Refresh (paid or free), +2 per combat
-  fought (as the next Shop opens); it awakens at 16 (`ANCIENT_METER_DEFAULTS`). At full, the Shop pauses behind an
+  fought (as the next Shop opens); it awakens at 16 (`ANCIENT_METER_DEFAULTS`). The meter is the bronze plate on
+  the board frame beside the hero power, in the Shop and in fights, until an Ancient is picked (R-ANCIENT-PLATE-01). At full, the Shop pauses behind an
   offer of three of the six Ancients (a seeded draw off the run seed + wave, never the run cursor). The pick locks in
   for the run; its effect is the PAIRING for the hero whose power sits in slot 0 (`ANCIENT_PAIRINGS`).
 - **The awakening leads the Runeforge** (R-ANCIENT-ORDER-01, owner 2026-11-19). When a fight's points fill the meter
@@ -3236,6 +3237,13 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 
 ---
 
+### A minion played from the hand free falls onto the board (owner 2026-12-23, R-PLAY-FREE-FALL-01)
+
+Let a minion go and its card drifts away while the minion hangs in the air (0.25 s), keeping some of the speed of the hand,
+then it falls into its slot (0.14 s). The play counts at once. Its sounds, dust, Shout, buffs, summons, destroys and Discover
+show when it lands. It cannot be hovered or picked up in the air, and can be the moment it lands. Other cards can be played
+while it falls; played quickly, each drop is a short 0.11 s one with no hang. Reduced motion slides it into place instead.
+
 ### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
 
 A spell cast from hand is removed from the hand first, then its effect runs. A spell cast as the last card of a full hand
@@ -3291,14 +3299,14 @@ An **Engraved** minion keeps what it gains in combat, win or lose, alive or dead
 stats **and its keywords**: *"if a minion is engraved and gains ward, they gain that ward permanently, so they would
 carry it back from combat."*
 
-- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth and
-  Critical Strike. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
+- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth,
+  Critical Strike, Charge and Decoy. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
   trigger labels (Rally, Slaughter, Start of Combat, Consume, Fodder, Magnetic), whose effect never comes home.
 - **Gained in combat** means applied during the fight: Start of Combat, on attack, on kill, an aura or rune firing in
   combat. A keyword the body already had when the fight opened is not a gain, so it is never added twice. That
   includes the **next-combat-only** spells (Field Maneuvers, Last Stand, Executioner's Edge, Marked Target) and every
   other Shop-granted one-combat keyword (a Maw of the Pit Ward, a Lord of the Risen Rise, a Whisper's keyword): they
-  were cast in the recruit phase and expire as usual. A future spell that grants a keyword AT Start of Combat would count.
+  were cast in the Shop phase and expire as usual. A future spell that grants a keyword AT Start of Combat would count.
 - **Engraved is not a buff type** (owner 2026-11-03, R-ENGRAVE-05): *"'Engraved' isn't a buff type, it just makes buffs
   and enchantments gained in combat permanent."* Each kept stat gain goes home as itself, under the source the Shop
   would name: a combat Growth is "+20/+20 Growth", a minion's buff is that minion's, a rune's is the rune's. Nothing is
@@ -3516,6 +3524,54 @@ minions."** Badge code `RC`.
 
 ---
 
+### Charge — takes half damage from the hit back while attacking (owner keyword 2026-12-19, R-CHARGE-01)
+
+The owner's design: *"this minion takes 50% damage while attacking."* Glossary: **"Takes 50% damage while
+attacking."** Badge code `CH`. Not the old `charge: true` summon param on Kurse and friends, which means "attacks
+immediately" and is unchanged.
+
+- **What is halved:** only the hit back from the minion it attacks, during its OWN swing (each swing, so Flurry halves
+  both). Rounded DOWN: a 1 Attack hit back deals 0 (the owner's concept: a 3/1 into a 1 Attack defender takes 0).
+- **Not halved:** a hit it takes when it is attacked, and any effect or spell damage.
+- **Ward:** a Ward on the Charge minion still takes the halved hit and pops. A hit back halved to 0 is no hit at all,
+  so the Ward stays up (the 0 damage rule).
+- **Execute:** a defender's Execute rides the halved hit as usual, so any halved hit of 1 or more still destroys. A hit
+  halved to 0 deals nothing, so it destroys nothing and the Execute is not spent.
+- **Immune / immune while attacking:** they take no hit back at all, so Charge changes nothing.
+- **Cleave / Ricochet:** the minions caught in a splash never hit back anyway; the target's hit back is halved.
+- **Gilded:** the same keyword. Nothing doubles.
+- **Who has it:** no live card yet (first planned card: Charlie, on the Location Builder board). Both sides alike.
+- **Presentation:** the normal lunge. Near the end of the wind-up the card squashes and a gold cone flares on its
+  leading edge; at contact the hit back meets the cone, half sparks off to the sides and the halved number lands
+  (`chargeDecoy/`, the "Flare" concept the owner picked 2026-12-19).
+
+### Decoy — the next attack hits it first (owner keyword 2026-12-19, R-DECOY-01)
+
+The owner's design: *"When this minion is summoned, the attacker hits this first. if it kills it, it then attacks its
+first target, too."* Glossary: **"When summoned, the next attacker hits this first. If it kills it, it then attacks
+its first target too."** Badge code `DY`.
+
+- **When it arms:** when it is SUMMONED in combat (a token, a hand summon, a Reclaim, a Rise or Rebirth return: a Rise
+  is a summon, owner 2026-08-12). A Decoy on the board when the fight opens was not summoned, so it never arms.
+- **What it takes:** the NEXT enemy attack aimed at its side, whatever it was aimed at, a Taunt included (the Decoy's
+  rule is the explicit one). One attack, then it is spent. A swing that was already aimed at the Decoy spends it too.
+- **Several Decoys:** first summoned, first to step in; each takes one attack. A Stealthed Decoy cannot be attacked, so
+  it keeps its place and the next one steps in. A dead Decoy is dropped.
+- **If the Decoy dies** from that hit (a Rise that undoes the death still counts, the Porkbelly rule) and the attacker
+  still stands, the attacker makes a SEPARATE attack at the target it first aimed at, if that target is still on the
+  board and attackable. That follow-up is a whole attack (its own wind-up, Rally and triggers), one swing even for
+  Flurry, and never redirected by another Decoy. A Flurry attacker's second swing goes on after it.
+- **If the Decoy survives**, the attack ends.
+- **Never redirected:** an aimed swing (Porkbelly's vanguard golem, a forced strike) and the follow-up itself.
+- **Cleave / Ricochet:** the redirected main target is the Decoy, so the splash is around the Decoy.
+- **Who has it:** no live card yet (first planned card: Isaac's Imp, on the Location Builder board). Both sides alike.
+- **Presentation:** the attacker winds up at its first target; the Decoy's outline warms once and fades while the
+  wind-up turns onto it; the normal lunge hits the Decoy. If the Decoy died, the attacker settles home, then makes its
+  new attack (its own wind-up and lunge) at the first target (`chargeDecoy/`, the "Warm Outline" concept the owner
+  picked 2026-12-19). The log marks the redirected swing `attack.decoyFrom` and the new attack `attack.followUp`.
+
+---
+
 ### Pummel (X) — the damage-dealt threshold trigger (owner keyword 2026-09-21)
 
 **Pummel (X): Triggers each time this minion has dealt another X damage. The damage count carries over
@@ -3595,6 +3651,49 @@ keeps the roster and the rune pool it had.
 - The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
   set, and today only Cascades has cards that use the new ones.
 
+### Season 1's three locations (built 2026-12-22; R-SEASON-01..06)
+
+- Season 1 is played at **Cascades** (no Undead), **The Sunken Archive** (no Dwarves) and **The Emberforge** (no Beasts). They
+  share the season's cards. Each game has all five of its location's tribes, and nothing of the missing one is offered.
+- **Play rolls the location**, one in three, before hero select. The roll is saved on the game. **Practice lets you choose.** A
+  Versus room rolls once, when it is opened.
+- **Opponents:** the location's own recorded games, then the newest games from the season's other two locations whose boards
+  use only its tribes, then generated ones. Older games are never used, so at launch every opponent is generated.
+- **Strength** is measured and ranked inside one location only. A location with no reference yet leaves its games unscored.
+- **Career** can be read by season and by location.
+
+### Season 1 (Set 6): the cards its locations share (built 2026-12-21)
+
+`set6` is the card list the three locations share; it is never played by itself. How it is built and what is left are in
+[`season-1.md`](season-1.md). The rules it adds:
+
+- **Changed cards are copies.** A card Season 1 changes is its own card (`s6_<base id>`), so the Cascades and Outskirts
+  versions keep their numbers and text. The copy keeps everything the game does for its base card: effects, sounds,
+  voice lines, runes that name it, art and framing (R-S6-FORK-BASE-01). A rune, quest or spell that hands out a changed
+  card hands out the Season 1 copy in a Season 1 game.
+- **Six tribes** (Beast, Demon, Dragon, Dwarf, Kobold, Undead); each game draws five. Otherwise it follows The Outskirts' rules.
+- **Undead runes** come from The Underbelly: 29 of them, all but the Spirit ones (R-S6-UNDEAD-RUNES-01).
+- **Changed runes are copies too** (`s6_<base id>`), offered instead of the shipped rune. They share its badge, counter and
+  stacking (R-S6-FORK-RUNE-01). What each one does now: R-S6-RUNE-RULES-01. The new runes: R-S6-NEW-RUNES-01, R-S6-NEW-RUNES-02.
+- **Rune reward minions** (R-S6-REWARD-MINIONS-01). Everything, Elder Shrieker, Wick, N-Gin 1 and Recycler come only from their
+  own rune, or rarely from a helpful Refresh. **Wick** is a copy of the minion to its left before the fight begins, for that
+  fight only, and with nothing to its left it fights as itself. **Disperse** gives the aimed minion Everything's current stats
+  and Everything keeps its own. **Shriek** triggers every End of Turn effect you have, runes included, and cannot be used
+  when you have none.
+- **Engrave (spell)** Engraves a minion for the next fight only: what it gains in that fight stays (R-S6-ENGRAVE-SPELL-01).
+- **Golden Handshake grows for the whole game.** Each Gild pays +3/+2 more than the last, in the Shop and in combat, and a
+  combat Gild's improvement comes home.
+- **Symphony** grows by its own +2/+2 for every Symphony played, after its own Shout has paid (R-S6-SYMPHONY-01).
+- **Subject 1 gains stats only from its neighbours** (R-S6-SUBJECT1-01). A gain aimed at it does nothing. When a minion
+  beside it gains stats, it gains the same (double if Gilded). Two or more side by side pass a gain along, each taking any
+  one gain once. In combat the gains last for that fight; an Engraved Subject 1 keeps its combat stats, as any minion does.
+- **Season 1 Grim** counts every Grim that has died this game, in the Shop and in combat, and prints the live number. A
+  dying Grim does not count itself.
+- **Suulomades** adds a cast to a targeted spell, Ruby, or aimed Whisper or Gift cast from hand on a Dragon.
+- **Isaac and Two-Tusk** summon their Decoy the moment an attack is aimed at them, so the Decoy takes that same attack.
+- **Black Ice** has Taunt only while it has Ward. **Shelly Shields** throws back the first hit it takes each combat.
+- **Grand Architect** makes your Equipment free while it is on your board.
+
 ### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
 
 **Not the run-level quests.** The archived quest system below (`QUEST_DEFS`, `activeQuests`), the hero quests and
@@ -3653,7 +3752,8 @@ Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed b
   three. If any copy had already completed, the Gilded one is complete until it resets at the next Start of Turn. The goal count does
   not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
   the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
-  gives ONE Gilded copy of the card, not two plain copies.**
+  gives ONE Gilded copy of the card, not two plain copies.** A summon reward doubles like the
+  others (owner 2026-12-23): a Gilded Chelsea Grin summons 6 plain Skeletons, not 3 Gilded ones.
 
 Goal kinds (`CardDef.quest.goal`, each counted at the one place the event already happens):
 

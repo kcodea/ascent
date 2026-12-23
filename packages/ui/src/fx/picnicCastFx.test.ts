@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 /**
- * PICNIC'S CAST EFFECT (owner 2026-09-24, verbatim): *"picnic should get the "shop buff shout" animation"*.
+ * A SPELL THAT BUFFS THE RIGHT-MOST SHOP MINION, like Picnic (`sp_picnic`). Its own look, `shop-buff-shout` (owner 2026-09-24),
+ * gave way to the mist every spell on the Shop now has (R-SHOP-STIR-01, owner 2026-12-20), so it ships with no cast row.
  *
- * Picnic (`sp_picnic`, "Give the right-most Shop minion +8/+8 permanently") is bound to the existing
- * `shop-buff-shout` def through its card-level `spellCast` row, and every cast source plays it with `target` ON the
+ * A cast effect bound to such a spell still finds its Shop minion: every cast source plays it with `target` ON the
  * right-most Shop minion (`spellCastShopTarget`): the player's cast from hand (the shop `spellCast` moment), a
  * rune's cast (the sim's `castFx` record, e.g. Rune of the Gilded Ledger), a minion's cast, and an End-of-Turn cast.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { canPlayDefs, playDef } from './playDef';
 import { playRecordedCastFx, playSpellCastFx, resetSpellCastSoundGate, spellCastShopTarget } from './spellCastFx';
-import { castFxReplacesTendril, spellCastFxFor } from '../choreo/bindings';
+import { castFxReplacesTendril, resetBindings, setBinding, spellCastFxFor } from '../choreo/bindings';
 import { runRecruitMomentCues } from '../choreo/recruitCues';
 import { spellCastMoment } from '../choreo/recruitMoments';
 
@@ -42,15 +42,17 @@ beforeEach(() => {
   mockPlayDef.mockClear();
   vi.mocked(canPlayDefs).mockReturnValue(true);
   resetSpellCastSoundGate();
+  setBinding('sp_picnic', 'spellCast', { def: 'shop-buff-shout' });
   // Three minions, then a spell and a Ruby further right: the right-most MINION is `m3`, centred at (450, 250).
   mountShop([['m1', 100], ['m2', 250], ['m3', 400], ['sp', 550, 'spellcard'], ['rb', 700, 'rubycard']]);
 });
-afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
+afterEach(() => { resetBindings(); vi.useRealTimers(); document.body.innerHTML = ''; });
 
-describe('Picnic plays shop-buff-shout on the right-most Shop minion', () => {
-  it('is bound to the existing shop-buff-shout def as a single cast play, replacing the generic trail', () => {
-    expect(spellCastFxFor('sp_picnic')?.def).toBe('shop-buff-shout');
-    expect(castFxReplacesTendril('sp_picnic')).toBe(true);
+describe('a cast effect bound to Picnic plays on the right-most Shop minion', () => {
+  it('ships with none of its own: the mist is its look', () => {
+    resetBindings();
+    expect(spellCastFxFor('sp_picnic')).toBeNull();
+    expect(castFxReplacesTendril('sp_picnic')).toBe(false);
   });
 
   it('the target is the right-most Shop MINION (spells and Rubies skipped); other spells have none', () => {

@@ -119,6 +119,20 @@ describe('Rank and File: Footmen and Spear Wardens have Taunt', () => {
     const off = run([], []);
     expect(makeContext(off).summon(CARD_INDEX['knit']!, '')!.keywords).not.toContain('T');
   });
+  it('taking the rune gives Taunt to the ones already in hand and on the board, and it holds when played (owner 2026-12-21)', () => {
+    let s = run([card('knit', 'b')], [], { hand: [card('knit', 'k'), card('footman', 'f'), card(PLAIN.id, 'p')], runeforgeOffer: ['rune_rank_and_file'], embers: 20 });
+    s = reduce(s, { type: 'buyRune', index: 0 });
+    const taunts = (): string[] => [...s.board, ...s.hand].filter((c) => c.keywords.includes('T')).map((c) => c.uid).sort();
+    expect(taunts()).toEqual(['b', 'f', 'k']);
+    s = reduce(reduce(s, { type: 'play', uid: 'k', toIndex: 1 }), { type: 'play', uid: 'f', toIndex: 2 });
+    expect(taunts()).toEqual(['b', 'f', 'k']);
+    expect(s.board.map((c) => c.uid).sort()).toEqual(['b', 'f', 'k']);
+  });
+  it('one that reaches the hand by any other route has Taunt after the next action', () => {
+    let s = run([], ['rune_rank_and_file'], { hand: [card('knit', 'k')] });
+    s = reduce(s, { type: 'play', uid: 'k', toIndex: 0 });
+    expect(s.board[0]!.keywords).toContain('T');
+  });
 });
 
 describe('Bone Pile / Night Watch: the Shop twins of the Start of Combat summons (Combat Prowess replays)', () => {

@@ -9,13 +9,13 @@ Decide them in the DEV MENU → Rulebook board (clicks write to decisions.json),
 
 ## playDifferential.refused (1)
 
-- **q-policy-refused-spells** — 20 spells refuse to cast on a plain board — confirm the refusal guards
+- **q-policy-refused-spells** — 24 spells refuse to cast on a plain board — confirm the refusal guards
 
 ## playDifferential.watchers (1)
 
 - **q-watch-gravebody** — Grave Body: never reacts to things played past it — confirm the reading
 
-## Doc Bot verification backlog (172) — NOT owner questions
+## Doc Bot verification backlog (175) — NOT owner questions
 
 Items Doc Bot could not yet verify with a staged scenario. Claude works these; they reach the board only if a
 staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
@@ -74,7 +74,7 @@ staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
 - combat mod runeMammoth — Rune of the Mammoth: Menagerie Mammoths' grant is 1:1 symmetric (+3/+3 instead of +3 Attack).
 - combat mod runeVaultkeeper (Vaultkeeper: "Get a Vaultkeeper. Your Vaultkeepers also give their stats to an adjacent Dragon.") — Rune of the Vaultkeeper (owner 2026-10-10): a Vaultkeeper's gain-Attack pulse reaches ALL your other Dragons rather than the adjacent ones. The combat twin of `RunState.runeVaultkeeper`.
 - combat mod baneDemonWiden — Bane's Existence (quest): the Demon-widen amounts. Carried into combat since the 2026-08-04 owner ruling — the widen fires on combat-triggered Battlecries too.
-- combat mod runeOverflow (Crowded Crypt: "Overflow: give your minions +1/+1 permanently. Triggers twice in the Recruit phase.") — Rune of Overflow: stats granted to your whole board, permanently, per summon that does not fit.
+- combat mod runeOverflow (Crowded Crypt: "Overflow: give your minions +1/+1 permanently. Triggers twice in the Shop phase.") — Rune of Overflow: stats granted to your whole board, permanently, per summon that does not fit.
 - combat mod runeFinalGate (Final Gate: "The first time each combat your board becomes empty, summon three random Undead that died this combat.") — Rune of the Final Gate: the first time each combat this side's board becomes EMPTY, summon three random Undead (printed bodies) that died this combat. Once per fight.
 - combat mod runeDreamedGraves (Dreamed Graves: "The first minion summoned from your hand each combat gains Rebirth.") — Rune of Dreamed Graves: the first minion summoned FROM THE HAND each combat (a Spirit hand-summon, Rope Wrangler's Echo) gains Rebirth. Once per fight.
 - combat mod runeOpenHand (Open Hand: "When you summon a minion from your hand, give its stats to another friendly minion.") — Rune of the Open Hand: whenever a minion is summoned FROM THE HAND (the same `pendingHandSummon` moment Dreamed Graves reads), another random friendly minion gains its current Attack/Health. Every hand-summon, one grant per copy held.
@@ -190,5 +190,8 @@ staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
 - combat mod runeWalkThePlank (Walk the Plank: "Get a Gangplank. Your Gangplanks buff 3 friendly Dwarves.")
 - combat mod runeSharpenedMugs (Sharpened Mugs: "When a Dwarf gains Attack, give it +3 Health.")
 - combat mod runeSymphony (Symphony: "Get a Conductor. Your Conductors trigger twice.")
-- combat mod runeWizenedGems (Wizened Gems: "When you cast 3 Shop spells, improve your Rubies by +1/+1 and get a Ruby.") — Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`).
+- combat mod season1Runes — Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`). */ /** SEASON 1 (set 6): the shipped flags this side holds under their Season 1 rule (core/src/season1Runes.ts).
+- combat mod season1HandshakeImproves — Season 1 Golden Handshake: how many times it has improved this game, going into the fight.
+- combat mod runeFated (Fated: "Whenever you cast a Shop Spell, give a minion of each type +2/+3.") — Fated (Season 1): a Shop spell cast gives a random friendly minion of each type +2/+3 this fight.
+- combat mod runeWizenedGems (Wizened Gems: "When you cast 3 Shop spells, improve your Rubies by +1/+1 and get a Ruby.")
 - combat mod runeWizenedGemsTick — Wizened Gems: the running count (0-2) going INTO the fight (the run's `runeWizenedGemsTick`).

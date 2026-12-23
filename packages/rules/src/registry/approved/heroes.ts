@@ -4974,7 +4974,7 @@ export const HEROES_RULES: GameRule[] = [
     id: 'R-ANCFORT-SOREN-01',
     title: 'Soren × Ancient of Fortune: Reclaim becomes "Target a friendly minion to destroy it and gain 1 Gold"',
     statement:
-      'With the Ancient of Fortune, Reclaim targets a friendly board minion, destroys it right away in the Recruit phase and '
+      'With the Ancient of Fortune, Reclaim targets a friendly board minion, destroys it right away in the Shop phase and '
       + 'gains 1 Gold. No copy is resummoned and nothing is marked for Start of Combat. The destroy is the shared Shop destroy '
       + '(destroyMinionInShop with default options), exactly as every other Recruit-phase destroy: a real death, so its Echo '
       + 'fires and death watchers hear it, and a Rise, Rebirth or Open Grave brings it back. Still free and once per turn; '
@@ -5006,9 +5006,9 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: 'R-ANCFORT-AUCT-01',
-    title: 'Auctioneer × Ancient of Fortune: every 2 Shouts triggered in the Recruit phase bank 1 Gold for next turn',
+    title: 'Auctioneer × Ancient of Fortune: every 2 Shouts triggered in the Shop phase bank 1 Gold for next turn',
     statement:
-      'Every Shout FIRE in the Recruit phase (played from hand, Pulse, any replay, End-of-Turn replays) advances one running '
+      'Every Shout FIRE in the Shop phase (played from hand, Pulse, any replay, End-of-Turn replays) advances one running '
       + 'count (AncientsState.shoutTick) that carries across turns. Every 2nd fire banks 1 Gold for next turn the moment it '
       + 'fires and plays the Ancient proc; the other fires bank nothing. Shouts fired in combat do not count. The power text '
       + 'prints the Shouts still needed for the next Gold ("(N more to go)") and the Gold banked so far this turn.',
@@ -5128,6 +5128,21 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-02 (fix/carnival-coin-live-text). Before, the hand row never carried carnivalCoinLive, so a held Coin printed its base 1 Gold and +1/+1 while the cast paid more.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/carnivalCoinHandText1202.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-HERO-ROSSLER-TIP-01',
+    title: 'Rossler\x27s hero power tooltip looks like every other hero\x27s',
+    statement:
+      'Hovering Rossler\x27s hero power opens the standard hero power tooltip at every point of the game: The Light with its rule and countdown before his turn 4 Choose One, '
+      + 'the picked face after it. There is no separate card. What each face does is read on Hero Select and on the Choose One itself.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-22 (a picture of the hover card)', quote: 'Is rosslers hero power still looking shitty like that? I thought we fixed it. Make it look like the rest of the hero powers' },
+      { kind: 'code', ref: 'packages/ui/src/StatusBar.tsx (.herotip)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-22 (feat/ancient-plate). The 2026-12-15 fix covered only the time after the pick.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rossler/rosslerFaces.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: "R-HERO-ROSSLER-01",

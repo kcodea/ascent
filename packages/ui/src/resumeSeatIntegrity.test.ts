@@ -46,9 +46,11 @@ beforeEach(() => { localStorage.clear(); });
 describe('R-LOBBY-SERVE-01: Continue in a new session serves every seat exactly as before', () => {
   it('recorded seats resolve from the save even when the new pool lacks their runs; generated seats keep their saved recordings', async () => {
     const a = await boot();
-    const { activeSet } = await import('@game/content');
+    const { activeSet, liveSets } = await import('@game/content');
     const setId = activeSet().id;
-    const heroes = a.sim.playableHeroes().map((x) => x.id).filter((id) => id !== 'warden');
+    // One live place, so the five recorded games below are where the game is played and the other two seats are generated.
+    for (const s of liveSets()) if (s.id !== setId) s.enabled = false;
+    const heroes = a.sim.playableHeroes().filter((x) => !x.tribes).map((x) => x.id).filter((id) => id !== 'warden');
     const snap = (author: string, heroId: string, seed: number, wave: number): BoardSnapshot => ({
       v: 1, wave, heroId, resolve: 30, tier: Math.min(6, 1 + Math.floor(wave / 3)), triples: 0, tribes: [], threat: 'glass',
       power: wave * 10, seed, origin: 'self', author, setId, ownerId: `u-${author}`,

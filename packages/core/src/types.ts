@@ -20,6 +20,12 @@ export function aleGrantCount(params: Record<string, unknown> | undefined, tier:
  *  read this one list. Lives in core beside `ALE_IDS` because BOTH phases draw from it (the shop mint and the
  *  combat `grantRandomRubies` carry-back). Order is load-bearing: a draw is `rng.int(length)` over it. */
 export const RUBY_TYPE_IDS: readonly string[] = ['ruby', 'warding-ruby', 'golden-ruby', 'splintered-ruby', 'ripple-ruby', 'dark-ruby'];
+/** DANNY (Season 1, owner planner 2026-12-21): how many MORE times a Ruby cast on this body casts — its def's
+ *  `rubyOnSelfExtraCast`, x2 Gilded, 0 for every other card. One function for the hand Ruby path, the Shop arena and
+ *  combat's `playRubyOn`, so the three can never disagree. */
+export function rubyOnSelfExtraCasts(body: { golden?: boolean }, def: { rubyOnSelfExtraCast?: number } | undefined): number {
+  return (def?.rubyOnSelfExtraCast ?? 0) * (body.golden ? 2 : 1);
+}
 /** The five SPECIAL Rubies (every type but the plain one): what every "Special Ruby" is drawn from, each at equal odds (owner
  *  2026-11-25, R-RUBY-SPECIAL-01; "a random Ruby" drew from all six until then). Prismatic Pick's Discover offers 3 of these. */
 export const SPECIAL_RUBY_IDS: readonly string[] = RUBY_TYPE_IDS.filter((id) => id !== 'ruby');
@@ -116,7 +122,9 @@ export type Keyword =
   | 'EG' // Engraved — stat gains during combat carry back to the run board (permanent)
   | 'RB' // Rebirth (owner 2026-09-16) — when this dies it returns ONCE with its FULL current body: stats, granted buffs, keywords, effects (Rise, by contrast, returns the PRINTED body at 1 Health). Spent on the return; not re-armed unless something re-grants it.
   | 'RW' // Resilient Ward (Ancients POC, owner 2026-09-26) — a Ward that takes 2 hits to break. Always carried ALONGSIDE 'DS' (so every "has Ward" check still sees a Ward): the first hit strips 'RW' only (absorbed, a `wardDowngrade` event), the second breaks the Ward as usual.
-  | 'RC'; // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+  | 'RC' // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+  | 'CH' // Charge (owner 2026-12-19, R-CHARGE-01): takes half damage (rounded down) from the defender's hit back during its OWN attack. NOT the `charge: true` summon param ("attacks immediately", Kurse etc.)
+  | 'DY'; // Decoy (owner 2026-12-19, R-DECOY-01): when summoned in combat, the next enemy attack at its side hits it first; if that kills it, the attacker then attacks its first target too
 
 /** RICOCHET (R-RICOCHET-01): how many random other enemy minions the splash hits. */
 export const RICOCHET_TARGETS = 2;
@@ -125,13 +133,18 @@ export const RICOCHET_TARGETS = 2;
 export const ricochetSplashAmount = (swingDamage: number): number => Math.max(0, Math.ceil(swingDamage / 2));
 /** RICOCHET: the presentation key stamped on each splash hit (its `dmg`, or the Ward that absorbed it). */
 export const RICOCHET_HIT_KEY = 'kw:ricochet:hit';
+/** CHARGE (R-CHARGE-01, owner 2026-12-19: "this minion takes 50% damage while attacking"): the hit back a Charge
+ *  attacker takes from its defender during its own swing, halved and rounded DOWN (a 1 Attack hit back deals 0). */
+export const chargeCounterDamage = (counter: number): number => Math.floor(Math.max(0, counter) / 2);
+/** CHARGE: the presentation key stamped on the halved hit back (its `dmg`, or the Ward that absorbed it). */
+export const CHARGE_HALVED_KEY = 'kw:charge:halved';
 // NB: Transcendant grants Engraved as a LIVE ADJACENCY AURA rather than the keyword — see `engravedByAura`.
 
 /** ENGRAVED KEYWORDS (owner 2026-10-21, R-ENGRAVE-03): the keywords an Engraved body keeps when it GAINS them in
  *  combat. The combat-behaviour keywords only. Left out on purpose: `EG` itself (a one-fight Engrave such as Taurus's
  *  Start of Combat grant must not become a permanent one), and the trigger markers (`RL`, `SL`, `SC`, `CN`, `FD`, `M`),
  *  which only label an effect: a combat graft's effect never reaches the run card, so its pill must not either. */
-export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR']);
+export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR', 'CH', 'DY']);
 
 /**
  * ── Trigger multipliers ────────────────────────────────────────────────────────────────────────────────
@@ -252,6 +265,63 @@ export function extraTriggerContributors<M extends { uid: string; cardId: string
     if (!mult || !mult.families.includes(family)) continue;
     if (mult.tribe && !subjectHasTribe?.(mult.tribe)) continue;
     out.push(m.uid);
+  }
+  return out;
+}
+
+export const DRAKKO_ID = 'drummer';
+/**
+ * The Drakko that makes fire `r` (0 = the first) of a repeated Shout, or null when it is not one of Drakko's
+ * (R-DRAKKO-BEAT-01). `extraTriggerFires` multiplies, so every fire something else already gave (the Shout itself, a
+ * Gilded re-trigger, Zyff, Orivax) is followed by the ones Drakko adds to it: two fires apiece, three from a Gilded one.
+ * Two Drakkos never add up, so only the best copy is named (Gilded first, then the left-most). Presentation only: it
+ * never changes a count.
+ */
+export function drakkoOfFire<M extends { uid: string; cardId: string; golden?: boolean }>(
+  minions: readonly M[],
+  getCard: (id: string) => CardDef | undefined,
+  r: number,
+): string | null {
+  if (r <= 0) return null;
+  const copies = minions.filter((m) => m.cardId === DRAKKO_ID), best = copies.find((m) => m.golden) ?? copies[0];
+  const factor = best ? (getCard(DRAKKO_ID)?.triggerMultiplier?.factor ?? 1) + (best.golden ? 1 : 0) : 1;
+  return best && r % factor !== 0 ? best.uid : null;
+}
+
+export const CHRONOS_ID = 'chronos';
+/**
+ * The Chronos that makes fire `r` (0 = the first) of a repeated End of Turn effect, or null when it is not one of his
+ * (R-CHRONOS-DRAW-01). `r` counts this End of Turn's repeats (`endOfTurnRepeats`): the first `1 + extraTriggerFires`
+ * come from the End of Turn multipliers, where every fire something else gave (the effect itself, Uron) is followed by
+ * the ones Chronos adds to it, and any after those (Chrono Staff, Parliament of Flame, an Ancient) are never his. Two
+ * Chronos never add up, so only the best copy is named (Gilded first, then the left-most). Presentation only: it never
+ * changes a count.
+ */
+export function chronosOfFire<M extends { uid: string; cardId: string; golden?: boolean }>(
+  minions: readonly M[],
+  getCard: (id: string) => CardDef | undefined,
+  r: number,
+): string | null {
+  if (r <= 0 || r >= 1 + extraTriggerFires('endOfTurn', minions, getCard)) return null;
+  const copies = minions.filter((m) => m.cardId === CHRONOS_ID), best = copies.find((m) => m.golden) ?? copies[0];
+  const factor = best ? (getCard(CHRONOS_ID)?.triggerMultiplier?.factor ?? 1) + (best.golden ? 1 : 0) : 1;
+  return best && r % factor !== 0 ? best.uid : null;
+}
+
+/** The card whose added Echo fires each announce themselves (R-SYLUS-ECHO-AGAIN-01). */
+export const SYLUS_ID = 'sylus';
+
+/**
+ * WHICH Sylus makes each extra Echo fire: one uid per repeat he adds (two for a gilded one), in board order. The extra
+ * fires of one Echo are identical, so the first of them are called his and any others (Uron, a rune) stay unmarked.
+ * Presentation only: never changes a count.
+ */
+export function echoRepeatSources(minions: readonly { uid: string; cardId: string; golden?: boolean }[]): string[] {
+  const out: string[] = [];
+  for (const m of minions) {
+    if (m.cardId !== SYLUS_ID) continue;
+    out.push(m.uid);
+    if (m.golden) out.push(m.uid);
   }
   return out;
 }
@@ -641,6 +711,8 @@ export type EffectFactoryId =
   | 'equipmentTargetConsumesShopAll' // Soul Jar (Jargus): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
   | 'equipmentDiscoverShopSpellOfTier' // Hoard (Keeper Crumb): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
   | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
+  | 'onFriendlyDamagedBuffImps' // Angie (Season 1 Demon, 2026-12-21): `onDamaged` on ANY friendly minion (itself included, a landed hit), your Imps +a/+h run-wide (`grantImpAura`); gilded x2 (both phases)
+  | 'whenAttackedSummonDecoy' // Isaac (Season 1 Demon, 2026-12-21): MARKER (`on: 'passive'`) the attack resolver runs when an enemy swing is aimed at this body: summon `count` `tokenId` (default Imp) with Decoy, which then takes that swing (combat)
   | 'onFriendlyDamagedBuffVictim' // Backdraft (rework 2026-11-30): `onDamaged` on ANY friendly minion (itself included, any source), THAT minion +a/+h PERMANENTLY, before the hit's death check (both phases)
   | 'onTribeDeathDamageRandomEnemy' // Backdraft (rework 2026-12-10): `onDeath` of ANOTHER friendly `tribe` minion, this deals `amount` to `targets` (x2 Gilded) different random enemy minions (combat; the Shop has no enemies)
   | 'onTribeDamagedRetaliate' // Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
@@ -1118,9 +1190,32 @@ export type EffectFactoryId =
   | 'whisperGrantKeyword' // Warding Call (Whispwarder's Whisper, 2026-10-15): the target gains `keyword` until your next turn; a gilded copy grants `gildedKeyword` instead (recruit)
   | 'whisperGrantSeedEcho' // Seed (Gardener's Whisper): the target gains "Echo: summon a 3/3 Drake Pup with Taunt" until your next turn, x the cast Whisper's multiplier (recruit)
   | 'battlecryGrantFreeRolls' // Boy Scout (Set 3 Kobold, owner 2026-10-22): Shout, bank `count` (x2 gilded) free Refreshes (`freeRolls`); combat Shout replays bank through `grantFreeRolls` (the Gryphon carry-back)
+  | 'anyAttacksAttackNow' // Charlie (Season 1 Dwarf, owner 2026-12-19): every `every` swings by OTHER minions, either side (per-combat `attackSeen`), this takes an out-of-turn strike through the immediate-attack queue; x2 strikes gilded (combat)
   | 'friendlyAttacksPlayRubiesSelf' // Frack Attack (owner 2026-10-22): every `every` FRIENDLY attacks this combat (each swing, itself included; per-combat `attackSeen`, reset on a Rise / Rebirth return) cast `count` (x2 gilded) plain Rubies on itself (combat)
   | 'rubyCastGainSelfImproving' // Rosey (owner 2026-10-22): passive marker the Ruby-cast chokepoints scan (`fireOnRubyPlayed` / `playRubyOn`) - per friendly Ruby cast, gain +attack/+health x (1 + floor(eotTick / every of its `shopRefreshTallySelf`)), x2 gilded, PERMANENTLY (combat gains carry back)
   | 'shopRefreshTallySelf' // Rosey: a player-pressed Refresh (`playerRoll`) while on the board ticks this copy's `eotTick` (its Improves meter, read with the sibling effect's `every`)
+  | 'deathrattlePlayRubiesRandomFriendly' // Harry (Season 1 Kobold, owner planner 2026-12-21): Echo, cast `count` (x2 gilded) plain Rubies, each on a random OTHER friendly minion (`tribe` narrows it). Both phases
+  | 'onFriendlyDamagedRubyVictimAndSelf' // Theo (Season 1 Kobold, owner planner 2026-12-21): `onDamaged` on ANY friendly minion (itself included), cast `count` (x2 gilded) PERMANENT Rubies on that minion and on this. Both phases
+  | 'adjacentGainsOnly' // Subject 1 (Season 1 neutral, owner planner 2026-12-21): a PASSIVE marker (never dispatched) read at both stat-gain chokepoints (`addBuff`, `ctx.buff`): this gains no stats from anything aimed at it; when a minion ADJACENT to it gains stats (the positive part) it gains the same (x2 gilded). One hop
+  | 'battlecryRubiesSelfStealAdjacent' // Soulminer (Season 1 Kobold, owner planner 2026-12-21): Shout, cast `count` (x2 gilded) Rubies on this, then it takes every Ruby buff off its adjacent minions (Ruby Transfer's steal). The steal is Shop-only; a combat Shout replay casts the Rubies
+  | 'shoutWoundBuffAll' // Spinetail (Season 1 Beast, owner planner 2026-12-21): Shout, deal `damage` to all your minions (`tribe` narrows it), then +attack/+health each through `woundAll` (never lethal); Gilded repeats the step. Both phases
+  | 'afterTribeAttackWoundBuffAll' // Bloodmoon (Season 1 fork): after a friendly `attackerTribe` minion attacks (`afterSwing`), deal `damage` to your minions and +attack/+health each (`woundAll`); Gilded repeats. Both phases (a Shop Rally pays at once)
+  | 'onTribeDamagedBuffAllTribe' // Xavier (Season 1 Beast): `onDamaged` on a friendly `tribe` minion, all friendly and summoned `tribe` minions +a/+h (`buffAllOfTribe`); x2 gilded. Both phases
+  | 'onTribeAttackBuffAllTribe' // Glowhorn (Season 1 Beast): a friendly `tribe` minion attacks (itself included), all friendly and summoned `tribe` minions +a/+h (`buffAllOfTribe`); x2 gilded. Both phases
+  | 'equipmentGrantKeywordsNextCombat' // Poop (Pupu's Equipment, Season 1): the aimed friendly `tribe` minion gains the comma-separated `keywords` for the NEXT combat only (Last Stand's bank). Shop only
+  | 'deathrattleBuffUndeadAttack' // Gulaag (Season 1 Undead, owner planner 2026-12-21): Echo, give your Undead Aura +`amount` Attack (the Deathswarmer channel), x`shopTimes` in the Shop phase; golden double (both phases)
+  | 'tribeAttackGainAlsoHealth' // Waster (Season 1 Undead): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Attack gains that much Health (both phases; golden double; one hop, Flashover-guarded)
+  | 'avengeGrantTribeMinionHeld' // Husk (Season 1 Undead): Avenge (`count`), get a random `tribe` minion (x2 golden) and REMEMBER it for this fight (combat)
+  | 'deathrattleSummonHeldFromHand' // Husk (Season 1 Undead): Echo, summon a copy of each minion its Avenge got this fight, from hand (combat; the Spirit hand-summon path)
+  | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
+  | 'tauntWhileWarded' // Black Ice: passive marker read by the combat sim on every Ward change (`shield` / `shieldUp` / a granted Ward): while Warded this has Taunt, and the Taunt it gave goes when the Ward breaks
+  | 'shoutBuffDifferentTypes' // Symphony (Season 1): Shout, `count` random friendly minions of different types +attack/+health, plus the run's `playedTally` (`step` per copy played); golden x2. Both phases
+  | 'copyLeftAtCombat' // Wick (Season 1 rune reward, owner planner 2026-12-22): passive marker. Each fight opens with it as an exact combat-only copy of the minion to its left (`core/combat/wick.ts`); golden x2 stats
+  | 'scGainAdjacentStats' // N-Gin 1 (Season 1 rune reward): Start of Combat, gain the Attack and Health of adjacent minions (x2 golden). Both phases
+  | 'minionSoldOfTierGetMinion' // Recycler (Season 1 rune reward): `minionSold`, a sold minion of printed Tier `soldTier` gets you `count` random Tier `tier` minions (x2 golden). Shop only
+  | 'equipmentGiveOwnStats' // Disperse (Everything's Equipment, Season 1): the aimed friendly minion gains the granting body's stats x `mult`. Shop only
+  | 'equipmentTriggerEndOfTurns' // Shriek (Elder Shrieker's Equipment, Season 1): your End of Turn effects trigger now, `times` times. Shop only
+  | 'spellBuffAllWound' // Bloodletting (Season 1 Beast spell, owner planner 2026-12-21): cast, deal `damage` to every friendly minion, then +attack/+health each (spell power folds in) through `woundAll` (never lethal). Both phases
   // ── DUOS-ONLY CARDS (owner design 2026-10-30): the team primitives (`sim/duosTeam.ts`, R-DUOS-CARDS-01) ──
   | 'teamGainMaxGold' // you AND your teammate gain +amount max Gold (Richmond). Both phases (combat carries it back)
   | 'teamUpgradeDiscount' // you AND your teammate: upgrading the Shop costs `amount` less (Spencer). Both phases
@@ -1203,6 +1298,9 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `play`         minions you play from hand. `tribe` narrows it; `ownType` narrows it to the type this copy rolled
  *                   when it showed up: in the Shop row, or on reaching the hand or board (`minionQuestTribe`).
  *  - `summonCombat` minions summoned on your side during combat (`tribe` narrows it).
+ *  - `summon`       minions summoned on your side in EVERY phase (`tribe` narrows it): each Shop `onSummon` (a minion
+ *                   played from hand and a token summoned in the Shop alike, the same arrivals Shop summon watchers hear)
+ *                   and each combat summon. Season 1 Moshmellows (2026-12-21: "summon 6 Demons").
  *  - `rally`        Rally triggers on your side (every fire, re-fires included), Shop Rallies too.
  *  - `consume`      minions you Consume (Fodder and Shop minions).
  *  - `damageDealt`  damage THIS minion deals in combat.
@@ -1214,12 +1312,15 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `rubies`       Rubies you get, Shop and combat (a fight's Ruby counts on its `onGetRuby`, not again at settle).
  *  - `sell`         minions you Sell (`tribe` narrows it).
  *  - `turns`        turns this minion starts on your board.
+ *  - `gainCard`     cards added to your hand, any card from any source (the `fireOnGainCard` chokepoint; a card a fight
+ *                   hands you counts when it reaches the hand at settle). Season 1, Eugie (owner planner 2026-12-21).
  */
 export type MinionQuestGoal =
   | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
   | { kind: 'summonCombat'; count: number; tribe?: Tribe }
+  | { kind: 'summon'; count: number; tribe?: Tribe }
   | { kind: 'sell'; count: number; tribe?: Tribe }
-  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment'; count: number };
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment' | 'gainCard'; count: number };
 /**
  * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the
  * Shop buff, Triple Rewards), never the goal; its `card` reward is ONE Gilded copy per plain copy it would have
@@ -1231,6 +1332,9 @@ export type MinionQuestGoal =
  *  - `shopBuff`     minions in the Shop get +attack/+health (this Shop's row and every later offer).
  *  - `maxGold`      +`amount` max Gold.
  *  - `tripleReward` a Triple Reward (`count`, default 1).
+ *  - `summon`       summon `count` (default 1) `cardId` beside this minion. Gilded doubles the count. Season 1, Chelsea Grin.
+ *  - `randomMinion` get `count` (default 1) random minions of a class (`filter`: a Shout minion) at or below your Shop
+ *                   tier, from the run's pool. Gilded doubles the count. Season 1, Eugie (owner planner 2026-12-21).
  */
 export type MinionQuestReward =
   | { kind: 'card'; cardId: string; count?: number }
@@ -1239,9 +1343,14 @@ export type MinionQuestReward =
   | { kind: 'shopBuff'; attack: number; health: number }
   | { kind: 'maxGold'; amount: number }
   | { kind: 'tripleReward'; count?: number }
+  | { kind: 'randomMinion'; filter: 'shout'; count?: number }
   /** Gilligan (owner 2026-12-15): your board minions get +attack/+health, then the reward IMPROVES by `improve` for
    *  every later payout of this card in the run (a second Gilligan, or the same one reset by Again!). */
-  | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number };
+  | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number }
+  /** Chelsea Grin (Season 1 Undead, owner planner 2026-12-21): "summon 3 Skeletons". `count` copies of `cardId` summoned
+   *  onto the board beside the Quest minion (a full board Overflows, like any Shop summon). A Gilded Quest minion summons
+   *  twice as many plain copies (owner 2026-12-23). */
+  | { kind: 'summon'; cardId: string; count?: number };
 export interface MinionQuestDef {
   goal: MinionQuestGoal;
   reward: MinionQuestReward;
@@ -1251,7 +1360,7 @@ export interface MinionQuestDef {
  *  The ONE tribe rule; each phase applies it with its own "is this body that type" predicate. */
 export function minionQuestTribe(goal: MinionQuestGoal, rolled?: Tribe): Tribe | false | undefined {
   if (goal.kind === 'play' && goal.ownType) return rolled ?? false;
-  return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'sell' ? goal.tribe : undefined;
+  return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'summon' || goal.kind === 'sell' ? goal.tribe : undefined;
 }
 /**
  * QUEST vs EVOLVE (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01). Both ride `CardDef.quest` (one counter, one tally, one
@@ -1459,6 +1568,14 @@ export interface CardDef {
   /** Queen Morro (owner 2026-12-10): while on your board, every SHOP spell you cast from hand casts this many more
    *  times (x2 Gilded), added like every "additional time" source. Never a Ruby, a Gift or a Whisper. Recruit-only. */
   shopSpellExtraCast?: number;
+  /** Suulomades (Season 1, owner planner 2026-12-21): while on your board, a TARGETED spell you cast from hand on a
+   *  DRAGON casts this many more times (x2 Gilded), added like every "additional time" source. Shop spells, Rubies and
+   *  aimed Whispers / Gifts alike (the Yazzus reach). Recruit-only; read by `dragonTargetExtraCasts`. */
+  dragonTargetExtraCast?: number;
+  /** Danny (Season 1, owner planner 2026-12-21): "Rubies cast on this cast an additional time." Every Ruby cast ON this
+   *  minion (from hand, by a card, in the Shop or in combat) casts this many more times (x2 Gilded). Read at the Ruby
+   *  chokepoints (`rubyOnSelfExtraCasts`: the hand Ruby path, the Shop arena's `playRubiesOn`, combat's `playRubyOn`). */
+  rubyOnSelfExtraCast?: number;
   /** Heckbinder: passive Fodder aura — while this (or a host it magnetized into) is on the board, every
    *  NEW Fodder (tavern offer, conjure, steal) gets +attack/+health more (golden doubles). Recruit-only;
    *  folded into `cardBuff` via `fodderAuraLiveBonus`. */
@@ -1593,7 +1710,7 @@ export type QuestReward =
   // the Pair ("2 random Tier 4 minions").
   // `grantGolden` conjures each id as a GILDED (golden) copy — Rune of Stormcalling's "Gilded Karwind", Frontline
   // Glory's "Gilded Yazzus".
-  | { kind: 'grant'; randomTribe?: Tribe; randomCount?: number; randomSpell?: number; /** Set 2 — N random Dwarven Ales (owner 2026-07-29: random, not a fixed trio). */ randomAle?: number; /** Set 2 — N Rubies, minted at the run's live `rubyBonus` like any other Ruby you're handed. */ randomRuby?: number; randomFilter?: 'shout' | 'endOfTurn' | 'echo' | 'rally' | 'attachment'; randomFilterCount?: number; randomFilterExactTier?: boolean; randomTier?: number; cards?: string[]; grantGolden?: string[]; /** The `grantGolden` copies give no Triple Reward when played (Golden Bell, Gilded Wings, 2026-11-23). */ noTripleReward?: boolean; grantKeywords?: Keyword[]; repeatInTurns?: number }
+  | { kind: 'grant'; /** Season 1 Menagerie (owner 2026-12-21): one random minion of EACH of the run's tribes. */ eachRunTribe?: boolean; randomTribe?: Tribe; randomCount?: number; randomSpell?: number; /** Set 2 — N random Dwarven Ales (owner 2026-07-29: random, not a fixed trio). */ randomAle?: number; /** Set 2 — N Rubies, minted at the run's live `rubyBonus` like any other Ruby you're handed. */ randomRuby?: number; randomFilter?: 'shout' | 'endOfTurn' | 'echo' | 'rally' | 'attachment'; randomFilterCount?: number; randomFilterExactTier?: boolean; randomTier?: number; cards?: string[]; grantGolden?: string[]; /** The `grantGolden` copies give no Triple Reward when played (Golden Bell, Gilded Wings, 2026-11-23). */ noTripleReward?: boolean; grantKeywords?: Keyword[]; repeatInTurns?: number }
   | { kind: 'shoutDouble'; count: number }
   // A persistent "your <tribe> have +A/+H wherever they are" run aura (Den Marker) — folds into the tribe's
   // buy-time aura channel so current AND future minions of the tribe carry it (like Squirl Scout's board buff).
@@ -1653,7 +1770,8 @@ export type QuestReward =
    */
   | { kind: 'runeSeasonedLedger'; attack: number; health: number; per: number }
   /** Rune of Echoed Arrival: every `per`-th Echo (Deathrattle) minion you play triggers its Echo on arrival. */
-  | { kind: 'runeEchoedArrival'; per: number }
+  // `firstEachTurn` (Season 1): only the first Echo minion played each turn, `per` unused.
+  | { kind: 'runeEchoedArrival'; per: number; firstEachTurn?: boolean }
   /** Rune of Shared Spoils: a stat gain on your left-most Dwarf is mirrored onto your right-most Dwarf. */
   | { kind: 'runeSharedSpoils' }
   /** Rune of Heavy Payroll: whenever a DWARF arrives in your hand, your left-most minion gains +A/+H. */
@@ -1666,7 +1784,8 @@ export type QuestReward =
   | { kind: 'beastPlayBuff'; attack: number; health: number; step: number; per: number }
   // Arm a run-wide combat modifier consumed by `simulate()` (see QuestCombatMods): Blood Trail, Echoing Coop,
   // Law of Teeth, The Old Hunt. `amount` parameterizes the flag where it needs a magnitude (Old Hunt's aura step).
-  | { kind: 'combatFlag'; flag: QuestCombatFlag; amount?: number }
+  // `season1` (set 6): the flag's SEASON 1 rule instead of the shipped one (core/src/season1Runes.ts).
+  | { kind: 'combatFlag'; flag: QuestCombatFlag; amount?: number; season1?: boolean }
   /** "Your <tribe> Rallies and Slaughters trigger an additional time" — the tribe-scoped twin of the Beast-only
    *  `lawOfTeeth` flag, so any tribe's version is data rather than a new hard-coded flag. */
   | { kind: 'tribeRallySlaughterExtra'; tribe: Tribe }
@@ -1838,13 +1957,16 @@ export type QuestReward =
   // Rune of the Vaultkeeper: your Vaultkeepers also give their per-Dragon grant to an adjacent minion.
   | { kind: 'runeVaultkeeper' }
   // Aug-11 economy runes (recruit-phase flags).
-  | { kind: 'runeSellersMarket' }   // whenever you sell a minion, give your minions +4/+3
+  | { kind: 'runeSellersMarket'; attack?: number; health?: number }   // whenever you sell a minion, give your minions +attack/+health (absent: +6/+8; the Season 1 fork prints +4/+4)
+  // Display Case (Season 1 fork, owner planner 2026-12-21): your Contract Butchers' Shout also gives your minions what it gives the Shop.
+  | { kind: 'runeButcherBoard' }
   | { kind: 'runeFreshPages' }      // Discover a Shop spell, repeated every Start of Turn
-  | { kind: 'runeStrangeCaravan' }  // Start of Turn: get a random minion from a type you do NOT control
+  | { kind: 'runeStrangeCaravan'; endOfTurn?: boolean }  // Start of Turn: get a random minion from a type you do NOT control
   | { kind: 'runeWindowShopping' }  // your first 4 Refreshes each turn are free
   | { kind: 'runeOpenEnrollment' }  // after you Refresh, the Shop offers an extra minion of your most common type
   | { kind: 'runeShopkeep' }        // reduce your Shop's upgrade cost by 3; End of Turn: repeat
-  | { kind: 'runeTradeIn' }         // after your first sale each turn, your next minion of that type costs 1 less
+  // `sells` (Season 1): the `sells`-th minion sold in a turn makes the next card bought free, once per turn, instead.
+  | { kind: 'runeTradeIn'; sells?: number }         // after your first sale each turn, your next minion of that type costs 1 less
   | { kind: 'runeRestocking' }      // the first minion you buy each turn refills its slot with a same-Tier 1-Gold minion
   | { kind: 'runeCollector' }       // buy 3 different types in a turn → Discover a minion of one of them (once/turn)
   | { kind: 'runeBargainBin' }      // your first Refresh each turn fills the Shop with 1-Gold minions that sell for 0
@@ -1882,7 +2004,7 @@ export type QuestReward =
   | { kind: 'runeLastWord' } // selling a Dragon with a Shout triggers it first
   | { kind: 'runeRunicHoard'; attack?: number; health?: number } // each spell cast: 3 random Dragons +attack/+health (owner 2026-10-07: +3/+4)
   | { kind: 'runeBanquetHall' } // the turn's first buy hands its stats to 2 random friendly minions (owner 2026-09-23)
-  | { kind: 'runeFiveBanners' } // End of Turn: one friendly minion of each type +5/+4 (owner 2026-09-23; was a Start-of-Combat flag)
+  | { kind: 'runeFiveBanners'; health?: number } // End of Turn: one friendly minion of each type +5/+4 (owner 2026-09-23; was a Start-of-Combat flag)
   | { kind: 'runeLassoing' } // whenever Lasso is cast in the shop, your minions gain +2/+2 (owner 2026-09-23)
   | { kind: 'runeCrucibleChoir' } // End of Turn: the left-most Shout, then the left-most Echo
   | { kind: 'runeEldersVoice' } // End of Turn: the first Shout played this turn fires twice (owner rework 2026-11-21)
@@ -2327,7 +2449,13 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // buff 3 Dwarves; goodBoy = your Kennelmasters also give Health; sharpenedMugs = a Dwarf's Attack gain also gives it +3
   // Health; symphony = your Conductors trigger twice (all both phases); mamaDrake = a Shop spell cast gives your minions
   // +4 Health (Shop-only, like the Runic Hoard).
-  | 'runeEarthquaking' | 'runeWalkThePlank' | 'runeGoodBoy' | 'runeMamaDrake' | 'runeSharpenedMugs' | 'runeSymphony';
+  | 'runeEarthquaking' | 'runeWalkThePlank' | 'runeGoodBoy' | 'runeMamaDrake' | 'runeSharpenedMugs' | 'runeSymphony'
+  // SEASON 1 runes (set 6, owner planner 2026-12-21; core/src/season1Runes.ts). insatiability = your Devour Souls feed one more
+  // minion; grevlinInc = your Grevlin & Co. trigger every 2 Sells; discoverability = Discovered Shop spells cast twice (all
+  // Shop-only). aggressive = an attacking Beast takes 1 damage and gains +3/+3, twice; hornedUp = a Beast attack gives all
+  // friendly and summoned Beasts +3 Attack; armoredHide = a damaged Beast gains +2/+2; fated = a Shop spell gives a minion of
+  // each type +2/+3 (all both phases).
+  | 'runeInsatiability' | 'runeGrevlinInc' | 'runeDiscoverability' | 'runeAggressive' | 'runeHornedUp' | 'runeArmoredHide' | 'runeFated' | 'runeSmartRefreshes';
 /** Quest-armed combat modifiers threaded into `simulate()` (one trailing options arg). Beast quest capstones +
  *  greaters live here so the pure combat engine can honor them without new positional params per flag. */
 export interface QuestCombatMods {
@@ -3326,6 +3454,18 @@ export interface QuestCombatMods {
   runeSymphony?: boolean;
   /** Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get
    *  a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`). */
+  /** SEASON 1 (set 6): the shipped flags this side holds under their Season 1 rule (core/src/season1Runes.ts). */
+  season1Runes?: Readonly<Record<string, boolean>>;
+  /** Season 1 Golden Handshake: how many times it has improved this game, going into the fight. */
+  season1HandshakeImproves?: number;
+  /** Aggressive (Season 1): an attacking friendly Beast takes 1 damage and gains +3/+3, twice. */
+  runeAggressive?: boolean;
+  /** Horned Up (Season 1): a friendly Beast's attack gives all friendly and summoned Beasts +3 Attack this fight. */
+  runeHornedUp?: boolean;
+  /** Armored Hide (Season 1): a friendly Beast that takes damage gains +2/+2 this fight. */
+  runeArmoredHide?: boolean;
+  /** Fated (Season 1): a Shop spell cast gives a random friendly minion of each type +2/+3 this fight. */
+  runeFated?: boolean;
   runeWizenedGems?: boolean;
   /** Wizened Gems: the running count (0-2) going INTO the fight (the run's `runeWizenedGemsTick`). */
   runeWizenedGemsTick?: number;
@@ -3344,7 +3484,7 @@ export interface QuestDef {
    * the set-1 and set-2 quest lists are DIFFERENT (owner 2026-07-29), and a quest whose objective names another
    * set's mechanics — Fodder, Attachments, Rubies, Ales — can never be completed in this run.
    */
-  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5')[];
+  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5' | 'set6' | 'set7' | 'set8' | 'set9')[];
   reward: QuestReward;
   /** Which quest turn this quest is offered on (owner's two-bucket table). Absent = derived from `tier`
    *  (Capstone → turn 11, else → turn 5); set explicitly only when a quest's bucket differs from that default
@@ -3397,7 +3537,7 @@ export interface RuneDef {
    * one of the forge's few offer slots on something the run can never use (owner report 2026-07-29).
    */
   /** Mirrors `SetId` in `@game/content`, spelled out because content depends on core and not the reverse. */
-  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5')[];
+  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5' | 'set6' | 'set7' | 'set8' | 'set9')[];
   /**
    * TRIBE GATE (owner 2026-09-10: "tribe-gated runes and heroes are important"): the forge offers this rune only
    * when at least one of these is one of the RUN's rolled tribes. Absent = tribe-agnostic. Distinct from `sets`
@@ -3680,9 +3820,9 @@ export interface Minion {
   /** Permanent stats this minion gained mid-combat (Flowing Monk's overflow gift) — carried back to
    *  the run board afterwards, unlike ordinary combat-only buffs. */
   permaGain?: { attack: number; health: number };
-  /** The ledger line a self-authored permanent gain should carry home (Kindled Sprite: its own name). Read by the
-   *  settle carry-back for the non-Ruby remainder; absent = the legacy Engraved / Flowing Monk label. */
-  permaLabel?: string;
+  /** The permanent gains `ctx.buffForGood` booked, one row per giver (R-PERMA-LABEL-01: a Squatimus gift goes home as
+   *  Squatimus, never as another card). Also summed into `permaGain`. */
+  permaGifts?: { label: string; attack: number; health: number }[];
   /** Set when a gain was engraved by Transcendant's live adjacency aura rather than the EG keyword. */
   auraEngraved?: boolean;
   /** The RUBY share of `permaGain`. Rubies applied in combat are permanent, and without knowing which part of
@@ -3860,7 +4000,7 @@ export interface MinionSnapshot {
  *  metadata — it never affects outcomes — letting the UI's moment compiler know true simultaneity instead
  *  of inferring it. Optional so synthetic fixtures (tests) can omit it; real sim output always carries it. */
 export type CombatEvent = (
-  | { type: 'sc'; source: string; text: string; cast?: true; side?: Side; spellId?: string; rune?: string; heroPower?: true; setHealth?: number; target?: string; whisperImprove?: number } // `target` + `whisperImprove` (Set 3 Whispers, 2026-10-14): a combat WHISPER cast (Whaloo's Runebind, Whisp's echo) names the body it landed on, and the side's improvement for that Whisper AFTER it, so the replay's live texts (Tolan, the Whisper) read the improved value on that beat. `setHealth` = this cast SET `source`'s Health to that absolute value (Weaken: 1; owner 2026-10-13). The replay folds it the way it folds a `dmg`'s `remainingHp`, so the card's Health drops on this beat instead of staying full until the next hit. `rune` = the RUNE that cast `spellId` (Rune of Spellhide's Start-of-Combat re-cast, the Flooded Vault's free cast), when a rune is the caster: `source` is then the body the cast resolved through, and the presentation stems the spell's effect from the rune's node on the rail (owner ruling 2026-09-24: "spells cast from runes and cards should use the spell effects … they can stem from the rune if there needs to be a source position"). `heroPower` = the grant came from the HERO's power (an Ancient: Hunch × Death's Avenge), so the presentation anchors it on the hero-power button, never on `source`'s body.
+  | { type: 'sc'; source: string; text: string; cast?: true; side?: Side; spellId?: string; rune?: string; heroPower?: true; setHealth?: number; target?: string; whisperImprove?: number; /** PRESENTATION ONLY: as on `shout` (a parting cry fires its Shout as a cast, R-DRAKKO-BEAT-01). */ drakko?: string } // `target` + `whisperImprove` (Set 3 Whispers, 2026-10-14): a combat WHISPER cast (Whaloo's Runebind, Whisp's echo) names the body it landed on, and the side's improvement for that Whisper AFTER it, so the replay's live texts (Tolan, the Whisper) read the improved value on that beat. `setHealth` = this cast SET `source`'s Health to that absolute value (Weaken: 1; owner 2026-10-13). The replay folds it the way it folds a `dmg`'s `remainingHp`, so the card's Health drops on this beat instead of staying full until the next hit. `rune` = the RUNE that cast `spellId` (Rune of Spellhide's Start-of-Combat re-cast, the Flooded Vault's free cast), when a rune is the caster: `source` is then the body the cast resolved through, and the presentation stems the spell's effect from the rune's node on the rail (owner ruling 2026-09-24: "spells cast from runes and cards should use the spell effects … they can stem from the rune if there needs to be a source position"). `heroPower` = the grant came from the HERO's power (an Ancient: Hunch × Death's Avenge), so the presentation anchors it on the hero-power button, never on `source`'s body.
   // `cast` = a genuine Start-of-Combat damage cast (UI plays the zap + bolt + flash); absent = mid-combat narration (spell-power gain, etc.) — log + trigger pulse only. `side` is stamped on side-scoped gain telegraphs (Ruby Power — BOTH sides can gain it) so the Buffs drawer counts only the player's; player-only channels (Spell Power) never emit for an enemy and need no tag. (`grantsEcho`, the old Rune of Rebirth marker, retired 2026-09-16 — the rune grants the Rebirth KEYWORD now, a plain `keyword` event.) `spellId` is the CARD ID of the spell this cast resolved, stamped by every "X casts Y" emit: without it a cast is identified only by the BODY that cast it, so an authored spell effect had to be bound to each caster and a new caster arrived silently unanimated (owner ask 2026-09-01: Dragonflame's animation must play "anytime dragonflame is played … anything").
   // A NEXT-COMBAT SPELL resolving at Start of Combat (owner ask 2026-10-07: "we need to show these spells being cast
   // in a start of combat beat"): `side` cast `spellId` last shop (×`count` when it was cast more than once). A
@@ -3871,7 +4011,12 @@ export type CombatEvent = (
   // a Bloodlust swing): the attacker takes no retaliation from this clash. Stamped at the wind-up from the same
   // `attackImmuneLeft` the clash reads, so a spent charge never carries the flag. Presentation-only marker (the
   // immune shield FX, owner 2026-10-18); the immunity itself is the skipped retaliation.
-  | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true }
+  // `charge` = the attacker has CHARGE this swing (R-CHARGE-01): the hit back it takes is halved. Presentation marker
+  // (the Charge flare); the halving itself happens in the clash, which stamps the halved hit `kw:charge:halved`.
+  // `decoyFrom` = DECOY (R-DECOY-01): this swing was aimed at `decoyFrom` and was redirected onto `defender`, a Decoy
+  // summoned this fight (the swing's wind-up turns onto it). `followUp` = the separate attack an attacker makes at its
+  // first target after killing the Decoy that took its swing (one swing, never Flurried, never redirected again).
+  | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true; charge?: true; decoyFrom?: string; followUp?: true }
   | { type: 'dmg'; target: string; amount: number; remainingHp: number; source?: string } // `source` = the uid that dealt this hit (attacker, poisoner, an AoE's caster). Optional: truly sourceless damage omits it. Lets presentation attribute a sourceless-looking damage MOMENT to its actor — e.g. Fel Spikes' Echo volley fires FROM the dying body (source→target FX), the way an `sc` event carries a Start-of-Combat cast's source.
   | { type: 'proccrit'; source: string; mult: number }
   | { type: 'shopSpellTally'; side: Side; count: number; /** Wizened Gems (2026-11-23): its running count (0-2) after this cast, only while that side holds the rune. */ wizened?: number } // a SHOP spell (R-SHOPSPELL-01) resolved mid-fight: `count` = that side's Shop spells THIS TURN so far (recruit turn + this fight). Presentation only, silent and zero hold: Cinderchef's live text reads it in real time (R-CINDERCHEF-01)
@@ -3936,7 +4081,9 @@ export type CombatEvent = (
   | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string; /** PRESENTATION ONLY (R-FX-SUNMANE-WAVE-01): this buff is the spreading Rally (Sunmane, a carrier, Rune of the Sunpony), drawn as the Solar Wave. Absent on every other buff, and on logs from before 2026-12-18. */ rallySpread?: true } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
   | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; side?: Side } // an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
   | { type: 'epicFire'; source: string } // PRESENTATION ONLY (R-FX-EPIC-FIRE-01): an EPIC multiplier on the board (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve) just added fires / scaled a Ruby: `source` = that minion, which plays its On Watcher effect. No RNG, no step, no state.
-  | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
+  | { type: 'overflow'; side: Side; cardId: string; golden?: true; source?: string } // PRESENTATION ONLY (R-SQUATIMUS-WRAITHS-01): a body with no room on `side`'s full board, logged right before what the board's Overflow watchers do about it. `cardId` / `golden` = that body, `source` = the body that summoned it (itself, for a return that did not fit). No RNG, no step, no state.
+  | { type: 'echoAgain'; source: string; target: string } // PRESENTATION ONLY (R-SYLUS-ECHO-AGAIN-01): `source` (a Sylus) is about to make `target`'s Echo go off one more time. One event per repeat, logged right before that repeat's own events, so each repeat is its own counted moment. No RNG, no step, no state.
+  | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true; /** PRESENTATION ONLY (R-DRAKKO-BEAT-01): the Drakko that added THIS fire (`drakkoOfFire`). Absent on every other fire. */ drakko?: string; /** PRESENTATION ONLY (R-CHRONOS-DRAW-01): on an `eot` fire, the Chronos that added it (`chronosOfFire`). */ chronos?: string } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
   | { type: 'rally'; source: string; target: string } // Deathsayer's Rally fires `target`'s Deathrattle
   | { type: 'maxGold'; target: string; side: Side; amount: number } // Soulsman's Avenge raises your max Gold
   // R-COMBAT-GOLD-EVENT-01 (owner 2026-11-20): Gold banked for the side's NEXT turn, logged the moment the fight banks it
@@ -4811,6 +4958,8 @@ export interface ShoutCarry {
   wizenedGemsTick?: number;
   /** Warm-Up (Set 2 batch, 2026-11-12): the side's lifetime Pummel tally after this fight (settle writes it back). */
   warmUpDealt?: number;
+  /** Season 1 Golden Handshake: its improve count after this fight, set only when a combat Gild moved it. */
+  season1HandshakeImproves?: number;
 }
 
 export interface CombatContext {
@@ -4936,6 +5085,10 @@ export interface CombatContext {
    *  Engraved body, native EG or a live Transcendant aura, accrued it into `permaGain`). Most callers ignore it;
    *  `applyRubyStats` reads it so a Ruby's engraved share stays labelled Ruby (R-RUBY-ENGRAVED-01). */
   buff(target: Minion, attack: number, health: number, source: string, ruby?: true, bounce?: BounceProvenance, rider?: BuffRider): { attack: number; health: number; kept: boolean };
+  /** `buff`, for a gain that STAYS after the fight (the card says "permanently" or "Engrave"): carried back to the run card
+   *  under the name of `source` (R-PERMA-LABEL-01). The only way to make a non-Ruby gain permanent on a body that is not
+   *  Engraved: never write `permaGain` by hand, or the run card cannot say who gave it. */
+  buffForGood(target: Minion, attack: number, health: number, source: string): void;
   /** Register a tribe buff that persists for the rest of combat: a friend of `tribe` on `side`
    *  summoned *after* this also gains +atk/+hp (Grim's Deathrattle). Current friends are buffed by the caller. */
   addTribeAura(side: Side, tribe: Tribe | 'any', attack: number, health: number, source: string): void;
@@ -4970,6 +5123,9 @@ export interface CombatContext {
    *  NOTE: this CONSUMES the once-per-combat first-Echo bonus, which is correct — a proc'd Echo is an Echo
    *  firing — so call it once per proc batch, not speculatively. */
   echoExtras?(minion: Minion): number;
+  /** PRESENTATION ONLY (R-SYLUS-ECHO-AGAIN-01): which Sylus adds each of those extra fires, see `echoRepeatSources`.
+   *  Read it right after `echoExtras`, on the same board. Consumes nothing. */
+  echoRepeatSources?(minion: Minion): string[];
   /** Run `fn` as ONE ECHO TRIGGER, through the same chokepoint a real death uses. Every "an Echo fired"
    *  payoff hangs off this — Rune of Aftershocks (+4/+4 to the board), Rune of the Burrow (a free refresh on
    *  a Beast Echo) — so a FORCED trigger (Echohorn Stag / Hawkus / Spots, Rune of the Herald, Rune of
@@ -5009,6 +5165,9 @@ export interface CombatContext {
   /** Permanently buff a card type run-wide by +atk/+hp (Grave Knit's combat death). Player-only;
    *  accumulated and carried back via `CombatResult.playerCardBuffs`, applied in the run loop. */
   grantCardBuff(cardId: string, attack: number, health: number, side: Side): void;
+  /** The run-wide `cardBuffs` entry for `cardId` on `side` RIGHT NOW: the run's value coming in plus this fight's
+   *  `grantCardBuff` gains. Season 1 Grim reads its kill tally through it. Optional so a test context may omit it. */
+  cardBuffOf?(cardId: string, side: Side): { attack: number; health: number };
   /** Set 2 — mint `count` Rubies into hand after combat (Rikk / Gemline). Player-only; carried back. */
   grantRubies(count: number, side: Side, sourceUid?: string): void;
   /** Mint `count` RANDOM Rubies (each drawn separately from all six types) into hand after combat. Player-only;
@@ -5218,7 +5377,7 @@ export interface CombatContext {
   /** Right Hand Hank (Echo) — from combat, grow the run's right-most Shop-slot buff by +atk/+hp (player only).
    *  Carried back via CombatResult.playerRightmostSlotBuff → added to RunState.rightmostSlotBuff (the same
    *  accumulator Market Tormentor grows), which applyShopRefreshed re-lands on the next roll's right-most. */
-  grantRightmostSlotBuff(attack: number, health: number, side: Side): void;
+  grantRightmostSlotBuff(attack: number, health: number, side: Side, sourceUid?: string): void;
   /** Wolvie (Echo) — queue a one-shot buff for the NEXT `tribe` minion `side` summons this combat. Consumed at
    *  the summon chokepoint (front of the queue), so two Wolvies stack as two separate next-summon grants. */
   /** `sourceUid` = the Echo minion that queued it (Wolvie), so the paid summon's buff is attributed to that

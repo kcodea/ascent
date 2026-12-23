@@ -27,7 +27,7 @@ const runeKey = (r: RuneDef): string => {
   // `applyEndOfTurn` is where they emit) but bucketed as `:recruit`, so the key gameplay emits didn't match
   // the key the registry classified. Phase must be TRUTHFUL — an emitter cannot stamp a phase-lie just to
   // find a registry row.
-  if (kinds.includes('recurringEndOfTurn') || kinds.some((k) => /lapidary|crucibleChoir|eldersVoice|runeCoffers|runeShopkeep|lastingCadence|combatProwess|runeFiveBanners/i.test(k))) return `rune:${r.id}:endOfTurn`;
+  if (kinds.includes('recurringEndOfTurn') || kinds.some((k) => /lapidary|crucibleChoir|eldersVoice|runeCoffers|runeShopkeep|lastingCadence|combatProwess|runeFiveBanners/i.test(k)) || (r.reward.kind === 'runeStrangeCaravan' && r.reward.endOfTurn)) return `rune:${r.id}:endOfTurn`;
   if (kinds.includes('combatFlag')) return `rune:${r.id}:combat`;
   if (kinds.every((k) => k === 'grant' || k === 'gildRandom' || k === 'gold' || k === 'discover')) return `rune:${r.id}:onAcquire`;
   return `rune:${r.id}:recruit`;
@@ -63,7 +63,7 @@ export function recurringEotOwner(effect: string): { key: string; kind: 'rune' |
     // The flag-armed rune recurrences are stored as booleans (save compatibility) rather than as
     // `recurringEndOfTurn` rewards, so the walk above cannot see them — named here, and asserted against
     // the registry by the identity test. Five Banners joined on its 2026-09-23 End-of-Turn rework.
-    for (const [effect, id] of [['runeLapidary', 'rune_lapidary'], ['runeCrucibleChoir', 'rune_crucible_choir'], ['runeFiveBanners', 'rune_five_banners'], ['runeEldersVoice', 'rune_elders_voice']] as const) {
+    for (const [effect, id] of [['runeLapidary', 'rune_lapidary'], ['runeCrucibleChoir', 'rune_crucible_choir'], ['runeFiveBanners', 'rune_five_banners'], ['runeEldersVoice', 'rune_elders_voice'], ['runeStrangeCaravan', 's6_rune_strange_caravan']] as const) {
       recurringOwners.set(effect, { key: `rune:${id}:endOfTurn`, kind: 'rune', id });
     }
   }
@@ -90,7 +90,8 @@ export function combatFlagOwner(flag: string): { key: string; kind: 'rune' | 'qu
     const scan = (reward: unknown, kind: 'rune' | 'quest', id: string, key: string): void => {
       const rw = reward as { kind: string; flag?: string; rewards?: unknown[] };
       if (rw.kind === 'multi') { for (const r of rw.rewards ?? []) scan(r, kind, id, key); return; }
-      if (rw.kind === 'combatFlag' && rw.flag) combatFlagOwners!.set(rw.flag, { key, kind, id });
+      // A Season 1 rune fork (`s6_<base id>`) never takes a flag from its base: the base stays the flag's owner.
+      if (rw.kind === 'combatFlag' && rw.flag && !(id.startsWith('s6_') && combatFlagOwners!.has(rw.flag))) combatFlagOwners!.set(rw.flag, { key, kind, id });
     };
     for (const r of [...RUNES, ...EPIC_RUNES]) scan(r.reward, 'rune', r.id, runeKey(r));
     for (const q of QUEST_DEFS) scan(q.reward, 'quest', q.id, questKey(q));
@@ -149,6 +150,9 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   // …and a RISING body's return, as its own beat AFTER the death/Echo beat (owner 2026-09-10: it read as rising
   // before its Echo when both shared one beat). Reached through the same destroy path.
   { key: 'system:destroy:shopRise', users: ['graverobber', 'funeralonloan', 'deathfibrillator'] },
+  // One Echo repeat a SYLUS adds, as its own nested beat sourced on him (R-SYLUS-ECHO-AGAIN-01): opened inside whichever
+  // beat fired the Echo, so it is the engine's moment, not a printed effect.
+  { key: 'system:echoAgain:repeat', users: ['sylus'] },
   // Funeral on Loan's borrowed body ARRIVING and taking its slot — a beat of its own, so the board is seen
   // to hold it before the death beat takes it away again.
   { key: 'system:destroy:shopArrival', users: ['funeralonloan'] },
@@ -165,6 +169,8 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   { key: 'factory:rallyGoldNextTurn:onAttack', users: ['ancient_war_hermithank'] },
   // EQUIPMENT (owner handoff 2026-08-28): the grant as a body enters play / re-equips, and one beat per
   // Equipment TRIGGER (repeats included, each carrying its index).
+  // One Shout repeat a DRAKKO adds, as its own nested beat sourced on him (R-DRAKKO-BEAT-01).
+  { key: 'system:shoutAgain:repeat', users: ['drummer'] },
   { key: 'system:equipment:equip', users: ['e3_frank'] },
   { key: 'system:equipment:trigger', users: ['e3_frank'] },
   // Rune of Amplification's End-of-Turn beat (R-EOT-AMPLIFY-01, 2026-10-03): the rune itself is bucketed under

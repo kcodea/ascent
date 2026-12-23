@@ -1890,9 +1890,10 @@ describe('simulate (handoff A.3)', () => {
     // for the run loop to replay at settle (the golden state rides along), after logging its line live.
     const tor = run([{ cardId: 'ryme', attack: 5, health: 1 }, { cardId: 'dm_tormentor', attack: 0, health: 100 }], omen, 1);
     expect(tor.playerDeferredBattlecries).toEqual([{ cardId: 'dm_tormentor', golden: false }]);
-    expect(tor.events.some((e) => e.type === 'sc' && /enchants the Shop/.test(e.text))).toBe(true);
+    expect(tor.events.some((e) => e.type === 'sc' && e.text === '+8/+8 right-most Shop minion'), 'the amount the Shop will get (R-SHOP-STIR-02)').toBe(true);
     const goldTor = run([{ cardId: 'ryme', attack: 5, health: 1 }, { cardId: 'dm_tormentor', attack: 0, health: 100, golden: true }], omen, 1);
     expect(goldTor.playerDeferredBattlecries).toEqual([{ cardId: 'dm_tormentor', golden: true }]);
+    expect(goldTor.events.some((e) => e.type === 'sc' && e.text === '+16/+16 right-most Shop minion')).toBe(true);
     // Nimbus used to be THE defer example; it banks its charge LIVE now (the ShoutCarry channel), nothing defers.
     const nim = run([{ cardId: 'ryme', attack: 5, health: 1 }, { cardId: 'nimbus', attack: 0, health: 100, golden: true }], omen, 1);
     expect(nim.playerShoutCarry?.nextSpellExtraCasts).toBe(2);

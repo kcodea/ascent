@@ -41,8 +41,6 @@ import { SPEC as DiceRollSpec } from './DiceRollTuner';
 import { SPEC as DragSpec } from './DragTuner';
 import { SPEC as PhonePopSpec } from './phonePopConfig';
 import { SPEC as EndTurnSpec } from './EndTurnTuner';
-import { SPEC as ExecuteFxSpec } from './ExecuteFxTuner';
-import { SPEC as ExecuteSpec } from './ExecuteTuner';
 import { SPEC as FlipSpec } from './FlipTuner';
 import { SPEC as FloatSpec } from './FloatTuner';
 import { SPEC as FlurrySwingSpec } from './FlurrySwingTuner';
@@ -112,6 +110,7 @@ import { SPEC as LoadScreenSpec } from './LoadScreenTuner';
 import { SPEC as LungeSpec } from './LungeTuner';
 import { SPEC as PlateCoalesceSpec } from './PlateCoalesceTuner';
 import { SPEC as PlateDissolveSpec } from './PlateDissolveTuner';
+import { SPEC as FreeFallSpec } from './FreeFallTuner';
 import { SPEC as HandSummonSpec } from './HandSummonTuner';
 import { SPEC as DuosPassSpec } from './versus/DuosPassTuner';
 import { SPEC as RefreshSpec } from './RefreshTuner';
@@ -162,8 +161,6 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   CritFxSpec,
   DragSpec,
   EndTurnSpec,
-  ExecuteFxSpec,
-  ExecuteSpec,
   FlipSpec,
   FloatSpec,
   FlurrySwingSpec,
@@ -234,6 +231,7 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   LungeSpec,
   PlateCoalesceSpec,
   PlateDissolveSpec,
+  FreeFallSpec,
   HandSummonSpec,
   DuosPassSpec,
   RefreshSpec,

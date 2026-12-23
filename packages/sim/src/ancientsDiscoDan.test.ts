@@ -153,6 +153,23 @@ describe('Disco Dan × BONDS: "Setlist cards only require 2 copies to be Gilded.
     const u = reduce(t, { type: 'buy', uid: 'c2' });
     expect(u.hand.some((c) => c.cardId === N(2) && c.golden)).toBe(false);
   });
+  it('the pick Gilds a Setlist card you ALREADY hold two of, on the board or in hand (R-TRIPLE-FEWER-01)', () => {
+    for (const where of [{ board: [card('a', S5), card('b', S5)], hand: [] }, { board: [card('a', S5)], hand: [card('b', S5)] }]) {
+      let s = enableAncients(base({ ...where, tier: 5 }));
+      s = { ...s, ancients: { ...s.ancients!, discoSetlist: [S5], points: s.ancients!.cost, offer: ['bonds', ...ANCIENT_IDS.filter((a) => a !== 'bonds').slice(0, 2)] } };
+      s = reduce(s, { type: 'pickAncient', id: 'bonds' });
+      const all = [...s.board, ...s.hand].filter((c) => c.cardId === S5);
+      expect(all.length).toBe(1);
+      expect(all[0]!.golden).toBe(true);
+      expect(s.triplesMade).toBe(1);
+    }
+  });
+  it('the pick leaves two copies of any other card, and a locked Setlist copy, alone', () => {
+    let s = enableAncients(base({ tier: 3, board: [card('a', N(2)), card('b', N(2)), card('c', S5)], hand: [card('d', S5, { lockedUntilTier: 5 })] }));
+    s = { ...s, ancients: { ...s.ancients!, discoSetlist: [S5], points: s.ancients!.cost, offer: ['bonds', ...ANCIENT_IDS.filter((a) => a !== 'bonds').slice(0, 2)] } };
+    s = reduce(s, { type: 'pickAncient', id: 'bonds' });
+    expect([...s.board, ...s.hand].some((c) => c.golden)).toBe(false);
+  });
 });
 
 describe('Disco Dan × determinism', () => {

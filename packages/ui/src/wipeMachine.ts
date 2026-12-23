@@ -49,6 +49,16 @@ export function combatBackdropShown(w: WipeState): boolean {
 }
 
 /**
+ * THE SHOP HOLDS UNTIL IT IS COVERED (R-SHOP-HOLDS-COVER-01). The turn commits, and the run flips to combat, about half a
+ * second before the falling gate hides the Shop. While this is true the run says combat but the player still sees the
+ * Shop, so everything the Shop shows (the Freeze ice, the spent buttons, the prices, the clock) stays exactly as End of
+ * Turn left it. Anything the fight changes on the Shop's screen waits for the cover: ask this, never the bare phase.
+ */
+export function shopHeldForCover(inCombat: boolean, w: WipeState): boolean {
+  return inCombat && !combatBackdropShown(w);
+}
+
+/**
  * What the curtain wears. Covers wear `full` (the bloom, ellipse geometry); the holds wear `full settle` (which
  * ALSO swaps the clip to the full-cover inset, transition:none, the invisible shape change that lets the reveal
  * run linear); `gone` is the entry reveal's R→L retreat (parked through combat), `gone rtl` the exit reveal's L→R

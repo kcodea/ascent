@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DUOS_RANK_RULES, RANK_RULES, RANK_SEASON, STRENGTH_BOT_RATE, STRENGTH_PRIOR_FIGHTS, STRENGTH_PRIOR_WINS, STRENGTH_TIERS,
@@ -28,8 +28,10 @@ const duosSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-12-02-mmr-
 /** The LIVE settle_rank / settle_duos_rank: the latest migration that defines them. Season 0 (owner 2026-12-14) re-issued
  *  the 2026-12-05 retune verbatim with the season read from `rank_season()`; seasonZero.db.test.ts proves "verbatim". */
 const settleSrc = readFileSync(join(repoRoot, 'supabase/migrations/2027-01-06-season-0.sql'), 'utf8').replace(/\r\n/g, '\n');
-/** The one place SQL keeps the live season: `rank_season()` returns a literal. */
-const sqlSeason = (): string => /function public\.rank_season\(\)[\s\S]*?\$\$\s*select\s+(\d+)\s*\$\$/.exec(settleSrc)![1]!;
+/** The one place SQL keeps the live season: `rank_season()` returns a literal, in the newest migration that defines it. */
+const sqlSeason = (): string => readdirSync(join(repoRoot, 'supabase/migrations')).filter((f) => f.endsWith('.sql')).sort()
+  .flatMap((f) => [...readFileSync(join(repoRoot, 'supabase/migrations', f), 'utf8').matchAll(/create or replace function public\.rank_season\(\)[\s\S]*?\$\$\s*select\s+(\d+)\s*\$\$/g)])
+  .at(-1)![1]!;
 const ledgerSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-09-22-fight-ledger.sql'), 'utf8');
 
 /** A `name constant type := value;` declaration inside the function body that starts at `marker`. */

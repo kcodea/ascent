@@ -22,14 +22,14 @@ import type { ConsequenceEvent } from '@game/core';
 const ALL_CONSEQUENCE_TYPES = [
   'statsChanged', 'keywordChanged', 'cardSummoned', 'cardDestroyed', 'cardTransformed', 'cardGranted',
   'spellResolved', 'resourceChanged', 'shopChanged', 'auraChanged', 'counterChanged', 'rubyPlayed',
-  'fodderEaten', 'echoFired',
+  'fodderEaten', 'echoFired', 'shoutAgain', 'echoAgain',
 ] as const;
 
 const spyContext = () => ({
   statGain: vi.fn(), heroPowerGain: vi.fn(), selfBuff: vi.fn(), rubyLanded: vi.fn(), spellPower: vi.fn(), impAura: vi.fn(), rubyAura: vi.fn(),
   cardGranted: vi.fn(), cardSummoned: vi.fn(), cardDestroyed: vi.fn(), shopBuffed: vi.fn(),
   resourceChanged: vi.fn(), counterChanged: vi.fn(), cardTransformed: vi.fn(), keywordChanged: vi.fn(),
-  questTendril: vi.fn(), tavernGust: vi.fn(), weldPulse: vi.fn(), fodderEaten: vi.fn(), echoFired: vi.fn(), spellCast: vi.fn(),
+  questTendril: vi.fn(), tavernGust: vi.fn(), weldPulse: vi.fn(), fodderEaten: vi.fn(), echoFired: vi.fn(), shoutAgain: vi.fn(), echoAgain: vi.fn(), spellCast: vi.fn(),
 }) satisfies PresenterContext;
 
 const beat = { id: 'beat:1', source: { kind: 'minion', id: 'c', uid: 'src' } } as CompiledBeat;
@@ -220,6 +220,13 @@ describe('beat-level sequences (PR 6) — derived from events, not hardcoded eff
     expect(ctx.fodderEaten).toHaveBeenCalledWith({
       eaterUid: 'e1', fodderId: 'fred', attack: 1, health: 1, gainAttack: 2, gainHealth: 2,
     });
+  });
+});
+
+describe('shoutAgain (R-DRAKKO-BEAT-01)', () => {
+  it('beats the heart of the Drakko it names, for the minion whose Shout goes off again', () => {
+    const ctx = run({ type: 'shoutAgain', id: 's1', sequence: 1, step: 1, drakkoUid: 'drak', target: { zone: 'board', uid: 'bf', cardId: 'd2_broodfire', side: 'player' }, cardId: 'd2_broodfire' } as ConsequenceEvent);
+    expect(ctx.shoutAgain).toHaveBeenCalledWith('drak', 'bf', 1);
   });
 });
 

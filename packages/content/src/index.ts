@@ -13,6 +13,7 @@ import { EQUIPMENT_INDEX } from './equipment';
 import { DUOS_WHISPERS } from './cards/duos';
 
 export * from './sets';
+export { forkBaseId as season1ForkBase, SEASON1_FORK_PREFIX } from './cards/set6';
 export { HENCHMEN } from './cards/henchmen';
 export { GIFTS, GIFT_IDS } from './cards/gifts'; // a card class of its own — member of no set (see gifts.ts)
 export { SET3_HAND_SPELLS } from './cards/set3/handSpells';
@@ -119,6 +120,7 @@ const CARD_REF_EFFECTS: Record<string, string> = {
   giftTeammate: 'cardId', // DUOS: a named gift must exist (its other shapes are a random pick: optional below)
   spellCastTransform: 'into',
   rallyGrantNamedCard: 'cardId', // Roarcollector gets a Help Wanted (2026-12-10)
+  whenAttackedSummonDecoy: 'tokenId', // Season 1 Isaac + Two-Tusk: the Decoy each summons when attacked
   deathrattleGrantCardToHand: 'cardId',
   avengeGrantSpell: 'cardId',
   avengeSummon: 'cardId', // Dunkey summons an Armadiyo

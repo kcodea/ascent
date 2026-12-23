@@ -23,7 +23,7 @@ const S3 = ['kobold', 'dwarf', 'undead', 'spirit', 'dragon'] as const; // Celest
 /** The static pool for a set: `sets` scope + at least one tribe of the set's roster (the run-time gates minus the
  *  per-run tribe roll, hero and duplicate filters). */
 const staticPool = (setId: SetId, tribes: readonly string[]) =>
-  [...RUNES, ...EPIC_RUNES].filter((r) => !r.duos && (!r.sets || r.sets.includes(setId)) && (!r.tribes || r.tribes.some((t) => tribes.includes(t))));
+  [...RUNES, ...EPIC_RUNES].filter((r) => !r.duos && (!r.sets || (r.sets as readonly string[]).includes(setId)) && (!r.tribes || r.tribes.some((t) => tribes.includes(t))));
 
 /** A Set 3 ORIGINAL (batch 2, 2026-09-16 onward): scoped to set3 alone. The carryover pins below exclude these. */
 const isOriginal = (r: { sets?: readonly string[] }): boolean => r.sets?.length === 1 && r.sets[0] === 'set3';
@@ -109,8 +109,9 @@ describe('Rune of the Open Market hears the Starform', () => {
 
 describe('the Yazzus runes — ONE Yazzus (owner 2026-09-16)', () => {
   const buy = (setId: SetId, rune: string) => reduce({ ...createRun(4), setId, phase: 'recruit', embers: 40, tier: 6, hand: [], board: [], runeforgeOffer: [rune] } as RunState, { type: 'buyRune', index: 0 } as Action) as RunState;
-  it('SET_FORKS is empty: no set forks a card any more, and n3_yazzus is no longer a card of its own', () => {
-    expect(SET_FORKS).toEqual({});
+  it('only Season 1 forks cards (none of them Yazzus), and n3_yazzus is no longer a card of its own', () => {
+    expect(Object.keys(SET_FORKS)).toEqual(['set6']);
+    expect(SET_FORKS.set6).not.toHaveProperty('yazzus');
     expect(forkedCardId('set3', 'yazzus')).toBe('yazzus');
     expect(forkedCardId('set2', 'yazzus')).toBe('yazzus');
     expect(Object.keys(CARD_INDEX)).not.toContain('n3_yazzus');

@@ -72,17 +72,20 @@ export type EquipmentChargeRun = Pick<RunState, 'equipment'> & Partial<Pick<RunS
  * extra own charges, `less` = the Gold off every activation. Gilded doubles both (three times per turn, (2) less).
  * Several Architects do NOT stack: the best one applies ("twice" is a number of uses, not "+1 each").
  */
-export function equipmentAuraOf(run: Partial<Pick<RunState, 'board'>>): { uses: number; less: number } {
+export function equipmentAuraOf(run: Partial<Pick<RunState, 'board'>>): { uses: number; less: number; free?: true } {
   let uses = 0;
   let less = 0;
+  let free = false;
   for (const c of run.board ?? []) {
     const eff = CARD_INDEX[c.cardId]?.effects.find((x) => x.on === 'passive' && x.do === 'equipmentUsesAndDiscount');
     if (!eff) continue;
     const g = c.golden ? 2 : 1;
     uses = Math.max(uses, Number(eff.params?.uses ?? 1) * g);
     less = Math.max(less, Number(eff.params?.less ?? 1) * g);
+    // Season 1 Grand Architect (owner planner 2026-12-21): "Your Equipment gains an additional charge, and is free."
+    if (eff.params?.free === true) free = true;
   }
-  return { uses, less };
+  return free ? { uses, less, free: true } : { uses, less }; // `free` only when set, so the Cascades aura keeps its exact shape
 }
 
 /**
@@ -324,7 +327,9 @@ export function equipmentPrintedCost(run: Pick<RunState, 'equipment'>, def: Equi
  *  The activation reads it to credit Efficient Tooling only when it still had Gold to cut. */
 export function equipmentStandingCost(run: EquipmentCostRun, def: EquipmentDefinition): number {
   const e = equipmentState(run);
-  return equipmentPrintedCost(run, def) - e.temporaryCostReduction - equipmentAuraOf(run).less - (e.nextUseDiscount?.[def.id] ?? 0);
+  const aura = equipmentAuraOf(run);
+  if (aura.free) return 0; // Season 1 Grand Architect: free while it is on the board (no Gold left for Efficient Tooling to cut)
+  return equipmentPrintedCost(run, def) - e.temporaryCostReduction - aura.less - (e.nextUseDiscount?.[def.id] ?? 0);
 }
 
 /**

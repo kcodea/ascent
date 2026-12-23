@@ -1,4 +1,5 @@
 import type { Keyword, QuestObjective, QuestObjectiveEvent, QuestReward, Tribe } from '@game/core';
+import { SEQUENCING_DISTINCT } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 
 /**
@@ -16,7 +17,7 @@ const TRIBE_SINGULAR: Record<Tribe, string> = { beast: 'Beast', dragon: 'Dragon'
 /** Display name for a `grant.randomFilter` minion class ("a random Echo minion"). */
 const FILTER_NAME: Record<'shout' | 'endOfTurn' | 'echo' | 'rally' | 'attachment', string> = { shout: 'Shout', endOfTurn: 'End of Turn', echo: 'Echo', rally: 'Rally', attachment: 'Attachment' };
 /** Keyword → its Sunward display name (for "a Badgington with Flurry and Ward"). */
-const KEYWORD_NAME: Partial<Record<Keyword, string>> = { W: 'Flurry', DS: 'Ward', V: 'Execute', T: 'Taunt', RL: 'Rally', SL: 'Slaughter', R: 'Rise', C: 'Cleave', RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune' };
+const KEYWORD_NAME: Partial<Record<Keyword, string>> = { W: 'Flurry', DS: 'Ward', V: 'Execute', T: 'Taunt', RL: 'Rally', SL: 'Slaughter', R: 'Rise', C: 'Cleave', RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CH: 'Charge', DY: 'Decoy' };
 
 /** Objective one-liner: "Play 3 minions" / "Summon 4 Beasts" / "Slaughter 6 enemies with Beasts" /
  *  "Attack 12 times with Beasts" / "Summon 8 minions in combat" / "Trigger 14 Echoes". */
@@ -164,6 +165,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
       return `Your board gets +${r.attack}/+${r.health}`;
     case 'grant': {
       const parts: string[] = [];
+      if (r.eachRunTribe) parts.push('a random minion of each type in this game');
       if (r.randomTribe && (r.randomCount ?? 0) > 0) parts.push(randomMinionPhrase(r.randomTribe, r.randomCount!));
       if ((r.randomSpell ?? 0) > 0) parts.push(r.randomSpell === 1 ? 'a random Shop spell' : `${r.randomSpell} random Shop spells`);
       if (r.randomFilter) parts.push(`a random ${FILTER_NAME[r.randomFilter]} minion${r.randomFilterExactTier ? ' of your tier' : ''}`);
@@ -220,6 +222,10 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
       return `Your Beasts gain ${statPhrase(r.attack, r.health)} when played, improving every ${r.per} Beasts`;
     case 'combatFlag':
       switch (r.flag) {
+        case 'runeInsatiability':
+          return 'Your Devour Souls spit stats on an extra friendly minion';
+        case 'runeGrevlinInc':
+          return 'Your Grevlin & Co. only require 2 sold minions to activate';
         case 'runeCounterpoint':
           return 'When a friendly minion dies, your left-most minion attacks immediately';
         case 'runeOverflow':
@@ -354,7 +360,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
     case 'friedCircuits':
       return `Each minion you buy buffs shop Mechs +${r.stepAttack}/+${r.stepHealth}, improving by +${r.stepAttack}/+${r.stepHealth} each purchase`;
     case 'undeadSpellAura':
-      return `Casting a Shop spell gives your Undead +${r.attack} Attack (in the Recruit phase and in combat)`;
+      return `Casting a Shop spell gives your Undead +${r.attack} Attack (in the Shop phase and in combat)`;
     case 'baneDemonAura':
       return `Your Banes' Shout payoff also gives your Demons +${r.attack}/+${r.health}`;
     case 'openEpicRuneforge':
@@ -484,6 +490,8 @@ export interface QuestRewardLive {
    *  name the card you are actually about to be handed instead of describing the rule (owner ask
    *  2026-08-03). Absent until something is cast. */
   firstSpellId?: string;
+  /** Rune of Sequencing: the different spells cast so far in the current sequence, in order. The first one is what it pays. */
+  sequence?: readonly string[];
   /** Elder's Voice: the first Shout card PLAYED this turn (the one its End of Turn repeats). Absent until one is. */
   eldersVoiceShout?: { cardId: string; golden?: boolean };
 }
@@ -533,9 +541,11 @@ export function questRewardLiveText(r: QuestReward, live: QuestRewardLive): stri
     case 'recurringEndOfTurn': {
       // Rune of Recollection promises "a copy of the first spell you cast this turn" — which names no
       // card, so until you cast something the badge cannot tell you WHAT you are getting. Resolve it live.
-      if (r.effect !== 'copyFirstSpell') return null;
+      // Rune of Recurrence casts that same spell again, so it names it too (R-TEXT-NEXT-SPELL-01).
+      if (r.effect !== 'copyFirstSpell' && r.effect !== 'recastFirstSpell') return null;
       const spell = live.firstSpellId ? CARD_INDEX[live.firstSpellId] : undefined;
-      return spell ? `Now: a copy of ${spell.name}` : 'Now: no Shop spell cast yet this turn';
+      if (!spell) return 'Now: no Shop spell cast yet this turn';
+      return r.effect === 'recastFirstSpell' ? `Now: casts ${spell.name} twice` : `Now: a copy of ${spell.name}`;
     }
     case 'runeEldersVoice': {
       // Elder's Voice names no card, so the badge resolves WHICH Shout its End of Turn will repeat (live-text rule).
@@ -593,8 +603,23 @@ export function questRewardLiveText(r: QuestReward, live: QuestRewardLive): stri
         const n = 2 * (live.spellsCast ?? 0);
         return `Now: Dragons +${n}/+${n} at Start of Combat (${live.spellsCast ?? 0} Shop spells cast)`;
       }
+      // Rune of Sequencing pays a copy of the sequence's FIRST spell (R-TEXT-NEXT-SPELL-01).
+      if (r.flag === 'runeSequencing' && live.sequence?.length) {
+        const first = CARD_INDEX[live.sequence[0]!];
+        const left = Math.max(1, SEQUENCING_DISTINCT - live.sequence.length);
+        return first ? `Now: a copy of ${first.name} after ${left} more different spell${left === 1 ? '' : 's'}` : null;
+      }
       return null;
     default:
       return null;
   }
+}
+
+/** The card a reward's live line names, for the picture beside it (R-TEXT-NEXT-SPELL-01). */
+export function questRewardLiveCardId(r: QuestReward, live: QuestRewardLive): string | undefined {
+  const id = r.kind === 'recurringEndOfTurn' && (r.effect === 'copyFirstSpell' || r.effect === 'recastFirstSpell') ? live.firstSpellId
+    : r.kind === 'runeEldersVoice' ? live.eldersVoiceShout?.cardId
+    : r.kind === 'combatFlag' && r.flag === 'runeSequencing' ? live.sequence?.[0]
+    : undefined;
+  return id && CARD_INDEX[id] ? id : undefined;
 }

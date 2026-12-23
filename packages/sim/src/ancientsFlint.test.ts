@@ -17,7 +17,7 @@ const card = (uid: string, cardId: string, extra: Partial<BoardCard> = {}): Boar
   return { uid, cardId, tribe: d.tribe, attack: d.attack, health: d.health, keywords: [...d.keywords], golden: false, ...extra };
 };
 const base = (over: Partial<RunState> = {}): RunState =>
-  ({ ...createRun(7, 'flint'), phase: 'recruit', embers: 40, heroReady: true, hand: [], board: [], shop: [], spell: null, tier: 2, ...over } as RunState);
+  ({ ...createRun(7, 'flint', 'ascent', undefined, 'set5'), phase: 'recruit', embers: 40, heroReady: true, hand: [], board: [], shop: [], spell: null, tier: 2, ...over } as RunState);
 const picked = (id: AncientId, over: Partial<RunState> = {}): RunState => {
   let s = enableAncients(base(over));
   s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: [id, ...ANCIENT_IDS.filter((a) => a !== id).slice(0, 2)] } };

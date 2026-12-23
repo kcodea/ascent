@@ -65,8 +65,8 @@ export const SHOP_ACTION_BINDING_KINDS: readonly ShopActionBindingKind[] = ['sel
  * `startOfCombatFx` / `avengeFx` channels scan the moment's events for the simulator's own `key`/`avenge`
  * stamps instead (see the header on those channels), exactly as `rallyFx`/`shoutFx` scan for their events.
  */
-export type CombatMechanicBindingKind = 'startOfCombat' | 'avenge' | 'wardGiven' | 'executeGiven' | 'riseGiven' | 'flurryGiven' | 'echo';
-export const COMBAT_MECHANIC_BINDING_KINDS: readonly CombatMechanicBindingKind[] = ['startOfCombat', 'avenge', 'wardGiven', 'executeGiven', 'riseGiven', 'flurryGiven', 'echo'];
+export type CombatMechanicBindingKind = 'startOfCombat' | 'avenge' | 'wardGiven' | 'executeGiven' | 'flurryGiven' | 'echo';
+export const COMBAT_MECHANIC_BINDING_KINDS: readonly CombatMechanicBindingKind[] = ['startOfCombat', 'avenge', 'wardGiven', 'executeGiven', 'flurryGiven', 'echo'];
 
 /**
  * A binding key for a MELEE HIT whose attacker's Attack badge sits at a high milestone tier — the pink (4,
@@ -110,6 +110,7 @@ export function statMilestoneKind(tier: number): StatMilestoneBindingKind {
 export type BindingKind = MomentKind | RecruitMomentKind | HudBindingKind | StatMilestoneBindingKind | AttackHitMilestoneBindingKind | WatcherBindingKind | CombatMechanicBindingKind | ShopActionBindingKind;
 import rawBindings from './bindings.json';
 import { isAncientBuffLabel } from '@game/sim';
+import { forkBaseId } from '@game/core';
 
 /**
  * WHICH authored FX def plays at a moment — the single answer to that question, for the cue runner, the FX
@@ -145,8 +146,8 @@ export interface FxBinding {
    *   (owner ruling 2026-08-20).
    * - `selfBuffed`: once per unit that buffed ITSELF in this moment. A self-buff has no pair to travel
    *   between and a moment can carry several at once.
-   * - `buffed`: once per unit this moment's source buffed SOMEONE ELSE (the cross-buff targets — Karwind
-   *   pumping every Dragon). The mirror of `selfBuffed`: `groupBuffCasts` already collects exactly these
+   * - `buffed`: once per unit this moment's source buffed SOMEONE ELSE (the cross-buff targets — King Oona's
+   *   banana on a Beast she doubled). The mirror of `selfBuffed`: `groupBuffCasts` already collects exactly these
    *   source→target pairs for the tendril channel, so this rides the same grouping and plays on each target.
    * - `buffedOn`: like `buffed`, but the def plays ON each buffed minion rather than TRAVELLING to it — both
    *   anchors are that minion's own centre, the convention `minionBuffed` already uses (see `fireLand`).
@@ -176,16 +177,6 @@ export interface FxBinding {
    * author cannot hear over the rest of the mix.
    */
   sfx?: BindingSfx;
-  /**
-   * A def to play INSTEAD of `def` when the moment is a CRIT (a doubled buff — currently Karwind's 20% roll,
-   * signalled by `RecruitMoment.crit`). Absent → the crit plays the ordinary `def` like any other buff.
-   *
-   * A def id like `def`, not a whitelist: it is validated the same way — `bindings.test.ts` asserts every
-   * bound def id (this one included) resolves in the registry. Only `minionBuffed` currently produces a crit
-   * moment, but the field is general: any moment that sets `crit` and any binding that names a `critDef` get
-   * the substitution.
-   */
-  critDef?: string;
   /**
    * PROJECTILE DELIVERY (Fel Spikes' Echo). When true, this `damage`-moment effect is NOT played on the damage
    * beat: instead the projectile LAUNCHES a beat earlier — the instant the source unit dies, alongside its Echo
@@ -340,11 +331,6 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
     devError(`[fx] bindings.json: ${where}.sfx must be one of ${BINDING_SFX.join(', ')} — dropped.`);
     return null;
   }
-  // `critDef` is a def id like `def`: existence is the registry test's job, so here only the shape is checked.
-  if (v.critDef !== undefined && (typeof v.critDef !== 'string' || v.critDef === '')) {
-    devError(`[fx] bindings.json: ${where}.critDef must be a non-empty string — dropped.`);
-    return null;
-  }
   if (v.inShop !== undefined && typeof v.inShop !== 'boolean') {
     devError(`[fx] bindings.json: ${where}.inShop must be a boolean, dropped.`);
     return null;
@@ -378,7 +364,6 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
   const out: FxBinding = { def: v.def };
   if (v.fanOut !== undefined) out.fanOut = v.fanOut as FxBinding['fanOut'];
   if (v.sfx !== undefined) out.sfx = v.sfx as BindingSfx;
-  if (v.critDef !== undefined) out.critDef = v.critDef;
   if (v.launchOnDeath === true) out.launchOnDeath = true;
   if (v.inShop === true) out.inShop = true;
   if (typeof v.gain === 'number' && Number.isFinite(v.gain) && v.gain >= 0 && v.gain !== 1) out.gain = v.gain;
@@ -724,8 +709,7 @@ export function heroPowerBuffLabelFor(source: string): { heroId?: string } | nul
  */
 export function spellCastFxFor(spellId: string | null | undefined): FxBinding | null {
   if (!spellId) return null;
-  const overridden = patch.cards[spellId]?.spellCast;
-  const b = overridden !== undefined ? overridden : COMMITTED.cards[spellId]?.spellCast;
+  const b = cardLayer(spellId, 'spellCast');
   if (!b || (b.fanOut !== undefined && b.fanOut !== 'primary')) return null;
   return b;
 }
@@ -752,8 +736,7 @@ export function castFxReplacesTendril(spellId: string | null | undefined): boole
  */
 export function spellCastFanOutFor(spellId: string | null | undefined): FxBinding | null {
   if (!spellId) return null;
-  const overridden = patch.cards[spellId]?.spellCast;
-  const b = overridden !== undefined ? overridden : COMMITTED.cards[spellId]?.spellCast;
+  const b = cardLayer(spellId, 'spellCast');
   if (!b || (b.fanOut !== 'buffed' && b.fanOut !== 'buffedOn')) return null;
   return b;
 }
@@ -792,14 +775,31 @@ export function shopSourceBuffDefFor(cardId: string | null): string | null {
   return b?.fanOut === 'buffed' && b.inShop === true ? b.def : null;
 }
 
+/**
+ * A card's own row at `kind` (session patch, then file), and then, for a Season 1 fork (`s6_<base>`) that has no row of
+ * its own there, its BASE card's row (R-S6-FORK-BASE-01: a fork keeps every effect, sound and voice its base was bound
+ * to, until someone binds the fork itself). `undefined` means "no opinion, keep looking"; an explicit `null` is a
+ * tombstone that STOPS here — falling through to the kind layer would make "play nothing" impossible to express.
+ * `seeThroughDraft`: a live preview draft counts as no opinion (`bindingBeneathDraft`).
+ *
+ * Reads only. Every write and the unbind panel (`bindingAt`) still address the EXACT row, so binding a fork never
+ * edits its base.
+ */
+function cardLayer(cardId: string, kind: BindingKind, seeThroughDraft = false): FxBinding | null | undefined {
+  const base = forkBaseId(cardId);
+  for (const id of base === cardId ? [cardId] : [cardId, base]) {
+    const overridden = patch.cards[id]?.[kind];
+    if (overridden !== undefined && !(seeThroughDraft && overridden?.def === DRAFT_DEF_ID)) return overridden;
+    const fromFile = COMMITTED.cards[id]?.[kind];
+    if (fromFile !== undefined) return fromFile;
+  }
+  return undefined;
+}
+
 export function bindingFor(cardId: string | null, kind: BindingKind): FxBinding | null {
   if (cardId !== null) {
-    // `undefined` means "no opinion, keep looking"; an explicit `null` is a tombstone that STOPS here —
-    // falling through to the kind layer would make "play nothing" impossible to express.
-    const overridden = patch.cards[cardId]?.[kind];
-    if (overridden !== undefined) return overridden;
-    const fromFile = COMMITTED.cards[cardId]?.[kind];
-    if (fromFile !== undefined) return fromFile;
+    const own = cardLayer(cardId, kind);
+    if (own !== undefined) return own;
   }
   const overriddenKind = patch.kinds[kind];
   if (overriddenKind !== undefined) return overriddenKind;
@@ -822,10 +822,8 @@ export function bindingBeneathDraft(cardId: string | null, kind: BindingKind): F
   const notDraft = (b: FxBinding | null | undefined): boolean => b === undefined || b?.def !== DRAFT_DEF_ID;
   if (cardId !== null) {
     // A tombstone (`null`) still STOPS here, exactly as in `bindingFor` — only the draft is see-through.
-    const overridden = patch.cards[cardId]?.[kind];
-    if (overridden !== undefined && notDraft(overridden)) return overridden;
-    const fromFile = COMMITTED.cards[cardId]?.[kind];
-    if (fromFile !== undefined) return fromFile;
+    const own = cardLayer(cardId, kind, true);
+    if (own !== undefined) return own;
   }
   const overriddenKind = patch.kinds[kind];
   if (overriddenKind !== undefined && notDraft(overriddenKind)) return overriddenKind;
@@ -982,6 +980,8 @@ export function bindingAt(cardId: string | null, kind: BindingKind): BindingEntr
  */
 export function bindingWithout(cardId: string | null, kind: BindingKind): FxBinding | null {
   if (cardId === null) return null;
+  const base = forkBaseId(cardId);
+  if (base !== cardId) { const under = cardLayer(base, kind, true); if (under !== undefined) return under; } // a fork falls back to its base's row
   const overriddenKind = patch.kinds[kind];
   if (overriddenKind !== undefined && overriddenKind?.def !== DRAFT_DEF_ID) return overriddenKind;
   return COMMITTED.kinds[kind] ?? null;

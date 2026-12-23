@@ -3,6 +3,7 @@
  * compositor runs alone. Both are given back by whoever took them.
  */
 import { Container } from 'pixi.js';
+import { noteMove } from '../cardMoves';
 import { pixiFx } from '../pixiFx';
 import { FEL, FireLayer, type Fuel } from './fireMesh';
 
@@ -14,11 +15,13 @@ export class FireStage {
   readonly under: FireLayer;
   /** Everything drawn in front of the minions, so an effect can add its own picture to it. */
   readonly overBox = new Container();
-  private readonly underBox = new Container();
+  /** …and behind them. */
+  readonly underBox = new Container();
   private offs: Array<() => void> = [];
-  constructor(fuel: Fuel = FEL) {
+  /** `underMax`: how many pictures the layer behind the minions may hold, for an effect that needs more than the usual. */
+  constructor(fuel: Fuel = FEL, underMax?: number) {
     this.over = new FireLayer(fuel);
-    this.under = new FireLayer(fuel);
+    this.under = new FireLayer(fuel, underMax);
     this.overBox.addChild(this.over.mesh);
     this.underBox.addChild(this.under.mesh);
   }
@@ -51,6 +54,7 @@ export function moveCard(el: Element | null, frames: Keyframe[], ms: number, spe
   if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== 'function') return null;
   try {
     const a = (el as HTMLElement).animate(frames, { duration: ms / speed, easing: 'linear', fill });
+    noteMove(el, a, frames[0]);
     hold(el as HTMLElement, 1);
     const off = (): void => { a.onfinish = a.oncancel = null; hold(el as HTMLElement, -1); };
     a.oncancel = off;

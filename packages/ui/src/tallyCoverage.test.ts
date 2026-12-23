@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EPIC_RUNES, QUEST_DEFS, RUNES } from '@game/content';
+import { EPIC_RUNES, QUEST_DEFS, RUNES, season1ForkBase } from '@game/content';
 import { createRun, reduce, type RunState } from '@game/sim';
 import { questRewardText } from './questText';
 import { questTally, runeTally, runeCombatTally } from './runeTally';
@@ -77,6 +77,7 @@ const NOT_A_METER: Record<string, string> = {
 
 /** A run with every meter armed, so `questTally` has something to report for each quest under test. */
 const armedRun = (): RunState => ({
+  runeTradeInSells: 3, // Season 1 Trade-In: this turn's sales toward the free card
   denMarker: { attack: 2, health: 2, step: 2, per: 3, count: 1 },
   foodForGold: { per: 7, attack: 1, health: 1 },
   foodForGoldTick: 4,
@@ -156,10 +157,11 @@ describe('runes with a threshold show a tally', () => {
     const run = armedRun();
     const missing: string[] = [];
     for (const r of all) {
-      if (!THRESHOLD.test(r.text) || NOT_A_METER[r.id]) continue;
+      if (!THRESHOLD.test(r.text) || NOT_A_METER[r.id] || NOT_A_METER[season1ForkBase(r.id)]) continue; // a Season 1 fork keeps its base's reason
       // A `runeThreshold` reward is metered generically off `runeThresholds`; the rest need a branch.
       if (r.reward.kind === 'runeThreshold') continue;
-      if (!runeTally(r.duos ? duosArmed(run) : run, r.id)) missing.push(`${r.id} — "${r.text.slice(0, 60)}"`);
+      // A Season 1 fork (`s6_<base>`) meters through its base's branch; the armed fixture above arms the base ids.
+      if (!runeTally(r.duos ? duosArmed(run) : run, r.id) && !runeTally(r.duos ? duosArmed(run) : run, season1ForkBase(r.id))) missing.push(`${r.id} — "${r.text.slice(0, 60)}"`);
     }
     expect(missing, 'add a branch to runeTally (or an entry to NOT_A_METER with the reason)').toEqual([]);
   });

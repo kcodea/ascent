@@ -7,6 +7,9 @@ import {
 } from './recruit';
 import { questCombatMods } from './reducer';
 import { runeTally, runeCombatTally } from '../../ui/src/runeTally';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades: its cards and recorded games
 
 /**
  * THE 2026-08-20 OWNER RUNE BATCH — 30 runes (20 Basic + 10 Epic) built on the 16 rune-only minions that

@@ -82,7 +82,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *                                 then the target is destroyed (a real shop death via `destroyMinionInShop`). (Death)
  *  · `shopShoutGold`              `fireBattlecryTriggered` (every SHOP Shout fire walks it): one running count
  *                                 (`AncientsState.shoutTick`, carried across turns); every `every`th fire banks +gold
- *                                 next turn, real time. Combat Shouts do not count (the text says Recruit phase). (Fortune)
+ *                                 next turn, real time. Combat Shouts do not count (the text says Shop phase). (Fortune)
  *  · `pulseGrantsRallyShout`      the `replayBattlecry` branch, after the Shout: the target gains the Rally keyword and a
  *                                 grafted `rallyTriggerOwnShout` (`grantedEffects`, so it rides into combat, snapshots
  *                                 and replays). Once per minion: a second Pulse does not stack it. (War)
@@ -203,7 +203,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  exact copy that returns the moment its side has room. The combat halves ride `QuestCombatMods.ancientReclaim`.
  *  · `reclaimEchoExtra`           COMBAT: the Echo Reclaim's destroy triggers fires `extra` more times, through
  *                                 `playerEchoExtras` (the shared Echo-multiplier fold), so Echo watchers hear each. (Death)
- *  · `reclaimInShop`              the reducer's `resummon` branch: no mark; the target is destroyed in the Recruit phase
+ *  · `reclaimInShop`              the reducer's `resummon` branch: no mark; the target is destroyed in the Shop phase
  *                                 right away (`destroyMinionInShop`, the shared Shop destroy: its Echo fires, Rise /
  *                                 Rebirth / Open Grave apply as for every other Shop destroy) and the use gains `gold`.
  *                                 No copy returns (owner 2026-11-17). (Fortune)
@@ -1440,8 +1440,8 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     fortune: {
       // "Whenever you trigger a Shout during the Shop phase, gain 1 Gold next turn." Owner 2026-11-17: "every 2 Shouts
       // gives 1 Gold next turn" (one running count, carried across turns, with a live countdown).
-      offerText: 'Every **2** **Shouts** you trigger in the Recruit phase give you **1 Gold** next turn.',
-      powerText: '{base} Every **2** **Shouts** you trigger in the Recruit phase give you **1 Gold** next turn (**{shoutLeft}** more to go). **{shoutGold} Gold** banked this turn.',
+      offerText: 'Every **2** **Shouts** you trigger in the Shop phase give you **1 Gold** next turn.',
+      powerText: '{base} Every **2** **Shouts** you trigger in the Shop phase give you **1 Gold** next turn (**{shoutLeft}** more to go). **{shoutGold} Gold** banked this turn.',
       effects: [{ do: 'shopShoutGold', every: 2, gold: 1 }],
     },
     war: {
@@ -1746,7 +1746,7 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'reclaimEchoExtra', extra: 1 }],
     },
     fortune: {
-      // Owner 2026-11-17 (replacing "Reclaim works in Recruit phase instead. Gain 5g when it is used."): "Target a
+      // Owner 2026-11-17 (replacing "Reclaim works in Shop phase instead. Gain 5g when it is used."): "Target a
       // friendly minion to destroy it and gain 4 Gold." Owner 2026-11-18: 1 Gold, not 4. No copy comes back.
       offerText: 'Reclaim becomes: target a friendly minion to destroy it and gain **1 Gold**.',
       powerText: 'Target a friendly minion to destroy it and gain **1 Gold**.',
@@ -5410,7 +5410,7 @@ function sorenStartOfTurn(state: RunState): void {
   a.sorenWarGain = (a.sorenWarGain ?? e.amount) + e.amount;
 }
 
-/** FORTUNE: Reclaim resolves in the Recruit phase instead of marking the minion for Start of Combat. */
+/** FORTUNE: Reclaim resolves in the Shop phase instead of marking the minion for Start of Combat. */
 export function ancientReclaimInShop(state: RunState): boolean {
   return !!effectOf(state, 'reclaimInShop');
 }
@@ -6529,7 +6529,7 @@ function rayseShopSprout(state: RunState, a: AncientsState, dead: BoardCard): vo
   const def = CARD_INDEX[RAYSE_SPROUT_ID];
   if (!def) return;
   const standing = state.board.filter((c) => c.uid !== dead.uid && c.uid !== state.vacatingUid).length;
-  if (standing >= CONFIG.boardMax) { fireSummonOverflow(state); return; }
+  if (standing >= CONFIG.boardMax) { fireSummonOverflow(state, { cardId: def.id }); return; }
   const card: BoardCard = { uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: n, health: n, keywords: [...def.keywords], golden: false };
   state.board.push(card);
   fireSummonBuffs(state, card);

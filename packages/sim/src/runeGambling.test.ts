@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { CARD_INDEX, RUNE_INDEX } from '@game/content';
 import { createRun, reduce, type RunState } from './index';
 import { spellDisplayText } from './recruit';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * Rune of Gambling (owner add 2026-09-17, every set): "Get a Gamble. Repeat every turn. Your Gambles grant both a

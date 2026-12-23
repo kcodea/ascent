@@ -54,8 +54,9 @@ const drawable = (i: HTMLImageElement | null): i is HTMLImageElement => !!i && i
 export const cardReady = (card: Element): boolean => drawable(card.querySelector<HTMLImageElement>('.artimg')) || !card.querySelector('.artimg');
 
 /** Paint a card as it looks now, without its numbers. `light`: only its shape matters (it will be drawn as one flat colour),
- *  with the Attack and Health badges left out so the numbers read on top of it. `box`: for a tilted card (`levelBox`). */
-export function paintCard(card: Element, light = false, box: Box = drawnBox): HTMLCanvasElement | null {
+ *  with the Attack and Health badges left out so the numbers read on top of it. `box`: for a tilted card (`levelBox`).
+ *  `shape` and `picture`: the frame's picture and the art already decoded, in place of the ones on the card. */
+export function paintCard(card: Element, light = false, box: Box = drawnBox, shape: CanvasImageSource | null = null, picture: CanvasImageSource | null = null): HTMLCanvasElement | null {
   const f = frameBox(card, box);
   if (!f) return null;
   const c = document.createElement('canvas');
@@ -83,7 +84,7 @@ export function paintCard(card: Element, light = false, box: Box = drawnBox): HT
         if (lx >= x + w || ly >= y + h || lx + dw <= x || ly + dh <= y) continue;
         g.save();
         g.translate(lx + dw / 2, ly + dh / 2); g.scale(i ? -1 : 1, j ? -1 : 1);
-        g.drawImage(img, -dw / 2 - 0.5, -dh / 2 - 0.5, dw + 1, dh + 1);
+        g.drawImage(picture ?? img, -dw / 2 - 0.5, -dh / 2 - 0.5, dw + 1, dh + 1);
         g.restore();
       }
     }
@@ -93,7 +94,7 @@ export function paintCard(card: Element, light = false, box: Box = drawnBox): HT
   if (drawable(frame)) {
     const r = box(frame), tone = getComputedStyle(card).getPropertyValue('--frame-tone').trim();
     if (!light && tone && tone !== 'brightness(1)') g.filter = tone; // a shared frame is toned to silver by the card
-    g.drawImage(frame, X(r.left), Y(r.top), r.width * S, r.height * S);
+    g.drawImage(shape ?? frame, X(r.left), Y(r.top), r.width * S, r.height * S);
     g.filter = 'none';
   }
   if (light) {
@@ -150,6 +151,7 @@ export class CutCard {
   private readonly geometry: Geometry;
   private readonly shader: Shader;
   private tex: Texture | null = null;
+  private lent = false;
   constructor(fuel: Fuel) {
     const still = new Float32Array(VERTS * 5);
     PIECES.forEach((p, j) => {
@@ -177,7 +179,8 @@ export class CutCard {
   get ready(): boolean { return this.tex !== null; }
   /** Give it a card's picture and send it to the GPU now, so the frame that first draws it does not pay for that. */
   setCard(picture: HTMLCanvasElement | null, renderer: Renderer | null): void {
-    const old = this.tex;
+    const old = this.lent ? null : this.tex;
+    this.lent = false;
     this.tex = picture ? Texture.from(picture, true) : null;
     this.shader.resources.uTex = (this.tex ?? Texture.WHITE).source;
     old?.destroy(true); // only once the shader has let go of it: a source destroyed while bound kills the shader's bindings
@@ -185,6 +188,8 @@ export class CutCard {
     const system = (renderer as unknown as { texture?: { initSource?: (s: unknown) => void } } | null)?.texture;
     try { system?.initSource?.(this.tex.source); } catch { /* a lost context: the first draw uploads it */ }
   }
+  /** Give it a picture that belongs to someone else (one card shown several times): it is never destroyed here. */
+  lendCard(tex: Texture): void { this.setCard(null, null); this.tex = tex; this.lent = true; this.shader.resources.uTex = tex.source; }
   private put(j: number, x: number, y: number, r: number, s: number, er: number, flash: number, alpha: number, tint: number): void {
     const p = PIECES[j]!, C = Math.cos(r) * s, Z = Math.sin(r) * s, d = this.data;
     for (let i = 0; i < 3; i++) {
@@ -200,13 +205,35 @@ export class CutCard {
     PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, 0, 1, alpha, -tint));
     this.buffer.update();
   }
-  /** Its pieces: `pose(j, out)` places piece `j`, or returns false when it is gone. */
-  drawPieces(pose: (j: number, out: PiecePose) => boolean): void {
+  /** The whole card, its picture lit `flash` (0 to 1) in the fuel's colour `tint` (1 to 4), at `alpha`: a see-through glowing copy. */
+  drawGlow(x: number, y: number, s: number, flash: number, alpha: number, tint: number): void {
+    this.mesh.visible = this.ready && alpha > 0.003;
+    if (!this.mesh.visible) return;
+    PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, 0, flash, alpha, -tint));
+    this.buffer.update();
+  }
+  /** The whole card burning away: `er` 0 to 1 eats it, `flash` lights it in the fuel's colour `tint` (1 to 4). */
+  drawBurn(x: number, y: number, s: number, er: number, flash: number, tint: number): void {
+    this.mesh.visible = this.ready && er < 1;
+    if (!this.mesh.visible) return;
+    PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, er, flash, 1, -tint));
+    this.buffer.update();
+  }
+  /** The whole card burning away while it is also see-through: `drawBurn` at `alpha`. */
+  drawWraith(x: number, y: number, s: number, er: number, flash: number, alpha: number, tint: number): void {
+    this.mesh.visible = this.ready && alpha > 0.003 && er < 1;
+    if (!this.mesh.visible) return;
+    PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, er, flash, alpha, -tint));
+    this.buffer.update();
+  }
+  /** Its pieces: `pose(j, out)` places piece `j`, or returns false when it is gone. `tint`: the fuel's colour they are lit in. */
+  drawPieces(pose: (j: number, out: PiecePose) => boolean, tint = 2): void {
     let any = false;
     for (let j = 0; j < PIECES.length; j++) {
+      scratch.a = 1;
       const on = pose(j, scratch);
       any ||= on;
-      this.put(j, scratch.x, scratch.y, scratch.r, on ? scratch.s : 0, scratch.er, scratch.flash, on ? 1 : 0, 2);
+      this.put(j, scratch.x, scratch.y, scratch.r, on ? scratch.s : 0, scratch.er, scratch.flash, on ? scratch.a : 0, tint);
     }
     this.mesh.visible = this.ready && any;
     if (this.mesh.visible) this.buffer.update();
@@ -215,4 +242,4 @@ export class CutCard {
   /** Never frees the GL program (see `shaderPool.ts`). */
   destroy(): void { this.clear(); this.mesh.destroy(); this.geometry.destroy(true); this.shader.destroy(false); }
 }
-const scratch: PiecePose = { x: 0, y: 0, r: 0, s: 0, er: 0, flash: 0 };
+const scratch: PiecePose & { a: number } = { a: 1, x: 0, y: 0, r: 0, s: 0, er: 0, flash: 0 };

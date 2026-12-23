@@ -14,7 +14,7 @@
  * No shop interaction ever waits on any of it (perf bar: >160 fps).
  */
 import { create } from 'zustand';
-import { contentRevision, activeSet } from '@game/content';
+import { contentRevision } from '@game/content';
 import {
   buildVersusCandidate, catchUpVersusRun, progressionFactsOf, createVersusRun, deserialize, reduce, resetLobbyDrivers, serialize, versusAutoResolve, versusHeroOffer, versusHeroRerollCandidates, isHeroReroll,
   versusLobby, versusLobbyKey, versusScoutOf, versusTimeoutRng, VERSUS_LEASE_SECONDS, type Action, type RunState, type VersusLobbyInput, type VersusSeat,
@@ -45,7 +45,7 @@ import { concededHere, markConceded } from './concededMatches';
 import { clearResumeMarker, freshResumeMarker, holdsResumableSeat, syncResumeMarker } from './resumeMarker';
 import { isRankedDuosRaw, rankedCloseIso, rankedFirstSeats, rankedRoundsAsGroup, RANKED_DUOS_TEAM_COUNT, withServedSeats, type RankedDuosContext } from './rankedDuosView';
 import type { RankedDuosRoundRow } from './versusRemote';
-import type { RankResult } from '@game/sim';
+import { liveSetFor, type RankResult } from '@game/sim';
 import { duosAfterRun, duosBackFromMate, duosPull, duosPushed, duosReset } from './duosPasses';
 import { versusOptionsSummary } from './versusOptionsUi';
 import { heroSelectFrame, newPublisher, nextHeroSelectMessage, nextSpectatorMessage, type HeroSelectFrame, type SpectatorPublisher } from './spectatorView';
@@ -241,6 +241,7 @@ async function timed<T>(fn: () => Promise<T>, nowOf?: (r: T) => string | undefin
   return r;
 }
 
+/** `setId` only counts when this opens a room (the server reads the host's): it rolls where the room plays (R-SEASON-02). */
 function myIdentity(): { displayName: string; profile: Record<string, unknown>; setId: string; contentRevision: string } {
   const g = useGame.getState();
   const profile: Record<string, unknown> = g.playerAvatar ? { avatar: g.playerAvatar } : {};
@@ -254,7 +255,7 @@ function myIdentity(): { displayName: string; profile: Record<string, unknown>; 
     if (fits(cos)) profile.cosmetics = cos;
     else if (fits(lean)) profile.cosmetics = lean;
   }
-  return { displayName: g.playerName || tempHandle(currentUserId()), profile, setId: activeSet().id, contentRevision: contentRevision() };
+  return { displayName: g.playerName || tempHandle(currentUserId()), profile, setId: liveSetFor(Math.floor(Math.random() * 0x7fffffff)), contentRevision: contentRevision() };
 }
 
 export function mySeat(match: VersusMatch | null = get().match): VersusSeat | null {

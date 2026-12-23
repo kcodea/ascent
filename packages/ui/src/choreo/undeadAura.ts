@@ -8,8 +8,8 @@
  */
 import { CARD_INDEX } from '@game/content';
 
-/** Minion effects that raise the Undead Aura (Deathswarmer, Karthus, Forsaken Weaver, The Ending). */
-const RISER_EFFECTS: ReadonlySet<string> = new Set(['battlecryBuffUndeadAttack', 'onKillBuffUndeadAttack', 'spellCastBuffUndeadAttack', 'overflowGrowUndeadAura']);
+/** Minion effects that raise the Undead Aura (Deathswarmer, Karthus, Forsaken Weaver, The Ending, Season 1's Gulaag). */
+const RISER_EFFECTS: ReadonlySet<string> = new Set(['battlecryBuffUndeadAttack', 'onKillBuffUndeadAttack', 'spellCastBuffUndeadAttack', 'overflowGrowUndeadAura', 'deathrattleBuffUndeadAttack']);
 /** Runes that raise it in combat, by the name the fight logs. */
 const RISER_LABELS: ReadonlySet<string> = new Set(['Wake', 'Dead Weight', 'Haunted Hand', 'Soul Toll']);
 /** Spells that raise it (Watcher's and the Hierophant's Lantern of Souls). */

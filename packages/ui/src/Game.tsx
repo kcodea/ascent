@@ -9,10 +9,31 @@ import { warmStars } from './riftStars/starFx';
 import { warmEdge } from './soulEdge/edgeFx';
 import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
+import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
+import { warmRachelHorns } from './rachelHorns/hornsFx';
+import { warmShopStir } from './shopStir/stirFx';
+import { warmPops } from './shopStir/fightFx';
+import { warmWraiths } from './overflow/overflowFx';
+import { warmWhips } from './spinWhip/whipFx';
+import { warmTribeBuffs } from './tribeBuff/tribeFx';
+import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
+import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmWrap } from './dawnclawWrap/wrapFx';
+import { warmPartingGift } from './jensenGift/giftFx';
+import { warmEchoAgain } from './sylusEcho/echoFx';
+import { warmCleanCut } from './cleanCut/cutFx';
+import { warmRiseReturn } from './riseReturn/riseFx';
+import { warmExecute } from './executeFx/executeFx';
+import { warmRiseGiven } from './riseReturn/riseGivenFx';
+import { warmSecondBeat } from './drakkoBeat/beatFx';
+import { warmDrawingInTime } from './chronosDraw/drawFx';
+import { warmDeepBreaths } from './hydraBreath/breathFx';
+import { warmRedRake } from './redRake/rakeFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
+import { warmChargeDecoyFx } from './chargeDecoy/chargeDecoyFx';
 import './styles.css';
 // The shared tooltip look (owner 2026-10-02) + its DEV size dials. After styles.css so the skin owns the paint.
 import './uiTheme.css'; // the shared colour tokens (--ui-*) for tooltips + HUD pills
@@ -61,9 +82,10 @@ import { TutorialController } from './tutorial/TutorialController';
 import { CourseOutroHost } from './tutorial/CourseOutro';
 import { CrashLogReadout } from './CrashLogReadout';
 import { PerfLogReadout } from './PerfLogReadout';
-import { PHONE_BENCH_ON } from './perfLogFlag';
+import { FIGHT_BENCH_ON, PHONE_BENCH_ON } from './perfLogFlag';
 // The on-device auto-bench (R-PHONE-BENCH-01): fetched only with ?phonebench=1.
 const PhoneBenchCard = lazy(() => import('./PhoneBenchCard'));
+const FightBenchCard = lazy(() => import('./FightBenchCard')); // the same, with ?fightbench=1 (R-PHONE-FIGHT-BENCH-01)
 import { installPerfLog } from './phonePerfLog';
 import { CRASH_REPORT_TABLE, scheduleCrashReportUpload } from './crashReport';
 import { setErrorReportTransport } from './errorReport';
@@ -162,6 +184,7 @@ import { PackShopIntro } from './progression/PackShopIntroPopup';
 import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
 import { whenEntered } from './entered';
+import { IntroFilm } from './IntroFilmPlayer';
 import { LiveGames } from './live/LiveGames';
 import { LiveJoining, LiveWatchBar } from './live/LiveWatchBar';
 import { LiveTheater } from './live/LiveTheater';
@@ -288,6 +311,7 @@ export function Game() {
   useEffect(() => {
     void ensureDefsReady();
     warmRicochetFx(); // RICOCHET (keyword): textures painted and uploaded, one scene built, before the first bounce
+    warmChargeDecoyFx(); // CHARGE + DECOY (keywords): the flare and the warm outline, painted and pooled before the first swing
     warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
     warmFelFire(); // Backdraft and Gasket: the fire's noise painted and its shader compiled before the first one plays
     warmGrin(); // an Imp buff: the same fire in purple, ready before the first one plays
@@ -300,7 +324,27 @@ export function Game() {
     warmSolarWave(); // Sunmane's Solar Wave: its textures painted, one stage built, its three sounds decoded
     paintSunArcs(); // …and the arc's three weights + its flare, painted once for the cards' CSS
     warmHitClatter(); // a massive hit's thud
+    warmCaptainHorn(); // Warhorn Captain's Shout: its shaders linked and its sounds decoded before the first one
+    warmEchoAgain(); // Sylus's repeats: the same, for his smoke and the ghost
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
+    warmTribeBuffs(); // the tribes' buff effects: both shaders linked, one surface built, their sounds decoded
+    warmRachelHorns(); // Rad Rachel's Lightning Horns: its shaders linked and one stage built before her first trigger
+    warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
+    warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
+    warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
+    warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
+    warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
+    warmPartingGift(); // Jensen & Fi's dynamite: the same
+    warmWraiths(); // Squatimus paying out an Overflow: the same
+    warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
+    warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
+    warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
+    warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one
+    warmExecute(); // …and Execute, given and spent
+    warmSecondBeat(); // Drakko's heartbeat: the same
+    warmDrawingInTime(); // Chronos drawing in time: the same
+    warmRedRake(); // Red Rake (damage to your own minions): its surface built, its shaders linked and its three sounds decoded
+    warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),
@@ -841,6 +885,8 @@ export function Game() {
       {PhSteady && (shellMenus || inGamePage || (partyHomeOn && heroPicking)) && <PhSteady steady over={inGamePage} />}
       {PhSteadyNav && PhGuard && shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}
       <Title onSettings={openSettings} />
+      {/* THE INTRO FILM (R-INTRO-FILM-01): once, on a new player's way in, and from Settings. Self-gates; over everything. */}
+      <IntroFilm />
       {/* THE RANKED GATE (owner 2026-10-12): "Yes, let's go." slams two doors shut over the mode picker and opens
           them on hero select. Mounted here, after the Title and the picker, because it must outlive the Title:
           the swap happens behind the shut doors. Renders nothing between gates. */}
@@ -939,6 +985,7 @@ export function Game() {
       <CrashLogReadout />
       <PerfLogReadout />
       {PHONE_BENCH_ON && <Suspense fallback={null}><PhoneBenchCard /></Suspense>}
+      {FIGHT_BENCH_ON && <Suspense fallback={null}><FightBenchCard /></Suspense>}
       {/* First-launch welcome RETIRED as an auto-popup (owner 2026-08-17): the tutorial nudge now fires when a
           new player first hits Play (see Title's `onPlay` + tutorial prompt), not on load. */}
     </ErrorBoundary>

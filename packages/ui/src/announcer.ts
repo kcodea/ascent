@@ -52,7 +52,7 @@
  */
 import { isPostGameHeld, onPostGameRelease } from './locationReveal/postGameHold';
 import { CARD_INDEX } from '@game/content';
-import { ALE_IDS, TRIBES, type Tribe } from '@game/core';
+import { ALE_IDS, TRIBES, forkBaseId, type Tribe } from '@game/core';
 import {
   boardIntel, chooseBothActive, chooseBothStateOf, CONFIG, defIsTribe, offerBuyStats, pairRunLobby, playerOpponent, roundLossCap, seatsAliveOf, type CapLiftRule, type PreparedBoard, type RunLobby,
   type RunState, type ShopCard,
@@ -2017,7 +2017,7 @@ function detectArmorUp(s: AnnouncedSlice, p: AnnouncerRunLike, run: AnnouncerRun
 /** BlartChronos (the owner's own moment, 2026-09-25: "When bob blart and chronos are both on the player's warband for
  *  the first time"): Bob Blart (`dm_gourmand`) and Chronos on the board together. */
 export const ANNOUNCER_BLART_CHRONOS: readonly string[] = ['dm_gourmand', 'chronos'];
-const hasAll = (r: AnnouncerRunLike, ids: readonly string[]): boolean => ids.every((id) => r.board.some((c) => c.cardId === id));
+const hasAll = (r: AnnouncerRunLike, ids: readonly string[]): boolean => ids.every((id) => r.board.some((c) => forkBaseId(c.cardId ?? '') === id)); // a Season 1 fork counts as its base
 
 /** Within a Shop turn: the catalog's economy, tier and board lines. */
 function detectShopTurn(s: AnnouncedSlice, p: AnnouncerRunLike, run: AnnouncerRunLike, now: number): void {

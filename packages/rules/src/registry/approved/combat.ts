@@ -338,7 +338,7 @@ export const COMBAT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-11-30 (death timing)', quote: "As far as death timing goes. I'd be willing to delay a bit to let the effect ring out first" },
       { kind: 'code', ref: 'packages/ui/src/hitClatter/ (clatterPose, clatterPlan, clatterPlayer, playMoment, hitClatterConfig); packages/ui/src/choreo/deathWait.ts + compile.ts Moment.deathWaitMs; packages/ui/src/choreo/engine.ts hitDamage; packages/ui/src/useCombatReplay.ts' },
     ],
-    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) stay on, with their own sounds (owner 2026-11-30); on those hits they replace the stock spark burst, and the clatter, aftershock and layered sounds play with them. The dial defaults are the first tuning pass the owner made by eye.',
+    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). One exception since 2026-12-19: the minions Broad-Axe Brakka hits move as its own Clean Cut moves them (R-BRAKKA-CUT-01), with no clatter on top. Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) stay on, with their own sounds (owner 2026-11-30); on those hits they replace the stock spark burst, and the clatter, aftershock and layered sounds play with them. The dial defaults are the first tuning pass the owner made by eye.',
     enforcement: {
       kind: 'scenario',
       refs: [
@@ -377,7 +377,8 @@ export const COMBAT_RULES: GameRule[] = [
       + 'summons from the same death open slots of their own; a death and its own summon in the SAME beat close and open '
       + 'together instead. A kill by a Cleave attacker closes the slot as before. '
       + 'A Rise minion returns into the slot it held while dead, without the row moving, and the tokens it summoned '
-      + 'while dead stand where they will stay. A dead minion that still deals damage later (Fel Spikes) keeps its '
+      + 'while dead stand where they will stay. A Rise minion that finds the board full does not return: its slot stays open '
+      + 'too, until the first minion it summoned stands in it, and with no summon of its own the slot closes smoothly. A dead minion that still deals damage later (Fel Spikes) keeps its '
       + 'slot from its death to its last hit. Every dying card shrinks '
       + 'centred on its own slot at its own size, a plain death waits a moment after the killing hit before it plays, '
       + 'and a closing slot closes exactly one row gap. Summons open their slot at combat speed. Presentation only: the '
@@ -388,9 +389,10 @@ export const COMBAT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness, before/after recordings)', quote: "there should never be a \"closing\" animation on an event that ultimately results in summoning a minion except for cleave" },
       { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'something with echo summon dies and the warband holds the opening and then JUST before the summon they close and then snap back open' },
       { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'certain things like die right away too ... holding for a moment before the death animation' },
+      { kind: 'code', ref: 'Coordinator review of the film for PR 3292, 2026-12-22: on a full board the row closed and snapped open again before the summon of a Rise minion that could not return. The owner ruling above already covers it' },
       { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (slotSummonsOf, heldSlots, killedByCleave, ghostHolds, frameOf, the holdslot / inslot anims); packages/ui/src/styles.css (.unit.dying, dyingcollapse, summonexpand, .unit.reborn, holdslot, inslot); packages/ui/src/floatConfig.ts (summoned is speed-timed)' },
     ],
-    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before: a plain dying card drifted ~80px sideways under its neighbour (pinned to the full-size card width, left-aligned) and its slot jumped 24px wider on the first frame; a closing slot overshot by a hard-coded 22px; a Deathrattle summoner closed its slot, then its summon reopened it; a Rise return regrew its held slot from zero (neighbours jumped ~65px in one frame).',
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before: a plain dying card drifted ~80px sideways under its neighbour (pinned to the full-size card width, left-aligned) and its slot jumped 24px wider on the first frame; a closing slot overshot by a hard-coded 22px; a Deathrattle summoner closed its slot, then its summon reopened it; a Rise return regrew its held slot from zero (neighbours jumped ~65px in one frame). A Rise that could not return was left out until 2026-12-22 (PR 3292). KNOWN GAP: the Cleave exception never applies in a real fight, because the death is logged one step after the hit and killedByCleave looks only within one step, so a Cleave kill holds its slot like any other.',
     enforcement: {
       kind: 'scenario',
       refs: [
@@ -398,7 +400,7 @@ export const COMBAT_RULES: GameRule[] = [
         'packages/ui/src/combatSpeedRestyle.test.ts',
         'packages/ui/src/deathCssSpeed.test.ts',
       ],
-      lastVerifiedAt: '2026-12-01',
+      lastVerifiedAt: '2026-12-22',
     },
   },
   {

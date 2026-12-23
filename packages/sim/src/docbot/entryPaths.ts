@@ -278,8 +278,8 @@ const stable = (v: unknown): string => {
 const CAST_NOISE = new Set([
   'rngCursor', 'uidCounter', 'uidSeq', 'presentation', 'fx', 'beats', 'log',
   'shoutsThisTurn', 'firstShoutUid', 'eldersVoiceShout', 'auraFxSeq', 'auraFx', 'lastShoutFires', 'lastShoutFiresBy', 'lastEchoFires', 'lastRallyFires', 'lastEotFires',
-  'questTendrilFx', 'shoutLinkFx', 'shoutLinkFxSeq', 'epicFireFx', 'epicFireFxSeq', 'fodderEaten', 'shopEaten', 'gainCardFiredUids', 'gainAttackFiredUids', 'equipmentSpellCasts', 'recruitBuffFx',
-  'aleGranted', 'veinstormStamped', 'weldFxBaseSeq', 'karwindFlash', 'shopDeathFx', 'equipFx',
+  'questTendrilFx', 'shoutLinkFx', 'shoutLinkFxSeq', 'shoutAgainFx', 'shoutAgainFxSeq', 'epicFireFx', 'epicFireFxSeq', 'fodderEaten', 'shopEaten', 'gainCardFiredUids', 'gainAttackFiredUids', 'equipmentSpellCasts', 'recruitBuffFx',
+  'aleGranted', 'veinstormStamped', 'weldFxBaseSeq', 'karwindFlash', 'shopDeathFx', 'echoAgainFx', 'echoAgainFxSeq', 'equipFx',
   'spellsCast', 'spellsThisTurn', 'lastSpellCastId', 'firstSpellThisTurnId', 'lastSpellThisTurnId', 'spellsCastIds', 'alesCastThisTurn',
   'embers', 'goldSpent', 'goldSpentThisTurn', 'goldSpentExtra', 'goldSpentExtraThisTurn', 'playedThisTurn', 'cardsPlayedTotal', 'tribeUnionPlays', 'hand', 'nextSpellBonus',
 ]);

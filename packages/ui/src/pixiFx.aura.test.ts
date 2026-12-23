@@ -11,10 +11,4 @@ describe('pixiFx aura bursts', () => {
   it('shatterAt is a safe no-op before the WebGL app is ready (headless test env)', () => {
     expect(() => pixiFx.shatterAt(100, 100, 80, 100, 'shield')).not.toThrow();
   });
-  it('shatterAt routes the reborn kind without throwing', () => {
-    expect(() => pixiFx.shatterAt(100, 100, 80, 100, 'reborn')).not.toThrow();
-  });
-  it('rebornSummon is a safe no-op before the WebGL app is ready', () => {
-    expect(() => pixiFx.rebornSummon(100, 100, 80, 100)).not.toThrow();
-  });
 });

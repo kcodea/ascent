@@ -22,6 +22,8 @@ import { playedRiseGrants } from './choreo/channels/riseGiven';
 import { playedFlurryGrants } from './choreo/channels/flurryGiven';
 import { keywordBeamUnits } from './fx/keywordBeamUnits';
 import { unitSelector } from './fx/combatAnchors';
+import { playWardGained } from './fx/wardGivenLaunch';
+import { WARD_STAGGER_MS } from './fx/wardSnapClock';
 import { KEYWORD_BEAM_GAP_MS, KEYWORD_BEAM_SOUND_MAX, launchKeywordBeam, type BeamKeyword, holdKeywordLook, isBeamKeyword } from './fx/keywordBeam';
 import { heroPowerPoint, keywordOriginPoint, runeSlotPoint, shopKeywordOrigin } from './fx/keywordOrigin';
 import { clearCastPreviews, fireCastPreviewAt, type CastPreviewSource } from './castPreview';
@@ -32,7 +34,7 @@ import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTim
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
 import { ALE_IDS, spellRefusesTarget } from '@game/core';
-import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
+import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
 /** Consequence types whose cosmetic cue a QUIET paced repeat tick skips (its stats still land). R-REPEAT-04. */
@@ -70,6 +72,7 @@ if (import.meta.env.DEV) {
   (window as unknown as { __choreoEot?: boolean }).__choreoEot = CHOREO_EOT;
 }
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
+import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
 import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale value (Set 2 Epic, 2026-11-23)
@@ -107,6 +110,7 @@ import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
 import { instView, liveCardText, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
+import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
 import { HudBar } from './HudBar';
 import { LobbyPanel } from './LobbyPanel';
@@ -221,6 +225,9 @@ import { handCap } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { useShopDeal } from './useShopDeal';
+import { useRefreshWarble } from './refreshWarble';
+import { warbles } from './refreshWarbleSwitch';
+import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
 import { pixiFx, discoverFx, RUBY_AIM_DEF_ID } from './pixiFx';
@@ -241,6 +248,8 @@ import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
 import { playPlateDissolve } from './plateDissolve';
+import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
+import { releaseVelocity } from './freeFallMotion';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
 import { playPlateCoalesce } from './plateCoalesce';
 /* THE LASSO BEAM (owner ask 2026-09-22). Stealing a Shop minion throws the owner-authored `lasso` def from
@@ -259,11 +268,25 @@ import { resolveGildSources, snapshotGildCandidates, type GildSnap, type Pt } fr
 import { slideHome } from './rowSlide';
 import { playBuySlide, type BuyFrom } from './buySlide';
 import { clearHandSummonFx, isHandSummonInFlight, launchHandSummonFlights, playerGrantUidsOf, setPlayerGrantUids, shopHandSummonFlights } from './handSummonFx';
-import { fireBuffFx, playRuneBuffTrail } from './buffFxRender';
+import { fireBuffFx, playRuneBuffTrail, tribeLookFor } from './buffFxRender';
 import { buffTotalsByLabel, runesThatBuffed } from './fx/runeBuffLabel';
-import { planShoutChain } from './choreo/shoutChain';
+import { planShoutChain, wrapLeadOn } from './choreo/shoutChain';
+import { playWrapCall } from './dawnclawWrap/wrapFx';
+import { isDawnclaw } from './dawnclawWrap/wrapTiming';
+import { holdShopBeats, offerBeat, ownedByBeats, planShopBeats, releaseShopBeat, type ShopBeatCue, type ShopBeatPlan, type ShoutRepeat } from './choreo/drakkoBeatShop';
+import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
+import { BEAT } from './drakkoBeat/beatTiming';
+import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, shopSlotTakers, type ShopEchoCue, type ShopEchoPlan } from './choreo/echoAgainShop';
+import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
+import { clearDrawingInTime, playDrawingInTime } from './chronosDraw/drawFx';
+import { planEotChannels, withDrawingInTime } from './chronosDraw/eotChannels';
+import { clearDeepBreaths, playDeepBreaths } from './hydraBreath/breathFx';
+import { isRedRake, shopRakeCasts } from './redRake/rakeCasts';
+import { playRedRake } from './redRake/rakeFx';
+import { feastEaters, feastMealOf, planFeasts, withDeepBreaths } from './hydraBreath/eotFeast';
+import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
-import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
+import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotHornsOn, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
 import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
 import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
@@ -271,12 +294,36 @@ import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
+import { stormHold } from './rachelHorns/hornsFx';
+import { clearStirs, playStir } from './shopStir/stirFx';
+import { eotStirOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
+import { tribeHold } from './tribeBuff/tribeFx';
+import { tribeGift } from './tribeBuff/tribeGift';
+import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
+import { shopFuse } from './flashoverFuse/fuseFx';
+import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
+import { FUSE } from './flashoverFuse/fuseDraw';
+import { isGrimGift, playShopSkulls, splitShopGifts } from './grimSkull/shopSkulls';
+import { giftLandMs, isWraithGift, ownGains, playShopWraiths, wraithGain, wraithLandMs, wraithReadMs } from './overflow/shopWraiths';
+import { clearShopWhips, holdShopWhips, isWhipRecord, playShopWhips, whipGain } from './spinWhip/whipShop';
+import { isWhipGiver, WHIP_CLOCK } from './spinWhip/whipTiming';
+import { clearWraiths } from './overflow/overflowFx';
+import { breakRise, clearRiseReturns, gatherRise } from './riseReturn/riseFx';
+import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
+import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
+import { isGrim, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
+import { ECHO_AGAIN } from './sylusEcho/echoTiming';
+import { askHorn, hornAlone } from './captainHorn/hornFx';
+import { bringToHorn, expectHorns, expectingHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
+import { CAPTAIN_ID, HORN, hornHitAt, hornLastAt } from './captainHorn/hornTiming';
+import { isHornFx } from './choreo/captainHorn';
 import { soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { EDGE } from './soulEdge/edgeDraw';
 import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
 import { GRIN } from './impGrin/grinDraw';
 import { BREATH } from './dragonBreath/breathDraw';
-import { SEED } from './growthSeeds/seedDraw';
+import { SEED, isGrowth } from './growthSeeds/seedDraw';
+import { playsRubyAim } from './rubyAim';
 import { STAR } from './riftStars/starDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
@@ -301,18 +348,18 @@ import { anchorsForUnits, combatAnchorsFromRects } from './fx/combatAnchors';
 import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } from './choreo/channels/rubyLanded';
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
-import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shieldGainMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
+import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
-import { bindingDefIds, bindingFor, castFxReplacesTendril } from './choreo/bindings';
+import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
 import { ancientOfLabel, pickedAncientOf } from './fx/ancientTendrils';
 import { triggerFxFor } from './choreo/stockTriggerFx';
 import { QUICK_SALE_ID } from './sellMedallion';
 import { buffSourceDelayMs, buffSourceRanks, oneBitePerTarget, playBuffSourceWatcher } from './choreo/buffWatcher';
 import { cascade, scheduleLands, waves as asWaves } from './fx/land';
-import { holdStat, releaseAllStats, releaseStat } from './fx/statHold';
+import { holdOrigin, holdStat, releaseAllStats, releaseStat } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { shopInputRapid } from './fx/actionPressure';
-import { planShopDestroys, playShopDestroyGhost, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
+import { planShopDestroys, playShopDestroyGhost, SHOP_DESTROY_FX, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
 import { DESTROY_BEAT } from './choreographer/destroyBeat';
 import { RAPID_FX } from './fx/rapidConfig';
 import { ScreenContext, screenIdOf, useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
@@ -320,6 +367,8 @@ import { ScreenContext, screenIdOf, useScreenSwapped, useSwapRef, useSwapState }
  *  Health badge takes to roll back up (owner 2026-10-13: down, a beat, then back up). */
 const SELF_DAMAGE_HOLD_MS = 450;
 const SELF_DAMAGE_ROLL_MS = 320;
+/** A Red Rake's cut in the Shop (R-FX-RED-RAKE-01): the Health stays down at least this long after the cut lands. */
+const RAKE_DIP_MS = 220;
 import { fodderGainHolds, type FodderGain } from './fx/fodderGains';
 import { applyFloatSpeed, getFloatConfig, splashImgSrc } from './floatConfig';
 import gsap from 'gsap';
@@ -363,7 +412,7 @@ import { mountHeldArt } from './heldArt';
 import { releaseMenuArt } from './artPreload';
 import { warmEndTurnArt, warmVistaDoorArt } from './decodeAhead';
 import { crumbTick } from './crashLog';
-import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, vistaClassFor, vistaDrivesMachine, vistaWarmClassFor, VISTA_WARM_MS, wipeExiting, wipeSweeping, wipeUp, type VistaWarmStep, type WipeState } from './wipeMachine';
+import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, shopHeldForCover, vistaClassFor, vistaDrivesMachine, vistaWarmClassFor, VISTA_WARM_MS, wipeExiting, wipeSweeping, wipeUp, type VistaWarmStep, type WipeState } from './wipeMachine';
 import { VISTA_DOOR_CLIP, VISTA_DOOR_CLIP_ID } from './vistaDoor';
 import { getScreenWipeConfig, wipeCssVars } from './screenWipeConfig';
 import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale, yToStage, xToStage } from './stage';
@@ -420,6 +469,23 @@ const VISTA_FLAT_HELD = (el: HTMLDivElement | null): void => { if (el) mountHeld
 const VISTA_BEHIND = VISTA_LAYERS.filter((n) => (PHONE_GPU ? n === 'shop' : n !== 'fore'));
 /** The return trip's arrival, ms: the land finishes rising 0.15 + 0.7 s in (styles.css, "THE ARRIVAL"); its sweep backstop. */
 const VISTA_ARRIVAL_MS = 800; // 0.85 s -> 0.75 s -> 0.8 s (owner 2026-10-23: "adjust the arrival to .75 s", then "the arrival to .8"); the CSS arrival is scaled to match
+/** How many places along the row this buff travels. */
+const boardPlaces = (run: RunState, e: { sourceUid?: string; targetUid: string }): number => { const at = (u: string | undefined): number => run.board.findIndex((c) => c.uid === u), a = at(e.sourceUid), b = at(e.targetUid); return a < 0 || b < 0 ? 0 : b - a; };
+/** How long after its cue this buff's number lands: an effect that has to arrive first (the same ones the Shop's withheld numbers wait for). */
+function shopLandDelay(run: RunState, e: RunState['recruitBuffFx'][number]): number {
+  if (isGrimGift(e)) return SKULL.hit; // his shard (R-GRIM-SKULL-01)
+  if (isWraithGift(e)) return giftLandMs(e, boardPlaces(run, e)); // …or an Overflow's wave or ribbon (R-SQUATIMUS-WRAITHS-01)
+  if (e.spellId === 'sp_dragonflame') return BREATH.land;
+  if (isGrowth(e.spellId)) return SEED_HOLD_MS;
+  if (e.spellId === 'sparkplug') return STAR_HOLD_MS;
+  if ((run.auraFx ?? []).some((a) => a.tribe === 'demon') && grinsInShop(run.board, e)) return GRIN.hit;
+  if (isHornFx(e)) { // …and a Dwarf's waits for Warhorn Captain's light: the farther, the later (cards stand about 210 apart)
+    const at = (uid: string | undefined): number => run.board.findIndex((c) => c.uid === uid);
+    return hornLastAt(e.shoutFires!) + hornHitAt((at(e.targetUid) - at(e.sourceUid)) * 210);
+  }
+  return soulsInShop(run.auraFx, e) ? EDGE.hit : 0;
+}
+
 /** The vista's turquoise GEM (on the medallion over the shop door) on SCREEN at the end of the push (screen px, for the
  *  portal burst): measured off the 2560x1440 art (centre 1167, 871; about 14 px across), through the art's cover-fit and
  *  the 1.12 push about (47.7%, 83%), as styles.css lays them out. */
@@ -471,17 +537,6 @@ const EMPTY_UIDS: ReadonlySet<string> = new Set();
 /** A stable empty batch, so a run with no steals never hands `useLassoCascade` a fresh array each render. */
 const EMPTY_LASSO_EVENTS: readonly LassoSteal[] = [];
 
-/** A cast that should play the `ruby-target` aim effect instead of `spell-target`: a Ruby token (`ruby:true`)
- *  or an explicitly ruby-themed TARGETABLE spell. Kept as an explicit id set rather than an effect scan on
- *  purpose (owner 2026-09-14: include `rubytransfer`, exclude `veinstorm`, which is also ruby-themed) — the
- *  membership is a deliberate design call, so a new ruby spell is opted in here by hand. Targetability is
- *  implicit: only a targetable cast draws an aim line, so untargeted ruby spells and ruby minions never reach
- *  this. */
-const RUBY_AIM_SPELL_IDS: ReadonlySet<string> = new Set(['rubytransfer']);
-function playsRubyAim(def: (typeof CARD_INDEX)[string] | undefined): boolean {
-  if (!def) return false;
-  return def.ruby === true || RUBY_AIM_SPELL_IDS.has(def.id);
-}
 
 // Shop offers + warband minions are the cards that slide during a drag/reorder (GSAP Flip targets).
 /** Growth's number starts a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
@@ -492,10 +547,10 @@ const FLIP_SEL_TAVERN = '[data-zone="tavern"] .row .card[data-uid]';
 const FLIP_SEL_WARBAND = '[data-zone="warband"] .row .card[data-uid]';
 const FLIP_SELECTOR = `${FLIP_SEL_TAVERN}, ${FLIP_SEL_WARBAND}`;
 
-/** How many copies make a gild: two under Rune of Twin Gilding or Midas' Touch, else three. Mirrors the sim's `need`
- *  (`gildCopiesNeeded`); the trail count comes from this rule, never from counting the uids that vanished. */
-function gildNeedOf(run: RunState): number {
-  return gildCopiesNeeded(run); // the sim's rule: reads the WIELDED power (R-HERO-POWER-REPLACED-01)
+/** How many copies make a gild of this card: two under Rune of Twin Gilding, Midas' Touch or (his Setlist cards) Disco
+ *  Dan's Ancient of Bonds, else three. Mirrors the sim's `need` (`gildCopiesNeeded`); the trail count comes from this rule, never from counting the uids that vanished. */
+function gildNeedOf(run: RunState, cardId: string): number {
+  return gildCopiesNeeded(run, cardId); // the sim's rule: reads the WIELDED power (R-HERO-POWER-REPLACED-01)
 }
 
 /** A hand or warband card's on-screen centre, for the gild's trail sources — null when it isn't laid out. */
@@ -581,18 +636,17 @@ function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
   return { x: p.left + toScreen(el.offsetLeft + el.offsetWidth / 2), y: p.top + toScreen(el.offsetTop + el.offsetHeight / 2) };
 }
 
-/** Do two uid sets hold the same uids? (A state setter keeps the old set when they do: no render.) */
-function sameUids(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  if (a.size !== b.size) return false;
-  for (const u of a) if (!b.has(u)) return false;
-  return true;
-}
-
 /** How long a sale's Gold float stays mounted: its 0.9 s animation ends invisible, and it is gone by this. */
 const SELL_FLOAT_MS = 1000;
 
 /** No drop in progress: nothing was read ahead (R-PERF-APM-03, `dropRectsRef`). */
-const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null } = {};
+const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null } = {};
+
+/** The held card as `armFall` wants it (freeFall.ts): one layout read, before the drag's body class comes off. */
+function heldMinionOf(sel: string, v: { vx: number; vy: number }): HeldMinion | null {
+  const el = document.querySelector<HTMLElement>(sel);
+  return el ? { el, width: el.offsetWidth, frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
+}
 
 type DragSource = 'shop' | 'hand' | 'board';
 
@@ -1172,6 +1226,7 @@ interface ShopViewOpts {
    *  (Moira re-firing Market Tormentor / Contract Butcher's Shout). Added to the DISPLAYED stats so the number
    *  ticks up in real time on the beat, rather than jumping only after the phase commits (owner ask 2026-08-12).
    *  In effective (post-golden, display) terms — it comes straight from `offerBuyStats` deltas. */
+  /** A number still on its way: added by an End of Turn beat, or (below zero) held back until its Start of Turn beat. */
   eotBuff?: { attack: number; health: number };
   spellCostMod?: number;
   cardBuffs?: Record<string, { attack: number; health: number }>;
@@ -1349,7 +1404,7 @@ export function discoverCardText(run: RunState, cardId: string, cardBuffsLive: R
 
 /** The runes that change a card's printed rule (`runeModifiedNote`), read off the run — one builder for every surface. */
 export function runeTextFlagsOf(run: RunState): NonNullable<LiveTextParams['runeFlags']> {
-  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, bankedSpellPower: bankedSpellPowerLive(run) };
+  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, bankedSpellPower: bankedSpellPowerLive(run) };
 }
 
 /** Per-dispatch extras of the Shop row that are not run fields (memoised in the component). */
@@ -1494,7 +1549,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     const sfCost = opts.freeFirstBuy ? 0 : (opts.minionCost ?? own);
     return {
       name: c.name, cardId: c.id, tribe: c.tribe, tribe2: c.tribe2, universalTribe: !!c.universalTribe,
-      attack: c.attack + (card.atk ?? 0), health: c.health + (card.hp ?? 0), keywords: [...c.keywords],
+      attack: c.attack + (card.atk ?? 0) + (opts.eotBuff?.attack ?? 0), health: c.health + (card.hp ?? 0) + (opts.eotBuff?.health ?? 0), keywords: [...c.keywords],
       text: c.text, buffs: offerBuffs.length > 0 ? offerBuffs : undefined,
       cost: sfCost, costChanged: sfCost < own, tier: c.tier, starform: true,
       baseAttack: c.attack, baseHealth: c.health,
@@ -1515,7 +1570,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     const lt = liveCardText(c.id, { ...offerLiveTextParams(golden, opts, c.id), keywords: heldKeywords, noTripleReward: h.noTripleReward, noTripleRewardInShop: true });
     return {
       name: c.name, cardId: c.id, ...tribeFace(c, undefined, opts.cardTribes), universalTribe: !!c.universalTribe,
-      attack: Math.max(0, h.attack + (card.atk ?? 0)) + gild.attack, health: h.health + (card.hp ?? 0) + gild.health,
+      attack: Math.max(0, h.attack + (card.atk ?? 0)) + gild.attack + (opts.eotBuff?.attack ?? 0), health: h.health + (card.hp ?? 0) + gild.health + (opts.eotBuff?.health ?? 0),
       keywords: heldKeywords,
       text: lt.text, goldenText: lt.goldenText ?? c.goldenText, cost: opts.minionCost ?? CONFIG.minionCost, tier: c.tier, golden,
       buffs: heldBuffs.length > 0 ? heldBuffs : undefined,
@@ -1526,9 +1581,10 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // (Ritualist's Fodder), Staff of Guel's run-wide tavern-buy buff, and the Lantern of Souls aura on
   // Undead — so a buffed offer reads its new stats (green) and carries the baked ones in when bought.
   const cb = opts.cardBuffs?.[c.id] ?? { attack: 0, health: 0 };
-  // Matches the buy path's `isUndead` (reducer): primary/second tribe OR a universalTribe card.
-  const undead = defIsTribe(c, 'undead');
-  const beast = defIsTribe(c, 'beast'); // Squirl Scout aura preview
+  // The buy's own test (`undeadBuyBonus`): primary/second tribe, an All-types card, or a type the run gave this card
+  // (`opts.cardTribes`, Rune of Drakko's channel).
+  const undead = defIsTribe(c, 'undead', opts);
+  const beast = defIsTribe(c, 'beast', opts); // Squirl Scout aura preview
   const magnetic = c.keywords.includes('M'); // Scrap Herald aura preview
   // Fodder carries Staff of Guel through its run-wide enchant (cb), not the buy-buff, so don't fold the
   // tavern-buy bonus onto a Fodder offer too (the reducer's buy path skips it the same way).
@@ -1539,7 +1595,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // Preview the run-wide buy auras a fresh minion inherits (Undead/Beast Attack, Magnetic +atk/+hp) so the
   // offer already reads the stats it'll buy in at — the reducer's buy path bakes exactly these.
   // Rune of the Grim Toast: a NON-Undead Dwarf offer shows the Undead Aura it will carry once bought.
-  const grimOffer = !undead && opts.grimToast && defIsTribe(c, 'dwarf') ? opts.grimToast : undefined;
+  const grimOffer = !undead && opts.grimToast && defIsTribe(c, 'dwarf', opts) ? opts.grimToast : undefined;
   // The Imp Aura: an Imp offer (Membrance restocking a foe's Imps) buys in carrying it (`undeadBuyBonus`), R-IMP-AURA-01.
   const impA = c.imp ? opts.impAura?.attack ?? 0 : 0;
   const impH = c.imp ? opts.impAura?.health ?? 0 : 0;
@@ -1548,8 +1604,8 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0);
   const addHp = (card.hp ?? 0) + cb.health + tavernHp + (grimOffer?.health ?? 0) + impH
     + (undead ? opts.undeadHp ?? 0 : 0) + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0);
-  // Golden Touch: a gilded offer shows doubled stats + the golden frame (offer stores base + a flag; the buy
-  // bakes the doubling in, mirrored here for display).
+  // Golden Touch: a gilded offer shows its printed BASE doubled + the golden frame. The base ONLY: every Shop buff
+  // counts once, as `offerBuyStats` and the buy pay it (R-GILD-SHOP-STATS-01).
   const goldMul = card.golden ? 2 : 1;
   // Every scaling offer (Grim, Guel, Taragosa, Spirit Worgen, …) shows its live value in the tavern, not just
   // on the board — the same live-text chain the board uses (instView), via the shared liveCardText.
@@ -1572,14 +1628,14 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     restA -= v.atk; restH -= v.hp;
   }
   pushBuff('Shop Stats', restA, restH);
-  pushBuff('Tribe Bond',
-    impA + (undead ? (opts.undeadAtk ?? 0) + (opts.undeadBuyAtk ?? 0) : 0) + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0),
-    impH + (undead ? opts.undeadHp ?? 0 : 0) + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0));
+  pushBuff('Tribe Bond', // the Grim Toast Dwarf's share of the Undead Aura included, or the lines fall short of the stats
+    (grimOffer?.attack ?? 0) + impA + (undead ? (opts.undeadAtk ?? 0) + (opts.undeadBuyAtk ?? 0) : 0) + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0),
+    (grimOffer?.health ?? 0) + impH + (undead ? opts.undeadHp ?? 0 : 0) + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0));
   if (card.golden) pushBuff('Golden Touch', c.attack, c.health); // gilded doubles the base stats
   return {
     name: c.name, cardId: c.id, ...tribeFace(c, undefined, opts.cardTribes), universalTribe: !!c.universalTribe,
     chooseBothKey: offerChoosesBoth(c.id, !!card.golden, opts) ? card.uid : undefined, // (Both) marker hook
-    attack: (c.attack + addAtk) * goldMul + (opts.eotBuff?.attack ?? 0), health: (c.health + addHp) * goldMul + (opts.eotBuff?.health ?? 0),
+    attack: c.attack * goldMul + addAtk + (opts.eotBuff?.attack ?? 0), health: c.health * goldMul + addHp + (opts.eotBuff?.health ?? 0),
     keywords: offerKeywords,
     text: lt.text,
     goldenText: lt.goldenText ?? c.goldenText,
@@ -1804,21 +1860,26 @@ export function Recruit() {
   const sparkKeyRef = useRef(0);
   // Channeling the Devourer: a stat "projectile" flung from the devoured minion to its random recipient.
   const [devourBolt, setDevourBolt] = useSwapState<
-    { fromX: number; fromY: number; toUid: string; attack: number; health: number; key: number } | null
+    { fromX: number; fromY: number; toUids: string[]; attack: number; health: number; key: number } | null
   >(null, swapped);
   const devourBoltRef = useRef<HTMLDivElement>(null);
   // Animate the Devourer bolt: the +A/+B mote arcs from the devoured minion to its recipient, then bursts
   // (a spark on arrival). The recipient's stats already jumped on cast — the bolt sells the transfer.
   useEffect(() => {
     if (!devourBolt) return;
-    const el = devourBoltRef.current;
-    if (!el) return;
-    const recip = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${devourBolt.toUid}"]`);
+    const host = devourBoltRef.current;
+    if (!host) return;
+    // One mote per minion fed (Insatiability feeds more than one), all in the air together.
+    const tls = devourBolt.toUids.map((toUid, i) => {
+    const el = host.children[i] as HTMLElement | undefined;
+    if (!el) return null;
+    const recip = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${toUid}"]`);
     const r = recip?.getBoundingClientRect();
     const toX = r ? r.left + r.width / 2 : devourBolt.fromX;
     const toY = r ? r.top + r.height / 2 : devourBolt.fromY;
     const tl = gsap.timeline({
       onComplete: () => {
+        if (i > 0) return; // the first mote closes the flight for all of them
         sparkKeyRef.current += 1;
         const k = sparkKeyRef.current;
         setSpark({ x: toX, y: toY, key: k });
@@ -1834,8 +1895,10 @@ export function Recruit() {
     )
       .to(el, { x: xToStage(toX), y: yToStage(toY), duration: 0.32, ease: 'power2.in' })
       .to(el, { scale: 1.5, opacity: 0, duration: 0.12, ease: 'power1.in' });
+    return tl;
+    });
     return () => {
-      tl.kill();
+      for (const tl of tls) tl?.kill();
     };
   }, [devourBolt]);
   // Chaos hero power: when a Chaos Attachment is granted (every 5th turn), fly the new hand token in from the
@@ -2107,7 +2170,8 @@ export function Recruit() {
     // Both are no-ops when the monitor is off. See docs/performance.md §5.
     perfMonitor.count('recruit:moment scan');
     const cur = runRef.current;
-    const moments = recruitMomentsSince(cur, prevRecruitSeqs.current);
+    const moments = recruitMomentsSince(drakkoPlan ? { ...cur, recruitBuffFx: cur.recruitBuffFx.filter((b) => !drakkoPlan.owned.has(b)) } : cur, prevRecruitSeqs.current) // a Drakko repeat's play on its beat
+      .filter((m) => m.kind !== 'shopBuffAll' || ownsShopBuffFx(m.sourceCardId) || !stirsCover(cur.shopStirFx, m.attack ?? 0, m.health ?? 0)); // a minion's or a spell's own mist shows it (R-SHOP-STIR-01)
     captureRecruitSeqs(cur, prevRecruitSeqs.current);   // in place — no allocation on the per-action path
     if (moments.length === 0) return;
     perfMonitor.count('recruit:moment fired', moments.length);
@@ -2579,7 +2643,8 @@ export function Recruit() {
   if (!swapped && run.shopFxSeq !== destroyPopSeen) {
     setDestroyPopSeen(run.shopFxSeq);
     const n = run.phase === 'recruit' && getShopDeathFxConfig().deathEnabled ? planShopDestroys(run.shopDeathFx ?? []).length : 0;
-    const ms = shopDestroyBeatMs(n, { reduced: prefersReducedMotion(), rapid: shopInputRapid() });
+    const beat = shopDestroyBeatMs(n, { reduced: prefersReducedMotion(), rapid: shopInputRapid() });
+    const ms = beat > 0 ? beat + fallLeadMs() : 0; // the destroys themselves wait for the minion that caused them to land
     const before = new Set(committedRunRef.current.board.map((c) => c.uid));
     const placed = playerPlacedRef.current;
     const uids = ms > 0 ? new Set(run.board.filter((c) => !before.has(c.uid) && !placed.has(c.uid)).map((c) => c.uid)) : null;
@@ -2677,6 +2742,8 @@ export function Recruit() {
   // Tokens summoned by a battlecry this play — their card mount-pop is held ~0.2s so the trigger pulse
   // reads first, THEN the token appears (e.g. Alleycat's pulse → Stray pops in just after).
   const [summonDelayUids, setSummonDelayUids] = useSwapState<Set<string>>(new Set(), swapped);
+  /** The pop delay of a played minion's tokens while it falls (0 = the stylesheet's own 0.2 s). */
+  const [summonPopMs, setSummonPopMs] = useSwapState(0, swapped);
   // …and the destroy beat's arrivals ride the same mount-pop hold, with the window's length (`destroyPop` above).
   const boardPopDelayUids = useMemo<ReadonlySet<string>>(
     () => (destroyPopLive ? new Set([...summonDelayUids, ...destroyPop!.uids]) : summonDelayUids),
@@ -2758,20 +2825,11 @@ export function Recruit() {
   // (Money Maker / Frontdrake) visibly ticks up on its beat — the reducer only commits eotTick in faceOmen
   // (after the beats), so without this the counter would jump a turn late. Null outside the animation.
   const [eotAnimTick, setEotAnimTick] = useSwapState<Record<string, number> | null>(null, swapped);
-  // Dragons Karwind just flame-buffed (keyed off run.karwindFlashSeq) — a one-shot flame flash.
+  // Bane's Fodder haze (keyed off run.karwindFlashSeq, the Shout-watcher flash channel) — a one-shot haze.
   const [karwindFlameUids, setKarwindFlameUids] = useSwapState<Set<string>>(new Set(), swapped);
-  // The flame's clear timer, held in a ref so a dispatch can't cancel it — see the Karwind effect.
+  // The haze's clear timer, held in a ref so a dispatch can't cancel it — see the flash effect.
   const karwindTimerRef = useRef<number | undefined>(undefined);
   const prevKarwindSeq = useSwapRef(run.karwindFlashSeq, swapped);
-  // A trigger-medallion pulse on the BUFFER (Karwind) when its effect fires. A bound source's flame flash is
-  // suppressed in favour of its authored ring on the buffed Dragons — but the buffer itself then had no
-  // on-card cue that it triggered, so its medallion pulses instead (owner ask 2026-08-11). Own set + ref so
-  // it only touches `pulse`, never the battlecry sigil, and clears independently of the flame.
-  const [karwindPulseUids, setKarwindPulseUids] = useSwapState<Set<string>>(new Set(), swapped);
-  // The subset of the above whose proc was a CRIT (Karwind's 20% double): their medallion pulses RED instead
-  // of white. Split from `karwindPulseUids` so a card is in exactly one, and cleared by the same timer.
-  const [karwindCritPulseUids, setKarwindCritPulseUids] = useSwapState<Set<string>>(new Set(), swapped);
-  const karwindPulseTimerRef = useRef<number | undefined>(undefined);
   // A purple wash over the whole shop when Ritualist's End-of-Turn buffs the Fodder there.
   // Mechs being electrified as Combinator magnetizes Cling Drones onto them (End of Turn).
   const [electrifyUids, setElectrifyUids] = useSwapState<Set<string>>(new Set(), swapped);
@@ -2785,8 +2843,6 @@ export function Recruit() {
     bcTimersRef.current.clear();
     window.clearTimeout(karwindTimerRef.current);
     karwindTimerRef.current = undefined;
-    window.clearTimeout(karwindPulseTimerRef.current);
-    karwindPulseTimerRef.current = undefined;
     const held = eotHeldRef.current;
     if (held) { eotHeldRef.current = null; window.clearTimeout(held.timer); held.settle(); }
     releaseAllStats();
@@ -2856,6 +2912,69 @@ export function Recruit() {
   // The portrait-frames tuner's opponent ring for the NOW FACING face (null = today's gold CSS border).
   const foeFrame = usePortraitFrame('opp');
   const [wipe, setWipe] = useSwapState<WipeState>(() => (run.phase === 'combat' ? 'combat' : 'idle'), swapped);
+  /* DRAKKO'S SECOND BEAT IN THE SHOP (R-DRAKKO-BEAT-01, `choreo/drakkoBeatShop.ts`): each Shout he makes go off again plays on its
+     own, so what it gave is held back (with the Start of Turn holds) until his ring has closed. Derived during render on the seq, so
+     no frame paints a number or a card early. Rapid input holds nothing: everything lands at once. */
+  const [drakkoSeqSeen, setDrakkoSeqSeen] = useSwapState(run.shoutAgainFxSeq ?? 0, swapped); // inits to current: a resumed save replays nothing
+  const [drakkoAct, setDrakkoAct] = useSwapState<{ run: RunState; plan: ShopBeatPlan } | null>(null, swapped);
+  // A repeat that opens a Discover beats when ITS offer comes up, after the pick before it.
+  const offersLeft = run.discover ? run.discoverQueue?.length ?? 0 : -1;
+  const [drakkoOffers, setDrakkoOffers] = useSwapState<{ left: number; repeats: readonly ShoutRepeat[]; beat: ShoutRepeat | null }>(() => ({ left: offersLeft, repeats: [], beat: null }), swapped);
+  // One action can hold repeats of both (a Shout that sets off an Echo, an Echo that sets off a Shout): they play side by side, each with its
+  // own gains, and a Shout one of Sylus's repeats sets off leaves with that repeat. Sylus's are planned first, so Drakko's can read that.
+  const shoutsSot = new Set((run.sotBeatFx ?? []).flatMap((b) => b.shoutAgain ?? []));
+  const shoutsNow = !swapped && (run.shoutAgainFxSeq ?? 0) !== drakkoSeqSeen && run.phase === 'recruit' && wipe === 'idle' && !shopInputRapid() ? (run.shoutAgainFx ?? []).filter((r) => !shoutsSot.has(r)) : [];
+  const beatsNow = shoutsNow.filter((r) => r.discovers === 0);
+  let echoNow: ShopEchoPlan | null = null, echoLead = 0;
+  /* SYLUS'S ECHO AGAIN IN THE SHOP (R-SYLUS-ECHO-AGAIN-01, `choreo/echoAgainShop.ts`): each repeat he added to an Echo this action
+     plays on its own, so what it gave is held back (with the Start of Turn holds) until his smoke has closed. Derived during render
+     on the seq, so no frame paints a number or a card early. Rapid input holds nothing: everything lands at once. */
+  const [echoSeqSeen, setEchoSeqSeen] = useSwapState(run.echoAgainFxSeq ?? 0, swapped); // inits to current: a resumed save replays nothing
+  const [echoAct, setEchoAct] = useSwapState<{ run: RunState; plan: ShopEchoPlan; takers: readonly string[] } | null>(null, swapped);
+  if (!swapped && (run.echoAgainFxSeq ?? 0) !== echoSeqSeen) {
+    setEchoSeqSeen(run.echoAgainFxSeq ?? 0);
+    const sotOwned = new Set((run.sotBeatFx ?? []).flatMap((b) => b.echoAgain ?? []));
+    const repeats = run.phase === 'recruit' && wipe === 'idle' && !shopInputRapid() ? (run.echoAgainFx ?? []).filter((r) => !sotOwned.has(r)) : [];
+    if (repeats.length > 0) {
+      const dead = getShopDeathFxConfig().deathEnabled ? planShopDestroys(run.shopDeathFx ?? []).length : 0;
+      const board = new Set(run.board.map((c) => c.uid)), hand = new Set(run.hand.map((c) => c.uid)), ruby = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
+      const fromHand = (run.handCopiedThisTurn?.length ?? 0) > (committedRunRef.current.handCopiedThisTurn?.length ?? 0); // a hand summon flies in on its own (R-HANDSUMMON-FX-01)
+      echoLead = shopDestroyBeatMs(dead, { reduced: prefersReducedMotion() });
+      const plan = echoNow = planShopEchoes({
+        repeats, buffs: run.recruitBuffFx, links: run.shoutLinkFx ?? [], leadMs: echoLead,
+        zoneOf: (uid) => (board.has(uid) ? (fromHand ? null : 'board') : hand.has(uid) ? 'hand' : null),
+        landsAfter: (b) => shopLandDelay(run, b), carried: isHornFx, ownedElsewhere: (uid) => ruby.has(uid), taken: ownedByBeats(beatsNow, run.recruitBuffFx),
+        readMs: Math.max(isGrim(repeats[0]!.cardId) ? SKULL_AGAIN_MS : 0, wraithReadMs(run.recruitBuffFx.slice(0, repeats[0]!.fxStart), echoLead, (e) => boardPlaces(run, e))),
+        selfLandsAfter: (uid) => (run.recruitBuffFx.some((e) => e.sourceUid === uid && e.overflow?.own && isWraithGift(e)) ? wraithLandMs(0) : undefined),
+        ownShareAfter: (uid) => (board.has(uid) && run.shopDeathFx?.some((d) => d.kind === 'echo' && d.uid === uid && isGrim(d.cardId)) ? SKULL.hit : undefined),
+      });
+      setSotHolds((prev) => holdShopEchoes(prev, plan));
+      setEchoAct({ run, plan, takers: shopSlotTakers(committedRunRef.current.board, run.board, plan).filter((u) => !beatsNow.some((r) => r.arrivals.includes(u))) });
+    } else if (echoAct) setEchoAct(null);
+  }
+  if (!swapped && (run.shoutAgainFxSeq ?? 0) !== drakkoSeqSeen) {
+    setDrakkoSeqSeen(run.shoutAgainFxSeq ?? 0);
+    setDrakkoOffers({ left: offersLeft, repeats: shoutsNow.flatMap((r) => Array.from({ length: r.discovers }, () => r)), beat: null });
+    if (beatsNow.length > 0) {
+      const board = new Set(run.board.map((c) => c.uid)), hand = new Set(run.hand.map((c) => c.uid)), ruby = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
+      const fromHand = (run.handCopiedThisTurn?.length ?? 0) > (committedRunRef.current.handCopiedThisTurn?.length ?? 0); // a hand summon flies in on its own (R-HANDSUMMON-FX-01)
+      const plan = planShopBeats({
+        repeats: beatsNow, buffs: run.recruitBuffFx, links: run.shoutLinkFx ?? [],
+        zoneOf: (uid) => (board.has(uid) ? (fromHand ? null : 'board') : hand.has(uid) ? 'hand' : null),
+        landsAfter: (b) => shopLandDelay(run, b), carried: isHornFx, ownedElsewhere: (uid) => ruby.has(uid),
+        linkFrom: echoNow ? (l) => (echoNow!.linkAt.get(l) ?? 0) - echoLead : undefined,
+      });
+      setSotHolds((prev) => holdShopBeats(prev, plan.cues));
+      setDrakkoAct({ run, plan });
+    } else if (drakkoAct) setDrakkoAct(null);
+  } else if (!swapped && offersLeft !== drakkoOffers.left) {
+    const beat = offersLeft >= 0 && !shopInputRapid() ? offerBeat(drakkoOffers.repeats, drakkoOffers.left, offersLeft) : null;
+    setDrakkoOffers({ left: offersLeft, repeats: beat ? drakkoOffers.repeats : [], beat });
+  }
+  /** This action's repeats, only for the run they were planned on. */
+  const drakkoPlan = drakkoAct?.run === run ? drakkoAct.plan : null;
+  /** This action's repeats, only for the run they were planned on. */
+  const echoPlan = echoAct?.run === run ? echoAct.plan : null;
   // Park a triple that landed under the return wipe (R-SOT-GILD-01). Sources resolve NOW, against the snapshot of the
   // pre-combat layout (`gildSnapRef`), which the next recruit commit overwrites.
   if (!swapped && (run.triplesMade ?? 0) !== gildTriplesSeen) { // a swap is not a triple (the reset above took the new count)
@@ -2869,7 +2988,7 @@ export function Recruit() {
           prev: gildSnapRef.current,
           present: new Set(onScreen.map((c) => c.uid)),
           cardId: gold.cardId,
-          need: gildNeedOf(run),
+          need: gildNeedOf(run, gold.cardId),
           bought: null,
           fallback: { x: window.innerWidth / 2, y: window.innerHeight * 0.46 },
         });
@@ -2921,7 +3040,7 @@ export function Recruit() {
       decoded.catch(() => { /* a background still loads on its own */ });
       return img;
     });
-    sfx.warmGate();
+    sfx.warmGate(false); // a match under way: not the entry-only cues
     sfx.warmWipeGate();
     // Plain Cinzel (the poster's inked lettering, 700, and the return trip's sky title, 900): fetched now so neither swaps fonts on screen.
     void document.fonts?.load('700 1em Cinzel').catch(() => { /* the fallback serif is fine */ });
@@ -3028,6 +3147,7 @@ export function Recruit() {
   // so the tuner's preview and the tests read the same rules. The backdrop flips only across a hold.
   const curtainClass = curtainClassFor(wipe);
   const combatBgShown = combatBackdropShown(wipe);
+  const shopHeld = shopHeldForCover(inCombat, wipe); // the turn has committed, the Shop is still in view (R-SHOP-HOLDS-COVER-01)
   // COMBAT UNITS render on the staged window too (owner ask 2026-08-29): the warband's recruit-cards→Unit
   // swap and the enemy row's arrival both happen while the curtain fully hides the board, so the entry
   // reveal exposes BOTH armies already standing (they hold ~300ms before the first attack — see the
@@ -3051,7 +3171,9 @@ export function Recruit() {
   // hero Discover, hero-quest offer or any other opening offer waits for the lobby reveal AND the Good Luck words (the
   // reveal keeps that store active while it plays). The same signal holds the shop clock (`introPlaying` below).
   const introHold = useGoodLuckIntroActive();
-  const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold);
+  // …and for the minion whose play opened them to land (R-PLAY-FREE-FALL-01).
+  const fallHold = useFallHold(!!run.discover || !!run.chooseOne);
+  const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold || fallHold);
   // A DISCOVER WAITS FOR THE DEATH IT FOLLOWS (owner 2026-09-18: Cage Breaker's Shout destroys a minion and opens a
   // Discover in the SAME commit, and the overlay used to land on top of the body before it had even begun to die).
   // Presentation only — the reducer's order is untouched (`run.discover` is set at once; the pending death settles on
@@ -3306,7 +3428,7 @@ export function Recruit() {
   useEffect(() => {
     if (!pendingDeathUid || versusPaused) return;
     const cfg = getShopDeathFxConfig();
-    const ms = Math.max(0, cfg.landingMs);
+    const ms = Math.max(0, cfg.landingMs) + fallLeadMs(); // the beat it rests on the board starts when it is ON the board
     // THE ECHO LEAD (owner 2026-08-28: "trigger slightly earlier"). A negative `echoDelayMs` fires the skull
     // BEFORE the destruction, while the body is still on the board — so the departure lands INTO the burst
     // instead of following it. This is the only place a lead can happen: once the death commits, the moment
@@ -3319,6 +3441,7 @@ export function Recruit() {
         if (!el) return; // gone early (an interrupting action settled the death) — the cue effect covers it
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(pendingDeathUid);
+        (isGrim(runRef.current.board.find((c) => c.uid === pendingDeathUid)?.cardId) ? noteEchoSkull : noteEchoBurst)(pendingDeathUid);
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
       }, ms - lead));
     }
@@ -3369,7 +3492,7 @@ export function Recruit() {
   };
   const equipBeams = useEquipBeamCascade({
     seq: run.equipFxSeq, cues: run.equipFx, phase: run.phase,
-    baseDelayMs: () => getEquipFxConfig().useDelayMs, anchors: equipBeamAnchorsRef, screen: screenId,
+    baseDelayMs: () => fallLeadMs() + getEquipFxConfig().useDelayMs, anchors: equipBeamAnchorsRef, screen: screenId,
   });
   /** Retire fns for USE defs (Deathfibrillator, Bloodpot) and for every beam of the cascade above — ONE list.
    *  Held OUTSIDE the cue effect on purpose: that effect re-runs (and cleans up) on the very next action — and
@@ -3394,6 +3517,7 @@ export function Recruit() {
     const slot = slotR ? { x: slotR.left + slotR.width / 2, y: slotR.top + slotR.height / 2 } : null;
     const timers: number[] = [];
     const retire: Array<() => void> = [];
+    const lead = fallLeadMs(); // the minion that brought it is still falling (R-PLAY-FREE-FALL-01)
     // USING an Equipment is its own shape: the Equipment's authored def travels FROM the slot TO what it was
     // cast on (owner 2026-08-28), with the clip the Equipment names. Handled before the grant cues below
     // because it shares nothing with them but the channel.
@@ -3458,12 +3582,12 @@ export function Recruit() {
       const el = cue.runeId
         ? runeNodeEl(cue.runeId) ?? document.querySelector('.questbadges .runebadge') ?? document.querySelector('.questbadges')
         : findEl(cue.uid);
-      const r = el?.getBoundingClientRect();
+      const r = el ? restingRect(el as HTMLElement) : null;
       const from = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
       // A REBUILD fires one cue per surviving source, so it is staggered and (by default) quieter than a
       // fresh equip — a full spark per source every turn is a lot of screen for a bookkeeping step.
       const isRe = cue.kind === 'reequip';
-      const base = i * cfg.staggerMs;
+      const base = lead + i * cfg.staggerMs;
       // Both halves carry the SOURCE uid. The slot burst plays at a button rather than on a card, but it is
       // still ABOUT that minion's equip — so a react layer bound to the source fires for either half, which
       // is what `uids` is for. The target is the unit only where the burst actually sits on one.
@@ -3499,7 +3623,7 @@ export function Recruit() {
         retire.push(() => n.remove());
       }
     });
-    const sweep = window.setTimeout(() => { for (const f of retire.splice(0)) f(); }, 1600);
+    const sweep = window.setTimeout(() => { for (const f of retire.splice(0)) f(); }, 1600 + lead);
     return () => {
       window.clearTimeout(sweep);
       for (const t of timers) window.clearTimeout(t);
@@ -3872,7 +3996,7 @@ export function Recruit() {
   // screen, so a session that never saw the ranked gate (Practice, a game resumed with Continue) still has them
   // when the gem is pressed. Images and sounds only; the gate starts its own FX layer as it plays.
   useEffect(() => {
-    if (fighting && replay.done && !spectating && !sandboxReplay && combatMayEndGame(useGame.getState().run)) warmRankedGate({ fx: false });
+    if (fighting && replay.done && !spectating && !sandboxReplay && combatMayEndGame(useGame.getState().run)) warmRankedGate({ entry: false, fx: false });
   }, [fighting, replay.done, spectating, sandboxReplay]);
 
   // REPLAY V2 free-cursor capture (2026-09-19): on the LIVE recruit screen, every pointermove records where the
@@ -4351,7 +4475,6 @@ export function Recruit() {
        Midas) mirror `need` at reducer.ts (`runeTwinGilding || midasTouch`) — never from counting the uids
        that vanished: a third copy you BUY is minted and consumed inside one commit, so it never shows up as
        "gone" (owner report 2026-07-23). `resolveGildSources` launches that one from the buy's release point. */
-    const gildNeed = gildNeedOf(run);
     const onScreen = [...run.hand, ...run.board];
     // A triple parked for the Shop (R-SOT-GILD-01) plays from the release below, not here.
     if (tripled && run.phase === 'recruit' && !gildHold) {
@@ -4362,7 +4485,7 @@ export function Recruit() {
           prev: gildSnapRef.current,
           present: new Set(onScreen.map((c) => c.uid)),
           cardId: gold.cardId,
-          need: gildNeed,
+          need: gildNeedOf(run, gold.cardId),
           bought: bought
             ? { uid: bought.uid, at: { x: bought.from.x + bought.from.w / 2, y: bought.from.y + bought.from.h / 2 } }
             : null,
@@ -4375,7 +4498,7 @@ export function Recruit() {
        the read, so the read always sees the previous layout. Skipped mid-drag (renders are frequent there and
        the settled pre-drag layout is the one worth launching from), and outside the recruit phase. */
     if (run.phase === 'recruit' && !dragStore.get().drag?.active) {
-      gildSnapRef.current = snapshotGildCandidates(onScreen, gildNeed, measureGildCentre);
+      gildSnapRef.current = snapshotGildCandidates(onScreen, (cardId) => gildNeedOf(run, cardId), measureGildCentre);
     }
 
     if (!fresh.length) return;
@@ -4391,12 +4514,10 @@ export function Recruit() {
       if (isPassArrival(c.uid)) continue;
       const card = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${c.uid}"]`);
       if (!card) continue;
-      // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has re-formed, and it draws on a 2D
-      // canvas every frame of its life. At three or more actions a second the card simply arrives, ready to take.
+      // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has formed, and it draws on a 2D
+      // canvas for most of its life. At three or more actions a second the card simply arrives, ready to take.
       if (RAPID_FX.skipPlates && shopInputRapid()) continue;
-      const plate = card.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? card).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, card);
+      playPlateCoalesce(card);
     }
   });
 
@@ -4457,10 +4578,8 @@ export function Recruit() {
     for (let i = prev; i < handPreviews.length; i++) {
       const el = els[i];
       if (!el) continue;   // committed in the same commit — the settle-side coalesce covers it instead
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) {
-        playPlateCoalesce(r, el);
+      if (el.offsetWidth > 0) {
+        playPlateCoalesce(el);
         grantPlayedRef.current.push(handPreviews[i]!);   // so it doesn't materialise again as it commits
       }
     }
@@ -4706,6 +4825,11 @@ export function Recruit() {
     () => foldShopRefills(foldLassoHolds(run.shop, lassoHolds) as ShopCard[], eotRefills),
     [run.shop, lassoHolds, eotRefills],
   );
+  // A Start of Turn buff on a Shop minion is held off its number until its beat, as a board minion's is (R-SHOP-STIR-01).
+  const shopNumbers = useMemo(() => {
+    const held = sotHeld ? run.shop.filter((o) => sotHeld[o.uid]) : [];
+    return held.length ? { ...(eotShopStats ?? {}), ...Object.fromEntries(held.map((o) => [o.uid, { attack: -sotHeld![o.uid]!.attack, health: -sotHeld![o.uid]!.health }])) } : eotShopStats;
+  }, [sotHeld, run.shop, eotShopStats]);
   const shopViewCache = useSwapRef(new Map<string, ShopViewCacheEntry<CardView>>(), swapped); // per-offer signature memo — see shopViewCache.ts
   const spellViewCache = useSwapRef<CardView | null>(null, swapped);
   const refViewCache = useSwapRef(new Map<string, CardView[]>(), swapped);
@@ -4721,7 +4845,7 @@ export function Recruit() {
       // ONE opts builder for every Shop offer (`shopOfferOpts`), the spell slot included; the live-text half is built once
       // per rebuild and shared across the row.
       const base = liveOptsFromRun(run);
-      const optsFor = (o: ShopCard): ShopViewOpts => shopOfferOpts(run, o, { cardBuffsLive, eotShopStats }, base);
+      const optsFor = (o: ShopCard): ShopViewOpts => shopOfferOpts(run, o, { cardBuffsLive, eotShopStats: shopNumbers }, base);
       const built = buildShopViews(shopWithHolds, optsFor, (o, opts) => shopView(o, opts), shopViewCache.current, (fresh, prev) => stabilizeView(fresh, prev) ?? fresh);
       shopViewCache.current = built.cache;
       return built.views;
@@ -4738,7 +4862,7 @@ export function Recruit() {
     // DEP COMPLETENESS BY CONSTRUCTION (2026-10-14): `shopOfferOpts` reads the run broadly (it is the same builder the
     // spell slot and Discover use), so the memo keys on `run` itself; `buildShopViews`' per-offer signature keeps an
     // unchanged offer's view (and its `Card` memo) when the rebuild finds nothing new.
-    [shopWithHolds, run, cardBuffsLive, eotShopStats],
+    [shopWithHolds, run, cardBuffsLive, shopNumbers],
   );
   const spellView = useMemo(
     () => {
@@ -4748,19 +4872,29 @@ export function Recruit() {
     },
     [run, cardBuffsLive, eotShopStats],
   );
+  // Smart Refreshes' warble (refreshWarble.ts): the views of the offers a helpful Refresh changed, as they were drawn.
+  const wasN = run.helpfulRefresh?.was ? run.helpfulRefresh.shown?.n : undefined;
+  const wasViews = useMemo(() => {
+    const was = wasN === undefined ? undefined : run.helpfulRefresh?.was;
+    if (!was || !warbles(run.helpfulRefresh)) return undefined;
+    const base = liveOptsFromRun(run);
+    return new Map(was.map((o) => [o.uid, { card: o, view: shopView(o, shopOfferOpts(run, o, { cardBuffsLive, eotShopStats: shopNumbers }, base)) }]));
+    // Once per helpful Refresh: they are on screen for under half a second.
+  }, [wasN]);
   // Per-card referenced-card popups (uid → the cards it references). Stable across a drag (only
   // recomputes when the board / shop / hand or the Fodder buff changes), so it preserves the memo.
   const refViewsByUid = useMemo(() => {
     const m = new Map<string, CardView[]>();
     // The hover popup's referenced spells print through the one live chain (R-TEXT-SURFACES-01).
     const refLive: ShopViewOpts = { ...liveOptsFromRun(run), cardBuffs: cardBuffsLive };
-    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean }): void => {
+    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean; boardFirstSpellId?: string }): void => {
       // The manual map first (Fodder/Imp cards whose references aren't effect params — e.g. Feed *consumes*
       // Fodder), then every card the effects actually name (summoned tokens, granted/transformed cards) so ANY
       // card that mentions another in its text surfaces it. De-duped, manual order wins.
       // The manual map + every effect-named card + the derived Ruby rule — ONE rule, shared with the Compendium
       // (`cardRefs.ts`), so a card previews the same things in the shop and in the book.
-      const refs = relatedCardIds(cardId);
+      // Then the spell it would cast or copy right now, when it remembers one (R-TEXT-NEXT-SPELL-01).
+      const refs = [...new Set([...relatedCardIds(cardId), ...nextSpellIdsForCard(run, cardId, owner?.boardFirstSpellId)])];
       const spellLive = { a: spellBonus, h: spellBonusH, ftb: ftbBonus, ftbH: ftbBonusH, goldSpent: countedGoldSpentThisTurn(run), goldPouchValue: run.goldPouchValue, tier: run.tier, growthBonus: run.growthBonus, anySpellsThisTurn: anySpellsCastThisTurn(run), spellsCast: run.spellsCast, rubyCasts: run.rubyCasts, whisperImprove: run.whisperImprove, carnivalCoin: carnivalCoinLive(run) };
       // `cardBuffsLive`, NOT `run.cardBuffs` — the raw map holds only the PERMANENT enchants, so a Fodder
       // token previewed here printed 3/3 while the shop card next to it showed 6/6, dropping Heckbinder's
@@ -5030,19 +5164,9 @@ export function Recruit() {
   // Midas player (who Gilds at 2) saw NO highlight on the duplicate that would complete it (owner 2026-08-21).
   const tripleReadyCache = useRef<Set<string>>(new Set());
   const tripleReadyUids = useMemo(() => {
-    const counts = new Map<string, number>();
-    // A locked hand card never triples (R-TRIPLE-LOCKED-01), so it lights no pip either.
-    for (const c of [...run.board, ...run.hand.filter((h) => !handCardLocked(run, h))]) {
-      // Mirrors the reducer's `checkTriples` eligibility (spells/Rubies/`noTriple` never combine) so the shop
-      // can't light up a "this completes a triple" pip for a combine that will never happen.
-      const cd = CARD_INDEX[c.cardId];
-      if (!c.golden && !cd?.spell && !cd?.ruby && !cd?.noTriple) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
-    }
+    const completes = completesTriple(run); // the Discover options ask the same rule (R-TRIPLE-HINT-DISCOVER-01)
     const out = new Set<string>();
-    for (const o of run.shop) {
-      const cd = CARD_INDEX[o.cardId];
-      if (!cd?.spell && !cd?.ruby && !cd?.noTriple && (counts.get(o.cardId) ?? 0) >= gildCopiesNeeded(run, o.cardId) - 1) out.add(o.uid);
-    }
+    for (const o of run.shop) if (!o.golden && completes(o.cardId)) out.add(o.uid);
     // The same uids as last time: hand back the same Set, so the shop row keeps its memo (the run's arrays are new
     // objects after every action, so this memo re-runs on each one; R-PERF-LOBBY-STABLE-01).
     const prev = tripleReadyCache.current;
@@ -5098,6 +5222,8 @@ export function Recruit() {
       const el = e.currentTarget as HTMLElement;
       const uid = el.dataset.uid;
       if (!uid) return;
+      if (isFalling(uid)) return; // in the air: not selectable until the frame it lands (R-PLAY-FREE-FALL-01)
+      endFallLight(uid);
       const zone = el.closest('[data-zone]')?.getAttribute('data-zone');
       const source: DragSource = zone === 'warband' ? 'board' : zone === 'hand' ? 'hand' : 'shop';
       // Pressing a shop card mid-deal snaps the deal to its end, so the card under the pointer is at rest and takeable.
@@ -5233,7 +5359,7 @@ export function Recruit() {
     // the board/shop don't shift during a spell drag, so targeting hit-tests these instead of elementFromPoint.
     const measureCards = (sel: string): { uid: string; r: DOMRect }[] =>
       [...document.querySelectorAll<HTMLElement>(sel)]
-        .map((el) => ({ uid: el.getAttribute('data-uid') ?? '', r: el.getBoundingClientRect() }))
+        .map((el) => ({ uid: el.getAttribute('data-uid') ?? '', r: restingRect(el) }))
         .filter((c) => c.uid);
     targetRectsRef.current =
       (drag.view.spell || drag.view.ruby) && (drag.view.target === 'friendly' || drag.view.target === 'any')
@@ -5250,7 +5376,7 @@ export function Recruit() {
     const measureSlots = (sel: string): { uid: string; left: number; width: number }[] =>
       [...document.querySelectorAll<HTMLElement>(sel)]
         .map((el) => {
-          const r = el.getBoundingClientRect();
+          const r = restingRect(el); // a minion still falling counts where it will land
           return { uid: el.getAttribute('data-uid') ?? '', left: r.left, width: r.width };
         })
         .filter((c) => c.uid);
@@ -5489,7 +5615,8 @@ export function Recruit() {
       // actually sits to its final slot — no jump when a fast "land it far over" release outran the throttled
       // preview, and no replay of the dragged card's whole move.
       // A hand minion released between the react and commit lines goes back to hand (R-PLAYLINE-01): not a play.
-      const handMinionDrop = d.source === 'hand' && !d.view.spell && !d.view.ruby && zone === 'warband'
+      // Over the warband OR anywhere above it: a play lands from wherever it was let go (R-PLAY-FREE-FALL-01).
+      const handMinionDrop = d.source === 'hand' && !d.view.spell && !d.view.ruby && zone !== 'hand'
         && handMinionCommits(e.clientY, playFloorRef.current, commitFloorRef.current);
       const boardReorderDrop = d.source === 'board' && zone === 'warband';
       const shopReorderDrop = d.source === 'shop' && zone === 'tavern' && d.uid !== run.spell?.uid;
@@ -5536,6 +5663,7 @@ export function Recruit() {
         // Any hand minion, not only one released over the warband zone: a play needs the play line, not the zone.
         plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null : undefined,
         gold: sellDrop ? document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect() ?? null : undefined,
+        held: handMinionDrop ? heldMinionOf('.dragcard .card', releaseVelocity(pointerTrailRef.current, performance.now())) : null,
       };
       document.body.classList.remove('dragging'); // cursor reverts on release
       hideDragCursorVeil();
@@ -5894,10 +6022,10 @@ export function Recruit() {
     // aim), coordinates driven straight into Pixi, and React state touched only when the target changes.
     // Common Ground's source is a SPELL in HAND (not a board minion), so fall back to the hand card as the
     // aim origin — otherwise the picker never activates and the second target can't be chosen.
-    const originEl = document.querySelector(`[data-zone="warband"] .row .card[data-uid="${pendingTarget.uid}"]`)
-      ?? document.querySelector(`[data-zone="hand"] .card[data-uid="${pendingTarget.uid}"]`);
+    const originEl = document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${pendingTarget.uid}"]`)
+      ?? document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${pendingTarget.uid}"]`);
     if (!originEl) { boardRects.dispose(); shopRects?.dispose(); return; }
-    const orr = originEl.getBoundingClientRect();
+    const orr = restingRect(originEl); // a Shout minion may still be falling: aim from where it lands (R-PLAY-FREE-FALL-01)
     const ox = orr.left + orr.width / 2;
     const oy = orr.top + orr.height / 2;
     let raf = 0;
@@ -5907,7 +6035,7 @@ export function Recruit() {
       raf = 0;
       const pt = pending;
       pending = null;
-      if (!pt) return;
+      if (!pt || isFalling(pendingTarget.uid)) return; // no arrow until it is down
       const target = minionAt(pt.x, pt.y);
       const uid = target?.uid ?? null;
       pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig());
@@ -6160,6 +6288,17 @@ export function Recruit() {
     // The new source→target FX (tendril/descend) already lands on any target captured in `recruitBuffFx` this
     // action — skip the self-buff cue for those so it doesn't double up with the FX.
     const fxTargets = new Set(run.recruitBuffFx.map((e) => e.targetUid));
+    // FLASHOVER'S FUSE on a SELF-buff (R-FX-FLASHOVER-FUSE-02): Matriarch's own +Health has no record (a self-buff is this
+    // pulse's, not a tendril's), so the fuse is lit from the diff here. The layout pass above already holds its Attack;
+    // `askFuse` moves that hold to the real ignite.
+    if (hasFuseGiver(run.board)) {
+      for (const uid of newly) {
+        if (fxTargets.has(uid)) continue;
+        const c = run.board.find((b) => b.uid === uid);
+        const p = prev.get(uid);
+        if (c && p) shopFuse(run.board, uid, c.attack - p.a, c.health - p.h)?.();
+      }
+    }
     // WELD (owner 2026-07-18): an Attachment fusing on gets its OWN cue — the converging ring + wiggle — so
     // the generic self-buff cue is suppressed for the minions this weld just landed on. Self-contained seq
     // check: only the render carrying a FRESH weld stamp suppresses, so a LATER buff on the same minion
@@ -6210,20 +6349,21 @@ export function Recruit() {
   }, [run.board, run.hand, run.shop, inCombat, run.recruitBuffFx]);
 
   // SHOP WARD GAIN (owner ask 2026-09-08): a minion that GAINS Ward (`'DS'`) in the shop — a Battlecry / Shout /
-  // rune granting Divine Shield — fires `ward-gain-blast`, the recruit twin of combat's `shieldGain` moment
-  // (the `shieldUp` event resolves the SAME binding). A keyword board-diff, like the self-buff detector above.
+  // rune granting Divine Shield — plays the Ward-gained effect (`playWardGained`, the one combat uses). A keyword board-diff, like the self-buff detector above.
   // Combat owns its own shieldGain cue (the `shieldUp` moment), so this idles during a fight.
   //
   // Two ways to gain it: an EXISTING minion transitions no-Ward → Ward, and a minion PLAYED THIS ACTION whose
   // own Shout grants it (Oathshield Orin — "Shout: gain Ward"), which arrives already warded in one reducer
   // action. The discriminator for a just-arrived minion is its CARD DEF: a base-Ward minion you BOUGHT lists
   // `'DS'` in its def and came with it (no blast); Orin's def has no `'DS'` and its Shout added it (blast).
+  // A layout effect, so the card's own Ward is held before the first paint that would show it whole.
   const prevWardRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inCombat) { prevWardRef.current = null; return; }
     const prev = prevWardRef.current;
     if (prev && canPlayDefs()) {
       let wardBeams = 0;
+      let formed = 0;
       for (const c of run.board) {
         if (!c.keywords.includes('DS')) continue;
         const had = prev.get(c.uid);
@@ -6232,15 +6372,15 @@ export function Recruit() {
         // (an on-play Shout/Battlecry added it), not a bought base-Ward minion. `false` = an existing minion
         // that just transitioned to Ward — always a gain.
         if (had === undefined && (CARD_INDEX[c.cardId]?.keywords.includes('DS') ?? false)) continue;
-        const blast = (): void => { runRecruitMomentCues(shieldGainMoment(c.uid, c.cardId), {
-          cardIdOf: (u) => runRef.current.board.find((b) => b.uid === u)?.cardId ?? null,
-          measure: (u) => { const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`); return el ? restingCenterOf(el) : null; },
-        }); };
         // GIVEN BY A SPELL OR A HERO POWER (R-FX-KEYWORD-ORIGIN-01): an EXISTING minion's Ward travels from the
         // pointer, the hero portrait or the hero power slot, and its dome and blast wait for the landing.
         const wardFrom = had === false ? keywordOriginPoint(shopKeywordOrigin()) : null;
-        if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX, onLand: blast })) { wardBeams++; continue; }
-        blast();
+        if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX })) { wardBeams++; continue; }
+        const index = formed++, lead = fallLeadMs();
+        if (lead <= 0) { playWardGained(c.uid, c.cardId, { index }); continue; }
+        // Given by a minion that is still falling (R-PLAY-FREE-FALL-01): the shell forms once it is down.
+        holdKeywordLook('DS', c.uid, lead + 50);
+        shopFxLater(() => { holdKeywordLook('DS', c.uid, 0); playWardGained(c.uid, c.cardId, { index }); }, lead);
       }
     }
     prevWardRef.current = new Map(run.board.map((c) => [c.uid, c.keywords.includes('DS')]));
@@ -6288,7 +6428,7 @@ export function Recruit() {
           const r = document.querySelector(unitSelector(g.source))?.getBoundingClientRect();
           return r && (r.width > 0 || r.height > 0) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
         };
-        if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
+        if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs() })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
       }
       if (pairs.length > 0) {
         const cur = riseBeamOwnedRef.current.seq === run.recruitFxSeq ? [...riseBeamOwnedRef.current.pairs] : [];
@@ -6339,6 +6479,10 @@ export function Recruit() {
       // A body summoned FROM THE HAND lands with its own dust and sound, on its landing (R-HANDSUMMON-FX-01).
       if (isHandSummonInFlight(c.uid)) continue;
       const land = (): void => { puffOnBoard(c.uid); sfx.summon(c.cardId); };
+      const shout = drakkoPlan?.arriveAt.get(c.uid); // a Shout Drakko made go off again summoned it: it lands with that one
+      if (shout !== undefined) { shopFxLater(land, lead + shout + 30); continue; }
+      const echo = echoPlan?.arriveAt.get(c.uid); // one of Sylus's repeats summoned it: it lands with that repeat
+      if (echo !== undefined) { shopFxLater(land, echo + 30); continue; }
       if (lead > 0) shopFxLater(land, lead); else land();
     }
   }, [run.board, inCombat]);
@@ -6372,13 +6516,20 @@ export function Recruit() {
   // not one simultaneous burst. Rects are measured at fire time (inside the timeout) so a late strike
   // still lands on the card's current position.
   // `impWave`: these events come with an Imp buff, so each Imp on the board shows the grin (R-IMP-GRIN-01).
-  const replayBuffFxEvents = useCallback((events: RunState['recruitBuffFx'], staggerMs = 0, leadMs = 0, impWave = false): void => {
+  const replayBuffFxEvents = useCallback((all: RunState['recruitBuffFx'], staggerMs = 0, leadMs = 0, impWave = false): void => {
+    // AN OVERFLOW is one effect, however many gifts it is made of (R-SQUATIMUS-WRAITHS-01): its records leave the list here.
+    // …and so is a SPIN WHIP (R-SPINETAIL-WHIP-01): the hits and gains of Spinetail's Shout are one effect per fire.
+    const wraiths = all.filter(isWraithGift), whips = all.filter(isWhipRecord), events = wraiths.length || whips.length ? all.filter((e) => !isWraithGift(e) && !isWhipRecord(e)) : all;
     // Pinned NOW: the departure cache is rebuilt every render, and a staggered wave fires from a timeout after
     // later renders have already replaced it.
     const departedAtReplay = departedCentreRef.current;
     // An action that destroyed something plays its wave when the destroy beat ends (`choreographer/destroyBeat.ts`);
     // the departures stay pinned from NOW, so an Echo's tendril still leaves the slot its body died in.
     const body = (): void => {
+    if (wraiths.length) playShopWraiths(wraiths, (uid) => departedAtReplay.get(uid));
+    if (whips.length) { const { board } = runRef.current; playShopWhips(whips, board.map((c) => c.uid), (uid) => board.find((c) => c.uid === uid)?.cardId); }
+    // What his hits set off (a minion that answers being hurt) waits for the first needle to land.
+    const whipLead = whips.length ? WHIP_CLOCK.lead : 0;
     // One watcher sound per buffer per replay; its later plays are visuals only (R-FX-BUFF-WATCHER-01).
     const watcherRang = new Set<string>();
     const watcherRanks = buffSourceRanks(events ?? []);
@@ -6415,6 +6566,9 @@ export function Recruit() {
         playDef(hit.def, { source: from, target: at, cursor: at }, { uids: { source: ev.sourceUid ?? null, target: ev.targetUid } });
         return;
       }
+      // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): the Attack Flashover gave burns in along the Dragon's bottom edge. The rest
+      // of this gain (its Health) keeps whatever presents it below.
+      shopFuse(runRef.current.board, ev.targetUid, ev.attack, ev.health);
       // Its bite plays off the moment cues and its On Watcher effect in the pre-pass below: no tendril.
       if (bindingFor(ev.sourceCardId, 'minionBuffed')) return;
       // A SPELL'S OWN EFFECT REPLACES THE CASTER'S TENDRIL (owner ruling 2026-09-24: "the growth and waking rift
@@ -6481,6 +6635,8 @@ export function Recruit() {
         uids: { source: ev.sourceUid, target: ev.targetUid },
         // A `trigger`-origin Ancient grant: still leaves the minion, plays the Ancient's own tendril (R-FX-ANCIENT-TENDRIL-02).
         ancient: ev.ancient,
+        gain: Math.max(0, ev.attack) + Math.max(0, ev.health),
+        ...(isHornFx(ev) ? { shout: { fires: ev.shoutFires!, gain: ev.attack + ev.health } } : {}),
       });
     };
     // THE BUFFER'S ON WATCHER EFFECT, from EVERY buffer to each minion it buffs (R-FX-BUFF-WATCHER-01). Played off the
@@ -6543,15 +6699,43 @@ export function Recruit() {
       }
       return Number.isFinite(best) ? best - hitAt : SELF_DAMAGE_HOLD_MS;
     };
+    // SEVERAL TRIBE BUFFS ON ONE MINION, wave after wave (R-TRIBE-BUFF-01): each brings its own part of the number, the rest waits.
+    for (const uid of new Set(lands.map((l) => byKey.get(l.uid)?.targetUid ?? ''))) {
+      const his = lands.flatMap((l) => { const ev = byKey.get(l.uid); return ev?.targetUid === uid ? [{ ev, at: l.at }] : []; });
+      if (his.length > 1 && !expectingHorns(uid) && his.every((h) => tribeGift(h.ev))) expectHorns(uid, his.map((h) => Math.max(0, h.ev.attack) + Math.max(0, h.ev.health)), his[his.length - 1]!.at + TRIBE_LATEST_MS);
+    }
+    // RED RAKE (R-FX-RED-RAKE-01): the hits a listed card deals together are ONE cast, from where it stands (or stood) to every
+    // minion it hit. Each Health goes down as its own cut lands, and comes back up when its +Health does.
+    const rakedAt = new Map<number, RunState['recruitBuffFx']>();
+    for (const land of lands) {
+      const ev = byKey.get(land.uid);
+      if (ev?.damage && isRedRake(ev.sourceCardId)) rakedAt.set(land.at, [...(rakedAt.get(land.at) ?? []), ev]);
+    }
+    for (const [at, hits] of rakedAt) for (const cast of shopRakeCasts(hits)) {
+      const end = (uid: string): BeatEnd => {
+        const unit = findEl(uid) as HTMLElement | null, gone = unit ? undefined : departedAtReplay.get(uid);
+        return { unit, slot: gone ? { cx: gone.x, cy: gone.y, w: gone.w } : null };
+      };
+      const fire = (): void => {
+        const got = playRedRake({ source: { unit: end(cast.source) }, targets: cast.hits.map((h) => end(h.targetUid)) });
+        cast.hits.forEach((ev, i) => {
+          const hit = got?.hits[i] ?? 0;
+          const dip = (): void => { holdStat(ev.targetUid, { health: ev.damage! }, { origin: 'cue', startAt: Math.max(got ? RAKE_DIP_MS : 0, mendAfterHit(ev) - hit), rollMs: SELF_DAMAGE_ROLL_MS }); };
+          if (hit <= 0) dip(); else shopFxLater(dip, hit);
+        });
+      };
+      if (at <= 0) fire(); else shopFxLater(fire, at);
+    }
     for (const land of lands) {
       const ev = byKey.get(land.uid);
       if (!ev) continue;
+      if (ev.damage && isRedRake(ev.sourceCardId)) continue; // its cast plays it, above
       const fire = (): void => {
         if (ev.damage) holdStat(ev.targetUid, { health: ev.damage }, { origin: 'cue', startAt: mendAfterHit(ev), rollMs: SELF_DAMAGE_ROLL_MS });
         fireOne(ev);
       };
-      if (land.at <= 0) fire();
-      else shopFxLater(fire, land.at);
+      if (land.at + whipLead <= 0) fire();
+      else shopFxLater(fire, land.at + whipLead);
     }
     };
     if (leadMs > 0) shopFxLater(body, leadMs); else body();
@@ -6570,35 +6754,115 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug');
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
-    if ((lead <= 0 && !impWave && !breathed && !soulWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
-    const links = (impWave || soulWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
+    // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
+    const fuseBoard = hasFuseGiver(run.board);
+    // …and a Dwarf's number waits for Warhorn Captain's horn (R-CAPTAIN-HORN-01); the horn itself then says exactly when.
+    // (The tribe buffs of a Shout chain wait the same way, each for its own link: R-TRIBE-BUFF-01.)
+    const hornWave = run.recruitBuffFx.some((e) => isHornFx(e) || tribeGift(e));
+    // …and what a Dawnclaw's call sets off waits for its rings to close (R-DAWNCLAW-WRAP-01).
+    const wrapWave = !!run.shoutLinkFx?.some((l) => isDawnclaw(l.fromCardId));
+    // …and what an Overflow card gives for a minion with no room waits for its wave or ribbon (R-SQUATIMUS-WRAITHS-01).
+    const wraithWave = run.recruitBuffFx.some(isWraithGift);
+    // …and everything a Spin Whip does waits for its needles (R-SPINETAIL-WHIP-01): withheld here, in the commit, and taken over when it plays.
+    if (!inCombat && wipe === 'idle' && run.recruitBuffFx.some(isWhipRecord)) {
+      const sot = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
+      const his = run.recruitBuffFx.filter((e) => isWhipRecord(e) && !sot?.has(e) && !drakkoPlan?.owned.has(e));
+      const chain = his.length && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links : [];
+      const wait = Math.max(0, ...his.map((e) => chain.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
+      if (his.length) holdShopWhips(his, run.board.map((c) => c.uid), (uid) => run.board.find((c) => c.uid === uid)?.cardId, lead + wait + 900);
+    }
+    if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard && !hornWave && !wrapWave && !wraithWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    const links = (impWave || soulWave || hornWave || wrapWave || wraithWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links : [];
+    // When a buff's link delivers, from the end of the destroy window (a Dawnclaw call's times are from the action).
+    const linkAt = (e: RunState['recruitBuffFx'][number]): number => { const l = links.find((x) => x.buffs.includes(e)); return l ? (l.wrap ? Math.max(0, l.buffAtMs - lead) : l.buffAtMs) : 0; };
     const grinAt = new Map<string, number>();
+    const horned = new Set<string>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
     const gains = new Map<string, { attack: number; health: number }>();
     for (const e of run.recruitBuffFx) {
-      if (e.damage || rubyOwned.has(e.targetUid) || sotOwned?.has(e)) continue;
+      if (isGrimGift(e)) continue; // below, shard by shard
+      if (e.damage || isWhipRecord(e) || rubyOwned.has(e.targetUid) || sotOwned?.has(e) || drakkoPlan?.owned.has(e) || echoPlan?.buffAt.has(e)) continue;
       const g = gains.get(e.targetUid) ?? { attack: 0, health: 0 };
       g.attack += Math.max(0, e.attack);
       g.health += Math.max(0, e.health);
       gains.set(e.targetUid, g);
-      if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
-      if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
+      if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + linkAt(e));
+      if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + linkAt(e));
+      if (hornWave && !grinAt.has(e.targetUid) && isHornFx(e)) { grinAt.set(e.targetUid, HORN.hit + linkAt(e)); horned.add(e.targetUid); }
+      if (wraithWave && !grinAt.has(e.targetUid) && isWraithGift(e)) grinAt.set(e.targetUid, giftLandMs(e, boardPlaces(run, e)) + linkAt(e));
+      if (hornWave && !grinAt.has(e.targetUid) && tribeGift(e)) { const look = tribeGift(e)!; grinAt.set(e.targetUid, tribeHitAt(look, TRIBE_CARD_W) + linkAt(e)); horned.add(e.targetUid); }
+      if (wrapWave && !grinAt.has(e.targetUid) && links.some((l) => l.wrap && l.buffs.includes(e))) grinAt.set(e.targetUid, linkAt(e));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
-      if (breathed && e.spellId === 'growth' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
+      if (breathed && isGrowth(e.spellId) && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
       // …and a Waking Rift: the number waits for its first star (R-WAKING-RIFT-STARFALL-01).
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
     }
+    if (wraithWave) { // what he gave himself: no record names it
+      const his = run.recruitBuffFx.filter((e) => isWraithGift(e) && !sotOwned?.has(e) && !drakkoPlan?.owned.has(e) && !echoPlan?.buffAt.has(e));
+      for (const [uid, own] of ownGains(his)) {
+        const g = gains.get(uid) ?? { attack: 0, health: 0 };
+        gains.set(uid, { attack: g.attack + own.attack, health: g.health + own.health });
+        if (!grinAt.has(uid)) grinAt.set(uid, wraithLandMs(0) + linkAt(his.find((e) => e.sourceUid === uid)!));
+      }
+    }
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
+    for (const uid of horned) { // a chain (Dawnclaw's Echo) can set the horn off more than once: each link brings its own part
+      const given = links.map((l) => ({ at: l.buffAtMs, gain: l.buffs.reduce((n, e) => n + (e.targetUid === uid && (isHornFx(e) || tribeGift(e)) ? e.attack + e.health : 0), 0) })).filter((l) => l.gain > 0);
+      expectHorns(uid, given.map((l) => l.gain), lead + (given[given.length - 1]?.at ?? 0) + HORN.end);
+    }
     for (const [uid, g] of gains) {
       const startAt = lead + (grinAt.get(uid) ?? 0);
-      if (startAt > 0 && shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt });
+      // With nothing else timing this number, only the fuse's Attack waits (its Health lands as it always has). Moved to the
+      // real ignite when the fuse is lit (`askFuse`).
+      const fz = fuseBoard && startAt <= 0 && shown.has(uid) ? shopFuseShare(run.board, uid, g) : null;
+      const o = fz ? holdOrigin(uid) : null;
+      if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
+      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else holdStat(uid, g, { origin: 'cue', startAt }); }
+    }
+    // …and a Dragon that buffed ITSELF (Matriarch's "+4 Health to your minions" includes her): `captureBuffFx` records no
+    // self-buff, so its gain is read off the board diff (`prevStatsRef` still holds the last render's numbers here; the
+    // pulse effect below moves it on). Its fuse is lit there (R-FX-FLASHOVER-FUSE-02).
+    if (fuseBoard && lead <= 0) {
+      for (const c of run.board) {
+        if (gains.has(c.uid)) continue;
+        const p = prevStatsRef.current.get(c.uid);
+        if (!p) continue;
+        const fz = shopFuseShare(run.board, c.uid, { attack: c.attack - p.a, health: c.health - p.h });
+        const o = fz ? holdOrigin(c.uid) : null;
+        if (fz && (o === null || o === 'intrinsic')) holdStat(c.uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
+      }
     }
   }, [run.recruitFxSeq]);
+
+  // GRIM'S ECHO IN A SHOP ACTION (R-GRIM-SKULL-01): every mask it raises and every number those deliver, in the commit that
+  // raised them. One with no Beast to give to still breaks. Under the fight or the curtain it waits with the rest of the wave.
+  const prevGrimSeqs = useSwapRef(`${run.recruitFxSeq}|${run.shopFxSeq}`, swapped);
+  const grimPlayedRef = useRef(-1);
+  const grimStatsRef = useSwapRef<Map<string, { attack: number; health: number }>>(new Map(), swapped);
+  useLayoutEffect(() => {
+    const was = grimStatsRef.current, seqs = `${run.recruitFxSeq}|${run.shopFxSeq}`;
+    grimStatsRef.current = new Map(run.board.filter((c) => isGrim(c.cardId)).map((c) => [c.uid, { attack: c.attack, health: c.health }]));
+    if (seqs === prevGrimSeqs.current) return;
+    const buffed = prevGrimSeqs.current.split('|')[0] !== String(run.recruitFxSeq);
+    prevGrimSeqs.current = seqs;
+    if (inCombat || wipe !== 'idle') return;
+    const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
+    const all = buffed ? run.recruitBuffFx.filter((e) => isGrimGift(e) && !sotOwned?.has(e)) : [];
+    if (all.length) grimPlayedRef.current = run.recruitFxSeq;
+    // An Echo a Sylus or a Drakko made go off again has its own moment, and that plan holds its numbers: only the mask is raised here.
+    const { gifts, later, held } = splitShopGifts(all, echoPlan, drakkoPlan, drakkoPlan ? shopDestroyBeatRemainingMs() : 0);
+    playShopSkulls(gifts, (uid) => departedCentreRef.current.get(uid), (uid) => {
+      const a = was.get(uid), b = grimStatsRef.current.get(uid);
+      if (!a || !b) return null;
+      const theirs = held(uid);
+      return { attack: b.attack - a.attack - theirs.attack, health: b.health - a.health - theirs.health };
+    }, later);
+  }, [run.recruitFxSeq, run.shopFxSeq, run.board]);
 
   // Shop-phase buff FX: when the sim captured buff-others this action (recruitFxSeq bumped), replay them.
   useEffect(() => {
@@ -6620,12 +6884,15 @@ export function Recruit() {
     // body (Kneel's self-buff) is a separate cue that still plays as itself.
     // A HERO POWER's grant (`fromHeroPower`, Hunch × Bonds) is never the Ruby's or the cast's: it keeps its own tendril.
     const riseOwned = riseBeamOwnedRef.current.seq === run.recruitFxSeq ? riseBeamOwnedRef.current.pairs : null;
-    const buffFx0 = riseOwned?.size ? run.recruitBuffFx.filter((e) => !(e.kind === 'minion' && riseOwned.has(`${e.sourceUid}|${e.targetUid}`))) : run.recruitBuffFx;
+    const buffFxRaw = riseOwned?.size ? run.recruitBuffFx.filter((e) => !(e.kind === 'minion' && riseOwned.has(`${e.sourceUid}|${e.targetUid}`))) : run.recruitBuffFx;
+    // A Hydraskus feast's meals (mid-Shop) play Consume and his Deep Breaths only, never the Demon tribe look (R-FX-HYDRA-BREATH-01).
+    const feastMeal = feastMealOf(run.shopEaten), buffFx0 = run.shopEaten?.some((m) => m.feast) ? buffFxRaw.filter((e) => !feastMeal(e)) : buffFxRaw;
     const owned0 = owned ? buffFx0.filter((e) => e.fromHeroPower || !(rubyOwned.has(e.targetUid) || (aleOwned.has(e.targetUid) && e.kind === 'spell' && !e.sourceRuneId && !e.castByUid))) : buffFx0;
     // A record a START OF TURN beat captured is presented BY that beat, after the wipe (R-SOT-BEAT-01): the same
     // objects ride `sotBeatFx[i].buffFx`, so they are left out of this wave rather than played twice.
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
-    const events = sotOwned?.size ? owned0.filter((e) => !sotOwned.has(e)) : owned0;
+    const grimPlayed = grimPlayedRef.current === run.recruitFxSeq; // his masks are already up (above)
+    const events = sotOwned?.size || drakkoPlan || grimPlayed ? owned0.filter((e) => !sotOwned?.has(e) && !drakkoPlan?.owned.has(e) && !(grimPlayed && isGrimGift(e))) : owned0; // …and Drakko's repeats play theirs on their own beat
     if (events.length === 0) return;
     // A BUFF CAPTURED UNDER THE ARENA WAITS FOR THE SHOP (owner report 2026-09-19: Gangplank buffed Han Gover —
     // "the stats went up but the animation didn't play"). A card a COMBAT grants to hand (Han Gover's Ale at
@@ -6644,16 +6911,26 @@ export function Recruit() {
     // A SHOUT CHAIN this action (Dawnclaw / Ryme Echo, High King Mykel — R-SHRIEKER-BEATS-01): each fire's buffs
     // play on ITS link, after the trigger-er's tendril lands (drawn by the `shoutLinkFxSeq` watcher below), one
     // fire at a time. Everything else this action captured plays as before.
-    const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx) : null;
+    const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)) : null;
     // The destroy beat this action reserved (0 when it destroyed nothing): the whole wave waits for it.
     const destroyLead = shopDestroyBeatRemainingMs();
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
-    const rest = chain ? events.filter((e) => !chain.claimed.has(e)) : events;
+    const rest = chain || echoPlan ? events.filter((e) => !chain?.claimed.has(e) && !echoPlan?.buffAt.has(e)) : events;
+    // …and what each of Sylus's repeats gave plays with that repeat (R-SYLUS-ECHO-AGAIN-01).
+    if (echoPlan) {
+      const at = new Map<number, RunState['recruitBuffFx']>();
+      for (const e of events) { const ms = chain?.claimed.has(e) ? undefined : echoPlan.buffAt.get(e); if (ms !== undefined) at.set(ms, [...(at.get(ms) ?? []), e]); }
+      for (const [ms, wave] of at) shoutChainTimersRef.current.push(shopFxLater(() => {
+        replayBuffFxEvents(wave, 0, 0, impWave);
+        const souls = wave.filter((e) => soulsInShop(run.auraFx, e)).map((e) => e.targetUid);
+        if (souls.length) fireAuraWave('undead', undefined, souls);
+      }, ms));
+    }
     if (chain) {
       const playing = new Set(events);
       for (const p of chain.links) {
         const mine = p.buffs.filter((b) => playing.has(b));
-        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine, 0, 0, impWave), p.buffAtMs + destroyLead));
+        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine, 0, 0, impWave), echoPlan?.linkAt.has(p.link) ? echoPlan.linkAt.get(p.link)! + p.buffAtMs - p.linkAtMs : p.buffAtMs + (p.wrap ? 0 : destroyLead)));
       }
     }
     if (rest.length === 0) return;
@@ -6663,6 +6940,14 @@ export function Recruit() {
     const selfDamage = rest.some((e) => e.damage);
     replayBuffFxEvents(rest, taggedWaves > 1 ? (selfDamage ? reactionTickStrideMs(taggedWaves) : waveGapFor(Math.min(taggedWaves, getBuffFxConfig().waveMaxCount))) : 0, destroyLead, impWave);
   }, [run.recruitFxSeq]);
+  // WARHORN CAPTAIN WITH NO OTHER DWARF TO HEAR HIM blows the horn all the same (R-CAPTAIN-HORN-01): nothing above has a gain to
+  // draw. The tally is new on every action that set a Shout off, and a second Captain would have been given stats.
+  useEffect(() => {
+    const fires = run.lastShoutFiresBy?.[CAPTAIN_ID] ?? 0;
+    if (fires === 0 || inCombat || wipe !== 'idle' || run.phase !== 'recruit' || run.recruitBuffFx.some(isHornFx)) return;
+    const captain = run.board.find((c) => c.cardId === CAPTAIN_ID);
+    if (captain) hornAlone(captain.uid, fires);
+  }, [run.lastShoutFiresBy]);
   // …and the chain's LINKS: the trigger-er's tribe tendril (Dawnclaw's beast ribbon, Mykel's dwarf ribbon) to each
   // Shout's owner, one per fire, `SHOP_CHAIN_SLOT_MS` apart, left neighbour first. Skipped under the arena or the
   // curtain, exactly where the wave above parks instead of chaining (the records then play in the settle wave).
@@ -6672,7 +6957,18 @@ export function Recruit() {
     const links = run.shoutLinkFx ?? [];
     if (links.length === 0 || inCombat || wipe !== 'idle') return;
     const departedAtLink = departedCentreRef.current;
-    for (const p of planShoutChain(links, run.recruitBuffFx).links) {
+    const beatsLead = drakkoPlan ? shopDestroyBeatRemainingMs() : fallLeadMs();
+    // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): one call per pair of links, instead of a tendril each. A destroyed
+    // one calls as a spirit of its card, from where it stood: its picture is taken now, while its ghost is still on the board.
+    const wrapCalls = new Map<string, { at: number; from: string; to: string[] }>();
+    const spiritOf = new Map<string, HTMLCanvasElement | null>();
+    for (const p of planShoutChain(links, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links) {
+      if (p.wrap) {
+        const at = echoPlan?.linkAt.get(p.link) ?? p.linkAtMs, key = `${p.link.fromUid}@${at}`;
+        (wrapCalls.get(key) ?? wrapCalls.set(key, { at, from: p.link.fromUid, to: [] }).get(key)!).to.push(p.link.toUid);
+        if (!spiritOf.has(p.link.fromUid) && !findEl(p.link.fromUid)) { const g = shopDestroyGhostOf(p.link.fromUid); spiritOf.set(p.link.fromUid, g && cardReady(g) ? paintCard(g) : null); }
+        continue;
+      }
       const fire = (): void => {
         if (!canPlayDefs()) return;
         const tEl = findEl(p.link.toUid);
@@ -6688,19 +6984,38 @@ export function Recruit() {
         fireBuffFx({
           source: src.center, target, cardId: p.link.fromCardId, tribe: CARD_INDEX[p.link.fromCardId]?.tribe ?? 'neutral', sourceless: false,
           uids: { source: p.link.fromUid, target: p.link.toUid },
+          link: true,
         });
       };
-      if (p.linkAtMs <= 0) fire();
-      else shoutChainTimersRef.current.push(shopFxLater(fire, p.linkAtMs));
+      const linkAt = echoPlan?.linkAt.get(p.link) ?? p.linkAtMs + beatsLead;
+      if (linkAt <= 0) fire();
+      else shoutChainTimersRef.current.push(shopFxLater(fire, linkAt));
+    }
+    for (const c of wrapCalls.values()) {
+      const call = (): void => shopWrapCall(c.from, c.to, departedAtLink.get(c.from), spiritOf.get(c.from) ?? null);
+      if (c.at <= 0) call();
+      else shoutChainTimersRef.current.push(shopFxLater(call, c.at));
     }
   }, [run.shoutLinkFxSeq]);
+  /** One of Dawnclaw's calls in the Shop (R-DAWNCLAW-WRAP-01): its card calls, or its spirit where it stood. */
+  const shopWrapCall = (fromUid: string, toUids: readonly string[], gone: { x: number; y: number; w: number } | undefined, picture: HTMLCanvasElement | null): void => {
+    if (!canPlayDefs()) return;
+    const el = findEl(fromUid);
+    if (!el && !gone) return;
+    playWrapCall({
+      key: fromUid, spirit: !el, picture: el ? null : picture,
+      caller: el ? { unit: el } : { unit: null, slot: { cx: gone!.x, cy: gone!.y, w: gone!.w } },
+      targets: toUids.map((u) => ({ unit: findEl(u) })),
+    });
+  };
   useEffect(() => {
     if (run.epicFireFxSeq === prevEpicFireSeq.current) return;
     prevEpicFireSeq.current = run.epicFireFxSeq;
     if (inCombat || wipe !== 'idle') return;
-    fireEpicWatchers(run.epicFireFx ?? []);
+    const fires = run.epicFireFx ?? [];
+    afterFall(() => fireEpicWatchers(fires));
   }, [run.epicFireFxSeq]);
-  useEffect(() => () => { for (const t of shoutChainTimersRef.current) cancelShopFx(t); shoutChainTimersRef.current = []; }, [screenId]);
+  useEffect(() => () => { for (const t of shoutChainTimersRef.current) cancelShopFx(t); shoutChainTimersRef.current = []; clearWraiths(); clearShopWhips(); }, [screenId]);
   // …and the parked wave plays once the curtain has revealed the shop (`wipe` back to `idle` with the phase on
   // `recruit`), when the warband is measurable again. A decisive combat (end screen) drops it — no board to land on.
   useEffect(() => {
@@ -6731,6 +7046,155 @@ export function Recruit() {
    * INPUT is NOT blocked while the beats play (blocking read as sluggish): the Shop stays usable, only the clock waits.
    * The holds are deltas / uid sets over the live run, so an action taken mid-beat still reads right.
    */
+  /* …and DRAKKO'S SECOND BEAT plays its plan (`drakkoPlan`, above): his heart, then what that repeat gave, then the minion's own
+     Shout effect again. */
+  const drakkoTimersRef = useRef<number[]>([]);
+  const drakkoLeftRef = useSwapRef<readonly ShopBeatCue[]>([], swapped);
+  /** Land everything still held, now. */
+  const flushDrakkoBeats = useCallback((): void => {
+    drakkoTimersRef.current.forEach(window.clearTimeout);
+    drakkoTimersRef.current = [];
+    const left = drakkoLeftRef.current;
+    drakkoLeftRef.current = [];
+    if (left.length) setSotHolds((prev) => left.reduce(releaseShopBeat, prev));
+  }, [drakkoLeftRef, setSotHolds]);
+  const beatEndOf = useCallback((uid: string): BeatEnd => {
+    const unit = document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${CSS.escape(uid)}"]`);
+    const gone = unit ? undefined : departedCentreRef.current.get(uid); // it left the board: where it last stood
+    return { unit, slot: gone ? { cx: gone.x, cy: gone.y, w: gone.w } : null };
+  }, []);
+  useLayoutEffect(() => {
+    if (!drakkoAct) return;
+    flushDrakkoBeats();
+    const { run: acted, plan } = drakkoAct, lead = shopDestroyBeatRemainingMs(), impWave = (acted.auraFx ?? []).some((a) => a.tribe === 'demon');
+    const ctx = {
+      cardIdOf: (uid: string) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null,
+      measure: (uid: string) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return el ? restingCenterOf(el) : null; },
+    };
+    const play = (c: ShopBeatCue): void => {
+      if (c.kind === 'stir') playSecondBeat({ drakko: beatEndOf(c.repeat.sourceUid), minion: beatEndOf(c.repeat.targetUid), speed: plan.speed });
+      else if (c.kind === 'pay') {
+        // A minion just played shows its Shout burst again. One another minion set off (a chain) never showed it.
+        if (!acted.shoutLinkFx?.some((l) => l.toUid === c.repeat.targetUid)) runRecruitMomentCues(shoutMoment(c.repeat.targetUid, c.repeat.cardId), { ...ctx, muteSound: acted.rubyPowerFxUid === c.repeat.targetUid });
+      }
+      else if (c.kind === 'buffs') {
+        replayBuffFxEvents(c.buffs.filter((b) => !isGrimGift(b)), 0, 0, impWave); // Grim's masks are raised on their own (R-GRIM-SKULL-01)
+        for (const m of recruitMomentsSince({ ...acted, recruitBuffFx: c.buffs }, { ...recruitSeqsOf(acted), recruitFx: undefined })) runRecruitMomentCues(m, ctx);
+        const souls = c.buffs.filter((e) => soulsInShop(acted.auraFx, e)).map((e) => e.targetUid);
+        if (souls.length) fireAuraWave('undead', undefined, souls);
+      } else setSotHolds((prev) => releaseShopBeat(prev, c));
+    };
+    drakkoLeftRef.current = plan.cues;
+    // One timer for each moment, so a number is let go in the same breath as the effect that carries it.
+    const at = new Map<number, ShopBeatCue[]>();
+    for (const c of plan.cues) (at.get(c.at) ?? at.set(c.at, []).get(c.at)!).push(c);
+    drakkoTimersRef.current = [...at].map(([ms, cues]) => window.setTimeout(() => {
+      drakkoLeftRef.current = drakkoLeftRef.current.filter((x) => !cues.includes(x));
+      // The horn this repeat sounds takes its numbers over, in the one frame that lets them go (R-CAPTAIN-HORN-01).
+      const horned = cues.filter((c) => c.kind === 'gain' && c.carried);
+      for (const c of horned) if (c.kind === 'gain') bringToHorn(c.uid, { attack: c.attack, health: c.health }, HORN.hit);
+      if (horned.length) flushSync(() => setSotHolds((prev) => horned.reduce(releaseShopBeat, prev)));
+      for (const c of cues) if (!horned.includes(c)) play(c);
+    }, lead + ms));
+  }, [drakkoAct]);
+  // The player is acting fast, or has left the Shop: nothing waits.
+  useEffect(() => {
+    if (drakkoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && drakkoAct?.run !== run))) return;
+    flushDrakkoBeats();
+    clearSecondBeats();
+  }, [run]);
+  useEffect(() => () => { drakkoTimersRef.current.forEach(window.clearTimeout); drakkoTimersRef.current = []; drakkoLeftRef.current = []; clearSecondBeats(); }, [screenId]);
+  // A Discover a repeat queued: his heart beats while that offer comes up. It never holds the offer back: the menu stays up from one
+  // pick to the next (R-DISCOVER-STAYS-01).
+  useEffect(() => {
+    const beat = drakkoOffers.beat;
+    if (!beat) return undefined;
+    playSecondBeat({ drakko: beatEndOf(beat.sourceUid), minion: beatEndOf(beat.targetUid) });
+    const t = window.setTimeout(() => setDrakkoOffers((prev) => (prev.beat === beat ? { ...prev, beat: null } : prev)), BEAT.payout);
+    return () => window.clearTimeout(t);
+  }, [drakkoOffers.beat, drakkoOffers.left]);
+  /* …and SYLUS'S ECHO AGAIN plays its plan (`echoPlan`, above): his smoke, then what that repeat gave. */
+  const echoTimersRef = useRef<number[]>([]);
+  const echoLeftRef = useSwapRef<readonly ShopEchoCue[]>([], swapped);
+  /** Where a destroyed body stood, and the last picture of it, taken while its ghost is still on the board. */
+  const echoBodyRef = useRef(new Map<string, { slot: { cx: number; cy: number; w: number } | null; picture: HTMLCanvasElement | null }>());
+  /** Land everything still held, now. */
+  const flushShopEchoes = useCallback((): void => {
+    echoTimersRef.current.forEach(window.clearTimeout);
+    echoTimersRef.current = [];
+    const left = echoLeftRef.current;
+    echoLeftRef.current = [];
+    if (left.length) setSotHolds((prev) => left.reduce(releaseShopEcho, prev));
+  }, [echoLeftRef, setSotHolds]);
+  const echoEndOf = useCallback((uid: string): EchoEnd => ({ unit: document.querySelector(`[data-zone="warband"] .row .card[data-uid="${CSS.escape(uid)}"]`) }), []);
+  useLayoutEffect(() => {
+    if (!echoAct) return;
+    flushShopEchoes();
+    const bodies = echoBodyRef.current;
+    bodies.clear();
+    for (const c of echoAct.plan.cues) {
+      if (c.kind !== 'stir' || bodies.has(c.repeat.targetUid) || echoAct.run.board.some((b) => b.uid === c.repeat.targetUid)) continue;
+      const at = departedCentreRef.current.get(c.repeat.targetUid), el = shopDestroyGhostOf(c.repeat.targetUid);
+      bodies.set(c.repeat.targetUid, { slot: at ? { cx: at.x, cy: at.y, w: at.w } : null, picture: el && cardReady(el) ? paintCard(el) : null });
+    }
+    echoLeftRef.current = echoAct.plan.cues;
+    echoTimersRef.current = echoAct.plan.cues.map((c) => window.setTimeout(() => {
+      echoLeftRef.current = echoLeftRef.current.filter((x) => x !== c);
+      if (c.kind === 'gain' && c.carried) { // the horn about to sound takes the number over (R-CAPTAIN-HORN-01)
+        bringToHorn(c.uid, { attack: c.attack, health: c.health }, HORN.hit);
+        flushSync(() => setSotHolds((prev) => releaseShopEcho(prev, c)));
+        return;
+      }
+      if (c.kind !== 'stir') { setSotHolds((prev) => releaseShopEcho(prev, c)); return; }
+      const gone = bodies.get(c.repeat.targetUid), slot = gone?.slot ?? null;
+      // What the Echo itself summoned stands there now: the smoke goes to it, as in a fight, with no ghost.
+      const off = (n: Element): number => { const r = n.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - (slot?.cx ?? 0)); };
+      const standing = gone ? echoAct.takers.map((u) => echoEndOf(u)).filter((e) => e.unit).sort((a, b) => off(a.unit!) - off(b.unit!))[0] : undefined;
+      playEchoAgain({ sylus: echoEndOf(c.repeat.sourceUid), body: standing ?? (gone ? { unit: null, slot } : echoEndOf(c.repeat.targetUid)), ghost: !!gone?.picture && !standing, picture: gone?.picture ?? null });
+    }, c.at));
+  }, [echoAct]);
+  // The player is acting fast, or has left the Shop: nothing waits.
+  useEffect(() => {
+    if (echoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && echoAct?.run !== run))) return;
+    flushShopEchoes();
+    clearEchoAgain();
+  }, [run]);
+  useEffect(() => () => { echoTimersRef.current.forEach(window.clearTimeout); echoTimersRef.current = []; echoLeftRef.current = []; clearEchoAgain(); }, [screenId]);
+
+  /* A BUFF ON THE SHOP'S MINIONS (R-SHOP-STIR-01): purple mist from the pointer (a spell), the rune's badge, or just above the minion that gives
+     it, round each Shop minion that gets it. Each number goes up as the mist lands on that minion. */
+  const castAtRef = useSwapRef<{ x: number; y: number } | null>(null, swapped); // where the player let the last spell go
+  const playShopStirs = useCallback((cues: readonly StirCueAt[], speed = 1): ReadonlyMap<string, number>[] => {
+    const landed = cues.map(({ rec, at }) => {
+      const giver = rec.sourceUid ? findEl(rec.sourceUid) as HTMLElement | null : null, gone = rec.sourceUid && !giver ? departedCentreRef.current.get(rec.sourceUid) : undefined;
+      const hits = playStir({
+        from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : castAtRef.current,
+        giver, giverAt: giver ? restingCenterOf(giver) : gone ?? null, all: rec.all, speed, delayMs: at,
+        to: rec.hits.map((h) => ({ uid: h.uid, el: document.querySelector(`[data-zone="tavern"] .row .card[data-uid="${CSS.escape(h.uid)}"]`) })),
+      });
+      return { rec, hits };
+    });
+    holdStirs(landed, speed);
+    return landed.map((l) => l.hits);
+  }, [findEl, castAtRef]);
+  const prevStirSeq = useSwapRef(run.shopStirFxSeq ?? 0, swapped); // inits to current: a resumed save replays nothing
+  useLayoutEffect(() => {
+    if ((run.shopStirFxSeq ?? 0) === prevStirSeq.current) return;
+    prevStirSeq.current = run.shopStirFxSeq ?? 0;
+    if (run.phase !== 'recruit' || inCombat || wipe !== 'idle') return; // a Start of Turn beat plays its own after the wipe
+    const all = run.shopStirFx ?? [], sotOwned = new Set((run.sotBeatFx ?? []).flatMap((b) => b.stir ?? []));
+    // A repeat Drakko or Sylus adds pays on its own beat; what a fallen minion's Echo gives waits for its skull.
+    const lead = shopDestroyBeatRemainingMs();
+    const beats = [...(drakkoPlan?.cues ?? []).map((c) => ({ c, lead })), ...(echoPlan?.cues ?? []).map((c) => ({ c, lead: 0 }))]
+      .flatMap(({ c, lead: from }) => (c.kind === 'pay' && c.repeat.stir ? [{ at: from + c.at, stir: c.repeat.stir }] : []));
+    const beatAt = (i: number): number | null => beats.filter((b) => b.stir[0] <= i && i < b.stir[1]).sort((a, b) => (a.stir[1] - a.stir[0]) - (b.stir[1] - b.stir[0]))[0]?.at ?? null;
+    const cues = planStirs(all, beatAt).filter((c) => !sotOwned.has(c.rec));
+    // The minion this play drops lands first, whoever gives the buff (R-PLAY-FREE-FALL-01); a fallen giver or a rune also waits for the skulls.
+    const waits = (r: StirRecord): number => (r.kind === 'rune' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
+    playShopStirs(cues.map((c) => (beatAt(all.indexOf(c.rec)) === null ? { ...c, at: c.at + waits(c.rec) } : c)));
+  }, [run.shopStirFxSeq]);
+  useEffect(() => clearStirs, [screenId]);
+
   const prevSotSeq = useSwapRef(run.sotBeatFxSeq ?? 0, swapped); // inits to current: a resumed save never replays a stale beat
   const sotQueueRef = useSwapRef<NonNullable<RunState['sotBeatFx']>>([], swapped);
   const sotTimersRef = useRef<number[]>([]);
@@ -6843,8 +7307,44 @@ export function Recruit() {
         // A KEYWORD THE SOURCE GAVE (R-FX-KEYWORD-ORIGIN-01): its beam leaves the source's own slot (the rune, the hero
         // power, the minion), and the look appears when it lands.
         const from = sourceAt(cue.source);
-        if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { sound: cue.index < KEYWORD_BEAM_SOUND_MAX });
+        if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { index: cue.index, sound: cue.index < KEYWORD_BEAM_SOUND_MAX });
         return;
+      }
+      if (cue.kind === 'shoutAgain') { playSecondBeat({ drakko: beatEndOf(cue.repeat.sourceUid), minion: beatEndOf(cue.repeat.targetUid) }); return; }
+      if (cue.kind === 'echoAgain') { playEchoAgain({ sylus: echoEndOf(cue.repeat.sourceUid), body: echoEndOf(cue.repeat.targetUid), ghost: false }); return; }
+      // The mist takes each Shop number over in the one frame that lets it go (R-SHOP-STIR-01).
+      if (cue.kind === 'shopStir') {
+        playShopStirs(planStirs(cue.stirs));
+        flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+        return;
+      }
+      // WARHORN CAPTAIN'S SHOUT, set off by an Ancient: the horn sounds from him, and the number waits for it (R-CAPTAIN-HORN-01).
+      if (cue.kind === 'gain') {
+        const horns = sotHornsOn(beats[cue.beat]!, cue.uid, cue.repeat), each = (Math.max(0, cue.attack) + Math.max(0, cue.health)) / horns.reduce((n, h) => n + h.fires, 0);
+        let horned = false;
+        for (const h of horns) {
+          const hits = askHorn(h.uid, cue.uid, h.fires);
+          if (!hits) continue;
+          if (!horned) {
+            bringToHorn(cue.uid, { attack: Math.max(0, cue.attack), health: Math.max(0, cue.health) }, hits[0]!);
+            flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+          }
+          horned = true;
+          hornNumber(cue.uid, hits, each);
+        }
+        if (horned) return;
+        // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01): the number waits until it reaches this ally. The hold it hands over and the
+        // one it takes go in one frame, or the badge dips for one.
+        const from = cue.source, el = unitEl(cue.uid), to = el ? restingCenterOf(el) : null;
+        if (from.kind === 'minion' && isWhipGiver(from.cardId) && whipGain(from.uid, runRef.current.board.map((c) => c.uid), cue.uid, cue.attack, cue.health)) { // Spinetail's Spin Whip (R-SPINETAIL-WHIP-01)
+          flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+          return;
+        }
+        if (from.kind === 'minion' && to && tribeHold({ cardId: from.cardId, uid: from.uid }, sourceAt(from) ?? null, to, cue.uid, cue.attack, cue.health)) {
+          flushSync(() => setSotHolds((prev) => releaseSotCue(prev, cue)));
+          shopFuse(runRef.current.board, cue.uid, cue.attack, cue.health)?.();
+          return;
+        }
       }
       setSotHolds((prev) => releaseSotCue(prev, cue));
       if (cue.kind === 'arrive') {
@@ -6855,6 +7355,7 @@ export function Recruit() {
       const target = el ? restingCenterOf(el) : null;
       if (!target) return;
       const source = sourceAt(cue.source);
+      shopFuse(runRef.current.board, cue.uid, cue.attack, cue.health)?.(); // Flashover's fuse, its Attack at the ignite (R-FX-FLASHOVER-FUSE-01)
       const srcCard = cue.source.kind === 'minion' ? CARD_INDEX[cue.source.cardId] : undefined;
       fireBuffFx({
         source, target, cardId: srcCard?.id ?? '', tribe: srcCard?.tribe ?? 'neutral', sourceless: !source,
@@ -6894,9 +7395,7 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`.card[data-uid="${CSS.escape(uid)}"]`);
       if (!el) continue;
       sotArrivedRef.current.delete(uid);
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, el);
+      playPlateCoalesce(el);
     }
   });
   useEffect(() => () => { sotTimersRef.current.forEach(window.clearTimeout); sotTimersRef.current = []; }, [screenId]);
@@ -6944,7 +7443,8 @@ export function Recruit() {
     if ((run.auraFxSeq ?? 0) === prevAuraSeq.current) return;
     prevAuraSeq.current = run.auraFxSeq ?? 0;
     if (inCombat) return;
-    for (const entry of run.auraFx ?? []) fireAuraWave(entry.tribe, undefined, entry.targets);
+    const waves = run.auraFx ?? [];
+    afterFall(() => { for (const entry of waves) fireAuraWave(entry.tribe, undefined, entry.targets); });
   }, [run.auraFxSeq]);
 
   // A freshly-played minion with a Battlecry gets a one-shot flourish beneath it. Diff the
@@ -6978,6 +7478,8 @@ export function Recruit() {
     );
     // Only when a card actually takes the medallion pulse (R-PERF-APM-03): the unconditional write handed React a NEW
     // Set on every played Shout, bound burst or not, which is one whole extra `Recruit` render per play.
+    // Its Shout is heard and seen when it LANDS (R-PLAY-FREE-FALL-01).
+    const announce = (): void => {
     if (pulseFallback.length > 0) setBattlecryUids((s) => new Set([...s, ...pulseFallback]));
     // ...except when the card that just landed is the one that raised RUBY strength in this same action: the Ruby
     // cue rings its own whoosh + pickaxe strike, and the generic chime on top was one sound too many (owner
@@ -7032,6 +7534,8 @@ export function Recruit() {
         });
       }, 760));
     }
+    };
+    afterFall(announce);
   }, [run.board, inCombat]);
 
   // `minionPlayed` cue — fire the by-card "played from hand" binding (e.g. Void Panther → its growl). A minion
@@ -7054,7 +7558,7 @@ export function Recruit() {
     // ONE moment per minion, each naming its own card as the source, so two minions played in the same action
     // each resolve their own binding (mirrors the Shout cue's per-uid loop).
     for (const c of played) {
-      runRecruitMomentCues(
+      onTouchdown(c.uid, () => runRecruitMomentCues(
         minionPlayedMoment(c.uid, c.cardId),
         {
           cardIdOf: (u) => runRef.current.board.find((b) => b.uid === u)?.cardId ?? null,
@@ -7063,7 +7567,7 @@ export function Recruit() {
             return el ? restingCenterOf(el) : null;
           },
         },
-      );
+      ));
     }
   }, [run.board, run.hand, inCombat]);
 
@@ -7264,89 +7768,39 @@ export function Recruit() {
     void discoverFx.attach(el).then(() => discoverFx.discoverBurst(window.innerWidth / 2, window.innerHeight / 2));
   }, [run.powerOffer, overlaysHeld]);
 
-  // Karwind flame flash: when a Battlecry triggers Karwind, flame the Dragons it buffed (~0.9s).
+  // THE SHOUT-WATCHER FLASH (`run.karwindFlash`, the sim's name for the channel): Bane's purple Fodder haze (~0.5s).
+  // Karwind stamps the same channel, but his Dragons play the Dragon tribe buff look now (R-TRIBE-BUFF-01, owner
+  // 2026-12-21: "lets add the new dragon tribe effect to karwind and remove his old effect"), so his orange flame is
+  // gone and only the haze is drawn. A minion another buffer reached with an effect of its own (a binding or its tribe
+  // look) never hazes too: one buff, one effect.
   useEffect(() => {
     if (run.karwindFlashSeq === prevKarwindSeq.current) return;
     prevKarwindSeq.current = run.karwindFlashSeq;
-    // AN AUTHORED DEF REPLACES THE STOCK CUE (owner ruling 2026-08-11) — the same rule the tendril loop uses,
-    // now covering the flame flash. This flash is a SECOND stock visual for the same buff Karwind's authored
-    // `flame-ring` now plays, so a bound card threw both. It is NOT gated on `karwind` by id, because
-    // `onBattlecryBuffTribe` (which stamps this flash) is also a set-2 Dragon's effect, and THAT card is
-    // unbound and must keep its flash. So the discriminator is the binding: suppress the flash on any Dragon a
-    // BOUND source buffed this action, reading the source attribution `recruitBuffFx` already carries. A
-    // Dragon buffed only by an unbound source keeps its flame.
-    // Karwind buffs EVERY Dragon including itself, and flashes all of them — so `karwindFlash` holds both the
-    // buffed others AND Karwind's own uid. `flame-ring` (a buff-OTHER binding) plays only on the others, so
-    // both have to be suppressed by hand or Karwind keeps flaming ITSELF red. `recruitBuffFx` gives me each:
-    // its `targetUid`s are the buffed others, its `sourceUid` is the buffer. Suppress a flash uid that is
-    // either — for any BOUND source. (A bound Karwind alone on the board buffs only itself, emits no
-    // buff-other event, so its lone self-flash survives — acceptable, since flame-ring plays on no one then.)
-    const bound = (e: { sourceCardId: string }): boolean =>
-      e.sourceCardId !== '' && bindingFor(e.sourceCardId, 'minionBuffed') !== null;
-    const authored = new Set<string>();
-    const authoredSources = new Set<string>();
+    const covered = new Set<string>();
     for (const e of run.recruitBuffFx ?? []) {
-      if (!bound(e)) continue;
-      authored.add(e.targetUid);
-      if (e.sourceUid !== undefined) { authored.add(e.sourceUid); authoredSources.add(e.sourceUid); }
+      if (e.sourceCardId === '' || e.sourceUid === undefined) continue;
+      if (bindingFor(e.sourceCardId, 'minionBuffed') !== null || tribeLookFor(e.sourceCardId) !== null) covered.add(e.targetUid);
     }
-    // The buffer's medallion pulse — the retained "it triggered" cue now its flame is suppressed. Fired here,
-    // BEFORE the flame's own early-return: a bound Karwind suppresses every flame, so `uids` below can be
-    // empty, and gating the pulse on that would silence the very case this exists for.
-    if (authoredSources.size > 0) {
-      // `karwindCritUid` is the uid of the body whose buff DOUBLED this proc — that one pulses RED, the rest
-      // white. Split so a card is in exactly one set (crit wins in Card.tsx's class chain regardless, but a
-      // clean split keeps the two props honest).
-      const critUid = run.karwindCritUid;
-      // THE SAME BUFFER PULSING AGAIN IS NOT A STATE CHANGE (R-PERF-APM-03). Karwind procs on every Shout, and each
-      // proc handed React two fresh Sets holding the same uid: one whole extra `Recruit` render per Shout, to put a
-      // class on a medallion that already wears it (the clear below is 760 ms out and re-armed by every proc). An
-      // unchanged set keeps its identity, so React has nothing to render. A crit still restarts through its nonce.
-      const critNow = new Set([...authoredSources].filter((u) => u === critUid));
-      const pulseNow = new Set([...authoredSources].filter((u) => u !== critUid));
-      setKarwindCritPulseUids((prev) => (sameUids(prev, critNow) ? prev : critNow));
-      setKarwindPulseUids((prev) => (sameUids(prev, pulseNow) ? prev : pulseNow));
-      sfx.triggerPulse();
-      if (karwindPulseTimerRef.current !== undefined) window.clearTimeout(karwindPulseTimerRef.current);
-      karwindPulseTimerRef.current = window.setTimeout(() => {
-        karwindPulseTimerRef.current = undefined;
-        setKarwindPulseUids((prev) => (prev.size === 0 ? prev : new Set()));
-        setKarwindCritPulseUids((prev) => (prev.size === 0 ? prev : new Set()));
-      }, 760); // matches the battlecry medallion hold
-    }
-    const uids = (run.karwindFlash ?? []).filter((u) => !authored.has(u));
+    // Only a body that HAZES is kept (Bane himself, or a Fodder card): any other uid on the channel would draw nothing,
+    // and setting it would cost a whole Shop render on every Karwind proc for no picture (R-PERF-APM-03).
+    const hazes = (u: string): boolean => {
+      const id = run.board.find((c) => c.uid === u)?.cardId;
+      return id === 'bane' || (id !== undefined && CARD_INDEX[id]?.keywords.includes('FD') === true);
+    };
+    const uids = (run.karwindFlash ?? []).filter((u) => !covered.has(u) && hazes(u));
     if (uids.length === 0) return;
     setKarwindFlameUids(new Set(uids));
     /* The 520ms clear lives in a REF, not this effect's cleanup. `run.karwindFlash` is in the deps and the
        reducer `structuredClone`s state on every dispatch (reducer.ts), so that array gets a fresh identity on
        EVERY action — this effect re-runs constantly, and a cleanup-owned timer was cancelled by the next
-       dispatch. The seq guard above then early-returns, so nothing rescheduled it and the flames stuck on
-       until the next Karwind proc. Same defect as the two medallion pulses (#735, #736). */
+       dispatch. The seq guard above then early-returns, so nothing rescheduled it and the haze stuck on
+       until the next proc. Same defect as the two medallion pulses (#735, #736). */
     if (karwindTimerRef.current !== undefined) window.clearTimeout(karwindTimerRef.current);
     karwindTimerRef.current = window.setTimeout(() => {
       karwindTimerRef.current = undefined;
       setKarwindFlameUids(new Set());
     }, 520);
-  }, [run.karwindFlashSeq, run.karwindFlash, run.karwindCritUid]);
-
-  // KARWIND'S DOUBLE TRIGGER (owner 2026-08-07) — float a crit-style "2x" over the proccer when its 20% roll
-  // comes up. Rides `karwindFlashSeq` (the same bump the flame flash already uses) rather than a seq of its
-  // own, because a crit is always accompanied by a flame flash — the state field only says WHETHER this bump
-  // was a crit, and which body to draw over. Read a frame late for the same reason the gain flourishes are:
-  // React must have committed the card before its rect can be measured.
-  useEffect(() => {
-    const uid = run.karwindCritUid;
-    if (!uid) return;
-    const raf = requestAnimationFrame(() => {
-      const el = document.querySelector(`[data-uid="${uid}"]`);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      // ABOVE the card, not on it: Karwind's own flame flash floods the card's top edge with red at exactly
-      // the moment this fires, and the crit palette is crimson — drawn on the body it had no contrast at all.
-      pixiFx.procCritText(r.left + r.width / 2, r.top - r.height * 0.10, '2x');
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [run.karwindFlashSeq, run.karwindCritUid]);
+  }, [run.karwindFlashSeq, run.karwindFlash, run.recruitBuffFx, run.board]);
 
   // The living aim line (the SPELL-drag half + the `body.aiming` cursor) is synced by `DragOverlay` (perf
   // 2026-09-17), which subscribes to the drag it draws from; the hero-power / Battlecry paths push their own
@@ -7469,7 +7923,7 @@ export function Recruit() {
   const holdFodderGains = useCallback((gains: readonly FodderGain[], delayed?: ReadonlySet<string>): void => {
     // The number goes up ON the hit: the last of the meal landing in the eater (R-FX-CONSUME-SHARDS-01).
     // A Dark Ruby eater's consume waits for its first gem (`DARK_RUBY_CONSUME_DELAY_MS`), so its release waits too.
-    for (const g of gains) holdStat(g.uid, { attack: g.attack, health: g.health }, { origin: 'cue', startAt: SHARD.hit + (delayed?.has(g.uid) ? DARK_RUBY_CONSUME_DELAY_MS : 0) });
+    for (const g of gains) holdStat(g.uid, { attack: g.attack, health: g.health }, { origin: 'cue', startAt: fallLeadMs() + SHARD.hit + (delayed?.has(g.uid) ? DARK_RUBY_CONSUME_DELAY_MS : 0) });
   }, []);
 
   // The mid-shop consume's raise arrives on `run.board` in the same commit as the seq bump, so the hold goes
@@ -7513,7 +7967,7 @@ export function Recruit() {
     prevFodderSeq.current = run.fodderEatenSeq;
     const events = run.fodderEaten ?? [];
     if (events.length === 0) return;
-    playFodderEat(events); // no cleanup: a second Consume must not cut the first one short (`liveEatsRef` ends them on leaving)
+    playFodderEat(events, fallLeadMs()); // no cleanup: a second Consume must not cut the first one short (`liveEatsRef` ends them on leaving)
     // Keyed on the seq ONLY: `run.fodderEaten` gets a fresh array ref every action. The seq only changes when
     // Fodder is actually eaten, so the snapshot read of `run.fodderEaten` here is current.
   }, [run.fodderEatenSeq]);
@@ -7529,7 +7983,11 @@ export function Recruit() {
     // DARK RUBY (owner Ruby batch 2026-09-24): "Ruby played -> consume effect -> Ruby played" — its consume waits
     // for the first gem to land, then the second gem lands on the Consume's hit (`spaceLands` in the cue).
     // The copy is placed NOW (its slot is measured this commit) and only the Consume waits.
-    playFodderEat(events, darkRubyDelayOf(run));
+    const delay = darkRubyDelayOf(run) + fallLeadMs();
+    playFodderEat(events, delay);
+    // HYDRASKUS'S END OF TURN SET OFF MID-SHOP (Dusk's power, a Roomworks Shout): every bite lands at once and he breathes once with
+    // them (R-FX-HYDRA-BREATH-01). The End of Turn's own feast plays on its beats and never reaches here.
+    for (const feast of new Set(events.flatMap((e) => (e.feast ? [e.feast] : [])))) playDeepBreaths({ hydraskus: beatEndOf(feast), bites: [delay] });
   }, [run.shopEatenSeq]);
 
   // THE STARFORM PULL (owner-authored `starform-pull`, 2026-09-12): a warband minion CONSUMES the token (Corona
@@ -7780,10 +8238,7 @@ export function Recruit() {
     // Two frames: after the render that reveals the card, and after the layout effect that measures it.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${handUid}"]`);
-      if (!el) return;
-      const plate = el.querySelector<HTMLElement>('.cardplate');
-      const r = (plate ?? el).getBoundingClientRect();
-      if (r.width > 0) playPlateCoalesce(r, el);
+      if (el) playPlateCoalesce(el);
     }));
   }, []);
   /* The cascade's three hooks into the screen, handed over by plain assignment DURING render — the component
@@ -8181,12 +8636,29 @@ export function Recruit() {
     let tickFxIntensity = 1;
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
-    let clangHeld = false; // Lieutenant Thane's swing placed a hold in this tick (R-THANE-CLANG-01)
+    // The buff the current beat gives the Shop's minions, and when its mist left (R-SHOP-STIR-01).
+    const stirByBeat = new Map<string, { rec: StirRecord; at: number; hits: ReadonlyMap<string, number> } | null>();
+    let stirNow: { rec: StirRecord; at: number; hits: ReadonlyMap<string, number> } | null = null;
+    let clangHeld = false; // Lieutenant Thane's swing (R-THANE-CLANG-01), Warhorn Captain's horn, Grim's mask or Flashover's fuse placed a hold in this tick
+    /** Grim's Echo gives this minion its share: its number waits for the shard (R-GRIM-SKULL-01). False: he is nowhere on screen. */
+    const grimGain = (from: string, at: { x: number; y: number } | null, uid: string, attack: number, health: number): boolean => {
+      const ms = askSkull(from, at, uid);
+      if (ms === null) return false;
+      holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: ms });
+      clangHeld = true;
+      return true;
+    };
     const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
     // …or of an Undead Aura rise's (R-UNDEAD-SOUL-EDGE-01)?
+    // …or one of Hydraskus's bites, and who eats on it (R-FX-HYDRA-BREATH-01)? Their gain is the meal's: Consume's Shard Stream delivers it.
+    let feastNow: ReadonlySet<string> | null = null;
+    const feastBeats = feastEaters(timeline);
     let soulBeat = false;
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
+    // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
+    const echoOwners = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'echoAgain' && p.target.uid ? [[d.beatId, { uid: p.target.uid, cardId: p.cardId }] as const] : []; }));
     const presenterCtx: PresenterContext = {
+      echoOwner: (beatId) => echoOwners.get(beatId),
       // A spell the beat's RUNE or MINION cast (owner ask 2026-09-23): its card preview above the caster, on the
       // beat. A hero / quest / spell-sourced beat has no badge or body to hang it on and is skipped.
       spellCast: (cardId, source) => {
@@ -8221,6 +8693,7 @@ export function Recruit() {
       // The RUN-WIDE shop buff (Staff of Guel, Soul Defiler's cast of it) on its beat: the same shop-wide cue the Shop and
       // the legacy End-of-Turn path play; the authoritative path drew nothing (owner 2026-09-24, every source).
       shopBuffAll: (attack, health, sourceCardId) => {
+        if (stirNow?.rec.all) return; // that minion's mist shows it (R-SHOP-STIR-01)
         runRecruitMomentCues(
           { kind: 'shopBuffAll', recipients: runRef.current.shop.map((o) => ({ uid: o.uid, count: 1 })), attack, health, ...(sourceCardId ? { sourceCardId } : {}) },
           {
@@ -8230,13 +8703,35 @@ export function Recruit() {
         );
       },
       castFanOutGain: (spellId, casterUid, uid, index, gain) => {
+        shopFuse(runRef.current.board, uid, gain.attack, gain.health); // Flashover's fuse; the spell's own row holds the number
         const target = restingOf(uid);
         if (!target) return false;
         if (spellId === 'sp_dragonflame') holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: BREATH.land });
         return playCastFanOutBuffFx({ spellId, from: casterUid ? restingOf(casterUid) : null, target, targetUid: uid, index });
       },
+      // WARHORN CAPTAIN SOUNDS THE HORN (R-CAPTAIN-HORN-01), once for every time its Shout fired, also when a rune or an Ancient
+      // set it off. Each part of the number waits for its own Shout.
+      shoutGain: (shouts, uid, gain) => {
+        const mine = shouts.filter((s) => s.cardId === CAPTAIN_ID), each = (Math.max(0, gain.attack) + Math.max(0, gain.health)) / mine.reduce((n, s) => n + s.fires, 0);
+        let played = false;
+        for (const s of mine) {
+          const hits = askHorn(s.uid, uid, s.fires);
+          if (!hits) continue;
+          if (!played) bringToHorn(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, hits[0]!);
+          played = clangHeld = true;
+          hornNumber(uid, hits, each);
+        }
+        return played;
+      },
+      // AN OVERFLOW PAID OUT (R-SQUATIMUS-WRAITHS-01), whatever set the summon off: the number waits for its wave or ribbon.
+      overflowGain: (overflows, uid, gain) => { const his = wraithGain(overflows, uid, gain, (u) => departedCentreRef.current.get(u)); if (his) clangHeld = true; return his; },
       statGain: (uid, _zone, attack, health, from) => {
-        if (!from || from.uid === uid) return;
+        const fuse = shopFuse(runRef.current.board, uid, attack, health); // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
+        // SPINETAIL'S SPIN WHIP (R-SPINETAIL-WHIP-01), his own gain included: the number waits for that minion's spines to burst.
+        if (from && isWhipGiver(from.cardId) && whipGain(from.uid, runRef.current.board.map((c) => c.uid), uid, attack, health)) { clangHeld = true; return; }
+        // A HYDRASKUS BITE (R-FX-HYDRA-BREATH-01): the Demon gains what it ate, which Consume's Shard Stream brings in and its number
+        // waits for. Nothing of his plays on the eater (the Demon tribe effect did): his part is Deep Breaths, under his own card.
+        if (!from || from.uid === uid || feastNow?.has(uid)) { if (fuse?.()) clangHeld = true; return; }
         // RESTING centres at both ends (owner ask 2026-09-15, the rule #1483 set for the per-action replay): the
         // beat's source is mid-pulse (`eotAnimTick` scales it) and a card can still be settling into a slot a
         // summon shifted, so the raw rect can put either end of the ribbon off the card.
@@ -8274,6 +8769,12 @@ export function Recruit() {
           clangHeld = true;
           return;
         }
+        if (stormHold(from, uid, attack, health)) { clangHeld = true; return; }
+        if (fuse?.()) clangHeld = true; // the fuse's Attack waits
+        // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01), and the number waits for its shard.
+        if (isGrim(from.cardId) && grimGain(from.uid, source, uid, attack, health)) return;
+        // THE GIVER'S TRIBE EFFECT (R-TRIBE-BUFF-01), and the number waits until it reaches this ally.
+        if (tribeHold(from, source, target, uid, attack, health)) { clangHeld = true; return; }
         fireBuffFx({
           source: source ?? undefined, target, cardId: from.cardId, tribe: CARD_INDEX[from.cardId]?.tribe ?? 'neutral', sourceless: !source,
           uids: { source: from.uid, target: uid },
@@ -8294,6 +8795,7 @@ export function Recruit() {
         fireBuffFx({ source, target, cardId: '', tribe: 'neutral', sourceless: !source, uids: { source: null, target: uid }, ancient: ancientOfLabel(label, pickedAncientOf(runRef.current)) });
         if (source) sfx.heroPower(heroId);
       },
+      selfGain: (uid, cardId, attack, health) => isGrim(cardId) && grimGain(uid, restingOf(uid), uid, attack, health),
       selfBuff: (uid) => {
         // A self-buff on this beat plays the minion's own authored self-buff def, mirroring the per-action
         // `minionSelfBuffed` path: routed through the same recruit cue runner, keyed by the minion's own card.
@@ -8381,7 +8883,7 @@ export function Recruit() {
       // A minion an End-of-Turn beat summoned: the landing dust + summon sound every other arrival gets (owner
       // 2026-09-24, every source). The body is injected onto the displayed board by the beat itself.
       cardSummoned: (cardId, uid) => { puffOnBoard(uid); sfx.summon(cardId); },
-      echoFired: (uid) => {
+      echoFired: (uid, cardId) => {
         // The skull-shatter ON ITS BEAT, on the Echo minion — the same `pixiFx.deathrattle` the shop destroy
         // and combat play. Marked pre-fired so the legacy commit-time `shopDeathFx` stamp for this uid (still
         // written at the chokepoint) does not play it a second time at the phase flip.
@@ -8391,7 +8893,13 @@ export function Recruit() {
         if (!cfg.echoEnabled) return;
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(uid);
+        if (isGrim(cardId)) echoSkull(uid); else noteEchoBurst(uid);
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
+      },
+      shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
+      echoAgain: (sylusUid, uid, speed, cardId) => {
+        playEchoAgain({ sylus: echoEndOf(sylusUid), body: echoEndOf(uid), ghost: false, speed });
+        if (isGrim(cardId)) echoSkullAgain(uid, departedCentreRef.current.get(uid), ECHO_AGAIN.payout / speed);
       },
       cardDestroyed: (uid, zone, cardId, rise) => {
         // A shop offer consumed on its beat (Bob Blart's End of Turn) leaves the row NOW — so the minion
@@ -8415,12 +8923,19 @@ export function Recruit() {
         // on the new body), so `rise` no longer short-circuits to a bloom in place.
         void rise;
         const hasEcho = !!cardId && !!CARD_INDEX[cardId]?.effects?.some(isEchoEffect);
+        if (isGrim(cardId)) echoSkull(uid); else if (hasEcho) noteEchoBurst(uid);
         if (hasEcho) { pixiFx.deathrattle(r.left + r.width / 2, r.top + r.height / 2, r.width); return; }
         if (!canPlayDefs()) return;
         const a = anchorsForUnits(null, uid); // no source: the anchors fold onto the dying unit
         if (a) playDef('death-dissolve', a, { uids: { source: null, target: uid } });
       },
-      shopBuffed: () => { /* the shop climb is driven by the projection's shopStats */ },
+      // The climb is the projection's `shopStats`; a minion's own buff withholds each number until its mist lands (R-SHOP-STIR-01).
+      shopBuffed: (uid, attack, health) => {
+        const hit = stirNow?.hits.get(uid);
+        if (!stirNow || hit === undefined) return;
+        holdStruck(uid, { attack, health }, Math.max(0, stirNow.at + hit / (recorded?.speed ?? 1) - performance.now()));
+        clangHeld = true;
+      },
       // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01): the number itself rides the projection
       // (`eotResources` → the Tier / Refresh / Gold props below), and THIS is the moment it moves: the authored
       // `self-buff-burst` on the control that owns the number (Rune of Shopkeep and Tradesman × Time on the Tier
@@ -8465,7 +8980,7 @@ export function Recruit() {
         if (!gained) return;
         // EXECUTE GIVEN by a minion with a bound effect (Raven's forced Rally): its beam travels from the giver and
         // the aura waits for it, exactly as in combat. The beam replaces the generic flash (R-FX-EXECUTE-GIVEN-01).
-        if (keyword === 'V' && from && launchShopExecuteGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId, index)) return;
+        if (keyword === 'V' && from && launchShopExecuteGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId)) return;
         // RISE GIVEN by a minion with a bound effect: the same travel, one after another when a beat gives several.
         if (keyword === 'R' && from && launchShopRiseGiven({ cardId: from.cardId, source: from.uid, target: uid }, from.beatId)) return;
         // GIVEN BY A RUNE OR THE HERO (R-FX-KEYWORD-ORIGIN-01): the keyword's beam leaves the rune's own slot, or the
@@ -8476,6 +8991,12 @@ export function Recruit() {
         }
         const el = findEl(uid);
         if (!el) return;
+        // WARD (R-FX-WARD-SNAP-01): from the minion that gave it, else it forms where it is. The same effect as every phase.
+        if (keyword === 'DS') {
+          const giver = from && from.uid !== uid ? findEl(from.uid)?.getBoundingClientRect() : null;
+          if (giver && launchKeywordBeam('DS', { x: giver.left + giver.width / 2, y: giver.top + giver.height / 2 }, uid, { launchAt: index * WARD_STAGGER_MS })) return;
+          if (playWardGained(uid, from?.cardId ?? null, { index })) return;
+        }
         const r = el.getBoundingClientRect();
         pixiFx.flashBloom(r.left + r.width / 2, r.top + r.height / 2, KEYWORD_FLASH);
       },
@@ -8521,6 +9042,7 @@ export function Recruit() {
       },
     };
     const beatsById = new Map<string, CompiledBeat>();
+    const wrapCalled = new Set<string>(); // Dawnclaw's calls already played (R-DAWNCLAW-WRAP-01)
 
     const player = createTimelinePlayer(timeline, {
       onConsequence: (delivery) => {
@@ -8534,7 +9056,13 @@ export function Recruit() {
         // A sped-up accent tick draws its ribbons lighter (R-REPEAT-05); the chain's first tick plays as authored.
         tickFxIntensity = repeatTickFxIntensity(beat.pace);
         impBeat = impBeats.has(delivery.beatId);
+        if (!stirByBeat.has(beat.id) && (consequence.type === 'shopChanged' || consequence.type === 'auraChanged')) {
+          const rec = beat.pace && !beat.pace.accent ? null : eotStirOf(beat, timeline.consequenceDeliveries, runRef.current.shop.filter((o) => !CARD_INDEX[o.cardId]?.spell).length);
+          stirByBeat.set(beat.id, rec && { rec, at: performance.now(), hits: playShopStirs([{ rec, at: 0 }], recorded?.speed ?? 1)[0]! });
+        }
+        stirNow = stirByBeat.get(beat.id) ?? null;
         soulBeat = soulBeats.has(delivery.beatId);
+        feastNow = feastBeats.get(delivery.beatId) ?? null;
         try { presentConsequence({ consequence, beat, ctx: presenterCtx }); } finally { tickFxIntensity = 1; }
       },
       onBeatActivate: (beat) => {
@@ -8542,6 +9070,7 @@ export function Recruit() {
         // A QUIET repeat tick plays no source cue and no trigger sound: the chain's accents already carry them,
         // spaced at least `accentGapMs` apart, so a fast chain ticks without a wall of noise (R-REPEAT-04).
         if (beat.pace && !beat.pace.accent) return;
+        if (beat.trigger === 'shoutAgain' || beat.trigger === 'echoAgain') return; // Drakko's heartbeat (R-DRAKKO-BEAT-01) and Sylus's smoke (R-SYLUS-ECHO-AGAIN-01) are the cue, not the stock pulse
         // An ANCIENT's End of Turn entry (a hero source named for an Ancient) plays the rune-trigger burst on the
         // hero-power button as its beat lands (R-FX-ANCIENT-PROC-01).
         if (beat.source.kind === 'hero' && isAncientBuffLabel(beat.source.label)) playAncientProcBurst();
@@ -8560,13 +9089,22 @@ export function Recruit() {
         // time. The tendril is the trigger-er's tribe ribbon (`tendril-trail-dragon` for Shrieker) through the shared
         // `fireBuffFx`; the compiler holds the link's consequences until it lands (`CHAIN_LINK_PACING.linkLeadMs`).
         const link = beat.chainLink;
-        if (link && link.from.kind === 'minion' && link.from.uid && uid && link.from.uid !== uid && canPlayDefs()) {
+        // Dawnclaw calls both neighbours at once (R-DAWNCLAW-WRAP-01): one call for the links that start together, no tendril.
+        if (link && isDawnclaw(link.from.id) && link.from.uid) {
+          const from = link.from.uid, key = `${from}@${beat.startMs}`;
+          if (!wrapCalled.has(key)) {
+            wrapCalled.add(key);
+            const to = timeline.beats.filter((b) => b.chainLink?.from.uid === from && b.startMs === beat.startMs && b.source.uid).map((b) => b.source.uid!);
+            shopWrapCall(from, to, departedCentreRef.current.get(from), null);
+          }
+        } else if (link && link.from.kind === 'minion' && link.from.uid && uid && link.from.uid !== uid && canPlayDefs()) {
           const from = restingOf(link.from.uid);
           const to = restingOf(uid);
           if (from && to) {
             fireBuffFx({
               source: from, target: to, cardId: link.from.id, tribe: CARD_INDEX[link.from.id]?.tribe ?? 'neutral', sourceless: false,
               uids: { source: link.from.uid, target: uid },
+              link: true,
             });
           }
         }
@@ -8604,7 +9142,7 @@ export function Recruit() {
           const d = p.boardStats.get(uid) ?? p.handStats.get(uid);
           stats[uid] = d ? { attack: floor.attack + d.attack, health: floor.health + d.health } : floor;
         }
-        // The number Thane's swing withholds and the total it is withheld from go up in ONE frame, or the badge dips for one.
+        // The number Thane's swing (or the Captain's horn) withholds and the total it is withheld from go up in ONE frame, or the badge dips for one.
         if (clangHeld) { clangHeld = false; flushSync(() => setEotAnimStats(stats)); } else setEotAnimStats(stats);
         if (allRefills.length) {
           const key = p.shopRefills.map((r) => r.uid).join(',');
@@ -8692,6 +9230,9 @@ export function Recruit() {
         prevFodderHoldSeq.current = committed.fodderEatenSeq;
         prevRubyLandedSeq.current = committed.rubyLandedFxSeq;
         prevAleSeq.current = committed.aleGrantSeq;
+        prevStirSeq.current = committed.shopStirFxSeq ?? 0; // buffs on the Shop's minions left on their beats (R-SHOP-STIR-01)
+        setDrakkoSeqSeen(committed.shoutAgainFxSeq ?? 0); // Drakko's repeats played on their beats (R-DRAKKO-BEAT-01)
+        setEchoSeqSeen(committed.echoAgainFxSeq ?? 0); // Sylus's repeats played on their beats (R-SYLUS-ECHO-AGAIN-01)
         prevShoutLinkSeq.current = committed.shoutLinkFxSeq; // Dawnclaw / Mykel chains played on their beats (R-SHRIEKER-BEATS-01)
         setEotConsumedUids(new Set());
         setEotRefills(EMPTY_REFILLS); // the committed row holds the same refills, by the same uids
@@ -8717,10 +9258,19 @@ export function Recruit() {
       },
     });
 
-    const cancel = runTimeline(player, { speed: recorded?.speed ?? 1 });
+    // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): each run of his repeats starts its lead-in before the repeat, over what plays before it.
+    const eotSpeed = recorded?.speed ?? 1;
+    const drawn = withDrawingInTime(player, planEotChannels(timeline.beats), ({ plan }, from) => {
+      playDrawingInTime({ chronos: beatEndOf(plan.chronos), repeats: plan.repeats.map((r) => ({ at: r.at, lead: r.lead, minion: r.minion ? beatEndOf(r.minion) : null })), release: plan.release, speed: eotSpeed, from });
+    });
+    // HYDRASKUS BREATHES (R-FX-HYDRA-BREATH-01): one play for each feast, from his first Demon's bite until after the last one lands.
+    const fed = withDeepBreaths(drawn, planFeasts(timeline), (f, late) => {
+      playDeepBreaths({ hydraskus: beatEndOf(f.uid), bites: f.bites, speed: eotSpeed, from: late });
+    });
+    const cancel = runTimeline(fed, { speed: eotSpeed });
     // Unmount safety net (§5.6): cancel the loop and COMMIT — never leave End Turn locked with a prepared
     // action stranded. `finish()` delivers everything remaining, so a skip lands the same state as watching.
-    eotCancelRef.current = () => { cancel(); player.finish(); };
+    eotCancelRef.current = () => { cancel(); player.finish(); clearDrawingInTime(); clearDeepBreaths(); };
     return true;
   };
 
@@ -9196,6 +9746,7 @@ export function Recruit() {
     if (!canPlayDefs()) return;
     for (const uid of new Set(uids)) {
       const card = useGame.getState().run.board.find((c) => c.uid === uid);
+      if (card?.cardId === DRAKKO_ID || card?.cardId === SYLUS_ID) continue; // each shows himself on every repeat instead (R-DRAKKO-BEAT-01, R-SYLUS-ECHO-AGAIN-01)
       const b = card ? bindingFor(card.cardId, 'watcher') : null;
       const el = b ? document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${uid}"]`) : null;
       const c = el ? restingCenterOf(el) : null;
@@ -9249,7 +9800,7 @@ export function Recruit() {
       }
     }
     // GROWTH: each number goes up as its seeds land, and keeps climbing while more casts follow (R-GROWTH-SEEDS-01).
-    if (cardId === 'growth') {
+    if (isGrowth(cardId)) {
       for (const r of recipients) {
         const mine = spellHits.filter((e) => e.targetUid === r.uid);
         holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
@@ -9315,7 +9866,8 @@ export function Recruit() {
         { scale: cardFxScale(toScreen(el.offsetWidth)) * fit, intensity, uids: { source: uid, target: uid } });
     });
   };
-  dealLandRef.current = (uid: string): void => puffInShop(uid, getShopDealConfig().landDust);
+  // A helpful Refresh (Smart Refreshes) lands in sparks instead of dust: the dust would fill the Shop's particle budget and thin them.
+  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh)) puffInShop(uid, getShopDealConfig().landDust); };
 
   // Dispatch a `play` and, if it summoned token(s) (new board minions other than the played card), hold
   // their mount-pop ~0.2s so the trigger pulse reads first and the token appears right after. Runs
@@ -9335,12 +9887,14 @@ export function Recruit() {
     dispatch(action);
     const tokens = useGame.getState().run.board.filter((c) => !before.has(c.uid) && c.uid !== action.uid).map((c) => c.uid);
     if (tokens.length === 0) return;
+    const lead = fallLeadMs(); // its tokens pop after it has landed
+    setSummonPopMs(lead > 0 ? Math.round(lead) + 200 : 0);
     setSummonDelayUids((s) => new Set([...s, ...tokens]));
     window.setTimeout(() => setSummonDelayUids((s) => {
       const n = new Set(s);
       for (const u of tokens) n.delete(u);
       return n;
-    }), 600);
+    }), 600 + lead);
   };
 
   /* ONE ACTION, ONE PRESENTATION (`actionPresenter.ts`, owner 2026-10-15: spectators get everything the player gets).
@@ -9349,13 +9903,15 @@ export function Recruit() {
      dust, not counted as an arrival), a spell's cast FX or sparks, a reposition's dust, a sale's Gold float and coins. */
   /** The rects the player's own drop read before the drag's body class came off (see `onUp`). `undefined` = not read
    *  for this drop (the consumer measures for itself); `null` = read, and the element was not there. */
-  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null }>(NO_DROP_RECTS);
+  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null }>(NO_DROP_RECTS);
   const presentRef = useRef<(a: PresentedAction) => void>(() => undefined);
   presentRef.current = (a: PresentedAction): void => {
     switch (a.kind) {
       case 'touch': sfx.cardTouch(); return;
       case 'placing': playerPlacedRef.current.add(a.uid); return;
       case 'played':
+        // IT IS FALLING (freeFall.ts, R-PLAY-FREE-FALL-01): its plate already burns off up there, and the dust is the landing's.
+        if (isFalling(a.uid)) { onTouchdown(a.uid, () => puffOnBoard(a.uid)); return; }
         // The hand-card backplate's exit: an arcane wireframe of itself burning off to blue dust (`plateDissolve.ts`),
         // on its own clock, built on <body> at the plate's rect so it survives the card unmounting under it.
         // (Not under rapid input, R-PERF-APM-01: a per-frame 2D canvas for each play, stacking when plays do.)
@@ -9375,6 +9931,7 @@ export function Recruit() {
         handFlipSelRef.current = sel;
         handPlaySnapRef.current = true;
         const from = a.from && a.from.width > 0 ? { x: a.from.left, y: a.from.top, w: a.from.width, h: a.from.height } : null;
+        if (from && a.drop === 'place') { const held = heldMinionOf('.replay-dragghost .ghostcardwrap .card, .vsspec-cursor .ghostcardwrap .card', { vx: 0, vy: 0 }); if (held) armFall(a.uid, held); }
         if (from && a.drop !== 'sell' && a.drop !== 'buy') placePendingRef.current = { uid: a.uid, sel, from };
         if (from && a.drop === 'buy' && a.boughtUid) buyPendingRef.current = { uid: a.boughtUid, from };
         return;
@@ -9383,6 +9940,9 @@ export function Recruit() {
         // A RUBY plays no spell-cast burst: its gem landing (`ruby-gem-apply`) IS its cast effect (owner 2026-11-10:
         // "remove it for all ruby target spells").
         if (CARD_INDEX[a.cardId]?.ruby) return;
+        castAtRef.current = a.at;
+        // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
+        if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (a.targetUid) {
           const target = a.targetUid;
           if (bindingFor(a.cardId, 'spellCast')) fireSpellCastFx(a.cardId, a.at, a.card);
@@ -9540,7 +10100,7 @@ export function Recruit() {
           const fx = useGame.getState().run.devourFx;
           if (fx) {
             sparkKeyRef.current += 1;
-            setDevourBolt({ fromX, fromY, toUid: fx.toUid, attack: fx.attack, health: fx.health, key: sparkKeyRef.current });
+            setDevourBolt({ fromX, fromY, toUids: [fx.toUid, ...(fx.alsoTo ?? [])], attack: fx.attack, health: fx.health, key: sparkKeyRef.current });
           }
           return true;
         }
@@ -9571,6 +10131,7 @@ export function Recruit() {
       // (read with the drop's row snapshot, before the drag's body class came off: `dropRectsRef`, R-PERF-APM-03)
       const plate = dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null;
       noteDuosRelease(d, x, y, false);
+      if (dropRectsRef.current.held) armFall(d.uid, dropRectsRef.current.held); // BEFORE the play: its sounds and effects wait for the landing
       playWithSummonDelay({ type: 'play', uid: d.uid, toIndex: to });
       presentAction({ kind: 'played', uid: d.uid, plate }); // the plate dissolves, the minion lands in its dust
       return true;
@@ -9812,7 +10373,7 @@ export function Recruit() {
         fighting={fighting} inCombat={inCombat} mode={run.mode} sandbox={!!run.sandbox} godMode={run.godMode === true} goldClockGold={goldClockGold} readyNote={versusGate.readyNote} gemLocked={versusGate.gemLocked} gemReady={versusGate.gemReady} gemLabel={versusGate.gemLabel}
         replayDone={replay.done} replayTurboing={replay.turboing} replayResult={replay.result} sandboxReplay={sandboxReplay} lossPhase={lossPhase} combatSettled={run.combatSettled}
         eotAnimating={eotAnimating} hasQuestOffer={!!run.questOffer} hasPowerOffer={!!run.powerOffer} hasRuneforgeOffer={!!run.runeforgeOffer}
-        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} frozen={!!run.frozen} embers={run.embers}
+        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} shopHeld={shopHeld} frozen={!!run.frozen} embers={run.embers}
         refreshCost={(eotRes?.freeRefresh ?? 0) > 0 ? 0 : nextRefreshCostOf(run)} freeRolls={run.freeRolls + (eotRes?.freeRefresh ?? 0)} tier={run.tier} maxTier={maxTierFor(run.rift)}
         upgradeCost={Math.max(0, upgradeCostOf(run) + (eotRes?.upgradeCost ?? 0))}
         nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0) - questRewardHeld.maxGold} afterNextGold={goldForecast.afterNext - questRewardHeld.maxGold} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
@@ -9832,12 +10393,12 @@ export function Recruit() {
           empty, cheap) and the foe pieces ARE keyed: their local state is the other screen's. */}
       <PerfProfiler id="render:recruit:shop">
       <TavernRow
-        frozen={!!run.frozen && !inCombat} replay={combatUnitsShown ? replay : null}
+        frozen={!!run.frozen && (!inCombat || shopHeld)} replay={combatUnitsShown ? replay : null}
         sbEnemyShown={sbTavernShowsEnemy && !!run.sandbox} sbEnemySnap={sbEnemySnap} sbEditMode={sbEditMode} onSbEnemyPointerDown={onSbEnemyPointerDown}
         displayShop={displayShop} heldUids={heldUids} shopOrder={shopOrder} shopViews={shopViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
         tripleReadyUids={tripleReadyUids} mateTripleUids={mateTripleUids} returningFromCombat={returningFromCombat} onCardPointerDown={onCardPointerDown}
-        spell={run.spell} spellView={spellView}
+        spell={run.spell} spellView={spellView} helpful={run.helpfulRefresh} wasViews={wasViews}
         dealOrder={swapped ? undefined : dealOrder} rowRef={shopRowRef}
       />
       </PerfProfiler>
@@ -9848,10 +10409,9 @@ export function Recruit() {
         displayBoard={displayBoard} boardOrder={boardOrder} boardAligns={boardAligns} boardViews={boardViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} isPendingTarget={isPendingTarget}
         soulboundUids={soulboundUids} battlecryUids={battlecryUids} eotProcUids={eotProcUids} eotPulseUids={eotPulseUids}
-        karwindPulseUids={karwindPulseUids} karwindCritPulseUids={karwindCritPulseUids} karwindFlashSeq={run.karwindFlashSeq}
         summonDelayUids={boardPopDelayUids} electrifyUids={electrifyUids} karwindFlameUids={karwindFlameUids}
         returningFromCombat={returningFromCombat} hasPendingTarget={!!pendingTarget} onCardPointerDown={onCardPointerDown}
-        destroyPopMs={destroyPopLive ? destroyPop!.ms : undefined}
+        destroyPopMs={Math.max(destroyPopLive ? destroyPop!.ms : 0, summonPopMs) || undefined}
       />
       </PerfProfiler>
 
@@ -9867,7 +10427,7 @@ export function Recruit() {
       {/* `render:recruit` for THIS render (after every card's own layout effect, before the FLIP) — see RenderMark. */}
       <RenderMark start={renderStart} phase={run.phase} />
       {/* The warband / tavern FLIP + the shop death cues, in the commit where a row moves (see RowFlip). */}
-      <RowFlip rowsKey={rowsKey} shopFxSeq={run.shopFxSeq} shopDeathFx={run.shopDeathFx} findEl={findEl} refs={flipRefs} />
+      <RowFlip slotOpenMs={echoPlan ? shopSlotOpenMs(echoPlan, getFlipConfig().commitMs, (echoAct?.takers.length ?? 0) > 0) : 0} rowsKey={rowsKey} shopFxSeq={run.shopFxSeq} shopDeathFx={run.shopDeathFx} findEl={findEl} refs={flipRefs} />
 
       {/* Measured overlay positions below (replay floats/bolts, sell floats) are SCREEN px, converted
           to stage px here at the CSS write (stage.ts); the producers keep screen px because Pixi shares them. */}
@@ -10015,8 +10575,8 @@ export function Recruit() {
 
       {/* Channeling the Devourer — the devoured minion's stats fly to a random friend as a glowing mote. */}
       {devourBolt && (
-        <div className="devourbolt" key={devourBolt.key} ref={devourBoltRef} aria-hidden="true">
-          +{devourBolt.attack}/+{devourBolt.health}
+        <div key={devourBolt.key} ref={devourBoltRef} aria-hidden="true">
+          {devourBolt.toUids.map((uid) => <div className="devourbolt" key={uid}>+{devourBolt.attack}/+{devourBolt.health}</div>)}
         </div>
       )}
 
@@ -10164,7 +10724,7 @@ export function Recruit() {
  *  tick or an overlay toggle no longer reconciles seven buttons and the timer for nothing). */
 const ShopControls = memo(function ShopControls({
   fighting, inCombat, mode, sandbox, godMode, replayDone, replayTurboing, replayResult, sandboxReplay, lossPhase, combatSettled, eotAnimating,
-  hasQuestOffer, hasPowerOffer, hasRuneforgeOffer, roundSettled, timeUp, combatBgShown, frozen, embers,
+  hasQuestOffer, hasPowerOffer, hasRuneforgeOffer, roundSettled, timeUp, combatBgShown, shopHeld, frozen, embers,
   refreshCost, freeRolls, tier, maxTier, upgradeCost, nextTurnGold, afterNextGold, wave, rift, combatRoundNo,
   onSummary, onEndTurn, onEndCombat, onFreeze, onRefresh, onUpgrade, onSkip, goldClockGold, readyNote, gemLocked, gemReady = false, gemLabel = null, screen,
 }: {
@@ -10186,7 +10746,9 @@ const ShopControls = memo(function ShopControls({
   gemLabel?: string | null;
   replayResult: 'win' | 'lose' | 'draw' | null; sandboxReplay: boolean; lossPhase: null | 'tally' | 'blast' | 'done'; combatSettled: boolean;
   eotAnimating: boolean; hasQuestOffer: boolean; hasPowerOffer: boolean; hasRuneforgeOffer: boolean;
-  roundSettled: boolean; timeUp: boolean; combatBgShown: boolean; frozen: boolean; embers: number;
+  roundSettled: boolean; timeUp: boolean; combatBgShown: boolean;
+  /** The turn has committed but the gate has not covered the Shop yet: every piece stays as End of Turn left it. */
+  shopHeld: boolean; frozen: boolean; embers: number;
   refreshCost: number; freeRolls: RunState['freeRolls']; tier: number; maxTier: number; upgradeCost: number;
   nextTurnGold: number; afterNextGold: number; wave: number; rift: RiftDef | null; combatRoundNo: number | null;
   onSummary: () => void; onEndTurn: () => void; onEndCombat: () => void; onFreeze: () => void;
@@ -10197,13 +10759,15 @@ const ShopControls = memo(function ShopControls({
   // SKIP lives on the diamond (R-SKIP-DIAMOND-01, owner ask 2026-10-22): from the moment the fight starts until
   // Skip is pressed or the replay ends, the diamond glows yellow and skips; then it is End Combat as before.
   const skipReady = fighting && !replayDone && !replayTurboing;
+  const fightShown = inCombat && !shopHeld;
+  const shopLockedNow = eotAnimating || shopHeld; // the Shop's own buttons, dead and dim through End of Turn and until the cover
   return (
     <>
       {!fighting ? (
       <>
       {/* SHOP controls — a labelled row of gold plaque buttons (Gold · Tavern · Reroll · Freeze) framed by
           shopbutton.webp. The turn timer now lives in the header; End Turn is a standalone button (right). */}
-      <div className={`shopbar${inCombat ? ' closing' : ''}`}>
+      <div className={`shopbar${fightShown ? ' closing' : ''}`}>
         {/* Info plaques (Shop tier + turn Time) as widgets — same plaque language as the action row so they
             read at a glance instead of as loose text. The tier value takes the card tier-badge colour. */}
         {/* Info strip — the turn's read-only stats (Gold · Tier · Setup Time) grouped in one segmented
@@ -10249,7 +10813,7 @@ const ShopControls = memo(function ShopControls({
       {/* RIFT — the purple swirling plaque directly above the diamond, mounted only while this run has a
           pinned rift and only in the SHOP phase (in combat that slot belongs to the Summary pill). Reads
           the run's pinned rift, never the live registry, so a replayed run still shows the rift it was played under. */}
-      {!inCombat && rift && (
+      {!fightShown && rift && (
         <RiftButton rift={rift} />
       )}
       {/* A LOSS normally holds End Combat until the loss-damage blast has landed (`lossPhase === 'done'`).
@@ -10293,8 +10857,8 @@ const ShopControls = memo(function ShopControls({
       {!combatBgShown && (
       <FreezeButton
         frozen={frozen}
-        disabled={eotAnimating || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
-        combat={inCombat}
+        disabled={shopLockedNow || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
+        combat={fightShown}
         onFreeze={onFreeze}
       />
       )}
@@ -10311,8 +10875,8 @@ const ShopControls = memo(function ShopControls({
       <RefreshButton
         cost={refreshCost}
         freeRolls={freeRolls}
-        disabled={embers < refreshCost || timeUp || eotAnimating || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
-        combat={inCombat}
+        disabled={embers < refreshCost || timeUp || shopLockedNow || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
+        combat={fightShown}
         onRefresh={onRefresh}
       />
       )}
@@ -10324,8 +10888,8 @@ const ShopControls = memo(function ShopControls({
         tier={tier}
         maxTier={maxTier} // Summit raises the ceiling to 7
         upgradeCost={upgradeCost}
-        upgradeDisabled={embers < upgradeCost || timeUp || eotAnimating || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
-        combat={inCombat || combatBgShown}
+        upgradeDisabled={embers < upgradeCost || timeUp || shopLockedNow || hasQuestOffer || hasPowerOffer || hasRuneforgeOffer}
+        combat={combatBgShown}
         onUpgrade={onUpgrade}
         gold={embers} nextTurnGold={nextTurnGold} afterNextGold={afterNextGold} wave={wave}
       />
@@ -10334,7 +10898,7 @@ const ShopControls = memo(function ShopControls({
           Keeps the old Skip pill's stage anchor in CSS (Skip itself is on the diamond now, R-SKIP-DIAMOND-01).
           Hidden in God Mode: the player picks each fight's round there, so the label means nothing (owner
           2026-10-08, R-GODMODE-06). */}
-      {inCombat && !godMode && <CombatRoundLabel round={combatRoundNo} />}
+      {fightShown && !godMode && <CombatRoundLabel round={combatRoundNo} />}
     </>
   );
 });
@@ -10380,7 +10944,7 @@ export const selectHandDrag = (s: DragSnapshot) => ({
 const TavernRow = memo(function TavernRow({
   frozen, replay, sbEnemyShown, sbEnemySnap, sbEditMode, onSbEnemyPointerDown, displayShop, heldUids, shopOrder,
   shopViews, refViewsByUid, heroArmed, heroTargetsTavern, heroAimLegal,
-  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, dealOrder, rowRef,
+  tripleReadyUids, mateTripleUids, returningFromCombat, onCardPointerDown, spell, spellView, helpful, wasViews, dealOrder, rowRef,
 }: {
   frozen: boolean; replay: ReturnType<typeof useCombatReplay> | null; sbEnemyShown: boolean;
   sbEnemySnap: BoardSnapshot | null; sbEditMode: boolean; onSbEnemyPointerDown: (e: React.PointerEvent) => void;
@@ -10394,6 +10958,10 @@ const TavernRow = memo(function TavernRow({
   mateTripleUids: ReadonlySet<string>;
   onCardPointerDown: (e: ReactPointerEvent) => void; spell: RunState['spell'];
   spellView: CardView | null;
+  /** Smart Refreshes: what the last helpful Refresh did (a new object only when a Refresh changes it). */
+  helpful: RunState['helpfulRefresh'];
+  /** The warble: the offers it changed, as they were drawn (uid → offer and view). */
+  wasViews: ReadonlyMap<string, { card: ShopCard; view: CardView }> | undefined;
   /** The Refresh deal: uid -> drop delay index (rightmost 0) while it runs (useShopDeal.ts). Never the spell. */
   dealOrder: ReadonlyMap<string, number> | undefined;
   /** The tavern `.row`, read once per Refresh to copy the outgoing offers. */
@@ -10427,6 +10995,11 @@ const TavernRow = memo(function TavernRow({
   };
   // SKINS (2026-09-28): the enemy row is the FOE's, so it paints with their recorded skins (or default art when
   // "Show opponent skins" is off); the shop offers below stay in your own scope.
+  useHelpfulRefreshFx(helpful, rowRef); // Smart Refreshes: the magic over a helpful Refresh
+  // Its warble: the row as it was drawn, for a moment. A changed offer is keyed apart while it shows its old card, so
+  // the real one arrives as a new card: its numbers never roll from the other minion's, and it neither drops nor pops in.
+  const was = useRefreshWarble(helpful, rowRef) ? wasViews : undefined;
+  const warped = (uid: string): boolean => !was && !!wasViews?.has(uid);
   const foeSkins = useCombatFoeSkins();
   const sbFoeSkins = useOpponentSkins(sbEnemySnap?.cosmetics);
   return (
@@ -10487,20 +11060,21 @@ const TavernRow = memo(function TavernRow({
                 <div className="card compact dragsrc" data-uid={o.uid} aria-hidden="true" />
               ) : (
               <Card
+                key={was?.has(o.uid) ? 'was' : 'now'}
                 uid={o.uid}
                 slideDir={shopSlide(i)}
                 dimmed={isDragging(o.uid)}
-                card={shopViews.get(o.uid)!}
+                card={was?.get(o.uid)?.view ?? shopViews.get(o.uid)!}
                 refCards={refViewsByUid.get(o.uid)}
                 dragging={viewerDrag}
                 highlight={(heroArmed && heroTargetsTavern && heroAimLegal(o.uid)) || (castingSpell && !(o.golden && CARD_INDEX[dragCardId ?? '']?.targetNoGolden) && (dragTarget === 'any' || (!!o.starform && starformSpellAimsToken(CARD_INDEX[dragCardId ?? ''] ?? {}))))}
                 targeted={(heroArmed && heroTargetsTavern && aimTargetUid === o.uid) || castTargetUid === o.uid}
-                tripleReady={tripleReadyUids.has(o.uid)}
-                mateTriple={mateTripleUids.has(o.uid)}
-                contraband={o.contraband}
+                tripleReady={!was?.has(o.uid) && tripleReadyUids.has(o.uid)}
+                mateTriple={!was?.has(o.uid) && mateTripleUids.has(o.uid)}
+                contraband={(was?.get(o.uid)?.card ?? o).contraband}
                 enchanted={o.enchanted}
-                suppressPop={returningFromCombat}
-                dealIndex={dealOrder?.get(o.uid)}
+                suppressPop={returningFromCombat || warped(o.uid)}
+                dealIndex={warped(o.uid) ? undefined : dealOrder?.get(o.uid)}
                 onPointerDown={heroArmed ? undefined : onCardPointerDown}
               />
               )}
@@ -10508,12 +11082,13 @@ const TavernRow = memo(function TavernRow({
           ))}
           {spell && (
             <Card
-              key={spell.uid}
+              key={was?.has(spell.uid) ? `${spell.uid}:was` : spell.uid}
               uid={spell.uid}
+              suppressPop={warped(spell.uid)}
               dimmed={draggingShop && dragUid === spell.uid}
-              card={spellView!}
+              card={was?.get(spell.uid)?.view ?? spellView!}
               dragging={viewerDrag}
-              dealIndex={dealOrder?.get(spell.uid)}
+              dealIndex={warped(spell.uid) ? undefined : dealOrder?.get(spell.uid)}
               onPointerDown={heroArmed ? undefined : onCardPointerDown}
             />
           )}
@@ -10540,8 +11115,7 @@ const WarbandRow = memo(function WarbandRow({
   boardViews: ReadonlyMap<string, CardView>; refViewsByUid: ReadonlyMap<string, CardView[]>;
   heroArmed: boolean; isPendingTarget: (uid: string) => boolean;
   soulboundUids: ReadonlySet<string>; battlecryUids: ReadonlySet<string>;
-  eotProcUids: ReadonlySet<string>; eotPulseUids: ReadonlySet<string>; karwindPulseUids: ReadonlySet<string>;
-  karwindCritPulseUids: ReadonlySet<string>; karwindFlashSeq: number | undefined; summonDelayUids: ReadonlySet<string>;
+  eotProcUids: ReadonlySet<string>; eotPulseUids: ReadonlySet<string>; summonDelayUids: ReadonlySet<string>;
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
   returningFromCombat: boolean; hasPendingTarget: boolean; onCardPointerDown: (e: ReactPointerEvent) => void;
 }) {
@@ -10619,7 +11193,7 @@ const WarbandRow = memo(function WarbandRow({
                     // card that only ticked this turn (proc'd but not complete) just glows.
                     popDelay={summonDelayUids.has(m.uid)}
                     electrify={electrifyUids.has(m.uid) || magTargetUid === m.uid}
-                    karwind={karwindFlameUids.has(m.uid) ? (m.cardId === 'bane' || CARD_INDEX[m.cardId]?.keywords.includes('FD') ? 'haze' : 'flame') : false}
+                    karwind={karwindFlameUids.has(m.uid) ? 'haze' : false}
                     suppressPop={returningFromCombat}
                     onPointerDown={heroArmed || hasPendingTarget ? undefined : onCardPointerDown}
                   />
@@ -10776,7 +11350,9 @@ const selectFlipDrag = (s: DragSnapshot) => ({
  * nothing) when they move, and runs the FLIP in that commit, right after the rows have committed their slides.
  * Declaration order inside is load-bearing and unchanged: cue → snapshot → FLIP → refresh.
  */
-const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl, refs }: {
+const RowFlip = memo(function RowFlip({ slotOpenMs, rowsKey, shopFxSeq, shopDeathFx, findEl, refs }: {
+  /** How long a destroyed body's slot stays open for Sylus's repeats (R-SYLUS-ECHO-AGAIN-01); 0 = none. */
+  slotOpenMs: number;
   /** Row composition + order (shop uids · spell · board uids) — the non-pointer half of the FLIP key. */
   rowsKey: string;
   shopFxSeq: RunState['shopFxSeq']; shopDeathFx: RunState['shopDeathFx'];
@@ -10787,7 +11363,7 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
   // THE SHOP DESTROY (R-SHOP-DESTROY-FX-01): every board card's last node + offset box, refreshed in the same pass as
   // `lastCentreRef` (no extra layout read), so the cue effect can stand a ghost where a destroyed body was.
   const lastBoxRef = useRef<Map<string, ShopDestroyBox & { rect: { left: number; top: number; width: number; height: number } }>>(new Map());
-  useEffect(() => clearShopDestroyGhosts, []);
+  useEffect(() => () => { clearShopDestroyGhosts(); clearRiseReturns(); }, []);
   // A RESIZE re-lays both rows out under cards that did not move, so the last commit sweep no longer describes the
   // screen: drop it, and the next row change snaps instead of flinging every survivor in from the old layout (the
   // same stale-baseline fault as the Growth report, `commitFlip.ts`). One listener, no layout read.
@@ -10815,9 +11391,10 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
     // 2026-08-28) — so for those we go straight to the last-known centre and never consult the live DOM,
     // where the uid is either absent or, after a Rise, a DIFFERENT body standing in its place.
     const dying = new Set(cues.filter((f) => f.kind === 'death').map((f) => f.uid));
+    const rises = pairShopRises(cues);
     // Hold the row for the NEXT commit's slide. Set here rather than in the FLIP effect because only
     // this one knows a death happened; the FLIP effect sees an ordinary board change.
-    if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs);
+    if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs, slotOpenMs);
     // THE DESTROY GHOST (owner 2026-12-04, R-SHOP-DESTROY-FX-01): the body is already gone from this commit, so a copy
     // of its last node stands in its old slot and plays combat's death (struck dip, then the pop or the fade). Stood up
     // HERE, before paint, so no frame shows the slot empty. Its smoke rides the remembered rect (below).
@@ -10834,7 +11411,7 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
       for (const plan of planShopDestroys(cues)) {
         const box = lastBoxRef.current.get(plan.uid);
         if (!box || box.el.isConnected) continue; // never measured, or still on the board (not a departure)
-        const delayMs = k * DESTROY_BEAT.staggerMs;
+        const delayMs = fallLeadMs() + k * DESTROY_BEAT.staggerMs;
         // A Rising body's sound is its return (the `rise` cue); every other death rings combat's death bed.
         const played = playShopDestroyGhost(plan.uid, box, plan.variant, { reduced, rapid, delayMs, ...(plan.variant === 'pop' ? { onStart: () => sfx.death() } : {}) });
         if (played <= 0) continue;
@@ -10842,7 +11419,29 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
         ghostDelay.set(plan.uid, delayMs);
         if (plan.smoke && !reduced) destroyedRect.set(plan.uid, box.rect);
       }
-      startShopDestroyBeat(shopDestroyBeatMs(k, { reduced, rapid }));
+      startShopDestroyBeat(k > 0 ? fallLeadMs() + shopDestroyBeatMs(k, { reduced, rapid }) : 0);
+      // A RISE (R-FX-RISE-RETURN-01): the fallen body's copy comes apart where combat's would (after its dip), the pieces are drawn to
+      // where the new body stands, and that body shows on the frame it lands. The landing is when it always was.
+      const lands = Math.max(0, cfg.deathDelayMs + RISE_REFORM_MS);
+      if (!reduced && cues.some((c) => c.kind === 'death' && c.rise)) {
+        const row = Array.from(document.querySelectorAll<HTMLElement>(FLIP_SEL_WARBAND), (el) => el.dataset.uid ?? '');
+        const came = row.filter((uid) => !lastBoxRef.current.has(uid) && uid !== placePendingRef.current?.uid);
+        for (const [died, ahead] of shopRisesAhead(cues, came, row.length >= CONFIG.boardMax)) {
+          const starts = ghostDelay.get(died), risen = rises.get(died), body = risen === undefined ? null : findEl(risen);
+          if (starts === undefined || (ahead.returns && !body)) continue;
+          body?.setAttribute('data-risewait', '');
+          if (body) window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60); // …whatever else happens
+          const breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs));
+          window.setTimeout(() => {
+            const ghost = shopDestroyGhostOf(died);
+            if (!ahead.returns && !ghost?.querySelector('.reborncard') && !ghost?.matches('.reborncard')) return; // a Rebirth with no room
+            // One that cannot return goes at twice the pace: what took its place is there in a third of a second.
+            if (!breakRise(died, ghost, { ahead, speed: ahead.returns ? 1 : 2 })) return;
+            sfx.rebornShatter();
+            if (risen !== undefined) gatherRise(died, lands - breaks, findEl(risen));
+          }, breaks);
+        }
+      }
     }
     for (const fx of cues) {
       const cached = lastCentreRef.current.get(fx.uid);
@@ -10857,7 +11456,7 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
         // A RISEN body has returned (owner 2026-09-09): combat's reborn re-form on the new card, one beat after the
         // death it followed. `base` was read from the live, freshly-mounted element above.
         // A REBIRTH return plays its phoenix flame instead (cross-phase: the same burst combat plays).
-        if (fx.kind === 'rise') { const r = { cx: at.x, cy: at.y, w: base.w, h: base.w * 1.4 }; if (fx.rebirth) reformRebirth(r, fx.uid); else reformReborn(r); return; }
+        if (fx.kind === 'rise') { const r = { cx: at.x, cy: at.y, w: base.w, h: base.w * 1.4 }; if (fx.rebirth) reformRebirth(r, fx.uid); else { const body = findEl(fx.uid); body?.removeAttribute('data-risewait'); reformReborn(body as HTMLElement | null, [...rises].find(([, risen]) => risen === fx.uid)?.[0] ?? fx.uid); } return; }
         // A body that will Rise dies IN FULL first (dissolve here, its Echo skull on its own cue) — the return is
         // the `rise` cue above, not a bloom in place (owner 2026-09-09: "just as if it had happened in combat").
         if (!canPlayDefs()) return;
@@ -10872,6 +11471,7 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
       if (fx.kind === 'echo' && !cfg.echoEnabled) continue;
       if (fx.kind === 'death' && !cfg.deathEnabled) continue;
       const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + RISE_REFORM_MS : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : 0);
+      if (fx.kind === 'echo') (isGrim(fx.cardId) ? noteEchoSkull : noteEchoBurst)(fx.uid, Math.max(0, delay)); // his mask rises out of it (and what overflowed leaps after it)
       if (delay > 0) window.setTimeout(fire, delay); else fire();
     }
   }, [shopFxSeq, shopDeathFx, findEl]);
@@ -11045,7 +11645,9 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
           const card = document.querySelector<HTMLElement>(
             place.sel.replace('[data-uid]', `[data-uid="${place.uid}"]`),
           );
-          if (card) playBuySlide(place.from, card, 0.7);
+          // A minion played from the hand FALLS into its slot; anything already on the table slides (R-PLAY-FREE-FALL-01).
+          if (!card) abandonFall(place.uid);
+          else if (!startFall(place.uid, card)) playBuySlide(place.from, card, 0.7);
         }
         // THE OTHER ROW (R-SLIDE-01). The capture above only covers the row the card was dragged in, but this
         // commit can re-lay-out the other one too — a buy that completes a triple takes copies out of the
@@ -11555,6 +12157,7 @@ const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, disco
               // (Both) marker hook — a Discover option has no uid, so it is keyed by its slot.
               chooseBothKey: chooseBothActive(run, undefined, c) ? `disc:${i}` : undefined };
           })}
+          triples={discoverTriples(run)}
           onPick={(i) => dispatch({ type: 'discover', index: i })}
           pingSet="disc"
           occasion={discoverOccasion(run)}

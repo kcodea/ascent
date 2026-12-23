@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { inRunTribes } from '@game/core';
 import { BUYABLE_CARDS, CARD_INDEX, SETS, activeSet, poolFor } from '@game/content';
 import { createRun, deserialize, missingCardIds, serialize, type RunState } from './state';
 import { poolOf, setIdOf } from './cardPool';
@@ -14,11 +15,11 @@ import type { BoardSnapshot } from './snapshot';
  * these must keep passing as both sets grow.
  */
 describe('card sets — registry', () => {
-  it('exactly one set is active, and it is the first enabled in declaration order', () => {
+  it('the active set is the first enabled, and several live at once are the places of one season', () => {
     const enabled = Object.values(SETS).filter((s) => s.enabled);
     expect(activeSet().id).toBe(enabled[0]?.id ?? 'set1');
-    // Not an error to have several enabled — first wins — but it IS a footgun, so make it visible.
-    expect(enabled.length, 'more than one set enabled: the later ones are silently dead').toBeLessThanOrEqual(1);
+    // Several live sets are rolled between (`liveSetFor`, R-SEASON-02), so they must belong to the same season.
+    expect(new Set(enabled.map((s) => s.season)).size, 'live sets from different seasons').toBeLessThanOrEqual(1);
   });
 
   it("set 1's pool matches the flat pool the game shipped with (seeds keep replaying)", () => {
@@ -35,6 +36,7 @@ describe('card sets — registry', () => {
         ? poolFor(def.inherits).all.map((c) => c.id).filter((id) => !(def.excludes ?? []).includes(id))
         : [];
       const expected = [...inherited, ...def.own.map((c) => c.id)]
+        .filter((id) => !def.tribeGated || inRunTribes(CARD_INDEX[id]!, def.tribes)) // a Season 1 place drops the tribes it lacks
         .filter((id, i, arr) => arr.indexOf(id) === i); // first occurrence wins, order preserved
       expect(poolFor(def.id).all.map((c) => c.id), `${def.id} resolution`).toEqual(expected);
     }

@@ -22,7 +22,7 @@ export interface FuzzPool {
   tribes: readonly Tribe[];
 }
 
-const EXTRA_KEYWORDS: Keyword[] = ['T', 'DS', 'W', 'R', 'RB', 'EG', 'CR', 'C', 'RC', 'V', 'RW', 'IMM'];
+const EXTRA_KEYWORDS: Keyword[] = ['T', 'DS', 'W', 'R', 'RB', 'EG', 'CR', 'C', 'RC', 'V', 'RW', 'IMM', 'CH', 'DY'];
 
 /** Every boolean combat flag in `QuestCombatMods` (the rune / quest / hero switchboard). */
 const BOOL_FLAGS = (
@@ -53,6 +53,7 @@ const BOOL_FLAGS = (
   + 'runeUninvitedGuests ' // Set 2 Epic rune (2026-11-23)
   + 'runeEarthquaking runeWalkThePlank runeGoodBoy runeSharpenedMugs runeSymphony ' // Set 2 runes (2026-12-10)
   + 'runeGriffsNest ' // Cascades Beasts Epic rune (2026-11-29)
+  + 'runeAggressive runeHornedUp runeArmoredHide runeFated ' // Season 1 runes (2026-12-21)
   + 'runeWizenedGems ' // Set 2 + 3 Basic rune (2026-11-23)
   + 'runeKindredRally runeDeepSlumber ' // Set 3 new-concept Spirit runes (2026-11-23)
   + 'runeSequencing' // Set 2 Epic Dragon rune Sequencing (2026-11-14)
@@ -151,6 +152,9 @@ const VALUE_MODS: ((r: Rng, ids: { A: string[]; pool: string[] }) => Partial<Que
   () => ({ runeShiftingFacets: 'attack' as const }),
   () => ({ runeCombatativeRubies: true, runeCombatativeTick: 1 }),
   () => ({ runeBodyCounting: true, runeBodyCountTick: 2 }),
+  () => ({ runeGoldenHandshake: true, season1Runes: { runeGoldenHandshake: true }, season1HandshakeImproves: 2 }), // Season 1 rules (2026-12-21)
+  () => ({ runeRequiem: true, runeSecondWind: true, runeGraveTithe: true, runeNightWatch: true, season1Runes: { runeRequiem: true, runeSecondWind: true, runeGraveTithe: true, runeNightWatch: true } }),
+  () => ({ runeBastion: true, runeBulwarkLine: true, runeWarmUp: true, season1Runes: { runeBastion: true, runeBulwarkLine: true, runeWarmUp: true } }),
   () => ({ runeRequiem: true, requiemLeft: 3 }), // Set 3 Undead rune Requiem (2026-11-23): the turn's leftover budget
   () => ({ runeBorrowedFlame: 3 }), // Set 3 Dragon runes, Basic
   () => ({ runeSpellTempering: true, runeSpellTemperingTick: 3 }),

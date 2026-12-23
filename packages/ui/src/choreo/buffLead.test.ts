@@ -20,9 +20,10 @@ import { LUNGE_DEFAULTS } from '../lungeConfig';
  */
 const ENGINE = readFileSync(join(__dirname, 'engine.ts'), 'utf8');
 
-/** The wind-up pause expression the engine hands to `playLunge`. */
+/** The wind-up pause (`windupPauseMs`) the engine hands to `playLunge`, and Brakka's Clean Cut to its own timeline. */
 function pauseExpr(): string {
-  const i = ENGINE.indexOf('rallyPauseMs: RALLY_PAUSE_MS');
+  expect(ENGINE).toContain('rallyPauseMs: windupPauseMs(ctx)');
+  const i = ENGINE.indexOf('return RALLY_PAUSE_MS');
   expect(i, 'the wind-up pause is still computed here').toBeGreaterThan(-1);
   return ENGINE.slice(i, ENGINE.indexOf('\n', ENGINE.indexOf('buffLeadMs', i)));
 }

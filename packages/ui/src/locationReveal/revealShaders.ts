@@ -45,15 +45,17 @@ vec3 barrier(vec3 c, vec3 bl, vec2 q, float s, float e, vec2 deep, float lit){
 
 /** THE WATER (water.webp: r = falling, g = a flat surface, b = across the stream), in the painting's own space. A fall's streaks
  *  run down between its two edges; a surface ripples in perspective, finer and closer together the farther it is. */
-export const water = String.raw`uniform sampler2D WT;
+export const water = String.raw`uniform sampler2D WT; uniform vec3 FG; // FG: a forge's heart (x, y) and whether its water is lava (z)
 vec2 surf(vec2 q){ float y = max(q.y - .60, 0.) + .06; return vec2((q.x - .6) * A / y, log(y)); }
 vec2 ripple(vec2 q, float g, float t){ if (g < .01) return vec2(0.); vec2 p = surf(q); return g * max(q.y - .56, .03) * vec2((n2(p * vec2(4., 20.) + vec2(t * .5, t * .9)) - .5) * .0075, (n2(p * vec2(5., 26.) + vec2(9. - t * .4, t * .7)) - .5) * .0040); }
 vec3 wet(vec3 c, vec2 q, vec3 w, float t, float k){
-  if (w.r > .01) { float run = n2(vec2(w.b * 4.2 + 3., q.y * 15. - t * 5.2)) * .5 + n2(vec2(w.b * 9. + 17., q.y * 34. - t * 12.5)) * .5; c += (c * (run - .47) * 1.15 + vec3(.80, .94, 1.) * smoothstep(.66, .92, run) * .16) * w.r * k; }
+  t *= mix(1., .30, FG.z); vec3 glint = mix(vec3(.80, .94, 1.), vec3(1., .60, .16), FG.z);
+  if (w.r > .01) { float run = n2(vec2(w.b * 4.2 + 3., q.y * 15. - t * 5.2)) * .5 + n2(vec2(w.b * 9. + 17., q.y * 34. - t * 12.5)) * .5; c += (c * (run - .47) * 1.15 + glint * smoothstep(.66, .92, run) * .16) * w.r * k; }
   if (w.g > .01) { vec2 p = surf(q); float a = n2(p * vec2(4., 22.) + vec2(t * .55, t * 1.0)), b = n2(p * vec2(7., 38.) + vec2(-t * .7 + 5., t * 1.3)); float m = a * .55 + b * .45; c += c * ((m - .48) * .55 + smoothstep(.60, .80, m) * .55) * w.g * k; }
   return c; }
 /* The same water seen out of focus (hero select's blurred ground): broad and slow, with no streak or glint finer than the blur. */
 vec3 wetSoft(vec3 c, vec2 q, vec3 w, float t, float k){
+  t *= mix(1., .35, FG.z);
   float run = n2(vec2(w.b * 1.6 + 3., q.y * 5. - t * 1.9)) * .6 + n2(vec2(w.b * 2.6 + 17., q.y * 9. - t * 3.4)) * .4; c += c * (run - .5) * .85 * w.r * k;
   if (w.g > .01) { vec2 p = surf(q); float m = n2(p * vec2(2., 7.) + vec2(t * .35, t * .6)) * .6 + n2(p * vec2(3.2, 11.) + vec2(5. - t * .4, t * .8)) * .4; c += c * (m - .5) * .5 * w.g * k; }
   return c; }`;
@@ -74,6 +76,27 @@ export const runes = String.raw`uniform float RN;
 vec3 runelit(vec3 c, vec2 q, float t, float since){ if (RN < .5) return c; float k = smoothstep(.05, .17, min(c.g, c.b) - c.r) * smoothstep(.40, .62, c.g); if (k < .01) return c;
   float d = length((q - (VP - OFS)) * vec2(A, 1.)), lr = since - d / .62, wave = lr > 0. ? exp(-lr * 1.5) * smoothstep(0., .12, lr) : 0., x = fract(d * .55 - t * .085), idle = smoothstep(0., .10, x) * exp(-x * 7.);
   return c + (c * 1.25 + vec3(.05, .40, .48)) * k * (wave * 1.35 + idle * .34); }`;
+
+/** THE FORGE'S BREATH (the Emberforge, `LocationDef.forge` its anvil): every fire under data.webp's blue rolls upward and swells, and the
+ *  swell runs out from the anvil across the lava (water.webp's red and green). `m` is the fire there, `w` the lava, `since` the seconds
+ *  since the landing, whose blow it answers first. Only what is already bright and warm is lit, so stone and iron keep their own light. */
+export const forge = String.raw`
+vec3 forged(vec3 c, vec2 q, float m, vec3 w, float t, float since){ float lava = max(w.r, w.g); if (FG.z < .5 || m + lava < .01) return c;
+  float hot = smoothstep(.34, .80, c.r) * smoothstep(.10, .42, c.r - c.b), d = length((q - (FG.xy - OFS)) * vec2(A, 1.));
+  float x = fract(t * .19 - d * .42), beat = smoothstep(0., .10, x) * exp(-x * 4.2), lr = since - d / .75, blow = lr > 0. ? exp(-lr * 1.7) * smoothstep(0., .10, lr) : 0.;
+  float roll = n2(vec2(q.x * 62., q.y * 26. + t * 1.5)) * .6 + n2(vec2(q.x * 118. + 7., q.y * 50. + t * 2.9)) * .4;
+  return c * (1. + hot * (m * ((roll - .5) * .62 + beat * .34 + blow * .55) + lava * (beat * .20 + blow * .42))) + vec3(.16, .055, .006) * hot * (m * beat + (m + lava * .6) * blow); }`;
+
+/** THE LIVING INK (the Sunken Archive, `LocationDef.ink`): the ribbons that rise out of its books (data.webp's blue) weave where they stand,
+ *  and gold runs up them for ever; the landing sends a brighter run through all of them at once. The gold is found by its own colour, so it
+ *  stays on the ribbon's edge; the ink between carries a few slow stars. */
+export const ink = String.raw`uniform float NK;
+vec2 weave(vec2 q, float m, float t){ return q + m * vec2(sin(q.y * 34. + t * 1.15 + q.x * 9.) * .0019 + sin(q.y * 71. + t * 1.9) * .0006, cos(q.x * 40. + t * .9) * .0021); }
+vec3 inked(vec3 c, vec2 q, float m, float t, float since){ if (m < .01) return c;
+  float gold = smoothstep(.22, .46, c.r - c.b) * smoothstep(.46, .74, c.r), body = smoothstep(.0, .09, c.b - c.r) * smoothstep(.45, .20, c.r);
+  float x = fract(q.y * 5.5 + q.x * 1.3 + t * .24), run = smoothstep(0., .14, x) * exp(-x * 3.6), blow = since > 0. ? exp(-since * 1.1) * smoothstep(0., .2, since) : 0.;
+  vec2 g = q * vec2(A, 1.) * 150. + vec2(0., t * .35), id = floor(g); float h = h21(id), star = h > .80 ? exp(-dot(fract(g) - .5, fract(g) - .5) * 26.) * (.5 + .5 * sin(t * (1. + h * 2.) + h * 70.)) : 0.;
+  return c + m * (vec3(1., .70, .26) * gold * (run * .55 + blow * .7) + body * (vec3(.10, .16, .46) * (run * .8 + blow) + vec3(1., .84, .52) * star * .7)); }`;
 
 export const vsFull = String.raw`in vec2 a; void main(){ gl_Position = vec4(a, 0.9999, 1.); }`;
 
@@ -106,6 +129,11 @@ ${energy}
 uniform vec3 PLN; uniform vec4 FLT[4]; uniform float near_; const vec4 DEP = vec4(.0, .075, .130, .250);
 ${vortex}
 ${runes}
+${forge}
+${ink}
+// a place's own idea where the blue of its data says, in the space of the piece being drawn (nothing is read where a place has none)
+float own(vec2 q){ return NK + FG.z > .5 ? texture(DT, q).b : 0.; }
+vec3 alive(vec3 c, vec2 q, float m, vec3 w, float t, float since){ return NK > .5 ? inked(c, q, m, t, since) : forged(c, q, m, w, t, since); }
 vec2 at(vec2 rel, float dep, float k){ return VP - OFS + (rel * .962 - pan * dep) / (1. + dep * k); }
 vec2 wind(vec2 q, float amt, float gust, vec2 dir){ float n = texture(DT, q).g * amt; return q + n * (vec2(sin(q.y * 15. + s * 2.6 + q.x * 7.), .45 * cos(q.x * 13. + s * 2.1)) * .0022 * (gust * 1.4 + .22) - dir * .0034 * gust); }
 vec4 lay(sampler2D t, vec2 q, float f){ return textureLod(t, q, dof + f); }
@@ -117,11 +145,12 @@ vec2 row(vec2 rel, float k){ vec2 q = at(rel, PLN.x, k); if (PLN.y != 0.) for (i
 void main(){
   vec2 uv = gl_FragCoord.xy / R; vec2 rel = uv - VP; float rr = length(rel * vec2(A, 1.)), lt = after - waveAt(rr) + (fb(uv * 7.) - .5) * .05;
   float hv = lt > 0. ? exp(-lt * 5.) * sin(min(lt * 9., 3.14159)) : 0., gust = lt > 0. ? exp(-lt * 1.3) : 0.; float k = push + hv * .9; vec2 dir = normalize(rel + 1e-5);
-  vec2 q = at(rel, 0., k); if (PLN.z > .5) { q = at(rel, DEP.w * texture(DT, uv - OFS).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); } else q = hover(q); float wk = 1. - smoothstep(0., 1.6, dof) * .6; vec3 wm = texture(WT, q).rgb; vec3 g0 = textureLod(L0, q + ripple(q, wm.g, s), dof).rgb; if (VX.z > .5) { float vm = smoothstep(.02, .7, texture(DT, q).b); if (vm > .004) g0 = mix(g0, turned(L0, q, dof, vm, s), vm); } vec3 c = runelit(wet(g0, q, wm, s, wk), q, s, after);
+  vec2 q = at(rel, 0., k); if (PLN.z > .5) { q = at(rel, DEP.w * texture(DT, uv - OFS).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); q = at(rel, DEP.w * texture(DT, q).r, k); } else q = hover(q); float wk = 1. - smoothstep(0., 1.6, dof) * .6; float ow = own(q); if (NK > .5) q = weave(q, ow, s); vec3 wm = texture(WT, q).rgb; vec3 g0 = textureLod(L0, q + ripple(q, wm.g, s), dof).rgb; if (VX.z > .5) { float vm = smoothstep(.02, .7, texture(DT, q).b); if (vm > .004) g0 = mix(g0, turned(L0, q, dof, vm, s), vm); } vec3 c = alive(runelit(wet(g0, q, wm, s, wk), q, s, after), q, ow, wm, s, after);
   q = row(rel, k); float en = EN > .5 ? smoothstep(.04, .9, texture(DT, q).b) : 0., ring = lt > 0. ? exp(-lt * 1.5) : 0.; q = wind(q, .8, gust, dir); if (en > .01) q += drift(q, s, en, ring) - pan * .012 * en * en;
-  vec4 t = lay(L1, q, 0.); c = haze(c, uv, .04, k, .16); vec3 c1 = wet(t.rgb, q, texture(WT, q).rgb, s, wk); c1 = runelit(c1, q, s, after); if (en > .01) c1 = barrier(c1, textureLod(L1, q, 5.5).rgb, q, s, en * wk, pan * .16, ring); c = mix(c, c1, t.a);
+  ow = own(q); if (NK > .5) q = weave(q, ow, s);
+  vec4 t = lay(L1, q, 0.); c = haze(c, uv, .04, k, .16); vec3 c1 = wet(t.rgb, q, texture(WT, q).rgb, s, wk); c1 = alive(runelit(c1, q, s, after), q, ow, vec3(0.), s, after); if (en > .01) c1 = barrier(c1, textureLod(L1, q, 5.5).rgb, q, s, en * wk, pan * .16, ring); c = mix(c, c1, t.a);
   q = wind(at(rel, DEP.z, k), 1., gust, dir); t = lay(L2, q, near_ * .55); c = haze(c, uv, .11, k, .11); c = mix(c, runelit(wet(t.rgb, q, texture(WT, q).rgb, s, wk), q, s, after), t.a);
-  q = wind(at(rel, DEP.w, k), 1.2, gust, dir); t = lay(L3, q, near_); c = haze(c, uv, .20, k, .07); c = mix(c, runelit(t.rgb, q, s, after), t.a);
+  q = wind(at(rel, DEP.w, k), 1.2, gust, dir); ow = own(q); if (NK > .5) q = weave(q, ow, s); t = lay(L3, q, near_); c = haze(c, uv, .20, k, .07); c = mix(c, alive(runelit(t.rgb, q, s, after), q, ow, vec3(0.), s, after), t.a);
   c *= 1. - .16 * smoothstep(0., 3., dof);
   float wash = lt > 0. ? smoothstep(0., .15, lt) : 0., rich = lt > 0. ? exp(-lt * 1.9) : 0., g = dot(c, vec3(.30, .59, .11));
   vec3 ink = mix(DEEP * .5, mix(vec3(.80, .86, .95), mg(vec3(.80, .92, 1.)), .6), pow(g, 1.15)) * .80; c = mix(c, ink, drain * (1. - wash) * .92);

@@ -257,7 +257,7 @@ html[data-ph-compact] .phb .book-setpick-btn { height: calc(64 * var(--phu)); }
 html[data-ph-compact] .phb .book-search { width: calc(200 * var(--phu)); }
 
 /* Hover previews over the page's layer (they portal to <body> at z 460). */
-html[data-ph-book] .cardref { z-index: 490; }
+html[data-ph-book] .cardref:not(.offbook) { z-index: 490; }
 
 /* ── HEROES (owner 2026-11-04: "improve the hero look ... extremely clean"): one plate per hero. The portrait fills the top and
    melts into the navy with no frame; the name and Health sit on the melt; the power below. A row's tiles share one height. ── */

@@ -67,8 +67,8 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'shout', name: 'Shout', aliases: ['Battlecry'], section: 'triggers', mechanic: 'shout', def: 'Triggers when you play this minion from your hand.' },
   { id: 'echo', name: 'Echo', aliases: ['Deathrattle', 'Deathrattles', 'Echoes'], section: 'triggers', mechanic: 'echo', def: 'Triggers when this minion dies.' },
   { id: 'startofcombat', name: 'Start of Combat', aliases: [], badge: 'SC', section: 'triggers', mechanic: 'startCombat', def: 'Triggers immediately when combat begins, before any attacks.' },
-  { id: 'startofturn', name: 'Start of Turn', aliases: [], section: 'triggers', icon: 'refresh', def: 'Triggers at the start of each of your turns, as the Recruit phase opens.' },
-  { id: 'endofturn', name: 'End of Turn', aliases: [], section: 'triggers', mechanic: 'endTurn', def: 'Triggers at the end of each Recruit phase, before you fight.' },
+  { id: 'startofturn', name: 'Start of Turn', aliases: [], section: 'triggers', icon: 'refresh', def: 'Triggers at the start of each of your turns, as the Shop phase opens.' },
+  { id: 'endofturn', name: 'End of Turn', aliases: [], section: 'triggers', mechanic: 'endTurn', def: 'Triggers at the end of each Shop phase, before you fight.' },
   { id: 'avenge', name: 'Avenge', aliases: [], section: 'triggers', mechanic: 'avenge', def: 'Avenge (N): triggers each time N of your minions have died this combat.' },
   // Pummel (owner keyword 2026-09-21): the damage-dealt threshold trigger — "**Pummel (40):** …" on Han Gover,
   // "**Pummel (6):** …" on Goldvein. Declared like Avenge (N): the name matches the printed "Pummel (X)" on its
@@ -106,6 +106,10 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'cleave', name: 'Cleave', aliases: [], badge: 'C', section: 'combat', mechanic: 'cleave', def: 'Its attack also strikes the minions on both sides of its target.' },
   // RICOCHET (owner 2026-11-30, R-RICOCHET-01; Pit Lord). Compendium glyph: the generic target icon (no medallion art yet).
   { id: 'ricochet', name: 'Ricochet', aliases: [], badge: 'RC', section: 'combat', icon: 'target', def: 'When this attacks, half its damage is also dealt to 2 random other enemy minions.' },
+  // CHARGE + DECOY (owner design 2026-12-19, R-CHARGE-01 / R-DECOY-01). Not on any live card yet. The definitions are the
+  // owner's lines (2026-12-19), trimmed to the house style. No medallion art yet: generic glyphs, like Ricochet.
+  { id: 'charge', name: 'Charge', aliases: [], badge: 'CH', section: 'combat', icon: 'up', def: 'Takes 50% damage while attacking.' },
+  { id: 'decoy', name: 'Decoy', aliases: [], badge: 'DY', section: 'combat', icon: 'target', def: 'When summoned, the next attacker hits this first. If it kills it, it then attacks its first target too.' },
   { id: 'immune', name: 'Immune', aliases: [], badge: 'IMM', section: 'combat', mechanic: 'immune', def: 'Takes no damage.' },
   { id: 'stealth', name: 'Stealth', aliases: [], badge: 'ST', section: 'combat', mechanic: 'stealth', def: "Can't be attacked until it attacks, then loses Stealth." },
   // Owner wording verbatim (2026-10-24, R-ENGRAVE-04). "Effects" here are the keywords it gains (R-ENGRAVE-03).
@@ -130,7 +134,7 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'spend', name: 'Spend', aliases: [], section: 'build', mechanic: 'spend', detectRe: /\bspend\b|\bGold\**\s+spent,/i, def: 'Triggers an effect based on how much Gold you spend. The Gold you spend adds up across turns.' },
   // Aura — the run-wide scope noun (owner ruling 2026-08-28): "your <Tribe> Aura". Wording is the owner's
   // verbatim (2026-09-21).
-  { id: 'aura', name: 'Aura', aliases: ['Auras'], section: 'build', icon: 'up', def: 'A run wide bonus for every minion that it suits. Carries through the Recruit phase and combat.' },
+  { id: 'aura', name: 'Aura', aliases: ['Auras'], section: 'build', icon: 'up', def: 'A run wide bonus for every minion that it suits. Carries through the Shop phase and combat.' },
   // The Spirits' hand-summon (owner design 2026-09-09): an exact copy at the moment of summon, the card stays.
   { id: 'summonfromhand', name: 'Summon from hand', aliases: [], section: 'build', icon: 'house', detectRe: /\bsummon(?:ed|s)?\b[^.]*?\bfrom your hand\b/, def: 'Summons an exact copy of a minion in your hand into combat. The card stays in your hand and can be summoned this way once per combat.' },
   // Equipment minions print "**Equip <Name> (cost):**" — the word "Equip" is the text hit that raises the pill

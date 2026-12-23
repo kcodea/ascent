@@ -1,4 +1,5 @@
 import type { CombatEvent } from '@game/core';
+import { keepOverflow } from './overflowBodies';
 import { RESULT_TYPES, isRider } from '../combatBeats';
 import { isReactionTailEvent } from './hitReactions';
 
@@ -52,6 +53,7 @@ function tagMoved(run: readonly CombatEvent[], pulled: readonly CombatEvent[]): 
     if (!share) continue;
     const copy = { ...b };
     PREFOLDED.set(copy, share);
+    keepOverflow(b, copy);
     swap.set(b, copy);
   }
   return swap;
@@ -66,7 +68,7 @@ const WARD_ORDERED = new Set<CombatEvent['type']>(['shield', 'wardDowngrade', 'd
  * loses Ward each combat, gain +10/+10 and Ward") emitted in the SAME slice that broke that body's Ward used to fold
  * into the break's own moment, so the frame committed with the Ward already back: the break read as nothing. Pulled
  * out to the END of the slice (after the deferred buffs), it becomes its own `shieldGain` moment: the break plays at
- * the impact, the +10/+10 lands on the buff beat, then the Ward re-forms (`ward-gain-blast`). Only when nothing later
+ * the impact, the +10/+10 lands on the buff beat, then the Ward re-forms (`ward-gain-snap`). Only when nothing later
  * in the slice touches that body's Ward or Health, so the folded frame at the slice's end is identical.
  */
 const REFORMS = new WeakSet<CombatEvent>();

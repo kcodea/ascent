@@ -927,21 +927,22 @@ export const TEXT_RULES: GameRule[] = [
   },
   {
     id: 'R-TEXT-RECRUIT-PHASE-01',
-    title: 'Text that means the shopping part of the turn says "Recruit phase"; "the Shop" means only the offer row',
+    title: 'Text that means the shopping part of the turn says "Shop phase"; "the Shop" means only the offer row',
     statement:
-      'Player-facing text names the part of the turn where you buy, sell and play cards "the Recruit phase" (for example '
-      + '"in the Recruit phase", "in the Recruit phase and in combat"). "The Shop" means only the row of offers you buy from '
+      'Player-facing text names the part of the turn where you buy, sell and play cards "the Shop phase" (for example '
+      + '"in the Shop phase", "in the Shop phase and in combat"), never "the Recruit phase". "The Shop" on its own means only the row of offers you buy from '
       + '(minions in the Shop, the right-most Shop minion, steal from the Shop, upgrade your Shop). Text changes only: no '
       + 'mechanic moves with the wording.',
     domain: 'text',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (Fortune tweaks)', quote: "anything that says 'in the shop' but means 'in the recruit phase' should have that text change to be corrected" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (renames the phase, superseding "Recruit phase")', quote: 'reword "recruit phase" to "shop phase" in our minions/runes/etc' },
       { kind: 'code', ref: 'packages/content/src/runes.ts (Last Rites, Crowded Crypt, Gravedigger, Open Grave); packages/content/src/cards/set1 (Pack Leader, Archmagus Guel); packages/ui/src/cardText.ts; packages/ui/src/questText.ts; packages/ui/src/keywordGlossary.ts; packages/sim/src/ancients.ts (Soren, Auctioneer)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-17 for cards, runes, quests, hero powers, Ancient pairings, the keyword glossary and the tutorial. The rules wiki FAQ (packages/ui/src/rulesWiki) still says "the shop" for the phase in its prose.',
-    example: 'Crowded Crypt: "Overflow: give your minions +1/+1 permanently. Triggers twice in the Recruit phase." Contract Butcher keeps "Shout: give minions in the Shop +2/+2".',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/recruitPhaseWording.test.ts'], lastVerifiedAt: '2026-11-17' },
+    currentBehaviour: 'Conforms from 2026-11-17, with the new name since 2026-12-21, for cards, runes, quests, hero powers, Ancient pairings, the keyword glossary and the tutorial. The rules wiki FAQ (packages/ui/src/rulesWiki) still says "the shop" for the phase in its prose.',
+    example: 'Crowded Crypt: "Overflow: give your minions +1/+1 permanently. Triggers twice in the Shop phase." Contract Butcher keeps "Shout: give minions in the Shop +2/+2".',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/recruitPhaseWording.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-IMPROVE-LIVE-TEXT-01',
@@ -1267,5 +1268,96 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour: "Conforms since 2026-12-04 (content/griff-engraved). A served foe's Griff in combat reads its printed count, like every other rune-flag text on the foe side (an enemy snapshot carries no run flags to the card text).",
     contentIds: ['b2_griff', 'rune_griffs_nest'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/griffCapText.test.tsx', 'packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-TEXT-DEATH-TALLY-COMBAT-01',
+    title: 'A death-count tally (Season 1 Grim, Spear Warden) moves in combat on the death that feeds it',
+    statement:
+      'A card whose text reads a run-wide death count (Season 1 Grim: "Improves for every Grim killed this game", '
+      + 'Spear Warden: "+4/+2 for every Spear Warden that died this game") prints the CURRENT grant and count in combat, '
+      + 'on both sides. Each death that the engine counts (a real, Rise or Rebirth death of a body with a cardDeathScaler '
+      + 'marker) raises the printed number on that death\'s beat. The combat value is the side\'s value coming into the '
+      + 'fight plus the deaths replayed so far; once the player\'s fight settles, the run value alone (no double count).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (screenshot: Grim, "5 killed so far", unchanged as Grims died)', quote: 'please make sure they do update in combat appropriately, same with Mort etc' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts noteCardDeath; packages/ui/src/useCombatReplay.ts stepFrameFold (deathTally, deathTallyStep, readsDeathTally), withDeathTally; packages/ui/src/Unit.tsx cardBuffs; packages/ui/src/cardText.ts grimKillText, cardTypeTallyText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21 (fix/s1-combat-live-text). Before, the combat text read the frozen pre-fight run value until settle. A Duos teammate\'s team-wide Salandaman deaths (sent mid-fight) are not folded live yet.',
+    contentIds: ['s6_grim', 'knit'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-TEXT-S1-FORK-RUNE-01',
+    title: 'A Season 1 fork prints the rune rewrite its engine already pays (Kennelmaster under Good Boy)',
+    statement:
+      'When a rune changes what a card does and the engine applies it to the Season 1 fork of that card, the fork\'s text '
+      + 'carries the same rewrite on every surface. Kennelmaster\'s fork under Rune of the Good Boy prints its live grant '
+      + 'as +N/+N, not +N Attack.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 live text audit)', quote: 'please make sure they do update in combat appropriately, same with Mort etc' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts buffOnSummon (s6_kennel); packages/sim/src/recruit.ts buffOnSummon (season1ForkBase); packages/ui/src/cardText.ts runeRewrittenText (season1ForkBase)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21 (fix/s1-combat-live-text).',
+    contentIds: ['s6_kennel', 'rune_good_boy'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-RECALLER-TEXT-01',
+    title: 'Recaller\'s live text keeps its Equip wording once a Shop spell is cast',
+    statement: 'Recaller is an Equip minion (Equip Recollection). Once a Shop spell has been cast this turn, its text names that spell inside the same Equip wording, Gilded included, on every surface that prints live text. It never falls back to the old Shout wording. When the last Shop spell this turn is Tune-Up, which Recollection never copies, the text shows the printed rule with no spell name.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'The text on Recaller is the old shout text but it is giving the equipment (player report on Discord, shared by the owner)' },
+      { kind: 'code', ref: 'packages/ui/src/cardText.ts copyCastSpellText; packages/content/src/equipment.ts RECOLLECTION' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-21. Before: from the first Shop spell of a turn on, Recaller read "Shout: get a copy of X", left over from before the 2026-12-11 change to an Equip minion.',
+    contentIds: ['d2_recaller'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/recallerLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-TEXT-TARGETFRIENDLY-01',
+    title: 'A card that can only target your own minions says "friendly" in its text',
+    statement:
+      'When a card can only target your own minions (never a Shop minion), its text names the target as "a friendly '
+      + 'minion" (or "a friendly <tribe>"). A bare "a minion" means the card can also target the Shop. A card limited to '
+      + 'one tribe may name just the tribe (R-TEXT-TARGETTRIBE-01).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: "Eyes of Aresmar doesn't allow targeting shop but also does not say friendly on the card." },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (the seven other friendly-only cards)', quote: 'Fix all seven' },
+      { kind: 'fix-pr', ref: 'fix/aresmar-friendly-text (#3285): packages/content/src/cards/set1/spells.ts, set2/spells.ts, set2/tokens.ts' },
+    ],
+    currentBehaviour:
+      'Conforms, FIXED 2026-12-21. Eight friendly-only cards printed a bare "a minion": Eyes of Aresmar, Last Stand, '
+      + 'Executioner\'s Edge, Field Maneuvers, Flutter, and the Warding, Splintered and Dark Rubies. Each now says "a friendly '
+      + 'minion"; their targeting is unchanged. The test sweeps every live friendly-only card (archived cards excepted).',
+    example: 'Eyes of Aresmar: "Make a friendly Tier 4 or lower minion Golden."',
+    contentIds: ['aresmar', 'laststand', 'executionersedge', 'fieldmaneuvers', 'sp_flutter', 'warding-ruby', 'splintered-ruby', 'dark-ruby'],
+    enforcement: { kind: 'scenario', refs: ['packages/content/src/friendlyTargetText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-TEXT-NEXT-SPELL-01',
+    title: 'Anything that casts or copies a spell you already cast shows which spell, before it pays',
+    statement:
+      'A rune, an Equipment or a minion that casts again or copies a spell you already cast always shows WHICH spell that is right '
+      + 'now. A rune (on the rack, in the hero slot, on the lobby rail) and an Equipment print a "Now:" line with the spell\'s name and '
+      + 'picture in their tip, and say so when no spell counts yet. Sequencing names the first spell of the current sequence and how '
+      + 'many more different spells it needs. A minion shows the spell\'s own card beside its hover popup. Each reads the same '
+      + 'record its effect reads, so a spell that is never copied (Tune-Up for Recollection, Second Draft for Spellvault Drake) is never promised.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22 (Suulomade on Discord, passed on by the owner as "ui fix")', quote: 'Could you squeeze in UI for showing what spell is going to be cast for the spell casting runes and equipment? Like Recollection equipment and Sequencing rune. End of Turn ones etc too.' },
+      { kind: 'code', ref: 'packages/ui/src/nextSpell.ts; packages/ui/src/questText.ts questRewardLiveText, questRewardLiveCardId; packages/ui/src/runeTipBody.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. Before: Recollection (the Equipment) and Recurrence named no spell, Sequencing listed its spells without saying which one it pays, and Spellvault Drake named Second Draft, which it never copies.',
+    contentIds: ['rune_recollection', 'rune_recurrence', 'rune_sequencing', 'd2_recaller', 'd2_spellvault', 'stewardofspells'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/nextSpell.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },
 ];

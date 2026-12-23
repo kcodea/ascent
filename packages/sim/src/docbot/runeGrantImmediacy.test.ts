@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeSet, EPIC_RUNES, RUNES, type SetId } from '@game/content';
+import { activeSet, EPIC_RUNES, RUNES, season1ForkBase, type SetId } from '@game/content';
 import type { RuneDef } from '@game/core';
 import { createRun, reduce, type RunState } from '../index';
 
@@ -86,7 +86,8 @@ describe('Doc Bot — a rune with an immediate card grant actually grants it', (
 
   it.each(named.map((r) => [r.id] as const))('%s places the card it names', (runeId) => {
     const rune = ALL_RUNES.find((r) => r.id === runeId)!;
-    const holding = held(take(runeId));
+    // A Season 1 rune hands over the Season 1 copy of the card it names (`s6_<id>`).
+    const holding = held(take(runeId)).flatMap((id) => [id, season1ForkBase(id)]);
     for (const cardId of promisedCards(rune.reward)) {
       expect(holding, `${runeId} ("${rune.text}") named ${cardId} but handed over nothing`).toContain(cardId);
     }

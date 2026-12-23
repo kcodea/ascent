@@ -53,12 +53,12 @@ const offered = (setId: 'set2' | 'set3' | 'set5') => ({
   epic: EPIC_RUNES.filter((r) => runeOfferedIn(r, setId)).map((r) => r.id),
 });
 
-describe('Cascades is a set of its own, and the live one (the Cascades release, owner 2026-12-14)', () => {
-  it('Set 5, at Cascades, switched on; it is the only live set, and Set 2 is off', () => {
-    expect([SETS.set5.id, SETS.set5.name, SETS.set5.location, SETS.set5.enabled]).toEqual(['set5', 'Set 5', 'Cascades', true]);
+describe('Cascades is a set of its own, live from 2026-12-14 until Season 1', () => {
+  it('Set 5, at Cascades, switched off with Season 1, and so is Set 2', () => {
+    expect([SETS.set5.id, SETS.set5.name, SETS.set5.location, SETS.set5.enabled]).toEqual(['set5', 'Set 5', 'Cascades', false]);
     expect(setPlaceName(SETS.set5)).toBe('Cascades');
-    expect(activeSet().id).toBe('set5');
-    expect(Object.values(SETS).filter((s) => s.enabled).map((s) => s.id)).toEqual(['set5']);
+    expect(activeSet().id).toBe('set7');
+    expect(Object.values(SETS).filter((s) => s.enabled).map((s) => s.id)).toEqual(['set7', 'set8', 'set9']);
   });
 
   it("plays Set 2's five tribes and follows Set 2's rules", () => {

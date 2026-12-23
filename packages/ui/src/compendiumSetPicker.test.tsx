@@ -11,9 +11,9 @@
  * And it is a DEV-ONLY tool (owner ask 2026-10-11: "the compendium only shows the active set. the set selector
  * should be a dev-only tool"): a player build renders no picker and pins every tab to the active set.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act } from 'react';
-import { EPIC_RUNES, RUNES, SETS, setPlaceName, activeSet, poolFor, runeOfferedIn, type SetId } from '@game/content';
+import { EPIC_RUNES, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { MinionBook } from './MinionBook';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
@@ -43,13 +43,13 @@ describe('Compendium set picker', () => {
 
   it('lists every set in the registry and defaults to the ACTIVE set', () => {
     const live = activeSet();
-    expect(options(m.container).map((o) => o.textContent?.replace(/Live$/, ''))).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers', 'Cascades']); // R-LOCATION-10: by location
-    expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setPlaceName(live));
+    expect(options(m.container).map((o) => o.textContent?.replace(/Live$/, ''))).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers', 'Cascades', 'Season 1', 'Cascades (Season 1)', 'The Sunken Archive', 'The Emberforge']); // R-LOCATION-10: by location
+    expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setListName(live));
     const selected = options(m.container).filter((o) => o.getAttribute('aria-selected') === 'true');
     expect(selected).toHaveLength(1);
-    expect(selected[0]!.textContent).toContain(setPlaceName(live));
-    // Only the live set wears the Live tag.
-    expect(options(m.container).filter((o) => o.querySelector('.book-setpick-live')).map((o) => o.textContent)).toEqual([`${setPlaceName(live)}Live`]);
+    expect(selected[0]!.textContent).toContain(setListName(live));
+    // Only the live sets wear the Live tag.
+    expect(options(m.container).filter((o) => o.querySelector('.book-setpick-live')).map((o) => o.textContent)).toEqual(liveSets().map((s) => `${setListName(s)}Live`));
   });
 
   it("switching sets shows that set's cards and tribes, and leaves the active set and the run alone", () => {
@@ -65,10 +65,10 @@ describe('Compendium set picker', () => {
     // Open, then pick the other set.
     act(() => { pickerBtn(m.container).click(); });
     expect(pickerBtn(m.container).getAttribute('aria-expanded')).toBe('true');
-    const opt = options(m.container).find((o) => o.textContent?.startsWith(setPlaceName(SETS[other])))!;
+    const opt = options(m.container).find((o) => o.textContent?.startsWith(setListName(SETS[other])))!;
     act(() => { opt.click(); });
     expect(pickerBtn(m.container).getAttribute('aria-expanded')).toBe('false');
-    expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setPlaceName(SETS[other]));
+    expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setListName(SETS[other]));
 
     // The gallery and the tribe rail now describe the other set.
     expect(subtitle(m.container)).not.toBe(beforeSub);
@@ -84,7 +84,7 @@ describe('Compendium set picker', () => {
 
     // And switching back restores the original listing.
     act(() => { pickerBtn(m.container).click(); });
-    act(() => { options(m.container).find((o) => o.textContent?.startsWith(setPlaceName(SETS[live])))!.click(); });
+    act(() => { options(m.container).find((o) => o.textContent?.startsWith(setListName(SETS[live])))!.click(); });
     expect(subtitle(m.container)).toBe(beforeSub);
     expect(railLabels(m.container)).toEqual(beforeRail);
   });
@@ -116,7 +116,7 @@ describe('Compendium set picker', () => {
     for (const id of [activeSet().id, ...(Object.keys(SETS) as SetId[]).filter((x) => x !== activeSet().id && poolFor(x).buyable.length > 0)]) {
       if (id !== activeSet().id) {
         click(pickerBtn(m.container));
-        click(options(m.container).find((o) => o.textContent?.startsWith(setPlaceName(SETS[id]))));
+        click(options(m.container).find((o) => o.textContent?.startsWith(setListName(SETS[id]))));
       }
       // The Neutral pill sits LAST, after the set's tribe pills, in the same style.
       expect(pills()).toHaveLength(SETS[id].tribes.length + 1);
@@ -185,12 +185,23 @@ describe('Compendium set picker is dev-only', () => {
     const m = mount(<MinionBook />);
     try {
       expect(pickerBtn(m.container)).toBeTruthy();
-      expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setPlaceName(activeSet()));
+      expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setListName(activeSet()));
     } finally { m.unmount(); }
   });
 
-  it('a PROD render has no picker and shows the ACTIVE set on every tab', () => {
+  it('a PROD render with several places live lists those and no other set (R-SEASON-01)', () => {
+    vi.stubEnv('DEV', false);
+    const m = mount(<MinionBook />);
+    try {
+      expect(options(m.container).map((o) => o.textContent?.replace(/Live$/, ''))).toEqual(liveSets().map(setPlaceName));
+    } finally { m.unmount(); }
+  });
+
+  it('a PROD render with ONE live set has no picker and shows the ACTIVE set on every tab', () => {
     const live = activeSet();
+    const rest = liveSets().slice(1);
+    for (const s of rest) s.enabled = false;
+    onTestFinished(() => { for (const s of rest) s.enabled = true; });
     vi.stubEnv('DEV', true);
     const dev = mount(<MinionBook />);
     const devView = snapshot(dev.container);

@@ -100,8 +100,12 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ◉ ${ev.side} banks +${ev.amount} Gold for next turn${ev.source ? ` (${n(ev.source)})` : ''}`;
     case 'rally':
       return `   ☠ ${n(ev.source)}'s Rally fires ${n(ev.target)}'s Deathrattle`;
+    case 'overflow':
+      return `   ✦ ${CARD_INDEX[ev.cardId]?.name ?? ev.cardId} has no space (${ev.side})`;
     case 'epicFire':
       return `   ✦ ${n(ev.source)} multiplies the trigger`;
+    case 'echoAgain':
+      return `   ☠ ${n(ev.source)} makes ${n(ev.target)}'s Echo go off again`;
     case 'shout':
       return `   📣 ${n(ev.source)} triggers ${n(ev.target)}'s Shout`;
     case 'toHand':

@@ -118,7 +118,7 @@ describe('bindingFor', () => {
   });
 
   it('falls back to the kind for a card with no entry at that kind', () => {
-    expect(bindingFor('bloodbinder', 'shieldGain')).toEqual({ def: 'ward-gain-blast' });
+    expect(bindingFor('bloodbinder', 'shieldGain')).toEqual({ def: 'ward-gain-snap' });
     expect(bindingFor('somethingelse', 'scCast')).toEqual({ def: 'spell-cast' });
   });
 
@@ -158,7 +158,7 @@ describe('effectiveTables', () => {
  * failure mode this whole subsystem keeps reproducing. It stays invisible until someone authors that def.
  */
 const BINDINGS: Record<string, { def: string }> = {
-  shieldGain: { def: 'ward-gain-blast' }, venomSpent: { def: 'venom-spent' }, scCast: { def: 'spell-cast' },
+  shieldGain: { def: 'ward-gain-snap' }, venomSpent: { def: 'venom-spent' }, scCast: { def: 'spell-cast' },
   reveal: { def: 'stealth-break' }, keyword: { def: 'keyword-gain' }, keywordLost: { def: 'keyword-lost' },
   toHand: { def: 'to-hand' }, hpGrant: { def: 'hp-grant' },
   // The first SHOP-phase binding — a recruit moment kind, not a combat one (see recruitMoments.ts).
@@ -202,12 +202,12 @@ const BINDINGS: Record<string, { def: string }> = {
  * and the easier one to add without telling anyone, and it SHADOWS the kind beneath it — so an unnoticed
  * entry here silences a global effect for one card rather than merely adding to it.
  */
-const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; critDef?: string; launchOnDeath?: boolean; inShop?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number; scene?: string }>> = {
+const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; launchOnDeath?: boolean; inShop?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number; scene?: string }>> = {
   b2_echohorn: { rally: { def: 'echohorn-target-sparkle' }, minionPlayed: { def: 'sfx-vo-b2-echohorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-echohorn-death', gain: 0.3 } },
   // Florida growls when played from hand, at half level (owner, FX Library By-card save 2026-09-25).
   b2_florida: { minionBuffed: { def: 'beast-buff-bite' }, watcher: { def: 'beast-buff-bite-watcher' }, buffWave: { def: 'beast-buff-bite', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-dragon-growl-2', gain: 0.5 }, death: { def: 'sfx-vo-b2-florida-death', gain: 0.3 } },
   // King Oona doubling a summoned Beast in combat: a banana flies Oona → that Beast (owner 2026-09-24). Its own
-  // `buffWave` moment with Oona as the source, so the Karwind `buffed` fan-out reaches it.
+  // `buffWave` moment with Oona as the source, so the `buffed` fan-out reaches it.
   b2_oona: { buffWave: { def: 'oona-banana', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-vo-b2-oona', gain: 0.3 }, death: { def: 'sfx-vo-b2-oona-death', gain: 0.3 } },
   bloodbinder: { scCast: { def: 'ruby-lance', fanOut: 'damaged' } },
   // Broodfire's Shout buffs every Dragon; the authored def cascades over each one it pumped (owner 2026-09-01).
@@ -217,21 +217,20 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   // it: the shop's `minionSelfBuffed` moment (keyed by its own card) and, when Embercrest's Rally re-fires the
   // Shouts in combat, the `buffWave` moment's `selfBuffed` fan-out (owner ask 2026-09-13).
   d2_embermouth: { minionSelfBuffed: { def: 'embermouth' }, buffWave: { def: 'embermouth', fanOut: 'selfBuffed' }, minionPlayed: { def: 'sfx-vo-d2-embermouth', gain: 0.3 }, death: { def: 'sfx-vo-d2-embermouth-death', gain: 0.3 } },
-  // Karwind rings every Dragon it pumps — the combat `buffed` fan-out plays `flame-ring` once per cross-buffed
-  // unit, and the shop's source-keyed `minionBuffed` moment plays it on each Dragon Karwind buffed in the tavern.
-  karwind: { buffWave: { def: 'flame-ring', fanOut: 'buffed' }, minionBuffed: { def: 'flame-ring', critDef: 'flame-ring-crit' }, minionPlayed: { def: 'sfx-vo-karwind', gain: 0.3 }, death: { def: 'sfx-vo-karwind-death', gain: 0.3 } },
-  // Paragon's Rally buff (one minion of every tribe) throws the owner-authored `lightning-bolt-blue` bolt from
-  // Paragon to each buffed minion instead of the stock tendril (owner ask 2026-09-10). Combat only (Rally is an
-  // on-attack trigger), so `buffWave` alone — no `minionBuffed` shop twin.
-  n2_paragon: { buffWave: { def: 'lightning-bolt-blue', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-vo-n2-paragon', gain: 0.3 }, death: { def: 'sfx-vo-n2-paragon-death', gain: 0.3 } },
-  n2_standardbearer: { buffWave: { def: 'heavy-beam', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-vo-n2-standardbearer', gain: 0.3 }, death: { def: 'sfx-vo-n2-standardbearer-death', gain: 0.3 } },
+  // Karwind's Dragons play the Dragon tribe buff look (R-TRIBE-BUFF-01, owner 2026-12-21), so his flame ring is gone; the voice lines stay.
+  karwind: { minionPlayed: { def: 'sfx-vo-karwind', gain: 0.3 }, death: { def: 'sfx-vo-karwind-death', gain: 0.3 } },
+  // Paragon and Standard Bearer: their buffs play the Aurora Braid (R-TRIBE-BUFF-01, owner 2026-12-20), so the bolt and the beam
+  // they were bound to are gone; the voice lines stay.
+  n2_paragon: { minionPlayed: { def: 'sfx-vo-n2-paragon', gain: 0.3 }, death: { def: 'sfx-vo-n2-paragon-death', gain: 0.3 } },
+  n2_standardbearer: { minionPlayed: { def: 'sfx-vo-n2-standardbearer', gain: 0.3 }, death: { def: 'sfx-vo-n2-standardbearer-death', gain: 0.3 } },
   // Void Panther's played-from-hand growl — the first `minionPlayed` binding (the by-card play cue). Its def
   // is a Sound-primitive effect (`sfx-voidpanther`), so playing the card plays the sound.
   manasaber: { minionPlayed: { def: 'sfx-voidpanther' }, death: { def: 'sfx-vo-manasaber-death', gain: 0.3 } },
   // Paymaster Pimm's Shout pays you next turn — `coin-shout` on the card, with the max-Gold sound, which is
   // the first binding to carry an `sfx` at all (see `BINDING_SFX`).
-  dm_butcher: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, shopBuffAll: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-butcher', gain: 0.3 }, death: { def: 'sfx-vo-dm-butcher-death', gain: 0.3 } },
-  // Enigma's "when you consume, the Shop +2/+1" plays the SAME shop-buff def as the Butcher, on the shop-wide
+  // Contract Butcher's Shop burst gave way to the mist (R-SHOP-STIR-01, owner 2026-12-21: "Switch Butcher"); the voice lines stay.
+  dm_butcher: { minionPlayed: { def: 'sfx-vo-dm-butcher', gain: 0.3 }, death: { def: 'sfx-vo-dm-butcher-death', gain: 0.3 } },
+  // Enigma's "when you consume, the Shop +2/+1" plays the shop-buff def the Butcher used to have, on the shop-wide
   // moment — which now names its source card (owner ask 2026-09-10).
   dm_jumbo: { shopBuffAll: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-jumbo', gain: 0.3 }, death: { def: 'sfx-vo-dm-jumbo-death', gain: 0.3 } },
   // Dragonflame is bound by the SPELL, on both phases — the shop's `spellCast` (played from hand) and combat's
@@ -244,8 +243,6 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   sparkplug: { spellCast: { def: 'waking-rift-fx' } }, // Waking Rift (id kept from Spark Plug), same one-play binding
   // Great Pot's own cast effect (owner def 2026-09-24): a per-buff travelling row like the Ales (cursor / travel / target).
   greatpot: { spellCast: { def: 'greatpot', fanOut: 'buffed' } },
-  // Picnic's cast plays the Butcher's shop-buff def ON the right-most Shop minion it buffed, every source (owner 2026-09-24).
-  sp_picnic: { spellCast: { def: 'shop-buff-shout' } },
   sp_dragonflame: { spellCast: { def: 'dragonflame', fanOut: 'buffedOn', sfx: 'dragonflame' }, buffWave: { def: 'dragonflame', fanOut: 'buffedOn' } },
   w4_runebind: { spellCast: { def: 'runebind', fanOut: 'buffedOn' }, buffWave: { def: 'runebind', fanOut: 'buffedOn' } }, // owner FX export 2026-10-14: on the target of every Runebind cast
   // Gasket (owner 2026-11-12): the `gasket` def is now the effect ON Gasket himself, played once at the Rally medallion
@@ -257,13 +254,12 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
     damage: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' }, // a breath after the damage, before reactions
     shieldPop: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' },
   },
-  // Set 4 Beasts (owner Workbench exports 2026-10-13): Hawg's self-hit burst; Eatah's Echo ribbon on every Beast it hits.
-  b4_hawg: { damage: { def: 'beast-self-damage' } },
-  b4_eatah: { damage: { def: 'beast-damage-dealt', fanOut: 'struck', launchOnDeath: true } }, // the Fel Spikes delivery: the ribbon leaves the dying body
+  // Set 4 Beasts: Hawg and Eatah have NO `damage` row since 2026-12-22. Their damage to their own side plays Red Rake
+  // (`redRake/rakeCasts.ts`, R-FX-RED-RAKE-01); the two Workbench defs they had (`beast-self-damage`, `beast-damage-dealt`) are kept, unbound.
   dm_hellfiretyrant: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // Tyrant, owner 2026-12-17
   dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // R-FELFIRE-FX-01
   dm_felspikes: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
-  dm_tormentor: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
+  dm_tormentor: { minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
   dw_pimm: { shout: { def: 'coin-shout', sfx: 'maxGold' }, death: { def: 'sfx-vo-dw-pimm-death', gain: 0.3 } }, // On Play is the coin Shout, so no line (owner 2026-09-27)
   // Golden Ale — the proof-of-path binding for the shop spell-cast site (Task 2): a placeholder def so the
   // release-point emission + generic-spark suppression can be verified end-to-end before an authored def exists.
@@ -370,7 +366,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   n2_spellsword: { minionPlayed: { def: 'sfx-vo-n2-spellsword', gain: 0.3 }, death: { def: 'sfx-vo-n2-spellsword-death', gain: 0.3 } },
   n2_bellringer: { minionPlayed: { def: 'sfx-vo-n2-bellringer', gain: 0.3 }, death: { def: 'sfx-vo-n2-bellringer-death', gain: 0.3 } },
   n2_conductor: { minionPlayed: { def: 'sfx-vo-n2-conductor', gain: 0.3 }, death: { def: 'sfx-vo-n2-conductor-death', gain: 0.3 } },
-  n2_lastlight: { minionPlayed: { def: 'sfx-vo-n2-lastlight', gain: 0.3 }, death: { def: 'sfx-vo-n2-lastlight-death', gain: 0.3 }, wardGiven: { def: 'lastlight-beam' } },
+  n2_lastlight: { minionPlayed: { def: 'sfx-vo-n2-lastlight', gain: 0.3 }, death: { def: 'sfx-vo-n2-lastlight-death', gain: 0.3 }, wardGiven: { def: 'ward-twin-shot' } },
   k_pouchpincher: { sell: { def: 'sell' }, minionPlayed: { def: 'sfx-vo-k-pouchpincher', gain: 0.3 }, death: { def: 'sfx-vo-k-pouchpincher-death', gain: 0.3 } },
   n2_fatecarver: { minionPlayed: { def: 'sfx-vo-n2-fatecarver', gain: 0.3 }, death: { def: 'sfx-vo-n2-fatecarver-death', gain: 0.3 } },
   n2_deepchef: { minionPlayed: { def: 'sfx-vo-n2-deepchef', gain: 0.3 }, death: { def: 'sfx-vo-n2-deepchef-death', gain: 0.3 } },
@@ -406,7 +402,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   d2_humphry: { minionPlayed: { def: 'sfx-vo-d2-humphry', gain: 0.3 }, death: { def: 'sfx-vo-d2-humphry-death', gain: 0.3 } },
   grim: { minionPlayed: { def: 'sfx-vo-grim', gain: 0.3 }, death: { def: 'sfx-vo-grim-death', gain: 0.3 } },
   seaurchin: { minionPlayed: { def: 'sfx-vo-seaurchin', gain: 0.3 }, death: { def: 'sfx-vo-seaurchin-death', gain: 0.3 } },
-  beetle: { minionPlayed: { def: 'sfx-vo-beetle', gain: 0.3 }, death: { def: 'sfx-vo-beetle-death', gain: 0.3 }, riseGiven: { def: 'rise-beam' }, flurryGiven: { def: 'flurry-beam' } },
+  beetle: { minionPlayed: { def: 'sfx-vo-beetle', gain: 0.3 }, death: { def: 'sfx-vo-beetle-death', gain: 0.3 }, flurryGiven: { def: 'flurry-beam' } },
   b2_elderhorn: { watcher: { def: 'drakko-effect' }, minionPlayed: { def: 'sfx-vo-b2-elderhorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-elderhorn-death', gain: 0.3 } },
   b2_sunmane: { minionPlayed: { def: 'sfx-vo-b2-sunmane', gain: 0.3 }, death: { def: 'sfx-vo-b2-sunmane-death', gain: 0.3 } },
   b2_trex: { minionPlayed: { def: 'sfx-vo-b2-trex', gain: 0.3 }, death: { def: 'sfx-vo-b2-trex-death', gain: 0.3 } },
@@ -417,11 +413,8 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   b2_packstrider: { minionPlayed: { def: 'sfx-vo-b2-packstrider', gain: 0.3 }, death: { def: 'sfx-vo-b2-packstrider-death', gain: 0.3 } },
   b2_bullseye: { minionPlayed: { def: 'sfx-vo-b2-bullseye', gain: 0.3 }, death: { def: 'sfx-vo-b2-bullseye-death', gain: 0.3 } },
   b2_beardsley: { minionBuffed: { def: 'beast-buff-bite' }, watcher: { def: 'beast-buff-bite-watcher' }, buffWave: { def: 'beast-buff-bite', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-vo-b2-beardsley', gain: 0.3 }, death: { def: 'sfx-vo-b2-beardsley-death', gain: 0.3 } },
-  b2_wolvie: { minionPlayed: { def: 'sfx-vo-b2-wolvie', gain: 0.3 }, death: { def: 'sfx-vo-b2-wolvie-death', gain: 0.3 }, riseGiven: { def: 'rise-beam' } },
+  b2_wolvie: { minionPlayed: { def: 'sfx-vo-b2-wolvie', gain: 0.3 }, death: { def: 'sfx-vo-b2-wolvie-death', gain: 0.3 } },
   // ON RISE GIVEN (2026-11-12): the other three Rise givers carry only the beam.
-  mumi: { riseGiven: { def: 'rise-beam' } },
-  anubis: { riseGiven: { def: 'rise-beam' } },
-  gravewarden: { riseGiven: { def: 'rise-beam' } },
   // RUNE HITS (R-RUNE-SPIKE-FX-01, owner 2026-11-13: "for pitchforks and other similar runes/effects, use the fel spikes
   // animation"): keyed by RUNE id, launched a beat early like Fel Spikes' own Echo.
   rune_pitchforks: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } },
@@ -434,8 +427,8 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   b2_hawkus: { minionPlayed: { def: 'sfx-vo-b2-hawkus', gain: 0.3 }, death: { def: 'sfx-vo-b2-hawkus-death', gain: 0.3 } },
   b2_spots: { minionPlayed: { def: 'sfx-vo-b2-spots', gain: 0.3 }, death: { def: 'sfx-vo-b2-spots-death', gain: 0.3 } },
   b2_stonehorn: { minionPlayed: { def: 'sfx-vo-b2-stonehorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-stonehorn-death', gain: 0.3 } },
-  b2_raven: { minionPlayed: { def: 'sfx-vo-b2-raven', gain: 0.3 }, death: { def: 'sfx-vo-b2-raven-death', gain: 0.3 }, executeGiven: { def: 'execute-beam' } },
-  b2_tort: { minionPlayed: { def: 'sfx-vo-b2-tort', gain: 0.3 }, death: { def: 'sfx-vo-b2-tort-death', gain: 0.3 }, executeGiven: { def: 'execute-beam' } },
+  b2_raven: { minionPlayed: { def: 'sfx-vo-b2-raven', gain: 0.3 }, death: { def: 'sfx-vo-b2-raven-death', gain: 0.3 } },
+  b2_tort: { minionPlayed: { def: 'sfx-vo-b2-tort', gain: 0.3 }, death: { def: 'sfx-vo-b2-tort-death', gain: 0.3 } },
   b2_beev: { minionPlayed: { def: 'sfx-vo-b2-beev', gain: 0.3 }, death: { def: 'sfx-vo-b2-beev-death', gain: 0.3 } },
   n2_muckslinger: { minionPlayed: { def: 'sfx-vo-n2-muckslinger', gain: 0.3 }, death: { def: 'sfx-vo-n2-muckslinger-death', gain: 0.3 } },
   dw_exgalloper: { minionPlayed: { def: 'sfx-vo-dw-exgalloper', gain: 0.3 }, death: { def: 'sfx-vo-dw-exgalloper-death', gain: 0.3 } },
@@ -546,8 +539,6 @@ describe('binding integrity', () => {
     for (const [cardId, byKind] of Object.entries(t.cards)) {
       for (const [kind, b] of Object.entries(byKind)) {
         if (b && !known.has(b.def)) missing.push(`${cardId}.${kind}:${b.def}`);
-        // A crit-variant is a real def id too — a dangling `critDef` fails CI exactly like a dangling `def`.
-        if (b && b.critDef !== undefined && !known.has(b.critDef)) missing.push(`${cardId}.${kind}.critDef:${b.critDef}`);
         for (const id of b?.also ?? []) if (!known.has(id)) missing.push(`${cardId}.${kind}.also:${id}`);
       }
     }
@@ -1002,18 +993,10 @@ describe('a tombstone in the file', () => {
  * pinned here is the QUESTION it asks. If these answers ever flip, the tendril loop silently changes
  * behaviour for every card in the table.
  */
-describe('a bound def suppresses the stock shop tendril AND the flame flash', () => {
-  // Both stock cues (the buff tendril and Karwind's flame flash) key their suppression off the SAME question:
-  // did a card with a `minionBuffed` binding buff this Dragon? The flash reads it via `recruitBuffFx`'s
-  // per-event `sourceCardId`; the pins below guard the answers that question depends on. `onBattlecryBuffTribe`
-  // (which stamps the flash) is used by Karwind AND by unbound tribe-buffers (set-1's Dragon and Beast
-  // battlecries), so the discriminator MUST be the binding, never the card id — an id check would strip the
-  // unbound buffers' flash too. Broodfire (`d2_broodfire`) used to be the set-2 example here; it is BOUND as
-  // of 2026-09-01, which is precisely the swap this suppression exists to perform.
-
-  it('Karwind is bound at minionBuffed, so its tendril is suppressed', () => {
-    expect(bindingFor('karwind', 'minionBuffed')).not.toBeNull();
-  });
+describe('a bound def suppresses the stock shop tendril', () => {
+  // The stock buff cue keys its suppression off one question: did a card with a `minionBuffed` binding buff this minion?
+  // The pins below guard the answers that question depends on. Karwind used to be the example here; since 2026-12-21 his
+  // Dragons play the Dragon tribe look instead (R-TRIBE-BUFF-01, `tribeBuff.test.ts`), so he has no binding to pin.
 
   // Broodfire's authored buff (owner, 2026-09-01: *"its animation plays on the dragons that are buffed"*).
   // A `minionBuffed` binding is what makes the cue runner cascade the def over each buffed Dragon AND what

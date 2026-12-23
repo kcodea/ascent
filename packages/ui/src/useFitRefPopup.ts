@@ -3,6 +3,12 @@ import { fitRefPopup } from './refPreviewPlacement';
 import { stageViewport, toStage } from './stage';
 
 /** An open hover-preview popup's placement, plus the anchor it was opened against (all STAGE px). */
+/** Is what was hovered on the game, not in a Compendium? Its popup then stays UNDER an open one (owner 2026-12-23), and only
+ *  the book's own cards lift over it. */
+export const offBook = (el: Element): boolean => el.closest('.qb, .book, .phb') === null;
+/** The class that says so (`.cardref.offbook`: quickBook.css, compendium.css, phCompendium.css). */
+export const offBookClass = (p: { offBook?: boolean }): string => (p.offBook ? ' offbook' : '');
+
 export interface RefPopupPos {
   left: number;
   top: number;
@@ -11,6 +17,8 @@ export interface RefPopupPos {
   anchorLeft: number;
   anchorRight: number;
   prefTop: number;
+  /** Opened from outside the Compendium: it stays under one that is open (`offBook`). */
+  offBook?: boolean;
   /** Set once the measured pass has run, so the popup is measured ONCE per open, never again. */
   fitted?: boolean;
 }

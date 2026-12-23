@@ -172,7 +172,7 @@ export function chooseOneMoment(uid: string, cardId: string): RecruitMoment {
 /**
  * A `shieldGain` moment — a minion that GAINED Ward (`'DS'`) in the shop. Same shape as `selfBuffMoment`: the
  * recipient IS the source, keyed by its own card so a per-card override could apply, else the kind default
- * (`ward-gain-blast`). Emitted from `Recruit.tsx`'s keyword board-diff (a unit already in play that newly has
+ * (`ward-gain-snap`). Emitted from `Recruit.tsx`'s keyword board-diff (a unit already in play that newly has
  * Ward), the recruit-phase twin of combat's `shieldGain` moment — the same binding fires in both phases.
  */
 export function shieldGainMoment(uid: string, cardId: string): RecruitMoment {
@@ -213,15 +213,12 @@ export interface RecruitMoment {
   recipients: RecruitRecipient[];
   /** The card that CAUSED this moment, when it is source-attributed (a `minionBuffed` wave names the buffer).
    *  Present → the cue runner resolves the binding by THIS card rather than by each recipient, which is what
-   *  lets Karwind ring every Dragon it pumps (`cards.karwind.minionBuffed`) instead of every Dragon carrying
+   *  lets a buffer's own effect play on every minion it pumps (Kennelmaster's bite) instead of every minion carrying
    *  its own binding. Absent (rubyLanded) → recipient-keyed, as before. `''` is a sourceless wave (a spell or
    *  a dead Deathrattle) — it keys nothing and so only ever resolves a kind-level binding. */
   sourceCardId?: string;
   /** `minionBuffed` only: the uid of the buffing body, when the sim named one. Each body is its own moment. */
   sourceUid?: string;
-  /** A CRIT wave — a doubled buff (Karwind's 20% roll). The cue runner plays the binding's `critDef` instead
-   *  of its `def` when this is set. Only `minionBuffed` produces it today; absent everywhere else. */
-  crit?: boolean;
   /** `shopRubied` only: the gemming was a shop REFRESH re-stamp, not the Veinstorm cast. The cue holds the
    *  span a beat when true, so it lands with the offers rather than while they are still sliding in. */
   onRefresh?: boolean;
@@ -280,7 +277,7 @@ export function captureRecruitSeqs(
  * always play in the same order, rather than in whatever order the fields happen to be read.
  */
 export function recruitMomentsSince(
-  run: Pick<RunState, 'rubyLandedFxSeq' | 'rubyLandedFx' | 'recruitFxSeq' | 'recruitBuffFx' | 'karwindCritUid' | 'veinstormFxSeq' | 'veinstormFx' | 'shopBuffAllFxSeq' | 'shopBuffAllFx'> & Partial<Pick<RunState, 'rubyRiderFx'>>,
+  run: Pick<RunState, 'rubyLandedFxSeq' | 'rubyLandedFx' | 'recruitFxSeq' | 'recruitBuffFx' | 'veinstormFxSeq' | 'veinstormFx' | 'shopBuffAllFxSeq' | 'shopBuffAllFx'> & Partial<Pick<RunState, 'rubyRiderFx'>>,
   prev: RecruitSeqs,
 ): RecruitMoment[] {
   const out: RecruitMoment[] = [];
@@ -323,29 +320,24 @@ export function recruitMomentsSince(
   }
 
   // A buff wave is split into ONE moment per SOURCE card, mirroring how combat gives each buff wave its own
-  // source-keyed moment — so a source-attributed binding (Karwind → flame-ring on every Dragon it pumps)
+  // source-keyed moment — so a source-attributed binding (Kennelmaster's bite on every minion it pumps)
   // resolves by the BUFFER rather than by each buffed card. Two sources buffing in one action are two moments;
   // a source that hits the same target twice is a STACK on that target (a cascade over duplicate recipients
   // would visit one card twice as if they were different bodies). Source order and per-source target order are
   // both first-appearance, so the cascade sweeps the board the way the events arrived.
   if (run.recruitFxSeq !== undefined && run.recruitFxSeq !== prev.recruitFx) {
     // Keyed by the buffing BODY (its uid, else its card): two Beardsleys are two moments, each with its own turn.
-    const bySource = new Map<string, { cardId: string; sourceUid?: string; byUid: Map<string, RecruitRecipient>; order: string[]; crit: boolean }>();
+    const bySource = new Map<string, { cardId: string; sourceUid?: string; byUid: Map<string, RecruitRecipient>; order: string[] }>();
     const sourceOrder: string[] = [];
     for (const e of run.recruitBuffFx ?? []) {
       if (e.attack === 0 && e.health === 0) continue; // a zero buff changes no digit and reads as nothing
       const key = e.sourceUid ?? e.sourceCardId;
       let group = bySource.get(key);
       if (!group) {
-        group = { cardId: e.sourceCardId, ...(e.sourceUid ? { sourceUid: e.sourceUid } : {}), byUid: new Map(), order: [], crit: false };
+        group = { cardId: e.sourceCardId, ...(e.sourceUid ? { sourceUid: e.sourceUid } : {}), byUid: new Map(), order: [] };
         bySource.set(key, group);
         sourceOrder.push(key);
       }
-      // A crit is the doubled-buff roll (Karwind's `karwindCritUid` = the uid of the body that critted). An
-      // event belongs to that crit when its own `sourceUid` matches — precise for the common one-buffer case.
-      // Events grouped by cardId can span two same-name buffers (two Karwinds); if EITHER critted the whole
-      // wave reads as a crit, which over-reddens the rare double-Karwind case and is a deliberate simplification.
-      if (e.sourceUid !== undefined && e.sourceUid === run.karwindCritUid) group.crit = true;
       const seen = group.byUid.get(e.targetUid);
       if (seen) seen.count += 1;
       else {
@@ -357,7 +349,6 @@ export function recruitMomentsSince(
       const group = bySource.get(key)!;
       const moment: RecruitMoment = { kind: 'minionBuffed', sourceCardId: group.cardId, recipients: group.order.map((u) => group.byUid.get(u)!) };
       if (group.sourceUid) moment.sourceUid = group.sourceUid;
-      if (group.crit) moment.crit = true;
       out.push(moment);
     }
   }

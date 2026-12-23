@@ -11,6 +11,7 @@
  * `KEEP` is the deliberately-kept list: `stealth` is a badge keyword no printed card carries yet (the engine
  * supports it); `watcher` is Compendium-only (the reactive family has no text term — `pill: false`).
  * `resilientward` left the kept list on 2026-10-15: a Gilded Whispwarder (Set 3) prints it.
+ * `charge` and `decoy` left the kept list on 2026-12-21: Season 1 cards carry them.
  */
 import { describe, it, expect } from 'vitest';
 import { ALL_CARDS, EPIC_RUNES, EQUIPMENT, GIFTS, QUEST_DEFS, RUNES, RUNE_INDEX } from '@game/content';

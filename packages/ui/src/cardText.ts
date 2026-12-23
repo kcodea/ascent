@@ -1,6 +1,6 @@
-import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
-import { CARD_INDEX, equipmentOf } from '@game/content';
-import { boardBuffImproveGrant, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
+import { grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
+import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
  *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
@@ -383,7 +383,7 @@ export function transformProgressText(cardId: string, spellProgress: number): st
 
 /** QUEST (minion keyword): the per-copy state the live text reads. Board / hand cards and combat units both carry it. */
 export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe }
-const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t === 'dwarf' ? 'Dwarves' : `${t.charAt(0).toUpperCase()}${t.slice(1)}s`);
+export const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t === 'dwarf' ? 'Dwarves' : `${t.charAt(0).toUpperCase()}${t.slice(1)}s`);
 /** The words an `ownType` Quest prints until its copy has rolled a type (then they become that type, "Beasts"). */
 export const MINION_QUEST_OWN_TYPE = 'minions of its type';
 /**
@@ -464,12 +464,14 @@ export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livin
   /** Griff's Nest (Cascades Epic Beast rune): Griff prints "(Twice per combat)" (`handSummonCapText`, R-GRIFF-TEXT-01). */ griffsNest?: boolean;
   /** Set 2 runes, owner 2026-12-10. Walk the Plank: Gangplank prints "3 random friendly Dwarves". Good Boy: Kennelmaster
    *  prints its grant as +N/+N. Earthquaking / Symphony: Earthbreaker / Conductor carry a "Triggers twice" note. */
-  walkThePlank?: boolean; goodBoy?: boolean; earthquaking?: boolean; symphony?: boolean }
+  walkThePlank?: boolean; goodBoy?: boolean; earthquaking?: boolean; symphony?: boolean;
+  /** Season 1 runes (set 6). Insatiability: Devour Soul names how many friends it feeds. Grevlin Incorporated: Grevlin & Co.
+   *  prints its 2 Sells. */ insatiability?: number; grevlinInc?: boolean }
 export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefined): string | null {
   if (!flags) return null;
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
   if (flags.matriarch && cardId === 'b2_runebloom') return '{{Triggers twice (Matriarch).}}';
-  if (flags.earthquaking && cardId === 'd2_scalechanter') return '{{Triggers twice (Earthquaking).}}';
+  if (flags.earthquaking && season1ForkBase(cardId) === 'd2_scalechanter') return '{{Triggers twice (Earthquaking).}}';
   if (flags.symphony && cardId === 'n2_conductor') return '{{Triggers twice (Symphony).}}';
   if (flags.brokerage && cardId === 'k_rubybroker') return '{{No per-turn limit (Brokerage).}}';
   if (flags.livingTreasure && cardId === 'gemheart-shard') return '{{Rebirth (Living Treasure).}}';
@@ -495,15 +497,19 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
     const every = goldSpentEvery(cardId, printed, true);
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
   }
-  if (cardId === BRILL_ID && flags.highKing) {
+  if (season1ForkBase(cardId) === BRILL_ID && flags.highKing) { // a Season 1 fork of Brill too
     const printed = Number((CARD_INDEX[cardId]?.effects.find((e) => e.on === 'goldSpent')?.params as { every?: number } | undefined)?.every ?? 10);
     const every = goldSpentEvery(cardId, printed, false, true);
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
   }
+  // Insatiability (Season 1): Devour Soul feeds one more friend per copy. Grevlin Incorporated: 3 Sells read 2.
+  if (cardId === 'devour' && flags.insatiability) return text.replace('a random other friend', `{{${1 + flags.insatiability} random}} other friends`);
+  if (flags.grevlinInc && season1ForkBase(cardId) === 'dm_grevlin') return text.replace(/\*\*Sell (\d+) minions\*\*/, (_m, n: string) => `{{Sell ${minionSoldEvery(cardId, Number(n), true)} minions}}`);
   // Walk the Plank: "a random friendly Dwarf" is 3 of them.
   if (cardId === 'dw_gangplank' && flags.walkThePlank) return text.replace('a **random** friendly **Dwarf', '{{3 random}} friendly **Dwarves');
-  // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N.
-  if (cardId === 'kennel' && flags.goodBoy) return text.replace(/(?:\*\*|\{\{)\+(\d+) Attack(?:\*\*|\}\})/g, (_m, n: string) => `{{+${n}/+${n}}}`);
+  // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N. The Season 1
+  // fork too: the engine pays it +N/+N under the rune (factories.ts / recruit.ts), so its text must say so.
+  if (season1ForkBase(cardId) === 'kennel' && flags.goodBoy) return text.replace(/(?:\*\*|\{\{)\+(\d+) Attack(?:\*\*|\}\})/g, (_m, n: string) => `{{+${n}/+${n}}}`);
   if (cardId === 'k_gemstorm' && flags.uninvitedGuests) return text.replace('your **Kobolds**', 'your {{Kobolds and Beasts}}');
   if (cardId === 'n2_spellmaiden' && flags.bankedSpellPower) {
     const sp = flags.bankedSpellPower;
@@ -974,7 +980,7 @@ export function guelProgressText(cardId: string, golden: boolean, spellProgress:
   const cur = (base + Math.floor(spellProgress / 4)) * mult; // the current grant size
   const per = base * mult; // the per-4-spells improvement size (golden ×2)
   const toNext = 4 - (spellProgress % 4); // on-board spells until the next step
-  return `After a spell is cast (in the Recruit phase or in combat), give ${count} other friendly minions {{+${cur}/+${cur}}}. Improves by **+${per}/+${per}** per 4 spells with this on board, {{${toNext} to go}}.`;
+  return `After a spell is cast (in the Shop phase or in combat), give ${count} other friendly minions {{+${cur}/+${cur}}}. Improves by **+${per}/+${per}** per 4 spells with this on board, {{${toNext} to go}}.`;
 }
 
 /**
@@ -1160,7 +1166,8 @@ export function watcherText(_cardId: string, _golden: boolean, _spellBonusAttack
 export function spellPowerEchoText(cardId: string, golden: boolean, spellBonusAttack: number, spellBonusHealth: number): string | null {
   if (!spellBonusAttack && !spellBonusHealth) return null;
   const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'deathrattleBuffTribe' && (e.params as { spellPower?: boolean } | undefined)?.spellPower === true);
+  // Season 1 Fatecarver (`onSpellCastBuffOnePerTribe` with `spellPower: true`) folds spell power the same way.
+  const eff = def?.effects.find((e) => (e.do === 'deathrattleBuffTribe' || e.do === 'onSpellCastBuffOnePerTribe') && (e.params as { spellPower?: boolean } | undefined)?.spellPower === true);
   if (!def || !eff) return null;
   const p = eff.params as { attack?: number; health?: number };
   const g = golden ? 2 : 1;
@@ -1168,6 +1175,42 @@ export function spellPowerEchoText(cardId: string, golden: boolean, spellBonusAt
   const h = (Number(p?.health ?? 0) + spellBonusHealth) * g;
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`);
+}
+
+/**
+ * Season 1 Grim ("Improves for every Grim killed this game"): an Echo tribe buff whose base grows by the run's Grim-kill
+ * tally (`killTally` on `deathrattleBuffTribe`, read through `grimKillBonus`, the effect's own read; Gilded doubles the
+ * total). Prints the grant the Echo would make RIGHT NOW in place of the printed "+3/+3", plus how many Grims died, on
+ * both chains (each side's own run `cardBuffs`). Null for other cards, and with no Grim killed yet (the print is exact).
+ */
+export function grimKillText(cardId: string, golden: boolean, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'deathrattleBuffTribe' && typeof (e.params as { killTally?: unknown } | undefined)?.killTally === 'string');
+  if (!def || !eff) return null;
+  const bonus = grimKillBonus(eff.params, cardBuffs);
+  if (bonus.attack <= 0 && bonus.health <= 0) return null;
+  const p = eff.params as { attack?: number; health?: number; killTally?: string };
+  const step = def.effects.find((e) => e.do === 'cardDeathScaler' && (e.params as { cardId?: string } | undefined)?.cardId === p.killTally)?.params as { attack?: number; health?: number } | undefined;
+  const per = Number(step?.attack ?? 0) || Number(step?.health ?? 0);
+  const killed = per > 0 ? Math.round((Number(step?.attack ?? 0) > 0 ? bonus.attack : bonus.health) / per) : 0;
+  const g = golden ? 2 : 1;
+  const a = (Number(p.attack ?? 0) + bonus.attack) * g;
+  const h = (Number(p.health ?? 0) + bonus.health) * g;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return `${src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`)} {{${killed} killed so far}}`;
+}
+
+/**
+ * Season 1 Mort (R-S6-MORT-01): the Skeletons his Echo summons RIGHT NOW, and how many more Morts must die for the next
+ * one, on both chains (each side's own run `cardBuffs`). Null for other cards, and before any Mort died (the print is exact).
+ */
+export function deathTallySummonText(cardId: string, golden: boolean, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const t = deathTallySummon(def?.effects.find((e) => e.params?.deathTally !== undefined)?.params, cardBuffs);
+  if (!def || !t || t.deaths <= 0) return null;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  const now = t.more > 0 ? src.replace(/\*\*\d+ (\w+)\*\*/, (_m, what: string) => `{{${t.count * (golden ? 2 : 1)} ${what}}}`) : src;
+  return `${now} {{${t.per - (t.deaths % t.per)} to go}}`;
 }
 
 /**
@@ -1266,11 +1309,14 @@ export function rougeRogueText(cardId: string, golden: boolean, summonBonus: num
 export function copyCastSpellText(cardId: string, golden: boolean, names: {
   firstThisTurn?: string; lastThisTurn?: string; keeperFirst?: string;
 }): string | null {
-  if (cardId === 'd2_recaller' && names.lastThisTurn) {
+  // Recaller is an Equip minion since the 2026-12-11 balance (Equip Recollection). Its live text kept the old Shout
+  // wording, so it read "Shout" from the first Shop spell of a turn on (Discord report 2026-12-21, R-RECALLER-TEXT-01).
+  // Tune-Up is never copied (`except`), so a turn whose last spell is Tune-Up prints the rule, not a name.
+  if (cardId === 'd2_recaller' && names.lastThisTurn && names.lastThisTurn !== 'Tune-Up') {
     const n = `{{${names.lastThisTurn}}}`;
     return golden
-      ? `**Shout:** get **2** copies of ${n}, the last **Shop spell** you cast this turn.`
-      : `**Shout:** get a copy of ${n}, the last **Shop spell** you cast this turn.`;
+      ? `**Equip Recollection (1):** get **2** copies of ${n}, the last **Shop spell** you cast this turn. (Except Tune-Up)`
+      : `**Equip Recollection (1):** get a copy of ${n}, the last **Shop spell** you cast this turn. (Except Tune-Up)`;
   }
   if (cardId === 'd2_runefire' && names.lastThisTurn) {
     const n = `{{${names.lastThisTurn}}}`;
@@ -1278,7 +1324,7 @@ export function copyCastSpellText(cardId: string, golden: boolean, names: {
       ? `**End of Turn:** cast ${n}, the last **Shop spell** you cast this turn, **2 additional** times.`
       : `**End of Turn:** cast ${n}, the last **Shop spell** you cast this turn, again.`;
   }
-  if (cardId === 'd2_spellvault' && names.firstThisTurn) {
+  if (cardId === 'd2_spellvault' && names.firstThisTurn && names.firstThisTurn !== CARD_INDEX['seconddraft']?.name) { // Second Draft is never copied
     const n = `{{${names.firstThisTurn}}}`;
     return golden
       ? `**End of Turn:** get **2** copies of ${n}, the first **Shop spell** you cast this turn.`
@@ -1387,8 +1433,24 @@ export function conductorText(cardId: string, golden: boolean, improvement: numb
   });
 }
 
+/**
+ * SYMPHONY (Season 1): "give 3 minions of different types +2/+2. Improves for every Symphony played this game." Prints the
+ * grant its Shout makes RIGHT NOW in place of the printed one, on both chains, off the run's `playedTally`
+ * (`playedTallyBonus`, the effect's own read; Gilded doubles the total). Null until one has been played.
+ */
+export function playedTallyText(cardId: string, golden: boolean, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const p = def?.effects.find((e) => e.do === 'shoutBuffDifferentTypes')?.params as { attack?: number; health?: number } | undefined;
+  if (!def || !p) return null;
+  const bonus = playedTallyBonus(p as Record<string, unknown>, cardBuffs);
+  if (bonus.attack <= 0 && bonus.health <= 0) return null;
+  const g = golden ? 2 : 1;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${(Number(p.attack ?? 0) + bonus.attack) * g}/+${(Number(p.health ?? 0) + bonus.health) * g}}}`);
+}
+
 export function soulsmanText(cardId: string, goldGained: number): string | null {
-  return cardId === 'soulsman' && goldGained > 0 ? ` {{Gained ${goldGained} Gold this run.}}` : null;
+  return season1ForkBase(cardId) === 'soulsman' && goldGained > 0 ? ` {{Gained ${goldGained} Gold this run.}}` : null;
 }
 /**
  * SPEAR WARDEN — "Has +4/+2 for every Spear Warden that died this game" (owner rework 2026-09-18).
@@ -1587,7 +1649,7 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
+  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
@@ -1657,6 +1719,10 @@ export function stepProgress(
   // Frack Attack (owner 2026-10-22): its "Repeat after 3 friendly attacks" meter (`attackSeen`, per combat), N/3.
   const frack = def.effects.find((e) => e.do === 'friendlyAttacksPlayRubiesSelf');
   if (frack) return cyc(p.attackSeen ?? 0, Math.max(1, n((frack.params as { every?: number })?.every, 3)));
+  // Charlie (Season 1): "After 4 minions attack, this attacks." The per-combat `attackSeen` meter (every OTHER swing,
+  // either side), N/4, as Frack Attack's. The combat replay mirrors the sim's tick (`countsAnyAttacks`).
+  const charlie = def.effects.find((e) => e.do === 'anyAttacksAttackNow');
+  if (charlie) return cyc(p.attackSeen ?? 0, Math.max(1, n((charlie.params as { every?: number })?.every, 4)));
   const crypt = def.effects.find((e) => e.do === 'onAllyAttackBuffAll');
   if (crypt) return cyc(p.attackSeen ?? 0, Math.max(1, n((crypt.params as { every?: number })?.every, 2)));
   // Frontdrake / Money Maker / Vineweaver: cadence ticks at END OF TURN, so it's a SHOP-phase counter —
@@ -1746,7 +1812,7 @@ export function stepProgress(
   const sold = def.effects.find((e) => e.on === 'minionSold' && (e.params as { count?: number } | undefined)?.count !== undefined);
   if (sold) {
     if (p.soldProgress === undefined) return null; // combat: you cannot sell mid-fight
-    const total = Math.max(1, n((sold.params as { count?: number })?.count, 5));
+    const total = minionSoldEvery(cardId, Math.max(1, n((sold.params as { count?: number })?.count, 5)), !!p.grevlinInc);
     return { current: p.soldProgress % total, total };
   }
   // Mountainbond: the cards-PLAYED meter (`playTick`), the twin of the buy meter above. Added with the
@@ -2054,7 +2120,7 @@ export function seedEchoNote(stacks: number | undefined): string {
 /** The keyword a granted summon Echo's token gets, as cards print it. */
 const ECHO_TOKEN_KEYWORD: Readonly<Record<string, string>> = {
   T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave',
-  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter',
+  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter', CH: 'Charge', DY: 'Decoy',
 };
 const pluralName = (name: string): string => (/[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`);
 

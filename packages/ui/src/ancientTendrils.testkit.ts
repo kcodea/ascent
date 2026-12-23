@@ -31,7 +31,7 @@ export const body = (uid: string, cardId: string, over: Partial<BoardCard> = {})
 
 /** A run of `hero` with Ancients on and `id` picked through the real `pickAncient` action. */
 export function pickedRun(hero: string, id: AncientId, over: Partial<RunState> = {}, seed = 7): RunState {
-  let s = enableAncients({ ...createRun(seed, hero), phase: 'recruit', embers: 60, hand: [], ...over } as RunState);
+  let s = enableAncients({ ...createRun(seed, hero, 'ascent', undefined, 'set5'), phase: 'recruit', embers: 60, hand: [], ...over } as RunState);
   s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: [id, ...ANCIENT_IDS.filter((a) => a !== id).slice(0, 2)] } };
   s = reduce(s, { type: 'pickAncient', id });
   if (s.ancients?.picked !== id) throw new Error(`${hero} × ${id}: the pick did not land`);
@@ -103,7 +103,7 @@ const spyCtx = () => ({
   statGain: vi.fn(), heroPowerGain: vi.fn(), selfBuff: vi.fn(), rubyLanded: vi.fn(), spellPower: vi.fn(), impAura: vi.fn(), rubyAura: vi.fn(),
   cardGranted: vi.fn(), cardSummoned: vi.fn(), cardDestroyed: vi.fn(), shopBuffed: vi.fn(),
   resourceChanged: vi.fn(), counterChanged: vi.fn(), cardTransformed: vi.fn(), keywordChanged: vi.fn(),
-  questTendril: vi.fn(), tavernGust: vi.fn(), weldPulse: vi.fn(), fodderEaten: vi.fn(), echoFired: vi.fn(), spellCast: vi.fn(),
+  questTendril: vi.fn(), tavernGust: vi.fn(), weldPulse: vi.fn(), fodderEaten: vi.fn(), echoFired: vi.fn(), shoutAgain: vi.fn(), echoAgain: vi.fn(), spellCast: vi.fn(),
 }) satisfies PresenterContext;
 
 /** END OF TURN through the authoritative batch: every board `statsChanged` under a HERO beat (an Ancient's End-of-Turn

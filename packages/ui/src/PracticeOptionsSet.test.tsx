@@ -6,8 +6,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { activeSet, type SetId } from '@game/content';
-import { practiceSetOptions, practiceTribeOptions, type PracticeConfig } from '@game/sim';
+import { SETS, activeSet, type SetId } from '@game/content';
+import { isPracticeDevSetRun, practiceTribeOptions, type PracticeConfig } from '@game/sim';
 import { mount, type Mounted } from './renderedText.mount';
 import { useGame } from './store';
 import { PracticeOptions } from './PracticeOptions';
@@ -35,8 +35,8 @@ const press = (b: HTMLElement): void => { act(() => { b.dispatchEvent(new MouseE
 describe('the Practice screen: dev-only Locations row', { timeout: 120_000 }, () => {
   it('offers the locations by name (owner 2026-11-24), the live one lit by default', () => {
     const el = open();
-    expect(buttons(el, 'Locations').map((b) => b.textContent)).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers', 'Cascades']);
-    expect(lit(el, 'Locations')).toEqual(['Cascades']); // the live one since the Cascades release (owner 2026-12-14)
+    expect(buttons(el, 'Locations').map((b) => b.textContent)).toEqual(['Scrapyard', 'The Outskirts', 'The Underbelly', 'Rune Barriers', 'Cascades', 'Season 1', 'Cascades (Season 1)', 'The Sunken Archive', 'The Emberforge']);
+    expect(lit(el, 'Locations')).toEqual(['Cascades (Season 1)']); // the first live one
     expect(el.textContent).not.toMatch(/Set \d/);
   });
 
@@ -49,13 +49,31 @@ describe('the Practice screen: dev-only Locations row', { timeout: 120_000 }, ()
     expect(row(el, 'Locations')!.textContent).toContain('bots playing here');
   });
 
-  it('is not rendered in a player build', () => {
+  it('in a player build it lists only the live places, and a stored pick of another has no say', () => {
     vi.stubEnv('DEV', false);
     const el = open({ setId: DEV });
-    expect(row(el, 'Locations')).toBeUndefined();
-    // …and a stored pick has no say there: the rank row is live and the tribes are the live set's.
+    expect(buttons(el, 'Locations').map((b) => b.textContent)).toEqual(['Cascades', 'The Sunken Archive', 'The Emberforge']);
+    expect(lit(el, 'Locations')).toEqual(['Cascades']);
+    // The rank row is live and the tribes are the live set's.
     expect(buttons(el, 'Opponent Rank').some((b) => b.disabled)).toBe(false);
     expect(buttons(el, 'Tribes').slice(1).map((b) => b.textContent?.toLowerCase())).toEqual(practiceTribeOptions(LIVE));
+  });
+
+  it('with three places live, a player build lists those and plays the picked one (R-SEASON-03)', () => {
+    const places = ['set7', 'set8', 'set9'] as const;
+    SETS.set5.enabled = false; for (const id of places) SETS[id].enabled = true;
+    vi.stubEnv('DEV', false);
+    try {
+      const el = open();
+      expect(buttons(el, 'Locations').map((b) => b.textContent)).toEqual(['Cascades', 'The Sunken Archive', 'The Emberforge']);
+      press(buttons(el, 'Locations')[2]!);
+      expect(buttons(el, 'Tribes').slice(1).map((b) => b.textContent)).toEqual(['Demon', 'Dragon', 'Kobold', 'Dwarf', 'Undead'].sort((a, b) => practiceTribeOptions('set9').indexOf(a.toLowerCase() as never) - practiceTribeOptions('set9').indexOf(b.toLowerCase() as never)));
+      act(() => { useGame.getState().confirmPracticeSetup(); });
+      act(() => { useGame.getState().pickHero(useGame.getState().heroChoices![0]!); });
+      const run = useGame.getState().run;
+      expect(run.setId).toBe('set9');
+      expect(isPracticeDevSetRun(run)).toBe(false); // a real practice game: it is saved like any other
+    } finally { SETS.set5.enabled = false; for (const id of places) SETS[id].enabled = true; }
   });
 
   it('carries no native tooltip and no em dash', () => {

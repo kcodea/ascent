@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX, EQUIPMENT, EQUIPMENT_INDEX, SETS, poolFor } from '@game/content';
-import { CONFIG, createRun, equipmentAimLegal, equipmentAimStepLegal, equipmentAimTargets, equipmentState, reduce, type Action, type BoardCard, type RunState } from './index';
+import { CONFIG, createRun, equipmentAimLegal, equipmentAimStepLegal, equipmentAimTargets, equipmentHasLegalAim, equipmentState, reduce, type Action, type BoardCard, type RunState } from './index';
 import { toBotVisibleState } from './productionBots/visibleState';
 import { equipmentCandidates } from './productionBots/legalActions';
 
@@ -46,8 +46,8 @@ describe('the fixtures are what the cases below assume', () => {
   });
   it('one `targetTribe` field carries both batches, and only friendly-aimed Equipment use it', () => {
     const gated = EQUIPMENT.filter((e) => e.targetTribe).map((e) => [e.id, e.targetMode, e.targetTribe]);
-    expect(gated).toEqual([['treat_bag', 'friendly', 'beast'], ['leash', 'friendly', 'beast'], ['napkin', 'friendly', 'demon'], ['soul_jar', 'friendly', 'demon']]);
-    expect(EQUIPMENT.filter((e) => e.targetNotTribe).map((e) => [e.id, e.targetMode, e.targetNotTribe]), 'a non-Beast (owner 2026-12-10)').toEqual([['culling_knife', 'friendly', 'beast']]);
+    expect(gated).toEqual([['treat_bag', 'friendly', 'beast'], ['leash', 'friendly', 'beast'], ['napkin', 'friendly', 'demon'], ['soul_jar', 'friendly', 'demon'], ['s6_poop', 'friendly', 'beast']]); // + Season 1 Pupu's Poop (set 6)
+    expect(EQUIPMENT.filter((e) => e.targetNotTribe).map((e) => [e.id, e.targetMode, e.targetNotTribe]), 'a non-Beast (owner 2026-12-10)').toEqual([['culling_knife', 'friendly', 'beast'], ['s6_culling_knife', 'friendly', 'beast']]); // + the Season 1 Umbra fork's Knife
     expect(EQUIPMENT.filter((e) => e.targetMode === 'shop').map((e) => e.id), 'Napkin aims at a Demon since 2026-12-11').toEqual([]);
     expect(EQUIPMENT.filter((e) => e.secondTarget).map((e) => e.id), 'no two-aim Equipment since 2026-11-30').toEqual([]);
     expect(EQUIPMENT.filter((e) => e.randomSecond).map((e) => e.id), 'the Culling Knife gives to a random Beast (owner 2026-12-15)').toEqual(['culling_knife']);
@@ -132,5 +132,39 @@ describe('the bots propose exactly what the rule allows, and the reducer accepts
     expect(view.aimUids).toEqual(aims.first);
     expect(aims).toEqual({ first: ['n'], second: [] });
     expect(view.aim2Uids, 'one aim: no second list').toBeUndefined();
+  });
+});
+
+describe('R-EQUIP-NO-AIM-01: the slot is ready only when the Equipment has something to aim at (Mike 2026-12-21)', () => {
+  it('Culling Knife with Umbra as the only Beast: Umbra is the heir, so the Demon is a legal aim (owner 2026-12-21)', () => {
+    const s = holding('b2_packelder', [card(DEMON, 'h'), card(OTHER, 'n')]);
+    expect(equipmentHasLegalAim(s)).toBe(true);
+    expect(lit(s, ['h', 'n', 'e'])).toEqual([true, true, false]);
+    expect(use(s, 'h')).not.toBe(s);
+  });
+  it('Culling Knife with another Beast: legal, and the Demon really dies for it', () => {
+    const s = holding('b2_packelder', [card(BEAST, 't'), card(DEMON, 'h')]);
+    expect(equipmentHasLegalAim(s)).toBe(true);
+    const mid = use(s, 'h');
+    expect(mid.pendingDeath).toEqual({ uid: 'h', kind: 'destroy' });
+    const h = s.board.find((c) => c.uid === 'h')!;
+    const grown = ['t', 'e'].filter((u) => mid.board.find((c) => c.uid === u)!.attack !== s.board.find((c) => c.uid === u)!.attack);
+    expect(grown.length, 'one Beast took it: the T-Rex or Umbra').toBe(1);
+    const b0 = s.board.find((c) => c.uid === grown[0])!;
+    const b1 = mid.board.find((c) => c.uid === grown[0])!;
+    expect([b1.attack, b1.health]).toEqual([b0.attack + h.attack, b0.health + h.health]);
+    expect(act(mid, { type: 'resolveShopDeath' }).board.some((c) => c.uid === 'h')).toBe(false);
+  });
+  it('Culling Knife with no non-Beast: nothing to destroy, no legal aim', () => {
+    expect(equipmentHasLegalAim(holding('b2_packelder', [card(BEAST, 't')]))).toBe(false);
+  });
+  it('the general rule: Leash with a full hand and Napkin with an empty Shop have no legal aim; Treat Bag always does (Fetch itself)', () => {
+    const fullHand = Array.from({ length: CONFIG.handMax }, (_, i) => card(OTHER, `x${i}`));
+    const leash = holding('b2_houndmaster', [card(BEAST, 'b')]);
+    expect(equipmentHasLegalAim(leash)).toBe(true);
+    expect(equipmentHasLegalAim({ ...leash, hand: fullHand })).toBe(false);
+    expect(equipmentHasLegalAim(holding('dm_finedining', [card(OTHER, 'n')]))).toBe(false);
+    expect(equipmentHasLegalAim(holding('dm_finedining', [card(OTHER, 'n')], { shop: [offer('m1', OTHER)] }))).toBe(true);
+    expect(equipmentHasLegalAim(holding('b2_fetch', [card(OTHER, 'n')]))).toBe(true);
   });
 });

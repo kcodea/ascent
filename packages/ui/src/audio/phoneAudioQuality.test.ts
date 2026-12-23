@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
 import { buildClipIndex, clipsOfDef, prewarmList } from './clipIndex';
-import { ATTACK_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
+import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 import { createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, phoneDecodeRate, phoneMono } from './phoneAudio';
 
 const prewarmSpy = vi.hoisted(() => vi.fn(() => 0));
@@ -39,7 +39,7 @@ function shippedDefs(): Record<string, unknown> {
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   return out;
 }
-const realIndex = () => buildClipIndex(shippedDefs(), rawBindings, Object.keys(DIRECT_CALL_SITES), bankNames(), CODE_FX_CLIPS, ATTACK_FX_CLIPS);
+const realIndex = () => buildClipIndex(shippedDefs(), rawBindings, Object.keys(DIRECT_CALL_SITES), bankNames(), CODE_FX_CLIPS, ATTACK_FX_CLIPS, CARD_FX_CLIPS);
 
 /** Seconds of audio in an MP3 (frame headers) or a WAV (data chunk). */
 function clipSeconds(file: string): number {
@@ -160,6 +160,25 @@ describe('clip index (the shipped defs + bindings)', () => {
     expect(prewarmList(idx, { heroChoices: ['h'], attackStyles: ['soccer'] })).toEqual([]);
   });
 
+  it('Grim\'s own clips come with Grim, not with every game (R-GRIM-SKULL-01)', () => {
+    const idx = realIndex();
+    expect(idx.forCard('grim')).toEqual(expect.arrayContaining(CARD_FX_CLIPS.grim!.filter((c) => !idx.common.has(c))));
+    for (const c of CARD_FX_CLIPS.grim!) expect(idx.code).not.toContain(c);
+  });
+
+  it('Dawnclaw\'s own clips come with Dawnclaw, not with every game (R-DAWNCLAW-WRAP-01)', () => {
+    const idx = realIndex();
+    expect(idx.forCard('b2_dawnclaw')).toEqual(expect.arrayContaining(CARD_FX_CLIPS.b2_dawnclaw!.filter((c) => !idx.common.has(c))));
+    for (const c of CARD_FX_CLIPS.b2_dawnclaw!) expect(idx.code).not.toContain(c);
+  });
+
+  it('a card\'s own clips named in code are decoded ahead for that card, and not for every game (R-BRAKKA-CUT-01)', () => {
+    const idx = realIndex();
+    const ready = new Set([...idx.common, ...idx.forCard('dw_brakka')]);
+    for (const c of CARD_FX_CLIPS.dw_brakka!) expect(ready.has(c), c).toBe(true);
+    expect(idx.code).not.toContain('fx/combo-heavy');
+  });
+
   it('a busy game\'s working set fits the phone LRU with room to spare', () => {
     const idx = realIndex();
     // The worst case: the 31 cards with the most clip audio (7 board + 10 hand + 7 Shop + 7 foes), the biggest hero,
@@ -168,7 +187,8 @@ describe('clip index (the shipped defs + bindings)', () => {
     // A clip is cached ONCE by name, however many cards play it (clipLru), so the worst case is the 31 cards that add
     // the most UNIQUE clip audio: picked greedily by what each adds over the clips already counted (R-FX-SELL-01's
     // shared `sell` clip on 15 cards is one clip, not fifteen).
-    const perCard = Object.keys(rawBindings.cards).map((id) => new Set(idx.forCard(id)));
+    // Every card with clips of its own: the bound ones and the ones whose coded effect names clips (CARD_FX_CLIPS).
+    const perCard = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(CARD_FX_CLIPS)])].map((id) => new Set(idx.forCard(id)));
     const counted = new Set<string>();
     let cards = 0;
     for (let k = 0; k < 31; k++) {
@@ -181,11 +201,14 @@ describe('clip index (the shipped defs + bindings)', () => {
     const heroes = [...new Set(bankNames().filter((n) => n.startsWith('heroes/')).map((n) => n.slice(7).split('.')[0]!))]
       .map((h) => idx.forHero(h).reduce((s, c) => s + phoneBytes(c), 0)).sort((a, b) => b - a).slice(0, 4).reduce((s, x) => s + x, 0);
     const shared = new Set(idx.code);
-    const attackBytes = (style: string): number => idx.forAttack(style).filter((c) => !shared.has(c)).reduce((s, c) => s + phoneBytes(c), 0);
-    const [a1 = 0, a2 = 0] = Object.keys(ATTACK_FX_CLIPS).map(attackBytes).sort((a, b) => b - a);
+    // The two styles' clips are cached once by name too: a clip both styles play, or one a counted card plays, is one clip.
+    const styles = Object.keys(ATTACK_FX_CLIPS).map((style) => idx.forAttack(style).filter((c) => !shared.has(c) && !counted.has(c)));
+    const attacks = Math.max(...styles.flatMap((x, i) => styles.slice(i).map((y) => [...new Set([...x, ...y])].reduce((s, c) => s + phoneBytes(c), 0))));
     // A code clip a counted card already plays is that same cached clip (once by name), so it is not counted twice
     // (Sunmane's call is both his card clip and the Solar Wave's launch, R-FX-SUNMANE-WAVE-01).
-    const code = idx.code.filter((c) => !counted.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
+    // Nor is one of the `common` clips: those are held for the whole session OUTSIDE this cache (sfx.ts `isResidentClip`)
+    // and have their own budget above.
+    const code = idx.code.filter((c) => !counted.has(c) && !idx.common.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + attacks;
     const working = cards + heroes + code;
     expect(working).toBeGreaterThan(0);
     expect(working).toBeLessThan(PHONE_AUDIO_LRU_BYTES * 0.9);
@@ -213,7 +236,23 @@ describe('phone prewarm from the store', () => {
   it('orders the scene board, hand, Shop, spell, then the fight (both boards and the cards its events name)', () => {
     const lastCombat = { initial: { player: [{ cardId: 'p' }], enemy: [{ cardId: 'e' }] }, events: [{ type: 'summon', cardId: 's' }, { type: 'attack' }] } as never;
     expect(combatCardIds(lastCombat)).toEqual(['p', 'e', 's']);
-    expect(sceneOf(state({ spell: { cardId: 'sp' } as never, lastCombat }, ['x']))).toEqual({ heroChoices: ['x'], heroId: 'warden', cardIds: ['a', 'b', 'c', 'sp', 'p', 'e', 's'], attackStyles: [] });
+    expect(sceneOf(state({ spell: { cardId: 'sp' } as never, lastCombat }, ['x']))).toEqual({ heroChoices: ['x'], heroId: 'warden', cardIds: ['a', 'b', 'c', 'sp', 'p', 'e', 's'], attackStyles: [], underWay: false });
+  });
+
+  it('a match is under way from its first fight until the title or the next hero select (R-PHONE-AUDIO-ENTRY-01)', () => {
+    const lastCombat = { initial: { player: [], enemy: [] }, events: [] } as never;
+    const fought = { ...state({ lastCombat }), heroChoices: null };
+    expect(sceneOf(fought).underWay).toBe(true);
+    expect(sceneOf({ ...state(), heroChoices: null }).underWay).toBe(false); // the first Shop
+    expect(sceneOf({ ...fought, showTitle: true }).underWay).toBe(false);
+    expect(sceneOf({ ...fought, heroChoices: ['x'] }).underWay).toBe(false);
+  });
+
+  it('the entry-only sounds are none that play again later in a match, and only a phone lets go of them', () => {
+    const src = read('sfx.ts');
+    const list = /export const ENTRY_CLIPS[^=]*= \[([^\]]*)\]/.exec(src)![1]!;
+    for (const kept of ['gateintro', 'gateopen', 'gateclose', 'gateslam', 'gaterattle', 'placelow', 'woosh1', 'woosh2']) expect(list).not.toContain(kept);
+    expect(src).toMatch(/if \(LITE_ART\) \{\s*if \(scene\.underWay\) releaseEntryClips\(scene\);\s*else for \(const c of ENTRY_CLIPS\) loadSample/);
   });
 
   it('names the hero-attack styles in play: yours from your equipped cosmetic; the foe only with "Show opponent cosmetics" on; Classic never', () => {

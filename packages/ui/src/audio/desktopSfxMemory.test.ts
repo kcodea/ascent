@@ -82,6 +82,17 @@ describe('desktop on-demand SFX cache (R-AUDIO-MEMORY-02)', () => {
     expect(map.has('fx/a')).toBe(false);
   });
 
+  it('lets go of a clip on request, but never one still sounding', () => {
+    const { map, lru, evicted } = make();
+    lru.keep('heroes/a', { bytes: 10 });
+    lru.playStarted('heroes/a');
+    expect([lru.sounding('heroes/a'), lru.drop('heroes/a'), map.has('heroes/a')]).toEqual([true, false, true]);
+    lru.playEnded('heroes/a');
+    expect([lru.sounding('heroes/a'), lru.drop('heroes/a'), map.has('heroes/a'), lru.bytes()]).toEqual([false, true, false, 0]);
+    expect(lru.drop('heroes/a')).toBe(false);
+    expect(evicted).toEqual(['heroes/a']);
+  });
+
   it('never drops a resident clip, and never counts one', () => {
     const { map, lru } = make(48000);
     for (const n of ['buy1', 'roll', 'sell1']) lru.keep(n, { bytes: 30 * MB });

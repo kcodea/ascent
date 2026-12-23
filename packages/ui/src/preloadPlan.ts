@@ -6,7 +6,7 @@ import { ART_ALIAS } from './artAlias';
 import { requestArtList, requestHeldArtList, requestMaskArt } from './artPreload';
 import { MECH_MEDALLION_MASK_ARTS } from './mechMedallion';
 import { CARD_PLATE_LOOKS, cardPlateLookOf, plateLookUrls } from './cardPlate/cardPlateLook';
-import { LITE_ART, phonePublicUrl } from './phoneArt';
+import { LITE_ART, phoneAssetUrl, phonePublicUrl } from './phoneArt';
 import { minionFrameStyle } from './minionFrameStyle';
 import type { Lane } from './assetQueue';
 import { crumb } from './crashLog';
@@ -99,7 +99,7 @@ export function poolArtOrder(cards: readonly CardDef[], earlyTier: number): { ea
  *  Pixi into the entry chunk. The frame skins, emotes, pings and arena were missing until 2026-11-04: a player who OWNS
  *  cosmetics paid a cold load on every one (R-PERF-ART-PLAN-COMPLETE-01). `artPlanCoverage.test.ts` fails on any image
  *  file under `src/` that reaches neither this plan nor its exempt list. */
-const EXTRA_ART: string[] = Object.values({
+const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob('./fx/defs/images/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   ...(import.meta.glob('./fx/defs/art/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
   ...(import.meta.glob('./art/frames/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>),
@@ -120,7 +120,7 @@ const EXTRA_ART: string[] = Object.values({
   ...(import.meta.glob('./thaneClang/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Lieutenant Thane's sword (thaneClang/swordMesh.ts)
   ...(import.meta.glob('./grimSkull/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Grim's bone mask (grimSkull/maskMesh.ts)
   ...(import.meta.glob('./jensenGift/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Jensen & Fi's dynamite (jensenGift/dynamiteArt.ts)
-});
+}).map(([key, url]) => phoneAssetUrl(key, url)); // the phone copy where there is one: the app ships no original of those
 
 /** Every public image a stylesheet draws as a `mask` (`artPlanCoverage.test.ts` checks the list against styles.css). */
 export const PUBLIC_MASK_ART: readonly string[] = [

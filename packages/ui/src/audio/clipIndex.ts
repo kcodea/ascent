@@ -115,6 +115,8 @@ export function buildClipIndex(
 export interface PrewarmScene {
   /** The heroes on offer in hero select (their pick lines). */
   heroChoices?: readonly string[] | null;
+  /** The match has had its first fight: hero select and the opening gate are behind it (R-PHONE-AUDIO-ENTRY-01). */
+  underWay?: boolean;
   /** The player's hero. */
   heroId?: string | null;
   /** Cards that can act soon, most urgent first: the board, the hand, the Shop, the fight's minions. */

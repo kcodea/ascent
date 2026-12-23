@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   detectLiteArt, normaliseArtKey, phoneAssetUrl, phonePublicCap, phonePublicUrl, toPhoneAssetUrl, LITE_ART, PIXI_ANTIALIAS,
-  type DeviceProbe, type PhoneArtManifest,
+  PHONE_ASSET_CAPS, PHONE_CSS_VARS, type DeviceProbe, type PhoneArtManifest,
 } from './phoneArt';
 
 /**
@@ -69,13 +69,32 @@ describe('variant selection', () => {
     expect(toPhoneAssetUrl('data:image/webp;base64,AAAA')).toBe('data:image/webp;base64,AAAA');
   });
 
-  it('public caps: boards 1920, card frames 512; the title logo, Compendium frame and ranked gate get none', () => {
+  it('public caps: boards 1920, card frames 512; the Compendium frame and ranked gate get none', () => {
     expect(phonePublicCap('playingboard.webp')).toBe(1920);
     expect(phonePublicCap('frames/minion/silver-beast.webp')).toBe(512);
-    expect(phonePublicCap('frames/title-logo.png')).toBeNull();
     expect(phonePublicCap('frames/compendium-frame.webp')).toBeNull();
     expect(phonePublicCap('frames/ranked-gate-crystal.webp')).toBeNull();
     expect(phonePublicCap('medallions/echo.webp')).toBeNull();
+  });
+
+  it('the small HUD pieces get copies near the size a phone draws them, with room to spare (R-PHONE-HUD-ART-01)', () => {
+    // [file, device px it is drawn at on an iPhone (874 x 402 @3x), measured 2026-12-22]
+    const drawn: [string, number][] = [
+      ['rune-slot-1.webp', 145], ['rune-slot-3.webp', 145], ['frames/rune-chains.webp', 140], ['frames/rune-sheen-2.webp', 85],
+      ['frames/tier/silver-3.webp', 60], ['frames/milestone-atk-2.webp', 94], ['frames/milestone-hp-6.webp', 94],
+      ['frames/end_button_base.webp', 228], ['frames/tavernup_base.webp', 241], ['frames/freeze_base.webp', 195],
+      ['frames/end_button_gem.webp', 134], ['frames/end_button_gem_cracked.webp', 134], ['frames/tavernup_gem.webp', 144], ['frames/freeze_gem.webp', 97],
+    ];
+    for (const [f, px] of drawn) {
+      const cap = phonePublicCap(f)!;
+      expect(cap, f).toBeGreaterThanOrEqual(px * 1.15);
+      expect(cap, f).toBeLessThan(512);
+    }
+    expect(phonePublicCap('frames/title-logo.png')).toBe(768);
+    // The rune slots and their chains are drawn by the stylesheet, so a phone re-points a CSS var at the copy.
+    for (const f of ['rune-slot-1.webp', 'rune-slot-2.webp', 'rune-slot-3.webp', 'frames/rune-chains.webp']) expect(PHONE_CSS_VARS.map(([, r]) => r)).toContain(f);
+    expect(PHONE_ASSET_CAPS.frames).toBe(512);
+    expect(PHONE_ASSET_CAPS['frames/skins']).toBe(512);
   });
 
   it('the painted chests the Chest Shop and the Collection bay draw get a 512 px phone copy; nothing else in collection/', () => {

@@ -369,14 +369,14 @@ export function RankedGate(): JSX.Element | null {
  *  sparks. `fx: false` leaves the FX layer alone (the gate starts it itself as it plays): the combat screen warms
  *  the END-GAME gate that way, since most fights it warms for do not end the game and a started layer would sit
  *  holding a WebGL context. */
-export function warmRankedGate(opts: { fx?: boolean } = {}): void {
+export function warmRankedGate(opts: { fx?: boolean; entry?: boolean } = {}): void {
   if (typeof window === 'undefined') return;
   for (const art of ['ranked-gate-left.webp', 'ranked-gate-right.webp', 'ranked-gate-crystal.webp', 'ranked-gate-enter.webp']) {
     const img = new Image();
     img.decoding = 'async';
     img.src = `${import.meta.env.BASE_URL}frames/${art}`;
   }
-  sfx.warmGate();
+  sfx.warmGate(opts.entry !== false);
   // A PHONE starts the FX layer only as the gate plays (R-TOUCH-GPU-MEMORY-01): no context while the confirmation
   // waits on the mode home.
   if (opts.fx !== false && !PHONE_GPU) gateFx.warm();

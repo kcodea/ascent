@@ -1437,6 +1437,7 @@ export function reduce(state: RunState, action: Action): RunState {
   }
   const next = reduceCore(state, action, strandedAim ? { aimSettled: true } : undefined);
   unlockedTripleSweep(state, next); // a hand card whose lock just ended can complete a triple now (R-TRIPLE-LOCKED-01)
+  fewerCopiesTripleSweep(state, next); // a pick that makes a Gild need fewer copies Gilds the copies already held (R-TRIPLE-FEWER-01)
   // THE RUN'S TALLY (R-SPECTATE-GAMESOFAR-01): Refreshes, buys, sales and tier rises, by diff, for display only.
   if (next !== state) { const t = tallyAfter(state, next, action as { type: string; uid?: string }); if (t !== next.tally) next.tally = t; }
   // A HELD PLAY IS NOT A PLAY (R-TARGET-CANCEL-01): a `play` that only opened its Choose One prompt or its aim changed
@@ -5080,6 +5081,15 @@ function arrivalTripleSweep(before: RunState, next: RunState): void {
   if (next === before || next.phase !== 'recruit' || next.pendingDeath || next.pendingTarget) return;
   const was = new Set(before.board.map((c) => c.uid));
   if (next.board.some((c) => !was.has(c.uid) && !before.hand.some((h) => h.uid === c.uid))) checkTriples(next);
+}
+
+/** FEWER COPIES NEEDED CAN COMPLETE A GILD (R-TRIPLE-FEWER-01, owner report 2026-12-22: Disco Dan's Ancient of Bonds "didnt
+ *  proc for someone with 2 copies on board"). Ancient of Bonds, Rune of Twin Gilding, Gilded Shortcut or a gained Midas'
+ *  Touch lowers the count, so the copies already held are counted again on that same action. One sweep per action, so no
+ *  source of the lower count has to remember its own check. */
+function fewerCopiesTripleSweep(before: RunState, next: RunState): void {
+  if (next === before || next.phase !== 'recruit') return;
+  if ([...next.board, ...next.hand].some((c) => !c.golden && gildCopiesNeeded(next, c.cardId) < gildCopiesNeeded(before, c.cardId))) checkTriples(next);
 }
 
 /**

@@ -23257,4 +23257,49 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Season 1 with The Sunken Archive shows only the games, average place and heroes from there.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerScope.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
+  {
+    id: 'R-PHONE-HUD-ART-01',
+    title: 'A phone loads small interface art near the size it draws it',
+    statement:
+      'On a phone, a small piece of the match interface (a rune slot, its chains and sheen, a tier badge, a stat milestone disc, the End Turn, Freeze and Tier Up buttons and gems, a portrait frame, the logo) loads as a copy sized for the phone, with room to spare over the size it is drawn at, never as the full-size file. The copy keeps enough detail for an enlarged card. Art that fills the screen and hero portraits keep their own sizes. Desktop loads the originals.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'does it make sense to cut down the pictures that are the most memory right now? any that stand out as unecessarily large feor a mobile screen?' },
+      { kind: 'code', ref: 'packages/ui/src/phoneArt.ts (phonePublicCap, PHONE_ASSET_CAPS, PHONE_CSS_VARS); packages/ui/src/portraitFrame/portraitFrameConfig.ts (frameSrc)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: these pieces loaded at up to 512 px and were drawn at 60 to 240, and the portrait frames and the logo had no phone copy at all.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneArt.test.ts', 'apps/web/phoneArtPlugin.test.ts', 'packages/ui/src/phoneGameMemory.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-AUDIO-TRIM-01',
+    title: 'Silence at the ends of a sound costs a phone no memory',
+    statement:
+      'On a phone, the silent start and end of a decoded sound (quieter than a thousandth of its own peak) are not stored. The sound still plays at its full length and with the same timing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'anything else sound related that we can optimize?' },
+      { kind: 'code', ref: 'packages/ui/src/audio/packedClips.ts (packChannel, unpackChannel)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: one short whoosh held 6.5 seconds of silence.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/packedClips.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-PHONE-AUDIO-ENTRY-01',
+    title: 'A phone lets go of the sounds of entering a match once the match is under way',
+    statement:
+      'On a phone, from the first fight on, the sounds heard only on the way into a match (the location gate forming and breaking, the hero pick song and reveal) and the voice lines of heroes that were offered and not picked are let go. A sound still playing is never cut. They are loaded again at the title or the next hero select, before they are needed. A sound that also plays later in a match is not one of them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-22', quote: 'anything else sound related that we can optimize?' },
+      { kind: 'code', ref: 'packages/ui/src/sfx.ts (ENTRY_CLIPS, releaseEntryClips, warmGate); packages/ui/src/audio/phonePrewarm.ts (sceneOf underWay)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Before: they stayed in memory to the end of the match.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts', 'packages/ui/src/audio/desktopSfxMemory.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
 ];

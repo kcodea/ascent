@@ -35,7 +35,9 @@ export interface PhoneArtManifest {
 }
 declare const __PHONE_ART__: PhoneArtManifest | null | undefined;
 
-/** Bump when a cap below changes: the copies keep their original's hashed name, so the folder must change instead. */
+/** Bump when a cap below GROWS: the copies keep their original's hashed name, so the folder must change or a phone would
+ *  keep a cached copy that is too small. A cap that shrinks needs no bump (an older cached copy is only larger than
+ *  needed). The phone pack (apps/mobile/pack/phonePackBuild.mjs) and `_headers` name the folder too. */
 export const PHONE_ART_VERSION = 1;
 export const PHONE_ART_DIR = `m${PHONE_ART_VERSION}`;
 
@@ -47,6 +49,7 @@ export const PHONE_ASSET_CAPS: Readonly<Record<string, number>> = {
   // The awakening's six panels (R-ANCIENT-PHONE-MEMORY-01): the figures stand about 1050 device px tall on an iPhone.
   'ancients/panels': 1024,
   modes: 1024, // the title's mode tiles: drawn far larger than a card
+  frames: 512, 'frames/skins': 512, // portrait frames: ~290 device px around your portrait
 };
 
 /** Longest side (px) of the phone copy of a PUBLIC image, or null for none. Only images every reference to which
@@ -66,6 +69,17 @@ export function phonePublicCap(rel: string): number | null {
   if (rel === 'transition-gate.webp') return 1600;
   if (rel === 'transition-poster.webp') return 1024;
   if (rel === 'playingboard-shadow.webp' || rel === 'playingboard-combat-shadow.webp') return 960;
+  // THE SMALL PIECES (R-PHONE-HUD-ART-01): drawn far below the 512 px every other frame gets, so each has a cap near its own
+  // size. Measured on an iPhone (874 x 402 @3x). The app ships ONLY the copy, so a piece that also sits on an ENLARGED card
+  // (tier badge, milestone disc) keeps enough for that view, and every use must go through `publicArt` or a CSS var below.
+  if (/^rune-slot-[123]\.webp$/.test(rel)) return 224; // ~145 device px
+  if (/^frames\/rune-sheen-/.test(rel)) return 128; // ~85
+  if (rel === 'frames/rune-chains.webp') return 192; // ~140
+  if (/^frames\/tier\//.test(rel)) return 192; // ~60, ~2.5x that enlarged
+  if (/^frames\/milestone-/.test(rel)) return 256; // ~95, ~2.5x that enlarged
+  if (/^frames\/(?:end_button|freeze|tavernup)_base\.webp$/.test(rel)) return 288; // ~195 to 240
+  if (/^frames\/(?:end_button_gem|freeze_gem|tavernup_gem|tavernup_tier)/.test(rel)) return 224; // ~95 to 145
+  if (rel === 'frames/title-logo.png') return 768; // a 1254 px master; hidden on a phone's menu, a small mark elsewhere
   // Card frames, plates, desc boxes, tier stars, the shop buttons. NOT the title logo (drawn huge on the title), the
   // Compendium frame (a border-image sliced in image pixels) or the ranked gate (CSS-painted).
   if (/^frames\/(?!title-logo|compendium-|ranked-gate)/.test(rel)) return 512;
@@ -246,6 +260,10 @@ export const PHONE_CSS_VARS: ReadonlyArray<readonly [string, string]> = [
   // The return trip's vista (R-TOUCH-RUN-MEMORY-02): `.wipevista-flat` reads this.
   ['--vista-flat', 'vista-flat.webp'],
   // R-MOBILE-GAME-MEMORY-01: full-size only because a stylesheet names them.
+  ['--rune-slot-1', 'rune-slot-1.webp'],
+  ['--rune-slot-2', 'rune-slot-2.webp'],
+  ['--rune-slot-3', 'rune-slot-3.webp'],
+  ['--rune-chains-art', 'frames/rune-chains.webp'],
   ['--gate-art', 'transition-gate.webp'],
   ['--poster-art', 'transition-poster.webp'],
   ['--board-shadow-shop', 'playingboard-shadow.webp'],

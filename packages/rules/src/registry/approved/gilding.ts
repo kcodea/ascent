@@ -336,6 +336,24 @@ export const GILDING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleLocked.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
+    id: 'R-TRIPLE-FEWER-01',
+    title: 'When a Gild starts to need fewer copies, the copies you already hold Gild at once',
+    statement:
+      'Anything that lowers how many copies a Gild needs (Disco Dan with Ancient of Bonds for his Setlist cards, Rune of '
+      + 'Twin Gilding, Gilded Shortcut, a gained Midas Touch) counts the copies already on the board and in hand on that '
+      + 'same action. Two unlocked copies Gild right then, with no other card needed.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-12-22', quote: 'disco dan ancient of bonds needs a triple check, it didnt proc for someone with 2 copies on board' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts fewerCopiesTripleSweep; packages/sim/src/heroes.ts gildCopiesNeeded' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-22. Was: the lower count was stored, but nothing counted again until another card arrived.',
+    example: 'Two copies of a Setlist minion on the board: picking Ancient of Bonds Gilds them at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDiscoDan.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
     id: 'R-GILD-SHOP-STATS-01',
     title: 'A Gilded minion in the Shop shows exactly the stats its buy pays: its base doubled, every buff once',
     statement:

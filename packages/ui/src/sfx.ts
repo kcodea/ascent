@@ -10,6 +10,7 @@
  * (see ./audio/config); this file just builds + tunes the graph from that config.
  */
 
+import { forkBaseId } from '@game/core';
 import { installAudioUnlock, needsResume } from './audioUnlock';
 import {
   DEFAULT_AUDIO_CONFIG,
@@ -53,6 +54,7 @@ import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } fr
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } from './fx/wardMix';
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
+import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
@@ -677,6 +679,15 @@ export const isCoreSample = (name: string): boolean => !name.includes('/') || na
 /** Every clip name in the bank (`roll`, `cards/x`, `heroes/x`, `fx/x`). */
 let allClipNames: string[] | null = null;
 const clipNamesInBank = (): string[] => (allClipNames ??= Object.keys(SAMPLE_URLS).map(sampleName));
+let clipNameSet: ReadonlySet<string> | undefined;
+/** A card's own clip `cards/<id><suffix>`, or, for a Season 1 fork (`s6_<base>`) with no clip of its own, its base card's
+ *  (R-S6-FORK-BASE-01): the fork keeps its base's voice, effect and death sounds until it is given its own. */
+export function cardClipName(cardId: string, suffix = ''): string {
+  const own = `cards/${cardId}${suffix}`;
+  const base = forkBaseId(cardId);
+  if (base === cardId || (clipNameSet ??= new Set(clipNamesInBank())).has(own)) return own;
+  return `cards/${base}${suffix}`;
+}
 /** Which clips a game needs (audio/clipIndex.ts). Loaded (it reads every FX def and binding) when the bank starts.
  *  Null until then. */
 let clipIndex: ClipIndex | null = null;
@@ -2298,6 +2309,13 @@ export const sfx = {
     const voices = WRAP_MIX.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
+  /** Boot: Spinetail's Spin Whip, decoded before the first one. A phone does it when he is in play. */
+  warmSpinWhip: (): void => { if (!LITE_ART) for (const c of WHIP_CLIPS) loadSample(c); },
+  /** One fire of Spinetail's Shout (R-SPINETAIL-WHIP-01): arrows as the needles leave, a thump as each lands, soft puffs and a pulse as they burst. */
+  spinWhip: (cues: readonly WhipCue[], speed = 1): SfxHandle | null => {
+    const voices = cues.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   /** Boot: Jensen & Fi's dynamite, decoded before the first one is thrown. A phone does it when they are in play. */
   warmGift: (): void => { if (!LITE_ART) for (const c of [...GIFT_FUSE, ...GIFT_BOOM]) loadSample(c[1]); },
   /** Jensen & Fi's dynamite, from the moment the purple skull bursts: thrown, lit, dropped on the killer. */
@@ -2374,16 +2392,18 @@ export const sfx = {
   runeChainBreak: () => { playSample('rune-chain-break', 'runeBreak'); },
   // A specific card's unique voiceline/SFX — drop `audio/cards/<cardId>.mp3` and it plays when that card is
   // played, LAYERED over the general landing/cast sound. Silent (no fallback) if the card has no clip.
-  cardVoice: (cardId: string) => { playSample(`cards/${cardId}`, 'cardVoice'); },
+  cardVoice: (cardId: string) => { playSample(cardClipName(cardId), 'cardVoice'); },
   // A specific card's EFFECT proc SFX — drop `audio/cards/<cardId>.effect.mp3` and it plays when that card's
   // signature effect fires (its Battlecry landing in the shop today; combat procs later), LAYERED over the
   // action. Silent (no fallback) if the card has no effect clip.
-  cardEffect: (cardId: string) => { if (cardId === 'sp_dragonflame') sfx.dragonflame(); else playSample(`cards/${cardId}.effect`, 'cardEffect'); },
+  cardEffect: (cardId: string) => { if (cardId === 'sp_dragonflame') sfx.dragonflame(); else playSample(cardClipName(cardId, '.effect'), 'cardEffect'); },
   // MULTICAST DROP IN (R-FX-MULTICAST-DROP-01, owner-picked mix "E Reveal", 2026-12-18): a shimmer (the audible 2 s of
   // `reveal-shimmer`, mono, so it fits the phone audio budget) as the copy of the
   // spell starts down, a small glass pop as it lands again. Each further extra cast pops a little higher.
   multicastDrop: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.2; gain.gain.value *= 0.5; }); },
   multicastHit: (k = 0) => { playSample('fx/glass-pop', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.3 + 0.08 * Math.min(6, Math.max(0, k)); gain.gain.value *= 0.45; }); },
+  // SMART REFRESHES (R-S6-SMART-REFRESH-FX-01): the multicast shimmer, a little lower, as the comet leaves the rune.
+  helpfulRefresh: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.05; gain.gain.value *= 0.6; }); },
   // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the concept's round 5 mix, one clip a cue (`sunWave/wavePlan.ts`
   // `waveCues` gives each gain and rate). Sunmane's call on the launch, a soft whoosh as the ring leaves, a punch per
   // Beast it reaches.
@@ -2406,7 +2426,7 @@ export const sfx = {
   chargeDecoyClips: (): string[] => [...new Set([...Object.values(CHARGE_DECOY_MIX.charge).map((m) => m.name), ...CHARGE_DECOY_MIX.decoy.map((m) => m.name)])],
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
-  cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },
+  cardDeath: (cardId: string) => { playSample(cardClipName(cardId, '.death'), 'cardDeath'); },
   // DRAGONFLAME's cast sound, for the shop half of the spell (the combat half rides the `sc` event's `spellId`
   // in `useCombatReplay`). Named in `BINDING_SFX` so the binding fires it WITH the def and the two cannot
   // drift apart — a spell has no `onPlay` effect, so `store.ts`'s per-card effect hook (minions only) never

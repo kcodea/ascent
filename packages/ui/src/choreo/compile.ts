@@ -108,6 +108,8 @@ export interface Moment extends Beat {
   /** Set on a wave pass's REACTION beat, split off the pass's tail (`hitReactions.ts`, R-DEMON-DMG-BEATS-01): the
    *  clock starts it right after the pass lands and holds it until its tendrils have read. */
   hitReaction?: true;
+  /** It is part of a Spin Whip (R-SPINETAIL-WHIP-01, `spinWhip/whipTiming.ts`): his hits, or one of the two waves of his gain. */
+  whip?: { giver: string; beat: 'hits' | 'gain' };
   /** How many trigger-fire TICKS this moment's buffs play as (R-DEMON-DMG-BEATS-02): set on a hit-reaction beat
    *  (always, 1 included) and on a stand-alone buff wave whose buffs are more than one fire. The beat clock holds the
    *  moment for `reactionChainMs(ticks)` and the `buffCast` cue plays one tick per fire. Absent = one ordinary wave. */

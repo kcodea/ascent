@@ -69,7 +69,7 @@ describe('Doc Bot — target/cardinality oracle (stat-buff family)', () => {
     expect(failures, `Wrong-body/wrong-count disagreement(s). INVESTIGATE before excusing (verify-before-alarm):\n  ${failures.join('\n  ')}`).toEqual([]);
     // The typed buckets, two-sided where erosion is possible (live numbers as of 2026-08-27):
     expect(buckets.reconciled, 'shop-lane subjects whose recipient set matches their printed target (11 live)').toBeGreaterThanOrEqual(9);
-    expect(buckets.ambiguous.length, `ambiguous-prose queue (typed §7.5 findings, not failures): ${buckets.ambiguous.join(', ')}`).toBeLessThanOrEqual(6);
+    expect(buckets.ambiguous.length, `ambiguous-prose queue (typed §7.5 findings, not failures): ${buckets.ambiguous.join(', ')}`).toBeLessThanOrEqual(7); // 6 → 7 (2026-12-21): Season 1 Gemling, "give your Rubies +1/+1" (Rubies are not bodies); pinned in season1Kobolds.test.ts
     expect(buckets.silentOrRefused, 'a subject tranche 1 reconciles must observe here too — a silent/refused row means the two oracles measured different circumstances').toEqual([]);
   });
 

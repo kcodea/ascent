@@ -20,6 +20,7 @@ import { GildedCrown, MenuMedal, ReplayEye, TribeMedal, hasTribeMedal } from './
 import { HeroPortraitRing } from './portraitFrame/HeroPortraitRing';
 import { frameIdOf } from './portraitFrame/PortraitFrame';
 import { recordText } from './leaderboardData';
+import { EVERY, EVERY_GAME, boardSetId, inScope, pickSeason, scopeOptions, scopeRuns, type CareerScope } from './careerScope';
 import { sfx } from './sfx';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { refuseInGame } from './gameMenuParts';
@@ -421,7 +422,11 @@ export function Career() {
   // a loading frame waiting on the effect below to copy them in (perf 2026-10-09). `loadedRuns` is cleared on close.
   const seenRuns = userId ? peekSocial<CareerRun[]>(`career:runs:${userId}`)?.data : undefined; // the shell's per-player memory
   const cachedRuns = (cache && userId && careerKeyUser(cache.key) === userId ? cache.runs : undefined) ?? seenRuns;
-  const runs = loadedRuns !== undefined ? loadedRuns : cachedRuns;
+  const allRuns = loadedRuns !== undefined ? loadedRuns : cachedRuns;
+  // SEASON + LOCATION (R-SEASON-06): the page counts only the games the picks leave; everything below reads `runs`.
+  const [scope, setScope] = useState<CareerScope>(EVERY_GAME);
+  const runs = useMemo(() => (allRuns ? scopeRuns(allRuns, scope) : allRuns), [allRuns, scope]);
+  const scopeChoices = useMemo(() => (allRuns ? scopeOptions(allRuns, scope) : null), [allRuns, scope]);
   const [fetchTick, setFetchTick] = useState(0); // the Retry button
   // The shell layout's read timeout: still nothing after this long reads as "not available" with Retry, never an endless
   // loading state (a late answer simply replaces it). A cached list paints at once, so this only meets a cold read.
@@ -533,7 +538,9 @@ export function Career() {
   const practiceKey = shell && show && tab === 'practice' && userId && remoteEnabled() ? `career:practice:${userId}` : null;
   const readPractice = (): Promise<PracticeGameRow[] | null> => fetchMyPracticeGames(userId, MATCH_ROWS).then((rows) => rows ?? peekSocial<PracticeGameRow[] | null>(practiceKey ?? '')?.data ?? null);
   const practiceSeen = useSocial<PracticeGameRow[] | null>(practiceKey, readPractice);
-  const practiceRows = shell ? practiceSeen : practice && practice.userId === userId ? practice.rows : undefined;
+  const allPractice = shell ? practiceSeen : practice && practice.userId === userId ? practice.rows : undefined;
+  const scoped = scope.season !== EVERY || scope.place !== EVERY;
+  const practiceRows = useMemo(() => (allPractice && scoped ? allPractice.filter((g) => inScope(boardSetId(g.board), scope)) : allPractice), [allPractice, scoped, scope]);
   useEffect(() => {
     if (!show) { setPractice(null); return; }
     if (shell || tab !== 'practice' || !userId || !remoteEnabled() || practiceRows !== undefined) return;
@@ -557,7 +564,8 @@ export function Career() {
   const rankPending = !!viewing && !viewing.rank && remoteEnabled() && viewedRank?.userId !== viewing.userId;
   // The MMR line ENDS on the number the Seasonal Ranked crest prints (owner 2026-10-03): the crest's rank
   // scalar when a rank exists, else the bare live rating; while a viewed player's rank is in flight, none yet.
-  const liveMmr = rank ? rankScalar(rank) : rankPending ? null : mmr;
+  // Only while the newest game is in the picked season and location: another season's line ends where that season did.
+  const liveMmr = runs?.[0] !== allRuns?.[0] ? null : rank ? rankScalar(rank) : rankPending ? null : mmr;
   const trends = useMemo(() => trendSeries(runs ?? [], window_, Date.now(), liveMmr), [runs, window_, liveMmr]);
   // The clock is read once per data / window change, on purpose (a stable `nowMs` keeps the charts' memos stable).
   const trendNow = useMemo(() => Date.now(), [runs, window_]);
@@ -613,7 +621,7 @@ export function Career() {
   // a different player's page starts over.
   const [pickedRun, setPickedRun] = useState<string | null>(null);
   const [pickedPractice, setPickedPractice] = useState<string | null>(null);
-  useEffect(() => { setPickedRun(null); setPickedPractice(null); setHeroFilter(null); }, [viewing?.userId, viewing?.focus]);
+  useEffect(() => { setPickedRun(null); setPickedPractice(null); setHeroFilter(null); setScope(EVERY_GAME); }, [viewing?.userId, viewing?.focus]);
   // DETAIL ON DEMAND (Supabase cleanup P1.3, 2026-10-28): the list rows carry their board, never the match details;
   // the game open in the detail panel is read in full, once per game per page (the same pick the panel renders).
   const openRun = useMemo(() => {
@@ -877,7 +885,7 @@ export function Career() {
     else if (runs === null) pageState = st('Couldn’t reach the server', 'Your career is stored on your account. Check your connection and try again.', { label: 'Retry', onClick: () => { sfx.pulse(); setFetchTick((t) => t + 1); } });
     // A player the ladder knows (games, a rating) whose history comes back empty: the read was refused or failed, so it says
     // so and offers Retry, never a false "no runs yet" beside their MMR (`fetchMyRuns` answers [] when row access refuses).
-    if (!pageState && viewing && runs && runs.length === 0 && (viewing.gamesPlayed > 0 || viewing.rating > 0)) {
+    if (!pageState && viewing && allRuns && allRuns.length === 0 && (viewing.gamesPlayed > 0 || viewing.rating > 0)) {
       pageState = st(`${shownName}’s games are not available right now`, 'Their history could not be read. Check your connection and try again.', { label: 'Retry', onClick: () => { sfx.pulse(); setFetchTick((t) => t + 1); } });
     }
     const lvp = accountProgression ? levelProgress(accountProgression.accountXp) : null;
@@ -898,6 +906,8 @@ export function Career() {
       ? null
       : practiceRows === null
       ? st('Couldn’t reach the server', 'Check your connection and try again.', { label: 'Retry', onClick: () => { sfx.pulse(); if (practiceKey) void loadSocial(practiceKey, readPractice, { force: true }); } })
+      : practiceRows.length === 0 && scoped && allPractice?.length
+      ? st('No practice games here', 'Pick another season or location to see more.')
       : practiceRows.length === 0
       ? st('No practice games yet', viewing ? `${shownName} hasn’t finished a practice game yet.` : 'Finish a practice game to see it here.')
       : null;
@@ -924,6 +934,11 @@ export function Career() {
             onTab={(t) => { sfx.pulse(); pickTab(t); }}
             achievementsOn={achievementsOn}
             tabSub={tabSub}
+            scope={scopeChoices ? {
+              season: scope.season, place: scope.place, ...scopeChoices,
+              onSeason: (v) => { if (v !== scope.season) { sfx.pulse(); setScope(pickSeason(allRuns ?? [], scope, v)); setPickedRun(null); setPickedPractice(null); } },
+              onPlace: (v) => { if (v !== scope.place) { sfx.pulse(); setScope({ ...scope, place: v }); setPickedRun(null); setPickedPractice(null); } },
+            } : null}
             history={{
               filter: heroFilter ? { name: filterName, clear: clearHeroFilter, back: () => { sfx.pulse(); pickTab('heroes'); } } : null,
               state: historyState,

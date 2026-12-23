@@ -9,13 +9,13 @@ Decide them in the DEV MENU → Rulebook board (clicks write to decisions.json),
 
 ## playDifferential.refused (1)
 
-- **q-policy-refused-spells** — 20 spells refuse to cast on a plain board — confirm the refusal guards
+- **q-policy-refused-spells** — 24 spells refuse to cast on a plain board — confirm the refusal guards
 
 ## playDifferential.watchers (1)
 
 - **q-watch-gravebody** — Grave Body: never reacts to things played past it — confirm the reading
 
-## Doc Bot verification backlog (172) — NOT owner questions
+## Doc Bot verification backlog (175) — NOT owner questions
 
 Items Doc Bot could not yet verify with a staged scenario. Claude works these; they reach the board only if a
 staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
@@ -190,5 +190,8 @@ staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
 - combat mod runeWalkThePlank (Walk the Plank: "Get a Gangplank. Your Gangplanks buff 3 friendly Dwarves.")
 - combat mod runeSharpenedMugs (Sharpened Mugs: "When a Dwarf gains Attack, give it +3 Health.")
 - combat mod runeSymphony (Symphony: "Get a Conductor. Your Conductors trigger twice.")
-- combat mod runeWizenedGems (Wizened Gems: "When you cast 3 Shop spells, improve your Rubies by +1/+1 and get a Ruby.") — Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`).
+- combat mod season1Runes — Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`). */ /** SEASON 1 (set 6): the shipped flags this side holds under their Season 1 rule (core/src/season1Runes.ts).
+- combat mod season1HandshakeImproves — Season 1 Golden Handshake: how many times it has improved this game, going into the fight.
+- combat mod runeFated (Fated: "Whenever you cast a Shop Spell, give a minion of each type +2/+3.") — Fated (Season 1): a Shop spell cast gives a random friendly minion of each type +2/+3 this fight.
+- combat mod runeWizenedGems (Wizened Gems: "When you cast 3 Shop spells, improve your Rubies by +1/+1 and get a Ruby.")
 - combat mod runeWizenedGemsTick — Wizened Gems: the running count (0-2) going INTO the fight (the run's `runeWizenedGemsTick`).

@@ -1,6 +1,7 @@
 import { SET2_BASIC_NEUTRAL as N, makeRng } from '@game/core';
 import { addBuff, captureBuffFx, gainGold } from './recruit';
 import { runeStacksOf } from './runeDup';
+import { handshakeOnGild, s1RuneHeld } from './season1Runes';
 import { procRuneId, type RunState } from './state';
 
 /**
@@ -61,6 +62,7 @@ export function hazardPayTurnStart(state: RunState, lost: boolean): void {
 /** Golden Handshake, the Shop half: a minion was just Gilded (`noteGilded`, every Gild). Your board +2/+2, permanent. */
 export function goldenHandshakeOnGild(state: RunState | undefined): void {
   if (!state?.questFlags?.runeGoldenHandshake || state.board.length === 0) return;
+  if (s1RuneHeld(state, 'runeGoldenHandshake')) { handshakeOnGild(state); return; } // Season 1: +3/+2, improving per Gild
   const k = runeStacksOf(state, 'rune_golden_handshake');
   procRuneId(state, 'rune_golden_handshake');
   captureBuffFx(state, undefined, 'spell', () => {

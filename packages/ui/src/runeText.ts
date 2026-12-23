@@ -1,4 +1,4 @@
-import { HAUNTED_HAND_CAP, type RuneLiveState } from '@game/sim';
+import { HAUNTED_HAND_CAP, handshakeGrant, type RuneLiveState } from '@game/sim';
 import { CARD_INDEX } from '@game/content';
 import { SEQUENCING_DISTINCT } from '@game/core';
 
@@ -82,6 +82,16 @@ export function liveRuneText(runeId: string, text: string, st: RuneLiveState | n
       return st.graveRefreshment
         ? `${text.replace(ECHOES_N, `**${st.graveRefreshment.per}** friendly`)} (${st.graveRefreshment.count}/${st.graveRefreshment.per})`
         : text;
+    // "When you Gild a minion, give your minions +3/+2 and improve this." (Season 1): what the next Gild gives.
+    case 's6_rune_golden_handshake': {
+      const g = st.handshake != null ? handshakeGrant(st.handshake) : null;
+      return g ? pair(text, g.attack, g.health) : text;
+    }
+    // "Get a random minion of each type in this game." (Season 1): the game's own tribes, by name.
+    case 's6_rune_menagerie_set2': {
+      const names = (st.gameTribes ?? []).map((t) => t[0]!.toUpperCase() + t.slice(1));
+      return names.length > 1 ? `Get a random **${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}**.` : text;
+    }
     case 'rune_double_tap':
       return st.doubleTapLeft != null ? `${text} (${st.doubleTapLeft} left this turn.)` : text;
     default:

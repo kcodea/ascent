@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import type { RunState } from '../state';
 import {
   BUFF_CALL_RE, ORACLE_ARM, ORACLE_EXCUSED, extractFactoryEntries, liveShopText, oracleSubjects,
@@ -45,7 +45,8 @@ function buffFamily(): Set<string> {
 describe('Doc Bot — text as oracle (printed stat buffs)', () => {
   const family = buffFamily();
   const subjects = oracleSubjects(family);
-  const excusedIds = new Set(Object.keys(ORACLE_EXCUSED));
+  // A Season 1 fork is excused with its base (same factory, same lane): Demon Horse's Shop-only Rally.
+  const excusedIds = { has: (id: string): boolean => !!ORACLE_EXCUSED[id] || !!ORACLE_EXCUSED[season1ForkBase(id)] };
 
   it('the instrument sees its surface (family + subjects floors — a collapse means the scanner broke, not that content got clean)', () => {
     // 41 family factories / 36 subjects as of 2026-08-26. Floors sit below the live counts so ordinary

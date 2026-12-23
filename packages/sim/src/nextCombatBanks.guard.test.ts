@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { combatSide, makeRng, simulate, NEXT_COMBAT_BANK_KEYS, type BoardMinion, type QuestCombatMods } from '@game/core';
 import { createRun, type RunState } from './state';
 import { snapshotBoard } from './snapshot';
@@ -115,7 +115,8 @@ describe('the next-combat bank guard', () => {
       const fight = (s: typeof snap): string => {
         const seat = seatCombatSide({ minions: opponentBoard(s), tier: s.tier, snapshot: s }, s.wave, Object.keys(CARD_INDEX));
         const r = simulate(me, seat.minions, makeRng(9), CARD_INDEX, combatSide({ tier: 3 }), seat.state);
-        expect(r.events.some((e) => e.type === 'bankedCast' && e.side === 'enemy' && e.spellId === bank.spellId) || s === plain, `${field}: no enemy cast beat`).toBe(true);
+        // A set 6 side names its own fork, so compare by base id (R-S6-FORK-BASE-01).
+        expect(r.events.some((e) => e.type === 'bankedCast' && e.side === 'enemy' && season1ForkBase(e.spellId) === bank.spellId) || s === plain, `${field}: no enemy cast beat`).toBe(true);
         return JSON.stringify(r.events.filter((e) => e.type !== 'bankedCast'));
       };
       const armed = fight(snap);

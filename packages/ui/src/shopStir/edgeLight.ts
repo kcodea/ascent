@@ -31,7 +31,7 @@ void main() {
 const FRAG = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 q; in vec2 v; // q: 0 to 1 over the box, v: px on the sketch's 1920x1080 board
-uniform sampler2D uEdge, uArt, uAlong; uniform float uTime, uK;
+uniform sampler2D uEdge, uArt, uAlong; uniform float uTime, uK, uCool;
 out vec4 finalColor;
 const vec4 uBox = vec4(258.8486458, 99.5772318, 1415.5319792, 476.2537500);
 const vec2 uPx = vec2(535., 180.); const float uTip = 0.49855906;
@@ -80,6 +80,7 @@ void main(){
  float lip=(1.-in0)*exp(e/7.5)*ss(-26.,-2.,e)*(.25+1.9*lum*lum);
  float gemd=length((v-vec2(973.5,186.))*vec2(1.,.92)); float gem=g(gemd,30.)*ss(-40.,60.,t)*(1.-ss(120.,620.,t))*ss(.45,.9,art.b)*lum;
  vec3 deep=vec3(.36,.10,.95), mid=vec3(.68,.34,1.), hot=vec3(.98,.88,1.);
+ deep=mix(deep,vec3(.06,.36,.95),uCool); mid=mix(mid,vec3(.42,.80,1.),uCool); hot=mix(hot,vec3(.94,1.,1.),uCool); // a helpful Refresh: pearl blue, so it never reads as a Shop buff
  float A=lit*hold*ends*low;
  vec3 c=vec3(0);
  c+=in0*A*(hot*thread*.95+(mid*silk*.50+deep*haze*.50*late)*mix(lowS,1.,.25));
@@ -88,6 +89,7 @@ void main(){
  c+=low*ends*tipHead*(hot*(in0*exp(-d/5.)*1.1+lip*.9)+mid*in0*exp(-d/22.)*.8);
  c+=mix(mid,hot,.6)*gem*.85;
  // light on cloth: it takes the felt's own grain, and stays colour instead of white
+ c*=1.-uCool*ss(.79,.84,q.x)*(1.-ss(.30,.38,q.y)); // the Shop's board has the Refresh button where the fight's has a round corner
  c*=(.62+.75*lum)*uK; c+=(h(v+slow)-.5)*.006*step(.004,c.b);
  float a=clamp(max(c.r,max(c.g,c.b))*.42,0.,.55);                          // a little body, so purple reads on tan
  finalColor=vec4(max(c,0.),a);
@@ -118,7 +120,7 @@ function loadMaps(): Promise<void> {
 
 class EdgeStage {
   readonly box = new Container();
-  private readonly time = new UniformGroup({ uTime: { value: 0, type: 'f32' }, uK: { value: POWER, type: 'f32' } });
+  private readonly time = new UniformGroup({ uTime: { value: 0, type: 'f32' }, uK: { value: POWER, type: 'f32' }, uCool: { value: 0, type: 'f32' } });
   private readonly shader: Shader;
   private readonly mesh: Mesh<Geometry, Shader>;
   private readonly geometry = new Geometry({ attributes: { aPosition: { buffer: new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), format: 'float32x2' } }, indexBuffer: new Uint16Array([0, 1, 2, 1, 3, 2]) });
@@ -134,7 +136,7 @@ class EdgeStage {
     linkShader(renderer, this.shader);
     warmDraw(renderer, this.box, () => { this.at({ x: 0, y: 0, w: 16, h: 16 }, 1); this.draw(200); }, () => this.hide());
   }
-  at(r: Rect, k: number): void { this.mesh.position.set(r.x, r.y); this.mesh.scale.set(r.w, r.h); this.time.uniforms.uK = k; }
+  at(r: Rect, k: number, cool = 0): void { this.mesh.position.set(r.x, r.y); this.mesh.scale.set(r.w, r.h); this.time.uniforms.uK = k; this.time.uniforms.uCool = cool; }
   draw(t: number): void { this.mesh.visible = t >= 0; this.time.uniforms.uTime = t; }
   hide(): void { this.mesh.visible = false; }
 }
@@ -144,11 +146,11 @@ const pool: EdgeStage[] = [];
 const live = new Set<Play>();
 
 /** Run the light once along the Shop's half of the board drawn at `art` (screen px). `rate`: FX clock ms to ms at 1x. */
-export function lightEdge(art: Rect, rate: number): void {
+export function lightEdge(art: Rect, rate: number, cool = false): void {
   if (!maps) { void loadMaps(); return; }
   if (pixiFx.renderer === null || live.size >= LIVE_MAX) return;
   const stage = pool.pop() ?? new EdgeStage();
-  stage.at({ x: art.x + art.w * EDGE_BOX.x, y: art.y + art.h * EDGE_BOX.y, w: art.w * EDGE_BOX.w, h: art.h * EDGE_BOX.h }, live.size > 0 ? POWER_AGAIN : POWER);
+  stage.at({ x: art.x + art.w * EDGE_BOX.x, y: art.y + art.h * EDGE_BOX.y, w: art.w * EDGE_BOX.w, h: art.h * EDGE_BOX.h }, live.size > 0 ? POWER_AGAIN : POWER, cool ? 1 : 0);
   const off = pixiFx.mountLayer(stage.box, 'under');
   let done = false;
   const play: Play = { t: 0, end: () => {

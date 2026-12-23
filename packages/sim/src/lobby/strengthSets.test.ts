@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { activeSet, type SetId } from '@game/content';
+import { liveSets, type SetId } from '@game/content';
 import {
-  STRENGTH_SETS, STRENGTH_REF_LAST_ROUND, boardPctAtRound, createStrengthProbe, loadRoundSets, loadStrengthReference, roundSetsVersionOf,
+  NO_STRENGTH_REF, STRENGTH_SETS, STRENGTH_REF_LAST_ROUND, boardPctAtRound, createStrengthProbe, loadRoundSets, loadStrengthReference, roundSetsVersionOf,
   roundWinsOf, strengthRefVersionOf, strengthSetOf, type StrengthSetId,
 } from './boardStrength';
 
@@ -15,8 +15,11 @@ const SETS = Object.keys(STRENGTH_SETS) as StrengthSetId[];
 const SQL = readFileSync(join(__dirname, '../../../..', 'supabase/migrations/2027-01-09-strength-per-set.sql'), 'utf8');
 
 describe('strength references per Location', () => {
-  it('the live Location has its own reference', () => {
-    expect(SETS).toContain(activeSet().id);
+  it('a live Location has its own reference, or its games stay unscored until it does (R-SEASON-05)', () => {
+    for (const { id } of liveSets()) {
+      if ((SETS as string[]).includes(id)) expect(strengthRefVersionOf(id)).toBe(STRENGTH_SETS[id as StrengthSetId].version);
+      else expect(strengthRefVersionOf(id), id).toBe(NO_STRENGTH_REF);
+    }
   });
 
   it.each(SETS)('%s: both files are its own boards, every round, at the version named here and in the SQL', async (set) => {

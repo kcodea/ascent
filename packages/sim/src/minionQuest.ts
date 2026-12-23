@@ -25,7 +25,8 @@ import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe
 import { CARD_INDEX } from '@game/content';
 import { procRuneId, type BoardCard, type RunState } from './state';
 import { CONFIG, hasTier7Access } from './config';
-import { addBuff, applyRunShopBuff, gainGold, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
+import { addBuff, applyRunShopBuff, conjureToHand, gainGold, grantMinionToHandOrBoard, hasBattlecry, isTribe, queueDiscover, summonTokenShop } from './recruit';
+import { legalRandomMinionPool } from './cardPool';
 import { currentCollector } from './activeCollector';
 
 /** The Quest this board / hand card's def carries, if any. */
@@ -250,6 +251,19 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
     const source = CARD_INDEX[card.cardId]?.name ?? card.cardId;
     for (const c of state.board) addBuff(c, source, attack, health);
     (state.questBuffImprove ??= {})[card.cardId] = (state.questBuffImprove[card.cardId] ?? 0) + g;
+  },
+  /** "Get a random Shout minion" (Eugie, Season 1): `count` random minions of the class from the run's legal random
+   *  pool, at or below your Shop tier, on the run cursor (`conjureToHand`). Never lost to a full hand (the
+   *  earned-reward rule). Gilded doubles the count. */
+  randomMinion: (state, _card, reward, g) => {
+    const pool = legalRandomMinionPool(state, { maxTier: state.tier }).filter((c) => reward.filter === 'shout' && hasBattlecry(c));
+    conjureToHand(state, pool, (reward.count ?? 1) * g, true);
+  },
+  /** "Summon 3 Skeletons" (Chelsea Grin, Season 1): `count` copies of the token beside the Quest minion, through the shop's
+   *  one summon path (a full board Overflows each one that has no room). A Gilded Quest minion summons Gilded copies, one
+   *  per plain copy (the `card` reward's rule). */
+  summon: (state, card, reward, g) => {
+    for (let i = 0; i < (reward.count ?? 1); i++) summonTokenShop(state, reward.cardId, card.uid, g > 1);
   },
   /** What the game gives for a triple: the reducer's one Triple Reward grant. Gilded doubles. */
   tripleReward: (state, _card, reward, g, opts) => { for (let i = 0; i < (reward.count ?? 1) * g; i++) opts.tripleReward(state); },

@@ -7,8 +7,9 @@
  */
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
+import { isWhipGiver } from '../spinWhip/whipTiming';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'soulDive';
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge' | 'soulDive';
 
 // ── WHO PLAYS WHAT: the one place that decides it ──
 /** What every minion of a tribe plays. A tribe that is not here keeps the ribbon.
@@ -27,7 +28,7 @@ export const TRIAL_LOOK: Partial<Record<Tribe, TribeLook>> = {};
  *  a Paragon; one an effect turned into every type (Anomaly Reactor, Rune of Unity) keeps its own tribe's look. */
 export function lookOf(cardId: string | null | undefined): TribeLook | null {
   const def = cardId ? CARD_INDEX[cardId] : undefined;
-  if (!def || def.spell || def.ruby) return null;
+  if (!def || def.spell || def.ruby || isWhipGiver(def.id)) return null; // Spinetail's buff is his Spin Whip (R-SPINETAIL-WHIP-01)
   if (def.universalTribe) return 'paragon';
   return (import.meta.env?.DEV ? TRIAL_LOOK[def.tribe] : undefined) ?? CARD_LOOK[def.id] ?? TRIBE_LOOK[def.tribe] ?? null;
 }
@@ -47,6 +48,7 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   softBreath: [170, 0.24],
   packRun: [290, 0.17],
   greenLights: [230, 0],
+  emerge: [130, 0.12], // no minion's: a helpful Refresh (`refreshWarble.ts`)
   soulDive: [390, 0.13],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
@@ -64,6 +66,7 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   softBreath: 480,
   packRun: 660,
   greenLights: 620,
+  emerge: 560,
   soulDive: 700,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];

@@ -3,6 +3,9 @@ import { CARD_INDEX, poolFor } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
 import { applyEndOfTurn, applyGoldSpent, fireOnRubyCast, offerBuyStats, replayBattlecry } from './recruit';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades: its cards and recorded games
 
 /**
  * Set 2's DEMON tribe. Its identity is Consume-from-the-Shop (eight cards) braided with an Imp swarm line.

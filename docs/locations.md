@@ -23,6 +23,19 @@ measurements are in the devlog (`docs/devlog/2026-11-24-*`); the rules are `R-LO
 Live modes go through one seam (`versus/versusStore.ts` `driveGates`, pure part `versusReveal.ts`). The server holds the pick clock
 for it (`versusHeroSelectMs`), so **a Worker deploy is part of shipping a change to its length**.
 
+## Season 1's places (live with Season 1)
+
+Season 1 is played at three places, each its own set (`SEASON_PLACES` in `locations.ts`): Cascades (`set7`, the same place as
+Season 0's `set5`), The Sunken Archive (`set8`) and The Emberforge (`set9`). The two new ones are cut the Cascades' way: rigid
+pieces on three depths, a ground that never bends, the owner's own background behind them.
+
+| Place | Its own idea | Parchments | Sounds |
+|---|---|---|---|
+| The Sunken Archive | `ink`: the ribbons rising from the books weave, and gold runs up them | The Outskirts', Undead from The Underbelly | ride, ambience and announcer line, approved 2026-12-22 |
+| The Emberforge | `forge`: every fire swells, and the swell runs out from the anvil; lava for water | The Outskirts', Undead from The Underbelly | ride, ambience and announcer line, approved 2026-12-22 |
+
+Cascades still has no ride or ambience of its own.
+
 ## A location that is not finished (Cascades)
 
 A set can be given its name (`SetDef.location`) before its place is finished. **In a player build it fails soft, and it never borrows

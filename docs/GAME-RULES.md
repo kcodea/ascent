@@ -551,13 +551,13 @@ Source: `packages/sim/src/lobby/matchDetails.ts`, `packages/ui/src/store.ts` (`m
 
 ---
 
-## Ranked ladder — the MMR ladder (Season 0 - Pre Alpha; owner rules 2026-09-20, the MMR ladder 2026-11-28)
+## Ranked ladder — the MMR ladder (Season 1; owner rules 2026-09-20, the MMR ladder 2026-11-28)
 
-**The live season is "Season 0 - Pre Alpha"** (owner 2026-12-14; R-RANK-SEASON-01). It starts with the Cascades release:
+**The live season is "Season 1"** (owner 2026-12-22; R-RANK-SEASON-01). It starts with the release of its three locations:
 every player and every Ranked Duos team begins at Bronze I, 0 MMR, with a fresh career best. The name shows above the
 Leaderboard title and under the MMR on the Career page. Old standings are archived, never deleted; match history,
 career totals and the MMR chart are kept. The Leaderboard lists a player once they finish a Ranked game this season. A
-game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 4:
+game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 5; 4 was "Season 0 - Pre Alpha":
 `RANK_SEASON` in `packages/sim/src/rank.ts`, `rank_season()` in SQL. Players only ever read the name.)
 
 The visible ladder is a **medal + division**, not a number. Only a finished **rated lobby** (the `Play`
@@ -716,8 +716,8 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
 - **The switch to the MMR ladder converted everything in place** (owner 2026-11-28: *"Convert in place"*, *"Convert
   history too"*; R-RANK-MMR-02). Every profile, Ranked Duos team, rank result and run-history rank stamp moved to the
   same fraction of the same medal: MMR = round((100 × old division index + old points) × 10 / 3), so Gold II 50
-  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so does
-  Season 0 - Pre Alpha (above).
+  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so did
+  Season 0 - Pre Alpha.
 
 Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`, `positionFromMmr`,
 `convertV1Position`), `supabase/functions/_shared/lobbyRating.ts`, `supabase/migrations/2026-12-02-mmr-ladder.sql`
@@ -3643,6 +3643,49 @@ keeps the roster and the rune pool it had.
   your Brills trigger every 8 Gold spent wherever it is offered.
 - The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
   set, and today only Cascades has cards that use the new ones.
+
+### Season 1's three locations (built 2026-12-22; R-SEASON-01..06)
+
+- Season 1 is played at **Cascades** (no Undead), **The Sunken Archive** (no Dwarves) and **The Emberforge** (no Beasts). They
+  share the season's cards. Each game has all five of its location's tribes, and nothing of the missing one is offered.
+- **Play rolls the location**, one in three, before hero select. The roll is saved on the game. **Practice lets you choose.** A
+  Versus room rolls once, when it is opened.
+- **Opponents:** the location's own recorded games, then the newest games from the season's other two locations whose boards
+  use only its tribes, then generated ones. Older games are never used, so at launch every opponent is generated.
+- **Strength** is measured and ranked inside one location only. A location with no reference yet leaves its games unscored.
+- **Career** can be read by season and by location.
+
+### Season 1 (Set 6): the cards its locations share (built 2026-12-21)
+
+`set6` is the card list the three locations share; it is never played by itself. How it is built and what is left are in
+[`season-1.md`](season-1.md). The rules it adds:
+
+- **Changed cards are copies.** A card Season 1 changes is its own card (`s6_<base id>`), so the Cascades and Outskirts
+  versions keep their numbers and text. The copy keeps everything the game does for its base card: effects, sounds,
+  voice lines, runes that name it, art and framing (R-S6-FORK-BASE-01). A rune, quest or spell that hands out a changed
+  card hands out the Season 1 copy in a Season 1 game.
+- **Six tribes** (Beast, Demon, Dragon, Dwarf, Kobold, Undead); each game draws five. Otherwise it follows The Outskirts' rules.
+- **Undead runes** come from The Underbelly: 29 of them, all but the Spirit ones (R-S6-UNDEAD-RUNES-01).
+- **Changed runes are copies too** (`s6_<base id>`), offered instead of the shipped rune. They share its badge, counter and
+  stacking (R-S6-FORK-RUNE-01). What each one does now: R-S6-RUNE-RULES-01. The new runes: R-S6-NEW-RUNES-01, R-S6-NEW-RUNES-02.
+- **Rune reward minions** (R-S6-REWARD-MINIONS-01). Everything, Elder Shrieker, Wick, N-Gin 1 and Recycler come only from their
+  own rune, or rarely from a helpful Refresh. **Wick** is a copy of the minion to its left before the fight begins, for that
+  fight only, and with nothing to its left it fights as itself. **Disperse** gives the aimed minion Everything's current stats
+  and Everything keeps its own. **Shriek** triggers every End of Turn effect you have, runes included, and cannot be used
+  when you have none.
+- **Engrave (spell)** Engraves a minion for the next fight only: what it gains in that fight stays (R-S6-ENGRAVE-SPELL-01).
+- **Golden Handshake grows for the whole game.** Each Gild pays +3/+2 more than the last, in the Shop and in combat, and a
+  combat Gild's improvement comes home.
+- **Symphony** grows by its own +2/+2 for every Symphony played, after its own Shout has paid (R-S6-SYMPHONY-01).
+- **Subject 1 gains stats only from its neighbours** (R-S6-SUBJECT1-01). A gain aimed at it does nothing. When a minion
+  beside it gains stats, it gains the same (double if Gilded). Two or more side by side pass a gain along, each taking any
+  one gain once. In combat the gains last for that fight; an Engraved Subject 1 keeps its combat stats, as any minion does.
+- **Season 1 Grim** counts every Grim that has died this game, in the Shop and in combat, and prints the live number. A
+  dying Grim does not count itself.
+- **Suulomades** adds a cast to a targeted spell, Ruby, or aimed Whisper or Gift cast from hand on a Dragon.
+- **Isaac and Two-Tusk** summon their Decoy the moment an attack is aimed at them, so the Decoy takes that same attack.
+- **Black Ice** has Taunt only while it has Ward. **Shelly Shields** throws back the first hit it takes each combat.
+- **Grand Architect** makes your Equipment free while it is on your board.
 
 ### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
 

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "smart-refresh-comet",
+  "duration": 700,
+  "layers": [
+    {
+      "primitive": "ribbon",
+      "anchor": "travel",
+      "at": 0,
+      "travelMs": 400,
+      "params": {
+        "bands": 4,
+        "plateau": 0.6,
+        "palette": [
+          16761405,
+          16770186,
+          16777215,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.8,
+        "noiseAlong": 1.6,
+        "noiseAcross": 4,
+        "warp": 0.2,
+        "scroll": 1.2,
+        "erode": 0.35,
+        "gain": 2,
+        "head": 0.06,
+        "tail": 0.8,
+        "soft": 2.4,
+        "length": 760,
+        "width": 64,
+        "alpha": 1,
+        "headPinch": 0.12,
+        "tailFeather": 1.8,
+        "widthCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            0.4,
+            0.6
+          ],
+          [
+            1,
+            0.06
+          ]
+        ],
+        "waveAmp": 0,
+        "waveFreq": 3,
+        "waveSpeed": 10,
+        "drain": 6000,
+        "segments": 48
+      },
+      "name": "streak",
+      "bow": 0.1
+    }
+  ]
+}

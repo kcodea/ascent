@@ -33,6 +33,7 @@ const recruitSrc = fs.readFileSync(path.join(__dirname, 'recruit.ts'), 'utf-8') 
   + fs.readFileSync(path.join(__dirname, 'set2RunesBasicTribal.ts'), 'utf-8') // + the Set 2 Basic tribal runes' Shop halves (Collections, Hatchling Roost; 2026-11-13)
   + fs.readFileSync(path.join(__dirname, 'cascadesDwarvesKobolds.ts'), 'utf-8') // + Cascades Dwarf + Kobold runes' Shop halves (Pawn Ticket, Sleight of Hand, Loose Change; 2026-11-29)
   + fs.readFileSync(path.join(__dirname, 'shop.ts'), 'utf-8') // + the Shop row builder (Shop Madness: the row always holds 6 minions; 2026-11-13)
+  + fs.readFileSync(path.join(__dirname, 'helpfulRefresh.ts'), 'utf-8') // + Smart Refreshes (Season 1, 2026-12-22)
   + fs.readFileSync(path.join(__dirname, 'goldSpent.ts'), 'utf-8'); // + Big Spender's counted-Gold multiplier (goldCountMult; 2026-11-17)
 const simulateSrc = fs.readFileSync(
   path.join(__dirname, '..', '..', 'core', 'src', 'combat', 'simulate.ts'), 'utf-8');

@@ -5,7 +5,7 @@
  */
 import type { Tribe } from '@game/core';
 import { activeSet, type SetId } from '@game/content';
-import { godPracticeConfig, practiceRunTribes, practiceSetOf, runTribesForSeed, trialById, type PracticeConfig } from '@game/sim';
+import { godPracticeConfig, liveSetFor, practiceRunTribes, practiceSetOf, runTribesForSeed, trialById, type PracticeConfig } from '@game/sim';
 import { locationOfSet, postersFor, type LocationDef } from './locations';
 import type { LocationRevealRequest } from './revealPlayer';
 
@@ -31,7 +31,8 @@ export function practiceLocation(cfg: PracticeConfig): LocationDef | null {
 export function pendingSetId(s: PendingLocationState): SetId {
   if (s.pendingMode === 'practice') return practiceSetOf(effectivePractice(s.practiceDraft));
   const trial = s.pendingMode === 'lobby' ? trialById(s.pendingTrial) : null;
-  return trial?.setId ?? activeSet().id; // the standard Unranked game names no set: it plays the live one
+  // The standard Unranked game names no set: like Ranked it plays the place its seed rolls (R-SEASON-02).
+  return trial?.setId ?? (s.pendingSeed == null ? activeSet().id : liveSetFor(s.pendingSeed));
 }
 
 export function pendingLocation(s: PendingLocationState): LocationDef | null {

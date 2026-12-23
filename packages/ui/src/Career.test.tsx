@@ -165,7 +165,7 @@ describe('the column header row', () => {
   it('all three columns start with the SAME header row (Career Stats · the Match History | Heroes tabs · Seasonal Ranked), so their panels start level', () => {
     const heads = [...ui.container.querySelectorAll('.cv2-cols > .cv2-col > .cv2-colhead')];
     expect(heads).toHaveLength(3);
-    expect(heads.map((h) => h.textContent)).toEqual(['Career Stats', 'Match HistoryHeroesPracticeLast 3 runs', 'Season 0 - Pre Alpha']);
+    expect(heads.map((h) => h.textContent)).toEqual(['Career Stats', 'Match HistoryHeroesPracticeLast 3 runs', 'Season 1']);
     // Each column's first panel is the header's next sibling — nothing else sits above a panel in any column.
     for (const h of heads) expect(h.nextElementSibling?.classList.contains('cv2-panel') || h.nextElementSibling?.classList.contains('cv2-list')).toBe(true);
     const tabs = [...ui.container.querySelectorAll<HTMLButtonElement>('.cv2-tabs [role=tab]')];
@@ -352,7 +352,7 @@ describe('the right column', () => {
     expect(card.querySelector('.rankbar-track')!.compareDocumentPosition(card.querySelector('.rankbar-label')!) & 4).toBe(4);
     expect(card.querySelector('.cv2-mmr-d')).toBeNull();
     expect(card.querySelector('.rankend-delta')).toBeNull();
-    expect(ui.container.querySelector('.cv2-right .cv2-colhead')?.textContent).toBe('Season 0 - Pre Alpha');
+    expect(ui.container.querySelector('.cv2-right .cv2-colhead')?.textContent).toBe('Season 1');
     expect(ui.container.textContent).not.toMatch(/division|tier|bronze|silver|gold rank/i);
   });
 
@@ -1012,7 +1012,7 @@ describe('Account Level (account progression, 2026-09-27)', () => {
   it('hidden entirely until the feature is on (the capability probe): the page is unchanged before the SQL runs', () => {
     expect(ui.container.querySelector('.cv2-acctlevel')).toBeNull();
     expect(ui.container.querySelector('.cv2-titlechip')).toBeNull();
-    expect(text('.cv2-right .cv2-sec')[0]).toBe('Season 0 - Pre Alpha');
+    expect(text('.cv2-right .cv2-sec')[0]).toBe('Season 1');
   });
 
   it('your own page: Level + XP bar under the portrait (owner 2026-09-28), the equipped title beside the name in the header, and the guest reminder', async () => {
@@ -1020,7 +1020,7 @@ describe('Account Level (account progression, 2026-09-27)', () => {
     await remount();
     // The card sits in the left Career Stats panel, after the portrait block and before the stat tiles; Seasonal
     // Ranked now leads the right column.
-    expect(text('.cv2-right .cv2-sec')[0]).toBe('Season 0 - Pre Alpha');
+    expect(text('.cv2-right .cv2-sec')[0]).toBe('Season 1');
     expect(ui.container.querySelector('.cv2-right .cv2-acctlevel')).toBeNull();
     const left = ui.container.querySelector('.cv2-left')!;
     const order = [...left.children].map((c) => c.className.split(' ')[0]);

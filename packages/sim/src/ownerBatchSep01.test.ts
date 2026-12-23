@@ -3,6 +3,9 @@ import { CARD_INDEX } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
 import { spellCasts } from './recruit';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * The 2026-09-01 owner batch: Standard Bearer's Rally buff, the Rune of Hoardflame grant bug, and the

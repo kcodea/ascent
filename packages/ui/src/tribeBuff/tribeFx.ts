@@ -44,7 +44,7 @@ export const FULL = 2, MOST = 6;
 /** One end of a buff. `x`, `y`: the centre of `el`'s box where it RESTS (screen px), so a card mid-lunge or mid-slide is still met at
  *  its slot. `el` null: a minion that has left the board (a fallen Echo); the effect leaves from its last place. */
 export interface TribeEnd { uid: string | null; el: Element | null; x: number; y: number }
-export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean }
+export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean; /** Nobody gives it: nothing is drawn where it starts. */ quiet?: boolean }
 
 /** `follow`: where its card is right now (null: it has left the board, and its light stays where it stood). */
 interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean }
@@ -283,7 +283,7 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   const giver = member(o.from, a, 9, 0, 1, art.set);
   if (giver.follow && art.giver) giver.mesh = play.stage.take();
   const run: Run = {
-    look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), gone: o.from.el === null, begun: false, sound: null,
+    look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), gone: o.from.el === null && o.quiet !== true, begun: false, sound: null,
     row: { S: giver.node, T: [], ln: o.enemy ? 1 : -1, lite: play.runs.length >= FULL, key: 0 },
   };
   play.runs.push(run);

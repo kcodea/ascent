@@ -10,13 +10,13 @@ import { shopInputRapid } from '../fx/actionPressure';
 import { holdStat } from '../fx/statHold';
 import { holdSlides } from '../rowSlide';
 import { breakSkull, clearGrimSkulls, echoBurstIn, shopRow, shopSlot, shopTarget, skullLater, takeEchoSkulls } from './skullFx';
-import { GRIM_ID, SKULL } from './skullTiming';
+import { isGrim, SKULL } from './skullTiming';
 
 /** The part of a Shop buff record this needs (`BuffFxEvent`). */
 export interface ShopGift { sourceUid?: string; targetUid: string; attack: number; health: number; sourceCardId: string; kind: string; spellId?: string; damage?: number; ancient?: string }
 /** Is this record a Beast taking its share of a Grim's Echo? */
 export const isGrimGift = (e: ShopGift): boolean =>
-  e.kind === 'deathrattle' && e.sourceCardId === GRIM_ID && e.sourceUid !== undefined && e.spellId === undefined && !e.damage && !e.ancient;
+  e.kind === 'deathrattle' && isGrim(e.sourceCardId) && e.sourceUid !== undefined && e.spellId === undefined && !e.damage && !e.ancient;
 
 export interface ShopFire { uid: string; at: number; gains: { uid: string; attack: number; health: number }[] }
 /**
@@ -63,7 +63,7 @@ export function splitShopGifts<G extends ShopGift>(all: readonly G[], echo: Shop
     if (!l) later.push(l = { uid, at: ms, targets: gains.some((g) => g.uid === uid && g.at === ms + SKULL.hit) ? [uid] : [] });
     return l;
   };
-  for (const c of echo?.cues ?? []) if (c.kind === 'pay' && c.repeat.cardId === GRIM_ID) at(c.repeat.targetUid, c.at); // with or without a Beast to give to
+  for (const c of echo?.cues ?? []) if (c.kind === 'pay' && isGrim(c.repeat.cardId)) at(c.repeat.targetUid, c.at); // with or without a Beast to give to
   const gifts = all.filter((g) => {
     const beat = beats?.cues.find((c) => c.kind === 'buffs' && (c.buffs as readonly ShopGift[]).includes(g));
     const ms = beat ? beat.at + beatsLead : echo?.buffAt.get(g as never);

@@ -1270,6 +1270,42 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/griffCapText.test.tsx', 'packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-TEXT-DEATH-TALLY-COMBAT-01',
+    title: 'A death-count tally (Season 1 Grim, Spear Warden) moves in combat on the death that feeds it',
+    statement:
+      'A card whose text reads a run-wide death count (Season 1 Grim: "Improves for every Grim killed this game", '
+      + 'Spear Warden: "+4/+2 for every Spear Warden that died this game") prints the CURRENT grant and count in combat, '
+      + 'on both sides. Each death that the engine counts (a real, Rise or Rebirth death of a body with a cardDeathScaler '
+      + 'marker) raises the printed number on that death\'s beat. The combat value is the side\'s value coming into the '
+      + 'fight plus the deaths replayed so far; once the player\'s fight settles, the run value alone (no double count).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (screenshot: Grim, "5 killed so far", unchanged as Grims died)', quote: 'please make sure they do update in combat appropriately, same with Mort etc' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts noteCardDeath; packages/ui/src/useCombatReplay.ts stepFrameFold (deathTally, deathTallyStep, readsDeathTally), withDeathTally; packages/ui/src/Unit.tsx cardBuffs; packages/ui/src/cardText.ts grimKillText, cardTypeTallyText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21 (fix/s1-combat-live-text). Before, the combat text read the frozen pre-fight run value until settle. A Duos teammate\'s team-wide Salandaman deaths (sent mid-fight) are not folded live yet.',
+    contentIds: ['s6_grim', 'knit'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-TEXT-S1-FORK-RUNE-01',
+    title: 'A Season 1 fork prints the rune rewrite its engine already pays (Kennelmaster under Good Boy)',
+    statement:
+      'When a rune changes what a card does and the engine applies it to the Season 1 fork of that card, the fork\'s text '
+      + 'carries the same rewrite on every surface. Kennelmaster\'s fork under Rune of the Good Boy prints its live grant '
+      + 'as +N/+N, not +N Attack.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 live text audit)', quote: 'please make sure they do update in combat appropriately, same with Mort etc' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts buffOnSummon (s6_kennel); packages/sim/src/recruit.ts buffOnSummon (season1ForkBase); packages/ui/src/cardText.ts runeRewrittenText (season1ForkBase)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21 (fix/s1-combat-live-text).',
+    contentIds: ['s6_kennel', 'rune_good_boy'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
     id: 'R-RECALLER-TEXT-01',
     title: 'Recaller\'s live text keeps its Equip wording once a Shop spell is cast',
     statement: 'Recaller is an Equip minion (Equip Recollection). Once a Shop spell has been cast this turn, its text names that spell inside the same Equip wording, Gilded included, on every surface that prints live text. It never falls back to the old Shout wording. When the last Shop spell this turn is Tune-Up, which Recollection never copies, the text shows the printed rule with no spell name.',

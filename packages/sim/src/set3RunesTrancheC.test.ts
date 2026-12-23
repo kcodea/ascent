@@ -9,6 +9,9 @@ import {
 } from './index';
 import { auraFxTargets, buffUndeadAttackEverywhere, consumeShopMinion, isTribe, socRuneReplaysOf } from './recruit';
 import { socBoard } from './snapshot';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades: its cards and recorded games
 
 /**
  * SET 3 BATCH 2 (2026-09-16) — TRANCHE C: the cross-system runes + the two new STATES they introduce.

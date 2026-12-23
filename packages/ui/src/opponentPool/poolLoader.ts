@@ -106,6 +106,8 @@ export interface PoolLoaderDeps {
   cache: PoolCacheStore;
   /** The set whose runs are worth caching (the live set). */
   setId(): SetId;
+  /** Every set whose runs the cache keeps (several places live, R-SEASON-04). Absent = `setId()` alone. */
+  keepSets?(): readonly SetId[];
   /** The player's matchmaking band now (R-LOBBY-09). A load for another band than the last one fetches again,
    *  so a player who ranks up draws from their new band. Absent = no band. */
   band?(): StrengthBand | null;
@@ -296,8 +298,9 @@ export function createPoolLoader(deps: PoolLoaderDeps): PoolLoader {
     lastCacheWrite = deps.now();
     const setId = deps.setId();
     const out: Record<string, PoolRun> = {};
-    // ONLY the live set's runs, whole, newest arrivals kept when over the cap.
-    const live = [...freshRuns.values()].filter((r) => (r.snaps[0]?.setId ?? 'set1') === setId);
+    const keep = new Set<string>(deps.keepSets?.() ?? [setId]);
+    // ONLY the live sets' runs, whole, newest arrivals kept when over the cap.
+    const live = [...freshRuns.values()].filter((r) => keep.has(r.snaps[0]?.setId ?? 'set1'));
     for (const r of live.slice(-CACHE_MAX_RUNS)) out[r.key] = r;
     void deps.cache.save({ version: POOL_CACHE_VERSION, setId, patchPrefix: deps.patchPrefix, savedAt: deps.now(), runs: out })
       .catch(() => { /* best-effort */ });

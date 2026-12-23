@@ -81,7 +81,7 @@ const NAMED = (Object.keys(cfg.gemColour) as Tribe[]).filter((t) => t !== 'neutr
 const isPair = (a: Tribe, b: Tribe) => pairs.some(([x, y]) => x === a && y === b);
 /** A pairing made during play that no card prints. */
 function unprintedPair(): [Tribe, Tribe] {
-  for (const a of TRIBES) for (const b of TRIBES) if (a !== b && !isPair(a, b)) return [a, b];
+  for (const a of NAMED) for (const b of NAMED) if (a !== b && !isPair(a, b)) return [a, b];
   throw new Error('every pairing is printed');
 }
 

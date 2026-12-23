@@ -7,7 +7,7 @@ import {
   type EvidenceLabel, type GoldEconomy, type HeroImpactRow, type ImpactGroupRow, type Interval, type PlacementStats, type PlayerKeyBasis, type ReportScope, type RuneImpactRow,
   type RunTelemetryRow, type SampleGate, type ShopCurve, type SpendCategory, type TierDecisionRow, type TierImpactRow,
 } from '@game/sim';
-import { activeSet, contentRevision } from '@game/content';
+import { SETS, activeSet, contentRevision, liveSets, setListName, type SetId } from '@game/content';
 import { sfx } from './sfx';
 import { useGame } from './store';
 import { fetchRunDerived, fetchRunTelemetry, remoteEnabled, BALANCE_FLAT_CAP, BALANCE_FLAT_PAGE } from './remoteBoards';
@@ -689,6 +689,9 @@ export function BalancePanel() {
   const [derivedLoading, setDerivedLoading] = useState(false);
   // A Refresh that overtakes an earlier one wins: a stale completion is dropped, never merged.
   const loadSeq = useRef(0);
+  // The set the report reads: the live one, or a pick among several live places (R-SEASON-05: never mixed).
+  const [place, setPlace] = useState<SetId>(() => activeSet().id);
+  const set = SETS[place];
 
   const load = (): void => {
     const seq = ++loadSeq.current;
@@ -703,7 +706,7 @@ export function BalancePanel() {
       // STAGE TWO: the derived payloads, BY ID, only for the rows the report reads (ladder rows of the active
       // set), newest first, after the flat rows have rendered. Pre-migration that is no rows and no bytes; with
       // data it keeps a multi-megabyte parse off the frame that paints the flat report.
-      const ids = applyReportFilters(flat.rows, activeSet().id).rows.map((r) => r.id).filter((id): id is number => id != null).slice(0, DERIVED_CAP);
+      const ids = applyReportFilters(flat.rows, set.id).rows.map((r) => r.id).filter((id): id is number => id != null).slice(0, DERIVED_CAP);
       if (ids.length === 0) return;
       setDerivedLoading(true);
       const byId = await fetchRunDerived(ids);
@@ -714,11 +717,10 @@ export function BalancePanel() {
     })();
   };
   // A new range refetches (the server does the filtering); so does reopening.
-  useEffect(() => { if (show) load(); }, [show, bounds.fromIso, bounds.toIso]);
+  useEffect(() => { if (show) load(); }, [show, bounds.fromIso, bounds.toIso, set.id]);
 
   // THE DATA FILTERS: ladder rows only, the active set only (a row with no set stamp is set 1, never the
   // live set), then the epoch and window scope. Pure functions in @game/sim, shared with the export.
-  const set = activeSet();
   const buildRev = contentRevision();
   const filtered = useMemo(() => applyReportFilters(rows, set.id), [rows, set.id]);
   const epochs = useMemo(() => epochsOf(filtered.rows), [filtered]);
@@ -861,6 +863,9 @@ export function BalancePanel() {
           </div>
           {/* THE SCOPE (A4): epoch, window, sensitivity. Shared with the export. */}
           <div className="balcontrols balscope">
+            {liveSets().length > 1 && <select className="balpick" value={set.id} onChange={(e) => { sfx.pulse(); setPlace(e.target.value as SetId); }} aria-label="Location">
+              {liveSets().map((x) => <option key={x.id} value={x.id}>{setListName(x)}</option>)}
+            </select>}
             <select className="balpick" value={epoch} onChange={(e) => pickEpoch(e.target.value)} aria-label="Balance epoch" disabled={epochs.length === 0}>
               {epochs.map((e) => <option key={e.rev} value={e.rev}>{epochOption(e)}</option>)}
               {!epochs.some((e) => e.rev === buildRev) && <option value={buildRev}>This build: {buildRev} (0 runs)</option>}

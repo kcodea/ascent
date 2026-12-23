@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_INDEX, EPIC_RUNES, RUNES, SETS } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES, RUNES, SETS, season1ForkBase } from '@game/content';
 import type { QuestReward } from '@game/core';
 import type { Tribe } from '@game/core';
 import { runeforgePool } from './reducer';
@@ -26,8 +26,9 @@ const WORD: Record<Exclude<Tribe, 'neutral'>, RegExp> = {
  *  the board — so this allowlist holds only owner-ruled exceptions. Adding an id here needs an owner call.
  *  Rune of Lazarus grants the Undead Lazarus but is NEUTRAL (owner ruling 2026-09-25 on the Set 3 rune list: remove its Undead gate),
  *  so any run can be offered it.
- *  Rune of Ascension grants the Dragon Skybound Ascendant but is NEUTRAL (owner 2026-10-07: "neutral, not a Dragon rune"). */
-const BODY_GRANT_ONLY = new Set<string>(['rune_lazarus', 'rune_ascension']);
+ *  Rune of Ascension grants the Dragon Skybound Ascendant but is NEUTRAL (owner 2026-10-07: "neutral, not a Dragon rune").
+ *  Season 1's Recycler and Elder Shrieker grant Dragons and are NEUTRAL (listed so on the owner's planner board, 2026-12-22). */
+const BODY_GRANT_ONLY = new Set<string>(['rune_lazarus', 'rune_ascension', 's6_rune_recycler', 's6_rune_elder_shrieker']);
 /** OWNER-RULED tags whose text names the tribe by its KEYWORD rather than by name. Rune of the Deathtouched Apple
  *  ("When a minion Rises, give it Rise") is Undead (owner 2026-09-23, Balance 9/23: "make deathtouched apple an
  *  undead rune, so it is not in set 2") — Rise is the Undead keyword, the way Imps are Demon content. Rune of
@@ -41,6 +42,8 @@ const OWNER_TRIBE_RULINGS: Readonly<Record<string, Tribe>> = {
   // The owner's Set 3 rune list (2026-09-25): "see here in this list how spearline and waking dreams are not
   // "neutral" tagged and are tagged to tribes?" Each rune takes the tribe it is listed under, in every set.
   rune_sellers_market: 'dwarf', rune_spearline: 'undead',
+  // Season 1 (owner planner board 2026-12-21): listed under Demon; Devour Soul is the Demon line's spell.
+  s6_rune_insatiability: 'demon',
   rune_dream_mirror: 'spirit', rune_open_hand: 'spirit', rune_waking_reserve: 'spirit', rune_waking_dreams: 'spirit',
   // Set 3 rune batch 3 (owner 2026-09-25) lists these under Kobold though their text names no tribe word: Choose One
   // is the Kobold keyword (like Rise for the Undead), Veinstorm is the Kobold spell, the Gemheart Golem the Kobold token.
@@ -89,7 +92,7 @@ const grantedTribes = (r: QuestReward | undefined): Tribe[] => {
   return [];
 };
 const namesTribe = (rune: { id?: string; text: string; reward?: QuestReward }, tribe: Tribe): boolean =>
-  (!!rune.id && OWNER_TRIBE_RULINGS[rune.id] === tribe) || WORD[tribe as Exclude<Tribe, 'neutral'>].test(rune.text) || JSON.stringify(rune).includes(`"tribe":"${tribe}"`) || JSON.stringify(rune).includes(`"randomTribe":"${tribe}"`) || grantedTribes(rune.reward).includes(tribe);
+  (!!rune.id && (OWNER_TRIBE_RULINGS[rune.id] ?? OWNER_TRIBE_RULINGS[season1ForkBase(rune.id)]) === tribe) /* a Season 1 fork keeps its base's ruling */ || WORD[tribe as Exclude<Tribe, 'neutral'>].test(rune.text) || JSON.stringify(rune).includes(`"tribe":"${tribe}"`) || JSON.stringify(rune).includes(`"randomTribe":"${tribe}"`) || grantedTribes(rune.reward).includes(tribe);
 
 describe('rune tribe tags agree with the printed text', () => {
   it('every tagged tribe is named by the text (or the reward params)', () => {

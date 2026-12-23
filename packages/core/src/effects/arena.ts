@@ -484,7 +484,7 @@ export function randomClaimOrder<T>(rng: Rng, pool: readonly T[]): T[] {
 /** "A minion of each type" out of `pool`, picked at random (Fatecarver, Furlboggen, Paragon, Standard Bearer; the recruit
  *  twin is `onePerTribeTargets`) and returned in board order, so the grants still land left to right: an All-types body always takes its OWN slot, a dual-tribe body fills both of its slots, and a
  *  body whose types are all taken (or that has none) is skipped. */
-function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): ArenaBody[] {
+export function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): ArenaBody[] {
   const out = new Set<ArenaBody>();
   const seen = new Set<string>();
   for (const f of randomClaimOrder(arena.rng(), pool)) {
@@ -541,10 +541,16 @@ export const ARENA_EFFECTS = {
     if (hp <= 0) return;
     const count = (typeof params.count === 'number' ? params.count : 1) * (arena.self.golden ? 2 : 1);
     const rng = arena.rng();
+    // `distinct` (Season 1 Livapool, 2026-12-21: "give this minion's maximum Health to 2 friendly minions"): the grants
+    // go to DIFFERENT friends, drawn without replacement; fewer friends than grants = every friend once.
+    const distinct = params.distinct === true;
+    const left = distinct ? arena.friends().filter((m) => m.uid !== arena.self.uid) : [];
     for (let i = 0; i < count; i++) {
-      const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
+      const pool = distinct ? left : arena.friends().filter((m) => m.uid !== arena.self.uid);
       if (pool.length === 0) break;
-      arena.buff(pool[rng.int(pool.length)]!, 0, hp);
+      const k = rng.int(pool.length);
+      arena.buff(pool[k]!, 0, hp);
+      if (distinct) pool.splice(k, 1);
     }
   },
 
@@ -784,8 +790,10 @@ export const ARENA_EFFECTS = {
     // the BASE grant, per stat, read live when the Echo fires (`arena.spellPower()`, the fold every cast-a-spell minion
     // uses: Taragosa, Watcher, Ashen Broodlord). Gilded doubles the whole grant, so (base + spell power) x 2.
     const sp = params.spellPower === true ? arena.spellPower() : { attack: 0, health: 0 };
-    const a = (num(params.attack) + sp.attack) * g;
-    const h = (num(params.health) + sp.health) * g;
+    // `bonusAttack` / `bonusHealth` (Season 1 Grim's kill tally, `grimKillBonus`): an improvement the phase WRAPPER read
+    // off its own run state, added to the base like spell power. Absent = 0, so every other caller is unchanged.
+    const a = (num(params.attack) + sp.attack + num(params.bonusAttack)) * g;
+    const h = (num(params.health) + sp.health + num(params.bonusHealth)) * g;
     const many = Array.isArray(params.tribes) ? (params.tribes as string[]) : null;
     if (many) {
       const hit = new Set<ArenaBody>();
@@ -870,8 +878,11 @@ export const ARENA_EFFECTS = {
   /** Fatecarver — each Shop spell buffs ONE random minion of each type (`oneOfEachType`). A Paragon takes its own slot, not every tribe's. Golden doubles. */
   onSpellCastBuffOnePerTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
-    const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
-    const h = (typeof params.health === 'number' ? params.health : 2) * g;
+    // `spellPower: true` (Season 1 Fatecarver: "Improves with Spell Power"): Grim's rule, the side's spell power added to
+    // the base per stat, read live at the cast, then Gilded doubles the total.
+    const sp = params.spellPower === true ? arena.spellPower() : { attack: 0, health: 0 };
+    const a = ((typeof params.attack === 'number' ? params.attack : 2) + sp.attack) * g;
+    const h = ((typeof params.health === 'number' ? params.health : 2) + sp.health) * g;
     if (a <= 0 && h <= 0) return;
     for (const f of oneOfEachType(arena, arena.friends())) arena.buff(f, a, h);
   },
@@ -1150,6 +1161,14 @@ export const ARENA_EFFECTS = {
     const g = arena.self.golden ? 2 : 1;
     const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
     const h = (typeof params.health === 'number' ? params.health : 2) * g;
+    // `pick: 'highestHealth'` (Season 1 Loxley: "give your highest-health minion +10/+10 permanently"): only the friendly
+    // minion with the most Health right now (itself included; a tie: the left-most of the tied).
+    if (str(params.pick) === 'highestHealth') {
+      const friends = arena.friends();
+      if (friends.length === 0) return;
+      arena.buffPermanent(friends.reduce((best, m) => (m.health > best.health ? m : best), friends[0]!), a, h);
+      return;
+    }
     for (const f of arena.friends()) arena.buffPermanent(f, a, h);
   },
 
@@ -1698,11 +1717,15 @@ export const ARENA_EFFECTS = {
    *  round). In the shop a card's printed Health IS its max, so `maxHealth ?? health` reads correctly in both. */
   rallyGiveHealthToDragons(arena: EffectArena, params: Record<string, unknown> = {}): void {
     const exclude = str(params.excludeId);
+    // `tribe` (Season 1 Corporal Krane: "2 different friendly minions"): the type the targets must be; '' = any minion.
+    // Absent = Dragon (Chimerus).
+    const named = params.tribe;
+    const tribe = named === undefined ? 'dragon' : str(named);
     const amt = arena.self.maxHealth ?? arena.self.health;
     if (amt <= 0) return;
     const rng = arena.rng();
     for (let round = 0; round < gold(arena); round++) {
-      const pickable = arena.friends().filter((m) => m.uid !== arena.self.uid && (!exclude || m.cardId !== exclude) && arena.isTribe(m, 'dragon'));
+      const pickable = arena.friends().filter((m) => m.uid !== arena.self.uid && (!exclude || m.cardId !== exclude) && (!tribe || arena.isTribe(m, tribe)));
       for (let i = 0; i < 2 && pickable.length > 0; i++) {
         const m = rng.pick(pickable);
         pickable.splice(pickable.indexOf(m), 1);
@@ -1829,12 +1852,23 @@ export const ARENA_EFFECTS = {
     arena.logImprove(inc);
   },
 
-  /** Errand Fiend — Rally: summon an Imp AND enchant your Imps run-wide (golden doubles both). */
+  /** Errand Fiend — Rally: summon an Imp AND enchant your Imps run-wide (golden doubles both). `attack` / `health`
+   *  split the enchant when the two stats differ (Season 1 Jorge, 2026-12-21: "+1/+2"); absent, both read `amount`. */
   rallySummonImpBuffImps(arena: EffectArena, params: Record<string, unknown>): void {
     const g = gold(arena);
     for (let i = 0; i < g; i++) arena.summonToken('impscrap');
-    const n = num(params.amount, 1) * g;
-    arena.grantImpAura(n, n);
+    const n = num(params.amount, 1);
+    arena.grantImpAura(num(params.attack, n) * g, num(params.health, n) * g);
+  },
+
+  /** Angie (Season 1 Demon, owner planner 2026-12-21): "When a friendly minion takes damage, give your Imps +3/+4 this
+   *  game." One landed hit on any friendly body (itself included) = one run-wide Imp enchant (`grantImpAura`: the living
+   *  Imps now, every later Imp, carried home from combat). Gilded doubles. The wrappers own the "friendly, landed" guard. */
+  onFriendlyDamagedBuffImps(arena: EffectArena, params: Record<string, unknown>): void {
+    const g = gold(arena);
+    const a = num(params.attack, 0) * g;
+    const h = num(params.health, 0) * g;
+    if (a || h) arena.grantImpAura(a, h);
   },
 
   /** Sunmane Herald — Rally: give your OTHER `tribe` minions +Attack and GRAFT this rally onto them, so every
@@ -1901,8 +1935,9 @@ export const ARENA_EFFECTS = {
   /** Deathsayer — Rally: fire your LEFT-MOST living Echo (itself included — the legacy reading). NARROWER than
    *  the Stag: only true `deathrattle*` effects count, not friend-death watchers like Brood Matron. The proc
    *  count (Sylus / Uron / Elderhorn / Grave Contract, × this minion's gild) lives in `triggerEchoOn`. */
-  rallyProcDeathrattle(arena: EffectArena, _params?: Record<string, unknown>): void {
-    const target = arena.friends().find((m) => arena.hasEcho(m, true));
+  rallyProcDeathrattle(arena: EffectArena, params?: Record<string, unknown>): void {
+    // `shoutOnly` (Season 1 Deathsayer: "Rally: trigger your left-most Shout"): the Echo half is dropped.
+    const target = params?.shoutOnly === true ? undefined : arena.friends().find((m) => arena.hasEcho(m, true));
     if (target) arena.triggerEchoOn(target, true);
     // Owner rework 2026-09-18: "...and Shout" — the LEFT-MOST living body with a Shout (`onPlay`) re-fires it too,
     // through the shared Shout-replay ritual (Embercrest's path: combat folds the Battlecry multipliers and emits
@@ -2049,6 +2084,19 @@ export const ARENA_EFFECTS = {
   rallyDamageRandomEnemy(arena: EffectArena, params: Record<string, unknown>): void {
     const targets = arena.enemies();
     if (targets.length === 0) return;
+    // `pick: 'highestHealth'` (Season 1 Gallows: "also deal this minion's damage to the highest-health enemy"): the living
+    // enemy with the most Health takes its Attack (a tie: the left-most of the tied). No draw. `goldenCount`: a Gilded body
+    // hits that many DIFFERENT enemies, tallest first.
+    if (str(params.pick) === 'highestHealth') {
+      const left = [...targets];
+      const n = arena.self.golden ? Math.max(1, num(params.goldenCount, 1)) : 1;
+      for (let i = 0; i < n && left.length > 0; i++) {
+        const top = left.reduce((best, m) => (m.health > best.health ? m : best), left[0]!);
+        left.splice(left.indexOf(top), 1);
+        arena.damage(top, arena.self.attack);
+      }
+      return;
+    }
     const bonus = arena.self.golden ? num(params.goldenBonus, 2) : 0;
     arena.damage(arena.rng().pick(targets), arena.self.attack + bonus);
   },
@@ -2225,9 +2273,12 @@ export const ARENA_EFFECTS = {
     const g = gold(arena);
     const a = num(params.attack, 4) * g;
     const h = num(params.health, 4) * g;
+    // `buffAll` (Season 1 Gipsie: "Whenever you summon an Undead, give your minions +3/+4"): `tribe` gates the ARRIVER
+    // only, and every friendly minion is buffed.
+    const all = params.buffAll === true;
     let hitArriver = false;
     for (const f of arena.friends()) {
-      if (tribe && !arena.isTribe(f, tribe)) continue;
+      if (!all && tribe && !arena.isTribe(f, tribe)) continue;
       if (f.uid === arriver.uid) hitArriver = true;
       arena.buff(f, a, h);
     }

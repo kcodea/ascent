@@ -149,11 +149,13 @@ describe('UNINVITED GUESTS: "Party Crashers also cast their Rubies on your Beast
   const bm = (cardId: string, uid: string, attack: number, health: number, extra: Partial<BoardMinion> = {}): BoardMinion =>
     ({ cardId, attack, health, sourceUid: uid, keywords: [], ...extra } as BoardMinion);
   const BEAST = Object.values(CARD_INDEX).find((c) => c.tribe === 'beast' && !c.tribe2 && !c.spell && !c.token && c.effects.length === 0 && c.keywords.length === 0 && !c.universalTribe)!.id;
-  const BOTH = Object.values(CARD_INDEX).find((c) => ((c.tribe === 'kobold' && c.tribe2 === 'beast') || (c.tribe === 'beast' && c.tribe2 === 'kobold')) && !c.spell)?.id;
+  // A plain body: the one printed Kobold Beast (Season 1's Theo) shares the Rubies it takes, which would muddy the counts.
+  const BOTH = 'ug_koboldbeast';
+  CARD_INDEX[BOTH] = { id: BOTH, name: BOTH, tribe: 'kobold', tribe2: 'beast', tier: 1, attack: 0, health: 30, keywords: [], effects: [], text: '', token: true } as unknown as (typeof CARD_INDEX)[string];
   // Two 1/1 pups die first (Avenge 2); the rest are walls that outlive the trigger.
   const own = (golden = false): BoardMinion[] => [
     bm('pup', 'p1', 1, 1), bm('pup', 'p2', 1, 1),
-    bm('k_gemstorm', 'PC', 0, 4000, { golden }), bm(BEAST, 'B', 0, 4000), bm('sandbag', 'N', 0, 4000), ...(BOTH ? [bm(BOTH, 'KB', 0, 4000)] : []),
+    bm('k_gemstorm', 'PC', 0, 4000, { golden }), bm(BEAST, 'B', 0, 4000), bm('sandbag', 'N', 0, 4000), bm(BOTH, 'KB', 0, 4000),
   ];
   type Perma = { sourceUid: string; attack: number; health: number; ruby?: boolean };
   const permaTotal = (ps: Perma[] | undefined, uid: string) => (ps ?? []).filter((p) => p.sourceUid === uid && p.ruby).reduce((n, p) => ({ attack: n.attack + p.attack, health: n.health + p.health }), NONE);
@@ -176,7 +178,7 @@ describe('UNINVITED GUESTS: "Party Crashers also cast their Rubies on your Beast
     const fires = pc.attack / per;
     expect(pc).toEqual({ attack: per * fires, health: per * fires });
     expect(permaTotal(r.playerPermaBuffs, 'B'), 'the Beast').toEqual({ attack: per * fires, health: per * fires });
-    if (BOTH) expect(permaTotal(r.playerPermaBuffs, 'KB'), 'a Kobold Beast counted once').toEqual({ attack: per * fires, health: per * fires });
+    expect(permaTotal(r.playerPermaBuffs, 'KB'), 'a Kobold Beast counted once').toEqual({ attack: per * fires, health: per * fires });
     expect(permaTotal(r.playerPermaBuffs, 'N'), 'not a neutral').toEqual(NONE);
   });
   it('without the rune the Beast gets nothing (the mutation check)', () => {

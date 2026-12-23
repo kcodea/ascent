@@ -121,6 +121,9 @@ export function onConsumeBuffOthers(state: RunState, self: BoardCard, params: Re
  *  buffed first (R-BACKDRAFT-01). The Backdraft must still be on the board; a hit on a hand card never counts. */
 export function onFriendlyDamagedBuffVictim(state: RunState, self: BoardCard, params: Record<string, unknown>, victim: BoardCard | undefined, amount: number | undefined): void {
   if (!victim || (amount ?? 1) <= 0 || !state.board.includes(self) || !state.board.includes(victim)) return;
+  // `tribe` (Season 1 Phil, "When a friendly Beast takes damage, give it +3/+3"): only that type's hits count.
+  const tribe = typeof params.tribe === 'string' ? (params.tribe as Tribe) : undefined;
+  if (tribe && !isTribe(victim, tribe)) return;
   const g = self.golden ? 2 : 1;
   const a = num(params.attack, 0) * g;
   const h = num(params.health, 0) * g;

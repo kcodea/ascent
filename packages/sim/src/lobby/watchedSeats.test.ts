@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import type { Tribe } from '@game/core';
-import { QUEST_INDEX, RUNE_INDEX, activeSet, poolFor } from '@game/content';
+import { QUEST_INDEX, RUNE_INDEX, poolFor } from '@game/content';
 import { reduce } from '../reducer';
 import { DEFAULT_BOT } from '../bots/index';
 import { OPPONENT_POOL, registerOpponents } from '../opponents';
@@ -11,6 +11,9 @@ import {
   boardIntel, createLobbyRun, driverFor, playerOpponent, resetLobbyDrivers, seatResults, seatScoutIntel, setWatchedSeatRuns,
   type RunLobby,
 } from './runLobby';
+import { pinLiveSet } from '../testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * A LIVE-GAME WATCHER SEES THE PLAYER'S RAIL, 1:1 (owner 2026-10-16: "spectators should get as close to 1:1
@@ -23,7 +26,7 @@ import {
  * through `setWatchedSeatRuns`, the path `live/liveWatch.ts` takes). The two must be identical. A control round
  * without the hand-over proves the watcher really was blind before.
  */
-const SET = activeSet().id;
+const SET = 'set5'; // the pinned set: this line runs before the pin does
 const minionsOf = (tribe: Tribe): string[] => poolFor(SET).all
   .filter((c) => !c.spell && !c.token && c.tribe === tribe && !c.tribe2 && c.tier <= 2).map((c) => c.id);
 const TRIBES = (['beast', 'undead', 'mech', 'dragon', 'demon', 'kobold', 'dwarf'] as Tribe[]).filter((t) => minionsOf(t).length > 0);

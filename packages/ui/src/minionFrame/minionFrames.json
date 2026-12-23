@@ -15,12 +15,16 @@
     "spirit": "orange"
   },
   "pairs": [
+    ["beast", "demon"],
     ["beast", "dragon"],
     ["beast", "mech"],
     ["beast", "undead"],
     ["celestial", "undead"],
+    ["demon", "dragon"],
     ["demon", "mech"],
+    ["dragon", "beast"],
     ["dragon", "demon"],
+    ["dragon", "dwarf"],
     ["dragon", "spirit"],
     ["dragon", "undead"],
     ["dwarf", "demon"],
@@ -28,7 +32,9 @@
     ["dwarf", "kobold"],
     ["dwarf", "spirit"],
     ["dwarf", "undead"],
+    ["kobold", "beast"],
     ["kobold", "demon"],
+    ["kobold", "dragon"],
     ["kobold", "undead"],
     ["undead", "beast"],
     ["undead", "spirit"]

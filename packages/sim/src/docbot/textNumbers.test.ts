@@ -68,6 +68,9 @@ describe('Doc Bot — printed numbers match effect params', () => {
   it('GOLDEN text prints the doubled halves where plain prints the base (spot rule: attack/health params)', () => {
     // Narrow, high-precision golden lane: when a card has goldenText AND a single onPlay/onDeath effect with
     // attack+health params, the golden text must contain 2× those values (the gild doubles magnitudes).
+    // Cards whose gild REPEATS the whole step instead of doubling its numbers (Spinetail, Season 1: the wound and the +1/+1
+    // run twice; driven in season1Beasts.test.ts).
+    const GILDED_REPEATS = new Set(['s6_b_spinetail']);
     const misses: string[] = [];
     let checked = 0;
     for (const c of Object.values(CARD_INDEX)) {
@@ -82,6 +85,10 @@ describe('Doc Bot — printed numbers match effect params', () => {
       if (!plain.has(a) || !plain.has(h)) continue; // plain text doesn't print them either — the check above owns that
       checked++;
       const golden = printedNumbers(c.goldenText);
+      if (GILDED_REPEATS.has(c.id)) {
+        if (!/twice/i.test(c.goldenText) || !golden.has(a) || !golden.has(h)) misses.push(`${c.id}: gilds by repeating, so its golden text must print the plain +${a}/+${h} and "twice" — "${c.goldenText}"`);
+        continue;
+      }
       if (!golden.has(a * 2) || !golden.has(h * 2)) {
         misses.push(`${c.id}: plain prints +${a}/+${h}, golden text lacks +${a * 2}/+${h * 2} — "${c.goldenText}"`);
       }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useGame } from './store';
 import { modeArt } from './art';
 import { FadeImg } from './FadeImg';
@@ -6,7 +6,7 @@ import { sfx } from './sfx';
 import { phoneLayoutOn } from './stage';
 import { warmRankedGate } from './rankedGate/RankedGate';
 import { startPracticeThroughGate } from './locationReveal/startPractice';
-import { PRACTICE_RANKS, normalizePracticeRank, normalizePracticeTribes, practiceSetOf, practiceSetOptions, practiceTribeOptions, togglePracticeTribe, type PracticeConfig, type PracticeRank, type PracticeTribe } from '@game/sim';
+import { PRACTICE_RANKS, normalizePracticeRank, normalizePracticeTribes, practicePlaceChoices, playerPracticeSetOf, practiceSetOf, practiceSetOptions, practiceTribeOptions, togglePracticeTribe, type PracticeConfig, type PracticeRank, type PracticeTribe } from '@game/sim';
 import type { SetId } from '@game/content';
 
 /**
@@ -86,11 +86,9 @@ const tribeOptionsFor = (setId: SetId): { value: PracticeTribe | null; label: st
   ...practiceTribeOptions(setId).map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) })),
 ];
 
-/** DEV ONLY (owner 2026-10-26; Locations 2026-11-24): the Location row's choices, every set with a location by its name. Never built in a player
- *  build: the row below renders only under `import.meta.env.DEV`. */
-const SET_OPTIONS: { value: SetId; label: string }[] = import.meta.env.DEV
-  ? practiceSetOptions().map((o) => ({ value: o.id, label: o.name }))
-  : [];
+/** The Location row's choices. A developer build lists every set with a location by its name (owner 2026-10-26; Locations
+ *  2026-11-24); a player build lists the live places once there are several (R-SEASON-03), and has no row with one. */
+const setOptionsNow = (): { value: SetId; label: string }[] => (import.meta.env.DEV ? practiceSetOptions() : practicePlaceChoices()).map((o) => ({ value: o.id, label: o.name }));
 
 /** One of the Practice screen's two modes as a SELECTABLE TILE (UI refinement 2026-10-16; owner sketch 2026-10-08 for
  *  the two modes): the mode's art, its name and its one-line description, the selected one lit with a clear state.
@@ -140,9 +138,10 @@ export function PracticeOptions() {
   // DEV SET PICKER (owner 2026-10-26): the set this game is created on. A set other than the live one plays against
   // generated bots on that set (recorded player runs belong to their own set), so the Opponent Rank row has no say.
   // A player build never honours a pick (the store strips one too): it always reads the live set.
-  const setId = practiceSetOf(import.meta.env.DEV ? cfg : undefined);
-  const devSet = import.meta.env.DEV && setId !== practiceSetOptions().find((o) => o.live)?.id;
+  const setId = import.meta.env.DEV ? practiceSetOf(cfg) : playerPracticeSetOf(cfg);
+  const devSet = import.meta.env.DEV && !practiceSetOptions().find((o) => o.id === setId)?.live;
   const tribeOptions = tribeOptionsFor(setId);
+  const setOptions = useMemo(setOptionsNow, []);
 
   // Back to the mode picker (the crumb), the way the Learn / Gauntlet / Versus views lead back. ONE store write
   // (`goTo('modes')` closes the setup, raises the title flag and lands on the home together): two separate writes
@@ -173,12 +172,12 @@ export function PracticeOptions() {
         {/* GOD MODE (owner sketch 2026-10-08): it ignores the Sandbox options (it always plays every hero, Unlimited
             health, every tribe, no timer), so they are inert (and folded away) while God Mode is selected. */}
         <div className={`posandbox${god ? ' off' : ''}`} aria-disabled={god}>
-          {import.meta.env.DEV && (
+          {setOptions.length > 0 && (
             <Segmented
               label="Locations"
-              hint={devSet ? 'Dev only. Your opponents are bots playing here.' : 'Dev only. Where this game is played.'}
+              hint={devSet ? 'Dev only. Your opponents are bots playing here.' : 'Where this game is played.'}
               value={setId}
-              options={SET_OPTIONS}
+              options={setOptions}
               onPick={(v) => setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) })}
               disabled={god}
             />

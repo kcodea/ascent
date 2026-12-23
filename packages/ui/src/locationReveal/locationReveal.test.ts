@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { SETS } from '@game/content';
-import { DEFAULT_PRACTICE_CONFIG, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
+import { DEFAULT_PRACTICE_CONFIG, liveSetFor, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
 import { versusHeroSelectMs } from '@game/sim/versus/server';
-import { CASCADES, isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, posterArt, postersFor, showsProvisional, TERYS_GATE, TERYS_GATE_BY_RESULT } from './locations';
+import { CASCADES, isTribePoster, LOCATIONS, locationById, locationName, locationOfSet, POSTER_NAME, posterArt, postersFor, showsProvisional, TERYS_GATE, TERYS_GATE_BY_RESULT, EMBERFORGE, SUNKEN_ARCHIVE } from './locations';
 import { postGameLocation } from './postGame';
 import { pendingLocation, pendingReveal, pendingSetId, practiceLocation } from './pendingLocation';
 import { LEAN, leanAt, mountAtmosphere } from './atmosphereGl';
@@ -122,13 +122,13 @@ describe('the locations', () => {
     expect(pendingReveal(s)!.tribes.length).toBeGreaterThan(0);
     expect(CASCADES.line).toBe('The Great Cascades!');
     expect(revealCues('cascades', 5).some((c) => c.clip === 'vo-cascades')).toBe(true);
-    // What reads the pending game's cards (the quick Compendium) gets the pending game's set: Cascades here, and it is
-    // the live set since its release (owner 2026-12-14), so Ranked and God Mode get it whatever the Practice draft holds.
+    // What reads the pending game's cards (the quick Compendium) gets the pending game's set: Cascades here. Ranked
+    // gets the place its seed rolls (R-SEASON-02) and God Mode the first live one, whatever the Practice draft holds.
     expect(pendingSetId(s)).toBe('set5');
     const other = { ...s, practiceDraft: cfg({ setId: 'set3' }) };
     expect(pendingSetId(other)).toBe('set3');
-    expect(pendingSetId({ ...other, pendingMode: 'lobby' }), 'Ranked is the live set whatever the Practice draft holds').toBe('set5');
-    expect(pendingSetId({ ...other, practiceDraft: cfg({ setId: 'set3', godMode: true }) }), 'God Mode plays the live set').toBe('set5');
+    expect(pendingSetId({ ...other, pendingMode: 'lobby' }), 'Ranked is the rolled place whatever the Practice draft holds').toBe(liveSetFor(7));
+    expect(pendingSetId({ ...other, practiceDraft: cfg({ setId: 'set3', godMode: true }) }), 'God Mode plays the first live set').toBe('set7');
     // A Cascades game still knows its tribes (hero select gates the heroes by them).
     expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
   });
@@ -152,6 +152,18 @@ describe('the locations', () => {
     expect(g, 'and it is the violet dune, not pale cloud (it was 0.56)').toBeLessThan(0.36);
     expect(Math.min(r, b) - g, 'violet: red and blue well over green').toBeGreaterThan(0.16);
     expect(box(0.585, 0.772, 0.605, 0.785)[3], 'over the hill line, behind the slab, there is no hillside (it was 0.84)').toBeLessThan(0.05);
+  });
+
+  it('Season 1: The Sunken Archive and The Emberforge ship their layers, their own sounds and a parchment for each of their five tribes', () => {
+    for (const [loc, tribes, depth] of [[SUNKEN_ARCHIVE, ['beast', 'demon', 'dragon', 'kobold', 'undead'], 0.06], [EMBERFORGE, ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], 0.04]] as const) {
+      for (const f of ['flat', 'blur', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3']) expect(existsSync(join(PUBLIC, loc.id, `${f}.webp`)), `${loc.id} ${f}`).toBe(true);
+      for (const f of ['ride', 'ambience', 'vo']) expect(existsSync(join(PUBLIC, 'sfx', `${f}-${loc.id}.mp3`)), `${f}-${loc.id}`).toBe(true);
+      expect(loc.posters).toEqual(tribes);
+      for (const t of loc.posters) for (const f of ['poster', 'sheet']) expect(existsSync(join(PUBLIC, posterArt(loc, `${f}-${t}`).split('locations/')[1]!)), `${loc.id} ${f}-${t}`).toBe(true);
+      expect(posterArt(loc, 'sheet-undead')).toBe(posterArt(LOCATIONS.underbelly, 'sheet-undead'));
+      expect(loc.row, 'rigid pieces over a ground that never bends, at the depth layers.py cut them for').toEqual({ depth, slope: 0 });
+      expect(loc.provisional, 'live with Season 1: the shipped game shows it').toBeFalsy();
+    }
   });
 
   it('the Cascades ships the layers it was cut into, lands on its citadel, and every light is on the painting at a depth a piece has', () => {

@@ -6,11 +6,11 @@
  *         is chosen by what the Overflow did, never by a card's name.
  * Any other Overflow card keeps the look it has (null).
  */
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { SQUATIMUS_ID } from './overflowTiming';
 
 export type PayKind = 'all' | 'pick' | 'self';
-const BY_CARD: Readonly<Record<string, PayKind>> = { [SQUATIMUS_ID]: 'all', u3_bicyclebob: 'pick', monk: 'pick' };
+const BY_CARD: Readonly<Record<string, PayKind>> = { [SQUATIMUS_ID]: 'all', u3_bicyclebob: 'pick', monk: 'pick', s6_u_loxley: 'pick' }; // Loxley (Season 1): picks the highest-Health minion
 
 /** The Overflow effects that reach past the card itself. One of these is never "itself only", not even when it is the last minion
  *  standing and so the only one there was to buff. A new one has to be added here (the test walks every card). */
@@ -19,7 +19,7 @@ export const REACHES_OTHERS: ReadonlySet<string> = new Set(['overflowBuffAllPerm
 /** `onlyItself`: every gain this card's Overflow gave landed on the card itself. */
 export function payKind(cardId: string | undefined, onlyItself: boolean): PayKind | null {
   if (cardId === undefined) return null;
-  const known = BY_CARD[cardId];
+  const known = BY_CARD[cardId] ?? BY_CARD[season1ForkBase(cardId)]; // a Season 1 fork plays its base card's picture
   if (known) return known;
   const own = onlyItself ? (CARD_INDEX[cardId]?.effects ?? []).filter((e) => e.on === 'summonOverflow') : [];
   return own.length > 0 && own.every((e) => !REACHES_OTHERS.has(e.do)) ? 'self' : null;

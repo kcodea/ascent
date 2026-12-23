@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { ART_ALIAS } from './artAlias';
+import { season1ForkBase } from '@game/content';
 import { phoneAssetUrl, phoneThumbAssetUrl } from './phoneArt';
 
 /**
@@ -77,7 +78,8 @@ const EQUIPMENT_ART = indexArt(
 
 /** The icon for an Equipment, or undefined — the button falls back to its glyph, as it did before any art. */
 export const equipmentArtFor = (equipmentId?: string): string | undefined =>
-  (equipmentId ? EQUIPMENT_ART[equipmentId] : undefined);
+  // A Season 1 fork's Equipment (`s6_<id>`) wears its base Equipment's icon until it gets its own file.
+  (equipmentId ? EQUIPMENT_ART[equipmentId] ?? EQUIPMENT_ART[season1ForkBase(equipmentId)] : undefined);
 
 /**
  * The illustration for one BRANCH of an Equipment's Choose One — `<equipmentId><N+1>`, so Prismatic Pick's
@@ -103,9 +105,11 @@ export const equipmentBranchArtFor = (equipmentId: string, index: number): strin
  * of its own still falls back to the card's, so nothing changes for the cards that never needed this.
  */
 export const artVariantKey = (cardId: string, chosenOption?: number): string => {
-  if (chosenOption === undefined || chosenOption <= 0) return cardId;
+  // A Season 1 fork wearing its base card's picture is framed as that picture (R-S6-FORK-BASE-01).
+  const base = MINION_ART[cardId] ?? SPELL_ART[cardId] ? cardId : season1ForkBase(cardId);
+  if (chosenOption === undefined || chosenOption <= 0) return base;
   const key = `${cardId}${chosenOption + 1}`;
-  return MINION_ART[key] ?? SPELL_ART[key] ? key : cardId;
+  return MINION_ART[key] ?? SPELL_ART[key] ? key : base;
 };
 
 export const artFor = (cardId?: string, uid?: string, chosenOption?: number): string | undefined => {
@@ -128,6 +132,9 @@ export const artFor = (cardId?: string, uid?: string, chosenOption?: number): st
   }
   const alias = ART_ALIAS[cardId];
   if (alias && MINION_ART[alias]) return MINION_ART[alias];
+  // A Season 1 fork (`s6_<id>`, set 6) wears its base card's art until it gets its own file.
+  const forkBase = season1ForkBase(cardId);
+  if (forkBase !== cardId && !MINION_ART[cardId] && !SPELL_ART[cardId]) return MINION_ART[forkBase] ?? SPELL_ART[forkBase];
   // Minions first, then spells/Rubies. Ids are globally unique, so a card should only ever live in ONE of the
   // two directories and the order shouldn't matter. When it does matter, something is misfiled — a spell's art
   // sitting in `minions/` silently wins and the spells/ copy never renders. That's exactly what happened when
@@ -210,7 +217,8 @@ export const questArt = (questId: string): string | undefined =>
 const RUNE_ART = indexArt(
   import.meta.glob('./art/runes/*.{png,webp}', { eager: true, query: '?url', import: 'default' }) as ArtModules,
 );
-export const runeArt = (runeId: string): string | undefined => RUNE_ART[runeId];
+/** A Season 1 rune fork (`s6_<id>`) wears its base rune's art until it gets its own file. */
+export const runeArt = (runeId: string): string | undefined => RUNE_ART[runeId] ?? RUNE_ART[season1ForkBase(runeId)];
 
 /** MODE-picker tile art — drop a PNG into `packages/ui/src/art/modes/<modeId>.png`, keyed by the run mode
  *  (`lobby.png`, `practice.png`). The tile is a square (object-fit: cover), so use a square master. Absent =

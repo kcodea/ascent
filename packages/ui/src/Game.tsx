@@ -15,6 +15,7 @@ import { warmRachelHorns } from './rachelHorns/hornsFx';
 import { warmShopStir } from './shopStir/stirFx';
 import { warmPops } from './shopStir/fightFx';
 import { warmWraiths } from './overflow/overflowFx';
+import { warmWhips } from './spinWhip/whipFx';
 import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
@@ -334,6 +335,7 @@ export function Game() {
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
     warmPartingGift(); // Jensen & Fi's dynamite: the same
     warmWraiths(); // Squatimus paying out an Overflow: the same
+    warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
     warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one

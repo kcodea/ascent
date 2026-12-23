@@ -3,7 +3,8 @@ import { Fragment, lazy, memo, Suspense, useCallback, useDeferredValue, useEffec
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { keyLabelOf } from './keybinds/keybinds';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setPlaceName, activeSet, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
+import { pendingSetId } from './locationReveal/pendingLocation';
+import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
 import { HEROES, chooseBothActive, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
 import { Card, inspectViewOf, type CardView } from './Card';
@@ -294,7 +295,8 @@ function guidesSubtitle(tab: GuidesTab, n: number, setName: string, searching: b
   return `${n} guide${n === 1 ? '' : 's'}. Build lines for ${setName}.`;
 }
 
-/** Whether the Compendium's SET PICKER is shown: dev builds only (owner ask 2026-10-11). Read at render time, not
+/** Whether the Compendium's SET PICKER lists every set: dev builds only (owner ask 2026-10-11). A player sees it once several
+ *  places are live, listing those (R-SEASON-02). Read at render time, not
  *  module load, so a test can flip it with `vi.stubEnv('DEV', false)`; in a prod bundle Vite folds it to `false`. */
 function compendiumSetPickerEnabled(): boolean {
   return import.meta.env.DEV;
@@ -440,6 +442,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   // Hero select browses like the title: no run is on yet (the store's `run` there is the dormant or finished one), and the
   // run about to start pins the active set, so the book shows that whole set.
   const showTitle = useGame((s) => s.showTitle || s.heroChoices !== null);
+  const onTitle = useGame((s) => s.showTitle); // hero select opens on the place that game will be played at
   const closeBook = useGame((s) => s.closeBook);
   // The dimmed surround closes the Compendium only for a press that BEGAN on it. A press that began inside the window
   // and ended on the surround (a text selection dragged out of a text box) still lands its click on the surround.
@@ -453,18 +456,19 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   // DEV-ONLY (owner ask 2026-10-11: "the compendium only shows the active set. the set selector should be a dev-only
   // tool"): in a player build (`build:web`, the exe, itch) the picker is not rendered and `setId` never leaves the
   // default, so the book is pinned to the active set like every other dev tool behind `import.meta.env.DEV`.
-  const showSetPicker = compendiumSetPickerEnabled();
-  const liveSetId = activeSet().id;
+  const everySet = compendiumSetPickerEnabled();
+  const live = liveSets();
+  const showSetPicker = everySet || live.length > 1;
   const runSetId: SetId = run.setId ?? 'set1';
   // A PARCHMENT at hero select (R-LOCATION-08) opens it on one tribe of the set that game is played with.
   const [asked] = useState(() => useGame.getState().bookTribe);
-  const [setId, setSetId] = useState<SetId>(() => asked?.setId ?? (showTitle ? liveSetId : runSetId));
+  const [setId, setSetId] = useState<SetId>(() => asked?.setId ?? (showTitle ? (onTitle ? activeSet().id : pendingSetId(useGame.getState())) : runSetId));
   // "Findable this run" scoping (the run's active tribes, its Choose One (Both) text) applies ONLY while the
   // book shows the run's own set. Browsing any other set, or browsing from the title, shows that WHOLE set.
   const browsingRun = !showTitle && setId === runSetId;
   const setOptions: SetPickerOption[] = useMemo(
-    () => Object.values(SETS).map((d) => ({ id: d.id, name: setPlaceName(d), live: d.id === liveSetId })),
-    [liveSetId],
+    () => Object.values(SETS).filter((d) => everySet || live.includes(d) || d.id === runSetId).map((d) => ({ id: d.id, name: everySet ? setListName(d) : setPlaceName(d), live: live.includes(d) })),
+    [everySet, runSetId], // the live sets are fixed for the life of a build
   );
   const [duos, setDuos] = useState(false); // THE DUOS TOGGLE: add the Duos-only cards to the book (see DUOS_GIFTS)
   const pool = duos ? duosPoolFor(setId) : poolFor(setId);

@@ -1,5 +1,7 @@
+import { wickBoard } from './wick';
 import type { BoardMinion, CardDef, CombatEvent, Keyword, MinionSnapshot, QuestCombatMods, Side } from '../types';
 import { socTwilightExtraFires } from '../types';
+import { SEASON1_FORK_PREFIX } from '../forkBase';
 
 /**
  * NEXT-COMBAT SPELL BANKS, FOR BOTH SIDES (owner rulings 2026-10-07).
@@ -39,6 +41,14 @@ export const BANKED_SPELL_OF = {
   attackFirstNext: 'preemptive',
 } as const satisfies Partial<Record<keyof QuestCombatMods, string>>;
 
+/** The spell a bank's cast beat shows for a side: the run's own Season 1 fork of it when the side's pinned pool holds
+ *  one (Overflowing Crypt, Rally Offensive in set 6), else the shipped spell. `poolIds` absent or empty (the harness,
+ *  procedural threats) keeps the shipped id (R-S6-FORK-BASE-01). Display only: the bank itself resolves the same. */
+export function bankedSpellIdIn(poolIds: readonly string[] | undefined, spellId: string): string {
+  const fork = `${SEASON1_FORK_PREFIX}${spellId}`;
+  return poolIds?.includes(fork) ? fork : spellId;
+}
+
 /** The per-minion one-combat spell marks, and the spell that set each. */
 export const BANKED_MARK_SPELL_OF = {
   bloodlust: 'bloodlust',
@@ -77,6 +87,7 @@ export function stripNextCombatMarks(minions: readonly BoardMinion[]): BoardMini
 /** The spell that banked a keyword grant: the grant's own `spellId`, else the keyword's only source today. */
 export function bankedKeywordSpellId(g: { keyword: Keyword; spellId?: string }): string {
   if (g.spellId) return g.spellId;
+  if (g.keyword === 'EG') return 's6_sp_engrave'; // Engrave (Season 1), the only spell that banks it
   return g.keyword === 'R' ? 'laststand' : g.keyword === 'CR' ? 'executionersedge' : 'fieldmaneuvers';
 }
 
@@ -114,7 +125,9 @@ export function applyBankedOpeners(
   impStats: Record<Side, { attack: number; health: number }>,
   cards: Record<string, CardDef>,
 ): { boards: Record<Side, BoardMinion[]>; records: Record<Side, OpenerRecord> } {
-  const out: Record<Side, BoardMinion[]> = { player: boards.player.map(cloneMinion), enemy: boards.enemy.map(cloneMinion) };
+  // WICK (Season 1): each one is a copy of the minion to its left before anything lands, so the banks below reach the copy too.
+  const wicked = { player: wickBoard(boards.player, mods.player.bankedKeywords, cards), enemy: wickBoard(boards.enemy, mods.enemy.bankedKeywords, cards) };
+  const out: Record<Side, BoardMinion[]> = { player: wicked.player.board.map(cloneMinion), enemy: wicked.enemy.board.map(cloneMinion) };
   const blank = (): OpenerRecord => ({ fleeting: null, keywords: [], imps: [], marked: null, markArmed: false });
   const records: Record<Side, OpenerRecord> = { player: blank(), enemy: blank() };
   for (const side of ['player', 'enemy'] as const) {
@@ -131,7 +144,7 @@ export function applyBankedOpeners(
       for (const b of board) { b.attack += a; b.health += h; }
       rec.fleeting = { attack: a, health: h, covered: board.length };
     }
-    for (const g of m.bankedKeywords ?? []) {
+    for (const g of wicked[side].banked ?? []) {
       const b = board[g.index];
       if (!b) continue; // its minion was sold or died — nothing to grant
       b.keywords ??= [...(cards[b.cardId]?.keywords ?? [])];

@@ -21973,7 +21973,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-RANK-SEASON-01',
     title: 'Ranked: a new season starts every player and every Ranked Duos team at Bronze I, 0 MMR, and a build from before it cannot move a rank',
     statement:
-      'The ladder has one live season, and the season has a name players read ("Season 0 - Pre Alpha"), shown above the '
+      'The ladder has one live season, and the season has a name players read ("Season 1"; before it, "Season 0 - Pre Alpha"), shown above the '
       + 'Leaderboard title and beside the rank on the Career page. When the season changes, every player and every '
       + 'Ranked Duos team starts it at Bronze I, 0 MMR, with a fresh career best for that season. The standing each one '
       + 'ended the old season on is kept in an archive, never deleted. A game finished on a build from before the change '
@@ -21987,6 +21987,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: which ladders reset)', quote: 'Solo + Duos' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: games on a build from before the reset)', quote: 'Don\'t count' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: where the name shows)', quote: 'Leaderboard + Career' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-22', quote: 'we\'re going to wipe cascades snapshots and mmr with this release as well' },
       { kind: 'code', ref: 'feat/season-0-reset: supabase/migrations/2027-01-06-season-0.sql (rank_season(), the six season readers, rank_season_archive, archive_rank_season); packages/sim/src/rank.ts RANK_SEASON + RANK_SEASON_NAME; supabase/functions/_shared/lobbyRating.ts RANK_SEASON; packages/ui/src/remoteBoards.ts fetchTopPlayers (rank_season filter, topPlayersReadAnswered); PhLeaderboard.tsx + phLeaderboard.css (the line above the title), PhCareer.tsx (the line under the MMR), Rankings.tsx and Career.tsx (the older layout)' },
     ],
     currentBehaviour:
@@ -21994,7 +21995,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'submit-rating and versus-resolve functions and the Versus worker are deployed and archive_rank_season(3) is run, '
       + 'at the Cascades release (docs/rank-season-runbook.md, 6f). The season players read as "Season 0" is the internal '
       + 'counter 4. A solo row zeroed by the archive step keeps its old season stamp until its first game of the new season, '
-      + 'which is what keeps it off the new Leaderboard. A refused old-build result is dropped by that build, not held for later.',
+      + 'which is what keeps it off the new Leaderboard. Season 1 is the counter 5 and closes Season 0 the same way '
+      + '(supabase/migrations/2027-01-11-season-1.sql; runbook 6g). A refused old-build result is dropped by that build, not held for later.',
     example:
       'A Gold III player updates and finishes 1st: the game starts from Bronze I, 0 MMR and lands on +100. Their friend, '
       + 'still on the old build, also finishes 1st: the server answers unsupported_season and no rank moves.',
@@ -23086,6 +23088,176 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms from 2026-12-22. The owner\x27s iPhone, first run: 57 to 59 fps in every setup, about 4.5 ms of work a frame. The first visit to a link downloads art while the first fights play, so its longest freezes are not the fight\x27s own.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fightBench.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-S6-FORK-BASE-01',
+    title: 'A Season 1 fork keeps everything keyed on its base card, through one helper',
+    statement:
+      'A Season 1 fork (id s6_<base>) keeps every effect, sound, voice line, announcer line, related-card link and rune '
+      + 'payout that is keyed on its base card\'s id, unless the fork has its own entry there or its own rules say otherwise. '
+      + 'Every such check asks the one helper (forkBaseId / isCardOrFork in core, season1ForkBase in content), never the '
+      + 'shipped id alone.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 fork id audit)', quote: 'route them through one shared "base id of a fork" helper so forks behave like their base' },
+      { kind: 'code', ref: 'packages/core/src/forkBase.ts; packages/core/src/combat/simulate.ts (runeChef); packages/sim/src/recruit.ts + reducer.ts (High King); packages/ui/src/choreo/bindings.ts (cardLayer); packages/ui/src/grimSkull/skullTiming.ts (isGrim); packages/ui/src/dawnclawWrap/wrapTiming.ts (isDawnclaw); packages/ui/src/sfx.ts (cardClipName); packages/ui/src/audio/clipIndex.ts; announcer.ts; announcerCombat.ts; runeTally.ts; cardRefs.ts; packages/core/src/combat/bankedOpeners.ts (bankedSpellIdIn); growthSeeds/seedDraw.ts (isGrowth); rubyAim.ts; art.ts (runeArt, artVariantKey); reducer.ts (Living Growth, Veinstorm grants)' },
+    ],
+    example: 'Season 1 Grim dies: its skull breaks over each Beast and the Grim payout line plays, as for the shipped Grim. Before, the fork drew no skull, no play or death effect, and no line.',
+    currentBehaviour:
+      'Conforms since 2026-12-21 (fix/s1-fork-base-ids). A next-combat bank\'s Start of Combat cast names the side\'s own fork when its pinned pool holds one '
+      + '(Overflowing Crypt, Rally Offensive). Rune grants of a single spell use the pinned set\'s fork (Red Storm and Storming Veins give the set 6 Veinstorm). A fork wearing its base\'s picture keeps its framing, and rune forks show the base rune\'s badge art. '
+      + 'Balance bots, docbot, tutorials, generated pool data and Ancient grants still name base ids on purpose and were left alone.',
+    contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood', 's6_sp_overflowingcrypt', 's6_rallyoffensive', 's6_growth', 's6_rubytransfer', 's6_veinstorm', 's6_rune_attacking_gems'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1ForkBase.test.ts', 'packages/sim/src/season1ForkBase.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-SUBJECT1-01',
+    title: 'Subject 1 gains stats only when an adjacent minion does, once per gain',
+    statement:
+      'A stat gain aimed at Subject 1 does nothing. When a minion beside it gains stats, Subject 1 gains the same (double if '
+      + 'Gilded). Adjacent Subject 1s pass a gain on to each other, and each takes any one gain at most once. In combat its '
+      + 'gains last for that fight, unless it is Engraved: then it keeps its combat stats like any Engraved minion.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'they should feed each other once per instance' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'if he is engraved he keeps any combat stats as normal' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts addBuff (the Shop gate and mirror); packages/core/src/combat/simulate.ts ctx.buff' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Season 1\'s three locations share it.',
+    contentIds: ['s6_n_subject1'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-UNDEAD-RUNES-01',
+    title: 'Season 1 offers The Underbelly\'s Undead runes, except the Spirit ones',
+    statement:
+      'A Season 1 game that has Undead offers the 29 Undead runes built for The Underbelly. The three that carry the Spirit tribe '
+      + '(The Underbelly\'s Menagerie, Pallbearer, Haunted Hand) stay out. A game without Undead offers no Undead-only rune.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rune review)', quote: 'Turn on the undead runes for season 1 that aren\'t spirit related.' },
+      { kind: 'code', ref: 'packages/content/src/runes.set6.ts SEASON1_UNDEAD_RUNE_IDS; sets.ts set6.runes.include' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, an Undead board\'s guaranteed Basic slot was Pillaging every time. Season 1\'s three locations share it.',
+    contentIds: ['rune_basic_undead', 'rune_epic_undead', 'rune_menagerie_set3', 'rune_pallbearer', 'rune_haunted_hand'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Runes.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-GULAAG-SOUL-01',
+    title: 'Gulaag raising the Undead Aura shows the Soul Edge',
+    statement: 'Season 1\'s Gulaag raises the Undead Aura with his Echo, so the buff on each Undead shows the Soul Edge like every other minion that raises it, in the Shop and in a fight.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'code', ref: 'packages/ui/src/choreo/undeadAura.ts RISER_EFFECTS (deathrattleBuffUndeadAttack)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-21. Before, his buff showed the plain ribbon. Season 1\'s three locations share it.',
+    contentIds: ['s6_u_gulaag'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-MORT-01',
+    title: 'Mort summons 1 more Skeleton for every 2 Morts that died this game',
+    statement: 'Mort\'s Echo summons 2 Skeletons, and 1 more for every 2 friendly Morts that died this game. Any Morts count, in any fight or Shop phase (a destroy, EMS, Funeral on Loan), and a Rise body dying again counts again. '
+      + 'The Mort that is dying counts itself. Permanent. Gilded doubles the total. His text prints the live number and how many deaths are left to the next one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'mort\'s increases are permanent, not per fight' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'it\'s every 2 mort deaths across any fights or shop phase (funeral or ems etc)' },
+      { kind: 'code', ref: 'packages/core/src/effects/season1Undead.ts deathTallySummon; the cardDeathScaler marker (simulate.ts noteCardDeath, recruit.ts noteShopCardDeath); packages/ui/src/cardText.ts deathTallySummonText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1\'s three locations share it.',
+    contentIds: ['s6_u_mort'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-01',
+    title: 'Season 1 has three locations that share its cards, each with its own five tribes',
+    statement: 'Season 1 is played at Cascades (Beast, Demon, Dragon, Dwarf, Kobold), The Sunken Archive (Beast, Demon, Dragon, Kobold, Undead) and The Emberforge (Demon, Dragon, Dwarf, Kobold, Undead). They share one card list. A minion, spell, rune, quest, gift, Discover, rune reward or hero that needs a tribe never appears at a location without that tribe.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Make three locations that share the same cards, each with its own five tribes. - and make sure runes/spells only show up if those tribes are in' },
+      { kind: 'code', ref: 'packages/content/src/sets.ts (season1Place, tribeGated)' },
+    ],
+    currentBehaviour: 'Live with the Season 1 release. Each location is its own set (set7, set8, set9) over the shared list in set6. Two runes are left out by name because their text needs a tribe the location lacks: Grim Toast at Cascades and The Sunken Archive, Uninvited Guests at The Emberforge.',
+    example: 'The Emberforge never offers a Beast, a Beast spell or a Beast rune.',
+    enforcement: { kind: 'scenario', refs: ['packages/content/src/season1Places.test.ts', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-02',
+    title: 'With several locations live, each game rolls one at Play',
+    statement: 'When several locations are live, pressing Play rolls one of them with an even chance, before hero select. The roll comes from the game\x27s seed and is saved on the game, so the reveal, hero select, the table and the game all use the same location. A Versus room rolls once, when it is opened.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Roll 1/3 when you press Play, before hero select, and save it on the game. Practice lets you choose. yes' },
+      { kind: 'code', ref: 'packages/sim/src/runTribes.ts (liveSetFor)' },
+    ],
+    currentBehaviour: 'With one location live nothing rolls and every game is played there, as before. A Versus room keeps its location for every match played in it.',
+    example: 'Of 3,000 seeds about 1,000 land on each of the three locations, and a seed always lands on the same one.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Places.test.ts', 'packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-03',
+    title: 'Practice lets the player choose the location',
+    statement: 'With several locations live, Practice shows a Locations row with the live ones, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Roll 1/3 when you press Play, before hero select, and save it on the game. Practice lets you choose. yes' },
+      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf)' },
+    ],
+    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location. God Mode has no row and plays the first live location.',
+    example: 'A Practice pick of The Sunken Archive is dropped while only Cascades is live.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-04',
+    title: 'A location seats its own games first, then the newest that fit from the season\'s other two',
+    statement: 'A Season 1 table takes recorded games from its own location first. Empty seats take the newest recorded games from the season\'s other two locations, but only games whose every board uses only tribes the location has. Games from older sets, such as The Outskirts, are never used. Seats still empty are generated at that location, so at launch every opponent is generated.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-22, relayed by the coordinating session (not a verbatim quote): at launch opponents are generated at first; do not borrow old Outskirts games; borrow only between the three Season 1 locations' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Seat that location\x27s own games first, then backfill with the newest games from anywhere else. I\x27d only borrow boards whose tribes exist at that location.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/snapshotSeats.ts (borrowableRuns), packages/ui/src/opponentPool/livePool.ts' },
+    ],
+    currentBehaviour: 'The newest-first read needs supabase/migrations/2027-01-10-borrow-newest.sql, applied at the release. Without it the game borrows from a sample of the other two locations and checks the tribes on the device.',
+    example: 'A Season 1 Cascades game with one Dwarf on its last board is never seated at The Sunken Archive, but can be at The Emberforge. With no recorded games at all, all seven opponents are generated.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/borrowNewest.test.ts', 'packages/sim/src/lobby/borrowNewest.db.test.ts', 'packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-05',
+    title: 'A location\x27s games are scored and ranked only against its own',
+    statement: 'The strength of a Season 1 game is measured and ranked only against games from the same location. Until a location has a strength reference its games are unscored: they never use another location\x27s, and its tables ask for games of every strength.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Add strength scores for each location once it has enough games. yes and they must be s trength based on their locations only as well.' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/boardStrength.ts (NO_STRENGTH_REF)' },
+    ],
+    currentBehaviour: 'None of the three has a reference yet. How to make one is in docs/season-1.md.',
+    example: 'A game at The Emberforge shows no strength until The Emberforge has its own reference.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/sim/src/lobby/strengthSets.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-SEASON-06',
+    title: 'A career can be read by season and by location',
+    statement: 'A player\x27s Career has a Season pick and a Location pick. The games, the numbers, the heroes and the trends count only the games in the picks. All seasons and all locations is the default. Only seasons and locations the player has played are offered.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'id also like to add stats for each location in player profiles, so they can filter by location and see games/stats based on those within a season.' },
+      { kind: 'code', ref: 'packages/ui/src/careerScope.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-22. The picks show only when there is more than one season or location to choose from. A game whose final board was not saved counts only under All. The rank shown stays the current season\x27s.',
+    example: 'Season 1 with The Sunken Archive shows only the games, average place and heroes from there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerScope.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
   {
     id: 'R-PHONE-HUD-ART-01',

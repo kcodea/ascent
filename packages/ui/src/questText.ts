@@ -165,6 +165,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
       return `Your board gets +${r.attack}/+${r.health}`;
     case 'grant': {
       const parts: string[] = [];
+      if (r.eachRunTribe) parts.push('a random minion of each type in this game');
       if (r.randomTribe && (r.randomCount ?? 0) > 0) parts.push(randomMinionPhrase(r.randomTribe, r.randomCount!));
       if ((r.randomSpell ?? 0) > 0) parts.push(r.randomSpell === 1 ? 'a random Shop spell' : `${r.randomSpell} random Shop spells`);
       if (r.randomFilter) parts.push(`a random ${FILTER_NAME[r.randomFilter]} minion${r.randomFilterExactTier ? ' of your tier' : ''}`);
@@ -221,6 +222,10 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
       return `Your Beasts gain ${statPhrase(r.attack, r.health)} when played, improving every ${r.per} Beasts`;
     case 'combatFlag':
       switch (r.flag) {
+        case 'runeInsatiability':
+          return 'Your Devour Souls spit stats on an extra friendly minion';
+        case 'runeGrevlinInc':
+          return 'Your Grevlin & Co. only require 2 sold minions to activate';
         case 'runeCounterpoint':
           return 'When a friendly minion dies, your left-most minion attacks immediately';
         case 'runeOverflow':

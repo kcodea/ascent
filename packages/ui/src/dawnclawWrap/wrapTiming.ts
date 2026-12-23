@@ -1,7 +1,10 @@
+import { isCardOrFork } from '@game/core';
 /** Dawnclaw's Wrapped in Sound (R-DAWNCLAW-WRAP-01): what the clocks need to know, with nothing drawn behind it. ms at 1x. */
 
 /** The one card this belongs to. */
 export const DAWNCLAW_ID = 'b2_dawnclaw';
+/** Dawnclaw or its Season 1 fork (`s6_b2_dawnclaw`): every wrap check asks this, never `=== DAWNCLAW_ID` (R-S6-FORK-BASE-01). */
+export const isDawnclaw = (cardId: string | null | undefined): boolean => isCardOrFork(cardId, DAWNCLAW_ID);
 
 /**
  * One call, from the moment it starts: the purple Echo skull bursting, a Sylus ring closing, or (the card is still on the board)

@@ -1,5 +1,5 @@
 import { makeRng, simulate } from '@game/core';
-import { CARD_INDEX, poolFor, type SetId } from '@game/content';
+import { CARD_INDEX, SETS, poolFor, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import { opponentBoard } from '../opponents';
 import { sideFromSnapshot } from '../boardSide';
@@ -69,10 +69,15 @@ export type StrengthSetId = keyof typeof STRENGTH_SETS;
 /** The set whose files a board of `setId` is handed. A set with no reference gets Set 2's, which then refuses the board
  *  (`createStrengthProbe` checks the set), so it scores nothing. */
 export const strengthSetOf = (setId: SetId | null | undefined): StrengthSetId => (setId && setId in STRENGTH_SETS ? setId as StrengthSetId : 'set2');
+/** A Season 1 place whose own reference has not been drawn yet. */
+const awaitsReference = (setId: SetId | null | undefined): boolean => !!setId && !(setId in STRENGTH_SETS) && !!SETS[setId]?.borrowsNewest;
+/** What such a place is scored against: nothing. No histogram and no SQL version carries this name, so its games
+ *  stay unscored and never rank among another place's (R-SEASON-05). */
+export const NO_STRENGTH_REF = 'unscored';
 /** The reference version a board of `setId` is scored against. */
-export const strengthRefVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[strengthSetOf(setId)].version;
+export const strengthRefVersionOf = (setId: SetId | null | undefined): string => (awaitsReference(setId) ? NO_STRENGTH_REF : STRENGTH_SETS[strengthSetOf(setId)].version);
 /** The version of the round sets a board of `setId` is scored against. */
-export const roundSetsVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[strengthSetOf(setId)].rounds;
+export const roundSetsVersionOf = (setId: SetId | null | undefined): string => (awaitsReference(setId) ? NO_STRENGTH_REF : STRENGTH_SETS[strengthSetOf(setId)].rounds);
 
 /** The Outskirts' reference (`STRENGTH_SETS.set2`). Scores against one version are comparable; bump the file (and this) to re-baseline. */
 export const STRENGTH_REF_VERSION = 'set2-v2';

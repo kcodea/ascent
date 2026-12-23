@@ -11,6 +11,9 @@ import { pendingAimAnswer } from '../aimAnswer';
 import { ancientsSetSupported } from '../ancientsRelease';
 import { isPracticeDevSetRun, practiceSetOf, practiceSetOptions } from '../practiceTribes';
 import { createLobbyRun, createRunLobby, driverFor, resetLobbyDrivers } from './runLobby';
+import { pinLiveSet } from '../testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * A CASCADES LOBBY (Set 5, owner 2026-11-29). Cascades has no recorded player runs and no baked opponent pool, so its
@@ -72,7 +75,7 @@ function playTurn(s: RunState): RunState {
 }
 
 describe('a Cascades lobby', { timeout: 180_000 }, () => {
-  it('Practice offers Cascades by name, and it is the live location (the Cascades release, owner 2026-12-14)', () => {
+  it('Practice offers Cascades by name, and while it is the live location it says so', () => {
     expect(practiceSetOptions().find((o) => o.id === CASCADES)).toEqual({ id: CASCADES, name: 'Cascades', live: true });
     expect(practiceSetOptions().filter((o) => o.live).map((o) => o.id)).toEqual([CASCADES]);
     expect(practiceSetOf({ setId: CASCADES })).toBe(CASCADES);

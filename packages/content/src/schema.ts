@@ -668,8 +668,33 @@ export const EffectFactoryIdSchema = z.enum([
   // ── Set 3 Kobolds, owner batch 2026-10-22 ──
   'battlecryGrantFreeRolls',      // Boy Scout: Shout, gain N free Refreshes (x2 gilded)
   'friendlyAttacksPlayRubiesSelf', // Frack Attack: every 3 friendly attacks, cast 3 Rubies on this
+  'anyAttacksAttackNow',          // Charlie (Season 1): after 4 minions attack, this attacks
+  'onFriendlyDamagedBuffImps',    // Angie (Season 1): when a friendly minion takes damage, give your Imps +3/+4 this game
+  'whenAttackedSummonDecoy',      // Isaac (Season 1): when this is attacked, summon an Imp with Decoy (a marker the attack resolver reads)
   'rubyCastGainSelfImproving',    // Rosey: when you cast a Ruby, gain +2/+1 permanently (improving)
   'shopRefreshTallySelf',         // Rosey: its Improves meter, one tick per Refresh pressed
+  'deathrattlePlayRubiesRandomFriendly', // Harry (Season 1): Echo, cast a Ruby on a random friendly minion
+  'onFriendlyDamagedRubyVictimAndSelf',   // Theo (Season 1): a friendly minion takes damage, a permanent Ruby on it and this
+  'adjacentGainsOnly',                    // Subject 1 (Season 1): passive marker, only gains stats when adjacent minions do
+  'battlecryRubiesSelfStealAdjacent',     // Soulminer (Season 1): Shout, 2 Rubies on this, then steal adjacent Ruby buffs
+  'shoutWoundBuffAll',            // Spinetail (Season 1): Shout, 1 damage to all your minions, then +1/+1 each
+  'afterTribeAttackWoundBuffAll', // Bloodmoon (Season 1 fork): after a friendly Beast attacks, 1 damage to your minions and +4/+4
+  'onTribeDamagedBuffAllTribe',   // Xavier (Season 1): a friendly Beast takes damage, all friendly and summoned Beasts +3/+2
+  'onTribeAttackBuffAllTribe',    // Glowhorn (Season 1): a friendly Beast attacks, all friendly and summoned Beasts +6 Attack
+  'equipmentGrantKeywordsNextCombat', // Poop (Pupu's Equipment, Season 1): a friendly Beast gains Taunt and Rise next combat
+  'deathrattleBuffUndeadAttack',          // Gulaag (Season 1): Echo, your Undead Aura +2 Attack, double in the Shop
+  'tribeAttackGainAlsoHealth',            // Waster (Season 1): passive marker, your Undead gain Health when they gain Attack
+  'avengeGrantTribeMinionHeld',           // Husk (Season 1): Avenge (4), get a random Undead minion (remembered for its Echo)
+  'deathrattleSummonHeldFromHand',        // Husk (Season 1): Echo, summon the minion its Avenge got, from hand
+  'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
+  'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
+  'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, improving per copy played
+  'copyLeftAtCombat',                     // Wick (Season 1): passive marker, each fight it is a copy of the minion to its left
+  'scGainAdjacentStats',                  // N-Gin 1 (Season 1): Start of Combat, gain the stats of adjacent minions
+  'minionSoldOfTierGetMinion',            // Recycler (Season 1): Sell a Tier 2 minion, get a random Tier 1 minion
+  'equipmentGiveOwnStats',                // Disperse (Season 1): the aimed minion gains the granting body's stats
+  'equipmentTriggerEndOfTurns',           // Shriek (Season 1): trigger your End of Turn effects now
+  'spellBuffAllWound',                    // Bloodletting (Season 1): cast, 1 damage to your minions, then +2/+2 each
   'dealtDamageGetRandomRuby',     // Kobe (2026-09-24): Pummel (15) — the same meter, a random-Ruby body
   'dealtDamageGrantRandomTribe',  // Maestro Lux (2026-09-24): Pummel (N) — the same meter, a random-tribe-minion body
   'dealtDamageGoldNextTurn',      // Goldvein: Pummel (N) — Han Gover's damage-dealt meter with a Gold-next-turn body, once per combat
@@ -802,6 +827,8 @@ export const CardDefSchema = z.object({
   spellAura: z.number().int().positive().optional(),
   rubyExtraCast: z.number().int().positive().optional(),
   shopSpellExtraCast: z.number().int().positive().optional(), // Queen Morro
+  dragonTargetExtraCast: z.number().int().positive().optional(), // Suulomades (Season 1)
+  rubyOnSelfExtraCast: z.number().int().positive().optional(), // Danny (Season 1)
   fodderAura: z.object({ attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict().optional(),
   chooseOne: z
     .array(z.object({ text: z.string(), goldenText: z.string().optional(), effects: z.array(EffectDefSchema), target: z.enum(['friendly', 'any']).optional() }).strict())
@@ -905,13 +932,16 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): both phases
   'runeWizenedGems',
   // Set 2 runes, owner design 2026-12-10 (Mama Drake Shop-only; the rest both phases)
-  'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony']);
+  'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony',
+  // Season 1 runes (set 6, owner planner 2026-12-21)
+  'runeInsatiability', 'runeGrevlinInc', 'runeDiscoverability', 'runeAggressive', 'runeHornedUp', 'runeArmoredHide', 'runeFated', 'runeSmartRefreshes']);
 
 // The reward palette — a discriminated union kept in lockstep with the `QuestReward` type in @game/core.
 export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('buffBoard'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({
     kind: z.literal('grant'),
+    eachRunTribe: z.boolean().optional(),
     randomTribe: TribeSchema.optional(),
     randomCount: z.number().int().positive().optional(),
     randomSpell: z.number().int().positive().optional(),
@@ -972,12 +1002,12 @@ export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('k
   z.object({ kind: z.literal('runeSpellEcho'), uses: z.number().int().positive() }).strict(),
   z.object({ kind: z.literal('runeDraconicCuriosity') }).strict(),
   z.object({ kind: z.literal('runeSeasonedLedger'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative(), per: z.number().int().positive() }).strict(),
-  z.object({ kind: z.literal('runeEchoedArrival'), per: z.number().int().positive() }).strict(),
+  z.object({ kind: z.literal('runeEchoedArrival'), per: z.number().int().positive(), firstEachTurn: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('runeSharedSpoils') }).strict(),
   z.object({ kind: z.literal('runeHeavyPayroll'), attack: z.number().int(), health: z.number().int() }).strict(),
   z.object({ kind: z.literal('impAura'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('beastPlayBuff'), attack: z.number().int().positive(), health: z.number().int().positive(), step: z.number().int().nonnegative(), per: z.number().int().positive() }).strict(),
-  z.object({ kind: z.literal('combatFlag'), flag: QuestCombatFlagSchema, amount: z.number().int().nonnegative().optional() }).strict(),
+  z.object({ kind: z.literal('combatFlag'), flag: QuestCombatFlagSchema, amount: z.number().int().nonnegative().optional(), season1: z.boolean().optional() }).strict(),
 z.object({ kind: z.literal('tribeRallySlaughterExtra'), tribe: TribeSchema }).strict(),
 z.object({ kind: z.literal('aleExtraCasts'), amount: z.number().int().positive().optional() }).strict(),
 z.object({ kind: z.literal('questGoldTribeBuff'), tribe: TribeSchema, per: z.number().int().positive(), attack: z.number().int(), health: z.number().int() }).strict(),
@@ -1008,7 +1038,7 @@ z.object({ kind: z.literal('runeAftermarket') }).strict(),
   z.object({ kind: z.literal('runeLastWord') }).strict(),
   z.object({ kind: z.literal('runeRunicHoard'), attack: z.number().int().optional(), health: z.number().int().optional() }).strict(),
   z.object({ kind: z.literal('runeBanquetHall') }).strict(),
-  z.object({ kind: z.literal('runeFiveBanners') }).strict(),
+  z.object({ kind: z.literal('runeFiveBanners'), health: z.number().int().positive().optional() }).strict(),
   z.object({ kind: z.literal('runeLassoing') }).strict(),
   z.object({ kind: z.literal('runeCrucibleChoir') }).strict(),
   z.object({ kind: z.literal('runeEldersVoice') }).strict(),
@@ -1130,13 +1160,14 @@ z.object({ kind: z.literal('consumeDoubleFirstEachTurn') }).strict(),
   z.object({ kind: z.literal('runeDisplayCase') }).strict(),
   z.object({ kind: z.literal('runeBlart') }).strict(),
   z.object({ kind: z.literal('runeVaultkeeper') }).strict(),
-  z.object({ kind: z.literal('runeSellersMarket') }).strict(),
+  z.object({ kind: z.literal('runeSellersMarket'), attack: z.number().int().nonnegative().optional(), health: z.number().int().nonnegative().optional() }).strict(),
+  z.object({ kind: z.literal('runeButcherBoard') }).strict(),
   z.object({ kind: z.literal('runeFreshPages') }).strict(),
-  z.object({ kind: z.literal('runeStrangeCaravan') }).strict(),
+  z.object({ kind: z.literal('runeStrangeCaravan'), endOfTurn: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('runeWindowShopping') }).strict(),
   z.object({ kind: z.literal('runeOpenEnrollment') }).strict(),
   z.object({ kind: z.literal('runeShopkeep') }).strict(),
-  z.object({ kind: z.literal('runeTradeIn') }).strict(),
+  z.object({ kind: z.literal('runeTradeIn'), sells: z.number().int().positive().optional() }).strict(),
   z.object({ kind: z.literal('runeRestocking') }).strict(),
   z.object({ kind: z.literal('runeCollector') }).strict(),
   z.object({ kind: z.literal('runeBargainBin') }).strict(),
@@ -1200,7 +1231,7 @@ export const RuneDefSchema = z.object({
   text: z.string().min(1),
   reward: QuestRewardSchema,
   epic: z.boolean().optional(),
-  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4', 'set5'])).readonly().optional(), // set3 joined 2026-09-14 (the Set 3 rune roster handoff)
+  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4', 'set5', 'set6', 'set7', 'set8', 'set9'])).readonly().optional(), // set3 joined 2026-09-14 (the Set 3 rune roster handoff)
   requiresDoublePower: z.boolean().optional(),
   previewCards: z.array(z.string().min(1)).optional(),
   tribes: z.array(TribeSchema).readonly().optional(),
@@ -1210,7 +1241,7 @@ export const RuneDefSchema = z.object({
 }).strict();
 
 export const QuestDefSchema = z.object({
-  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4', 'set5'])).readonly().optional(),
+  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4', 'set5', 'set6', 'set7', 'set8', 'set9'])).readonly().optional(),
   id: z.string().min(1),
   name: z.string().min(1),
   tribe: TribeSchema,
@@ -1239,8 +1270,9 @@ const questCount = z.number().int().positive();
 export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('play'), count: questCount, tribe: TribeSchema.optional(), ownType: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
+  z.object({ kind: z.literal('summon'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
-  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment']), count: questCount }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment', 'gainCard']), count: questCount }).strict(),
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
@@ -1250,5 +1282,7 @@ export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),
   z.object({ kind: z.literal('boardBuffImprove'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative(), improve: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
+  z.object({ kind: z.literal('randomMinion'), filter: z.literal('shout'), count: questCount.optional() }).strict(),
+  z.object({ kind: z.literal('summon'), cardId: z.string(), count: questCount.optional() }).strict(), // Chelsea Grin (Season 1)
 ]);
 export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema }).strict();

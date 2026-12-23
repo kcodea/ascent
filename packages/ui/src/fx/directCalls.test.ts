@@ -250,7 +250,9 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       // 'runeforge-embers' / 'runeforge-epic-flare' / 'runeforge-land-dust' joined on 2026-09-24: the Runeforge entrance
       // (`runeforgeEntrance/entrance.ts`): embers as the forge opens, the Epic flare, and the dust under each landing tablet.
       'runeforge-embers', 'runeforge-epic-flare', 'runeforge-land-dust', 'self-buff-burst',
-      'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
+      'shop-tier-up', 'skip-sparks',
+      // The five joined on 2026-12-22: the magic over a helpful Refresh (Smart Refreshes), fired from `helpfulRefreshFx.ts`.
+      'smart-refresh-comet', 'smart-refresh-glow', 'smart-refresh-sweep', 'smart-refresh-touch', 'smart-refresh-wake', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
       // 'tallyanimation1' left on 2026-09-28: Classic's centre tally was replaced by the shared damage formation (DOM).
       // 'tendril-trail-spirit' joined on 2026-09-17: the Spirit ribbon fires by literal id so its hits can be staggered.
       'tendril-trail-spirit',

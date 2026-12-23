@@ -53,6 +53,10 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
   dw_dorrin: { kind: 'conforms', why: 'Baby Gastrid: Shout buffs per Gold spent this turn. A combat-triggered fire defers to settle, where the recruit factory reads the still-live goldSpentThisTurn and auto-picks an eligible Dwarf (2026-08-25 fix) — the window read is correct; the buff landing on the run board post-fight is the standing economy-defer convention' },
 
   // ── instant spells that read the tally at cast (the cast IS inside the window) ──
+  s6_patchjob: { kind: 'conforms', why: 'the Season 1 Patch Job: the same cast-time read of goldSpentThisTurn, new numbers' },
+  s6_hoardflame: { kind: 'conforms', why: 'the Season 1 Hoardflame: the same cast-time read of the Dragons-played tally, new numbers' },
+  s6_dm_jumbo: { kind: 'no-combat-meaning', why: 'the Season 1 Enigma: the same shop-OFFER enchant for this turn as dm_jumbo, new numbers' },
+  s6_d3_vellum: { kind: 'no-combat-meaning', why: 'the Season 1 Vellum (Equipment s6_royal_edict): its "next Shop spell this turn casts twice" charge is only spent by a cast FROM HAND, as d3_vellum' },
   patchjob: { kind: 'conforms', why: 'instant: reads goldSpentThisTurn at cast time' },
   hoardflame: { kind: 'conforms', why: 'instant: reads the Dragons-played tally at cast time' },
   crescendo: { kind: 'conforms', why: 'instant: reads the Spirits-played tally (playedThisTurn) at cast time — set 3, 2026-09-10' },

@@ -82,17 +82,17 @@ function startLobby(d: Device): void {
 
 /** Register a few recorded player runs into this device's opponent pool (the shape `pool_runs_sample` serves). */
 async function seedPlayerRuns(d: Device): Promise<void> {
-  const { activeSet } = await import('@game/content');
-  const setId = activeSet().id;
-  const heroes = d.sim.playableHeroes().map((x) => x.id).filter((id) => id !== 'warden');
-  const snap = (author: string, heroId: string, seed: number, wave: number) => ({
+  const { liveSets } = await import('@game/content');
+  const places = liveSets().map((s) => s.id); // the game may roll any live place, so each one has runs
+  const heroes = d.sim.playableHeroes().filter((x) => !x.tribes).map((x) => x.id).filter((id) => id !== 'warden');
+  const snap = (setId: string, author: string, heroId: string, seed: number, wave: number) => ({
     v: 1, wave, heroId, resolve: 30, tier: Math.min(6, 1 + Math.floor(wave / 3)), triples: 0, tribes: [], threat: 'glass',
     power: wave * 10, seed, origin: 'self', author, setId, ownerId: `u-${author}`,
     runStrength: 10, runStrengthEarly: 10, runStrengthLate: 10, // scored and inside the Bronze band: an unscored run is outside every band (strength v2)
     minions: [{ cardId: 'pack', attack: wave, health: wave, keywords: [], golden: false }],
   }) as unknown as import('@game/sim').BoardSnapshot;
-  const runs = heroes.slice(0, 6).map((hero, i) => Array.from({ length: 8 }, (_, w) => snap(`Rival${i}`, hero, 500 + i, w + 1)));
-  expect(d.sim.registerOpponentRuns(runs).runs).toBe(6);
+  const runs = places.flatMap((setId, p) => heroes.slice(0, 6).map((hero, i) => Array.from({ length: 8 }, (_, w) => snap(setId, `Rival${p}${i}`, hero, 500 + p * 10 + i, w + 1))));
+  expect(d.sim.registerOpponentRuns(runs).runs).toBe(6 * places.length);
 }
 
 beforeEach(async () => {

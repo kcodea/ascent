@@ -36,6 +36,7 @@ const SAFE: Record<string, string> = {
   castFxSeq: 'its watcher returns outside the recruit phase (casts ride `spellResolved`)',
   lassoFxSeq: '`useLassoCascade` is recruit-phase gated (steals ride `cardGranted`)',
   spellPowerFxSeq: 'its watcher skips a SOURCELESS stamp outside recruit, which is what the commit leaves',
+  rubyPowerFxSeq: 'its watcher skips a SOURCELESS stamp outside recruit, which is what the commit leaves (Season 1 Gemling)',
   fodderSendSeq: 'its watcher returns outside the recruit phase (Maw infuses on its beat)',
   buffGustSeq: 'no watcher plays it (the buff gust was removed 2026-08-17)',
   weldFxSeq: 'its watcher returns outside the recruit phase (welds ring on their beat via `weldPulse`)',

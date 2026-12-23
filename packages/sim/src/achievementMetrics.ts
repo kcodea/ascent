@@ -1,5 +1,5 @@
 import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { ALE_IDS, SPECIAL_RUBY_IDS, type CombatResult, type Tribe } from '@game/core';
+import { ALE_IDS, SPECIAL_RUBY_IDS, forkBaseId, type CombatResult, type Tribe } from '@game/core';
 import { CARD_INDEX, EPIC_RUNES, RUNE_INDEX } from '@game/content';
 import type { RunMetric } from '@game/progression';
 import { isShopDamageRow, type Action, type BoardCard, type RunState } from './state';
@@ -631,7 +631,7 @@ export function finalAchMetrics(t: AchTally, final: RunState): Partial<Record<Ru
   set('overtimeProcs', procs.rune_overtime ?? 0);
   set('blartProcs', procs.rune_blart ?? 0);
   const owned = final.ownedRunes ?? [];
-  set('menagerieRuneFinalTribes', owned.some((id) => id.startsWith('rune_menagerie')) ? finalTribes : 0);
+  set('menagerieRuneFinalTribes', owned.some((id) => forkBaseId(id).startsWith('rune_menagerie')) ? finalTribes : 0);
   const tribesOf = (id: string): readonly string[] => RUNE_INDEX[id]?.tribes ?? [];
   const basicTribes = new Set(owned.filter((id) => !EPIC_RUNE_IDS.has(id)).flatMap(tribesOf));
   set('tribalRunePair', owned.some((id) => EPIC_RUNE_IDS.has(id) && tribesOf(id).some((tr) => basicTribes.has(tr))) ? 1 : 0);

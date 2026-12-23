@@ -1,12 +1,16 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
 import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
-import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
+import { ALE_IDS, rubyOnSelfExtraCasts, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
+import { SEASON1_NEUTRAL_EFFECTS, playedTallyBonus } from './season1Neutral'; // Season 1 Symphony
+import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
+import { SEASON1_SPELL_EFFECTS } from './season1Spells'; // Season 1 spells (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
+import { SEASON1_UNDEAD_EFFECTS, huskHeldOf, huskRemember, deathTallySummon } from './season1Undead'; // Season 1 Undead (2026-12-21)
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
  *  minion object + always cleared in `finally`, so it never pollutes a shared card across combats/turns. */
@@ -189,6 +193,8 @@ export function shopSpellGrowth(params: Record<string, unknown> | undefined, gol
 export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per: number, permanent = false, extra?: { attack: number; health: number }): void {
   if (per <= 0) return;
   const per0 = per; // the caller's Ruby count, before this landing's multipliers (Rough Cut's extra cast re-applies them)
+  // DANNY (Season 1): "Rubies cast on this cast an additional time" (x2 Gilded), read off the TARGET.
+  per += per0 * rubyOnSelfExtraCasts(target, ctx.getCard(target.cardId));
   // RUNE OF BATTLE REFRACTION: living Prismcasters repeat Rubies played during combat, exactly as they repeat
   // hand-played Rubies in the shop (`rubyExtraCast`). Folded into `per` at this single chokepoint, so every
   // combat Ruby source (Candle Conduit, Geode Guardian, Distillation) refracts identically — and since the
@@ -430,6 +436,19 @@ function friendlyTribeHit(ctx: CombatContext, self: Minion, params: Record<strin
   if (!p?.minion || p.minion.side !== self.side || (p.amount ?? 1) <= 0) return false;
   const tribe = str(params.tribe) || 'beast';
   return combatArena(ctx, self).isTribe(p.minion, tribe);
+}
+
+/** One body takes `damage`, then gains +health and +attack, through `woundAll` (R-WOUND-01: never lethal when `health` is
+ *  at least `damage`; the damage-taken watchers answer the hit). Rune of Aggressive (Season 1). */
+export function woundThenBuffCombat(ctx: CombatContext, m: Minion, damage: number, attack: number, health: number, source: string): void {
+  const arena = combatArena(ctx, m);
+  arena.tick(() => arena.woundAll([m], damage, health, attack > 0 ? () => { ctx.buff(m, attack, 0, source); } : undefined));
+}
+
+/** Season 1 Grim: the per-death step its `cardDeathScaler` marker adds to the `tally` key (0 when the card has none). */
+function killTallyStep(ctx: CombatContext, tally: string, cardId: string): { attack: number; health: number } {
+  const eff = ctx.getCard(cardId)?.effects.find((e) => e.on === 'passive' && e.do === 'cardDeathScaler' && e.params?.cardId === tally);
+  return eff ? { attack: num(eff.params?.attack, 1), health: num(eff.params?.health, 1) } : { attack: 0, health: 0 };
 }
 
 /** Grant a Divine Shield to a living minion (Mechs). Idempotent; logs a `shieldUp`. */
@@ -1105,7 +1124,7 @@ export const COMBAT_END_OF_TURN_IDS: ReadonlySet<string> = new Set(Object.keys(C
 /** Spells a spell-copier never copies (Second Draft would loop the copier itself). Recaller is the exception: it copies
  *  Second Draft, and Second Draft can't target Recaller (`targetNotCards`, owner 2026-12-06). The Shop's `NO_COPY_SPELLS`
  *  is this set, so the two phases can never disagree. */
-export const NO_COPY_SPELL_IDS: ReadonlySet<string> = new Set(['seconddraft']);
+export const NO_COPY_SPELL_IDS: ReadonlySet<string> = new Set(['seconddraft', 's6_seconddraft']); // + the Season 1 fork (core cannot read content's fork map, so it is named)
 
 /**
  * The SHOP-ONLY half of ONE combat Shout fire (R-REALTIME-03): every `onPlay` effect with no combat factory (only
@@ -1264,7 +1283,7 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
   let did = false;
   // Rune of Living Growth: the Growth spell has permanently grown — the accrual rides the side state
   // (snapshot-captured, so a served board's Growth pays ITS run's value, not the player's).
-  const growthPlus = def.id === 'growth' ? (ctx.growthBonusFor?.(side) ?? 0) : 0;
+  const growthPlus = def.id === 'growth' || def.id === 's6_growth' ? (ctx.growthBonusFor?.(side) ?? 0) : 0; // + the Season 1 fork (named: core cannot read content's fork map)
   for (const eff of def.effects) {
     if (eff.on !== 'cast') continue;
     const a = num(eff.params?.attack, 0) + growthPlus;
@@ -1277,6 +1296,13 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
       }
       case 'spellBuffAll': {
         for (const t of alive()) ctx.buff(t, a + sp.attack, h + sp.health, self.uid);
+        did = true; break;
+      }
+      // BLOODLETTING (Season 1): the Shop rule (`SEASON1_SPELL_EFFECTS`), every living friendly minion takes the hit,
+      // then +a/+h with spell power folded in, through `woundAll` (never lethal).
+      case 'spellBuffAllWound': {
+        if (alive().length === 0) break;
+        SEASON1_SPELL_EFFECTS.spellBuffAllWound(combatArena(ctx, self), { damage: num(eff.params?.damage, 1), attack: a + sp.attack, health: h + sp.health });
         did = true; break;
       }
       // BEEFY (owner report 2026-08-19: "not getting spell power buffs"). The id was simply MISSING here, so a
@@ -1440,6 +1466,7 @@ const COMBAT_CASTABLE_SPELL_DOS = new Set([
   'spellGainRandomMinion', 'spellGrantTopTypeMinion', 'spellBuffRandomPerTribe', 'spellBuffHealthGrantFlurryDragon',
   'spellBuffTargetAndNeighbours', 'spellBuffByTier', // Beefy + Lantern Light (2026-08-19)
   'spellGainOfTargetTribe', // Tribes Choice in combat (Choosey Dragon, owner 2026-10-27): a random minion of the target's type
+  'spellBuffAllWound', // Bloodletting (Season 1): 1 damage to your minions, then +2/+2 (cross-phase)
 ]);
 
 /** Would `resolveCombatSpellCast` do anything with this spell? Pure — safe to gate on before castInCombat,
@@ -1668,7 +1695,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ARENA-MIGRATED (Step 3): one body in arena.ts (fixed / goldenTokens / keyword all live there now).
   deathrattleSummon: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
-    ARENA_EFFECTS.deathrattleSummon(combatArena(ctx, self), params);
+    // MORT (Season 1, R-S6-MORT-01): his count grows with the Morts that died this game. Combat counts a death BEFORE its Echo.
+    const key = typeof params.deathTally === 'string' ? params.deathTally : '';
+    const tally = key ? ctx.cardBuffOf?.(key, self.side) : undefined;
+    const mort = deathTallySummon(params, tally ? { [key]: tally } : undefined);
+    ARENA_EFFECTS.deathrattleSummon(combatArena(ctx, self), mort ? { ...params, count: mort.count } : params);
   },
 
 
@@ -1708,6 +1739,19 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     playRubyOn(ctx, self, self, num(params.count, 3) * mul(self));
   },
 
+  /** Charlie (Season 1 Dwarf, owner 2026-12-19): "After 4 minions attack, this attacks." Every swing by ANOTHER minion,
+   *  on EITHER side (Flurry swings one by one, bonus strikes too), ticks the per-combat `attackSeen` meter; every
+   *  `every`-th queues an out-of-turn strike on the immediate-attack queue (`ctx.attackNow`, Solaris Fang's lane), so it
+   *  lands right after the attack that completed the count settles. Its own swings never count (no self-feed). The meter
+   *  keeps running through a Rise (a cadence, like Crypt Drake). Gilded: two strikes. Combat only: nothing attacks in the Shop. */
+  anyAttacksAttackNow: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0 || !minion || minion === self) return;
+    self.attackSeen = (self.attackSeen ?? 0) + 1;
+    if (self.attackSeen % Math.max(1, num(params.every, 4)) !== 0) return;
+    for (let i = 0; i < mul(self); i++) ctx.attackNow?.(self, false);
+  },
+
   /** Gryphon — when it takes damage, bank a free shop reroll (carried back). Once PER HIT, capped at
    *  `max` (default 4) banks per combat (the `grantedRefresh` counter), so a Taunt soaking a whole board
    *  tops out at the cap instead of rolling unlimited refreshes. Golden grants 2 per hit. */
@@ -1730,7 +1774,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
     // GOOD BOY (owner 2026-12-10): this side's Kennelmasters also give Health.
-    const goodBoy = self.cardId === 'kennel' && !!ctx.runeHeldFor?.(self.side, 'runeGoodBoy');
+    // `s6_kennel` is the Season 1 fork (core cannot read content's fork map, so it is named).
+    const goodBoy = (self.cardId === 'kennel' || self.cardId === 's6_kennel') && !!ctx.runeHeldFor?.(self.side, 'runeGoodBoy');
     ARENA_EFFECTS.buffOnSummon(combatArena(ctx, self), { ...params, arriver: minion, ...(goodBoy ? { alsoHealth: true } : {}) });
   },
 
@@ -1751,6 +1796,16 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ── ARENA-MIGRATED (2026-08-20): one body in arena.ts serves both phases.
   deathrattleBuffTribe: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
+    // Season 1 Grim (`killTally`): the side's Grim-kill tally, run + this fight. Combat counts a death BEFORE its Echo
+    // fires (R-AVWIN-02), so a Grim that DIED has already added its own step: take it back off, so it pays what its
+    // text printed (the Shop counts after the Echo, so both phases agree). A forced Echo on a living Grim adds nothing.
+    if (typeof params.killTally === 'string' && params.killTally) {
+      const run = ctx.cardBuffOf?.(params.killTally, self.side);
+      const own = self.dead ? killTallyStep(ctx, params.killTally, self.cardId) : { attack: 0, health: 0 };
+      const bonus = grimKillBonus(params, run ? { [params.killTally]: { attack: run.attack - own.attack, health: run.health - own.health } } : undefined);
+      ARENA_EFFECTS.deathrattleBuffTribe(combatArena(ctx, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
+      return;
+    }
     ARENA_EFFECTS.deathrattleBuffTribe(combatArena(ctx, self), params);
   },
 
@@ -1916,6 +1971,55 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   tribeHealthGainAlsoAttack: () => {
     // read by simulate, nothing to run here
   },
+  /** Subject 1 (Season 1): a passive marker `ctx.buff` reads, never dispatched. */
+  adjacentGainsOnly: () => {
+    // read by simulate, nothing to run here
+  },
+  // ── SEASON 1 UNDEAD (owner planner 2026-12-21) ──
+  /** Waster (Season 1): a passive marker `ctx.buff` reads, never dispatched. */
+  tribeAttackGainAlsoHealth: () => {
+    // read by simulate, nothing to run here
+  },
+  /** Gulaag — Echo: your Undead Aura +2 Attack (combat: the living Undead now, carried home). Payload-guarded. */
+  deathrattleBuffUndeadAttack: (ctx, self, params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    SEASON1_UNDEAD_EFFECTS.deathrattleBuffUndeadAttack(combatArena(ctx, self), params);
+  },
+  /** Husk — Avenge (N): get a random `tribe` minion (the side's pool at or below its tier, x2 Gilded). Each one that enters
+   *  this fight's hand (it fits) is remembered on THIS body, so its Echo can summon exactly that minion. */
+  avengeGrantTribeMinionHeld: (ctx, self, params, payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    if (self.dead || side !== self.side) return;
+    const x = Math.max(1, num(params.count, 4));
+    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
+    if (seen <= 0 || seen % x !== 0) return;
+    for (let i = 0; i < mul(self); i++) {
+      const before = new Set(ctx.handHeldFor(self.side).map((h) => h.uid));
+      ctx.grantRandomMinion(1, str(params.tribe) || 'undead', self.side, undefined, self.uid);
+      const got = ctx.handHeldFor(self.side).find((h) => !before.has(h.uid));
+      if (got) huskRemember(self, got.uid);
+    }
+  },
+  /** Husk — Echo: summon each minion its Avenge got this fight, from hand: a copy at the card's hand stats, the card
+   *  stays in hand (the Spirit hand-summon path, `summonCopyFromHand`, once per card per fight). Nothing got: nothing. */
+  deathrattleSummonHeldFromHand: (ctx, self, _params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    for (const uid of huskHeldOf(self)) ctx.summonCopyFromHand(self.side, uid, self.uid, false);
+  },
+  /** Black Ice — Avenge (N): gain a Ward (the `shieldUp` path, so the sim's Ward-Taunt sync hears it). Already Warded:
+   *  nothing. A Gilded body has the same rule (a Ward cannot stack). */
+  avengeGainWard: (ctx, self, params, payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    if (self.dead || side !== self.side) return;
+    const x = Math.max(1, num(params.count, 5));
+    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
+    if (seen <= 0 || seen % x !== 0) return;
+    grantShield(ctx, self);
+  },
+  /** Black Ice: a passive marker the combat sim reads on every Ward change (`syncWardTaunt`), never dispatched. */
+  tauntWhileWarded: () => {
+    // read by simulate, nothing to run here
+  },
   /** Sparkscale (Rally): cast the named spell (Lantern Light) on this minion. Its own attack (or forced Rally) only. */
   rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
@@ -1944,10 +2048,35 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const p = payload as MinionPayload & { amount?: number };
     const target = p?.minion;
     if (!target || target.side !== self.side || target.dead || (p.amount ?? 1) <= 0) return;
+    // `tribe` (Season 1 Phil, "When a friendly Beast takes damage, give it +3/+3"): only that type's hits count.
+    const tribe = str(params.tribe);
+    if (tribe && !combatArena(ctx, self).isTribe(target, tribe)) return;
     const a = num(params.attack, 0) * mul(self);
     const h = num(params.health, 0) * mul(self);
     if (!a && !h) return;
-    combatArena(ctx, self).buffPermanent(target, a, h);
+    // `permanent: false` (Phil): a plain combat buff, this fight only (R-BUFF-PHASE-01). Default: permanent (Backdraft).
+    if (params.permanent === false) ctx.buff(target, a, h, self.uid);
+    else combatArena(ctx, self).buffPermanent(target, a, h);
+  },
+  /** Angie (Season 1 Demon, owner planner 2026-12-21): "When a friendly minion takes damage, give your Imps +3/+4 this
+   *  game." `onDamaged` on ANY of this side's minions (Angie included, any source); a Ward-absorbed or 0-damage hit never
+   *  reaches the emit. Each landed hit = one run-wide Imp enchant through the shared arena body (both phases). */
+  onFriendlyDamagedBuffImps: (ctx, self, params, payload) => {
+    if (self.dead) return;
+    const p = payload as MinionPayload & { amount?: number };
+    if (!p?.minion || p.minion.side !== self.side || (p.amount ?? 1) <= 0) return;
+    ARENA_EFFECTS.onFriendlyDamagedBuffImps(combatArena(ctx, self), params);
+  },
+  /** Isaac (Season 1 Demon, owner planner 2026-12-21): "When this is attacked, summon an Imp with Decoy." A MARKER
+   *  (`on: 'passive'`, never on the bus): the attack resolver calls it the moment an enemy swing is aimed at THIS body
+   *  (not a Decoy's follow-up, not a swing an older Decoy already took), BEFORE it looks for a Decoy, so the Imp steps
+   *  in front of that very swing (R-DECOY-01: if the swing kills it, the attacker then hits Isaac too). Combat only:
+   *  nothing attacks in the Shop. Gilded summons two; the second waits for the next swing at this side. */
+  whenAttackedSummonDecoy: (ctx, self, params) => {
+    if (self.dead || self.health <= 0) return;
+    const token = ctx.getCard(str(params.tokenId) || 'impscrap');
+    if (!token) return;
+    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.summon(self.side, token, self.uid, ['DY'], false, false);
   },
   /** Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
    *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the
@@ -4591,7 +4720,9 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const pool = ctx.living(foe);
     if (pool.length === 0) return;
     const targets: Minion[] = [];
-    for (let i = 0; i < num(params.count, 2) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
+    // `goldenCount` (Shelly Shields, Season 1): a Gilded body throws to that many instead. Absent on Yeti (no gilded rider).
+    const count = self.golden && params.goldenCount !== undefined ? num(params.goldenCount, 2) : num(params.count, 2);
+    for (let i = 0; i < count && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
     ctx.log({ type: 'sc', source: self.uid, text: `${self.name} throws the hit back`, cast: true });
     for (const t of targets) ctx.damage(t, dmg, false, false, self);
   },
@@ -5379,6 +5510,36 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.scPlayRubiesSelfAndAdjacentTribe(combatArena(ctx, self), params);
   },
 
+  /** THEO (Season 1 Kobold/Beast, owner planner 2026-12-21): "When a friendly minion takes damage, cast a permanent Ruby
+   *  on it and this." Backdraft's trigger (`onDamaged` on ANY of this side's minions, Theo included, before the hit's
+   *  death check; a Ward-absorbed hit never reaches the emit), with Kobe's permanent Ruby as the body: `count` (x2
+   *  Gilded) PERMANENT Rubies on the damaged minion, then the same on Theo. Theo hit itself takes both. A Ruby is not
+   *  damage, so it cannot re-trigger. */
+  onFriendlyDamagedRubyVictimAndSelf: (ctx, self, params, payload) => {
+    if (self.dead) return;
+    const p = payload as MinionPayload & { amount?: number };
+    const target = p?.minion;
+    if (!target || target.side !== self.side || target.dead || (p.amount ?? 1) <= 0) return;
+    const per = num(params.count, 1) * mul(self);
+    playRubyOn(ctx, self, target, per, true);
+    playRubyOn(ctx, self, self, per, true);
+  },
+
+  /** HARRY (Season 1 Kobold, owner planner 2026-12-21): "Echo: cast a Ruby on a friendly minion." Shardluck's arena body
+   *  (`count` x2 Gilded Rubies, each on a random OTHER living friendly minion, `tribe` narrows it), payload-guarded like
+   *  every Echo. Plain combat Rubies (temporary, the rule for every unprinted combat Ruby). */
+  deathrattlePlayRubiesRandomFriendly: (ctx, self, params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    ARENA_EFFECTS.battlecryPlayRubiesRandomTribe(combatArena(ctx, self), params);
+  },
+
+  /** SOULMINER (Season 1, owner planner 2026-12-21), combat half: a Shout replayed in a fight casts its `count` (x2
+   *  Gilded) Rubies on itself. The Ruby-buff steal is the Shop's: a fight body keeps no per-source Ruby ledger to move. */
+  battlecryRubiesSelfStealAdjacent: (ctx, self, params) => {
+    if (self.dead) return;
+    playRubyOn(ctx, self, self, num(params.count, 2) * mul(self));
+  },
+
   /** Set 2 — Boulderdash (Rally): each time THIS minion attacks, play `count` PERMANENT Rubies on itself.
    *  Fires on its own attack (Flurry → per hit); golden doubles `count`. */
   // ARENA-MIGRATED (Rally family): one body in arena.ts; the payload guard stays with dispatch.
@@ -5481,7 +5642,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (params.aleOnly === true && !(spellId && ALE_IDS.includes(spellId))) return;
     ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
     // EARTHQUAKING (owner 2026-12-10): this side's Earthbreakers trigger twice.
-    if (self.cardId === 'd2_scalechanter' && !self.dead && ctx.runeHeldFor?.(self.side, 'runeEarthquaking')) {
+    // `s6_d2_scalechanter` is the Season 1 fork of Earthbreaker (core cannot read content's fork map, so it is named).
+    if ((self.cardId === 'd2_scalechanter' || self.cardId === 's6_d2_scalechanter') && !self.dead && ctx.runeHeldFor?.(self.side, 'runeEarthquaking')) {
       ctx.runePulse?.(self.side, 'runeEarthquaking');
       ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
     }
@@ -5812,6 +5974,54 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Griff's passive marker, never dispatched: combat's death site (`handSummonOnDeath`, simulate.ts) scans the HAND
    *  for it. Declared here so the card stays data-driven and a Griff on the board resolves to a no-op. */
   handSummonOnTribeDeath: () => {},
+
+  /** Wick's passive marker, never dispatched: the copy is made before the fight (`core/combat/wick.ts`). */
+  copyLeftAtCombat: () => {},
+  /** N-Gin 1 (Season 1): Start of Combat, gain the stats of adjacent minions, combat-only. */
+  scGainAdjacentStats: (ctx, self) => {
+    if (self.dead) return;
+    SEASON1_NEUTRAL_EFFECTS.scGainAdjacentStats(combatArena(ctx, self));
+  },
+
+  /** Symphony (Season 1), a combat Shout replay: combat-only, at the run's current improvement. */
+  shoutBuffDifferentTypes: (ctx, self, params) => {
+    if (self.dead) return;
+    const key = str(params.playedTally);
+    const run = key ? ctx.cardBuffOf?.(key, self.side) : undefined;
+    const bonus = playedTallyBonus(params, run ? { [key]: run } : undefined);
+    SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(combatArena(ctx, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
+  },
+
+  // ── SEASON 1 BEASTS (owner planner 2026-12-21, set 6): combat halves of `SEASON1_BEAST_EFFECTS` ──
+  /** Spinetail (a combat Shout replay): 1 damage to your minions, then +1/+1 each (never lethal), combat-only. */
+  shoutWoundBuffAll: (ctx, self, params) => {
+    if (self.dead) return;
+    SEASON1_BEAST_EFFECTS.shoutWoundBuffAll(combatArena(ctx, self), params);
+  },
+  /** Bloodmoon (Season 1): AFTER a friendly Beast attacks (`afterSwing`, Bloodmoon's own timing), 1 damage to your
+   *  minions and +4/+4 each, combat-only. Dropped if Bloodmoon died in the swing. */
+  afterTribeAttackWoundBuffAll: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion.side !== self.side) return;
+    const pay = (): void => {
+      if (self.dead || self.health <= 0) return;
+      SEASON1_BEAST_EFFECTS.afterTribeAttackWoundBuffAll(combatArena(ctx, self), { ...params, attacker: minion });
+    };
+    if (ctx.afterSwing) ctx.afterSwing(pay); else pay();
+  },
+  /** Xavier: a friendly `tribe` minion took a landed hit (Apua's gate, R-WOUND-01 aware) -> all friendly and summoned
+   *  `tribe` minions +a/+h for this fight. */
+  onTribeDamagedBuffAllTribe: (ctx, self, params, payload) => {
+    if (!friendlyTribeHit(ctx, self, params, payload)) return;
+    SEASON1_BEAST_EFFECTS.onTribeDamagedBuffAllTribe(combatArena(ctx, self), params);
+  },
+  /** Glowhorn: a friendly `tribe` minion attacks (this one included) -> all friendly and summoned `tribe` minions +a/+h
+   *  for this fight, at once (before the swing lands). */
+  onTribeAttackBuffAllTribe: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0 || !minion || minion.side !== self.side) return;
+    SEASON1_BEAST_EFFECTS.onTribeAttackBuffAllTribe(combatArena(ctx, self), { ...params, attacker: minion });
+  },
 };
 
 /**

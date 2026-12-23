@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, existsSync } from 'node:fs';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { HEROES } from '@game/sim';
 import { ART_ALIAS } from './artAlias';
 
@@ -76,8 +76,6 @@ const ART_PENDING = new Set<string>([
   // Starform token and the Accretion spell; the rest are still authored ahead of their art.
   'ce3_peddler', 'ce3_wishingstar', 'ce3_shootingstar', 'ce3_starcharter', 'ce3_lodestar', 'ce3_twinstar', 'ce3_zenith', 'ce3_constellationprime',
   // SET 3 SPIRITS — the Handy Flame rune token (Set 3 batch 2, 2026-09-16): authored ahead of its art (owner: wire none yet).
-  // Set 3 batch 2 (2026-09-16): the Skeleton token Rune of the Endless March summons — art owed.
-  'u3_skeleton',
   // Ruby batch 2026-09-24: Ruby Blast, Blast Pump's token payload spell — the Equipment casts it, it never sits in
   // a hand or the Shop, and no master was named for it (owner rule: wire only the art named in the batch).
   'rubyblast',
@@ -108,6 +106,8 @@ describe('art coverage for live cards', () => {
       .filter((c) => !c.id.startsWith('c3_') && !c.id.startsWith('hm_test_') && !ART_PENDING.has(c.id))
       // An aliased id (see `ART_ALIAS`) is arted by the file it points at.
       .filter((c) => !minions.has(ART_ALIAS[c.id] ?? c.id) && !spells.has(c.id))
+      // A Season 1 fork without its own file wears its base card's picture (`artFor`).
+      .filter((c) => { const b = season1ForkBase(c.id); return b === c.id || !(minions.has(ART_ALIAS[b] ?? b) || spells.has(b)); })
       .map((c) => `${c.id} (${c.name})`);
     expect(missing, `these live cards render the tribe-sprite fallback instead of their art`).toEqual([]);
   });

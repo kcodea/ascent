@@ -1,0 +1,144 @@
+import type { CardDef } from '@game/core';
+import { fork } from './fork';
+import { SET2_NEUTRAL } from '../set2/neutral';
+import { SET5_NEUTRALS } from '../set5/neutral';
+import { TIER7 } from '../set1/tier7';
+
+/** Season 1 neutral: forks of shipped cards (`fork()`, id `s6_<base>`) and the season's new cards. Spec: the owner's planner board. APPEND only. */
+
+const base = (id: string): CardDef => {
+  const def = [...SET5_NEUTRALS, ...SET2_NEUTRAL, ...TIER7].find((c) => c.id === id);
+  if (!def) throw new Error(`Season 1 neutral: no shipped card '${id}' to fork`);
+  return def;
+};
+
+export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
+  // Paragon: +3/+3 to +2/+2, and the improve step follows the grant (+2/+2 a Rally). The live grant prints through
+  // `summonBuffText` (base + this copy's accrual, x Gilded), keyed on the `improve` param, so the fork is covered.
+  fork(base('n2_paragon'), {
+    effects: [{ on: 'onAttack', do: 'onRallyBuffOnePerTribe', params: { attack: 2, health: 2, improve: 2 } }],
+    text: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+2/+2** permanently and improve this.',
+    goldenText: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+4/+4** permanently and improve this.',
+  }),
+  // Fatecarver: +7/+7 to +4/+4, and it improves with Spell Power (`spellPower: true`, Grim's rule: the side's spell power is
+  // added to the base per stat, then Gilded doubles the total). The live grant prints through `spellPowerEchoText`.
+  fork(base('n2_fatecarver'), {
+    effects: [{ on: 'spellCast', do: 'onSpellCastBuffOnePerTribe', params: { attack: 4, health: 4, spellPower: true } }],
+    text: 'When you cast a **Shop spell**, give a friendly minion of each type **+4/+4**. Improves with **Spell Power**.',
+    goldenText: 'When you cast a **Shop spell**, give a friendly minion of each type **+8/+8**. Improves with **Spell Power**.',
+  }),
+  // Grand Architect: one more charge (Gilded 2, the aura doubles `uses`), and every activation is free (`free: true`, read
+  // by `equipmentAuraOf`: the standing cost is 0 while it is on the board).
+  fork(base('n2_grandarchitect'), {
+    effects: [{ on: 'passive', do: 'equipmentUsesAndDiscount', params: { uses: 1, less: 0, free: true } }],
+    text: 'Your **Equipment** gains an additional charge, and is **free**.',
+    goldenText: 'Your **Equipment** gains **2** additional charges, and is **free**.',
+  }),
+  // Uron: End of Turns leave its families. Rallies and Start of Combats still trigger an additional time (stacking, Gilded 2).
+  fork(base('uron'), {
+    triggerMultiplier: { families: ['rally', 'startOfCombat'], extra: 1, stacks: true },
+    text: 'Your **Rallies** and **Start of Combats** trigger an additional time.',
+    goldenText: 'Your **Rallies** and **Start of Combats** trigger **2** additional times.',
+  }),
+];
+
+/** Symphony's run-wide improvement: a `cardBuffs` key that is no card id (Grim's tally shape). */
+export const S6_SYMPHONY_TALLY = 's6_n_symphony_played';
+
+export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
+  {
+    // SUBJECT 1 (owner planner 2026-12-21, planner n_mxup1gb65uu3a): All types, Charge. "This minion only gains stats when
+    // adjacent minions do." Built as: it cannot gain stats from anything aimed at it; whenever a minion BESIDE it gains
+    // stats (Attack or Health, the positive part), it gains the same. Both phases, at the one stat-gain chokepoint of each
+    // (`addBuff` in the Shop, `ctx.buff` in combat), off the `adjacentGainsOnly` passive marker. Owner rulings 2026-12-21:
+    // a gain passes on down a chain of adjacent Subject 1s, each taking one gain instance at most once (no bounce back); an
+    // ENGRAVED Subject 1 keeps its combat stats like any Engraved minion. Gilded: it gains double (its own share only).
+    id: 's6_n_subject1',
+    name: 'Subject 1',
+    tribe: 'neutral',
+    tier: 7,
+    attack: 1,
+    health: 10,
+    keywords: ['CH'],
+    universalTribe: true,
+    effects: [{ on: 'passive', do: 'adjacentGainsOnly', params: {} }],
+    text: '**Charge.** This minion only gains stats when adjacent minions do.',
+    goldenText: '**Charge.** This minion only gains stats when adjacent minions do. It gains **double**.',
+  },
+  {
+    // SHELLY SHIELDS (owner planner 2026-12-21, planner n_mxuonnrhaje10): Taunt, and Yeti's throw-back to ONE random enemy
+    // (`onDamagedReflectRandomEnemies`, the first landed hit each combat; combat only, the Shop has no enemies).
+    // Gilded: the same hit goes to 2 random enemies (`goldenCount`).
+    id: 's6_n_shellyshields',
+    name: 'Shelly Shields',
+    tribe: 'neutral',
+    tier: 6,
+    attack: 12,
+    health: 2,
+    keywords: ['T'],
+    effects: [{ on: 'onDamaged', do: 'onDamagedReflectRandomEnemies', params: { count: 1, goldenCount: 2 } }],
+    text: '**Taunt.** When this minion takes damage, deal it to a random enemy. **(Once per combat)**',
+    goldenText: '**Taunt.** When this minion takes damage, deal it to **2** random enemies. **(Once per combat)**',
+  },
+  {
+    // SYMPHONY (owner planner 2026-12-21, planner n_mxy3a34414z4h). 3 random friendly minions of different types. "Improves for
+    // every Symphony played this game": by the same +2/+2 (owner: "like other improve effects do, it improves by the same
+    // amount"), once per copy PLAYED from hand, after its own Shout, the Conductor rule (R-CONDUCTOR-PER-PLAYED-01), so a
+    // Shout re-fire never grows it. Gilded doubles the whole grant. Live value: `playedTallyText` (cardText.ts).
+    id: 's6_n_symphony',
+    name: 'Symphony',
+    tribe: 'neutral',
+    tier: 3,
+    attack: 3,
+    health: 3,
+    keywords: [],
+    effects: [{ on: 'onPlay', do: 'shoutBuffDifferentTypes', params: { count: 3, attack: 2, health: 2, step: 2, playedTally: S6_SYMPHONY_TALLY } }],
+    text: '**Shout:** give **3** minions of different types **+2/+2**. Improves for every Symphony played this game.',
+    goldenText: '**Shout:** give **3** minions of different types **+4/+4**. Improves for every Symphony played this game.',
+  },
+  // ── RUNE REWARDS (owner planner 2026-12-22): `token`, so only their own rune (and a rare helpful Refresh) hands one over. ──
+  {
+    // EVERYTHING (planner n_everything01). It keeps its own stats; the aimed minion gains the same amount (`s6_disperse`).
+    id: 's6_n_everything',
+    name: 'Everything',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 6,
+    health: 6,
+    keywords: [],
+    universalTribe: true,
+    token: true,
+    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_disperse' } }],
+    text: "**Equip Disperse (3):** give a friendly minion this minion's stats.",
+    goldenText: "**Equip Disperse (3):** give a friendly minion **double** this minion's stats.",
+  },
+  {
+    // WICK (planner n_wick000001). A passive marker: the fight swaps it for a copy before the boards are built, the
+    // Megamimic rule (core/combat/wick.ts). Combat only: the run keeps the 1/1. Gilded: the copy has double stats.
+    id: 's6_n_wick',
+    name: 'Wick',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 1,
+    health: 1,
+    keywords: [],
+    token: true,
+    effects: [{ on: 'passive', do: 'copyLeftAtCombat' }],
+    text: '**Start of Combat:** become an exact copy of the minion to the left of this.',
+    goldenText: '**Start of Combat:** become an exact copy of the minion to the left of this, with **double** stats.',
+  },
+  {
+    // N-GIN 1 (planner n_ngin100001). Gilded: double their stats.
+    id: 's6_n_ngin1',
+    name: 'N-Gin 1',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 8,
+    health: 8,
+    keywords: [],
+    token: true,
+    effects: [{ on: 'startOfCombat', do: 'scGainAdjacentStats' }],
+    text: '**Start of Combat:** gain the stats of adjacent minions.',
+    goldenText: '**Start of Combat:** gain **double** the stats of adjacent minions.',
+  },
+];

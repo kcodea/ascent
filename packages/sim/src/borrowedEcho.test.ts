@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import { createRun, reduce, type RunState } from './index';
 import type { BoardCard } from './state';
+import { pinLiveSet } from './testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades and its cards
 
 /**
  * FUNERAL ON LOAN — the owner's live-testing bug reports (2026-08-04).

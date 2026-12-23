@@ -26,7 +26,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import type { CardDef } from '@game/core';
 import { reduce } from '../reducer';
 import { poolOf } from '../cardPool';
@@ -281,7 +281,7 @@ describe('Doc Bot — guard reachability (every refusal guard has a state where 
   it('every guarded spell casts in its arming state (no over-eager guard), or carries a live excuse', () => {
     const holes: string[] = [];
     for (const { def, via } of GUARDED) {
-      const fixture = FIXTURES[def.id];
+      const fixture = FIXTURES[def.id] ?? FIXTURES[season1ForkBase(def.id)]; // a Season 1 fork keeps its base's guard, so its arming state too
       const excuse = EXCUSED[def.id];
       if (!fixture && !excuse) {
         holes.push(`${def.id} (${def.name}; guarded via ${via.join(', ')}): add an arming fixture — a state where this spell SHOULD cast — to FIXTURES in guardReachability.test.ts`);

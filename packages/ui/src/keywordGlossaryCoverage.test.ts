@@ -11,7 +11,7 @@
  * `KEEP` is the deliberately-kept list: `stealth` is a badge keyword no printed card carries yet (the engine
  * supports it); `watcher` is Compendium-only (the reactive family has no text term — `pill: false`).
  * `resilientward` left the kept list on 2026-10-15: a Gilded Whispwarder (Set 3) prints it.
- * `charge` and `decoy` (keywords added 2026-12-19, R-CHARGE-01 / R-DECOY-01) are kept until the first card carries them.
+ * `charge` and `decoy` left the kept list on 2026-12-21: Season 1 cards carry them.
  */
 import { describe, it, expect } from 'vitest';
 import { ALL_CARDS, EPIC_RUNES, EQUIPMENT, GIFTS, QUEST_DEFS, RUNES, RUNE_INDEX } from '@game/content';
@@ -23,7 +23,7 @@ import { colourTerms } from './termColour';
 import { renameTerms } from './terms';
 import { questObjectiveText, questRewardText } from './questText';
 
-const KEEP = new Set(['stealth', 'watcher', 'charge', 'decoy']);
+const KEEP = new Set(['stealth', 'watcher']);
 
 /** Every shipped rules text, with its owner for the failure message. */
 function shippedTexts(): { owner: string; keywords: Keyword[]; text: string }[] {

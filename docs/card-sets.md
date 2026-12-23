@@ -48,6 +48,12 @@ the right question when starting a new run. Everything else wants `poolOf(state)
 > fingerprint taken on a clean `origin/main` (`fixtures/originMainPools.json`, written by
 > `packages/tools/src/set-pool-fixture.ts`). Cascades' own pins are in `packages/content/src/cascadesRoster.test.ts`.
 
+> **Set 6 is Season 1** (owner 2026-12-21): `enabled: false`, `cards/set6/`, `inherits: 'set5'`. It is the first set whose
+> CHANGED cards are forks: `fork(base, patch)` copies a shipped card under `s6_<base id>`, the set excludes the base and owns
+> the fork, and `forkedCardId(setId, id)` sends a grant that names the base to the fork. Rune forks live in
+> `runes.set6.ts`. Never compare a card id with `===` where a fork can appear: use `isCardOrFork` (core) or
+> `season1ForkBase` (content). Status and what is left: [`season-1.md`](season-1.md).
+
 1. Put its cards in `packages/content/src/cards/set3/*.ts`. **Its own directory** — that's what keeps two
    people authoring different sets out of the same file. (Before sets, everyone appended to the tail of the
    same tribe array, which is the worst possible shape for git.)
@@ -105,6 +111,12 @@ Flipping `enabled` is one line, but two things follow from it:
 
 Supabase boards, runs and leaderboard rows are already partitioned by `patch`; the set rides alongside as
 `BoardSnapshot.setId`.
+
+### Several sets live at once (Season 1, R-SEASON-02)
+
+`liveSets()` lists them and `liveSetFor(seed)` (sim) rolls the one a game is played on. `activeSet()` is the FIRST live set: right
+for a menu default, wrong for "where is this game played". A game already created reads its pinned set, as always. A set with
+`tribeGated` drops every card and rune whose tribes it lacks, so several sets can share one list.
 
 ## What else is gated by set, and how a set follows another set's rules
 

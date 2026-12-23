@@ -11,7 +11,7 @@ import { useGame } from './store';
 import { keepIfSame, runSansPreviews } from './combatRun';
 import { perfMonitor } from './perfMonitor';
 import { isSpeedTimedAnim, liveCombatSpeed } from './floatConfig';
-import type { UnitFrame } from './useCombatReplay';
+import { withDeathTally, type UnitFrame } from './useCombatReplay';
 import { questEvolveSource } from './questFx/questFxConfig';
 import { awaitEvolveSwap, evolveAddedKeywords } from './questFx/evolveHold';
 
@@ -188,7 +188,9 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         fodderConsumed: foe ? enemyScalers?.fodderConsumed : run.fodderConsumedThisTurn,
         undeadBuyAtk: foe ? (enemyScalers?.undeadBuyAtk ?? 0) : run.undeadBuyAtk, soulsmanGold: foe ? 0 : (run.soulsmanGold ?? 0),
         impAura: foe ? enemyScalers?.impAura : run.impBuff,
-        cardBuffs: foe ? enemyScalers?.cardBuffs : run.cardBuffs,
+        // Death-count tallies (Grim's kill count, Spear Warden) move mid-fight: the side's frozen value plus this
+        // fight's deaths so far (`cardBuffsLive`). Once the player's fight settles, the run already holds them.
+        cardBuffs: withDeathTally(foe ? enemyScalers?.cardBuffs : run.cardBuffs, foe || !run.combatSettled ? u.cardBuffsLive : undefined),
         growthBonus: foe ? (enemyScalers?.growthBonus ?? 0) : run.growthBonus,
         rubyBonus: foe ? enemyScalers?.rubyBonus : run.rubyBonus,
         improveReps: foe ? 1 : (run.runeMastery ? 1 + runeStacksOf(run, 'rune_mastery') : 1), // Rune of Mastery's rep count (Conductor / Spirit Worgen) — was never passed in combat
@@ -247,7 +249,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         tier7Access: foe ? false : hasTier7Access(run),
         zooSummons: foe ? undefined : zooSummons, // Beardsley + Rune of the Zoo: the next summon's live grant
 
-        runeFlags: foe ? undefined : { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, bankedSpellPower: { attack: (run.spellBonus?.attack ?? 0) + bankPreviewA, health: (run.spellBonus?.health ?? 0) + bankPreviewH } },
+        runeFlags: foe ? undefined : { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, bankedSpellPower: { attack: (run.spellBonus?.attack ?? 0) + bankPreviewA, health: (run.spellBonus?.health ?? 0) + bankPreviewH } },
         // Set 3 Spirits: the shared Reveler value + Spirits played this turn, frozen for the fight (Kindled Sprite's
         // Rally, Nurturer, the Revelers, Luminary). Player-side only, like the other run-scoped scalers.
         revelerX: foe ? enemyScalers?.revelerX : run.revelerX, revelerExtra: foe ? undefined : run.revelerExtra /* Rune of the Traveling Festival (player side; a foe Reveler is never sold mid-fight) */, spiritsPlayed: foe ? enemyScalers?.spiritsPlayed : spiritsPlayedThisTurn(run),
@@ -327,6 +329,15 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
  * or expiring number costs the units nothing.
  */
 /** Value-equality of two small id -> number maps (a side's live Whisper improvements). */
+function sameStatRecord(a: Readonly<Record<string, { attack: number; health: number }>> | undefined, b: Readonly<Record<string, { attack: number; health: number }>> | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  for (const k of ka) if (a[k]?.attack !== b[k]?.attack || a[k]?.health !== b[k]?.health) return false;
+  return true;
+}
+
 function sameNumRecord(a: Readonly<Record<string, number>> | undefined, b: Readonly<Record<string, number>> | undefined): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
@@ -382,7 +393,8 @@ export const Unit = memo(UnitInner, (a, b) =>
   a.u.grantedEchoSummons === b.u.grantedEchoSummons && // grafted summon Echoes for the text (the snapshot's own array, by reference)
   a.u.grantedRallyShout === b.u.grantedRallyShout && // the Auctioneer's granted Rally (medallion + text)
   a.u.whisperTick === b.u.whisperTick && // Hatcher's tier
-  sameNumRecord(a.u.whisperImproveLive, b.u.whisperImproveLive) && // a combat Runebind landed: compared BY VALUE (the frame rebuilds the map every beat)
+  sameNumRecord(a.u.whisperImproveLive, b.u.whisperImproveLive) &&
+  sameStatRecord(a.u.cardBuffsLive, b.u.cardBuffsLive) && // a death-count tally moved (Grim / Spear Warden only, R-TEXT-DEATH-TALLY-COMBAT-01) // a combat Runebind landed: compared BY VALUE (the frame rebuilds the map every beat)
   a.u.spiritTally === b.u.spiritTally &&
   a.u.soldProgress === b.u.soldProgress &&
   a.u.boardFirstSpellId === b.u.boardFirstSpellId &&

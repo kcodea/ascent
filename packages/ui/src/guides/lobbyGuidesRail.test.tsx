@@ -19,6 +19,9 @@ import { useGame } from '../store';
 import { GUIDES, guidesFor, type Guide } from './guides';
 import { resetGuidesForTests, useGuides } from './guidesStore';
 
+// Season 0's Cascades: the set the Team Ascent guides are written for. Season 1 changed most of the cards they name.
+for (const d of Object.values(SETS)) d.enabled = d.id === 'set5';
+
 let ui: Mounted | null = null;
 const prevAccount = useGame.getState().account;
 beforeEach(() => { try { localStorage.removeItem('ascent.guidesMode'); } catch { /* ignore */ } });

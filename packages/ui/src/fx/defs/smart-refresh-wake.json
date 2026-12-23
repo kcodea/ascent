@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "id": "smart-refresh-wake",
+  "duration": 320,
+  "layers": [
+    {
+      "primitive": "burst",
+      "name": "flash",
+      "anchor": "source",
+      "at": 0,
+      "params": {
+        "spread": 1,
+        "coreBias": 0.7,
+        "bands": 3,
+        "plateau": 0.4,
+        "fade": 2,
+        "tintMode": "palette",
+        "palette": [
+          16761405,
+          16770186,
+          16777215,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.6,
+        "erode": 0,
+        "gain": 1.8,
+        "count": 4,
+        "speed": 20,
+        "speedVar": 0,
+        "drag": 0.8,
+        "gravity": 0,
+        "life": 150,
+        "shape": "circle",
+        "size": 60,
+        "sizeVar": 0,
+        "sizeCurve": [
+          [
+            0,
+            0.6
+          ],
+          [
+            0.3,
+            1.1
+          ],
+          [
+            1,
+            1.2
+          ]
+        ],
+        "alphaCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            0.4,
+            0.7
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "primitive": "burst",
+      "name": "sparks",
+      "anchor": "source",
+      "at": 0,
+      "params": {
+        "spread": 1,
+        "coreBias": 0.7,
+        "bands": 3,
+        "plateau": 0.4,
+        "fade": 2,
+        "tintMode": "palette",
+        "palette": [
+          3538843,
+          16769101,
+          16774852,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.6,
+        "erode": 0,
+        "gain": 1.8,
+        "count": 20,
+        "speed": 320,
+        "speedVar": 0.6,
+        "drag": 0.86,
+        "gravity": 260,
+        "life": 260,
+        "orientToVelocity": true,
+        "shape": "shard",
+        "size": 16,
+        "sizeVar": 0.55,
+        "stretchX": 2.6,
+        "stretchY": 0.55,
+        "sizeCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "alphaCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            0.6,
+            0.9
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  ]
+}

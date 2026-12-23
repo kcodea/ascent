@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "id": "smart-refresh-sweep",
+  "duration": 700,
+  "slot": "under",
+  "layers": [
+    {
+      "primitive": "ribbon",
+      "anchor": "travel",
+      "at": 0,
+      "travelMs": 400,
+      "params": {
+        "bands": 4,
+        "plateau": 0.6,
+        "palette": [
+          16761405,
+          16770186,
+          16777215,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.8,
+        "noiseAlong": 1.6,
+        "noiseAcross": 4,
+        "warp": 0.2,
+        "scroll": 1.2,
+        "erode": 0.35,
+        "gain": 2,
+        "head": 0.06,
+        "tail": 0.8,
+        "soft": 2.4,
+        "length": 900,
+        "width": 190,
+        "alpha": 1,
+        "headPinch": 0.12,
+        "tailFeather": 1.8,
+        "widthCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            0.4,
+            0.6
+          ],
+          [
+            1,
+            0.06
+          ]
+        ],
+        "waveAmp": 0,
+        "waveFreq": 3,
+        "waveSpeed": 10,
+        "drain": 6000,
+        "segments": 48
+      },
+      "name": "streak",
+      "bow": 0
+    },
+    {
+      "primitive": "emitter",
+      "name": "streak sparks",
+      "anchor": "travel",
+      "at": 0,
+      "travelMs": 400,
+      "bow": 0,
+      "params": {
+        "rate": 320,
+        "life": 300,
+        "spread": 1,
+        "speed": 420,
+        "speedVar": 0.7,
+        "gravity": 200,
+        "emitShape": "disc",
+        "emitRadius": 50,
+        "orientToVelocity": true,
+        "shape": "shard",
+        "size": 18,
+        "sizeVar": 0.5,
+        "stretchX": 2.2,
+        "stretchY": 0.55,
+        "sizeCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "alphaCurve": [
+          [
+            0,
+            1
+          ],
+          [
+            0.6,
+            0.9
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "coreBias": 0.7,
+        "bands": 3,
+        "plateau": 0.4,
+        "tintMode": "palette",
+        "palette": [
+          3538843,
+          16769101,
+          16774852,
+          16777215
+        ],
+        "blendMode": "add",
+        "glow": 0.6,
+        "erode": 0,
+        "gain": 1.8
+      }
+    }
+  ]
+}

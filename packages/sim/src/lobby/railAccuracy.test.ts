@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { makeRng, simulate, type CombatResult, type Tribe } from '@game/core';
-import { CARD_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet, poolFor } from '@game/content';
+import { CARD_INDEX, QUEST_INDEX, RUNE_INDEX, poolFor } from '@game/content';
 import { reduce, roundLossCap } from '../reducer';
 import { DEFAULT_BOT } from '../bots/index';
 import { registerOpponents } from '../opponents';
@@ -15,6 +15,9 @@ import {
 } from './runLobby';
 import { lobbyRailView, railSeatIntel } from './railView';
 import type { PreparedBoard } from './types';
+import { pinLiveSet } from '../testPin';
+
+pinLiveSet('set5'); // written for Season 0's Cascades: its cards and recorded games
 
 /**
  * THE LOBBY RAIL, FIELD BY FIELD, AGAINST GROUND TRUTH (owner 2026-10-16, R-LOBBY-RAIL-01: "can you have an agent look
@@ -38,7 +41,7 @@ import type { PreparedBoard } from './types';
  */
 
 // ── Seven recorded player runs, each a different shape. ────────────────────────────────────────────────────────
-const SET = activeSet().id;
+const SET = 'set5'; // the pinned set: this line runs before the pin does
 const minionsOf = (tribe: Tribe): string[] => poolFor(SET).all
   .filter((c) => !c.spell && !c.token && c.tribe === tribe && !c.tribe2 && c.tier <= 2)
   .map((c) => c.id);

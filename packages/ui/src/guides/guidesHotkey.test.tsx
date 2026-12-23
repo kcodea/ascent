@@ -8,11 +8,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { createLobbyRun } from '@game/sim';
+import { SETS } from '@game/content';
 import { mount, type Mounted } from '../renderedText.mount';
 import { LobbyPanel } from '../LobbyPanel';
 import { useGame } from '../store';
 import { KEY_ACTION_INDEX, keysOf } from '../keybinds/keybinds';
 import { resetGuidesForTests } from './guidesStore';
+
+// Season 0's Cascades: the set the Team Ascent guides are written for (see lobbyGuidesRail.test.tsx).
+for (const d of Object.values(SETS)) d.enabled = d.id === 'set5';
 
 let ui: Mounted | null = null;
 afterEach(() => {

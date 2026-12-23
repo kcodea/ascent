@@ -15,7 +15,7 @@
  * VERIFY-BEFORE-ALARM — investigate every mismatch before it may stand; a verified real bug ships as
  * 'confirmed-bug-pending-fix' with a repro in its `why`, never as a red suite.
  */
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion, type CardDef } from '@game/core';
 import { createRun } from './../state';
 import { reduce } from './../reducer';
@@ -366,7 +366,7 @@ export const SUMMON_ARM: Readonly<Record<string, { fodder?: boolean; survive?: b
  */
 export function runSummonCombatLane(def: CardDef, printed: PrintedSummon, golden: boolean, on: string, repeatable: boolean): SummonLaneOutcome {
   const mult = golden ? 2 : 1;
-  const arm = SUMMON_ARM[def.id];
+  const arm = SUMMON_ARM[def.id] ?? SUMMON_ARM[season1ForkBase(def.id)]; // a Season 1 fork is armed like its base
   const bm = (cardId: string, uid: string, attack: number, health: number, g = false, keywords: string[] = []): BoardMinion =>
     ({ cardId, attack, health, sourceUid: uid, keywords, golden: g } as BoardMinion);
   const survives = (on !== 'onDeath') || !!arm?.survive;
@@ -439,6 +439,9 @@ export const SUMMON_EXCUSED: Readonly<Record<string, SummonExcuse>> = {
   sp3_seedling: { kind: 'conditional', why: 'Rally summons a copy of a random SPIRIT from the hand; the fixture holds no hand minions (pinned with a staged hand in set3Spirits.test.ts)' },
   sp3_dreamtide: { kind: 'conditional', why: 'Echo summons a copy of the highest-Health HAND minion; the fixture holds none (pinned in set3Spirits.test.ts)' },
   sp3_dreamingdeep: { kind: 'conditional', why: 'Echo summons a copy of the highest-Health HAND minion with Ward; the fixture holds none (pinned in set3Spirits.test.ts)' },
+  // SEASON 1 UNDEAD (2026-12-21): Husk's Echo summons the minion its OWN Avenge (4) got this fight, from hand; the fixture
+  // never fills its Avenge window, so it has nothing to summon. Pinned with four staged deaths in season1Undead.test.ts.
+  s6_u_husk: { kind: 'conditional', why: 'Echo summons the minion its Avenge (4) got this fight, from hand; the fixture never completes the Avenge (pinned in season1Undead.test.ts)' },
   // dw_exgalloper's needs-triage entry (gilded copies carried a PLAIN badge) was RESOLVED and deleted
   // 2026-08-27: owner ruling q-copy-gilded-badge — "exact copies without the echo, so they would be gilded
   // too" — echoSummonCopyNoEcho now passes the source's golden flag, matching scSummonCopy.

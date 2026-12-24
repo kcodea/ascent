@@ -4436,6 +4436,8 @@ Nine runes, Set 3 only, offered when Undead is one of the run's tribes. Each cop
 - **Second Burial** (Epic, 4): "When a friendly minion that already Rose dies, summon a Skeleton with its Attack." The
   death it Rose from does not count. In combat "already Rose" means this fight; in the Shop, a body that came back by
   a Shop Rise. The Skeleton's Attack is raised to the minion's Attack (Auras on top).
+- **Night Watch, Season 1** (Basic, 2): "Start of Combat: give all friendly Spear Wardens Rise." Moved from Epic
+  2026-12-24. The Set 3 version below stays Epic.
 - **Night Watch** (Epic, 3): "Start of Combat: summon a Spear Warden. It gets double its bonus." The Warden's death-count
   bonus counts twice: at its summon, and for every Spear Warden death that fight. Twilight repeats it; the Shop replays
   summon a real Warden with the doubled bonus.

@@ -5,8 +5,8 @@ import { SEASON1_FORK_PREFIX } from './cards/set6/fork';
  * SEASON 1 RUNE FORKS (set 6, owner planner board 2026-12-21, dev only). A rune the season changes is a FORK, the way
  * its cards are: a deep copy of the shipped rune under the id `s6_<base id>`, gated to `sets: ['set6']`, with the
  * season's numbers and text. Set 6 withholds the base through its own `runes.exclude` (sets.ts), so the base keeps
- * shipping untouched everywhere else. A fork stays in its base's forge (Basic or Epic): `runes.ts` appends each one to
- * the same array its base lives in.
+ * shipping untouched everywhere else. A fork stays in its base's forge (Basic or Epic), appended by `runes.ts` to the array
+ * its base lives in, unless its patch names `epic` itself (Night Watch: Epic -> Basic).
  *
  * Built from the base arrays `runes.ts` passes in (this module never imports `runes.ts`, so there is no import cycle).
  */
@@ -84,6 +84,7 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
     reward: { kind: 'combatFlag', flag: 'runeGravedigger', season1: true },
   },
   rune_night_watch: {
+    epic: undefined, // Epic -> Basic in Season 1 (owner 2026-12-24); the Set 3 rune stays Epic
     cost: 2,
     text: '**Start of Combat:** give all friendly **Spear Wardens Rise**.',
     reward: { kind: 'combatFlag', flag: 'runeNightWatch', season1: true },
@@ -252,15 +253,16 @@ const forkRune = (base: RuneDef): RuneDef => ({
   sets: ['set6'],
 });
 
-/** The forks of the runes in `basic` and in `epic`, each list in its base's forge, then the season's new runes. Throws if a patched base is missing. */
+/** The forks of the runes in `basic` and in `epic`, each in its base's forge unless the patch moves it, then the season's new runes. Throws if a patched base is missing. */
 export function season1RuneForks(basic: readonly RuneDef[], epic: readonly RuneDef[]): { basic: RuneDef[]; epic: RuneDef[] } {
   const out = { basic: [] as RuneDef[], epic: [] as RuneDef[] };
   for (const id of SEASON1_FORKED_RUNE_IDS) {
     const b = basic.find((r) => r.id === id);
     const e = epic.find((r) => r.id === id);
     if (!b && !e) throw new Error(`Season 1 forks a rune '${id}' that neither forge provides`);
-    if (b) out.basic.push(forkRune(b));
-    if (e) out.epic.push(forkRune(e));
+    const base = (b ?? e)!;
+    const patch = PATCHES[id]!;
+    out[('epic' in patch ? patch.epic : !!e) ? 'epic' : 'basic'].push(forkRune(base));
   }
   for (const r of NEW_RUNES) out[r.epic ? 'epic' : 'basic'].push(structuredClone(r) as RuneDef);
   return out;

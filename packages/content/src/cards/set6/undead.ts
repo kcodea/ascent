@@ -35,6 +35,7 @@ export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
     tier: 3,
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_deathfibrillator' } }],
     text: '**Equip Deathfibrillator (2):** give a target **Undead** **Rise**, then destroy it.',
+    goldenText: '**Equip Deathfibrillator (1):** give a target **Undead** **Rise**, then destroy it. Can be used **twice** per turn.',
   }),
   // ROBINSON: 5/7 -> 5/6, and its Coffin Flop costs 2 (`s6_coffin_flop`).
   fork(base('u3_robinson'), {

@@ -53000,10 +53000,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "kind": "reshape",
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"
@@ -58362,10 +58362,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "kind": "reshape",
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"

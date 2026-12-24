@@ -10,4 +10,4 @@ Player report, then the owner and Mike: a 2 Attack minion under a +10 Aura tripl
 - BUFFS: one "Undead Aura" row (`UNDEAD_AURA_ROW`) replaces the per-source names, "Undead Bond" and the Undead share of "Tribe
   Bond". `withAuraRow` works the written part out from the stats, because a copy made after a rise carries no row of its own.
 - Gilded Keeper Rodrick summons one Gilded Spear Warden (Season 1 fork only).
-- Not changed: Beast, Imp and Attachment Auras still add up per copy on a triple. Asked, not answered.
+- Not changed: Beast, Imp and Attachment Auras still add up per copy on a triple. Owner: "They're all a bit unique so no keep as is".

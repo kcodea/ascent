@@ -1272,7 +1272,7 @@ export const TEXT_RULES: GameRule[] = [
   {
     id: 'R-GILD-AURA-ONCE-01',
     title: 'The Undead Aura counts once on a triple',
-    statement: 'A Gilded Undead made from copies gets the Undead Aura once, whichever card raised it (Forsaken Mage, Deathswarmer, Gulaag, Lantern of Souls, a rune). A 2 Attack minion under a +10 Aura triples into 4 + 10 = 14. Every other buff on the copies still adds up (R-GILD-STATS-01). A Gilded minion summoned in the Shop also counts the Aura once, as in combat. Beast, Imp and Attachment Auras were not part of this ruling and still add up per copy.',
+    statement: 'A Gilded Undead made from copies gets the Undead Aura once, whichever card raised it (Forsaken Mage, Deathswarmer, Gulaag, Lantern of Souls, a rune). A 2 Attack minion under a +10 Aura triples into 4 + 10 = 14. Every other buff on the copies still adds up (R-GILD-STATS-01). A Gilded minion summoned in the Shop also counts the Aura once, as in combat. Beast, Imp and Attachment Auras still add up per copy, on purpose (owner 2026-12-24: "They\u2019re all a bit unique so no keep as is").',
     domain: 'text',
     status: 'approved',
     evidence: [

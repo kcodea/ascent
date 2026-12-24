@@ -753,11 +753,10 @@ describe('Spear Warden: the per-card-type aura, and both channels stacked', () =
     expect(stats(cast(s, 'perfectvision'))).toEqual([237, 37]);
   });
 
-  it('a GOLDEN Warden picks the aura up exactly once', () => {
-    // Golden doubles BASE only (6/4) and the run-wide accrual applies a single time — so the aura the spell
-    // re-applies must be 17/17, not 34/34. Displayed 23/21 → Turnabout → 21+17 / 23+17.
-    const s: RunState = { ...createRun(1), board: [warden(23, 21, true)], cardBuffs: { knit: { attack: 17, health: 17 } } };
-    expect(stats(cast(s, 'turnabout'))).toEqual([38, 40]);
+  it('a GILDED Warden wears the aura exactly twice (owner 2026-12-24, R-SPEARWARDEN-GILD-01; it was once)', () => {
+    // The aura the spell re-applies is 34/34, once. Displayed 42/38 (8/4 + 34/34) → Turnabout → 38+34 / 42+34.
+    const s: RunState = { ...createRun(1), board: [warden(42, 38, true)], cardBuffs: { knit: { attack: 17, health: 17 } } };
+    expect(stats(cast(s, 'turnabout'))).toEqual([72, 76]);
   });
 });
 

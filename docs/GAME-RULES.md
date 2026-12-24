@@ -3191,6 +3191,11 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
 
 ### A Gilded minion's stats: base Gilded stats + EVERY copy's changes (owner ruling 2026-12-01, R-GILD-STATS-01)
 
+**Two exceptions** (owner 2026-12-24). **The Undead Aura counts once** (R-GILD-AURA-ONCE-01), whichever card raised it: a 2 Attack
+minion under a +10 Aura triples into 4 + 10 = 14. **Spear Warden** (R-SPEARWARDEN-GILD-01): a Gilded one always has exactly double its
+death bonus, +8/+4 per Spear Warden that died this game, whether two or three copies went in, in the Shop, in combat and
+after it Rises. Its other buffs still add up as below.
+
 *"It needs to follow battlegrounds logic"* (asked what three 200/200 copies triple into; it was 400/400).
 
 - The Gilded minion gets its **base Gilded stats** (double the printed base) **plus the stat changes of ALL the copies**
@@ -3198,8 +3203,8 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
   ignored**: a Gilded minion never has less than its base Gilded stats.
 - Three 200/200 copies of a 3/3: 6/6 + 3 x 197 = **597/597**. Three plain 3/3s: 6/6. A -2/-2 copy, a +7/+7 copy and a
   plain copy: 6/6 + 5/5. Three 3/3s shrunk to 1/1: 6/6. Two copies (Gild at 2): the same rule over both.
-- A copy's change is measured against the card's **printed** base, so creation auras a copy was minted with count as
-  its buffs. Keywords from every copy carry over (temporary keywords and the Magnetic rule unchanged).
+- A copy's change is measured against the card's **printed** base, so creation auras a copy was minted with (Beast, Imp,
+  Attachment) count as its buffs; the Undead Aura does not (above). Keywords from every copy carry over (temporary keywords and the Magnetic rule unchanged).
 - The buff breakdown lists every copy's buffs. When the floor applies, a "Gilded minimum" row records the top-up so
   the breakdown still adds up to the stats.
 - **Rubies and carried bonuses** (owner add-on 2026-12-01: *"make sure rubies and that style 'carrying' buff also comes

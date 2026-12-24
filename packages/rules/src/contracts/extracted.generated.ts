@@ -22903,7 +22903,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "cardDeathScaler.gildedDouble"
+      ]
     },
     "setIds": [
       "set1",
@@ -22942,8 +22945,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "gildedDelta": {
       "kind": "multiply",
       "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
     },
     "textContract": {
       "source": "index"
@@ -53119,7 +53123,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "deathrattleSummon.fixed",
+        "deathrattleSummon.goldenTokens"
+      ]
     },
     "setIds": [
       "set6"
@@ -53144,16 +53152,32 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "effects": [
       {
         "kind": "deathrattleSummon",
+        "amount": {
+          "kind": "const",
+          "plain": {
+            "count": 1
+          }
+        },
         "refs": [
           "knit"
-        ]
+        ],
+        "summons": {
+          "cardId": "knit",
+          "count": {
+            "plain": 1
+          }
+        }
       }
     ],
     "gildedDelta": {
-      "kind": "reshape",
-      "basis": "derived:golden-text",
+      "kind": "gilded-token",
+      "token": {
+        "cardId": "knit",
+        "count": 1
+      },
+      "basis": "derived:token-id",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the summon factory carries goldenTokens — a gilded body summons the SAME 1 × 'knit', gilded"
     },
     "textContract": {
       "source": "index"

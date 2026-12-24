@@ -1,4 +1,4 @@
-import { grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -1461,7 +1461,7 @@ export function soulsmanText(cardId: string, goldGained: number): string | null 
  * the one channel every death feeds (`noteCardDeath` in simulate.ts), so the count is derived from it rather
  * than tracked twice. No deaths yet → the printed sentence is already the whole truth.
  */
-export function cardTypeTallyText(cardId: string, enchant: { attack: number; health: number } | undefined): string | null {
+export function cardTypeTallyText(cardId: string, enchant: { attack: number; health: number } | undefined, golden = false): string | null {
   if (!enchant || (enchant.attack <= 0 && enchant.health <= 0)) return null;
   const def = CARD_INDEX[cardId];
   const eff = def?.effects.find((e) => e.do === 'cardDeathScaler');
@@ -1477,7 +1477,8 @@ export function cardTypeTallyText(cardId: string, enchant: { attack: number; hea
   // A TEAM tally (Salandaman, R-DUOS-SALANDAMAN-TEAM-01): the enchant already holds the teammate's deaths (their
   // `cardDeath` team effects land on it), so the total and the count are the team's.
   const which = p?.team ? `each of your team's **${def.name}s**` : `every **${def.name}**`;
-  return `Has **{{+${enchant.attack}/+${enchant.health}}}** (+${perA}/+${perH} for ${which} that died this game; {{${deaths}}} so far).`;
+  const x = enchantMul(def, golden); // a Gilded Spear Warden prints its doubled bonus and rate
+  return `Has **{{+${enchant.attack * x}/+${enchant.health * x}}}** (+${perA * x}/+${perH * x} for ${which} that died this game; {{${deaths}}} so far).`;
 }
 
 /**

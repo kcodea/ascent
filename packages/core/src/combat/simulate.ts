@@ -49,6 +49,7 @@ import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, see
 import { defIsTribe } from './tribe';
 import { EMPTY_SIDE } from './side';
 import { DRAGONFLAME_ID, SET2_TRIBAL_RUNES } from '../set2TribalRunes'; // Set 2 rune batch, Basic tribal (2026-11-13)
+import { enchantMul, gildEnchantGain } from '../gild'; // a Gilded Spear Warden wears its bonus doubled (R-SPEARWARDEN-GILD-01)
 import { SET3_UNDEAD_RUNES, SKELETON_TOKEN_ID, SPEAR_WARDEN_ID, rankAndFileTaunts } from '../set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { advanceSequence } from '../runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { advanceWizenedGems, WIZENED_GEMS } from '../runeWizenedGems'; // Set 2 + 3 Basic (2026-11-23)
@@ -1253,12 +1254,14 @@ export function simulate(
     // the card's name) carries it inline — so a captured Eternal Knight re-gains its enchant when it Rises (built
     // from base). The stacks banked THIS fight (`cardBuffGains`) fold onto either side's bodies (R-SYMMETRY-01).
     const def = cards[m.cardId];
-    const prior = fromBase
-      ? stateOf(m.side).cardBuffs?.[m.cardId] ?? (def ? m.buffs?.find((b) => b.source === def.name) : undefined)
-      : undefined;
+    const run = fromBase ? stateOf(m.side).cardBuffs?.[m.cardId] : undefined;
+    // The inline fallback is what THIS body already wore, so a Gilded body's doubling is inside it.
+    const prior = run ?? (fromBase && def ? m.buffs?.find((b) => b.source === def.name) : undefined);
+    const x = enchantMul(def, m.golden);
+    const priorX = run ? x : 1;
     const gain = cardBuffGains[m.side].find((c) => c.cardId === m.cardId);
-    const a = (prior?.attack ?? 0) + (gain?.attack ?? 0);
-    const h = (prior?.health ?? 0) + (gain?.health ?? 0);
+    const a = (prior?.attack ?? 0) * priorX + (gain?.attack ?? 0) * x;
+    const h = (prior?.health ?? 0) * priorX + (gain?.health ?? 0) * x;
     if (a > 0) m.attack = Math.max(0, m.attack + a);
     if (h > 0) { m.health += h; m.maxHealth += h; }
   };
@@ -1269,8 +1272,9 @@ export function simulate(
   const applyCombatGains = (m: Minion): void => {
     const gain = cardBuffGains[m.side].find((c) => c.cardId === m.cardId); // either side (R-SYMMETRY-01)
     if (!gain) return;
-    if (gain.attack > 0) m.attack = Math.max(0, m.attack + gain.attack);
-    if (gain.health > 0) { m.health += gain.health; m.maxHealth += gain.health; }
+    const x = enchantMul(cards[m.cardId], m.golden);
+    if (gain.attack > 0) m.attack = Math.max(0, m.attack + gain.attack * x);
+    if (gain.health > 0) { m.health += gain.health * x; m.maxHealth += gain.health * x; }
   };
 
   const startCount: Record<Side, number> = { player: player.length, enemy: enemy.length };
@@ -4095,7 +4099,7 @@ export function simulate(
    * feel it NOW (`ctx.buff`, so the fight is fought at the new size), and `grantCardBuff` records it for the
    * run-wide `cardBuffs` enchant every copy — board, hand, future, a Rune of the Warden token — inherits at
    * settle. NOT an Echo: a Deathsayer / Echohorn proc is not a death, an Echo multiplier does not double it, and
-   * a gilded Warden dying is still ONE death. The dying body itself is skipped (`ctx.living` excludes it) — a
+   * a gilded Warden dying is still ONE death (a LIVING gilded Warden gains double, `enchantMul`). The dying body itself is skipped (`ctx.living` excludes it) — a
    * Rise brings it back through `applyAuras`, which re-reads `cardBuffs`.
    */
   function noteCardDeath(minion: Minion): void {
@@ -4107,8 +4111,10 @@ export function simulate(
     const a = typeof p.attack === 'number' ? p.attack : 1;
     const h = typeof p.health === 'number' ? p.health : 1;
     if (a === 0 && h === 0) return;
-    for (const m of living(minion.side)) if (m.cardId === cardId) ctx.buff(m, a, h, minion.uid);
-    for (const m of living(minion.side)) if (m.cardId === cardId && nightWatchUids.has(m.uid)) ctx.buff(m, a, h, 'Night Watch'); // Set 3 Undead rune Night Watch: double its bonus
+    // A GILDED Warden gains double (owner 2026-12-24, R-SPEARWARDEN-GILD-01).
+    const x = (m: Minion): number => enchantMul(cards[m.cardId], m.golden);
+    for (const m of living(minion.side)) if (m.cardId === cardId) ctx.buff(m, a * x(m), h * x(m), minion.uid);
+    for (const m of living(minion.side)) if (m.cardId === cardId && nightWatchUids.has(m.uid)) ctx.buff(m, a * x(m), h * x(m), 'Night Watch'); // Set 3 Undead rune Night Watch: double its bonus
     ctx.grantCardBuff(cardId, a, h, minion.side);
     // TEAM-WIDE (Salandaman, owner 2026-11-01: "this means it counts both sides game wide"; R-DUOS-SALANDAMAN-TEAM-01):
     // the teammate's run counts this death too. Sent in real time (the `teamSend` beat), and banked for this side's
@@ -6805,7 +6811,8 @@ export function simulate(
           // An ENGRAVED body keeps the Gilded status after combat (the owner's Engraved ruling for Cindy × War, mirrored
           // here, R-ANCFIX-05): the doubled stats come home through the Engraved rule (`kept`) and its run uid rides
           // `ancientGildKept`, so settle keeps the flag too.
-          const kept = def && (def.attack > 0 || def.health > 0) ? ctx.buff(tail, def.attack, def.health, smods.ancientTimeGild.label).kept : false;
+          const own = gildEnchantGain(def, ctx.cardBuffOf?.(tail.cardId, scSide)); // a Spear Warden's death bonus doubles too
+          const kept = def && (def.attack > 0 || def.health > 0) ? ctx.buff(tail, def.attack + own.attack, def.health + own.health, smods.ancientTimeGild.label).kept : false;
           if ((kept || tail.keywords.includes('EG') || !!tail.auraEngraved) && tail.sourceUid) gildKeptLog[scSide].push(tail.sourceUid);
           goldenHandshakeCombat(tail); // Golden Handshake (Set 2 batch): a combat Gild
         }
@@ -6822,7 +6829,8 @@ export function simulate(
           ancientProc(scSide); // CINDY × WAR fires (R-FX-ANCIENT-PROC-01)
           head.golden = true;
           emit({ type: 'ascend', target: head.uid, into: head.cardId, gild: true });
-          const kept = def && (def.attack > 0 || def.health > 0) ? ctx.buff(head, def.attack, def.health, smods.ancientSocGildLeftmost.label).kept : false;
+          const own = gildEnchantGain(def, ctx.cardBuffOf?.(head.cardId, scSide)); // a Spear Warden's death bonus doubles too
+          const kept = def && (def.attack > 0 || def.health > 0) ? ctx.buff(head, def.attack + own.attack, def.health + own.health, smods.ancientSocGildLeftmost.label).kept : false;
           if ((kept || head.keywords.includes('EG') || !!head.auraEngraved) && head.sourceUid) gildKeptLog[scSide].push(head.sourceUid);
           goldenHandshakeCombat(head); // Golden Handshake (Set 2 batch): a combat Gild
         }
@@ -8440,7 +8448,7 @@ export function simulate(
       // The combat hand entry is gilded the way settle gilds it (`gildMinion`: + the printed stats, Gilded).
       const e = grantedEntry(side, idx);
       const def = e ? cards[e.cardId] : undefined;
-      if (e && def && !e.golden && canBeGilded(def)) { e.attack += def.attack; e.health += def.health; e.golden = true; }
+      if (e && def && !e.golden && canBeGilded(def)) { const own = gildEnchantGain(def, stateOf(side).cardBuffs?.[def.id]); e.attack += def.attack + own.attack; e.health += def.health + own.health; e.golden = true; }
     }
   });
   // ANCIENT OF DEATH × Brackus (owner 2026-10-06): "Avenge (3) Give all Tier 7 minions +6/+6." (owner: "this works in
@@ -9599,7 +9607,7 @@ export function simulate(
       (shoutCarry[side].handGilds ??= []).push(idx);
       const e = grantedEntry(side, idx);
       const def = e ? cards[e.cardId] : undefined;
-      if (e && def && !e.golden && canBeGilded(def)) { e.attack += def.attack; e.health += def.health; e.golden = true; }
+      if (e && def && !e.golden && canBeGilded(def)) { const own = gildEnchantGain(def, stateOf(side).cardBuffs?.[def.id]); e.attack += def.attack + own.attack; e.health += def.health + own.health; e.golden = true; }
     }
   }
 

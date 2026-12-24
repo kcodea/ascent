@@ -11,10 +11,11 @@ import {
   STRENGTH_SETS, STRENGTH_REF_LAST_ROUND, type StrengthSetId, ROUND_SET_BOARDS, ROUND_SETS_LAST_ROUND, ROUND_SETS_VERSION, MID_GAME_ROUNDS, finalBoardRoundOf, midGameStrengthOf, roundWinsOf, loadRoundSets,
   type BoardSnapshot, type StrengthReference,
 } from '@game/sim';
+import { liveSets, type SetId } from '@game/content';
 import { ROUND_SETS_WINDOW, drawRandomKeys, newestRuns, roundSetSeed, shareOfTopOwner } from './roundSets.lib';
 import { getAll, liveRunsOf, loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET, roundRobin, trimForReference } from './refBuild';
-import { pickReferenceIndices, referenceBuckets, REF_PICK_V2 } from './refPick.lib';
+import { PLACE_MIN_GAMES, PLACE_REDRAW_GAMES, REF_PICK_V2, fillThinRound, pickReferenceIndices, referenceBuckets, withStrengthSet } from './refPick.lib';
 import { driftOf, inBandV2, peakCapRows, rateRunsV2, rawRoundsOfRun, seatsOf, type RawRound, type RunV2 } from './measureV2.lib';
 import { gapCalibration, rateFights, runRecords, type FightRow } from './validate.lib';
 import { applyV2Sql, backfillRowsOfRun, backfillV2Sql, rescoreSql, rescoreSummary, rowsThatChanged, type BackfillRow, type RescorePart, type StoredScore } from './backfillV2.lib';
@@ -156,40 +157,54 @@ export async function buildRoundSets(): Promise<void> {
 }
 
 /** Where a Location's own two reference files live (Set 2's predate this and keep their names). */
-export const setReferenceFiles = (set: StrengthSetId): { ref: string; rounds: string } => ({
-  ref: `packages/sim/src/lobby/strengthReference.${STRENGTH_SETS[set].version.replace('-', '.')}.json`,
-  rounds: `packages/sim/src/lobby/strengthReference.rounds.${set}.v1.json`,
+export const setReferenceFiles = (version: string, rounds: string): { ref: string; rounds: string } => ({
+  ref: `strengthReference.${version.replace('-', '.')}.json`,
+  rounds: `strengthReference.rounds.${rounds.replace('-rounds-', '.')}.json`,
 });
+const LOBBY_DIR = 'packages/sim/src/lobby/';
+
+/** The recorded games of `set` its references are drawn from. */
+const gamesOf = (pool: LivePool, set: SetId): LiveRun[] =>
+  newestRuns(pool.runs.filter((r) => r.eligible && r.setId === set && runLongEnough(lastRoundOf(r))), ROUND_SETS_WINDOW);
 
 /**
- * `refs --set <id>`: BOTH references of a young Location, from its own recorded games only (owner 2026-12-17: "only
- * score cascades boards against cascades boards"; R-STRENGTH-SET-01). Every round 1 to 15 keeps its own boards:
+ * BOTH references of a young Location, from its own recorded games only (owner 2026-12-17: "only score cascades boards
+ * against cascades boards"; R-STRENGTH-SET-01). Every round 1 to 15 keeps its own boards:
  *  - the board reference: up to 40 a round, 4 fights each, picked as Set 2's are; round 15 also takes later rounds' boards;
  *  - the round sets: up to 100 random boards of the round, one a game, one fight each.
- * A round with fewer boards fights them again with new dice (`repeatTo`), so a score is always out of 160 and 100.
+ * A round with fewer boards fights them again with new dice (`repeatTo`), so a score is always out of 160 and 100. A round
+ * with fewer than `THIN_ROUND_BOARDS` first takes the final boards of games that ended before it (`fillThinRound`).
  * Build again, with new version names, once the Location has the games for full sets. Reads only; writes the two files.
  */
-export async function buildSetReferences(set: StrengthSetId): Promise<void> {
+export function buildSetReferences(pool: LivePool, set: SetId, version: string, roundsVersion: string): { ref: string; rounds: string } {
   if (set === SET) throw new Error('Set 2 has its own commands: ref --v2 and roundsets');
-  const body = newestRuns((await loadLivePool()).runs.filter((r) => r.eligible && r.setId === set && runLongEnough(lastRoundOf(r))), ROUND_SETS_WINDOW);
-  const { version, rounds: roundsVersion } = STRENGTH_SETS[set];
+  const body = gamesOf(pool, set);
   const ref: StrengthReference = { version, setId: set, fightsPerRef: 4, repeatTo: REF_PICK_V2.total, waves: {} };
   const sets: StrengthReference = { version: roundsVersion, setId: set, fightsPerRef: 1, drawPoints: 1, repeatTo: ROUND_SET_BOARDS, waves: {} };
-  console.log(`${set}: ${body.length} games, ${shareOfTopOwner(body.map(ownerOf)).distinct} players`);
+  type Pick = { key: string; snap: BoardSnapshot; owner: string | null };
+  /** Each game's last board with minions on it. */
+  const finals = body.flatMap((r) => {
+    const b = r.boards.filter((x) => minionsOf(x.snapshot) > 0).sort((a, z) => z.wave - a.wave)[0];
+    return b ? [{ key: r.key, lastRound: lastRoundOf(r), pick: { key: `${r.key}|${b.wave}`, snap: { ...b.snapshot, wave: b.wave }, owner: ownerOf(r) } }] : [];
+  });
+  const share0 = shareOfTopOwner(body.map(ownerOf));
+  console.log(`${set}: ${body.length} games, ${share0.distinct} players (the largest played ${Math.round(share0.top * 100)}%)`);
   for (let round = 1; round <= STRENGTH_REF_LAST_ROUND; round++) {
-    const byKey = new Map<string, { snap: BoardSnapshot; owner: string | null }>();
-    const list: { key: string; snap: BoardSnapshot; owner: string | null }[] = [];
+    const byKey = new Map<string, Pick>();
+    const list: Pick[] = [];
     for (const r of body) {
       const seen = new Set<number>();
       for (const b of r.boards) {
         if (seen.has(b.wave) || (round === STRENGTH_REF_LAST_ROUND ? b.wave < round : b.wave !== round)) continue;
         seen.add(b.wave);
         if (minionsOf(b.snapshot) === 0) continue;
-        const key = `${r.key}|${b.wave}`;
-        list.push({ key, snap: b.snapshot, owner: ownerOf(r) });
-        if (b.wave === round) byKey.set(key, { snap: b.snapshot, owner: ownerOf(r) });
+        const pick: Pick = { key: `${r.key}|${b.wave}`, snap: b.snapshot, owner: ownerOf(r) };
+        list.push(pick);
+        if (b.wave === round) byKey.set(pick.key, pick);
       }
     }
+    const added = fillThinRound(finals, round, byKey.size);
+    for (const f of finals) if (added.includes(f.key)) { list.push(f.pick); byKey.set(f.pick.key, f.pick); }
     if (!byKey.size) throw new Error(`round ${round}: ${set} has no recorded board yet`);
     list.sort((a, b) => a.key.localeCompare(b.key));
     const rr = roundRobin(list.map((x) => x.snap), round, set);
@@ -198,13 +213,48 @@ export async function buildSetReferences(set: StrengthSetId): Promise<void> {
     const picked = drawRandomKeys([...byKey.keys()], ROUND_SET_BOARDS, roundSetSeed(roundsVersion, round));
     sets.waves[String(round)] = picked.map((k) => trimForReference(byKey.get(k)!.snap));
     const share = shareOfTopOwner(picked.map((k) => byKey.get(k)!.owner));
-    console.log(`round ${String(round).padStart(2)}: ${ref.waves[String(round)]!.length} reference boards, ${picked.length} in the round set (the largest player holds ${Math.round(share.top * 100)}%)`);
+    console.log(`round ${String(round).padStart(2)}: ${ref.waves[String(round)]!.length} reference boards, ${picked.length} in the round set${added.length ? `, ${added.length} of them final boards of games that had ended` : ''} (the largest player holds ${Math.round(share.top * 100)}%)`);
   }
-  const files = setReferenceFiles(set);
+  const files = setReferenceFiles(version, roundsVersion);
   for (const [file, data] of [[files.ref, ref], [files.rounds, sets]] as const) {
     const text = JSON.stringify(data);
-    writeFileSync(file, text);
-    console.log(`wrote ${file} (${Math.round(text.length / 1024)} KB)`);
+    writeFileSync(LOBBY_DIR + file, text);
+    console.log(`wrote ${LOBBY_DIR}${file} (${Math.round(text.length / 1024)} KB)`);
+  }
+  return files;
+}
+
+const PLACE_NAMES: Partial<Record<SetId, string>> = { set7: 'Cascades', set8: 'The Sunken Archive', set9: 'The Emberforge' };
+/** How far each Season 1 location is from its own scores. */
+export function placeCounts(pool: LivePool): { set: SetId; name: string; games: number; scored: boolean; ready: boolean }[] {
+  return liveSets().filter((s) => s.borrowsNewest).map((s) => {
+    const games = gamesOf(pool, s.id).length;
+    const scored = s.id in STRENGTH_SETS;
+    return { set: s.id, name: PLACE_NAMES[s.id] ?? s.name, games, scored, ready: !scored && games >= PLACE_MIN_GAMES };
+  });
+}
+export function printPlaces(pool: LivePool): void {
+  for (const p of placeCounts(pool)) {
+    console.log(`${p.name} (${p.set}): ${p.games} recorded games. ` + (p.scored
+      ? `Scored.${p.games >= PLACE_REDRAW_GAMES ? ` It has ${PLACE_REDRAW_GAMES} or more: draw its files again under new version names if they came from fewer.` : ''}`
+      : p.ready ? 'READY to be scored: npm run strength -- places' : `Not scored until it has ${PLACE_MIN_GAMES}.`));
+  }
+}
+
+/**
+ * `places`: give every Season 1 location that has reached `PLACE_MIN_GAMES` its own references (R-SEASON-05): the two files and
+ * its entry in strengthSets.ts. `--check` only counts. Then `rescore --set <id>` writes the scores of its recorded games.
+ */
+export async function scorePlaces(checkOnly: boolean): Promise<void> {
+  const pool = await loadLivePool(true);
+  printPlaces(pool);
+  if (checkOnly) return;
+  const file = `${LOBBY_DIR}strengthSets.ts`;
+  for (const p of placeCounts(pool).filter((x) => x.ready)) {
+    const [version, rounds] = [`${p.set}-v1`, `${p.set}-rounds-v1`];
+    const files = buildSetReferences(pool, p.set, version, rounds);
+    writeFileSync(file, withStrengthSet(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), p.set, version, rounds, files));
+    console.log(`${p.name} is in strengthSets.ts. Next: npm run strength -- rescore --set ${p.set} --out supabase/backfill/${p.set}-scores.sql`);
   }
 }
 
@@ -355,6 +405,7 @@ export async function rescore(out: string = RESCORE_OUT, label = '', only?: Stre
   const parts: { strength: RescorePart<BackfillRow>; round: RescorePart<RoundScoreRow> }[] = [];
   for (const set of only ? [only] : Object.keys(STRENGTH_SETS) as StrengthSetId[]) parts.push(await rescoreSet(pool, set));
   const changed = parts.filter((p) => p.strength.rows.length || p.round.rows.length);
+  printPlaces(pool);
   if (!changed.length) {
     console.log('RESCORE: every stored score already matches the current rules. Nothing to apply.');
     return;

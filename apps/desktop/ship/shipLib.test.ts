@@ -267,6 +267,8 @@ describe('the pool re-score decision', () => {
     const cascades = ['packages/sim/src/lobby/strengthReference.set5.v1.json', 'packages/sim/src/lobby/strengthReference.rounds.set5.v1.json'];
     expect(combatFilesChanged(cascades)).toEqual(cascades);
     expect(combatFilesChanged(['packages/sim/src/lobby/strengthReference.rounds.v1.json'])).toEqual(['packages/sim/src/lobby/strengthReference.rounds.v1.json']);
+    const place = ['packages/sim/src/lobby/strengthReference.set8.v1.json', 'packages/sim/src/lobby/strengthSets.ts'];
+    expect(combatFilesChanged(place)).toEqual(place); // a location scored later needs no edit here (R-SEASON-05)
   });
   it('every listed sim file exists (a rename must update the list, or the re-score silently stops covering it)', () => {
     for (const f of COMBAT_FILES) expect(existsSync(path.join(root, f)), f).toBe(true);

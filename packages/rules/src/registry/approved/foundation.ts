@@ -23301,16 +23301,17 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-SEASON-05',
     title: 'A location\x27s games are scored and ranked only against its own',
-    statement: 'The strength of a Season 1 game is measured and ranked only against games from the same location. Until a location has a strength reference its games are unscored: they never use another location\x27s, and its tables ask for games of every strength.',
+    statement: 'The strength of a Season 1 game is measured and ranked only against games from the same location. A location is scored from 20 recorded games of its own. Until then its games are unscored: they never use another location\x27s. Its tables draw from all of its games, and seat the ones in the player\x27s medal first.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Add strength scores for each location once it has enough games. yes and they must be s trength based on their locations only as well.' },
-      { kind: 'code', ref: 'packages/sim/src/lobby/boardStrength.ts (NO_STRENGTH_REF)' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'i think we need to score boards within their location as soon as possible, maybe by 20 boards' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/strengthSets.ts; packages/tools/src/strength/cliV2.ts (scorePlaces); supabase/migrations/2027-01-13-season-1-strength.sql' },
     ],
-    currentBehaviour: 'None of the three has a reference yet. How to make one is in docs/season-1.md.',
+    currentBehaviour: 'None of the three had 20 games on 2026-12-23. `npm run strength -- places` scores each one that has. How is in docs/season-1.md.',
     example: 'A game at The Emberforge shows no strength until The Emberforge has its own reference.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/sim/src/lobby/strengthSets.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/sim/src/lobby/strengthSets.test.ts', 'packages/sim/src/lobby/strengthSets.db.test.ts', 'packages/tools/src/strength/refPick.lib.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-SEASON-06',

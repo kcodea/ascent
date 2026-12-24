@@ -21,6 +21,7 @@ const LATER = ['2026-11-22-pool-rolling-window.sql', '2026-11-23-strength-v2.sql
   '2026-11-25-strength-peak-from-round-4.sql', '2026-11-26-pool-board-scores.sql'];
 const THEN = ['2026-12-11-round-score-bands.sql', '2026-12-13-unranked-own-pool.sql', '2026-12-16-unranked-free-for-all.sql', '2026-12-31-pool-bench-conductor.sql'];
 const FILE = '2027-01-09-strength-per-set.sql';
+const SEASON_FILE = '2027-01-13-season-1-strength.sql';
 
 const STUB = `
   create role anon; create role authenticated; create role service_role;
@@ -105,6 +106,20 @@ describe('strength per Location in the database', () => {
     const served = JSON.stringify(await rows('select public.pool_board__json(b) as j from public.boards b where seed = 7 and wave = 12'));
     expect(served).toMatch(/"poolScore":\s*\{/);
     expect(JSON.stringify(await rows('select public.pool_board__json(b) as j from public.boards b where seed = 9 and wave = 12'))).not.toMatch(/"poolScore":\s*\{/);
+  });
+
+  it('naming the three Season 1 locations moves no score, and one with no scores yet stays unscored (R-SEASON-05)', async () => {
+    const before = await state();
+    await db.exec(read(SEASON_FILE));
+    await db.exec(read(SEASON_FILE));
+    await upload(4, 'set8', { version: 'unscored', rounds: 'unscored' });
+    const after = await state();
+    for (const [seed, r] of before) expect(after.get(seed)).toEqual(r);
+    expect(after.get(4)).toMatchObject({ strength: null, mid: null, final: null });
+    for (const seed of [14, 15]) await upload(seed, 'set8', { version: 'set8-v1', rounds: 'set8-rounds-v1' }, seed - 10);
+    const scored = await state();
+    for (const seed of [14, 15]) expect(scored.get(seed)!.strength).not.toBeNull();
+    for (const [seed, r] of before) expect(scored.get(seed)).toEqual(r);
   });
 
   it('the versions the SQL names are the ones the game scores with', async () => {

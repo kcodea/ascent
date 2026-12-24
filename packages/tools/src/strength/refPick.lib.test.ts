@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { pickReferenceIndices, referenceBuckets } from './refPick.lib';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fillThinRound, pickReferenceIndices, referenceBuckets, withStrengthSet } from './refPick.lib';
 
 const count = (xs: (string | null)[], picks: number[], who: string): number => picks.filter((i) => xs[i] === who).length;
 
@@ -31,5 +33,22 @@ describe('referenceBuckets', () => {
     expect(referenceBuckets(live)).toEqual([...Array(16)].map((_, i) => i + 1));
     expect(referenceBuckets(new Map([[1, 200], [2, 39], [3, 200]]))).toEqual([1, 3]);
     expect(referenceBuckets(new Map([[1, 200], [2, 39], [3, 12]]))).toEqual([1]);
+  });
+});
+
+describe('a location with few games (R-SEASON-05)', () => {
+  const games = [{ key: 'a', lastRound: 8 }, { key: 'b', lastRound: 12 }, { key: 'c', lastRound: 14 }, { key: 'd', lastRound: 15 }, { key: 'e', lastRound: 12 }];
+  it('a thin round takes the final boards of games that ended before it, the latest first', () => {
+    expect(fillThinRound(games, 15, 1, 4)).toEqual(['c', 'b', 'e']);
+    expect(fillThinRound(games, 15, 1)).toEqual(['c', 'b', 'e', 'a']);
+    expect(fillThinRound(games, 9, 4, 10)).toEqual(['a']);
+  });
+  it('a round with enough boards takes none', () => expect(fillThinRound(games, 15, 10)).toEqual([]));
+  it('the real strengthSets.ts still has its marks, and a location goes in above them', () => {
+    const src = readFileSync(join(__dirname, '../../../sim/src/lobby/strengthSets.ts'), 'utf8').replace(/\r\n/g, '\n');
+    const out = withStrengthSet(src, 'setX', 'setX-v1', 'setX-rounds-v1', { ref: 'r.json', rounds: 's.json' });
+    expect(out).toContain("  setX: { version: 'setX-v1', rounds: 'setX-rounds-v1' },\n  // next-set\n");
+    expect(out).toContain("  setX: { ref: () => import('./r.json'), rounds: () => import('./s.json') },\n  // next-files\n");
+    expect(() => withStrengthSet('nothing', 'a', 'b', 'c', { ref: '', rounds: '' })).toThrow(/next-set/);
   });
 });

@@ -1,4 +1,4 @@
-import { damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { type CardDef, damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { ancientClearanceSellValue, sellValueOf, spiritsPlayedThisTurn, playedThisTurnFor, anySpellsCastThisTurn, CONFIG, chooseBothActive, dominantBoardTribe, hasTier7Access, rubyStatBonus, runeStacksOf, spellAttackBonus, spellDisplayText, spellHealthBonus, type BoardCard, type RunState, grimToastFold, unityAuraFold, defIsTribe, runTallyFor, conductorBuffLive } from '@game/sim';
 import { UNDEAD_AURA_ROW, bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';

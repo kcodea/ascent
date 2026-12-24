@@ -53152,9 +53152,21 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "effects": [
       {
         "kind": "deathrattleSummon",
+        "amount": {
+          "kind": "const",
+          "plain": {
+            "count": 1
+          }
+        },
         "refs": [
           "knit"
-        ]
+        ],
+        "summons": {
+          "cardId": "knit",
+          "count": {
+            "plain": 1
+          }
+        }
       }
     ],
     "gildedDelta": {

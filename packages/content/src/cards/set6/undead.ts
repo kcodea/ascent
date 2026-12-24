@@ -52,7 +52,7 @@ export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
   // WARDEN RODRICK: renamed Keeper Rodrick. A Gilded one summons ONE Gilded Spear Warden, not two plain (owner 2026-12-24).
   fork(base('u3_rodrick'), {
     name: 'Keeper Rodrick',
-    effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'knit', fixed: true, goldenTokens: true } }],
+    effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'knit', count: 1, fixed: true, goldenTokens: true } }],
     goldenText: '**Rise. Echo:** summon a **Gilded Spear Warden**.',
   }),
   // REVENANT: Tier 5 5/7 -> Tier 4 5/6, and its Rise watcher becomes an Evolve: summon 10 Undead in combat (the minion

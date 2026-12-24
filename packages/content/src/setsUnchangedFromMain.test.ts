@@ -28,6 +28,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   b2_derenor: 'Derenor: every 5 minions played (owner 2026-12-15; was bought)',
   n2_fatecarver: 'Fatecarver: +7/+7 (owner 2026-12-15)',
   k3_splitpick: 'Pickles: Tier 3, 3/4',
+  u3_bicyclebob: 'Bicycle Bob: the text says permanently (owner 2026-12-24)',
   k_faultline: 'Scrapper: Tier 2, 4/1, Rubies +1 Attack (owner planner 2026-12-23)',
   k_veinbreaker: 'Cave Cutter: the second branch gets 2 Special Rubies',
   b2_dawnclaw: 'Dawnclaw: both adjacent Shouts',

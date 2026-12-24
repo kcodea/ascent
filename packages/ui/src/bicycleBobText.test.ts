@@ -4,7 +4,7 @@ import { overflowPerPlayedText } from './cardText';
 import { liveCardText, liveBoardView } from './instView';
 
 /**
- * BICYCLE BEN's live text (owner handoff 2026-09-18; the CLAUDE.md hard rule): "give a random Undead +1/+1. Improves
+ * BICYCLE BEN's live text (owner handoff 2026-09-18; the CLAUDE.md hard rule): "give a random Undead +1/+1 permanently. Improves
  * for every Undead played this turn" must print the CURRENT grant — (1 + Undead played) × gild — in place, green,
  * on the shop/board/hand chain (`liveCardText` / `instView`, from the run's `playedThisTurn` ids) AND on the combat
  * chain (`Unit.tsx` passes the per-side `tribesPlayed` map — a served foe's snapshot value).
@@ -15,7 +15,7 @@ describe('Bicycle Bob — the printed grant is the current one', () => {
   it('helper: null before any Undead is played (the printed base is exact); the live value in place after', () => {
     expect(overflowPerPlayedText('u3_bicyclebob', false, () => 0)).toBeNull();
     expect(overflowPerPlayedText('u3_bicyclebob', false, (t) => (t === 'undead' ? 2 : 0))).toBe(
-      '**Overflow:** give a random **Undead {{+3/+3}}**. Improves for every Undead played this turn.');
+      '**Overflow:** give a random **Undead {{+3/+3}}** permanently. Improves for every Undead played this turn.');
     expect(overflowPerPlayedText('u3_bicyclebob', true, (t) => (t === 'undead' ? 2 : 0))).toContain('{{+6/+6}}');
     expect(overflowPerPlayedText('u3_noggin', false, () => 5), 'other cards fall through').toBeNull();
   });

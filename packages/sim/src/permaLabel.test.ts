@@ -4,7 +4,7 @@ import { CARD_INDEX, poolFor } from '@game/content';
 import { createRun, reduce, type Action, type BoardCard, type RunState } from './index';
 
 /**
- * R-PERMA-LABEL-01 + R-BOB-COMBAT-ONLY-01 (playtest report 2026-12-23: Bicycle Bob "doesnt say perma but it is perma",
+ * R-PERMA-LABEL-01 + R-BOB-PERMANENT-01 (playtest report 2026-12-23: Bicycle Bob "doesnt say perma but it is perma",
  * and "it goes from bicycle bob to flowing monk in shop"). A permanent combat gain is listed under its giver.
  */
 const bm = (cardId: string, sourceUid: string, over: Partial<BoardMinion> = {}): BoardMinion => {
@@ -61,12 +61,14 @@ describe('a permanent combat gain goes home under the name of what gave it', () 
   });
 });
 
-describe('Bicycle Bob gives stats for the fight only', () => {
+describe('Bicycle Bob gives stats for good', () => {
   const bob = (): BoardMinion[] => den(bm('u3_bicyclebob', 'bob', tough), bm('u3_poochy', 'pup', { health: 60, keywords: [] }));
-  it('nothing goes home from a combat Overflow', () => {
-    for (let seed = 1; seed <= 6; seed++) expect(rowsOf(bob(), seed).filter((r) => r.label !== 'Target Dummy')).toEqual([]);
+  it("a combat Overflow goes home on the minion it picked, under Bicycle Bob's name", () => {
+    const rows = Array.from({ length: 12 }, (_, i) => rowsOf(bob(), i + 1)).flat().filter((r) => r.label !== 'Target Dummy');
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.sourceUid === 'pup' && r.label === 'Bicycle Bob')).toBe(true);
   });
-  it('an Engraved minion still keeps it, under Bicycle Bob\'s name', () => {
+  it('an Engraved minion keeps it, under Bicycle Bob\'s name', () => {
     const board = bob().map((m) => (m.sourceUid === 'pup' ? { ...m, keywords: ['EG'] as BoardMinion['keywords'] } : m));
     const rows = Array.from({ length: 12 }, (_, i) => rowsOf(board, i + 1)).flat().filter((r) => r.sourceUid === 'pup');
     expect(rows.length).toBeGreaterThan(0);

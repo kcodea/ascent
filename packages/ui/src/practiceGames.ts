@@ -1,4 +1,4 @@
-import { DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, runRecord, type BoardSnapshot, type RunState } from '@game/sim';
+import { DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, runRecord, setIdOf, type BoardSnapshot, type RunState } from '@game/sim';
 import type { PracticeGameUpload } from './remoteBoards';
 
 /**
@@ -33,7 +33,7 @@ export function practiceGameOf(run: RunState, opts: {
     wins: record.wins,
     record,
     wave: run.wave,
-    finalBoard: opts.finalBoard,
+    finalBoard: opts.finalBoard && { ...opts.finalBoard, setId: setIdOf(run) }, // the Practice tab's season + location (R-SEASON-06)
     runes: opts.finalBoard?.runes ?? [],
     // ACTIVE play time (owner 2026-10-09, R-MATCH-LENGTH-01), never the frames' wall-clock span (which counted the
     // hours a shop sat open in a background tab). Unknown active time (a run resumed from a pre-clock save) stores

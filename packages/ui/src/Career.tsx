@@ -20,7 +20,7 @@ import { GildedCrown, MenuMedal, ReplayEye, TribeMedal, hasTribeMedal } from './
 import { HeroPortraitRing } from './portraitFrame/HeroPortraitRing';
 import { frameIdOf } from './portraitFrame/PortraitFrame';
 import { recordText } from './leaderboardData';
-import { EVERY, EVERY_GAME, boardSetId, inScope, pickSeason, scopeOptions, scopeRuns, type CareerScope } from './careerScope';
+import { EVERY, EVERY_GAME, boardSetId, currentScope, inScope, pickSeason, scopeOptions, scopeRuns, seasonLabel, windowFor, type CareerScope } from './careerScope';
 import { sfx } from './sfx';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { refuseInGame } from './gameMenuParts';
@@ -424,7 +424,17 @@ export function Career() {
   const cachedRuns = (cache && userId && careerKeyUser(cache.key) === userId ? cache.runs : undefined) ?? seenRuns;
   const allRuns = loadedRuns !== undefined ? loadedRuns : cachedRuns;
   // SEASON + LOCATION (R-SEASON-06): the page counts only the games the picks leave; everything below reads `runs`.
-  const [scope, setScope] = useState<CareerScope>(EVERY_GAME);
+  // It opens on the season being played, until a pick; the old layout has no picks, so it counts every game. A game opened
+  // from Recent Games that the season does not hold opens Lifetime, so the game that was asked for is there.
+  const shell = usePartyHome() && !!PhCareer;
+  const [pickedScope, setScope] = useState<CareerScope | null>(null);
+  const scope = useMemo((): CareerScope => {
+    if (pickedScope) return pickedScope;
+    if (!shell) return EVERY_GAME;
+    const now = currentScope();
+    const asked = allRuns && viewing?.focus ? allRuns[focusIndexOf(allRuns, viewing.focus)] : undefined;
+    return asked && !inScope(asked.setId, now) ? EVERY_GAME : now;
+  }, [pickedScope, shell, allRuns, viewing?.focus]);
   const runs = useMemo(() => (allRuns ? scopeRuns(allRuns, scope) : allRuns), [allRuns, scope]);
   const scopeChoices = useMemo(() => (allRuns ? scopeOptions(allRuns, scope) : null), [allRuns, scope]);
   const [fetchTick, setFetchTick] = useState(0); // the Retry button
@@ -436,13 +446,12 @@ export function Career() {
   // Every arrival opens on the leftmost tab (or the one-shot intent); the host stays mounted, so reset on each open.
   const wasShown = useRef(show);
   useLayoutEffect(() => {
-    if (show && !wasShown.current) setTab(loadTab());
+    if (show && !wasShown.current) { setTab(loadTab()); setScope(null); setWindow(30); }
     wasShown.current = show;
   }, [show]);
   // ACHIEVEMENTS (2026-09-28): the tab exists only once the owner has switched achievements on; a remembered
   // Achievements tab reads as Match History until then.
   const achievementsOn = useProgression(achievementsVisible);
-  const shell = usePartyHome() && !!PhCareer;
   // On the shell someone else's Career opens on the tab that fits how it was reached, never your last one; a pick there
   // lasts for this visit and is not remembered.
   const [viewTab, setViewTab] = useState<{ userId: string; tab: CenterTab } | null>(null);
@@ -621,7 +630,7 @@ export function Career() {
   // a different player's page starts over.
   const [pickedRun, setPickedRun] = useState<string | null>(null);
   const [pickedPractice, setPickedPractice] = useState<string | null>(null);
-  useEffect(() => { setPickedRun(null); setPickedPractice(null); setHeroFilter(null); setScope(EVERY_GAME); }, [viewing?.userId, viewing?.focus]);
+  useEffect(() => { setPickedRun(null); setPickedPractice(null); setHeroFilter(null); setScope(null); }, [viewing?.userId, viewing?.focus]);
   // DETAIL ON DEMAND (Supabase cleanup P1.3, 2026-10-28): the list rows carry their board, never the match details;
   // the game open in the detail panel is read in full, once per game per page (the same pick the panel renders).
   const openRun = useMemo(() => {
@@ -699,7 +708,7 @@ export function Career() {
       .finally(() => setWatchingPractice(null));
   };
 
-  const heroId = aggregates.mostPlayedHero ?? viewing?.favoriteHero ?? '';
+  const heroId = aggregates.mostPlayedHero ?? viewing?.favoriteHero ?? allRuns?.[0]?.heroId ?? '';
   const heroName = heroId ? getHero(heroId).name : '—';
   const filterName = heroFilter ? getHero(heroFilter).name : '';
   // Leaving Match History drops the hero filter: it only ever comes from a hero card's click.
@@ -896,8 +905,12 @@ export function Career() {
       : heroFilter
       ? `${matchRows.length} ${filterName} game${matchRows.length === 1 ? '' : 's'}`
       : (matchRows.length ? `Last ${matchRows.length} run${matchRows.length === 1 ? '' : 's'}` : '');
+    // Games exist, just none in the picks: say so, with the way to all of them.
+    const noneHere = scoped && !!allRuns?.length && !runs?.length;
+    const noneHereState = (): PhState => st(`No games in ${scope.place === EVERY ? seasonLabel(scope.season) : scope.place} yet`, 'Lifetime shows every game played.',
+      { label: 'Show Lifetime', onClick: () => { sfx.pulse(); setScope(EVERY_GAME); setWindow(windowFor(EVERY)); } });
     const loading = runs === undefined && !pageState; // a cold read: the final layout, its contents held by ghosts
-    const historyState = loading ? null : heroFilter && matchRows.length === 0
+    const historyState = loading ? null : noneHere ? noneHereState() : heroFilter && matchRows.length === 0
       ? st(`No ${filterName} games yet`, viewing ? `${shownName} hasn’t finished a lobby run with ${filterName} yet.` : `Finish a lobby run with ${filterName} and it will appear here.`)
       : matchRows.length === 0
       ? st('No runs yet', viewing ? `${shownName} hasn’t finished a lobby run yet.` : 'Finish a lobby run and it will appear here, final team and all.')
@@ -936,7 +949,7 @@ export function Career() {
             tabSub={tabSub}
             scope={scopeChoices ? {
               season: scope.season, place: scope.place, ...scopeChoices,
-              onSeason: (v) => { if (v !== scope.season) { sfx.pulse(); setScope(pickSeason(allRuns ?? [], scope, v)); setPickedRun(null); setPickedPractice(null); } },
+              onSeason: (v) => { if (v !== scope.season) { sfx.pulse(); setScope(pickSeason(allRuns ?? [], scope, v)); setWindow(windowFor(v)); setPickedRun(null); setPickedPractice(null); } },
               onPlace: (v) => { if (v !== scope.place) { sfx.pulse(); setScope({ ...scope, place: v }); setPickedRun(null); setPickedPractice(null); } },
             } : null}
             history={{
@@ -949,7 +962,7 @@ export function Career() {
               onSort: (k) => { if (heroSort !== k) { sfx.pulse(); setHeroSort(k); saveHeroSort(k); } },
               onPick: onPickHero,
               art: (id) => heroThumb(heroPortrait(id, shownLoadout)),
-              state: !loading && heroes.length === 0 ? st('No games played yet', viewing ? `${shownName} hasn’t finished a lobby run yet.` : 'Every hero you finish a lobby run with is tallied here.') : null,
+              state: !loading && noneHere ? noneHereState() : !loading && heroes.length === 0 ? st('No games played yet', viewing ? `${shownName} hasn’t finished a lobby run yet.` : 'Every hero you finish a lobby run with is tallied here.') : null,
             }}
             trends={{
               window: window_,

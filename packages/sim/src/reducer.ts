@@ -2740,7 +2740,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
             for (let r = 0; r < (ripple ? 2 : 1); r++) {
               addBuff(boardTarget, 'Ruby', card.attack, card.health);
               // Set 2 — the target's "when a Ruby is played on this" effects (Ruby Broker → Gold, Resonance → bounce).
-              fireOnRubyPlayed(s, boardTarget, card.attack, card.health, kw);
+              fireOnRubyPlayed(s, boardTarget, card.attack, card.health, kw, 1, true); // counted below, after the whole play
             }
             // The action rider, once per cast, after the stats landed (Dark Ruby: "Grant the Ruby, then consume").
             if (riderKobold && !ripple) applyRubyRiderAction(s, boardTarget, def, card.attack, card.health);

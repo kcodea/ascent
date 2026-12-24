@@ -13795,21 +13795,24 @@ export function applyRubyRiderAction(state: RunState, target: BoardCard, def: Ca
  *  site reaches `fireOnRubyPlayed` (a bounce hop never does, and a Golem born with Rubies passes `rubies` 0), so the
  *  extra cast lives here: once the landing has resolved, the same Ruby lands again on the same minion, `extra` more
  *  times (x2 Gilded), each a real cast with its own watchers. The re-cast never multiplies again (`dannyRecasting`). */
+/** `tallied`: the caller counts these casts toward "when you cast N spells" itself (the hand Ruby branch, which pays after the
+ *  whole play). Every other Shop cast, by a minion, a rune or a spell, is counted here as it lands (R-RUBY-CAST-SHOP-TALLY-01). */
 let dannyRecasting = false;
-export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1): void {
-  fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies);
+export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1, tallied = false): void {
+  fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies, tallied);
   const extra = !dannyRecasting && rubies > 0 ? rubyOnSelfExtraCasts(card, CARD_INDEX[card.cardId]) : 0;
   if (extra <= 0) return;
   dannyRecasting = true;
   try {
     for (let k = 0; k < extra; k++) {
       addBuff(card, 'Ruby', rubyAttack, rubyHealth);
-      fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies);
+      fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies, tallied);
     }
   } finally { dannyRecasting = false; }
 }
-function fireOnRubyPlayedOnce(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1): void {
+function fireOnRubyPlayedOnce(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1, tallied = false): void {
   grantRubyKeyword(card, rubyKeyword);
+  if (!tallied) fireOnRubyCast(state, 0, rubies);
   roseyHearsRubies(state, rubies);
   // Counted BEFORE the effects run, mirroring `fireOnSpellCastOnThis` — a spread/recast that lands another Ruby
   // on this body must see a count past 1 or a "first each turn" card recurses.

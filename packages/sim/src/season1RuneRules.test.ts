@@ -144,13 +144,13 @@ describe('changed runes, Shop', () => {
     s = act(s, { type: 'buy', uid: 'o2' });
     expect(s.embers).toBeLessThan(gold);
   });
-  it('Bastion and Night Watch have Shop twins; Bulwark Line has none', () => {
+  it('Bastion has a Shop twin; Bulwark Line and Night Watch (combat only, R-NIGHTWATCH-ONGOING-01) have none', () => {
     const s = held(['s6_rune_bastion', 's6_rune_night_watch', 's6_rune_bulwark_line'], { board: [plain('a', { keywords: ['DS'] }), card(UNDEAD, 'w'), plain('c')] });
     const reps = socRuneReplaysOf(s);
-    expect(reps.map((r) => r.id).sort()).toEqual(['s6_rune_bastion', 's6_rune_night_watch']);
+    expect(reps.map((r) => r.id).sort()).toEqual(['s6_rune_bastion']);
     for (const r of reps) r.fire(s);
     expect(at(s, 'a').keywords).toEqual(['DS', 'RW']);
-    expect(at(s, 'w').keywords).toEqual(expect.arrayContaining(['DS', 'R']));
+    expect(at(s, 'w').keywords).toEqual(['DS']);
     expect(at(s, 'c').keywords).toEqual([]);
   });
 });
@@ -190,6 +190,30 @@ describe('changed runes, combat (the mods come from the real run)', () => {
     const r = fight([bm(UNDEAD, 1, 50), bm(UNDEAD, 1, 50), bm(P, 1, 50)], [bm(P, 0, 5000)], modsOf(held(['s6_rune_night_watch'])));
     expect(r.events.filter((e) => e.type === 'keyword' && e.keyword === 'R')).toHaveLength(2);
     expect(r.initial.player).toHaveLength(3);
+  });
+  it('Night Watch: a Spear Warden summoned mid-fight has Rise, Rises once, and never again (either side)', () => {
+    const mods = modsOf(held(['s6_rune_night_watch']));
+    // The Echo summons a Spear Warden; the wall kills everything that lands beside it.
+    const echo = [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: UNDEAD, count: 1 } }];
+    const mine = [bm(P, 1, 1, { grantedEffects: echo as never })];
+    const foe = [bm(P, 50, 50000)];
+    for (const enemy of [false, true]) {
+      const r = enemy ? fight(foe, mine, {}, mods) : fight(mine, foe, mods);
+      const sum = r.events.filter((e) => e.type === 'summon' && e.minion.cardId === UNDEAD);
+      expect(sum, String(enemy)).toHaveLength(1);
+      const w = (sum[0] as { minion: { uid: string; keywords: string[] } }).minion;
+      expect(w.keywords).toContain('R');
+      const back = r.events.filter((e) => e.type === 'reborn' && e.target === w.uid);
+      expect(back).toHaveLength(1);
+      expect((back[0] as { keywords: string[] }).keywords).not.toContain('R');
+    }
+    // Without the rune the same Warden stays dead.
+    expect(fight(mine, foe, {}).events.some((e) => e.type === 'reborn')).toBe(false);
+  });
+  it('Night Watch: Twilight does not give a second Rise', () => {
+    const r = fight([bm(UNDEAD, 1, 50)], [bm(P, 900, 50000)], modsOf(held(['s6_rune_night_watch', 's6_rune_twilight'])));
+    expect(r.events.filter((e) => e.type === 'keyword' && e.keyword === 'R')).toHaveLength(1);
+    expect(r.events.filter((e) => e.type === 'reborn')).toHaveLength(1);
   });
   it('Grave Tithe pays per Rise, Second Wind gives everyone +3/+2 for good', () => {
     const r = fight([bm(P, 0, 1, { keywords: ['R', 'T'], sourceUid: 'x' }), bm(P, 0, 1, { keywords: ['R', 'T'], sourceUid: 'y' }), bm(P, 0, 9000, { sourceUid: 'z' })], [bm(P, 900, 90000)], modsOf(held(['s6_rune_grave_tithe', 's6_rune_second_wind'])));

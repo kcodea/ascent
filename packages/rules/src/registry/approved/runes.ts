@@ -4130,7 +4130,7 @@ export const RUNES_RULES: GameRule[] = [
       'Season 1 only; every other set keeps its own version. Deep Pockets: every 10 Gold spent gets a random Dwarf, with no per-turn limit. High King: gets a Dwarf King, Brill, and changes nothing else. '
       + 'Echoed Arrival: the first Echo minion played each turn triggers its Echo. Golden Handshake: a Gild gives your minions +3/+2, and each Gild improves that by +3/+2 for the rest of the game, combat Gilds included. '
       + 'Bastion: at Start of Combat the 2 left-most minions gain Ward, and one that already has Ward gains Resilient Ward. Bulwark Line: a lost Ward gives a random other friendly minion without a Ward one, 3 times per combat. '
-      + 'Warm-Up: your minions have Rally: gain 1 Gold next turn. Grave Tithe: each Rise gives 1 Gold next turn. Gravedigger gives +3/+4. Night Watch: at Start of Combat every friendly Spear Warden gains Rise. '
+      + 'Warm-Up: your minions have Rally: gain 1 Gold next turn. Grave Tithe: each Rise gives 1 Gold next turn. Gravedigger gives +3/+4. Night Watch: your Spear Wardens gain Rise in combat (R-NIGHTWATCH-ONGOING-01). '
       + 'Requiem has no limit. Second Wind: a Rise gives all of your minions +3/+2 permanently. Trade-In: the 3rd minion sold in a turn makes the next card bought free, once per turn; the charge waits if it is not used. '
       + 'Grave Tithe, Gravedigger, Second Wind, Requiem, Warm-Up and Golden Handshake work in the Shop too. Each copy held pays again.',
     domain: 'runes',
@@ -4142,6 +4142,22 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-21. Builder readings the owner has not confirmed: a Trade-In charge carries to the next turn; Bulwark Line picks its minion at random.',
     contentIds: ['s6_rune_deep_pockets', 's6_rune_high_king', 's6_rune_echoed_arrival', 's6_rune_golden_handshake', 's6_rune_bastion', 's6_rune_bulwark_line', 's6_rune_warm_up', 's6_rune_grave_tithe', 's6_rune_gravedigger', 's6_rune_night_watch', 's6_rune_requiem', 's6_rune_second_wind', 's6_rune_trade_in'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-NIGHTWATCH-ONGOING-01',
+    title: 'Season 1 Night Watch: every Spear Warden in the fight has Rise',
+    statement:
+      'Season 1 Night Watch reads "Your Spear Wardens gain Rise in combat." It covers the Spear Wardens you start the fight with and every one that arrives later, from any source: an Echo, another rune, your hand, a resummon or a copy. '
+      + 'A Spear Warden that has already risen does not get Rise again. It is not a Start of Combat effect: Twilight does not repeat it and nothing replays it in the Shop. Extra copies of the rune add nothing. The Set 3 Night Watch is its own rune and is unchanged.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-24, on the Night Watch rune', quote: 'that rune should say "your spear wardens gain rise in combat." So that all summoned spear wardens from other sources also have rise (except when they themselves are risen obviously)' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts nightWatchRise (summonMinion, landResummon, runRuneStartOfCombat); packages/content/src/runes.set6.ts' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-24. Rise was given once, at Start of Combat, so a Spear Warden summoned later never had it. Builder reading: with "Start of Combat" gone from the text, Twilight and the Shop replays (Combat Prowess) no longer fire it.',
+    contentIds: ['s6_rune_night_watch'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-24' },
   },
   {
     id: 'R-S6-NEW-RUNES-01',

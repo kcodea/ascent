@@ -1,5 +1,5 @@
 import { CARD_INDEX, season1ForkBase } from '@game/content';
-import { SEASON1_RUNES, isCardOrFork, isShopPoolSpell, makeRng, SPEAR_WARDEN_ID, type CardDef, type Keyword } from '@game/core';
+import { SEASON1_RUNES, isShopPoolSpell, makeRng, type CardDef, type Keyword } from '@game/core';
 import { addBuff, captureBuffFx, improveReps, isTribe, onePerTribeTargets, shopArenaFor, type SocRuneReplay } from './recruit';
 import { runeStacksOf } from './runeDup';
 import { poolOf } from './cardPool';
@@ -128,17 +128,14 @@ export function symphonyOnPlayed(state: RunState, played: BoardCard): void {
 
 const give = (c: BoardCard, ...kws: Keyword[]): void => { for (const k of kws) if (!c.keywords.includes(k)) c.keywords = [...c.keywords, k]; };
 
-/** The Shop twins of the two Season 1 Start of Combat rules (Combat Prowess / Lasting Cadence replays, `socRuneReplaysOf`);
- *  what they give there is permanent, like every Shop replay. */
+/** The Shop twin of Season 1's Start of Combat rule, Bastion (Combat Prowess / Lasting Cadence replays, `socRuneReplaysOf`);
+ *  what it gives there is permanent, like every Shop replay. Night Watch has none: it works in combat only (R-NIGHTWATCH-ONGOING-01). */
 export function season1SocReplays(state: RunState): SocRuneReplay[] {
   const out: SocRuneReplay[] = [];
   if (state.questFlags?.runeBastion && s1RuneHeld(state, 'runeBastion')) out.push({ id: 's6_rune_bastion', kind: 'rune', label: 'Bastion', fire: (st) => {
     for (let k = 0; k < runeStacksOf(st, 'rune_bastion'); k++) {
       for (const c of st.board.slice(0, N.bastionTargets)) give(c, ...((c.keywords.includes('DS') ? ['RW'] : ['DS']) as Keyword[]));
     }
-  } });
-  if (state.questFlags?.runeNightWatch && s1RuneHeld(state, 'runeNightWatch')) out.push({ id: 's6_rune_night_watch', kind: 'rune', label: 'Night Watch', fire: (st) => {
-    for (const c of st.board) if (isCardOrFork(c.cardId, SPEAR_WARDEN_ID)) give(c, 'R');
   } });
   return out;
 }

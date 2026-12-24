@@ -2990,6 +2990,7 @@ export function simulate(
     // Grafted here, before `placeSummon` registers the effects, so the summoned body's Echo / Rally is live at once.
     graftBatch3Runes(minion, card, side);
     rankAndFileTaunt(minion); // Set 3 Undead rune Rank and File: a summoned Footman / Spear Warden has Taunt
+    if (!copyStats?.stripReturn) nightWatchRise(minion); // Season 1 Night Watch (a risen body's extra copy comes WITHOUT Rise)
     // Aug-11 minion-grant runes — Ward/Taunt on a specific summoner's token. `nearUid` is the summoner's uid
     // (combatArena.summonToken passes self.uid), so these scope to "summoned by your Imp Wranglers / Geode
     // Guardians" rather than every Imp / Golem. Granted before the summon snapshot so the keyword shows frame 1.
@@ -5415,6 +5416,7 @@ export function simulate(
       copy.divineShield = true;
       if (!copy.keywords.includes('DS')) copy.keywords.push('DS');
     }
+    nightWatchRise(copy); // Season 1 Night Watch: a resummoned Spear Warden is a summon too
     const at = boards[side].indexOf(anchor);
     boards[side].splice(at >= 0 ? at + 1 : boards[side].length, 0, copy);
     // A RECLAIMED body is a body placed mid-combat, so its Avenge counts from its return (rule R-AVWIN-01 "Late
@@ -6558,6 +6560,16 @@ export function simulate(
     if (!modsFor(minion.side).runeRankAndFile || !rankAndFileTaunts(minion.cardId) || minion.keywords.includes('T')) return;
     minion.keywords.push('T');
   }
+  /** NIGHT WATCH, Season 1 (owner 2026-12-24, R-NIGHTWATCH-ONGOING-01): "Your Spear Wardens gain Rise in combat." Every Spear
+   *  Warden ARRIVING mid-fight has Rise (the ones already standing get it on the opening beat, `runRuneStartOfCombat`). Never
+   *  called on a Rise or Rebirth return: a body that has already risen stays dead the next time. True when it gave Rise. */
+  function nightWatchRise(minion: Minion): boolean {
+    if (!modsFor(minion.side).runeNightWatch || !s1Rune(minion.side, 'runeNightWatch')) return false;
+    if (minion.rebornAvailable || !isCardOrFork(minion.cardId, SPEAR_WARDEN_ID)) return false;
+    minion.rebornAvailable = true;
+    if (!minion.keywords.includes('R')) minion.keywords.push('R');
+    return true;
+  }
   /** REQUIEM: the side's Undead Aura just rose (either Aura verb). While the turn's budget lasts (`requiemLeft`, what
    *  the Shop left of the cap), the living friendly Undead gain +1/+1 per copy, PERMANENTLY (`permaGain`, carried back
    *  at settle like Rosey's Garden). On its own beat. A plain buff, never an Aura rise, so it cannot re-trigger. */
@@ -7459,14 +7471,14 @@ export function simulate(
     // bonus." A plain Warden summon per copy held; its summon carries the Warden enchant once (`applyAuras`: the run's
     // `cardBuffs` plus this fight's gains), the rune adds it once more, and every Warden death this fight pays it twice
     // (`nightWatchUids` in `noteCardDeath`). Combat-only like any combat summon. Twilight repeats it.
-    // SEASON 1: "Start of Combat: give all friendly Spear Wardens Rise." Every living Warden without Rise, on one beat.
+    // SEASON 1: "Your Spear Wardens gain Rise in combat." Every living Warden without Rise, on one opening beat; later arrivals
+    // get it as they land (`nightWatchRise`). Not a Start of Combat effect, so Twilight never repeats it: a Warden that has
+    // already risen would get a second Rise.
     if (rmods.runeNightWatch && s1Rune(rside, 'runeNightWatch')) {
-      const wardens = boards[rside].filter((x) => !x.dead && x.health > 0 && !x.rebornAvailable && isCardOrFork(x.cardId, SPEAR_WARDEN_ID));
+      const wardens = base ? boards[rside].filter((x) => !x.dead && x.health > 0 && nightWatchRise(x)) : [];
       if (wardens.length > 0) {
         nextStep(); twilightPulse(rside, pass); fireTrigger('runeNightWatch', rside);
         for (const x of wardens) {
-          x.rebornAvailable = true;
-          if (!x.keywords.includes('R')) x.keywords.push('R');
           emit({ type: 'keyword', target: x.uid, keyword: 'R', source: x.uid });
         }
       }

@@ -85,7 +85,7 @@ const PATCHES: Readonly<Record<string, Partial<RuneDef>>> = {
   },
   rune_night_watch: {
     cost: 2,
-    text: '**Start of Combat:** give all friendly **Spear Wardens Rise**.',
+    text: 'Your **Spear Wardens** gain **Rise** in combat.', // owner 2026-12-24
     reward: { kind: 'combatFlag', flag: 'runeNightWatch', season1: true },
   },
   rune_requiem: {

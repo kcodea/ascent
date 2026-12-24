@@ -7090,7 +7090,7 @@ export function ancientShapeDiscoverPick(state: RunState, tag: AncientDiscoverTa
   const def = CARD_INDEX[taken.cardId];
   // QUILLEN × DEATH (owner 2026-11-16): an Echo pick arrives Gilded (the triple's own transform, counted as a gild); playing
   // it gives its Triple Reward like every Gilded play. A preview gilds the card only (no gild is counted).
-  if (tag === 'archive' && effectOf(state, 'archiveEchoGilded') && def && hasDeathrattle(def) && !taken.golden) gildMinion(taken, commit ? state : undefined);
+  if (tag === 'archive' && effectOf(state, 'archiveEchoGilded') && def && hasDeathrattle(def) && !taken.golden) gildMinion(taken, commit ? state : undefined, state);
   if (tag === 'discoDeath' && effectOf(state, 'pickDiscoverEchoLocked')) kw('R');
   if (tag === 'soulkeeper') soulkeeperOnTaken(state, taken); // UNDERDWELLER × DEATH / WAR (shapes the card only)
 }
@@ -8750,7 +8750,7 @@ export function ancientOnHatFired(state: RunState, copy: BoardCard): number {
   let copies = 1;
   const g = effectOf(state, 'hatGenesis');
   if (g) {
-    if (minion) gildMinion(copy); // no run passed: the Gild is the teammate's card, not one of this run's gilds
+    if (minion) gildMinion(copy, undefined, state); // no run passed: the Gild is the teammate's card, not one of this run's gilds
     else copies = Math.max(1, Math.floor(g.spellCopies));
   }
   if (minion && effectOf(state, 'hatEchoGainsRiseOrTaunt') && instanceEffects(copy).some(isEchoEffect)) {

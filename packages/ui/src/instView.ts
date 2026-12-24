@@ -344,7 +344,7 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             clingProgressText(c.id, p.clingEnchant) ??
             cadenceProgressText(c.id, p.eotTick ?? 0, p.golden) ??
             escalatingCastText(c.id, p.golden, p.eotTick ?? 0, p.spellBonus, p.spellBonusH) ??
-            cardTypeTallyText(c.id, p.cardBuffs?.[c.id]) ?? // Spear Warden: the live "+4/+2 per death" total, in place
+            cardTypeTallyText(c.id, p.cardBuffs?.[c.id], p.golden) ?? // Spear Warden: the live "+4/+2 per death" total, in place
             c.text;
   const metric =
     soulsmanText(c.id, p.soulsmanGold) ??

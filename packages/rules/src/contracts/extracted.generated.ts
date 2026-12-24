@@ -22903,7 +22903,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "cardDeathScaler.gildedDouble"
+      ]
     },
     "setIds": [
       "set1",
@@ -22942,8 +22945,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "gildedDelta": {
       "kind": "multiply",
       "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
     },
     "textContract": {
       "source": "index"

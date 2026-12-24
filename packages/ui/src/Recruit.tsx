@@ -34,7 +34,7 @@ import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
-import { ALE_IDS, spellRefusesTarget } from '@game/core';
+import { ALE_IDS, enchantMul, gildEnchantGain, spellRefusesTarget } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
@@ -1503,11 +1503,12 @@ function offerAccruedBuffs(card: ShopCard): CardBuff[] {
  * (the way the row did before the owner's 2026-09-21 Veinstorm report) or the accrued stamp alone. The merged
  * Ruby line is also exactly what Ruby Transfer steals from a held neighbour (the sim drains both ledgers).
  */
-export function heldOfferLedger(card: ShopCard): { buffs: CardBuff[]; golden: boolean; gild: { attack: number; health: number } } {
+export function heldOfferLedger(card: ShopCard, enchant?: { attack: number; health: number }): { buffs: CardBuff[]; golden: boolean; gild: { attack: number; health: number } } {
   const h = card.held!;
   const c = CARD_INDEX[card.cardId];
   const gilded = !!card.golden && !h.golden; // a Golden Touch on the held offer re-gilds it on the way back
-  const gild = { attack: gilded ? c.attack : 0, health: gilded ? c.health : 0 };
+  const own = gildEnchantGain(c, enchant); // a Spear Warden's death bonus doubles with the gild
+  const gild = { attack: gilded ? c.attack + own.attack : 0, health: gilded ? c.health + own.health : 0 };
   const buffs: CardBuff[] = (h.buffs ?? []).map((b) => ({ ...b }));
   for (const b of offerAccruedBuffs(card)) {
     if (!b.attack && !b.health) continue;
@@ -1572,7 +1573,7 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // like any buffed offer. The inspect breakdown lists the body's own buffs, then the offer's, merged by source.
   if (card.held) {
     const h = card.held;
-    const { buffs: heldBuffs, golden, gild } = heldOfferLedger(card);
+    const { buffs: heldBuffs, golden, gild } = heldOfferLedger(card, opts.cardBuffs?.[c.id]);
     const heldKeywords = [...h.keywords, ...(card.keywords ?? []).filter((k) => !h.keywords.includes(k))];
     // A Gilded minion Darah swapped away prints that it pays no Triple Reward when played (R-SWAP-GILDED-01).
     const lt = liveCardText(c.id, { ...offerLiveTextParams(golden, opts, c.id), keywords: heldKeywords, noTripleReward: h.noTripleReward, noTripleRewardInShop: true });
@@ -1588,7 +1589,9 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
   // A minion offer — fold in the per-offer buff (Fortify hero power), the persistent per-card run buff
   // (Ritualist's Fodder), Staff of Guel's run-wide tavern-buy buff, and the Lantern of Souls aura on
   // Undead — so a buffed offer reads its new stats (green) and carries the baked ones in when bought.
-  const cb = opts.cardBuffs?.[c.id] ?? { attack: 0, health: 0 };
+  const typed = opts.cardBuffs?.[c.id] ?? { attack: 0, health: 0 };
+  const cbMul = enchantMul(c, card.golden); // a Gilded Spear Warden offer wears its death bonus doubled, as the buy pays it
+  const cb = { attack: typed.attack * cbMul, health: typed.health * cbMul };
   // The buy's own test (`undeadBuyBonus`): primary/second tribe, an All-types card, or a type the run gave this card
   // (`opts.cardTribes`, Rune of Drakko's channel).
   const undead = defIsTribe(c, 'undead', opts);
@@ -4925,7 +4928,7 @@ export function Recruit() {
     for (const c of run.hand) add(c.uid, c.cardId, c);
     // A Displacement-HELD offer owns its stashed body's Rubies PLUS the ones it accrued in the Shop — the same
     // ledger the row and the restore read (`heldOfferLedger`), so the Gemheart Golem preview sizes off both.
-    for (const o of run.shop) add(o.uid, o.cardId, o.held ? heldOfferLedger(o) : o);
+    for (const o of run.shop) add(o.uid, o.cardId, o.held ? heldOfferLedger(o, run.cardBuffs?.[o.cardId]) : o);
     refViewCache.current = stabilizeRefMap(m, refViewCache.current); // reuse unchanged ref-popup arrays (memo bailout)
     return refViewCache.current;
   }, [run, cardBuffsLive]); // `refLive` reads the run broadly: keyed on it whole (`stabilizeRefMap` keeps unchanged popups)

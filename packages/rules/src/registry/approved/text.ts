@@ -1270,6 +1270,21 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/griffCapText.test.tsx', 'packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-SPEARWARDEN-GILD-01',
+    title: 'A Gilded Spear Warden wears its death bonus exactly doubled',
+    statement: 'A Gilded Spear Warden has +8/+4 for every Spear Warden that died this game: exactly twice the plain +4/+2, for deaths before and after it was Gilded, in the Shop, in combat and after it Rises. Gilding from three copies (or two) also lands on exactly double: the bonus belongs to the card, so the copies do not add theirs together. Any other buff on the copies still adds up (R-GILD-STATS-01). A Gilded Spear Warden dying is still one death. No other card changes.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-24, after the numbers for plain, Gilded and tripled Wardens', quote: 'Gilded spear warden should be gaining double value, are they not? ... Okay fix it' },
+      { kind: 'code', ref: 'packages/core/src/gild.ts enchantMul / gildEnchantGain, read by simulate.ts (noteCardDeath, applyAuras, applyCombatGains), recruit.ts (gildMinion, riseReturn, the Shop buy) and reducer.ts goldenStatsFromCopies' },
+    ],
+    contentIds: ['knit'],
+    currentBehaviour: 'Fixed 2026-12-24. A Gilded Warden gained the single +4/+2 per death, a triple added up all three copies\x27 past bonuses, and a Rise dropped it back to the single rate.',
+    example: 'Three Wardens have died. Your Gilded Warden is 32/16 (8/4 plus 24/12). A fourth dies and it is 40/20.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spearWardenGilded.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
+  {
     id: 'R-TEXT-DEATH-TALLY-COMBAT-01',
     title: 'A death-count tally (Season 1 Grim, Spear Warden) moves in combat on the death that feeds it',
     statement:

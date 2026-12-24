@@ -1288,11 +1288,11 @@ describe('simulate (handoff A.3)', () => {
       [{ cardId: 'omen', attack: 4, health: 60, keywords: [] }],
       3,
     );
-    // Golden: base attack 4×2 = 8 + the death enchant +4 → 12 (a gilded Warden dying is ONE death — the count
-    // is not gild-scaled, owner 2026-09-18); Health 1 (Rise base — golden does NOT double it, owner ruling
-    // 2026-07-02) + enchant +2 → 3. Auras/enchants still apply on top of the 1.
+    // Golden: base attack 4×2 = 8 + the death enchant +8 → 16 (a gilded Warden dying is ONE death — the count
+    // is not gild-scaled, owner 2026-09-18 — but a Gilded body WEARS it doubled, R-SPEARWARDEN-GILD-01); Health 1 (Rise base — golden does NOT double it, owner ruling
+    // 2026-07-02) + enchant +4 → 5. Auras/enchants still apply on top of the 1.
     const reborn = a.events.find((e) => e.type === 'reborn');
-    expect(reborn && reborn.type === 'reborn' ? [reborn.attack, reborn.hp] : null).toEqual([12, 3]);
+    expect(reborn && reborn.type === 'reborn' ? [reborn.attack, reborn.hp] : null).toEqual([16, 5]);
   });
 
   it('an attack exchange is simultaneous — retaliation damage lands BEFORE the dead defender\'s Deathrattle resolves', () => {

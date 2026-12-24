@@ -8,7 +8,7 @@ import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basi
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_BEAST_EFFECTS, grimKillBonus, deathTallySummon } from '@game/core'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from '@game/core'; // Season 1 spells (set 6)
-import { canBeGilded, RUNE_RUINS_BUFF } from '@game/core'; // the one Gild guard (`noGild`); Ruins' number
+import { canBeGilded, enchantMul, gildEnchantGain, RUNE_RUINS_BUFF } from '@game/core'; // the one Gild guard (`noGild`); Ruins' number
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny (Season 1): Rubies cast on this cast an additional time
 import { SEASON1_UNDEAD_EFFECTS } from '@game/core'; // Season 1 Undead (Gulaag)
@@ -2013,13 +2013,17 @@ export function markGilded(card: { cardId: string; golden?: boolean }): boolean 
 }
 
 /** Gild `card`. Pass `state` when this is a NEW gild (it ticks the run's gild count); a restore of an already-gilded
- *  held offer omits it. */
-export function gildMinion(card: BoardCard, state?: RunState): void {
+ *  held offer omits it and passes `run` alone, which only sizes a Spear Warden's doubled bonus (R-SPEARWARDEN-GILD-01). */
+export function gildMinion(card: BoardCard, state?: RunState, run: RunState | undefined = state): void {
   if (card.golden) return;
   if (!canBeGilded(CARD_INDEX[card.cardId])) return; // "This card can't be Gilded" (Triple Seeker): every Gild skips it
   noteGilded(state);
   const def = CARD_INDEX[card.cardId];
-  withoutDeepSlumber(() => addBuff(card, 'Gild', def?.attack ?? 0, def?.health ?? 0)); // a Gild's base is not a stat gain
+  const own = gildEnchantGain(def, run ? cardBuff(run, card.cardId) : undefined);
+  withoutDeepSlumber(() => {
+    addBuff(card, 'Gild', def?.attack ?? 0, def?.health ?? 0); // a Gild's base is not a stat gain
+    if (own.attack || own.health) addBuff(card, def!.name, own.attack, own.health);
+  });
   if (GOLD_SCALED_ACCRUAL_CARDS.has(card.cardId) && (card.summonBonus ?? 0) > 0) {
     card.summonBonus = card.summonBonus! / 2;
   }
@@ -2242,8 +2246,9 @@ function runeBuffsImps(state: RunState, runeId: string | undefined, a: number, h
 export function bakedAuraOf(state: RunState, card: BoardCard): { attack: number; health: number } {
   const def = CARD_INDEX[card.cardId];
   const typed = cardBuff(state, card.cardId);
-  let attack = typed.attack;
-  let health = typed.health;
+  const x = enchantMul(def, card.golden); // a Gilded Spear Warden wears it doubled
+  let attack = typed.attack * x;
+  let health = typed.health * x;
   if (def) {
     attack += undeadBuyBonus(state, def);
     health += buyHealthAura(state, def); // includes the Imp Aura for Imps
@@ -2311,7 +2316,7 @@ export function buffCardTypeRunWide(state: RunState, cardId: string, a: number, 
   cur.attack += a;
   cur.health += h;
   for (const c of [...state.board, ...state.hand]) {
-    if (c.cardId === cardId) addBuff(c, source, a, h);
+    if (c.cardId === cardId) { const x = enchantMul(CARD_INDEX[cardId], c.golden); addBuff(c, source, a * x, h * x); }
   }
 }
 
@@ -3173,7 +3178,8 @@ export function gainGold(state: RunState, amount: number): void {
         // Golden doubles the BASE; the run's creation auras (per-card enchant, tribe buy auras, the Imp Aura) ride on
         // top once, as on any created minion (R-AURA-01 / R-IMP-AURA-01).
         const made = conjuredStats(state, pick);
-        state.hand.push({ uid: `b${state.uidSeq++}`, cardId: pick.id, tribe: pick.tribe, attack: made.attack + pick.attack, health: made.health + pick.health, keywords: [...pick.keywords], golden: true });
+        const own = gildEnchantGain(pick, cardBuff(state, pick.id)); // a Gilded Spear Warden wears its bonus doubled
+        state.hand.push({ uid: `b${state.uidSeq++}`, cardId: pick.id, tribe: pick.tribe, attack: made.attack + pick.attack + own.attack, health: made.health + pick.health + own.health, keywords: [...pick.keywords], golden: true });
       }
     }
   }
@@ -4571,7 +4577,7 @@ function growCardDeathTally(state: RunState, cardId: string, params: Record<stri
   cur.attack += a;
   cur.health += h;
   for (const c of [...state.board, ...state.hand]) {
-    if (c.cardId === cardId && c.uid !== skipUid) addBuff(c, source, a, h);
+    if (c.cardId === cardId && c.uid !== skipUid) { const x = enchantMul(CARD_INDEX[cardId], c.golden); addBuff(c, source, a * x, h * x); }
   }
   return true;
 }
@@ -4610,7 +4616,9 @@ function riseReturn(state: RunState, target: BoardCard, slot: number, summonedFr
   // A FRESH uid on purpose, and load-bearing for presentation: the departure diff reports a death by finding a
   // uid that is no longer on the board. Reusing the uid (as combat does, where an explicit `death` event carries
   // the signal) would mean the body never leaves as far as the diff can see, so the death would animate nowhere.
-  const cb = def ? cardBuff(state, def.id) : { attack: 0, health: 0 };
+  const typed = def ? cardBuff(state, def.id) : { attack: 0, health: 0 };
+  const cbMul = enchantMul(def, target.golden); // a Gilded Spear Warden Rises with its bonus doubled
+  const cb = { attack: typed.attack * cbMul, health: typed.health * cbMul };
   const risen: BoardCard = {
     uid: `r${state.uidSeq++}`,
     cardId: target.cardId,
@@ -14711,7 +14719,7 @@ export function restoreHeldOffer(state: RunState, offer: ShopCard): BoardCard {
   foldOfferBuffs(restored, offer);
   // A HELD offer that was GILDED in the tavern must come back golden (owner bug report 2026-07-29: Golden
   // Touch appeared to do nothing on a displaced minion). Gild AFTER the buffs so the doubling stays base-only.
-  if (offer.golden && !restored.golden) gildMinion(restored);
+  if (offer.golden && !restored.golden) gildMinion(restored, undefined, state);
   return restored;
 }
 
@@ -14802,7 +14810,7 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
   // Golden Touch: a gilded offer buys in Golden — double the BASE stats only (accrued buffs stay single,
   // like a gild / triple), recorded as a buff so the inspect breakdown still itemizes it. The golden flag
   // (set above) doubles its effects (Deathrattles twice, ×N multipliers) and shows the golden frame.
-  if (offer.golden) addBuff(bought, 'Golden Touch', card.attack, card.health);
+  if (offer.golden) { const own = gildEnchantGain(card, cb); addBuff(bought, 'Golden Touch', card.attack + own.attack, card.health + own.health); }
   return bought;
 }
 
@@ -14855,7 +14863,7 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { 
     // The run-wide Shop stats the row advertised (Demon Horse's Rally, Staff of Guel, the this-turn enchant, the tribe
     // auras) come along too, exactly as a buy bakes them (R-SWAP-SHOP-BUFFS-01). Stats only: no on-buy trigger fires.
     bakeShopStatChannels(state, incoming, def);
-    if (incoming.golden) addBuff(incoming, 'Golden Touch', def.attack, def.health);
+    if (incoming.golden) { const own = gildEnchantGain(def, cb); addBuff(incoming, 'Golden Touch', def.attack + own.attack, def.health + own.health); }
   }
   state.board[bi] = incoming;
   // EQUIP (owner ruling 2026-11-30, R-EQUIP-SWAP-01): a swapped-in Equip minion equips its Equipment exactly as playing
@@ -15362,7 +15370,8 @@ export function offerBuyStats(state: RunState, offer: ShopCard): { attack: numbe
   // channels (a restoration, not a purchase).
   if (offer.held) {
     const def = CARD_INDEX[offer.held.cardId];
-    const gild = offer.golden && !offer.held.golden ? { attack: def?.attack ?? 0, health: def?.health ?? 0 } : { attack: 0, health: 0 };
+    const own = gildEnchantGain(def, cardBuff(state, offer.cardId));
+    const gild = offer.golden && !offer.held.golden ? { attack: (def?.attack ?? 0) + own.attack, health: (def?.health ?? 0) + own.health } : { attack: 0, health: 0 };
     return { attack: Math.max(0, offer.held.attack + (offer.atk ?? 0)) + gild.attack, health: offer.held.health + (offer.hp ?? 0) + gild.health };
   }
   const def = CARD_INDEX[offer.cardId];
@@ -15383,7 +15392,7 @@ export function offerBuyStats(state: RunState, offer: ShopCard): { attack: numbe
   // Veinstorm's Rubies need no line here: they are REAL per-offer buffs, already inside `offer.atk/hp`.
   let attack = def.attack + cb.attack + undeadBuyBonus(state, def) + (offer.atk ?? 0) + staffA;
   let health = def.health + cb.health + (offer.hp ?? 0) + staffH + buyHealthAura(state, def);
-  if (offer.golden) { attack += def.attack; health += def.health; } // Golden Touch: doubles BASE only (run/offer buffs single), like a gild
+  if (offer.golden) { const own = gildEnchantGain(def, cb); attack += def.attack + own.attack; health += def.health + own.health; } // Golden Touch: doubles BASE only (run/offer buffs single), like a gild
   return { attack, health };
 }
 

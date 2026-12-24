@@ -4,7 +4,7 @@ import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './tu
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny: his extra casts are counted too (R-RUBY-EXTRA-CAST-COUNTS-01)
-import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
+import { canBeGilded, enchantMul } from '@game/core'; // the one Gild guard (`noGild`)
 import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
 import { helpfulRefresh, helpfulRefreshApplies } from './helpfulRefresh';
 import { grevlinIncOnAcquire, tradeInOnSale } from './season1Runes'; // Season 1 runes (2026-12-21)
@@ -869,15 +869,21 @@ export const GILD_FLOOR_SOURCE = 'Gilded minimum';
  * by every triple route through `combineIntoGolden`.
  */
 export function goldenStatsFromCopies(
-  def: Pick<CardDef, 'attack' | 'health'>,
+  def: Pick<CardDef, 'attack' | 'health'> & Partial<Pick<CardDef, 'name' | 'effects'>>,
   copies: readonly Pick<BoardCard, 'attack' | 'health' | 'buffs'>[],
+  enchant: { attack: number; health: number } = { attack: 0, health: 0 },
 ): { attack: number; health: number; buffs: CardBuff[] } {
-  const netA = copies.reduce((n, c) => n + (c.attack - def.attack), 0);
-  const netH = copies.reduce((n, c) => n + (c.health - def.health), 0);
-  const buffs = mergeBuffs(copies.flatMap((c) => c.buffs ?? []));
+  // SPEAR WARDEN (owner 2026-12-24, R-SPEARWARDEN-GILD-01): its death bonus belongs to the CARD, not to a copy, so it is
+  // lifted off every copy and the Gilded one wears it exactly twice, however many copies went in.
+  const x = enchantMul(def.effects ? { effects: def.effects } : undefined, true);
+  const own = x > 1 ? enchant : { attack: 0, health: 0 };
+  const netA = copies.reduce((n, c) => n + (c.attack - def.attack - own.attack), 0);
+  const netH = copies.reduce((n, c) => n + (c.health - def.health - own.health), 0);
+  const buffs = mergeBuffs(copies.flatMap((c) => (x > 1 ? (c.buffs ?? []).filter((b) => b.source !== def.name) : c.buffs ?? [])));
+  if (own.attack > 0 || own.health > 0) buffs.push({ source: def.name!, attack: own.attack * x, health: own.health * x, count: 1 });
   const floorA = Math.max(0, -netA), floorH = Math.max(0, -netH);
   if (floorA > 0 || floorH > 0) buffs.push({ source: GILD_FLOOR_SOURCE, attack: floorA, health: floorH, count: 1 });
-  return { attack: def.attack * 2 + Math.max(0, netA), health: def.health * 2 + Math.max(0, netH), buffs };
+  return { attack: def.attack * 2 + Math.max(0, netA) + own.attack * x, health: def.health * 2 + Math.max(0, netH) + own.health * x, buffs };
 }
 
 /**
@@ -5173,7 +5179,7 @@ function pullCopies(s: RunState, cardId: string, count: number): BoardCard[] {
 function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[]): void {
   if (combined.length === 0) return;
   const def = CARD_INDEX[tripleId]!;
-  const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined);
+  const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined, cardBuff(s, def.id));
   // A host that RECEIVED attachments gains the 'M' keyword (owner ruling — it counts as an Attachment for the
   // aura), but that must NOT carry into its triple: a golden Moe / Beatboxer is a normal minion, not an
   // Attachment, so it should never magnetize when played. Keep 'M' only if the BASE card is genuinely Magnetic

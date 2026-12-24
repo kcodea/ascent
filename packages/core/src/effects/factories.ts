@@ -4,7 +4,7 @@ import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRef
 import { ALE_IDS, rubyOnSelfExtraCasts, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
-import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
+import { canBeGilded, gildEnchantGain } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_NEUTRAL_EFFECTS, playedTallyBonus } from './season1Neutral'; // Season 1 Symphony
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
@@ -2592,7 +2592,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const def = ctx.getCard(target.cardId);
     target.golden = true;
     ctx.log({ type: 'ascend', target: target.uid, into: target.cardId, gild: true });
-    if (def && (def.attack > 0 || def.health > 0)) ctx.buff(target, def.attack, def.health, self.uid);
+    const own = gildEnchantGain(def, ctx.cardBuffOf?.(target.cardId, target.side)); // a Spear Warden's death bonus doubles too
+    if (def && (def.attack > 0 || def.health > 0)) ctx.buff(target, def.attack + own.attack, def.health + own.health, self.uid);
     ctx.onGilded?.(target); // Golden Handshake (Set 2 batch): a combat Gild
   },
 

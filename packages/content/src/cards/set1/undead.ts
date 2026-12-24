@@ -50,8 +50,9 @@ export const UNDEAD: CardDef[] = [
     attack: 4,
     health: 2,
     keywords: [],
-    effects: [{ on: 'passive', do: 'cardDeathScaler', params: { cardId: 'knit', attack: 4, health: 2 } }],
+    effects: [{ on: 'passive', do: 'cardDeathScaler', params: { cardId: 'knit', attack: 4, health: 2, gildedDouble: true } }],
     text: 'Has **+4/+2** for every **Spear Warden** that died this game.',
+    goldenText: 'Has **+8/+4** for every **Spear Warden** that died this game.', // owner 2026-12-24
   },
   {
     // On-kill permanent Undead attack buff that IMPROVES +3 per Slaughter, permanently for this copy (the

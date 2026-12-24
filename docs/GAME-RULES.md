@@ -3191,6 +3191,10 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
 
 ### A Gilded minion's stats: base Gilded stats + EVERY copy's changes (owner ruling 2026-12-01, R-GILD-STATS-01)
 
+**Spear Warden is the one exception** (owner 2026-12-24, R-SPEARWARDEN-GILD-01): a Gilded one always has exactly double its
+death bonus, +8/+4 per Spear Warden that died this game, whether two or three copies went in, in the Shop, in combat and
+after it Rises. Its other buffs still add up as below.
+
 *"It needs to follow battlegrounds logic"* (asked what three 200/200 copies triple into; it was 400/400).
 
 - The Gilded minion gets its **base Gilded stats** (double the printed base) **plus the stat changes of ALL the copies**

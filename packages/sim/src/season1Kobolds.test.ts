@@ -125,10 +125,10 @@ describe('Prospector (fork): Shout, get 2 Rubies', () => {
   });
 });
 
-describe('Rookie (fork): 2/3, Quest get 4 Rubies, Discover a Tier 3 Kobold', () => {
+describe('Rookie (fork): 2/3, Quest get 4 Rubies, Discover a Tier 2 or 3 Kobold (owner 2026-12-24)', () => {
   const armed = (progress: number, golden = false) => card('s6_k_rookieminer', 'q', { minionQuestOwner: 'q', minionQuestProgress: progress, golden });
   it('the goal is 4; 3 Rubies is not enough, the 4th pays', () => {
-    expect(CARD_INDEX['s6_k_rookieminer']!.quest).toEqual({ goal: { kind: 'rubies', count: 4 }, reward: { kind: 'discover', tier: 3, tribe: 'kobold' } });
+    expect(CARD_INDEX['s6_k_rookieminer']!.quest).toEqual({ goal: { kind: 'rubies', count: 4 }, reward: { kind: 'discover', tier: 3, minTier: 2, tribe: 'kobold' } });
     const s = run([armed(0)]);
     mintRubies(s, 3);
     expect(at(s, 'q').minionQuestProgress).toBe(3);
@@ -137,7 +137,17 @@ describe('Rookie (fork): 2/3, Quest get 4 Rubies, Discover a Tier 3 Kobold', () 
     mintRubies(s, 1);
     settleMinionQuests(s, { shop: true, tripleReward: () => {} });
     expect(discovers(s)).toBe(1);
-    for (const id of s.discover!) expect([CARD_INDEX[id]!.tier, [CARD_INDEX[id]!.tribe, CARD_INDEX[id]!.tribe2].includes('kobold') || !!CARD_INDEX[id]!.universalTribe], id).toEqual([3, true]);
+    for (const id of s.discover!) expect([[2, 3].includes(CARD_INDEX[id]!.tier), [CARD_INDEX[id]!.tribe, CARD_INDEX[id]!.tribe2].includes('kobold') || !!CARD_INDEX[id]!.universalTribe], id).toEqual([true, true]);
+  });
+  it('the offers come from Tier 2 and Tier 3, and nothing else', () => {
+    const tiers = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = { ...run([armed(3)]), rngCursor: seed * 7919 };
+      mintRubies(s, 1);
+      settleMinionQuests(s, { shop: true, tripleReward: () => {} });
+      for (const id of s.discover!) tiers.add(CARD_INDEX[id]!.tier);
+    }
+    expect([...tiers].sort()).toEqual([2, 3]);
   });
   it('a Prospector fork played beside it counts 2', () => {
     const s = play(run([armed(0)], [card('s6_k_chipwick', 'p')]), 'p');

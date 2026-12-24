@@ -615,6 +615,20 @@ export const KEYWORDS_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-12-15" },
   },
   {
+    id: "R-ROOKIE-TIERS-01",
+    title: "Season 1's Rookie Discovers a Kobold from Tier 2 or 3",
+    statement: "Season 1's Rookie (Quest: get 4 Rubies) rewards a Discover of a Kobold from Tier 2 or Tier 3. Both tiers are in one pool, so an offer can mix them. Gilded: two such Discovers.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner 2026-12-24", quote: "Change rookie to discover a t2 or t3 instead of just t3" },
+      { kind: "code", ref: "packages/content/src/cards/set6/kobolds.ts (fork of k_rookieminer: minTier 2)" },
+    ],
+    contentIds: ["s6_k_rookieminer"],
+    example: "Your fourth Ruby lands with Rookie on the board. The Discover can show Scrapper (Tier 2) beside Pickles (Tier 3).",
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/season1Kobolds.test.ts"], lastVerifiedAt: "2026-12-24" },
+  },
+  {
     id: "R-MINIONQUEST-RUBIES-01",
     title: "A \"get N Rubies\" Quest counts a Ruby won in a fight on that Ruby's beat, once",
     statement: "A Ruby that reaches your hand during a fight (a Rally, an Avenge, a re-fired Shout, a random Ruby, a Gem Sage's copy) counts toward a \"get N Rubies\" Quest the moment it flies to your hand, one count per Ruby, and the tally moves on that beat. The Ruby is still added to your hand when the fight settles, and that does not count it again. Like every combat count, a Quest minion that died earlier in the fight does not count it (R-MINIONQUEST-02).",

@@ -1353,20 +1353,19 @@ export const PERSISTENCE_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/permaLabel.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
-    id: 'R-BOB-COMBAT-ONLY-01',
-    title: 'Bicycle Bob: stats given in combat last that fight only',
+    id: 'R-BOB-PERMANENT-01',
+    title: 'Bicycle Bob: its stats are permanent, in the Shop and in combat',
     statement:
-      'Bicycle Bob does not say "permanently", so what it gives in combat ends with the fight. What it gives in the Shop stays. An Engraved minion keeps it as always (R-ENGRAVE-05).',
+      'Bicycle Bob gives a random other Undead its stats permanently. What it gives in combat goes home with the minion, listed under Bicycle Bob (R-PERMA-LABEL-01), and an Engraved minion keeps it once, never twice (R-ENGRAVE-05).',
     domain: 'persistence',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Playtest report from Mike, sent in by the owner 2026-12-23', quote: 'is bicycle bob meant to give perma stats? doesnt say perma but it is perma' },
-      { kind: 'owner-chat', ref: 'Owner ruling 2026-10-10 on triggered buffs (Rad Rachel, Ruinous Lord)', quote: 'it is combat only if triggered in combat, if a minion is engraved, they obviously carry it back, and if the effect is triggered in recruit phase, it would be permanent.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-24. Replaces R-BOB-COMBAT-ONLY-01 (2026-12-23), which made the combat gift last one fight because the card did not say permanently', quote: "Make bk bob's buff permanent and fix his text" },
       { kind: 'code', ref: 'packages/core/src/effects/arena.ts overflowBuffRandomTribePerPlayed' },
     ],
     contentIds: ['u3_bicyclebob'],
-    currentBehaviour: 'Conforms from 2026-12-23. Before, the combat gift was carried back to the Shop.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Undead.test.ts', 'packages/sim/src/permaLabel.test.ts'], lastVerifiedAt: '2026-12-23' },
+    currentBehaviour: 'Conforms from 2026-12-24. In v0.2.40 to v0.2.42 the combat gift ended with the fight.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Undead.test.ts', 'packages/sim/src/permaLabel.test.ts'], lastVerifiedAt: '2026-12-24' },
   },
   {
     id: "R-ANCSYS-02",

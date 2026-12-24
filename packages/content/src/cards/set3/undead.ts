@@ -196,8 +196,8 @@ export const SET3_UNDEAD: CardDef[] = [
   {
     // BICYCLE BEN (owner handoff 2026-09-18). Flowing Monk's trigger, Noggin's target: a summon that does not fit →
     // ONE random OTHER friendly Undead +1/+1, and the grant improves by +1/+1 for every Undead PLAYED this turn (so it
-    // pays (1+N)/(1+N); gilded ×2). Both phases off the shared `summonOverflow` watcher; a combat gain lasts that
-    // fight only (R-BOB-COMBAT-ONLY-01). The turn's Undead-played count reaches combat through the per-tribe
+    // pays (1+N)/(1+N); gilded ×2). Both phases off the shared `summonOverflow` watcher; permanent in
+    // both (owner 2026-12-24, R-BOB-PERMANENT-01). The turn's Undead-played count reaches combat through the per-tribe
     // `tribesPlayed` side channel. No art yet — falls back to the tribe sprite.
     id: 'u3_bicyclebob',
     name: 'Bicycle Bob',
@@ -207,8 +207,8 @@ export const SET3_UNDEAD: CardDef[] = [
     health: 7,
     keywords: [],
     effects: [{ on: 'summonOverflow', do: 'overflowBuffRandomTribePerPlayed', params: { tribe: 'undead', attack: 1, health: 1 } }],
-    text: '**Overflow:** give a random **Undead +1/+1**. Improves for every Undead played this turn.',
-    goldenText: '**Overflow:** give a random **Undead +2/+2**. Improves for every Undead played this turn.',
+    text: '**Overflow:** give a random **Undead +1/+1** permanently. Improves for every Undead played this turn.',
+    goldenText: '**Overflow:** give a random **Undead +2/+2** permanently. Improves for every Undead played this turn.',
   },
   {
     // ENDING (owner 2026-10-23), T7 Summit Undead 1/1: "When you Overflow a minion, give your Undead Aura +4 Health."

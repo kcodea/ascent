@@ -1185,8 +1185,8 @@ export const ARENA_EFFECTS = {
 
   /** Bicycle Bob (Set 3 Undead, 2026-09-18) — a summon that does not fit: give ONE random OTHER friendly `tribe`
    *  minion +a/+h, where a/h are the printed base × (1 + `tribe` minions PLAYED this turn) × golden — "improves for
-   *  every Undead played this turn". A plain buff (R-BOB-COMBAT-ONLY-01): permanent in the Shop, that
-   *  fight only in combat, because the card does not say "permanently". Never Ben itself (R-TARGET-03: `others`). Ben counts himself when he was played
+   *  every Undead played this turn". PERMANENT in both phases (R-BOB-PERMANENT-01): what it
+   *  gives in combat goes home under its own name. Never Ben itself (R-TARGET-03: `others`). Ben counts himself when he was played
    *  this turn — `playedThisTurn` is the reducer's stamp, and a played Ben is an Undead played. No per-instance
    *  accrual: the whole scale is the turn's tally, so a gilded Ben needs no merge step. */
   overflowBuffRandomTribePerPlayed(arena: EffectArena, params: Record<string, unknown>): void {
@@ -1198,7 +1198,7 @@ export const ARENA_EFFECTS = {
     const h = num(params.health, 1) * (1 + played) * g;
     const pool = others(arena, (m) => arena.isTribe(m, tribe)); // a fresh array, never the live board; never itself
     if (pool.length === 0) return;
-    arena.buff(pool[arena.rng().int(pool.length)]!, a, h);
+    arena.buffPermanent(pool[arena.rng().int(pool.length)]!, a, h);
   },
 
   /** Big Huggies — Echo: put a named spell in hand (golden grants two). */

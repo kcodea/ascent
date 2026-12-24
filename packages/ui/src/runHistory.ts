@@ -164,7 +164,7 @@ export function buildRunHistoryEntry(
     tribes: run.tribes,
     boardsContributed: extra.boardsContributed,
     // Its season and location (R-SEASON-06): `snapshotBoard` never stamps the set, so a career game carried none.
-    board: extra.board && { ...extra.board, setId: setIdOf(run) },
+    board: extra.board && (extra.board.setId ? extra.board : { ...extra.board, setId: setIdOf(run) }),
     triples: run.triplesMade,
     goldSpent: run.goldSpent,
     apt: extra.apt,

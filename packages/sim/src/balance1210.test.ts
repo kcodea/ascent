@@ -121,7 +121,7 @@ describe('rune pools', () => {
   });
   it('the seven new runes: pool, cost, tribe gate, and where they are offered', () => {
     const rows: [string, 'basic' | 'epic', number, string[] | undefined][] = [
-      ['rune_earthquaking', 'basic', 3, ['dragon']], ['rune_walk_the_plank', 'basic', 3, ['dwarf']],
+      ['rune_earthquaking', 'basic', 8, ['dragon']], ['rune_walk_the_plank', 'basic', 3, ['dwarf']],
       ['rune_orchestra', 'basic', 2, undefined], ['rune_good_boy', 'basic', 4, ['beast']],
       ['rune_mama_drake', 'epic', 3, undefined], ['rune_sharpened_mugs', 'epic', 3, ['dwarf']], ['rune_symphony', 'epic', 4, undefined],
     ];

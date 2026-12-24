@@ -2741,11 +2741,11 @@ export const RUNES: RuneDef[] = [
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {
-    // EARTHQUAKING: an Earthbreaker now, and every Earthbreaker the run owns pays its Shop-spell buff twice (both phases).
+    // EARTHQUAKING: an Earthbreaker now, and every Earthbreaker the run owns pays its Shop-spell buff twice (both phases). 8 Gold from 3 (owner 2026-12-24).
     id: 'rune_earthquaking',
     tribes: ['dragon'],
     name: 'Earthquaking',
-    cost: 3,
+    cost: 8,
     text: 'Get an **Earthbreaker**. Your **Earthbreakers** trigger twice.',
     previewCards: ['d2_scalechanter'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['d2_scalechanter'] }, { kind: 'combatFlag', flag: 'runeEarthquaking' }] },

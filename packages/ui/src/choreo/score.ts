@@ -30,7 +30,7 @@ import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDama
 import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
 import { gasketBodies, gasketLand, thrownLand } from '../felFire/felFireFx';
 import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
-import { extraWardGainsIn, wardsGivenIn } from './channels/wardGiven';
+import { extraWardGainsIn, isOwnWard, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
 import { spellCastsIn, type CombatSpellCast } from './channels/castPreview';
 import { bankedCastsIn, type BankedCast } from './channels/bankedCast';
@@ -999,7 +999,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       if (!gains.length) continue;
       // The moment's own primary is the first of the group (the `fxDef` row plays that one).
       const first = moment.kind === 'shieldGain' ? 1 : 0;
-      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, { index: first + k, speed: ctx.combatSpeed })); });
+      at(cue, () => { gains.forEach((g, k) => playWardGained(g.target, g.srcCard, { index: first + k, speed: ctx.combatSpeed, own: g.own })); });
     }
     else if (cue.ch === 'avengeFx') {
       if (!canPlayDefs()) continue;
@@ -1111,7 +1111,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       if (!binding) continue;                    // nothing bound at this kind/card → nothing to schedule
       // A WARD GAINED has one owner in every phase: it hides the card's own Ward until the effect seats it, brings the
       // sound, and stands down for a Ward still flying in from a rune (R-FX-WARD-SNAP-01).
-      if (moment.kind === 'shieldGain' && target) { at(cue, () => { playWardGained(target, cardId, { speed: ctx.combatSpeed }); }); continue; }
+      if (moment.kind === 'shieldGain' && target) { at(cue, () => { playWardGained(target, cardId, { speed: ctx.combatSpeed, own: isOwnWard(moment.primary) }); }); continue; }
       // A thrown hit is told once, above. The minion that DEALT it (a Gasket or a Fel Spikes swinging with Hellfire, or
       // hurt beside a Tyrant) does not also play its own volley.
       if ((binding.fanOut === 'pass' || binding.launchOnDeath) && hasRuneHit(moment, ctx.events)) continue;

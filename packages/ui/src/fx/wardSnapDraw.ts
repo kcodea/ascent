@@ -3,6 +3,7 @@
  *
  * GAIN: the shell grows out of the chest with its ring already on the edge, too big, ripples of light running out through
  * it. It hangs for a blink, then snaps down into place with a flash and a ring of sparks. One soft wave rolls off it.
+ * RIM: a Ward a minion gives itself. Two small lights run up its rim and meet at the top, the glass filling in behind them.
  * SHOTS: what carries a Ward one minion gives another. Two white hot motes swing wide of each other and meet in the chest,
  * shedding magic that is joined to nothing: it drifts, thins, tears into holes and dies where it was let go.
  * BREAK: the shell holds white for a blink where the blow landed, then its plates burst away from that point.
@@ -12,7 +13,7 @@
  */
 import {
   WARD_AURA_MS, WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_GLARE_MS, WARD_GROWN_MS,
-  WARD_HIT_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
+  WARD_HIT_MS, WARD_RIM_END_MS, WARD_RIM_GLINT_MS, WARD_RIM_MEET_MS, WARD_RIM_SEAT_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
 } from './wardSnapClock';
 
 /** The shell in the frame the look was drawn in; everything scales by the real shell's width over this. */
@@ -49,6 +50,7 @@ const seg = (t: number, a: number, b: number): number => clamp((t - a) / (b - a)
 const smooth = (a: number, b: number, x: number): number => { const t = seg(x, a, b); return t * t * (3 - 2 * t); };
 const easeIn = (x: number): number => x * x * x;
 const easeOut = (x: number): number => 1 - Math.pow(1 - x, 3);
+const easeInOut = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
 /** A fixed pseudo-random lookup (0..1): the same piece flies the same way every frame. */
 function roll(a: number, b: number): number {
   let x = Math.imul((a * 7919 + b * 104729 + 17) ^ 0x9e3779b9, 0x85ebca6b);
@@ -116,6 +118,17 @@ export function platePoseIn(t: number, p: Plate): PlatePose | null {
   let light = 0.62 * (1 - smooth(0.2, 1, u));
   for (let z = 0; z < RIPPLES; z++) light += 0.34 * Math.exp(-Math.pow((p.rr - rippleAt(t, z) / 210) / 0.13, 2)) * dropping(t);
   return { x: -Math.cos(p.an) * 14 * (1 - g), y: -Math.sin(p.an) * 18 * (1 - g), rot: 0, scale: lerp(0.5, 1, g), alpha: smooth(0, 0.5, u), light };
+}
+
+/** How far up the rim the two lights are (0 at the foot, 1 at the top): they leave and arrive softly. */
+export const rimReach = (t: number): number => easeInOut(clamp(t / WARD_RIM_MEET_MS));
+/** How far up the rim a plate is. */
+const rimPlace = (p: Plate): number => 1 - Math.abs(Math.atan2(p.dx / 92, p.dy / 118)) / Math.PI;
+/** A plate of a Ward a minion gives itself: it never moves, it lights up as the lights pass it. Null before that. */
+export function platePoseRim(t: number, p: Plate): PlatePose | null {
+  const l = rimReach(t) - (1 - rimPlace(p)) * 0.85;
+  if (l <= 0) return null;
+  return { x: 0, y: 0, rot: 0, scale: 1, alpha: smooth(0, 0.14, l), light: 0.45 * Math.exp(-l * 7) };
 }
 
 /** Where a plate is while the shell breaks from a blow on its `aim` side. Null once it has gone. */
@@ -356,6 +369,29 @@ function drawGain(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapS
   }
 }
 
+/** The trail behind each light, in steps along the rim. */
+const RIM_TRAIL = 22;
+function drawRim(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
+  const q = t - WARD_RIM_MEET_MS;
+  const glint = q < 0 ? 0 : 0.28 * Math.pow(1 - clamp(q / WARD_RIM_GLINT_MS), 2);
+  if (half === 'under') { b.halo(1.55, 0.5, 0.8 * glint); return; }
+  if (!s.seated) {
+    const plates = 1 - smooth(WARD_RIM_MEET_MS, WARD_RIM_SEAT_MS, t);
+    for (const p of PLATES) { const at = platePoseRim(t, p); if (at) b.plate(p, at, plates); }
+    b.shell(smooth(WARD_RIM_MEET_MS - 60, WARD_RIM_SEAT_MS, t), 0);
+  }
+  const v = rimReach(t);
+  const lit = smooth(0, 30, t) * (1 - smooth(WARD_RIM_MEET_MS - 50, WARD_RIM_MEET_MS + 60, t));
+  for (const side of [-1, 1]) for (let z = 0; z < RIM_TRAIL; z++) {
+    const w = v - z * 0.011;
+    if (w < 0) break;
+    const a = Math.PI / 2 + side * w * Math.PI;
+    const h = 1 - z / RIM_TRAIL;
+    b.shape(GLOW, Math.cos(a) * SNAP_SHELL_W * 0.485, Math.sin(a) * SNAP_SHELL_H * 0.485, 5 + 11 * h, 4 + 7 * h, a + Math.PI / 2, lerp(0.6, 1, h), 0.42 * lit * h * h, 0.3);
+  }
+  b.shell(glint, 1);
+}
+
 function drawBreak(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
   const q = t - WARD_BREAK_HOLD_MS;
   if (half === 'under') {
@@ -521,9 +557,10 @@ function drawMote(b: SnapBuffer, t: number, sd: number, g: number): void {
 
 /** Write one frame of `s` at `t` ms into `b`: the half drawn over the cards, or the light that lies under them. */
 export function writeWardSnap(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
-  b.begin(s.x, s.y, s.k, s.resilient, s.mode === 'gain' && half === 'over');
+  b.begin(s.x, s.y, s.k, s.resilient, (s.mode === 'gain' || s.mode === 'rim') && half === 'over');
   if (t < 0) return;
   if (s.mode === 'gain') { if (t < WARD_GAIN_END_MS) drawGain(b, half, t, s); }
+  else if (s.mode === 'rim') { if (t < WARD_RIM_END_MS) drawRim(b, half, t, s); }
   else if (s.mode === 'break') { if (t < WARD_BREAK_END_MS) drawBreak(b, half, t, s); }
   else if (t < WARD_SHOTS_END_MS) drawShots(b, half, t, s);
 }

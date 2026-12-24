@@ -347,7 +347,7 @@ import { playDef, canPlayDefs } from './fx/playDef';
 import { aleBubbleSources } from './fx/aleBubbleSources';
 import { resourceFxFor } from './choreographer/resourceFx';
 import { amplifiedIdsOf, equipmentFxFor, setEotAmplified } from './choreographer/equipmentFx';
-import { questTallyDeltasOf, withQuestTally } from './choreographer/questTally'; // R-MINIONQUEST-TALLY-02
+import { castTallyDeltasOf, questTallyDeltasOf, withCastTally, withQuestTally } from './choreographer/questTally'; // R-MINIONQUEST-TALLY-02
 import { getShopDeathFxConfig } from './shopDeathFxConfig';
 import { getShopDealConfig } from './shopDealConfig';
 import { getEquipFxConfig } from './equipFxConfig';
@@ -2734,6 +2734,7 @@ export function Recruit() {
   // board uid (`questTally.ts`). The board renders its pre-End-of-Turn counters plus these, so a tally moves on the
   // beat that counted it instead of jumping at the commit.
   const [eotQuestTally, setEotQuestTally] = useSwapState<ReadonlyMap<string, number>>(EMPTY_QUEST_TALLY, swapped);
+  const [eotCastTally, setEotCastTally] = useSwapState<ReadonlyMap<string, number>>(EMPTY_QUEST_TALLY, swapped); // R-CAST-TALLY-EOT-01
   // Shop resource deltas delivered so far this End of Turn (upgrade price, free Refreshes, next-turn Gold), folded
   // onto the HUD props so the price on the Tier stone drops on its beat (R-EOT-ECON-01). Null outside playback.
   const [eotResources, setEotResources] = useSwapState<Readonly<Record<string, number>> | null>(null, swapped);
@@ -5010,9 +5011,9 @@ export function Recruit() {
       out.splice(Math.min(chooseOnePreview.at, out.length), 0, chooseOnePreview.card);
       return out;
     }
-    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size && !questEvolveKw.size && !eotQuestPaid.size && !eotQuestTally.size) return board;
+    if (!eotSummons.length && !eotKeywords.size && !eotTransforms.size && !questEvolveHold.size && !questEvolveKw.size && !eotQuestPaid.size && !eotQuestTally.size && !eotCastTally.size) return board;
     const withKw = board.map((mRun) => {
-      const m0 = withQuestTally(mRun, eotQuestTally); // a Quest tally an End of Turn beat moved (R-MINIONQUEST-TALLY-02)
+      const m0 = withCastTally(withQuestTally(mRun, eotQuestTally), eotCastTally); // a Quest tally an End of Turn beat moved (R-MINIONQUEST-TALLY-02)
       // A QUEST EVOLVE whose swap has not played yet: the card it WAS, Quest paid, until the evolve's swap beat.
       const heldFrom = questEvolveHold.get(m0.uid);
       const heldDef = heldFrom && heldFrom !== m0.cardId ? CARD_INDEX[heldFrom] : undefined;
@@ -5047,7 +5048,7 @@ export function Recruit() {
       out.splice(s.index !== undefined ? Math.min(s.index, out.length) : out.length, 0, ghost);
     }
     return out;
-  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, eotEvolveAloft, chooseOnePreview, questEvolveHold, questEvolveKw, eotQuestPaid, eotQuestTally, questRewardHeld.board]);
+  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, eotEvolveAloft, chooseOnePreview, questEvolveHold, questEvolveKw, eotQuestPaid, eotQuestTally, eotCastTally, questRewardHeld.board]);
   // `view:board` / `view:hand` (perf export): building the per-card view + live text for every board/hand card.
   // Memoized, but rebuilds whenever `run.board`/`run.hand` identity changes — i.e. every dispatch (buy/play/weld).
   // If a heavily-attached late-game board makes these dominate a fanout frame, this is where it shows.
@@ -9226,6 +9227,7 @@ export function Recruit() {
         setEotAmplified(amplifiedIdsOf(p.counters));
         // A Quest tally an End of Turn beat counted moves ON that beat (R-MINIONQUEST-TALLY-02).
         setEotQuestTally(questTallyDeltasOf(p.counters));
+        setEotCastTally(castTallyDeltasOf(p.counters)); // and so do a cast meter's nodes (R-CAST-TALLY-EOT-01)
       },
       onComplete: () => {
         // Same +pad as the legacy path's completion (see EOT_COMBAT_PAD_MS). Once-guarded because the
@@ -9254,6 +9256,7 @@ export function Recruit() {
         setEotQuestPaid(EMPTY_UIDS);
         setEotEvolveAloft(EMPTY_UIDS);
         setEotQuestTally(EMPTY_QUEST_TALLY); // the real counters are on run.board after commit
+        setEotCastTally(EMPTY_QUEST_TALLY);
         eotCancelRef.current = null;
         if (recorded && !recorded.hold) { setEotConsumedUids(new Set()); setEotRefills(EMPTY_REFILLS); setEotRefillPending(EMPTY_UIDS); recorded.onDone(); return; }
         if (!recorded) commitPresentationAction();

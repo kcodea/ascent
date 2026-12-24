@@ -163,6 +163,25 @@ describe('Danny: Rubies cast on this cast an additional time', () => {
     const s = ruby(run([card('s6_k_danny', 'd', { golden: true })], [rubyCard('r1')]), 'r1', 'd');
     expect(rubiesOn(at(s, 'd'))).toBe(3);
   });
+  it('each cast on Danny counts as a cast for everything that counts them (R-RUBY-EXTRA-CAST-COUNTS-01)', () => {
+    const start = (golden = false) => run([card('s6_k_danny', 'd', { golden }), card('k_gemgorge', 'g'), card('forsakenweaver', 'f'), FILLER('a')], [rubyCard('r1'), rubyCard('r2')], { shop: [] });
+    let s = ruby(start(), 'r1', 'd');
+    expect([s.rubyCasts, at(s, 'g').rubyCastTick]).toEqual([2, 2]);
+    const twice = s.undeadAttackBonus + (s.undeadBuyAtk ?? 0);
+    s = ruby(s, 'r2', 'a');
+    expect([s.rubyCasts, at(s, 'g').rubyCastTick]).toEqual([3, 3]);
+    expect(twice, 'Forsaken Mage hears both casts').toBe(2 * (s.undeadAttackBonus + (s.undeadBuyAtk ?? 0) - twice));
+    const g = ruby(start(true), 'r1', 'd');
+    expect([g.rubyCasts, at(g, 'g').rubyCastTick]).toEqual([3, 3]);
+  });
+  it('two casts on Danny finish Cavern Fiend\'s three', () => {
+    const fed = card('k_gemgorge', 'g', { rubyCastTick: 1 });
+    const s0 = run([card('s6_k_danny', 'd'), fed], [rubyCard('r1')]);
+    const before = s0.shop.filter((o) => !CARD_INDEX[o.cardId]!.spell && !CARD_INDEX[o.cardId]!.ruby).length;
+    expect(before).toBeGreaterThan(0);
+    const s = ruby(s0, 'r1', 'd');
+    expect(at(s, 'g').attack).toBeGreaterThan(fed.attack);
+  });
   it('a card-cast Ruby (Livewire) doubles on Danny too', () => {
     let s = run([card('s6_k3_runespark', 'lw'), card('s6_k_danny', 'd')], [card('sharedspirit', 'sp')]);
     s = act(s, { type: 'play', uid: 'sp' } as Action);

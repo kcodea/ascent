@@ -49,6 +49,7 @@ export * from './lobby';
 export * from './tutorial';
 export * from './productionBots';
 export * from './opponents';
+export { CAST_TALLY_COUNTER } from './recruit';
 export * from './minionQuest'; // QUEST, the minion keyword (not the run quests)
 export * from './rating';
 export * from './playerRating';

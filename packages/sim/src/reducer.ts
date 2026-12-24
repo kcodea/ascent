@@ -3,6 +3,7 @@ import { isEchoEffect, extraTriggerContributors, chronosOfFire } from '@game/cor
 import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './turnCountdown'; // the badge reads the same numbers (R-TEXT-TURN-PIPS-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
+import { rubyOnSelfExtraCasts } from '@game/core'; // Danny: his extra casts are counted too (R-RUBY-EXTRA-CAST-COUNTS-01)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
 import { helpfulRefresh, helpfulRefreshApplies } from './helpfulRefresh';
@@ -2729,6 +2730,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const riderKobold = !!def.rubyRider && (boardTarget ? isTribe(boardTarget, 'kobold') : offer ? defIsTribe(CARD_INDEX[offer.cardId], 'kobold', s) : false);
         const ripple = riderKobold && def.rubyRider === 'ripple';
         const landings = ripple ? casts * 2 : casts; // resolved Ruby casts — Ripple's echo is one per cast
+        // DANNY: "Rubies cast on this cast an additional time" is a CAST, not a bounce, so everything that counts casts
+        // counts it (R-RUBY-EXTRA-CAST-COUNTS-01). `fireOnRubyPlayed` makes the extra landings; this is only the tally.
+        const castsMade = landings * (1 + (boardTarget ? rubyOnSelfExtraCasts(boardTarget, CARD_INDEX[boardTarget.cardId]) : 0));
         const riderTargetUid = boardTarget?.uid ?? offer?.uid;
         if (ripple && riderTargetUid) for (let n = 0; n < casts; n++) recordRubyRiderFx(s, riderTargetUid, 'ripple');
         if (boardTarget) {
@@ -2801,23 +2805,23 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // measure the SAME number — counting rubies on their own meter here would let the two drift and a
         // 3-cast threshold fire early or late depending on the mix.
         const umbrellaBefore = s.spellsCast + rubyCastsBefore;
-        s.rubyCasts = rubyCastsBefore + landings;
+        s.rubyCasts = rubyCastsBefore + castsMade;
         // ONE per play (not `casts`): this is the first-N-each-turn gate's meter, and counting resolved
         // casts made the doubled first Ruby consume the whole window (2026-08-06, with the Resonance rework).
         s.rubyCastsThisTurn = (s.rubyCastsThisTurn ?? 0) + 1;
-        advanceRuneThresholds(s, 'castRuby', landings); // Rune of the Cindergem / the Gem Dividend
+        advanceRuneThresholds(s, 'castRuby', castsMade); // Rune of the Cindergem / the Gem Dividend
         // Rune of the Runic Hoard pays on SHOP spells only since 2026-12-01 (a Ruby pays only as a Spellstone Shop spell,
         // in `countRubyAsShopSpell`), so the Ruby path no longer fires it.
         consumeGrimoireCharge(s); // a Ruby spends the Grimoire charge, same as a Shop Spell
         // Rune of the Spellstone: the Ruby ALSO counts as a Shop-spell cast. Deliberately after the Grimoire
         // spend and before the umbrella fire below, and via a narrow counter rather than `noteSpellCast` —
         // that would re-fire the umbrella this path already fires.
-        if (s.runeSpellstone && def) { procRuneId(s, 'rune_spellstone'); countRubyAsShopSpell(s, def, landings); }
+        if (s.runeSpellstone && def) { procRuneId(s, 'rune_spellstone'); countRubyAsShopSpell(s, def, castsMade); }
         // Watchers that say "a spell" (Forsaken Mage) hear the Ruby too — unless Spellstone already fired them all.
-        else if (def) fireSpellCastWatchersForRuby(s, def, landings);
+        else if (def) fireSpellCastWatchersForRuby(s, def, castsMade);
         // Charted Skies / the Astral Refrain count EVERY spell (owner 2026-09-18) — a Ruby once per resolution, the
         // way a multiplied Shop spell notes each cast.
-        if (def) for (let n = 0; n < landings; n++) noteSpellForCountRunes(s, def.id);
+        if (def) for (let n = 0; n < castsMade; n++) noteSpellForCountRunes(s, def.id);
         fireOnRubyCast(s, umbrellaBefore, s.spellsCast + s.rubyCasts); // Gemgorge Fiend: every 3 → Consume a Shop minion
         if (def) handRubyCastCascades(s, card, def, casts, boardTarget); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
         return s;

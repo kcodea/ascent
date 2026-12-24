@@ -398,6 +398,40 @@ export const TRIGGERS_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-23',
     },
   },
+  {
+    id: 'R-RUBY-EXTRA-CAST-COUNTS-01',
+    title: 'A Ruby that casts an additional time on Danny counts as a cast each time',
+    statement:
+      'Danny: "Rubies cast on this cast an additional time." The additional cast is a cast, not a bounce. One Ruby from hand on '
+      + 'Danny counts as 2 casts (Gilded: 3) for everything that counts spells or Rubies cast: Cavern Fiend, Forsaken Mage, the '
+      + 'run\'s Ruby count, Ruby and spell runes, and Spellstone. A bounce still counts for none of them (R-RUBY-01). It is '
+      + 'still one Ruby played from your hand.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'casting a ruby on danny odesnt trigger 2 casts and it should as this is casts again, not a "bounce" which is different' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts (castsMade in the hand Ruby branch)' },
+    ],
+    contentIds: ['s6_k_danny', 'k_gemgorge', 'forsakenweaver'],
+    currentBehaviour: 'Conforms as of 2026-12-23. Before it the extra Ruby gave its stats, but only the first was counted.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-CAST-TALLY-EOT-01',
+    title: 'A "when you cast N spells" minion fills its nodes at End of Turn as each spell is cast',
+    statement:
+      'When a spell cast at End of Turn counts toward a minion\'s cast meter (Cavern Fiend), its node fills on the beat of that '
+      + 'spell, one per cast, not when End of Turn finishes.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'end of turn does work, but it doesnt show the nodes counting up, which it should' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (fireOnRubyCast, CAST_TALLY_COUNTER); packages/ui/src/choreographer/questTally.ts (withCastTally); packages/ui/src/Recruit.tsx (eotCastTally)' },
+    ],
+    contentIds: ['k_gemgorge'],
+    currentBehaviour: 'Conforms as of 2026-12-23. Before it the nodes kept their old count until End of Turn was over.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/questTallyEot.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
   // ── Balance 9/23, tranche 2 — the minion mechanic rewrites (owner sheet 2026-09-23) ──
   {
     id: 'R-SHOUT-02',

@@ -13697,6 +13697,10 @@ export function fireOnGainCard(state: RunState, cardId?: string): void {
  *  (kept for the content schema), the meter is the UMBRELLA of Rubies + Shop Spells — the `spellsCast +
  *  rubyCasts` contract on `RunState.rubyCasts` — per the owner 2026-07-24. Callers pass the umbrella's
  *  before/after so both cast paths measure the same number. */
+/** THE CAST METER TICKS ON ITS BEAT (R-CAST-TALLY-EOT-01): the Quest tally's shape (`MINION_QUEST_COUNTER`). Each count
+ *  made inside a trigger logs a `counterChanged` named `castTally:<uid>`, so End of Turn playback moves the nodes on the
+ *  beat of the spell that counted. The player's own cast has no trigger above it: the committed state shows it at once. */
+export const CAST_TALLY_COUNTER = 'castTally:';
 export function fireOnRubyCast(state: RunState, before: number, after: number): void {
   const casts = Math.max(0, after - before);
   if (casts <= 0) return;
@@ -13711,6 +13715,8 @@ export function fireOnRubyCast(state: RunState, before: number, after: number): 
     const before2 = card.rubyCastTick ?? 0;
     const nowTick = before2 + casts;
     card.rubyCastTick = nowTick;
+    const collector = currentCollector();
+    if (collector.enabled && collector.inScope()) collector.emit({ type: 'counterChanged', counter: `${CAST_TALLY_COUNTER}${card.uid}`, amount: casts, valueAfter: nowTick });
     const fires = Math.floor(nowTick / every) - Math.floor(before2 / every);
     if (fires <= 0) continue;
     const ctx = makeContext(state);

@@ -1,21 +1,36 @@
 {
-  "label": "2026-12-23-2",
+  "label": "2026-12-24",
   "patchNotes": {
-    "note": "2026-12-23-free-fall-off",
+    "note": "2026-12-23-cavern-fiend-rubies",
     "layout": "minions",
     "minions": [
-      { "art": "packages/ui/src/art/minions/s6_b_xavier.webp", "frame": "silver-beast" },
-      { "art": "packages/ui/src/art/minions/s6_dm_stanley.webp", "frame": "gilded-demon" },
-      { "art": "packages/ui/src/art/minions/s6_b_twotusk.webp", "frame": "silver-beast" }
+      {
+        "art": "packages/ui/src/art/minions/s6_k_danny.webp",
+        "frame": "silver-kobold"
+      },
+      {
+        "art": "packages/ui/src/art/minions/k_gemgorge.webp",
+        "frame": "gilded-kobold-demon"
+      },
+      {
+        "art": "packages/ui/src/art/minions/dw_orin.webp",
+        "frame": "silver-dwarf"
+      }
     ]
   },
   "cosmetics": {
     "note": "2026-12-23-holiday-pack-new",
     "layout": "panels",
     "panels": [
-      { "art": "packages/ui/src/art/skins/skin_brackus_6.webp" },
-      { "art": "packages/ui/src/art/skins/skin_beggy_7.webp" }
+      {
+        "art": "packages/ui/src/art/skins/skin_frank_7.webp"
+      },
+      {
+        "art": "packages/ui/src/art/skins/skin_nadja_7.webp"
+      }
     ],
-    "packs": ["apps/web/public/packs/holiday-pack.webp"]
+    "packs": [
+      "apps/web/public/packs/holiday-pack.webp"
+    ]
   }
 }

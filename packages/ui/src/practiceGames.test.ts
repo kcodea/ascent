@@ -221,6 +221,8 @@ describe('practiceGameOf', () => {
     expect(row.durationMs).toBe(60_000);
     expect(row.config).toEqual({ opponents: 'bots', botDifficulty: 7, health: 'unlimited', timeMult: 1 });
     expect(row.runes).toEqual([]);
+    const board = { minions: [] } as never;
+    expect(practiceGameOf({ ...r, setId: 'set9' }, { author: 'Kev', patch: 'p', finalBoard: board, frames: [] }).finalBoard?.setId, 'its location (R-SEASON-06)').toBe('set9');
   });
   it('the length is WHOLE milliseconds: the frame clock is fractional and duration_ms is an int column (2026-09-27)', () => {
     // A fractional length (23031.7) made Postgres reject every practice row with 22P02, so nothing ever recorded.

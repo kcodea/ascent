@@ -82,7 +82,7 @@ export function carryTelemetry(fresh: CareerRun[], prev: readonly CareerRun[] | 
   return fresh.map((r) => {
     const p = r.id !== null ? byId.get(r.id) : undefined;
     if (!p || r.replayRowId !== null) return r;
-    return { ...r, replayRowId: p.replayRowId, durationMs: r.durationMs ?? p.durationMs, lengthOverCap: p.lengthOverCap, placement: r.placement ?? p.placement };
+    return { ...r, setId: r.setId ?? p.setId, replayRowId: p.replayRowId, durationMs: r.durationMs ?? p.durationMs, lengthOverCap: p.lengthOverCap, placement: r.placement ?? p.placement };
   });
 }
 

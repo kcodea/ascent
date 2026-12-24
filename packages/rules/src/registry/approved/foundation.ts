@@ -23316,16 +23316,17 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-SEASON-06',
     title: 'A career can be read by season and by location',
-    statement: 'A player\x27s Career has a Season pick and a Location pick. The games, the numbers, the heroes and the trends count only the games in the picks. All seasons and all locations is the default. Only seasons and locations the player has played are offered.',
+    statement: 'A player\x27s Career has a Season pick and a Location pick. The games, the numbers, the heroes and the trends count only the games in the picks. It opens on the season being played, all locations. Lifetime counts every game. Beside the current season, only seasons and locations the player has played are offered. A finished game always records its location.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'id also like to add stats for each location in player profiles, so they can filter by location and see games/stats based on those within a season.' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-24', quote: 'you can also allow a "lifetime" filter that shows all stats. but it should default to the current season\x27s stats/averages etc' },
       { kind: 'code', ref: 'packages/ui/src/careerScope.ts' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-22. The picks show only when there is more than one season or location to choose from. A game whose final board was not saved counts only under All. The rank shown stays the current season\x27s.',
+    currentBehaviour: 'Conforms since 2026-12-24 (before it a finished game never saved its location, so the picks showed for nobody). The picks show only when there is more than one season or location to choose from. A game whose location is not known counts only under Lifetime. The rank shown stays the current season\x27s.',
     example: 'Season 1 with The Sunken Archive shows only the games, average place and heroes from there.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerScope.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerScope.test.ts', 'packages/ui/src/runHistory.test.ts'], lastVerifiedAt: '2026-12-24' },
   },
   {
     id: 'R-PHONE-HUD-ART-01',

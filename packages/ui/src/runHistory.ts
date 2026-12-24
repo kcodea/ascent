@@ -1,6 +1,6 @@
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
-import { buildTags, lineResult, metLine, runMvp, runRecord, topMechanic, type BoardSnapshot, type LineStatus, type LobbyStrength, type RankResult, type RatingChange, type RunState } from '@game/sim';
+import { buildTags, lineResult, metLine, runMvp, runRecord, setIdOf, topMechanic, type BoardSnapshot, type LineStatus, type LobbyStrength, type RankResult, type RatingChange, type RunState } from '@game/sim';
 
 /**
  * Career / match history (A7) — the persistence layer. On run-end, a compact per-run entry is appended to
@@ -163,7 +163,8 @@ export function buildRunHistoryEntry(
     tags: buildTags(run),
     tribes: run.tribes,
     boardsContributed: extra.boardsContributed,
-    board: extra.board,
+    // Its season and location (R-SEASON-06): `snapshotBoard` never stamps the set, so a career game carried none.
+    board: extra.board && (extra.board.setId ? extra.board : { ...extra.board, setId: setIdOf(run) }),
     triples: run.triplesMade,
     goldSpent: run.goldSpent,
     apt: extra.apt,

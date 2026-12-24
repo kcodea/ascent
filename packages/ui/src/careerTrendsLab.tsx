@@ -11,7 +11,7 @@ import type { Tribe } from '@game/core';
 import { stageHost } from './stage';
 import { TrendsBody } from './careerTrends';
 import type { CareerRun, TrendWindow } from './careerData';
-import { EVERY_GAME, pickSeason, scopeOptions, scopeRuns, type CareerScope } from './careerScope';
+import { currentScope, pickSeason, scopeOptions, scopeRuns, windowFor, type CareerScope } from './careerScope';
 import { POINTS_PER_DIVISION } from './rank/types';
 import { heroThumb } from './art';
 import { heroPortrait } from './skins/skins';
@@ -53,7 +53,7 @@ export function sampleCareer(n: number, days: number, nowMs: number, seed = 7): 
 function Lab({ variant }: { variant: string }) {
   const nowMs = useMemo(() => Date.now(), []);
   // The sample's games run through three seasons' places, so the Season and Location picks can be tried here (R-SEASON-06).
-  const [scope, setScope] = useState<CareerScope>(EVERY_GAME);
+  const [scope, setScope] = useState<CareerScope>(currentScope);
   const every = useMemo(() => (variant === 'empty' ? [] : variant === 'few' ? sampleCareer(2, 2, nowMs, 3) : sampleCareer(140, 60, nowMs)).map((r, i, a) => ({ ...r, setId: i < a.length * 0.2 ? 'set2' as const : i < a.length * 0.4 ? 'set5' as const : (['set7', 'set8', 'set9'] as const)[i % 3]! })), [variant, nowMs]);
   const runs = useMemo(() => scopeRuns(every, scope), [every, scope]);
   const choices = scopeOptions(every, scope);
@@ -71,7 +71,7 @@ function Lab({ variant }: { variant: string }) {
         stats={{ games: runs.length, firsts: placed.filter((r) => r.placement === 1).length, top4Pct: top4, losses: placed.filter((r) => r.placement! > 4).length, avgPlacement: avg, tribe: runs.length ? 'Demon' : null }}
         rank={runs.length ? { divisionIndex: Math.floor(mmr / POINTS_PER_DIVISION), points: mmr % POINTS_PER_DIVISION } : null}
         mmr={mmr} rankPending={false} userId={null} tab="trends" onTab={() => {}} achievementsOn={false} tabSub=""
-        scope={choices ? { ...scope, ...choices, onSeason: (v) => setScope(pickSeason(every, scope, v)), onPlace: (v) => setScope({ ...scope, place: v }) } : null}
+        scope={choices ? { ...scope, ...choices, onSeason: (v) => { setScope(pickSeason(every, scope, v)); setWindow(windowFor(v)); }, onPlace: (v) => setScope({ ...scope, place: v }) } : null}
         history={{ filter: null, state: null, view: null }}
         heroes={{ list: [], sort: 'games' as never, onSort: () => {}, onPick: () => {}, art: () => undefined, state: null }}
         trends={{ window: window_, onWindow: setWindow, body: <TrendsBody runs={runs} window_={window_} nowMs={nowMs} live={live} own allBig art={(id) => heroThumb(heroPortrait(id, null))} onOpenRun={() => {}} /> }}

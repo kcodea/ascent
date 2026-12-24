@@ -53,3 +53,30 @@ export function referenceBuckets(boardsPerRound: ReadonlyMap<number, number>, mi
   }
   return out;
 }
+
+/** A Season 1 location is scored from this many recorded games of its own (owner 2026-12-23: "as soon as possible, maybe by 20 boards"). */
+export const PLACE_MIN_GAMES = 20;
+/** Draw a location's files again, under new version names, once it has this many. */
+export const PLACE_REDRAW_GAMES = 75;
+/** A round is never fought against fewer boards than this while the location has that many games. */
+export const THIN_ROUND_BOARDS = 10;
+
+/**
+ * The boards to add to a round that has fewer than `min`: the FINAL boards of games that ended before it, the ones that
+ * ended latest first. A game that is over keeps fielding its final board, so these are the boards a table really meets
+ * then. One per game, so a game with a board of its own in the round gives none.
+ */
+export function fillThinRound(games: readonly { key: string; lastRound: number }[], round: number, have: number, min = THIN_ROUND_BOARDS): string[] {
+  if (have >= min) return [];
+  return games.filter((g) => g.lastRound < round)
+    .sort((a, b) => b.lastRound - a.lastRound || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .slice(0, min - have).map((g) => g.key);
+}
+
+/** strengthSets.ts with one more location in it. */
+export function withStrengthSet(source: string, set: string, version: string, rounds: string, files: { ref: string; rounds: string }): string {
+  for (const mark of ['  // next-set\n', '  // next-files\n']) if (source.split(mark).length !== 2) throw new Error(`strengthSets.ts has lost its "${mark.trim()}" line`);
+  return source
+    .replace('  // next-set\n', `  ${set}: { version: '${version}', rounds: '${rounds}' },\n  // next-set\n`)
+    .replace('  // next-files\n', `  ${set}: { ref: () => import('./${files.ref}'), rounds: () => import('./${files.rounds}') },\n  // next-files\n`);
+}

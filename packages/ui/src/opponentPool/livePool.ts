@@ -6,7 +6,7 @@
  * Pure: it builds its reads from the loader's own fetch (`fetchPoolRuns`) and the device's run cache (`cachedSample`).
  */
 import { SETS, borrowSourcesOf, liveSets, snapshotFallbackOf, type SetId } from '@game/content';
-import { STRENGTH_SETS, cardsAbsentAt, runFitsPlace, type StrengthBand } from '@game/sim';
+import { cardsAbsentAt, runFitsPlace, type StrengthBand } from '@game/sim';
 import { POOL_SAMPLE_RUNS, fetchPoolRuns, isMissingFunction, poolRunOfRow, type PoolApi, type PoolFetchSession } from './poolFetch';
 import { poolPatchArg } from './poolPatch';
 import type { PoolFetch, PoolRun } from './poolLoader';
@@ -18,8 +18,9 @@ export const BORROW_RUNS = 40;
 export const OWN_ENOUGH = 75;
 
 /** Does a draw of `setId`'s games ask for the player's medal band? Not where the games are few: a set that fills from another
- *  (`snapshotFallback`), or a Season 1 place with no strength reference yet (its games are unscored, and a band draws none of those). */
-export const setTakesBand = (setId: SetId): boolean => !snapshotFallbackOf(setId) && !(SETS[setId].borrowsNewest && !(setId in STRENGTH_SETS));
+ *  (`snapshotFallback`), or a Season 1 place. A place is scored from 20 games (R-SEASON-05), and a band would draw only some of
+ *  those: all of them come down, and the table seats the ones in the player's medal first, then its nearest others. */
+export const setTakesBand = (setId: SetId): boolean => !snapshotFallbackOf(setId) && !SETS[setId].borrowsNewest;
 
 /** The live sets the pool samples, and how many runs of each. One live set: the whole sample, as before. */
 export function livePoolPlan(): { setId: SetId; limit: number; band: boolean }[] {

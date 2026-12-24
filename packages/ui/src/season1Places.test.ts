@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SETS, poolFor, type SetId } from '@game/content';
-import { DEFAULT_PRACTICE_CONFIG, OPPONENT_POOL, createLobbyTable, liveSetFor, playerPracticeSetOf, runTribesForSeed, strengthRefVersionOf, type BoardSnapshot } from '@game/sim';
+import { DEFAULT_PRACTICE_CONFIG, OPPONENT_POOL, createLobbyTable, liveSetFor, playerPracticeSetOf, runTribesForSeed, STRENGTH_SETS, strengthRefVersionOf, type BoardSnapshot } from '@game/sim';
 import { pendingReveal, pendingSetId, pendingTribes } from './locationReveal/pendingLocation';
 import { CASCADES, locationOfSet } from './locationReveal/locations';
 import { BORROW_RUNS, OWN_ENOUGH, fetchBorrowed, fetchLivePool, livePoolPlan, newestArgs, setTakesBand } from './opponentPool/livePool';
@@ -116,9 +116,9 @@ describe('the pool with several places live (R-SEASON-04)', () => {
 });
 
 describe('strength is a place\'s own (R-SEASON-05)', () => {
-  it('a place with no reference has no version, no histogram and no band', () => {
+  it('a place has its own version, or none until it has 20 games, and never asks for a band', () => {
     for (const p of PLACES) {
-      expect(strengthRefVersionOf(p)).toBe('unscored');
+      expect(strengthRefVersionOf(p)).toBe(p in STRENGTH_SETS ? `${p}-v1` : 'unscored');
       expect(strengthHistogram(p)).toBeNull();
       expect(runStrengthHistogram(p)).toBeNull();
       expect(setTakesBand(p)).toBe(false);

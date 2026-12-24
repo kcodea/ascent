@@ -18,7 +18,7 @@ export function trimForReference(s: BoardSnapshot): BoardSnapshot {
 /** Round robin inside one wave: every pair fights once (sides alternate by pair), seeded. Returns win rates. */
 export function roundRobin(boards: readonly BoardSnapshot[], wave: number, set: SetId = SET): number[] {
   const poolIds = poolFor(set).all.map((c) => c.id);
-  const sides = boards.map((b) => sideFromSnapshot(b, b.tier, poolIds));
+  const sides = boards.map((b) => sideFromSnapshot(b, b.tier, poolIds, b.wave < wave ? wave : undefined));
   const pts = boards.map(() => 0);
   const games = boards.map(() => 0);
   for (let i = 0; i < boards.length; i++) {

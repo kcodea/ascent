@@ -4,6 +4,7 @@ import type { BoardSnapshot } from '../snapshot';
 import { opponentBoard } from '../opponents';
 import { sideFromSnapshot } from '../boardSide';
 import { mixSeed } from '../state';
+import { STRENGTH_FILES, STRENGTH_SETS, type StrengthSetId } from './strengthSets';
 
 /**
  * BOARD STRENGTH (owner design 2026-09-30, R-LOBBY-09): "can we build an algorithm for board strength to get as
@@ -58,14 +59,10 @@ export interface StrengthReference {
  * ONE REFERENCE PER LOCATION (owner 2026-12-17: "only score cascades boards against cascades boards"; R-STRENGTH-SET-01).
  * A board is only ever fought against boards of its own set, so each set that is scored has its own two files and its
  * own two versions. A set that is not listed has no reference: its boards are never scored. The SQL names the same
- * versions per set in `strength_ref_current(set)` / `rounds_ref_current(set)`. A new live Location needs an entry here,
- * its files (`npm run strength -- refs --set <id>`) and those two functions: `strengthSets.test.ts` fails without them.
+ * versions per set in `strength_ref_current(set)` / `rounds_ref_current(set)`. A new live Location needs an entry in
+ * strengthSets.ts, its files (`npm run strength -- places` writes both) and those two functions: `strengthSets.test.ts` fails without them.
  */
-export const STRENGTH_SETS = {
-  set2: { version: 'set2-v2', rounds: 'set2-rounds-v1' },
-  set5: { version: 'set5-v1', rounds: 'set5-rounds-v1' },
-} as const;
-export type StrengthSetId = keyof typeof STRENGTH_SETS;
+export { STRENGTH_SETS, type StrengthSetId } from './strengthSets';
 /** The set whose files a board of `setId` is handed. A set with no reference gets Set 2's, which then refuses the board
  *  (`createStrengthProbe` checks the set), so it scores nothing. */
 export const strengthSetOf = (setId: SetId | null | undefined): StrengthSetId => (setId && setId in STRENGTH_SETS ? setId as StrengthSetId : 'set2');
@@ -90,7 +87,7 @@ export const STRENGTH_REF_LAST_ROUND = 15;
 
 /** Lazy: each set's JSON is its own chunk in the web build. */
 export async function loadStrengthReference(setId: SetId = 'set2'): Promise<StrengthReference> {
-  const mod = strengthSetOf(setId) === 'set5' ? await import('./strengthReference.set5.v1.json') : await import('./strengthReference.v2.json');
+  const mod = await STRENGTH_FILES[strengthSetOf(setId)].ref();
   return ((mod as { default?: unknown }).default ?? mod) as StrengthReference;
 }
 
@@ -172,7 +169,8 @@ export function createStrengthProbe(board: BoardSnapshot, ref: StrengthReference
       const at = refIndex % refs.length;
       const other = refs[at]!;
       const rng = makeRng(strengthFightSeed(ref.version, wave!, refIndex, fight));
-      const otherSide = sideFromSnapshot(other, other.tier, poolIds);
+      // A thin round borrows the final boards of games that ended before it (`fillThinRound`): carried like any such board.
+      const otherSide = sideFromSnapshot(other, other.tier, poolIds, other.wave < wave! ? wave! : undefined);
       // Even fights: the scored board on the player side; odd fights: on the enemy side. A reference fought ONCE per
       // board (the round sets) alternates by reference board instead, so the first-attack edge still evens out;
       // a repeated board swaps sides each time round.
@@ -311,7 +309,7 @@ export const ROUND_SETS_VERSION = 'set2-rounds-v1';
 
 /** Lazy: each set's JSON is its own chunk in the web build. */
 export async function loadRoundSets(setId: SetId = 'set2'): Promise<StrengthReference> {
-  const mod = strengthSetOf(setId) === 'set5' ? await import('./strengthReference.rounds.set5.v1.json') : await import('./strengthReference.rounds.v1.json');
+  const mod = await STRENGTH_FILES[strengthSetOf(setId)].rounds();
   return ((mod as { default?: unknown }).default ?? mod) as StrengthReference;
 }
 

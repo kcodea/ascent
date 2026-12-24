@@ -12,7 +12,7 @@ import {
  * boards"; R-STRENGTH-SET-01).
  */
 const SETS = Object.keys(STRENGTH_SETS) as StrengthSetId[];
-const SQL = readFileSync(join(__dirname, '../../../..', 'supabase/migrations/2027-01-09-strength-per-set.sql'), 'utf8');
+const SQL = readFileSync(join(__dirname, '../../../..', 'supabase/migrations/2027-01-13-season-1-strength.sql'), 'utf8');
 
 describe('strength references per Location', () => {
   it('a live Location has its own reference, or its games stay unscored until it does (R-SEASON-05)', () => {
@@ -43,6 +43,15 @@ describe('strength references per Location', () => {
     expect(createStrengthProbe(cascades, o).total()).toBe(0);
     expect(createStrengthProbe(outskirts, o).total()).toBeGreaterThan(0);
     expect(createStrengthProbe(outskirts, c).total()).toBe(0);
+  });
+
+  it('a reference board from a game that ended earlier fights as a carried board (R-SEASON-05)', async () => {
+    const ref = await loadStrengthReference('set5');
+    const [me, final] = [{ ...ref.waves['12']![0]!, wave: 12 }, { ...ref.waves['8']![0]!, wave: 8 }];
+    const probe = createStrengthProbe(me, { version: 'x', setId: 'set5', fightsPerRef: 4, repeatTo: 8, waves: { 12: [final] } } as never);
+    expect(probe.total()).toBe(32); // 8 boards, 4 fights each
+    probe.step(32);
+    expect(probe.result()).not.toBeNull();
   });
 
   it('a round with few boards still gives a score out of 160 and out of 100', async () => {

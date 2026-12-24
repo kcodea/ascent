@@ -417,6 +417,23 @@ export const TRIGGERS_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-RUBY-CAST-SHOP-TALLY-01',
+    title: 'Every Ruby cast in the Shop phase counts toward Cavern Fiend, whoever casts it',
+    statement:
+      'Cavern Fiend: "When you cast 3 spells". Shop spells count, and so does every Ruby cast in the Shop phase or at End of '
+      + 'Turn: from your hand, by a minion, by a rune or by a spell, once per Ruby. A bounce is not a cast and counts for nothing '
+      + '(R-RUBY-01).',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'let\'s make them count towards gemgorge fiend. if it breaks the game we\'ll adjust it later but we should make those instances count as they are mechanically accurate to what we say it should do' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (fireOnRubyPlayedOnce)' },
+    ],
+    contentIds: ['k_gemgorge'],
+    currentBehaviour: 'Conforms as of 2026-12-23. Before it only Shop spells and Rubies cast from hand counted. The owner knows this makes the card stronger.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: 'R-CAST-TALLY-EOT-01',
     title: 'A "when you cast N spells" minion fills its nodes at End of Turn as each spell is cast',
     statement:

@@ -30,6 +30,7 @@ const NO_RUBY_IDS = Object.values(CARD_INDEX)
   .filter((c) => !c.spell && !c.universalTribe && c.tribe !== 'kobold' && c.tribe2 !== 'kobold' && c.tier <= 3 && c.effects.length === 0 && !c.ruby && !c.quest && !c.keywords.length)
   .map((c) => c.id);
 let fillerN = 0;
+const BOUNCER = Object.values(CARD_INDEX).find((c) => c.effects.some((e) => e.do === 'rubyPlayedBounce') && c.text.includes('bounces **once**'))!.id;
 const FILLER = (uid: string): BoardCard => card(NO_RUBY_IDS[fillerN++ % NO_RUBY_IDS.length]!, uid);
 
 const FORKS: Record<string, { tier: number; attack: number; health: number; tribe2?: string; name: string }> = {
@@ -173,6 +174,20 @@ describe('Danny: Rubies cast on this cast an additional time', () => {
     expect(twice, 'Forsaken Mage hears both casts').toBe(2 * (s.undeadAttackBonus + (s.undeadBuyAtk ?? 0) - twice));
     const g = ruby(start(true), 'r1', 'd');
     expect([g.rubyCasts, at(g, 'g').rubyCastTick]).toEqual([3, 3]);
+  });
+  it('Rubies a minion casts in the Shop count for Cavern Fiend, once each; a bounce never does (R-RUBY-CAST-SHOP-TALLY-01)', () => {
+    // Livewire: a Shop spell casts a Ruby on itself and 2 others. 1 spell + 3 Rubies = 4.
+    let s = run([card('s6_k3_runespark', 'lw'), FILLER('a'), card('k_gemgorge', 'g')], [card('sharedspirit', 'sp')], { shop: [] });
+    s = act(s, { type: 'play', uid: 'sp' } as Action);
+    expect(at(s, 'g').rubyCastTick).toBe(4);
+    // Assembler (End of Turn: 2 Rubies on your other Kobolds): 2 on Danny cast twice each, 2 on the Fiend = 6.
+    const eot = run([card('k_assembler', 'as'), card('s6_k_danny', 'd'), card('k_gemgorge', 'g')], [], { shop: [] });
+    applyEndOfTurn(eot);
+    expect(at(eot, 'g').rubyCastTick).toBe(6);
+    // Reflektion bounces a hand Ruby: 1 cast, not 2.
+    const b = ruby(run([card(BOUNCER, 'r'), card('k_gemgorge', 'g')], [rubyCard('r1')], { shop: [] }), 'r1', 'r');
+    expect(rubiesOn(at(b, 'g'))).toBe(1);
+    expect(at(b, 'g').rubyCastTick).toBe(1);
   });
   it('two casts on Danny finish Cavern Fiend\'s three', () => {
     const fed = card('k_gemgorge', 'g', { rubyCastTick: 1 });

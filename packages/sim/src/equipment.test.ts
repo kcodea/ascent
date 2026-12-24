@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BLOODPOT, CARD_INDEX, STAR_DESTROYER, TITAN_HAMMER } from '@game/content';
+import { BLOODPOT, CARD_INDEX, EQUIPMENT_INDEX, STAR_DESTROYER, TITAN_HAMMER } from '@game/content';
 import { createRun, createStarform, deserialize, hasStarform, reduce, serialize, type Action, type BoardCard, type RunState } from './index';
 import { equipmentChargesOf, equipmentCostOf, equipmentPool, equipmentSourceAlive, equipmentState, equipmentUsesLeft, holdsEquipment, rebuildEquipment, selectEquipment, selectedEquipment, syncStarDestroyer } from './equipment';
 import { fireEquipmentTriggers } from './recruit';
@@ -466,6 +466,31 @@ describe('no valid target', () => {
     expect(s, 'accepted').not.toBe(before);
     expect(equipmentUsesLeft(s)).toBe(0);
   });
+});
+
+describe('the Gilded Deathfibrillator: 2 uses a turn, 1 Gold less (owner 2026-12-24)', () => {
+  const cases = [['u3_ems', 'deathfibrillator', 3, 2], ['s6_u3_ems', 's6_deathfibrillator', 2, 1]] as const;
+  for (const [ems, eq, plain, gilded] of cases) {
+    const held = (golden: boolean): RunState =>
+      play(run({ hand: [body('e', ems, { golden })], board: [body('a', 'deathlesshand'), body('b', 'deathlesshand')] }), 'e', 2);
+    it(`${ems}: plain is 1 use at ${plain} Gold, Gilded is 2 uses at ${gilded} Gold`, () => {
+      const p = held(false);
+      expect([equipmentChargesOf(p, eq), equipmentCostOf(p, EQUIPMENT_INDEX[eq]!)]).toEqual([1, plain]);
+      let s = held(true);
+      expect([equipmentChargesOf(s, eq), equipmentCostOf(s, EQUIPMENT_INDEX[eq]!)]).toEqual([2, gilded]);
+      const before = s.embers;
+      s = activate(s, 'a');
+      expect([before - s.embers, equipmentChargesOf(s, eq)], 'first use').toEqual([gilded, 1]);
+      s = activate(s, 'b');
+      expect([before - s.embers, equipmentChargesOf(s, eq)], 'second use').toEqual([gilded * 2, 0]);
+      expect(activate(s, 'e').embers, 'a third use is refused').toBe(s.embers);
+    });
+    it(`${ems}: the card prints the cost and the two uses`, () => {
+      expect(CARD_INDEX[ems]!.text).toContain(`Equip Deathfibrillator (${plain})`);
+      expect(CARD_INDEX[ems]!.goldenText).toContain(`Equip Deathfibrillator (${gilded})`);
+      expect(CARD_INDEX[ems]!.goldenText).toContain('**twice** per turn');
+    });
+  }
 });
 
 describe('native hero power and Equipment are independent', () => {

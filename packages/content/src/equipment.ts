@@ -409,12 +409,16 @@ export const COFFIN_FLOP: EquipmentDefinition = {
  * DEATHFIBRILLATOR — EMS's Equipment (set-3 Undead roster, 2026-09-09): give a target Undead Rise, then destroy
  * it. The body returns through the shop's death sequence (R-RISE-02) with its Echo fired — a paid, aimed
  * "trigger this Echo and keep the body". Aimed at a non-Undead it does nothing (the picker is tribe-blind).
+ * Gilded (nothing here can double): 2 charges each turn, and it costs 1 less (owner 2026-12-24, the Loupe precedent).
  */
 export const DEATHFIBRILLATOR: EquipmentDefinition = {
   id: 'deathfibrillator',
   name: 'Deathfibrillator',
   text: 'Give a target **Undead** **Rise**, then destroy it.',
+  goldenText: 'Give a target **Undead** **Rise**, then destroy it. Can be used **twice** per turn.',
   baseCost: 3,
+  gildedCost: 2, // owner 2026-12-24
+  gildedCharges: 2, // owner 2026-12-24
   targetMode: 'friendly',
   effectId: 'equipmentRiseThenDestroy',
   params: { tribe: 'undead' },
@@ -1017,7 +1021,7 @@ export const SHRIEK: EquipmentDefinition = {
  *  (2)", "Equip Deathfibrillator (2)"). The same effects; separate defs so the shipped cards stay exactly as they are. Each
  *  wears its base Equipment's icon (`equipmentArtFor`) and keeps its clip. */
 export const COFFIN_FLOP_S6: EquipmentDefinition = { ...COFFIN_FLOP, id: 's6_coffin_flop', text: '**Discover** an **Undead** minion.', goldenText: '**Discover** an **Undead** minion, twice.', baseCost: 2 };
-export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2 };
+export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2, gildedCost: 1 };
 
 export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
   ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)

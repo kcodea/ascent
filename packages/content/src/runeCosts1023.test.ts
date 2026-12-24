@@ -10,7 +10,7 @@ describe('rune cost pass 2026-10-23', () => {
   const all = [...RUNES, ...EPIC_RUNES, ...ARCHIVED_RUNES];
 
   it('no Basic rune costs more than 4 and no Epic rune more than 6', () => {
-    expect(all.filter((r) => !r.epic && r.cost > 4).map((r) => r.id)).toEqual(['rune_top_hat', 's6_rune_unbroken_vein']); // owner kept Top Hat at 6; Season 1's Unbroken Vein is 5 (owner planner 2026-12-21, set 6 only)
+    expect(all.filter((r) => !r.epic && r.cost > 4).map((r) => r.id).sort()).toEqual(['rune_earthquaking', 'rune_top_hat', 's6_rune_unbroken_vein']); // Earthquaking is 8 (owner 2026-12-24); owner kept Top Hat at 6; Season 1's Unbroken Vein is 5 (owner planner 2026-12-21, set 6 only)
     expect(all.filter((r) => r.epic && r.cost > 6).map((r) => r.id)).toEqual([]);
   });
 

@@ -3917,7 +3917,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   Muster General: a 4/4 Trooper, Troopers improve by +4/+4. Stonehorn Archivist Tier 3, 3/4. Skybound Ascendant is
   Skybounder, Tier 3, 2/6. Tauntbreaker 8/2, Flurry, Ward, Rally only (no Pummel). Lazarus is All types. Armor: Robin
   12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25. New Basic runes: Earthquaking
-  (3), Walk the Plank (3), Orchestra (2), Good Boy (4). New Epic runes: Mama Drake (3, Shop only), Sharpened Mugs (3),
+  (8 since 2026-12-24, was 3), Walk the Plank (3), Orchestra (2), Good Boy (4). New Epic runes: Mama Drake (3, Shop only), Sharpened Mugs (3),
   Symphony (4). Delayed Duplication and Ascension (3 Gold) are Basic. The trigger-twice runes fire one extra time and
   do not stack. Good Boy gives Health equal to the Attack given.
 - **Cascades balance, 2026-12-10 (owner).** Queen Morro: "Your Shop spells cast an additional time" (see the Set 3

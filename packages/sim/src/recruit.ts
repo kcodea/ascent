@@ -360,7 +360,11 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       if (!made) return undefined;
       if (opts?.keyword && !made.keywords.includes(opts.keyword as Keyword)) made.keywords = [...made.keywords, opts.keyword as Keyword];
       if (opts?.keywords) for (const k of opts.keywords) { if (!made.keywords.includes(k as Keyword)) made.keywords = [...made.keywords, k as Keyword]; }
-      if (opts?.golden && markGilded(made)) { made.attack *= 2; made.health *= 2; } // gilded token: doubled base + the flag
+      // Gilded token: the flag + the printed base once more, as a combat summon makes it. Auras and buffs it landed with count once.
+      if (opts?.golden && markGilded(made)) {
+        const own = gildEnchantGain(token, cardBuff(state, token.id)); // a Gilded Spear Warden wears its bonus doubled
+        made.attack += token.attack + own.attack; made.health += token.health + own.health;
+      }
       // Explicit stats. `rubyLabel` (Gemheart): the above-base share is a RUBY buff + watcher notify — the
       // legacy shop bookkeeping, so a Resonance Idol bounces and the breakdown attributes. Otherwise the
       // stats apply DIRECTLY (the Smith's inherited Attack is the body's value, not a buff entry).
@@ -1409,14 +1413,17 @@ export function undeadBuyBonus(state: RunState, def: CardDef): number {
   return bonus;
 }
 
+/** The one BUFFS row for the Undead Aura, whichever card raised it (R-UNDEAD-AURA-ROW-01). */
+export const UNDEAD_AURA_ROW = 'Undead Aura';
+
 /** "+N Attack to your Undead per spell cast" — bake +`amount` Attack into every current Undead (board + hand,
- *  itemized under `source`) AND stack it into `undeadBuyAtk` so future buys / reborns inherit it. Shared by
+ *  itemized as the one Undead Aura row) AND stack it into `undeadBuyAtk` so future buys / reborns inherit it. Shared by
  *  Forsaken Weaver's spell-cast trigger (the minion) and Forsaken Will's quest reward, so the quest behaves
  *  exactly like the weaver. */
 export function buffUndeadAttackEverywhere(state: RunState, amount: number, source: string): void {
   if (amount <= 0) return;
   for (const card of [...state.board, ...state.hand]) {
-    if (isTribeNatural(card, 'undead')) addBuff(card, source, amount, 0); // a Unity body folds it instead (foldedAuraOf)
+    if (isTribeNatural(card, 'undead')) addBuff(card, UNDEAD_AURA_ROW, amount, 0); // a Unity body folds it instead (foldedAuraOf)
   }
   state.undeadBuyAtk = (state.undeadBuyAtk ?? 0) + amount;
   requiemOnAuraRise(state); // Set 3 Undead rune Requiem hears every Aura rise
@@ -14738,7 +14745,9 @@ function bakeShopStatChannels(s: RunState, bought: BoardCard, card: CardDef): vo
   // bug (a bought Undead got 2× undeadBuyAtk); it's now applied exactly once, and Beasts get it too.
   const buyAura = undeadBuyBonus(s, card);
   const buyAuraHp = buyHealthAura(s, card); // Scrap Herald: Magnetic minions also carry a Health aura
-  if (buyAura > 0 || buyAuraHp > 0) addBuff(bought, 'Tribe Bond', buyAura, buyAuraHp);
+  const souls = defIsTribe(card, 'undead', s) ? s.undeadBuyAtk ?? 0 : 0; // the Undead Aura has its own row
+  if (souls > 0) addBuff(bought, UNDEAD_AURA_ROW, souls, 0);
+  if (buyAura > souls || buyAuraHp > 0) addBuff(bought, 'Tribe Bond', buyAura - souls, buyAuraHp);
   // Staff of Guel — the run-wide "every minion you buy" buff bakes in too (tavern purchases only).
   // Fodder is excluded: it already carries the Staff buff via its run-wide enchant (cardBuff above),
   // so applying it again here would double it on the rare directly-bought Fodder.

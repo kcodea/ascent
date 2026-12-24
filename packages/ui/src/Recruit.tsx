@@ -75,7 +75,7 @@ if (import.meta.env.DEV) {
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
 import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn, runeFxAnchor } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
-import { openGravePending } from '@game/sim';
+import { openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
 import { isRiseHeld } from './fx/riseHold';
 import { RISE_GIVEN } from './riseReturn/riseGiven';
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
@@ -1639,9 +1639,11 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     restA -= v.atk; restH -= v.hp;
   }
   pushBuff('Shop Stats', restA, restH);
-  pushBuff('Tribe Bond', // the Grim Toast Dwarf's share of the Undead Aura included, or the lines fall short of the stats
-    (grimOffer?.attack ?? 0) + impA + (undead ? (opts.undeadAtk ?? 0) + (opts.undeadBuyAtk ?? 0) : 0) + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0),
-    (grimOffer?.health ?? 0) + impH + (undead ? opts.undeadHp ?? 0 : 0) + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0));
+  pushBuff(UNDEAD_AURA_ROW, // the Grim Toast Dwarf's share included, or the lines fall short of the stats
+    (grimOffer?.attack ?? 0) + (undead ? (opts.undeadAtk ?? 0) + (opts.undeadBuyAtk ?? 0) : 0), (grimOffer?.health ?? 0) + (undead ? opts.undeadHp ?? 0 : 0));
+  pushBuff('Tribe Bond',
+    impA + (beast ? opts.beastBuyAtk ?? 0 : 0) + (magnetic ? opts.magneticBuyAtk ?? 0 : 0),
+    impH + (beast ? opts.beastBuyHp ?? 0 : 0) + (magnetic ? opts.magneticBuyHp ?? 0 : 0));
   if (card.golden) pushBuff('Golden Touch', c.attack, c.health); // gilded doubles the base stats
   return {
     name: c.name, cardId: c.id, ...tribeFace(c, undefined, opts.cardTribes), universalTribe: !!c.universalTribe,

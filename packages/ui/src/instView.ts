@@ -1,7 +1,7 @@
 import { damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { ancientClearanceSellValue, sellValueOf, spiritsPlayedThisTurn, playedThisTurnFor, anySpellsCastThisTurn, CONFIG, chooseBothActive, dominantBoardTribe, hasTier7Access, rubyStatBonus, runeStacksOf, spellAttackBonus, spellDisplayText, spellHealthBonus, type BoardCard, type RunState, grimToastFold, unityAuraFold, defIsTribe, runTallyFor, conductorBuffLive } from '@game/sim';
-import { bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
+import { UNDEAD_AURA_ROW, bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
 import type { CardView } from './Card';
 import { grantedEchoSummonsOfBoard, grantedTriggersOfBoard } from './grantedTriggers';
 import {
@@ -525,7 +525,7 @@ export function instView(
     castMult: spell || c.ruby ? live?.castMult : undefined,
     baseAttack: inst.golden ? c.attack * 2 : c.attack,
     baseHealth: inst.golden ? c.health * 2 : c.health,
-    buffs: withSeedRows(inst),
+    buffs: withAuraRow(inst, c, withSeedRows(inst), { attack: auraAtk, health: auraHp }, undead ? live?.undeadBuyAtk ?? 0 : 0),
     // Granted triggers (a Seed's Echo, permanent or this turn's; a copied Echo; a graft) join the medallion
     // (R-MEDAL-GRANTED-01). Live: a Whisper's temporary stack is stripped at the next turn and the badge drops with it.
     grantedTriggers: grantedTriggersOfBoard(inst),
@@ -615,6 +615,22 @@ function withSeedRows(inst: BoardCard): BoardCard['buffs'] {
     ...(perm > 0 ? [{ source: SEED_KEPT_ROW, attack: 0, health: 0, count: perm }] : []),
     ...(temp > 0 ? [{ source: CARD_INDEX['w3_seed']?.name ?? 'Seed', attack: 0, health: 0, count: temp }] : []),
   ];
+}
+/**
+ * ONE "Undead Aura" row with the whole Aura (R-UNDEAD-AURA-ROW-01): the part laid over the card (`fold`: Lantern of Souls, the
+ * runes) plus the part written into its Attack (`baked`: Forsaken Mage and co.). A copy made AFTER a rise carries the baked part
+ * with no row of its own, so what the other rows do not explain counts, up to the run's `baked` total.
+ */
+function withAuraRow(inst: BoardCard, c: CardDef, rows: BoardCard['buffs'], fold: { attack: number; health: number }, baked: number): BoardCard['buffs'] {
+  const own = rows?.find((b) => b.source === UNDEAD_AURA_ROW);
+  if (!own && fold.attack === 0 && fold.health === 0 && baked <= 0) return rows;
+  const rest = (rows ?? []).filter((b) => b !== own);
+  const gildRow = rest.some((b) => b.source === 'Gild' || b.source === 'Golden Touch');
+  const base = c.attack * (inst.golden && !gildRow ? 2 : 1);
+  const unexplained = inst.attack - base - rest.reduce((n, b) => n + b.attack, 0);
+  const kept = Math.max(own?.attack ?? 0, Math.min(baked, Math.max(0, unexplained)));
+  const attack = fold.attack + kept, health = fold.health + (own?.health ?? 0);
+  return attack === 0 && health === 0 ? (rest.length > 0 ? rest : undefined) : [...rest, { source: UNDEAD_AURA_ROW, attack, health, count: 1 }];
 }
 /** The buffs-panel label of a Hum's kept Seed stacks. */
 export const SEED_KEPT_ROW = 'Drake Pup Echo';

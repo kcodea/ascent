@@ -4,6 +4,7 @@ import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './tu
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny: his extra casts are counted too (R-RUBY-EXTRA-CAST-COUNTS-01)
+import { UNDEAD_AURA_ROW } from './recruit';
 import { canBeGilded, enchantMul } from '@game/core'; // the one Gild guard (`noGild`)
 import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
 import { helpfulRefresh, helpfulRefreshApplies } from './helpfulRefresh';
@@ -862,7 +863,8 @@ export const GILD_FLOOR_SOURCE = 'Gilded minimum';
  * The base is the card's PRINTED base (`def.attack` / `def.health`). A run board instance has no per-instance base
  * field: every body is minted at the def's stats plus its creation auras (`conjuredStats`: the per-card run buff,
  * the Undead / Health buy auras), and those auras are stat changes the copy carries, exactly as Battlegrounds treats
- * a buffed copy. So `copy − printed base` is each copy's change, whatever minted it.
+ * a buffed copy. So `copy − printed base` is each copy's change, whatever minted it. TWO EXCEPTIONS (owner 2026-12-24): the
+ * Undead Aura counts once (R-GILD-AURA-ONCE-01) and a Spear Warden's death bonus exactly twice (R-SPEARWARDEN-GILD-01).
  *
  * The buff breakdown merges EVERY copy's ledger, so the inspect panel still adds up to the stats. In the floor case
  * (a net negative change) the ledger would sum below the stats; a `GILD_FLOOR_SOURCE` row records the top-up. Shared
@@ -872,18 +874,24 @@ export function goldenStatsFromCopies(
   def: Pick<CardDef, 'attack' | 'health'> & Partial<Pick<CardDef, 'name' | 'effects'>>,
   copies: readonly Pick<BoardCard, 'attack' | 'health' | 'buffs'>[],
   enchant: { attack: number; health: number } = { attack: 0, health: 0 },
+  undeadAura = 0,
 ): { attack: number; health: number; buffs: CardBuff[] } {
   // SPEAR WARDEN (owner 2026-12-24, R-SPEARWARDEN-GILD-01): its death bonus belongs to the CARD, not to a copy, so it is
   // lifted off every copy and the Gilded one wears it exactly twice, however many copies went in.
   const x = enchantMul(def.effects ? { effects: def.effects } : undefined, true);
   const own = x > 1 ? enchant : { attack: 0, health: 0 };
-  const netA = copies.reduce((n, c) => n + (c.attack - def.attack - own.attack), 0);
+  // THE UNDEAD AURA (owner + Mike 2026-12-24, R-GILD-AURA-ONCE-01): the part baked into each copy's Attack is the run's, not the
+  // copy's, so it comes off every copy and goes back on ONCE. A copy that never took it (a Subject 1) has none to give.
+  const soulsOf = (c: Pick<BoardCard, 'attack'>): number => Math.min(undeadAura, Math.max(0, c.attack - def.attack - own.attack));
+  const souls = undeadAura > 0 ? Math.max(0, ...copies.map(soulsOf)) : 0;
+  const netA = copies.reduce((n, c) => n + (c.attack - def.attack - own.attack - (undeadAura > 0 ? soulsOf(c) : 0)), 0);
   const netH = copies.reduce((n, c) => n + (c.health - def.health - own.health), 0);
-  const buffs = mergeBuffs(copies.flatMap((c) => (x > 1 ? (c.buffs ?? []).filter((b) => b.source !== def.name) : c.buffs ?? [])));
+  const buffs = mergeBuffs(copies.flatMap((c) => (c.buffs ?? []).filter((b) => (x === 1 || b.source !== def.name) && (undeadAura <= 0 || b.source !== UNDEAD_AURA_ROW))));
+  if (souls > 0) buffs.push({ source: UNDEAD_AURA_ROW, attack: souls, health: 0, count: 1 });
   if (own.attack > 0 || own.health > 0) buffs.push({ source: def.name!, attack: own.attack * x, health: own.health * x, count: 1 });
   const floorA = Math.max(0, -netA), floorH = Math.max(0, -netH);
   if (floorA > 0 || floorH > 0) buffs.push({ source: GILD_FLOOR_SOURCE, attack: floorA, health: floorH, count: 1 });
-  return { attack: def.attack * 2 + Math.max(0, netA) + own.attack * x, health: def.health * 2 + Math.max(0, netH) + own.health * x, buffs };
+  return { attack: def.attack * 2 + Math.max(0, netA) + own.attack * x + souls, health: def.health * 2 + Math.max(0, netH) + own.health * x, buffs };
 }
 
 /**
@@ -5179,7 +5187,7 @@ function pullCopies(s: RunState, cardId: string, count: number): BoardCard[] {
 function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[]): void {
   if (combined.length === 0) return;
   const def = CARD_INDEX[tripleId]!;
-  const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined, cardBuff(s, def.id));
+  const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined, cardBuff(s, def.id), defIsTribe(def, 'undead', s) ? s.undeadBuyAtk ?? 0 : 0);
   // A host that RECEIVED attachments gains the 'M' keyword (owner ruling — it counts as an Attachment for the
   // aura), but that must NOT carry into its triple: a golden Moe / Beatboxer is a normal minion, not an
   // Attachment, so it should never magnetize when played. Keep 'M' only if the BASE card is genuinely Magnetic
@@ -6306,12 +6314,12 @@ function settleCombat(s: RunState, result: CombatResult): void {
   s.fxConductorPreview = undefined; // Conductor's too — `playerShoutCarry.conductorBuff` banked the player's real growth
   // Permanent Undead attack AURA gained in combat (Karthus's on-kill, Deathswarmer re-fired by Ryme) —
   // stack into undeadBuyAtk AND apply to all current run-board Undead immediately so they benefit without
-  // being re-bought. Labelled 'Undead Bond' to match the buy-time aura (the source varies, the aura is one).
+  // being re-bought. One 'Undead Aura' row, as every other rise (the source varies, the aura is one).
   if (result.playerUndeadBuyAtkGain) {
     const gain = result.playerUndeadBuyAtkGain;
     s.undeadBuyAtk = (s.undeadBuyAtk ?? 0) + gain;
     for (const c of [...s.board, ...s.hand]) {
-      if (isTribeNatural(c, 'undead')) addBuff(c, 'Undead Bond', gain, 0); // a Unity body folds the Aura instead
+      if (isTribeNatural(c, 'undead')) addBuff(c, UNDEAD_AURA_ROW, gain, 0); // a Unity body folds the Aura instead
     }
   }
   // Elderhorn refired in combat: extra BEAST trigger fires, stacked into the run exactly as its shop half does.

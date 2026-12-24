@@ -53123,7 +53123,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "deathrattleSummon.fixed",
+        "deathrattleSummon.goldenTokens"
+      ]
     },
     "setIds": [
       "set6"
@@ -53154,10 +53158,14 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "reshape",
-      "basis": "derived:golden-text",
+      "kind": "gilded-token",
+      "token": {
+        "cardId": "knit",
+        "count": 1
+      },
+      "basis": "derived:token-id",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the summon factory carries goldenTokens — a gilded body summons the SAME 1 × 'knit', gilded"
     },
     "textContract": {
       "source": "index"

@@ -51917,7 +51917,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "undead"
     ],
     "tags": [
-      "runeforge:epic",
+      "runeforge:basic",
       "cost:2"
     ],
     "effects": [

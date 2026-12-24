@@ -4130,7 +4130,7 @@ export const RUNES_RULES: GameRule[] = [
       'Season 1 only; every other set keeps its own version. Deep Pockets: every 10 Gold spent gets a random Dwarf, with no per-turn limit. High King: gets a Dwarf King, Brill, and changes nothing else. '
       + 'Echoed Arrival: the first Echo minion played each turn triggers its Echo. Golden Handshake: a Gild gives your minions +3/+2, and each Gild improves that by +3/+2 for the rest of the game, combat Gilds included. '
       + 'Bastion: at Start of Combat the 2 left-most minions gain Ward, and one that already has Ward gains Resilient Ward. Bulwark Line: a lost Ward gives a random other friendly minion without a Ward one, 3 times per combat. '
-      + 'Warm-Up: your minions have Rally: gain 1 Gold next turn. Grave Tithe: each Rise gives 1 Gold next turn. Gravedigger gives +3/+4. Night Watch: at Start of Combat every friendly Spear Warden gains Rise. '
+      + 'Warm-Up: your minions have Rally: gain 1 Gold next turn. Grave Tithe: each Rise gives 1 Gold next turn. Gravedigger gives +3/+4. Night Watch: a Basic rune (owner 2026-12-24, "Move night watch to basic rune"); at Start of Combat every friendly Spear Warden gains Rise. '
       + 'Requiem has no limit. Second Wind: a Rise gives all of your minions +3/+2 permanently. Trade-In: the 3rd minion sold in a turn makes the next card bought free, once per turn; the charge waits if it is not used. '
       + 'Grave Tithe, Gravedigger, Second Wind, Requiem, Warm-Up and Golden Handshake work in the Shop too. Each copy held pays again.',
     domain: 'runes',

@@ -37,12 +37,12 @@ export const SEASON1_KOBOLDS_FORKS: readonly CardDef[] = [
     text: '**Shout:** get **2 Rubies**.',
     goldenText: '**Shout:** get **4 Rubies**.',
   }),
-  // Rookie: 1/3 to 2/3, the Quest down from 6 Rubies to 4. Same reward.
+  // Rookie: 1/3 to 2/3, the Quest down from 6 Rubies to 4. The Discover offers Tier 2 or 3 (owner 2026-12-24; was Tier 3 only).
   fork(base('k_rookieminer'), {
     attack: 2,
-    quest: { goal: { kind: 'rubies', count: 4 }, reward: { kind: 'discover', tier: 3, tribe: 'kobold' } },
-    text: '**Quest:** get **4 Rubies**. **Reward:** **Discover** a **Tier 3 Kobold**.',
-    goldenText: '**Quest:** get **4 Rubies**. **Reward:** **Discover 2 Tier 3 Kobolds**.',
+    quest: { goal: { kind: 'rubies', count: 4 }, reward: { kind: 'discover', tier: 3, minTier: 2, tribe: 'kobold' } },
+    text: '**Quest:** get **4 Rubies**. **Reward:** **Discover** a **Kobold** from **Tier 2 or 3**.',
+    goldenText: '**Quest:** get **4 Rubies**. **Reward:** **Discover 2 Kobolds** from **Tier 2 or 3**.',
   }),
 ];
 

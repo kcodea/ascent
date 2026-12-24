@@ -23,6 +23,7 @@ import { playedFlurryGrants } from './choreo/channels/flurryGiven';
 import { keywordBeamUnits } from './fx/keywordBeamUnits';
 import { unitSelector } from './fx/combatAnchors';
 import { playWardGained } from './fx/wardGivenLaunch';
+import { givesItselfWard } from './choreo/channels/wardGiven';
 import { WARD_STAGGER_MS } from './fx/wardSnapClock';
 import { KEYWORD_BEAM_GAP_MS, KEYWORD_BEAM_SOUND_MAX, launchKeywordBeam, type BeamKeyword, holdKeywordLook, isBeamKeyword } from './fx/keywordBeam';
 import { heroPowerPoint, keywordOriginPoint, runeSlotPoint, shopKeywordOrigin } from './fx/keywordOrigin';
@@ -6394,11 +6395,11 @@ export function Recruit() {
         // pointer, the hero portrait or the hero power slot, and its dome and blast wait for the landing.
         const wardFrom = had === false ? keywordOriginPoint(shopKeywordOrigin()) : null;
         if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX })) { wardBeams++; continue; }
-        const index = formed++, lead = fallLeadMs();
-        if (lead <= 0) { playWardGained(c.uid, c.cardId, { index }); continue; }
+        const index = formed++, lead = fallLeadMs(), own = givesItselfWard(c.cardId); // its own Ward forms the calm way (R-FX-WARD-OWN-01)
+        if (lead <= 0) { playWardGained(c.uid, c.cardId, { index, own }); continue; }
         // Given by a minion that is still falling (R-PLAY-FREE-FALL-01): the shell forms once it is down.
         holdKeywordLook('DS', c.uid, lead + 50);
-        shopFxLater(() => { holdKeywordLook('DS', c.uid, 0); playWardGained(c.uid, c.cardId, { index }); }, lead);
+        shopFxLater(() => { holdKeywordLook('DS', c.uid, 0); playWardGained(c.uid, c.cardId, { index, own }); }, lead);
       }
     }
     prevWardRef.current = new Map(run.board.map((c) => [c.uid, c.keywords.includes('DS')]));
@@ -9049,7 +9050,7 @@ export function Recruit() {
         if (keyword === 'DS') {
           const giver = from && from.uid !== uid ? findEl(from.uid)?.getBoundingClientRect() : null;
           if (giver && launchKeywordBeam('DS', { x: giver.left + giver.width / 2, y: giver.top + giver.height / 2 }, uid, { launchAt: index * WARD_STAGGER_MS })) return;
-          if (playWardGained(uid, from?.cardId ?? null, { index })) return;
+          if (playWardGained(uid, from?.cardId ?? null, { index, own: from?.uid === uid && givesItselfWard(from.cardId) })) return;
         }
         const r = el.getBoundingClientRect();
         pixiFx.flashBloom(r.left + r.width / 2, r.top + r.height / 2, KEYWORD_FLASH);

@@ -2887,12 +2887,12 @@ export const sfx = {
   },
   /** A WARD ARRIVES, on its effect's clock: the light lands, then the shield snaps down into place. A group rings once, or twice
    *  when one minion gave them. Returns a stop for whatever has not sounded yet. */
-  wardGain: (o: { given?: boolean; resilient?: boolean; speed?: number; delay?: number } = {}): (() => void) => {
+  wardGain: (o: { given?: boolean; own?: boolean; resilient?: boolean; speed?: number; delay?: number } = {}): (() => void) => {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - wardGroupAt > WARD_GROUP_MS) { wardGroupAt = now; wardGroupN = 0; }
     const level = wardGroupLevel(wardGroupN++, o.given === true);
     const queued: Array<() => void> = [];
-    if (level > 0 && !playWardMix(WARD_MIXES[WARD_MIX].gain(o.given === true, o.resilient === true, level < 1), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
+    if (level > 0 && !playWardMix(o.own ? WARD_MIXES[WARD_MIX].own : WARD_MIXES[WARD_MIX].gain(o.given === true, o.resilient === true, level < 1), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
     return () => { for (const stop of queued) stop(); };
   },
   /** The shots that carry a Ward leave their giver `delay` ms from now. */

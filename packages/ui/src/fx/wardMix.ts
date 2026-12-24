@@ -1,4 +1,4 @@
-import { WARD_BREAK_HOLD_MS, WARD_GROWN_MS, WARD_HIT_MS, WARD_SEAT_MS } from './wardSnapClock';
+import { WARD_BREAK_HOLD_MS, WARD_GROWN_MS, WARD_HIT_MS, WARD_RIM_MEET_MS, WARD_SEAT_MS } from './wardSnapClock';
 
 /**
  * WARD SOUNDS (R-FX-WARD-SNAP-01), cue for cue from the concept page the owner approved. Two mixes are kept whole:
@@ -37,6 +37,8 @@ const lands = (clip: string, at: number, level: number, rate = 1): WardCue => ({
 interface WardMix {
   /** A Ward arriving. `second`: the second of two that one minion gives at once. */
   gain(given: boolean, resilient: boolean, second: boolean): WardCue[];
+  /** A Ward a minion gives itself (R-FX-WARD-OWN-01): quieter, and it lands as the two lights meet. */
+  own: readonly WardCue[];
   /** The shots on their way, from the moment they leave the giver. */
   whoosh: readonly WardCue[];
   /** A Ward bursting. */
@@ -59,6 +61,7 @@ export const WARD_MIXES: Record<WardMixName, WardMix> = {
         lands(SEAL, WARD_SEAT_MS, 0.4 * T, 0.55 * r),
       ];
     },
+    own: [lands(GAIN, WARD_RIM_MEET_MS, 0.5 * T)],
     whoosh: [starts(WHOOSH, 110, 0.28 * T, 1.5)],
     break: [starts(BREAK, WARD_BREAK_HOLD_MS, 0.95), starts(POP, WARD_BREAK_HOLD_MS, 0.45, 0.62), starts(POP, 0, 0.25, 1.5)],
     crack: [starts(BREAK, 0, 0.8, 1.12), starts(POP, 0, 0.35, 1.2)],
@@ -73,6 +76,7 @@ export const WARD_MIXES: Record<WardMixName, WardMix> = {
         lands(SEAL, WARD_SEAT_MS, given ? 1.25 : 1.3, 0.55 * r),
       ];
     },
+    own: [starts(SEAL, 0, 0.22, 0.9), lands(SEAL_LOW, WARD_RIM_MEET_MS, 0.75, 1.1)],
     whoosh: [starts(WHOOSH, 110, 0.45, 1.5)],
     break: [starts(POP, 0, 0.55, 1.5), starts(POP, WARD_BREAK_HOLD_MS, 1.25), starts(POP, WARD_BREAK_HOLD_MS, 0.85, 0.62)],
     crack: [starts(POP, 0, 0.9, 1.2)],

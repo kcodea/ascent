@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "ward-gain-rim",
+  "duration": 510,
+  "layers": [
+    {
+      "primitive": "wardSnap",
+      "name": "two lights and the glass behind them",
+      "anchor": "target",
+      "at": 0,
+      "stagger": 85,
+      "params": {
+        "mode": "rim",
+        "resilient": false
+      }
+    }
+  ]
+}

@@ -445,7 +445,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-WARD-SNAP-01',
     title: 'A Ward grows out of its minion with its ring, too big, then snaps down into place; a broken Ward bursts away from the blow',
     statement:
-      'Gaining Ward is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
+      'Gaining Ward from anything but the minion itself (R-FX-WARD-OWN-01) is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
       + 'big, ripples, hangs for a blink, then snaps down into place in about a twentieth of a second. The flash fades '
       + 'out softly and one soft wave of light rolls off it. When another minion gives the Ward, two white hot motes leave the '
       + 'giver, swing wide and meet in the receiver, shedding magic that drifts and dies behind them. Breaking a Ward: the '
@@ -465,6 +465,26 @@ export const ORDERING_RULES: GameRule[] = [
     contentIds: ['n2_lastlight'],
     currentBehaviour: 'Conforms from 2026-12-22 (feat/ward-twin-shot). The sounds are the page\x27s default mix, which the owner did not name; WARD_MIX in wardMix.ts swaps in the other one.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-FX-WARD-OWN-01',
+    title: 'A minion that gives itself Ward forms a calm one: two lights run up its rim',
+    statement:
+      'When a minion gives itself Ward (Oathshield Orin, Gem Bastion, Black Ice, Foamguard), two small lights run up both '
+      + 'sides of the card and meet at the top, and the glass fills in behind them. The shield is never bigger than its seat, '
+      + 'and there is no ring, wave of light, sparks or movement of the card. One faint glint ends it. Its sound is the '
+      + 'Ward sound, quieter. A Ward that comes from another minion, a spell, a rune or a hero power keeps the big one '
+      + '(R-FX-WARD-SNAP-01), and every Ward breaks the same way. It is the same in the Shop and in combat, on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'the ward animation is a bit too much for minions like oatshield - can we open a concept page for that animation to improve it?' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23, calmer Ward concept page', quote: 'i like round the rim' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardGiven.ts (OWN_WARD_EFFECTS); packages/ui/src/fx/wardGivenLaunch.ts; packages/ui/src/fx/wardSnapDraw.ts (drawRim); packages/ui/src/fx/defs/ward-gain-rim.json' },
+    ],
+    contentIds: ['dw_orin'],
+    currentBehaviour: 'Conforms from 2026-12-23. The split between a minion\x27s own Ward and one it is given was proposed on the page, and the sound is the page\x27s default; the owner named neither.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-FX-EPIC-FIRE-01',

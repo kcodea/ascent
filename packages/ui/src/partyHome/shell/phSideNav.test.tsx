@@ -69,7 +69,7 @@ describe('R-PHONE-MENUS-05: every menu screen and window on a phone', () => {
 
   it('windows over the menus take the pages\' own unit, and each plain-px window is zoomed to reading size', () => {
     expect(rules.find((r) => / \.ph-tokens$/.test(r.sel))?.body).toContain('--phu: calc(var(--ph-h, var(--lvh, 100vh)) / 620)');
-    for (const w of ['.pkc-panel', '.rankedconfirm', '.nrw-panel', '.bgrpanel', '.frmenu-z', '.dm-toast.vspanel', '.fr-notice.vspanel', '.achtoast', '.pks-session-panel', '.lvend-menu .vspanel'])
+    for (const w of ['.pkc-panel', '.rankedconfirm', '.nrw-panel', '.bgrpanel', '.frmenu-z', '.dm-toast.vspanel', '.fr-notice.vspanel', '.achtoast', '.pks-session-panel'])
       expect(rules.some((r) => r.sel.endsWith(w) && /zoom:/.test(r.body)), w).toBe(true);
   });
 

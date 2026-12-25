@@ -320,6 +320,8 @@ html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px
    where there is none (an older 16:9 phone: no data-pz-strip, stage.ts) it stands right of your hero. */
 html[data-touch-ui][data-phone-zoom]:not([data-pz-strip]) .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) + 22px) 290px; scale: 0.9; }
 html[data-touch-ui][data-pz-strip] .statusbar .heropanel.equipslot { translate: calc(var(--pz-runex) - 217px) -28px; scale: 0.95; transform-origin: 0 0; }
+/* Its cost stands in from the picture's corner, clear of the camera cut-out beside it (owner 2026-12-23: "nudge the gold cost to the right a bit on equipment. The camera covers it"). */
+html[data-touch-ui][data-touch-small][data-pz-strip] .statusbar .equipslot .hpwrap .hpcost { translate: calc(34 * var(--u)) 0; }
 /* Its name: a pill as wide as the picture, in larger letters. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hplabel.eqname.eqname { width: calc(124 * var(--u)); height: calc(27 * var(--u)); padding: 0 calc(5 * var(--u)); font-size: calc(19 * var(--u) * var(--eqn-fit, 1)); }
 /* MORE THAN ONE EQUIPMENT: "1/2" under the name, a tap shows the next (owner 2026-12-17). The computer's slide-out list needs a hover, so it stays away. */
@@ -541,7 +543,20 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .msb-nav { g
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) { --pm-z: 2.1; --pm-book: 1.7; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .bgrpanel { zoom: var(--pm-z); width: min(640px, calc(92 * var(--vw, 1vw) / var(--pm-z))); max-height: calc(88 * var(--vh, 1vh) / var(--pm-z)); }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .book { scale: var(--pm-book); width: min(2300px, calc((100 * var(--vw, 1vw) - var(--safe-l) - var(--safe-r)) / var(--pm-book))); height: min(1450px, calc((100 * var(--vh, 1vh) - var(--safe-t) - var(--pz-safe-b, var(--safe-b))) / var(--pm-book))); }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .lvend .vspanel { zoom: var(--pm-z); }
+/* THE END OF A WATCHED GAME (owner 2026-12-23: "the UI is too large and there's no way to close out"): the place, the next game and the buttons on the left, what you
+   earned on the right. Never taller than the screen: only the rewards scroll, so the buttons are always there. */
+html[data-touch-ui][data-touch-small] .lvend { --lvend-z: 1.85; --lvend-h: calc((100 * var(--vh, 1vh) - var(--safe-b, 0px) - 40px) / var(--lvend-z)); }
+html[data-touch-ui][data-touch-small] .lvend .vspanel {
+  zoom: var(--lvend-z); box-sizing: border-box; display: grid; grid-template-rows: auto auto 1fr auto; column-gap: 24px; min-width: 0; padding: 18px 24px;
+  max-width: calc((100 * var(--vw, 1vw) - var(--safe-l, 0px) - var(--safe-r, 0px) - 40px) / var(--lvend-z)); max-height: var(--lvend-h); overflow: hidden;
+}
+@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-touch-small] .lvend .vspanel:has(.lvend-xp > *) { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); } }
+html[data-touch-ui][data-touch-small] .lvend .vspanel > * { grid-column: 1; }
+html[data-touch-ui][data-touch-small] .lvend .vspanel > .lvend-xp { grid-column: 2; grid-row: 1 / span 4; align-self: center; min-width: 0; margin: 0; max-height: calc(var(--lvend-h) - 40px); overflow-y: auto; overscroll-behavior: contain; }
+html[data-touch-ui][data-touch-small] .lvend .vspanel > .lvend-xp:empty { display: none; }
+html[data-touch-ui][data-touch-small] .lvend .lvend-next { align-self: center; }
+html[data-touch-ui][data-touch-small] .lvend .vspanel-actions { align-self: end; flex-wrap: wrap; }
+html[data-touch-ui][data-touch-small] .lvend .endplace-num { font-size: 84px; }
 /* Phone menus, round 2 of the critic. The Leaderboard's top-three podium at a third of its zoomed size, so the table (and
    its pinned "you" row) has room below it. */
 /* Recent Games: the placement sparkline is dropped on a phone, so the games themselves fill the page. */
@@ -626,6 +641,19 @@ html[data-touch-ui] .rune-inspect .rune-inspect-tablet { display: flex; pointer-
 html[data-touch-ui] .rune-inspect .rune-inspect-rewards { display: flex; gap: calc(16 * var(--u, 1px)); align-items: center; }
 html[data-touch-ui] .rune-inspect .rune-inspect-rewards .card.plated { margin-inline: calc(var(--ccw) * (var(--plate-scale, 1.5) - 1) / 2); }
 html[data-touch-ui][data-touch-small] .inspect-ov.rune-inspect-ov .inspect-card.rune-inspect { scale: calc(var(--touch-forge) * 1.25); translate: 0 calc(-4 * var(--vh, 1vh)); }
+
+/* ── The cards an enlarged card names, beside it (R-INSPECT-REFS-01, Inspect.tsx; touch only) ─────────────────────────────
+   Touch has no hover, so the enlarged view carries what a mouse reads there. The card keeps its size and height; the row
+   (buffs, card, the cards it names, keyword boxes) is centred as one. Zero height plus the shift keeps the smaller cards'
+   plates level with the big one's middle, since a plate hangs below its layout box. At most three (combinator, k_gemline). */
+html[data-touch-ui] .inspect-card.has-refs { gap: 14px; }
+html[data-touch-ui] .inspect-refs { --ref-z: 0.74; display: grid; height: 0; align-content: center; grid-auto-flow: column; place-items: center; column-gap: 8px; row-gap: calc(var(--ccw) * 0.61); translate: 0 calc((1 - var(--ref-z)) * var(--ccw) * 0.42); }
+html[data-touch-ui] .inspect-refs[data-n="2"] { --ref-z: 0.66; }
+html[data-touch-ui] .inspect-refs:not([data-n="1"], [data-n="2"]) { --ref-z: 0.5; }
+html[data-touch-ui] .inspect-buffs ~ .inspect-refs[data-n="2"] { --ref-z: 0.56; }
+html[data-touch-ui] .inspect-buffs ~ .inspect-refs:not([data-n="1"], [data-n="2"]) { --ref-z: 0.47; grid-auto-flow: row; grid-template-columns: auto auto; }
+html[data-touch-ui] .inspect-ref { zoom: var(--ref-z); }
+html[data-touch-ui] .inspect-card.has-refs .kwdefs { position: static; width: 160px; margin-left: 0; align-self: center; }
 
 /* ── The dragged card on a phone (R-PHONE-DRAG-01, owner 2026-10-26: "the drag seems to be low fps/not as smooth") ──
    The floating `.dragcard` carries a `filter: drop-shadow` over a child that tilts in 3D every frame, so the shadow is a

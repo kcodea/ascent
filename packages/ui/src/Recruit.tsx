@@ -111,7 +111,8 @@ import { RuneLockIn, type RuneLockInCard } from './RuneLockIn';
 import { captureRuneLockIn } from './runeLockInCapture';
 import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
-import { instView, liveCardText, tribeFace, type LiveTextParams, type SellTextState } from './instView';
+import { provideRefViewBuilders } from './refViews';
+import { instView, liveCardText, playsAsSpell, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubies, spellScalesWithSpellPower } from './handBuffFx';
@@ -1175,7 +1176,7 @@ export function tokenRefView( // exported for tokenRefView.test.ts (bug 86340900
   return {
     name: c.name, cardId: c.id, tribe: c.tribe, tribe2: c.tribe2, universalTribe: !!c.universalTribe,
     attack: c.attack + cb.attack, health: c.health + cb.health,
-    keywords: c.keywords, text: c.text, tier: c.tier, spell: c.spell,
+    keywords: c.keywords, text: c.text, tier: c.tier, spell: playsAsSpell(c) || c.spell, // the Triple Reward is a spell to read, as in the hand
     baseAttack: c.attack, baseHealth: c.health,
   };
 }
@@ -1215,6 +1216,8 @@ export function conjuredView(cardId: string, run: RunState): CardView | null { /
   const lt = liveCardText(cardId, offerLiveTextParams(false, live, cardId));
   return { ...base, text: lt.text, ...conjuredStats(run, def) };
 }
+
+provideRefViewBuilders({ conjuredView, tokenRefView });
 
 interface ShopViewOpts {
   /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies (`RunState.tribeUnionPlays`), so an offer prints its improved gain. */

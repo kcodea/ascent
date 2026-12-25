@@ -646,6 +646,18 @@ html[data-touch-ui][data-phone-gpu] .dragcard { filter: none; }
 html[data-touch-ui][data-phone-gpu] .goldpill { -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-touch-ui][data-phone-gpu] .inspect-ov::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20, 12, 4, 0.74); }
 html[data-touch-ui][data-phone-gpu] :is(.lobbyrail, .lobbyrailhead) { will-change: auto; }
+/* NO WHOLE-SCREEN LAYER FOR A STRIP, NONE FOR A PICTURE NOBODY SEES (R-PERF-LAYER-SIZE-01, measured in WebKit's own layer
+   list 2026-12-25). A layer is as big as its element's box, 12 MB for a full iPhone screen.
+   - The docked rail's box spanned the board only so its seats could be placed from the board's corner. Its box is now
+     the right quarter, and the seats' wrapper is a point at that same corner, so every seat stands where it stood.
+   - Hero select's location painting is opaque and covers the screen: the menus' backdrop under it, and hero select's own
+     copy of that backdrop, were two more full screens behind it. */
+html[data-touch-ui][data-phone-gpu]:root .lobbyrail.lrv-docked:not(.guidesview) { left: 75%; }
+html[data-touch-ui][data-phone-gpu]:root .lobbyrail.lrv-docked:not(.guidesview) .lobbyseats { inset: 0 auto auto -300%; width: 0; height: 0; }
+@media (hover: none) and (pointer: coarse) {
+  html[data-touch-ui][data-phone-gpu] .hsph-bd:has(~ .hs-location) .ph-steady,
+  html[data-touch-ui][data-phone-gpu] .heroselect:has(> .hs-location) ~ .ph-steady { display: none; }
+}
 
 /* PAINTED BACKDROPS ON TOUCH (2026-10-29): a phone or tablet draws the 1600x900 copy of a painted (cover) backdrop, not
    the 2560 one: ~5.5 MB of decoded image instead of ~14, which keeps the phone image budget. backdrop.ts writes both. */

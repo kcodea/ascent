@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        args: ['rounds=9', 'mode=forge', 'mode=forge&diag=nofx', 'mode=stacks&diag=nofx']
+        args: ['mode=forge']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

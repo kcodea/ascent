@@ -125,13 +125,13 @@ describe('Prospector (fork): Shout, get 2 Rubies', () => {
   });
 });
 
-describe('Rookie (fork): 2/3, Quest get 4 Rubies, Discover a Tier 2 or 3 Kobold (owner 2026-12-24)', () => {
+describe('Rookie (fork): 2/3, Quest get 6 Rubies, Discover a Tier 2 or 3 Kobold (owner 2026-12-24)', () => {
   const armed = (progress: number, golden = false) => card('s6_k_rookieminer', 'q', { minionQuestOwner: 'q', minionQuestProgress: progress, golden });
-  it('the goal is 4; 3 Rubies is not enough, the 4th pays', () => {
-    expect(CARD_INDEX['s6_k_rookieminer']!.quest).toEqual({ goal: { kind: 'rubies', count: 4 }, reward: { kind: 'discover', tier: 3, minTier: 2, tribe: 'kobold' } });
+  it('the goal is 6; 5 Rubies is not enough, the 6th pays', () => {
+    expect(CARD_INDEX['s6_k_rookieminer']!.quest).toEqual({ goal: { kind: 'rubies', count: 6 }, reward: { kind: 'discover', tier: 3, minTier: 2, tribe: 'kobold' } });
     const s = run([armed(0)]);
-    mintRubies(s, 3);
-    expect(at(s, 'q').minionQuestProgress).toBe(3);
+    mintRubies(s, 5);
+    expect(at(s, 'q').minionQuestProgress).toBe(5);
     settleMinionQuests(s, { shop: true, tripleReward: () => {} });
     expect(discovers(s)).toBe(0);
     mintRubies(s, 1);
@@ -142,7 +142,7 @@ describe('Rookie (fork): 2/3, Quest get 4 Rubies, Discover a Tier 2 or 3 Kobold 
   it('the offers come from Tier 2 and Tier 3, and nothing else', () => {
     const tiers = new Set<number>();
     for (let seed = 1; seed <= 40; seed++) {
-      const s = { ...run([armed(3)]), rngCursor: seed * 7919 };
+      const s = { ...run([armed(5)]), rngCursor: seed * 7919 };
       mintRubies(s, 1);
       settleMinionQuests(s, { shop: true, tripleReward: () => {} });
       for (const id of s.discover!) tiers.add(CARD_INDEX[id]!.tier);
@@ -154,7 +154,7 @@ describe('Rookie (fork): 2/3, Quest get 4 Rubies, Discover a Tier 2 or 3 Kobold 
     expect(at(s, 'q').minionQuestProgress).toBe(2);
   });
   it('Gilded: two Discovers', () => {
-    const s = run([armed(3, true)]);
+    const s = run([armed(5, true)]);
     mintRubies(s, 1);
     settleMinionQuests(s, { shop: true, tripleReward: () => {} });
     expect(discovers(s)).toBe(2);

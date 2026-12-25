@@ -1,7 +1,7 @@
 // node scripts/ios-probe/run.mjs <dist> <driver args> : macOS only. Serves the bench build to the simulator app and
 // reads the page's real memory (`footprint`) at each mark the in-page driver sends.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const [, , DIST, ARGS = ''] = process.argv, HERE = path.dirname(fileURLToPath(import.meta.url)), LOCAL = process.argv.includes('--local'), OUT = 'probe-out'; fs.mkdirSync(OUT, { recursive: true });
+const [, , DIST, ARGS = ''] = process.argv, HERE = path.dirname(fileURLToPath(import.meta.url)), LOCAL = process.argv.includes('--local'), STACKS = ARGS.includes('mode=stacks'), OUT = 'probe-out'; fs.mkdirSync(OUT, { recursive: true });
 const sh = (c, a, o = {}) => new Promise((res) => execFile(c, a, { encoding: 'utf8', timeout: 240000, maxBuffer: 1 << 28, ...o }, (e, out, err) => res((out || '') + (e ? `\n[exit ${e.code}] ${err}` : ''))));
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm', '.jpg': 'image/jpeg' };
 const driver = fs.readFileSync(path.join(HERE, 'driver.js'), 'utf8').replace('PROBE_ARGS', JSON.stringify(ARGS));
@@ -13,12 +13,14 @@ const measure = async (pid) => { const t = await sh('sudo', ['footprint', '-p', 
 let n = 0, t0 = Date.now(); const rows = [];
 let queue = Promise.resolve(); const mark = (...a) => (queue = queue.then(() => mark1(...a)).catch((e) => console.log('MARK', e)));
 const mark1 = async (name, deep, info) => { const p = LOCAL ? {} : await procs(), id = String(n++).padStart(3, '0'); const row = { t: Math.round((Date.now() - t0) / 1000), name };
-  for (const k of ['web', 'gpu']) for (const pid of p[k] || []) { const m = await measure(pid); if (k === 'web' && (m.mb || 0) < 60) continue; row[k] = { mb: m.mb, peak: m.peak, cats: m.cats }; if (deep || n === 1) { fs.writeFileSync(`${OUT}/${id}-${k}-footprint.txt`, m.raw); fs.writeFileSync(`${OUT}/${id}-${k}-vmmap.txt`, await sh('sudo', ['vmmap', '--summary', pid])); } }
+  for (const k of ['web', 'gpu']) for (const pid of p[k] || []) { const m = await measure(pid); if (k === 'web' && (m.mb || 0) < 60) continue; row[k] = { mb: m.mb, peak: m.peak, cats: m.cats }; if (deep || n === 1) { fs.writeFileSync(`${OUT}/${id}-${k}-footprint.txt`, m.raw); fs.writeFileSync(`${OUT}/${id}-${k}-vmmap.txt`, await sh('sudo', ['vmmap', '--summary', pid])); }
+    if (deep === 2) fs.writeFileSync(`${OUT}/${id}-${k}-sample.txt`, await sh('sudo', ['sample', pid, '5', '-mayDie']));
+    if (STACKS && k === 'web' && deep) { fs.writeFileSync(`${OUT}/${id}-heap.txt`, await sh('sudo', ['heap', '-s', pid], { timeout: 600000 })); fs.writeFileSync(`${OUT}/${id}-history.txt`, await sh('sudo', ['malloc_history', pid, '-callTree'], { timeout: 900000 })); } }
   row.info = info; rows.push(row); console.log(JSON.stringify(row)); fs.writeFileSync(`${OUT}/rows.json`, JSON.stringify(rows));
   if (!LOCAL) await sh('xcrun', ['simctl', 'io', 'booted', 'screenshot', '--type=jpeg', `${OUT}/${id}-${name.replace(/\W+/g, '_')}.jpg`]); };
 let done; const end = new Promise((r) => (done = r));
 let first = true; http.createServer((q, r) => { if (first) { first = false; console.log('first request', q.url); } const u = new URL(q.url, 'http://x');
-  if (u.pathname === '/__mark') { mark(u.searchParams.get('name'), u.searchParams.get('deep') === '1', JSON.parse(u.searchParams.get('info') || '{}')).then(() => r.end('ok')); return; }
+  if (u.pathname === '/__mark') { mark(u.searchParams.get('name'), +u.searchParams.get('deep'), JSON.parse(u.searchParams.get('info') || '{}')).then(() => r.end('ok')); return; }
   if (u.pathname === '/__log') { console.log('PAGE', u.searchParams.get('m')); return r.end(); }
   if (u.pathname === '/__died') { console.log('*** THE PAGE WAS KILLED'); r.end(); return done(1); }
   if (u.pathname === '/__done') { r.end(); return done(0); }
@@ -33,6 +35,6 @@ for (const rt of Object.keys(list).filter((k) => /iOS/.test(k)).sort((a, b) => a
 console.log('device', dev?.name, dev?.rt); await sh('xcrun', ['simctl', 'boot', dev.udid]); console.log((await sh('xcrun', ['simctl', 'bootstatus', dev.udid], { timeout: 600000 })).split('\n').slice(-3).join(' '));
 const app = `${OUT}/Probe.app`; fs.mkdirSync(app, { recursive: true }); fs.copyFileSync(path.join(HERE, 'Info.plist'), `${app}/Info.plist`);
 console.log(await sh('xcrun', ['-sdk', 'iphonesimulator', 'swiftc', '-parse-as-library', '-target', 'arm64-apple-ios17.0-simulator', '-o', `${app}/Probe`, path.join(HERE, 'main.swift')])); console.log(await sh('codesign', ['-s', '-', '--force', app]));
-console.log(await sh('xcrun', ['simctl', 'install', 'booted', app]), await sh('xcrun', ['simctl', 'launch', 'booted', 'com.kcodea.ascent.probe'])); t0 = Date.now();
+console.log(await sh('xcrun', ['simctl', 'install', 'booted', app]), await sh('xcrun', ['simctl', 'launch', 'booted', 'com.kcodea.ascent.probe'], STACKS ? { env: { ...process.env, SIMCTL_CHILD___XPC_Malloc: '1', SIMCTL_CHILD___XPC_MallocStackLogging: 'lite', SIMCTL_CHILD_Malloc: '1' } } : {})); t0 = Date.now();
 const code = await Promise.race([end, new Promise((r) => setTimeout(() => mark('timeout', true, {}).then(() => r(2)), 38 * 60000))]);
 await queue; fs.rmSync(app, { recursive: true, force: true }); process.exit(code === 1 ? 1 : 0);

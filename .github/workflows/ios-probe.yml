@@ -16,7 +16,12 @@ jobs:
       - run: npx vite build --outDir "$GITHUB_WORKSPACE/dist-probe" --emptyOutDir
         working-directory: apps/web
         env: { VITE_PERF_BENCH: '1', NODE_OPTIONS: '--max-old-space-size=8192' }
-      - run: find dist-probe -name '*.map' -delete && du -sh dist-probe && tar cf dist.tar dist-probe
+      - run: |
+          find dist-probe -name '*.map' -delete && mv dist-probe dist-fix
+          git fetch --depth=1 origin 51d98e54a2d569e7de785e6ecf9bcec4f49020ac || git fetch --depth=1 origin main
+          git checkout -q FETCH_HEAD -- packages apps
+          cd apps/web && VITE_PERF_BENCH=1 NODE_OPTIONS=--max-old-space-size=8192 npx vite build --outDir "$GITHUB_WORKSPACE/dist-base" --emptyOutDir
+          cd ../.. && find dist-base -name '*.map' -delete && du -sh dist-base dist-fix && tar cf dist.tar dist-base dist-fix
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist.tar, retention-days: 1, compression-level: 0 }
   probe:
@@ -26,7 +31,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        args: ['mode=short', 'mode=short&diag=nofx', 'mode=forge']
+        dist: ['dist-base', 'dist-fix']
+        args: ['mode=ab&cap=20']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +40,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist }
       - run: tar xf dist.tar && sw_vers && xcodebuild -version
-      - run: node scripts/ios-probe/run.mjs dist-probe '${{ matrix.args }}'
+      - run: node scripts/ios-probe/run.mjs ${{ matrix.dist }} '${{ matrix.args }}'
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'probe-${{ strategy.job-index }}', path: probe-out, retention-days: 3 }
+        with: { name: 'probe-${{ matrix.dist }}', path: probe-out, retention-days: 3 }

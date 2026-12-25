@@ -1,6 +1,6 @@
 // Runs inside the page: plays a Practice game and tells run.mjs when to measure.
 (async () => {
-  const q = new URLSearchParams(PROBE_ARGS), ROUNDS = +(q.get('rounds') || 12), MODE = q.get('mode') || 'full';
+  const q = new URLSearchParams(PROBE_ARGS), ROUNDS = +(q.get('rounds') || (q.get('mode') === 'ab' ? 2 : 12)), MODE = q.get('mode') || 'full';
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const info = () => {
     const r = window.G?.getState().run;
@@ -29,6 +29,13 @@
     await mark('first shop', 1);
     G.setState((s) => ({ run: { ...s.run, lobby: s.run.lobby ? { ...s.run.lobby, seats: s.run.lobby.seats.map((x) => ({ ...x, invulnerable: true })) } : s.run.lobby } }));
     const sim = await window.__bench.sim();
+    if (MODE === 'ab') {
+      const f0 = await fps(4000); await fetch('/__log?m=' + encodeURIComponent('FPS shop ' + JSON.stringify(f0)));
+      G.setState((s) => ({ run: { ...s.run, embers: 30, runeforgeOffer: ['rune_first_round', 'rune_gem_crypt', 'rune_brood'] } })); await wait(6000);
+      await mark('forge', 1);
+      const f1 = await fps(4000); await fetch('/__log?m=' + encodeURIComponent('FPS forge ' + JSON.stringify(f1)));
+      G.setState((s) => ({ run: { ...s.run, runeforgeOffer: null } })); await wait(3000); await mark('forge closed', 0);
+    }
     if (MODE === 'stacks' || MODE === 'short') { await fetch('/__done'); return; }
     if (MODE === 'forge') {
       await toggles('shop');

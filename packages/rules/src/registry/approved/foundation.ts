@@ -23479,15 +23479,16 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'On a phone, a full-screen backdrop is painted no larger than what covers the screen, and decoration that moves on its own '
       + 'is kept to a small number of pieces: each is a layer the phone must hold in memory. Above all this holds for screens that '
-      + 'open over the Shop, such as the Runeforge. A PC keeps the full decoration.',
+      + 'open over the Shop, such as the Runeforge. A piece that fills only a strip of the screen has a box no bigger than its strip, '
+      + 'and a picture that is completely covered by another is not drawn. A PC keeps the full decoration.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
-      { kind: 'code', ref: 'packages/ui/src/touchUi.css (.discover-ov.forge-ov::before); packages/ui/src/runeforgeEntrance/RuneforgeDialog.tsx embersFor' },
+      { kind: 'code', ref: 'packages/ui/src/touchUi.css (.discover-ov.forge-ov::before); packages/ui/src/runeforgeEntrance/RuneforgeDialog.tsx embersFor; packages/ui/src/touchUi.css (docked lobby rail, hero select backdrops)' },
     ],
-    currentBehaviour: 'Conforms from 2026-12-25. Before, the Runeforge\'s plain dark backdrop was 2.2 screens wide and tall on a phone (58 MB), and its 60 embers were 60 layers.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeEntrance/phoneForgeLayers.test.ts'], lastVerifiedAt: '2026-12-25' },
+    currentBehaviour: 'Conforms from 2026-12-25. Before, the Runeforge\'s plain dark backdrop was 2.2 screens wide and tall on a phone (58 MB), and its 60 embers were 60 layers; the lobby rail held a whole screen, and hero select drew two backdrops under its opaque painting.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeEntrance/phoneForgeLayers.test.ts', 'packages/ui/src/phoneFullScreenLayers.test.ts'], lastVerifiedAt: '2026-12-25' },
   },
   {
     id: 'R-PERF-WORKER-IDLE-01',
@@ -23535,5 +23536,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-25: production builds only. Before, a few curly quotes doubled what the 12 MB script took in memory.',
     enforcement: { kind: 'scenario', refs: ['apps/web/asciiBundlePlugin.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-AUDIO-FOLD-01',
+    title: 'Loading a sound on a phone leaves no spare copies',
+    statement:
+      'When a phone loads a sound, the fold to one channel is written into one buffer that every sound reuses, and the stored copy is '
+      + 'made straight from it. Loading makes no other full-size copy of the sound, and the sound plays the same.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'packages/ui/src/audio/phoneAudio.ts (phoneMonoView); packages/ui/src/sfx.ts (monoView)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25. Before, each sound left two full-size copies behind until the browser next cleaned up.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts'], lastVerifiedAt: '2026-12-25' },
   },
 ];

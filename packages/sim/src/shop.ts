@@ -327,7 +327,13 @@ function landStarformVeinstorm(state: RunState): void {
  * to the pool, then draws fresh — decrementing each drawn copy. Advances + persists the shop RNG
  * cursor so rerolls are reproducible.
  */
+/** How many rolls this process has made. Presentation only (never run state): the trigger diff compares two readings to
+ *  tell a REFRESH of the row from single offers being replaced (R-SHOP-EOT-REFRESH-01). */
+let rollsMade = 0;
+export const shopRollsMade = (): number => rollsMade;
+
 export function rollShop(state: RunState): void {
+  rollsMade++;
   // THE STARFORM (owner rule 3): the token is lifted out, the row is rebuilt one slot short, and it is put back
   // at its own index — so it survives every roll IN PLACE and the kept-offers-to-the-left rule never moves it.
   withStarformPinned(state, (slots) => rollShopRow(state, slots));

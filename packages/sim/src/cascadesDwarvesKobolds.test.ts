@@ -283,16 +283,16 @@ describe('Gem Gambler: Shout, roll a die, get that many Rubies', () => {
   });
 });
 
-describe('Jeweler: Equip Chisel (2), get 4 Rubies', () => {
+describe('Jeweler: Equip Chisel (2), get 3 Rubies', () => {
   const equipped = (golden = false): RunState => play(run([], [card('k_jewelsmith', 'j', { golden })]), 'j');
-  it('a use costs 2 Gold and mints 4 plain Rubies; Gilded 8', () => {
+  it('a use costs 2 Gold and mints 3 plain Rubies; Gilded 6', () => {
     const before = equipped();
     expect(equipmentState(before).available.map((g) => g.equipmentId)).toEqual(['chisel']);
     const s = act(before, { type: 'activateEquipment' });
     expect(before.embers - s.embers).toBe(2);
-    expect(s.hand.map((c) => c.cardId)).toEqual(['ruby', 'ruby', 'ruby', 'ruby']);
+    expect(s.hand.map((c) => c.cardId)).toEqual(['ruby', 'ruby', 'ruby']);
     const g = act(equipped(true), { type: 'activateEquipment' });
-    expect(g.hand.filter((c) => c.cardId === 'ruby')).toHaveLength(8);
+    expect(g.hand.filter((c) => c.cardId === 'ruby')).toHaveLength(6);
   });
 });
 

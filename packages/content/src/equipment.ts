@@ -717,17 +717,17 @@ export const ENLISTMENT: EquipmentDefinition = {
   gildedParams: { tribe: 'dwarf', count: 2 },
 };
 
-/** CHISEL: Jeweler's Equipment. Four plain Rubies at the run's live Ruby strength (`getRubies`). Gilded: eight. */
+/** CHISEL: Jeweler's Equipment. Three plain Rubies at the run's live Ruby strength (`getRubies`). Gilded: six (owner 2026-12-24, was four and eight). */
 export const CHISEL: EquipmentDefinition = {
   id: 'chisel',
   name: 'Chisel',
-  text: 'Get **4 Rubies**.',
-  goldenText: 'Get **8 Rubies**.',
+  text: 'Get **3 Rubies**.',
+  goldenText: 'Get **6 Rubies**.',
   baseCost: 2,
   targetMode: 'none',
   effectId: 'getRubies',
-  params: { count: 4 },
-  gildedParams: { count: 4 },
+  params: { count: 3 },
+  gildedParams: { count: 3 },
 };
 
 /** LOUPE: Lapidary's Equipment. Every PLAIN Ruby in your hand becomes a Special Ruby, each drawn separately on the run

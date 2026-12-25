@@ -38,7 +38,7 @@ export const SET5_KOBOLDS: CardDef[] = [
   },
   {
     // JEWELER: a different card from the Choose One Kobold "Jewel" (`k3_jeweler`), so this id is `k_jewelsmith`.
-    // Equip Chisel (2 Gold): 4 plain Rubies. Gilded: 8.
+    // Equip Chisel (2 Gold): 3 plain Rubies. Gilded: 6 (owner 2026-12-24, was 4 and 8).
     id: 'k_jewelsmith',
     name: 'Jeweler',
     tribe: 'kobold',
@@ -47,8 +47,8 @@ export const SET5_KOBOLDS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'chisel' } }],
-    text: '**Equip Chisel (2):** get **4 Rubies**.',
-    goldenText: '**Equip Chisel (2):** get **8 Rubies**.',
+    text: '**Equip Chisel (2):** get **3 Rubies**.',
+    goldenText: '**Equip Chisel (2):** get **6 Rubies**.',
   },
   {
     // LAPIDARY: Equip Loupe (2 Gold): every PLAIN Ruby in your hand becomes a Special Ruby (each drawn separately, its

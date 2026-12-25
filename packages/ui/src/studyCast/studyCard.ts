@@ -7,12 +7,12 @@ import { CARD_W, type CardPose } from './studyDraw';
 
 export const STUDY_HOST = 'studycast-stock';
 
-/** One copy of it on screen. Null when there is none to copy (no run on screen). */
+/** One copy of it on screen (`host`: another spell's, Lantern of Souls). Null when there is none to copy (no run on screen). */
 export class StudyCard {
   private constructor(private readonly el: HTMLElement, private readonly glow: HTMLElement, private readonly mx: number, private readonly my: number, private readonly w: number) {}
-  static make(): StudyCard | null {
+  static make(host = STUDY_HOST): StudyCard | null {
     if (typeof document === 'undefined') return null;
-    const face = document.querySelector<HTMLElement>(`.${STUDY_HOST} .studycast-face`), plate = face?.querySelector<HTMLElement>('.cardplate') ?? face?.querySelector<HTMLElement>('.card');
+    const face = document.querySelector<HTMLElement>(`.${host} .studycast-face`), plate = face?.querySelector<HTMLElement>('.cardplate') ?? face?.querySelector<HTMLElement>('.card');
     if (!face || !plate) return null;
     const o = face.getBoundingClientRect(), r = plate.getBoundingClientRect();
     if (r.width <= 0) return null;

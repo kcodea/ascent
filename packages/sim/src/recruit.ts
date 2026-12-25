@@ -14831,7 +14831,7 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
  * minion returns intact, a normal offer instantiates fresh (base + offer buff + golden, doubled). Returns false
  * (no-op, no charge spent) when the board minion isn't on the board or the tavern is empty.
  */
-export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean } = {}): boolean {
+export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean; by?: RunState['swapFxBy'] } = {}): boolean {
   const bi = state.board.indexOf(boardMinion);
   if (bi < 0 || state.shop.length === 0) return false;
   // The Displacement spell can't trade away a golden (triple): no RNG consumed on the no-op. Darah's Swap CAN (owner
@@ -14887,10 +14887,11 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { 
   // buying it back and playing it again pays none. The Golden Bell mark, read at the one Gilded-play chokepoint
   // (`grantGildedPlayRewards`); the held body carries it through `restoreHeldOffer` onto the bought card.
   if (boardMinion.golden) state.shop[si]!.held!.noTripleReward = true;
-  // Signal the UI to fire the circular swap-arrows FX between the two new cards (one-shot, like chaosGrantSeq).
+  // Signal the UI to pull both cards through their portals (one-shot, like chaosGrantSeq).
   state.swapFxSeq = (state.swapFxSeq ?? 0) + 1;
   state.swapFxBoardUid = incoming.uid;
   state.swapFxShopUid = state.shop[si]!.uid;
+  state.swapFxBy = opts.by ?? 'spell';
   return true;
 }
 

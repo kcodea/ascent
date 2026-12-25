@@ -5105,6 +5105,50 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'is the "Magic" mix (studyCast/studyMix.ts), in place of the usual cast sound; where the card cannot be drawn, the usual one rings.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-FX-LANTERN-SOULS-01',
+    title: 'Lantern of Souls frees one soul for every Undead it reaches, whoever casts it and in every phase',
+    statement:
+      'Lantern of Souls has its own cast, "Set Them Free", in the Undead teal. The spell folds into one small flame. The flame bursts into '
+      + 'souls, one for each Undead that gains from it, on your board and in the Shop. Each soul flies to its minion, runs once round the '
+      + 'edge of the card and goes into the Attack number, which goes up then. Cast by you, the spell folds where you let go of it. Cast '
+      + 'by a minion or a rune, the flame lights over the caster. It plays in the Shop, at End of Turn and in combat, the same on both '
+      + 'sides, in place of the blades of R-UNDEAD-SOUL-EDGE-01, the usual cast effect and its sound. It adds no time.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Set them free is sick but needs to be the undead color' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the teal version', quote: 'Lantern of souls all looks good. Wire that up' },
+      { kind: 'fix-pr', ref: 'feat/lantern-and-swap-fx: packages/ui/src/lanternCast/' },
+    ],
+    example: 'Watcher winds up: a flame lights over Watcher, bursts into a soul for each of your Undead, and every Attack goes up before Watcher hits.',
+    currentBehaviour:
+      'Conforms as of 2026-12-24. Its sound is the "Candle and souls" mix (lanternCast/lanternMix.ts). With reduced motion, or where it '
+      + 'cannot be drawn, the usual cast effect and the Undead Aura\'s own look and sound stand in. '
+      + 'At End of Turn the souls play on the cast\'s own beat, but the numbers of an Aura rise still go up as End of Turn ends, as for every Aura rise.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lanternCast/lanternCast.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
+  {
+    id: 'R-FX-SWAP-PORTAL-01',
+    title: 'A swap goes through two portals: violet for Displacement, white and gold for Darah',
+    statement:
+      'When a minion on your board trades places with one in the Shop, a portal opens under each. Both cards twist down into them, two '
+      + 'streaks of light cross, and each card comes out of the other portal, landing 400 ms after the swap. The Displacement spell is '
+      + 'violet and Darah\'s own Swap is white and gold: the same animation in two colours. The portals lie on the table, under every '
+      + 'card. The swap itself has already happened, so nothing waits for the animation.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Can you make darahs swap white and gold vs purple for displacement' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the faster cut', quote: 'Displacement and Sarah swap look great. Build that' },
+      { kind: 'fix-pr', ref: 'feat/lantern-and-swap-fx: packages/ui/src/swapPortal/, RunState.swapFxBy' },
+    ],
+    example: 'Darah swaps Grim for a minion in the Shop: gold portals pull both in, and 400 ms later each stands in the other\'s place.',
+    currentBehaviour:
+      'Conforms as of 2026-12-24. Before, two curved arrows were drawn between the cards. Its sound is the "Rift" mix '
+      + '(swapPortal/portalMix.ts). With reduced motion the cards simply change places.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/swapPortal/swapPortal.test.ts', 'packages/sim/src/swapCountsAsBuy.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
   // ── Split early / late matchmaking bands by medal (owner design 2026-10-06) ──────────────────────────────────
   {
     id: 'R-LOBBY-13',

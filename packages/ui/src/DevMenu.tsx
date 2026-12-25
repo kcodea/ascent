@@ -21,7 +21,6 @@ import { LungeTuner } from './LungeTuner';
 import { CritFxTuner } from './CritFxTuner';
 import { FlurrySwingTuner } from './FlurrySwingTuner';
 import { CleaveFxTuner } from './CleaveFxTuner';
-import { SwapFxTuner } from './SwapFxTuner';
 import { SpellPowerFxTuner } from './SpellPowerFxTuner';
 import { TribeBuffLooks } from './TribeBuffLooks';
 import { RubyPowerFxTuner } from './RubyPowerFxTuner';
@@ -399,7 +398,6 @@ const GROUPS: Group[] = [
     title: 'Status & World',
     items: [
       { key: 'ward', icon: '🔵', label: 'Ward Dome', C: WardTuner, hint: 'The glassy energy shell on a warded card', alt: 'divine shield' },
-      { key: 'swapfx', icon: '↔️', label: 'Swap', C: SwapFxTuner, hint: 'The Displacement exchange arrows', alt: 'displacement' },
       { key: 'trail', icon: '🌠', label: 'Trail', C: TrailTuner, hint: 'The wisp trail behind a moving card' },
       { key: 'smoke', icon: '🌫️', label: 'Strike pulse', C: SmokeTuner, hint: 'The energy rings that ripple out of a melee clack', alt: 'smoke dust impact' },
       { key: 'float', icon: '🔢', label: 'Damage Float', C: FloatTuner, hint: 'The −N pills that pop over a struck unit' },

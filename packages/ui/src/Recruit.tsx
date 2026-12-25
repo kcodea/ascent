@@ -119,6 +119,10 @@ import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubie
 import { fireSpellBuff } from './spellEdge/spellBuffFx';
 import { canSpellEdge } from './spellEdge/spellEdgeFx';
 import { QUICK_STUDY, type ShopCast, studyInShop } from './studyCast/studySource';
+import { spellBuffSourceEl } from './spellEdge/spellEdgeSource';
+import { canLantern, playLantern } from './lanternCast/lanternFx';
+import { type HandCast, LANTERN_ID, lanternInShop } from './lanternCast/lanternSource';
+import { clearSwaps, playSwap } from './swapPortal/portalFx';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { HudBar } from './HudBar';
 import { LobbyPanel } from './LobbyPanel';
@@ -244,7 +248,6 @@ import { perfMonitor } from './perfMonitor';
 import { PerfProfiler } from './perfProfiler';
 import { elementAtPoint, readRect } from './layoutRead';
 import { createAimRectCache } from './aimRectCache';
-import { getSwapFxConfig } from './swapFxConfig';
 import { getSpellPowerFxConfig, floatSpellPowerNumber } from './spellPowerFxConfig';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { applyWeldWiggle, weldCfgFor, weldLandMs } from './weldFxConfig';
@@ -1964,30 +1967,20 @@ export function Recruit() {
     });
     return () => cancelAnimationFrame(raf);
   }, [run.aleGrantSeq]);
-  // Displacement swap (Darah's power / the spell): fire the circular swap-arrows FX between the two NEW
-  // cards (the arrival on the board, the displaced offer in the tavern). Keyed off `swapFxSeq` (one-shot,
-  // the chaosGrantSeq pattern; inits to the current value so a restored save doesn't fire). The rects are
-  // read one frame late so React has committed both new cards first.
+  // A SWAP (Darah's own, or the Displacement spell) goes THROUGH THE PORTAL (R-FX-SWAP-PORTAL-01): violet for the spell, white and gold for
+  // her. Keyed off `swapFxSeq` (one-shot, the chaosGrantSeq pattern; inits to the current value so a restored save doesn't fire). A LAYOUT
+  // effect: the two cards have already traded places in this commit, and must not be seen there before they come out.
   const prevSwapFxSeq = useSwapRef(run.swapFxSeq, swapped);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const seq = run.swapFxSeq;
     if (seq === undefined || seq === prevSwapFxSeq.current) return;
     prevSwapFxSeq.current = seq;
-    const boardUid = run.swapFxBoardUid, shopUid = run.swapFxShopUid;
-    if (!boardUid || !shopUid) return;
-    const raf = requestAnimationFrame(() => {
-      const b = document.querySelector(`[data-uid="${boardUid}"]`);
-      const t = document.querySelector(`[data-uid="${shopUid}"]`);
-      if (!b || !t) return;
-      const br = b.getBoundingClientRect(), tr = t.getBoundingClientRect();
-      pixiFx.swapArc(
-        { x: br.left + br.width / 2, y: br.top + br.height / 2 },
-        { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 },
-        getSwapFxConfig(),
-      );
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [run.swapFxSeq, run.swapFxBoardUid, run.swapFxShopUid]);
+    if (!run.swapFxBoardUid || !run.swapFxShopUid) return;
+    const b = document.querySelector<HTMLElement>(`[data-zone="warband"] .card[data-uid="${run.swapFxBoardUid}"]`);
+    const t = document.querySelector<HTMLElement>(`[data-zone="tavern"] .card[data-uid="${run.swapFxShopUid}"]`);
+    if (b && t) playSwap(b, t, run.swapFxBy === 'hero' ? 'holy' : 'rift');
+  }, [run.swapFxSeq, run.swapFxBoardUid, run.swapFxShopUid, run.swapFxBy]);
+  useEffect(() => clearSwaps, [run.phase]);
   // NB: the quest tendril is fired from the END-OF-TURN BEAT LOOP (see `endTurn` below), NOT from a reducer
   // signal. `questTendrilFx` is still stamped in the sim and still drives the NODE PULSE in QuestBadges, but
   // the ribbon itself has to be drawn while the board is still on screen: the End-of-Turn commit (`faceOmen`)
@@ -2000,6 +1993,7 @@ export function Recruit() {
   // spells got stronger", which is a tavern-wide fact rather than one card's.
   const prevSpellPowerSeq = useSwapRef(run.spellPowerFxSeq, swapped);
   const lastCastRef = useSwapRef<ShopCast | null>(null, swapped); // the last spell you let go of
+  const handCastRef = useSwapRef<HandCast | null>(null, swapped); // …and when, for Lantern of Souls (R-FX-LANTERN-SOULS-01)
   useEffect(() => {
     const seq = run.spellPowerFxSeq;
     if (seq === undefined || seq === prevSpellPowerSeq.current) return;
@@ -7469,6 +7463,22 @@ export function Recruit() {
     if (badge) grinAlone('grin:shop', badge, 1, { before, after });
     else if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }, 1, { before, after }); }
   }, [findEl]);
+  // LANTERN OF SOULS SETS THEM FREE (R-FX-LANTERN-SOULS-01), whoever cast it: one soul for every Undead the Aura reaches, your board and
+  // the Shop's offers. A LAYOUT effect, in the commit that raises the numbers, so each is held until its own soul is in.
+  const lanternSeqRef = useRef(-1);
+  const prevLanternSeq = useSwapRef(run.auraFxSeq ?? 0, swapped);
+  useLayoutEffect(() => {
+    const seq = run.auraFxSeq ?? 0;
+    if (seq === prevLanternSeq.current) return;
+    prevLanternSeq.current = seq;
+    const rise = run.auraFx?.find((x) => x.tribe === 'undead'), who = rise && !inCombat && canLantern() ? lanternInShop(run, handCastRef.current, performance.now()) : null;
+    if (!rise || !who) return;
+    handCastRef.current = null;
+    const wait = shopDestroyBeatRemainingMs(), uids = rise.targets.filter((uid) => !run.hand.some((c) => c.uid === uid));
+    const lands = playLantern({ key: `shop:${seq}`, ...(who.at ? { at: who.at } : { el: who.by ? spellBuffSourceEl(who.by) : null }), delayMs: wait }, uids.map((uid) => findEl(uid)));
+    lanternSeqRef.current = seq;
+    lands.forEach((ms, i) => { if (ms >= 0) holdStat(uids[i]!, { attack: rise.attack, health: rise.health }, { origin: 'cue', startAt: ms, rollMs: 120 }); });
+  }, [run.auraFxSeq]);
   const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string, targets?: readonly string[], rune?: string): void => {
     if (tribe === 'demon') grinWithoutImps(giverUid, rune);
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
@@ -7495,7 +7505,7 @@ export function Recruit() {
     if ((run.auraFxSeq ?? 0) === prevAuraSeq.current) return;
     prevAuraSeq.current = run.auraFxSeq ?? 0;
     if (inCombat) return;
-    const waves = run.auraFx ?? [];
+    const waves = (run.auraFx ?? []).filter((e) => e.tribe !== 'undead' || lanternSeqRef.current !== run.auraFxSeq);
     afterFall(() => { for (const entry of waves) fireAuraWave(entry.tribe, undefined, entry.targets, entry.rune); });
   }, [run.auraFxSeq]);
 
@@ -8711,6 +8721,8 @@ export function Recruit() {
     let feastNow: ReadonlySet<string> | null = null;
     const feastBeats = feastEaters(timeline);
     let soulBeat = false, eotStudy: { by?: string } | null = null;
+    let eotLantern: { key: string; el: Element | null; until: number } | null = null; // …and Lantern of Souls' (R-FX-LANTERN-SOULS-01)
+    const lanternNow = (): boolean => eotLantern !== null && performance.now() < eotLantern.until && canLantern();
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
     // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
     const echoOwners = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'echoAgain' && p.target.uid ? [[d.beatId, { uid: p.target.uid, cardId: p.cardId }] as const] : []; }));
@@ -8727,6 +8739,10 @@ export function Recruit() {
         else playSpellCastFx(cardId);
         // Its gain comes next, on the spell's own beat, which names no body: remember who cast it (R-FX-QUICK-STUDY-01).
         if (cardId === QUICK_STUDY) eotStudy = { by: source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid };
+        if (cardId === LANTERN_ID && canLantern()) {
+          const by = source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid;
+          eotLantern = { key: `eot:${by ?? ''}`, el: by ? spellBuffSourceEl(by) : null, until: performance.now() + 1500 };
+        }
         playGenericCastSound(cardId); // the cast sound, from every source (owner 2026-09-24; burst-gated per spell)
         const src: CastPreviewSource | null = source.kind === 'minion' && source.uid ? { kind: 'minion', uid: source.uid }
           : source.kind === 'rune' ? { kind: 'rune', id: source.id } : null;
@@ -8816,7 +8832,7 @@ export function Recruit() {
         }
         // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01), and the number waits for the blades to meet.
         const soulEl = soulBeat && isUndeadCard(runRef.current.board.find((c) => c.uid === uid)?.cardId) ? findEl(uid) : null;
-        const soulAt = soulEl ? soulEdge(soulEl) : -1;
+        const soulAt = soulEl ? lanternNow() ? playLantern(eotLantern!, [soulEl])[0]! : soulEdge(soulEl) : -1;
         if (soulAt >= 0) {
           holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: soulAt });
           return;
@@ -8899,6 +8915,7 @@ export function Recruit() {
           return d.beatId === beatId && p.type === 'statsChanged' && p.target.uid && p.target.uid !== beat.source.uid ? [p.target.uid] : [];
         }));
         const uids = auraFxTargets(runRef.current, 'undead').filter((uid) => !gave.has(uid));
+        if (lanternNow()) { playLantern(eotLantern!, uids.map((uid) => findEl(uid))); eotLantern!.until = performance.now() + 100; return; } // a rise later on is its own
         sfx.undeadAura();
         if (soulEdges(uids.map((uid) => findEl(uid))) === 0 && gave.size === 0 && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
       },
@@ -9860,6 +9877,7 @@ export function Recruit() {
   const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2]): void => {
     fireAleWatchers(cardId);
     if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
+    if (cardId === LANTERN_ID && canLantern()) return; // …and this one folds into its own flame (R-FX-LANTERN-SOULS-01)
     if (!bindingFor(cardId, 'spellCast')) { castSparks(() => fireSpark(pt.x, pt.y), cardId, card); return; }
     const st = useGame.getState().run;
     const def = CARD_INDEX[cardId];
@@ -10040,6 +10058,8 @@ export function Recruit() {
         if (CARD_INDEX[a.cardId]?.ruby) return;
         castAtRef.current = a.at;
         lastCastRef.current = { uid: a.card?.uid, cardId: a.cardId, at: a.at };
+        handCastRef.current = { cardId: a.cardId, at: a.at, when: performance.now() };
+        if (a.cardId === 'displacement' && canSpellEdge()) return; // the portals are its cast (R-FX-SWAP-PORTAL-01)
         // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
         if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (a.targetUid) {

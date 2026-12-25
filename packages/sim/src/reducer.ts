@@ -4233,7 +4233,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // returns `state`, so a Death Echo that fired before it is discarded with the rest of the action.
         if (!card) return state;
         ancientBeforeSwap(s, card);
-        if (!swapWithTavern(s, card, { allowGolden: true })) return state; // Darah may Swap a Gilded minion (R-SWAP-GILDED-01)
+        if (!swapWithTavern(s, card, { allowGolden: true, by: 'hero' })) return state; // Darah may Swap a Gilded minion (R-SWAP-GILDED-01)
         ancientAfterSwap(s);
       } else if (power.kind === 'grantReborn') {
         // Lord of the Risen: give a friendly board minion Rise for the NEXT combat only. The 'R' keyword

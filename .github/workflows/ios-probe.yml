@@ -27,12 +27,12 @@ jobs:
   probe:
     needs: build
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
         dist: ['dist-base', 'dist-fix']
-        args: ['mode=ab&cap=20']
+        args: ['mode=ab&cap=45&rounds=4']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

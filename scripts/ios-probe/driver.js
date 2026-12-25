@@ -22,17 +22,17 @@
     await wait(1500);
     for (const t of ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click']) document.body.dispatchEvent(new Event(t, { bubbles: true }));
     const G = (window.G = window.__bench.store), S = () => G.getState();
-    await mark('menu', 1);
+    await mark('menu', 0);
     S().setPracticeDraft({}); G.setState({ showTitle: false }); S().confirmPracticeSetup(); await wait(4000);
-    await mark('heroes', 1);
+    await mark('heroes', 0);
     S().pickHero(S().heroChoices.includes('warden') ? 'warden' : S().heroChoices[0]); await wait(10000);
-    await mark('first shop', 1);
+    await mark('first shop', 0);
     G.setState((s) => ({ run: { ...s.run, lobby: s.run.lobby ? { ...s.run.lobby, seats: s.run.lobby.seats.map((x) => ({ ...x, invulnerable: true })) } : s.run.lobby } }));
     const sim = await window.__bench.sim();
     if (MODE === 'ab') {
       const f0 = await fps(4000); await fetch('/__log?m=' + encodeURIComponent('FPS shop ' + JSON.stringify(f0)));
       G.setState((s) => ({ run: { ...s.run, embers: 30, runeforgeOffer: ['rune_first_round', 'rune_gem_crypt', 'rune_brood'] } })); await wait(6000);
-      await mark('forge', 1);
+      await mark('forge', 0);
       const f1 = await fps(4000); await fetch('/__log?m=' + encodeURIComponent('FPS forge ' + JSON.stringify(f1)));
       G.setState((s) => ({ run: { ...s.run, runeforgeOffer: null } })); await wait(3000); await mark('forge closed', 0);
     }
@@ -59,7 +59,7 @@
       for (let j = 0; j < 240 && !(document.querySelector('.etbwrap.ready') || S().run.phase !== 'combat'); j++) await wait(400);
       await mark(`r${R} fight end`, 0);
       for (let k = 0; k < 6 && S().run.phase === 'combat'; k++) { (document.querySelector('.etbwrap.ready') || document.querySelector('.etbwrap'))?.click(); for (let j = 0; j < 12 && S().run.phase === 'combat'; j++) await wait(250); }
-      await wait(0); await wait(2500); await mark(`r${R} shop +2.5s`, 0); await wait(3000); await mark(`r${R} shop +6s`, R % 3 === 0);
+      await wait(0); await wait(2500); await mark(`r${R} shop +2.5s`, 0); await wait(3000); await mark(`r${R} shop +6s`, 0);
     }
     await mark('done', 1); await fetch('/__done');
   } catch (e) { await fetch('/__log?m=' + encodeURIComponent('FAIL ' + (e.stack || e))); await mark('failed', 1); await fetch('/__done'); }

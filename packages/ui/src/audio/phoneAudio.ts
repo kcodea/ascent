@@ -160,3 +160,35 @@ export function createPlayStats(now: () => number = () => Date.now()) {
     },
   };
 }
+
+/** The one work buffer every phone fold writes into. It grows to the longest clip and stays there. */
+let foldScratch = new Float32Array(0);
+/**
+ * The same fold as `phoneMono`, written into ONE reused buffer (R-PERF-AUDIO-FOLD-01). The old path left two
+ * full-size float copies of every clip behind for the collector, on top of the decoder's own stereo buffer. The result
+ * is valid until the next call: the phone's clip store packs it to 16 bits on the spot and keeps nothing of it.
+ */
+export function phoneMonoView(channels: readonly Float32Array[]): Float32Array {
+  const first = channels[0];
+  if (!first) return new Float32Array(0);
+  if (channels.length === 1) return first;
+  const n = first.length;
+  if (foldScratch.length < n) foldScratch = new Float32Array(n);
+  const out = foldScratch.subarray(0, n);
+  const k = 1 / channels.length;
+  let mixed = 0;
+  for (let i = 0; i < n; i++) {
+    let v = 0;
+    for (let c = 0; c < channels.length; c++) v += channels[c]![i]! * k;
+    out[i] = v;
+    mixed += v * v;
+  }
+  let loud = first;
+  let loudE = 0;
+  for (const ch of channels) {
+    let e = 0;
+    for (let i = 0; i < n; i++) e += ch[i]! * ch[i]!;
+    if (e > loudE) { loud = ch; loudE = e; }
+  }
+  return loudE > 0 && mixed < 0.25 * loudE ? loud : out;
+}

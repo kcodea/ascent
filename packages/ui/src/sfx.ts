@@ -32,7 +32,7 @@ import { requestAssetTask } from './artPreload';
 import type { Lane } from './assetQueue';
 import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
-import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
+import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMonoView } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
@@ -587,7 +587,7 @@ function loadSample(name: string, lane: Lane = 'now'): void {
         .then((r) => r.arrayBuffer())
         .then((ab) => {
           void phoneDecode(() => phoneDecodeCtx(a).decodeAudioData(ab)
-            .then((buf) => { keepBuffer(name, monoCopy(a, buf)); loadingSamples.delete(name); }, fail), lane === 'now');
+            .then((buf) => { keepBuffer(name, monoView(buf)); loadingSamples.delete(name); }, fail), lane === 'now');
         }, fail));
     return;
   }
@@ -658,16 +658,14 @@ function phoneDecodeCtx(a: AudioContext): BaseAudioContext {
   } catch { phoneDecoder = a; }
   return phoneDecoder;
 }
-/** A phone keeps clips mono (R-TOUCH-PLAY-MEMORY-01): half the bytes; the stereo copy is dropped at once. */
-function monoCopy(a: AudioContext, buf: AudioBuffer): AudioBuffer {
+/** A phone keeps clips mono (R-TOUCH-PLAY-MEMORY-01): half the bytes. This is a VIEW over one reused buffer
+ *  (R-PERF-AUDIO-FOLD-01), only for `keepBuffer`, whose phone store packs it before it returns. */
+function monoView(buf: AudioBuffer): AudioBuffer {
   if (buf.numberOfChannels < 2) return buf;
-  try {
-    const chans: Float32Array[] = [];
-    for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
-    const mono = a.createBuffer(1, buf.length, buf.sampleRate);
-    mono.getChannelData(0).set(phoneMono(chans));
-    return mono;
-  } catch { return buf; }
+  const chans: Float32Array[] = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  const mono = phoneMonoView(chans);
+  return { numberOfChannels: 1, length: buf.length, sampleRate: buf.sampleRate, duration: buf.duration, getChannelData: () => mono } as unknown as AudioBuffer;
 }
 /** Every decoded clip held right now, in MB (the crash log's breadcrumbs read it). */
 registerCrashProbe('audio', () => decodedAudioMB());

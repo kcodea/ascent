@@ -280,3 +280,45 @@ describe('the strength scorer over the sim worker', () => {
     if (s.scorer.pending(4) > 0) { s.tickIdle({ didTimeout: true, timeRemaining: () => 0 }); expect(s.scorer.fightsRun()).toBeGreaterThan(before); } // in the shop a forced slice runs one step
   }, 30_000);
 });
+
+/** R-PERF-WORKER-IDLE-01: on a phone the second copy of the engine is only in memory while it has work. */
+describe('the sim worker on a phone', () => {
+  const phone = () => {
+    const made: ReturnType<typeof fakeWorker>[] = [];
+    const t = timers();
+    const client = createSimWorkerClient(() => { const f = fakeWorker(); made.push(f); return f.w; }, { idleCloseMs: 3000, setTimer: t.set });
+    return { made, t, client };
+  };
+
+  it('is not started ahead of its first job', () => {
+    const { made, client } = phone();
+    expect(client.prewarm()).toBe(true);
+    expect(made).toHaveLength(0);
+  });
+
+  it('closes once idle, and the next job starts a new one', async () => {
+    const { made, t, client } = phone();
+    const a = client.odds(REQ)!;
+    made[0]!.reply({ t: 'ready' });
+    t.fire();
+    expect(made[0]!.terminated()).toBe(false); // a job is in flight
+    made[0]!.reply({ t: 'odds', id: (made[0]!.sent[1] as { id: number }).id, odds: ODDS });
+    expect(await a.promise).toEqual(ODDS);
+    t.fire();
+    expect(made[0]!.terminated()).toBe(true);
+    expect(client.available()).toBe(true);
+    const b = client.odds({ ...REQ, wave: 2 })!;
+    expect(made).toHaveLength(2);
+    made[1]!.reply({ t: 'odds', id: (made[1]!.sent[1] as { id: number }).id, odds: ODDS });
+    expect(await b.promise).toEqual(ODDS);
+  });
+
+  it('closes after a cancelled job too', () => {
+    const { made, t, client } = phone();
+    const job = client.odds(REQ)!;
+    made[0]!.reply({ t: 'ready' });
+    job.cancel();
+    t.fire();
+    expect(made[0]!.terminated()).toBe(true);
+  });
+});

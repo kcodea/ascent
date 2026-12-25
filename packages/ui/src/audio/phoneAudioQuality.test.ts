@@ -11,7 +11,7 @@ import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
 import { buildClipIndex, clipsOfDef, prewarmList } from './clipIndex';
 import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
-import { createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, phoneDecodeRate, phoneMono } from './phoneAudio';
+import { createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, phoneDecodeRate, phoneMono, phoneMonoView } from './phoneAudio';
 
 const prewarmSpy = vi.hoisted(() => vi.fn(() => 0));
 vi.mock('../sfx', () => ({ prewarmSfx: prewarmSpy }));
@@ -288,5 +288,26 @@ describe('phone prewarm from the store', () => {
     vi.advanceTimersByTime(PREWARM_SETTLE_MS);
     expect(prewarmSpy).toHaveBeenCalledTimes(2);
     expect((prewarmSpy.mock.calls[1] as unknown[])[0]).toMatchObject({ cardIds: ['a', 'z', 'b', 'c'] });
+  });
+});
+
+describe('the fold a phone uses while loading (R-PERF-AUDIO-FOLD-01)', () => {
+  const wave = (n: number, k: number, g = 1): Float32Array => Float32Array.from({ length: n }, (_, i) => Math.sin(i / k) * g);
+  it.each([
+    ['two sides', [wave(5000, 7), wave(5000, 11, 0.4)]],
+    ['sides that cancel', [wave(5000, 7), wave(5000, 7, -1)]],
+    ['one side', [wave(5000, 7)]],
+  ] as [string, Float32Array[]][])('sounds the same as the plain fold: %s', (_n, ch) => {
+    const want = phoneMono(ch);
+    const got = phoneMonoView(ch);
+    let worst = 0;
+    for (let i = 0; i < want.length; i++) worst = Math.max(worst, Math.abs(want[i]! - got[i]!));
+    expect(got.length).toBe(want.length);
+    expect(worst).toBeLessThan(1e-6);
+  });
+  it('makes no new copy for the next clip', () => {
+    const a = phoneMonoView([wave(5000, 7), wave(5000, 11)]);
+    const b = phoneMonoView([wave(4000, 5), wave(4000, 9)]);
+    expect(b.buffer).toBe(a.buffer);
   });
 });

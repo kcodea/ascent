@@ -311,7 +311,7 @@ const descBoth = (s: string): string => s.replace(/<<(.+?)>>/g, '<span class="de
 /** A bolded STAT BUFF (`+3/+4`, `+2 Attack`, `+1 Health`, a minus too) → `<b class="buffnum">`, so a SPELL card can
  *  paint its buff numbers in the Shop Spell blue (owner ask 2026-11-05; the CSS is scoped to `.spellcard`, so a
  *  minion's bold numbers keep its tribe colour). Gold, damage, Rubies and other bold numbers are not buffs. */
-const STAT_BUFF = String.raw`[+\-−]\d+(?:\/[+\-−]\d+)?(?: (?:Attack|Health))?`;
+const STAT_BUFF = String.raw`[+\-\u2212]\d+(?:\/[+\-\u2212]\d+)?(?: (?:Attack|Health))?`;
 const descBuff = (s: string): string =>
   s.replace(new RegExp(`<b>(${STAT_BUFF})<\\/b>`, 'g'), '<b class="buffnum">$1</b>');
 /** …and a stat buff inside a green LIVE value (`{{+1/+1}}` → `.descup`, e.g. Lantern Light's per-Tier total, which

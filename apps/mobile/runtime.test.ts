@@ -94,6 +94,14 @@ describe('the mobile runtime lock', () => {
     expect(notes.indexOf('self.previous = try?')).toBeLessThan(notes.indexOf('self.add("launch")'));
   });
 
+  it('the iPhone app reads WebKit\'s own reason for closing the page, from its own log only (R-MOBILE-CRASH-NOTES-01)', () => {
+    const notes = read('./ios/App/App/CrashNotes.swift');
+    expect(notes).toContain('OSLogStore(scope: .currentProcessIdentifier)');
+    expect(notes).toContain('"com.apple.WebKit"');
+    expect(notes).toMatch(/telling = \["reason="/);
+    expect(notes).toContain('total_uncompressed_pages_in_compressor');
+  });
+
   it('the update plugin talks to nobody but our release feed', () => {
     const cfg = read('./capacitor.config.ts');
     expect(cfg).toContain('autoUpdate: false');

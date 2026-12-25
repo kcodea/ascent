@@ -205,7 +205,9 @@ export interface ResourceChangedConsequence extends ConsequenceBase {
 }
 export interface ShopChangedConsequence extends ConsequenceBase {
   type: 'shopChanged';
-  change: 'buffed' | 'consumed' | 'destroyed' | 'refilled' | 'replaced';
+  /** `refreshed`: the whole row was rolled again; `offers` + `spell` REPLACE it. `frozen`: the Shop froze. Neither names a
+   *  card, so their `target` has no uid (R-SHOP-EOT-REFRESH-01). */
+  change: 'buffed' | 'consumed' | 'destroyed' | 'refilled' | 'replaced' | 'refreshed' | 'frozen';
   target: ZoneTargetRef;
   /** `buffed`: the stat DELTA. `refilled`: the new offer's full Shop stats (what its card shows). */
   attack?: number;
@@ -217,6 +219,10 @@ export interface ShopChangedConsequence extends ConsequenceBase {
   /** `refilled` only: the uid of the offer whose slot it took (the minion this trigger ate, bought, ...), so the
    *  projection can show the newcomer exactly where that card stood. Absent when it took no one's slot. */
   replaces?: string;
+  /** `refreshed` only: the new row left to right, each offer as the run holds it, with its full Shop stats. */
+  offers?: { offer: { uid: string; cardId: string }; attack: number; health: number }[];
+  /** `refreshed` only: the new spell slot (null: empty). */
+  spell?: { uid: string; cardId: string } | null;
 }
 export interface AuraChangedConsequence extends ConsequenceBase {
   type: 'auraChanged';

@@ -247,7 +247,7 @@ describe('no card-text surface may go back to the raw run counters', () => {
     expect(src).toMatch(/frontToBackBonus: spellEscalationLive\(run\)\.attack/);
     expect(src).toContain('frontToBackBonusH: spellEscalationLive(run).health');
     expect(src).toContain('[shopWithHolds, run, cardBuffsLive, shopNumbers');
-    expect(src).toContain('[run, cardBuffsLive, eotShopStats');
-    expect(src).toContain('}, [run, cardBuffsLive]);');
+    expect(src).toContain('[run, shopSpell, cardBuffsLive, eotShopStats]');
+    expect(src).toContain('}, [run, shopRow, cardBuffsLive]);');
   });
 });

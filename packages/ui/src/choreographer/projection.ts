@@ -44,6 +44,14 @@ export interface ProjectedShopRefill {
   replaces?: string;
 }
 
+/** The Shop as an End-of-Turn REFRESH left it: it replaces the row and the spell slot (R-SHOP-EOT-REFRESH-01). */
+export interface ProjectedShopRefresh {
+  /** The refresh itself: a second one (Chronos) is a new row. */
+  eventId: string;
+  offers: NonNullable<Extract<ConsequenceEvent, { type: 'shopChanged' }>['offers']>;
+  spell: { uid: string; cardId: string } | null;
+}
+
 export interface PresentationProjection {
   deliveredEventIds: ReadonlySet<string>;
   boardStats: ReadonlyMap<string, StatDelta>;
@@ -62,6 +70,10 @@ export interface PresentationProjection {
   rubies: ReadonlyMap<string, number>;
   /** Shop offers that ENTERED the row (Shop Madness refills), so each appears on its own beat (R-SHOPMADNESS-REALTIME-01). */
   shopRefills: readonly ProjectedShopRefill[];
+  /** The last REFRESH of the row, when one played. `shopStats` and `shopRefills` then count from that row. */
+  shopRefresh: ProjectedShopRefresh | null;
+  /** Whether the Shop is frozen after these beats; null = as it was. */
+  shopFrozen: boolean | null;
 }
 
 export const EMPTY_PROJECTION: PresentationProjection = {
@@ -78,6 +90,8 @@ export const EMPTY_PROJECTION: PresentationProjection = {
   counters: new Map(),
   rubies: new Map(),
   shopRefills: [],
+  shopRefresh: null,
+  shopFrozen: null,
 };
 
 const bumpStat = (map: ReadonlyMap<string, StatDelta>, uid: string, attack: number, health: number): Map<string, StatDelta> => {
@@ -142,6 +156,11 @@ function foldUndelivered(base: PresentationProjection, c: ConsequenceEvent): Pre
       return { ...base, boardStats: bumpStat(base.boardStats, uid, c.attack, c.health) };
     }
     case 'shopChanged': {
+      // The offers carry everything given to them so far, so earlier climbs and refills are dropped, never counted twice.
+      if (c.change === 'refreshed') {
+        return { ...base, shopStats: new Map(), shopRefills: [], shopFrozen: false, shopRefresh: { eventId: c.id, offers: c.offers ?? [], spell: c.spell ?? null } };
+      }
+      if (c.change === 'frozen') return { ...base, shopFrozen: true };
       const uid = c.target.uid;
       if (!uid) return base;
       if (c.change === 'consumed' || c.change === 'destroyed') {

@@ -75,7 +75,7 @@ if (import.meta.env.DEV) {
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
 import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn, runeFxAnchor } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
-import { openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
+import { offerBuyStats, openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
 import { isRiseHeld } from './fx/riseHold';
 import { RISE_GIVEN } from './riseReturn/riseGiven';
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
@@ -310,6 +310,8 @@ import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
 import { clearStirs, playStir } from './shopStir/stirFx';
+import { lightEdge } from './shopStir/edgeLight';
+import { boardArt } from './shopStir/fightFx';
 import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
 import { tribeGift } from './tribeBuff/tribeGift';
@@ -2816,6 +2818,13 @@ export function Recruit() {
   // the minion it replaced), and the eaten offers whose refill is still on its way (their slot is held open).
   const [eotRefills, setEotRefills] = useSwapState<readonly ProjectedShopRefill[]>(EMPTY_REFILLS, swapped);
   const [eotRefillPending, setEotRefillPending] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  // An End-of-Turn REFRESH of the Shop (Gorr x Ancient of Time): the row and spell it left, shown in place of the run's from its
+  // beat to the commit, and whether the beats have frozen the Shop (null: as the run has it). R-SHOP-EOT-REFRESH-01.
+  const [eotShopRow, setEotShopRow] = useSwapState<{ offers: ShopCard[]; spell: RunState['spell'] } | null>(null, swapped);
+  const [eotShopFrozen, setEotShopFrozen] = useSwapState<boolean | null>(null, swapped);
+  const shopRow = eotShopRow ? eotShopRow.offers : run.shop;
+  const shopSpell = eotShopRow ? eotShopRow.spell : run.spell;
+  const shopFrozen = eotShopFrozen ?? !!run.frozen;
   // ...and the offers being eaten right now: their slot stays open until the meal has left it, as it does mid-Shop.
   const [eotEating, setEotEating] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
   const eotHeld = useMemo(() => new Set([...eotRefillPending, ...[...eotEating].filter((u) => !eotRefills.some((r) => r.replaces === u))]), [eotRefillPending, eotEating, eotRefills]);
@@ -4858,8 +4867,8 @@ export function Recruit() {
      REVERSE order on re-insertion: each record's `index` was taken against the row as it stood when THAT steal
      spliced, so the later (smaller) row is rebuilt first and the earlier indices then land correctly. */
   const shopWithHolds = useMemo(
-    () => foldShopRefills(foldLassoHolds(run.shop, lassoHolds) as ShopCard[], eotRefills),
-    [run.shop, lassoHolds, eotRefills],
+    () => foldShopRefills(foldLassoHolds(shopRow, lassoHolds) as ShopCard[], eotRefills),
+    [shopRow, lassoHolds, eotRefills],
   );
   // A Start of Turn buff on a Shop minion is held off its number until its beat, as a board minion's is (R-SHOP-STIR-01).
   const shopNumbers = useMemo(() => {
@@ -4902,11 +4911,11 @@ export function Recruit() {
   );
   const spellView = useMemo(
     () => {
-      const fresh = run.spell ? shopView(run.spell, shopOfferOpts(run, run.spell, { cardBuffsLive, eotShopStats })) : null; // the SAME opts as the row (Lantern Light read base here: R-TEXT-SURFACES-01)
+      const fresh = shopSpell ? shopView(shopSpell, shopOfferOpts(run, shopSpell, { cardBuffsLive, eotShopStats })) : null; // the SAME opts as the row (Lantern Light read base here: R-TEXT-SURFACES-01)
       spellViewCache.current = stabilizeView(fresh, spellViewCache.current);
       return spellViewCache.current;
     },
-    [run, cardBuffsLive, eotShopStats],
+    [run, shopSpell, cardBuffsLive, eotShopStats],
   );
   // Smart Refreshes' warble (refreshWarble.ts): the views of the offers a helpful Refresh changed, as they were drawn.
   const wasN = run.helpfulRefresh?.was ? run.helpfulRefresh.shown?.n : undefined;
@@ -4945,10 +4954,10 @@ export function Recruit() {
     for (const c of run.hand) add(c.uid, c.cardId, c);
     // A Displacement-HELD offer owns its stashed body's Rubies PLUS the ones it accrued in the Shop — the same
     // ledger the row and the restore read (`heldOfferLedger`), so the Gemheart Golem preview sizes off both.
-    for (const o of run.shop) add(o.uid, o.cardId, o.held ? heldOfferLedger(o, run.cardBuffs?.[o.cardId]) : o);
+    for (const o of shopRow) add(o.uid, o.cardId, o.held ? heldOfferLedger(o, run.cardBuffs?.[o.cardId]) : o);
     refViewCache.current = stabilizeRefMap(m, refViewCache.current); // reuse unchanged ref-popup arrays (memo bailout)
     return refViewCache.current;
-  }, [run, cardBuffsLive]); // `refLive` reads the run broadly: keyed on it whole (`stabilizeRefMap` keeps unchanged popups)
+  }, [run, shopRow, cardBuffsLive]); // `refLive` reads the run broadly: keyed on it whole (`stabilizeRefMap` keeps unchanged popups)
   // During the End-of-Turn animation the board shows each minion's per-proc stats (`eotAnimStats`),
   // so the numbers visibly tick up as each effect fires; otherwise the real stats.
   // Frank × Ancient of Fortune's "Sells for N Gold." line: only what `sellValueOf` reads (the picked Ancient, not the
@@ -5232,8 +5241,8 @@ export function Recruit() {
   // + zone from the DOM and its view from this ref, so the handler's identity never changes
   // mid-drag (a fresh per-card closure would defeat Card's memo). Replaces the old per-card
   // `beginDrag(uid, source, view)` factory.
-  const viewsRef = useRef({ shopViews, spellView, boardViews, handViews, spellUid: run.spell?.uid });
-  viewsRef.current = { shopViews, spellView, boardViews, handViews, spellUid: run.spell?.uid };
+  const viewsRef = useRef({ shopViews, spellView, boardViews, handViews, spellUid: shopSpell?.uid });
+  viewsRef.current = { shopViews, spellView, boardViews, handViews, spellUid: shopSpell?.uid };
   const onCardPointerDown = useCallback(
     (e: ReactPointerEvent): void => perfMonitor.measure('input:pointerdown', () => {
       if (e.button !== 0 || inCombat || useGame.getState().endTurnAnimating) return; // no dragging in combat / mid end-of-turn
@@ -8433,7 +8442,7 @@ export function Recruit() {
   }, []);
   // The spell stays rendered (dimmed) while being bought — like a minion offer — so the row keeps its width and
   // the offers slide to fill its slot. So it's always "shown" for FLIP-key purposes until the buy commits.
-  const spellShown = run.spell?.uid ?? '';
+  const spellShown = shopSpell?.uid ?? '';
   // The per-row slides (`boardSlide` / `shopSlide` / `handSlide`) are computed INSIDE each memoized row from its
   // `dragStore` slice (perf 2026-09-17); the FLIP that glides them, the shop-rect snapshot and the death cues
   // run in `RowFlip` below the rows. The rows only need each zone's uid ORDER for the dragged card's home slot.
@@ -8650,6 +8659,9 @@ export function Recruit() {
       }
     }
     let refillKey = '';
+    let refreshShown: string | null = null; // the End-of-Turn refresh on screen (R-SHOP-EOT-REFRESH-01)
+    let rowBase = new Map<string, { attack: number; health: number }>(); // ...and what its offers show above the run's own numbers
+    let frozenShown: boolean | null = null;
     if (allRefills.length) setEotRefillPending(pendingRefillSlots(allRefills, [])); // held from the first frame
     // Absolute stat floor the projection's deltas are applied to — the board as it looks right now.
     const baseStats: Record<string, { attack: number; health: number }> = {};
@@ -9250,6 +9262,30 @@ export function Recruit() {
         }
         // The number Thane's swing (or the Captain's horn) withholds and the total it is withheld from go up in ONE frame, or the badge dips for one.
         if (clangHeld) { clangHeld = false; flushSync(() => setEotAnimStats(stats)); } else setEotAnimStats(stats);
+        // THE SHOP REFRESHED (R-SHOP-EOT-REFRESH-01): the new row takes the old one's place in one step, dealt in as the Refresh
+        // button deals it. Skipped or sped up, it simply changes. The ice, and the light along the Shop's edge, come after it.
+        const roll = p.shopRefresh;
+        if (roll && roll.eventId !== refreshShown) {
+          refreshShown = roll.eventId;
+          const offers = roll.offers.map((o) => o.offer as ShopCard);
+          rowBase = new Map(roll.offers.flatMap((o) => {
+            const was = offerBuyStats(run, o.offer as ShopCard), attack = o.attack - was.attack, health = o.health - was.health;
+            return attack || health ? [[o.offer.uid, { attack, health }] as const] : [];
+          }));
+          const show = (): void => { setEotShopRow({ offers, spell: roll.spell as RunState['spell'] }); setEotShopStats(Object.fromEntries(rowBase)); };
+          const before = [...(shopRowRef.current?.querySelectorAll<HTMLElement>(':scope > .card[data-uid]') ?? [])].map((el) => el.dataset.uid!);
+          if ((recorded?.speed ?? 1) > 2) show();
+          else dealRefresh(show, { before, after: [...offers.map((o) => o.uid), ...(roll.spell ? [roll.spell.uid] : [])] });
+        }
+        if (p.shopFrozen !== frozenShown) {
+          frozenShown = p.shopFrozen;
+          setEotShopFrozen(frozenShown);
+          if (frozenShown && (recorded?.speed ?? 1) <= 2) {
+            sfx.freeze();
+            const table = canPlayDefs() ? boardArt(true) : null;
+            if (table) lightEdge(table, 1, true);
+          }
+        }
         if (allRefills.length) {
           const key = p.shopRefills.map((r) => r.uid).join(',');
           if (key !== refillKey) {
@@ -9259,8 +9295,8 @@ export function Recruit() {
           }
         }
         if (p.shopStats.size) {
-          const shop: Record<string, { attack: number; health: number }> = {};
-          for (const [uid, d] of p.shopStats) shop[uid] = { attack: d.attack, health: d.health };
+          const shop: Record<string, { attack: number; health: number }> = Object.fromEntries(rowBase);
+          for (const [uid, d] of p.shopStats) shop[uid] = { attack: d.attack + (rowBase.get(uid)?.attack ?? 0), health: d.health + (rowBase.get(uid)?.health ?? 0) };
           setEotShopStats(shop);
         }
         // Hand grants (conjures) preview in the hand; board summons (Moira re-firing a summoner) inject onto
@@ -9308,6 +9344,8 @@ export function Recruit() {
         setEotQuestTally(EMPTY_QUEST_TALLY); // the real counters are on run.board after commit
         setEotCastTally(EMPTY_QUEST_TALLY);
         eotCancelRef.current = null;
+        setEotShopRow(null); // the committed row holds the same offers, by the same uids
+        setEotShopFrozen(null);
         if (recorded && !recorded.hold) { setEotConsumedUids(new Set()); setEotRefills(EMPTY_REFILLS); setEotRefillPending(EMPTY_UIDS); recorded.onDone(); return; }
         if (!recorded) commitPresentationAction();
         // The shop-consume crumble + eater-gain hold already played on their beats (the `fodderEaten` presenter);
@@ -10481,7 +10519,7 @@ export function Recruit() {
         fighting={fighting} inCombat={inCombat} mode={run.mode} sandbox={!!run.sandbox} godMode={run.godMode === true} goldClockGold={goldClockGold} readyNote={versusGate.readyNote} gemLocked={versusGate.gemLocked} gemReady={versusGate.gemReady} gemLabel={versusGate.gemLabel}
         replayDone={replay.done} replayTurboing={replay.turboing} replayResult={replay.result} sandboxReplay={sandboxReplay} lossPhase={lossPhase} combatSettled={run.combatSettled}
         eotAnimating={eotAnimating} hasQuestOffer={!!run.questOffer} hasPowerOffer={!!run.powerOffer} hasRuneforgeOffer={!!run.runeforgeOffer}
-        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} shopHeld={shopHeld} frozen={!!run.frozen} embers={run.embers}
+        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} shopHeld={shopHeld} frozen={shopFrozen} embers={run.embers}
         refreshCost={(eotRes?.freeRefresh ?? 0) > 0 ? 0 : nextRefreshCostOf(run)} freeRolls={run.freeRolls + (eotRes?.freeRefresh ?? 0)} tier={run.tier} maxTier={maxTierFor(run.rift)}
         upgradeCost={Math.max(0, upgradeCostOf(run) + (eotRes?.upgradeCost ?? 0))}
         nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0) - questRewardHeld.maxGold} afterNextGold={goldForecast.afterNext - questRewardHeld.maxGold} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
@@ -10501,12 +10539,12 @@ export function Recruit() {
           empty, cheap) and the foe pieces ARE keyed: their local state is the other screen's. */}
       <PerfProfiler id="render:recruit:shop">
       <TavernRow
-        frozen={!!run.frozen && (!inCombat || shopHeld)} replay={combatUnitsShown ? replay : null}
+        frozen={shopFrozen && (!inCombat || shopHeld)} replay={combatUnitsShown ? replay : null}
         sbEnemyShown={sbTavernShowsEnemy && !!run.sandbox} sbEnemySnap={sbEnemySnap} sbEditMode={sbEditMode} onSbEnemyPointerDown={onSbEnemyPointerDown}
         displayShop={displayShop} heldUids={heldUids} shopOrder={shopOrder} shopViews={shopViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
         tripleReadyUids={tripleReadyUids} mateTripleUids={mateTripleUids} returningFromCombat={returningFromCombat} onCardPointerDown={onCardPointerDown}
-        spell={run.spell} spellView={spellView} helpful={run.helpfulRefresh} wasViews={wasViews}
+        spell={shopSpell} spellView={spellView} helpful={run.helpfulRefresh} wasViews={wasViews}
         dealOrder={swapped ? undefined : dealOrder} rowRef={shopRowRef}
       />
       </PerfProfiler>

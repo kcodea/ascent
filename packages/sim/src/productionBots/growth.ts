@@ -1,5 +1,5 @@
 import { CARD_INDEX, poolFor } from '@game/content';
-import { combatSide, makeRng, simulate, type BoardMinion, type CombatResult, type CombatSideState } from '@game/core';
+import { combatSide, enchantMul, makeRng, simulate, type BoardMinion, type CombatResult, type CombatSideState } from '@game/core';
 import type { Action } from '../state';
 import type { AncientId } from '../ancients';
 import { probeFuture, type ProbeSession } from './transition';
@@ -342,7 +342,7 @@ export function carryBackOf(r: CombatResult, v: BotVisibleState): number {
   if (r.playerHandBuffs) for (const b of r.playerHandBuffs) n += b.attack + b.health;
   if (r.playerCardBuffs) {
     for (const b of r.playerCardBuffs) {
-      const copies = v.board.filter((c) => c.cardId === b.cardId).length + v.hand.filter((c) => c.cardId === b.cardId).length;
+      const copies = [...v.board, ...v.hand].filter((c) => c.cardId === b.cardId).reduce((k, c) => k + enchantMul(CARD_INDEX[b.cardId], c.golden), 0);
       n += (b.attack + b.health) * copies;
     }
   }

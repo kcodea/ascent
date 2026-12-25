@@ -169,6 +169,32 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/ancient-tendril-death-launch',
     'fx/ancient-tendril-genesis-hit',
   ],
+  lanternofsouls: ['fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/heal-puff-e', 'fx/heal-puff-f'], // its souls (R-FX-LANTERN-SOULS-01): the spell and the minions that cast it
+  anubis: ['fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/heal-puff-e', 'fx/heal-puff-f'],
+  watcher: ['fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/heal-puff-e', 'fx/heal-puff-f'],
+  u3_hierophant: ['fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/heal-puff-e', 'fx/heal-puff-f'],
+  displacement: ['fx/evolve-land-b', 'fx/evolve-whoosh-b', 'fx/horizon-collapse', 'fx/horizon-open'], // its portals (R-FX-SWAP-PORTAL-01)
+  quickstudy: [
+    'fx/flurry-whoosh',
+    'fx/glass-pop',
+    'fx/multicast-shimmer',
+    'fx/reveal-shimmer',
+  ],
+  d3_studioussteven: [
+    'fx/flurry-whoosh',
+    'fx/glass-pop',
+    'fx/multicast-shimmer',
+    'fx/reveal-shimmer',
+  ],
+  s6_dm_voxus: [
+    'fx/flurry-whoosh',
+    'fx/glass-pop',
+    'fx/multicast-shimmer',
+    'fx/reveal-shimmer',
+  ],
+  s6_u_gallows: [
+    'fx/gallows-axe-throw',
+  ],
 };
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */

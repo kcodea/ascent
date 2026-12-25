@@ -82,7 +82,7 @@ describe('stat and tier moves', () => {
     ['s6_dm_livapool', 4, 2, 8],
     ['s6_dm_angie', 6, 6, 14],
     ['s6_dm_guelrider', 5, 2, 13],
-    ['s6_dm_stanley', 2, 3, 2],
+    ['s6_dm_stanley', 2, 4, 2],
   ] as const)('%s is Tier %i, %i/%i', (id, tier, attack, health) => {
     expect(CARD_INDEX[id]).toMatchObject({ tier, attack, health, tribe: 'demon' });
   });
@@ -138,6 +138,10 @@ describe('Contract Butcher: Tier 2, Shout, give minions in the Shop +2/+3', () =
 });
 
 describe('Demon Horse: Rally, give minions in the Shop +3/+3', () => {
+  it('is a Demon and a Beast (owner planner 2026-12-23)', () => {
+    expect(CARD_INDEX['s6_dm_hungerling']).toMatchObject({ tribe: 'demon', tribe2: 'beast', tier: 3, attack: 4, health: 5 });
+    expect(CARD_INDEX['dm_hungerling']!.tribe2, 'the base is untouched').toBeUndefined();
+  });
   it('SHOP: a Shop Rally gives +3/+3 (Gilded +6/+6)', () => {
     const s = run([card('s6_dm_hungerling', 'h')]);
     const before = tav(s);

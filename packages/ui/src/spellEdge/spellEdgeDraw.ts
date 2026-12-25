@@ -21,7 +21,8 @@ export const eIO = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x
 export const back = (u: number, k = 1.9): number => { const c = clamp(u) - 1; return 1 + (k + 1) * c ** 3 + k * c * c; };
 const bell = (t: number, a: number, b: number, c: number): number => (t < b ? sst(a, b, t) : 1 - sst(b, c, t));
 
-export const SPELL_FIRE: Fuel = { ramp: ['#06103a', '#1746c8', '#2f95ff', '#a8e4ff', '#ffffff'], dark: 'vec3(.015, .02, .06)' };
+/** Blue, and Quick Study's violet (`studyCast/`): one surface, so the two fires are one draw. */
+export const SPELL_FIRE: Fuel = { ramp: ['#06103a', '#1746c8', '#2f95ff', '#a8e4ff', '#ffffff'], dark: 'vec3(.015, .02, .06)', ramps: [['#06103a', '#1746c8', '#2f95ff', '#a8e4ff', '#ffffff'], ['#14042b', '#5a17bd', '#9a45ff', '#cf9bff', '#f6ecff']] };
 
 /** In ms at 1x. `meet`: the blades meet on the source. Spell j's fire starts at `first + j * gap` and hits its gem `run` later. A swing
  *  lands about 605 after it winds up, so `last` keeps the final spell clear of it however many are held. */
@@ -118,11 +119,12 @@ function strike(o: FireBuf, b: number, x: number, y: number, seed: number, z: nu
   }
 }
 
-/** Everything at `t` ms, written over what the buffer held. `lite`: fewer lengths to a ribbon (phones). */
-export function drawSpellEdge(o: FireBuf, t: number, g: Giver, spells: readonly Spell[], lite = false): void {
+/** Everything at `t` ms, written over what the buffer held. `lite`: fewer lengths to a ribbon (phones).
+ *  `lit`: something else brought the fire to the spells (Quick Study's burning card), so nothing leaves the source. */
+export function drawSpellEdge(o: FireBuf, t: number, g: Giver, spells: readonly Spell[], lite = false, lit = false): void {
   if (t <= 0) return;
   const n = spells.length, M = SPELL_EDGE.meet, segs = lite || n > 5 ? 15 : SEGS, small = clamp(g.rx / 58), thick = 27 * (0.55 + 0.45 * small);
-  if (g.rx > 0) {
+  if (g.rx > 0 && !lit) {
     if (t < M + 110) {
       for (const s of [-1, 1]) {
         comet(o, (u) => { const a = -Math.PI / 2 + s * u * Math.PI; put(g, Math.cos(a) * (g.rx + 3), Math.sin(a) * (g.ry + 3)); },
@@ -136,7 +138,7 @@ export function drawSpellEdge(o: FireBuf, t: number, g: Giver, spells: readonly 
   const fx = P.x, fy = P.y;
   for (let j = 0; j < n; j++) {
     const c = spells[j]!, at = reachAt(j, n), q = t - M, F = at - M;
-    if (q > 0 && q < F + 130) {
+    if (!lit && q > 0 && q < F + 130) {
       put(c, 0, -SPELL_CARD.h - 2);
       const tx = P.x, ty = P.y;
       comet(o, (u) => {

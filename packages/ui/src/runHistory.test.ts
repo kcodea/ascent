@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRun, type RunState } from '@game/sim';
+import { createRun, type BoardSnapshot, type RunState } from '@game/sim';
 import { buildRunHistoryEntry, careerStats, careerTotalsOf, ordinal, runVerdict, type RunHistoryEntry } from './runHistory';
 
 const scored = 15;
@@ -26,6 +26,11 @@ describe('buildRunHistoryEntry (A7)', () => {
     expect(Array.isArray(e.tags)).toBe(true);
   });
 
+  it('the final board records the season and location it was played on (R-SEASON-06)', () => {
+    const e = buildRunHistoryEntry(finishedRun({ setId: 'set8' }), { ...extra, board: { minions: [] } as unknown as BoardSnapshot });
+    expect(e.board?.setId).toBe('set8');
+    expect(buildRunHistoryEntry(finishedRun({ setId: 'set8' }), { ...extra, board: null }).board).toBeNull();
+  });
   it('marks a died run as not completed, but still a line win if it covered par', () => {
     // finishedRun has 11 scored wins over par 9 — dying doesn't erase covering the line.
     const e = buildRunHistoryEntry(finishedRun({ phase: 'gameover', wave: 9 }), extra);

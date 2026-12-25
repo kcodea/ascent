@@ -18,6 +18,10 @@
  */
 import type { ProjectedShopRefill } from './projection';
 
+/** An End-of-Turn refresh of the Shop, ms in its beat (R-SHOP-EOT-REFRESH-01): when the new row deals in, when the ice comes,
+ *  and how long the beat holds after each so nothing starts over it. */
+export const SHOP_REFRESH = { dealAt: 260, freezeAt: 900, dealReadMs: 750, freezeReadMs: 850 } as const;
+
 /** `row` with every delivered refill in its slot. A refill already in the row (the committed state) is left alone. */
 export function foldShopRefills<T extends { uid: string; cardId: string }>(
   row: readonly T[],

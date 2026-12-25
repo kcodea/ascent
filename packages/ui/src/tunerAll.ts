@@ -124,7 +124,6 @@ import { SPEC as CastPreviewSpec } from './castPreviewConfig';
 import { SPEC as AnnouncerSpec } from './announcerConfig';
 import { SPEC as StepCounterSpec } from './StepCounterTuner';
 import { SPEC as StepProcFxSpec } from './StepProcFxTuner';
-import { SPEC as SwapFxSpec } from './SwapFxTuner';
 import { SPEC as TavernUpSpec } from './TavernUpTuner';
 import { SPEC as TitleAccountSpec } from './titleAccountConfig';
 import { SPEC as TitleVeilSpec } from './titleVeilConfig';
@@ -245,7 +244,6 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   AnnouncerSpec,
   StepCounterSpec,
   StepProcFxSpec,
-  SwapFxSpec,
   TavernUpSpec,
   TitleAccountSpec,
   TitleVeilSpec,

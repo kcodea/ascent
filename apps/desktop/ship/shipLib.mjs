@@ -261,17 +261,16 @@ export const COMBAT_DIRS = ['packages/core/src/', 'packages/content/src/'];
 /** The other files a test fight runs through: how a recorded board becomes a combat side, the scorer and its reference boards. */
 export const COMBAT_FILES = [
   'packages/sim/src/boardSide.ts', 'packages/sim/src/opponents.ts', 'packages/sim/src/snapshot.ts',
-  'packages/sim/src/lobby/boardStrength.ts', 'packages/sim/src/lobby/strengthReference.v2.json',
-  // The round scores (R-LOBBY-23) fight each board against its round's set: new sets mean new scores.
-  'packages/sim/src/lobby/strengthReference.rounds.v1.json',
-  'packages/sim/src/lobby/strengthReference.set5.v1.json', 'packages/sim/src/lobby/strengthReference.rounds.set5.v1.json',
+  'packages/sim/src/lobby/boardStrength.ts', 'packages/sim/src/lobby/strengthSets.ts',
 ];
+/** Every location's frozen reference boards and round sets (R-LOBBY-23, R-SEASON-05): new boards mean new scores. */
+export const STRENGTH_REFERENCE_FILE = /^packages\/sim\/src\/lobby\/strengthReference\.[\w.]+\.json$/;
 
 /** Of the files changed between two releases (`git diff --name-only`), the ones that can change a fight's result. Tests and docs never do. */
 export function combatFilesChanged(files) {
   return (files ?? []).map((f) => String(f).trim().split('\\').join('/')).filter((f) => {
     if (!f || /[.]test[.][cm]?[jt]sx?$/.test(f) || f.endsWith('.md')) return false;
-    return COMBAT_DIRS.some((d) => f.startsWith(d)) || COMBAT_FILES.includes(f);
+    return COMBAT_DIRS.some((d) => f.startsWith(d)) || COMBAT_FILES.includes(f) || STRENGTH_REFERENCE_FILE.test(f);
   });
 }
 

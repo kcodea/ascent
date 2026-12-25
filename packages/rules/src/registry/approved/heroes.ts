@@ -4074,6 +4074,19 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMerrin.test.ts"], lastVerifiedAt: '2026-11-10' },
   },
   {
+    id: 'R-HERO-UNITED-FRONT-01',
+    title: 'Emissary: United Front counts Shop spells, never Rubies, and says so',
+    statement: 'United Front gives a friendly minion of each type +1/+1 for every Shop spell cast this game. A Ruby does not count. Its text says "Shop spell" everywhere it is printed: the hero card, the live power text, and the Ancient of Time and Ancient of Bonds versions.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Discord, 2026-12-23, on the report that United Front says "spells" and a Ruby from hand does not count', quote: "yeah should say shop spells, i'll fix" },
+      { kind: 'code', ref: 'packages/sim/src/heroes.ts vale; packages/sim/src/recruit.ts heroPowerText (unitedFront); packages/sim/src/ancients.ts vale' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-23 (text only). The count is `spellsCast`, which a Ruby never raises, except under Rune of the Spellstone. A Gift you cast does raise it (R-SHOPSPELL-01 says a Gift is not a Shop spell): left for the owner to rule on.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsEmissary.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
     id: "R-ANCVALE-01",
     title: "Emissary × Ancient of Death: Avenge (4) triggers United Front",
     statement:

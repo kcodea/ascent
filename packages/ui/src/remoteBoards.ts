@@ -2347,7 +2347,7 @@ export const CAREER_BOARD_SELECT = 'id, created_at, placement, board:entry->boar
 const TELEMETRY_PROBE_SELECT = 'id, created_at, placement, seed:replay->>seed, v2_version:replay->v2->>version, first_t:replay->v2->frames->0->>tMs, last_t:replay->v2->frames->-1->>tMs, active_ms:replay->v2->>activeMs';
 const TELEMETRY_PROBE_SELECT_NO_CLOCK = 'id, created_at, placement, seed:replay->>seed, v2_version:replay->v2->>version, active_ms:replay->v2->>activeMs';
 /** The same probe over the precomputed `tp_*` columns (REPLAY FACTS above): identical values, no replay opened. */
-export const TELEMETRY_PROBE_SELECT_FAST = 'id, created_at, placement, seed:tp_seed, v2_version:tp_v2_version, first_t:tp_first_t, last_t:tp_last_t, active_ms:tp_active_ms';
+export const TELEMETRY_PROBE_SELECT_FAST = 'id, created_at, placement, seed:tp_seed, v2_version:tp_v2_version, first_t:tp_first_t, last_t:tp_last_t, active_ms:tp_active_ms, set_id';
 
 /**
  * The Career page's runs — newest first, `limit` rows in all (light), the newest `CAREER_DETAIL_ROWS` of

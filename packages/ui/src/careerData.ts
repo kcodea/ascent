@@ -112,7 +112,7 @@ export interface RunHistoryRowLike {
   board_strength?: unknown;
   /** `active_ms:entry->>activeMs` (text) — the run's active play ms (R-MATCH-LENGTH-01). */
   active_ms?: unknown;
-  /** `set_id:entry->board->>setId` (text). A board from before sets has none: Set 1. */
+  /** `set_id:entry->board->>setId` (text). Null = the game never recorded it. */
   set_id?: unknown;
   /** `rank_before:entry->rank->before` (`->`, the JSON object) — the position the game settled from (R-GAME-RANK-01). */
   rank_before?: unknown;
@@ -135,6 +135,8 @@ export interface TelemetryProbeRow {
   active_ms?: unknown;
   placement?: unknown;
   created_at?: unknown;
+  /** The set the game was played on: what a history row from before 2026-12-24 is missing. */
+  set_id?: unknown;
 }
 
 const num = (v: unknown): number | null => {
@@ -188,7 +190,8 @@ export function careerRunOf(row: RunHistoryRowLike): CareerRun {
     ratingAfter: num(e.ratingAfter) ?? num(row.rating_after),
     seed: num(e.seed) ?? num(row.seed),
     dominantTribe: tribeOf(e.dominantTribe) ?? tribeOf(row.dominant_tribe),
-    setId: board ? rowSetId((board as { setId?: unknown }).setId ?? 'set1') : rowSetId(row.set_id),
+    // Absent = unknown, never a guess: such a game counts only under Lifetime (R-SEASON-06).
+    setId: rowSetId(board?.setId) ?? rowSetId(row.set_id),
     mode: str(e.mode) ?? str(row.mode),
     board,
     detailed,
@@ -212,13 +215,13 @@ const nonNegative = (n: number | null): number | null => (n !== null && n >= 0 ?
 /** A telemetry probe row → the per-run facts the page wants from it. `hasReplay` needs BOTH a v2 version
  *  stamp and a numeric row id (the fetch handle). `durationMs` is the RAW frame span (needs both clocks) and
  *  `activeMs` the recorded active play time; `joinTelemetry` picks the length from them (`matchLengthMs`). */
-export function telemetryFactsOf(r: TelemetryProbeRow): { rowId: number | null; seed: number | null; hasReplay: boolean; durationMs: number | null; activeMs: number | null; placement: number | null } {
+export function telemetryFactsOf(r: TelemetryProbeRow): { rowId: number | null; seed: number | null; hasReplay: boolean; durationMs: number | null; activeMs: number | null; placement: number | null; setId: SetId | null } {
   const rowId = num(r.id);
   const v2 = r.v2_version === 2 || r.v2_version === '2';
   const first = num(r.first_t);
   const last = num(r.last_t);
   const durationMs = first !== null && last !== null && last >= first ? last - first : null;
-  return { rowId, seed: num(r.seed), hasReplay: v2 && rowId !== null, durationMs, activeMs: nonNegative(num(r.active_ms)), placement: positive(num(r.placement)) };
+  return { rowId, seed: num(r.seed), hasReplay: v2 && rowId !== null, durationMs, activeMs: nonNegative(num(r.active_ms)), placement: positive(num(r.placement)), setId: rowSetId(r.set_id) };
 }
 
 /**
@@ -242,6 +245,7 @@ export function joinTelemetry(runs: CareerRun[], probe: TelemetryProbeRow[]): Ca
       // R-MATCH-LENGTH-01: active time first (the entry's, then the replay's); a legacy span up to 35 min, else "35+".
       ...lengthFieldsOf(matchLength({ activeMs: run.activeMs ?? f.activeMs, spanMs: f.durationMs })),
       placement: run.placement ?? f.placement,
+      setId: run.setId ?? f.setId,
     };
   });
 }

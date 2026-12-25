@@ -657,7 +657,7 @@ export const HEROES: HeroDef[] = [
       name: 'United Front',
       kind: 'unitedFront',
       passive: true, // SoC one-of-each-type buff (in simulate); the live number is printed by `heroPowerText`
-      text: 'Start of Combat: give a friendly minion of each type +1/+1 for every spell cast this game.',
+      text: 'Start of Combat: give a friendly minion of each type +1/+1 for every Shop spell cast this game.',
     },
   },
   {

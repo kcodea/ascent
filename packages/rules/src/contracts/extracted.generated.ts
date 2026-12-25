@@ -1525,7 +1525,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "medium",
       "unparsed": [
-        "rallyBuffRightmostTribe.tribe"
+        "rallyBuff.self",
+        "rallyBuff.tribe"
       ]
     },
     "setIds": [
@@ -1552,7 +1553,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "effects": [
       {
-        "kind": "rallyBuffRightmostTribe",
+        "kind": "rallyBuff",
         "amount": {
           "kind": "const",
           "plain": {
@@ -8903,7 +8904,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -9709,7 +9710,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -9942,12 +9943,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 5,
+    "tier": 4,
     "tribes": [
       "demon"
     ],
     "tags": [
-      "tier:5"
+      "tier:4"
     ],
     "triggers": [
       {
@@ -9993,7 +9994,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -10045,7 +10046,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       }
     ],
@@ -10183,12 +10184,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 4,
+    "tier": 3,
     "tribes": [
       "demon"
     ],
     "tags": [
-      "tier:4"
+      "tier:3"
     ],
     "triggers": [
       {
@@ -10264,7 +10265,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "triggers": [
       {
         "event": "friendlyDemonDealtDamage",
-        "phase": "combat",
+        "phase": "both",
         "phaseBasis": "derived:phaseRegistry"
       },
       {
@@ -13196,9 +13197,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
+            "attack": 2,
             "every": 6,
-            "health": 1
+            "health": 2
           }
         }
       }
@@ -13461,7 +13462,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 2,
+            "attack": 3,
             "health": 2
           }
         }
@@ -14095,7 +14096,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "low"
     },
     "setIds": [
       "set5"
@@ -14106,37 +14107,30 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "keywords": [
       "T",
-      "DS"
+      "DS",
+      "RW"
     ],
     "tags": [
       "tier:5"
     ],
     "triggers": [
       {
-        "event": "goldSpent",
-        "phase": "shop",
-        "phaseBasis": "derived:phaseRegistry"
+        "event": "passive",
+        "phase": "combat",
+        "phaseBasis": "derived:phaseRegistry",
+        "note": "recruit side excused: no-surface"
       }
     ],
     "effects": [
       {
-        "kind": "spellCastBuffSelf",
-        "amount": {
-          "kind": "const",
-          "plain": {
-            "attack": 5,
-            "every": 10,
-            "health": 5
-          }
-        }
+        "kind": "whenAttackedGiveAttackAdjacent"
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
+      "kind": "reshape",
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"
@@ -21659,12 +21653,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set2"
     ],
-    "tier": 3,
+    "tier": 2,
     "tribes": [
       "kobold"
     ],
     "tags": [
-      "tier:3"
+      "tier:2"
     ],
     "triggers": [
       {
@@ -21679,7 +21673,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 2,
+            "attack": 1,
             "health": 0
           }
         }
@@ -22909,7 +22903,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "cardDeathScaler.gildedDouble"
+      ]
     },
     "setIds": [
       "set1",
@@ -22948,8 +22945,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "gildedDelta": {
       "kind": "multiply",
       "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
     },
     "textContract": {
       "source": "index"
@@ -35162,7 +35160,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "tags": [
       "runeforge:basic",
-      "cost:3"
+      "cost:8"
     ],
     "effects": [
       {
@@ -47215,7 +47213,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "whenAttackedSummonDecoy.fixed",
+        "whenAttackedSummonDecoy.goldenTokens"
+      ]
     },
     "setIds": [
       "set6"
@@ -47250,10 +47252,14 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "reshape",
-      "basis": "derived:golden-text",
+      "kind": "gilded-token",
+      "token": {
+        "cardId": "s6_grim",
+        "count": 1
+      },
+      "basis": "derived:token-id",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the summon factory carries goldenTokens — a gilded body summons the SAME 1 × 's6_grim', gilded"
     },
     "textContract": {
       "source": "index"
@@ -47294,7 +47300,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
+            "attack": 2,
             "health": 2
           }
         }
@@ -48258,7 +48264,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "tier": 3,
     "tribes": [
-      "demon"
+      "demon",
+      "beast"
     ],
     "keywords": [
       "RL"
@@ -48573,6 +48580,9 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tier": 2,
     "tribes": [
       "demon"
+    ],
+    "keywords": [
+      "T"
     ],
     "tags": [
       "tier:2"
@@ -50079,7 +50089,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "effects": [
       {
-        "kind": "battlecryRubiesSelfStealAdjacent",
+        "kind": "battlecryRubiesTargetStealAdjacent",
         "amount": {
           "kind": "const",
           "plain": {
@@ -51911,7 +51921,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "undead"
     ],
     "tags": [
-      "runeforge:epic",
+      "runeforge:basic",
       "cost:2"
     ],
     "effects": [
@@ -52990,10 +53000,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "kind": "reshape",
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"
@@ -53113,7 +53123,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "deathrattleSummon.fixed",
+        "deathrattleSummon.goldenTokens"
+      ]
     },
     "setIds": [
       "set6"
@@ -53138,16 +53152,32 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "effects": [
       {
         "kind": "deathrattleSummon",
+        "amount": {
+          "kind": "const",
+          "plain": {
+            "count": 1
+          }
+        },
         "refs": [
           "knit"
-        ]
+        ],
+        "summons": {
+          "cardId": "knit",
+          "count": {
+            "plain": 1
+          }
+        }
       }
     ],
     "gildedDelta": {
-      "kind": "reshape",
-      "basis": "derived:golden-text",
+      "kind": "gilded-token",
+      "token": {
+        "cardId": "knit",
+        "count": 1
+      },
+      "basis": "derived:token-id",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the summon factory carries goldenTokens — a gilded body summons the SAME 1 × 'knit', gilded"
     },
     "textContract": {
       "source": "index"
@@ -58332,10 +58362,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
-      "basis": "derived:default",
-      "description": "default gilded doubling of printed numbers (the owner's safe baseline)"
+      "kind": "reshape",
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"

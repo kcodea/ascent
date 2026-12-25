@@ -425,7 +425,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "'rally' family · 71 cards",
     "statement": "All 71 'rally' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "64 effect factories across 71 cards dispatch through the 'rally' presentation family, all on the single trigger 'onAttack' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "currentBehaviour": "63 effect factories across 71 cards dispatch through the 'rally' presentation family, all on the single trigger 'onAttack' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
     "cardText": "Exemplar — Beev: \"When a Beast attacks, give it and this +2/+1.\" · Members: Beev · Bloodmoon · Echohorn · Hawkus · Kong · Packstrider · Raven · Sunmane · War Colt · Neptus · Chimerus · Chorus Engine · … and 59 more",
     "example": "Beev follows the 'rally' convention — its trigger fires on onAttack. its printed numbers double when the card is gilded.",
     "contentIds": [
@@ -979,11 +979,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-global-dual-tribe",
-    "title": "Dual & universal tribes · 39 carriers",
+    "title": "Dual & universal tribes · 40 carriers",
     "statement": "A dual-tribe minion counts as both tribes, everywhere. A universal minion counts as every tribe. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "categories",
     "currentBehaviour": "isTribe/tribe predicates fold tribe2 and universalTribe; the tribePredicates lane sweeps raw comparisons.",
-    "cardText": "Exemplar — Bane: \"After you trigger a Shout, give your Imps +3/+3 this run.\" · Carriers: Bane · Crypt Drake · Crypt Wolf · Gravus · Scrollz · Monstrocity · Goldilox · Han Gover · Aleus · Baal · High King Mykel · Mountainbond · … and 27 more",
+    "cardText": "Exemplar — Bane: \"After you trigger a Shout, give your Imps +3/+3 this run.\" · Carriers: Bane · Crypt Drake · Crypt Wolf · Gravus · Scrollz · Monstrocity · Goldilox · Han Gover · Aleus · Baal · High King Mykel · Mountainbond · … and 28 more",
     "example": "Bane receives BOTH tribes' buffs and satisfies either tribe's quest counters.",
     "contentIds": [
       "bane",
@@ -1010,6 +1010,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "philippe",
       "s6_b_spinetail",
       "s6_d3_choosey",
+      "s6_dm_hungerling",
       "s6_dm_voxus",
       "s6_eugie",
       "s6_k3_runespark",
@@ -1069,7 +1070,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "Gilding default: ×2",
     "statement": "A gilded card doubles its printed numbers. Outliers instead gild the summoned token, reshape the effect, or add a proc; spells never gild. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "gilding",
-    "currentBehaviour": "572 cards carry authored goldenText; every other card inherits the ×2 number-doubler. The outlier shapes are the owner's 2026-08-28 rulings, now carried per card as the contract's gildedDelta kind (R-GILD-01); spells and Rubies are not-applicable (R-GILD-02).",
+    "currentBehaviour": "575 cards carry authored goldenText; every other card inherits the ×2 number-doubler. The outlier shapes are the owner's 2026-08-28 rulings, now carried per card as the contract's gildedDelta kind (R-GILD-01); spells and Rubies are not-applicable (R-GILD-02).",
     "cardText": "Exemplar — Wolves Den: \"Deathrattle: Summon 3 Crypt Wolves.\" → gilded: \"Deathrattle: Summon 6 Crypt Wolves.\"",
     "example": "Wolves Den's gilded text just writes the ×2 out in full — while gilded Dunkey instead summons ONE gilded Armadiyo."
   },
@@ -1230,7 +1231,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "Cleave means: its attack also hits both minions adjacent to the target, simultaneously — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
     "currentBehaviour": "One shared engine path implements Cleave for all 3 carriers.",
-    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your right-most Beast +8/+8.\" · Carriers: Kong · Baby Cub · Broad-Axe Brakka",
+    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your Beasts +8/+8.\" · Carriers: Kong · Baby Cub · Broad-Axe Brakka",
     "example": "Kong carries Cleave — in play, its attack also hits both minions adjacent to the target, simultaneously.",
     "contentIds": [
       "b2_kong",
@@ -1677,12 +1678,15 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-keyword-rw",
-    "title": "Resilient Ward [RW] · 0 carriers",
+    "title": "Resilient Ward [RW] · 1 carriers",
     "statement": "Resilient Ward means: a Ward that takes 2 hits to break: the first hit is absorbed and leaves a plain Ward, the second breaks it; carried alongside Ward (DS) — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
-    "currentBehaviour": "One shared engine path implements Resilient Ward for all 0 carriers.",
-    "cardText": "(no current carrier of Resilient Ward)",
-    "example": "any future Resilient Ward card inherits this meaning."
+    "currentBehaviour": "One shared engine path implements Resilient Ward for all 1 carriers.",
+    "cardText": "Exemplar — Vault Lord: \"Taunt. Resilient Ward. When this is attacked, give the enemy's Attack to adjacent minions.\" · Carriers: Vault Lord",
+    "example": "Vault Lord carries Resilient Ward — in play, a Ward that takes 2 hits to break: the first hit is absorbed and leaves a plain Ward, the second breaks it; carried alongside Ward (DS).",
+    "contentIds": [
+      "dw_vaultlord"
+    ]
   },
   {
     "status": "needs-ruling",
@@ -1785,11 +1789,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-keyword-t",
-    "title": "Taunt [T] · 33 carriers",
+    "title": "Taunt [T] · 34 carriers",
     "statement": "Taunt means: enemies must attack your Taunt minions before anything else — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
-    "currentBehaviour": "One shared engine path implements Taunt for all 33 carriers.",
-    "cardText": "Exemplar — Armadiyo: \"Taunt. Echo: Give all Friendly and summoned Beasts +2/+4.\" · Carriers: Armadiyo · Dawnclaw · Wolvie · Eatah · Blaster · Dawn Sentinel · Drake Pup · Gravus · Fel Spikes · Chipper · Knocked · Big Huggies · … and 21 more",
+    "currentBehaviour": "One shared engine path implements Taunt for all 34 carriers.",
+    "cardText": "Exemplar — Armadiyo: \"Taunt. Echo: Give all Friendly and summoned Beasts +2/+4.\" · Carriers: Armadiyo · Dawnclaw · Wolvie · Eatah · Blaster · Dawn Sentinel · Drake Pup · Gravus · Fel Spikes · Chipper · Knocked · Big Huggies · … and 22 more",
     "example": "Armadiyo carries Taunt — in play, enemies must attack your Taunt minions before anything else.",
     "contentIds": [
       "b2_armadiyo",
@@ -1817,6 +1821,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "n3_goldenmonkey",
       "ryme",
       "s6_b2_dawnclaw",
+      "s6_dm_stanley",
       "s6_dw_brunni",
       "s6_n_shellyshields",
       "s6_u3_poochy",
@@ -1874,7 +1879,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "Windfury means: attacks twice per attack turn — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
     "currentBehaviour": "One shared engine path implements Windfury for all 7 carriers.",
-    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your right-most Beast +8/+8.\" · Carriers: Kong · War Thane · Commander Impala · Blazer · Boulderdash · Speedy · Tauntbreaker",
+    "cardText": "Exemplar — Kong: \"Flurry. Cleave. Rally: give your Beasts +8/+8.\" · Carriers: Kong · War Thane · Commander Impala · Blazer · Boulderdash · Speedy · Tauntbreaker",
     "example": "Kong carries Windfury — in play, attacks twice per attack turn.",
     "contentIds": [
       "b2_kong",
@@ -2557,7 +2562,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "Trigger: a friendly minion takes or deals damage · 16 cards",
     "statement": "All 16 of these fire on one trigger: a friendly minion takes or deals damage. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "14 effect factories across 16 cards dispatch on 'friendlyDemonDealtDamage', 'onDamaged' (combat) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "currentBehaviour": "14 effect factories across 16 cards dispatch on 'friendlyDemonDealtDamage', 'onDamaged' (both/combat) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
     "cardText": "Exemplar — Alan: \"When a friendly Beast takes damage, give another friendly Beast +1/+2 permanently.\" · Members: Alan · Apua · Axeman · Tyrant · Leech · Rad Rachel · Ruinous Lord · Impossible Todd · Gryphon · Phil · Xavier · Angie · … and 4 more",
     "example": "Alan fires when a friendly minion takes or deals damage, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
@@ -2629,7 +2634,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 2 of these fire on one trigger: a card is added to your hand. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "2 effect factories across 2 cards dispatch on 'onGainCard' (both) — re-clustered by TRIGGER out of the 'economyReact' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Gangplank: \"When a card is added to your hand, give a random friendly Dwarf +2/+2.\" · Members: Gangplank · Kegheart Dwarf",
+    "cardText": "Exemplar — Gangplank: \"When a card is added to your hand, give a random friendly Dwarf +3/+2.\" · Members: Gangplank · Kegheart Dwarf",
     "example": "Gangplank fires when a card is added to your hand, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "dw_gangplank",
@@ -2652,11 +2657,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-trigger-goldSpent",
-    "title": "Trigger: you spend Gold this turn · 9 cards",
-    "statement": "All 9 of these fire on one trigger: you spend Gold this turn. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "Trigger: you spend Gold this turn · 8 cards",
+    "statement": "All 8 of these fire on one trigger: you spend Gold this turn. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "9 effect factories across 9 cards dispatch on 'goldSpent' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Stardust Peddler: \"Every 5 Gold spent, create a Starform, or give it +3/+3.\" · Members: Stardust Peddler · Billings · Dwarf King, Brill · Coinfire · Mountainbond · Tapkeeper · Vault Lord · Alchemist Brisbane · Dwarf King, Brill",
+    "currentBehaviour": "8 effect factories across 8 cards dispatch on 'goldSpent' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Stardust Peddler: \"Every 5 Gold spent, create a Starform, or give it +3/+3.\" · Members: Stardust Peddler · Billings · Dwarf King, Brill · Coinfire · Mountainbond · Tapkeeper · Alchemist Brisbane · Dwarf King, Brill",
     "example": "Stardust Peddler fires when you spend Gold this turn, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "ce3_peddler",
@@ -2665,7 +2670,6 @@ export const CONVENTION_PENDING: GameRule[] = [
       "dw_coinfire",
       "dw_mountainbond",
       "dw_tapkeeper",
-      "dw_vaultlord",
       "k_alchemist",
       "s6_dw_brill"
     ]

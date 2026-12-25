@@ -2606,7 +2606,7 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     },
   },
   // EMISSARY (hero id `vale`; owner pairings 2026-11-10, quoted above each entry). United Front (passive) = "Start of
-  // Combat: give a friendly minion of each type +1/+1 for every spell cast this game."
+  // Combat: give a friendly minion of each type +1/+1 for every Shop spell cast this game."
   vale: {
     death: {
       // "Avenge (4): Trigger United Front." (Shop: permanent, like any Shop buff; combat: for that combat)
@@ -2636,13 +2636,13 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     time: {
       // "United Front triggers at End of Turn instead." (a Shop buff now, so it is PERMANENT; no Start of Combat fire)
       offerText: 'United Front triggers at **End of Turn** instead. Its stats are permanent.',
-      powerText: '**End of Turn:** give a friendly minion of each type **+{vN}/+{vN}** permanently (1 per spell cast this game).',
+      powerText: '**End of Turn:** give a friendly minion of each type **+{vN}/+{vN}** permanently (1 per Shop spell cast this game).',
       effects: [{ do: 'unitedFrontAtEndOfTurn' }],
     },
     bonds: {
       // "United Front hits all your minions."
       offerText: 'United Front hits all your minions.',
-      powerText: '**Start of Combat:** give your minions **+{vN}/+{vN}** (1 per spell cast this game).',
+      powerText: '**Start of Combat:** give your minions **+{vN}/+{vN}** (1 per Shop spell cast this game).',
       effects: [{ do: 'unitedFrontHitsAll' }],
     },
   },
@@ -7090,7 +7090,7 @@ export function ancientShapeDiscoverPick(state: RunState, tag: AncientDiscoverTa
   const def = CARD_INDEX[taken.cardId];
   // QUILLEN × DEATH (owner 2026-11-16): an Echo pick arrives Gilded (the triple's own transform, counted as a gild); playing
   // it gives its Triple Reward like every Gilded play. A preview gilds the card only (no gild is counted).
-  if (tag === 'archive' && effectOf(state, 'archiveEchoGilded') && def && hasDeathrattle(def) && !taken.golden) gildMinion(taken, commit ? state : undefined);
+  if (tag === 'archive' && effectOf(state, 'archiveEchoGilded') && def && hasDeathrattle(def) && !taken.golden) gildMinion(taken, commit ? state : undefined, state);
   if (tag === 'discoDeath' && effectOf(state, 'pickDiscoverEchoLocked')) kw('R');
   if (tag === 'soulkeeper') soulkeeperOnTaken(state, taken); // UNDERDWELLER × DEATH / WAR (shapes the card only)
 }
@@ -8750,7 +8750,7 @@ export function ancientOnHatFired(state: RunState, copy: BoardCard): number {
   let copies = 1;
   const g = effectOf(state, 'hatGenesis');
   if (g) {
-    if (minion) gildMinion(copy); // no run passed: the Gild is the teammate's card, not one of this run's gilds
+    if (minion) gildMinion(copy, undefined, state); // no run passed: the Gild is the teammate's card, not one of this run's gilds
     else copies = Math.max(1, Math.floor(g.spellCopies));
   }
   if (minion && effectOf(state, 'hatEchoGainsRiseOrTaunt') && instanceEffects(copy).some(isEchoEffect)) {

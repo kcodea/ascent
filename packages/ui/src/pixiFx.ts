@@ -197,18 +197,6 @@ export interface TendrilCfg {
   colorCore: string; colorGlow: string; colorFlash: string; colorMote: string;
 }
 
-/** Renderer-facing swap-arc config (structural mirror of SwapFxConfig — pixiFx stays import-light). Two
- *  mirrored tendril arcs + arrowheads + card halos; see `swapArc`. */
-export interface SwapArcCfg {
-  travelMs: number; retractMs: number; curve: number; wobbleAmp: number; wobbleFreq: number;
-  baseWidth: number; tipWidth: number; coreAlpha: number; glowWidth: number; glowAlpha: number;
-  arrowSize: number;
-  flashSize: number; flashMs: number; moteCount: number; moteSpeed: number; moteLife: number;
-  haloSize: number; haloAlpha: number;
-  colorInCore: string; colorInGlow: string; colorOutCore: string; colorOutGlow: string;
-}
-
-
 /** Renderer-facing Spell Power config (structural mirror of the arrow/blast half of SpellPowerFxConfig —
  *  pixiFx stays import-light). A fan of pink/purple/gold arrows rising from the caster plus a mote blast at
  *  the origin; the floating NUMBER is DOM and lives in spellPowerFxConfig. See `spellPower`. */
@@ -2109,54 +2097,6 @@ class FxController {
     });
   }
 
-  /**
-   * DISPLACEMENT SWAP: the circular two-arrow exchange between a board card at `board` and a tavern card at
-   * `shop` — a warm arc travels tavern→board (the arrival) while a cool arc travels board→tavern (the
-   * departure), each an arrowheaded tendril ribbon bulging to its own side (mirrored curves → the circle).
-   * A soft halo holds on each card for the ride; each arc strikes (flash + motes) on arrival. One shot,
-   * fully config-driven (`SwapArcCfg` mirrors swapFxConfig 1:1 — the 🔀 tuner drives it live).
-   */
-  swapArc(board: { x: number; y: number }, shop: { x: number; y: number }, cfg: SwapArcCfg): void {
-    perfMonitor.mark('fx:swap');
-    if (!this.ready || !this.glowTex || !this.layer) return;
-
-    // The two card halos — soft glow discs held for the whole ride (travel + retract), each in its arc's colour.
-    if (cfg.haloSize > 0 && cfg.haloAlpha > 0) {
-      const holdMs = cfg.travelMs + cfg.retractMs;
-      const s = cfg.haloSize / TENDRIL_GLOW_R;
-      this.spawn(this.glowTex, { x: board.x, y: board.y, vx: 0, vy: 0, drag: 1, life: holdMs, fromScale: s, toScale: s, spin: 0, tint: hexNum(cfg.colorInGlow), blend: 'add', peakAlpha: cfg.haloAlpha });
-      this.spawn(this.glowTex, { x: shop.x, y: shop.y, vx: 0, vy: 0, drag: 1, life: holdMs, fromScale: s, toScale: s, spin: 0, tint: hexNum(cfg.colorOutGlow), blend: 'add', peakAlpha: cfg.haloAlpha });
-    }
-
-    // One tendril per direction. The same positive `curve` bulges each arc to ITS travel-direction's left —
-    // opposite sides of the span, forming the circular exchange (the reference shot's orange-up / purple-down).
-    const mk = (from: { x: number; y: number }, to: { x: number; y: number }, core: string, glow: string): void => {
-      const t: TendrilCfg = {
-        blend: 'add', curve: cfg.curve, wobbleAmp: cfg.wobbleAmp, wobbleFreq: cfg.wobbleFreq,
-        travelMs: cfg.travelMs, retractMs: cfg.retractMs,
-        baseWidth: cfg.baseWidth, tipWidth: cfg.tipWidth, coreAlpha: cfg.coreAlpha,
-        glowWidth: cfg.glowWidth, glowAlpha: cfg.glowAlpha,
-        flashSize: cfg.flashSize, flashMs: cfg.flashMs,
-        moteCount: cfg.moteCount, moteSpeed: cfg.moteSpeed, moteLife: cfg.moteLife,
-        pulseSize: 0, pulseAlpha: 0, pulseMs: 0, // no caster pulse — the halos carry the endpoints
-        colorCore: core, colorGlow: glow, colorFlash: core, colorMote: glow,
-      };
-      const mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
-      const dx = to.x - from.x, dy = to.y - from.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const perp = { x: -dy / len, y: dx / len };
-      const off = len * t.curve * 0.5;
-      const ctl = { x: mx + perp.x * off, y: my + perp.y * off };
-      const g = new Graphics();
-      g.blendMode = 'add';
-      this.layer!.addChild(g);
-      this.tendrils.push({ g, from: { ...from }, to: { ...to }, ctl, perp, cfg: t, age: 0, struck: false, arrowSize: cfg.arrowSize });
-    this.wake();
-    };
-    mk(shop, board, cfg.colorInCore, cfg.colorInGlow);   // the arrival — warm, tavern → board
-    mk(board, shop, cfg.colorOutCore, cfg.colorOutGlow); // the departure — cool, board → tavern
-  }
-
   /** Draw a swap-arc arrowhead into `g` at the ribbon's tip, oriented along the last-segment tangent. */
   private drawArrowhead(g: Graphics, pts: { x: number; y: number }[], size: number, color: string, alpha: number): void {
     if (pts.length < 2 || size <= 0 || alpha <= 0) return;
@@ -3311,7 +3251,7 @@ discoverFx.enableAutoIdle();
 const LEDGER_METHODS = [
   'auraWave', 'blastBolt', 'buffTendril', 'cleaveSlash', 'critImpact', 'deathrattle', 'descend', 'discoverBurst',
   'flashBloom', 'heroPowerBurst', 'impactPulse', 'procCritText', 'pulse', 'refreshBlast',
-  'rubyPower', 'shatterAt', 'spellPower', 'swapArc', 'trail', 'weldPulse', 'windSlash',
+  'rubyPower', 'shatterAt', 'spellPower', 'trail', 'weldPulse', 'windSlash',
 ] as const;
 for (const [ctrl, prefix] of [[pixiFx, 'pixi'], [discoverFx, 'discover']] as const) {
   ledgerWrapMethods(ctrl, LEDGER_METHODS, prefix, () => {

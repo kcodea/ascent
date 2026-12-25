@@ -152,3 +152,15 @@ describe('A normal buy is unchanged', () => {
     expect(s0.embers - s.embers).toBe(3);
   });
 });
+
+describe('A swap says who made it, for its colours (R-FX-SWAP-PORTAL-01)', () => {
+  const at = { board: [body('a', 'stray')], shop: [offer('o', 'pack')] };
+  it('Darah\'s own Swap, then the Displacement spell', () => {
+    const s = swap(darah(at), 'a');
+    expect(s.swapFxBy).toBe('hero');
+    const d = CARD_INDEX.displacement!, spell = { uid: 'd', cardId: d.id, tribe: d.tribe, attack: 0, health: 0, keywords: [], golden: false } as BoardCard;
+    const cast = act({ ...s, hand: [spell] }, { type: 'play', uid: 'd', targetUid: s.board[0]!.uid } as Action);
+    expect(cast.swapFxSeq).not.toBe(s.swapFxSeq);
+    expect(cast.swapFxBy).toBe('spell');
+  });
+});

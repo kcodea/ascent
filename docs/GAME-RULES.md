@@ -3191,6 +3191,11 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
 
 ### A Gilded minion's stats: base Gilded stats + EVERY copy's changes (owner ruling 2026-12-01, R-GILD-STATS-01)
 
+**Two exceptions** (owner 2026-12-24). **The Undead Aura counts once** (R-GILD-AURA-ONCE-01), whichever card raised it: a 2 Attack
+minion under a +10 Aura triples into 4 + 10 = 14. **Spear Warden** (R-SPEARWARDEN-GILD-01): a Gilded one always has exactly double its
+death bonus, +8/+4 per Spear Warden that died this game, whether two or three copies went in, in the Shop, in combat and
+after it Rises. Its other buffs still add up as below.
+
 *"It needs to follow battlegrounds logic"* (asked what three 200/200 copies triple into; it was 400/400).
 
 - The Gilded minion gets its **base Gilded stats** (double the printed base) **plus the stat changes of ALL the copies**
@@ -3198,8 +3203,8 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
   ignored**: a Gilded minion never has less than its base Gilded stats.
 - Three 200/200 copies of a 3/3: 6/6 + 3 x 197 = **597/597**. Three plain 3/3s: 6/6. A -2/-2 copy, a +7/+7 copy and a
   plain copy: 6/6 + 5/5. Three 3/3s shrunk to 1/1: 6/6. Two copies (Gild at 2): the same rule over both.
-- A copy's change is measured against the card's **printed** base, so creation auras a copy was minted with count as
-  its buffs. Keywords from every copy carry over (temporary keywords and the Magnetic rule unchanged).
+- A copy's change is measured against the card's **printed** base, so creation auras a copy was minted with (Beast, Imp,
+  Attachment) count as its buffs; the Undead Aura does not (above). Keywords from every copy carry over (temporary keywords and the Magnetic rule unchanged).
 - The buff breakdown lists every copy's buffs. When the floor applies, a "Gilded minimum" row records the top-up so
   the breakdown still adds up to the stats.
 - **Rubies and carried bonuses** (owner add-on 2026-12-01: *"make sure rubies and that style 'carrying' buff also comes
@@ -3238,6 +3243,8 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 ---
 
 ### A minion played from the hand free falls onto the board (owner 2026-12-23, R-PLAY-FREE-FALL-01)
+
+**Turned off for now (owner 2026-12-23).** A minion slides into its slot and everything it does starts at once. When the drop is on:
 
 Let a minion go and its card drifts away while the minion hangs in the air (0.25 s), keeping some of the speed of the hand,
 then it falls into its slot (0.14 s). The play counts at once. Its sounds, dust, Shout, buffs, summons, destroys and Discover
@@ -3807,7 +3814,7 @@ Details as built:
   the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or
   the board's frame), holds a beat, and bursts into sparks and dust (the whole beat is 1 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
   ring going out, and lands (about 1.2 s). The card is its old form, with its old keywords, until the swap at
-  edge-on; the stats change with the face. The keywords the new form ADDS (Vault Lord's Ward, Kong's Flurry, Cleave,
+  edge-on; the stats change with the face. The keywords the new form ADDS (Vault Lord's Resilient Ward, Kong's Flurry, Cleave,
   Rally and the rest) appear only when the new minion lands (owner, Claude Code session, 2026-11-30: "dont grant it
   the ward etc until the new minion plops down"), in the Shop, at End of Turn and in a fight on either side. The
   engine grants them when it always has; only the drawing waits, and a skip shows everything at once. The first look (a gold streak and a light column) was rejected by the owner
@@ -3865,6 +3872,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   counts as its attack, and the buff is permanent like any Shop buff.
 - **A Gilded Griff is summoned with double stats** (owner 2026-12-15): the copy lands at twice the hand card's Attack
   and Health. The hand card itself is not changed. **Rookie's Quest is 6 Rubies** (2026-12-15; was 10).
+  Season 1's Rookie needs 6 too (2026-12-24; was 4), and its reward Discovers a Kobold from Tier 2 or 3 (2026-12-24; was Tier 3 only).
 - **A copied card is still in your hand** (R-HAND-COPIED-01, 2026-12-15). After Griff (or any copy summon) is summoned,
   the hand card still takes hand buffs (War Colt) for the rest of the fight. The board copy does not.
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
@@ -3915,7 +3923,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   Muster General: a 4/4 Trooper, Troopers improve by +4/+4. Stonehorn Archivist Tier 3, 3/4. Skybound Ascendant is
   Skybounder, Tier 3, 2/6. Tauntbreaker 8/2, Flurry, Ward, Rally only (no Pummel). Lazarus is All types. Armor: Robin
   12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25. New Basic runes: Earthquaking
-  (3), Walk the Plank (3), Orchestra (2), Good Boy (4). New Epic runes: Mama Drake (3, Shop only), Sharpened Mugs (3),
+  (8 since 2026-12-24, was 3), Walk the Plank (3), Orchestra (2), Good Boy (4). New Epic runes: Mama Drake (3, Shop only), Sharpened Mugs (3),
   Symphony (4). Delayed Duplication and Ascension (3 Gold) are Basic. The trigger-twice runes fire one extra time and
   do not stack. Good Boy gives Health equal to the Attack given.
 - **Cascades balance, 2026-12-10 (owner).** Queen Morro: "Your Shop spells cast an additional time" (see the Set 3
@@ -3972,7 +3980,9 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
   and gains +3/+3 as a hand card. **Leash never takes a Gilded minion** (owner 2026-12-15): a Gilded Beast is not a
   legal aim, so the picker does not light it and nothing is paid.
-- **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
+- **Kong's Rally** gives every living friendly Beast +8/+8, Kong too (owner 2026-12-23; was the right-most Beast only).
+- **Vault Lord** has Taunt and Resilient Ward. When it is attacked, both minions next to it gain the attacker's Attack for
+  this combat (R-VAULT-LORD-01).
 
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)
 
@@ -4431,6 +4441,8 @@ Nine runes, Set 3 only, offered when Undead is one of the run's tribes. Each cop
 - **Second Burial** (Epic, 4): "When a friendly minion that already Rose dies, summon a Skeleton with its Attack." The
   death it Rose from does not count. In combat "already Rose" means this fight; in the Shop, a body that came back by
   a Shop Rise. The Skeleton's Attack is raised to the minion's Attack (Auras on top).
+- **Night Watch, Season 1** (Basic, 2): "Start of Combat: give all friendly Spear Wardens Rise." Moved from Epic
+  2026-12-24. The Set 3 version below stays Epic.
 - **Night Watch** (Epic, 3): "Start of Combat: summon a Spear Warden. It gets double its bonus." The Warden's death-count
   bonus counts twice: at its summon, and for every Spear Warden death that fight. Twilight repeats it; the Shop replays
   summon a real Warden with the doubled bonus.

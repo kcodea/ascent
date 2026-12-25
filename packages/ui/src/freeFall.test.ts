@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { FREE_FALL, REF_W, fallLandMs, fallMotion, releaseVelocity, sampleTimes, type FallInput } from './freeFallMotion';
-import { abandonFall, armFall, fallLeadMs, isFalling, onTouchdown, resetFallsForTests, startFall, type HeldMinion } from './freeFall';
+import { abandonFall, armFall, fallLeadMs, freeFallOn, isFalling, onTouchdown, resetFallsForTests, setFreeFallOn, startFall, type HeldMinion } from './freeFall';
 import { noteShopAction, resetShopActionPressure } from './fx/actionPressure';
 import { shopDestroyBeatRemainingMs } from './fx/shopDestroyFx';
 
@@ -55,20 +55,33 @@ describe('the motion', () => {
   });
 });
 
+describe('the switch', () => {
+  const held: HeldMinion = { frame: { left: 100, top: 100, width: 240, height: 290 }, card: { left: 130, top: 130, width: 180, height: 180 }, plate: null, el: null, width: 149, vx: 0, vy: 0 };
+  it('ships off: nothing falls, and what a play does starts at once', () => {
+    expect(freeFallOn()).toBe(false);
+    expect(armFall('a', held)).toBe(false);
+    expect([isFalling('a'), fallLeadMs(), shopDestroyBeatRemainingMs()]).toEqual([false, 0, 0]);
+    const ran: string[] = [];
+    onTouchdown('a', () => ran.push('a'));
+    expect(ran).toEqual(['a']);
+    expect(startFall('a', document.createElement('div'))).toBe(false);
+  });
+});
+
 describe('the landing', () => {
   const held: HeldMinion = { frame: { left: 100, top: 100, width: 240, height: 290 }, card: { left: 130, top: 130, width: 180, height: 180 }, plate: null, el: null, width: 149, vx: 0, vy: 0 };
   let ends: (() => void)[] = [];
   const native = Element.prototype.animate as unknown;
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-    ends = [];
+    ends = []; setFreeFallOn(true);
     Element.prototype.animate = function () {
       return { addEventListener: (k: string, fn: () => void) => { if (k === 'finish') ends.push(fn); }, cancel: () => undefined } as unknown as Animation;
     };
     Element.prototype.getAnimations = () => [];
     resetFallsForTests(); resetShopActionPressure();
   });
-  afterEach(() => { resetFallsForTests(); vi.useRealTimers(); Element.prototype.animate = native as Element['animate']; document.body.innerHTML = ''; });
+  afterEach(() => { resetFallsForTests(); setFreeFallOn(false); vi.useRealTimers(); Element.prototype.animate = native as Element['animate']; document.body.innerHTML = ''; });
   const board = (): HTMLElement => {
     document.body.innerHTML = '<div class="row warband"><div class="card" data-uid="a"></div></div>';
     const card = document.querySelector<HTMLElement>('.card')!, row = card.parentElement!;

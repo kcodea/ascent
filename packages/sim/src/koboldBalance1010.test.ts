@@ -174,8 +174,8 @@ describe('Crownvein, Scrapper, Portsmith, Kobe, Cavern Fiend', () => {
   it('Crownvein Rally params are +1/+2', () => {
     expect(CARD_INDEX['k_crownvein']!.effects[0]!.params).toMatchObject({ attack: 1, health: 2 });
   });
-  it('Scrapper Echo is +2 Attack (owner card notes 2026-11-29, every set; +1 Attack from 2026-10-24)', () => {
-    expect(CARD_INDEX['k_faultline']!.effects[0]!.params).toMatchObject({ attack: 2, health: 0 });
+  it('Scrapper Echo is +1 Attack (owner planner 2026-12-23; +2 Attack from 2026-11-29)', () => {
+    expect(CARD_INDEX['k_faultline']!.effects[0]!.params).toMatchObject({ attack: 1, health: 0 });
   });
   // Portsmith's 2026-11-06 attack-Ruby version was replaced on 2026-12-02 (Avenge (3): give your Rubies +2/+1):
   // its tests live in balance1106.test.ts.

@@ -5083,6 +5083,72 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'spells pop as before. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-FX-QUICK-STUDY-01',
+    title: 'Quick Study burns up and passes its fire on, whoever casts it and in every phase',
+    statement:
+      'Quick Study has its own cast, "Pass It On": violet fire runs down both sides of the card, meets at the bottom, and the card burns '
+      + 'up. Cast by you, the card burns where you dropped it and its fire falls into each held spell. Cast by a minion or a rune, a small '
+      + 'card jumps out of the caster and burns above it. In a fight the fire falls into the caster, and Edge Fire (R-SPELL-EDGE-FIRE-01) '
+      + 'goes on from there. An opponent\'s card burns above the body that cast it and none of your spells react. It adds no time.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'use violet pass it on for quick study. add what it would look like with a rally: cast quick study like voxus, and end of turn like soul defiler' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'yeah the quick study animation is great, good to merge that' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23, on its three sound mixes', quote: 'i think magic sounds best' },
+      { kind: 'fix-pr', ref: 'feat/quick-study-cast: packages/ui/src/studyCast/, played by spellEdge/spellEdgeFx.ts (option `study`)' },
+    ],
+    example: 'Voxus winds up: a small Quick Study jumps out and burns above it, the fire falls in and runs round Voxus, your spells light up, and Voxus swings.',
+    currentBehaviour:
+      'Conforms as of 2026-12-23. With reduced motion the gain floats and the spells pop, as for every spell buff. Its sound '
+      + 'is the "Magic" mix (studyCast/studyMix.ts), in place of the usual cast sound; where the card cannot be drawn, the usual one rings.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-FX-LANTERN-SOULS-01',
+    title: 'Lantern of Souls frees one soul for every Undead it reaches, whoever casts it and in every phase',
+    statement:
+      'Lantern of Souls has its own cast, "Set Them Free", in the Undead teal. The spell folds into one small flame. The flame bursts into '
+      + 'souls, one for each Undead that gains from it, on your board and in the Shop. Each soul flies to its minion, runs once round the '
+      + 'edge of the card and goes into the Attack number, which goes up then. Cast by you, the spell folds where you let go of it. Cast '
+      + 'by a minion or a rune, the flame lights over the caster. It plays in the Shop, at End of Turn and in combat, the same on both '
+      + 'sides, in place of the blades of R-UNDEAD-SOUL-EDGE-01, the usual cast effect and its sound. It adds no time.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Set them free is sick but needs to be the undead color' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the teal version', quote: 'Lantern of souls all looks good. Wire that up' },
+      { kind: 'fix-pr', ref: 'feat/lantern-and-swap-fx: packages/ui/src/lanternCast/' },
+    ],
+    example: 'Watcher winds up: a flame lights over Watcher, bursts into a soul for each of your Undead, and every Attack goes up before Watcher hits.',
+    currentBehaviour:
+      'Conforms as of 2026-12-24. Its sound is the "Candle and souls" mix (lanternCast/lanternMix.ts). With reduced motion, or where it '
+      + 'cannot be drawn, the usual cast effect and the Undead Aura\'s own look and sound stand in. '
+      + 'At End of Turn the souls play on the cast\'s own beat, but the numbers of an Aura rise still go up as End of Turn ends, as for every Aura rise.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lanternCast/lanternCast.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
+  {
+    id: 'R-FX-SWAP-PORTAL-01',
+    title: 'A swap goes through two portals: violet for Displacement, white and gold for Darah',
+    statement:
+      'When a minion on your board trades places with one in the Shop, a portal opens under each. Both cards twist down into them, two '
+      + 'streaks of light cross, and each card comes out of the other portal, landing 400 ms after the swap. The Displacement spell is '
+      + 'violet and Darah\'s own Swap is white and gold: the same animation in two colours. The portals lie on the table, under every '
+      + 'card. The swap itself has already happened, so nothing waits for the animation.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Can you make darahs swap white and gold vs purple for displacement' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the faster cut', quote: 'Displacement and Sarah swap look great. Build that' },
+      { kind: 'fix-pr', ref: 'feat/lantern-and-swap-fx: packages/ui/src/swapPortal/, RunState.swapFxBy' },
+    ],
+    example: 'Darah swaps Grim for a minion in the Shop: gold portals pull both in, and 400 ms later each stands in the other\'s place.',
+    currentBehaviour:
+      'Conforms as of 2026-12-24. Before, two curved arrows were drawn between the cards. Its sound is the "Rift" mix '
+      + '(swapPortal/portalMix.ts). With reduced motion the cards simply change places.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/swapPortal/swapPortal.test.ts', 'packages/sim/src/swapCountsAsBuy.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
   // ── Split early / late matchmaking bands by medal (owner design 2026-10-06) ──────────────────────────────────
   {
     id: 'R-LOBBY-13',
@@ -23280,30 +23346,32 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-SEASON-05',
     title: 'A location\x27s games are scored and ranked only against its own',
-    statement: 'The strength of a Season 1 game is measured and ranked only against games from the same location. Until a location has a strength reference its games are unscored: they never use another location\x27s, and its tables ask for games of every strength.',
+    statement: 'The strength of a Season 1 game is measured and ranked only against games from the same location. A location is scored from 20 recorded games of its own. Until then its games are unscored: they never use another location\x27s. Its tables draw from all of its games, and seat the ones in the player\x27s medal first.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Add strength scores for each location once it has enough games. yes and they must be s trength based on their locations only as well.' },
-      { kind: 'code', ref: 'packages/sim/src/lobby/boardStrength.ts (NO_STRENGTH_REF)' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'i think we need to score boards within their location as soon as possible, maybe by 20 boards' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/strengthSets.ts; packages/tools/src/strength/cliV2.ts (scorePlaces); supabase/migrations/2027-01-13-season-1-strength.sql' },
     ],
-    currentBehaviour: 'None of the three has a reference yet. How to make one is in docs/season-1.md.',
+    currentBehaviour: 'None of the three had 20 games on 2026-12-23. `npm run strength -- places` scores each one that has. How is in docs/season-1.md.',
     example: 'A game at The Emberforge shows no strength until The Emberforge has its own reference.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/sim/src/lobby/strengthSets.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/sim/src/lobby/strengthSets.test.ts', 'packages/sim/src/lobby/strengthSets.db.test.ts', 'packages/tools/src/strength/refPick.lib.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-SEASON-06',
     title: 'A career can be read by season and by location',
-    statement: 'A player\x27s Career has a Season pick and a Location pick. The games, the numbers, the heroes and the trends count only the games in the picks. All seasons and all locations is the default. Only seasons and locations the player has played are offered.',
+    statement: 'A player\x27s Career has a Season pick and a Location pick. The games, the numbers, the heroes and the trends count only the games in the picks. It opens on the season being played, all locations. Lifetime counts every game. Beside the current season, only seasons and locations the player has played are offered. A finished game always records its location.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'id also like to add stats for each location in player profiles, so they can filter by location and see games/stats based on those within a season.' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-24', quote: 'you can also allow a "lifetime" filter that shows all stats. but it should default to the current season\x27s stats/averages etc' },
       { kind: 'code', ref: 'packages/ui/src/careerScope.ts' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-22. The picks show only when there is more than one season or location to choose from. A game whose final board was not saved counts only under All. The rank shown stays the current season\x27s.',
+    currentBehaviour: 'Conforms since 2026-12-24 (before it a finished game never saved its location, so the picks showed for nobody). The picks show only when there is more than one season or location to choose from. A game whose location is not known counts only under Lifetime. The rank shown stays the current season\x27s.',
     example: 'Season 1 with The Sunken Archive shows only the games, average place and heroes from there.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerScope.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerScope.test.ts', 'packages/ui/src/runHistory.test.ts'], lastVerifiedAt: '2026-12-24' },
   },
   {
     id: 'R-PHONE-HUD-ART-01',
@@ -23368,11 +23436,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-22 (free fall session)', quote: 'lets make it so the unit cannot be selected while its falling, but can be selected the MOMENT it hits the ground' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, the final settings)', quote: 'these settings are amazing. lets build into the game' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, tuned again in the game: hang 180, fall 120, height 4%, tilt 29, pull 135%)', quote: 'here are the free fall values. lets open a pr' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-23 (turned off for now)', quote: 'okay let\'s revert the animation' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-23. Before, the minion slid into its slot in about 0.12 s, slowing as it arrived. Under reduced '
-      + 'motion it still slides, and its effects start at once.',
+      'Turned off from 2026-12-23 on the owner\'s word, and to be judged again later. For now a minion slides into its slot in '
+      + 'about 0.12 s and everything it does starts at once. The statement above holds whenever the drop is switched back on '
+      + '(FREE_FALL_ON in freeFall.ts).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
@@ -23481,5 +23551,84 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-23 (feat/phone-card-previews). The panel was zoomed 1.85x with no height limit, so a win with rewards pushed the buttons off the screen. Judged in photos at 874 x 402, 932 x 430 and 667 x 375, in phone emulation; the test pins the height limit and what scrolls.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-PERF-LAYER-SIZE-01',
+    title: 'A screen that opens on a phone never makes a layer bigger than the screen needs',
+    statement:
+      'On a phone, a full-screen backdrop is painted no larger than what covers the screen, and decoration that moves on its own '
+      + 'is kept to a small number of pieces: each is a layer the phone must hold in memory. Above all this holds for screens that '
+      + 'open over the Shop, such as the Runeforge. A piece that fills only a strip of the screen has a box no bigger than its strip, '
+      + 'and a picture that is completely covered by another is not drawn. A PC keeps the full decoration.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'packages/ui/src/touchUi.css (.discover-ov.forge-ov::before); packages/ui/src/runeforgeEntrance/RuneforgeDialog.tsx embersFor; packages/ui/src/touchUi.css (docked lobby rail, hero select backdrops)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25. Before, the Runeforge\'s plain dark backdrop was 2.2 screens wide and tall on a phone (58 MB), and its 60 embers were 60 layers; the lobby rail held a whole screen, and hero select drew two backdrops under its opaque painting.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeEntrance/phoneForgeLayers.test.ts', 'packages/ui/src/phoneFullScreenLayers.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-WORKER-IDLE-01',
+    title: 'A phone closes the background engine when it has nothing to do',
+    statement:
+      'On a phone, the second copy of the game engine that works out fights in the background is closed a few seconds after its '
+      + 'last job and started again for the next one. The result of a job never depends on whether the engine was already running. '
+      + 'A PC keeps it running.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'packages/ui/src/simWorker/client.ts (idleCloseMs, PHONE_SIM_WORKER_IDLE_MS)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25. Before, a phone held the second engine and its strength data for the whole session.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/simWorker/client.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-COLD-TOPLEVEL-01',
+    title: 'The shipped scripts have no loop at their top level',
+    statement:
+      'In the shipped build, a loop that runs while a script loads sits in a function of its own, never at the top level of the '
+      + 'script. The top level of the game\'s script is one function of 12 MB, and a busy loop in it makes the browser compile all '
+      + 'of it. What the loop does, and when it runs, does not change.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'apps/web/coldTopLevelPlugin.ts; apps/web/vite.config.ts' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25: production builds only. Before, the main script had 4 such loops and the background engine 2.',
+    enforcement: { kind: 'scenario', refs: ['apps/web/coldTopLevelPlugin.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-ASCII-BUNDLE-01',
+    title: 'The shipped scripts are plain ASCII',
+    statement:
+      'In the shipped build every special character in a script is written as an escape, so the browser can hold the script at one '
+      + 'byte a character instead of two. The text a player reads is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'apps/web/asciiBundlePlugin.ts; apps/web/vite.config.ts' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25: production builds only. Before, a few curly quotes doubled what the 12 MB script took in memory.',
+    enforcement: { kind: 'scenario', refs: ['apps/web/asciiBundlePlugin.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-AUDIO-FOLD-01',
+    title: 'Loading a sound on a phone leaves no spare copies',
+    statement:
+      'When a phone loads a sound, the fold to one channel is written into one buffer that every sound reuses, and the stored copy is '
+      + 'made straight from it. Loading makes no other full-size copy of the sound, and the sound plays the same.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'packages/ui/src/audio/phoneAudio.ts (phoneMonoView); packages/ui/src/sfx.ts (monoView)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25. Before, each sound left two full-size copies behind until the browser next cleaned up.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts'], lastVerifiedAt: '2026-12-25' },
   },
 ];

@@ -40,8 +40,8 @@ describe('the card changes, as data', () => {
     expect(def('dw_aleus').text).toContain('**+4/+4**');
     expect(eff('dm_hungerling')).toMatchObject({ attack: 4, health: 4 });
     expect(def('dm_hungerling').goldenText).toContain('**+8/+8**');
-    expect(eff('dw_coinfire')).toMatchObject({ attack: 3, health: 1, every: 6 });
-    expect([def('dm_knocked').attack, def('dm_knocked').health]).toEqual([2, 1]);
+    expect(eff('dw_coinfire')).toMatchObject({ attack: 2, health: 2, every: 6 }); // +3/+1 until 2026-12-23 (owner planner)
+    expect([def('dm_knocked').attack, def('dm_knocked').health]).toEqual([2, 2]); // 2/2 again since owner planner 2026-12-23
     expect(eff('dw_kegheart')).toMatchObject({ attack: 6, health: 3 });
     expect(eff('dm_ruinouslord')).toMatchObject({ attack: 2, health: 2 });
     expect(eff('n2_wanderer')).toMatchObject({ per: 3, attack: 2, health: 2 });
@@ -121,7 +121,7 @@ describe('rune pools', () => {
   });
   it('the seven new runes: pool, cost, tribe gate, and where they are offered', () => {
     const rows: [string, 'basic' | 'epic', number, string[] | undefined][] = [
-      ['rune_earthquaking', 'basic', 3, ['dragon']], ['rune_walk_the_plank', 'basic', 3, ['dwarf']],
+      ['rune_earthquaking', 'basic', 8, ['dragon']], ['rune_walk_the_plank', 'basic', 3, ['dwarf']],
       ['rune_orchestra', 'basic', 2, undefined], ['rune_good_boy', 'basic', 4, ['beast']],
       ['rune_mama_drake', 'epic', 3, undefined], ['rune_sharpened_mugs', 'epic', 3, ['dwarf']], ['rune_symphony', 'epic', 4, undefined],
     ];

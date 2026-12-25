@@ -94,11 +94,11 @@ describe('stat, tier, type and name moves', () => {
   ] as const)('%s is Tier %i, %i/%i', (id, tier, attack, health) => {
     expect(CARD_INDEX[id]).toMatchObject({ tier, attack, health, tribe: 'undead' });
   });
-  it('Rising Pup is an Undead and a Beast; Keeper Rodrick is renamed and otherwise the same card', () => {
+  it('Rising Pup is an Undead and a Beast; Keeper Rodrick is renamed, and Gilded summons one Gilded Spear Warden (owner 2026-12-24)', () => {
     expect(CARD_INDEX['s6_u3_poochy']).toMatchObject({ tribe: 'undead', tribe2: 'beast', keywords: ['T', 'R'] });
     const r = CARD_INDEX['s6_u3_rodrick']!;
     expect(r.name).toBe('Keeper Rodrick');
-    expect([r.effects, r.keywords, r.text, r.goldenText]).toEqual([CARD_INDEX['u3_rodrick']!.effects, ['R'], CARD_INDEX['u3_rodrick']!.text, CARD_INDEX['u3_rodrick']!.goldenText]);
+    expect([r.keywords, r.text, r.goldenText]).toEqual([['R'], CARD_INDEX['u3_rodrick']!.text, '**Rise. Echo:** summon a **Gilded Spear Warden**.']);
   });
   it('Quote has Rise; Krane and Gallows are Rally minions', () => {
     expect(CARD_INDEX['s6_u_quote']!.keywords).toEqual(['R']);

@@ -70,13 +70,15 @@ describe('the Season 1 pool', () => {
 describe('stat and tier moves', () => {
   it.each([
     ['s6_dw_brunni', 3, 5, 2],
-    ['s6_dw_goldminer', 2, 3, 4],
+    ['s6_dw_goldminer', 2, 3, 5],
     ['s6_dw_wardkeeper', 3, 6, 2],
     ['s6_dw_bladethrower', 3, 4, 4],
     ['s6_dw3_championinu', 4, 6, 5],
     ['s6_dw_brill', 7, 8, 10],
     ['s6_dw3_tankerchief', 6, 5, 11],
-    ['s6_dw3_salezarsails', 2, 1, 4],
+    ['s6_dw3_salezarsails', 2, 2, 5],
+    ['s6_dw_piggy', 1, 2, 3],
+    ['s6_dw3_pourman', 2, 3, 4],
     ['s6_dw_charlie', 5, 6, 10],
   ] as const)('%s is Tier %i, %i/%i', (id, tier, attack, health) => {
     expect(CARD_INDEX[id]).toMatchObject({ tier, attack, health, tribe: 'dwarf' });

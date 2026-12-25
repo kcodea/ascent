@@ -409,12 +409,16 @@ export const COFFIN_FLOP: EquipmentDefinition = {
  * DEATHFIBRILLATOR — EMS's Equipment (set-3 Undead roster, 2026-09-09): give a target Undead Rise, then destroy
  * it. The body returns through the shop's death sequence (R-RISE-02) with its Echo fired — a paid, aimed
  * "trigger this Echo and keep the body". Aimed at a non-Undead it does nothing (the picker is tribe-blind).
+ * Gilded (nothing here can double): 2 charges each turn, and it costs 1 less (owner 2026-12-24, the Loupe precedent).
  */
 export const DEATHFIBRILLATOR: EquipmentDefinition = {
   id: 'deathfibrillator',
   name: 'Deathfibrillator',
   text: 'Give a target **Undead** **Rise**, then destroy it.',
+  goldenText: 'Give a target **Undead** **Rise**, then destroy it. Can be used **twice** per turn.',
   baseCost: 3,
+  gildedCost: 2, // owner 2026-12-24
+  gildedCharges: 2, // owner 2026-12-24
   targetMode: 'friendly',
   effectId: 'equipmentRiseThenDestroy',
   params: { tribe: 'undead' },
@@ -699,18 +703,18 @@ export const GOLD_GIFTER: EquipmentDefinition = {
  * that body's own gilding, so `gildedParams` restates the plain count (the Magnifying Glass / Revelmaker convention).
  */
 
-/** ENLISTMENT: Recruiter's Equipment. A random Dwarf from the run's pool at or below your Shop Tier (Dwarf King
- *  Brill's grant, the game's one "get a random Dwarf"). Gilded: two. */
+/** ENLISTMENT: Recruiter's Equipment. Discover a Dwarf at or below your Shop Tier (owner planner 2026-12-23; it was a random
+ *  Dwarf). The Call of the Wild shape. Gilded: two Discovers. */
 export const ENLISTMENT: EquipmentDefinition = {
   id: 'enlistment',
   name: 'Enlistment',
-  text: 'Get a random **Dwarf**.',
-  goldenText: 'Get **2** random **Dwarves**.',
+  text: '**Discover** a **Dwarf**.',
+  goldenText: '**Discover 2 Dwarves**.',
   baseCost: 2,
   targetMode: 'none',
-  effectId: 'goldSpentGrantTribeMinion',
-  params: { tribe: 'dwarf', count: 1 },
-  gildedParams: { tribe: 'dwarf', count: 1 },
+  effectId: 'battlecryDiscoverMinion',
+  params: { tribe: 'dwarf' },
+  gildedParams: { tribe: 'dwarf', count: 2 },
 };
 
 /** CHISEL: Jeweler's Equipment. Four plain Rubies at the run's live Ruby strength (`getRubies`). Gilded: eight. */
@@ -869,7 +873,7 @@ export const SUMMONS: EquipmentDefinition = {
   name: 'Summons',
   text: 'Get a random **Demon**.',
   goldenText: 'Get **2** random **Demons**.',
-  baseCost: 2,
+  baseCost: 1, // owner planner 2026-12-23 (was 2)
   targetMode: 'none',
   effectId: 'battlecryGainRandomMinion',
   params: { tribe: 'demon', count: 1 },
@@ -952,7 +956,7 @@ export const CULLING_KNIFE_S6: EquipmentDefinition = {
   name: 'Culling Knife',
   text: 'Destroy a friendly non-**Beast** and give its stats to your left-most **Beast**.',
   goldenText: 'Destroy a friendly non-**Beast** and give **double** its stats to your left-most **Beast**.',
-  baseCost: 3,
+  baseCost: 2, // owner planner 2026-12-23 (was 3)
   targetMode: 'friendly',
   targetNotTribe: 'beast',
   aimPrompt: ['Select a non-Beast to destroy'],
@@ -1017,7 +1021,7 @@ export const SHRIEK: EquipmentDefinition = {
  *  (2)", "Equip Deathfibrillator (2)"). The same effects; separate defs so the shipped cards stay exactly as they are. Each
  *  wears its base Equipment's icon (`equipmentArtFor`) and keeps its clip. */
 export const COFFIN_FLOP_S6: EquipmentDefinition = { ...COFFIN_FLOP, id: 's6_coffin_flop', text: '**Discover** an **Undead** minion.', goldenText: '**Discover** an **Undead** minion, twice.', baseCost: 2 };
-export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2 };
+export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2, gildedCost: 1 };
 
 export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
   ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)

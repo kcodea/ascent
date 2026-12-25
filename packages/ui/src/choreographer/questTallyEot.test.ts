@@ -16,7 +16,7 @@ import { createRun, prepareActionWithPresentation, type Action, type BoardCard, 
 import { compileTimeline } from './compileTimeline';
 import { normalizePresentationBatch } from './adapters/presentationBatchAdapter';
 import { projectionAt } from './projection';
-import { questTallyDeltasOf, withQuestTally } from './questTally';
+import { castTallyDeltasOf, questTallyDeltasOf, withCastTally, withQuestTally } from './questTally';
 import { instView } from '../instView';
 
 const body = (uid: string, cardId: string, over: Partial<BoardCard> = {}): BoardCard => {
@@ -70,5 +70,21 @@ describe('a Quest tally moves on the End of Turn beat that counted it (R-MINIONQ
     expect(walk.after.at(-1), 'the completed count shows the moment the Shout fires, not after every other beat').toBe(4);
     // The engine evolves it before the fight is prepared (R-MINIONQUEST-03).
     expect(walk.prepared.after.board.find((c) => c.uid === 'tc')?.cardId).toBe('d2_herald');
+  });
+});
+
+describe('a cast meter moves on the End of Turn beat of the spell it counted (R-CAST-TALLY-EOT-01)', () => {
+  it('Cavern Fiend: a Gilded Gemling casts Veinstorm twice, and the nodes go 1, 2, 3', () => {
+    const before = shop([body('g', 'k_gemgorge', { rubyCastTick: 1 }), body('l', 's6_k_gemline', { golden: true })]);
+    const prepared = prepareActionWithPresentation(before, { type: 'faceOmen' } as Action);
+    const timeline = compileTimeline(normalizePresentationBatch(prepared.batch!));
+    const ticks = timeline.consequenceDeliveries.filter((d) => (d.consequence.payload as { counter?: string }).counter === 'castTally:g');
+    const shown = (ms: number) =>
+      instView(withCastTally(before.board[0]!, castTallyDeltasOf(projectionAt(timeline, ms).counters)), before.tier, undefined, 0, 0, 0, 0, 0, 0, 0, before.wave, 0, undefined, undefined, { onBoard: true }).stepProgress?.current;
+    expect(ticks).toHaveLength(2);
+    expect(shown(ticks[0]!.atMs - 1)).toBe(1);
+    expect(shown(ticks.at(-1)!.atMs)).toBe(3);
+    expect(prepared.after.board.find((c) => c.uid === 'g')?.rubyCastTick, 'the engine agrees with the screen').toBe(3);
+    expect(ticks.map((d) => shown(d.atMs)), 'one node per cast, each on its own beat').toEqual([2, 3]);
   });
 });

@@ -69,11 +69,11 @@ describe('Cascades, Dwarves + Kobolds: the data', () => {
     const line = (id: string): [number, number, number] => [CARD_INDEX[id]!.tier, CARD_INDEX[id]!.attack, CARD_INDEX[id]!.health];
     expect(line('dw_piggy')).toEqual([1, 1, 3]);
     expect(line('dw_goldminer')).toEqual([3, 3, 4]);
-    expect(line('dw_recruiter')).toEqual([4, 4, 4]);
-    expect(line('dw_youngthane')).toEqual([4, 5, 4]);
+    expect(line('dw_recruiter')).toEqual([4, 4, 6]); // 4/4 until 2026-12-23 (owner planner)
+    expect(line('dw_youngthane')).toEqual([4, 5, 5]); // 5/4 until 2026-12-23 (owner planner)
     expect(line('dw_vaultguard')).toEqual([5, 4, 8]);
     expect(line('k_rookieminer')).toEqual([1, 1, 3]);
-    expect(line('k_gemgambler')).toEqual([2, 2, 3]);
+    expect(line('k_gemgambler')).toEqual([2, 2, 1]); // 2/3 until 2026-12-23 (owner planner)
     expect(line('k_jewelsmith')).toEqual([3, 3, 4]);
     expect(line('k_lapidary')).toEqual([4, 4, 5]);
     expect(line('k_littlebatty')).toEqual([5, 4, 9]);
@@ -142,25 +142,29 @@ describe('Pluck: spend 25 Gold, Discover a Tier 5 Dwarf', () => {
   });
 });
 
-describe('Recruiter: Equip Enlistment (2), get a random Dwarf', () => {
+describe('Recruiter: Equip Enlistment (2), Discover a Dwarf', () => {
   const equipped = (golden = false): RunState => play(run([], [card('dw_recruiter', 'r', { golden })], { tier: 4 }), 'r');
   it('playing it grants Enlistment at 2 Gold', () => {
     const s = equipped();
     expect(equipmentState(s).available.map((g) => g.equipmentId)).toEqual(['enlistment']);
     expect(equipmentCostOf(s, EQUIPMENT_INDEX.enlistment!)).toBe(2);
   });
-  it('a use costs 2 Gold and puts one Dwarf of your Shop Tier or lower in hand; Gilded gives two', () => {
+  it('a use costs 2 Gold and Discovers a Dwarf of your Shop Tier or lower; Gilded Discovers two', () => {
     const before = equipped();
     const s = act(before, { type: 'activateEquipment' });
     expect(before.embers - s.embers).toBe(2);
-    expect(s.hand).toHaveLength(1);
-    expect(isDwarf(s.hand[0]!.cardId)).toBe(true);
-    expect(CARD_INDEX[s.hand[0]!.cardId]!.tier).toBeLessThanOrEqual(4);
-    expect(CARD_INDEX[s.hand[0]!.cardId]!.token).toBeFalsy();
-    // (Playing a Gilded minion also hands over its Triple Reward: not part of the Equipment.)
-    const g = act(equipped(true), { type: 'activateEquipment' }).hand.filter((c) => c.cardId !== 'discoverspell');
-    expect(g).toHaveLength(2);
-    expect(g.every((c) => isDwarf(c.cardId))).toBe(true);
+    expect(s.hand, 'nothing lands until you pick').toHaveLength(0);
+    const offers = s.discover!.map((o) => (typeof o === 'string' ? o : (o as { cardId: string }).cardId));
+    expect(offers).toHaveLength(3);
+    for (const id of offers) expect([isDwarf(id), CARD_INDEX[id]!.tier <= 4, !!CARD_INDEX[id]!.token], id).toEqual([true, true, false]);
+    // Gilded: two Discovers, one after the other. (Its Triple Reward in hand is not part of the Equipment.)
+    let g = act(equipped(true), { type: 'activateEquipment' });
+    for (let i = 0; i < 2; i++) {
+      expect(g.discover, `Discover ${i + 1}`).toBeTruthy();
+      g = act(g, { type: 'discover', index: 0 });
+    }
+    expect(g.discover ?? null).toBeNull();
+    expect(g.hand.filter((c) => isDwarf(c.cardId))).toHaveLength(2);
   });
 });
 
@@ -211,30 +215,12 @@ describe('Young Thane: buff this minion 15 times, evolve into War Thane', () => 
 });
 
 describe('Vault Guard: spend 40 Gold, evolve into Vault Lord', () => {
-  it('has Taunt, and evolves at 40 Gold spent into a Vault Lord with Taunt and Ward', () => {
+  it('has Taunt, and evolves at 40 Gold spent into a Vault Lord with Taunt and Resilient Ward', () => {
     expect(CARD_INDEX.dw_vaultguard!.keywords).toEqual(['T']);
     expect(poke(run([armed('dw_vaultguard', 'q', 39)])).board[0]!.cardId, 'not at 39').toBe('dw_vaultguard');
     const s = poke(full('dw_vaultguard', false, { attack: 6, health: 11 }));
     expect(at(s, 'q')).toMatchObject({ cardId: 'dw_vaultlord', attack: 6, health: 11 });
-    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['T', 'DS']));
-  });
-  it('Vault Lord gains +5/+5 every 10 Gold spent (Gilded +10/+10), on its own meter', () => {
-    const spend = (golden: boolean): RunState => {
-      let s = run([card('dw_vaultlord', 'v', { golden })], [], { embers: 60 });
-      const start = s.goldSpent ?? 0;
-      while ((s.goldSpent ?? 0) - start < 10) s = act(s, { type: 'roll' });
-      expect((s.goldSpent ?? 0) - start).toBe(10);
-      return s;
-    };
-    const base = CARD_INDEX.dw_vaultlord!;
-    expect([at(spend(false), 'v').attack, at(spend(false), 'v').health]).toEqual([base.attack + 5, base.health + 5]);
-    expect([at(spend(true), 'v').attack, at(spend(true), 'v').health]).toEqual([base.attack + 10, base.health + 10]);
-    // Nine Gold is not ten.
-    let nine = run([card('dw_vaultlord', 'v')]);
-    const start = nine.goldSpent ?? 0;
-    while ((nine.goldSpent ?? 0) - start < 9) nine = act(nine, { type: 'roll' });
-    expect(at(nine, 'v').attack).toBe(base.attack);
-    expect(at(nine, 'v').goldTick).toBe(9);
+    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['T', 'DS', 'RW']));
   });
 });
 

@@ -70,9 +70,9 @@ export const TRIGGER_PHASES: Readonly<Record<string, 'recruit' | 'combat' | 'bot
   onKill: 'combat',
   onDamaged: 'combat',
   onLoseDivineShield: 'combat', // a Ward broken by a hit (simulate.ts damage site); first card trigger 2026-10-21, Foamguard
-  friendlyDemonDealtDamage: 'combat',
 
   // ── dual-phase: both dispatchers exist; every factory used on this trigger must cover both or be excused ──
+  friendlyDemonDealtDamage: 'both', // combat hits + a Demon's Shop hits (fireShopDemonDealtDamage: Spinetail, a Shop-fired Fel Spikes or Gasket)
   onRubyPlayed: 'both', // shop plays + Bloodbinder-family playing Rubies mid-fight
   // COMBAT only, and it is not a dispatched trigger at all: `playRubyOn` SCANS living friendlies for it
   // (Candle Conduit's bounce, Trouble's self-cast). There is no recruit equivalent — the shop's Ruby
@@ -176,6 +176,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   rubyPlayedGold: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — no Gold from combat-played Rubies.' },
 
   // ── passive markers ──
+  whenAttackedGiveAttackAdjacent: { phase: 'recruit', kind: 'no-surface', why: 'Vault Lord (owner planner 2026-12-23): "When this is attacked, give the enemy\'s Attack to adjacent minions"; a passive MARKER the combat attack resolver reads (simulate.ts). Nothing attacks in the Shop' },
   whenAttackedSummonDecoy: { phase: 'recruit', kind: 'no-surface', why: 'Isaac (Season 1 Demon, 2026-12-21): "When this is attacked, summon an Imp with Decoy"; a passive MARKER the combat attack resolver reads (simulate.ts, beside the Decoy redirect). Nothing attacks in the Shop' },
   deathrattleSummonHeldFromHand: { phase: 'recruit', kind: 'state-missing', why: 'Husk (Season 1 Undead, 2026-12-21): "Echo: summon it from hand", where "it" is the minion its Avenge (4) got THIS fight (a per-fight memory, `huskRemember` in core/effects/season1Undead.ts). Avenge is combat-only, so a Husk destroyed in the Shop got nothing to summon' },
   tauntWhileWarded: { phase: 'recruit', kind: 'no-surface', why: 'Black Ice (Season 1 Undead, 2026-12-21): "This minion has Taunt while Warded". Taunt is a combat targeting rule; the combat sim gives the Taunt from the first frame of a fight (the Warded body registers with it) and takes it when the Ward breaks. The Shop has no attacks for it to draw' },

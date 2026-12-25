@@ -8,7 +8,7 @@ import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basi
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_BEAST_EFFECTS, grimKillBonus, deathTallySummon } from '@game/core'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from '@game/core'; // Season 1 spells (set 6)
-import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
+import { canBeGilded, enchantMul, gildEnchantGain, RUNE_RUINS_BUFF } from '@game/core'; // the one Gild guard (`noGild`); Ruins' number
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny (Season 1): Rubies cast on this cast an additional time
 import { SEASON1_UNDEAD_EFFECTS } from '@game/core'; // Season 1 Undead (Gulaag)
@@ -51,7 +51,7 @@ import { captureRuneStir, captureShopStir } from './shopStir';
 import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
-import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
+import { returnToPool, rollShop, shopRollsMade, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
 import { runeStacksOf } from './runeDup';
 import * as cascadesDD from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
 import { armoredHideOnShopDamaged, beastAttackRunesShop, fatedOnShopSpell, graveTitheOnShopRise, insatiabilityExtras, minionSoldEvery, s1RuneHeld, season1SocReplays, secondWindOnShopRise, symphonyOnPlayed, tradeInOnSale, warmUpRallyGold } from './season1Runes'; // Season 1 runes (2026-12-21)
@@ -360,7 +360,11 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       if (!made) return undefined;
       if (opts?.keyword && !made.keywords.includes(opts.keyword as Keyword)) made.keywords = [...made.keywords, opts.keyword as Keyword];
       if (opts?.keywords) for (const k of opts.keywords) { if (!made.keywords.includes(k as Keyword)) made.keywords = [...made.keywords, k as Keyword]; }
-      if (opts?.golden && markGilded(made)) { made.attack *= 2; made.health *= 2; } // gilded token: doubled base + the flag
+      // Gilded token: the flag + the printed base once more, as a combat summon makes it. Auras and buffs it landed with count once.
+      if (opts?.golden && markGilded(made)) {
+        const own = gildEnchantGain(token, cardBuff(state, token.id)); // a Gilded Spear Warden wears its bonus doubled
+        made.attack += token.attack + own.attack; made.health += token.health + own.health;
+      }
       // Explicit stats. `rubyLabel` (Gemheart): the above-base share is a RUBY buff + watcher notify — the
       // legacy shop bookkeeping, so a Resonance Idol bounces and the breakdown attributes. Otherwise the
       // stats apply DIRECTLY (the Smith's inherited Attack is the body's value, not a buff entry).
@@ -669,6 +673,11 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
             sourceUid: self.uid, targetUid: c.uid, attack: 0, health: 0, damage,
             sourceCardId: self.cardId, sourceTribe: self.tribe, kind, fxWave: hitWave,
           });
+        }
+        // A DEMON's hits (Spinetail) wake everything that answers a Demon dealing damage, per hit, after the hits and before
+        // the damage-taken reactions: combat's order (`woundHits`). A spell's stand-in is no Demon minion (R-DEMON-DMG-SHOP-01).
+        if (isTribe(self, 'demon') && !CARD_INDEX[self.cardId]?.spell) {
+          for (const c of live) fireShopDemonDealtDamage(state, self, 0, c, true);
         }
         for (const c of live) {
           const from = state.recruitBuffFx.length;
@@ -1404,14 +1413,17 @@ export function undeadBuyBonus(state: RunState, def: CardDef): number {
   return bonus;
 }
 
+/** The one BUFFS row for the Undead Aura, whichever card raised it (R-UNDEAD-AURA-ROW-01). */
+export const UNDEAD_AURA_ROW = 'Undead Aura';
+
 /** "+N Attack to your Undead per spell cast" — bake +`amount` Attack into every current Undead (board + hand,
- *  itemized under `source`) AND stack it into `undeadBuyAtk` so future buys / reborns inherit it. Shared by
+ *  itemized as the one Undead Aura row) AND stack it into `undeadBuyAtk` so future buys / reborns inherit it. Shared by
  *  Forsaken Weaver's spell-cast trigger (the minion) and Forsaken Will's quest reward, so the quest behaves
  *  exactly like the weaver. */
 export function buffUndeadAttackEverywhere(state: RunState, amount: number, source: string): void {
   if (amount <= 0) return;
   for (const card of [...state.board, ...state.hand]) {
-    if (isTribeNatural(card, 'undead')) addBuff(card, source, amount, 0); // a Unity body folds it instead (foldedAuraOf)
+    if (isTribeNatural(card, 'undead')) addBuff(card, UNDEAD_AURA_ROW, amount, 0); // a Unity body folds it instead (foldedAuraOf)
   }
   state.undeadBuyAtk = (state.undeadBuyAtk ?? 0) + amount;
   requiemOnAuraRise(state); // Set 3 Undead rune Requiem hears every Aura rise
@@ -1856,7 +1868,7 @@ function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive):
   if (power.kind === 'unitedFront') {
     // The magnitude IS the run's spell count, so the printed number has to track it (the card-text rule).
     const n = state.spellsCast;
-    return `**Start of Combat:** give a friendly minion of each type **+${n}/+${n}** (1 per spell cast this game).`;
+    return `**Start of Combat:** give a friendly minion of each type **+${n}/+${n}** (1 per Shop spell cast this game).`;
   }
   if (power.kind === 'commission') {
     // While one is running the panel prints THAT commission, what it pays and how many turns are left; otherwise it
@@ -2008,13 +2020,17 @@ export function markGilded(card: { cardId: string; golden?: boolean }): boolean 
 }
 
 /** Gild `card`. Pass `state` when this is a NEW gild (it ticks the run's gild count); a restore of an already-gilded
- *  held offer omits it. */
-export function gildMinion(card: BoardCard, state?: RunState): void {
+ *  held offer omits it and passes `run` alone, which only sizes a Spear Warden's doubled bonus (R-SPEARWARDEN-GILD-01). */
+export function gildMinion(card: BoardCard, state?: RunState, run: RunState | undefined = state): void {
   if (card.golden) return;
   if (!canBeGilded(CARD_INDEX[card.cardId])) return; // "This card can't be Gilded" (Triple Seeker): every Gild skips it
   noteGilded(state);
   const def = CARD_INDEX[card.cardId];
-  withoutDeepSlumber(() => addBuff(card, 'Gild', def?.attack ?? 0, def?.health ?? 0)); // a Gild's base is not a stat gain
+  const own = gildEnchantGain(def, run ? cardBuff(run, card.cardId) : undefined);
+  withoutDeepSlumber(() => {
+    addBuff(card, 'Gild', def?.attack ?? 0, def?.health ?? 0); // a Gild's base is not a stat gain
+    if (own.attack || own.health) addBuff(card, def!.name, own.attack, own.health);
+  });
   if (GOLD_SCALED_ACCRUAL_CARDS.has(card.cardId) && (card.summonBonus ?? 0) > 0) {
     card.summonBonus = card.summonBonus! / 2;
   }
@@ -2237,8 +2253,9 @@ function runeBuffsImps(state: RunState, runeId: string | undefined, a: number, h
 export function bakedAuraOf(state: RunState, card: BoardCard): { attack: number; health: number } {
   const def = CARD_INDEX[card.cardId];
   const typed = cardBuff(state, card.cardId);
-  let attack = typed.attack;
-  let health = typed.health;
+  const x = enchantMul(def, card.golden); // a Gilded Spear Warden wears it doubled
+  let attack = typed.attack * x;
+  let health = typed.health * x;
   if (def) {
     attack += undeadBuyBonus(state, def);
     health += buyHealthAura(state, def); // includes the Imp Aura for Imps
@@ -2306,7 +2323,7 @@ export function buffCardTypeRunWide(state: RunState, cardId: string, a: number, 
   cur.attack += a;
   cur.health += h;
   for (const c of [...state.board, ...state.hand]) {
-    if (c.cardId === cardId) addBuff(c, source, a, h);
+    if (c.cardId === cardId) { const x = enchantMul(CARD_INDEX[cardId], c.golden); addBuff(c, source, a * x, h * x); }
   }
 }
 
@@ -3168,7 +3185,8 @@ export function gainGold(state: RunState, amount: number): void {
         // Golden doubles the BASE; the run's creation auras (per-card enchant, tribe buy auras, the Imp Aura) ride on
         // top once, as on any created minion (R-AURA-01 / R-IMP-AURA-01).
         const made = conjuredStats(state, pick);
-        state.hand.push({ uid: `b${state.uidSeq++}`, cardId: pick.id, tribe: pick.tribe, attack: made.attack + pick.attack, health: made.health + pick.health, keywords: [...pick.keywords], golden: true });
+        const own = gildEnchantGain(pick, cardBuff(state, pick.id)); // a Gilded Spear Warden wears its bonus doubled
+        state.hand.push({ uid: `b${state.uidSeq++}`, cardId: pick.id, tribe: pick.tribe, attack: made.attack + pick.attack + own.attack, health: made.health + pick.health + own.health, keywords: [...pick.keywords], golden: true });
       }
     }
   }
@@ -4566,7 +4584,7 @@ function growCardDeathTally(state: RunState, cardId: string, params: Record<stri
   cur.attack += a;
   cur.health += h;
   for (const c of [...state.board, ...state.hand]) {
-    if (c.cardId === cardId && c.uid !== skipUid) addBuff(c, source, a, h);
+    if (c.cardId === cardId && c.uid !== skipUid) { const x = enchantMul(CARD_INDEX[cardId], c.golden); addBuff(c, source, a * x, h * x); }
   }
   return true;
 }
@@ -4605,7 +4623,9 @@ function riseReturn(state: RunState, target: BoardCard, slot: number, summonedFr
   // A FRESH uid on purpose, and load-bearing for presentation: the departure diff reports a death by finding a
   // uid that is no longer on the board. Reusing the uid (as combat does, where an explicit `death` event carries
   // the signal) would mean the body never leaves as far as the diff can see, so the death would animate nowhere.
-  const cb = def ? cardBuff(state, def.id) : { attack: 0, health: 0 };
+  const typed = def ? cardBuff(state, def.id) : { attack: 0, health: 0 };
+  const cbMul = enchantMul(def, target.golden); // a Gilded Spear Warden Rises with its bonus doubled
+  const cb = { attack: typed.attack * cbMul, health: typed.health * cbMul };
   const risen: BoardCard = {
     uid: `r${state.uidSeq++}`,
     cardId: target.cardId,
@@ -5441,14 +5461,17 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   deathrattlePlayRubiesRandomFriendly: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryPlayRubiesRandomTribe(shopArena(ctx.state, self), params);
   },
-  /** SOULMINER (Season 1, owner planner 2026-12-21): "Shout: cast 2 Rubies on this and transfer Rubies from adjacent
-   *  minions." `count` (x2 Gilded) real Rubies on itself (the Shop's Ruby chokepoint), then Ruby Transfer's steal: every
-   *  'Ruby' buff on its board neighbours moves onto it, still labelled Ruby. Stats changing hands, not a cast, so no
+  /** SOULMINER (Season 1, aimed since the owner's planner of 2026-12-23): "Shout: cast 2 Rubies on a friendly minion, and
+   *  transfer Rubies from adjacent minions to it." `count` (x2 Gilded) real Rubies on the picked minion (the Shop's Ruby
+   *  chokepoint), then Ruby Transfer's steal: every 'Ruby' buff on THAT minion's neighbours moves onto it, still labelled
+   *  Ruby. A re-fire with no pick takes a random other friend (R-TARGET-07), never Soulminer itself (R-TARGET-03). Stats changing hands, not a cast, so no
    *  Ruby watcher fires for the move (Ruby Transfer's no-rebounce reasoning). */
-  battlecryRubiesSelfStealAdjacent: (ctx, self, params) => {
-    const i = ctx.state.board.indexOf(self);
-    if (i < 0) return;
-    shopArena(ctx.state, self).playRubiesOn(self, num(params.count, 2) * gold(self));
+  battlecryRubiesTargetStealAdjacent: (ctx, self, params, payload) => {
+    const arena = shopArena(ctx.state, self);
+    const target = payload.target ?? refireTarget(ctx.state, othersOnBoard(ctx.state, self)); // R-TARGET-06
+    const i = target ? ctx.state.board.indexOf(target) : -1;
+    if (!target || i < 0) return;
+    arena.playRubiesOn(target, num(params.count, 2) * gold(self));
     let gotA = 0, gotH = 0;
     for (const c of [ctx.state.board[i - 1], ctx.state.board[i + 1]]) {
       const e = c?.buffs?.find((b) => b.source === 'Ruby');
@@ -5457,7 +5480,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       addBuff(c, 'Ruby', -a, -h);
       gotA += a; gotH += h;
     }
-    if (gotA !== 0 || gotH !== 0) addBuff(self, 'Ruby', gotA, gotH);
+    if (gotA !== 0 || gotH !== 0) addBuff(target, 'Ruby', gotA, gotH);
   },
   /** Angie (Season 1, Shop half): a landed hit on a BOARD minion (`fireShopDamaged`) enchants your Imps run-wide. Angie
    *  must still stand on the board; a hit on a hand card never counts. The shared arena body is combat's. */
@@ -7978,6 +8001,15 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!a && !h) return;
     const tribe = str(params.tribe);
     for (const c of ctx.state.board) if (!tribe || isTribe(c, tribe as never)) addBuff(c, nameOf(self), a, h);
+  },
+  /** Leech / Axeman / Impossible Todd, SHOP half of the same trigger: this gains +a/+h, and your Imps gain theirs as the
+   *  run-wide aura (board, hand and future Imps). Permanent (R-BUFF-PHASE-01). Gilded doubles. */
+  onFriendlyDemonDamageBuffSelf: (ctx, self, params) => {
+    if (!ctx.state.board.includes(self)) return;
+    const a = num(params.attack, 0) * gold(self), h = num(params.health, 0) * gold(self);
+    if (a || h) addBuff(self, nameOf(self), a, h);
+    const ia = num(params.impAttack, 0) * gold(self), ih = num(params.impHealth, 0) * gold(self);
+    if (ia || ih) buffImpsRunWide(ctx.state, ia, ih, nameOf(self));
   },
   // ARENA-BORN (Echo family): Nanon, Legion Shepherd's class.
   deathrattleSummonOverflowBuff: (ctx, self, params) => {
@@ -13516,14 +13548,19 @@ export function shopSprayExceptTribe(state: RunState, amount: number, exc: strin
 /**
  * A friendly DEMON dealt damage in the SHOP (a Shop-fired Fel Spikes Echo): the recruit twin of combat's
  * `friendlyDemonDealtDamage` emit, fired once per landed hit. Every board body's `friendlyDemonDealtDamage` effect
- * that HAS a Shop body runs (today: `onFriendlyDemonDamageBuffTribe`, Ruinous Lord, permanent per R-BUFF-PHASE-01).
- * The self-buff reactors (Leech / Axeman / Impossible Todd) have no Shop body yet, so they stay combat-only here.
+ * runs (Rad Rachel, Ruinous Lord, Leech, Axeman, Impossible Todd), then Rune of Ruins: combat's order. All permanent per
+ * R-BUFF-PHASE-01. `ownWaves`: every fire takes the next buff-FX wave (`woundAll`'s pacing) instead of the spray's bands.
  * A board SNAPSHOT, so a watcher that dies mid-spray still answers the hits it saw.
  */
-export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pass = 0, victim?: BoardCard): void {
+export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pass = 0, victim?: BoardCard, ownWaves = false): void {
   const ctx = makeContext(state);
   const phase: PresentationPhase = endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit';
   const board = [...state.board];
+  const tag = (from: number, slot: number): void => {
+    if (state.recruitBuffFx.length <= from) return;
+    const wave = ownWaves ? nextShopWave(state) : DEMON_DMG_FX_WAVE_BASE + pass * 16 + slot;
+    for (let i = from; i < state.recruitBuffFx.length; i++) state.recruitBuffFx[i]!.fxWave ??= wave;
+  };
   board.forEach((card, slot) => {
     for (const effect of instanceEffects(card)) {
       if (effect.on !== 'friendlyDemonDealtDamage') continue;
@@ -13549,9 +13586,18 @@ export function fireShopDemonDealtDamage(state: RunState, source: BoardCard, pas
       // The mid-turn Shop replay (which plays `recruitBuffFx`, not the batch) coalesces to ONE tendril per target per
       // `fxWave`. Untagged, Rad Rachel's ribbon to a Demon swallowed Ruinous Lord's. One wave per (pass, source):
       // every minion a source buffed this pass gets one tendril FROM that source, sources and passes in order.
-      for (let i = fxStart; i < state.recruitBuffFx.length; i++) state.recruitBuffFx[i]!.fxWave ??= DEMON_DMG_FX_WAVE_BASE + pass * 16 + slot;
+      tag(fxStart, slot);
     }
   });
+  // RUNE OF RUINS, the Shop half: the same landed hit gives the whole board its buff, once per copy held.
+  if (state.questFlags?.runeRuins) {
+    const n = RUNE_RUINS_BUFF * Math.max(1, state.flagCopies?.runeRuins ?? 1);
+    const from = state.recruitBuffFx.length;
+    procRuneId(state, 'rune_ruins');
+    captureBuffFx(state, undefined, 'spell', () => { for (const c of state.board) addBuff(c, 'Ruins', n, n); });
+    for (const rec of state.recruitBuffFx.slice(from)) rec.fromRune = heldRuneId(state, 'rune_ruins');
+    tag(from, 15);
+  }
 }
 /** Keeps the Demon-damage reaction waves after any small-integer `fxWave` another effect in the same action used. */
 const DEMON_DMG_FX_WAVE_BASE = 1000;
@@ -13666,6 +13712,10 @@ export function fireOnGainCard(state: RunState, cardId?: string): void {
  *  (kept for the content schema), the meter is the UMBRELLA of Rubies + Shop Spells — the `spellsCast +
  *  rubyCasts` contract on `RunState.rubyCasts` — per the owner 2026-07-24. Callers pass the umbrella's
  *  before/after so both cast paths measure the same number. */
+/** THE CAST METER TICKS ON ITS BEAT (R-CAST-TALLY-EOT-01): the Quest tally's shape (`MINION_QUEST_COUNTER`). Each count
+ *  made inside a trigger logs a `counterChanged` named `castTally:<uid>`, so End of Turn playback moves the nodes on the
+ *  beat of the spell that counted. The player's own cast has no trigger above it: the committed state shows it at once. */
+export const CAST_TALLY_COUNTER = 'castTally:';
 export function fireOnRubyCast(state: RunState, before: number, after: number): void {
   const casts = Math.max(0, after - before);
   if (casts <= 0) return;
@@ -13680,6 +13730,8 @@ export function fireOnRubyCast(state: RunState, before: number, after: number): 
     const before2 = card.rubyCastTick ?? 0;
     const nowTick = before2 + casts;
     card.rubyCastTick = nowTick;
+    const collector = currentCollector();
+    if (collector.enabled && collector.inScope()) collector.emit({ type: 'counterChanged', counter: `${CAST_TALLY_COUNTER}${card.uid}`, amount: casts, valueAfter: nowTick });
     const fires = Math.floor(nowTick / every) - Math.floor(before2 / every);
     if (fires <= 0) continue;
     const ctx = makeContext(state);
@@ -13758,21 +13810,24 @@ export function applyRubyRiderAction(state: RunState, target: BoardCard, def: Ca
  *  site reaches `fireOnRubyPlayed` (a bounce hop never does, and a Golem born with Rubies passes `rubies` 0), so the
  *  extra cast lives here: once the landing has resolved, the same Ruby lands again on the same minion, `extra` more
  *  times (x2 Gilded), each a real cast with its own watchers. The re-cast never multiplies again (`dannyRecasting`). */
+/** `tallied`: the caller counts these casts toward "when you cast N spells" itself (the hand Ruby branch, which pays after the
+ *  whole play). Every other Shop cast, by a minion, a rune or a spell, is counted here as it lands (R-RUBY-CAST-SHOP-TALLY-01). */
 let dannyRecasting = false;
-export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1): void {
-  fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies);
+export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1, tallied = false): void {
+  fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies, tallied);
   const extra = !dannyRecasting && rubies > 0 ? rubyOnSelfExtraCasts(card, CARD_INDEX[card.cardId]) : 0;
   if (extra <= 0) return;
   dannyRecasting = true;
   try {
     for (let k = 0; k < extra; k++) {
       addBuff(card, 'Ruby', rubyAttack, rubyHealth);
-      fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies);
+      fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies, tallied);
     }
   } finally { dannyRecasting = false; }
 }
-function fireOnRubyPlayedOnce(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1): void {
+function fireOnRubyPlayedOnce(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1, tallied = false): void {
   grantRubyKeyword(card, rubyKeyword);
+  if (!tallied) fireOnRubyCast(state, 0, rubies);
   roseyHearsRubies(state, rubies);
   // Counted BEFORE the effects run, mirroring `fireOnSpellCastOnThis` — a spread/recast that lands another Ruby
   // on this body must see a count past 1 or a "first each turn" card recurses.
@@ -14671,7 +14726,7 @@ export function restoreHeldOffer(state: RunState, offer: ShopCard): BoardCard {
   foldOfferBuffs(restored, offer);
   // A HELD offer that was GILDED in the tavern must come back golden (owner bug report 2026-07-29: Golden
   // Touch appeared to do nothing on a displaced minion). Gild AFTER the buffs so the doubling stays base-only.
-  if (offer.golden && !restored.golden) gildMinion(restored);
+  if (offer.golden && !restored.golden) gildMinion(restored, undefined, state);
   return restored;
 }
 
@@ -14690,7 +14745,9 @@ function bakeShopStatChannels(s: RunState, bought: BoardCard, card: CardDef): vo
   // bug (a bought Undead got 2× undeadBuyAtk); it's now applied exactly once, and Beasts get it too.
   const buyAura = undeadBuyBonus(s, card);
   const buyAuraHp = buyHealthAura(s, card); // Scrap Herald: Magnetic minions also carry a Health aura
-  if (buyAura > 0 || buyAuraHp > 0) addBuff(bought, 'Tribe Bond', buyAura, buyAuraHp);
+  const souls = defIsTribe(card, 'undead', s) ? s.undeadBuyAtk ?? 0 : 0; // the Undead Aura has its own row
+  if (souls > 0) addBuff(bought, UNDEAD_AURA_ROW, souls, 0);
+  if (buyAura > souls || buyAuraHp > 0) addBuff(bought, 'Tribe Bond', buyAura - souls, buyAuraHp);
   // Staff of Guel — the run-wide "every minion you buy" buff bakes in too (tavern purchases only).
   // Fodder is excluded: it already carries the Staff buff via its run-wide enchant (cardBuff above),
   // so applying it again here would double it on the rare directly-bought Fodder.
@@ -14762,7 +14819,7 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
   // Golden Touch: a gilded offer buys in Golden — double the BASE stats only (accrued buffs stay single,
   // like a gild / triple), recorded as a buff so the inspect breakdown still itemizes it. The golden flag
   // (set above) doubles its effects (Deathrattles twice, ×N multipliers) and shows the golden frame.
-  if (offer.golden) addBuff(bought, 'Golden Touch', card.attack, card.health);
+  if (offer.golden) { const own = gildEnchantGain(card, cb); addBuff(bought, 'Golden Touch', card.attack + own.attack, card.health + own.health); }
   return bought;
 }
 
@@ -14774,7 +14831,7 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
  * minion returns intact, a normal offer instantiates fresh (base + offer buff + golden, doubled). Returns false
  * (no-op, no charge spent) when the board minion isn't on the board or the tavern is empty.
  */
-export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean } = {}): boolean {
+export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean; by?: RunState['swapFxBy'] } = {}): boolean {
   const bi = state.board.indexOf(boardMinion);
   if (bi < 0 || state.shop.length === 0) return false;
   // The Displacement spell can't trade away a golden (triple): no RNG consumed on the no-op. Darah's Swap CAN (owner
@@ -14815,7 +14872,7 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { 
     // The run-wide Shop stats the row advertised (Demon Horse's Rally, Staff of Guel, the this-turn enchant, the tribe
     // auras) come along too, exactly as a buy bakes them (R-SWAP-SHOP-BUFFS-01). Stats only: no on-buy trigger fires.
     bakeShopStatChannels(state, incoming, def);
-    if (incoming.golden) addBuff(incoming, 'Golden Touch', def.attack, def.health);
+    if (incoming.golden) { const own = gildEnchantGain(def, cb); addBuff(incoming, 'Golden Touch', def.attack + own.attack, def.health + own.health); }
   }
   state.board[bi] = incoming;
   // EQUIP (owner ruling 2026-11-30, R-EQUIP-SWAP-01): a swapped-in Equip minion equips its Equipment exactly as playing
@@ -14830,10 +14887,11 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { 
   // buying it back and playing it again pays none. The Golden Bell mark, read at the one Gilded-play chokepoint
   // (`grantGildedPlayRewards`); the held body carries it through `restoreHeldOffer` onto the bought card.
   if (boardMinion.golden) state.shop[si]!.held!.noTripleReward = true;
-  // Signal the UI to fire the circular swap-arrows FX between the two new cards (one-shot, like chaosGrantSeq).
+  // Signal the UI to pull both cards through their portals (one-shot, like chaosGrantSeq).
   state.swapFxSeq = (state.swapFxSeq ?? 0) + 1;
   state.swapFxBoardUid = incoming.uid;
   state.swapFxShopUid = state.shop[si]!.uid;
+  state.swapFxBy = opts.by ?? 'spell';
   return true;
 }
 
@@ -15322,7 +15380,8 @@ export function offerBuyStats(state: RunState, offer: ShopCard): { attack: numbe
   // channels (a restoration, not a purchase).
   if (offer.held) {
     const def = CARD_INDEX[offer.held.cardId];
-    const gild = offer.golden && !offer.held.golden ? { attack: def?.attack ?? 0, health: def?.health ?? 0 } : { attack: 0, health: 0 };
+    const own = gildEnchantGain(def, cardBuff(state, offer.cardId));
+    const gild = offer.golden && !offer.held.golden ? { attack: (def?.attack ?? 0) + own.attack, health: (def?.health ?? 0) + own.health } : { attack: 0, health: 0 };
     return { attack: Math.max(0, offer.held.attack + (offer.atk ?? 0)) + gild.attack, health: offer.held.health + (offer.hp ?? 0) + gild.health };
   }
   const def = CARD_INDEX[offer.cardId];
@@ -15343,7 +15402,7 @@ export function offerBuyStats(state: RunState, offer: ShopCard): { attack: numbe
   // Veinstorm's Rubies need no line here: they are REAL per-offer buffs, already inside `offer.atk/hp`.
   let attack = def.attack + cb.attack + undeadBuyBonus(state, def) + (offer.atk ?? 0) + staffA;
   let health = def.health + cb.health + (offer.hp ?? 0) + staffH + buyHealthAura(state, def);
-  if (offer.golden) { attack += def.attack; health += def.health; } // Golden Touch: doubles BASE only (run/offer buffs single), like a gild
+  if (offer.golden) { const own = gildEnchantGain(def, cb); attack += def.attack + own.attack; health += def.health + own.health; } // Golden Touch: doubles BASE only (run/offer buffs single), like a gild
   return { attack, health };
 }
 
@@ -18863,6 +18922,8 @@ function withRecruitTrigger(
     const cardIdBefore = new Map(state.board.map((c) => [c.uid, c.cardId]));
     const shopBefore = new Map(state.shop.map((o) => [o.uid, offerBuyStats(state, o)]));
     const shopRowBefore = state.shop.map((o) => o.uid); // the row ORDER, so a refill can name the slot it took
+    const rollsBefore = shopRollsMade();
+    const frozenBefore = !!state.frozen;
     const attachBefore = new Map(state.board.map((c) => [c.uid, c.attachments ?? 0]));
     const spBefore = { a: spellAttackBonus(state), h: spellHealthBonus(state) };
     const impBefore = { a: state.impBuff?.attack ?? 0, h: state.impBuff?.health ?? 0 };
@@ -19047,7 +19108,24 @@ function withRecruitTrigger(
         // was invisible until the End-of-Turn commit, so a Hydraskus feast emptied the row on screen and the later
         // Demons ate cards nobody had seen. Each one names the slot it took (`replaces`, paired by the row diff
         // below), and rides its own `consume.refill` marker so it lands after the eat has played.
-        for (const r of shopArrivals(shopRowBefore, state.shop)) {
+        // A REFRESH (R-SHOP-EOT-REFRESH-01, owner 2026-12-24: "it like overflows the shop then corrects"): the row was rolled
+        // again, so the new one REPLACES it whole, spell slot included. Announced one by one as refills, the new offers were
+        // drawn beside the old ones (nothing had eaten those), and the row held twice its cards until the commit.
+        const arrivals = shopArrivals(shopRowBefore, state.shop);
+        const refreshed = shopRollsMade() !== rollsBefore && arrivals.length > 0;
+        if (refreshed) {
+          collector.emit({
+            type: 'shopChanged', change: 'refreshed', target: { zone: 'shop', side: 'player' },
+            offers: state.shop.map((o) => ({ offer: structuredClone(o), ...offerBuyStats(state, o) })),
+            spell: state.spell ? structuredClone(state.spell) : null,
+            deliveryKey: (state.shopEaten ?? []).length > shopEatenBefore ? 'consume.refill' : 'shop.refresh',
+          });
+        }
+        // The Shop froze, or was refreshed while frozen (the new row ices over once it has landed).
+        if (state.frozen && (!frozenBefore || refreshed)) {
+          collector.emit({ type: 'shopChanged', change: 'frozen', target: { zone: 'shop', side: 'player' }, ...(refreshed ? { deliveryKey: 'shop.freeze' } : {}) });
+        }
+        if (!refreshed) for (const r of arrivals) {
           const o = state.shop[r.index]!;
           const st = offerBuyStats(state, o);
           collector.emit({

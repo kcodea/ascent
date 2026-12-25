@@ -445,7 +445,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-WARD-SNAP-01',
     title: 'A Ward grows out of its minion with its ring, too big, then snaps down into place; a broken Ward bursts away from the blow',
     statement:
-      'Gaining Ward is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
+      'Gaining Ward from anything but the minion itself (R-FX-WARD-OWN-01) is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
       + 'big, ripples, hangs for a blink, then snaps down into place in about a twentieth of a second. The flash fades '
       + 'out softly and one soft wave of light rolls off it. When another minion gives the Ward, two white hot motes leave the '
       + 'giver, swing wide and meet in the receiver, shedding magic that drifts and dies behind them. Breaking a Ward: the '
@@ -465,6 +465,26 @@ export const ORDERING_RULES: GameRule[] = [
     contentIds: ['n2_lastlight'],
     currentBehaviour: 'Conforms from 2026-12-22 (feat/ward-twin-shot). The sounds are the page\x27s default mix, which the owner did not name; WARD_MIX in wardMix.ts swaps in the other one.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-FX-WARD-OWN-01',
+    title: 'A minion that gives itself Ward forms a calm one: two lights run up its rim',
+    statement:
+      'When a minion gives itself Ward (Oathshield Orin, Gem Bastion, Black Ice, Foamguard), two small lights run up both '
+      + 'sides of the card and meet at the top, and the glass fills in behind them. The shield is never bigger than its seat, '
+      + 'and there is no ring, wave of light, sparks or movement of the card. One faint glint ends it. Its sound is the '
+      + 'Ward sound, quieter. A Ward that comes from another minion, a spell, a rune or a hero power keeps the big one '
+      + '(R-FX-WARD-SNAP-01), and every Ward breaks the same way. It is the same in the Shop and in combat, on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'the ward animation is a bit too much for minions like oatshield - can we open a concept page for that animation to improve it?' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23, calmer Ward concept page', quote: 'i like round the rim' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardGiven.ts (OWN_WARD_EFFECTS); packages/ui/src/fx/wardGivenLaunch.ts; packages/ui/src/fx/wardSnapDraw.ts (drawRim); packages/ui/src/fx/defs/ward-gain-rim.json' },
+    ],
+    contentIds: ['dw_orin'],
+    currentBehaviour: 'Conforms from 2026-12-23. The split between a minion\x27s own Ward and one it is given was proposed on the page, and the sound is the page\x27s default; the owner named neither.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-FX-EPIC-FIRE-01',
@@ -791,7 +811,7 @@ export const ORDERING_RULES: GameRule[] = [
       'When the Undead Aura rises, two blades of teal soul light split at the far corner of each Undead it reaches and race '
       + 'down both edges of the card. They meet at the Attack number with one sharp glint and a ring that pulses out from the '
       + 'number, and the number goes up then. The blades replace the buff ribbon on those Undead. It plays in the Shop (your '
-      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged. '
+      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged. Lantern of Souls has its own look instead (R-FX-LANTERN-SOULS-01). '
       + 'An Undead that was just played gets its blades too, on its own card in its slot, even while it is still sliding in. '
       + 'Blades are never drawn where there is no card.',
     domain: 'ordering',
@@ -1392,6 +1412,37 @@ export const ORDERING_RULES: GameRule[] = [
       + 'and victim, that nothing dark is drawn, both sides mirroring, the pieces, the sound lists and the clean-up calls are pinned by the test. The look is not.',
     example: 'A minion with Execute attacks a 60 Health minion for 6: a red bolt goes through it, its card shatters and flies on, and the attacker walks home without its red rim.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/executeFx/executeFx.test.ts', 'packages/ui/src/choreo/channels/impact.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-GALLOWS-AXE-01',
+    title: 'Gallows throws his axe: it sticks in the Rally\'s target on the frame his own swing lands',
+    statement:
+      'When Gallows attacks, the Rally\'s damage is an axe he throws. In ms from the start of the swing at normal speed: the axe comes up '
+      + 'out of his painting and is drawn back (30 to 230), leaves his hand at 300, flies straight at the enemy the Rally hit, turning end '
+      + 'over end, and sticks in at 550, on the frame his own swing lands. It shakes, goes up in a small puff of smoke from 880 and is gone by '
+      + '1090. His own lunge and hit are the standard ones. Both damage numbers land together and never cover each other, also when one enemy '
+      + 'takes both. Gilded throws two axes, one at each enemy. A Ward stops the axe: it does not stick. The axe is the hit, so the stock '
+      + 'damage burst does not play on top of it. A Rally or a wind-up buff that holds the swing holds the axe too. '
+      + 'When something else sets his Rally off, with no swing of his own (Rallying at Start of Combat, any other rune, an Echo), he throws the same axe '
+      + 'from where he stands, once for each Rally, and it sticks in as that Rally\'s damage shows. It looks the same from both '
+      + 'sides, scales with combat speed and is cleared by a skip or a stop. It is this card\'s alone. The smoke puff and the axe\'s soft shadow come '
+      + 'from the approved concept (the exception R-FX-NO-DARKEN-01 allows). Only who was hit and who was Warded, as the engine logged them, decide what is shown.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, asking for this version of the concept', quote: 'for gallows, can you take the one long swing and make it look more like an axe throw directly at the minion, lodging into them the disappearing?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23, approving Axe Throw with its sound', quote: 'gallows is perfect , build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-24, on Rallying setting his Rally off at Start of Combat', quote: 'this didnt trigger gallows animation - i thought we fixed this' },
+      { kind: 'code', ref: 'packages/ui/src/gallowsAxe/ (axePlan, axeDraw, axeMesh, axeFx, axeMix); packages/ui/src/choreo/compile.ts and combatBeats.ts (strikeJoinsAxe); packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts gallowsAxe' },
+    ],
+    contentIds: ['s6_u_gallows'],
+    currentBehaviour:
+      'From 2026-12-23 (feat/gallows-axe-throw). Before it, the Rally\'s number popped alone at 550 and his own swing landed on a later beat, about 700 ms after. '
+      + 'PARTIAL: who it is thrown at, the shared beat, the gap between the numbers, the flight, the hold, the clean end and the missing stock burst are pinned by the test. '
+      + 'The look was checked on filmed frames of the real game (plain, Gilded, the enemy side, a Ward, one enemy, kills, 2x), not by a test. '
+      + 'From 2026-12-24 (fix/gallows-free-rally) a Rally of his set off without a swing throws too (`freeAxes`, pinned by the test); before it, only the stock burst showed. A parked swing throws nothing and keeps the stock burst. When the axe sets off something else first (an Echo that summons), his swing still lands on its own later beat. '
+      + 'Above 8x (a Skip) or with nothing to draw on, only the numbers land.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gallowsAxe/axe.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-BRAKKA-CUT-01',

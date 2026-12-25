@@ -152,13 +152,14 @@ export const SET2_KOBOLDS: CardDef[] = [
     tribe: 'kobold',
     // Owner balance 2026-10-24: "Scrapper -> T2, stats to 3/1 echo: your rubies gain +1 attack" (was T3 5/1, +1/+1).
     // Owner card notes 2026-11-29 (every set): back to T3 5/1, and the Echo is +2 Attack (Gilded +4).
-    tier: 3,
-    attack: 5,
+    // Owner planner 2026-12-23: Tier 2 4/1, and the Echo is +1 Attack again (Gilded +2).
+    tier: 2,
+    attack: 4,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onDeath', do: 'deathrattleRubyStatGain', params: { attack: 2, health: 0 } }], // owner balance 2026-10-10: +1 Attack -> +1/+1; 2026-10-24: back to +1 Attack; 2026-11-29: +2 Attack
-    text: '**Echo:** Your Rubies gain **+2 Attack**.',
-    goldenText: '**Echo:** Your Rubies gain **+4 Attack**.',
+    effects: [{ on: 'onDeath', do: 'deathrattleRubyStatGain', params: { attack: 1, health: 0 } }], // owner balance 2026-10-10: +1 Attack -> +1/+1; 2026-10-24: back to +1 Attack; 2026-11-29: +2 Attack; 2026-12-23: +1 Attack
+    text: '**Echo:** Your Rubies gain **+1 Attack**.',
+    goldenText: '**Echo:** Your Rubies gain **+2 Attack**.',
   },
   {
     // Owner add 2026-10-11, REPLACING Frenzied Excavator (archived the same day; see `cards/archive.ts`). It sits

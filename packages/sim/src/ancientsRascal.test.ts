@@ -124,7 +124,7 @@ describe('Rascal × WAR: "When you use All In, give your minions +2/+1 for each 
 });
 
 describe('Rascal × GENESIS: "Your Spend minions trigger twice." (owner 2026-11-16)', () => {
-  // Coinfire: "When you spend 6 Gold, give your Dwarves +2/+1."
+  // Coinfire: "When you spend 6 Gold, give your Dwarves +2/+2."
   const SPENDER = 'dw_coinfire';
   const DWARF = Object.values(CARD_INDEX).find((c) => c && c.tribe === 'dwarf' && !c.tribe2 && !c.spell && !c.token && c.effects.length === 0)!.id;
   const spendSix = (id: AncientId): RunState => {
@@ -141,8 +141,8 @@ describe('Rascal × GENESIS: "Your Spend minions trigger twice." (owner 2026-11-
   it('a Spend minion fires twice per threshold (vs once without it)', () => {
     const plain = spendSix('fortune');
     const twice = spendSix('genesis');
-    expect(at(plain, 'd')).toMatchObject({ attack: 4, health: 2 }); // Coinfire +3/+1 (owner 2026-12-10)
-    expect(at(twice, 'd')).toMatchObject({ attack: 7, health: 3 });
+    expect(at(plain, 'd')).toMatchObject({ attack: 3, health: 3 }); // Coinfire +2/+2 (owner planner 2026-12-23)
+    expect(at(twice, 'd')).toMatchObject({ attack: 5, health: 5 });
   });
 });
 

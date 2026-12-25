@@ -39,8 +39,8 @@ describe('End of Turn: a card added to hand counts in that step, whatever added 
     const after = reduce(run([bc('g', 'dw_gangplank'), bc('he', 'd2_herald'), bc('y', 'dw_pimm')]), { type: 'faceOmen' });
     const fought = after.lastCombat!.initial.player.find((m) => m.cardId === 'dw_pimm')!;
     const home = after.board.find((c) => c.uid === 'y')!;
-    expect([fought.attack, fought.health]).toEqual([pimm.attack + 2, pimm.health + 2]);
-    expect([home.attack, home.health]).toEqual([pimm.attack + 2, pimm.health + 2]);
+    expect([fought.attack, fought.health]).toEqual([pimm.attack + 3, pimm.health + 2]);
+    expect([home.attack, home.health]).toEqual([pimm.attack + 3, pimm.health + 2]);
   });
 
   it('Re-Pete\'s Second Hand counts before the fight, under his own beat', () => {

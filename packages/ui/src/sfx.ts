@@ -32,7 +32,7 @@ import { requestAssetTask } from './artPreload';
 import type { Lane } from './assetQueue';
 import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
-import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
+import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMonoView } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
@@ -56,6 +56,10 @@ import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } fro
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
+import { AXE_THROW } from './gallowsAxe/axeMix';
+import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
+import { LANTERN_CLIPS } from './lanternCast/lanternMix';
+import { PORTAL_MIX } from './swapPortal/portalMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
 import { fightStirMix } from './shopStirFight/fightMix';
@@ -583,7 +587,7 @@ function loadSample(name: string, lane: Lane = 'now'): void {
         .then((r) => r.arrayBuffer())
         .then((ab) => {
           void phoneDecode(() => phoneDecodeCtx(a).decodeAudioData(ab)
-            .then((buf) => { keepBuffer(name, monoCopy(a, buf)); loadingSamples.delete(name); }, fail), lane === 'now');
+            .then((buf) => { keepBuffer(name, monoView(buf)); loadingSamples.delete(name); }, fail), lane === 'now');
         }, fail));
     return;
   }
@@ -654,16 +658,14 @@ function phoneDecodeCtx(a: AudioContext): BaseAudioContext {
   } catch { phoneDecoder = a; }
   return phoneDecoder;
 }
-/** A phone keeps clips mono (R-TOUCH-PLAY-MEMORY-01): half the bytes; the stereo copy is dropped at once. */
-function monoCopy(a: AudioContext, buf: AudioBuffer): AudioBuffer {
+/** A phone keeps clips mono (R-TOUCH-PLAY-MEMORY-01): half the bytes. This is a VIEW over one reused buffer
+ *  (R-PERF-AUDIO-FOLD-01), only for `keepBuffer`, whose phone store packs it before it returns. */
+function monoView(buf: AudioBuffer): AudioBuffer {
   if (buf.numberOfChannels < 2) return buf;
-  try {
-    const chans: Float32Array[] = [];
-    for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
-    const mono = a.createBuffer(1, buf.length, buf.sampleRate);
-    mono.getChannelData(0).set(phoneMono(chans));
-    return mono;
-  } catch { return buf; }
+  const chans: Float32Array[] = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  const mono = phoneMonoView(chans);
+  return { numberOfChannels: 1, length: buf.length, sampleRate: buf.sampleRate, duration: buf.duration, getChannelData: () => mono } as unknown as AudioBuffer;
 }
 /** Every decoded clip held right now, in MB (the crash log's breadcrumbs read it). */
 registerCrashProbe('audio', () => decodedAudioMB());
@@ -2316,6 +2318,22 @@ export const sfx = {
     const voices = cues.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
+  /** Boot: Gallows' axe, decoded before the first throw. A phone does it when he is in play. */
+  warmGallowsAxe: (): void => { if (!LITE_ART) for (const c of AXE_THROW) loadSample(c[1]); },
+  /** Gallows throws his axe. `lead` (0 or less): how late it is called, so its thud still lands on the hit. */
+  gallowsAxe: (lead: number, speed = 1): SfxHandle | null => playCut(AXE_THROW, Math.min(0, lead), speed),
+  /** Boot: Quick Study's four clips, decoded before the first cast. */
+  warmStudyCast: (): void => { if (!LITE_ART) for (const c of STUDY_CLIPS) loadSample(c); },
+  /** Quick Study burns up (R-FX-QUICK-STUDY-01). `lead`: ms until the card catches; `hits`: when its fire lands, from that moment. */
+  studyCast: (lead: number, hits: readonly number[], speed = 1): SfxHandle | null => playCut(studyMix(hits), lead, speed),
+  /** Boot: Lantern of Souls' clips, decoded before the first cast. */
+  warmLanternCast: (): void => { if (!LITE_ART) for (const c of LANTERN_CLIPS) loadSample(c); },
+  /** Lantern of Souls sets the souls free (R-FX-LANTERN-SOULS-01). `lead`: ms until the picture's own zero. */
+  lanternCast: (lead: number, mix: readonly CutCue[], speed = 1): SfxHandle | null => playCut(mix, lead, speed),
+  /** Boot: a Swap's clips, decoded before the first one. */
+  warmSwapPortal: (): void => { if (!LITE_ART) for (const c of PORTAL_MIX) loadSample(c[1]); },
+  /** Two minions trade places through their portals (R-FX-SWAP-PORTAL-01). */
+  swapPortal: (): SfxHandle | null => playCut(PORTAL_MIX, 0, 1),
   /** Boot: Jensen & Fi's dynamite, decoded before the first one is thrown. A phone does it when they are in play. */
   warmGift: (): void => { if (!LITE_ART) for (const c of [...GIFT_FUSE, ...GIFT_BOOM]) loadSample(c[1]); },
   /** Jensen & Fi's dynamite, from the moment the purple skull bursts: thrown, lit, dropped on the killer. */
@@ -2877,12 +2895,12 @@ export const sfx = {
   },
   /** A WARD ARRIVES, on its effect's clock: the light lands, then the shield snaps down into place. A group rings once, or twice
    *  when one minion gave them. Returns a stop for whatever has not sounded yet. */
-  wardGain: (o: { given?: boolean; resilient?: boolean; speed?: number; delay?: number } = {}): (() => void) => {
+  wardGain: (o: { given?: boolean; own?: boolean; resilient?: boolean; speed?: number; delay?: number } = {}): (() => void) => {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - wardGroupAt > WARD_GROUP_MS) { wardGroupAt = now; wardGroupN = 0; }
     const level = wardGroupLevel(wardGroupN++, o.given === true);
     const queued: Array<() => void> = [];
-    if (level > 0 && !playWardMix(WARD_MIXES[WARD_MIX].gain(o.given === true, o.resilient === true, level < 1), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
+    if (level > 0 && !playWardMix(o.own ? WARD_MIXES[WARD_MIX].own : WARD_MIXES[WARD_MIX].gain(o.given === true, o.resilient === true, level < 1), 'shield', level, o.speed ?? 1, o.delay ?? 0, queued) && level === 1) sfx.shield();
     return () => { for (const stop of queued) stop(); };
   },
   /** The shots that carry a Ward leave their giver `delay` ms from now. */

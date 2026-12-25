@@ -180,6 +180,24 @@ export const ECONOMY_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-SHOP-EOT-REFRESH-01',
+    title: 'An End-of-Turn refresh replaces the Shop in one step on its own beat, then freezes it if it does that too',
+    statement:
+      'When an End-of-Turn trigger refreshes the Shop (Gorr with the Ancient of Time), the new row takes the place of the old '
+      + 'one in a single step on that beat, spell slot included: the Shop never shows old and new offers together. The new '
+      + 'offers deal in as the Refresh button deals them. If the Shop is frozen, the ice grows over the new row once it has '
+      + 'landed, with a pale blue light along the edge of the Shop, and the beat holds until both have been seen. The commit '
+      + 'changes nothing on screen. A sped-up replay swaps the row with no deal.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24 (screenshot of Four Peat with the Ancient of Time)', quote: 'the way this ancient triggers is janky, it like overflows the shop then corrects. please fix it and add a nice clean animation for it too' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts withRecruitTrigger (refreshed / frozen diff); packages/sim/src/shop.ts shopRollsMade; packages/ui/src/choreographer/projection.ts shopRefresh; packages/ui/src/choreographer/shopRefillRow.ts SHOP_REFRESH; packages/ui/src/Recruit.tsx (eotShopRow / eotShopFrozen)' },
+    ],
+    currentBehaviour: 'Conforms, FIXED 2026-12-24. Before: each new offer was announced as a Shop Madness refill and drawn beside the old one, so the row held twice its cards until the commit, and the spell and the freeze only changed at the commit.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/shopEotRefresh.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
+  {
     id: 'R-EOT-ECON-01',
     title: 'An End-of-Turn trigger that moves a Shop number gets its own beat, the self buff burst on that control, and the number moves on the beat',
     statement:
@@ -510,7 +528,7 @@ export const ECONOMY_RULES: GameRule[] = [
   {
     id: "R-EQUIP-CHARGES-01",
     title: "An Equipment's own charges each turn: 1, plus Tool Belt, plus Grand Architect",
-    statement: "Each Equipment has its own charges each turn: 1 (a Gilded Loupe has 2), plus 1 for every Tool Belt you hold, plus Grand Architect's aura while it is on your board (1 more, Gilded 2 more; several Architects do not add up, the best one applies). It is read live: an Architect played mid-turn adds its charge at once, and one that leaves takes its unused charge with it. The shared bonus pool and Overcharge's free first activation sit on top, unchanged. Tune-Up gives the selected Equipment all its own charges back. Own charges come back at Start of Turn.",
+    statement: "Each Equipment has its own charges each turn: 1 (a Gilded Loupe, Poop or Deathfibrillator has 2), plus 1 for every Tool Belt you hold, plus Grand Architect's aura while it is on your board (1 more, Gilded 2 more; several Architects do not add up, the best one applies). It is read live: an Architect played mid-turn adds its charge at once, and one that leaves takes its unused charge with it. The shared bonus pool and Overcharge's free first activation sit on top, unchanged. Tune-Up gives the selected Equipment all its own charges back. Own charges come back at Start of Turn.",
     domain: "economy",
     status: "approved",
     evidence: [
@@ -518,16 +536,17 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: "card-text", ref: "rune_tool_belt", quote: "Each of your **Equipment** can be used **1** more time each turn." },
       { kind: "card-text", ref: "sp_tuneup", quote: "Refresh your **Equipment** charge. Its next use costs **1** less." },
       { kind: "owner-chat", ref: "Owner, 2026-12-17, on the Gilded Loupe", quote: "give gilded loupe 2 charges too" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-24, on the Gilded Deathfibrillator", quote: "Defib should get 2 uses and be discounted 1 gold when the minion is gilded" },
       { kind: "code", ref: "packages/sim/src/equipment.ts equipmentOwnCapacity, equipmentCapacityOf (the one charge rule), equipmentAuraOf" },
     ],
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: two Grand Architects do not stack; a Gilded Architect is three uses and (2) less; Tune-Up gives back every own charge, not one.",
-    contentIds: ["n2_grandarchitect", "rune_tool_belt", "sp_tuneup", "rune_overcharge", "k_lapidary"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesDwarvesKobolds.test.ts"], lastVerifiedAt: "2026-12-17" },
+    contentIds: ["n2_grandarchitect", "rune_tool_belt", "sp_tuneup", "rune_overcharge", "k_lapidary", "u3_ems", "s6_u3_ems"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipment.test.ts", "packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesDwarvesKobolds.test.ts"], lastVerifiedAt: "2026-12-24" },
   },
   {
     id: "R-EQUIP-COST-01",
     title: "What an Equipment costs: the flat cuts add up, then a \"costs 0\" rule wins, never below 0",
-    statement: "One rule prices an Equipment use. The printed cost is the one on the version you hold: a Gilded Loupe costs 1, a plain one 2. The flat cuts add: the printed cost, less Grand Architect's aura (1, Gilded 2), less Tune-Up's 1 on that Equipment's next use only (gone at the end of the turn), less Efficient Tooling (2 for each copy, on the first activation each turn). Then a rule that makes the use cost 0 wins (Quick Release, Overcharge's free first activation, Empty Hands, the Last Tool). The cost is never below 0. Efficient Tooling is not used up on a use that was already free.",
+    statement: "One rule prices an Equipment use. The printed cost is the one on the version you hold: a Gilded Loupe costs 1, a plain one 2; a Gilded Deathfibrillator costs 1 less than the plain one (Season 1: 1, not 2). The flat cuts add: the printed cost, less Grand Architect's aura (1, Gilded 2), less Tune-Up's 1 on that Equipment's next use only (gone at the end of the turn), less Efficient Tooling (2 for each copy, on the first activation each turn). Then a rule that makes the use cost 0 wins (Quick Release, Overcharge's free first activation, Empty Hands, the Last Tool). The cost is never below 0. Efficient Tooling is not used up on a use that was already free.",
     domain: "economy",
     status: "approved",
     evidence: [
@@ -535,11 +554,12 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: "card-text", ref: "sp_tuneup", quote: "Refresh your **Equipment** charge. Its next use costs **1** less." },
       { kind: "card-text", ref: "rune_efficient_tooling", quote: "Your first **Equipment** activation each turn costs **2** less." },
       { kind: "code", ref: "packages/sim/src/equipment.ts equipmentCostOf (the one cost rule)" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-24, on the Gilded Deathfibrillator", quote: "Defib should get 2 uses and be discounted 1 gold when the minion is gilded" },
       { kind: "card-text", ref: "k_lapidary", quote: "**Equip Loupe (1):** the **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**. Can be used **twice** per turn." },
     ],
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Efficient Tooling, Overcharge and Empty Hands already priced Set 3 Equipment this way; the Architect and Tune-Up terms are new. Builder reading the owner has not confirmed: the order (flat cuts first, then the costs-0 rules).",
-    contentIds: ["n2_grandarchitect", "sp_tuneup", "k_lapidary", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/cascadesDwarvesKobolds.test.ts"], lastVerifiedAt: "2026-12-17" },
+    contentIds: ["n2_grandarchitect", "sp_tuneup", "k_lapidary", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands", "u3_ems", "s6_u3_ems"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipment.test.ts", "packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/cascadesDwarvesKobolds.test.ts"], lastVerifiedAt: "2026-12-24" },
   },
   {
     id: 'R-SHOP-FREEZE-SLOT-01',
@@ -710,6 +730,38 @@ export const ECONOMY_RULES: GameRule[] = [
     contentIds: ['d2_orivax', 'd2_recaller', 'd3_morro', 'd3_vellum', 'b2_warcolt', 'k_littlebatty', 'k_gembastion', 'n2_stopwatch_done'],
     currentBehaviour: 'Conforms since 2026-12-11. Cascades is not live (developer builds only); Orivax and Recaller are live in The Outskirts. Supersedes R-BALANCE-1210-01 where the two differ (Queen Morro).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1211.test.ts', 'packages/content/src/cascadesRoster.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
+    id: 'R-BALANCE-1223-01',
+    title: 'The 2026-12-23 Season 1 balance pass',
+    statement: 'Doubletap Brewer is a 4/3. Coinfire is a 3/6: every 6 Gold spent, your Dwarves gain +2/+2 (Gilded +4/+4). Gangplank is a 4/5: a card added to your hand gives a random friendly Dwarf +3/+2 (Gilded +6/+4). Recruiter is a 4/6. Young Thane is a 5/5. In Season 1: Pourman is a 3/4, Sailsey a 2/5, Piggy a 2/3, and Demon Horse is a Demon and a Beast. '
+      + 'Soulminer is an aimed Shout: cast 2 Rubies (Gilded 4) on the friendly minion you pick, then every Ruby buff on that minion\'s neighbours moves onto it. Never itself. A Shout replayed with no pick takes a random other friendly minion. In a fight only the Rubies are cast.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'look at the planner - i just commited season 1 changes. please bake them' },
+      { kind: 'owner-chat', ref: 'The season planner, Soulminer card note, 2026-12-23', quote: 'this should be a target minion, so it targets a minion when played' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/dwarves.ts, set5/dwarves.ts, set6/dwarves.ts, set6/demons.ts, set6/kobolds.ts; packages/sim/src/recruit.ts battlecryRubiesTargetStealAdjacent; packages/core/src/effects/factories.ts battlecryRubiesTargetStealAdjacent' },
+    ],
+    contentIds: ['dw_brewer', 'dw_coinfire', 'dw_gangplank', 'dw_recruiter', 'dw_youngthane', 's6_dw3_pourman', 's6_dw3_salezarsails', 's6_dw_piggy', 's6_dm_hungerling', 's6_k_soulminer'],
+    currentBehaviour: 'Conforms since 2026-12-23. The planner card for Gangplank and Coinfire still printed the old Gilded numbers; the game doubles the new ones. Demon Horse keeps Gilded +6/+6 (double its +3/+3): the planner text +8/+8 was the number from its old +4/+4.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts', 'packages/sim/src/season1Dwarves.test.ts', 'packages/sim/src/season1Demons.test.ts', 'packages/sim/src/set2Dwarves.test.ts', 'packages/sim/src/gangplankAnyCard.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-BALANCE-1223-02',
+    title: 'The second 2026-12-23 Season 1 balance pass',
+    statement: 'Fine Dining is a 3/2 and Knocked a 2/2. Small Print is a 2/5, Gem Gambler a 2/1, Harry a 4/1, Pluck a 3/5 and Pupu a 3/4. Jargus is Tier 4. Soul Broker is Tier 3 and Summons costs 1 Gold. In Season 1, Culling Knife costs 2 Gold. '
+      + 'Recruiter\'s Enlistment Discovers a Dwarf (Gilded Discovers 2). Scrapper is a Tier 2 4/1: your Rubies gain +1 Attack (Gilded +2). Stanley is a 4/2 with Taunt. Xavier gives +2/+2 (Gilded +4/+4). Gilded Two-Tusk summons one Gilded Grim with Decoy, not two Grims.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'look at the planner and make committed changes' },
+      { kind: 'owner-chat', ref: 'The season planner, Two-Tusk card note, 2026-12-23', quote: 'change gilded to summon a gilded grim instead of 2 grims' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/demons.ts, set2/kobolds.ts, set5/*, set6/*; packages/content/src/equipment.ts SUMMONS, ENLISTMENT, CULLING_KNIFE_S6; packages/core/src/effects/factories.ts whenAttackedSummonDecoy' },
+    ],
+    contentIds: ['dm_finedining', 'dm_knocked', 'dm_pitwarden', 'dm_smallprint', 'dm_soulbroker', 'dw_recruiter', 'k_faultline', 'k_gemgambler', 's6_b2_packelder', 's6_b_pupu', 's6_b_twotusk', 's6_b_xavier', 's6_dm_stanley', 's6_dw_goldminer', 's6_k_harry'],
+    currentBehaviour: 'Conforms since 2026-12-23. Base cards were edited in place. The planner carries no Gilded text, so Gilded numbers follow the new base.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Beasts.test.ts', 'packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-BALANCE-1211-02',

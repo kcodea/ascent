@@ -12,8 +12,11 @@ import { moveCard } from '../felFire/fireStage';
 import { handCardElement, spellScalesWithSpellPower } from '../handBuffFx';
 import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
+import { sfx, type SfxHandle } from '../sfx';
 import { toScreen, toStage, xToStage, yToStage } from '../stage';
-import { drawSpellEdge, gainNumber, type Giver, giverScale, HAND_W, hitAt, openAt, SPELL_EDGE, SPELL_FIRE, type Spell, spellLift, spellNumber, spellScale, UNIT_W } from './spellEdgeDraw';
+import { StudyCard } from '../studyCast/studyCard';
+import { ABOVE, type Aim, cardPose, drawStudy, HH, HW, SMALL, STUDY } from '../studyCast/studyDraw';
+import { drawSpellEdge, gainNumber, type Giver, giverScale, HAND_W, hitAt, lerp, openAt, reachAt, SPELL_CARD, SPELL_EDGE, SPELL_FIRE, type Spell, spellLift, spellNumber, spellScale, UNIT_W } from './spellEdgeDraw';
 import { EdgeNumber, type Pair } from './spellEdgeNumber';
 import { spellBuffSourceEl } from './spellEdgeSource';
 import { spellValue } from './spellEdgeValue';
@@ -27,6 +30,8 @@ const JOIN_MS = 80;
 const SPREAD = 36, SPREAD_ALL = 230, SPELL_NUM = 39, GAIN_NUM = 54;
 /** Half a hand card's plate, in picture units: where a card starts to cover the one before it. */
 const PLATE = 93;
+/** Two Quick Studies this close together ring once. */
+const STUDY_SOUND_GAP = 120;
 
 export interface SpellGain { attack: number; health: number }
 export interface SpellEdgeOptions {
@@ -39,6 +44,9 @@ export interface SpellEdgeOptions {
   speed?: number;
   /** In a fight: the gain shows at once and is gone before the swing. */
   fight?: boolean;
+  /** Quick Study did it (R-FX-QUICK-STUDY-01): its card burns up first and passes the fire on. `at`: where you dropped it (screen px);
+   *  none, and a small one jumps out of `by`. `foe`: an opponent's cast, so the card burns and none of your spells answer. */
+  study?: { at?: { x: number; y: number }; foe?: boolean };
 }
 
 class Stage {
@@ -51,11 +59,12 @@ class Stage {
   destroy(): void { this.release(); this.layer.destroy(); this.box.destroy(); }
 }
 interface Held { uid: string; cardId: string; follow: CardFollow; pose: Spell; gap: number; num: EdgeNumber | null; done: boolean }
-interface Play { key: string; t: number; gain: SpellGain; open: number; spread: boolean; moves: (Animation | null)[]; spells: Held[]; painted: boolean; end: () => void }
+interface Play { key: string; t: number; gain: SpellGain; open: number; spread: boolean; moves: (Animation | null)[]; spells: Held[]; painted: boolean; sound: SfxHandle | null; end: () => void }
 
 const pool: Stage[] = [];
 const numbers: EdgeNumber[] = [];
 const live = new Set<Play>();
+let studyRang = -Infinity;
 export const spellEdgesLive = (): number => live.size;
 
 const calm = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,9 +78,15 @@ const handBusy = (): boolean => document.querySelector('.dragcard, .row.hand:hov
 /** Your spells just gained `gain`. True when it is drawn. */
 export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
   const speed = o.speed !== undefined && o.speed > 0 ? o.speed : 1, fight = o.fight === true;
-  if ((gain.attack <= 0 && gain.health <= 0) || !canSpellEdge(speed)) return false;
+  const study = o.study, foe = study?.foe === true;
+  if ((!foe && gain.attack <= 0 && gain.health <= 0) || !canSpellEdge(speed)) return false;
   const key = `${o.by ?? ''}|${fight}`;
   for (const p of live) if (p.key === key && p.t < JOIN_MS && !p.painted) { p.gain = { attack: p.gain.attack + gain.attack, health: p.gain.health + gain.health }; return true; }
+
+  // Quick Study opens before Edge Fire's own zero. In a fight its fire falls into the caster, and Edge Fire starts there; anywhere else it
+  // falls straight into the spells, just as Edge Fire reaches them.
+  const lead = study ? (fight ? STUDY.caster : STUDY.spells - SPELL_EDGE.first) : 0, t0 = study ? -lead - (study.at ? 0 : STUDY.pop) : 0, lit = !!study && !fight;
+  const END = foe ? STUDY.end - lead : SPELL_EDGE.end;
 
   // ── hold of everything it touches, once ──
   const row = handRow(), found: Held[] = [];
@@ -87,6 +102,7 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
   const scale = n > 0 ? spells[0]!.follow.w / HAND_W : giverCard ? giverCard.w / UNIT_W : toScreen(1.2);
   const g: Giver = { x: 0, y: 0, s: 1, tilt: 0, rx: 0, ry: 0 };
   if (giverCard) { g.rx = (58 / UNIT_W) * (giverCard.w / scale); g.ry = (74 / 58) * g.rx; }
+  else if (study?.at) { g.x = study.at.x / scale; g.y = study.at.y / scale; }
   else {
     // A rune's badge, the hero's power, the Equipment: all of them stay where they are. Nothing at all: from above the hand's middle.
     const r = (src ?? document.querySelector('[data-zone="tavern"]'))?.getBoundingClientRect();
@@ -104,10 +120,10 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
     if (j < 0 && step === 0) return;
     const count = j < 0 ? 40 : 84, hit = j < 0 ? 0 : hitAt(j, n), frames: Keyframe[] = [];
     for (let k = 0; k <= count; k++) {
-      const t = (SPELL_EDGE.end * k) / count, b = t - hit, last = k === count;
+      const t = lerp(t0, END, k / count), b = t - hit, last = k === count;
       frames.push({ translate: last ? '0px 0px' : `${px(dx * openAt(t, from)).toFixed(2)}px ${(j < 0 ? 0 : px(spellLift(b))).toFixed(2)}px`, ...(j < 0 ? {} : { scale: last ? '1' : spellScale(b).toFixed(4) }) });
     }
-    moves.push(moveCard(el, frames, SPELL_EDGE.end, speed));
+    moves.push(moveCard(el, frames, END - t0, speed));
     const next = row[i + 1];
     if (j >= 0 && next) spells[j]!.gap = toScreen(next.offsetLeft - el.offsetLeft) / scale;
   });
@@ -119,10 +135,11 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
 
   const stage = pool.pop() ?? new Stage();
   stage.mount(scale);
+  const card = study ? StudyCard.make() : null, cardAt = { x: 0, y: 0 }, z = study?.at ? 1 : SMALL, aims: Aim[] = [];
   let over = false, gainNum: EdgeNumber | null = null;
   const give = (e: EdgeNumber | null): void => { if (e) { e.hide(); numbers.push(e); } };
   const play: Play = {
-    key, t: 0, gain: { ...gain }, open: from, spread, moves, spells, painted: false,
+    key, t: t0, gain: { ...gain }, open: from, spread, moves, spells, painted: false, sound: null,
     end: () => {
       if (over) return;
       over = true;
@@ -130,6 +147,7 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
       for (const m of play.moves) m?.cancel();
       for (const h of spells) { give(h.num); h.num = null; }
       give(gainNum); gainNum = null;
+      card?.drop();
       stage.release();
       if (pool.length < POOL_MAX) pool.push(stage); else stage.destroy();
     },
@@ -139,7 +157,7 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
   const stop = pixiFx.addUpdater((dt) => {
     play.t += dt * (speed / Math.max(0.01, pixiFx.getTimeScale())); // the FX clock already carries a Skip's extra speed
     const t = play.t;
-    if (t > SPELL_EDGE.end) { play.end(); return; }
+    if (t > END) { play.end(); return; }
     if (giverCard) { const { now } = giverCard.update(); g.x = now.x / scale; g.y = now.y / scale; g.s = now.s; g.tilt = now.tilt; }
     const k = spread ? openAt(t, from) : 0;
     for (const h of spells) {
@@ -149,18 +167,29 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
     }
     const buf = stage.layer.buf;
     buf.reset();
-    drawSpellEdge(buf, t, g, poses, LITE_ART);
+    if (study) {
+      const T = t + lead, from = study.at ? null : g;
+      if (from) { // above its caster, and never off the screen
+        cardAt.x = Math.min(window.innerWidth / scale - HW * z - 12, Math.max(HW * z + 12, g.x)); cardAt.y = Math.max(HH * z + 12, g.y - ABOVE);
+      } else { cardAt.x = g.x; cardAt.y = g.y; }
+      if (fight) { const a = (aims[0] ??= { x: 0, y: 0, hit: STUDY.caster }); a.x = g.x + Math.sin(g.tilt) * g.ry; a.y = g.y - Math.cos(g.tilt) * g.ry; }
+      else for (let j = 0; j < n; j++) { const c = poses[j]!, a = (aims[j] ??= { x: 0, y: 0, hit: reachAt(j, n) + lead }), h = SPELL_CARD.h * c.s; a.x = c.x + Math.sin(c.tilt) * h; a.y = c.y - Math.cos(c.tilt) * h; }
+      card?.pose(cardPose(T, cardAt, from), z, scale);
+      drawStudy(buf, T, cardAt, z, from, aims, LITE_ART);
+    }
+    if (!foe) drawSpellEdge(buf, t, g, poses, LITE_ART, lit);
     stage.layer.commit();
 
     // ── the numbers: at most one painted a frame ──
     let painted = false;
-    const gp = gainNumber(t, fight);
-    if (!play.painted && t > (fight ? 60 : SPELL_EDGE.meet - 60)) {
+    if (foe) return;
+    const gp = gainNumber(lit ? t + lead - 25 : t, fight); // over the burnt card, 215 ms after it caught
+    if (!play.painted && t > (fight ? 60 : lit ? 60 : SPELL_EDGE.meet - 60)) {
       play.painted = painted = true;
       gainNum = numbers.pop() ?? new EdgeNumber();
       gainNum.show(play.gain, px(GAIN_NUM));
       // Above the source's top edge, and never off the screen.
-      gainAt.x = Math.min(window.innerWidth / scale - 80, Math.max(80, g.x)); gainAt.y = Math.max(40, g.y - Math.min(g.ry, 77) - 23);
+      gainAt.x = Math.min(window.innerWidth / scale - 80, Math.max(80, g.x)); gainAt.y = lit ? cardAt.y + 26 : Math.max(40, g.y - Math.min(g.ry, 77) - 23);
     }
     if (gainNum) { if (gp) gainNum.move(xToStage(gainAt.x * scale), yToStage((gainAt.y + gp.y) * scale), 0, 1, gp); else if (t > SPELL_EDGE.meet + 200) { give(gainNum); gainNum = null; } }
     for (let j = 0; j < n; j++) {
@@ -184,11 +213,15 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
     }
   });
   live.add(play);
+  if (study && performance.now() - studyRang >= STUDY_SOUND_GAP) {
+    studyRang = performance.now();
+    play.sound = sfx.studyCast(-(t0 + lead), foe ? [] : fight ? [STUDY.caster] : spells.map((_, j) => reachAt(j, n) + lead), speed);
+  }
   return true;
 }
 
 /** End every play now: a seek, a reset, the hard stop. */
-export function clearSpellEdges(): void { for (const p of [...live]) p.end(); }
+export function clearSpellEdges(): void { for (const p of [...live]) { p.sound?.stop(); p.end(); } }
 
 let warmed = false;
 /** WARM-UP, once at boot (`Game.tsx`): the first scene built and its shader linked, and the numbers' canvases made. */
@@ -199,6 +232,7 @@ export function warmSpellEdge(): void {
     if (slot !== 'over') return;
     setTimeout(() => { if (pool.length === 0) pool.push(new Stage()); pool[0]!.layer.link(renderer); }, 0);
   });
+  sfx.warmStudyCast();
   setTimeout(() => { while (numbers.length < 5) numbers.push(new EdgeNumber()); }, 60);
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearSpellEdges); });
 }
@@ -206,4 +240,5 @@ export function warmSpellEdge(): void {
 // DEV / perf bench: how many plays are on screen. Stripped from player builds.
 if ((import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') && typeof window !== 'undefined') {
   (window as unknown as { __spellEdgeLive?: () => number }).__spellEdgeLive = spellEdgesLive;
+  (window as unknown as { __spellEdgeT?: () => number[] }).__spellEdgeT = () => [...live].map((p) => Math.round(p.t));
 }

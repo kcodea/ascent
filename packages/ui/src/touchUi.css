@@ -442,9 +442,10 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-reroll {
 /* The scale above shrinks the overlay's own box, so its scrim would stop short of the screen edges. On a zoomed phone the
    scrim moves to a pseudo layer that overhangs every edge (and still takes the taps), and the illustrated frame to a
    second layer of one fixed height (1000) about the overlay's centre (the same frame-to-card proportion on every phone), so the frame keeps its desktop composition while everything behind is dimmed
-   edge to edge exactly as on desktop. */
+   edge to edge exactly as on desktop. The overhang is only what the scale above takes away (R-PERF-LAYER-SIZE-01): at a
+   flat -60% this one plain colour was a layer 2.2 screens wide and tall, 58 MB, made as the Runeforge opened. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov { background: none; }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov::before { content: ''; position: absolute; inset: -60%; z-index: -1; background: var(--forge-scrim); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov::before { content: ''; position: absolute; inset: min(-2px, calc((1 - 1 / (var(--pz-vfit, 1) * var(--pz-forge-s, 1.16))) * 56% - 2px)); z-index: -1; background: var(--forge-scrim); }
 /* The illustrated frame is sized by what it holds, so nothing can stick out of it at any window size (owner 2026-12-16: "it needs to be bigger to fit everything in it"). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-panel { position: relative; translate: 0 -82px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-panel::before { content: ''; position: absolute; inset: -52px -140px -158px; z-index: -1; pointer-events: none; background: url('/runeforgebg2.webp') 0 0 / 100% 100% no-repeat; }
@@ -673,6 +674,21 @@ html[data-touch-ui][data-phone-gpu] .dragcard { filter: none; }
 html[data-touch-ui][data-phone-gpu] .goldpill { -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-touch-ui][data-phone-gpu] .inspect-ov::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20, 12, 4, 0.74); }
 html[data-touch-ui][data-phone-gpu] :is(.lobbyrail, .lobbyrailhead) { will-change: auto; }
+/* NO WHOLE-SCREEN LAYER FOR A STRIP, NONE FOR A PICTURE NOBODY SEES (R-PERF-LAYER-SIZE-01, measured in WebKit's own layer
+   list 2026-12-25). A layer is as big as its element's box, 12 MB for a full iPhone screen.
+   - The docked rail's box spanned the board only so its seats could be placed from the board's corner. Its box is now
+     the right quarter, and the seats' wrapper is a point at that same corner, so every seat stands where it stood.
+   - Hero select's location painting is opaque and covers the screen: the menus' backdrop under it, and hero select's own
+     copy of that backdrop, were two more full screens behind it. */
+html[data-touch-ui][data-phone-gpu]:root .lobbyrail.lrv-docked:not(.guidesview) { left: 75%; }
+html[data-touch-ui][data-phone-gpu]:root .lobbyrail.lrv-docked:not(.guidesview) .lobbyseats { inset: 0 auto auto -300%; width: 0; height: 0; }
+/* The Ancient plate's box was the whole screen too, for the same reason. Its seat counts from the screen's centre (50%), so
+   the box becomes a point there: 50% of nothing, from the centre, is the same place. */
+html[data-touch-ui][data-phone-gpu] .anc-plate { inset: 50% auto auto 50%; width: 0; height: 0; }
+@media (hover: none) and (pointer: coarse) {
+  html[data-touch-ui][data-phone-gpu] .hsph-bd:has(~ .hs-location) .ph-steady,
+  html[data-touch-ui][data-phone-gpu] .heroselect:has(> .hs-location) ~ .ph-steady { display: none; }
+}
 
 /* PAINTED BACKDROPS ON TOUCH (2026-10-29): a phone or tablet draws the 1600x900 copy of a painted (cover) backdrop, not
    the 2560 one: ~5.5 MB of decoded image instead of ~14, which keeps the phone image budget. backdrop.ts writes both. */

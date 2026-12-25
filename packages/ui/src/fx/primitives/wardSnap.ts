@@ -4,7 +4,7 @@ import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import { registerPrimitive } from '../registry';
 import { linkShader } from '../shaderPool';
 import { BADGE_X, BADGE_Y, PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SNAP_SHELL_W, SnapBuffer, cardSwell, writeWardSnap, type WardSnapShot } from '../wardSnapDraw';
-import { WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_MEET_MS, WARD_SEAT_MS, wardSnapEndMs, type WardSnapMode } from '../wardSnapClock';
+import { WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_MEET_MS, wardSeatMs, wardSnapEndMs, type WardSnapMode } from '../wardSnapClock';
 import { claimWard, releaseWard } from '../wardSnapLive';
 import { unitElement } from '../reactTargets';
 import { Nudge } from './nudge';
@@ -265,8 +265,8 @@ export function resetWardSnapPools(): void {
 
 const SPECS = {
   mode: {
-    kind: 'enum', label: 'Moment', group: 'Shape', options: ['gain', 'shots', 'break'] as const, default: 'gain', essential: true,
-    help: 'Gain: the shell grows out of the chest with its ring, too big, and snaps down into place. Shots: the light that carries a Ward from its giver. Break: the shell bursts.',
+    kind: 'enum', label: 'Moment', group: 'Shape', options: ['gain', 'rim', 'shots', 'break'] as const, default: 'gain', essential: true,
+    help: 'Gain: the shell grows out of the chest with its ring, too big, and snaps down into place. Rim: the calm one, for a minion that gives itself Ward: two lights run up its rim and the glass fills in behind them. Shots: the light that carries a Ward from its giver. Break: the shell bursts.',
   },
   resilient: {
     kind: 'toggle', label: 'Resilient', group: 'Shape', default: false,
@@ -334,6 +334,14 @@ const CHECK_MS = 40;
 const HOLD_MS = 2500;
 const BROKEN_HOLD_MS = 1200;
 
+/** How much larger than at rest a card still landing on the board is drawn (the `popin` drop starts at 1.28). The calm Ward is
+ *  never bigger than its seat, so it is sized for the card at rest; the big one is meant to be too big and snaps down anyway. */
+function landing(card: HTMLElement): number {
+  if (!card.classList.contains('popin')) return 1;
+  const s = new DOMMatrixReadOnly(getComputedStyle(card).transform).a;
+  return s > 1 ? s : 1;
+}
+
 class WardSnapInstance implements FxInstance<WardSnapParams> {
   private t = 0;
   private placed = false;
@@ -342,6 +350,8 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   private checked = 0;
   private readonly mode: WardSnapMode;
   private readonly end: number;
+  /** A Ward arriving, either way. */
+  private readonly arrives: boolean;
   private readonly uid: string | null;
   private readonly shot: WardSnapShot;
   private seat = { w: SNAP_SHELL_W * 0.93, dx: 0, dy: 0 };
@@ -356,14 +366,15 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   constructor(ctx: FxContext, params: WardSnapParams) {
     this.mode = params.mode;
     this.end = wardSnapEndMs(this.mode);
-    if (this.mode === 'gain') this.owner.cancel = () => this.stop();
+    this.arrives = this.mode === 'gain' || this.mode === 'rim';
+    if (this.arrives) this.owner.cancel = () => this.stop();
     this.uid = ctx.uids?.target ?? null;
     const unit = this.uid ? unitElement(this.uid) : null;
     const card = unit ? (unit.matches('.card') ? unit : unit.querySelector<HTMLElement>('.card')) : null;
     const k = stageScale() || 1;
     if (unit && card) {
       const c = card.getBoundingClientRect();
-      if (c.width > 0) this.seat = shellSeat(unit.getBoundingClientRect(), c, k);
+      if (c.width > 0) this.seat = shellSeat(unit.getBoundingClientRect(), c, this.mode === 'rim' ? k * landing(card) : k);
     }
     this.shot = {
       mode: this.mode, x: 0, y: 0, k: this.seat.w / SNAP_SHELL_W, resilient: params.resilient || card?.classList.contains('rwcard') === true,
@@ -414,13 +425,13 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
     this.t += dtMs;
     if (this.over || !this.placed) return;
     // Shots that have landed are spent light: what is left of it dies on its own.
-    if (this.uid && this.mode !== 'break' && (this.mode === 'gain' || this.t < WARD_MEET_MS) && this.t - this.checked >= CHECK_MS) {
+    if (this.uid && this.mode !== 'break' && (this.arrives || this.t < WARD_MEET_MS) && this.t - this.checked >= CHECK_MS) {
       this.checked = this.t;
       const el = unitElement(this.uid);
       if (!el || (el.classList.contains('dying') && !el.classList.contains('rising'))) { this.finish(); return; }
     }
     if (this.giver && this.t >= WARD_GATHER_MS + 300) this.releaseGiver();
-    if (this.mode === 'gain' && !this.shot.seated && this.t >= WARD_SEAT_MS) {
+    if (this.arrives && !this.shot.seated && this.t >= wardSeatMs(this.mode)) {
       this.shot.seated = true;
       if (this.uid) releaseWard(this.uid, this.owner);
     }

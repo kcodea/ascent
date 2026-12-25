@@ -8,6 +8,6 @@
 import type { LauncherArt } from './launcherNews';
 
 export const LAUNCHER_ART: LauncherArt = {
-  gameplay: { picture: 'launcher/2026-12-23-patch-notes.webp', note: '2026-12-22-season-1' },
-  cosmetics: { picture: 'launcher/2026-12-23-cosmetics.webp', note: '2026-12-22-holiday-pack' },
+  gameplay: { picture: 'launcher/2026-12-24-2-patch-notes.webp', note: '2026-12-24-undead-aura-triple' },
+  cosmetics: { picture: 'launcher/2026-12-24-2-cosmetics.webp', note: '2026-12-23-holiday-pack-new' },
 };

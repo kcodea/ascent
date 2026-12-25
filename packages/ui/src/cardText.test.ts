@@ -133,6 +133,8 @@ describe('cardText helpers', () => {
     // Spear Warden: run-wide card-type enchant accrued from deaths — the live total IN PLACE, plus the death count.
     expect(cardTypeTallyText('knit', { attack: 8, health: 4 })).toContain('Has **{{+8/+4}}**');
     expect(cardTypeTallyText('knit', { attack: 8, health: 4 })).toContain('{{2}} so far');
+    // A Gilded one prints its doubled bonus and rate; the death count stays the real one (R-SPEARWARDEN-GILD-01).
+    expect(cardTypeTallyText('knit', { attack: 8, health: 4 }, true)).toBe('Has **{{+16/+8}}** (+8/+4 for every **Spear Warden** that died this game; {{2}} so far).');
     expect(cardTypeTallyText('knit', { attack: 0, health: 0 })).toBeNull();
     expect(cardTypeTallyText('spore', { attack: 9, health: 6 })).toBeNull();
   });

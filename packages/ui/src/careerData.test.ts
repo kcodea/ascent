@@ -114,7 +114,7 @@ describe('careerRunOf — one run_history row → one CareerRun', () => {
 describe('the telemetry probe → replay availability + run length, joined by seed', () => {
   it('a v2 row with a numeric id is watchable; the clock span is last − first frame tMs', () => {
     const f = telemetryFactsOf({ id: 97, seed: '4242', v2_version: '2', first_t: '0', last_t: '883179.2', placement: 1 });
-    expect(f).toEqual({ rowId: 97, seed: 4242, hasReplay: true, durationMs: 883179.2, activeMs: null, placement: 1 });
+    expect(f).toEqual({ rowId: 97, seed: 4242, hasReplay: true, durationMs: 883179.2, activeMs: null, placement: 1, setId: null });
   });
 
   it('no v2 stamp → not watchable; a missing clock → no length (Watch still works)', () => {

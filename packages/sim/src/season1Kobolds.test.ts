@@ -30,6 +30,7 @@ const NO_RUBY_IDS = Object.values(CARD_INDEX)
   .filter((c) => !c.spell && !c.universalTribe && c.tribe !== 'kobold' && c.tribe2 !== 'kobold' && c.tier <= 3 && c.effects.length === 0 && !c.ruby && !c.quest && !c.keywords.length)
   .map((c) => c.id);
 let fillerN = 0;
+const BOUNCER = Object.values(CARD_INDEX).find((c) => c.effects.some((e) => e.do === 'rubyPlayedBounce') && c.text.includes('bounces **once**'))!.id;
 const FILLER = (uid: string): BoardCard => card(NO_RUBY_IDS[fillerN++ % NO_RUBY_IDS.length]!, uid);
 
 const FORKS: Record<string, { tier: number; attack: number; health: number; tribe2?: string; name: string }> = {
@@ -39,7 +40,7 @@ const FORKS: Record<string, { tier: number; attack: number; health: number; trib
   k_rookieminer: { tier: 1, attack: 2, health: 3, name: 'Rookie' },
 };
 const NEW: Record<string, { tier: number; attack: number; health: number; tribe2?: string; name: string; keywords: string[] }> = {
-  s6_k_harry: { tier: 2, attack: 3, health: 1, name: 'Harry', keywords: ['DS', 'R'] },
+  s6_k_harry: { tier: 2, attack: 4, health: 1, name: 'Harry', keywords: ['DS', 'R'] },
   s6_k_danny: { tier: 5, attack: 7, health: 7, name: 'Danny', keywords: [] },
   s6_k_david: { tier: 5, attack: 6, health: 8, name: 'David', keywords: [] },
   s6_k_theo: { tier: 6, attack: 4, health: 12, tribe2: 'beast', name: 'Theo', keywords: [] },
@@ -124,26 +125,36 @@ describe('Prospector (fork): Shout, get 2 Rubies', () => {
   });
 });
 
-describe('Rookie (fork): 2/3, Quest get 4 Rubies, Discover a Tier 3 Kobold', () => {
+describe('Rookie (fork): 2/3, Quest get 6 Rubies, Discover a Tier 2 or 3 Kobold (owner 2026-12-24)', () => {
   const armed = (progress: number, golden = false) => card('s6_k_rookieminer', 'q', { minionQuestOwner: 'q', minionQuestProgress: progress, golden });
-  it('the goal is 4; 3 Rubies is not enough, the 4th pays', () => {
-    expect(CARD_INDEX['s6_k_rookieminer']!.quest).toEqual({ goal: { kind: 'rubies', count: 4 }, reward: { kind: 'discover', tier: 3, tribe: 'kobold' } });
+  it('the goal is 6; 5 Rubies is not enough, the 6th pays', () => {
+    expect(CARD_INDEX['s6_k_rookieminer']!.quest).toEqual({ goal: { kind: 'rubies', count: 6 }, reward: { kind: 'discover', tier: 3, minTier: 2, tribe: 'kobold' } });
     const s = run([armed(0)]);
-    mintRubies(s, 3);
-    expect(at(s, 'q').minionQuestProgress).toBe(3);
+    mintRubies(s, 5);
+    expect(at(s, 'q').minionQuestProgress).toBe(5);
     settleMinionQuests(s, { shop: true, tripleReward: () => {} });
     expect(discovers(s)).toBe(0);
     mintRubies(s, 1);
     settleMinionQuests(s, { shop: true, tripleReward: () => {} });
     expect(discovers(s)).toBe(1);
-    for (const id of s.discover!) expect([CARD_INDEX[id]!.tier, [CARD_INDEX[id]!.tribe, CARD_INDEX[id]!.tribe2].includes('kobold') || !!CARD_INDEX[id]!.universalTribe], id).toEqual([3, true]);
+    for (const id of s.discover!) expect([[2, 3].includes(CARD_INDEX[id]!.tier), [CARD_INDEX[id]!.tribe, CARD_INDEX[id]!.tribe2].includes('kobold') || !!CARD_INDEX[id]!.universalTribe], id).toEqual([true, true]);
+  });
+  it('the offers come from Tier 2 and Tier 3, and nothing else', () => {
+    const tiers = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = { ...run([armed(5)]), rngCursor: seed * 7919 };
+      mintRubies(s, 1);
+      settleMinionQuests(s, { shop: true, tripleReward: () => {} });
+      for (const id of s.discover!) tiers.add(CARD_INDEX[id]!.tier);
+    }
+    expect([...tiers].sort()).toEqual([2, 3]);
   });
   it('a Prospector fork played beside it counts 2', () => {
     const s = play(run([armed(0)], [card('s6_k_chipwick', 'p')]), 'p');
     expect(at(s, 'q').minionQuestProgress).toBe(2);
   });
   it('Gilded: two Discovers', () => {
-    const s = run([armed(3, true)]);
+    const s = run([armed(5, true)]);
     mintRubies(s, 1);
     settleMinionQuests(s, { shop: true, tripleReward: () => {} });
     expect(discovers(s)).toBe(2);
@@ -163,6 +174,39 @@ describe('Danny: Rubies cast on this cast an additional time', () => {
     const s = ruby(run([card('s6_k_danny', 'd', { golden: true })], [rubyCard('r1')]), 'r1', 'd');
     expect(rubiesOn(at(s, 'd'))).toBe(3);
   });
+  it('each cast on Danny counts as a cast for everything that counts them (R-RUBY-EXTRA-CAST-COUNTS-01)', () => {
+    const start = (golden = false) => run([card('s6_k_danny', 'd', { golden }), card('k_gemgorge', 'g'), card('forsakenweaver', 'f'), FILLER('a')], [rubyCard('r1'), rubyCard('r2')], { shop: [] });
+    let s = ruby(start(), 'r1', 'd');
+    expect([s.rubyCasts, at(s, 'g').rubyCastTick]).toEqual([2, 2]);
+    const twice = s.undeadAttackBonus + (s.undeadBuyAtk ?? 0);
+    s = ruby(s, 'r2', 'a');
+    expect([s.rubyCasts, at(s, 'g').rubyCastTick]).toEqual([3, 3]);
+    expect(twice, 'Forsaken Mage hears both casts').toBe(2 * (s.undeadAttackBonus + (s.undeadBuyAtk ?? 0) - twice));
+    const g = ruby(start(true), 'r1', 'd');
+    expect([g.rubyCasts, at(g, 'g').rubyCastTick]).toEqual([3, 3]);
+  });
+  it('Rubies a minion casts in the Shop count for Cavern Fiend, once each; a bounce never does (R-RUBY-CAST-SHOP-TALLY-01)', () => {
+    // Livewire: a Shop spell casts a Ruby on itself and 2 others. 1 spell + 3 Rubies = 4.
+    let s = run([card('s6_k3_runespark', 'lw'), FILLER('a'), card('k_gemgorge', 'g')], [card('sharedspirit', 'sp')], { shop: [] });
+    s = act(s, { type: 'play', uid: 'sp' } as Action);
+    expect(at(s, 'g').rubyCastTick).toBe(4);
+    // Assembler (End of Turn: 2 Rubies on your other Kobolds): 2 on Danny cast twice each, 2 on the Fiend = 6.
+    const eot = run([card('k_assembler', 'as'), card('s6_k_danny', 'd'), card('k_gemgorge', 'g')], [], { shop: [] });
+    applyEndOfTurn(eot);
+    expect(at(eot, 'g').rubyCastTick).toBe(6);
+    // Reflektion bounces a hand Ruby: 1 cast, not 2.
+    const b = ruby(run([card(BOUNCER, 'r'), card('k_gemgorge', 'g')], [rubyCard('r1')], { shop: [] }), 'r1', 'r');
+    expect(rubiesOn(at(b, 'g'))).toBe(1);
+    expect(at(b, 'g').rubyCastTick).toBe(1);
+  });
+  it('two casts on Danny finish Cavern Fiend\'s three', () => {
+    const fed = card('k_gemgorge', 'g', { rubyCastTick: 1 });
+    const s0 = run([card('s6_k_danny', 'd'), fed], [rubyCard('r1')]);
+    const before = s0.shop.filter((o) => !CARD_INDEX[o.cardId]!.spell && !CARD_INDEX[o.cardId]!.ruby).length;
+    expect(before).toBeGreaterThan(0);
+    const s = ruby(s0, 'r1', 'd');
+    expect(at(s, 'g').attack).toBeGreaterThan(fed.attack);
+  });
   it('a card-cast Ruby (Livewire) doubles on Danny too', () => {
     let s = run([card('s6_k3_runespark', 'lw'), card('s6_k_danny', 'd')], [card('sharedspirit', 'sp')]);
     s = act(s, { type: 'play', uid: 'sp' } as Action);
@@ -171,23 +215,32 @@ describe('Danny: Rubies cast on this cast an additional time', () => {
   });
 });
 
-describe('Soulminer: Shout, cast 2 Rubies on this and transfer Rubies from adjacent minions', () => {
-  it('2 Rubies on itself, then every Ruby buff on its neighbours moves onto it', () => {
-    const l = card('sandbag', 'l', { buffs: [{ source: 'Ruby', attack: 3, health: 3, count: 3 }] } as Partial<BoardCard>);
-    const far = card('sandbag', 'f', { buffs: [{ source: 'Ruby', attack: 5, health: 5, count: 5 }] } as Partial<BoardCard>);
-    let s = run([far, FILLER('x'), l], [card('s6_k_soulminer', 'sm')]);
-    // Place it at the end, beside `l` only.
-    s = play(s, 'sm');
-    const sm = at(s, 'sm');
-    const rb = s.rubyBonus ?? { attack: 0, health: 0 };
-    expect(rubyStats(sm)).toEqual({ attack: 2 * (1 + rb.attack) + 3, health: 2 * (1 + rb.health) + 3 });
-    expect(rubyStats(at(s, 'l')), 'the neighbour lost its Rubies').toEqual({ attack: 0, health: 0 });
-    expect(rubyStats(at(s, 'f')), 'a non-neighbour keeps its Rubies').toEqual({ attack: 5, health: 5 });
+describe('Soulminer: Shout, cast 2 Rubies on a friendly minion, and transfer Rubies from adjacent minions to it', () => {
+  const rubied = (uid: string, n: number): BoardCard => ({ ...FILLER(uid), buffs: [{ source: 'Ruby', attack: n, health: n, count: n }] } as BoardCard);
+  /** Play Soulminer from hand at the end, then aim it. */
+  const aim = (s: RunState): RunState => act(play(s, 'sm'), { type: 'battlecryTarget', targetUid: 'aim' } as Action);
+  const per = (s: RunState) => ({ attack: 1 + (s.rubyBonus?.attack ?? 0), health: 1 + (s.rubyBonus?.health ?? 0) });
+  it('2 Rubies on the picked minion, then every Ruby buff on ITS neighbours moves onto it', () => {
+    // Board: far(5) x(3) aim y(2), Soulminer lands at the end, away from the pick.
+    const s = aim(run([rubied('far', 5), rubied('x', 3), FILLER('aim'), rubied('y', 2)], [card('s6_k_soulminer', 'sm')]));
+    const r = per(s);
+    expect(rubyStats(at(s, 'aim'))).toEqual({ attack: 2 * r.attack + 5, health: 2 * r.health + 5 });
+    expect([rubyStats(at(s, 'x')).attack, rubyStats(at(s, 'y')).attack], 'both neighbours lost theirs').toEqual([0, 0]);
+    expect(rubyStats(at(s, 'far')), 'a minion that is not adjacent keeps its Rubies').toEqual({ attack: 5, health: 5 });
+    expect(rubyStats(at(s, 'sm')), 'Soulminer takes none').toEqual({ attack: 0, health: 0 });
   });
-  it('Gilded: 4 Rubies on itself', () => {
-    const s = play(run([], [card('s6_k_soulminer', 'sm', { golden: true })]), 'sm');
-    const rb = s.rubyBonus ?? { attack: 0, health: 0 };
-    expect(rubyStats(at(s, 'sm'))).toEqual({ attack: 4 * (1 + rb.attack), health: 4 * (1 + rb.health) });
+  it('waits for a pick, and never takes itself', () => {
+    const open = play(run([FILLER('aim')], [card('s6_k_soulminer', 'sm')]), 'sm');
+    expect(open.pendingTarget, 'the aim is open').toBeTruthy();
+    expect(rubiesOn(at(open, 'aim')), 'nothing cast yet').toBe(0);
+    const alone = play(run([], [card('s6_k_soulminer', 'sm')]), 'sm');
+    expect(alone.pendingTarget, 'nothing to aim at').toBeFalsy();
+    expect(rubiesOn(at(alone, 'sm')), 'alone, it does nothing').toBe(0);
+  });
+  it('Gilded: 4 Rubies, the same transfer', () => {
+    const s = aim(run([FILLER('aim'), rubied('y', 2)], [card('s6_k_soulminer', 'sm', { golden: true })]));
+    const r = per(s);
+    expect(rubyStats(at(s, 'aim'))).toEqual({ attack: 4 * r.attack + 2, health: 4 * r.health + 2 });
   });
 });
 
@@ -265,12 +318,13 @@ describe('Theo (combat): a friendly minion takes damage, a permanent Ruby on it 
   });
 });
 
-describe('Soulminer (combat): a replayed Shout casts its Rubies on itself', () => {
-  it('Deathsayer re-fires its Shout: 2 Rubies land on Soulminer', () => {
+describe('Soulminer (combat): a replayed Shout casts its Rubies on another friendly minion', () => {
+  it('Deathsayer re-fires its Shout: 2 Rubies land on a friend, never on Soulminer', () => {
     const out = fight([bm('s6_k_soulminer', { health: 900 }), bm('deathsayer', { health: 900 })], [bm('sandbag', { attack: 0, health: 900 })]);
-    const sm = out.initial.player[0]!.uid;
-    const first = rubyBuffs(out.events).find((e) => e.target === sm);
-    expect(first, 'a Ruby landed on Soulminer').toBeTruthy();
+    const [sm, ds] = out.initial.player.map((m) => m.uid);
+    const first = rubyBuffs(out.events).find((ev) => ev.target === ds);
+    expect(first, 'the Rubies landed on the only other minion').toBeTruthy();
     expect(first!.attack).toBe(2);
+    expect(rubyBuffs(out.events).some((ev) => ev.target === sm), 'never itself (R-TARGET-03)').toBe(false);
   });
 });

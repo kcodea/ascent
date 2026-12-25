@@ -81,9 +81,9 @@ describe('2026-10-10 set membership: Striker, Drunk Daniel and Hydraskus appende
 });
 
 describe('Doubletap Brewer: "End of Turn: Get a Dwarven Ale. Get another if you are Shop Tier 5+."', () => {
-  it('the card: T4 4/2, one End of Turn effect, no Shout or Echo', () => {
+  it('the card: T4 4/3 (4/2 until 2026-12-23), one End of Turn effect, no Shout or Echo', () => {
     const c = CARD_INDEX['dw_brewer']!;
-    expect([c.tier, c.attack, c.health]).toEqual([4, 4, 2]);
+    expect([c.tier, c.attack, c.health]).toEqual([4, 4, 3]);
     expect(c.effects).toEqual([{ on: 'endOfTurn', do: 'grantRandomAle', params: { count: 1, bonusAtTier: 5, bonusCount: 1 } }]);
     expect(c.text).toBe('**End of Turn:** get a **Dwarven Ale**. Get another if you are **Shop Tier 5+**.');
   });
@@ -247,7 +247,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     expect(s.shopEaten?.map((e) => e.eaterUid)).toEqual(['h', 'k1', 'k2']);
     expect(s.shop.length).toBe(2);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health], 'Knocked (2/1 since 2026-12-10) ate a 2/1').toEqual([4, 2]);
+    expect([k1.attack, k1.health], 'Knocked (2/2 since 2026-12-23) ate a 2/2').toEqual([4, 4]);
   });
 
   it('the Shop running dry ends the feast: later Demons eat nothing', () => {
@@ -261,7 +261,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     const s = recruit({ board: [body('dm_hydraskus', 'h', { golden: true }), body('dm_knocked', 'k1')], shop: shop(3) } as Partial<RunState>);
     applyEndOfTurn(s);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health]).toEqual([2 + 4, 1 + 2]);
+    expect([k1.attack, k1.health]).toEqual([2 + 4, 2 + 4]);
   });
 
   it('each bite is its OWN End-of-Turn beat (one projected step per Demon), landing on the committed board', () => {

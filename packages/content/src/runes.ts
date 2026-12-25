@@ -2742,11 +2742,11 @@ export const RUNES: RuneDef[] = [
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {
-    // EARTHQUAKING: an Earthbreaker now, and every Earthbreaker the run owns pays its Shop-spell buff twice (both phases).
+    // EARTHQUAKING: an Earthbreaker now, and every Earthbreaker the run owns pays its Shop-spell buff twice (both phases). 8 Gold from 3 (owner 2026-12-24).
     id: 'rune_earthquaking',
     tribes: ['dragon'],
     name: 'Earthquaking',
-    cost: 3,
+    cost: 8,
     text: 'Get an **Earthbreaker**. Your **Earthbreakers** trigger twice.',
     previewCards: ['d2_scalechanter'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['d2_scalechanter'] }, { kind: 'combatFlag', flag: 'runeEarthquaking' }] },
@@ -3927,8 +3927,8 @@ export const EPIC_RUNES: RuneDef[] = [
   },
   {
     // Rides the `friendlyDemonDealtDamage` emit, so it counts exactly what the Demon-damage minions count: a
-    // LANDED hit (a Ward-absorbed one never reaches the emit). Combat-only — the gains carry back only for a
-    // body that is Engraved, the standing rule for every combat stat gain.
+    // LANDED hit (a Ward-absorbed one never reaches the emit), in a fight and in the Shop. Combat gains carry back only
+    // for a body that is Engraved, the standing rule; Shop gains are permanent (R-DEMON-DMG-SHOP-01).
     id: 'rune_ruins',
     tribes: ['demon'], // TRIBE GATE (2026-09-10): the text names demons on the board
     name: 'Ruins',

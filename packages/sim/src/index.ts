@@ -49,6 +49,7 @@ export * from './lobby';
 export * from './tutorial';
 export * from './productionBots';
 export * from './opponents';
+export { CAST_TALLY_COUNTER } from './recruit';
 export * from './minionQuest'; // QUEST, the minion keyword (not the run quests)
 export * from './rating';
 export * from './playerRating';
@@ -81,6 +82,7 @@ export * from './playerReport'; // the Balance Report's read side (2026-09-22): 
 export * from './opponentPool.data';
 export { MATCHMAKING, adjustedWinRate, bandWeight, boardRecord, clearBoardRecords, registerBoardRecords, selectionWeight, type BoardRecord } from './matchmaking';
 export { RECRUIT_FACTORY_IDS } from './recruit';
+export { UNDEAD_AURA_ROW } from './recruit'; // the BUFFS row's name (R-UNDEAD-AURA-ROW-01)
 export { openGravePending } from './recruit'; // the Open Grave's souls set out before the death (R-RUNE-KEYWORD-GIVEN-01)
 export { auraFxTargets } from './recruit'; // End of Turn: who shows a rune's Undead Aura rise (R-RUNE-SOUL-EDGE-01)
 export { boardBuffImproveGrant } from './minionQuest'; // Gilligan's live Reward value

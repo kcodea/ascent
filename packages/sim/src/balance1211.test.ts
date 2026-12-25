@@ -60,7 +60,7 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
     expect(quest('dm_smallprint').reward).toMatchObject({ kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' });
     expect(quest('dm_sparky').goal).toMatchObject({ kind: 'play', count: 10, tribe: 'demon' }); // owner balance 2026-12-15 (was 250 damage)
     expect([def('dm_moshmellows').tier, def('dm_moshmellows').attack, def('dm_moshmellows').health]).toEqual([3, 5, 5]); // Tier 3 since owner balance 2026-12-15 (Tier 4 here)
-    expect([def('dm_finedining').tier, def('dm_finedining').attack, def('dm_finedining').health]).toEqual([1, 2, 1]); // Tier 1 since owner balance 2026-12-15 (Tier 2 here)
+    expect([def('dm_finedining').tier, def('dm_finedining').attack, def('dm_finedining').health]).toEqual([1, 3, 2]); // 3/2 since owner planner 2026-12-23. // Tier 1 since owner balance 2026-12-15 (Tier 2 here)
     expect(quest('d2_towncrier').goal).toMatchObject({ kind: 'shout', count: 4 });
     expect(quest('dw_piggy').reward).toEqual({ kind: 'maxGold', amount: 1 });
     expect(quest('dw_goldminer').goal).toMatchObject({ kind: 'goldSpent', count: 35 });
@@ -150,7 +150,7 @@ describe('Fine Dining: Equip Napkin (1), aimed at a friendly Demon', () => {
     expect(s.embers).toBe(s0.embers - 1);
     expect(s.shop).toHaveLength(2);
     expect(s.shop.map((o) => o.uid)).toContain('sp');
-    expect(stats(s, 'eq')).toEqual([2 + 1, 1 + 30]);
+    expect(stats(s, 'eq')).toEqual([3 + 1, 2 + 30]);
   });
   it('the meal is random across seeds', () => {
     const eaten = new Set<string>();
@@ -167,7 +167,7 @@ describe('Fine Dining: Equip Napkin (1), aimed at a friendly Demon', () => {
   });
   it('Gilded: the eater gains double the stats', () => {
     const s = use(equipped({ shop: [offer('m1', 'bq_plain')] }, true), 'eq');
-    expect(stats(s, 'eq')).toEqual([2 + 2, 1 + 60]);
+    expect(stats(s, 'eq')).toEqual([3 + 2, 2 + 60]);
   });
 });
 

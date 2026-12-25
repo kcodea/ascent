@@ -35,6 +35,7 @@ export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
     tier: 3,
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_deathfibrillator' } }],
     text: '**Equip Deathfibrillator (2):** give a target **Undead** **Rise**, then destroy it.',
+    goldenText: '**Equip Deathfibrillator (1):** give a target **Undead** **Rise**, then destroy it. Can be used **twice** per turn.',
   }),
   // ROBINSON: 5/7 -> 5/6, and its Coffin Flop costs 2 (`s6_coffin_flop`).
   fork(base('u3_robinson'), {
@@ -49,8 +50,12 @@ export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
     text: '**Overflow:** give your minions **+3/+3** permanently.',
     goldenText: '**Overflow:** give your minions **+6/+6** permanently.',
   }),
-  // WARDEN RODRICK: renamed Keeper Rodrick. Nothing else changes.
-  fork(base('u3_rodrick'), { name: 'Keeper Rodrick' }),
+  // WARDEN RODRICK: renamed Keeper Rodrick. A Gilded one summons ONE Gilded Spear Warden, not two plain (owner 2026-12-24).
+  fork(base('u3_rodrick'), {
+    name: 'Keeper Rodrick',
+    effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'knit', count: 1, fixed: true, goldenTokens: true } }],
+    goldenText: '**Rise. Echo:** summon a **Gilded Spear Warden**.',
+  }),
   // REVENANT: Tier 5 5/7 -> Tier 4 5/6, and its Rise watcher becomes an Evolve: summon 10 Undead in combat (the minion
   // Quest `summonCombat` counter, carried across fights) and it becomes Black Ice in place. A Gilded Revenant evolves
   // into a Gilded Black Ice (the evolve keeps the card's Gilded flag).

@@ -4,7 +4,7 @@ import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRef
 import { ALE_IDS, rubyOnSelfExtraCasts, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
-import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
+import { canBeGilded, gildEnchantGain } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_NEUTRAL_EFFECTS, playedTallyBonus } from './season1Neutral'; // Season 1 Symphony
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
@@ -2063,12 +2063,23 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  (`on: 'passive'`, never on the bus): the attack resolver calls it the moment an enemy swing is aimed at THIS body
    *  (not a Decoy's follow-up, not a swing an older Decoy already took), BEFORE it looks for a Decoy, so the Imp steps
    *  in front of that very swing (R-DECOY-01: if the swing kills it, the attacker then hits Isaac too). Combat only:
-   *  nothing attacks in the Shop. Gilded summons two; the second waits for the next swing at this side. */
+   *  nothing attacks in the Shop. Gilded summons two; the second waits for the next swing at this side. `fixed` +
+   *  `goldenTokens` (Two-Tusk, owner planner 2026-12-23) keep the count and Gild the summon instead. */
   whenAttackedSummonDecoy: (ctx, self, params) => {
     if (self.dead || self.health <= 0) return;
     const token = ctx.getCard(str(params.tokenId) || 'impscrap');
     if (!token) return;
-    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.summon(self.side, token, self.uid, ['DY'], false, false);
+    const golden = !!params.goldenTokens && self.golden;
+    for (let i = 0; i < num(params.count, 1) * (params.fixed ? 1 : mul(self)); i++) ctx.summon(self.side, token, self.uid, ['DY'], golden, false);
+  },
+  /** VAULT LORD (owner planner 2026-12-23): "When this is attacked, give the enemy's Attack to adjacent minions." A MARKER
+   *  (`on: 'passive'`, never on the bus): the attack resolver calls it once a swing is really aimed at THIS body (after a
+   *  Decoy has had its say), after the attacker's Rally and before the hit. The Attack read is the attacker's current one.
+   *  Combat only: nothing attacks in the Shop. Gilded gives double. */
+  whenAttackedGiveAttackAdjacent: (ctx, self, _params, payload) => {
+    const attack = Math.max(0, (payload as { attacker?: Minion }).attacker?.attack ?? 0) * mul(self);
+    if (self.dead || self.health <= 0 || attack <= 0) return;
+    for (const m of livingNeighbours(ctx, self)) ctx.buff(m, attack, 0, self.uid);
   },
   /** Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
    *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the
@@ -2581,7 +2592,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const def = ctx.getCard(target.cardId);
     target.golden = true;
     ctx.log({ type: 'ascend', target: target.uid, into: target.cardId, gild: true });
-    if (def && (def.attack > 0 || def.health > 0)) ctx.buff(target, def.attack, def.health, self.uid);
+    const own = gildEnchantGain(def, ctx.cardBuffOf?.(target.cardId, target.side)); // a Spear Warden's death bonus doubles too
+    if (def && (def.attack > 0 || def.health > 0)) ctx.buff(target, def.attack + own.attack, def.health + own.health, self.uid);
     ctx.onGilded?.(target); // Golden Handshake (Set 2 batch): a combat Gild
   },
 
@@ -3107,7 +3119,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
   /** Bicycle Bob — `summonOverflow` (this side's summon found no room): a random OTHER friendly <tribe> gains the
-   *  printed buff × (1 + <tribe> played this turn), for this fight only. One body in arena.ts serves both phases. */
+   *  printed buff × (1 + <tribe> played this turn), carried back. One body in arena.ts serves both phases. */
   overflowBuffRandomTribePerPlayed: (ctx, self, params, payload) => {
     const { side } = payload as { side: Side };
     if (self.dead || side !== self.side) return;
@@ -5505,10 +5517,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
   /** SOULMINER (Season 1, owner planner 2026-12-21), combat half: a Shout replayed in a fight casts its `count` (x2
-   *  Gilded) Rubies on itself. The Ruby-buff steal is the Shop's: a fight body keeps no per-source Ruby ledger to move. */
-  battlecryRubiesSelfStealAdjacent: (ctx, self, params) => {
+   *  Gilded) Rubies on a RANDOM other friendly minion (R-TARGET-07; never itself, R-TARGET-03). The Ruby-buff steal is the Shop's: a fight body keeps no per-source Ruby ledger to move. */
+  battlecryRubiesTargetStealAdjacent: (ctx, self, params) => {
     if (self.dead) return;
-    playRubyOn(ctx, self, self, num(params.count, 2) * mul(self));
+    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self));
+    if (target) playRubyOn(ctx, self, target, num(params.count, 2) * mul(self));
   },
 
   /** Set 2 — Boulderdash (Rally): each time THIS minion attacks, play `count` PERMANENT Rubies on itself.

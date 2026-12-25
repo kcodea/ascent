@@ -36,18 +36,18 @@ export const SET5_DWARVES: CardDef[] = [
     goldenText: '**Quest:** spend **35 Gold**. **Reward:** **Discover 2 Tier 5 Dwarves**.',
   },
   {
-    // RECRUITER: Equip Enlistment (2 Gold): a random Dwarf from the run's pool, at or below your Shop Tier (Brill's
-    // rule for "get a random Dwarf"). Gilded: two.
+    // RECRUITER: Equip Enlistment (2 Gold): Discover a Dwarf at or below your Shop Tier (owner planner 2026-12-23; it was
+    // a random Dwarf). Gilded: two Discovers.
     id: 'dw_recruiter',
     name: 'Recruiter',
     tribe: 'dwarf',
     tier: 4,
     attack: 4,
-    health: 4,
+    health: 6, // was 4 (owner planner 2026-12-23)
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'enlistment' } }],
-    text: '**Equip Enlistment (2):** get a random **Dwarf**.',
-    goldenText: '**Equip Enlistment (2):** get **2** random **Dwarves**.',
+    text: '**Equip Enlistment (2):** **Discover** a **Dwarf**.',
+    goldenText: '**Equip Enlistment (2):** **Discover 2 Dwarves**.',
   },
   {
     // YOUNG THANE: 15 stat gains landing on THIS minion (Shop and combat, one per gain), then it evolves into War Thane
@@ -57,7 +57,7 @@ export const SET5_DWARVES: CardDef[] = [
     tribe: 'dwarf',
     tier: 4,
     attack: 5,
-    health: 4,
+    health: 5, // was 4 (owner planner 2026-12-23)
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'buffed', count: 15 }, reward: { kind: 'evolve', into: 'dw_warthane' } },
@@ -66,7 +66,7 @@ export const SET5_DWARVES: CardDef[] = [
   },
   {
     // VAULT GUARD: Taunt. Spend 40 Gold, then it evolves into Vault Lord. The Quest is the same for a Gilded copy; the
-    // Gilded Vault Lord it becomes gains +10/+10 per 10 Gold.
+    // Gilded Vault Lord it becomes gives double the enemy's Attack.
     id: 'dw_vaultguard',
     name: 'Vault Guard',
     tribe: 'dwarf',
@@ -100,18 +100,18 @@ export const SET5_DWARF_FORMS: CardDef[] = [
     goldenText: '**Flurry. Rally:** gain **+8/+8** permanently.',
   },
   {
-    // The per-instance Gold meter (`goldTick`, counted by `applyGoldSpent`) starts at 0 the moment it evolves. The buff
-    // is the trigger-agnostic self buff Big Brain Billy uses.
+    // Owner planner 2026-12-23 (was Taunt + Ward, "Every 10 Gold spent, gain +5/+5"). A marker the attack resolver reads
+    // (R-VAULT-LORD-01): the attacker's Attack as it swings goes to both living neighbours, this combat only.
     id: 'dw_vaultlord',
     name: 'Vault Lord',
     tribe: 'dwarf',
     tier: 5,
     attack: 4,
     health: 8,
-    keywords: ['T', 'DS'],
-    effects: [{ on: 'goldSpent', do: 'spellCastBuffSelf', params: { every: 10, attack: 5, health: 5 } }],
+    keywords: ['T', 'DS', 'RW'],
+    effects: [{ on: 'passive', do: 'whenAttackedGiveAttackAdjacent' }],
     token: true,
-    text: '**Taunt. Ward.** Every **10 Gold** spent, gain **+5/+5**.',
-    goldenText: '**Taunt. Ward.** Every **10 Gold** spent, gain **+10/+10**.',
+    text: "**Taunt. Resilient Ward.** When this is attacked, give the enemy's **Attack** to adjacent minions.",
+    goldenText: "**Taunt. Resilient Ward.** When this is attacked, give **double** the enemy's **Attack** to adjacent minions.",
   },
 ];

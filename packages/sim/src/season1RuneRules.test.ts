@@ -48,7 +48,7 @@ const fires = (r: { events: readonly CombatEvent[] }, flag: string) => r.events.
 
 const COST: Record<string, [number, boolean]> = {
   s6_rune_food_chain: [3, true], s6_rune_shared_pour: [1, false], s6_rune_pack_tactics: [3, true], s6_rune_overflow: [5, true], s6_rune_twilight: [2, true],
-  s6_rune_high_king: [3, true], s6_rune_night_watch: [2, true],
+  s6_rune_high_king: [3, true], s6_rune_night_watch: [2, false],
   s6_rune_insatiability: [6, true], s6_rune_grevlin_inc: [5, true], s6_rune_aggressive: [2, false], s6_rune_grim_fate: [3, true],
   s6_rune_discoverability: [2, true], s6_rune_smart_refreshes: [1, true], s6_rune_horned_up: [1, true], s6_rune_armored_hide: [2, false], s6_rune_fated: [3, false],
 };
@@ -59,6 +59,8 @@ describe('the Season 1 rune list', () => {
   it.each(Object.entries(COST))('%s costs %s', (id, [cost, epic]) => {
     expect(RUNE_INDEX[id]).toMatchObject({ cost });
     expect((epic ? EPIC_RUNES : RUNES).some((r) => r.id === id)).toBe(true);
+    expect((epic ? RUNES : EPIC_RUNES).some((r) => r.id === id), 'in one forge only').toBe(false);
+    expect(!!RUNE_INDEX[id]!.epic).toBe(epic);
   });
   it('every changed rune is offered in the season instead of its base, and the live set keeps the base', () => {
     for (const x of CHANGED) {

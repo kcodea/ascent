@@ -37,12 +37,12 @@ export const SEASON1_KOBOLDS_FORKS: readonly CardDef[] = [
     text: '**Shout:** get **2 Rubies**.',
     goldenText: '**Shout:** get **4 Rubies**.',
   }),
-  // Rookie: 1/3 to 2/3, the Quest down from 6 Rubies to 4. Same reward.
+  // Rookie: 1/3 to 2/3. The Quest is 6 Rubies, as on the base (owner 2026-12-24; Season 1 opened at 4). The Discover offers Tier 2 or 3 (owner 2026-12-24; was Tier 3 only).
   fork(base('k_rookieminer'), {
     attack: 2,
-    quest: { goal: { kind: 'rubies', count: 4 }, reward: { kind: 'discover', tier: 3, tribe: 'kobold' } },
-    text: '**Quest:** get **4 Rubies**. **Reward:** **Discover** a **Tier 3 Kobold**.',
-    goldenText: '**Quest:** get **4 Rubies**. **Reward:** **Discover 2 Tier 3 Kobolds**.',
+    quest: { goal: { kind: 'rubies', count: 6 }, reward: { kind: 'discover', tier: 3, minTier: 2, tribe: 'kobold' } },
+    text: '**Quest:** get **6 Rubies**. **Reward:** **Discover** a **Kobold** from **Tier 2 or 3**.',
+    goldenText: '**Quest:** get **6 Rubies**. **Reward:** **Discover 2 Kobolds** from **Tier 2 or 3**.',
   }),
 ];
 
@@ -55,7 +55,7 @@ export const SEASON1_KOBOLDS_NEW: readonly CardDef[] = [
     name: 'Harry',
     tribe: 'kobold',
     tier: 2,
-    attack: 3,
+    attack: 4, // owner planner 2026-12-23 (was 3)
     health: 1,
     keywords: ['DS', 'R'],
     effects: [{ on: 'onDeath', do: 'deathrattlePlayRubiesRandomFriendly', params: { count: 1 } }],
@@ -108,8 +108,9 @@ export const SEASON1_KOBOLDS_NEW: readonly CardDef[] = [
     goldenText: 'When a friendly minion takes damage, cast **2 permanent Rubies** on it and this.',
   },
   {
-    // SOULMINER (owner planner 2026-12-21, planner n_mxtwch5aa6ekt): Shout, 2 Rubies on itself, then Ruby Transfer's steal
-    // off its board neighbours (`battlecryRubiesSelfStealAdjacent`). Gilded: 4 Rubies, the same steal.
+    // SOULMINER (owner planner 2026-12-21, planner n_mxtwch5aa6ekt): Shout, 2 Rubies, then Ruby Transfer's steal off
+    // the adjacent minions. AIMED since 2026-12-23 (owner planner: "this should be a target minion, so it targets a minion
+    // when played"; it was itself): the Rubies and the steal land on the minion you pick. Gilded: 4 Rubies, the same steal.
     id: 's6_k_soulminer',
     name: 'Soulminer',
     tribe: 'kobold',
@@ -117,8 +118,9 @@ export const SEASON1_KOBOLDS_NEW: readonly CardDef[] = [
     attack: 1,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onPlay', do: 'battlecryRubiesSelfStealAdjacent', params: { count: 2 } }],
-    text: '**Shout:** cast **2 Rubies** on this and transfer **Rubies** from adjacent minions.',
-    goldenText: '**Shout:** cast **4 Rubies** on this and transfer **Rubies** from adjacent minions.',
+    target: 'friendly',
+    effects: [{ on: 'onPlay', do: 'battlecryRubiesTargetStealAdjacent', params: { count: 2 } }],
+    text: '**Shout:** cast **2 Rubies** on a friendly minion, and transfer **Rubies** from adjacent minions to it.',
+    goldenText: '**Shout:** cast **4 Rubies** on a friendly minion, and transfer **Rubies** from adjacent minions to it.',
   },
 ];

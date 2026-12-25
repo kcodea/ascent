@@ -9,6 +9,28 @@ export const WARD_GIVING_EFFECTS: ReadonlySet<string> = new Set([
   'scGrantShieldTribe',
 ]);
 
+/** The effects by which a minion gives ITSELF Ward: it forms the calm way (R-FX-WARD-OWN-01). */
+const OWN_WARD_EFFECTS: ReadonlySet<string> = new Set([
+  'avengeShieldAttack',
+  'avengeGainWard', // Black Ice
+  'onLoseWardOnceBuffSelfRegain', // Foamguard
+  'onRiseBuffSelfWard',
+  'rubyPlayedRegainWard', // Gem Bastion
+  // These two give any keyword; only a minion whose own card says Ward gets one from them.
+  'battlecryGainKeyword', // Oathshield Orin
+  'scGainKeyword',
+]);
+
+/** Does this card give itself Ward? In the Shop the board is all there is to read, so the card answers. */
+export function givesItselfWard(cardId: string | null | undefined): boolean {
+  return !!cardId && !!CARD_INDEX[cardId]?.effects?.some((f) => OWN_WARD_EFFECTS.has(f.do) && (f.params?.keyword === undefined || f.params.keyword === 'DS'));
+}
+
+/** In a fight the event says which effect gave the Ward. */
+export function isOwnWard(e: CombatEvent): boolean {
+  return e.type === 'shieldUp' && typeof e.key === 'string' && OWN_WARD_EFFECTS.has(e.key.split(':')[1] ?? '');
+}
+
 export interface WardGiven {
   cardId: string;
   /** The giving body: the dying card for an Echo, else the event's own source; null = resolve by card. */
@@ -68,15 +90,15 @@ export function extraWardGainsIn(
   events: CombatEvent[],
   cardIds: ReadonlyMap<string, string> | undefined,
   deferred: (w: WardGiven) => boolean,
-): Array<{ target: string; srcCard: string | null }> {
+): Array<{ target: string; srcCard: string | null; own?: true }> {
   const travelled = new Set(wardsGivenIn(moment, events, cardIds).filter(deferred).map((w) => w.target));
-  const out: Array<{ target: string; srcCard: string | null }> = [];
+  const out: Array<{ target: string; srcCard: string | null; own?: true }> = [];
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
     if (e?.type !== 'shieldUp') continue;
     if (moment.kind === 'shieldGain' && i === moment.start) continue; // the primary: compile puts it first
     if (travelled.has(e.target)) continue;
-    out.push({ target: e.target, srcCard: typeof e.srcCard === 'string' ? e.srcCard : null });
+    out.push({ target: e.target, srcCard: typeof e.srcCard === 'string' ? e.srcCard : null, ...(isOwnWard(e) ? { own: true as const } : {}) });
   }
   return out;
 }

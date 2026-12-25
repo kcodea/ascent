@@ -298,7 +298,11 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // (each driven in packages/sim/src/season1PlannerBake.test.ts).
 // 343 -> 344 (owner 2026-12-22, R-S6-MORT-01): Mort, "Summons 1 more for every 2 Morts that died this game"
 // (packages/sim/src/season1Undead.test.ts).
-const UNRESOLVED_CAP = 344;
+// 344 -> 345 (owner planner 2026-12-23, R-VAULT-LORD-01): Vault Lord, "give the enemy's Attack to adjacent minions"
+// (packages/sim/src/evolvedForms.test.ts).
+// 345 -> 347 (owner 2026-12-24, R-EQUIP-CHARGES-01): EMS and its Season 1 fork gained Gilded text, "Can be used twice per
+// turn", the sentence the Gilded Lapidary and Pupu already print (packages/sim/src/equipment.test.ts).
+const UNRESOLVED_CAP = 347;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

@@ -15,6 +15,7 @@
  * `recovery = recovery`. Migrating must not re-feel the game; families get tuned deliberately, later.
  */
 import { SHARD } from '../shardStream/shardTiming';
+import { SHOP_REFRESH } from './shopRefillRow';
 import type {
   AuthoredBeatConfig,
   BeatProvenance,
@@ -44,7 +45,13 @@ export const EMPTY_CONFIG: BeatConfigSnapshot = { version: 2, templates: {}, ove
  * the slot at `SHARD.slotFree`, just before the hit, and the beat holds until after the hit (`compileTimeline.ts`), so the
  * fresh minion is on screen before the next beat's eater bites.
  */
-const CONSUME_MARKERS: Readonly<Record<string, number>> = { 'consume.refill': 120 + SHARD.slotFree };
+const CONSUME_MARKERS: Readonly<Record<string, number>> = {
+  'consume.refill': 120 + SHARD.slotFree,
+  // An End-of-Turn REFRESH (R-SHOP-EOT-REFRESH-01): its source lights up first, then the new row deals in; the ice waits for
+  // the last card to land.
+  'shop.refresh': SHOP_REFRESH.dealAt,
+  'shop.freeze': SHOP_REFRESH.freezeAt,
+};
 
 /**
  * The floor every beat starts from, per mode. These reproduce the SHIPPED v1 per-policy pacing exactly

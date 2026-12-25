@@ -21,6 +21,7 @@ import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
+import { warmGallowsAxe } from './gallowsAxe/axeFx';
 import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
@@ -159,6 +160,10 @@ import { SpectatorCursorLayer } from './versus/SpectatorCursorLayer';
 import { RoundRail } from './replay/RoundRail';
 import { PixiFxLayer } from './PixiFxLayer';
 import { CastPreviewLayer } from './CastPreviewLayer';
+import { StudyCardStock } from './studyCast/StudyCardStock';
+import { LanternCardStock } from './lanternCast/LanternCardStock';
+import { warmLantern } from './lanternCast/lanternFx';
+import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
 import { applyFpsCap } from './fpsCap';
@@ -321,6 +326,8 @@ export function Game() {
     warmStars(); // Waking Rift: the same surface, rift blue to gold
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
+    warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
     warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one
     warmSolarWave(); // Sunmane's Solar Wave: its textures painted, one stage built, its three sounds decoded
@@ -336,6 +343,7 @@ export function Game() {
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
+    warmGallowsAxe(); // Gallows' thrown axe: his axe on the GPU, its shaders linked and its sound decoded before the first throw
     warmPartingGift(); // Jensen & Fi's dynamite: the same
     warmWraiths(); // Squatimus paying out an Overflow: the same
     warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
@@ -804,6 +812,9 @@ export function Game() {
       {/* The cast preview (owner ask 2026-09-23): a rune's / minion's cast spell floating above its caster — one
           fixed, input-transparent layer serving the shop and the combat replay alike. */}
       {!preRun && <CastPreviewLayer />}
+      {/* Quick Study's own card, unseen: its cast burns a copy of it (R-FX-QUICK-STUDY-01). */}
+      {!preRun && <StudyCardStock />}
+      {!preRun && <LanternCardStock />}
       {showBook && (PhGuard && shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
       {/* THE PARTY HOME PROTOTYPE (DEV): on the menus the Compendium is a page under the shell's top nav. */}
       {showBook && preRun && !heroPicking && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}

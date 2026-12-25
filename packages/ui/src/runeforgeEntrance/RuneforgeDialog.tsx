@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { RUNE_INDEX } from '@game/content';
 import { Icon } from '../Icon';
 import { RuneCard, runeAccentTribe } from '../RuneCard';
+import { LITE_ART } from '../phoneArt';
 import { forgeKey } from '../pings/pingKeys';
 import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entrance';
 import './runeforgeEntrance.css';
@@ -77,6 +78,10 @@ const EMBERS: readonly { x: number; t: number; d: number; dx: number; sz: number
     };
   });
 })();
+/** A phone draws one ember in four (R-PERF-LAYER-SIZE-01): each is a screen layer of its own, and 60 of them arrived in
+ *  the same second as the tablets, on the turn an iPhone was closing the game. */
+export const embersFor = (phone: boolean): typeof EMBERS => (phone ? EMBERS.filter((_, i) => i % 4 === 3) : EMBERS);
+const DRAWN_EMBERS = embersFor(LITE_ART);
 
 export interface RuneforgeDialogProps {
   offer: readonly string[];
@@ -150,7 +155,7 @@ export function RuneforgeDialog({ offer, epic, embers, discounts, rerollSpent, d
       {/* The stage: the rising embers over the forge's illustrated backdrop (runeforgeLook.css). Inert. */}
       <div className="rf-stage" aria-hidden="true">
         <div className="rf-motes">
-          {EMBERS.map((m, i) => (
+          {DRAWN_EMBERS.map((m, i) => (
             <span key={i} className={`rf-mote${m.b ? ' rf-bokeh' : ''}`} style={{ '--x': `${m.x}%`, '--t': `${m.t}s`, '--d': `${m.d}s`, '--dx': `${m.dx}px`, '--sz': `${m.sz}px`, '--o': m.o } as CSSProperties} />
           ))}
         </div>

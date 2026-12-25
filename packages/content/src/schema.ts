@@ -670,13 +670,14 @@ export const EffectFactoryIdSchema = z.enum([
   'friendlyAttacksPlayRubiesSelf', // Frack Attack: every 3 friendly attacks, cast 3 Rubies on this
   'anyAttacksAttackNow',          // Charlie (Season 1): after 4 minions attack, this attacks
   'onFriendlyDamagedBuffImps',    // Angie (Season 1): when a friendly minion takes damage, give your Imps +3/+4 this game
+  'whenAttackedGiveAttackAdjacent', // Vault Lord: when this is attacked, its neighbours gain the attacker's Attack (a marker the attack resolver reads)
   'whenAttackedSummonDecoy',      // Isaac (Season 1): when this is attacked, summon an Imp with Decoy (a marker the attack resolver reads)
   'rubyCastGainSelfImproving',    // Rosey: when you cast a Ruby, gain +2/+1 permanently (improving)
   'shopRefreshTallySelf',         // Rosey: its Improves meter, one tick per Refresh pressed
   'deathrattlePlayRubiesRandomFriendly', // Harry (Season 1): Echo, cast a Ruby on a random friendly minion
   'onFriendlyDamagedRubyVictimAndSelf',   // Theo (Season 1): a friendly minion takes damage, a permanent Ruby on it and this
   'adjacentGainsOnly',                    // Subject 1 (Season 1): passive marker, only gains stats when adjacent minions do
-  'battlecryRubiesSelfStealAdjacent',     // Soulminer (Season 1): Shout, 2 Rubies on this, then steal adjacent Ruby buffs
+  'battlecryRubiesTargetStealAdjacent',   // Soulminer (Season 1): Shout, 2 Rubies on the picked minion, then it takes its neighbours' Ruby buffs
   'shoutWoundBuffAll',            // Spinetail (Season 1): Shout, 1 damage to all your minions, then +1/+1 each
   'afterTribeAttackWoundBuffAll', // Bloodmoon (Season 1 fork): after a friendly Beast attacks, 1 damage to your minions and +4/+4
   'onTribeDamagedBuffAllTribe',   // Xavier (Season 1): a friendly Beast takes damage, all friendly and summoned Beasts +3/+2

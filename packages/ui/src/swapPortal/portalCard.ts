@@ -1,0 +1,31 @@
+/** The picture of a card that is about to go through a portal: the one `cardCut.ts` paints, with its Attack and Health on. */
+import { cardCentre, frameBox, paintCard } from '../shardStream/cardCut';
+import { CARD_W, PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
+
+export function paintWhole(card: Element): HTMLCanvasElement | null {
+  const c = paintCard(card), f = c && frameBox(card), g = c?.getContext('2d');
+  if (!c || !f || !g) return null;
+  const px = c.width / PIC_W, k = (CARD_W / f.w) * px, mid = cardCentre(f);
+  const X = (x: number): number => c.width / 2 + (x - mid.x) * k - PIC_X * px, Y = (y: number): number => c.height / 2 + (y - mid.y) * k - PIC_Y * (c.height / PIC_H);
+  for (const b of card.querySelectorAll('.badge.atk, .badge.hp')) {
+    const r = b.getBoundingClientRect(), x = X(r.left + r.width / 2), y = Y(r.top + r.height / 2), rad = (r.width / 2) * k;
+    if (rad <= 0) continue;
+    const disc = b.querySelector<HTMLImageElement>('.msframe'), plate = b.querySelector('.plate'), value = b.querySelector('.value');
+    // The milestone frame is only the ring: its colour is the tint behind it (`.mstint`).
+    const tint = b.querySelector('.mstint');
+    if (disc && disc.complete && disc.naturalWidth > 0) { g.fillStyle = tint ? getComputedStyle(tint).backgroundColor : '#000'; g.beginPath(); g.arc(x, y, rad * 0.86, 0, Math.PI * 2); g.fill(); const q = disc.getBoundingClientRect(); g.drawImage(disc, X(q.left), Y(q.top), q.width * k, q.height * k); }
+    else if (plate) {
+      const st = getComputedStyle(plate);
+      for (const [q, fill] of [[1.07, '#9c6f24'], [1, st.borderTopColor], [0.88, st.backgroundColor]] as const) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, rad * q, 0, Math.PI * 2); g.fill(); }
+    }
+    if (!value) continue;
+    // `font-size` is in the card's own px: the box it stands in says how big that is drawn.
+    const st = getComputedStyle(value), grown = r.width / ((b as HTMLElement).offsetWidth || r.width);
+    g.font = `${st.fontWeight} ${parseFloat(st.fontSize) * grown * k}px ${st.fontFamily}`;
+    g.fillStyle = st.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowOffsetY = 2; g.shadowBlur = 2;
+    g.fillText(value.textContent ?? '', x, y + rad * 0.05);
+    g.shadowColor = 'transparent'; g.shadowOffsetY = g.shadowBlur = 0;
+  }
+  return c;
+}

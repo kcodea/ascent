@@ -398,6 +398,57 @@ export const TRIGGERS_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-23',
     },
   },
+  {
+    id: 'R-RUBY-EXTRA-CAST-COUNTS-01',
+    title: 'A Ruby that casts an additional time on Danny counts as a cast each time',
+    statement:
+      'Danny: "Rubies cast on this cast an additional time." The additional cast is a cast, not a bounce. One Ruby from hand on '
+      + 'Danny counts as 2 casts (Gilded: 3) for everything that counts spells or Rubies cast: Cavern Fiend, Forsaken Mage, the '
+      + 'run\'s Ruby count, Ruby and spell runes, and Spellstone. A bounce still counts for none of them (R-RUBY-01). It is '
+      + 'still one Ruby played from your hand.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'casting a ruby on danny odesnt trigger 2 casts and it should as this is casts again, not a "bounce" which is different' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts (castsMade in the hand Ruby branch)' },
+    ],
+    contentIds: ['s6_k_danny', 'k_gemgorge', 'forsakenweaver'],
+    currentBehaviour: 'Conforms as of 2026-12-23. Before it the extra Ruby gave its stats, but only the first was counted.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-RUBY-CAST-SHOP-TALLY-01',
+    title: 'Every Ruby cast in the Shop phase counts toward Cavern Fiend, whoever casts it',
+    statement:
+      'Cavern Fiend: "When you cast 3 spells". Shop spells count, and so does every Ruby cast in the Shop phase or at End of '
+      + 'Turn: from your hand, by a minion, by a rune or by a spell, once per Ruby. A bounce is not a cast and counts for nothing '
+      + '(R-RUBY-01).',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'let\'s make them count towards gemgorge fiend. if it breaks the game we\'ll adjust it later but we should make those instances count as they are mechanically accurate to what we say it should do' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (fireOnRubyPlayedOnce)' },
+    ],
+    contentIds: ['k_gemgorge'],
+    currentBehaviour: 'Conforms as of 2026-12-23. Before it only Shop spells and Rubies cast from hand counted. The owner knows this makes the card stronger.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-CAST-TALLY-EOT-01',
+    title: 'A "when you cast N spells" minion fills its nodes at End of Turn as each spell is cast',
+    statement:
+      'When a spell cast at End of Turn counts toward a minion\'s cast meter (Cavern Fiend), its node fills on the beat of that '
+      + 'spell, one per cast, not when End of Turn finishes.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'end of turn does work, but it doesnt show the nodes counting up, which it should' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (fireOnRubyCast, CAST_TALLY_COUNTER); packages/ui/src/choreographer/questTally.ts (withCastTally); packages/ui/src/Recruit.tsx (eotCastTally)' },
+    ],
+    contentIds: ['k_gemgorge'],
+    currentBehaviour: 'Conforms as of 2026-12-23. Before it the nodes kept their old count until End of Turn was over.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/questTallyEot.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
   // ── Balance 9/23, tranche 2 — the minion mechanic rewrites (owner sheet 2026-09-23) ──
   {
     id: 'R-SHOUT-02',
@@ -1840,7 +1891,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/cards/set2/kobolds.ts k_tunnelcharger / k_veinbreaker / k_faultline / k_gemheart; packages/content/src/cards/set2/beasts.ts b2_beev; packages/content/src/cards/set2/demons.ts dm_velvet; packages/content/src/cards/set2/dwarves.ts dw_bigbrainbilly' },
     ],
     contentIds: ['k_tunnelcharger', 'k_veinbreaker', 'k_faultline', 'k_gemheart', 'b2_beev', 'dm_velvet', 'dw_bigbrainbilly'],
-    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-05 and R-CARDNOTES-1129-06: Scrapper is Tier 3, 5/1, +2 Attack, and the second option of Cave Cutter is 2 Special Rubies. Conforms from 2026-10-24. Before: Rik 2 random Rubies; Cave Cutter +2/+1; Scrapper T3 5/1 +1/+1; Gem Carver T3; Beev +2/+2; Big Huggies 2 Picnics; Billy +1/+1.',
+    currentBehaviour: 'PARTLY SUPERSEDED by R-CARDNOTES-1129-05 and R-CARDNOTES-1129-06: Scrapper is Tier 2, 4/1, +1 Attack (since 2026-12-23), and the second option of Cave Cutter is 2 Special Rubies. Conforms from 2026-10-24. Before: Rik 2 random Rubies; Cave Cutter +2/+1; Scrapper T3 5/1 +1/+1; Gem Carver T3; Beev +2/+2; Big Huggies 2 Picnics; Billy +1/+1.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2Balance1024.test.ts'], lastVerifiedAt: '2026-10-24' },
   },
   {
@@ -2056,16 +2107,16 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: "R-CARDNOTES-1129-05",
-    title: "Scrapper is Tier 3 and a 5/1, and its Echo gives your Rubies +2 Attack",
-    statement: "Scrapper (Kobold) is Tier 3 and a 5/1: \"Echo: Your Rubies gain +2 Attack.\" It was Tier 2, a 3/1, and +1 Attack. Gilded +4 Attack.",
+    title: "Scrapper is Tier 2 and a 4/1, and its Echo gives your Rubies +1 Attack",
+    statement: "Scrapper (Kobold) is Tier 2 and a 4/1: \"Echo: Your Rubies gain +1 Attack.\" Gilded +2 Attack. (Owner planner 2026-12-23; from 2026-11-29 it was Tier 3, a 5/1, and +2 Attack.)",
     domain: "triggers",
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
-      { kind: "card-text", ref: "k_faultline", quote: "**Echo:** Your Rubies gain **+2 Attack**." },
+      { kind: "card-text", ref: "k_faultline", quote: "**Echo:** Your Rubies gain **+1 Attack**." },
       { kind: "code", ref: "packages/content/src/cards/set2/kobolds.ts k_faultline" },
     ],
-    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    currentBehaviour: "Numbers changed 2026-12-23 (R-BALANCE-1223-02). Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
     contentIds: ["k_faultline"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/set2Balance1024.test.ts", "packages/sim/src/koboldBalance1010.test.ts"], lastVerifiedAt: "2026-11-29" },
   },

@@ -3,7 +3,7 @@
  * deal-design.md). Kept out of Recruit.tsx so the 11k-line screen only wires three things: the tavern row's ref, the
  * per-offer `dealIndex`, and `dealRefresh` around the Refresh button's roll.
  *
- * ONLY `dealRefresh` (the player's Refresh button) and the DEV tuner's test event start a deal. A Start-of-Turn shop,
+ * ONLY `dealRefresh` (the player's Refresh button, and an End-of-Turn effect that refreshes the Shop) and the DEV tuner's test event start a deal. A Start-of-Turn shop,
  * a Shop Madness refill, a single-offer swap, Discover or a bot's roll change `run.shop` without passing through here,
  * so they never deal. Only the uids a roll brought IN deal: a survivor (Starform, a Layaway `kept` offer, an unchanged
  * spell) holds its slot. The shop spell rerolls with the row and sits at its right end, so when it changed it deals first.
@@ -37,8 +37,9 @@ export interface ShopDeal {
   shopRowRef: RefObject<HTMLDivElement>;
   /** Snap a running deal to its end: copies gone, pending thuds cancelled, `.deal` cleared. Idempotent. */
   finishDeal: () => void;
-  /** Wrap the Refresh button's roll: snapshot the old offers, roll, and deal the new ones (a refused roll deals nothing). */
-  dealRefresh: (roll: () => void) => void;
+  /** Wrap the Refresh button's roll: snapshot the old offers, roll, and deal the new ones (a refused roll deals nothing).
+   *  `rows`: an End-of-Turn refresh, whose row is on screen before the run holds it (R-SHOP-EOT-REFRESH-01). */
+  dealRefresh: (roll: () => void, rows?: { before: readonly string[]; after: readonly string[] }) => void;
 }
 
 /** `onLandRef.current(uid)` is called as each dealt card lands, with its thud (Recruit plays the landing dust there). */
@@ -94,17 +95,17 @@ export function useShopDeal(onLandRef?: RefObject<(uid: string) => void>): ShopD
     timerRef.current = setTimeout(finishDeal, deal.handle.totalMs);
   }, [deal, finishDeal]);
 
-  const dealRefresh = useCallback((roll: () => void): void => {
+  const dealRefresh = useCallback((roll: () => void, rows?: { before: readonly string[]; after: readonly string[] }): void => {
     // `interrupt: 'finish'` (the only mode built): a Refresh mid-deal snaps the running one (or a pending test) to its end.
     finishDeal();
     const cfg = getShopDealConfig();
     if (!cfg.enabled) { roll(); return; }
-    const before = liveShopUids();
+    const before = rows?.before ?? liveShopUids();
     // Snapshot BEFORE the roll, while the DOM is certain to still show the old offers.
     const row = shopRowRef.current;
     const outgoing = row ? snapshotOutgoing(row, cfg.fadeOutMs) : null;
     roll(); // synchronous store dispatch
-    const after = liveShopUids();
+    const after = rows?.after ?? liveShopUids();
     if (sameUids(before, after)) { outgoing?.remove(); return; } // the roll was refused: nothing to deal
     // SURVIVORS (a Starform pinned in place, Layaway `kept` offers, an unchanged spell) keep their slot: no drop, and
     // no copy fading over them. Only the newcomers deal, indexed right to left among themselves (the spell, rightmost,

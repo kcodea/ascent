@@ -16,22 +16,25 @@ const base = (id: string): CardDef => {
  */
 export const SEASON1_DWARVES_FORKS: readonly CardDef[] = [
   // SAILSEY: its own Sell became a sale WATCHER (`minionSold`: any minion you Sell while it stands on the board, never its
-  // own sale, which has already left). The shared tribe buff, itself included, permanent (a Shop buff). 3/1 -> 1/4.
+  // own sale, which has already left). The shared tribe buff, itself included, permanent (a Shop buff). 3/1 -> 1/4 -> 2/5 (owner planner 2026-12-23).
   fork(base('dw3_salezarsails'), {
-    attack: 1,
-    health: 4,
+    attack: 2,
+    health: 5,
     effects: [{ on: 'minionSold', do: 'battlecryBuffTribe', params: { tribe: 'dwarf', attack: 1, health: 2 } }],
     text: 'When you **Sell** a minion, give your **Dwarves +1/+2**.',
     goldenText: 'When you **Sell** a minion, give your **Dwarves +2/+4**.',
   }),
-  // PIGGY: Sell 6 -> Sell 5.
+  // PIGGY: Sell 6 -> Sell 5; 2 Attack (owner planner 2026-12-23).
   fork(base('dw_piggy'), {
+    attack: 2,
     quest: { goal: { kind: 'sell', count: 5 }, reward: { kind: 'maxGold', amount: 1 } },
     text: '**Quest:** **Sell 5** minions. **Reward:** **+1 max Gold**.',
     goldenText: '**Quest:** **Sell 5** minions. **Reward:** **+2 max Gold**.',
   }),
   // POURMAN: the Keg GETS the Ale (to hand) instead of casting it. Its own Equipment, `s6_pourmans_keg` (equipment.ts).
+  // 3 Attack (owner planner 2026-12-23).
   fork(base('dw3_pourman'), {
+    attack: 3,
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_pourmans_keg' } }],
     text: "**Equip Pourman's Keg (1):** get a random **Dwarven Ale**.",
     goldenText: "**Equip Pourman's Keg (1):** get **2 random Dwarven Ales**.",
@@ -41,6 +44,7 @@ export const SEASON1_DWARVES_FORKS: readonly CardDef[] = [
   // PLUCK: Tier 3 -> 2, spend 35 -> 30 Gold.
   fork(base('dw_goldminer'), {
     tier: 2,
+    health: 5, // owner planner 2026-12-23 (was 4)
     quest: { goal: { kind: 'goldSpent', count: 30 }, reward: { kind: 'discover', tier: 5, tribe: 'dwarf' } },
     text: '**Quest:** spend **30 Gold**. **Reward:** **Discover** a **Tier 5 Dwarf**.',
     goldenText: '**Quest:** spend **30 Gold**. **Reward:** **Discover 2 Tier 5 Dwarves**.',

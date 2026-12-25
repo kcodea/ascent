@@ -2185,6 +2185,7 @@ function commitResolvedAction(
         // as the round-17 opponent), so a fight-result recorded against that served board also counts for this
         // leaderboard slot.
         if (finalBoard && highestFresh?.id) finalBoard.id = highestFresh.id;
+        if (finalBoard) finalBoard.setId = setIdOf(next); // its season and location (R-SEASON-06), on the ONE board every surface shares
         const nowIso = new Date().toISOString();
         const date = nowIso.slice(0, 10);
         // A7: append this run to the local match history (win or loss) for the Career screen. APT + cards

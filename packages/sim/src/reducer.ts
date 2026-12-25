@@ -3,7 +3,9 @@ import { isEchoEffect, extraTriggerContributors, chronosOfFire } from '@game/cor
 import { PREPARATION_LOCK_TURNS, RUNESMITH_FORGE_WAVE, SUMMIT_TURNS } from './turnCountdown'; // the badge reads the same numbers (R-TEXT-TURN-PIPS-01)
 import { type PresentationCollector, type ConsequenceDraft, beatIdentity, inRunTribes, socTwilightExtraFires, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, ALE_IDS, combatSide, makeCollector, makeRng, simulate, handGrantUid, type BoardMinion, type CardDef, type EffectDef, type CombatConfig, type CombatResult, type CombatSideState, type Keyword, type PendingCombatQuest, type PresentationBatch, type QuestCombatMods, type QuestDef, type QuestObjective, type QuestObjectiveEvent, type RuneDef, type Tribe, TRIBES } from '@game/core';
 import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
-import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
+import { rubyOnSelfExtraCasts } from '@game/core'; // Danny: his extra casts are counted too (R-RUBY-EXTRA-CAST-COUNTS-01)
+import { UNDEAD_AURA_ROW } from './recruit';
+import { canBeGilded, enchantMul } from '@game/core'; // the one Gild guard (`noGild`)
 import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
 import { helpfulRefresh, helpfulRefreshApplies } from './helpfulRefresh';
 import { grevlinIncOnAcquire, tradeInOnSale } from './season1Runes'; // Season 1 runes (2026-12-21)
@@ -861,22 +863,35 @@ export const GILD_FLOOR_SOURCE = 'Gilded minimum';
  * The base is the card's PRINTED base (`def.attack` / `def.health`). A run board instance has no per-instance base
  * field: every body is minted at the def's stats plus its creation auras (`conjuredStats`: the per-card run buff,
  * the Undead / Health buy auras), and those auras are stat changes the copy carries, exactly as Battlegrounds treats
- * a buffed copy. So `copy − printed base` is each copy's change, whatever minted it.
+ * a buffed copy. So `copy − printed base` is each copy's change, whatever minted it. TWO EXCEPTIONS (owner 2026-12-24): the
+ * Undead Aura counts once (R-GILD-AURA-ONCE-01) and a Spear Warden's death bonus exactly twice (R-SPEARWARDEN-GILD-01).
  *
  * The buff breakdown merges EVERY copy's ledger, so the inspect panel still adds up to the stats. In the floor case
  * (a net negative change) the ledger would sum below the stats; a `GILD_FLOOR_SOURCE` row records the top-up. Shared
  * by every triple route through `combineIntoGolden`.
  */
 export function goldenStatsFromCopies(
-  def: Pick<CardDef, 'attack' | 'health'>,
+  def: Pick<CardDef, 'attack' | 'health'> & Partial<Pick<CardDef, 'name' | 'effects'>>,
   copies: readonly Pick<BoardCard, 'attack' | 'health' | 'buffs'>[],
+  enchant: { attack: number; health: number } = { attack: 0, health: 0 },
+  undeadAura = 0,
 ): { attack: number; health: number; buffs: CardBuff[] } {
-  const netA = copies.reduce((n, c) => n + (c.attack - def.attack), 0);
-  const netH = copies.reduce((n, c) => n + (c.health - def.health), 0);
-  const buffs = mergeBuffs(copies.flatMap((c) => c.buffs ?? []));
+  // SPEAR WARDEN (owner 2026-12-24, R-SPEARWARDEN-GILD-01): its death bonus belongs to the CARD, not to a copy, so it is
+  // lifted off every copy and the Gilded one wears it exactly twice, however many copies went in.
+  const x = enchantMul(def.effects ? { effects: def.effects } : undefined, true);
+  const own = x > 1 ? enchant : { attack: 0, health: 0 };
+  // THE UNDEAD AURA (owner + Mike 2026-12-24, R-GILD-AURA-ONCE-01): the part baked into each copy's Attack is the run's, not the
+  // copy's, so it comes off every copy and goes back on ONCE. A copy that never took it (a Subject 1) has none to give.
+  const soulsOf = (c: Pick<BoardCard, 'attack'>): number => Math.min(undeadAura, Math.max(0, c.attack - def.attack - own.attack));
+  const souls = undeadAura > 0 ? Math.max(0, ...copies.map(soulsOf)) : 0;
+  const netA = copies.reduce((n, c) => n + (c.attack - def.attack - own.attack - (undeadAura > 0 ? soulsOf(c) : 0)), 0);
+  const netH = copies.reduce((n, c) => n + (c.health - def.health - own.health), 0);
+  const buffs = mergeBuffs(copies.flatMap((c) => (c.buffs ?? []).filter((b) => (x === 1 || b.source !== def.name) && (undeadAura <= 0 || b.source !== UNDEAD_AURA_ROW))));
+  if (souls > 0) buffs.push({ source: UNDEAD_AURA_ROW, attack: souls, health: 0, count: 1 });
+  if (own.attack > 0 || own.health > 0) buffs.push({ source: def.name!, attack: own.attack * x, health: own.health * x, count: 1 });
   const floorA = Math.max(0, -netA), floorH = Math.max(0, -netH);
   if (floorA > 0 || floorH > 0) buffs.push({ source: GILD_FLOOR_SOURCE, attack: floorA, health: floorH, count: 1 });
-  return { attack: def.attack * 2 + Math.max(0, netA), health: def.health * 2 + Math.max(0, netH), buffs };
+  return { attack: def.attack * 2 + Math.max(0, netA) + own.attack * x + souls, health: def.health * 2 + Math.max(0, netH) + own.health * x, buffs };
 }
 
 /**
@@ -2729,6 +2744,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const riderKobold = !!def.rubyRider && (boardTarget ? isTribe(boardTarget, 'kobold') : offer ? defIsTribe(CARD_INDEX[offer.cardId], 'kobold', s) : false);
         const ripple = riderKobold && def.rubyRider === 'ripple';
         const landings = ripple ? casts * 2 : casts; // resolved Ruby casts — Ripple's echo is one per cast
+        // DANNY: "Rubies cast on this cast an additional time" is a CAST, not a bounce, so everything that counts casts
+        // counts it (R-RUBY-EXTRA-CAST-COUNTS-01). `fireOnRubyPlayed` makes the extra landings; this is only the tally.
+        const castsMade = landings * (1 + (boardTarget ? rubyOnSelfExtraCasts(boardTarget, CARD_INDEX[boardTarget.cardId]) : 0));
         const riderTargetUid = boardTarget?.uid ?? offer?.uid;
         if (ripple && riderTargetUid) for (let n = 0; n < casts; n++) recordRubyRiderFx(s, riderTargetUid, 'ripple');
         if (boardTarget) {
@@ -2736,7 +2754,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
             for (let r = 0; r < (ripple ? 2 : 1); r++) {
               addBuff(boardTarget, 'Ruby', card.attack, card.health);
               // Set 2 — the target's "when a Ruby is played on this" effects (Ruby Broker → Gold, Resonance → bounce).
-              fireOnRubyPlayed(s, boardTarget, card.attack, card.health, kw);
+              fireOnRubyPlayed(s, boardTarget, card.attack, card.health, kw, 1, true); // counted below, after the whole play
             }
             // The action rider, once per cast, after the stats landed (Dark Ruby: "Grant the Ruby, then consume").
             if (riderKobold && !ripple) applyRubyRiderAction(s, boardTarget, def, card.attack, card.health);
@@ -2801,23 +2819,23 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // measure the SAME number — counting rubies on their own meter here would let the two drift and a
         // 3-cast threshold fire early or late depending on the mix.
         const umbrellaBefore = s.spellsCast + rubyCastsBefore;
-        s.rubyCasts = rubyCastsBefore + landings;
+        s.rubyCasts = rubyCastsBefore + castsMade;
         // ONE per play (not `casts`): this is the first-N-each-turn gate's meter, and counting resolved
         // casts made the doubled first Ruby consume the whole window (2026-08-06, with the Resonance rework).
         s.rubyCastsThisTurn = (s.rubyCastsThisTurn ?? 0) + 1;
-        advanceRuneThresholds(s, 'castRuby', landings); // Rune of the Cindergem / the Gem Dividend
+        advanceRuneThresholds(s, 'castRuby', castsMade); // Rune of the Cindergem / the Gem Dividend
         // Rune of the Runic Hoard pays on SHOP spells only since 2026-12-01 (a Ruby pays only as a Spellstone Shop spell,
         // in `countRubyAsShopSpell`), so the Ruby path no longer fires it.
         consumeGrimoireCharge(s); // a Ruby spends the Grimoire charge, same as a Shop Spell
         // Rune of the Spellstone: the Ruby ALSO counts as a Shop-spell cast. Deliberately after the Grimoire
         // spend and before the umbrella fire below, and via a narrow counter rather than `noteSpellCast` —
         // that would re-fire the umbrella this path already fires.
-        if (s.runeSpellstone && def) { procRuneId(s, 'rune_spellstone'); countRubyAsShopSpell(s, def, landings); }
+        if (s.runeSpellstone && def) { procRuneId(s, 'rune_spellstone'); countRubyAsShopSpell(s, def, castsMade); }
         // Watchers that say "a spell" (Forsaken Mage) hear the Ruby too — unless Spellstone already fired them all.
-        else if (def) fireSpellCastWatchersForRuby(s, def, landings);
+        else if (def) fireSpellCastWatchersForRuby(s, def, castsMade);
         // Charted Skies / the Astral Refrain count EVERY spell (owner 2026-09-18) — a Ruby once per resolution, the
         // way a multiplied Shop spell notes each cast.
-        if (def) for (let n = 0; n < landings; n++) noteSpellForCountRunes(s, def.id);
+        if (def) for (let n = 0; n < castsMade; n++) noteSpellForCountRunes(s, def.id);
         fireOnRubyCast(s, umbrellaBefore, s.spellsCast + s.rubyCasts); // Gemgorge Fiend: every 3 → Consume a Shop minion
         if (def) handRubyCastCascades(s, card, def, casts, boardTarget); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
         return s;
@@ -4215,7 +4233,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // returns `state`, so a Death Echo that fired before it is discarded with the rest of the action.
         if (!card) return state;
         ancientBeforeSwap(s, card);
-        if (!swapWithTavern(s, card, { allowGolden: true })) return state; // Darah may Swap a Gilded minion (R-SWAP-GILDED-01)
+        if (!swapWithTavern(s, card, { allowGolden: true, by: 'hero' })) return state; // Darah may Swap a Gilded minion (R-SWAP-GILDED-01)
         ancientAfterSwap(s);
       } else if (power.kind === 'grantReborn') {
         // Lord of the Risen: give a friendly board minion Rise for the NEXT combat only. The 'R' keyword
@@ -5169,7 +5187,7 @@ function pullCopies(s: RunState, cardId: string, count: number): BoardCard[] {
 function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[]): void {
   if (combined.length === 0) return;
   const def = CARD_INDEX[tripleId]!;
-  const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined);
+  const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined, cardBuff(s, def.id), defIsTribe(def, 'undead', s) ? s.undeadBuyAtk ?? 0 : 0);
   // A host that RECEIVED attachments gains the 'M' keyword (owner ruling — it counts as an Attachment for the
   // aura), but that must NOT carry into its triple: a golden Moe / Beatboxer is a normal minion, not an
   // Attachment, so it should never magnetize when played. Keep 'M' only if the BASE card is genuinely Magnetic
@@ -6296,12 +6314,12 @@ function settleCombat(s: RunState, result: CombatResult): void {
   s.fxConductorPreview = undefined; // Conductor's too — `playerShoutCarry.conductorBuff` banked the player's real growth
   // Permanent Undead attack AURA gained in combat (Karthus's on-kill, Deathswarmer re-fired by Ryme) —
   // stack into undeadBuyAtk AND apply to all current run-board Undead immediately so they benefit without
-  // being re-bought. Labelled 'Undead Bond' to match the buy-time aura (the source varies, the aura is one).
+  // being re-bought. One 'Undead Aura' row, as every other rise (the source varies, the aura is one).
   if (result.playerUndeadBuyAtkGain) {
     const gain = result.playerUndeadBuyAtkGain;
     s.undeadBuyAtk = (s.undeadBuyAtk ?? 0) + gain;
     for (const c of [...s.board, ...s.hand]) {
-      if (isTribeNatural(c, 'undead')) addBuff(c, 'Undead Bond', gain, 0); // a Unity body folds the Aura instead
+      if (isTribeNatural(c, 'undead')) addBuff(c, UNDEAD_AURA_ROW, gain, 0); // a Unity body folds the Aura instead
     }
   }
   // Elderhorn refired in combat: extra BEAST trigger fires, stacked into the run exactly as its shop half does.

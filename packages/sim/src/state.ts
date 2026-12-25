@@ -2026,6 +2026,8 @@ export interface RunState {
   swapFxSeq?: number;
   swapFxBoardUid?: string;
   swapFxShopUid?: string;
+  /** Who did it, for the colour of the portals (R-FX-SWAP-PORTAL-01): Darah's own Swap, or the Displacement spell. */
+  swapFxBy?: 'hero' | 'spell';
   /** Buff Gust FX signal (group buffs): bumped with the uids of every AFFECTED visible card — Fodder in
    *  the board/hand/shop when the run-wide Fodder enchant fires (Ritualist / Rune of Consumption / Bane),
    *  or the whole shop minion row on a Staff of Guel cast — so the UI sweeps the violet gust in from the

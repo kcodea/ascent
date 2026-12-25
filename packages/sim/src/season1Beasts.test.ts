@@ -71,7 +71,7 @@ describe('stat and tier moves', () => {
     ['s6_b_spinetail', 3, 3, 4],
     ['s6_b_xavier', 6, 1, 1],
     ['s6_b_glowhorn', 6, 9, 7],
-    ['s6_b_pupu', 4, 1, 1],
+    ['s6_b_pupu', 4, 3, 4],
     ['s6_b_phil', 4, 1, 10],
     ['s6_b_twotusk', 6, 8, 12],
     ['s6_b2_dawnclaw', 3, 5, 3],
@@ -89,16 +89,16 @@ describe('stat and tier moves', () => {
   });
 });
 
-describe('Umbra: Equip Culling Knife (3), destroy a friendly non-Beast and give its stats to your left-most Beast', () => {
+describe('Umbra: Equip Culling Knife (2), destroy a friendly non-Beast and give its stats to your left-most Beast', () => {
   const staged = (board: BoardCard[]): RunState => play(run(board, [card('s6_b2_packelder', 'e')]), 'e');
   it('grants its own Knife; the left-most Beast takes the stats, then the non-Beast dies a real death', () => {
     const s = staged([card('nanobot', 'n', { attack: 6, health: 4 }), card('pup', 'p1', { attack: 2, health: 2 }), card('pup', 'p2', { attack: 2, health: 2 })]);
     expect(equipmentState(s).available.map((g) => g.equipmentId)).toEqual(['s6_culling_knife']);
-    expect(equipmentCostOf(s, EQUIPMENT_INDEX['s6_culling_knife']!)).toBe(3);
+    expect(equipmentCostOf(s, EQUIPMENT_INDEX['s6_culling_knife']!)).toBe(2);
     const mid = use(s, 'n');
     expect(stats(mid, 'p1'), 'the left-most Beast').toEqual([8, 6]);
     expect(stats(mid, 'p2'), 'not a random one').toEqual([2, 2]);
-    expect(mid.embers).toBe(s.embers - 3);
+    expect(mid.embers).toBe(s.embers - 2);
     expect(mid.pendingDeath).toEqual({ uid: 'n', kind: 'destroy' });
     const done = act(mid, { type: 'resolveShopDeath' });
     expect(done.board.some((c) => c.uid === 'n')).toBe(false);
@@ -145,8 +145,8 @@ describe('Bloodmoon: after a friendly Beast attacks, deal 1 damage to your minio
     const s = run([card('s6_b2_bloodmoon', 'b'), card('b2_kong', 'k', { health: 20 }), card('nanobot', 'n', { attack: 1, health: 1 })]);
     const before = s.board.map((c) => [c.attack, c.health]);
     fireShopRally(s, at(s, 'k'));
-    // Kong's own Rally gives the right-most Beast (Kong itself) +8/+8 on top.
-    s.board.forEach((c, i) => expect([c.attack, c.health], c.uid).toEqual([before[i]![0]! + 4 + (c.uid === 'k' ? 8 : 0), before[i]![1]! + 3 + (c.uid === 'k' ? 8 : 0)]));
+    // Kong's own Rally gives every Beast (Bloodmoon and Kong) +8/+8 on top, never the Mech.
+    s.board.forEach((c, i) => expect([c.attack, c.health], c.uid).toEqual([before[i]![0]! + 4 + (c.uid !== 'n' ? 8 : 0), before[i]![1]! + 3 + (c.uid !== 'n' ? 8 : 0)]));
     expect(at(s, 'n'), 'a 1-Health minion survives').toBeTruthy();
     const g = run([card('s6_b2_bloodmoon', 'b', { golden: true }), card('b2_kong', 'k', { health: 20 })]);
     const k0 = stats(g, 'k');
@@ -157,8 +157,8 @@ describe('Bloodmoon: after a friendly Beast attacks, deal 1 damage to your minio
     const s = run([card('s6_b2_bloodmoon', 'b'), card('b2_kong', 'k', { health: 20 }), card('s6_b_xavier', 'x')]);
     const k0 = stats(s, 'k');
     fireShopRally(s, at(s, 'k'));
-    // 3 Beasts hit = 3 Xavier fires of +3/+2 each, then Bloodmoon's own -1 / +4/+4.
-    expect(stats(s, 'k'), 'Xavier is the right-most Beast, so it takes Kong\'s +8/+8').toEqual([k0[0] + 9 + 4, k0[1] + 6 + 3]);
+    // 3 Beasts hit = 3 Xavier fires of +2/+2 each, then Bloodmoon's own -1 / +4/+4.
+    expect(stats(s, 'k'), 'and Kong\'s own +8/+8').toEqual([k0[0] + 6 + 4 + 8, k0[1] + 6 + 3 + 8]);
   });
   it('COMBAT: after a Beast swing every friend takes 1, then +4/+4; a non-Beast attacker does nothing', () => {
     const r = fight([bm('pup', 2, 5000), bm('s6_b2_bloodmoon', 10, 5000), bm('nanobot', 1, 5000)], [bm('nanobot', 0, 90000, { keywords: ['T'] })]);
@@ -273,28 +273,68 @@ describe('Spinetail: Shout, deal 1 damage to all of your minions, then give them
     expect(stats(s, 'n'), 'a Mech is not a Beast').toEqual([2, 1]);
     let x = run([card('s6_b_xavier', 'x', { health: 5 }), card('pup', 'p', { attack: 1, health: 1 })], [card('s6_b_spinetail', 'sp')]);
     x = play(x, 'sp');
-    // Three Beasts hit (Xavier, pup, Spinetail itself): 3 x (+3/+2) to every Beast, then -1 / +1/+1.
-    expect(stats(x, 'p')).toEqual([1 + 9 + 1, 1 + 6]);
+    // Three Beasts hit (Xavier, pup, Spinetail itself): 3 x (+2/+2) to every Beast, then -1 / +1/+1.
+    expect(stats(x, 'p')).toEqual([1 + 6 + 1, 1 + 6]);
   });
 });
 
-describe('Xavier: when a friendly Beast takes damage, give all friendly and summoned Beasts +3/+2', () => {
-  it('SHOP: a hit on a Beast buffs every Beast; a hit on a non-Beast does nothing; Gilded +6/+4', () => {
+describe('Spinetail in the SHOP: it is a Demon, so each of its hits is a Demon dealing damage (R-DEMON-DMG-SHOP-01)', () => {
+  const pal = (): BoardCard => card('nanobot', 'n', { attack: 1, health: 1 });
+  const sp = (golden = false): BoardCard => card('s6_b_spinetail', 'sp', golden ? { golden: true } : {});
+  const ruins = (copies: number): Partial<RunState> => ({ questFlags: { runeRuins: true }, flagCopies: { runeRuins: copies } } as Partial<RunState>);
+  it('Rad Rachel pays every minion once per hit, for good; Gilded Spinetail hits twice', () => {
+    // Three minions hit = three procs of +2/+1 each, then the usual +1/+0 net.
+    const s = play(run([card('dm_radrachel', 'r'), pal()], [sp()]), 'sp');
+    expect(stats(s, 'n')).toEqual([1 + 6 + 1, 1 + 3]);
+    expect(stats(s, 'sp')).toEqual([3 + 6 + 1, 4 + 3]);
+    const g = play(run([card('dm_radrachel', 'r'), pal()], [sp(true)]), 'sp');
+    expect(stats(g, 'n')).toEqual([1 + 12 + 2, 1 + 6]);
+  });
+  it('Ruins gives your minions +2/+2 per hit, per copy held, and its badge fires', () => {
+    for (const k of [1, 2]) {
+      const s = play(run([pal()], [sp()], ruins(k)), 'sp');
+      expect(stats(s, 'n')).toEqual([1 + 4 * k + 1, 1 + 4 * k]);
+      expect(s.runeProcs?.rune_ruins).toBe(2);
+      const mine = s.recruitBuffFx.filter((e) => e.fromRune === 'rune_ruins');
+      expect(new Set(mine.map((e) => e.fxWave)).size, 'one wave per hit').toBe(2);
+    }
+  });
+  it('Leech, Axeman and Impossible Todd answer it too', () => {
+    const s = play(run([card('dm_leech', 'l'), card('dm_chosenfiend', 'a'), card('dm_todd', 't')], [sp(), card('impscrap', 'i')]), 'sp');
+    // Four minions hit = four procs.
+    expect(stats(s, 'l')).toEqual([1 + 4 + 1, 4]);
+    expect(stats(s, 'a')).toEqual([2 + 12 + 1, 2 + 8]);
+    expect(s.impBuff).toEqual({ attack: 8, health: 4 });
+    const imp = CARD_INDEX['impscrap']!;
+    expect(stats(s, 'i')).toEqual([imp.attack + 8, imp.health + 4]);
+  });
+  it('a Beast that is no Demon, and a spell, are not a Demon dealing damage', () => {
+    const s = run([card('dm_radrachel', 'r'), pal()], [card('b4_hawg', 'h')], ruins(1));
+    expect(stats(play(s, 'h'), 'n')).toEqual([1, 1]);
+    const id = Object.values(CARD_INDEX).find((c) => c.effects.some((e) => e.do === 'spellBuffAllWound'))!.id;
+    const b = play(run([card('dm_radrachel', 'r'), pal()], [card(id, 'b')], ruins(1)), 'b');
+    expect(stats(b, 'n')[0], 'the spell itself landed').toBeGreaterThan(1);
+    expect(b.board.find((c) => c.uid === 'n')!.buffs?.some((x) => x.source === 'Rad Rachel' || x.source === 'Ruins')).toBeFalsy();
+  });
+});
+
+describe('Xavier: when a friendly Beast takes damage, give all friendly and summoned Beasts +2/+2', () => {
+  it('SHOP: a hit on a Beast buffs every Beast; a hit on a non-Beast does nothing; Gilded +4/+4', () => {
     const s = run([card('s6_b_xavier', 'x'), card('pup', 'p'), card('nanobot', 'n', { attack: 1, health: 5 })]);
     fireShopDamaged(s, at(s, 'n'), 1);
     expect(stats(s, 'p')).toEqual([1, 1]);
     fireShopDamaged(s, at(s, 'p'), 1);
-    expect(stats(s, 'p')).toEqual([4, 3]);
-    expect(stats(s, 'x')).toEqual([4, 3]);
+    expect(stats(s, 'p')).toEqual([3, 3]);
+    expect(stats(s, 'x')).toEqual([3, 3]);
     expect(stats(s, 'n')).toEqual([1, 5]);
     const g = run([card('s6_b_xavier', 'x', { golden: true }), card('pup', 'p')]);
     fireShopDamaged(g, at(g, 'p'), 1);
-    expect(stats(g, 'p')).toEqual([7, 5]);
+    expect(stats(g, 'p')).toEqual([5, 5]);
   });
   it('COMBAT: a hit on a friendly Beast buffs your Beasts for the fight; never the enemy', () => {
     const r = fight([bm('s6_b_xavier', 0, 9000), bm('pup', 0, 9000)], [bm('nanobot', 1, 9000)]);
     const pup = r.initial.player[1]!.uid;
-    expect(r.events.some((e) => e.type === 'buff' && e.target === pup && e.attack === 3 && e.health === 2)).toBe(true);
+    expect(r.events.some((e) => e.type === 'buff' && e.target === pup && e.attack === 2 && e.health === 2)).toBe(true);
     expect((r.playerPermaBuffs ?? []).length, 'combat-only').toBe(0);
   });
 });
@@ -305,7 +345,7 @@ describe('Glowhorn: when a friendly Beast attacks, give all friendly and summone
     const k0 = stats(s, 'k'), n0 = stats(s, 'n');
     fireShopRally(s, at(s, 'k'));
     expect(stats(s, 'k'), 'Kong also takes its own +8/+8').toEqual([k0[0] + 6 + 8, k0[1] + 8]);
-    expect(stats(s, 'gh')).toEqual([15, 7]);
+    expect(stats(s, 'gh'), 'and Kong\'s +8/+8').toEqual([23, 15]);
     expect(stats(s, 'n')).toEqual(n0);
     const g = run([card('s6_b_glowhorn', 'gh', { golden: true }), card('b2_kong', 'k')]);
     fireShopRally(g, at(g, 'k'));
@@ -385,11 +425,14 @@ describe('Two-Tusk: when this is attacked, summon a Decoy Grim', () => {
     expect(grim.minion.keywords).toContain('DY');
     expect(first.defender).toBe(grim.minion.uid);
   });
-  it('Gilded summons two', () => {
+  it('Gilded summons one Gilded Grim, not two (owner planner note 2026-12-23)', () => {
     const r = fight([bm('s6_b_twotusk', 0, 400, { golden: true })], [bm('nanobot', 5, 400)]);
     const tusk = r.initial.player[0]!.uid;
     const idx = r.events.findIndex((e) => e.type === 'attack' && e.decoyFrom === tusk);
-    expect(r.events.slice(0, idx).filter((e) => e.type === 'summon' && e.minion.cardId === 's6_grim')).toHaveLength(2);
+    const grims = r.events.slice(0, idx).filter((e): e is Summon => e.type === 'summon' && e.minion.cardId === 's6_grim');
+    expect(grims).toHaveLength(1);
+    expect(grims[0]!.minion).toMatchObject({ golden: true, attack: 14, health: 2 });
+    expect(grims[0]!.minion.keywords).toContain('DY');
   });
 });
 

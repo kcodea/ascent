@@ -248,7 +248,7 @@ export const SET2_DEMONS: CardDef[] = [
     tribe: 'demon',
     tier: 1,
     attack: 2,
-    health: 1, // Owner balance 2026-12-10: 2/2 -> 2/1
+    health: 2, // Owner planner 2026-12-23: 2/1 -> 2/2 (2026-12-10: 2/2 -> 2/1)
     keywords: ['T'],
     effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'impscrap', count: 1 } }],
     text: '**Taunt.** **Echo:** summon an **Imp**.',

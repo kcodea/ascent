@@ -183,7 +183,7 @@ export const SET5_BEASTS: CardDef[] = [
   },
   {
     // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally
-    // lands on the right-most living friendly Beast, Kong itself when it is the one.
+    // lands on every living friendly Beast, Kong too (owner planner 2026-12-23; was the right-most Beast only).
     id: 'b2_kong',
     name: 'Kong',
     tribe: 'beast',
@@ -192,8 +192,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 9,
     keywords: ['W', 'C', 'RL'],
     token: true,
-    effects: [{ on: 'onAttack', do: 'rallyBuffRightmostTribe', params: { tribe: 'beast', attack: 8, health: 8 } }],
-    text: '**Flurry. Cleave. Rally:** give your right-most **Beast** **+8/+8**.',
-    goldenText: '**Flurry. Cleave. Rally:** give your right-most **Beast** **+16/+16**.',
+    effects: [{ on: 'onAttack', do: 'rallyBuff', params: { tribe: 'beast', attack: 8, health: 8, self: true } }],
+    text: '**Flurry. Cleave. Rally:** give your **Beasts +8/+8**.',
+    goldenText: '**Flurry. Cleave. Rally:** give your **Beasts +16/+16**.',
   },
 ];

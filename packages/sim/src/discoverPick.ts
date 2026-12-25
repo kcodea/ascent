@@ -44,7 +44,7 @@ export function buildDiscoverPick(s: RunState, index: number, opts: { uid: strin
   if (s.discoverSetStats) { taken.attack = s.discoverSetStats.attack; taken.health = s.discoverSetStats.health; }
   // A GILDED Discover (a golden Salvatore McKlusky) hands the pick over already gilded: the same
   // transform a triple applies, so the stats/keywords stay consistent with every other golden. A preview counts no gild.
-  if (s.discoverGolden) gildMinion(taken, opts.commit ? s : undefined);
+  if (s.discoverGolden) gildMinion(taken, opts.commit ? s : undefined, s);
   // Rune of Rising Echoes / Grave Invitation / quest rewards: the pick arrives carrying granted keywords. Applied after
   // the gild so a gilded pick keeps them, and de-duped against what the card already has.
   for (const k of s.discoverKeywords ?? []) if (!taken.keywords.includes(k)) taken.keywords.push(k);

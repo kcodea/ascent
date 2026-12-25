@@ -45,7 +45,7 @@ describe('phone audio memory', () => {
     expect(s).toContain('setTimeout(prefetchSamples, LITE_ART ? PHONE_AUDIO_PREFETCH_DELAY_MS : 0)');
     expect(s).toContain('phoneDecode(() => phoneDecodeCtx(a).decodeAudioData(ab)');
     expect(s).toContain('pacedQueue(PHONE_DECODE_GAP_MS)');
-    expect(s).toContain('keepBuffer(name, monoCopy(a, buf))');
+    expect(s).toContain('keepBuffer(name, monoView(buf))');
     expect(s).toContain('const resident = clipNamesInBank().filter(isResidentClip);');
     expect(s).toContain("const SFX_LANE: Lane = LITE_ART ? PHONE_SFX_LANE : 'audio';");
     expect(s).not.toContain('sfx-fetch:');

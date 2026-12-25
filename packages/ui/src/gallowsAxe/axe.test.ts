@@ -23,13 +23,13 @@ vi.mock('../sfx', () => ({ sfx: { gallowsAxe: () => { fx.sounds.push('axe'); ret
 vi.mock('pixi.js', async (real) => ({ ...(await real<typeof import('pixi.js')>()), Container: class { scale = { set() {} }; position = { set() {} }; addChild(): void {} addChildAt(): void {} destroy(): void {} } }));
 
 import { CARD_INDEX } from '@game/content';
-import { type BoardMinion, type CombatEvent, makeRng, simulate } from '@game/core';
+import { type BoardMinion, combatSide, type CombatEvent, makeRng, simulate } from '@game/core';
 import { compileMoments } from '../choreo/compile';
 import { buildBeats } from '../combatBeats';
 import { axeAt, drawnAt, sticksAt, type Throw } from './axeDraw';
-import { axeStruck, axesLive, clearAxes, throwAxes } from './axeFx';
+import { axeStruck, axesLive, clearAxes, freeClock, throwAxes } from './axeFx';
 import { AXE_SOUND_AT, AXE_THROW } from './axeMix';
-import { AXE, axeHits, axeNumberShift, GALLOWS_ID, isAxeEvent } from './axePlan';
+import { AXE, axeHits, axeNumberShift, freeAxes, GALLOWS_ID, isAxeEvent } from './axePlan';
 
 const foe = (health: number, keywords: string[] = [], attack = 0): BoardMinion => ({ cardId: 'stray', attack, health, keywords }) as unknown as BoardMinion;
 const gallows = (golden = false, attack = 9, health = 60): BoardMinion => ({ cardId: GALLOWS_ID, attack, health, keywords: ['RL'], golden }) as unknown as BoardMinion;
@@ -85,6 +85,28 @@ describe('the axe and the swing are one blow', () => {
   it('a plain attack\'s number does not move', () => {
     const { events } = simulate([foe(60, [], 5)], [foe(60, [], 5)], makeRng(3), CARD_INDEX);
     events.forEach((_, i) => expect(axeNumberShift(events, i)).toBe(0));
+  });
+});
+
+describe('his Rally set off without a swing (owner 2026-12-24: "this didnt trigger gallows animation")', () => {
+  const rallying = (golden: boolean, side: 'player' | 'enemy') => {
+    const mods = combatSide({ questMods: { runeRallying: true } } as never), none = combatSide({});
+    const his = [gallows(golden)], theirs = [foe(40), foe(90)];
+    const { events } = side === 'player' ? simulate(his, theirs, makeRng(3), CARD_INDEX, mods, none) : simulate(theirs, his, makeRng(3), CARD_INDEX, none, mods);
+    return { events, moments: compileMoments(events) };
+  };
+  it.each([[false, 'player', 1], [true, 'player', 2], [false, 'enemy', 1]] as const)('Rallying: he throws before anyone attacks (Gilded %s, %s side)', (golden, side, n) => {
+    const { events, moments } = rallying(golden, side);
+    const k = moments.findIndex((m) => freeAxes(events, m)), throwIt = freeAxes(events, moments[k]!)!;
+    expect(moments[k]!.start).toBeLessThan(events.findIndex((e) => e.type === 'attack'));
+    expect(throwIt.hits).toHaveLength(n);
+    expect(throwIt.thrower).toBe((events[moments[k]!.start - 1] as { source: string }).source);
+    expect(moments[k - 1]!.kind).toBe('scNarrate'); // his Rally line has a wait of its own, for the throw to play in
+  });
+  it('his own swing is never read as one: each blow has one throw', () => {
+    const { events, moments } = rallying(false, 'player');
+    for (const [i, e] of events.entries()) if (e.type === 'attack' && axeHits(events, i).length) expect(moments.filter((m) => m.start === i + 1 && freeAxes(events, m))).toEqual([]);
+    expect(moments.filter((m) => freeAxes(events, m))).toHaveLength(1);
   });
 });
 
@@ -144,6 +166,14 @@ describe('playing it', () => {
     throwAxes(me, [{ uid: 'gone', ward: false }], find, clock(), 1);
     fx.renderer = null; throwAxes(me, [{ uid: 'a', ward: false }], find, clock(), 1);
     expect(axesLive()).toBe(0); expect(fx.layers).toBe(0);
+  });
+  it('with no swing under it, it lands after its own flight and is cleaned up', () => {
+    let now = 0; const clk = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const me = card('g', 400, 500); card('a', 600, 200);
+    throwAxes(me, [{ uid: 'a', ward: false }], find, freeClock(2), 2);
+    const step = (ms: number): void => { for (let t = 0; t < ms; t += 16) { now += 16; for (const fn of [...fx.ticks]) fn(16); } };
+    step(AXE.hit / 2 - 40); expect(fx.sounds).toEqual(['axe']); expect(axeStruck('a')).toBe(true);
+    step(1200); expect(axesLive()).toBe(0); expect(fx.layers).toBe(0); clk.mockRestore();
   });
   it('a swing that is called off lets go of its axe', () => {
     const me = card('g', 400, 500); card('a', 600, 200);

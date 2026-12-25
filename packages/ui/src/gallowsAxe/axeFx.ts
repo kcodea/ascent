@@ -50,7 +50,13 @@ function keys(ms: number, scale: number, at: (b: number) => { x?: number; y?: nu
 }
 const spot = (f: CardFollow, scale: number, out: Spot): Spot => { const { now } = f.update(); out.x = now.x / scale; out.y = now.y / scale; out.s = now.s; out.tilt = now.tilt; return out; };
 
-/** He throws an axe at each of `hits` as he swings. Called as the swing starts. */
+/** The clock of a throw with no swing under it (`freeAxes`): it starts now, and the hit is `AXE.hit` away. */
+export function freeClock(speed: number): SwingClock {
+  const born = performance.now();
+  return { tl: { time: () => ((performance.now() - born) / 1000) * speed }, contactS: AXE.hit / 1000 };
+}
+
+/** He throws an axe at each of `hits` as he swings, or on a `freeClock` when his Rally was set off without a swing. Called as that clock starts. */
 export function throwAxes(thrower: Element | null, hits: readonly AxeHit[], find: (uid: string) => Element | null, swing: SwingClock, speed: number): void {
   if (!thrower || hits.length === 0 || pixiFx.renderer === null || !(speed > 0) || speed > MAX_SPEED) return;
   const me = CardFollow.of(thrower);

@@ -13,5 +13,5 @@ time the quest resets it's a new one out of a smallish pool of quests."
 - **Ancients**: one primitive, `heroQuest` (`ancients.ts`), one counter counted from the pick. Five are the owner's words;
   Genesis is a placeholder. Fortune also counts Shop spells cast in combat (R-PHASE-01).
 
-Open with the owner: all three names, the art (A versions are wired for now), whether a reroll should lose progress,
+Open with the owner: all three names, the power art (hero = the Portal Knight and Pip = the treasure sack, both owner picks; the round door is assumed), whether a reroll should lose progress,
 Genesis, and whether War repeats like Time does.

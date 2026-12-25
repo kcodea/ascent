@@ -97,15 +97,20 @@ describe('Deep Slumber: every path a held minion gains stats on', () => {
     expect(stats(offEnd, 'h')).toEqual([2 + oa, 2 + oh]);
     expect(stats(onEnd, 'h'), 'twice the gain, never four times').toEqual([2 + 2 * oa, 2 + 2 * oh]);
   });
-  it('SETTLE of a run-wide gain (Rune of Overflow reaching the hand): doubled once as it lands', () => {
-    const go = (runes: string[]): RunState => {
-      const s = { ...run([card(NEU.id, 'n')], runes, [card(SPIRIT.id, 'h')]), phase: 'combat', lastCombat: { events: [], result: 'win', playerDamage: 0, playerDeathrattles: 0, enemyDeaths: 0, initial: { player: [], enemy: [] }, playerBoardBuffGain: { attack: 2, health: 3 } } } as unknown as RunState;
+  it('SETTLE of a run-wide gain (the Imp Aura reaching the hand): doubled once as it lands. Rune of Overflow never reaches the hand', () => {
+    const IMP = Object.values(CARD_INDEX).find((d) => d.imp && !d.spell)!;
+    const go = (runes: string[], gain: object): RunState => {
+      const s = { ...run([card(IMP.id, 'n')], runes, [card(IMP.id, 'h')]), phase: 'combat', lastCombat: { events: [], result: 'win', playerDamage: 0, playerDeathrattles: 0, enemyDeaths: 0, initial: { player: [], enemy: [] }, ...gain } } as unknown as RunState;
       return reduce(s, { type: 'settleCombat' });
     };
-    expect(stats(go([]), 'h')).toEqual([4, 5]);
-    const on = go([DS]);
-    expect(stats(on, 'h')).toEqual([6, 8]);
-    expect(stats(on, 'n'), 'the board is never doubled').toEqual([4, 5]);
+    const imps = { playerImpBuffGain: { attack: 2, health: 3 } }, plus = (a: number, h: number): number[] => [IMP.attack + a, IMP.health + h];
+    expect(stats(go([], imps), 'h')).toEqual(plus(2, 3));
+    const on = go([DS], imps);
+    expect(stats(on, 'h')).toEqual(plus(4, 6));
+    expect(stats(on, 'n'), 'the board is never doubled').toEqual(plus(2, 3));
+    const ov = go([DS], { playerBoardBuffGain: { attack: 2, health: 3 } });
+    expect(stats(ov, 'h'), 'R-RUNE-OVERFLOW-SHOP-01: board only').toEqual(plus(0, 0));
+    expect(stats(ov, 'n')).toEqual(plus(2, 3));
   });
   it('two copies pay three times the gain', () => {
     const on = play(run([], ['rune_chosen_vessel', DS, DS], [card(NEU.id, 'h'), card(SPIRIT.id, 'p')]), 'p');

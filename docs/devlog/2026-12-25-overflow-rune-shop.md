@@ -8,3 +8,6 @@ Crowded Crypt arms (that rune has its own Shop half). The records name the held 
 the badge with no new presentation code.
 
 The report did not say which Overflow card or rune was held. Squatimus already paid in this exact case (pinned in tests).
+
+Same player, same rune: after a fight the permanent bonus was also added to the hand. "Your minions" means the board only
+(standing owner rule), so the settle now buffs the board. Crowded Crypt shares that path and changes with it.

@@ -1097,19 +1097,21 @@ export const RUNES_RULES: GameRule[] = [
   },
   {
     id: 'R-RUNE-OVERFLOW-SHOP-01',
-    title: 'Rune of Overflow pays in the Shop phase too',
+    title: 'Rune of Overflow pays in the Shop phase too, and only to your board',
     statement:
       'Rune of Overflow gives your minions +4/+4 permanently for every Overflow, in the Shop phase, at End of Turn and in combat. Each copy held pays again. '
-      + 'Rune of the Crowded Crypt held beside it keeps its own Shop amount, and neither one is counted twice.',
+      + 'Rune of the Crowded Crypt held beside it keeps its own Shop amount, and neither one is counted twice. '
+      + 'Both runes buff the minions on your board only, in every phase. Minions in your hand get nothing.',
     domain: 'runes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Discord screenshot, 2026-12-25 (player bug report, passed on by the owner)', quote: "No overflow proc'd during shop phase for when completing Gilded Chelsea with 1 shop spot open." },
-      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireSummonOverflow' },
+      { kind: 'owner-chat', ref: 'Discord screenshot, 2026-12-25 (same player, passed on by the owner)', quote: "That rune is also proc'ing to hand. Not sure if intended" },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireSummonOverflow; packages/sim/src/reducer.ts (playerBoardBuffGain at settle)' },
     ],
-    contentIds: ['rune_overflow', 's6_rune_overflow'],
-    currentBehaviour: 'Fixed 2026-12-25. The rune only had a combat half before, so an Overflow in the Shop gave nothing.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/overflowSignal.test.ts', 'packages/sim/src/season1Undead.test.ts'], lastVerifiedAt: '2026-12-25' },
+    contentIds: ['rune_overflow', 's6_rune_overflow', 'rune_crowded_crypt'],
+    currentBehaviour: 'Fixed 2026-12-25. The rune only had a combat half before, so an Overflow in the Shop gave nothing, and after a fight the bonus also went to the minions in hand.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/overflowSignal.test.ts', 'packages/sim/src/season1Undead.test.ts', 'packages/sim/src/runeFinalFour.test.ts'], lastVerifiedAt: '2026-12-25' },
   },
   {
     id: 'R-SET3RUNE-04',

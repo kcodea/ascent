@@ -6182,11 +6182,11 @@ function settleCombat(s: RunState, result: CombatResult): void {
   }
   // Imp King / Brood Matron Avenge: their in-combat Imp buffs are permanent — accrue them into the run-wide
   // Imp buff so future Imps (next fights) inherit them.
-  // Rune of Overflow: fold the combat's permanent board buff onto every minion the run still holds. Applied to
-  // hand as well as board — a body you were about to play earned it too.
+  // Rune of Overflow: fold the combat's permanent board buff onto the board. "Your minions" is the board only, never
+  // the hand (R-RUNE-OVERFLOW-SHOP-01, player report 2026-12-25).
   if (result.playerBoardBuffGain) {
     const g = result.playerBoardBuffGain;
-    for (const c of [...s.board, ...s.hand]) settleGain(c, 'Overflow', g.attack, g.health);
+    for (const c of s.board) settleGain(c, 'Overflow', g.attack, g.health);
   }
   if (result.playerImpBuffGain) {
     // REPLACED, not mutated — same reason as `buffImpsRunWide`: the UI's live-text memos key on `impBuff` by

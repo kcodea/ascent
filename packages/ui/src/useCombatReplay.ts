@@ -89,8 +89,8 @@ import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
-import { axeStruck, clearAxes, throwAxes } from './gallowsAxe/axeFx';
-import { axeHits, axeNumberShift } from './gallowsAxe/axePlan';
+import { axeStruck, clearAxes, freeClock, throwAxes } from './gallowsAxe/axeFx';
+import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
 import { RISE } from './riseReturn/riseDraw';
@@ -2274,6 +2274,8 @@ export function useCombatReplay(
   const lastRectRef = useRef(new Map<string, { cx: number; cy: number; w: number; h: number }>());
   /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
   const drakkoBeatAtRef = useRef(-1);
+  /** The axe Gallows has in the air with no swing under it: the damage it is for (its event index), and when it lands (R-GALLOWS-AXE-01). */
+  const freeAxeRef = useRef<{ start: number; due: number } | null>(null);
   /** RED RAKE (R-FX-RED-RAKE-01): the casts of the beat on screen. `at`: when each struck minion's hit lands (wall ms from the
    *  beat's start); `until`: when the last one has landed and been read. */
   const rakeRef = useRef<{ key: string; start: number; at: Map<string, number>; until: number }>({ key: '', start: -1, at: new Map(), until: 0 });
@@ -2998,6 +3000,7 @@ export function useCombatReplay(
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
     clearAxes(); // …and Gallows' axes
+    freeAxeRef.current = null;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearRiseReturns(); // …and every Rise between its death and its return
@@ -3996,6 +3999,21 @@ export function useCombatReplay(
       const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
       heart = window.setTimeout(() => { drakkoBeatAtRef.current = next.start; playSecondBeat({ drakko: end(again.drakko), minion: end(again.target), speed }); }, lead.at);
     }
+    // GALLOWS' RALLY, SET OFF WITHOUT A SWING (R-GALLOWS-AXE-01): he throws through the end of this wait, and the axe sticks in as the
+    // damage shows. One already in the air (the clock was re-armed) keeps its own landing time.
+    const thrown = freeAxes(events, next);
+    let axe: number | null = null;
+    if (thrown) {
+      const speed = combatSpeedRef.current, flight = AXE.hit / speed, air = freeAxeRef.current;
+      if (air?.start === next.start) d = Math.max(1, air.due - performance.now());
+      else {
+        d = Math.max(d, flight);
+        axe = window.setTimeout(() => {
+          freeAxeRef.current = { start: next.start, due: performance.now() + flight };
+          throwAxes(findEl(thrown.thrower), thrown.hits, findEl, freeClock(speed), speed);
+        }, d - flight);
+      }
+    }
     // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): an End of Turn he repeats mid-fight; his lead-in plays through the end of this wait.
     const drawnIn = chronosRepeatOf(next);
     let drawing: number | null = null;
@@ -4014,7 +4032,7 @@ export function useCombatReplay(
     const gatherMs = RISE.gather / combatSpeedRef.current;
     const gather = rising.length === 0 ? null : window.setTimeout(() => { for (const uid of rising) gatherRise(uid, Math.min(d, gatherMs)); }, Math.max(0, d - gatherMs));
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); if (gather !== null) window.clearTimeout(gather); if (heart !== null) window.clearTimeout(heart); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
+    return () => { window.clearTimeout(id); if (gather !== null) window.clearTimeout(gather); if (heart !== null) window.clearTimeout(heart); if (axe !== null) window.clearTimeout(axe); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the

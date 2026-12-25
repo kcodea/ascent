@@ -1,0 +1,41 @@
+name: ios-probe
+# TEMPORARY: measures the game page's real memory in the iPhone simulator. No secrets, no uploads to any store.
+on:
+  push:
+    branches: ['probe/ios-memory']
+permissions: { contents: read }
+concurrency: { group: ios-probe, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env: { FFMPEG_BIN: '${{ github.workspace }}/package.json' }
+      - run: npx vite build --outDir "$GITHUB_WORKSPACE/dist-probe" --emptyOutDir
+        working-directory: apps/web
+        env: { VITE_PERF_BENCH: '1', NODE_OPTIONS: '--max-old-space-size=8192' }
+      - run: find dist-probe -name '*.map' -delete && du -sh dist-probe && tar cf dist.tar dist-probe
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist.tar, retention-days: 1, compression-level: 0 }
+  probe:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        args: ['rounds=12', 'rounds=6&diag=nofx']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: dist }
+      - run: tar xf dist.tar && sw_vers && xcodebuild -version
+      - run: node scripts/ios-probe/run.mjs dist-probe '${{ matrix.args }}'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'probe-${{ strategy.job-index }}', path: probe-out, retention-days: 3 }

@@ -1,0 +1,36 @@
+// node scripts/ios-probe/run.mjs <dist> <driver args> : macOS only. Serves the bench build to the simulator app and
+// reads the page's real memory (`footprint`) at each mark the in-page driver sends.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, spawnSync } from 'node:child_process';
+const [, , DIST, ARGS = ''] = process.argv, HERE = path.dirname(new URL(import.meta.url).pathname), OUT = 'probe-out'; fs.mkdirSync(OUT, { recursive: true });
+const sh = (c, a, o = {}) => { const r = spawnSync(c, a, { encoding: 'utf8', timeout: 240000, maxBuffer: 1 << 28, ...o }); return (r.stdout || '') + (r.status ? `\n[exit ${r.status}] ${r.stderr}` : ''); };
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm', '.jpg': 'image/jpeg' };
+const driver = fs.readFileSync(path.join(HERE, 'driver.js'), 'utf8').replace('PROBE_ARGS', JSON.stringify(ARGS));
+const pre = ARGS.includes('diag=') ? `localStorage.setItem('ascent.phonediag.v1',${JSON.stringify(JSON.stringify(Object.fromEntries(new URLSearchParams(ARGS).get('diag').split(',').map((k) => [k, 1]))))});` : '';
+const procs = () => { const o = {}; for (const l of sh('ps', ['axo', 'pid=,command=']).split('\n')) { const m = l.match(/^\s*(\d+)\s+(.*)$/); if (!m || !/RuntimeRoot|CoreSimulator/.test(m[2])) continue; if (/WebKit\.WebContent/.test(m[2])) (o.web ||= []).push(m[1]); if (/WebKit\.GPU/.test(m[2])) (o.gpu ||= []).push(m[1]); } return o; };
+const MB = (v, u) => +(v * ({ KB: 1 / 1024, MB: 1, GB: 1024, B: 1 / 1048576 }[u])).toFixed(1);
+const measure = (pid) => { const t = sh('sudo', ['footprint', '-p', pid]); const o = { cats: {} }; const f = t.match(/Footprint:\s*([\d.]+)\s*(KB|MB|GB)/); if (f) o.mb = MB(+f[1], f[2]); const pk = t.match(/phys_footprint_peak:\s*([\d.]+)\s*(KB|MB|GB)/); if (pk) o.peak = MB(+pk[1], pk[2]);
+  for (const l of t.split('\n')) { const m = l.match(/^\s*([\d.]+)\s*(KB|MB|GB|B)\s+([\d.]+)\s*(KB|MB|GB|B)\s+([\d.]+)\s*(KB|MB|GB|B)\s+(\d+)\s+(.+?)\s*$/); if (m && MB(+m[1], m[2]) >= 3) o.cats[m[8]] = MB(+m[1], m[2]); } o.raw = t; return o; };
+let n = 0, t0 = Date.now(); const rows = [];
+const mark = (name, deep, info) => { const p = procs(), id = String(n++).padStart(3, '0'); const row = { t: Math.round((Date.now() - t0) / 1000), name };
+  for (const k of ['web', 'gpu']) for (const pid of p[k] || []) { const m = measure(pid); if (k === 'web' && (m.mb || 0) < 60) continue; row[k] = { mb: m.mb, peak: m.peak, cats: m.cats }; if (deep || n === 1) { fs.writeFileSync(`${OUT}/${id}-${k}-footprint.txt`, m.raw); fs.writeFileSync(`${OUT}/${id}-${k}-vmmap.txt`, sh('sudo', ['vmmap', '--summary', pid])); } }
+  row.info = info; rows.push(row); console.log(JSON.stringify(row)); fs.writeFileSync(`${OUT}/rows.json`, JSON.stringify(rows));
+  sh('xcrun', ['simctl', 'io', 'booted', 'screenshot', '--type=jpeg', `${OUT}/${id}-${name.replace(/\W+/g, '_')}.jpg`]); };
+let done; const end = new Promise((r) => (done = r));
+http.createServer((q, r) => { const u = new URL(q.url, 'http://x');
+  if (u.pathname === '/__mark') { mark(u.searchParams.get('name'), u.searchParams.get('deep') === '1', JSON.parse(u.searchParams.get('info') || '{}')); r.end('ok'); return; }
+  if (u.pathname === '/__log') { console.log('PAGE', u.searchParams.get('m')); return r.end(); }
+  if (u.pathname === '/__died') { console.log('*** THE PAGE WAS KILLED'); r.end(); return done(1); }
+  if (u.pathname === '/__done') { r.end(); return done(0); }
+  let f = path.join(DIST, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  const h = { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-length': fs.statSync(f).size };
+  if (f.endsWith('index.html')) { h['content-security-policy'] = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:"; const b = fs.readFileSync(f, 'utf8').replace('<head>', `<head><script>${pre}</script>`).replace('</body>', () => `<script>${driver}</script></body>`); h['content-length'] = Buffer.byteLength(b); r.writeHead(200, h); return r.end(b); }
+  const rg = /bytes=(\d+)-(\d*)/.exec(q.headers.range || ''); if (rg) { const a = +rg[1], z = rg[2] ? +rg[2] : h['content-length'] - 1; r.writeHead(206, { ...h, 'content-length': z - a + 1, 'content-range': `bytes ${a}-${z}/${h['content-length']}` }); return fs.createReadStream(f, { start: a, end: z }).pipe(r); }
+  r.writeHead(200, h); fs.createReadStream(f).pipe(r); }).listen(5199, '127.0.0.1');
+const list = JSON.parse(sh('xcrun', ['simctl', 'list', 'devices', 'available', '-j'])).devices; let dev;
+for (const rt of Object.keys(list).filter((k) => /iOS/.test(k)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) for (const want of ['iPhone 16', 'iPhone 17 Pro', 'iPhone 17']) { const d = list[rt].find((x) => x.name === want); if (d) dev = { ...d, rt }; }
+console.log('device', dev?.name, dev?.rt); sh('xcrun', ['simctl', 'boot', dev.udid]); console.log(sh('xcrun', ['simctl', 'bootstatus', dev.udid], { timeout: 600000 }).split('\n').slice(-3).join(' '));
+const app = `${OUT}/Probe.app`; fs.mkdirSync(app, { recursive: true }); fs.copyFileSync(path.join(HERE, 'Info.plist'), `${app}/Info.plist`);
+console.log(sh('xcrun', ['-sdk', 'iphonesimulator', 'swiftc', '-parse-as-library', '-target', 'arm64-apple-ios17.0-simulator', '-o', `${app}/Probe`, path.join(HERE, 'main.swift')])); console.log(sh('codesign', ['-s', '-', '--force', app]));
+console.log(sh('xcrun', ['simctl', 'install', 'booted', app]), sh('xcrun', ['simctl', 'launch', 'booted', 'com.kcodea.ascent.probe'])); t0 = Date.now();
+const code = await Promise.race([end, new Promise((r) => setTimeout(() => { mark('timeout', true, {}); r(2); }, 38 * 60000))]);
+fs.rmSync(app, { recursive: true, force: true }); process.exit(code === 1 ? 1 : 0);

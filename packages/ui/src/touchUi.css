@@ -654,6 +654,9 @@ html[data-touch-ui][data-phone-gpu] :is(.lobbyrail, .lobbyrailhead) { will-chang
      copy of that backdrop, were two more full screens behind it. */
 html[data-touch-ui][data-phone-gpu]:root .lobbyrail.lrv-docked:not(.guidesview) { left: 75%; }
 html[data-touch-ui][data-phone-gpu]:root .lobbyrail.lrv-docked:not(.guidesview) .lobbyseats { inset: 0 auto auto -300%; width: 0; height: 0; }
+/* The Ancient plate's box was the whole screen too, for the same reason. Its seat counts from the screen's centre (50%), so
+   the box becomes a point there: 50% of nothing, from the centre, is the same place. */
+html[data-touch-ui][data-phone-gpu] .anc-plate { inset: 50% auto auto 50%; width: 0; height: 0; }
 @media (hover: none) and (pointer: coarse) {
   html[data-touch-ui][data-phone-gpu] .hsph-bd:has(~ .hs-location) .ph-steady,
   html[data-touch-ui][data-phone-gpu] .heroselect:has(> .hs-location) ~ .ph-steady { display: none; }

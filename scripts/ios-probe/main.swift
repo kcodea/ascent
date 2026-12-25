@@ -17,7 +17,12 @@ final class Page: UIViewController, WKNavigationDelegate {
         web.isInspectable = true
         web.navigationDelegate = self
         view.addSubview(web)
-        web.load(URLRequest(url: URL(string: "http://127.0.0.1:5199/")!))
+        go(web)
+    }
+    func go(_ web: WKWebView) { web.load(URLRequest(url: URL(string: "http://127.0.0.1:5199/")!)) }
+    func webView(_ web: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
+        NSLog("probe load failed: \(e)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.go(web) }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         URLSession.shared.dataTask(with: URL(string: "http://127.0.0.1:5199/__died")!).resume()

@@ -120,6 +120,9 @@ import { fireSpellBuff } from './spellEdge/spellBuffFx';
 import { canSpellEdge } from './spellEdge/spellEdgeFx';
 import { QUICK_STUDY, type ShopCast, studyInShop } from './studyCast/studySource';
 import { spellBuffSourceEl } from './spellEdge/spellEdgeSource';
+import { canPick, claimPick, expectPick, playPicks } from './pickyChoice/pickyFx';
+import { inHandRange } from './ownHandRange';
+import { CHOICE_ID, isPicky, pickedGrants, typeCell } from './pickyChoice/pickyPlan';
 import { canLantern, playLantern } from './lanternCast/lanternFx';
 import { type HandCast, LANTERN_ID, lanternInShop } from './lanternCast/lanternSource';
 import { clearSwaps, playSwap } from './swapPortal/portalFx';
@@ -4524,11 +4527,26 @@ export function Recruit() {
        snapshot is taken after they land, so the flip doesn't see them as granted either.
        The real gate is whether the card is actually on screen, which the element lookup below does. Combat
        grants can't double-fire here: the filter above consumed them out of `grantPlayedRef`. */
+    // PICKY DRAGON, his Rally set off in the Shop (R-PICKY-SAME-AGAIN-01): each card he got flies out of its type card.
+    const picking = new Map<string, () => void>();
+    if (run.phase === 'recruit' && canPick()) {
+      const casts = (run.castFx ?? []).filter((c) => c.spellId === CHOICE_ID && c.phase === 'recruit' && c.source.kind === 'minion');
+      const got = [...fresh];
+      for (const c of casts) {
+        const uid = c.source.kind === 'minion' ? c.source.uid : '', i = run.board.findIndex((m) => m.uid === uid), from = i >= 0 && isPicky(run.board[i]!.cardId) ? run.board[i + 1] : undefined;
+        const type = from && CARD_INDEX[from.cardId]?.tribe, at = type ? got.findIndex((g) => { const d = CARD_INDEX[g.cardId]; return !!d && (d.tribe === type || d.tribe2 === type || !!d.universalTribe); }) : -1;
+        if (!from || at < 0) continue;
+        const card = got.splice(at, 1)[0]!, key = `shop:${card.uid}`;
+        picking.set(card.uid, () => { playPicks([{ key, cell: typeCell(from.cardId), from: document.querySelector(`[data-zone="warband"] .row .card[data-uid="${from.uid}"]`) }], null); });
+      }
+    }
     for (const c of fresh) {
       // VERSUS DUOS (R-DUOS-PASS-05): a teammate's pass enters by its own flight out of their portrait.
       if (isPassArrival(c.uid)) continue;
       const card = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${c.uid}"]`);
       if (!card) continue;
+      const pick = picking.get(c.uid);
+      if (pick && expectPick(`shop:${c.uid}`, card)) { pick(); continue; }
       // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has formed, and it draws on a 2D
       // canvas for most of its life. At three or more actions a second the card simply arrives, ready to take.
       if (RAPID_FX.skipPlates && shopInputRapid()) continue;
@@ -4585,6 +4603,7 @@ export function Recruit() {
      Preview grants are the only cards in the hand row with no `data-uid`, which is how they're addressed;
      the index is tracked so a batch that reveals several at once (a Skipped replay) materialises each of
      them exactly once. The list emptying just resets the index, so it re-arms for the next fight/turn. */
+  const pickedKeys = useMemo(() => pickedGrants(replay.replayEvents, (i) => inHandRange(i, replay.ownHand)), [replay.replayEvents, replay.ownHand]);
   useLayoutEffect(() => {
     const prev = grantsShownRef.current;
     grantsShownRef.current = handPreviews.length;
@@ -4594,11 +4613,13 @@ export function Recruit() {
       const el = els[i];
       if (!el) continue;   // committed in the same commit — the settle-side coalesce covers it instead
       if (el.offsetWidth > 0) {
-        playPlateCoalesce(el);
+        // One Picky Dragon picked flies out of its type card (R-PICKY-SAME-AGAIN-01).
+        const key = inCombat ? pickedKeys.get(i) : undefined;
+        if (!(key ? expectPick(key, el, useGame.getState().combatSpeed) : !inCombat && claimPick('eot:', el))) playPlateCoalesce(el);
         grantPlayedRef.current.push(handPreviews[i]!);   // so it doesn't materialise again as it commits
       }
     }
-  }, [handPreviews, inCombat, run.combatSettled]);
+  }, [handPreviews, inCombat, run.combatSettled, pickedKeys]);
 
   // Hand reorder (drag a hand card sideways): the GSAP Flip state captured at drop, glided by a dedicated
   // layout effect. Separate from the warband/shop FLIP above — the hand's translateY tuck breaks the manual
@@ -8709,6 +8730,7 @@ export function Recruit() {
     let feastNow: ReadonlySet<string> | null = null;
     const feastBeats = feastEaters(timeline);
     let soulBeat = false, eotStudy: { by?: string } | null = null;
+    let pickLandsAt = 0; // when the last card Picky Dragon picked is in the hand (R-PICKY-SAME-AGAIN-01)
     let eotLantern: { key: string; el: Element | null; until: number } | null = null; // …and Lantern of Souls' (R-FX-LANTERN-SOULS-01)
     const lanternNow = (): boolean => eotLantern !== null && performance.now() < eotLantern.until && canLantern();
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
@@ -8731,7 +8753,11 @@ export function Recruit() {
           const by = source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid;
           eotLantern = { key: `eot:${by ?? ''}`, el: by ? spellBuffSourceEl(by) : null, until: performance.now() + 1500 };
         }
-        playGenericCastSound(cardId); // the cast sound, from every source (owner 2026-09-24; burst-gated per spell)
+        if (cardId === CHOICE_ID && source.kind === 'minion' && source.uid) { // Picky Dragon's pick (R-PICKY-SAME-AGAIN-01)
+          const board = runRef.current.board, i = board.findIndex((m) => m.uid === source.uid), from = i >= 0 && isPicky(board[i]!.cardId) ? board[i + 1] : undefined;
+          if (from) pickLandsAt = Math.max(pickLandsAt, performance.now() + 260 + playPicks([{ key: `eot:${source.uid}:${performance.now()}`, cell: typeCell(from.cardId), from: spellBuffSourceEl(from.uid) }], null));
+        }
+        playGenericCastSound(cardId, source.kind === 'minion'); // the cast sound, from every source (owner 2026-09-24; burst-gated per spell)
         const src: CastPreviewSource | null = source.kind === 'minion' && source.uid ? { kind: 'minion', uid: source.uid }
           : source.kind === 'rune' ? { kind: 'rune', id: source.id } : null;
         if (src) fireCastPreviewAt(src, cardId);
@@ -9262,6 +9288,7 @@ export function Recruit() {
         const lassoTail = lassoNextLaunchAt > 0
           ? Math.max(0, lassoNextLaunchAt - LASSO_STAGGER_MS + LASSO_CONTACT_MS + 250 - performance.now())
           : 0;
+        const pickTail = Math.max(0, pickLandsAt - performance.now()); // …and a card he picked still on its way
         if (eotPadFiredRef.current) return;
         eotPadFiredRef.current = true;
         window.setTimeout(() => {
@@ -9336,7 +9363,7 @@ export function Recruit() {
         if (!recorded && holdUntilVersusFight(runRef.current, { type: 'faceOmen' }, settleEot)) return;
         // QUEST: an evolve this End of Turn earned plays on the board first, then the turn commits.
         if (!recorded && prepared) playEotQuestEvolves(prepared.after, settleEot); else settleEot();
-        }, EOT_COMBAT_PAD_MS + lassoTail);
+        }, EOT_COMBAT_PAD_MS + Math.max(lassoTail, pickTail));
       },
     });
 

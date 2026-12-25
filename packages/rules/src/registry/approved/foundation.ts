@@ -5106,6 +5106,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-PICKY-SAME-AGAIN-01',
+    title: 'Picky Dragon picks a type off the minion to his right, and it becomes the card he gives you',
+    statement:
+      'Picky Dragon has his own Rally, "Same Again". One soft gold edge lights the minion to his right. Its type lifts off as a card, stands '
+      + 'toward the middle of the table, turns, and the new minion comes out of it and flies into the hand. Gilded picks two, side by side. '
+      + 'It rides his own swing and adds no time to it. When something else sets his Rally off (Rallying, a rune, an Echo) it plays on its '
+      + 'own clock, and the next attack waits until the card is in the hand. It is the same on both sides: the enemy card flies face down '
+      + 'into the enemy hand. The card in the hand is never lost to the effect: with nothing drawn, or a play cut short, it is simply there.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Same again for picky is good but doesn\'t need the like swirl, make that part simpler.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the simpler version', quote: 'picky looks fine for the animation' },
+      { kind: 'fix-pr', ref: 'feat/gravus-picky-fx: packages/ui/src/pickyChoice/' },
+    ],
+    example: 'Picky Dragon attacks with an Undead to his right: a gold Undead card lifts off it, and as he strikes an Undead minion flies out of that card into your hand.',
+    currentBehaviour:
+      'Conforms as of 2026-12-25. Its sound is the "Magic" mix (pickyChoice/pickyMix.ts). With reduced motion, or where it cannot be drawn, '
+      + 'the card forms in the hand as any other does. A Rally set off in the Shop or at End of Turn plays it too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/pickyChoice/picky.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
     id: 'R-FX-LANTERN-SOULS-01',
     title: 'Lantern of Souls frees one soul for every Undead it reaches, whoever casts it and in every phase',
     statement:

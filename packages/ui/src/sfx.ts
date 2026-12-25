@@ -58,6 +58,7 @@ import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
+import { PICKY_MIX } from './pickyChoice/pickyMix';
 import { LANTERN_CLIPS } from './lanternCast/lanternMix';
 import { PORTAL_MIX } from './swapPortal/portalMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
@@ -2324,6 +2325,10 @@ export const sfx = {
   warmGallowsAxe: (): void => { if (!LITE_ART) for (const c of AXE_THROW) loadSample(c[1]); },
   /** Gallows throws his axe. `lead` (0 or less): how late it is called, so its thud still lands on the hit. */
   gallowsAxe: (lead: number, speed = 1): SfxHandle | null => playCut(AXE_THROW, Math.min(0, lead), speed),
+  /** Boot: Picky Dragon's clips, decoded before his first Rally. A phone does it when he is in play. */
+  warmPicky: (): void => { if (!LITE_ART) for (const c of PICKY_MIX) loadSample(c[1]); },
+  /** Picky Dragon picks (R-PICKY-SAME-AGAIN-01). `lead`: ms until the picture's own zero (below 0: how late it is). */
+  pickyChoice: (lead: number, speed = 1): SfxHandle | null => playCut(PICKY_MIX, lead, speed),
   /** Boot: Quick Study's four clips, decoded before the first cast. */
   warmStudyCast: (): void => { if (!LITE_ART) for (const c of STUDY_CLIPS) loadSample(c); },
   /** Quick Study burns up (R-FX-QUICK-STUDY-01). `lead`: ms until the card catches; `hits`: when its fire lands, from that moment. */

@@ -10,11 +10,16 @@
  * `readyTimeoutMs` is terminated and never retried this session: every job in flight is rejected and every later
  * call returns `null`.
  *
+ * ON A PHONE IT CLOSES WHEN IDLE (R-PERF-WORKER-IDLE-01). The worker is a second copy of the engine and its strength
+ * data: 100 MB and more held all game for a few seconds of work a round. With `idleCloseMs` set it is terminated once
+ * it has had no job for that long, and the next job starts a new one. The prewarm does nothing there.
+ *
  * CANCELLATION is by job id: `cancel()` drops the page-side entry at once (a late reply for that id is ignored)
  * and tells the worker to drop the job between two of its chunks.
  */
 import { activeSet, type SetId } from '@game/content';
 import type { BoardSnapshot, CombatOdds, StrengthScore } from '@game/sim';
+import { LITE_ART } from '../phoneArt';
 import type { OddsRequest, SimWorkerReply, SimWorkerRequest } from './protocol';
 
 /** The slice of the Worker interface the client uses (a fake in tests). */
@@ -44,12 +49,17 @@ export interface SimWorkerClient {
 export interface SimWorkerClientOptions {
   /** How long the worker has to answer the opening `hello` before it is written off (ms). */
   readyTimeoutMs?: number;
+  /** Close the worker after this long with no job (phones). Omitted: it stays for the session. */
+  idleCloseMs?: number;
   setTimer?(fn: () => void, ms: number): () => void;
 }
 
 /** Long enough for a slow phone to fetch and compile the chunk; short enough that a dead worker is noticed
  *  within the first fight. */
 export const SIM_WORKER_READY_TIMEOUT_MS = 10_000;
+
+/** How long a phone keeps an idle sim worker: longer than the gaps between one fight's jobs. */
+export const PHONE_SIM_WORKER_IDLE_MS = 3_000;
 
 interface Pending { resolve(v: unknown): void; reject(e: Error): void; onProgress?: (done: number, total: number) => void }
 
@@ -60,10 +70,30 @@ export function createSimWorkerClient(spawn: () => SimWorkerLike | null, opts: S
   let failed = false;
   let nextId = 1;
   let cancelReadyTimer: (() => void) | null = null;
+  let cancelIdleTimer: (() => void) | null = null;
+
+  /** Nothing in flight: start the clock that closes the worker (phones only). */
+  const settle = (): void => {
+    cancelIdleTimer?.();
+    cancelIdleTimer = null;
+    if (opts.idleCloseMs === undefined || !worker || pending.size > 0) return;
+    cancelIdleTimer = setTimer(() => {
+      cancelIdleTimer = null;
+      if (pending.size > 0 || !worker) return;
+      cancelReadyTimer?.();
+      cancelReadyTimer = null;
+      const w = worker;
+      worker = null;
+      w.onmessage = w.onerror = w.onmessageerror = null;
+      w.terminate();
+    }, opts.idleCloseMs);
+  };
 
   const fail = (why: string): void => {
     if (failed) return;
     failed = true;
+    cancelIdleTimer?.();
+    cancelIdleTimer = null;
     cancelReadyTimer?.();
     cancelReadyTimer = null;
     try { worker?.terminate(); } catch { /* already gone */ }
@@ -84,6 +114,7 @@ export function createSimWorkerClient(spawn: () => SimWorkerLike | null, opts: S
     if (msg.t === 'odds') p.resolve(msg.odds);
     else if (msg.t === 'strength') p.resolve({ score: msg.score, total: msg.total } satisfies StrengthResult);
     else p.reject(new Error(`sim worker job: ${msg.message}`));
+    settle();
   };
 
   const ensure = (): SimWorkerLike | null => {
@@ -112,11 +143,13 @@ export function createSimWorkerClient(spawn: () => SimWorkerLike | null, opts: S
     try { w.postMessage(make(id)); }
     catch { return null; } // not structured-cloneable: the worker is fine, this one request is not
     const promise = new Promise<T>((resolve, reject) => { pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress }); });
+    settle();
     return {
       promise,
       cancel: () => {
         if (!pending.delete(id)) return;
         try { worker?.postMessage({ t: 'cancel', id }); } catch { /* the worker is gone */ }
+        settle();
       },
     };
   };
@@ -124,6 +157,7 @@ export function createSimWorkerClient(spawn: () => SimWorkerLike | null, opts: S
   return {
     available: () => !failed,
     prewarm(setId) {
+      if (opts.idleCloseMs !== undefined) return !failed; // it would only be closed again before its first job
       const w = ensure();
       if (!w) return false;
       try { w.postMessage({ t: 'warm', ...(setId ? { setId } : {}) }); } catch { fail('could not post'); }
@@ -147,7 +181,7 @@ export function simWorker(): SimWorkerClient {
   shared ??= createSimWorkerClient(() => {
     if (typeof Worker !== 'function' || switchedOff()) return null;
     return new Worker(new URL('./simWorker.entry.ts', import.meta.url), { type: 'module', name: 'ascent-sim' }) as unknown as SimWorkerLike;
-  });
+  }, LITE_ART ? { idleCloseMs: PHONE_SIM_WORKER_IDLE_MS } : {});
   return shared;
 }
 

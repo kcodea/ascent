@@ -26,7 +26,7 @@ describe('the Shop holds until the gate covers it (R-SHOP-HOLDS-COVER-01)', () =
   });
 
   it('the ice, the buttons, the clock and the round label ask it, not the bare phase', () => {
-    expect(recruit).toContain('frozen={!!run.frozen && (!inCombat || shopHeld)}');
+    expect(recruit).toContain('frozen={shopFrozen && (!inCombat || shopHeld)}');
     expect(recruit).toContain("`shopbar${fightShown ? ' closing' : ''}`");
     expect(recruit).not.toContain('combat={inCombat}');
     expect(recruit.match(/combat=\{fightShown\}/g), 'Freeze and Refresh').toHaveLength(2);

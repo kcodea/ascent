@@ -138,7 +138,7 @@ describe('R-TEXT-SURFACES-01: a card prints the same live text on every surface'
 
   it('the Shop row, the spell slot, Discover and the hand are built by the shared builders', () => {
     const src = fs.readFileSync(path.join(__dirname, 'Recruit.tsx'), 'utf8');
-    expect(src).toContain('shopView(run.spell, shopOfferOpts(run, run.spell, { cardBuffsLive, eotShopStats }))');
+    expect(src).toContain('shopView(shopSpell, shopOfferOpts(run, shopSpell, { cardBuffsLive, eotShopStats }))');
     expect(src).toContain('shopOfferOpts(run, o, { cardBuffsLive, eotShopStats: shopNumbers }, base)');
     expect(src).toContain('const lt = discoverCardText(run, c.id, cardBuffsLive, pick);');
     expect(src).toContain('handCardView(shown, m, live, handStatOverride(m))'); // `shown` = the run, with the old Spell Power held until Edge Fire lands

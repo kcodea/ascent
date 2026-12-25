@@ -18,7 +18,9 @@
  */
 import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
+import type { ConsequenceEvent } from '@game/core';
 import { SHARD } from '../shardStream/shardTiming';
+import { SHOP_REFRESH } from './shopRefillRow';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
 import { giftsOutMs } from '../overflow/payoff';
 import { OVERFLOW } from '../overflow/overflowTiming';
@@ -256,6 +258,12 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       if (c.kind === 'fodderEaten' && beat.mode !== 'silent') {
         beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + SHARD.hit);
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + Math.max(value.recoveryMs, CONSUME_BREATH_MS));
+      }
+      // A REFRESHED SHOP HOLDS ITS BEAT until the row has dealt in, and the ice has grown over it (R-SHOP-EOT-REFRESH-01).
+      const shop = c.kind === 'shopChanged' && beat.mode !== 'silent' ? (c.payload as ConsequenceEvent) : null;
+      if (shop?.type === 'shopChanged' && (shop.change === 'refreshed' || shop.change === 'frozen')) {
+        beat.completionMs = Math.max(beat.completionMs, base + (shop.change === 'frozen' ? SHOP_REFRESH.freezeReadMs : SHOP_REFRESH.dealReadMs));
+        beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
       }
       // LIEUTENANT THANE'S SWING HOLDS ITS BEAT UNTIL ITS WAVE HAS LANDED (R-THANE-CLANG-01). A long repeat chain keeps its pace.
       if (c.kind === 'statsChanged' && node.source.id === THANE_ID && beat.mode !== 'silent' && !beat.pace) {

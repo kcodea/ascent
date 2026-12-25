@@ -180,6 +180,24 @@ export const ECONOMY_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-SHOP-EOT-REFRESH-01',
+    title: 'An End-of-Turn refresh replaces the Shop in one step on its own beat, then freezes it if it does that too',
+    statement:
+      'When an End-of-Turn trigger refreshes the Shop (Gorr with the Ancient of Time), the new row takes the place of the old '
+      + 'one in a single step on that beat, spell slot included: the Shop never shows old and new offers together. The new '
+      + 'offers deal in as the Refresh button deals them. If the Shop is frozen, the ice grows over the new row once it has '
+      + 'landed, with a pale blue light along the edge of the Shop, and the beat holds until both have been seen. The commit '
+      + 'changes nothing on screen. A sped-up replay swaps the row with no deal.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24 (screenshot of Four Peat with the Ancient of Time)', quote: 'the way this ancient triggers is janky, it like overflows the shop then corrects. please fix it and add a nice clean animation for it too' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts withRecruitTrigger (refreshed / frozen diff); packages/sim/src/shop.ts shopRollsMade; packages/ui/src/choreographer/projection.ts shopRefresh; packages/ui/src/choreographer/shopRefillRow.ts SHOP_REFRESH; packages/ui/src/Recruit.tsx (eotShopRow / eotShopFrozen)' },
+    ],
+    currentBehaviour: 'Conforms, FIXED 2026-12-24. Before: each new offer was announced as a Shop Madness refill and drawn beside the old one, so the row held twice its cards until the commit, and the spell and the freeze only changed at the commit.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreographer/shopEotRefresh.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
+  {
     id: 'R-EOT-ECON-01',
     title: 'An End-of-Turn trigger that moves a Shop number gets its own beat, the self buff burst on that control, and the number moves on the beat',
     statement:

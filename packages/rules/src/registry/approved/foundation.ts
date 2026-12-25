@@ -23473,4 +23473,67 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. PARTIAL: iPhone only, and not yet seen on a real crash. Android sends the report without notes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/crashReportIos.test.ts', 'packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-PERF-LAYER-SIZE-01',
+    title: 'A screen that opens on a phone never makes a layer bigger than the screen needs',
+    statement:
+      'On a phone, a full-screen backdrop is painted no larger than what covers the screen, and decoration that moves on its own '
+      + 'is kept to a small number of pieces: each is a layer the phone must hold in memory. Above all this holds for screens that '
+      + 'open over the Shop, such as the Runeforge. A PC keeps the full decoration.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'packages/ui/src/touchUi.css (.discover-ov.forge-ov::before); packages/ui/src/runeforgeEntrance/RuneforgeDialog.tsx embersFor' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25. Before, the Runeforge\'s plain dark backdrop was 2.2 screens wide and tall on a phone (58 MB), and its 60 embers were 60 layers.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeEntrance/phoneForgeLayers.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-WORKER-IDLE-01',
+    title: 'A phone closes the background engine when it has nothing to do',
+    statement:
+      'On a phone, the second copy of the game engine that works out fights in the background is closed a few seconds after its '
+      + 'last job and started again for the next one. The result of a job never depends on whether the engine was already running. '
+      + 'A PC keeps it running.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'packages/ui/src/simWorker/client.ts (idleCloseMs, PHONE_SIM_WORKER_IDLE_MS)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25. Before, a phone held the second engine and its strength data for the whole session.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/simWorker/client.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-COLD-TOPLEVEL-01',
+    title: 'The shipped scripts have no loop at their top level',
+    statement:
+      'In the shipped build, a loop that runs while a script loads sits in a function of its own, never at the top level of the '
+      + 'script. The top level of the game\'s script is one function of 12 MB, and a busy loop in it makes the browser compile all '
+      + 'of it. What the loop does, and when it runs, does not change.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'apps/web/coldTopLevelPlugin.ts; apps/web/vite.config.ts' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25: production builds only. Before, the main script had 4 such loops and the background engine 2.',
+    enforcement: { kind: 'scenario', refs: ['apps/web/coldTopLevelPlugin.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-PERF-ASCII-BUNDLE-01',
+    title: 'The shipped scripts are plain ASCII',
+    statement:
+      'In the shipped build every special character in a script is written as an escape, so the browser can hold the script at one '
+      + 'byte a character instead of two. The text a player reads is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25', quote: 'we are crashing very consistently on the rune select turns. we are crashing elsewhere outside of that. [...] please improve performance to the point where we should have plenty of room to work with' },
+      { kind: 'code', ref: 'apps/web/asciiBundlePlugin.ts; apps/web/vite.config.ts' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-25: production builds only. Before, a few curly quotes doubled what the 12 MB script took in memory.',
+    enforcement: { kind: 'scenario', refs: ['apps/web/asciiBundlePlugin.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
 ];

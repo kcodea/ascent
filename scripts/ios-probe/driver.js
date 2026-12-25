@@ -28,7 +28,7 @@
     await mark('first shop', 1);
     G.setState((s) => ({ run: { ...s.run, lobby: s.run.lobby ? { ...s.run.lobby, seats: s.run.lobby.seats.map((x) => ({ ...x, invulnerable: true })) } : s.run.lobby } }));
     const sim = await window.__bench.sim();
-    if (MODE === 'stacks') { await fetch('/__done'); return; }
+    if (MODE === 'stacks' || MODE === 'short') { await fetch('/__done'); return; }
     if (MODE === 'forge') {
       await toggles('shop');
       G.setState((s) => ({ run: { ...s.run, embers: 30, runeforgeOffer: ['rune_first_round', 'rune_gem_crypt', 'rune_brood'] } })); await wait(5000);

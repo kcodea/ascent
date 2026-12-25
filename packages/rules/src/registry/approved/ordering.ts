@@ -811,7 +811,7 @@ export const ORDERING_RULES: GameRule[] = [
       'When the Undead Aura rises, two blades of teal soul light split at the far corner of each Undead it reaches and race '
       + 'down both edges of the card. They meet at the Attack number with one sharp glint and a ring that pulses out from the '
       + 'number, and the number goes up then. The blades replace the buff ribbon on those Undead. It plays in the Shop (your '
-      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged. '
+      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged. Lantern of Souls has its own look instead (R-FX-LANTERN-SOULS-01). '
       + 'An Undead that was just played gets its blades too, on its own card in its slot, even while it is still sliding in. '
       + 'Blades are never drawn where there is no card.',
     domain: 'ordering',

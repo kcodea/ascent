@@ -27,6 +27,8 @@
 
 import { canSpellEdge } from './spellEdge/spellEdgeFx';
 import { QUICK_STUDY } from './studyCast/studySource';
+import { canLantern } from './lanternCast/lanternFx';
+import { LANTERN_ID } from './lanternCast/lanternSource';
 import { runeNodeEl } from './heroSlotRune';
 import { CAST_PREVIEW_SOURCES, castPreviewCombatOncePerFight, castPreviewTimings, type CastPreviewContext, type CastPreviewSide } from './castPreviewConfig';
 
@@ -140,6 +142,7 @@ export function anchorOfElement(el: Element): CastPreviewAnchor {
 export function fireCastPreviewAt(source: CastPreviewSource, spellId: string, tries = 20): () => void {
   if (source.kind === 'minion' ? !CAST_PREVIEW_SOURCES.minion : !CAST_PREVIEW_SOURCES.rune) return () => {}; // owner 2026-09-24: runes only for now
   if (spellId === QUICK_STUDY && canSpellEdge()) return () => {}; // its own card burns up over the caster (R-FX-QUICK-STUDY-01)
+  if (spellId === LANTERN_ID && canLantern()) return () => {}; // its flame lights over the caster (R-FX-LANTERN-SOULS-01)
   let raf = 0;
   let left = tries;
   const attempt = (): void => {

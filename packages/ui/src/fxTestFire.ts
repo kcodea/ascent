@@ -12,7 +12,6 @@ import { getSpellPowerFxConfig, floatSpellPowerNumber } from './spellPowerFxConf
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { getStepProcFxConfig } from './stepProcFxConfig';
 import { pixiFx } from './pixiFx';
-import { getSwapFxConfig } from './swapFxConfig';
 import { getAuraFxConfig } from './auraFxConfig';
 import { applyWeldWiggle, weldCfgFor, weldLandMs } from './weldFxConfig';
 import { waveGapFor } from './buffFxConfig';
@@ -44,14 +43,6 @@ function boardAnchor(): DOMRect | null {
   const run = useGame.getState().run;
   const boardEl = run?.board[0] ? rectOf(run.board[0].uid) : null;
   return boardEl ?? document.querySelector('.heroimg')?.getBoundingClientRect() ?? null;
-}
-
-/** 🔀 Swap FX: arc between the first board minion (or the hero portrait) and the first shop offer. */
-export function testSwapFx(): void {
-  const rects = shopRects();
-  const board = boardAnchor();
-  if (!board || rects.length === 0) return;
-  pixiFx.swapArc(center(board), center(rects[0]!), getSwapFxConfig());
 }
 
 /** ✨ Spell Power: the rising arrow fan + blast + floating number, fired over the shop row's centre so the

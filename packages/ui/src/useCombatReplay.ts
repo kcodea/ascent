@@ -13,6 +13,8 @@ import { runeProgress, runeProgressKey, triggerCounts } from './choreo/triggerCo
 import { fireSpellBuff } from './spellEdge/spellBuffFx';
 import { playSpellEdge } from './spellEdge/spellEdgeFx';
 import { studyInFight } from './studyCast/studySource';
+import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
+import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
@@ -2280,7 +2282,12 @@ export function useCombatReplay(
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
-  const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player'): void => {
+  /** Lantern of Souls out of whoever cast it (R-FX-LANTERN-SOULS-01), or from where they fell. Real ms until each number goes up, -1 undrawn. */
+  const castLantern = (caster: string, targets: readonly (Element | null | undefined)[]): number[] => {
+    const was = lastRectRef.current.get(caster);
+    return playLantern({ key: `fight:${caster}`, el: findEl(caster), spot: was ? { x: was.cx, y: was.cy } : null, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 }, targets);
+  };
+  const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player', lantern: string | null = null): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
     // loop below) with the tribe in hand — so a replacement effect anchored to the board region drops straight
@@ -2291,9 +2298,10 @@ export function useCombatReplay(
     // side whose Aura rose, meeting at the Attack number. Either side. With no Undead of that side on screen the old
     // surge still plays for you (it is anchored to the screen, so it was never a foe's cue).
     if (tribe === 'undead') {
-      sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
+      if (!lantern) sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
       const units = (side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
       const els = units.filter((u) => isUndeadCard(cardIds.get(u.uid))).map((u) => findEl(u.uid));
+      if (lantern) { castLantern(lantern, els); return; }
       const drawn = soulEdges(els, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       const yours = side === 'player';
       if (drawn === 0 && yours && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
@@ -2988,6 +2996,7 @@ export function useCombatReplay(
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
+    clearLanterns(); // …and Lantern of Souls' souls
     clearAxes(); // …and Gallows' axes
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
@@ -3414,6 +3423,8 @@ export function useCombatReplay(
       // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades down the card's rim
       // replace the ribbon on every Undead it lands on, for either side. The number goes up as the blades meet.
       if (isSoulBuff(c, cardIds)) {
+        const freed = c.spellId === LANTERN_ID ? castLantern(c.source, [tEl])[0]! : -1; // a Lantern's: its soul, not the blades
+        if (freed >= 0) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, freed)); continue; }
         const landMs = soulEdge(tEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
         if (landMs >= 0) { sfx.undeadAura(); perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs)); continue; }
       }
@@ -3680,6 +3691,8 @@ export function useCombatReplay(
       }
       // …and the Undead that raised its own Aura (Deathswarmer's Shout set off in a fight) gets its blades with the rest.
       if (isSoulBuff({ source: s.uid, target: s.uid, ...(s.spellId !== undefined ? { spellId: s.spellId } : {}) }, cardIds)) {
+        const freed = s.spellId === LANTERN_ID ? castLantern(s.uid, [el])[0]! : -1;
+        if (freed >= 0) { if (unitOf(s.uid)) scheduleRoll(s.uid, freed); continue; }
         const landMs = soulEdge(el, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
         if (landMs >= 0) { sfx.undeadAura(); if (unitOf(s.uid)) scheduleRoll(s.uid, landMs); continue; }
       }
@@ -4273,7 +4286,7 @@ export function useCombatReplay(
       const key = `${e.side}:${e.tribe}`;
       if (washedTribes.has(key)) continue;
       washedTribes.add(key);
-      fireCombatAuraWave(e.tribe, e.side);
+      fireCombatAuraWave(e.tribe, e.side, e.tribe === 'undead' && canLantern(combatSpeedRef.current) ? lanternInFight(events, i) : null);
     }
     // AN IMP BUFF WITH NO IMP TO LAND ON (R-IMP-GRIN-01): the grin shows alone beside its giver, once per side, so a buff
     // that only helps the next Imps is still seen. Either side.

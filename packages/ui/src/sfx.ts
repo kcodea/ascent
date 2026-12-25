@@ -58,6 +58,8 @@ import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
+import { LANTERN_CLIPS } from './lanternCast/lanternMix';
+import { PORTAL_MIX } from './swapPortal/portalMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
 import { fightStirMix } from './shopStirFight/fightMix';
@@ -2326,6 +2328,14 @@ export const sfx = {
   warmStudyCast: (): void => { if (!LITE_ART) for (const c of STUDY_CLIPS) loadSample(c); },
   /** Quick Study burns up (R-FX-QUICK-STUDY-01). `lead`: ms until the card catches; `hits`: when its fire lands, from that moment. */
   studyCast: (lead: number, hits: readonly number[], speed = 1): SfxHandle | null => playCut(studyMix(hits), lead, speed),
+  /** Boot: Lantern of Souls' clips, decoded before the first cast. */
+  warmLanternCast: (): void => { if (!LITE_ART) for (const c of LANTERN_CLIPS) loadSample(c); },
+  /** Lantern of Souls sets the souls free (R-FX-LANTERN-SOULS-01). `lead`: ms until the picture's own zero. */
+  lanternCast: (lead: number, mix: readonly CutCue[], speed = 1): SfxHandle | null => playCut(mix, lead, speed),
+  /** Boot: a Swap's clips, decoded before the first one. */
+  warmSwapPortal: (): void => { if (!LITE_ART) for (const c of PORTAL_MIX) loadSample(c[1]); },
+  /** Two minions trade places through their portals (R-FX-SWAP-PORTAL-01). */
+  swapPortal: (): SfxHandle | null => playCut(PORTAL_MIX, 0, 1),
   /** Boot: Jensen & Fi's dynamite, decoded before the first one is thrown. A phone does it when they are in play. */
   warmGift: (): void => { if (!LITE_ART) for (const c of [...GIFT_FUSE, ...GIFT_BOOM]) loadSample(c[1]); },
   /** Jensen & Fi's dynamite, from the moment the purple skull bursts: thrown, lit, dropped on the killer. */

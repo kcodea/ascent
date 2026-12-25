@@ -18,6 +18,7 @@ import { workbenchPlugin } from './workbenchPlugin';
 import { publicArtList } from './publicArt';
 import { phoneArtPlugin } from './phoneArtPlugin';
 import { hoverGuardPlugin } from './hoverGuardPlugin';
+import { coldTopLevelPlugin } from './coldTopLevelPlugin';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -77,6 +78,8 @@ export default defineConfig(({ command }) => ({
   // full page reload (which would throw away the sandbox): the running game keeps the BUNDLED stage data until
   // the dev server restarts, while the Stage Builder always reads from disk via GET.
   plugins: [react(), fxDefsPlugin(), uiAssetPlugin(), beatLabPlugin(), rulebookPlugin(), bugBoardPlugin(), snapshotEditsPlugin(), qaScenarioPlugin(), workbenchPlugin(), gauntletStagePlugin(), plateTuningPlugin(), finishStudioPlugin(), backdropTuningPlugin(),
+    // Production only: no loop is left at a bundle's top level (coldTopLevelPlugin.ts, R-PERF-COLD-TOPLEVEL-01).
+    coldTopLevelPlugin(),
     // Production only: the downscaled phone copies of the big art + the `__PHONE_ART__` list of them (phoneArtPlugin.ts).
     phoneArtPlugin({ uiSrc: r('../../packages/ui/src'), publicDir: r('./public'), publicArt, cacheDir: r('../../node_modules/.cache/phone-art') })],
   // HOVER GUARD (R-TOUCH-HOVERGUARD-01): every hover glow / lift rule is wrapped in `@media (hover: hover)` at build
@@ -88,7 +91,7 @@ export default defineConfig(({ command }) => ({
   // THE SIM WORKER (packages/ui/src/simWorker, R-PERF-SIM-WORKER-01) is a MODULE worker: it lazy-loads the strength
   // reference as its own chunk, and code splitting needs the ES format (the default 'iife' cannot split). Its chunk
   // is addressed relative to the bundle (`base: './'`), so it loads from itch.io's sub-path and the exe's app://.
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [coldTopLevelPlugin()] },
   server: { watch: { ignored: [STAGES_DIR.replaceAll('\\', '/') + '/**'] } },
   resolve: {
     alias: {

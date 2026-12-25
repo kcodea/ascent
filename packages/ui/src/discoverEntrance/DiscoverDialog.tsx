@@ -70,7 +70,7 @@ export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, b
             <div className="disc-slot" data-pick-sfx key={`${ids[i] ?? card.cardId}-${i}`} style={{ '--c': `var(--t-${card.tribe})` } as CSSProperties}
               data-ping={pingSet === 'disc' ? discKey(ids, i) : pingSet === 'pow' ? powKey(ids, i) : undefined}>
               {/* The entrance owns the arrival, so the card's own mount-pop is off (it would compound the flight). */}
-              <Card card={card} suppressPop tripleReady={triples?.[i]} forceFull={full} plated={full} onClick={() => { if (entrance.canPick(i)) onPick(i); }} />
+              <Card card={card} mine suppressPop tripleReady={triples?.[i]} forceFull={full} plated={full} onClick={() => { if (entrance.canPick(i)) onPick(i); }} />
               <OfferSheen />
               {!full && touchUi().small && <OfferEye card={card} />}
             </div>
@@ -88,7 +88,7 @@ function OfferEye({ card }: { card: CardView }): JSX.Element {
   const skin = useMinionSkinMap().get(card.cardId);
   return (
     <button type="button" className="disc-eye" aria-label={`Inspect ${card.name}`}
-      onClick={(e) => { e.stopPropagation(); useGame.getState().inspectCard(inspectViewOf(card, skin)); }}>
+      onClick={(e) => { e.stopPropagation(); useGame.getState().inspectCard(inspectViewOf(card, skin), { mine: true }); }}>
       <Icon name="eye" />
     </button>
   );

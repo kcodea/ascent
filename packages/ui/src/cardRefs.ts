@@ -38,7 +38,13 @@ export function relatedPickOneIds(cardId: string): string[] {
   const def = CARD_INDEX[cardId];
   if (!def) return [];
   const txt = `${def.text} ${def.goldenText ?? ''}`;
-  if (/\b(Dwarven )?Ales?\b/.test(txt) && !relatedCardIds(cardId).some((id) => ALE_IDS.includes(id))) return [...ALE_IDS].filter((id) => CARD_INDEX[id]);
-  if (!def.ruby && /\bSpecial Rub(y|ies)\b/.test(txt)) return [...SPECIAL_RUBY_IDS].filter((id) => CARD_INDEX[id]);
+  const pool = pickOnePoolFor(txt, relatedCardIds(cardId));
+  return def.ruby && pool.some((id) => SPECIAL_RUBY_IDS.includes(id)) ? [] : pool;
+}
+
+/** The same rule for any rules text (a card's, a rune's): `shown` are the cards it already previews. */
+export function pickOnePoolFor(text: string, shown: readonly string[]): string[] {
+  if (/\b(Dwarven )?Ales?\b/.test(text) && !shown.some((id) => ALE_IDS.includes(id))) return [...ALE_IDS].filter((id) => CARD_INDEX[id]);
+  if (/\bSpecial Rub(y|ies)\b/.test(text)) return [...SPECIAL_RUBY_IDS].filter((id) => CARD_INDEX[id] && !shown.includes(id));
   return [];
 }

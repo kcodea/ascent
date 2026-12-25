@@ -505,6 +505,9 @@ interface GameStore {
   sellTick: number;
   /** The card being inspected (right-click) in a centred, enlarged overlay, or null. */
   inspect: CardView | null;
+  /** What the open Inspect view was opened with, for the cards drawn beside it on touch (R-INSPECT-REFS-01): the opener's own
+   *  hover previews, or whether the card is yours (so its previews print the run's live values). Read only while `of` is `inspect`. */
+  inspectFrom: { of: CardView; refs?: CardView[]; mine?: boolean } | null;
   /** Hero ids offered by the pre-run picker; non-null = the hero-select overlay is showing. */
   heroChoices: string[] | null;
   /** The hero trio the current run was picked from (captured at pickHero) — for run telemetry (hero offer rate).
@@ -709,7 +712,7 @@ interface GameStore {
    *  reducer until a target is picked, which is exactly why cancelling costs nothing. */
   armEquipment: () => void;
   /** Open / close the inspect overlay for a card. */
-  inspectCard: (view: CardView) => void;
+  inspectCard: (view: CardView, from?: { refs?: CardView[]; mine?: boolean }) => void;
   clearInspect: () => void;
   /** Open the hero picker (a fresh roll of choices) — the gate before a run starts. */
   startHeroSelect: () => void;
@@ -2674,6 +2677,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
   combatCompletedQuests: [],
   sellTick: 0,
   inspect: null,
+  inspectFrom: null,
   // Boot into the title screen (the front door); the hero picker opens once a mode is chosen. The one exception
   // is a ranked entry left open by the last session (R-RANK-06): its hero picker comes straight back.
   heroChoices: BOOT_ENTRY?.heroChoices ?? null,
@@ -2981,9 +2985,9 @@ export const useGame = create<GameStore>((rawSet, get) => {
   setCombatTriggeredQuests: (ids) => set({ combatTriggeredQuests: ids }),
   setCombatRuneProgress: (player, enemy) => set({ combatPlayerRuneProgress: player, combatEnemyRuneProgress: enemy }),
   setCombatCompletedQuests: (ids) => set({ combatCompletedQuests: ids }),
-  inspectCard: (view) => {
+  inspectCard: (view, from) => {
     sfx.inspect();
-    set({ inspect: view });
+    set({ inspect: view, inspectFrom: { of: view, ...from } });
     // REPLAY V2: record the open into the inspect trail (literal 1:1 — the viewer sees the same panel open
     // on the same card at the same moment). Recruit only (inspect's only live surface), never while a replay
     // is itself the thing setting/reading `inspect`.

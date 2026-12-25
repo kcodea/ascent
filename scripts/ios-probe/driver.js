@@ -51,7 +51,7 @@
       for (let j = 0; j < 240 && !(document.querySelector('.etbwrap.ready') || S().run.phase !== 'combat'); j++) await wait(400);
       await mark(`r${R} fight end`, 0);
       for (let k = 0; k < 6 && S().run.phase === 'combat'; k++) { (document.querySelector('.etbwrap.ready') || document.querySelector('.etbwrap'))?.click(); for (let j = 0; j < 12 && S().run.phase === 'combat'; j++) await wait(250); }
-      mark(`r${R} doors open`, 0); await wait(2500); await mark(`r${R} shop +2.5s`, 0); await wait(3000); await mark(`r${R} shop +6s`, R % 3 === 0);
+      await wait(0); await wait(2500); await mark(`r${R} shop +2.5s`, 0); await wait(3000); await mark(`r${R} shop +6s`, R % 3 === 0);
     }
     await mark('done', 1); await fetch('/__done');
   } catch (e) { await fetch('/__log?m=' + encodeURIComponent('FAIL ' + (e.stack || e))); await mark('failed', 1); await fetch('/__done'); }

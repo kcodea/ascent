@@ -10,17 +10,19 @@ const procs = async () => { const o = {}; for (const l of (await sh('ps', ['axo'
 const MB = (v, u) => +(v * ({ KB: 1 / 1024, MB: 1, GB: 1024, B: 1 / 1048576 }[u])).toFixed(1);
 const measure = async (pid) => { const t = await sh('sudo', ['footprint', '-p', pid]); const o = { cats: {} }; const f = t.match(/Footprint:\s*([\d.]+)\s*(KB|MB|GB)/); if (f) o.mb = MB(+f[1], f[2]); const pk = t.match(/phys_footprint_peak:\s*([\d.]+)\s*(KB|MB|GB)/); if (pk) o.peak = MB(+pk[1], pk[2]);
   for (const l of t.split('\n')) { const m = l.match(/^\s*([\d.]+)\s*(KB|MB|GB|B)\s+([\d.]+)\s*(KB|MB|GB|B)\s+([\d.]+)\s*(KB|MB|GB|B)\s+(\d+)\s+(.+?)\s*$/); if (m && MB(+m[1], m[2]) >= 3) o.cats[m[8]] = MB(+m[1], m[2]); } o.raw = t; return o; };
+let peakL = null, nowL = null;
 let n = 0, t0 = Date.now(); const rows = [];
 let queue = Promise.resolve(); const mark = (...a) => (queue = queue.then(() => mark1(...a)).catch((e) => console.log('MARK', e)));
 const mark1 = async (name, deep, info) => { const p = LOCAL ? {} : await procs(), id = String(n++).padStart(3, '0'); const row = { t: Math.round((Date.now() - t0) / 1000), name };
   for (const k of ['web', 'gpu']) for (const pid of p[k] || []) { const m = await measure(pid); if (k === 'web' && (m.mb || 0) < 60) continue; row[k] = { mb: m.mb, peak: m.peak, cats: m.cats }; if (deep || n === 1) { fs.writeFileSync(`${OUT}/${id}-${k}-footprint.txt`, m.raw); fs.writeFileSync(`${OUT}/${id}-${k}-vmmap.txt`, await sh('sudo', ['vmmap', '--summary', pid])); }
     if (deep === 2) fs.writeFileSync(`${OUT}/${id}-${k}-sample.txt`, await sh('sudo', ['sample', pid, '5', '-mayDie']));
     if (STACKS && k === 'web' && deep) { fs.writeFileSync(`${OUT}/${id}-heap.txt`, await sh('sudo', ['heap', '-s', pid], { timeout: 600000 })); fs.writeFileSync(`${OUT}/${id}-history.txt`, await sh('sudo', ['malloc_history', pid, '-callTree'], { timeout: 900000 })); } }
-  row.info = info; rows.push(row); console.log(JSON.stringify(row)); fs.writeFileSync(`${OUT}/rows.json`, JSON.stringify(rows));
+  row.info = info; row.layers = { now: nowL && { mb: nowL.mb, n: nowL.n }, peak: peakL && { mb: peakL.mb, n: peakL.n, at: peakL.at } }; if (peakL) fs.writeFileSync(`${OUT}/${id}-layers.txt`, `NOW ${nowL.mb} n${nowL.n}\n${nowL.top.join('\n')}\n\nPEAK ${peakL.mb} n${peakL.n} at ${peakL.at}\n${peakL.top.join('\n')}\n`); peakL = null; rows.push(row); console.log(JSON.stringify(row)); fs.writeFileSync(`${OUT}/rows.json`, JSON.stringify(rows));
   if (!LOCAL) await sh('xcrun', ['simctl', 'io', 'booted', 'screenshot', '--type=jpeg', `${OUT}/${id}-${name.replace(/\W+/g, '_')}.jpg`]); };
 let done; const end = new Promise((r) => (done = r));
 let first = true; http.createServer((q, r) => { if (first) { first = false; console.log('first request', q.url); } const u = new URL(q.url, 'http://x');
   if (u.pathname === '/__mark') { mark(u.searchParams.get('name'), +u.searchParams.get('deep'), JSON.parse(u.searchParams.get('info') || '{}')).then(() => r.end('ok')); return; }
+  if (u.pathname === '/__layers') { let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => { r.end(); try { const l = JSON.parse(b); l.at = Math.round((Date.now() - t0) / 1000); nowL = l; if (!peakL || l.mb > peakL.mb) peakL = l; } catch {} }); return; }
   if (u.pathname === '/__log') { console.log('PAGE', u.searchParams.get('m')); return r.end(); }
   if (u.pathname === '/__died') { console.log('*** THE PAGE WAS KILLED'); r.end(); return done(1); }
   if (u.pathname === '/__done') { r.end(); return done(0); }

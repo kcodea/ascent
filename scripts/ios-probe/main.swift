@@ -18,6 +18,26 @@ final class Page: UIViewController, WKNavigationDelegate {
         web.navigationDelegate = self
         view.addSubview(web)
         go(web)
+        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in self.count(web) }
+    }
+    // The page's screen layers live here, in the app: every one that holds pixels, with its size in real pixels.
+    func count(_ web: WKWebView) {
+        var rows: [(Double, String)] = [], total = 0.0
+        func walk(_ l: CALayer, _ hidden: Bool) {
+            let h = hidden || l.isHidden
+            if l.contents != nil {
+                let w = l.bounds.width * l.contentsScale, t = l.bounds.height * l.contentsScale, mb = Double(w * t) * 4 / 1048576
+                total += mb
+                let r = l.convert(l.bounds, to: web.layer)
+                rows.append((mb, "\(Int(w))x\(Int(t)) at \(Int(r.minX)),\(Int(r.minY)) \(Int(r.width))x\(Int(r.height)) o\(l.opacity) \(h ? "hidden " : "")\(l.name ?? "") \(l.contentsFormat.rawValue)"))
+            }
+            for c in l.sublayers ?? [] { walk(c, h) }
+        }
+        walk(web.layer, false)
+        rows.sort { $0.0 > $1.0 }
+        let body: [String: Any] = ["mb": total, "n": rows.count, "top": rows.prefix(40).map { String(format: "%.1f ", $0.0) + $0.1 }]
+        var q = URLRequest(url: URL(string: "http://127.0.0.1:5199/__layers")!); q.httpMethod = "POST"; q.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        URLSession.shared.dataTask(with: q).resume()
     }
     func go(_ web: WKWebView) { web.load(URLRequest(url: URL(string: "http://127.0.0.1:5199/")!)) }
     func webView(_ web: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {

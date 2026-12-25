@@ -516,7 +516,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  · `tierMinionsCost`            `offerBuyPrice`'s caps (`ancientTierPrice`): a minion of your Shop tier costs at most
  *                                 `price` Gold. (Fortune)
  *  · `vanguardActive`             at Shop tier `tier`+, Vanguard is ALSO a button: untargeted, `cost` Gold, once per
- *                                 turn. The shape is stamped on `powerOverride` by `ancientSyncVanguard` (the pick and
+ *                                 turn (Genesis: once per game). The shape is stamped on `powerOverride` by `ancientSyncVanguard` (the pick and
  *                                 the reducer's every-action boundary), so below that tier the power stays passive.
  *                                 The reducer's `vanguard` branch runs `ancientVanguardActivate`: `castSpell` (War:
  *                                 Waking Rift through `castSpell`), `discoverTier7` (Genesis) or `topTribeMinion`
@@ -1093,8 +1093,8 @@ export type AncientEffect =
   | { do: 'avengeTierMinion'; every: number; /** At most one payout per turn (the Shop and its combat). */ oncePerTurn?: boolean }
   /** Minions of your current Shop tier cost at most `price` Gold. */
   | { do: 'tierMinionsCost'; price: number }
-  /** At Shop tier `tier`+, Vanguard can also be pressed (untargeted, `cost` Gold, once per turn) to `act`. */
-  | { do: 'vanguardActive'; tier: number; cost: number; act: 'castSpell' | 'discoverTier7' | 'topTribeMinion'; spellId?: string }
+  /** At Shop tier `tier`+, Vanguard can also be pressed (untargeted, `cost` Gold, once per turn unless `oncePerGame`) to `act`. */
+  | { do: 'vanguardActive'; tier: number; cost: number; act: 'castSpell' | 'discoverTier7' | 'topTribeMinion'; spellId?: string; /** One use for the whole run (Genesis) instead of one a turn. */ oncePerGame?: boolean }
   /** End of Turn: get a random minion of your Shop tier. */
   | { do: 'eotTierMinion' }
   // ── Rascal (All In) ──
@@ -2670,10 +2670,10 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     },
     genesis: {
       // "At tier 6, Vanguard can be activated for 4g to discover a Tier 7 minion." (a button from Shop tier 6, once per turn)
-      // Ancient pass 1 (owner 2026-11-16): 5 Gold instead of 4.
-      offerText: 'At Tier **6**, you can use Vanguard for **5 Gold** to **Discover** a **Tier 7** minion. Once each turn.',
-      powerText: '{base} At Tier **6**, use it for **5 Gold** to **Discover** a **Tier 7** minion. Once each turn.{ewNow}',
-      effects: [{ do: 'vanguardActive', tier: 6, cost: 5, act: 'discoverTier7' }],
+      // Ancient pass 1 (owner 2026-11-16): 5 Gold instead of 4. Owner 2026-12-25: once per game, 3 Gold.
+      offerText: 'At Tier **6**, you can use Vanguard for **3 Gold** to **Discover** a **Tier 7** minion. Once per game.',
+      powerText: '{base} At Tier **6**, use it for **3 Gold** to **Discover** a **Tier 7** minion. Once per game.{ewNow}',
+      effects: [{ do: 'vanguardActive', tier: 6, cost: 3, act: 'discoverTier7', oncePerGame: true }],
     },
     time: {
       // "Vanguard gains End of Turn: Get a random minion of your tier."
@@ -7597,7 +7597,7 @@ export function ancientTierPrice(state: RunState, offer: { cardId: string; starf
 
 /**
  * EMERALD WARDEN × WAR / GENESIS / BONDS: keep Vanguard's button in step with the Shop tier. At `tier`+ the power is
- * also a button (untargeted, `cost` Gold, the plain once-per-turn charge); below it Vanguard stays the passive it is,
+ * also a button (untargeted, `cost` Gold, the plain once-per-turn charge, or one use a game for `oncePerGame`); below it Vanguard stays the passive it is,
  * so the button, the coin and the reducer's gates never promise a use that is not there. Called at the pick and at the
  * reducer's every-action boundary (whatever raised the tier). Touches only its own pairing's shape.
  */
@@ -7606,8 +7606,10 @@ export function ancientSyncVanguard(state: RunState): void {
   const e = a?.picked ? effectOf(state, 'vanguardActive') : undefined;
   if (!a || !e) return;
   const on = state.tier >= e.tier;
-  if (on === (a.powerOverride?.passive === false)) return;
-  a.powerOverride = on ? { passive: false, untargeted: true, cost: e.cost } : undefined;
+  const was = a.powerOverride;
+  // Same button already up? (The price and the limit are compared too, so a run saved before a balance change picks it up.)
+  if (on ? was?.passive === false && was.cost === e.cost && !!was.oncePerGame === !!e.oncePerGame : was?.passive !== false) return;
+  a.powerOverride = on ? { passive: false, untargeted: true, cost: e.cost, ...(e.oncePerGame ? { oncePerGame: true } : {}) } : undefined;
 }
 
 /** EMERALD WARDEN × WAR: the spell Vanguard casts (Waking Rift), so the power's hover can preview it the way Hunch's
@@ -7761,7 +7763,7 @@ function batchBPowerText(state: RunState, text: string, combat: AncientPowerLive
     .replace('{vFreeNow}', free)
     .split('{vN}').join(String(state.spellsCast * unitedFrontMult(state)))
     .split('{ewTier}').join(String(state.tier))
-    .replace('{ewNow}', va ? (state.tier >= va.tier ? ' **Active now.**' : ` You are Tier **${state.tier}**.`) : '')
+    .replace('{ewNow}', va ? (va.oncePerGame && state.heroPowerSpent ? ' **Used.**' : state.tier >= va.tier ? ' **Active now.**' : ` You are Tier **${state.tier}**.`) : '')
     .replace('{ewDeathUsed}', ewAvengeUsedText(state, combat))
     .replace('{ewTribe}', top ? ` (**${top.charAt(0).toUpperCase()}${top.slice(1)}**)` : '');
 }

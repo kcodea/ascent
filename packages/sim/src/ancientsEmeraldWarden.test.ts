@@ -152,22 +152,39 @@ describe('Emerald Warden × WAR: "At tier 6, Vanguard can be activated for 1g to
   });
 });
 
-describe('Emerald Warden × GENESIS (ancient pass 1, owner 2026-11-16: 5 Gold): "At tier 6, Vanguard can be activated to discover a Tier 7 minion."', () => {
-  it('at Tier 6 it costs 5 Gold and opens a Discover of Tier 7 minions', () => {
+describe('Emerald Warden × GENESIS (owner 2026-12-25: 3 Gold, once per game): "At tier 6, Vanguard can be activated to discover a Tier 7 minion."', () => {
+  it('at Tier 6 it costs 3 Gold and opens a Discover of Tier 7 minions', () => {
     let s = picked('genesis', { tier: 6 });
-    expect(heroPowerText(s)).toBe(`${BASE} At Tier **6**, use it for **5 Gold** to **Discover** a **Tier 7** minion. Once each turn. **Active now.**`);
-    expect(activePowers(s)[0]).toMatchObject({ passive: false, untargeted: true, cost: 5 });
+    expect(heroPowerText(s)).toBe(`${BASE} At Tier **6**, use it for **3 Gold** to **Discover** a **Tier 7** minion. Once per game. **Active now.**`);
+    expect(activePowers(s)[0]).toMatchObject({ passive: false, untargeted: true, cost: 3, oncePerGame: true });
     const gold = s.embers;
     s = reduce(s, { type: 'heroPower' });
-    expect(s.embers).toBe(gold - 5);
+    expect(s.embers).toBe(gold - 3);
     expect(s.discover!.length).toBeGreaterThan(0);
     expect(s.discover!.every((id) => CARD_INDEX[id]!.tier === 7)).toBe(true);
     const id = s.discover![0]!;
     s = reduce(s, { type: 'discover', index: 0 });
     expect(s.hand.map((c) => c.cardId)).toEqual([id]);
   });
-  it('with 4 Gold, or below Tier 6, the press is refused', () => {
-    const poor = picked('genesis', { tier: 6, embers: 4 });
+  it('is spent for the rest of the game: not this turn, not the next', () => {
+    let s = picked('genesis', { tier: 6 });
+    s = reduce(reduce(s, { type: 'heroPower' }), { type: 'discover', index: 0 });
+    expect(heroPowerText(s)).toContain('Once per game. **Used.**');
+    expect(reduce(s, { type: 'heroPower' })).toBe(s);
+    s = { ...fightNow(s), phase: 'recruit', embers: 40, heroReady: true, hand: [] } as RunState;
+    const gold = s.embers;
+    const again = reduce(s, { type: 'heroPower' });
+    expect(again.embers).toBe(gold);
+    expect(again.discover ?? null).toBeNull();
+  });
+  it('a run saved with the old 5 Gold, once a turn button gets the new one', () => {
+    let s = picked('genesis', { tier: 6 });
+    s = { ...s, ancients: { ...s.ancients!, powerOverride: { passive: false, untargeted: true, cost: 5 } } };
+    s = reduce(s, { type: 'roll' });
+    expect(activePowers(s)[0]).toMatchObject({ cost: 3, oncePerGame: true });
+  });
+  it('with 2 Gold, or below Tier 6, the press is refused', () => {
+    const poor = picked('genesis', { tier: 6, embers: 2 });
     expect(reduce(poor, { type: 'heroPower' })).toBe(poor);
     const low = picked('genesis', { tier: 5 });
     expect(activePowers(low)[0]!.passive).toBe(true);

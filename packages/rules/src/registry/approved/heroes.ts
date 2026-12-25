@@ -4766,17 +4766,18 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-ANCPASS1-18",
-    title: "Emerald Warden × Ancient of Genesis: at Tier 6 Vanguard Discovers a Tier 7 minion for 5 Gold",
+    title: "Emerald Warden × Ancient of Genesis: at Tier 6 Vanguard Discovers a Tier 7 minion for 3 Gold, once per game",
     statement:
-      "With the Ancient of Genesis, from Shop tier 6 Vanguard is also a button: 5 Gold (was 4), once per turn, opens a Tier 7 Discover.",
+      "With the Ancient of Genesis, from Shop tier 6 Vanguard is also a button: 3 Gold, once per game, opens a Tier 7 Discover. After that use it is spent for the run, and the text says Used.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Kevin: 5 Gold instead of 4. Owner picked: Use the suggestion" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts vanguardActive (discoverTier7, cost 5)" },
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-12-25", quote: "Emerald wardens genesis ancient need to change to be once per game and reduce its cost to 3g. (The t7 discover)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts vanguardActive (discoverTier7, cost 3, oncePerGame), ancientSyncVanguard" },
     ],
-    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCEMERALD-04. Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-16' },
+    currentBehaviour: "Conforms from 2026-12-25. Was 5 Gold, once per turn (2026-11-16). Supersedes R-ANCEMERALD-04.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-12-25' },
   },
   {
     id: "R-ANCPASS1-19",

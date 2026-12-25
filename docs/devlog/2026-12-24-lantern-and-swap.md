@@ -10,5 +10,5 @@ Owner: "Lantern of souls all looks good. Wire that up / Displacement and Sarah s
   pictures of them go in and come out. A picture's Attack and Health discs are drawn by `portalCard.ts`: a milestone frame is only the
   ring, its colour is `.mstint`.
 - The old swap arrows (`pixiFx.swapArc`, `swapFxConfig`, `SwapFxTuner`) are removed.
-- New painting for Lantern of Souls (art A).
-- Assumed, to be corrected by the owner: art A, and the first sound mix of each ("Candle and souls", "Rift").
+- New painting for Lantern of Souls (art B, the open door; owner 2026-12-25: "i think i like b").
+- Assumed, to be corrected by the owner: the first sound mix of each ("Candle and souls", "Rift").

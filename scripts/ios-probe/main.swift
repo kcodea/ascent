@@ -18,7 +18,7 @@ final class Page: UIViewController, WKNavigationDelegate {
         web.navigationDelegate = self
         view.addSubview(web)
         go(web)
-        Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in self.count(web) }
+        Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { _ in self.count(web) }
     }
     // The page's screen layers live here, in the app: every one that holds pixels, with its size in real pixels.
     func count(_ web: WKWebView) {

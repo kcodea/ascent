@@ -1867,7 +1867,7 @@ export const ORDERING_RULES: GameRule[] = [
     contentIds: ['rune_crowded_crypt', 's6_rune_overflow', 'rune_overflow'],
     currentBehaviour:
       'From 2026-12-23 (feat/rune-effects). PARTIAL: who pays, which gifts belong to it on both sides, one beat per Overflow, when each number goes up and what the Shop and End of Turn are told are pinned by the tests. It was not watched on screen. '
-      + 'Rune of Overflow pays nothing in the Shop phase today, so it plays in fights only.',
+      + 'Rune of Overflow pays in the Shop phase since 2026-12-25 (R-RUNE-OVERFLOW-SHOP-01), so it plays there too.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/overflow/overflow.test.ts', 'packages/sim/src/overflowSignal.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {

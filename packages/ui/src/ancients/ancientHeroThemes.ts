@@ -159,7 +159,7 @@ const LABELS: Record<ThemedHero, string> = {
   voidhero: 'Void',
   aster: 'Aster, the Guide',
   rossler: 'Rossler',
-  tobin: 'Tobin',
+  tobin: 'Tobin Tallow',
 };
 
 export const THEMED_HEROES = Object.keys(COLOURS) as ThemedHero[];

@@ -51,7 +51,7 @@ import { captureRuneStir, captureShopStir } from './shopStir';
 import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
-import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
+import { returnToPool, rollShop, shopRollsMade, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
 import { runeStacksOf } from './runeDup';
 import * as cascadesDD from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
 import { armoredHideOnShopDamaged, beastAttackRunesShop, fatedOnShopSpell, graveTitheOnShopRise, insatiabilityExtras, minionSoldEvery, s1RuneHeld, season1SocReplays, secondWindOnShopRise, symphonyOnPlayed, tradeInOnSale, warmUpRallyGold } from './season1Runes'; // Season 1 runes (2026-12-21)
@@ -14831,7 +14831,7 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
  * minion returns intact, a normal offer instantiates fresh (base + offer buff + golden, doubled). Returns false
  * (no-op, no charge spent) when the board minion isn't on the board or the tavern is empty.
  */
-export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean } = {}): boolean {
+export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean; by?: RunState['swapFxBy'] } = {}): boolean {
   const bi = state.board.indexOf(boardMinion);
   if (bi < 0 || state.shop.length === 0) return false;
   // The Displacement spell can't trade away a golden (triple): no RNG consumed on the no-op. Darah's Swap CAN (owner
@@ -14887,10 +14887,11 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { 
   // buying it back and playing it again pays none. The Golden Bell mark, read at the one Gilded-play chokepoint
   // (`grantGildedPlayRewards`); the held body carries it through `restoreHeldOffer` onto the bought card.
   if (boardMinion.golden) state.shop[si]!.held!.noTripleReward = true;
-  // Signal the UI to fire the circular swap-arrows FX between the two new cards (one-shot, like chaosGrantSeq).
+  // Signal the UI to pull both cards through their portals (one-shot, like chaosGrantSeq).
   state.swapFxSeq = (state.swapFxSeq ?? 0) + 1;
   state.swapFxBoardUid = incoming.uid;
   state.swapFxShopUid = state.shop[si]!.uid;
+  state.swapFxBy = opts.by ?? 'spell';
   return true;
 }
 
@@ -18921,6 +18922,8 @@ function withRecruitTrigger(
     const cardIdBefore = new Map(state.board.map((c) => [c.uid, c.cardId]));
     const shopBefore = new Map(state.shop.map((o) => [o.uid, offerBuyStats(state, o)]));
     const shopRowBefore = state.shop.map((o) => o.uid); // the row ORDER, so a refill can name the slot it took
+    const rollsBefore = shopRollsMade();
+    const frozenBefore = !!state.frozen;
     const attachBefore = new Map(state.board.map((c) => [c.uid, c.attachments ?? 0]));
     const spBefore = { a: spellAttackBonus(state), h: spellHealthBonus(state) };
     const impBefore = { a: state.impBuff?.attack ?? 0, h: state.impBuff?.health ?? 0 };
@@ -19105,7 +19108,24 @@ function withRecruitTrigger(
         // was invisible until the End-of-Turn commit, so a Hydraskus feast emptied the row on screen and the later
         // Demons ate cards nobody had seen. Each one names the slot it took (`replaces`, paired by the row diff
         // below), and rides its own `consume.refill` marker so it lands after the eat has played.
-        for (const r of shopArrivals(shopRowBefore, state.shop)) {
+        // A REFRESH (R-SHOP-EOT-REFRESH-01, owner 2026-12-24: "it like overflows the shop then corrects"): the row was rolled
+        // again, so the new one REPLACES it whole, spell slot included. Announced one by one as refills, the new offers were
+        // drawn beside the old ones (nothing had eaten those), and the row held twice its cards until the commit.
+        const arrivals = shopArrivals(shopRowBefore, state.shop);
+        const refreshed = shopRollsMade() !== rollsBefore && arrivals.length > 0;
+        if (refreshed) {
+          collector.emit({
+            type: 'shopChanged', change: 'refreshed', target: { zone: 'shop', side: 'player' },
+            offers: state.shop.map((o) => ({ offer: structuredClone(o), ...offerBuyStats(state, o) })),
+            spell: state.spell ? structuredClone(state.spell) : null,
+            deliveryKey: (state.shopEaten ?? []).length > shopEatenBefore ? 'consume.refill' : 'shop.refresh',
+          });
+        }
+        // The Shop froze, or was refreshed while frozen (the new row ices over once it has landed).
+        if (state.frozen && (!frozenBefore || refreshed)) {
+          collector.emit({ type: 'shopChanged', change: 'frozen', target: { zone: 'shop', side: 'player' }, ...(refreshed ? { deliveryKey: 'shop.freeze' } : {}) });
+        }
+        if (!refreshed) for (const r of arrivals) {
           const o = state.shop[r.index]!;
           const st = offerBuyStats(state, o);
           collector.emit({

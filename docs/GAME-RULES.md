@@ -3872,7 +3872,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   counts as its attack, and the buff is permanent like any Shop buff.
 - **A Gilded Griff is summoned with double stats** (owner 2026-12-15): the copy lands at twice the hand card's Attack
   and Health. The hand card itself is not changed. **Rookie's Quest is 6 Rubies** (2026-12-15; was 10).
-  Season 1's Rookie needs 4, and its reward Discovers a Kobold from Tier 2 or 3 (2026-12-24; was Tier 3 only).
+  Season 1's Rookie needs 6 too (2026-12-24; was 4), and its reward Discovers a Kobold from Tier 2 or 3 (2026-12-24; was Tier 3 only).
 - **A copied card is still in your hand** (R-HAND-COPIED-01, 2026-12-15). After Griff (or any copy summon) is summoned,
   the hand card still takes hand buffs (War Colt) for the rest of the fight. The board copy does not.
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a

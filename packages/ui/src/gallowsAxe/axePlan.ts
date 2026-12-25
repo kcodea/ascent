@@ -43,6 +43,15 @@ export function axeHits(events: readonly CombatEvent[], at: number): AxeHit[] {
   return [...out.values()];
 }
 
+/** A Rally of his that something ELSE set off (Rallying at Start of Combat, a rune, an Echo): there is no swing to ride. The engine logs a
+ *  `Rally` line of his and then the damage, which opens the moment `m`. Null: this moment is not one. */
+export function freeAxes(events: readonly CombatEvent[], m: { start: number }): { thrower: string; hits: AxeHit[] } | null {
+  const line = events[m.start - 1];
+  if (!isAxeEvent(events[m.start]) || line?.type !== 'sc' || line.text !== 'Rally') return null;
+  const hits = axeHits(events, m.start - 1);
+  return hits.length ? { thrower: line.source, hits } : null;
+}
+
 /** On a minion that takes both. */
 const BOTH = 0.34;
 /** How far (in card heights) a damage number stands off the middle of its card, so an axe's number and the swing's never cover each

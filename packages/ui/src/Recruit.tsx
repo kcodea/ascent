@@ -75,7 +75,7 @@ if (import.meta.env.DEV) {
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
 import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn, runeFxAnchor } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
-import { openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
+import { offerBuyStats, openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
 import { isRiseHeld } from './fx/riseHold';
 import { RISE_GIVEN } from './riseReturn/riseGiven';
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
@@ -112,13 +112,18 @@ import { RuneLockIn, type RuneLockInCard } from './RuneLockIn';
 import { captureRuneLockIn } from './runeLockInCapture';
 import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
-import { instView, liveCardText, tribeFace, type LiveTextParams, type SellTextState } from './instView';
+import { provideRefViewBuilders } from './refViews';
+import { instView, liveCardText, playsAsSpell, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubies, spellScalesWithSpellPower } from './handBuffFx';
 import { fireSpellBuff } from './spellEdge/spellBuffFx';
 import { canSpellEdge } from './spellEdge/spellEdgeFx';
 import { QUICK_STUDY, type ShopCast, studyInShop } from './studyCast/studySource';
+import { spellBuffSourceEl } from './spellEdge/spellEdgeSource';
+import { canLantern, playLantern } from './lanternCast/lanternFx';
+import { type HandCast, LANTERN_ID, lanternInShop } from './lanternCast/lanternSource';
+import { clearSwaps, playSwap } from './swapPortal/portalFx';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { HudBar } from './HudBar';
 import { LobbyPanel } from './LobbyPanel';
@@ -244,7 +249,6 @@ import { perfMonitor } from './perfMonitor';
 import { PerfProfiler } from './perfProfiler';
 import { elementAtPoint, readRect } from './layoutRead';
 import { createAimRectCache } from './aimRectCache';
-import { getSwapFxConfig } from './swapFxConfig';
 import { getSpellPowerFxConfig, floatSpellPowerNumber } from './spellPowerFxConfig';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { applyWeldWiggle, weldCfgFor, weldLandMs } from './weldFxConfig';
@@ -304,6 +308,8 @@ import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
 import { stormHold } from './rachelHorns/hornsFx';
 import { clearStirs, playStir } from './shopStir/stirFx';
+import { lightEdge } from './shopStir/edgeLight';
+import { boardArt } from './shopStir/fightFx';
 import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
 import { tribeGift } from './tribeBuff/tribeGift';
@@ -1178,7 +1184,7 @@ export function tokenRefView( // exported for tokenRefView.test.ts (bug 86340900
   return {
     name: c.name, cardId: c.id, tribe: c.tribe, tribe2: c.tribe2, universalTribe: !!c.universalTribe,
     attack: c.attack + cb.attack, health: c.health + cb.health,
-    keywords: c.keywords, text: c.text, tier: c.tier, spell: c.spell,
+    keywords: c.keywords, text: c.text, tier: c.tier, spell: playsAsSpell(c) || c.spell, // the Triple Reward is a spell to read, as in the hand
     baseAttack: c.attack, baseHealth: c.health,
   };
 }
@@ -1218,6 +1224,8 @@ export function conjuredView(cardId: string, run: RunState): CardView | null { /
   const lt = liveCardText(cardId, offerLiveTextParams(false, live, cardId));
   return { ...base, text: lt.text, ...conjuredStats(run, def) };
 }
+
+provideRefViewBuilders({ conjuredView, tokenRefView });
 
 interface ShopViewOpts {
   /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies (`RunState.tribeUnionPlays`), so an offer prints its improved gain. */
@@ -1962,30 +1970,20 @@ export function Recruit() {
     });
     return () => cancelAnimationFrame(raf);
   }, [run.aleGrantSeq]);
-  // Displacement swap (Darah's power / the spell): fire the circular swap-arrows FX between the two NEW
-  // cards (the arrival on the board, the displaced offer in the tavern). Keyed off `swapFxSeq` (one-shot,
-  // the chaosGrantSeq pattern; inits to the current value so a restored save doesn't fire). The rects are
-  // read one frame late so React has committed both new cards first.
+  // A SWAP (Darah's own, or the Displacement spell) goes THROUGH THE PORTAL (R-FX-SWAP-PORTAL-01): violet for the spell, white and gold for
+  // her. Keyed off `swapFxSeq` (one-shot, the chaosGrantSeq pattern; inits to the current value so a restored save doesn't fire). A LAYOUT
+  // effect: the two cards have already traded places in this commit, and must not be seen there before they come out.
   const prevSwapFxSeq = useSwapRef(run.swapFxSeq, swapped);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const seq = run.swapFxSeq;
     if (seq === undefined || seq === prevSwapFxSeq.current) return;
     prevSwapFxSeq.current = seq;
-    const boardUid = run.swapFxBoardUid, shopUid = run.swapFxShopUid;
-    if (!boardUid || !shopUid) return;
-    const raf = requestAnimationFrame(() => {
-      const b = document.querySelector(`[data-uid="${boardUid}"]`);
-      const t = document.querySelector(`[data-uid="${shopUid}"]`);
-      if (!b || !t) return;
-      const br = b.getBoundingClientRect(), tr = t.getBoundingClientRect();
-      pixiFx.swapArc(
-        { x: br.left + br.width / 2, y: br.top + br.height / 2 },
-        { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 },
-        getSwapFxConfig(),
-      );
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [run.swapFxSeq, run.swapFxBoardUid, run.swapFxShopUid]);
+    if (!run.swapFxBoardUid || !run.swapFxShopUid) return;
+    const b = document.querySelector<HTMLElement>(`[data-zone="warband"] .card[data-uid="${run.swapFxBoardUid}"]`);
+    const t = document.querySelector<HTMLElement>(`[data-zone="tavern"] .card[data-uid="${run.swapFxShopUid}"]`);
+    if (b && t) playSwap(b, t, run.swapFxBy === 'hero' ? 'holy' : 'rift');
+  }, [run.swapFxSeq, run.swapFxBoardUid, run.swapFxShopUid, run.swapFxBy]);
+  useEffect(() => clearSwaps, [run.phase]);
   // NB: the quest tendril is fired from the END-OF-TURN BEAT LOOP (see `endTurn` below), NOT from a reducer
   // signal. `questTendrilFx` is still stamped in the sim and still drives the NODE PULSE in QuestBadges, but
   // the ribbon itself has to be drawn while the board is still on screen: the End-of-Turn commit (`faceOmen`)
@@ -1998,6 +1996,7 @@ export function Recruit() {
   // spells got stronger", which is a tavern-wide fact rather than one card's.
   const prevSpellPowerSeq = useSwapRef(run.spellPowerFxSeq, swapped);
   const lastCastRef = useSwapRef<ShopCast | null>(null, swapped); // the last spell you let go of
+  const handCastRef = useSwapRef<HandCast | null>(null, swapped); // …and when, for Lantern of Souls (R-FX-LANTERN-SOULS-01)
   useEffect(() => {
     const seq = run.spellPowerFxSeq;
     if (seq === undefined || seq === prevSpellPowerSeq.current) return;
@@ -2819,6 +2818,13 @@ export function Recruit() {
   // the minion it replaced), and the eaten offers whose refill is still on its way (their slot is held open).
   const [eotRefills, setEotRefills] = useSwapState<readonly ProjectedShopRefill[]>(EMPTY_REFILLS, swapped);
   const [eotRefillPending, setEotRefillPending] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  // An End-of-Turn REFRESH of the Shop (Gorr x Ancient of Time): the row and spell it left, shown in place of the run's from its
+  // beat to the commit, and whether the beats have frozen the Shop (null: as the run has it). R-SHOP-EOT-REFRESH-01.
+  const [eotShopRow, setEotShopRow] = useSwapState<{ offers: ShopCard[]; spell: RunState['spell'] } | null>(null, swapped);
+  const [eotShopFrozen, setEotShopFrozen] = useSwapState<boolean | null>(null, swapped);
+  const shopRow = eotShopRow ? eotShopRow.offers : run.shop;
+  const shopSpell = eotShopRow ? eotShopRow.spell : run.spell;
+  const shopFrozen = eotShopFrozen ?? !!run.frozen;
   // ...and the offers being eaten right now: their slot stays open until the meal has left it, as it does mid-Shop.
   const [eotEating, setEotEating] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
   const eotHeld = useMemo(() => new Set([...eotRefillPending, ...[...eotEating].filter((u) => !eotRefills.some((r) => r.replaces === u))]), [eotRefillPending, eotEating, eotRefills]);
@@ -4843,8 +4849,8 @@ export function Recruit() {
      REVERSE order on re-insertion: each record's `index` was taken against the row as it stood when THAT steal
      spliced, so the later (smaller) row is rebuilt first and the earlier indices then land correctly. */
   const shopWithHolds = useMemo(
-    () => foldShopRefills(foldLassoHolds(run.shop, lassoHolds) as ShopCard[], eotRefills),
-    [run.shop, lassoHolds, eotRefills],
+    () => foldShopRefills(foldLassoHolds(shopRow, lassoHolds) as ShopCard[], eotRefills),
+    [shopRow, lassoHolds, eotRefills],
   );
   // A Start of Turn buff on a Shop minion is held off its number until its beat, as a board minion's is (R-SHOP-STIR-01).
   const shopNumbers = useMemo(() => {
@@ -4887,11 +4893,11 @@ export function Recruit() {
   );
   const spellView = useMemo(
     () => {
-      const fresh = run.spell ? shopView(run.spell, shopOfferOpts(run, run.spell, { cardBuffsLive, eotShopStats })) : null; // the SAME opts as the row (Lantern Light read base here: R-TEXT-SURFACES-01)
+      const fresh = shopSpell ? shopView(shopSpell, shopOfferOpts(run, shopSpell, { cardBuffsLive, eotShopStats })) : null; // the SAME opts as the row (Lantern Light read base here: R-TEXT-SURFACES-01)
       spellViewCache.current = stabilizeView(fresh, spellViewCache.current);
       return spellViewCache.current;
     },
-    [run, cardBuffsLive, eotShopStats],
+    [run, shopSpell, cardBuffsLive, eotShopStats],
   );
   // Smart Refreshes' warble (refreshWarble.ts): the views of the offers a helpful Refresh changed, as they were drawn.
   const wasN = run.helpfulRefresh?.was ? run.helpfulRefresh.shown?.n : undefined;
@@ -4930,10 +4936,10 @@ export function Recruit() {
     for (const c of run.hand) add(c.uid, c.cardId, c);
     // A Displacement-HELD offer owns its stashed body's Rubies PLUS the ones it accrued in the Shop — the same
     // ledger the row and the restore read (`heldOfferLedger`), so the Gemheart Golem preview sizes off both.
-    for (const o of run.shop) add(o.uid, o.cardId, o.held ? heldOfferLedger(o, run.cardBuffs?.[o.cardId]) : o);
+    for (const o of shopRow) add(o.uid, o.cardId, o.held ? heldOfferLedger(o, run.cardBuffs?.[o.cardId]) : o);
     refViewCache.current = stabilizeRefMap(m, refViewCache.current); // reuse unchanged ref-popup arrays (memo bailout)
     return refViewCache.current;
-  }, [run, cardBuffsLive]); // `refLive` reads the run broadly: keyed on it whole (`stabilizeRefMap` keeps unchanged popups)
+  }, [run, shopRow, cardBuffsLive]); // `refLive` reads the run broadly: keyed on it whole (`stabilizeRefMap` keeps unchanged popups)
   // During the End-of-Turn animation the board shows each minion's per-proc stats (`eotAnimStats`),
   // so the numbers visibly tick up as each effect fires; otherwise the real stats.
   // Frank × Ancient of Fortune's "Sells for N Gold." line: only what `sellValueOf` reads (the picked Ancient, not the
@@ -5217,8 +5223,8 @@ export function Recruit() {
   // + zone from the DOM and its view from this ref, so the handler's identity never changes
   // mid-drag (a fresh per-card closure would defeat Card's memo). Replaces the old per-card
   // `beginDrag(uid, source, view)` factory.
-  const viewsRef = useRef({ shopViews, spellView, boardViews, handViews, spellUid: run.spell?.uid });
-  viewsRef.current = { shopViews, spellView, boardViews, handViews, spellUid: run.spell?.uid };
+  const viewsRef = useRef({ shopViews, spellView, boardViews, handViews, spellUid: shopSpell?.uid });
+  viewsRef.current = { shopViews, spellView, boardViews, handViews, spellUid: shopSpell?.uid };
   const onCardPointerDown = useCallback(
     (e: ReactPointerEvent): void => perfMonitor.measure('input:pointerdown', () => {
       if (e.button !== 0 || inCombat || useGame.getState().endTurnAnimating) return; // no dragging in combat / mid end-of-turn
@@ -7460,6 +7466,22 @@ export function Recruit() {
     if (badge) grinAlone('grin:shop', badge, 1, { before, after });
     else if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }, 1, { before, after }); }
   }, [findEl]);
+  // LANTERN OF SOULS SETS THEM FREE (R-FX-LANTERN-SOULS-01), whoever cast it: one soul for every Undead the Aura reaches, your board and
+  // the Shop's offers. A LAYOUT effect, in the commit that raises the numbers, so each is held until its own soul is in.
+  const lanternSeqRef = useRef(-1);
+  const prevLanternSeq = useSwapRef(run.auraFxSeq ?? 0, swapped);
+  useLayoutEffect(() => {
+    const seq = run.auraFxSeq ?? 0;
+    if (seq === prevLanternSeq.current) return;
+    prevLanternSeq.current = seq;
+    const rise = run.auraFx?.find((x) => x.tribe === 'undead'), who = rise && !inCombat && canLantern() ? lanternInShop(run, handCastRef.current, performance.now()) : null;
+    if (!rise || !who) return;
+    handCastRef.current = null;
+    const wait = shopDestroyBeatRemainingMs(), uids = rise.targets.filter((uid) => !run.hand.some((c) => c.uid === uid));
+    const lands = playLantern({ key: `shop:${seq}`, ...(who.at ? { at: who.at } : { el: who.by ? spellBuffSourceEl(who.by) : null }), delayMs: wait }, uids.map((uid) => findEl(uid)));
+    lanternSeqRef.current = seq;
+    lands.forEach((ms, i) => { if (ms >= 0) holdStat(uids[i]!, { attack: rise.attack, health: rise.health }, { origin: 'cue', startAt: ms, rollMs: 120 }); });
+  }, [run.auraFxSeq]);
   const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string, targets?: readonly string[], rune?: string): void => {
     if (tribe === 'demon') grinWithoutImps(giverUid, rune);
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
@@ -7486,7 +7508,7 @@ export function Recruit() {
     if ((run.auraFxSeq ?? 0) === prevAuraSeq.current) return;
     prevAuraSeq.current = run.auraFxSeq ?? 0;
     if (inCombat) return;
-    const waves = run.auraFx ?? [];
+    const waves = (run.auraFx ?? []).filter((e) => e.tribe !== 'undead' || lanternSeqRef.current !== run.auraFxSeq);
     afterFall(() => { for (const entry of waves) fireAuraWave(entry.tribe, undefined, entry.targets, entry.rune); });
   }, [run.auraFxSeq]);
 
@@ -8402,7 +8424,7 @@ export function Recruit() {
   }, []);
   // The spell stays rendered (dimmed) while being bought — like a minion offer — so the row keeps its width and
   // the offers slide to fill its slot. So it's always "shown" for FLIP-key purposes until the buy commits.
-  const spellShown = run.spell?.uid ?? '';
+  const spellShown = shopSpell?.uid ?? '';
   // The per-row slides (`boardSlide` / `shopSlide` / `handSlide`) are computed INSIDE each memoized row from its
   // `dragStore` slice (perf 2026-09-17); the FLIP that glides them, the shop-rect snapshot and the death cues
   // run in `RowFlip` below the rows. The rows only need each zone's uid ORDER for the dragged card's home slot.
@@ -8619,6 +8641,9 @@ export function Recruit() {
       }
     }
     let refillKey = '';
+    let refreshShown: string | null = null; // the End-of-Turn refresh on screen (R-SHOP-EOT-REFRESH-01)
+    let rowBase = new Map<string, { attack: number; health: number }>(); // ...and what its offers show above the run's own numbers
+    let frozenShown: boolean | null = null;
     if (allRefills.length) setEotRefillPending(pendingRefillSlots(allRefills, [])); // held from the first frame
     // Absolute stat floor the projection's deltas are applied to — the board as it looks right now.
     const baseStats: Record<string, { attack: number; health: number }> = {};
@@ -8699,6 +8724,8 @@ export function Recruit() {
     let feastNow: ReadonlySet<string> | null = null;
     const feastBeats = feastEaters(timeline);
     let soulBeat = false, eotStudy: { by?: string } | null = null;
+    let eotLantern: { key: string; el: Element | null; until: number } | null = null; // …and Lantern of Souls' (R-FX-LANTERN-SOULS-01)
+    const lanternNow = (): boolean => eotLantern !== null && performance.now() < eotLantern.until && canLantern();
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
     // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
     const echoOwners = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'echoAgain' && p.target.uid ? [[d.beatId, { uid: p.target.uid, cardId: p.cardId }] as const] : []; }));
@@ -8715,6 +8742,10 @@ export function Recruit() {
         else playSpellCastFx(cardId);
         // Its gain comes next, on the spell's own beat, which names no body: remember who cast it (R-FX-QUICK-STUDY-01).
         if (cardId === QUICK_STUDY) eotStudy = { by: source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid };
+        if (cardId === LANTERN_ID && canLantern()) {
+          const by = source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid;
+          eotLantern = { key: `eot:${by ?? ''}`, el: by ? spellBuffSourceEl(by) : null, until: performance.now() + 1500 };
+        }
         playGenericCastSound(cardId); // the cast sound, from every source (owner 2026-09-24; burst-gated per spell)
         const src: CastPreviewSource | null = source.kind === 'minion' && source.uid ? { kind: 'minion', uid: source.uid }
           : source.kind === 'rune' ? { kind: 'rune', id: source.id } : null;
@@ -8804,7 +8835,7 @@ export function Recruit() {
         }
         // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01), and the number waits for the blades to meet.
         const soulEl = soulBeat && isUndeadCard(runRef.current.board.find((c) => c.uid === uid)?.cardId) ? findEl(uid) : null;
-        const soulAt = soulEl ? soulEdge(soulEl) : -1;
+        const soulAt = soulEl ? lanternNow() ? playLantern(eotLantern!, [soulEl])[0]! : soulEdge(soulEl) : -1;
         if (soulAt >= 0) {
           holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: soulAt });
           return;
@@ -8887,6 +8918,7 @@ export function Recruit() {
           return d.beatId === beatId && p.type === 'statsChanged' && p.target.uid && p.target.uid !== beat.source.uid ? [p.target.uid] : [];
         }));
         const uids = auraFxTargets(runRef.current, 'undead').filter((uid) => !gave.has(uid));
+        if (lanternNow()) { playLantern(eotLantern!, uids.map((uid) => findEl(uid))); eotLantern!.until = performance.now() + 100; return; } // a rise later on is its own
         sfx.undeadAura();
         if (soulEdges(uids.map((uid) => findEl(uid))) === 0 && gave.size === 0 && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
       },
@@ -9207,6 +9239,30 @@ export function Recruit() {
         }
         // The number Thane's swing (or the Captain's horn) withholds and the total it is withheld from go up in ONE frame, or the badge dips for one.
         if (clangHeld) { clangHeld = false; flushSync(() => setEotAnimStats(stats)); } else setEotAnimStats(stats);
+        // THE SHOP REFRESHED (R-SHOP-EOT-REFRESH-01): the new row takes the old one's place in one step, dealt in as the Refresh
+        // button deals it. Skipped or sped up, it simply changes. The ice, and the light along the Shop's edge, come after it.
+        const roll = p.shopRefresh;
+        if (roll && roll.eventId !== refreshShown) {
+          refreshShown = roll.eventId;
+          const offers = roll.offers.map((o) => o.offer as ShopCard);
+          rowBase = new Map(roll.offers.flatMap((o) => {
+            const was = offerBuyStats(run, o.offer as ShopCard), attack = o.attack - was.attack, health = o.health - was.health;
+            return attack || health ? [[o.offer.uid, { attack, health }] as const] : [];
+          }));
+          const show = (): void => { setEotShopRow({ offers, spell: roll.spell as RunState['spell'] }); setEotShopStats(Object.fromEntries(rowBase)); };
+          const before = [...(shopRowRef.current?.querySelectorAll<HTMLElement>(':scope > .card[data-uid]') ?? [])].map((el) => el.dataset.uid!);
+          if ((recorded?.speed ?? 1) > 2) show();
+          else dealRefresh(show, { before, after: [...offers.map((o) => o.uid), ...(roll.spell ? [roll.spell.uid] : [])] });
+        }
+        if (p.shopFrozen !== frozenShown) {
+          frozenShown = p.shopFrozen;
+          setEotShopFrozen(frozenShown);
+          if (frozenShown && (recorded?.speed ?? 1) <= 2) {
+            sfx.freeze();
+            const table = canPlayDefs() ? boardArt(true) : null;
+            if (table) lightEdge(table, 1, true);
+          }
+        }
         if (allRefills.length) {
           const key = p.shopRefills.map((r) => r.uid).join(',');
           if (key !== refillKey) {
@@ -9216,8 +9272,8 @@ export function Recruit() {
           }
         }
         if (p.shopStats.size) {
-          const shop: Record<string, { attack: number; health: number }> = {};
-          for (const [uid, d] of p.shopStats) shop[uid] = { attack: d.attack, health: d.health };
+          const shop: Record<string, { attack: number; health: number }> = Object.fromEntries(rowBase);
+          for (const [uid, d] of p.shopStats) shop[uid] = { attack: d.attack + (rowBase.get(uid)?.attack ?? 0), health: d.health + (rowBase.get(uid)?.health ?? 0) };
           setEotShopStats(shop);
         }
         // Hand grants (conjures) preview in the hand; board summons (Moira re-firing a summoner) inject onto
@@ -9264,6 +9320,8 @@ export function Recruit() {
         setEotQuestTally(EMPTY_QUEST_TALLY); // the real counters are on run.board after commit
         setEotCastTally(EMPTY_QUEST_TALLY);
         eotCancelRef.current = null;
+        setEotShopRow(null); // the committed row holds the same offers, by the same uids
+        setEotShopFrozen(null);
         if (recorded && !recorded.hold) { setEotConsumedUids(new Set()); setEotRefills(EMPTY_REFILLS); setEotRefillPending(EMPTY_UIDS); recorded.onDone(); return; }
         if (!recorded) commitPresentationAction();
         // The shop-consume crumble + eater-gain hold already played on their beats (the `fodderEaten` presenter);
@@ -9822,6 +9880,7 @@ export function Recruit() {
   const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2]): void => {
     fireAleWatchers(cardId);
     if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
+    if (cardId === LANTERN_ID && canLantern()) return; // …and this one folds into its own flame (R-FX-LANTERN-SOULS-01)
     if (!bindingFor(cardId, 'spellCast')) { castSparks(() => fireSpark(pt.x, pt.y), cardId, card); return; }
     const st = useGame.getState().run;
     const def = CARD_INDEX[cardId];
@@ -10002,6 +10061,8 @@ export function Recruit() {
         if (CARD_INDEX[a.cardId]?.ruby) return;
         castAtRef.current = a.at;
         lastCastRef.current = { uid: a.card?.uid, cardId: a.cardId, at: a.at };
+        handCastRef.current = { cardId: a.cardId, at: a.at, when: performance.now() };
+        if (a.cardId === 'displacement' && canSpellEdge()) return; // the portals are its cast (R-FX-SWAP-PORTAL-01)
         // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
         if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (a.targetUid) {
@@ -10434,7 +10495,7 @@ export function Recruit() {
         fighting={fighting} inCombat={inCombat} mode={run.mode} sandbox={!!run.sandbox} godMode={run.godMode === true} goldClockGold={goldClockGold} readyNote={versusGate.readyNote} gemLocked={versusGate.gemLocked} gemReady={versusGate.gemReady} gemLabel={versusGate.gemLabel}
         replayDone={replay.done} replayTurboing={replay.turboing} replayResult={replay.result} sandboxReplay={sandboxReplay} lossPhase={lossPhase} combatSettled={run.combatSettled}
         eotAnimating={eotAnimating} hasQuestOffer={!!run.questOffer} hasPowerOffer={!!run.powerOffer} hasRuneforgeOffer={!!run.runeforgeOffer}
-        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} shopHeld={shopHeld} frozen={!!run.frozen} embers={run.embers}
+        roundSettled={roundSettled} timeUp={timeUp} combatBgShown={combatBgShown} shopHeld={shopHeld} frozen={shopFrozen} embers={run.embers}
         refreshCost={(eotRes?.freeRefresh ?? 0) > 0 ? 0 : nextRefreshCostOf(run)} freeRolls={run.freeRolls + (eotRes?.freeRefresh ?? 0)} tier={run.tier} maxTier={maxTierFor(run.rift)}
         upgradeCost={Math.max(0, upgradeCostOf(run) + (eotRes?.upgradeCost ?? 0))}
         nextTurnGold={goldForecast.next + (eotRes?.nextTurnGold ?? 0) - questRewardHeld.maxGold} afterNextGold={goldForecast.afterNext - questRewardHeld.maxGold} wave={run.wave} rift={run.rift ? riftDefFor(run.rift, run.mode) : null}
@@ -10454,12 +10515,12 @@ export function Recruit() {
           empty, cheap) and the foe pieces ARE keyed: their local state is the other screen's. */}
       <PerfProfiler id="render:recruit:shop">
       <TavernRow
-        frozen={!!run.frozen && (!inCombat || shopHeld)} replay={combatUnitsShown ? replay : null}
+        frozen={shopFrozen && (!inCombat || shopHeld)} replay={combatUnitsShown ? replay : null}
         sbEnemyShown={sbTavernShowsEnemy && !!run.sandbox} sbEnemySnap={sbEnemySnap} sbEditMode={sbEditMode} onSbEnemyPointerDown={onSbEnemyPointerDown}
         displayShop={displayShop} heldUids={heldUids} shopOrder={shopOrder} shopViews={shopViews} refViewsByUid={refViewsByUid}
         heroArmed={heroArmed} heroTargetsTavern={heroTargetsTavern} heroAimLegal={heroAimLegal}
         tripleReadyUids={tripleReadyUids} mateTripleUids={mateTripleUids} returningFromCombat={returningFromCombat} onCardPointerDown={onCardPointerDown}
-        spell={run.spell} spellView={spellView} helpful={run.helpfulRefresh} wasViews={wasViews}
+        spell={shopSpell} spellView={spellView} helpful={run.helpfulRefresh} wasViews={wasViews}
         dealOrder={swapped ? undefined : dealOrder} rowRef={shopRowRef}
       />
       </PerfProfiler>

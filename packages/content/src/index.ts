@@ -201,6 +201,8 @@ const IMPLICIT_REF_EFFECTS: Record<string, readonly string[]> = {
   onImpAttackSummonCopy: ['impscrap'],           // Malphas, Lord of Want
   scFillWithImpsAndBuff: ['impscrap'],
   deathrattleSummonGolemsWithRuby: ['gemheart-shard'], // Geode Guardian
+  onFriendlyDamagedBuffImps: ['impscrap'],       // Angie
+  spellDecoyNextCombat: ['trainingdummy'],       // Decoy Sigil
 };
 
 /** Every card id a card names in its effects — the tokens it summons (`tokenId`), the cards it grants /
@@ -214,6 +216,9 @@ export function referencedCardIds(card: CardDef): string[] {
   // QUEST (minion keyword): the card its reward names (the granted card, the form it evolves into).
   if (card.quest?.reward.kind === 'card') ids.add(card.quest.reward.cardId);
   if (card.quest?.reward.kind === 'evolve') ids.add(card.quest.reward.into);
+  if (card.quest?.reward.kind === 'tripleReward') ids.add('discoverspell'); // Triple Seeker
+  // The Golem Porkbelly sends in ahead of its attack: a flag the simulator reads, so no effect names it.
+  if (card.vanguardGolem) ids.add('gemheart-shard');
   const effects = [...card.effects, ...(card.chooseOne?.flatMap((o) => o.effects) ?? [])];
   for (const effect of effects) {
     const params = (effect.params ?? {}) as Record<string, unknown>;

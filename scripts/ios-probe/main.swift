@@ -1,3 +1,4 @@
+import OSLog
 import UIKit
 import WebKit
 
@@ -44,7 +45,26 @@ final class Page: UIViewController, WKNavigationDelegate {
         NSLog("probe load failed: \(e)")
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.go(web) }
     }
+    // The recorder's own reading (apps/mobile CrashNotes.swift webKitReasons), tried here on a real page death.
+    static let telling = ["reason=", "didBecomeUnresponsive", "has crashed", "process crash", "ExceededMemoryLimit", "process exited"]
+    func why() {
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) {
+            let t0 = Date(); var out: [String] = []
+            do {
+                let store = try OSLogStore(scope: .currentProcessIdentifier)
+                let start = store.position(date: t0.addingTimeInterval(-180))
+                for e in try store.getEntries(at: start, matching: NSPredicate(format: "subsystem == %@", "com.apple.WebKit")) {
+                    let s = e.composedMessage
+                    if Self.telling.contains(where: { s.contains($0) }) { out.append("\(Int(t0.timeIntervalSince(e.date)))s ago: " + String(s.prefix(220))) }
+                }
+            } catch { out.append("FAILED \(error)") }
+            out.append("read took \(Date().timeIntervalSince(t0)) s")
+            var q = URLRequest(url: URL(string: "http://127.0.0.1:5199/__why")!); q.httpMethod = "POST"; q.httpBody = out.joined(separator: "\n").data(using: .utf8)
+            URLSession.shared.dataTask(with: q).resume()
+        }
+    }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        why()
         URLSession.shared.dataTask(with: URL(string: "http://127.0.0.1:5199/__died")!).resume()
     }
 }

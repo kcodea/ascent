@@ -126,7 +126,6 @@ export const PANEL_EMBLEMS: Record<string, string> = {
   handsummon: '🃏',
   ward: '🔵',
   execute: '☠️',
-  swapfx: '↔️',
   trail: '🌠',
   smoke: '🌫️',
   float: '🔢',

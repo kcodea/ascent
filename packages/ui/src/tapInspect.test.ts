@@ -138,7 +138,7 @@ describe('R-TOUCH-TAPINSPECT-01: a tap on a card inspects it, a hold never does'
   });
   it('Card.tsx inspects on a touch tap before its own click; Inspect picks through clickAsPick', () => {
     const cardSrc = readFileSync(join(__dirname, 'Card.tsx'), 'utf8');
-    expect(cardSrc).toContain('if (tapInspectAllowed(e.currentTarget)) { inspectCard(inspectViewOf(card, skinArtUrl)); return; }');
+    expect(cardSrc).toContain('if (tapInspectAllowed(e.currentTarget)) { inspectCard(inspectViewOf(card, skinArtUrl), { refs: refCards, mine }); return; }');
     expect(readFileSync(join(__dirname, 'Inspect.tsx'), 'utf8')).toContain('clickAsPick(action.el)');
   });
 });

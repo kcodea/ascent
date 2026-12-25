@@ -614,6 +614,7 @@ export const Card = memo(function Card({
   shopWarband,
   autoRoll = true,
   own = true,
+  mine,
   align,
 }: {
   card: CardView;
@@ -627,6 +628,9 @@ export const Card = memo(function Card({
   /** Is this YOUR unit? Default true (shop / hand / your board). Combat passes `false` for the foe's board, so
    *  its milestone badge FX reads the live tier instead of the persistent latch (foe uids repeat across fights). */
   own?: boolean;
+  /** Yours for certain (your side of a fight, your Discover): the cards its enlarged view shows beside it print your run's
+   *  live values (R-INSPECT-REFS-01). Left out, they print as printed; `refCards` (the Shop, board, hand) wins over both. */
+  mine?: boolean;
   onClick?: () => void;
   highlight?: boolean;
   /** The current aim target of a hero power / single-target ability — strong highlight. */
@@ -1135,7 +1139,7 @@ export const Card = memo(function Card({
          option (Discover, Choose One: R-TOUCH-TAPSELECT-01), whose tap picks it; holding one opens its Inspect (the
          long-press right-click below), which carries Pick. A mouse click is unchanged. */
       onClick={(e) => {
-        if (tapInspectAllowed(e.currentTarget)) { inspectCard(inspectViewOf(card, skinArtUrl)); return; }
+        if (tapInspectAllowed(e.currentTarget)) { inspectCard(inspectViewOf(card, skinArtUrl), { refs: refCards, mine }); return; }
         onClick?.();
       }}
       /* Card Art tuner: double-click targets this card. Only while that panel is open (`isPickingCardArt`),
@@ -1161,7 +1165,7 @@ export const Card = memo(function Card({
         e.preventDefault();
         // LIVE PINGS (R-PING-04, R-PING-09): a mouse right-click that gets here is a QUICK one and inspects (a HOLD pinged
         // before it reached the card, PingLayer's installRightHold). A phone long-press opens the ping menu in a game.
-        const inspect = (): void => inspectCard(inspectViewOf(card, skinArtUrl));
+        const inspect = (): void => inspectCard(inspectViewOf(card, skinArtUrl), { refs: refCards, mine });
         if (openCardPingMenu(e, uid != null ? String(uid) : null, inspect)) hideRefTip(); // the menu, not the hover reveal
         else inspect();
       }}

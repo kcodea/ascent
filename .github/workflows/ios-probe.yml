@@ -18,21 +18,18 @@ jobs:
         env: { VITE_PERF_BENCH: '1', NODE_OPTIONS: '--max-old-space-size=8192' }
       - run: |
           find dist-probe -name '*.map' -delete && mv dist-probe dist-fix
-          git fetch --depth=1 origin 51d98e54a2d569e7de785e6ecf9bcec4f49020ac || git fetch --depth=1 origin main
-          git checkout -q FETCH_HEAD -- packages apps
-          cd apps/web && VITE_PERF_BENCH=1 NODE_OPTIONS=--max-old-space-size=8192 npx vite build --outDir "$GITHUB_WORKSPACE/dist-base" --emptyOutDir
-          cd ../.. && find dist-base -name '*.map' -delete && du -sh dist-base dist-fix && tar cf dist.tar dist-base dist-fix
+          tar cf dist.tar dist-fix
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist.tar, retention-days: 1, compression-level: 0 }
   probe:
     needs: build
     runs-on: macos-latest
-    timeout-minutes: 80
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        dist: ['dist-base', 'dist-fix']
-        args: ['mode=ab&cap=45&rounds=4']
+        dist: ['dist-fix']
+        args: ['mode=long&cap=60&rounds=30&n=1', 'mode=long&cap=60&rounds=30&n=2']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,4 +40,4 @@ jobs:
       - run: node scripts/ios-probe/run.mjs ${{ matrix.dist }} '${{ matrix.args }}'
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'probe-${{ matrix.dist }}', path: probe-out, retention-days: 3 }
+        with: { name: 'probe-long-${{ strategy.job-index }}', path: probe-out, retention-days: 3 }

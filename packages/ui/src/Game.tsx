@@ -161,6 +161,9 @@ import { RoundRail } from './replay/RoundRail';
 import { PixiFxLayer } from './PixiFxLayer';
 import { CastPreviewLayer } from './CastPreviewLayer';
 import { StudyCardStock } from './studyCast/StudyCardStock';
+import { LanternCardStock } from './lanternCast/LanternCardStock';
+import { warmLantern } from './lanternCast/lanternFx';
+import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
 import { applyFpsCap } from './fpsCap';
@@ -323,6 +326,8 @@ export function Game() {
     warmStars(); // Waking Rift: the same surface, rift blue to gold
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
+    warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
     warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one
     warmSolarWave(); // Sunmane's Solar Wave: its textures painted, one stage built, its three sounds decoded
@@ -809,6 +814,7 @@ export function Game() {
       {!preRun && <CastPreviewLayer />}
       {/* Quick Study's own card, unseen: its cast burns a copy of it (R-FX-QUICK-STUDY-01). */}
       {!preRun && <StudyCardStock />}
+      {!preRun && <LanternCardStock />}
       {showBook && (PhGuard && shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
       {/* THE PARTY HOME PROTOTYPE (DEV): on the menus the Compendium is a page under the shell's top nav. */}
       {showBook && preRun && !heroPicking && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}

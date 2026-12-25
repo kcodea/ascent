@@ -5105,6 +5105,50 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'is the "Magic" mix (studyCast/studyMix.ts), in place of the usual cast sound; where the card cannot be drawn, the usual one rings.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-FX-LANTERN-SOULS-01',
+    title: 'Lantern of Souls frees one soul for every Undead it reaches, whoever casts it and in every phase',
+    statement:
+      'Lantern of Souls has its own cast, "Set Them Free", in the Undead teal. The spell folds into one small flame. The flame bursts into '
+      + 'souls, one for each Undead that gains from it, on your board and in the Shop. Each soul flies to its minion, runs once round the '
+      + 'edge of the card and goes into the Attack number, which goes up then. Cast by you, the spell folds where you let go of it. Cast '
+      + 'by a minion or a rune, the flame lights over the caster. It plays in the Shop, at End of Turn and in combat, the same on both '
+      + 'sides, in place of the blades of R-UNDEAD-SOUL-EDGE-01, the usual cast effect and its sound. It adds no time.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Set them free is sick but needs to be the undead color' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the teal version', quote: 'Lantern of souls all looks good. Wire that up' },
+      { kind: 'fix-pr', ref: 'feat/lantern-and-swap-fx: packages/ui/src/lanternCast/' },
+    ],
+    example: 'Watcher winds up: a flame lights over Watcher, bursts into a soul for each of your Undead, and every Attack goes up before Watcher hits.',
+    currentBehaviour:
+      'Conforms as of 2026-12-24. Its sound is the "Candle and souls" mix (lanternCast/lanternMix.ts). With reduced motion, or where it '
+      + 'cannot be drawn, the usual cast effect and the Undead Aura\'s own look and sound stand in. '
+      + 'At End of Turn the souls play on the cast\'s own beat, but the numbers of an Aura rise still go up as End of Turn ends, as for every Aura rise.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lanternCast/lanternCast.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
+  {
+    id: 'R-FX-SWAP-PORTAL-01',
+    title: 'A swap goes through two portals: violet for Displacement, white and gold for Darah',
+    statement:
+      'When a minion on your board trades places with one in the Shop, a portal opens under each. Both cards twist down into them, two '
+      + 'streaks of light cross, and each card comes out of the other portal, landing 400 ms after the swap. The Displacement spell is '
+      + 'violet and Darah\'s own Swap is white and gold: the same animation in two colours. The portals lie on the table, under every '
+      + 'card. The swap itself has already happened, so nothing waits for the animation.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Can you make darahs swap white and gold vs purple for displacement' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the faster cut', quote: 'Displacement and Sarah swap look great. Build that' },
+      { kind: 'fix-pr', ref: 'feat/lantern-and-swap-fx: packages/ui/src/swapPortal/, RunState.swapFxBy' },
+    ],
+    example: 'Darah swaps Grim for a minion in the Shop: gold portals pull both in, and 400 ms later each stands in the other\'s place.',
+    currentBehaviour:
+      'Conforms as of 2026-12-24. Before, two curved arrows were drawn between the cards. Its sound is the "Rift" mix '
+      + '(swapPortal/portalMix.ts). With reduced motion the cards simply change places.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/swapPortal/swapPortal.test.ts', 'packages/sim/src/swapCountsAsBuy.test.ts'], lastVerifiedAt: '2026-12-24' },
+  },
   // ── Split early / late matchmaking bands by medal (owner design 2026-10-06) ──────────────────────────────────
   {
     id: 'R-LOBBY-13',
@@ -22609,17 +22653,18 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-EQUIP-01',
     title: 'On a phone your Equipment stands beside your runes and says what it does while you use it',
-    statement: "On a phone your Equipment stands left of your runes, level with the middle one, with its name under it. Your runes never move, with or without an Equipment. While you hold it or aim it, what it does is written above it in readable letters, with its current values, in front of everything. An older, shorter phone has no room beside the runes, so there it stands right of your hero.",
+    statement: "On a phone your Equipment stands left of your runes, level with the middle one, with its name under it. Your runes never move, with or without an Equipment. The camera cut-out never covers its cost. While you hold it or aim it, what it does is written above it in readable letters, with its current values, in front of everything. An older, shorter phone has no room beside the runes, so there it stands right of your hero.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'move the equip to the left of the rune nodesand make it large and the text of what it does easy to see' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16, on a first try with a text box under raised runes', quote: 'this looks terrible. plus its changing the layout of the players rune slots. those shouldnt ever move' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'when clicking and dragging, the description should also show above it. slide it down also so that the item is vertically centered with the middle rune node.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23', quote: 'We need to nudge the gold cost to the right a bit on equipment. The camera covers it.' },
       { kind: 'code', ref: 'packages/ui/src/stage.ts (hasLeftStrip); packages/ui/src/touchUi.css (data-pz-strip)' },
     ],
-    currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). The room beside the runes, clear of the cut-out, is about 60 screen px, so the picture is no larger than it was; its name and its words are. Checked in photos at 874 x 402 and 667 x 375, in phone emulation.",
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx', 'packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-12-16' },
+    currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). The room beside the runes, clear of the cut-out, is about 60 screen px, so the picture is no larger than it was; its name and its words are. Checked in photos at 874 x 402 and 667 x 375, in phone emulation. Since 2026-12-23 the cost stands in from the corner; before, it sat under the cut-out.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx', 'packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-PHONE-PLAY-01',
@@ -23472,6 +23517,40 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. PARTIAL: iPhone only, and not yet seen on a real crash. Android sends the report without notes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/crashReportIos.test.ts', 'packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-INSPECT-REFS-01',
+    title: 'On touch, the enlarged view of a card shows the cards it names, at what you would get now',
+    statement:
+      'Every card or rune that gives, summons, casts or talks about a particular card previews that card, on every device. A '
+      + 'mouse reads the preview on hover; touch has no hover, so the enlarged view shows the named cards beside the card, '
+      + 'wherever it was opened from (the Shop, your board and hand, a fight, a Discover, the Compendium). The enlarged card '
+      + 'keeps its own size and height, and the whole row fits the screen. A card of yours, and any rune during a game, previews '
+      + 'what you would get right now; an opponent\x27s fight card previews the printed card. A card or rune that talks about a '
+      + 'group (Dwarven Ales, Special Rubies) shows one of the group, drawn once per open.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (playing on his iPhone)', quote: 'there are a lot of rune rewards and minions on mobile that provide other cards or spells, and it does not show the preview of that card, minion, or spell from those various items.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (approving the proposed previews)', quote: 'build the previews' },
+      { kind: 'code', ref: 'packages/ui/src/refViews.ts; packages/ui/src/Inspect.tsx; packages/ui/src/RuneInspect.tsx; packages/ui/src/RuneCard.tsx; packages/ui/src/cardRefs.ts (pickOnePoolFor); packages/content/src/index.ts (referencedCardIds)' },
+    ],
+    currentBehaviour: 'PARTIAL since 2026-12-23 (feat/phone-card-previews): cards and offered runes conform. Runes you own still open a text tip on touch, and hero powers and Equipment name cards without previewing them.',
+    example: 'Tap Angie with your Imps grown by +6/+7: a 7/8 Imp stands beside it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refViews.test.tsx', 'packages/content/src/refPreview.test.ts', 'packages/content/src/runePreview.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-PHONE-SPECTATE-END-01',
+    title: 'On a phone the end of a watched game fits the screen, with its buttons always in reach',
+    statement: 'When a game you are watching ends, the whole notice fits the phone: the place, the next game and the buttons on one side, what you earned on the other. However long the rewards are, only they scroll; Continue, which closes it, is always on screen.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (playing on his iPhone)', quote: "when spectating a match. When it ends the UI is too large and there's no way to close out as you can't navigate to it" },
+      { kind: 'code', ref: 'packages/ui/src/touchUi.css (.lvend)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-23 (feat/phone-card-previews). The panel was zoomed 1.85x with no height limit, so a win with rewards pushed the buttons off the screen. Judged in photos at 874 x 402, 932 x 430 and 667 x 375, in phone emulation; the test pins the height limit and what scrolls.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-PERF-LAYER-SIZE-01',

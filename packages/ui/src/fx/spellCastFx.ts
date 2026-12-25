@@ -59,6 +59,8 @@ import { afterMs, playRuneCastFlourish, runeCastRepeatGapMs, runeCastTrailLeadMs
 import { getCastPreviewConfig, runeCastFlourishLook } from '../castPreviewConfig';
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
 import { QUICK_STUDY } from '../studyCast/studySource';
+import { canLantern } from '../lanternCast/lanternFx';
+import { LANTERN_ID } from '../lanternCast/lanternSource';
 
 type Point = { x: number; y: number };
 
@@ -95,6 +97,8 @@ export function spellCastSoundAllowed(defId: string, now: number = nowMs()): boo
  */
 export function playGenericCastSound(spellId: string): boolean {
   if (spellId === QUICK_STUDY && canSpellEdge()) return false; // its burning card has its own sound (R-FX-QUICK-STUDY-01)
+  if (spellId === LANTERN_ID && canLantern()) return false; // …and so have the souls (R-FX-LANTERN-SOULS-01)
+  if (spellId === 'displacement' && canSpellEdge()) return false; // …and the portals (R-FX-SWAP-PORTAL-01)
   if (!spellCastSoundAllowed(`cast:${spellId}`)) return false;
   sfx.castSpell();
   return true;

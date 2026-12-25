@@ -13,6 +13,8 @@ import { runeProgress, runeProgressKey, triggerCounts } from './choreo/triggerCo
 import { fireSpellBuff } from './spellEdge/spellBuffFx';
 import { playSpellEdge } from './spellEdge/spellEdgeFx';
 import { studyInFight } from './studyCast/studySource';
+import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
+import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
@@ -87,8 +89,8 @@ import { ECHO_AGAIN, ECHO_AGAIN_AFTER_DEATH_MS } from './sylusEcho/echoTiming';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
-import { axeStruck, clearAxes, throwAxes } from './gallowsAxe/axeFx';
-import { axeHits, axeNumberShift } from './gallowsAxe/axePlan';
+import { axeStruck, clearAxes, freeClock, throwAxes } from './gallowsAxe/axeFx';
+import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
 import { RISE } from './riseReturn/riseDraw';
@@ -2272,6 +2274,8 @@ export function useCombatReplay(
   const lastRectRef = useRef(new Map<string, { cx: number; cy: number; w: number; h: number }>());
   /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
   const drakkoBeatAtRef = useRef(-1);
+  /** The axe Gallows has in the air with no swing under it: the damage it is for (its event index), and when it lands (R-GALLOWS-AXE-01). */
+  const freeAxeRef = useRef<{ start: number; due: number } | null>(null);
   /** RED RAKE (R-FX-RED-RAKE-01): the casts of the beat on screen. `at`: when each struck minion's hit lands (wall ms from the
    *  beat's start); `until`: when the last one has landed and been read. */
   const rakeRef = useRef<{ key: string; start: number; at: Map<string, number>; until: number }>({ key: '', start: -1, at: new Map(), until: 0 });
@@ -2280,7 +2284,12 @@ export function useCombatReplay(
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
-  const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player'): void => {
+  /** Lantern of Souls out of whoever cast it (R-FX-LANTERN-SOULS-01), or from where they fell. Real ms until each number goes up, -1 undrawn. */
+  const castLantern = (caster: string, targets: readonly (Element | null | undefined)[]): number[] => {
+    const was = lastRectRef.current.get(caster);
+    return playLantern({ key: `fight:${caster}`, el: findEl(caster), spot: was ? { x: was.cx, y: was.cy } : null, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 }, targets);
+  };
+  const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player', lantern: string | null = null): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
     // loop below) with the tribe in hand — so a replacement effect anchored to the board region drops straight
@@ -2291,9 +2300,10 @@ export function useCombatReplay(
     // side whose Aura rose, meeting at the Attack number. Either side. With no Undead of that side on screen the old
     // surge still plays for you (it is anchored to the screen, so it was never a foe's cue).
     if (tribe === 'undead') {
-      sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
+      if (!lantern) sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
       const units = (side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
       const els = units.filter((u) => isUndeadCard(cardIds.get(u.uid))).map((u) => findEl(u.uid));
+      if (lantern) { castLantern(lantern, els); return; }
       const drawn = soulEdges(els, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       const yours = side === 'player';
       if (drawn === 0 && yours && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
@@ -2988,7 +2998,9 @@ export function useCombatReplay(
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
+    clearLanterns(); // …and Lantern of Souls' souls
     clearAxes(); // …and Gallows' axes
+    freeAxeRef.current = null;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearRiseReturns(); // …and every Rise between its death and its return
@@ -3414,6 +3426,8 @@ export function useCombatReplay(
       // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades down the card's rim
       // replace the ribbon on every Undead it lands on, for either side. The number goes up as the blades meet.
       if (isSoulBuff(c, cardIds)) {
+        const freed = c.spellId === LANTERN_ID ? castLantern(c.source, [tEl])[0]! : -1; // a Lantern's: its soul, not the blades
+        if (freed >= 0) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, freed)); continue; }
         const landMs = soulEdge(tEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
         if (landMs >= 0) { sfx.undeadAura(); perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs)); continue; }
       }
@@ -3680,6 +3694,8 @@ export function useCombatReplay(
       }
       // …and the Undead that raised its own Aura (Deathswarmer's Shout set off in a fight) gets its blades with the rest.
       if (isSoulBuff({ source: s.uid, target: s.uid, ...(s.spellId !== undefined ? { spellId: s.spellId } : {}) }, cardIds)) {
+        const freed = s.spellId === LANTERN_ID ? castLantern(s.uid, [el])[0]! : -1;
+        if (freed >= 0) { if (unitOf(s.uid)) scheduleRoll(s.uid, freed); continue; }
         const landMs = soulEdge(el, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
         if (landMs >= 0) { sfx.undeadAura(); if (unitOf(s.uid)) scheduleRoll(s.uid, landMs); continue; }
       }
@@ -3983,6 +3999,21 @@ export function useCombatReplay(
       const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
       heart = window.setTimeout(() => { drakkoBeatAtRef.current = next.start; playSecondBeat({ drakko: end(again.drakko), minion: end(again.target), speed }); }, lead.at);
     }
+    // GALLOWS' RALLY, SET OFF WITHOUT A SWING (R-GALLOWS-AXE-01): he throws through the end of this wait, and the axe sticks in as the
+    // damage shows. One already in the air (the clock was re-armed) keeps its own landing time.
+    const thrown = freeAxes(events, next);
+    let axe: number | null = null;
+    if (thrown) {
+      const speed = combatSpeedRef.current, flight = AXE.hit / speed, air = freeAxeRef.current;
+      if (air?.start === next.start) d = Math.max(1, air.due - performance.now());
+      else {
+        d = Math.max(d, flight);
+        axe = window.setTimeout(() => {
+          freeAxeRef.current = { start: next.start, due: performance.now() + flight };
+          throwAxes(findEl(thrown.thrower), thrown.hits, findEl, freeClock(speed), speed);
+        }, d - flight);
+      }
+    }
     // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): an End of Turn he repeats mid-fight; his lead-in plays through the end of this wait.
     const drawnIn = chronosRepeatOf(next);
     let drawing: number | null = null;
@@ -4001,7 +4032,7 @@ export function useCombatReplay(
     const gatherMs = RISE.gather / combatSpeedRef.current;
     const gather = rising.length === 0 ? null : window.setTimeout(() => { for (const uid of rising) gatherRise(uid, Math.min(d, gatherMs)); }, Math.max(0, d - gatherMs));
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); if (gather !== null) window.clearTimeout(gather); if (heart !== null) window.clearTimeout(heart); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
+    return () => { window.clearTimeout(id); if (gather !== null) window.clearTimeout(gather); if (heart !== null) window.clearTimeout(heart); if (axe !== null) window.clearTimeout(axe); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
@@ -4273,7 +4304,7 @@ export function useCombatReplay(
       const key = `${e.side}:${e.tribe}`;
       if (washedTribes.has(key)) continue;
       washedTribes.add(key);
-      fireCombatAuraWave(e.tribe, e.side);
+      fireCombatAuraWave(e.tribe, e.side, e.tribe === 'undead' && canLantern(combatSpeedRef.current) ? lanternInFight(events, i) : null);
     }
     // AN IMP BUFF WITH NO IMP TO LAND ON (R-IMP-GRIN-01): the grin shows alone beside its giver, once per side, so a buff
     // that only helps the next Imps is still seen. Either side.

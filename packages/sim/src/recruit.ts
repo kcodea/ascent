@@ -29,7 +29,7 @@ import { procAncient as procAncientG1 } from './ancients'; // ancient trigger pr
 import { procAncient as procAncientG2 } from './ancients'; // ancient trigger procs, group 2 (R-FX-ANCIENT-PROC-01)
 import { ancientUnitedFrontShape, ancientUnitedFrontAtEot, ancientBatchBEotLive, ancientRunBatchBEot } from './ancients'; // the 2026-11-10 batch B
 import { ancientSocShopReplays } from './ancients'; // every Ancient Start of Combat under Combat Prowess (R-PROWESS-ANCIENT-SOC-01)
-import { ancientNoteShopSpell, ancientPass2EotLabel, ancientPass2EotLive, ancientRunPass2Eot, ancientTargetedSpellMult, ancientTargetedCastMult } from './ancients'; // ancient pass 2
+import { ancientShopSpellDiscount, ancientNoteShopSpell, ancientPass2EotLabel, ancientPass2EotLive, ancientRunPass2Eot, ancientTargetedSpellMult, ancientTargetedCastMult } from './ancients'; // ancient pass 2
 import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R-FX-ANCIENT-TENDRIL-01 / R-FX-ANCIENT-ORIGIN-01
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
@@ -823,9 +823,12 @@ export function restoreXeroxBond(prev: typeof XEROX): void {
  * thing everywhere.
  */
 export function exactBoardCopy(state: RunState, card: BoardCard): BoardCard {
+  return { ...exactBoardCopyFields(card), uid: `b${state.uidSeq++}` };
+}
+/** Everything an exact copy carries, without minting a uid (a Discover option previews one). */
+export function exactBoardCopyFields(card: BoardCard): BoardCard {
   return {
     ...card,
-    uid: `b${state.uidSeq++}`,
     buffs: card.buffs ? card.buffs.map((b) => ({ ...b })) : undefined,
     keywords: [...card.keywords],
     copiedEcho: card.copiedEcho ? card.copiedEcho.map((e) => ({ ...e })) : undefined,
@@ -1735,6 +1738,8 @@ function commissionOptionLine(state: RunState, kind: CommissionKind): string {
 export interface HeroPowerLive {
   /** Friendly attacks made SO FAR in the fight being replayed (`combatQuestDelta.attack`). */
   attacks?: number;
+  /** The fight's latest Shop-spell tally (Tobin × Ancient of Fortune); undefined outside a fight. */
+  shopSpellTally?: number;
   /** Friendly minions summoned SO FAR in the fight being replayed (`combatQuestDelta.summonCombat`); undefined
    *  outside a fight. Lord of the Risen × Ancient of Time prints it live (R-ANCRISEN-07). */
   summons?: number;
@@ -1777,7 +1782,7 @@ export function heroPowerText(state: RunState, which = 0, live: HeroPowerLive = 
 }
 
 /** The combat readings the Ancient's text folds in, from the power's own live readings. ONE mapping, both readers. */
-const ancientLiveOf = (live: HeroPowerLive): Parameters<typeof ancientPowerText>[2] => ({ combatSummons: live.summons, friendlyDamage: live.friendlyDamage, clearanceStacks: live.clearanceStacks, friendlyDeaths: live.friendlyDeaths, freeRefreshes: live.freeRefreshes, rallyFires: live.rallyFires, swapCharges: live.swapCharges, shoutFires: live.shoutFires, ewAvengeFired: live.ewAvengeFired, attackGifts: live.attackGifts, capSpent: live.capSpent });
+const ancientLiveOf = (live: HeroPowerLive): Parameters<typeof ancientPowerText>[2] => ({ attacks: live.attacks, shopSpellTally: live.shopSpellTally, combatSummons: live.summons, friendlyDamage: live.friendlyDamage, clearanceStacks: live.clearanceStacks, friendlyDeaths: live.friendlyDeaths, freeRefreshes: live.freeRefreshes, rallyFires: live.rallyFires, swapCharges: live.swapCharges, shoutFires: live.shoutFires, ewAvengeFired: live.ewAvengeFired, attackGifts: live.attackGifts, capSpent: live.capSpent });
 
 /** The main power's text in the hover's TWO SECTIONS (`ancientPowerParts`), or undefined with no written pairing picked
  *  (the caller then shows `heroPowerText` as one block). Same base text and same live readings as `heroPowerText`. */
@@ -3296,6 +3301,7 @@ export function spellCostReduction(state: RunState, def?: CardDef): number {
   // Scrollz (Set 3, owner 2026-11-10): the FIRST Shop spell bought each turn only. Counted for the turn, not per copy.
   if (shopSpellsBoughtThisTurn(state) === 0) for (const c of state.board) if (c.cardId === SCROLL_DRAKE_ID) n += c.golden ? 2 : 1;
   n += gateUses(state.cadenceSpellOff); // Rune of Cadence: the armed one-shot spell discount, −1 per copy held (spent at buy)
+  n += ancientShopSpellDiscount(state); // TOBIN × ANCIENT OF FORTUNE, its Quest complete
   n += state.spellCostOffTurn ?? 0;  // GIFT — Arcane Clearance: this turn only
   // Rune of Thrift: STAT-GRANTING spells cost 2 less. Gated on the def (callers without one see no change).
   if (state.runeThrift && isStatSpell(def)) n += 2 * runeStacksOf(state, 'rune_thrift'); // −2 per copy held (owner 2026-08-27: "Thrift −4")

@@ -5,9 +5,9 @@ import type { RankMedal } from './rank';
 import type { RankAtStart } from './rankAtStart';
 import type { HeroReroll } from './heroReroll';
 import type { HelpfulRefreshState } from './helpfulRefresh';
-import { SEASON1_FORK_PREFIX, makeRng } from '@game/core';
+import { SEASON1_FORK_PREFIX, makeRng, rollMinionQuest } from '@game/core';
 import type { DisplayTally } from './displayTally';
-import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
+import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
@@ -431,10 +431,24 @@ export interface BoardCard {
   /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (carried from its Shop offer on a buy;
    *  rolled on reaching the hand or board otherwise). `syncMinionQuestTypes`. */
   minionQuestTribe?: Tribe;
+  /** QUEST (`CardDef.questPool`, Pip): the goal + reward this copy rolled. Rolled in `syncMinionQuestTypes`, again at
+   *  each reset and by Tobin's hero power. Read through `minionQuestOf`. */
+  minionQuestRolled?: MinionQuestDef;
   /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
    *  (`syncMinionQuests`) or is made by a triple. A COPY of the card has another uid, so it does not count on the
    *  original's progress: it starts its own Quest at 0 at the next action boundary. */
   minionQuestOwner?: string;
+}
+
+/** TOBIN'S MINION: put Pip in hand with its first Quest rolled, so the card names it before it is ever played. Shared by
+ *  the start of the run and an adopted Tagalong. Nothing with a full hand. */
+export function grantPip(state: RunState): void {
+  const def = CARD_INDEX['pip'];
+  if (!def?.questPool || state.hand.length >= handCap(state)) return;
+  const rng = makeRng(state.rngCursor);
+  const minionQuestRolled = rollMinionQuest(def.questPool, state.tribes, (n) => rng.int(n));
+  state.rngCursor = rng.state();
+  state.hand.push({ uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: def.attack, health: def.health, keywords: [...def.keywords], golden: false, minionQuestRolled });
 }
 
 export type Phase = 'recruit' | 'combat' | 'gameover' | 'victory';
@@ -554,7 +568,7 @@ export type DiscoverSpec =
 export type DiscoverDuos = 'rest' | 'pass' | 'copy';
 /** ANCIENTS: where a Discover came from, for the pairings that treat its pick specially (`AncientDiscoverTag`). Only set
  *  on an Ancients run. */
-export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis' | 'kindnessGenesis' | 'soulkeeper';
+export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis' | 'kindnessGenesis' | 'soulkeeper' | 'boardCopy';
 
 /** A quest the player has bought — its live objective progress + completion flag. Persists for the run
  *  (shown in the quest panel); one is bought per quest turn, so most heroes accumulate up to 2 (waves 5 & 11),
@@ -3639,6 +3653,7 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
       });
     }
   }
+  if (hero.power.kind === 'tagalong') grantPip(state); // Tobin: the run opens with Pip in hand, its first Quest rolled
   if (heroId === 'chaos') {
     const def = CARD_INDEX['symbioticattachment'];
     if (def && state.hand.length < handCap(state)) {

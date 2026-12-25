@@ -469,6 +469,17 @@ describe('modal-choice stagers', () => {
 // ── active-conditional ───────────────────────────────────────────────────────────────────────────────────
 
 describe('active-conditional stagers', () => {
+  it('Tobin (tagalong): 1 Gold rolls Pip a new Quest from 0; with no Pip a full no-op', () => {
+    const old = { goal: { kind: 'sell', count: 3 }, reward: { kind: 'gold', amount: 3 } } as const;
+    const s = at('tobin', { embers: 10, board: [m('p1', 'pip', { minionQuestRolled: old, minionQuestOwner: 'p1', minionQuestProgress: 2 })] });
+    const after = reduce(s, { type: 'heroPower' } as Act);
+    expect(after.embers).toBe(9);
+    expect(after.board[0]!.minionQuestProgress).toBe(0);
+    expect(after.board[0]!.minionQuestRolled!.goal).not.toEqual(old.goal);
+    const none = at('tobin', { embers: 10, board: [] , hand: [] });
+    expect(reduce(none, { type: 'heroPower' } as Act)).toBe(none);
+  });
+
   it('Priestess (passaria): on a Duos seat the minion leaves for 2 Gold; with no teammate a full no-op', () => {
     const s = at('priestess', { embers: 10, board: [m('p1', 'pup')], duos: { outbox: [], received: [], refused: [] } });
     const after = reduce(s, { type: 'heroPower', uid: 'p1' } as Act);

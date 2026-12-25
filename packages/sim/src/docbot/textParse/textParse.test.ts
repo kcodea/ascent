@@ -302,7 +302,8 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // (packages/sim/src/evolvedForms.test.ts).
 // 345 -> 347 (owner 2026-12-24, R-EQUIP-CHARGES-01): EMS and its Season 1 fork gained Gilded text, "Can be used twice per
 // turn", the sentence the Gilded Lapidary and Pupu already print (packages/sim/src/equipment.test.ts).
-const UNRESOLVED_CAP = 347;
+// 347 -> 349 on 2026-12-25: Pip (its Quest is rolled per copy, so the def's text names no effect) and Tobin's Tagalong.
+const UNRESOLVED_CAP = 349;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

@@ -270,6 +270,7 @@ export const HERO_TITLE_NAMES: ReadonlyArray<readonly [heroId: string, title: st
   ['underdweller', 'Soulkeeper'], ['albus', 'Albus Student'], ['flash', 'Speedrunner'], ['midas', 'Midas Touched'], ['juggler', 'Juggling Act'], ['membrance', 'Total Recall'], ['bram', 'Compound Interest'],
   ['cia', 'High Roller'], ['keshi', 'Crownbearer'], ['rayse', 'Thornbound'], ['gorun', 'Bladesworn'], ['cindara', 'Hoardkeeper'] /* re-activated 2026-12-05; placeholder name */, ['mimic', 'Not a Mimic'],
   ['rossler', 'Heartthrob'], // added 2026-12-03; placeholder name for the owner
+  ['tobin', 'Quest Giver'], // added 2026-12-25; placeholder name for the owner
 ] as const);
 
 /** The catalog id of a hero's title, and of its master version. Permanent. */

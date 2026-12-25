@@ -1,4 +1,4 @@
-import { type CardDef, damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { type CardDef, type MinionQuestDef, damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { ancientClearanceSellValue, sellValueOf, spiritsPlayedThisTurn, playedThisTurnFor, anySpellsCastThisTurn, CONFIG, chooseBothActive, dominantBoardTribe, hasTier7Access, rubyStatBonus, runeStacksOf, spellAttackBonus, spellDisplayText, spellHealthBonus, type BoardCard, type RunState, grimToastFold, unityAuraFold, defIsTribe, runTallyFor, conductorBuffLive } from '@game/sim';
 import { UNDEAD_AURA_ROW, bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
@@ -57,7 +57,7 @@ export interface LiveTextParams {
    *  `enemyScalers` doesn't carry it, so an enemy Raag falls back to its printed text. */
   impAura?: { attack: number; health: number };
   /** QUEST (minion keyword): this copy's counter, paid mark and rolled type (`minionQuestText`). */
-  minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe;
+  minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef;
   spellProgress?: number; spiritTally?: number; revelerX?: number; revelerExtra?: { attack: number; health: number }; spiritDiscount?: number; spiritsPlayed?: number; ascendProgress?: number; summonBonus?: number; overflowBonus?: number; hpGrantBonus?: number; eotTick?: number; eotBonus?: number; sellBonus?: number; soldProgress?: number; tier7Access?: boolean;
   /** Card ids you've played this recruit turn — Pack Leader / Spirit Worgen show their live per-play scaling. In
    *  COMBAT an enemy passes a pre-counted NUMBER instead (its snapshot doesn't carry the played ids). */
@@ -211,7 +211,7 @@ export function liveCardText(cardId: string, p: LiveTextParams): { text: string;
   const core = liveCardTextCore(cardId, p);
   // QUEST (minion keyword): the live counter (or "complete") on BOTH variants, on every surface this chain feeds.
   const r = CARD_INDEX[cardId]?.quest
-    ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p) : undefined }
+    ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p, true) : undefined }
     : core;
   if (!p.keywords?.some((k) => k === 'R' || k === 'CR' || k === 'EG')) return r;
   // Granted Rise ends BOTH variants (owner 2026-09-26), and so does a granted Critical Strike / Engraved, which have no
@@ -443,7 +443,7 @@ export function instView(
     undeadBuyAtk: live?.undeadBuyAtk ?? 0, soulsmanGold: live?.soulsmanGold ?? 0, nextSpellBonus: live?.nextSpellBonus, cardBuffs: live?.cardBuffs, impAura: live?.impAura,
     goldSpent: live?.goldSpent ?? 0, goldSpentRun: live?.goldSpentRun ?? 0, goldPouchValue: live?.goldPouchValue ?? 0,
     spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, ascendProgress: inst.ascendProgress, summonBonus: inst.summonBonus,
-    minionQuestProgress: inst.minionQuestProgress, minionQuestDone: inst.minionQuestDone, minionQuestTribe: inst.minionQuestTribe, // QUEST (minion keyword)
+    minionQuestProgress: inst.minionQuestProgress, minionQuestDone: inst.minionQuestDone, minionQuestTribe: inst.minionQuestTribe, minionQuestRolled: inst.minionQuestRolled, // QUEST (minion keyword)
     overflowBonus: inst.overflowBonus,
     hpGrantBonus: inst.hpGrantBonus, eotTick: eotTickShown, eotBonus: inst.eotBonus, sellBonus: inst.sellBonus, soldProgress: inst.soldProgress,
     playedThisTurn: live?.playedThisTurn, cardTribes: live?.cardTribes, squirlScoutBuff: live?.squirlScoutBuff, conductorBuff: live?.conductorBuff, onBoard: live?.onBoard, inHand: live?.inHand, aleMag: live?.aleMag, alesThisTurn: live?.alesThisTurn, unusedEquipment: live?.unusedEquipment, questBuffImprove: live?.questBuffImprove, shopSpellsBought: live?.shopSpellsBought,
@@ -540,7 +540,7 @@ export function instView(
             orbitTick: inst.orbitTick, // CELESTIAL Orbit (N) — the shop-phase cadence counter
             // QUEST (minion keyword): the tally, only for the copy that owns its Quest (`minionQuestOwner`). A golden
             // waiting in hand or a copy that never armed has none.
-            minionQuestProgress: inst.minionQuestOwner === inst.uid ? (inst.minionQuestProgress ?? 0) : undefined, minionQuestDone: inst.minionQuestDone,
+            minionQuestProgress: inst.minionQuestOwner === inst.uid ? (inst.minionQuestProgress ?? 0) : undefined, minionQuestDone: inst.minionQuestDone, minionQuestRolled: inst.minionQuestRolled,
             // PUMMEL (Han Gover, Goldvein): the LIFETIME damage meter, read straight off the run card — the shop
             // prints progress toward the NEXT payout (`total mod X`: 47 → 7/40), the same value the next fight
             // seeds from (carry-over ruling 2026-09-21).

@@ -82,6 +82,7 @@ export type HeroPowerKind =
   | 'passaria' // Priestess (Duos only): 2 Gold — pass a non-Gilded Shop or board minion to your teammate (active, targeted)
   | 'magicHat' // Magician (Duos only, passive): the 3rd card bought sends the teammate a copy of a random one of the three (twice per turn)
   | 'gratitude' // Cindy (Duos only): 0 Gold, once per game — the teammate's next minion buy gives her a Gilded copy (active, untargeted)
+  | 'tagalong' // Tobin: starts with Pip, a 1/1 that rolls Quests; 1 Gold rerolls its Quest (active, untargeted, once per turn)
   | 'rosslerCharm'; // Rossler (passive): Start of turn 4, Choose One of 2 of 3 faces (Handsome / Intelligent / Charming), kept for the run
 
 export interface HeroPower {
@@ -575,6 +576,23 @@ export const HEROES: HeroDef[] = [
       cost: 1,
       untargeted: true, // fires immediately: a random Shop spell to hand
       text: 'Get a random Shop spell.',
+    },
+  },
+  {
+    // TOBIN TALLOW (owner 2026-12-25): the minion is the hero. He starts with Pip (`cards/heroMinions.ts`), a 1/1 that
+    // rolls a random Quest and a random reward, a new one after each reset. The button rerolls it. Out of Mimic, Void
+    // and Power Shifter (owner: "No cannot be found from those things"). Name and power name are placeholders for the owner.
+    id: 'tobin',
+    name: 'Tobin Tallow',
+    blurb: 'Every road is a job, and Pip has already said yes to it.',
+    resolve: 30,
+    armor: 21,
+    power: {
+      name: 'Tagalong',
+      kind: 'tagalong',
+      cost: 1,
+      untargeted: true,
+      text: 'Start the game with **Pip**. Give Pip a new **Quest**.',
     },
   },
   {
@@ -1288,12 +1306,13 @@ const UNDISCOVERABLE_KINDS = new Set<HeroPowerKind>([
  *  adopting it mid-run does nothing but burn the pick. Still available to Void, which the owner did not ask
  *  to change. + Kindness (owner 2026-09-29: "kindness should not be in mimic's pool"): Great Presence only fires
  *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. + Rascal's All In
- *  (owner 2026-12-07: mimic shouldnt be able to discover all in). Still available to Void. */
-const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben']);
+ *  (owner 2026-12-07: mimic shouldnt be able to discover all in). Still available to Void. + Tobin (owner 2026-12-25:
+ *  "No cannot be found from those things"), in both lists. */
+const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben', 'tobin']);
 
 /** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. + Rossler (owner 2026-12-03): his
  *  power is a turn-4 Choose One on a schedule, so it is out of Mimic, Void and Power Shifter alike. */
-const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler']);
+const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler', 'tobin']);
 
 /**
  * The hero ids whose powers a power-Discover may offer. `who` picks the owner's exclusion list; `exclude`

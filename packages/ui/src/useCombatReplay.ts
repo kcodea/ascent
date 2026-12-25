@@ -312,6 +312,7 @@ export interface UnitFrame {
   minionQuestProgress?: number;
   minionQuestDone?: boolean;
   minionQuestTribe?: MinionSnapshot['minionQuestTribe'];
+  minionQuestRolled?: MinionSnapshot['minionQuestRolled'];
   /** QUEST: this body no longer tracks (it died this fight, or it arrived as a summoned copy). Its counter is kept
    *  for the card text, but the tally under the card is gone: only a counting body wears one. */
   minionQuestStopped?: true;
@@ -403,6 +404,7 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   ...(s.minionQuestProgress !== undefined ? { minionQuestProgress: s.minionQuestProgress } : {}), // QUEST (minion keyword)
   ...(s.minionQuestDone ? { minionQuestDone: true } : {}),
   ...(s.minionQuestTribe ? { minionQuestTribe: s.minionQuestTribe } : {}),
+  ...(s.minionQuestRolled ? { minionQuestRolled: s.minionQuestRolled } : {}),
   spellProgress: s.spellProgress, // Guel: seed his on-board spell tally for the live combat text
   spiritTally: s.spiritTally, // Set 3 Spirits: the carried tally, so Forest Colossus / Keeper / Aspect print live in combat
   damageDealt: s.damageDealt, // Pummel (Han Gover, Goldvein): the snapshot's seed (the run card's lifetime tally), then count each landed hit it deals on top
@@ -1325,7 +1327,7 @@ const ENEMY_DEATHS_FOLD: PrefixFoldSpec<{ n: number }, number> = {
 interface QuestEventAcc {
   mine: Set<string>;
   friendlyDamage: number; clearanceStacks: number; friendlyDeaths: number; freeRefreshes: number; rallyFires: number;
-  swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number; handsomeFires: number; charmingFires: number; avengeDeaths: number;
+  swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number; handsomeFires: number; charmingFires: number; avengeDeaths: number; shopSpellTally?: number;
 }
 const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQuestDelta>, readonly MinionSnapshot[] | undefined> = {
   init: (board) => ({
@@ -1345,6 +1347,7 @@ const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQue
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_GORUN_GIFT_FLAG) d.attackGifts += 1;
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ROSSLER_HANDSOME_FLAG) d.handsomeFires += 1;
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ROSSLER_CHARMING_FLAG) d.charmingFires += 1;
+    else if (e.type === 'shopSpellTally' && e.side === 'player') d.shopSpellTally = e.count;
     else if (e.type === 'death' && e.side === 'player') {
       // Every friendly death, a Rise / Rebirth death included, is an Avenge tick in the simulator (`emitAvenge` on all
       // three death paths): Rossler's Handsome disc counts these. `friendlyDeaths` keeps its true-deaths meaning.
@@ -1355,6 +1358,7 @@ const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQue
   read: (d) => ({
     ...emptyQuestDelta(),
     friendlyDamage: d.friendlyDamage, clearanceStacks: d.clearanceStacks, friendlyDeaths: d.friendlyDeaths, freeRefreshes: d.freeRefreshes,
+    ...(d.shopSpellTally !== undefined ? { shopSpellTally: d.shopSpellTally } : {}),
     rallyFires: d.rallyFires, swapCharges: d.swapCharges, capSpent: d.capSpent, shoutFires: d.shoutFires, ewAvengeFired: d.ewAvengeFired, attackGifts: d.attackGifts, handsomeFires: d.handsomeFires, charmingFires: d.charmingFires, avengeDeaths: d.avengeDeaths,
   }),
 };

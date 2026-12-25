@@ -5,7 +5,7 @@ Decide them in the DEV MENU → Rulebook board (clicks write to decisions.json),
 
 ## heroPowerLane (1)
 
-- **q-policy-passive-hero-powers** — 27 hero powers do nothing when pressed — confirm they are passive/scheduled by design
+- **q-policy-passive-hero-powers** — 28 hero powers do nothing when pressed — confirm they are passive/scheduled by design
 
 ## playDifferential.refused (1)
 

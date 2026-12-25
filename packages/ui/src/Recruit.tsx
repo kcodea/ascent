@@ -34,7 +34,7 @@ import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
-import { ALE_IDS, enchantMul, gildEnchantGain, spellRefusesTarget } from '@game/core';
+import { ALE_IDS, enchantMul, gildEnchantGain, minionQuestDefOf, spellRefusesTarget } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
@@ -2187,7 +2187,7 @@ export function Recruit() {
     const srcRanks = buffSourceRanks(moments.flatMap((m) => (m.kind === 'minionBuffed' && m.sourceCardId ? [{ sourceCardId: m.sourceCardId, sourceUid: m.sourceUid }] : [])));
     // One bite per Beast however many buffers hit it; every buffer still plays its watcher (oneBitePerTarget).
     // A Quest's "Give minions in the Shop +A/+H" reward: its Shop-wide aura waits for the Quest beat (owner 2026-11-30).
-    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff';
+    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && (CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff' || !!CARD_INDEX[m.sourceCardId]?.questPool);
     const late: number[] = [];
     for (const m of moments) {
       if (!questAura(m)) continue;
@@ -5026,7 +5026,7 @@ export function Recruit() {
       // A QUEST EVOLVE whose swap has not played yet: the card it WAS, Quest paid, until the evolve's swap beat.
       const heldFrom = questEvolveHold.get(m0.uid);
       const heldDef = heldFrom && heldFrom !== m0.cardId ? CARD_INDEX[heldFrom] : undefined;
-      const paidGoal = !heldDef && eotQuestPaid.has(m0.uid) ? CARD_INDEX[m0.cardId]?.quest?.goal.count : undefined;
+      const paidGoal = !heldDef && eotQuestPaid.has(m0.uid) ? minionQuestDefOf(CARD_INDEX[m0.cardId], m0)?.goal.count : undefined;
       // ...and the keywords that evolve added wait for its landing (its old keywords stay as they were).
       const kwHeld = questEvolveKw.get(m0.uid);
       const m1: BoardCard = kwHeld ? { ...m0, keywords: m0.keywords.filter((k) => !kwHeld.includes(k)) } : m0;

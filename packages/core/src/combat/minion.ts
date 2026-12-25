@@ -164,6 +164,7 @@ export function instantiate(
     ...(board.minionQuestProgress !== undefined ? { minionQuestProgress: board.minionQuestProgress } : {}),
     ...(board.minionQuestDone ? { minionQuestDone: true } : {}),
     ...(board.minionQuestTribe ? { minionQuestTribe: board.minionQuestTribe } : {}),
+    ...(board.minionQuestRolled ? { minionQuestRolled: board.minionQuestRolled } : {}),
     spiritTally: board.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it
     // Pummel (Han Gover, Goldvein): seed the LIFETIME damage meter from the run card (or the served snapshot), so
     // the tally continues from where the last fight left it — carry-over ruling 2026-09-21. Only the PAYOUT is

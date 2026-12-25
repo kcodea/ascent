@@ -116,6 +116,8 @@ export interface CombatQuestDelta {
   handsomeFires?: number;
   /** Rossler's Charming: Wards granted so far this fight (`questTrigger` flags), live. */
   charmingFires?: number;
+  /** The player's latest `shopSpellTally` this fight (Tobin × Ancient of Fortune); undefined before the first. */
+  shopSpellTally?: number;
   /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
   avengeDeaths?: number;
 }

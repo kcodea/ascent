@@ -1227,7 +1227,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'table and under the cards. Each ally it strikes lights up white hot and cools through gold, and its Attack goes up as the wave strikes it, not before. '
       + 'The sword stays stuck a moment, shivering, then fades. Nothing is drawn on the Attack medallion. One swing strikes both allies; a Gilded Thane swings twice, and an ally picked twice '
       + 'goes up once per swing. It plays in place of the Dwarf tendril wherever his Rally fires (combat, the Shop, End of Turn), on both sides, at the fight\'s speed, and it is over before '
-      + 'his attack lands. The enemy\'s swing is the player\'s turned top to bottom: the enemy Thane stays where he stands in the row. A Skip draws nothing and ends on the same numbers.',
+      + 'his attack lands. The enemy\'s swing is the player\'s turned top to bottom: the enemy Thane stays where he stands in the row. A Skip draws nothing and ends on the same numbers. Its sound sits with the game\'s other special effects, never above them.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -1237,14 +1237,16 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the concepts', quote: 'lets remove the weird attack medallion burst' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the sound', quote: 'lets use the heavy sound' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking it', quote: 'build the clang version into the game' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on how loud the new effects are', quote: 'make sure we add some compression and or bring down volume to be in line with some of the sound effects that exist already today' },
       { kind: 'code', ref: 'packages/ui/src/thaneClang/clangDraw.ts; packages/ui/src/thaneClang/clangFx.ts; packages/ui/src/thaneClang/swordMesh.ts; packages/ui/src/choreo/thaneClang.ts; packages/ui/src/useCombatReplay.ts (swingThane); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (statGain)' },
     ],
     contentIds: ['dw_thane'],
     currentBehaviour:
       'From 2026-12-18 (feat/thane-clang). PARTIAL: the drawing, the swings and landing times, which buffs are his, the joining of a swing already under way and the End of Turn hold are pinned by the test. '
       + 'The combat hook (useCombatReplay) was checked on filmed frames of the real game (his own swing, Gilded, the enemy side, 4x, End of Turn), not by a test. A copy of his Rally on another minion keeps that minion\'s own ribbon. '
-      + 'At most two allies share a swing, so a third one given Attack in the same moment is struck by the next.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/thaneClang/clang.test.ts'], lastVerifiedAt: '2026-12-18' },
+      + 'At most two allies share a swing, so a third one given Attack in the same moment is struck by the next. '
+      + 'Since 2026-12-19 (fix/thane-clang-level) every gain in its mix is 0.48 of what it was: measured leaving the game, it went from -18.2 dB to -26.3 dB, against -20 to -27 for the game\'s other special effects. The test pins the gains, not the loudness.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/thaneClang/clang.test.ts', 'packages/ui/src/thaneClang/clangLevel.test.ts'], lastVerifiedAt: '2026-12-19' },
   },
   {
     id: 'R-FX-SUNMANE-WAVE-01',

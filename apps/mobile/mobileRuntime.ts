@@ -8,5 +8,7 @@
  *
  * 2 (2026-12-19): a two-swipe exit, and the GameScreen plugin that keeps the screen on during a game (R-MOBILE-PLAYING-01);
  * CrashNotes on the iPhone (R-MOBILE-CRASH-NOTES-01).
+ *
+ * 3 (2026-12-25): CrashNotes also reads WebKit's own reason for closing the page, and the unpacked size of compressed memory.
  */
-export const MOBILE_RUNTIME = 2;
+export const MOBILE_RUNTIME = 3;

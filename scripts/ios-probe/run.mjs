@@ -1,7 +1,7 @@
 // node scripts/ios-probe/run.mjs <dist> <driver args> : macOS only. Serves the bench build to the simulator app and
 // reads the page's real memory (`footprint`) at each mark the in-page driver sends.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { execFile, spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const [, , DIST, ARGS = ''] = process.argv, HERE = path.dirname(fileURLToPath(import.meta.url)), LOCAL = process.argv.includes('--local'), CAP = (+new URLSearchParams(ARGS).get('cap') || 13) * 60000, LONG = ARGS.includes('mode=long'), STACKS = ARGS.includes('mode=stacks'), OUT = 'probe-out'; fs.mkdirSync(OUT, { recursive: true });
+const [, , DIST, ARGS = ''] = process.argv, HERE = path.dirname(fileURLToPath(import.meta.url)), LOCAL = process.argv.includes('--local'), CAP = (+new URLSearchParams(ARGS).get('cap') || 13) * 60000, WHYONLY = ARGS.includes('only=why'), LONG = ARGS.includes('mode=long'), STACKS = ARGS.includes('mode=stacks'), OUT = 'probe-out'; fs.mkdirSync(OUT, { recursive: true });
 const say0 = console.log; console.log = (...a) => { say0(...a); fs.appendFileSync(`${OUT}/log.txt`, `${new Date().toISOString().slice(11, 19)} ${a.map(String).join(' ')}\n`); };
 // A tool that ignores its stop signal must never hold the queue: resolve on our own clock as well.
 const sh = (c, a, o = {}) => new Promise((res) => { const ms = o.timeout || 240000; const t = setTimeout(() => { console.log('TOOL STUCK', c, a.join(' ').slice(0, 80)); res('[stuck]'); }, ms + 5000); execFile(c, a, { encoding: 'utf8', timeout: ms, killSignal: 'SIGKILL', maxBuffer: 1 << 28, ...o }, (e, out, err) => { clearTimeout(t); res((out || '') + (e ? `\n[exit ${e.code}] ${err}` : '')); }); });
@@ -26,7 +26,7 @@ let first = true; http.createServer((q, r) => { if (first) { first = false; cons
   if (u.pathname === '/__mark') { mark(u.searchParams.get('name'), +u.searchParams.get('deep'), JSON.parse(u.searchParams.get('info') || '{}')).then(() => r.end('ok')); return; }
   if (u.pathname === '/__layers') { let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => { r.end(); try { const l = JSON.parse(b); l.at = Math.round((Date.now() - t0) / 1000); nowL = l; if (!peakL || l.mb > peakL.mb) peakL = l; } catch {} }); return; }
   if (u.pathname === '/__log') { console.log('PAGE', Math.round((Date.now() - t0) / 1000), nowL ? `layers ${Math.round(nowL.mb)}MB/${nowL.n}` : '', u.searchParams.get('m')); return r.end(); }
-  if (u.pathname === '/__why') { let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => { console.log('WHY (the recorder\'s own reading):', b); r.end(); gotWhy(); }); return; }
+  if (u.pathname === '/__why') { let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => { console.log('WHY', b); r.end(); if (u.searchParams.get('last')) gotWhy(); }); return; }
   if (u.pathname === '/__died') { console.log('*** THE PAGE WAS KILLED'); r.end(); return done(1); }
   if (u.pathname === '/__done') { r.end(); return done(0); }
   let f = path.join(DIST, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
@@ -44,13 +44,13 @@ console.log(await sh('xcrun', ['simctl', 'install', 'booted', app]), await sh('x
 if (LONG) {
   const ls = spawn('xcrun', ['simctl', 'spawn', 'booted', 'log', 'stream', '--style', 'compact', '--predicate', 'subsystem == "com.apple.WebKit" AND (eventMessage CONTAINS "reason=" OR eventMessage CONTAINS "nresponsive" OR eventMessage CONTAINS "crash" OR eventMessage CONTAINS "emory pressure" OR eventMessage CONTAINS "process exited")']);
   ls.stdout.on('data', (d) => { fs.appendFileSync(`${OUT}/webkit.txt`, d); });
-  const mem = async () => { const p = await procs(); const pids = [...(p.web || []), ...(p.gpu || [])]; if (pids.length) { const o = await sh('top', ['-l', '1', '-stats', 'pid,command,mem,cmprs,cpu', ...pids.flatMap((x) => ['-pid', x])], { timeout: 20000 }); console.log('MEM', Math.round((Date.now() - t0) / 1000), stage, '|', nowL ? `layers ${Math.round(nowL.mb)}/${nowL.n}` : '', '|', o.split('\n').filter((l) => /^\d+\*?\s/.test(l)).map((l) => l.replace(/\s+/g, ' ').trim()).join(' ; ')); } setTimeout(mem, 12000); }; void mem();
+  const mem = async () => { const p = await procs(); const pids = [...(p.web || []), ...(p.gpu || [])]; if (pids.length) { const o = await sh('top', ['-l', '1', '-stats', 'pid,command,mem,cmprs,cpu', ...pids.flatMap((x) => ['-pid', x])], { timeout: 20000 }); console.log('MEM', Math.round((Date.now() - t0) / 1000), stage, '|', nowL ? `layers ${Math.round(nowL.mb)}/${nowL.n}` : '', '|', o.split('\n').filter((l) => /^\d+\*?\s/.test(l)).map((l) => l.replace(/\s+/g, ' ').trim()).join(' ; ')); } setTimeout(mem, 12000); }; if (!WHYONLY) void mem();
 }
 const code = await Promise.race([end, new Promise((r) => setTimeout(() => { console.log('CAP'); r(2); }, CAP))]);
 await Promise.race([queue, new Promise((r) => setTimeout(r, 60000))]);
 if (LONG) {
   console.log('RESULT', code === 1 ? 'DIED BY ITSELF' : code === 2 ? 'time limit, still alive' : 'played to the end, still alive');
   if (code !== 1) { const p = await procs(); console.log('killing the page on purpose, to test the recorder', p.web); for (const x of p.web || []) await sh('kill', ['-9', x]); }
-  await Promise.race([why, new Promise((r) => setTimeout(r, 25000))]);
+  await Promise.race([why, new Promise((r) => setTimeout(r, 300000))]);
   await sh('bash', ['-c', `mkdir -p ${OUT}/ips; cp ~/Library/Logs/DiagnosticReports/*WebKit* ${OUT}/ips/ 2>/dev/null; ls -la ~/Library/Logs/DiagnosticReports | tail -20`]).then((x) => console.log(x));
 } fs.rmSync(app, { recursive: true, force: true }); process.exit(code === 1 ? 1 : 0);

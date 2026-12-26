@@ -29,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         dist: ['dist-fix']
-        args: ['mode=long&cap=60&rounds=30&n=1', 'mode=long&cap=60&rounds=30&n=2']
+        args: ['mode=long&only=why&cap=3&n=1', 'mode=long&only=why&cap=8&n=2']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

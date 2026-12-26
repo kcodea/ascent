@@ -60,6 +60,8 @@ import { getCastPreviewConfig, runeCastFlourishLook } from '../castPreviewConfig
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
 import { QUICK_STUDY } from '../studyCast/studySource';
 import { canLantern } from '../lanternCast/lanternFx';
+import { canPick } from '../pickyChoice/pickyFx';
+import { CHOICE_ID } from '../pickyChoice/pickyPlan';
 import { LANTERN_ID } from '../lanternCast/lanternSource';
 
 type Point = { x: number; y: number };
@@ -95,7 +97,8 @@ export function spellCastSoundAllowed(defId: string, now: number = nowMs()): boo
  * casting it twice in one moment, two Fatecarvers, or a player cast plus the repeat rune's share in the same action
  * ring once. Returns whether it rang.
  */
-export function playGenericCastSound(spellId: string): boolean {
+export function playGenericCastSound(spellId: string, byMinion = false): boolean {
+  if (byMinion && spellId === CHOICE_ID && canPick()) return false; // Picky Dragon's pick has its own sound (R-PICKY-SAME-AGAIN-01)
   if (spellId === QUICK_STUDY && canSpellEdge()) return false; // its burning card has its own sound (R-FX-QUICK-STUDY-01)
   if (spellId === LANTERN_ID && canLantern()) return false; // …and so have the souls (R-FX-LANTERN-SOULS-01)
   if (spellId === 'displacement' && canSpellEdge()) return false; // …and the portals (R-FX-SWAP-PORTAL-01)
@@ -254,7 +257,7 @@ export function playRecordedCastFx(
   const gap = repeatGap();
   for (const r of records ?? []) {
     if (phase !== undefined && r.phase !== undefined && r.phase !== phase) continue;
-    playGenericCastSound(r.spellId); // every rune / minion cast rings the cast sound too (burst-gated per spell)
+    playGenericCastSound(r.spellId, r.source?.kind === 'minion'); // every rune / minion cast rings the cast sound too (burst-gated per spell)
     const runeId = r.source?.kind === 'rune' ? r.source.id : undefined;
     if (runeId) {
       const k = perRune.get(runeId) ?? 0;

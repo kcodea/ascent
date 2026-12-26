@@ -177,6 +177,7 @@ function boardCardExemplar(): Required<BoardCard> {
     minionQuestDone: true,
     minionQuestDied: true, // QUEST ("survive a turn"): died in the last combat
     minionQuestTribe: 'beast',
+    minionQuestRolled: { goal: { kind: 'sell', count: 3 }, reward: { kind: 'gold', amount: 3 } },
     minionQuestOwner: 'exemplar-uid', // = this card's own uid: the instance owns its progress, so the capture carries it
   };
 }
@@ -220,6 +221,7 @@ function boardMinionExemplar(): Required<BoardMinion> {
     minionQuestProgress: 4, // QUEST (minion keyword): the counter, the paid mark, the rolled type
     minionQuestDone: true,
     minionQuestTribe: 'beast',
+    minionQuestRolled: { goal: { kind: 'sell', count: 3 }, reward: { kind: 'gold', amount: 3 } },
     spellProgress: 4,
     spiritTally: 2,
     damageDealt: 27, // Han Gover (2026-09-18): the damage meter

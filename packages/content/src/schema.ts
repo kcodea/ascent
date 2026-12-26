@@ -799,6 +799,7 @@ export const CardDefSchema = z.object({
   attackImmuneTurns: z.number().int().positive().optional(),
   attackImmuneTurnsGilded: z.number().int().positive().optional(),
   ascendInto: z.string().optional(),
+  questPool: z.lazy(() => MinionQuestPoolSchema).optional(), // QUEST: the goals and rewards a rolling Quest minion picks from (Pip)
   quest: z.lazy(() => MinionQuestSchema).optional(), // QUEST, the minion keyword (see `MinionQuestDef` in core)
   attackOnSummon: z.boolean().optional(),
   spell: z.boolean().optional(),
@@ -1281,9 +1282,13 @@ export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('evolve'), into: z.string() }).strict(),
   z.object({ kind: z.literal('shopBuff'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),
+  z.object({ kind: z.literal('gold'), amount: questCount }).strict(), // Pip
+  z.object({ kind: z.literal('discoverSpell') }).strict(), // Pip
   z.object({ kind: z.literal('boardBuffImprove'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative(), improve: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('randomMinion'), filter: z.literal('shout'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('summon'), cardId: z.string(), count: questCount.optional() }).strict(), // Chelsea Grin (Season 1)
 ]);
+/** At least two of each, so a reset can always roll a different goal and a different reward. */
+export const MinionQuestPoolSchema = z.object({ goals: z.array(MinionQuestGoalSchema).min(2), rewards: z.array(MinionQuestRewardSchema).min(2) }).strict();
 export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema }).strict();

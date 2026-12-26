@@ -1343,6 +1343,10 @@ export type MinionQuestReward =
   | { kind: 'evolve'; into: string }
   | { kind: 'shopBuff'; attack: number; health: number }
   | { kind: 'maxGold'; amount: number }
+  /** Pip: gain `amount` Gold when it pays. Gilded doubles. */
+  | { kind: 'gold'; amount: number }
+  /** Pip: Discover a Shop spell. Gilded: two Discovers. */
+  | { kind: 'discoverSpell' }
   | { kind: 'tripleReward'; count?: number }
   | { kind: 'randomMinion'; filter: 'shout'; count?: number }
   /** Gilligan (owner 2026-12-15): your board minions get +attack/+health, then the reward IMPROVES by `improve` for
@@ -1355,6 +1359,27 @@ export type MinionQuestReward =
 export interface MinionQuestDef {
   goal: MinionQuestGoal;
   reward: MinionQuestReward;
+}
+/** A Quest minion that ROLLS its Quest (Pip, Tobin's minion): one goal and one reward, each picked from its own list. */
+export interface MinionQuestPool { goals: readonly MinionQuestGoal[]; rewards: readonly MinionQuestReward[] }
+/** THE Quest this copy is on: the one it rolled, else its card's own. Every reader of a minion's Quest goes through here. */
+export function minionQuestDefOf(def: Pick<CardDef, 'quest'> | undefined, copy?: { minionQuestRolled?: MinionQuestDef }): MinionQuestDef | undefined {
+  return copy?.minionQuestRolled ?? def?.quest;
+}
+/**
+ * Roll one goal and one reward from `pool`, never the goal OR the reward of `last` ("every time the Quest resets it's a new
+ * one", owner 2026-12-25). An `ownType` goal takes one of `tribes` now, so the rolled Quest names its type; with no
+ * type to take, such goals are left out. The caller owns the RNG.
+ */
+export function rollMinionQuest(pool: MinionQuestPool, tribes: readonly Tribe[], int: (n: number) => number, last?: MinionQuestDef): MinionQuestDef {
+  const own = (g: MinionQuestGoal): boolean => g.kind === 'play' && !!g.ownType;
+  const sameGoal = (g: MinionQuestGoal): boolean => !!last && g.kind === last.goal.kind && g.count === last.goal.count && own(g) === (last.goal.kind === 'play' && !!last.goal.tribe);
+  const types = tribes.filter((t) => t !== 'neutral');
+  const goals = pool.goals.filter((g) => !sameGoal(g) && (!own(g) || types.length > 0));
+  const rewards = pool.rewards.filter((r) => JSON.stringify(r) !== JSON.stringify(last?.reward));
+  const goal = goals[int(goals.length)]!;
+  const reward = rewards[int(rewards.length)]!;
+  return { goal: own(goal) ? { kind: 'play', count: goal.count, tribe: types[int(types.length)]! } : goal, reward };
 }
 /** The type a counted minion (the one played / summoned / sold) must be for `goal`, for a copy that rolled `rolled`:
  *  a tribe, `undefined` = any minion counts, `false` = nothing counts yet (an `ownType` goal with no type rolled).
@@ -1473,6 +1498,9 @@ export interface CardDef {
   ascendInto?: string;
   /** QUEST (minion keyword, 2026-11-25): this minion's per-instance goal and one-time reward. See `MinionQuestDef`. */
   quest?: MinionQuestDef;
+  /** QUEST: this minion rolls a random goal + reward from here when it shows up and again at every reset (Pip). Its
+   *  `quest` above is only the fallback for a copy that has rolled nothing yet. */
+  questPool?: MinionQuestPool;
   /** Combat: this minion attacks immediately when summoned mid-fight, out of turn order — then joins the
    *  normal rotation (Twilight Whelp's 3/3 Whelp). Drained by the immediate-attack queue in `simulate`. */
   attackOnSummon?: boolean;
@@ -2870,6 +2898,10 @@ export interface QuestCombatMods {
   /** Grave Contract / Last Rites: the FIRST Echo you trigger each combat fires this many extra times (on top of
    *  `echoExtraAlways` + Sylus for that first Echo). Additive across both quests. */
   echoFirstEachCombat?: number;
+  /** ANCIENTS (Tobin × Death): the side's first Echo each combat triggers this many more times, beside the rune's. */
+  ancientFirstEcho?: { extra: number };
+  /** ANCIENTS (Tobin × Bonds): every body on this side counts as every type, summoned ones included. */
+  ancientAllTypes?: boolean;
   /** The Bone Throne: >0 arms it — every this-many friendly deaths in combat, trigger your leftmost Echo. */
   boneThroneStep?: number;
   /** Assembly Line: >0 arms it — every this-many friendly deaths in combat, add a Money Bot to your hand
@@ -3681,6 +3713,8 @@ export interface BoardMinion {
   minionQuestDone?: boolean;
   /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (Shop offer, hand or board). */
   minionQuestTribe?: Tribe;
+  /** QUEST (`CardDef.questPool`, Pip): the goal + reward THIS copy rolled. Read through `minionQuestDefOf`. */
+  minionQuestRolled?: MinionQuestDef;
   /** Guel: spells cast while this card has been on the run board — seeds the live combat card text
    *  (his per-instance improvement). Display-only in combat; no combat behavior reads it. */
   spellProgress?: number;
@@ -3890,6 +3924,8 @@ export interface Minion {
   minionQuestProgress?: number;
   minionQuestDone?: boolean;
   minionQuestTribe?: Tribe;
+  /** QUEST (`CardDef.questPool`, Pip): the goal + reward THIS copy rolled. Read through `minionQuestDefOf`. */
+  minionQuestRolled?: MinionQuestDef;
   /** Brood Matron: how many Imps it has bred this combat — caps its friend-death summons. Absent = 0. */
   bredCount?: number;
   /** Whaloo (Set 3): how many Whispers it has cast this combat (its "3 times per combat" cap). Absent = 0. */
@@ -3980,6 +4016,8 @@ export interface MinionSnapshot {
   minionQuestProgress?: number;
   minionQuestDone?: boolean;
   minionQuestTribe?: Tribe;
+  /** QUEST (`CardDef.questPool`, Pip): the goal + reward THIS copy rolled. Read through `minionQuestDefOf`. */
+  minionQuestRolled?: MinionQuestDef;
   /** Guel's spells-cast-while-on-board (seeded from the run board) — for the live combat card text. */
   spellProgress?: number;
   spiritTally?: number;

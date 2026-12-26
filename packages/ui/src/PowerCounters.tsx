@@ -27,7 +27,8 @@ export function ancientCounterText(c: AncientCounter): string | null {
 
 export const AncientCounterView = memo(function AncientCounterView({ c, ancient, name }: { c: AncientCounter; ancient?: AncientId | null; name?: string }) {
   const style = ancient ? (ancientVars(ancient) as CSSProperties) : undefined;
-  const label = c.kind === 'xy' ? `Pummel ${c.now} of ${c.of} damage`
+  const label = c.id === 'heroQuest' ? `Quest ${c.now} of ${c.of}`
+    : c.kind === 'xy' ? `Pummel ${c.now} of ${c.of} damage`
     : c.kind === 'uses' ? `${c.left} of ${c.max} left this ${c.per}`
     : null;
   return (

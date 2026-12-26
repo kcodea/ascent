@@ -4,6 +4,7 @@ import { CardDefSchema } from './schema';
 import { TOKENS } from './cards/set1/tokens';
 import { HENCHMEN } from './cards/henchmen';
 import { GIFTS } from './cards/gifts';
+import { HERO_MINIONS } from './cards/heroMinions';
 import { SET3_HAND_SPELLS } from './cards/set3/handSpells';
 import { SET3_WHISPERS as RAW_SET3_WHISPERS } from './cards/set3/whispers';
 import { SET2_TOKENS } from './cards/set2/tokens';
@@ -15,6 +16,7 @@ import { DUOS_WHISPERS } from './cards/duos';
 export * from './sets';
 export { forkBaseId as season1ForkBase, SEASON1_FORK_PREFIX } from './cards/set6';
 export { HENCHMEN } from './cards/henchmen';
+export { HERO_MINIONS } from './cards/heroMinions';
 export { GIFTS, GIFT_IDS } from './cards/gifts'; // a card class of its own — member of no set (see gifts.ts)
 export { SET3_HAND_SPELLS } from './cards/set3/handSpells';
 /** The Duos-only Whispers (CueBee's Pass): granted, never drawn. The Compendium's Duos toggle lists them under Gifts. */
@@ -56,6 +58,7 @@ const RAW_ALL_CARDS: CardDef[] = [
   ...DUOS_CARDS,
   // DUOS Whispers (CueBee's Pass): granted Gift-class spells, member of no pool (not even the Duos one).
   ...DUOS_WHISPERS,
+  ...HERO_MINIONS, // Pip: reachable only through Tobin's hero power
 ].filter((card, i, arr) => arr.findIndex((c) => c.id === card.id) === i); // a shared card appears once
 
 /**

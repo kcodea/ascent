@@ -85,7 +85,7 @@ import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
 import { tallyAfter } from './displayTally';
-import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, startOfTurnMinionQuests, syncMinionQuests, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, rerollPoolQuests, settleMinionQuests, startOfTurnMinionQuests, syncMinionQuests, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -4268,6 +4268,10 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           conjureToHand(s, pool, reps); // Wishbone: two spells (conjureToHand is hand-cap safe)
           ancientAfterPocketMagic(s, s.hand.filter((c) => !heldUids.has(c.uid)));
         }
+      } else if (power.kind === 'tagalong') {
+        // Tobin: a new Quest (goal and reward) for Pip, counted from 0. Refused (no Gold, no charge) with no Pip whose
+        // Quest is still open: a completed one gets its new Quest next turn anyway.
+        if (!rerollPoolQuests(s)) return state;
       } else if (power.kind === 'dice') {
         // Gambler: locked until `heroDiceLockUntil`. Roll 1–6 (seeded), gain that Gold, then lock the power for
         // that many turns — a big roll pays more but costs more downtime. No charge while locked.

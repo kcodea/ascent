@@ -205,7 +205,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         grantedRallyShout: u.grantedRallyShout, // Auctioneer × War: the granted Rally prints in combat too
         taughtSpellId: u.taughtSpellId, // a Mage-Pup names the spell it was taught
         spellProgress: u.spellProgress, spiritTally: spiritTallyShown, ascendProgress: u.ascendProgress, summonBonus: u.summonBonus,
-        minionQuestProgress: u.minionQuestProgress, minionQuestDone: u.minionQuestDone, minionQuestTribe: u.minionQuestTribe, // QUEST (minion keyword): ticks live mid-fight
+        minionQuestProgress: u.minionQuestProgress, minionQuestDone: u.minionQuestDone, minionQuestTribe: u.minionQuestTribe, minionQuestRolled: u.minionQuestRolled, // QUEST (minion keyword): ticks live mid-fight
         overflowBonus: u.overflowBonus, hpGrantBonus: u.hpGrantBonus, eotBonus: u.eotBonus, eotTick: u.eotTick,
         sellBonus: u.sellBonus, attackSeen: u.attackSeen, permaGain: u.permaGain,
         // Squirl Scout's snowball LIVE (R-TEXT-11): a combat Squirl Scout Shout grows it mid-fight, and the replay's
@@ -291,7 +291,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
       damageDealt: u.damageDealt, // Pummel (Han Gover 40, Goldvein 6): the lifetime damage meter, seeded from the run card and ticking on each landed hit it deals; prints `total mod X`
       // QUEST (minion keyword): the tally ticks live off each `minionQuestProgress` event. A body that does not track
       // (a Risen / summoned copy) carries no counter and shows none; a paid one shows none.
-      minionQuestProgress: u.minionQuestStopped ? undefined : u.minionQuestProgress, minionQuestDone: u.minionQuestDone,
+      minionQuestProgress: u.minionQuestStopped ? undefined : u.minionQuestProgress, minionQuestDone: u.minionQuestDone, minionQuestRolled: u.minionQuestRolled,
       // orbitTick deliberately absent: Orbits are a shop mechanic, no combat counter (audit 2026-08-06).
       // A cadence minion's ARMED gem shows in combat (R-VOSS-ARMED-01); both sides (a served snapshot carries its eotTick).
       combatEotTick: u.eotTick ?? 0,

@@ -56,6 +56,7 @@ export const HERO_TIPS: Readonly<Record<string, HeroTip>> = {
   gorr: { difficulty: 'Medium', tip: 'Plan turns around buying at least three minions. Later you can prioritize the minion purchases to target doubles/triples.' },
   kindness: { difficulty: 'Easy', tip: 'Gifts are free value — hold one until the turn it swings the fight, and lean into runes that hand you more.' },
   merrin: { difficulty: 'Easy', tip: 'Use Pocket Magic to round out curve and generate cheap high quality spells in late game.' },
+  tobin: { difficulty: 'Easy', tip: 'Play Pip on turn 1 and pick the Quest you were going to finish anyway. Reroll when the goal fights your turn.' },
   gambler: { difficulty: 'Easy', tip: 'Always roll on turn 1. If you roll a 1, do not roll on turn 2. Otherwise, roll whenever you can.' },
   xerox: { difficulty: 'Medium', tip: 'Holding out to copy a huge carry minion is great. Sometimes it’s worth it to copy just for a triple of a strong engine as well.' },
   frank: { difficulty: 'Easy', tip: 'Use clearance every turn.' },

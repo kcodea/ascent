@@ -1375,6 +1375,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // Heroes batch 2026-08-14 (heuristic classification, flagged for owner review).
   'hero:kindness:greatPresence': { policy: 'ownBeat', family: 'heroPower', flagged: true },
   'hero:merrin:pocketMagic': { policy: 'ownBeat', family: 'heroPower', flagged: true },
+  'hero:tobin:tagalong': { policy: 'ownBeat', family: 'heroPower', flagged: true },
   'hero:gambler:dice': { policy: 'ownBeat', family: 'heroPayout', flagged: true },
   'hero:xerox:copyMachine': { policy: 'ownBeat', family: 'heroReplay', flagged: true },
   'hero:frank:clearance': { policy: 'ownBeat', family: 'heroPower', flagged: true },

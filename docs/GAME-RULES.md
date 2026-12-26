@@ -2648,6 +2648,19 @@ playable hero, that placeholder was reachable in real games until this ruling.
   `VERSUS_CF_PROTOCOL` to 5 (R-VERSUS-WORKER-RULES-01): a v4 client (no meter) can never share a room with a v5 one.
   `packages/ui/src/versus/ancientsReleaseProtocol.test.ts` enforces it. While off, the protocol stays 4 (4 since R-DUOS-PASS-WAITS-01).
 
+## Heroes: Tobin Tallow and Pip (owner 2026-12-25, R-HERO-TOBIN-01, R-ANCTOBIN-01)
+
+**Tobin** (21 Armor) starts the game with **Pip** in hand: a 1/1 neutral minion that is in no pool and can be sold. Pip has
+the **Quest** keyword, but each copy rolls its goal and its reward at random. A complete Quest is replaced at the next Start
+of Turn by a different goal and a different reward; an open one keeps its count. Gilded doubles the reward, not the goal.
+
+**Tagalong** (1 Gold, once per turn) gives Pip a new Quest, counted from 0, on your board or in your hand. It is refused, at
+no cost, with no Pip or when Pip's Quest is complete. Mimic, Void and Power Shifter cannot find it.
+
+His **Ancients** are Quests of the hero's own, counted from the pick: Death (buy 9 cards), Fortune (cast 6 Shop spells, in
+the Shop or in combat), War (attack 10 times), Genesis (play 12 minions), Time (buy 5 minions, repeats), Bonds (play a
+minion of 5 different types).
+
 ## Heroes: Rossler, a turn-4 Choose One (owner 2026-12-03, R-HERO-ROSSLER-01..04, R-ANCROSSLER-01..06)
 
 **Rossler** (22 Armor, raised from 16 on 2026-12-07) wields **The Light** (renamed 2026-12-03 from "Handsome, Intelligent and Charming"), a passive. Turns 1 to 3 it does
@@ -3756,7 +3769,8 @@ Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed b
   (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text
   or effect) is an evolve into a form with the same name and art.
 - **Gilded and triples.** Three Quest copies combine into a Gilded one whose progress is the highest of the
-  three. If any copy had already completed, the Gilded one is complete until it resets at the next Start of Turn. The goal count does
+  copies still unfinished (owner 2026-12-25): one complete copy and one that is 1 away make a Gilded one that is 1 away.
+  Only if all three had completed is the Gilded one complete until it resets at the next Start of Turn. The goal count does
   not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
   the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
   gives ONE Gilded copy of the card, not two plain copies.** A summon reward doubles like the

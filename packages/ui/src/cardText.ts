@@ -1,4 +1,4 @@
-import { enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { minionQuestDefOf, type MinionQuestDef, enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -382,10 +382,37 @@ export function transformProgressText(cardId: string, spellProgress: number): st
 }
 
 /** QUEST (minion keyword): the per-copy state the live text reads. Board / hand cards and combat units both carry it. */
-export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe }
+export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef }
 export const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t === 'dwarf' ? 'Dwarves' : `${t.charAt(0).toUpperCase()}${t.slice(1)}s`);
 /** The words an `ownType` Quest prints until its copy has rolled a type (then they become that type, "Beasts"). */
 export const MINION_QUEST_OWN_TYPE = 'minions of its type';
+/** The words of a ROLLED Quest (Pip). One phrase per goal and reward kind its pool holds; a kind with no phrase here
+ *  fails `pipQuest.test.ts`. Gilded doubles the reward's numbers, never the goal (the Quest rule). */
+export function rolledQuestText(q: MinionQuestDef, golden: boolean): string {
+  const n = q.goal.count;
+  const g = golden ? 2 : 1;
+  const goal = ((): string => {
+    switch (q.goal.kind) {
+      case 'play': return `play **${n}** ${q.goal.tribe ? minionQuestPlural(q.goal.tribe) : 'minions'}`;
+      case 'sell': return `Sell **${n}** minions`;
+      case 'goldSpent': return `spend **${n} Gold**`;
+      case 'gainCard': return `add **${n} cards** to your hand`;
+      default: return '';
+    }
+  })();
+  const r = q.reward;
+  const reward = ((): string => {
+    switch (r.kind) {
+      case 'discover': return golden ? '**Discover 2** minions' : '**Discover** a minion';
+      case 'discoverSpell': return golden ? '**Discover 2** spells' : '**Discover** a spell';
+      case 'gold': return `gain **${r.amount * g} Gold**`;
+      case 'shopBuff': return `give minions in the Shop **+${r.attack * g}/+${r.health * g}**`;
+      case 'boardBuffImprove': return `give your minions **+${r.attack * g}/+${r.health * g}**`;
+      default: return '';
+    }
+  })();
+  return `**Quest:** ${goal}. **Reward:** ${reward}.`;
+}
 /**
  * QUEST, THE MINION KEYWORD: a Quest minion's live text on every surface (the post-pass of
  * `liveCardText`, so the shop, board, hand, Discover, end screen and the combat `Unit` all agree).
@@ -395,7 +422,9 @@ export const MINION_QUEST_OWN_TYPE = 'minions of its type';
  * `**Quest:**` on is replaced by "**Quest:** complete." (an evolve needs nothing here: the minion is its new form
  * and prints that form's own text). Returns `text` untouched for a card with no Quest.
  */
-export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState): string {
+export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState, golden = false): string {
+  // PIP: the Quest this copy rolled, spelled out, or (paid) the promise of the next one.
+  if (p.minionQuestRolled) return p.minionQuestDone ? '**Quest:** complete. A new one starts next turn.' : rolledQuestText(p.minionQuestRolled, golden);
   const q = CARD_INDEX[cardId]?.quest;
   if (!q) return text;
   const at = text.indexOf('**Quest:**');
@@ -1650,7 +1679,7 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
+  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestRolled?: MinionQuestDef; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
@@ -1664,8 +1693,9 @@ export function stepProgress(
   // A paid Quest draws none either: it reports `done`, which `Card.tsx` uses only to play the done flare once as the
   // tally leaves. Counts up once and clamps at the goal, like Tara's ascend. First, so a Quest minion's tally is never hidden behind another meter; a copy
   // with no tally falls through to whatever other counter the card has.
-  if (def.quest && p.minionQuestProgress !== undefined) {
-    const total = Math.max(1, def.quest.goal.count);
+  const mq = minionQuestDefOf(def, p);
+  if (mq && p.minionQuestProgress !== undefined) {
+    const total = Math.max(1, mq.goal.count);
     if (p.minionQuestDone) return { current: total, total, quest: true, done: true };
     return { current: Math.min(Math.max(0, p.minionQuestProgress), total), total, quest: true };
   }

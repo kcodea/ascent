@@ -43,7 +43,7 @@ import { pickAutoTarget, randomClaimOrder, woundActive } from '../effects/arena'
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { ATTACK_TO_HEALTH_EFFECT, WARD_TAUNT_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster, Black Ice)
-import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
+import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, minionQuestDefOf, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
@@ -1529,7 +1529,7 @@ export function simulate(
   const minionQuestLive = new Set<Minion>();
   const minionQuestTracked: Minion[] = [];
   function armMinionQuest(m: Minion): void {
-    const q = cards[m.cardId]?.quest;
+    const q = minionQuestDefOf(cards[m.cardId], m);
     if (m.minionQuestProgress === undefined || m.minionQuestDone || !q) return;
     // Already full coming in (it filled at End of Turn, after the Shop closed): nothing left to count. Its reward is
     // due at the next Shop; an `evolve` the run has not applied yet happens here, before the first attack.
@@ -1546,7 +1546,7 @@ export function simulate(
     if (minionQuestLive.size === 0 || n <= 0) return;
     for (const m of boards[side]) {
       if (!minionQuestLive.has(m) || (only && m !== only)) continue;
-      const q = cards[m.cardId]?.quest;
+      const q = minionQuestDefOf(cards[m.cardId], m);
       if (!q || q.goal.kind !== kind) continue;
       const want = minionQuestTribe(q.goal, m.minionQuestTribe);
       if (subject && want !== undefined && (want === false || !isTribeOf(subject, want, cards))) continue;
@@ -1661,6 +1661,7 @@ export function simulate(
     ...(m.minionQuestProgress !== undefined ? { minionQuestProgress: m.minionQuestProgress } : {}),
     ...(m.minionQuestDone ? { minionQuestDone: true } : {}),
     ...(m.minionQuestTribe ? { minionQuestTribe: m.minionQuestTribe } : {}),
+    ...(m.minionQuestRolled ? { minionQuestRolled: m.minionQuestRolled } : {}),
     spellProgress: m.spellProgress, // Guel: the live combat text reads his on-board spell tally
     spiritTally: m.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it; Keeper / Aspect print it
     damageDealt: m.damageDealt, // Pummel (Han Gover, Goldvein): the seeded lifetime damage tally (the replay counts this fight's hits on top)
@@ -3998,9 +3999,15 @@ export function simulate(
         + beastExtraGain[minion.side].ritual // a mid-fight Elderhorn re-fire counts from now on
       : 0;
     const mods = modsFor(minion.side); // per-side: a served enemy's Funeral Engine / Grave Contract doublers apply too
-    const first = mods.echoFirstEachCombat ?? 0;
+    const runeFirst = mods.echoFirstEachCombat ?? 0;
+    const ancientFirst = mods.ancientFirstEcho?.extra ?? 0; // TOBIN × DEATH
     let firstEchoBonus = 0;
-    if (first > 0 && !firstEchoDone[minion.side]) { fireTrigger('runeCatacomb', minion.side); firstEchoBonus = first; firstEchoDone[minion.side] = true; }
+    if (runeFirst + ancientFirst > 0 && !firstEchoDone[minion.side]) {
+      if (runeFirst > 0) fireTrigger('runeCatacomb', minion.side);
+      if (ancientFirst > 0) ancientProc(minion.side); // R-FX-ANCIENT-PROC-01
+      firstEchoBonus = runeFirst + ancientFirst;
+      firstEchoDone[minion.side] = true;
+    }
     // The SAME fold the recruit-side Echo path uses (`fireRecruitDeathrattles`) — one definition of the
     // Echo-multiplier set across both phases (owner principle 2026-08-20).
     // ANCIENT OF DEATH × Soren: the Echo Reclaim's Start-of-Combat destroy triggers fires `echoExtra` more times. Scoped to
@@ -5370,6 +5377,7 @@ export function simulate(
       ...(minion.minionQuestProgress !== undefined ? { minionQuestProgress: minion.minionQuestProgress } : {}),
       ...(minion.minionQuestDone ? { minionQuestDone: true } : {}),
       ...(minion.minionQuestTribe ? { minionQuestTribe: minion.minionQuestTribe } : {}),
+      ...(minion.minionQuestRolled ? { minionQuestRolled: minion.minionQuestRolled } : {}),
       spiritTally: minion.spiritTally,
       damageDealt: minion.damageDealt,
       soldProgress: minion.soldProgress,
@@ -8010,9 +8018,10 @@ export function simulate(
    *  withdrawn (a printed All-types body keeps its own). A body that newly counts as Undead takes the whole Undead
    *  Aura once, as the Shop fold shows it (`foldedAuraOf`); an Aura already given is not taken back mid-fight. */
   function syncUnityCombat(side: Side, opening = false): void {
-    if (!modsFor(side).runeUnity) return;
+    const always = !!modsFor(side).ancientAllTypes; // TOBIN × BONDS: no full house needed, and never withdrawn
+    if (!modsFor(side).runeUnity && !always) return;
     const granted = unityGranted[side];
-    if (unityHolds(side)) {
+    if (always || unityHolds(side)) {
       let fresh = false;
       const shown: { uid: string; attack: number; health: number }[] = [];
       for (const m of boards[side]) {
@@ -8034,7 +8043,7 @@ export function simulate(
           if (da !== 0 || dh !== 0) shown.push({ uid: m.uid, attack: da, health: dh });
         }
       }
-      if (fresh) fireTrigger('runeUnity', side);
+      if (fresh && modsFor(side).runeUnity) fireTrigger('runeUnity', side);
       // REAL-TIME STATS (R-REALTIME-STATS-01, owner 2026-10-14): the Undead Aura a body takes on joining the full house
       // moves its badges on this beat. It used to land silently (no event), so the replay showed the old stats until a
       // later hit or buff re-based them. The opening pass is in the `initial` snapshot already. Presentation only: a

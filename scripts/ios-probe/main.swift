@@ -46,34 +46,18 @@ final class Page: UIViewController, WKNavigationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.go(web) }
     }
     // The recorder's own reading (apps/mobile CrashNotes.swift webKitReasons), tried here on a real page death.
-    static let telling = ["reason=", "didBecomeUnresponsive", "has crashed", "process crash", "ExceededMemoryLimit", "process exited"]
     func tell(_ text: String, last: Bool = false) {
         var q = URLRequest(url: URL(string: "http://127.0.0.1:5199/__why" + (last ? "?last=1" : ""))!); q.httpMethod = "POST"; q.httpBody = text.data(using: .utf8)
         URLSession.shared.dataTask(with: q).resume()
     }
-    static let lost = "(composedMessage CONTAINS 'didBecomeUnresponsive' OR composedMessage CONTAINS 'processDidTerminate' OR composedMessage CONTAINS 'gpuProcessExited' OR composedMessage CONTAINS 'didClose:' OR composedMessage CONTAINS 'ExceededMemoryLimit')"
-    func reading(_ name: String, _ format: String, _ filter: Bool) {
-        let t0 = Date(); var out: [String] = [], seen = 0
-        do {
-            let store = try OSLogStore(scope: .currentProcessIdentifier)
-            let opened = Date().timeIntervalSince(t0)
-            let start = store.position(date: t0.addingTimeInterval(-180))
-            for e in try store.getEntries(at: start, matching: NSPredicate(format: format)) {
-                seen += 1
-                let s = e.composedMessage
-                if !filter || Self.telling.contains(where: { s.contains($0) }) { out.append("\(Int(t0.timeIntervalSince(e.date)))s ago: " + String(s.prefix(220))) }
-            }
-            out.append("opened \(opened) s")
-        } catch { out.append("FAILED \(error)") }
-        tell("\(name): \(seen) seen, \(Date().timeIntervalSince(t0)) s\n" + out.suffix(14).joined(separator: "\n"))
-    }
+    // The app's real recorder (a copy of apps/mobile CrashNotes.swift), asked the way the next page asks.
     func why() {
         tell("page death seen by the app")
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) {
-            self.reading("NARROW", "subsystem == 'com.apple.WebKit' AND " + Self.lost, false)
-            self.reading("SHIPPED", "subsystem == 'com.apple.WebKit'", true)
-            self.reading("NARROW AGAIN", "subsystem == 'com.apple.WebKit' AND " + Self.lost, false)
-            self.tell("end", last: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+            let t0 = Date()
+            CrashNotes.shared.read { notes in
+                self.tell("REAL RECORDER after \(Date().timeIntervalSince(t0)) s\n" + (notes ?? "nil"), last: true)
+            }
         }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -86,6 +70,7 @@ final class Page: UIViewController, WKNavigationDelegate {
 final class App: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        CrashNotes.shared.start()
         window = UIWindow(frame: UIScreen.main.bounds)
         window?.rootViewController = Page()
         window?.makeKeyAndVisible()

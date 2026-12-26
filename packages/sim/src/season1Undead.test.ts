@@ -298,6 +298,12 @@ describe('Chelsea Grin: Quest, play 5 Undead minions. Reward: summon 3 Skeletons
     expect(skeletons(s).map((c) => !!c.golden)).toEqual([false]);
     expect(at(s, 'a').attack, 'five Overflows, +3/+3 each').toBe(1 + 15);
   });
+  it('Gilded with one free spot: Rune of Overflow pays for each of the five with no room (player report 2026-12-25)', () => {
+    const board = [armed('s6_u_chelseagrin', 'q', 4, { golden: true }), card('s6ut_plain', 'p'), card('s6ut_plain', 'a'), card('s6ut_tall', 'b'), card('s6ut_shout', 'c')];
+    const s = play(run(board, [card('s6ut_dead', 'u')], { ownedRunes: ['s6_rune_overflow'], questFlags: { runeOverflow: 4 } }), 'u');
+    expect(s.board).toHaveLength(7);
+    expect([at(s, 'a').attack, at(s, 'a').health]).toEqual([1 + 20, 30 + 20]);
+  });
   it('a full board Overflows the Skeletons that have no room (Squatimus hears it)', () => {
     const board = [armed('s6_u_chelseagrin', 'q', 4), card('s6_u3_squatimus', 'sq'), card('s6ut_plain', 'a'), card('s6ut_tall', 'b'), card('s6ut_shout', 'c')]; // three different cards: no triple
     const s = play(run(board, [card('s6ut_dead', 'u')]), 'u');

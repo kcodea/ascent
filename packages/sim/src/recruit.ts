@@ -4687,16 +4687,19 @@ export function fireSummonOverflow(state: RunState, body?: { cardId: string; gol
   // RUNE OF THE CROWDED CRYPT (Set 3 batch 2): the shop half — "+1/+1 permanently … triggers TWICE in the Shop",
   // `times` × copies held. The combat half is the `runeOverflow` flag (amount 1) the simulator already reads.
   const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1; // which body of this action it is
-  const cc = state.runeCrowdedCrypt;
-  if (cc) {
-    procRuneId(state, 'rune_crowded_crypt');
-    const reps = cc.times * runeStacksOf(state, 'rune_crowded_crypt'), from = state.recruitBuffFx.length;
-    captureBuffFx(state, undefined, 'spell', () => {
-      for (const c of state.board) addBuff(c, 'Crowded Crypt', cc.attack * reps, cc.health * reps);
-    });
+  const payRune = (id: string, label: string, attack: number, health: number): void => {
+    const rune = heldRuneId(state, id), from = state.recruitBuffFx.length; // the copy this run holds (a Season 1 fork has its own badge)
+    procRuneId(state, rune);
+    captureBuffFx(state, undefined, 'spell', () => { for (const c of state.board) addBuff(c, label, attack, health); });
     // The rune pays like Squatimus does, from its badge (R-RUNE-OVERFLOW-FX-01).
-    if (body) for (const rec of state.recruitBuffFx.slice(from)) if (!rec.sourceUid && !rec.overflow) rec.overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), rune: 'rune_crowded_crypt' };
-  }
+    if (body) for (const rec of state.recruitBuffFx.slice(from)) if (!rec.sourceUid && !rec.overflow) rec.overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), rune };
+  };
+  const cc = state.runeCrowdedCrypt, ccStacks = cc ? runeStacksOf(state, 'rune_crowded_crypt') : 0;
+  if (cc) payRune('rune_crowded_crypt', 'Crowded Crypt', cc.attack * cc.times * ccStacks, cc.health * cc.times * ccStacks);
+  // RUNE OF OVERFLOW, the Shop half (R-RUNE-OVERFLOW-SHOP-01): what the `runeOverflow` flag holds past Crowded Crypt's own
+  // share of it (that rune arms the same flag for combat, and pays its Shop half above).
+  const ov = (state.questFlags?.runeOverflow ?? 0) - (cc ? cc.attack * ccStacks : 0);
+  if (ov > 0) payRune('rune_overflow', 'Overflow', ov, ov);
   deadWeightOnOverflow(state, raiseUndeadAuraShop); // Set 3 Undead rune Dead Weight: the Undead Aura +2 Attack
   const ctx = makeContext(state);
   for (const c of [...state.board]) {

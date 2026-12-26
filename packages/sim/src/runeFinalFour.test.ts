@@ -54,14 +54,14 @@ describe('Rune of Overflow', () => {
     expect(gain!.attack % 4, 'should be a multiple of the per-overflow grant').toBe(0);
   });
 
-  it('the reducer folds the carry-back onto board AND hand', () => {
+  it('the reducer folds the carry-back onto the board, never the hand', () => {
     const pack = CARD_INDEX['pack']!;
     const mk = (uid: string): BoardCard => ({ uid, cardId: 'pack', tribe: pack.tribe, attack: pack.attack, health: pack.health, keywords: [], golden: false });
     const s: RunState = { ...set2(), phase: 'combat', board: [mk('b')], hand: [mk('h')],
       lastCombat: { result: 'win', playerDamage: 0, events: [], initial: { player: [], enemy: [] }, playerBoardBuffGain: { attack: 4, health: 4 } } as never };
     const next = reduce(s, { type: 'resolveCombat' });
     expect(next.board.find((c) => c.uid === 'b')!.attack, 'the board minion missed it').toBe(pack.attack + 4);
-    expect(next.hand.find((c) => c.uid === 'h')!.attack, 'the hand minion missed it').toBe(pack.attack + 4);
+    expect(next.hand.find((c) => c.uid === 'h')!.attack, '"your minions" is the board only').toBe(pack.attack);
   });
 });
 

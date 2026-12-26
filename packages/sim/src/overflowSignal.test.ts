@@ -56,6 +56,21 @@ describe('an Overflow in the Shop names the body, the minion it came from and wh
     for (const n of [1, 2, 3]) expect(new Set(both.recruitBuffFx.filter((r) => r.overflow?.n === n).map((r) => r.overflow!.rune ?? r.sourceUid))).toEqual(new Set(['rune_crowded_crypt', 'b3']));
   });
 
+  it('Rune of Overflow (R-RUNE-OVERFLOW-SHOP-01) gives +4/+4 per Overflow in the Shop, each copy, beside Crowded Crypt too', () => {
+    const board = FULL.map((id, i) => body(`b${i}`, id === 'u3_squatimus' ? 'soulsman' : id));
+    const bare = rite(run({ board: structuredClone(board) }));
+    const gain = (over: Partial<RunState>): number[] => { const s = rite(run({ board: structuredClone(board), ...over })); return s.board.map((c, i) => c.attack - bare.board[i]!.attack); };
+    const all = (n: number): number[] => bare.board.map(() => n); // (the three Soulsmen combine, so four are left)
+    expect(gain({ ownedRunes: ['rune_overflow'], questFlags: { runeOverflow: 4 } })).toEqual(all(12)); // three bodies
+    expect(gain({ ownedRunes: ['rune_overflow', 'rune_overflow'], runeStacks: { rune_overflow: 2 }, questFlags: { runeOverflow: 8 } })).toEqual(all(24));
+    const cc = { runeCrowdedCrypt: { attack: 1, health: 1, times: 2 } };
+    expect(gain({ ...cc, ownedRunes: ['rune_crowded_crypt'], questFlags: { runeOverflow: 1 } }), 'Crowded Crypt alone keeps its own amount').toEqual(all(6));
+    expect(gain({ ...cc, ownedRunes: ['rune_crowded_crypt', 'rune_overflow'], questFlags: { runeOverflow: 5 } })).toEqual(all(18));
+    const s = rite(run({ board: structuredClone(board), ownedRunes: ['s6_rune_overflow'], questFlags: { runeOverflow: 4 } }));
+    expect(s.runeProcs?.['s6_rune_overflow']).toBe(3);
+    expect(s.recruitBuffFx.find((r) => r.overflow)!.overflow).toMatchObject({ n: 1, cardId: 'cryptwolf', rune: 's6_rune_overflow' });
+  });
+
   it('Bicycle Bob and Flowing Monk say whom they picked, never themselves', () => {
     for (const [id, n] of [['u3_bicyclebob', 3], ['monk', 6]] as const) {
       const board = run().board.map((c) => (c.uid === 'b3' ? body('b3', id) : c)), s = rite(run({ board })), his = s.recruitBuffFx.filter((r) => r.sourceUid === 'b3');

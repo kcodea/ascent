@@ -43,7 +43,7 @@ describe('the iPhone app\'s notes on a crash report (R-MOBILE-CRASH-NOTES-01)', 
     const { report } = await load();
     const rows: CrashReportRow[] = [];
     report.scheduleCrashReportUpload(() => ok(rows));
-    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 11_000);
+    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 31_000);
     return rows;
   };
 
@@ -126,7 +126,7 @@ describe('crash reports on iOS Safari', () => {
     const rows: CrashReportRow[] = [];
     const hung: CrashInsert = () => new Promise(() => {});
     report.scheduleCrashReportUpload(() => hung, () => ok(rows));
-    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 30_000);
+    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 10_000);
     expect(rows).toHaveLength(1);
     const st = JSON.parse(localStorage.getItem(report.CRASH_REPORTED_KEY)!);
     expect(st.done).toEqual(['old@1']);

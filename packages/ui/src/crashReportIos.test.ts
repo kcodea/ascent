@@ -126,7 +126,7 @@ describe('crash reports on iOS Safari', () => {
     const rows: CrashReportRow[] = [];
     const hung: CrashInsert = () => new Promise(() => {});
     report.scheduleCrashReportUpload(() => hung, () => ok(rows));
-    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 10_000);
+    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 30_000);
     expect(rows).toHaveLength(1);
     const st = JSON.parse(localStorage.getItem(report.CRASH_REPORTED_KEY)!);
     expect(st.done).toEqual(['old@1']);

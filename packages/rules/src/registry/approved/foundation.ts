@@ -23516,7 +23516,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'apps/mobile/ios/App/App/CrashNotes.swift; CapacitorView.swift (crashNotes); packages/ui/src/mobileShell.ts (readShellCrashNotes); packages/ui/src/crashReport.ts (whatClosed, payload.shell)' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25 (after v0.2.44)', quote: 'We still had a crash. felt better but still having issues' },
     ],
-    currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. Real crashes carry the notes since 2026-12-24. The logged reason and the unpacked memory size came 2026-12-25 with app runtime 3 and are not yet seen on a real crash. PARTIAL: iPhone only; Android sends the report without notes.',
+    currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. Real crashes carry the notes since 2026-12-24. The logged reason and the unpacked memory size came 2026-12-25 with app runtime 3: read back correctly in the iPhone simulator when the page was closed on purpose, not yet seen on a real crash. PARTIAL: iPhone only; Android sends the report without notes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/crashReportIos.test.ts', 'packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {

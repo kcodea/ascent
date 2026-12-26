@@ -56,8 +56,11 @@ final class CrashNotes {
     private static let keepEvents = 40
     private static let keepLines = 30
     private static let logSeconds: TimeInterval = 180
+    /// Seconds. Shorter than the page's own wait (readShellCrashNotes), so a slow log never costs the other notes
+    private static let logWait: TimeInterval = 20
 
     private let queue = DispatchQueue(label: "com.kcodea.ascent.crash-notes", qos: .utility)
+    private let logQueue = DispatchQueue(label: "com.kcodea.ascent.crash-log", qos: .utility)
     private let host = mach_host_self()
     private var notes = Notes(launchedAt: Date().timeIntervalSince1970 * 1000)
     private var previous: Notes?
@@ -98,32 +101,46 @@ final class CrashNotes {
 
     /// The notes as JSON, for the page.
     func read(_ done: @escaping (String?) -> Void) {
-        queue.async {
-            let data = try? JSONEncoder().encode(Answer(current: self.notes, previous: self.previous, why: self.webKitReasons()))
-            done(data.flatMap { String(data: $0, encoding: .utf8) })
+        // The log takes seconds to read, so it has its own queue, and the notes never wait for it longer than `logWait`.
+        var answered = false
+        let answer = { (why: [Line]) in
+            self.queue.async {
+                guard !answered else { return }
+                answered = true
+                let data = try? JSONEncoder().encode(Answer(current: self.notes, previous: self.previous, why: why))
+                done(data.flatMap { String(data: $0, encoding: .utf8) })
+            }
         }
+        logQueue.async { answer(self.webKitReasons()) }
+        queue.asyncAfter(deadline: .now() + Self.logWait) { answer([Line(ago: 0, text: "log not read in time")]) }
     }
 
-    // MARK: - On `queue` only
+    // MARK: - On `logQueue` only
 
     /// What WebKit logged about lost processes in the last three minutes. This app's own log only: iOS gives no other.
     private func webKitReasons() -> [Line] {
-        guard let store = try? OSLogStore(scope: .currentProcessIdentifier) else { return [] }
         let now = Date()
-        let start = store.position(date: now.addingTimeInterval(-Self.logSeconds))
-        let webKit = NSPredicate(format: "subsystem == %@", "com.apple.WebKit")
-        guard let entries = try? store.getEntries(at: start, matching: webKit) else { return [] }
+        let oldest = now.addingTimeInterval(-Self.logSeconds)
         var lines: [Line] = []
-        for entry in entries {
-            let text = entry.composedMessage
-            guard Self.telling.contains(where: { text.contains($0) }) else { continue }
-            lines.append(Line(ago: Int(now.timeIntervalSince(entry.date)), text: String(text.prefix(220))))
+        do {
+            let store = try OSLogStore(scope: .currentProcessIdentifier)
+            let telling = NSCompoundPredicate(orPredicateWithSubpredicates: Self.telling.map { NSPredicate(format: "composedMessage CONTAINS %@", $0) })
+            let webKit = NSCompoundPredicate(andPredicateWithSubpredicates: [NSPredicate(format: "subsystem == %@", "com.apple.WebKit"), telling])
+            // The store ignores the start position and hands back the whole session, so the dates are checked here as well
+            for entry in try store.getEntries(at: store.position(date: oldest), matching: webKit) where entry.date >= oldest {
+                lines.append(Line(ago: Int(now.timeIntervalSince(entry.date)), text: String(entry.composedMessage.prefix(220))))
+            }
+        } catch {
+            return [Line(ago: 0, text: "log unreadable")]
         }
         return Array(lines.suffix(Self.keepLines))
     }
 
     /// The only lines kept: a process that ended or stopped answering. None of them carries an address or a name.
-    private static let telling = ["reason=", "didBecomeUnresponsive", "has crashed", "process crash", "ExceededMemoryLimit", "process exited"]
+    /// Not "reason=": WebKit writes that for ordinary drawing too, dozens of times a session.
+    private static let telling = ["processDidTerminate", "didClose:", "gpuProcessExited", "didBecomeUnresponsive", "ExceededMemoryLimit"]
+
+    // MARK: - On `queue` only
 
     private func startSampling() {
         guard timer == nil else { return }

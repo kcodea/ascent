@@ -67,7 +67,7 @@ const isRun = (v: unknown): v is ShellRun => {
 
 /** Never rejects and never hangs: null in a browser, on Android, on an older app, on nonsense, or after `timeoutMs`.
  *  The wait is long because the app reads its log to answer; nothing on screen waits for it. */
-export async function readShellCrashNotes(timeoutMs = 10_000): Promise<ShellCrashNotes | null> {
+export async function readShellCrashNotes(timeoutMs = 30_000): Promise<ShellCrashNotes | null> {
   if (!isMobileShell()) return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

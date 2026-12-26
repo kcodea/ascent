@@ -215,18 +215,19 @@ export const GILDING_RULES: GameRule[] = [
   // ── Cascades, 2026-11-29: a Gilded Quest minion, and the card that can't be Gilded ──
   {
     id: "R-MINIONQUEST-GILD-01",
-    title: "A Gilded Quest minion keeps the highest progress of its three copies and doubles numeric Rewards; a card Reward is one Gilded copy",
-    statement: "Three copies of a Quest minion combine into a Gilded one whose progress is the highest of the three. If any copy had already paid, the Gilded one is complete until its Quest resets at the next Start of Turn (R-MINIONQUEST-RESET-01, since 2026-12-19). The goal count does not change. A Gilded Quest minion doubles its Reward's numbers: two Discovers, twice the max Gold, twice the Shop buff, two Triple Rewards. A card Reward is the exception: a Gilded Quest minion gives ONE Gilded copy of the card, not two plain copies. An evolve is the same for a Gilded copy.",
+    title: "A Gilded Quest minion keeps the highest unfinished progress of its three copies and doubles numeric Rewards; a card Reward is one Gilded copy",
+    statement: "Three copies of a Quest minion combine into a Gilded one whose progress is the highest of the copies still unfinished. A copy that already completed is skipped, and a copy that never stood on the board counts as 0. Only if all three had completed is the Gilded one complete until its Quest resets at the next Start of Turn (R-MINIONQUEST-RESET-01, since 2026-12-19). The goal count does not change. A Gilded Quest minion doubles its Reward's numbers: two Discovers, twice the max Gold, twice the Shop buff, two Triple Rewards. A card Reward is the exception: a Gilded Quest minion gives ONE Gilded copy of the card, not two plain copies. An evolve is the same for a Gilded copy.",
     domain: "gilding",
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "owner-chat", ref: "Discord screenshot, 2026-12-25 (Mike: one Chelsea Grin was complete, the other 1 away, and the Gilded one read complete; \"gilding it should def bring it to the state of the next incomplete riight?\")", quote: "Yeah I think so" },
       { kind: "code", ref: "packages/sim/src/minionQuest.ts minionQuestGildCarry, settleMinionQuests" },
     ],
-    currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it.",
-    example: "Three Hibernators at 1/6, 4/6 and 2/6 combine: the Gilded Hibernator reads 4/6. Its sixth Beast gives one Gilded Griff.",
+    currentBehaviour: "Conforms since 2026-12-25. Before, one completed copy made the Gilded one complete, so progress on another copy was lost.",
+    example: "Three Hibernators at 1/6, 4/6 and complete combine: the Gilded Hibernator reads 4/6. Its sixth Beast gives one Gilded Griff.",
     contentIds: ["b2_hibernator", "b2_griff"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/minionQuest.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-11-29" },
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/minionQuest.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-25" },
   },
   {
     id: "R-NOGILD-01",

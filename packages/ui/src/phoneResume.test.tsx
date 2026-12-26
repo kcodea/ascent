@@ -40,6 +40,13 @@ describe('the error boundary on a crash', () => {
     expect(continueAction(1_000_000, null)).toBe('remount');
   });
 
+  it('a live match: the first Continue keeps the run in memory, only a crash right after it reloads', () => {
+    const now = 1_000_000;
+    expect(continueAction(now, now - 2000, { lastContinueAt: null })).toBe('remount');
+    expect(continueAction(now, now - 2000, { lastContinueAt: now - RECRASH_MS - 1 })).toBe('remount');
+    expect(continueAction(now, now - 2000, { lastContinueAt: now - 2000 })).toBe('reload');
+  });
+
   it('a passing crash comes back without any screen', async () => {
     let throwing = true; // until the boundary catches it (React re-renders a failed component once by itself)
     const spy = vi.spyOn(console, 'error').mockImplementation((m: unknown) => { if (String(m).startsWith('Game crashed')) throwing = false; });

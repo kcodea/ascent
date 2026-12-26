@@ -11061,7 +11061,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Leaving the game (switching apps, locking the phone) and coming back never shows an error. A render crash is '
       + 'first retried silently (one remount, nothing shown); only a crash that comes straight back shows the Game paused '
       + 'screen: one Continue, no error text outside a collapsed Details. Continue remounts, or, crashing again right after a '
-      + 'remount, saves and reloads to the title Continue. A code-split chunk that fails to load is fetched again, each try '
+      + 'remount, saves and reloads to the title Continue. In a live match (Versus, Duos) the first Continue always remounts, since a reload there loses the round\'s purchases. A code-split chunk that fails to load is fetched again, each try '
       + 'once the page is visible, and a failed load of the FX primitives is retried on the next call instead of cached. A '
       + 'cloud save whose answer was lost (the page froze mid-request) is recognised as a write from this same device when the '
       + 'row is exactly that write (same run, this device, the next revision), never reported as the game moving to another '
@@ -12636,7 +12636,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Opening your teammate\'s screen (and coming back) no longer tears down and rebuilds the whole game screen: the frame, the buttons, the rail position and the teammate portrait stay, and only what differs (the cards, the rows, the overlays, the hero panel) is drawn again. '
       + 'Nothing in flight on the screen you leave plays on the one you arrive at: no effect fires for the difference between the two runs, no card rolls or pops from the other screen\'s card with the same id, no held stat, sparkle, flourish or timer carries over, a drag in progress ends, and your own End of Turn in progress finishes at once as before. '
-      + 'Coming back shows your own board exactly as it is, with nothing replayed. A new game or a replay seek still starts the screen fresh.',
+      + 'Coming back shows your own board exactly as it is, with nothing replayed. A new game or a replay seek still starts the screen fresh. '
+      + 'A swap never crashes the game, however often you swap and whatever a screen state rests on.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -12644,9 +12645,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'fix-pr', ref: 'perf/duos-swap-no-remount' },
       { kind: 'code', ref: 'packages/ui/src/screenSwap.ts; packages/ui/src/Game.tsx (runKey); packages/ui/src/Recruit.tsx (screenId, swapped); packages/ui/src/Card.tsx (ScreenContext); packages/ui/src/versus/VersusHud.tsx (the dock key)' },
     ],
-    currentBehaviour: 'Since 2026-10-29 (perf/duos-swap-no-remount). Before, Recruit was keyed on the run on screen, so each swap unmounted and remounted the whole recruit tree (one or two frames over 33 ms per swap on the desktop bench, 250-500 ms of long tasks on a 4x-throttled phone).',
+    currentBehaviour: 'Since 2026-10-29 (perf/duos-swap-no-remount). Before, Recruit was keyed on the run on screen, so each swap unmounted and remounted the whole recruit tree (one or two frames over 33 ms per swap on the desktop bench, 250-500 ms of long tasks on a 4x-throttled phone). Fixed 2026-12-25 (fix/duos-swap-crash): since v0.2.39 every swap crashed, because one state (Drakko\'s offers) rests on a fresh object and was reset again on every re-render.',
     example: 'Your Kobold just played its Battlecry and its flourish is still glowing when you click Bob\'s portrait. Bob\'s board appears without that glow on his card in the same slot, and when you click back your board is there as you left it, with no effect playing a second time.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/screenSwap.test.tsx'], lastVerifiedAt: '2026-10-29' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/screenSwap.test.tsx', 'packages/ui/src/duosSwapRecruit.test.tsx'], lastVerifiedAt: '2026-10-29' },
   },
   {
     id: 'R-VERSUS-HEROPICK-RETRY-01',

@@ -33,7 +33,7 @@ const PLATE: Row<Exclude<keyof GlassPlate, 'on'>>[] = [
   { key: 'reach', label: 'Splay', hint: 'how far in from the edge the bend starts', min: 0.05, max: 1, step: 0.01 },
   { key: 'curve', label: 'Depth curve', hint: '1 = even, higher = piled up at the edge', min: 0.4, max: 4, step: 0.05 },
   { key: 'dispersion', label: 'Dispersion', hint: 'colour fringing (0 = none, and the cheapest)', min: 0, max: 0.8, step: 0.01 },
-  { key: 'blur', label: 'Frost', hint: 'blur over the top, in px (the shipped plate is 7)', min: 0, max: 20, step: 0.5 },
+  { key: 'blur', label: 'Frost', hint: 'blur over the top, in px (0 = clear glass, as shipped)', min: 0, max: 20, step: 0.5 },
 ];
 
 // Test lenses (glassLens.ts): fire one at the middle of the window to judge a look before an effect uses it.

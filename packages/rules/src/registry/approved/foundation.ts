@@ -8397,11 +8397,12 @@ export const FOUNDATION_RULES: GameRule[] = [
   // ── A frosted-glass card plate blurs what is behind it in every state (owner 2026-10-19) ─────────────────
   {
     id: 'R-PLATE-02',
-    title: 'A frosted-glass Card Plate blurs whatever is behind the card in every state it is shown in',
+    title: 'A glass Card Plate shows whatever is behind the card in every state it is shown in',
     statement:
-      'A Card Plate whose interior is frosted glass (Simple Glass today) shows a soft blur of whatever is actually behind '
-      + 'the card, under its own tint, wherever the card is drawn: at rest in the hand, hovered in the hand, while being '
-      + 'dragged, enlarged in Inspect, and in the hover reveal (hovering a shop or board card). It never shows a flat colour in one of those states and the blur in another, '
+      'A Card Plate whose interior is glass (Simple Glass today) shows whatever is actually behind the card, under its own '
+      + 'tint: bent at the edges and otherwise clear on desktop, softly blurred where the page cannot be bent (the touch '
+      + 'layout, a browser without the effect). It does so wherever the card is drawn: at rest in the hand, hovered in the hand, while being '
+      + 'dragged, enlarged in Inspect, and in the hover reveal (hovering a shop or board card). It never shows a flat colour in one of those states and the glass in another, '
       + 'and it never switches between the two after a short delay.',
     domain: 'foundation',
     status: 'approved',
@@ -8410,6 +8411,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Same session, 2026-10-19', quote: 'the blur effect is not happening when hovering, when in hand, when inspecting' },
       { kind: 'owner-chat', ref: 'Same session, 2026-10-19', quote: 'the only thing not working still is the hovering a c ard in shop, the blur and grey isnt applied.' },
       { kind: 'owner-chat', ref: 'Same session, 2026-10-19', quote: 'theres a brief mooment that it takes before it loads the blur when hovering' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15 (Glass Edge tuner screenshot: refraction 0.245, splay 0.67, depth curve 2.50, dispersion 0, frost 0)', quote: 'make these the default shipped values and pr' },
+      { kind: 'code', ref: 'packages/ui/src/glassPlate.ts (GLASS_PLATE_DEFAULTS, glassPlateRule)' },
       { kind: 'fix-pr', ref: 'feat/simple-glass-frosted (PR #2173): packages/ui/src/styles.css (`.dragcard:has(.plate-frosted)`, `.row.hand .card.plated:has(.plate-frosted):hover`, `.inspect-ov::before`, `inspectpop-glass`, `.cardref:has(.plate-frosted)`, `cardrefin-glass`, `cardpop-glass`, `handpop-glass`, `.plate-frosted.art-pending`)' },
     ],
     currentBehaviour:
@@ -8423,12 +8426,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'off, so it showed only its tint. PARTIAL: the cast preview (a cast spell floating over its caster) has its haze '
       + 'moved the same way but fades in and out, and its tuner\x27s max opacity can sit below full, so the glass there can '
       + 'read as the tint alone; Discover and the Collection preview were not checked; the Collection tile is a pre-built '
-      + 'picture and cannot blur.',
+      + 'picture and cannot blur. Since 2026-12-15 the desktop glass is bent and clear, with no blur. PARTIAL: the first '
+      + 'Simple Glass card of a session shows the blurred plate for the moment it takes to build the bend, then turns clear.',
     example:
-      'Equip Simple Glass. Hover a hand card that sits over the board edge: the edge shows through the glass as a soft '
-      + 'blur, the same as when that card is dragged over it. Right-click it: in Inspect the glass shows the dimmed '
-      + 'board blurred, from the first frame.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardPlate/cardPlate.test.tsx'], lastVerifiedAt: '2026-10-19' },
+      'Equip Simple Glass. Hover a hand card that sits over the board edge: the board edge shows through the glass, '
+      + 'bent near the rim of the plate, the same as when that card is dragged over it. Right-click it: in Inspect the '
+      + 'glass shows the dimmed board the same way.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardPlate/cardPlate.test.tsx', 'packages/ui/src/glassPlate.test.ts'], lastVerifiedAt: '2026-12-15' },
   },
   {
     id: 'R-PROG-AETHER-01',

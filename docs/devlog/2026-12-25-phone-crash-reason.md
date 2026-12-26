@@ -16,6 +16,7 @@ around it, and an app may read its own log (`OSLogStore`). Learned by closing th
 - The store ignores the start position and returns the whole session, so each line's date is checked.
 - `reason=` alone is no filter: WebKit writes it for ordinary drawing (`freezeLayerTree`), dozens of times.
 - Reading took 3.5 to 8.6 s on a slow Mac. It has its own queue, the app answers after 20 s at most, the page waits 30 s.
+  The finished recorder, asked the way the next page asks, answered in 12 s with `reason=Crash`.
 
 The app runtime goes from 2 to 3, so this needs a release and a new TestFlight build together: each accepts only the
 other's runtime.

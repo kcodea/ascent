@@ -23,6 +23,8 @@ import { playedFlurryGrants } from './choreo/channels/flurryGiven';
 import { keywordBeamUnits } from './fx/keywordBeamUnits';
 import { unitSelector } from './fx/combatAnchors';
 import { playWardGained } from './fx/wardGivenLaunch';
+import { shardsInCore } from './coreFace';
+import { SHARD as CORE_SHARD } from './coreShard/coreShardDraw';
 import { givesItselfWard } from './choreo/channels/wardGiven';
 import { WARD_STAGGER_MS } from './fx/wardSnapClock';
 import { KEYWORD_BEAM_GAP_MS, KEYWORD_BEAM_SOUND_MAX, launchKeywordBeam, type BeamKeyword, holdKeywordLook, isBeamKeyword } from './fx/keywordBeam';
@@ -1883,6 +1885,7 @@ export function Recruit() {
   // Last weld seq the stat-diff watcher has seen — lets it suppress the generic buff cues for the minions a
   // FRESH weld just landed on (the weld has its own ring + wiggle), without touching any other buff.
   const weldStatSeqRef = useSwapRef<number | undefined>(undefined, swapped);
+  const coreBurstRef = useSwapRef(shardsInCore(run.board), swapped); // Shards in the Core the last time the self-buff burst looked
   // A one-shot spark burst at a screen point, fired when a spell is cast.
   const [spark, setSpark] = useSwapState<{ x: number; y: number; key: number } | null>(null, swapped);
   const sparkKeyRef = useRef(0);
@@ -6353,7 +6356,10 @@ export function Recruit() {
         .filter((f) => f.kind === 'use' && f.targetUid && EQUIPMENT_INDEX[f.equipmentId ?? '']?.useFxTargetsBuffed)
         .map((f) => f.targetUid!),
     );
-    const burstable = newly.filter((u) => !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u));
+    // A Shard's crystal is the whole cue for what it gives the Core (R-FX-CORE-SHARD-01): no burst at the purchase.
+    const inCore = shardsInCore(run.board), fedCore = inCore > coreBurstRef.current ? run.board.find((c) => c.core)?.uid : undefined;
+    coreBurstRef.current = inCore;
+    const burstable = newly.filter((u) => !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u) && u !== fedCore);
     // The pulse channel = shop SELF-buffs (a minion buffing itself — Ashscribe): `captureBuffFx` skips them (no
     // source→target pair for a tendril) so they land here rather than in `recruitBuffFx`. Played through the
     // bound self-buff def for the minion's card, via the SAME recruit cue runner rubyLanded/minionBuffed use.
@@ -6395,6 +6401,8 @@ export function Recruit() {
   // `'DS'` in its def and came with it (no blast); Orin's def has no `'DS'` and its Shout added it (blast).
   // A layout effect, so the card's own Ward is held before the first paint that would show it whole.
   const prevWardRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
+  // A keyword from a SHARD has no beam of its own: the crystal brings it, so it waits for the landing (R-FX-CORE-SHARD-01).
+  const coreHeldRef = useSwapRef(shardsInCore(run.board), swapped);
   useLayoutEffect(() => {
     if (inCombat) { prevWardRef.current = null; return; }
     const prev = prevWardRef.current;
@@ -6411,9 +6419,9 @@ export function Recruit() {
         if (had === undefined && (CARD_INDEX[c.cardId]?.keywords.includes('DS') ?? false)) continue;
         // GIVEN BY A SPELL OR A HERO POWER (R-FX-KEYWORD-ORIGIN-01): an EXISTING minion's Ward travels from the
         // pointer, the hero portrait or the hero power slot, and its dome and blast wait for the landing.
-        const wardFrom = had === false ? keywordOriginPoint(shopKeywordOrigin()) : null;
+        const wardFrom = had === false && !(c.core && shardsInCore(run.board) > coreHeldRef.current) ? keywordOriginPoint(shopKeywordOrigin()) : null;
         if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX })) { wardBeams++; continue; }
-        const index = formed++, lead = fallLeadMs(), own = givesItselfWard(c.cardId); // its own Ward forms the calm way (R-FX-WARD-OWN-01)
+        const index = formed++, lead = c.core && shardsInCore(run.board) > coreHeldRef.current ? CORE_SHARD.land : fallLeadMs(), own = givesItselfWard(c.cardId); // its own Ward forms the calm way (R-FX-WARD-OWN-01)
         if (lead <= 0) { playWardGained(c.uid, c.cardId, { index, own }); continue; }
         // Given by a minion that is still falling (R-PLAY-FREE-FALL-01): the shell forms once it is down.
         holdKeywordLook('DS', c.uid, lead + 50);
@@ -6489,7 +6497,9 @@ export function Recruit() {
       const byEquipment = shopKeywordOrigin()?.kind === 'equipment';
       const has = (c: (typeof beamUnits)[number], kw: BeamKeyword): boolean => c.keywords.includes(kw) && (byEquipment || !c.promised?.includes(kw));
       let k = 0;
+      const fed = shardsInCore(run.board) > coreHeldRef.current ? run.board.find((c) => c.core)?.uid : undefined;
       for (const c of beamUnits) {
+        if (c.uid === fed) continue;
         const gains: BeamKeyword[] = [];
         if (prev!.get(c.uid) === false && has(c, 'R') && !claimed.has(c.uid)) gains.push('R');
         if (prevV!.get(c.uid) === false && has(c, 'V')) gains.push('V');
@@ -6506,6 +6516,7 @@ export function Recruit() {
     prevCritRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('CR')]));
     prevTauntRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('T')]));
     prevResilientRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('RW')]));
+    coreHeldRef.current = shardsInCore(run.board);
   }, [run.board, run.shop, inCombat]);
 
   // A MINION ARRIVING FROM ANY SOURCE (owner 2026-09-24: "all spell animations and sfx should be wired to play whenever

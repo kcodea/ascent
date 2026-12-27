@@ -5151,7 +5151,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A Shard flies out of the hero power into the Core, and an Awakening brings the Shards back out',
     statement:
       'When Nexus gets a Shard, its crystal rises out of the hero power, flies to the Core, hangs over it and snaps in. Each Shard has its '
-      + 'own colours and its own last touch. The Core shows its new numbers and socket as the crystal goes in. When the Core awakens, up to '
+      + 'own colours and its own last touch. The Core shows its new numbers, socket and any keyword as the crystal goes in, never before, and the light on a Taunt shield hugs the shield, so it never reads as a second outline. When the Core awakens, up to '
       + 'six of the Shards you fed it come back out, hang round it and slam in together, and the Core changes to its Awakening at the slam. '
       + 'The Awakening choice opens after the Shard that earned it is in. The rules never wait for either scene.',
     domain: 'foundation',

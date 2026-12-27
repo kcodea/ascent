@@ -12,6 +12,8 @@ import { playAwakening, playShards, warmCoreShards } from './coreShard/coreShard
 
 export const coreAwakeningArt = (id: string): string | undefined => questArt(`core_${id}`);
 
+/** How many Shards the Core on this board holds. */
+export const shardsInCore = (board: readonly { core?: CoreState }[]): number => Object.values(board.find((c) => c.core)?.core?.shards ?? {}).reduce((a, n) => a + n, 0);
 /** More new Shards than this in one step is a restored or edited run, not a purchase. */
 const MOST = 4;
 /** What changed on the Core: the Shards added, or the Awakening it just got. Null: nothing to play. */

@@ -93,12 +93,13 @@ function comet(e: Ink, path: (v: number) => void, head: number, tail: number, w:
   e.strip(wide, N + 1, sd, 1.6, t * 0.004, 0.12);
   e.strip(thin, N + 1, sd + 3, 2.2, t * 0.006, 0.1);
 }
-/** The Taunt shield's outline, from the top round to the top. */
+/** The Taunt shield's outline, from the top round to the top. The light sits just behind the frame's own edge: outside it, it reads as a
+ *  second outline (owner 2026-12-27: "there are 2 lines for the taunt one which looks bad"). */
 const SHIELD = [[0, -80], [30, -66], [57, -62], [57, -30], [56, 2], [50, 28], [34, 52], [0, 74], [-34, 52], [-50, 28], [-56, 2], [-57, -30], [-57, -62], [-30, -66], [0, -80]] as const;
 /** A point on the card's edge: `v` from the top, 1 and -1 the bottom. `out`: how far outside it. */
 function edgeAt(c: CoreAt, v: number, out: number): void {
   if (c.taunt) {
-    const q = v >= 0 ? v * 7 : 14 + v * 7, k = Math.min(13, Math.floor(q)), f = q - k, a = SHIELD[k]!, b = SHIELD[k + 1]!, z = c.s * (1.08 + out / 70);
+    const q = v >= 0 ? v * 7 : 14 + v * 7, k = Math.min(13, Math.floor(q)), f = q - k, a = SHIELD[k]!, b = SHIELD[k + 1]!, z = c.s * (0.97 + out / 70);
     P.x = c.x + lerp(a[0], b[0], f) * z; P.y = c.y + lerp(a[1], b[1], f) * z;
     return;
   }
@@ -159,7 +160,7 @@ function touch(c: CoreAt, b: number, id: string): void {
       B.q(K.PUFF, x + Math.cos(a) * (60 + 32 * q) * z, y + Math.sin(a) * (70 + 28 * q) * z, 34 + 16 * q, 28 + 14 * q, a, 0.75, 0.6 * Math.sin(q * Math.PI), 0.3, k, 0.25 + 0.4 * q, 1, b * 0.0004);
     }
   } else if (id === 'shard_ward') {
-    ring(0, 16);
+    // The Ward's own dome forms on this beat; a ring here would be a second line round it.
     O.q(K.GLOW, x, y, 92 * z, 104 * z, 0, 0.75, 0.32 * (1 - sst(120, 480, b)), 0.35);
   } else if (id === 'shard_coin') {
     for (let k = 0; k < 7; k++) {
@@ -210,7 +211,7 @@ export function drawShard(o: Sheets, t: number, id: string, from: Pt | null, c: 
   const b = t - SHARD.land, g = Math.exp(-b * 0.0055), r = 120 + 70 * eOut(b / 260), { x, y, s } = c;
   U.q(K.GLOW, x, y, 150 * s, 160 * s, 0, 0.48, 0.9 * g * sst(720, 420, b), 0.4);
   U.q(K.STAR, x, y, r * s, (r + 8) * s, 0.4, 0.9, 0.9 * Math.exp(-b * 0.01), 0.3, 6);
-  rim(U, c, eOut(seg(b, 0, 230)), 17 * (1 - 0.4 * sst(200, 640, b)), sst(0, 50, b) * (1 - sst(360, 660, b)), 5, t);
+  if (id !== 'shard_ward') rim(U, c, eOut(seg(b, 0, 230)), 17 * (1 - 0.4 * sst(200, 640, b)), sst(0, 50, b) * (1 - sst(360, 660, b)), 5, t);
   O.q(K.GLOW, hx, hy, 44 * s, 54 * s, 0, 0.8, 0.75 * Math.exp(-b * 0.008), 0.4);
   touch(c, b, id);
 }

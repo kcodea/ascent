@@ -51,6 +51,10 @@ describe('the picture', () => {
     const xs = Array.from({ length: o.under.n }, (_, i) => o.under.v[i * 20]!);
     expect(Math.min(...xs)).toBeLessThan(AT.x - 55); expect(Math.max(...xs)).toBeGreaterThan(AT.x + 55);
   });
+  it('a Ward Shard draws no line of its own round the Core: its dome is the line (R-FX-CORE-SHARD-01)', () => {
+    const at = (id: string): number => { const o = sheets(); drawShard(o, SHARD.land + 240, id, null, AT); return o.under.n; };
+    expect(at('shard_ward')).toBeLessThan(6); expect(at('shard_pulse')).toBeGreaterThan(20);
+  });
   it('the crystal is there until it is in, and the Core ends at its own size', () => {
     const o = sheets(); drawShard(o, SHARD.land - 10, 'shard_coin', null, AT); expect(o.seen).toEqual(['shard_coin']);
     drawShard(o, SHARD.land + 10, 'shard_coin', null, AT); expect(o.seen).toHaveLength(1);

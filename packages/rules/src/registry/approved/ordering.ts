@@ -2160,4 +2160,28 @@ export const ORDERING_RULES: GameRule[] = [
       + 'A needle\'s hit shows no damage star in a fight; the Health badge counts it. A minion that buffs itself when hurt shows its Health drop with that buff, not at its needle.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/spinWhip/spinWhip.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
+  {
+    id: 'R-FX-SHOP-STRIKE-01',
+    title: 'Damage your minions take in the Shop looks and sounds as it does in a fight, with a damage number on every hit',
+    statement:
+      'Whenever an effect damages your own minions outside a fight, in the Shop or at Start or End of Turn, it plays the same effect and sounds as in a fight, whatever set it off: its source destroyed, its Echo triggered, its Rally called. '
+      + 'Fel Spikes throws its skewers, Gasket draws in and bursts; a source with no effect of its own plays Red Rake (R-FX-RED-RAKE-01). '
+      + 'Every minion hit shows the damage number a fight shows, on each hit. A minion that damages itself or its own side and is healed back (Hawg, Eatah, Spinetail) shows its number too. '
+      + 'The order is a fight\'s: the source dies and its skull reads, the volley leaves, the volley lands. A minion\'s Health goes down as it is hit, never before. '
+      + 'A minion the hit kills stands until it is hit, and its own Echo comes after its death. '
+      + 'What answers the hit (a Ruby, a buff, a summon) comes after the hit. A source that fires more than once is one volley per fire. '
+      + 'Fast input shortens the waits and never drops a hit. A NEW EFFECT THAT DAMAGES YOUR MINIONS IN THE SHOP FOLLOWS THIS RULE: it takes Health through the shared hit function, never by itself.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-26, told that a Fel Spikes that dies in the Shop played no spikes and no numbers', quote: 'Yea fix this, we need hit numbers and animations. Make sure to write this into the oracle too for similar effects' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (openShopVolley, landShopStrike); packages/ui/src/shopStrike/* (strikePlan: when, strikeFx: the volley and the number); packages/ui/src/Recruit.tsx (strikePlan, RowFlip, replayBuffFxEvents); packages/ui/src/choreographer/compileTimeline.ts (End of Turn)' },
+    ],
+    contentIds: ['dm_felspikes', 'dm_gasket'],
+    currentBehaviour:
+      'From 2026-12-26 (fix/shop-damage-fx). PARTIAL. The tests pin that every Shop hit is recorded with its source, target, amount and volley, that no other line of the Shop engine takes Health from a minion, the times of the plan, and the End of Turn order (skull, volley, hit and death, answer). '
+      + 'The picture and the sounds are not pinned by a test. Known gap: Hawg and Eatah have no hit effect at End of Turn. '
+      + 'A Gilded Fel Spikes is one spray of double damage in the Shop and two sprays in a fight; that is the rule of the card today, not of this effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts', 'packages/ui/src/shopStrike/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
+  },
 ];

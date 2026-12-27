@@ -39,7 +39,9 @@ import type {
   TimelineDiagnostic,
   TimelineSourceNode,
 } from './timelineTypes';
-import type { StatsChangedConsequence, TriggerSourceRef } from '@game/core';
+import type { ShopStrikeConsequence, StatsChangedConsequence, TriggerSourceRef } from '@game/core';
+import { planShopStrikes, STRIKE, type StrikePlan } from '../shopStrike/strikePlan';
+import { strikeTravelMs } from '../shopStrike/strikeTravel';
 import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
 import { BEAT, BEAT_AFTER_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
 import { ECHO_AGAIN, ECHO_AGAIN_AFTER_MS } from '../sylusEcho/echoTiming';
@@ -213,6 +215,9 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
   /** Per beat id: the DESTROY window it reserved (R-SHOP-DESTROY-FX-01), which its nested reactions wait out. */
   const destroyHoldOf = new Map<string, number>();
 
+  /** The minions whose Echo goes off in this batch: a volley of theirs follows a skull. */
+  const echoedUids = new Set(input.nodes.flatMap((n) => n.consequences.flatMap((c) => (c.kind === 'echoFired' ? c.targetRefs.flatMap((t) => (t.uid ? [t.uid] : [])) : []))));
+
   /** Pass 7 — place one beat's consequences at their delivery markers, staggered per target group. */
   const placeConsequences = (node: TimelineSourceNode, beat: CompiledBeat): void => {
     const value = beat.config; // the beat's own (possibly repeat-paced) timing
@@ -228,10 +233,24 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       beat.completionMs += hold;
       beat.recoveryEndMs += hold;
     }
+    // SHOP DAMAGE (R-FX-SHOP-STRIKE-01): each volley leaves after its source's skull, and what it took (`struck`: the Health, the bodies)
+    // lands with it. The skull shows as its body dies, not after. Everything else this beat delivers, and every reaction to it, waits for the last one.
+    const strikes = beat.mode === 'silent' ? null : planBeatStrikes(node, echoedUids);
+    const after = strikes ? Math.max(hold, (strikes.landedAt + STRIKE.read) * scale, ...[...strikes.struckAt.values()].map((at) => (at + destroyWindowMs(1)) * scale)) : hold;
+    if (after > hold) {
+      destroyHoldOf.set(beat.id, after);
+      beat.completionMs += after - hold;
+      beat.recoveryEndMs += after - hold;
+    }
     let destroyIndex = 0;
     // Stagger counts PER MARKER: two effects delivering at different markers should not stagger each other.
     const seenPerMarker = new Map<string, number>();
     for (const c of node.consequences) {
+      const strikeAt = strikes ? strikeDeliveryMs(strikes, node, c) : undefined;
+      if (strikeAt !== undefined) {
+        deliveries.push({ id: `deliver:${c.id}`, beatId: beat.id, atMs: beat.deliveryMs + strikeAt * scale, staggerIndex: 0, consequence: c });
+        continue;
+      }
       if (hold > 0 && isBoardDestroy(c)) {
         const k = destroyIndex++;
         deliveries.push({ id: `deliver:${c.id}`, beatId: beat.id, atMs: beat.deliveryMs + k * DESTROY_BEAT.staggerMs * scale, staggerIndex: k, consequence: c });
@@ -245,7 +264,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       }
       const staggerIndex = seenPerMarker.get(c.deliveryKey) ?? 0;
       seenPerMarker.set(c.deliveryKey, staggerIndex + 1);
-      const base = beat.startMs + (markerOffset ?? value.deliveryOffsetMs) + hold;
+      const base = beat.startMs + (markerOffset ?? value.deliveryOffsetMs) + (strikes && c.kind === 'echoFired' ? (strikes.deathAt.get(c.targetRefs[0]?.uid ?? '') ?? 0) * scale : after);
       deliveries.push({
         id: `deliver:${c.id}`,
         beatId: beat.id,
@@ -480,6 +499,27 @@ function echoAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
 
 /** The quiet after one bite lands before the next one starts (the approved page's own gap). */
 export const CONSUME_BREATH_MS = 200;
+
+/** The Shop damage of one beat, planned as a Shop action's is; null when it has none. Times are from the beat's delivery. */
+function planBeatStrikes(node: TimelineSourceNode, echoed: ReadonlySet<string>): StrikePlan | null {
+  const volleys = node.consequences.filter((c) => c.kind === 'shopStrike').map((c) => c.runtimeRef as ShopStrikeConsequence);
+  if (volleys.length === 0) return null;
+  return planShopStrikes({
+    hits: volleys.flatMap((v, volley) => v.hits.map((uid) => ({ volley, ...(v.sourceUid ? { sourceUid: v.sourceUid } : {}), cardId: v.cardId ?? '', uid, damage: 0 }))),
+    deaths: node.consequences.filter(isBoardDestroy).flatMap((c) => c.targetRefs.flatMap((t) => (t.uid ? [t.uid] : []))),
+    echoed, travelOf: strikeTravelMs,
+  });
+}
+/** When a volley, or something one took, is delivered (from the beat's delivery). Undefined for everything else. */
+function strikeDeliveryMs(plan: StrikePlan, node: TimelineSourceNode, c: TimelineSourceNode['consequences'][number]): number | undefined {
+  const volleys = node.consequences.filter((x) => x.kind === 'shopStrike');
+  if (c.kind === 'shopStrike') return plan.volleys[volleys.indexOf(c)]?.launchAt;
+  const uid = c.targetRefs[0]?.uid, taken = (c.runtimeRef as { struck?: number } | null)?.struck;
+  if (uid === undefined) return undefined;
+  if (isBoardDestroy(c)) return plan.struckAt.get(uid);
+  if (c.kind !== 'statsChanged' || taken === undefined) return undefined;
+  return plan.volleys.filter((v, i) => volleys[i]!.sequence < c.sequence && v.hits.some((h) => h.uid === uid)).at(-1)?.contactAt;
+}
 
 /** A friendly BOARD body leaving play (a Shop / End of Turn destroy), as opposed to a Shop offer eaten. */
 function isBoardDestroy(c: { kind: string; targetRefs: readonly { zone: string }[] }): boolean {

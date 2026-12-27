@@ -628,6 +628,10 @@ export interface BuffFxEvent {
    *  the owner's damage defs for it (a ribbon from the source when it hit another body, a burst on the source when it
    *  hit itself) instead of a tendril. `attack`/`health` are 0 on a hit record. Absent on every buff. */
   damage?: number;
+  /** A hit that STAYS (R-FX-SHOP-STRIKE-01): Shop damage nothing in the same effect heals back (a Shop-fired Fel Spikes Echo, a Gasket
+   *  Rally, a damage-all). The number says which volley of this action it belongs to, so each volley is thrown once. Always beside
+   *  `damage`. Absent on a self-damaging Beast's hit, which its own +Health follows. */
+  strike?: number;
 }
 
 /** One card a Ruby landed on this action, and HOW MANY landed on it. The count is the information: a gilded

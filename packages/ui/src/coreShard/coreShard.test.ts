@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import type { CoreState } from '@game/core';
+import { CORE_AWAKENINGS, CORE_SHARDS } from '@game/content';
+import { coreChange, coreFed } from '../coreFace';
+import { FireBuf, RAMP_STEP } from '../felFire/fireMesh';
+import { CORE_FUEL, drawShard, drawWake, SHARD, shardPose, type Sheets, WAKE, wakePose } from './coreShardDraw';
+import { CORE_CLIPS, shardMix, wakeMix } from './coreShardMix';
+
+const core = (shards: Record<string, number>, awake: string[] = []): CoreState => ({ pulse: 1, ticks: 0, shards, awake });
+
+/** R-FX-CORE-SHARD-01 */
+describe('what the Core plays', () => {
+  it('a new Shard, two at once, an Awakening', () => {
+    expect(coreChange(core({}), core({ shard_ember: 1 }))).toEqual({ shards: ['shard_ember'] });
+    expect(coreChange(core({ shard_coin: 1 }), core({ shard_coin: 3 }))).toEqual({ shards: ['shard_coin', 'shard_coin'] });
+    expect(coreChange(core({ shard_coin: 6 }), core({ shard_coin: 6 }, ['mirror']))).toEqual({ awake: 'mirror' });
+  });
+  it('nothing for other changes, or a whole board put in at once', () => {
+    const a = core({ shard_coin: 1 });
+    expect(coreChange(a, { ...a, pulse: 5 })).toBeNull();
+    expect(coreChange(core({}), core({ shard_coin: 6 }))).toBeNull();
+    expect(coreChange(undefined, a)).toBeNull();
+  });
+  it('the Shards you fed it come back: one of each first, at most six', () => {
+    expect(coreFed(core({ shard_coin: 4, shard_soul: 2 }))).toEqual(['shard_coin', 'shard_soul', 'shard_coin', 'shard_coin', 'shard_coin', 'shard_soul']);
+    expect(coreFed(core(Object.fromEntries(CORE_SHARDS.map((s) => [s.id, 1]))))).toHaveLength(6);
+  });
+});
+
+describe('the picture', () => {
+  const sheets = (): Sheets & { seen: string[] } => { const seen: string[] = []; return { under: new FireBuf(), back: new FireBuf(), over: new FireBuf(), seen, gem: (id) => { seen.push(id); } }; };
+  const AT = { x: 600, y: 400, s: 1, taunt: false };
+  const play = (draw: (o: Sheets, t: number) => void, end: number): { most: number; left: number; low: number; high: number } => {
+    const o = sheets(); let most = 0, low = 1e9, high = 0;
+    for (let t = 0; t <= end + 20; t += 10) {
+      for (const b of [o.under, o.back, o.over]) b.reset();
+      draw(o, t);
+      for (const b of [o.under, o.back, o.over]) { most = Math.max(most, b.n); for (let i = 0; i < b.n; i++) { const s = b.v[i * 20 + 8]!; low = Math.min(low, s); high = Math.max(high, s); } }
+    }
+    return { most, left: o.under.n + o.back.n + o.over.n, low, high };
+  };
+  it('every Shard and every Awakening has its own colours, fits its surfaces and leaves nothing behind', () => {
+    const sets = CORE_FUEL.ramps!.length;
+    expect(sets).toBe(CORE_SHARDS.length + CORE_AWAKENINGS.length);
+    const all = [...CORE_SHARDS.map((s) => play((o, t) => drawShard(o, t, s.id, { x: 100, y: 700 }, { ...AT, taunt: s.id === 'shard_stone' }), SHARD.end)),
+      ...CORE_AWAKENINGS.map((a) => play((o, t) => drawWake(o, t, coreFed(core({ shard_coin: 6 })), a.id, AT), WAKE.end))];
+    all.forEach((r, i) => { expect(r.most).toBeGreaterThan(40); expect(r.most).toBeLessThan(1400); expect(r.left).toBe(0); expect(r.high).toBeLessThan(sets * RAMP_STEP); if (i > 0 && i < CORE_SHARDS.length) expect(r.low).toBeGreaterThanOrEqual(RAMP_STEP); });
+  });
+  it('the light goes round both sides of the card', () => {
+    const o = sheets(); drawShard(o, SHARD.land + 240, 'shard_pulse', null, AT);
+    const xs = Array.from({ length: o.under.n }, (_, i) => o.under.v[i * 20]!);
+    expect(Math.min(...xs)).toBeLessThan(AT.x - 55); expect(Math.max(...xs)).toBeGreaterThan(AT.x + 55);
+  });
+  it('the crystal is there until it is in, and the Core ends at its own size', () => {
+    const o = sheets(); drawShard(o, SHARD.land - 10, 'shard_coin', null, AT); expect(o.seen).toEqual(['shard_coin']);
+    drawShard(o, SHARD.land + 10, 'shard_coin', null, AT); expect(o.seen).toHaveLength(1);
+    expect(shardPose(SHARD.end).s).toBeCloseTo(1, 3); expect(wakePose(WAKE.end, 6).s).toBeCloseTo(1, 3);
+  });
+});
+
+describe('the sound', () => {
+  it('every Shard ends on its own, on the landing, and one tap for each Shard that comes back', () => {
+    for (const s of CORE_SHARDS) expect(shardMix(s.id).at(-1)![0]).toBe(SHARD.land + 20);
+    expect(wakeMix(4).filter((c) => c[1] === 'fx/glass-pop')).toHaveLength(4);
+    expect(CORE_CLIPS).toContain('fx/evolve-reveal-b');
+  });
+});

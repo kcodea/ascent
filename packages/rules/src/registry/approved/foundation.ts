@@ -5129,6 +5129,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lanternCast/lanternCast.test.ts'], lastVerifiedAt: '2026-12-24' },
   },
   {
+    id: 'R-FX-CORE-SHARD-01',
+    title: 'A Shard flies out of the hero power into the Core, and an Awakening brings the Shards back out',
+    statement:
+      'When Nexus gets a Shard, its crystal rises out of the hero power, flies to the Core, hangs over it and snaps in. Each Shard has its '
+      + 'own colours and its own last touch. The Core shows its new numbers and socket as the crystal goes in. When the Core awakens, up to '
+      + 'six of the Shards you fed it come back out, hang round it and slam in together, and the Core changes to its Awakening at the slam. '
+      + 'The Awakening choice opens after the Shard that earned it is in. The rules never wait for either scene.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on "Six Come Back"', quote: 'The six come out animation looks great for the awakening' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'The shard animation will need to play from the hero power or something I think because you "buy" the shard so it isn\'t in shop when it happens' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/coreShard/, coreFace.ts' },
+    ],
+    example: 'You buy an Ember Shard: a burning crystal leaves the hero power, lands in the Core, and its socket fills.',
+    currentBehaviour:
+      'Conforms as of 2026-12-27. The flight and snap follow the "Slot In" concept and the sounds are the "Crystal" mixes; the owner named neither. '
+      + 'With reduced motion the Core simply changes. More than four Shards in one step (a restored run) also just appear.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-SWAP-PORTAL-01',
     title: 'A swap goes through two portals: violet for Displacement, white and gold for Darah',
     statement:

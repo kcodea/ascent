@@ -1,26 +1,54 @@
 /**
- * THE AWAKENED CORE WEARS ITS AWAKENING (owner 2026-12-26: "the awakened version doesnt even show right now"): its
- * picture and its name, on every surface, because `Card` itself asks here. On the Shop board the change plays as an
- * Evolve: the card lifts, flips and lands as the new form (the same scene a minion's Evolve plays).
+ * THE CORE'S FACE (owner 2026-12-26: "the awakened version doesnt even show right now"): an awakened Core wears its Awakening's picture and name
+ * on every surface, because `Card` itself asks here. On the Shop board a change plays its own scene first (`coreShard/`), and the
+ * card keeps its old face and numbers until the Shard is in (R-FX-CORE-SHARD-01).
  */
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { CoreState } from '@game/core';
 import { CORE_AWAKENING_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { questArt } from './art';
-import { playEvolve } from './questFx/questFx';
+import { playAwakening, playShards, warmCoreShards } from './coreShard/coreShardFx';
 
 export const coreAwakeningArt = (id: string): string | undefined => questArt(`core_${id}`);
 
-export function useCoreFace(card: CardView, uid: string | undefined, onBoard: boolean): CardView {
-  const awake = card.core?.awake[0];
-  const [shown, setShown] = useState(awake);
+/** More new Shards than this in one step is a restored or edited run, not a purchase. */
+const MOST = 4;
+/** What changed on the Core: the Shards added, or the Awakening it just got. Null: nothing to play. */
+export function coreChange(was: CoreState | undefined, now: CoreState | undefined): { shards: string[] } | { awake: string } | null {
+  if (!was || !now || was === now) return null;
+  if (now.awake.length > was.awake.length) return { awake: now.awake[now.awake.length - 1]! };
+  const shards = Object.entries(now.shards).flatMap(([id, n]) => Array.from({ length: Math.max(0, n - (was.shards[id] ?? 0)) }, () => id));
+  return shards.length > 0 && shards.length <= MOST ? { shards } : null;
+}
+/** The Shards that come back out: one of each kind first, then the rest, up to six. */
+export function coreFed(core: CoreState): string[] {
+  const held = Object.entries(core.shards).filter(([, n]) => n > 0);
+  return [...held.map(([id]) => id), ...held.flatMap(([id, n]) => Array.from({ length: n - 1 }, () => id))].slice(0, 6);
+}
+
+export function useCoreFace(given: CardView, uid: string | undefined, onBoard: boolean): CardView {
+  const seen = useRef(given); // the last view whose change has been played
+  const waiting = useRef<CardView[]>([]); // the face before each scene still on its way
+  const [, again] = useState(0);
+  const has = given.core !== undefined;
+  useLayoutEffect(() => { if (has && onBoard) warmCoreShards(); }, [has, onBoard]);
   useLayoutEffect(() => {
-    if (awake === shown) return undefined;
-    const el = awake && onBoard && uid ? document.querySelector<HTMLElement>(`.board-row .card[data-uid="${uid}"], .card[data-uid="${uid}"]`) : null;
-    if (!el) { setShown(awake); return undefined; }
-    const r = (el.querySelector<HTMLElement>('.archbox') ?? el).getBoundingClientRect();
-    return playEvolve(uid!, el, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }, { from: 'nexuscore', onEdge: () => setShown(awake) });
-  }, [awake]); // not `shown`: the play itself moves it
-  if (!shown) return card;
-  return { ...card, name: CORE_AWAKENING_INDEX[shown]?.name ?? card.name, artUrl: coreAwakeningArt(shown) ?? card.artUrl };
+    const was = seen.current;
+    seen.current = given;
+    if (!has || !onBoard || !uid) return;
+    const change = coreChange(was.core, given.core);
+    if (!change) return;
+    const el = document.querySelector<HTMLElement>(`[data-zone="warband"] .card[data-uid="${uid}"]`);
+    const land = el === null ? null : 'awake' in change ? playAwakening(el, coreFed(was.core!), change.awake) : playShards(el, change.shards);
+    if (land !== null) {
+      waiting.current.push(was);
+      setTimeout(() => { waiting.current.shift(); again((n) => n + 1); }, land);
+    } else again((n) => n + 1);
+  }, [given]);
+  if (!has) return given;
+  // In the render that brings the change, before its scene is asked for, the old face already stays.
+  const card = waiting.current[0] ?? (onBoard && uid && coreChange(seen.current.core, given.core) ? seen.current : given);
+  const awake = card.core?.awake[0];
+  return awake ? { ...card, name: CORE_AWAKENING_INDEX[awake]?.name ?? card.name, artUrl: coreAwakeningArt(awake) ?? card.artUrl } : card;
 }

@@ -1,0 +1,161 @@
+/**
+ * THE CORE'S TWO SCENES, playing them (R-FX-CORE-SHARD-01). The picture is `coreShardDraw.ts`, the sound `coreShardMix.ts`; `coreFace.ts` asks
+ * for them when the Core's Shards or its Awakening change. A bought Shard is no longer in the Shop, so it comes out of the hero power (owner
+ * 2026-12-27). It adds no wait to the rules: the Core shows its new numbers as the Shard goes in, and the Awakening choice opens after that.
+ *
+ * PERF: three draw calls of light and one small batch of crystals. Warmed only when a Core is first on screen (`warmCoreShards`).
+ */
+import { useEffect, useState } from 'react';
+import { Container, Sprite, Texture } from 'pixi.js';
+import { CardFollow } from '../cardFollow';
+import { FireLayer } from '../felFire/fireMesh';
+import { FireStage, moveCard } from '../felFire/fireStage';
+import { pixiFx } from '../pixiFx';
+import { sfx, type SfxHandle } from '../sfx';
+import { canSpellEdge } from '../spellEdge/spellEdgeFx';
+import { toScreen, toStage } from '../stage';
+import { CORE_FUEL, type CoreAt, drawShard, drawWake, PAIR_GAP, type Pt, SHARD, shardPose, type Sheets, WAKE, wakePose, wakeShake } from './coreShardDraw';
+import { shardMix, wakeMix } from './coreShardMix';
+
+const UNIT = 134, POOL_MAX = 3, GEMS = 6;
+const URLS = import.meta.glob('./gems/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const art = new Map<string, Texture>();
+
+/** One play's surfaces: light behind the cards, light behind the crystals, the crystals, light in front. */
+class CoreStage {
+  readonly fire = new FireStage(CORE_FUEL);
+  readonly back = new FireLayer(CORE_FUEL);
+  private readonly box = new Container();
+  private readonly gems = Array.from({ length: GEMS }, () => ({ shadow: new Sprite(), body: new Sprite(), flash: new Sprite() }));
+  private n = 0;
+  readonly sheets: Sheets;
+  constructor() {
+    for (const g of this.gems) this.box.addChild(g.shadow);
+    for (const g of this.gems) this.box.addChild(g.body);
+    for (const g of this.gems) { g.flash.blendMode = 'add'; this.box.addChild(g.flash); }
+    for (const g of this.gems) for (const s of [g.shadow, g.body, g.flash]) { s.anchor.set(0.5); s.visible = false; }
+    this.fire.overBox.addChildAt(this.back.mesh, 0);
+    this.fire.overBox.addChildAt(this.box, 1);
+    this.sheets = { under: this.fire.under.buf, back: this.back.buf, over: this.fire.over.buf, gem: (id, x, y, z, rot, lift, flash) => {
+      const g = this.gems[this.n], tex = art.get(id);
+      if (!g || !tex) return;
+      this.n += 1;
+      const put = (s: Sprite, X: number, Y: number, k: number, tint: number, al: number): void => { s.texture = tex; s.visible = al > 0.01; s.position.set(X, Y); s.rotation = rot; s.width = s.height = z * k; s.tint = tint; s.alpha = al; };
+      put(g.shadow, x + lift * 0.12, y + 6 + lift * 0.34, 1, 0, 0.42 * (1 - Math.min(0.6, lift / 260)));
+      put(g.body, x, y, 1, 0xffffff, 1);
+      put(g.flash, x, y, 1, 0xffffff, Math.min(1, flash));
+    } };
+  }
+  begin(): void { this.n = 0; this.sheets.under.reset(); this.sheets.back.reset(); this.sheets.over.reset(); }
+  commit(): void {
+    for (let i = this.n; i < GEMS; i++) { const g = this.gems[i]!; g.shadow.visible = g.body.visible = g.flash.visible = false; }
+    this.fire.under.commit(); this.back.commit(); this.fire.over.commit();
+  }
+  unmount(): void { this.begin(); this.commit(); this.fire.unmount(); this.back.clear(); }
+  destroy(): void { this.back.destroy(); this.fire.destroy(); }
+}
+const pool: CoreStage[] = [];
+
+// ───────────── is one on its way in? (the Awakening choice waits for it) ─────────────
+let busy = 0;
+const heard = new Set<() => void>();
+function hold(ms: number): void {
+  busy += 1;
+  setTimeout(() => { busy -= 1; for (const f of [...heard]) f(); }, ms);
+}
+/** True once the choice `key` may open: the Shard that earned it is in, or the Awakening before it has landed. Null: nothing to wait for. */
+export function useCoreSettled(key: string | null): boolean {
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (key === null) return undefined;
+    const look = (): void => { if (busy === 0) setOpen(key); };
+    const id = setTimeout(look, 30); // the Core's own card asks for its scene in this same commit
+    heard.add(look);
+    return () => { clearTimeout(id); heard.delete(look); };
+  }, [key]);
+  return key === null || open === key;
+}
+
+const live = new Set<{ end: () => void }>();
+type Pose = (t: number) => { s: number; y: number };
+/** The card's own move, as frames the compositor runs alone. */
+const frames = (pose: Pose, ms: number, scale: number): Keyframe[] => {
+  const n = Math.round(ms / 14);
+  return Array.from({ length: n + 1 }, (_, i) => { const p = i === n ? { s: 1, y: 0 } : pose((ms * i) / n); return { scale: p.s.toFixed(4), translate: `0px ${toStage(p.y * scale).toFixed(2)}px` }; });
+};
+
+function start(card: Element, end: number, wait: number, pose: Pose, draw: (o: Sheets, t: number, c: CoreAt, scale: number) => void, mix: Parameters<typeof sfx.coreShard>[1]): boolean {
+  const follow = canSpellEdge() ? CardFollow.of(card) : null;
+  if (!follow) return false;
+  const stage = pool.pop() ?? new CoreStage(), scale = follow.w / UNIT, at: CoreAt = { x: 0, y: 0, s: 1, taunt: false };
+  stage.fire.mount(scale);
+  let t = -wait, over = false, moved = false;
+  const sound: SfxHandle | null = sfx.coreShard(wait, mix);
+  const play = { end: (): void => {
+    if (over) return;
+    over = true; clearTimeout(wall); stop(); live.delete(play); stage.unmount();
+    if (pool.length < POOL_MAX) pool.push(stage); else stage.destroy();
+  } };
+  const wall = setTimeout(play.end, end + wait + 1500); // a hidden tab stops the frame clock
+  const stop = pixiFx.addUpdater((dt) => {
+    t += dt / Math.max(0.01, pixiFx.getTimeScale());
+    if (t > end) { play.end(); return; }
+    if (t < 0) return;
+    if (!moved) { moved = true; follow.own(moveCard(follow.card, frames(pose, end, scale), end, 1)); }
+    const { now } = follow.update();
+    at.x = now.x / scale; at.y = now.y / scale; at.s = now.s; at.taunt = follow.card.querySelector('.tframe-img') !== null;
+    stage.begin(); draw(stage.sheets, t, at, scale); stage.commit();
+  });
+  live.add(play);
+  heardStop.set(play, sound);
+  return true;
+}
+const heardStop = new WeakMap<object, SfxHandle | null>();
+
+const heroPower = (): HTMLElement | null => document.querySelector<HTMLElement>('.statusbar .heropanel:not(.heropanel2):not(.equipslot) .heropowerbtn');
+/** These Shards go into the Core on `card`. Returns when the last is in (ms from now), or null when it cannot be drawn. */
+export function playShards(card: Element, ids: readonly string[]): number | null {
+  const btn = heroPower(), r = btn?.getBoundingClientRect(), hero = r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, from: Pt = { x: 0, y: 0 };
+  let last: number | null = null;
+  ids.forEach((id, i) => {
+    const wait = i * PAIR_GAP;
+    if (!start(card, SHARD.end, wait, shardPose, (o, t, c, scale) => { if (hero) { from.x = hero.x / scale; from.y = hero.y / scale; } drawShard(o, t, id, hero ? from : null, c); }, shardMix(id))) return;
+    last = wait + SHARD.land;
+  });
+  if (last !== null) {
+    hold(last + 380);
+    moveCard(btn, [{ scale: '1' }, { scale: '1.07', offset: 0.25 }, { scale: '0.985', offset: 0.6 }, { scale: '1' }], 420, 1);
+  }
+  return last;
+}
+/** The Core on `card` becomes `to`: the Shards it was fed come back out and slam in. Returns when it changes (ms), or null. */
+export function playAwakening(card: Element, fed: readonly string[], to: string): number | null {
+  const six = fed.slice(0, 6);
+  if (!start(card, WAKE.end, 0, (t) => wakePose(t, six.length), (o, t, c) => drawWake(o, t, six, to, c), wakeMix(six.length))) return null;
+  hold(WAKE.slam + 700);
+  setTimeout(() => {
+    const k = toScreen(1), shake = Array.from({ length: 24 }, (_, i): Keyframe => { const p = i === 23 ? { x: 0, y: 0 } : wakeShake((320 * i) / 23); return { translate: `${(p.x / (k || 1)).toFixed(2)}px ${(p.y / (k || 1)).toFixed(2)}px` }; });
+    for (const row of document.querySelectorAll(".zone[data-zone='tavern'] .row, .zone[data-zone='warband'] .row")) moveCard(row, shake, 320, 1);
+  }, WAKE.slam);
+  return WAKE.slam;
+}
+/** End every play now: a reset, the hard stop. */
+export function clearCoreShards(): void { for (const p of [...live]) { heardStop.get(p)?.stop(); p.end(); } }
+
+let warmed = false;
+/** Once, the first time a Core is on screen: the crystals decoded, one stage built and its shaders linked, the sounds decoded. */
+export function warmCoreShards(): void {
+  if (warmed || typeof document === 'undefined' || typeof Image === 'undefined') return;
+  warmed = true;
+  for (const [path, url] of Object.entries(URLS)) {
+    const img = new Image(), id = path.slice(path.lastIndexOf('/') + 1, -5);
+    img.src = url;
+    void img.decode?.().then(() => { art.set(id, Texture.from(img)); }, () => undefined);
+  }
+  pixiFx.onRendererReady((renderer, slot) => {
+    if (slot === 'above') return;
+    setTimeout(() => { if (pool.length === 0) pool.push(new CoreStage()); const s = pool[0]; if (!s) return; if (slot === 'under') s.fire.under.link(renderer); else { s.fire.over.link(renderer); s.back.link(renderer); } }, 0);
+  });
+  sfx.warmCoreShard();
+  void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearCoreShards); });
+}

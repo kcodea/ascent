@@ -363,6 +363,7 @@ import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } 
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { heroOfferView } from './heroOfferView';
+import { useCoreSettled } from './coreShard/coreShardFx';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
@@ -12354,9 +12355,11 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
 }) {
   const hero = useMemo(() => (heroRun ? heroOfferView(heroRun) : undefined), [heroRun]);
   const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
+  // An Awakening opens once the Shard that earned it is in the Core.
+  const settled = useCoreSettled(hero && questOffer?.[0]?.startsWith('core:') ? hero.occasion : null);
   // A hero's choice IS the Discover screen (owner 2026-12-26): its dialog, entrance, title and Peek button.
   if (hero && questOffer) {
-    if (overlaysHeld) return null;
+    if (overlaysHeld || !settled) return null;
     return (
       <>
         <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className="ho-peek" />

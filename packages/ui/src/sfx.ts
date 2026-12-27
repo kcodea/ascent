@@ -59,6 +59,7 @@ import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
 import { LANTERN_CLIPS } from './lanternCast/lanternMix';
+import { CORE_CLIPS } from './coreShard/coreShardMix';
 import { PORTAL_MIX } from './swapPortal/portalMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
@@ -2330,6 +2331,10 @@ export const sfx = {
   warmLanternCast: (): void => { if (!LITE_ART) for (const c of LANTERN_CLIPS) loadSample(c); },
   /** Lantern of Souls sets the souls free (R-FX-LANTERN-SOULS-01). `lead`: ms until the picture's own zero. */
   lanternCast: (lead: number, mix: readonly CutCue[], speed = 1): SfxHandle | null => playCut(mix, lead, speed),
+  /** The first Core on screen: its clips, decoded before the first Shard. */
+  warmCoreShard: (): void => { for (const c of CORE_CLIPS) loadSample(c); },
+  /** A Shard goes into Nexus's Core, or it awakens (R-FX-CORE-SHARD-01). `lead`: ms until the picture's own zero. */
+  coreShard: (lead: number, mix: readonly CutCue[]): SfxHandle | null => playCut(mix, lead, 1),
   /** Boot: a Swap's clips, decoded before the first one. */
   warmSwapPortal: (): void => { if (!LITE_ART) for (const c of PORTAL_MIX) loadSample(c[1]); },
   /** Two minions trade places through their portals (R-FX-SWAP-PORTAL-01). */

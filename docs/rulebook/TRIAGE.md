@@ -5,7 +5,7 @@ Decide them in the DEV MENU → Rulebook board (clicks write to decisions.json),
 
 ## heroPowerLane (1)
 
-- **q-policy-passive-hero-powers** — 28 hero powers do nothing when pressed — confirm they are passive/scheduled by design
+- **q-policy-passive-hero-powers** — 29 hero powers do nothing when pressed — confirm they are passive/scheduled by design
 
 ## playDifferential.refused (1)
 
@@ -15,7 +15,7 @@ Decide them in the DEV MENU → Rulebook board (clicks write to decisions.json),
 
 - **q-watch-gravebody** — Grave Body: never reacts to things played past it — confirm the reading
 
-## Doc Bot verification backlog (175) — NOT owner questions
+## Doc Bot verification backlog (177) — NOT owner questions
 
 Items Doc Bot could not yet verify with a staged scenario. Claude works these; they reach the board only if a
 staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
@@ -23,6 +23,8 @@ staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
 - Reflector ("Spells and Rubies cast on this also cast on a random friendly minion. (Once per turn)") — needs a staged scenario Doc Bot cannot build yet
 - Kindled Sprite ("Rally: gain +1 Attack permanently for every Spirit played this turn.") — needs a staged scenario Doc Bot cannot build yet
 - Griff ("When a different friendly Beast dies in combat, summon this from hand. (Once per combat)") — needs a staged scenario Doc Bot cannot build yet
+- King ("The first minion you play each turn: get a copy of it.") — needs a staged scenario Doc Bot cannot build yet
+- Archmage ("The first Shop spell you cast each turn casts 3 times.") — needs a staged scenario Doc Bot cannot build yet
 - combat mod ancientWar — ANCIENT OF WAR (proof of concept, owner 2026-09-25): whenever a friendly minion dies, this side's GILDED minions gain +attack/+health, permanently (carried back as `permaGain`). Either side; rides a snapshot (`questMods`).
 - combat mod duosLinks — CARRY-OVER (owner 2026-11-19, R-ANCIENT-CARRYOVER-01): "When N friendly minions die", not an Avenge. The Braum × Death counter: `tick` carried in counts, and Rune of Fury does not repeat it. */ carry?: true }; /** CINDY × ANCIENT OF BONDS (Duos only, owner 2026-11-14, R-ANCCINDY-06): this side's LINKED cards (`BoardCard.duosLink`), as link id + run uid. Every run that holds one carries it, with or without an Ancient (the link lives on both teammates' cards). In a tag-team fight, while this board fights and its teammate's board is the waiting reserve, a stat GAIN on a linked body is mirrored onto its twin in the reserve, combat-only (Pep Talk's per-fight copy); one hop. Each body also shows "Linked" (`MinionSnapshot.linked`). The permanent half travels between the runs.
 - combat mod ancientBonds — ANCIENT OF BONDS × Warden (proof of concept, owner 2026-09-26): whenever one of this side's WARDED minions gains stats, a random OTHER Warded friendly minion gains +attack Attack. The grant never re-triggers it (guarded). Combat-only like every combat gain (Engraved keeps it). Either side; rides a snapshot (`questMods`).

@@ -1,0 +1,266 @@
+/**
+ * THE CORE'S TWO SCENES, the picture (R-FX-CORE-SHARD-01). A SHARD GOES IN: it rises out of Nexus's hero power, flies to the Core, hangs
+ * over it and snaps in. SIX COME BACK (owner 2026-12-27: "looks great for the awakening"): the Shards you fed the Core come back out,
+ * hang round it and slam in together, and the Core is its Awakening.
+ *
+ * A pure function of time and place. Units: a minion `UNIT` wide (`lanternDraw.ts`). THE TABLE RULE: everything lies flat round the card.
+ */
+import { type FireBuf, type Fuel, K, R, RAMP_STEP, type Ramp, type StripPoint } from '../felFire/fireMesh';
+import { back, clamp, eOut, lerp, seg, sst } from '../spellEdge/spellEdgeDraw';
+
+const TAU = Math.PI * 2;
+/** Each Shard's own colours, then each Awakening's. */
+const COLOURS: Record<string, Ramp> = {
+  shard_stone: ['#1c1208', '#6b4a22', '#e09a2e', '#ffdf9a', '#fffaf0'], shard_pulse: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'],
+  shard_coin: ['#2a1500', '#b06a00', '#ffc21f', '#ffeb96', '#ffffff'], shard_ember: ['#260600', '#b02c00', '#ff7a12', '#ffd077', '#fffbef'],
+  shard_battle: ['#04182c', '#1a5f96', '#4fb9ee', '#c2ecff', '#ffffff'], shard_ward: ['#2a1c02', '#a8790c', '#ffd84a', '#fff3b0', '#ffffff'],
+  shard_inferno: ['#2a0002', '#b80a08', '#ff3a12', '#ffb04a', '#fff6e0'], shard_soul: ['#02201d', '#0b6f66', '#22b8a8', '#a4f7ea', '#fafffe'],
+  shard_surge: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'], shard_giant: ['#031c06', '#0a6a1c', '#2fc944', '#a4ff9c', '#f8fff5'],
+  mirror: ['#0a1230', '#3a62b4', '#8fc4ff', '#dff1ff', '#ffffff'], frothing: ['#2a1200', '#a85a04', '#f8a81c', '#ffe6a0', '#ffffff'],
+  hungry: ['#24000a', '#a0062a', '#f0304a', '#ffa8a0', '#fff6f0'], grave: ['#02201d', '#0b6f66', '#22b8a8', '#a4f7ea', '#fafffe'],
+  tampered: ['#260600', '#b02c00', '#ff7a12', '#ffd077', '#fffbef'], twin: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'],
+  resonant: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'], thorned: ['#07210a', '#1f7a1c', '#5fd42a', '#c9f76a', '#fbffe6'],
+  spellbound: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'],
+};
+const ORDER = Object.keys(COLOURS);
+export const CORE_FUEL: Fuel = { ramp: COLOURS.shard_pulse!, ramps: ORDER.map((k) => COLOURS[k]!), dark: 'vec3(.02, .03, .02)', smoky: true };
+
+/** In ms. SHARD: it is out of the hero power by `out`, over the Core at `over`, in at `land`. WAKE: the Shards leave one by one, `slam`. */
+export const SHARD = { out: 150, over: 480, drop: 550, land: 620, end: 1300 } as const;
+export const WAKE = { first: 60, step: 52, rush: 765, slam: 860, end: 1900 } as const;
+/** Two Shards added at once (the Twin Core) go in this far apart. */
+export const PAIR_GAP = 130;
+
+export interface Pt { x: number; y: number }
+/** The Core this frame: where, how big, and whether it wears the Taunt shield. */
+export interface CoreAt extends Pt { s: number; taunt: boolean }
+/** A crystal on the table: `z` its size, `lift` its height above it, `flash` how white. */
+export type Gem = (id: string, x: number, y: number, z: number, rot: number, lift: number, flash: number) => void;
+export interface Sheets { under: FireBuf; back: FireBuf; over: FireBuf; gem: Gem }
+
+/** One set of colours on one sheet. */
+class Ink {
+  private base = 0;
+  constructor(private b: FireBuf) {}
+  to(b: FireBuf, id: string): this { this.b = b; this.base = Math.max(0, ORDER.indexOf(id)) * RAMP_STEP; return this; }
+  q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, al: number, add: number, sd = 0, p0 = 0, p1 = 1, p2 = 0): void { this.b.q(kind, x, y, w, h, rot, heat, al, add, this.base + (sd % RAMP_STEP), p0, p1, p2); }
+  strip(p: readonly StripPoint[], n: number, sd: number, f: number, ph: number, add: number): void { this.b.strip(p, n, this.base + (sd % RAMP_STEP), f, ph, add); }
+  thread(p: Float32Array, n: number, al: number, sd: number, ph: number): void { this.b.ribbon(K.THREAD, p, n, 1, al, 0.45, this.base + (sd % RAMP_STEP), 1.2, ph); }
+}
+let U: Ink, B: Ink, O: Ink;
+function sheets(o: Sheets, id: string): void {
+  U = (U ?? new Ink(o.under)).to(o.under, id); B = (B ?? new Ink(o.back)).to(o.back, id); O = (O ?? new Ink(o.over)).to(o.over, id);
+}
+
+const N = 28;
+const wide: StripPoint[] = Array.from({ length: N + 1 }, () => [0, 0, 0, 0, 0, 0, 0]);
+const thin: StripPoint[] = Array.from({ length: N + 1 }, () => [0, 0, 0, 0, 0, 0, 0]);
+/** The crystal in the pictures leans right; this stands it up. */
+const UP = -0.5;
+const bell = (t: number, a: number, b: number, c: number): number => (t < b ? sst(a, b, t) : 1 - sst(b, c, t));
+const eIO = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const hop = (t: number, h: number): number => (t < 0 ? 0 : h * Math.abs(Math.sin(t * 0.022)) * Math.exp(-t * 0.007));
+
+function spray(e: Ink, b: number, x: number, y: number, n: number, sd: number, sp: number, life: number, size: number): void {
+  if (b < 0) return;
+  for (let k = 0; k < n; k++) {
+    const p = b / (life * (0.45 + 0.75 * R(k, sd)));
+    if (p >= 1) continue;
+    const a = (R(k, sd + 1) * 2 - 1) * Math.PI, s = sp * (0.25 + 0.95 * R(k, sd + 2)), q = Math.exp(-b * 0.0075), f = (1 - q) / 7.5, z = size * (2 + 3 * R(k, sd + 3)) * (1 - p * 0.6);
+    e.q(K.SPARK, x + Math.cos(a) * s * f, y + Math.sin(a) * s * f, z * 1.6 + s * q * 0.026, z, a, 1 - p * 0.5, sst(1, 0.6, p), 0.35, k);
+  }
+}
+function dust(e: Ink, b: number, x: number, y: number, n: number, sd: number, far: number, life: number): void {
+  if (b < 0) return;
+  for (let k = 0; k < n; k++) {
+    const p = b / (life * (0.5 + 0.5 * R(k, sd)));
+    if (p >= 1) continue;
+    const a = R(k, sd + 2) * TAU, r = far * eOut(p) * (0.25 + 0.9 * R(k, sd + 4)), z = (1.6 + 2.4 * R(k, sd + 5)) * (1 - p * 0.5), X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r;
+    e.q(K.GLOW, X, Y, z * 3.2, z * 3.2, 0, 0.5, 0.5 * (1 - p), 0.5, k);
+    e.q(K.GLOW, X, Y, z * 1.4, z * 1.4, 0, 1, sst(1, 0.5, p), 0.3, k);
+  }
+}
+const P: Pt = { x: 0, y: 0 };
+/** Light trailing a crystal along `path` (which writes `P`), from `tail` to `head` of the way. */
+function comet(e: Ink, path: (v: number) => void, head: number, tail: number, w: number, al: number, sd: number, t: number): void {
+  if (head - tail < 0.015 || al <= 0.01) return;
+  for (let i = 0; i <= N; i++) {
+    const v = i / N, a = wide[i]!, b = thin[i]!;
+    path(lerp(tail, head, v));
+    a[0] = b[0] = P.x; a[1] = b[1] = P.y; a[2] = w * (0.12 + 0.88 * v ** 1.3) * (1 - 0.35 * sst(0.9, 1, v)); b[2] = a[2] * 0.36;
+    a[3] = lerp(0.45, 1, v); b[3] = 1; a[4] = b[4] = al * sst(0, 0.18, v); a[5] = lerp(0.5, 0.02, v); b[5] = a[5] * 0.6; a[6] = b[6] = v;
+  }
+  e.strip(wide, N + 1, sd, 1.6, t * 0.004, 0.12);
+  e.strip(thin, N + 1, sd + 3, 2.2, t * 0.006, 0.1);
+}
+/** The Taunt shield's outline, from the top round to the top. */
+const SHIELD = [[0, -80], [30, -66], [57, -62], [57, -30], [56, 2], [50, 28], [34, 52], [0, 74], [-34, 52], [-50, 28], [-56, 2], [-57, -30], [-57, -62], [-30, -66], [0, -80]] as const;
+/** A point on the card's edge: `v` from the top, 1 and -1 the bottom. `out`: how far outside it. */
+function edgeAt(c: CoreAt, v: number, out: number): void {
+  if (c.taunt) {
+    const q = v >= 0 ? v * 7 : 14 + v * 7, k = Math.min(13, Math.floor(q)), f = q - k, a = SHIELD[k]!, b = SHIELD[k + 1]!, z = c.s * (1.08 + out / 70);
+    P.x = c.x + lerp(a[0], b[0], f) * z; P.y = c.y + lerp(a[1], b[1], f) * z;
+    return;
+  }
+  const g = -Math.PI / 2 + Math.PI * v;
+  P.x = c.x + Math.cos(g) * (67 + out) * c.s; P.y = c.y + Math.sin(g) * (80 + out) * c.s;
+}
+/** The light on the card's edge, `m` of the way down both sides from the top. */
+function rim(e: Ink, c: CoreAt, m: number, w: number, al: number, sd: number, t: number, out = 0): void {
+  if (al <= 0.01 || m <= 0.02) return;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, a = wide[i]!, b = thin[i]!, end = m < 0.99 ? sst(0, 0.12, u) * sst(1, 0.88, u) : 1;
+    edgeAt(c, Math.max(-0.9999, Math.min(0.9999, m * (u * 2 - 1))), out);
+    a[0] = b[0] = P.x; a[1] = b[1] = P.y; a[2] = w * c.s; b[2] = a[2] * 0.38;
+    a[3] = 0.85; b[3] = 1; a[4] = b[4] = al * end; a[5] = 0.12; b[5] = 0.1; a[6] = b[6] = u * m;
+  }
+  e.strip(wide, N + 1, sd, 1.6, t * 0.0025, 0.25);
+  e.strip(thin, N + 1, sd + 2, 2, t * 0.004, 0.15);
+}
+const BOLT = new Float32Array(4 * 13);
+function bolt(x0: number, y0: number, x1: number, y1: number, sd: number, t: number, al: number, w: number): void {
+  const s = sd * 31 + Math.floor(t / 42), dx = x1 - x0, dy = y1 - y0;
+  for (let i = 0; i <= 12; i++) {
+    const v = i / 12, k = (R(i, s) - 0.5) * 0.4 * Math.sin(v * Math.PI), o = i * 4;
+    BOLT[o] = x0 + dx * v - dy * k; BOLT[o + 1] = y0 + dy * v + dx * k; BOLT[o + 2] = w * (0.6 + 0.6 * R(i, s + 1)) * (1 - 0.75 * v); BOLT[o + 3] = v;
+  }
+  O.thread(BOLT, 13, al, sd, t * 0.004);
+}
+
+/** What each Shard leaves on the Core for a third of a second, `b` ms after it went in. */
+function touch(c: CoreAt, b: number, id: string): void {
+  if (b < 0 || b > 760) return;
+  const { x, y, s: z } = c;
+  const ring = (delay: number, far: number): void => { const q = (b - delay) / 430; if (q > 0 && q < 1) rim(U, c, 1, 11 * (1 - q) + 2, 0.8 * (1 - q), 3, b, far * eOut(q)); };
+  if (id === 'shard_stone') {
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * TAU + R(k, 2), q = clamp(b / (420 + 120 * R(k, 3))), d = eOut(q);
+      if (q < 1) U.q(K.SMOKE, x + Math.cos(a) * (66 + 42 * d) * z, y + Math.sin(a) * (76 + 34 * d) * z, 26 + 22 * d, 22 + 18 * d, a, 0.55, 0.5 * (1 - q), 0.05, k, 0.25 + 0.5 * q);
+    }
+    spray(O, b, x, y, 14, 31, 460, 330, 1.1);
+  } else if (id === 'shard_battle') {
+    for (const s of [-1, 1]) {
+      const wait = s > 0 ? 70 : 0, q = seg(b, 40 + wait, 230 + wait);
+      if (q <= 0 || q >= 1) continue;
+      const u = eOut(q), al = 1 - sst(0.75, 1, q), path = (v: number): void => { P.x = x + s * (-92 + 184 * v) * z; P.y = y + (-70 + 140 * v) * z; };
+      comet(O, path, u, Math.max(0, u - 0.55), 12, al, s > 0 ? 21 : 22, b);
+      path(u); O.q(K.GLOW, P.x, P.y, 24, 24, 0, 0.9, 0.9 * al, 0.3);
+    }
+  } else if (id === 'shard_surge') {
+    for (let k = 0; k < 4; k++) {
+      const a = (k * TAU) / 4 + 0.5 + Math.floor(b / 90) * 0.8, al = (1 - sst(260, 460, b)) * (R(k, Math.floor(b / 60)) > 0.35 ? 1 : 0.25);
+      bolt(x + Math.cos(a) * 58 * z, y + Math.sin(a) * 68 * z, x + Math.cos(a + 0.9) * 80 * z, y + Math.sin(a + 0.9) * 92 * z, k + 3, b, al, 7);
+    }
+  } else if (id === 'shard_soul') {
+    for (let k = 0; k < 12; k++) {
+      const q = seg(b, k * 18, 420 + k * 22);
+      if (q <= 0 || q >= 1) continue;
+      const a = (k / 12) * TAU + q * 0.9;
+      B.q(K.PUFF, x + Math.cos(a) * (60 + 32 * q) * z, y + Math.sin(a) * (70 + 28 * q) * z, 34 + 16 * q, 28 + 14 * q, a, 0.75, 0.6 * Math.sin(q * Math.PI), 0.3, k, 0.25 + 0.4 * q, 1, b * 0.0004);
+    }
+  } else if (id === 'shard_ward') {
+    ring(0, 16);
+    O.q(K.GLOW, x, y, 92 * z, 104 * z, 0, 0.75, 0.32 * (1 - sst(120, 480, b)), 0.35);
+  } else if (id === 'shard_coin') {
+    for (let k = 0; k < 7; k++) {
+      const q = seg(b, k * 38, 190 + k * 38);
+      if (q <= 0 || q >= 1) continue;
+      edgeAt(c, k < 4 ? k / 3.5 : k / 3.5 - 2, 0);
+      const r = 30 * Math.sin(q * Math.PI); O.q(K.STAR, P.x, P.y, r, r, 0.4, 1, 1, 0.3, k);
+    }
+  } else if (id === 'shard_ember' || id === 'shard_inferno') {
+    const big = id === 'shard_inferno';
+    spray(O, b, x, y, big ? 46 : 26, 17, big ? 640 : 430, 520, 1.15);
+    if (big) for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * TAU, q = seg(b, (k % 4) * 20, 430 + (k % 4) * 30), d = eOut(q);
+      if (q > 0 && q < 1) U.q(K.FLAME, x + Math.cos(a) * (56 + 44 * d) * z, y + Math.sin(a) * (66 + 40 * d) * z, 40 * (1 - 0.3 * q), 30 * (1 - 0.3 * q), a, 0.7, 0.95 * (1 - q), 0.25, k, 0.12 + 0.6 * q, 1, b * 0.002);
+    }
+  } else { ring(0, 26); ring(110, 26); if (id === 'shard_giant') ring(220, 34); }
+}
+
+/** One Shard going in. `from`: the middle of the hero power (null: it forms above the Core). */
+export function drawShard(o: Sheets, t: number, id: string, from: Pt | null, c: CoreAt): void {
+  if (t < 0 || t > SHARD.end) return;
+  sheets(o, id);
+  const hx = c.x + 1, hy = c.y - 14, fx = from ? from.x : hx, fy = from ? from.y : hy - 120;
+  if (t < 620) {
+    // the hero power lets it go
+    const g = bell(t, 0, 80, 420);
+    U.q(K.GLOW, fx, fy, 105, 105, 0, 0.5, 0.9 * g, 0.4);
+    O.q(K.GLOW, fx, fy, 46, 46, 0, 0.75, 0.6 * bell(t, 0, 60, 260), 0.4);
+    O.q(K.STAR, fx, fy, 60 + 50 * eOut(t / 260), 60 + 50 * eOut(t / 260), 0.4, 0.95, 0.8 * Math.exp(-t * 0.011), 0.3, 4);
+    dust(O, t - 60, fx, fy, 16, 4, 80, 520);
+  }
+  if (t < SHARD.land) {
+    const v = eIO(seg(t, SHARD.out - 30, SHARD.over)), up = back(seg(t, 20, 210), 1.3), drop = seg(t, SHARD.drop, SHARD.land) ** 2.4, breathe = 1 + 0.06 * sst(SHARD.over, SHARD.drop, t);
+    const arc = 60 + 0.12 * Math.hypot(hx - fx, hy - fy), path = (u: number): void => { P.x = lerp(fx, hx, u); P.y = lerp(fy, hy - 8, u) - arc * Math.sin(u * Math.PI); };
+    path(v); const x = P.x, y = lerp(P.y, hy, drop), z = lerp(lerp(34, 122, up) * breathe, 46, drop), lift = lerp(80 * up, 0, drop);
+    if (t > 20) {
+      B.q(K.GLOW, x, y, z * 0.72, z * 0.78, 0, 0.55, 0.75 * up * (1 - drop * 0.4), 0.4);
+      if (v > 0 && v < 1) comet(B, path, v, Math.max(0, v - 0.42), 30, 0.75 * (1 - sst(0.85, 1, v)), 9, t);
+      if (v > 0.05) for (let k = 0; k < 9; k++) { // glints it sheds on the way
+        const w = v - 0.4 * (0.1 + 0.9 * R(k, 6)), q = (v - w) / 0.4;
+        if (w <= 0 || v >= 1) continue;
+        path(w); const r = 7 * (1 - q); O.q(K.GLOW, P.x + (R(k, 7) - 0.5) * 40 * q, P.y + (R(k, 8) - 0.5) * 40 * q, r, r, 0, 0.9, 0.9 * (1 - q), 0.35);
+      }
+      o.gem(id, x, y, z, UP * sst(110, 440, t) + Math.sin(t * 0.05) * 0.03 * sst(SHARD.over, SHARD.drop, t), lift, 0.8 * bell(t, 20, 70, 240) + 0.25 * sst(SHARD.drop - 10, SHARD.land, t));
+    }
+    return;
+  }
+  const b = t - SHARD.land, g = Math.exp(-b * 0.0055), r = 120 + 70 * eOut(b / 260), { x, y, s } = c;
+  U.q(K.GLOW, x, y, 150 * s, 160 * s, 0, 0.48, 0.9 * g * sst(720, 420, b), 0.4);
+  U.q(K.STAR, x, y, r * s, (r + 8) * s, 0.4, 0.9, 0.9 * Math.exp(-b * 0.01), 0.3, 6);
+  rim(U, c, eOut(seg(b, 0, 230)), 17 * (1 - 0.4 * sst(200, 640, b)), sst(0, 50, b) * (1 - sst(360, 660, b)), 5, t);
+  O.q(K.GLOW, hx, hy, 44 * s, 54 * s, 0, 0.8, 0.75 * Math.exp(-b * 0.008), 0.4);
+  touch(c, b, id);
+}
+
+const SPOT = [-140, -90, -40, 40, 90, 140].map((a) => (a * Math.PI) / 180);
+/** The Awakening. `six`: the Shards it was fed, at most six. `to`: the Awakening it becomes. */
+export function drawWake(o: Sheets, t: number, six: readonly string[], to: string, c: CoreAt): void {
+  if (t < 0 || t > WAKE.end) return;
+  const { x: cx, y: cy, s } = c;
+  if (t < WAKE.slam) {
+    const g = seg(t, WAKE.rush, WAKE.slam) ** 2.2, pull = sst(620, 755, t) * (1 - g);
+    sheets(o, to);
+    U.q(K.GLOW, cx, cy, 130 * s, 140 * s, 0, 0.45, 0.8 * sst(60, 460, t), 0.4);
+    rim(U, c, sst(300, 760, t), 13, 0.9 * sst(300, 420, t), 5, t);
+    six.forEach((id, i) => {
+      const t0 = WAKE.first + i * WAKE.step;
+      if (t < t0) return;
+      const a = SPOT[i % 6]!, u = back(seg(t, t0, t0 + 240), 1.3), d = u * (1 + 0.16 * pull) * (1 - g), x = cx + Math.cos(a) * 116 * d * s, y = cy - 4 + Math.sin(a) * 116 * d * s + Math.sin(t * 0.008 + i * 1.3) * 3 * (1 - g);
+      sheets(o, id);
+      B.q(K.GLOW, x, y, 50, 50, 0, 0.6, 0.75 * (1 - g * 0.3), 0.4);
+      if (t - t0 < 300 || g > 0) comet(B, (v) => { P.x = lerp(cx, x, v); P.y = lerp(cy, y, v); }, 1, g > 0 ? 0 : 0.25, 16, 0.6 * (g > 0 ? 1 : 1 - sst(150, 300, t - t0)), i * 3 + 1, t);
+      spray(O, t - t0, cx + Math.cos(a) * 50 * s, cy + Math.sin(a) * 60 * s, 6, i * 5 + 11, 260, 260, 0.9);
+      o.gem(id, x, y, lerp(30, 76, clamp(u)) * (1 - 0.25 * g), UP + Math.cos(a) * 0.35, 30 * clamp(u) * (1 - g), 0.7 * (1 - seg(t, t0, t0 + 200)) + 0.6 * g);
+    });
+    return;
+  }
+  const b = t - WAKE.slam, z = 1.08 * s, r = 170 + 90 * eOut(b / 300);
+  sheets(o, to);
+  U.q(K.GLOW, cx, cy, 205 * z, 215 * z, 0, 0.5, Math.exp(-b * 0.0042) * sst(1040, 700, b), 0.4);
+  U.q(K.STAR, cx, cy, r * z, (r + 8) * z, 0.4, 0.95, 1.15 * Math.exp(-b * 0.0068), 0.3, 8);
+  rim(U, c, 1, 21 * (1 - 0.4 * sst(300, 900, b)), 1 - sst(560, 1000, b), 5, t);
+  O.q(K.GLOW, cx, cy, 96 * z, 108 * z, 0, 1, 0.95 * Math.exp(-b * 0.013), 0.4); // the white moment the picture changes under
+  spray(O, b, cx, cy, 38, 9, 760, 520, 1.25);
+  dust(O, b - 40, cx, cy, 30, 5, 165, 980);
+}
+
+/** What the Core's own card wears. */
+export function shardPose(t: number): { s: number; y: number } {
+  if (t < SHARD.land) return { s: 1 + 0.035 * sst(SHARD.over - 20, SHARD.drop, t), y: 0 };
+  const b = t - SHARD.land, end = 1 - sst(480, 660, b);
+  return { s: 1 - 0.1 * Math.exp(-b * 0.011) * Math.cos(b * 0.021) * end, y: -hop(b - 60, 5) * end };
+}
+export function wakePose(t: number, n: number): { s: number; y: number } {
+  if (t < WAKE.slam) {
+    let out = 0;
+    for (let i = 0; i < n; i++) out += Math.exp(-(((t - WAKE.first - i * WAKE.step - 40) / 55) ** 2));
+    return { s: 1 + 0.05 * out - 0.06 * sst(620, 755, t) * (1 - seg(t, WAKE.rush, WAKE.slam)), y: 0 };
+  }
+  const b = t - WAKE.slam;
+  return { s: 1 + 0.13 * Math.exp(-b * 0.0085) * Math.cos(b * 0.016) * (1 - sst(700, 1000, b)), y: 0 };
+}
+/** The rows' small shake at the slam. */
+export const wakeShake = (b: number): Pt => { const k = 7 * Math.exp(-b * 0.013) * (1 - sst(240, 320, b)); return { x: Math.sin(b * 0.16) * k * 0.6, y: Math.cos(b * 0.13) * k }; };

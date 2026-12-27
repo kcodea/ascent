@@ -1573,6 +1573,7 @@ function settleBuyTallies(state: RunState, next: RunState, offer: ShopCard | und
   const bdef = offer ? CARD_INDEX[offer.cardId] : undefined;
   const isShout = !!bdef && hasBattlecry(bdef);
   advanceQuests(next, (o) => o.event === 'buy' && (!o.tribe || defIsTribe(bdef, o.tribe, state)) && (o.filter !== 'shout' || isShout));
+  if (bdef && !bdef.spell && !bdef.ruby) tickMinionQuests(next, 'buyMinion', 1); // QUEST (minion keyword): "buy N minions" (Fable)
   // Korok / Banksly: "when you buy N cards" (the buy-count sibling of the Gold meter); Derenor counts minions only
   applyCardsBought(next, 1, !!bdef && !bdef.spell && !bdef.ruby);
   next.cardsBoughtThisTurn = (next.cardsBoughtThisTurn ?? 0) + 1; // set 2: Frenzied Excavator's SoC scaler
@@ -5508,6 +5509,8 @@ function endRecruitTurn(s: RunState): void {
   }
   advanceQuestsBy(s, (o) => o.event === 'endOfTurn', s.lastEotFires ?? 0); // Parliament of Flame: "Trigger N End-of-Turn effects"
   fireHandArrivals(s, handBefore); // whatever no step above fired for: still before the fight is built (R-GAIN-CARD-EOT-02)
+  if (s.embers > 0) tickMinionQuests(s, 'unspent', 1); // QUEST (minion keyword), Fable: the turn ends with Gold left / with a full board
+  if (s.board.length >= CONFIG.boardMax) tickMinionQuests(s, 'fullBoard', 1);
   piggyBankCarry(s); // Piggy Bank (Set 2 batch): the Gold left now opens next turn (no cap)
 }
 

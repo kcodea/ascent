@@ -4210,6 +4210,7 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
     if (again[r] !== undefined) fireEchoAgain(ctx, again[r]!, minion, fireOnce); else fireOnce();
   }
   if (hasDR) {
+    tickMinionQuests(ctx.state, 'echo', 1 + extra); // QUEST (minion keyword): "trigger N Echoes" (Fable)
     ctx.state.deathrattlesTriggered += extra; // …then the extra triggers count for the quest/Grim tally
     // Record the Echo triggers (base + every extra fire) so the reducer's `deathrattle` quest tick counts this
     // out-of-combat Echo like a combat one (Grave Contract / Ossuary Rite / Author's Hand, …). Accumulates across
@@ -4556,6 +4557,7 @@ export function destroyMinionInShop(
  */
 export function afterShopDestroy(state: RunState, destroyed: BoardCard): void {
   noteShopCardDeath(state, destroyed);
+  tickMinionQuests(state, 'friendDeath', 1, undefined, destroyed.uid); // a Shop death is a death (R-PHASE-01): Fable's "N friendly minions die"
   ancientOnShopDeath(state, destroyed); // ANCIENT OF WAR, Shop half (a no-op unless the run has it)
   runeGravediggerShop(state, destroyed); // RUNE OF THE GRAVEDIGGER (Set 3 design pass)
   secondBurialOnShopDeath(state, destroyed); // Set 3 Undead rune Second Burial: a body that already Rose

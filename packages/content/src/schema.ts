@@ -1276,7 +1276,8 @@ export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('summon'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
-  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment', 'gainCard', 'cast', 'refresh', 'attack', 'friendDeath', 'playTypes', 'haveAttack', 'buyInTurn', 'playGilded', 'shopTier']), count: questCount }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment', 'gainCard', 'cast', 'refresh', 'attack', 'friendDeath', 'playTypes', 'haveAttack', 'buyInTurn', 'playGilded', 'shopTier', 'buyMinion', 'playShout', 'playEcho', 'echo', 'enemyDeath', 'unspent', 'fullBoard', 'haveHealth', 'teamAttack', 'sameType']), count: questCount }).strict(),
+  z.object({ kind: z.literal('playEither'), count: questCount, tribes: z.tuple([TribeSchema, TribeSchema]) }).strict(),
   z.object({ kind: z.literal('playTier'), count: questCount, minTier: z.number().int().min(1).max(7) }).strict(),
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [

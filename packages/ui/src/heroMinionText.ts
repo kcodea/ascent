@@ -5,6 +5,7 @@
  */
 import type { CoreState, MinionQuestDef, MinionQuestGoal } from '@game/core';
 import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURE_INDEX, STORY_ADVENTURES } from '@game/content';
+import { minionQuestPlural } from './cardText';
 
 const s = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
 const x = (n: number): string => (n === 1 ? 'once' : `**${n}** times`);
@@ -26,6 +27,23 @@ export function storyGoalPlain(g: MinionQuestGoal): string {
     case 'haveAttack': return `have a minion with **${n} Attack**`;
     case 'buyInTurn': return `buy **${n}** cards in one turn`;
     case 'playGilded': return one ? 'play a **Gilded** minion' : `play **${n} Gilded** minions`;
+    case 'buyMinion': return `buy **${n}** ${s(n, 'minion')}`;
+    case 'playEither': return `play **${n}** ${minionQuestPlural(g.tribes[0])} or ${minionQuestPlural(g.tribes[1])}`;
+    case 'playShout': return one ? 'play a **Shout** minion' : `play **${n} Shout** minions`;
+    case 'playEcho': return one ? 'play an **Echo** minion' : `play **${n} Echo** minions`;
+    case 'shout': return `trigger **${n}** ${s(n, '**Shout**')}`;
+    case 'echo': return `trigger **${n}** ${s(n, '**Echo**', '**Echoes**')}`;
+    case 'rally': return `trigger **${n}** ${s(n, '**Rally**', '**Rallies**')}`;
+    case 'summon': return `summon **${n}** ${s(n, 'minion')}`;
+    case 'enemyDeath': return `destroy **${n}** enemy ${s(n, 'minion')}`;
+    case 'gainCard': return `add **${n}** ${s(n, 'card')} to your hand`;
+    case 'buffed': return `buff Fable ${x(n)}`;
+    case 'unspent': return `end **${n}** ${s(n, 'turn')} with unspent Gold`;
+    case 'fullBoard': return `end **${n}** ${s(n, 'turn')} with a full board`;
+    case 'haveHealth': return `have a minion with **${n} Health**`;
+    case 'teamAttack': return `have **${n}** total Attack`;
+    case 'sameType': return `have **${n}** minions of the same type`;
+    case 'damageDealt': return `deal **${n}** damage with Fable`;
     default: return '';
   }
 }

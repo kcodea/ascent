@@ -1,4 +1,4 @@
-import type { MinionQuestGoal } from '@game/core';
+import type { MinionQuestGoal, Tribe } from '@game/core';
 
 /**
  * THE STORYTELLER'S ADVENTURES (owner 2026-12-26). Turn 1 offers 3 of these 9; the one picked is three Quests for Fable.
@@ -47,8 +47,9 @@ export const STORY_ADVENTURE_INDEX: Readonly<Record<string, StoryAdventure>> = O
 
 /** THE GOALS. `counts` is Quest 1, 2, 3 (the owner's workshop numbers: an adventure ends near round 10). Every adventure rolls from
  *  the same numbers: there are no Short or Long ones (owner 2026-12-27: "I don't like that mechanic at all"). `null` = the goal is not
- *  offered for that Quest. No goal comes up twice in one adventure. */
-export const STORY_GOALS: readonly { id: string; counts: readonly [number | null, number | null, number | null]; goal: (count: number, quest: 1 | 2 | 3) => MinionQuestGoal }[] = [
+ *  offered for that Quest. The nine goals of one offer are all different. Several follow Hearthstone's Battlegrounds Quests (owner 2026-12-27:
+ *  "I just want it to random roll objectives and player will determine which they think is best"). `types` = the two types this one rolled. */
+export const STORY_GOALS: readonly { id: string; counts: readonly [number | null, number | null, number | null]; goal: (count: number, quest: 1 | 2 | 3, types: [Tribe, Tribe]) => MinionQuestGoal }[] = [
   { id: 'play', counts: [3, 6, 10], goal: (count) => ({ kind: 'play', count }) },
   { id: 'cast', counts: [2, 4, 7], goal: (count) => ({ kind: 'cast', count }) },
   { id: 'gold', counts: [12, 25, 37], goal: (count) => ({ kind: 'goldSpent', count }) },
@@ -62,4 +63,21 @@ export const STORY_GOALS: readonly { id: string; counts: readonly [number | null
   { id: 'big', counts: [5, 15, 50], goal: (count) => ({ kind: 'haveAttack', count }) },
   { id: 'spree', counts: [3, 4, 5], goal: (count) => ({ kind: 'buyInTurn', count }) },
   { id: 'gild', counts: [null, null, 1], goal: (count) => ({ kind: 'playGilded', count }) },
+  { id: 'buy', counts: [3, 6, 10], goal: (count) => ({ kind: 'buyMinion', count }) },
+  { id: 'either', counts: [2, 4, 6], goal: (count, _quest, tribes) => ({ kind: 'playEither', count, tribes }) },
+  { id: 'shouts', counts: [1, 2, 4], goal: (count) => ({ kind: 'playShout', count }) },
+  { id: 'echoes', counts: [1, 2, 4], goal: (count) => ({ kind: 'playEcho', count }) },
+  { id: 'shout', counts: [2, 4, 8], goal: (count) => ({ kind: 'shout', count }) },
+  { id: 'echo', counts: [2, 5, 9], goal: (count) => ({ kind: 'echo', count }) },
+  { id: 'rally', counts: [2, 5, 10], goal: (count) => ({ kind: 'rally', count }) },
+  { id: 'summon', counts: [4, 9, 16], goal: (count) => ({ kind: 'summon', count }) },
+  { id: 'enemy', counts: [5, 10, 15], goal: (count) => ({ kind: 'enemyDeath', count }) },
+  { id: 'hand', counts: [5, 10, 18], goal: (count) => ({ kind: 'gainCard', count }) },
+  { id: 'buff', counts: [2, 5, 9], goal: (count) => ({ kind: 'buffed', count }) },
+  { id: 'unspent', counts: [1, 2, 3], goal: (count) => ({ kind: 'unspent', count }) },
+  { id: 'full', counts: [null, 2, 3], goal: (count) => ({ kind: 'fullBoard', count }) },
+  { id: 'tough', counts: [5, 15, 50], goal: (count) => ({ kind: 'haveHealth', count }) },
+  { id: 'team', counts: [12, 60, 250], goal: (count) => ({ kind: 'teamAttack', count }) },
+  { id: 'same', counts: [2, 4, 6], goal: (count) => ({ kind: 'sameType', count }) },
+  { id: 'damage', counts: [6, 15, 40], goal: (count) => ({ kind: 'damageDealt', count }) },
 ];

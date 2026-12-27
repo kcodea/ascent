@@ -25,7 +25,7 @@ import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe
 import { CARD_INDEX } from '@game/content';
 import { procRuneId, type BoardCard, type RunState } from './state';
 import { CONFIG, hasTier7Access } from './config';
-import { addBuff, applyRunShopBuff, conjureToHand, gainGold, grantMinionToHandOrBoard, hasBattlecry, isTribe, queueDiscover, summonTokenShop } from './recruit';
+import { addBuff, applyRunShopBuff, conjureToHand, gainGold, grantMinionToHandOrBoard, hasBattlecry, hasDeathrattle, isTribe, queueDiscover, summonTokenShop } from './recruit';
 import { legalRandomMinionPool } from './cardPool';
 import { currentCollector } from './activeCollector';
 import { advanceStoryQuest, payStoryQuest, storyQuest } from './story';
@@ -144,6 +144,7 @@ export function tickMinionQuests(
     if (card.uid === exceptUid || !minionQuestArmed(card)) continue;
     const q = minionQuestOf(card)!;
     if (q.goal.kind !== kind || (kind === 'turns' && card.minionQuestDied)) continue;
+    if (q.goal.kind === 'playEither' && isType && !q.goal.tribes.some(isType)) continue;
     if (q.goal.kind === 'playTier' && tier < q.goal.minTier) continue;
     const want = minionQuestTribe(q.goal, card.minionQuestTribe);
     if (want === false || (want !== undefined && isType && !isType(want))) continue;
@@ -155,6 +156,7 @@ export function tickMinionQuests(
 /** A minion was PLAYED: every goal that counts one (any, by type, by Tier, Gilded). */
 export function tickMinionQuestPlay(state: RunState, played: BoardCard): void {
   tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
+  tickMinionQuests(state, 'playEither', 1, minionQuestTypeOf(played), played.uid);
   tickMinionQuests(state, 'playTier', 1, undefined, played.uid, CARD_INDEX[played.cardId]?.tier ?? 0);
   for (const card of state.board) { // "play minions of N different types": an every-type minion adds one still missing
     if (card.uid === played.uid || !minionQuestArmed(card) || minionQuestOf(card)!.goal.kind !== 'playTypes') continue;
@@ -166,17 +168,24 @@ export function tickMinionQuestPlay(state: RunState, played: BoardCard): void {
     card.minionQuestProgress = card.minionQuestTypes.length;
     logMinionQuestTick(card, add.length);
   }
+  const def = CARD_INDEX[played.cardId];
+  if (def && hasBattlecry(def)) tickMinionQuests(state, 'playShout', 1, undefined, played.uid);
+  if (def && hasDeathrattle(def)) tickMinionQuests(state, 'playEcho', 1, undefined, played.uid);
   if (played.golden) tickMinionQuests(state, 'playGilded', 1, undefined, played.uid);
 }
 
 /** The goals that are a STATE, not a count: "reach Shop Tier N" (the Tier you have), "have a minion with N Attack" (the
- *  most any of your minions has had), "buy N cards in one turn" (this turn's buys, so it starts over each turn). */
+ *  most any of your minions has had), "buy N cards in one turn" (this turn's buys, so it starts over each turn), "N
+ *  total Attack", "a minion with N Health", "N minions of the same type" (the most your board has had at once). */
 function readStateGoals(state: RunState): void {
   for (const c of state.board) {
     if (!minionQuestArmed(c)) continue;
     const kind = minionQuestOf(c)!.goal.kind;
     if (kind === 'shopTier') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, state.tier);
     else if (kind === 'haveAttack') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, ...state.board.map((b) => b.attack));
+    else if (kind === 'haveHealth') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, ...state.board.map((b) => b.health));
+    else if (kind === 'teamAttack') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, state.board.reduce((n, b) => n + b.attack, 0));
+    else if (kind === 'sameType') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, ...state.tribes.filter((t) => t !== 'neutral').map((t) => state.board.filter((b) => isTribe(b, t)).length));
     else if (kind === 'buyInTurn' && state.phase === 'recruit') c.minionQuestProgress = state.cardsBoughtThisTurn ?? 0;
   }
 }

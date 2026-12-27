@@ -6,10 +6,9 @@
  * Start of Turn from 0, and one a fight fills pays at the next Start of Turn. The third is an evolve: at once, any phase.
  * One exception is his alone: his fight goals keep counting for the whole fight after he dies (`countsWhenDead`).
  *
- * The offer is three different adventures; the goals roll at random, never the same goal twice in
- * one adventure, and all three show before the pick. Data: `content/story.ts`.
+ * The offer is three different adventures; the goals roll at random, all nine of them different, and all three show before the pick. Data: `content/story.ts`.
  */
-import { makeRng, type CardDef, type MinionQuestDef } from '@game/core';
+import { makeRng, type CardDef, type MinionQuestDef, type Tribe } from '@game/core';
 import { CARD_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURES, STORY_ADVENTURE_INDEX, STORY_GOALS, equipmentOf } from '@game/content';
 import { addBuff, conjureToHand, dominantBoardTribe, fireShoutWithoutTarget, gainGold, grantMinionToHandOrBoard, hasBattlecry, hasDeathrattle, queueDiscover } from './recruit';
 import { runSpells } from './spellPool';
@@ -18,7 +17,7 @@ import { poolOf } from './cardPool';
 import { queueHeroOffer } from './heroOffers';
 import type { BoardCard, RunState } from './state';
 
-export interface StoryOffer { adventure: string; /** `[goal id, count]` for each of the three Quests */ goals: [string, number][] }
+export interface StoryOffer { adventure: string; /** `[goal id, count, the two types it names]` for each of the three Quests */ goals: [string, number, [Tribe, Tribe]?][] }
 export interface StoryState {
   offers: StoryOffer[];
   /** The adventure taken (index into `offers`). */
@@ -32,13 +31,15 @@ export function openStoryOffer(state: RunState): void {
   const rng = makeRng(state.rngCursor);
   const take = <T,>(from: T[]): T => from.splice(rng.int(from.length), 1)[0]!;
   const adventures = STORY_ADVENTURES.map((a) => a.id);
-  const offers: StoryOffer[] = [];
+  const offers: StoryOffer[] = [], used = new Set<string>();
   for (let k = 0; k < 3; k++) {
-    const goals: [string, number][] = [];
+    const goals: StoryOffer['goals'] = [];
     for (const q of [2, 1, 0] as const) { // the last Quest first: it has a goal the others never roll
-      const open = STORY_GOALS.filter((g) => g.counts[q] !== null && !goals.some(([id]) => id === g.id));
+      const open = STORY_GOALS.filter((g) => g.counts[q] !== null && !used.has(g.id));
       const g = open[rng.int(open.length)]!;
-      goals.unshift([g.id, g.counts[q]!]);
+      used.add(g.id);
+      const types = state.tribes.filter((t) => t !== 'neutral');
+      goals.unshift(g.id === 'either' ? [g.id, g.counts[q]!, [take(types), take(types)]] : [g.id, g.counts[q]!]);
     }
     offers.push({ adventure: take(adventures), goals });
   }
@@ -48,8 +49,8 @@ export function openStoryOffer(state: RunState): void {
 }
 
 const questGoal = (offer: StoryOffer, step: 1 | 2 | 3): MinionQuestDef['goal'] => {
-  const [id, count] = offer.goals[step - 1]!;
-  return (STORY_GOALS.find((g) => g.id === id) ?? STORY_GOALS[0]!).goal(count, step);
+  const [id, count, types] = offer.goals[step - 1]!;
+  return (STORY_GOALS.find((g) => g.id === id) ?? STORY_GOALS[0]!).goal(count, step, types ?? ['beast', 'demon']);
 };
 /** The Quest for `step` of an adventure. The offer card and Fable's own card both read it. */
 export function storyQuest(offer: StoryOffer, step: 1 | 2 | 3): MinionQuestDef {

@@ -1346,7 +1346,9 @@ export type MinionQuestGoal =
   | { kind: 'summonCombat'; count: number; tribe?: Tribe }
   | { kind: 'summon'; count: number; tribe?: Tribe }
   | { kind: 'sell'; count: number; tribe?: Tribe }
-  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment' | 'gainCard' | 'cast' | 'refresh' | 'attack' | 'friendDeath' | 'playTypes' | 'haveAttack' | 'buyInTurn' | 'playGilded' | 'shopTier'; count: number }
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment' | 'gainCard' | 'cast' | 'refresh' | 'attack' | 'friendDeath' | 'playTypes' | 'haveAttack' | 'buyInTurn' | 'playGilded' | 'shopTier'
+    /* Fable (owner 2026-12-27, "we will need to have a good amount of objectives") */ | 'buyMinion' | 'playShout' | 'playEcho' | 'echo' | 'enemyDeath' | 'unspent' | 'fullBoard' | 'haveHealth' | 'teamAttack' | 'sameType'; count: number }
+  | { kind: 'playEither'; count: number; tribes: [Tribe, Tribe] }
   | { kind: 'playTier'; count: number; minTier: number };
 /**
  * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the

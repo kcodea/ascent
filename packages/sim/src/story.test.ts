@@ -5,6 +5,7 @@ import {
   ancientCombatMods, ancientCounters, ANCIENT_IDS, ancientOfferText, createRun, heroPowerText, powerDiscoverPool, reduce,
   spellCostReduction, storyQuest, type AncientId, type BoardCard, type RunState, type StoryOffer,
 } from './index';
+import { addBuff, afterShopDestroy } from './recruit';
 import { discoverOfferCard } from './discoverPick';
 import { body, fight, foes, pickedRun } from './ancientProcs.testkit';
 
@@ -19,14 +20,15 @@ const on = (adventure: string, step: 1 | 2 | 3, n: number, goals: StoryOffer['go
 const sell = (s: RunState): RunState => reduce({ ...s, board: [...s.board, body('x', 'sandbag')] }, { type: 'sell', uid: 'x' });
 
 describe('the turn 1 offer', () => {
-  it('Fable starts in hand as a 2/1; three different adventures, no goal twice in one, every count straight from the table', () => {
+  it('Fable starts in hand as a 2/1; three different adventures, nine different goals, every count straight from the table', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const s = createRun(seed, 'tobin') as RunState;
       expect(fableOf(s)).toMatchObject({ attack: 2, health: 1 });
       const o = s.story!.offers;
       expect(s.questOffer).toEqual(o.map((x) => `story:${x.adventure}`));
       expect(new Set(o.map((x) => x.adventure)).size).toBe(3);
-      for (const x of o) { expect(new Set(x.goals.map(([g]) => g)).size).toBe(3); x.goals.forEach(([g, n], q) => expect(n).toBe(STORY_GOALS.find((d) => d.id === g)!.counts[q])); }
+      expect(new Set(o.flatMap((x) => x.goals.map(([g]) => g))).size).toBe(9);
+      for (const x of o) { x.goals.forEach(([g, n], q) => expect(n).toBe(STORY_GOALS.find((d) => d.id === g)!.counts[q])); }
     }
   });
   it('a pick puts Fable on its first Quest and closes the offer', () => {
@@ -39,7 +41,7 @@ describe('the turn 1 offer', () => {
     expect(powerDiscoverPool('mimic', [], createRun(7, 'tobin').tribes)).not.toContain('tobin');
     expect(powerDiscoverPool('void', [], createRun(7, 'tobin').tribes)).not.toContain('tobin');
     for (const a of STORY_ADVENTURES) expect(CARD_INDEX[a.legend]?.token, a.id).toBe(true);
-    expect(STORY_GOALS).toHaveLength(13);
+    expect(STORY_GOALS).toHaveLength(30);
   });
 });
 
@@ -87,6 +89,41 @@ describe('the chain', () => {
     const two = reduce(reduce(shop, { type: 'buy', uid: 's1' }), { type: 'buy', uid: 's2' });
     expect(fableOf(two).minionQuestProgress).toBe(2);
     expect(fableOf(reduce(fight(two, foes(1, 1, 1)).s, { type: 'resolveCombat' })).minionQuestProgress).toBe(0); // one turn only
+  });
+  it('counts buys, plays by class and by two types, Shop Echoes and deaths, cards to hand, buffs and board states', () => {
+    const start = (g: StoryOffer['goals'][number], over: Partial<RunState> = {}): RunState => reduce(on('road', 1, 0, [g, ['sell', 9], ['sell', 9]], over), { type: 'freeze' });
+    const n = (s: RunState): number => fableOf(s).minionQuestProgress ?? 0;
+    const play = (g: StoryOffer['goals'][number], id: string): number => n(reduce(start(g, { hand: [body('h', id)] }), { type: 'play', uid: 'h' }));
+    const L = Object.values(CARD_INDEX).filter((c) => !c.spell && !c.token && !c.target && !c.chooseOne);
+    const find = (f: (c: (typeof L)[number]) => boolean): string => L.find(f)!.id;
+    const shout = find((c) => c.effects.length === 1 && c.effects[0]!.on === 'onPlay');
+    const echo = find((c) => c.effects.some((e) => e.on === 'onDeath' && e.do.startsWith('deathrattle')) && !c.effects.some((e) => e.on === 'onPlay'));
+    expect(play(['shouts', 9], shout)).toBe(1); expect(play(['shouts', 9], 'sandbag')).toBe(0);
+    expect(play(['shout', 9], shout)).toBe(1);
+    expect(play(['echoes', 9], echo)).toBe(1); expect(play(['echoes', 9], 'sandbag')).toBe(0);
+    expect(play(['summon', 9], 'sandbag')).toBe(1);
+    const beast = find((c) => c.tribe === 'beast' && !c.tribe2 && c.effects.length === 0), demon = find((c) => c.tribe === 'demon' && !c.tribe2 && c.effects.length === 0);
+    const either: StoryOffer['goals'][number] = ['either', 9, ['beast', 'dragon']];
+    expect(play(either, beast)).toBe(1); expect(play(either, demon)).toBe(0);
+    const bought = (g: StoryOffer['goals'][number]): number => n(reduce(start(g, { shop: [{ uid: 'o', cardId: 'sandbag' }] as unknown as RunState['shop'] }), { type: 'buy', uid: 'o' }));
+    expect(bought(['buy', 9])).toBe(1); expect(bought(['hand', 9])).toBe(1);
+    const board = [body('a', 'sandbag', { attack: 30, health: 40 }), body('b', beast, { attack: 10, health: 5 }), body('c', beast, { attack: 10, health: 5 })];
+    expect(n(start(['tough', 99], { board }))).toBe(40);
+    expect(n(start(['team', 999], { board }))).toBe(52);
+    const dead = start(['die', 9], { board }); afterShopDestroy(dead, dead.board.find((c) => c.uid === 'b')!); expect(n(dead)).toBe(1); // a Shop death counts
+    const buffed = start(['buff', 9]); addBuff(fableOf(buffed), 'test', 1, 1); expect(n(buffed)).toBe(1);
+    expect(n(start(['same', 9], { board, tribes: ['beast', 'demon'] }))).toBe(2);
+  });
+  it('counts Echoes, deaths on both sides, damage and the end of the turn in a fight', () => {
+    const after = (g: StoryOffer['goals'][number], over: Partial<RunState> = {}, foe = foes(1, 1, 1, 3)): number => fableOf(reduce(fight(reduce(on('road', 1, 0, [g, ['sell', 9], ['sell', 9]], over), { type: 'freeze' }), foe).s, { type: 'resolveCombat' })).minionQuestProgress ?? 0;
+    const full = Array.from({ length: 6 }, (_, i) => body(`t${i}`, 'sandbag', { attack: 50, health: 500 }));
+    expect(after(['enemy', 99], { board: full })).toBeGreaterThan(0);
+    expect(after(['damage', 9999], { board: full }, foes(1, 0, 500, 3))).toBeGreaterThan(0);
+    expect(after(['buff', 99], { board: full })).toBe(0);
+    const echo = Object.values(CARD_INDEX).find((c) => !c.token && c.effects.length === 1 && c.effects[0]!.on === 'onDeath' && c.effects[0]!.do.startsWith('deathrattle'))!.id;
+    expect(after(['echo', 99], { board: [body('e', echo, { attack: 1, health: 1 })] }, foes(1, 50, 500, 3))).toBeGreaterThan(0);
+    expect(after(['full', 9], { board: full })).toBe(1); expect(after(['full', 9])).toBe(0);
+    expect(after(['unspent', 9])).toBe(1); expect(after(['unspent', 9], { embers: 0 })).toBe(0);
   });
   it('every adventure pays both rewards without an error, and something changes', () => {
     for (const a of STORY_ADVENTURES) for (const step of [1, 2] as const) {

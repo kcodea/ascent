@@ -1567,6 +1567,7 @@ export function simulate(
     if (minionQuestLive.size === 0) return;
     if (!minionQuestDefOf(cards[m.cardId], m)?.countsWhenDead) minionQuestLive.delete(m);
     tickMinionQuests(m.side, 'friendDeath', 1);
+    tickMinionQuests(m.side === 'player' ? 'enemy' : 'player', 'enemyDeath', 1);
   }
   // QUEST (minion keyword), "get N Rubies" (R-MINIONQUEST-RUBIES-01, owner 2026-12-03: "That is our standard is real
   // time updating"): a Ruby won mid-fight counts on its own signal, the `onGetRuby` every combat Ruby path raises right
@@ -1578,6 +1579,7 @@ export function simulate(
   const bumpDeathrattles = (n: number, side: Side): void => {
     if (n <= 0) return;
     deathrattlesFired[side] += n;
+    tickMinionQuests(side, 'echo', n); // QUEST (minion keyword): "trigger N Echoes" (Fable)
     for (let i = 0; i < n; i++) questEventsFor[side].push({ step: stepN, kind: 'deathrattle', tribes: [] });
     if (duosMeters[side].length > 0) tickDuosMeters(side, 'echo', n);
     checkPendingQuests(side);

@@ -1208,6 +1208,23 @@ export type EffectFactoryId =
   | 'tribeAttackGainAlsoHealth' // Waster (Season 1 Undead): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Attack gains that much Health (both phases; golden double; one hop, Flashover-guarded)
   | 'avengeGrantTribeMinionHeld' // Husk (Season 1 Undead): Avenge (`count`), get a random `tribe` minion (x2 golden) and REMEMBER it for this fight (combat)
   | 'deathrattleSummonHeldFromHand' // Husk (Season 1 Undead): Echo, summon a copy of each minion its Avenge got this fight, from hand (combat; the Spirit hand-summon path)
+  | 'rallyGiveAllPermanent' // Dragonslayer (Fable): Rally, your minions +attack/+health permanently, plus this copy's `summonBonus`. Both phases
+  | 'friendlyAttacksImprove' // Dragonslayer: passive MARKER the attack resolver counts (`every` friendly attacks, `step`)
+  | 'avengeReturnStrongest' // Avenger (Fable): Avenge (`count`), bring back the highest-Attack friendly minion that died this combat; it attacks at once
+  | 'onSummonGiveOwnStats' // Warlord (Fable): a minion summoned in combat gains this minion's stats
+  | 'startOfTurnDiscover' // Merchant Prince (Fable): Start of Turn, Discover a minion of Tier `tier` (Shop)
+  | 'startOfTurnEquipment' // Inventor (Fable): Start of Turn, Discover an Equipment, free this turn with 2 uses (Shop)
+  | 'firstPlayCopy' // King (Fable): passive MARKER, the first minion you play each turn: get a copy (sim)
+  | 'firstShopSpellCasts' // Archmage (Fable): passive MARKER, the first Shop spell each turn casts `casts` times (sim)
+  | 'corePulse' // The Core (Nexus): End of Turn, left minion +Pulse Attack, right minion +Pulse Health, then the Pulse improves (sim)
+  | 'rallyBuffAdjacent' // Battle Shard: Rally, adjacent minions +attack/+health. Both phases
+  | 'scGiveStatsToAdjacent' // Giant Shard: Start of Combat, adjacent minions gain this minion's stats. Both phases
+  | 'coreResonant' // Resonant Core: passive MARKER, adjacent minions' Echoes and Rallies fire an extra time
+  | 'coreThorned' // Thorned Core: passive MARKER, when an adjacent minion is attacked the one on the other side hits the attacker too
+  | 'coreGrave' // Grave Core: passive MARKER, when an adjacent minion dies the one on the other side gains its stats
+  | 'coreCopyShard' // Shardcutter (Nexus x Fortune): add a copy of a random Shard the Core has (sim)
+  | 'coreFollowsAttacks' // Nexus x War: passive MARKER, when an adjacent minion attacks, the Core attacks too
+  | 'deathrattleGiveSelfAdjacent' // Nexus x Death: Echo, adjacent minions gain this minion's stats and its other Echoes
   | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
   | 'tauntWhileWarded' // Black Ice: passive marker read by the combat sim on every Ward change (`shield` / `shieldUp` / a granted Ward): while Warded this has Taunt, and the Taunt it gave goes when the Ward breaks
   | 'shoutBuffDifferentTypes' // Symphony (Season 1): Shout, `count` random friendly minions of different types +attack/+health, plus the run's `playedTally` (`step` per copy played); golden x2. Both phases
@@ -1315,13 +1332,23 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `turns`        turns this minion starts on your board.
  *  - `gainCard`     cards added to your hand, any card from any source (the `fireOnGainCard` chokepoint; a card a fight
  *                   hands you counts when it reaches the hand at settle). Season 1, Eugie (owner planner 2026-12-21).
+ * FABLE'S goals (The Storyteller, owner 2026-12-26), counted in both phases where the thing can happen in both:
+ *  - `cast`         spells you cast (a Ruby is not one).
+ *  - `refresh`      times you Refresh the Shop.
+ *  - `attack`       attacks made by your minions.
+ *  - `friendDeath`  your minions that die.
+ *  - `win`          fights you win.
+ *  - `playTier`     minions you play of Tier `minTier` or higher.
+ *  - `playGilded`   Gilded minions you play.
+ *  - `shopTier`     a Shop Tier to reach: the count IS the Tier, so a Tier you already have counts.
  */
 export type MinionQuestGoal =
   | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
   | { kind: 'summonCombat'; count: number; tribe?: Tribe }
   | { kind: 'summon'; count: number; tribe?: Tribe }
   | { kind: 'sell'; count: number; tribe?: Tribe }
-  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment' | 'gainCard'; count: number };
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment' | 'gainCard' | 'cast' | 'refresh' | 'attack' | 'friendDeath' | 'win' | 'playGilded' | 'shopTier'; count: number }
+  | { kind: 'playTier'; count: number; minTier: number };
 /**
  * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the
  * Shop buff, Triple Rewards), never the goal; its `card` reward is ONE Gilded copy per plain copy it would have
@@ -1355,31 +1382,38 @@ export type MinionQuestReward =
   /** Chelsea Grin (Season 1 Undead, owner planner 2026-12-21): "summon 3 Skeletons". `count` copies of `cardId` summoned
    *  onto the board beside the Quest minion (a full board Overflows, like any Shop summon). A Gilded Quest minion summons
    *  twice as many plain copies (owner 2026-12-23). */
-  | { kind: 'summon'; cardId: string; count?: number };
+  | { kind: 'summon'; cardId: string; count?: number }
+  /** FABLE (The Storyteller): quest `step` (1 or 2) of the adventure `adventure`. What each one pays lives in `sim/story.ts`. */
+  | { kind: 'story'; adventure: string; step: 1 | 2 };
 export interface MinionQuestDef {
   goal: MinionQuestGoal;
   reward: MinionQuestReward;
+  /** FABLE only (owner 2026-12-26): its fight goals keep counting for the whole fight after it dies. Every other Quest
+   *  minion stops counting at its death. */
+  countsWhenDead?: true;
 }
-/** A Quest minion that ROLLS its Quest (Pip, Tobin's minion): one goal and one reward, each picked from its own list. */
-export interface MinionQuestPool { goals: readonly MinionQuestGoal[]; rewards: readonly MinionQuestReward[] }
+/**
+ * THE CORE (Nexus, owner 2026-12-26). Kept on the copy, so the board, the fight, a served snapshot and every text chain
+ * read the same record. `sim/core.ts` owns every change to it and compiles it into `grantedEffects`.
+ */
+export interface CoreState {
+  /** The number everything about the Core uses. */
+  pulse: number;
+  /** End of Turns so far: the Pulse improves on every 2nd (every one with Nexus's Ancient of Time). */
+  ticks: number;
+  /** How many of each Shard it holds, by Shard card id. */
+  shards: Record<string, number>;
+  /** Awakenings it has, by id. */
+  awake: string[];
+  /** Minions sold towards the Hungry Awakening, 0-2. */
+  sold?: number;
+  /** Gold spent towards the Frothing Awakening's next Ale. */
+  spent?: number;
+}
+
 /** THE Quest this copy is on: the one it rolled, else its card's own. Every reader of a minion's Quest goes through here. */
 export function minionQuestDefOf(def: Pick<CardDef, 'quest'> | undefined, copy?: { minionQuestRolled?: MinionQuestDef }): MinionQuestDef | undefined {
   return copy?.minionQuestRolled ?? def?.quest;
-}
-/**
- * Roll one goal and one reward from `pool`, never the goal OR the reward of `last` ("every time the Quest resets it's a new
- * one", owner 2026-12-25). An `ownType` goal takes one of `tribes` now, so the rolled Quest names its type; with no
- * type to take, such goals are left out. The caller owns the RNG.
- */
-export function rollMinionQuest(pool: MinionQuestPool, tribes: readonly Tribe[], int: (n: number) => number, last?: MinionQuestDef): MinionQuestDef {
-  const own = (g: MinionQuestGoal): boolean => g.kind === 'play' && !!g.ownType;
-  const sameGoal = (g: MinionQuestGoal): boolean => !!last && g.kind === last.goal.kind && g.count === last.goal.count && own(g) === (last.goal.kind === 'play' && !!last.goal.tribe);
-  const types = tribes.filter((t) => t !== 'neutral');
-  const goals = pool.goals.filter((g) => !sameGoal(g) && (!own(g) || types.length > 0));
-  const rewards = pool.rewards.filter((r) => JSON.stringify(r) !== JSON.stringify(last?.reward));
-  const goal = goals[int(goals.length)]!;
-  const reward = rewards[int(rewards.length)]!;
-  return { goal: own(goal) ? { kind: 'play', count: goal.count, tribe: types[int(types.length)]! } : goal, reward };
 }
 /** The type a counted minion (the one played / summoned / sold) must be for `goal`, for a copy that rolled `rolled`:
  *  a tribe, `undefined` = any minion counts, `false` = nothing counts yet (an `ownType` goal with no type rolled).
@@ -1498,9 +1532,6 @@ export interface CardDef {
   ascendInto?: string;
   /** QUEST (minion keyword, 2026-11-25): this minion's per-instance goal and one-time reward. See `MinionQuestDef`. */
   quest?: MinionQuestDef;
-  /** QUEST: this minion rolls a random goal + reward from here when it shows up and again at every reset (Pip). Its
-   *  `quest` above is only the fallback for a copy that has rolled nothing yet. */
-  questPool?: MinionQuestPool;
   /** Combat: this minion attacks immediately when summoned mid-fight, out of turn order — then joins the
    *  normal rotation (Twilight Whelp's 3/3 Whelp). Drained by the immediate-attack queue in `simulate`. */
   attackOnSummon?: boolean;
@@ -3713,8 +3744,10 @@ export interface BoardMinion {
   minionQuestDone?: boolean;
   /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (Shop offer, hand or board). */
   minionQuestTribe?: Tribe;
-  /** QUEST (`CardDef.questPool`, Pip): the goal + reward THIS copy rolled. Read through `minionQuestDefOf`. */
+  /** QUEST (Fable): the goal + reward THIS copy is on. Read through `minionQuestDefOf`. */
   minionQuestRolled?: MinionQuestDef;
+  /** NEXUS'S CORE: see `CoreState`. */
+  core?: CoreState;
   /** Guel: spells cast while this card has been on the run board — seeds the live combat card text
    *  (his per-instance improvement). Display-only in combat; no combat behavior reads it. */
   spellProgress?: number;
@@ -3924,8 +3957,10 @@ export interface Minion {
   minionQuestProgress?: number;
   minionQuestDone?: boolean;
   minionQuestTribe?: Tribe;
-  /** QUEST (`CardDef.questPool`, Pip): the goal + reward THIS copy rolled. Read through `minionQuestDefOf`. */
+  /** QUEST (Fable): the goal + reward THIS copy is on. Read through `minionQuestDefOf`. */
   minionQuestRolled?: MinionQuestDef;
+  /** NEXUS'S CORE: see `CoreState`. */
+  core?: CoreState;
   /** Brood Matron: how many Imps it has bred this combat — caps its friend-death summons. Absent = 0. */
   bredCount?: number;
   /** Whaloo (Set 3): how many Whispers it has cast this combat (its "3 times per combat" cap). Absent = 0. */
@@ -4016,8 +4051,10 @@ export interface MinionSnapshot {
   minionQuestProgress?: number;
   minionQuestDone?: boolean;
   minionQuestTribe?: Tribe;
-  /** QUEST (`CardDef.questPool`, Pip): the goal + reward THIS copy rolled. Read through `minionQuestDefOf`. */
+  /** QUEST (Fable): the goal + reward THIS copy is on. Read through `minionQuestDefOf`. */
   minionQuestRolled?: MinionQuestDef;
+  /** NEXUS'S CORE: see `CoreState`. */
+  core?: CoreState;
   /** Guel's spells-cast-while-on-board (seeded from the run board) — for the live combat card text. */
   spellProgress?: number;
   spiritTally?: number;
@@ -5385,6 +5422,9 @@ export interface CombatContext {
    *  excluding `excludeUid` (the Colossus itself: the printed rule says "other Beasts"). Returns how many
    *  actually came back — the board cap can refuse some. */
   resummonDeadBeasts?(side: Side, count: number, excludeUid: string): number;
+  /** Avenger (Fable): bring back the `count` highest-Attack minions of `side` that died this fight, at full stats, each
+   *  attacking at once. Never `by` itself, never the same body twice. */
+  returnStrongestDead?(side: Side, count: number, by: Minion): void;
   /** Fire one minion's Rally WITHOUT an attack (Scavvers' Echo) — the shared free-rally primitive, so the
    *  tally bump and quest halves ride along exactly as an attack-path rally would. */
   triggerRally?(m: Minion): void;

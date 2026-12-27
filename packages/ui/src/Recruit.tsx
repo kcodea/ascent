@@ -362,6 +362,7 @@ import { anchorsForUnits, combatAnchorsFromRects } from './fx/combatAnchors';
 import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } from './choreo/channels/rubyLanded';
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
+import { HeroOfferCard, heroOfferTitle } from './HeroOfferCard';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
@@ -2190,7 +2191,7 @@ export function Recruit() {
     const srcRanks = buffSourceRanks(moments.flatMap((m) => (m.kind === 'minionBuffed' && m.sourceCardId ? [{ sourceCardId: m.sourceCardId, sourceUid: m.sourceUid }] : [])));
     // One bite per Beast however many buffers hit it; every buffer still plays its watcher (oneBitePerTarget).
     // A Quest's "Give minions in the Shop +A/+H" reward: its Shop-wide aura waits for the Quest beat (owner 2026-11-30).
-    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && (CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff' || !!CARD_INDEX[m.sourceCardId]?.questPool);
+    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && (CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff');
     const late: number[] = [];
     for (const m of moments) {
       if (!questAura(m)) continue;
@@ -10741,7 +10742,7 @@ export function Recruit() {
 
       <ScoutOverlay overlaysHeld={overlaysHeld} scouted={run.scoutedNextOpponent} dispatch={dispatch} />
 
-      <QuestOverlay overlaysHeld={overlaysHeld} questOffer={run.questOffer} questMin={questMin} setQuestMin={setQuestMin} dispatch={dispatch} />
+      <QuestOverlay overlaysHeld={overlaysHeld} questOffer={run.questOffer} questMin={questMin} setQuestMin={setQuestMin} dispatch={dispatch} heroRun={run.story || run.nexus ? run : undefined} />
 
       <PowerOverlay overlaysHeld={overlaysHeld} run={run} occasion={powerOccasion(run)} powerMin={powerMin} setPowerMin={setPowerMin} dispatch={dispatch} burstRef={discoverBurstRef} />
 
@@ -12346,9 +12347,12 @@ const ScoutOverlay = memo(function ScoutOverlay({ overlaysHeld, scouted, dispatc
 });
 
 /** The Quest Shop overlay + its minimize toggle. */
-const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, questMin, setQuestMin, dispatch }: {
+const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, questMin, setQuestMin, dispatch, heroRun }: {
   overlaysHeld: boolean; questOffer: RunState['questOffer']; questMin: boolean; setQuestMin: React.Dispatch<React.SetStateAction<boolean>>; dispatch: (a: Action) => void;
+  /** The Storyteller's and Nexus's choices ride the same offer (`heroOffers.ts`); only those two heroes pass their run. */
+  heroRun?: RunState;
 }) {
+  const heroOffer = heroOfferTitle(questOffer?.[0]);
   return (
     <>
       {/* Quest overlay — mirrors the Discover flow: a blurred modal that can be MINIMIZED to inspect the shop
@@ -12361,7 +12365,7 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
           aria-description={questMin ? 'Return to the quest offer' : 'Inspect the shop, then return to choose a quest'}
         >
           {questMin
-            ? <><Icon name="up" /> Return to Quests · {questOffer.length} options</>
+            ? <><Icon name="up" /> {heroOffer?.back ?? 'Return to Quests'} · {questOffer.length} options</>
             : <><Icon name="eye" /> Inspect the shop</>}
         </button>
       )}
@@ -12369,11 +12373,12 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
         <div className="discover-ov quest-ov" role="dialog" aria-label="Choose a quest">
           <div className="disc-panel quest-ov-panel">
             <span className="disc-gem disc-gem-top" aria-hidden="true" />
-            <div className="disc-banner"><span className="disp">Quest Shop</span></div>
-            <div className="disc-sub">Choose a quest to begin the turn</div>
+            <div className="disc-banner"><span className="disp">{heroOffer?.title ?? 'Quest Shop'}</span></div>
+            <div className="disc-sub">{heroOffer?.sub ?? 'Choose a quest to begin the turn'}</div>
             <div className="disc-cards quest-ov-cards">
               {questOffer.map((id, i) => {
                 const q = QUEST_INDEX[id];
+                if (heroOffer && heroRun) return <HeroOfferCard key={id} id={id} run={heroRun} onBuy={() => dispatch({ type: 'buyQuest', index: i })} pingKey={questOfferKey(id)} />;
                 return q ? <QuestCard key={id} quest={q} onBuy={() => dispatch({ type: 'buyQuest', index: i })} pingKey={questOfferKey(id)} /> : null;
               })}
             </div>

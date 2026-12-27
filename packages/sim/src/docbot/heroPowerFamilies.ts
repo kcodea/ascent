@@ -105,6 +105,7 @@ export const POWER_FAMILY: Record<HeroPowerKind, ActivationFamily> = {
   tempest: 'count-threshold',
   bladeMastery: 'combat-trigger',
   hoard: 'combat-trigger',
+  feedCore: 'active-conditional', // Nexus: needs a Shard in the Shop
   rubyWealth: 'active',
 };
 
@@ -165,6 +166,7 @@ export const SILENT_QUEUE_VERDICTS: Record<string, SilentVerdict> = {
   flash: { kind: 'firstOrLast', family: 'modal-choice', verdict: 'stager' },
   cassen: { kind: 'commission', family: 'modal-choice', verdict: 'stager' },
   tobin: { kind: 'tagalong', family: 'active-conditional', verdict: 'stager' },
+  nexus: { kind: 'feedCore', family: 'active-conditional', verdict: 'stager' },
   underdweller: { kind: 'soulkeeper', family: 'active-conditional', verdict: 'stager' },
   membrance: { kind: 'memory', family: 'active-conditional', verdict: 'stager' },
   gildmaster: { kind: 'gildcrafter', family: 'active-conditional', verdict: 'stager' },

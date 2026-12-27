@@ -20,7 +20,7 @@
  * Combat counts its own goals in `simulate.ts` (`tickMinionQuests` there) and reports each body's counter back
  * (`CombatResult.playerMinionQuests`); `carryBackMinionQuests` writes it onto the board card.
  */
-import { minionQuestTribe, minionQuestDefOf, rollMinionQuest, makeRng, isQuestMinion } from '@game/core';
+import { minionQuestTribe, minionQuestDefOf, makeRng, isQuestMinion } from '@game/core';
 import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { procRuneId, type BoardCard, type RunState } from './state';
@@ -28,8 +28,9 @@ import { CONFIG, hasTier7Access } from './config';
 import { addBuff, applyRunShopBuff, conjureToHand, gainGold, grantMinionToHandOrBoard, hasBattlecry, isTribe, queueDiscover, summonTokenShop } from './recruit';
 import { legalRandomMinionPool } from './cardPool';
 import { currentCollector } from './activeCollector';
+import { advanceStoryQuest, payStoryQuest, storyQuest } from './story';
 
-/** The Quest this board / hand card is on: the one it rolled (Pip), else its def's. */
+/** The Quest this board / hand card is on: the one it rolled (Fable), else its def's. */
 export function minionQuestOf(card: Pick<BoardCard, 'cardId' | 'minionQuestRolled'>): MinionQuestDef | undefined {
   return minionQuestDefOf(CARD_INDEX[card.cardId], card);
 }
@@ -58,7 +59,8 @@ const ownTypePool = (state: RunState): Tribe[] => state.tribes.filter((t) => t !
  * not re-rolled here (only a Quest reset re-rolls it, `resetMinionQuests`); a fresh Shop offer of the same card is another showing and rolls its own. O(shop + hand + board).
  */
 export function syncMinionQuestTypes(state: RunState): void {
-  rollPoolQuests(state, [...state.hand, ...state.board].filter((c) => !c.minionQuestRolled));
+  // FABLE: a copy that is on no Quest yet starts the adventure picked, from its first one.
+  if (state.story?.picked !== undefined) for (const c of [...state.hand, ...state.board]) if (c.cardId === 'pip' && !c.minionQuestRolled) c.minionQuestRolled = storyQuest(state.story.offers[state.story.picked]!, 1);
   const pool = ownTypePool(state);
   if (pool.length === 0) return;
   let rng: ReturnType<typeof makeRng> | undefined;
@@ -71,32 +73,6 @@ export function syncMinionQuestTypes(state: RunState): void {
   for (const c of state.hand) roll(c);
   for (const c of state.board) roll(c);
   if (rng) state.rngCursor = rng.state();
-}
-
-/** Roll a goal + reward for each card whose def has a `questPool` (Pip), never the one it had (`rollMinionQuest`). On the
- *  run cursor, in the order given. Touches the rolled Quest only: progress and the paid mark are the caller's. */
-function rollPoolQuests(state: RunState, cards: readonly BoardCard[]): void {
-  let rng: ReturnType<typeof makeRng> | undefined;
-  for (const c of cards) {
-    const pool = CARD_INDEX[c.cardId]?.questPool;
-    if (!pool) continue;
-    rng ??= makeRng(state.rngCursor);
-    c.minionQuestRolled = rollMinionQuest(pool, state.tribes, (n) => rng!.int(n), c.minionQuestRolled);
-  }
-  if (rng) state.rngCursor = rng.state();
-}
-
-/**
- * TAGALONG (Tobin): every rolling Quest minion on your board and in your hand whose Quest is not complete rolls a new
- * goal and reward, and starts it from 0. False when
- * there is none (the press is refused: no Gold, no charge).
- */
-export function rerollPoolQuests(state: RunState): boolean {
-  const cards = [...state.board, ...state.hand].filter((c) => !!CARD_INDEX[c.cardId]?.questPool && !c.minionQuestDone);
-  if (cards.length === 0) return false;
-  rollPoolQuests(state, cards);
-  for (const c of cards) if (c.minionQuestOwner === c.uid) c.minionQuestProgress = 0;
-  return true;
 }
 
 /** Arm every Quest minion that entered the board since the last boundary: progress 0 and the paid mark cleared. An
@@ -113,6 +89,7 @@ export function syncMinionQuests(state: RunState): void {
     card.minionQuestDone = undefined;
     if (!hasOwnTypeQuest(card.cardId)) card.minionQuestTribe = undefined;
   }
+  readShopTier(state);
 }
 
 /**
@@ -159,17 +136,31 @@ export function tickMinionQuests(
   n = 1,
   isType?: (tribe: Tribe) => boolean,
   exceptUid?: string,
+  tier = 0,
 ): void {
   if (n <= 0 || heldKinds.has(kind)) return;
   for (const card of state.board) {
     if (card.uid === exceptUid || !minionQuestArmed(card)) continue;
     const q = minionQuestOf(card)!;
     if (q.goal.kind !== kind || (kind === 'turns' && card.minionQuestDied)) continue;
+    if (q.goal.kind === 'playTier' && tier < q.goal.minTier) continue;
     const want = minionQuestTribe(q.goal, card.minionQuestTribe);
     if (want === false || (want !== undefined && isType && !isType(want))) continue;
     card.minionQuestProgress = (card.minionQuestProgress ?? 0) + n;
     logMinionQuestTick(card, n);
   }
+}
+
+/** A minion was PLAYED: every goal that counts one (any, by type, by Tier, Gilded). */
+export function tickMinionQuestPlay(state: RunState, played: BoardCard): void {
+  tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
+  tickMinionQuests(state, 'playTier', 1, undefined, played.uid, CARD_INDEX[played.cardId]?.tier ?? 0);
+  if (played.golden) tickMinionQuests(state, 'playGilded', 1, undefined, played.uid);
+}
+
+/** "Reach Shop Tier N" is a state, not a count: the counter IS the Tier you have. */
+function readShopTier(state: RunState): void {
+  for (const c of state.board) if (minionQuestArmed(c) && minionQuestOf(c)!.goal.kind === 'shopTier') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, state.tier);
 }
 
 /** `addBuff`'s half: a stat gain landed on `card`. Counts one toward its own "buff this minion N times" Quest. */
@@ -297,6 +288,8 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
   summon: (state, card, reward, g) => {
     for (let i = 0; i < (reward.count ?? 1) * g; i++) summonTokenShop(state, reward.cardId, card.uid);
   },
+  /** FABLE's first and second Quest: he grows, then his adventure pays (`sim/story.ts`). */
+  story: (state, card, reward, g, opts) => payStoryQuest(state, card, reward.adventure, reward.step, g, opts.tripleReward),
   /** What the game gives for a triple: the reducer's one Triple Reward grant. Gilded doubles. */
   tripleReward: (state, _card, reward, g, opts) => { for (let i = 0; i < (reward.count ?? 1) * g; i++) opts.tripleReward(state); },
 };
@@ -313,6 +306,7 @@ export function boardBuffImproveGrant(reward: Extract<MinionQuestReward, { kind:
  * are paid by the next call that has the Shop open. Stamps `minionQuestFx` for the screen. O(board).
  */
 export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts): void {
+  readShopTier(state);
   const done: NonNullable<RunState['minionQuestFx']> = [];
   for (const card of [...state.board]) {
     if (!minionQuestArmed(card)) continue;
@@ -362,14 +356,13 @@ export function tickMinionQuestTurns(state: RunState): void {
  * cursor; the same type can come up twice in a row (R-MINIONQUEST-REROLL-01). O(cards).
  */
 export function resetMinionQuests(state: RunState, cards: readonly BoardCard[]): void {
-  const rolled: BoardCard[] = [];
   let rng: ReturnType<typeof makeRng> | undefined;
   for (const card of cards) {
     if (card.minionQuestOwner !== card.uid || !card.minionQuestDone) continue;
     if (!isQuestMinion(CARD_INDEX[card.cardId])) continue;
     card.minionQuestProgress = 0;
     card.minionQuestDone = undefined;
-    if (CARD_INDEX[card.cardId]?.questPool) rolled.push(card); // Pip: a NEW Quest each time
+    advanceStoryQuest(state, card); // Fable: on to the adventure's next Quest
     if (hasOwnTypeQuest(card.cardId)) {
       const pool = ownTypePool(state);
       if (pool.length === 0) continue;
@@ -378,7 +371,6 @@ export function resetMinionQuests(state: RunState, cards: readonly BoardCard[]):
     }
   }
   if (rng) state.rngCursor = rng.state();
-  rollPoolQuests(state, rolled);
 }
 
 /**

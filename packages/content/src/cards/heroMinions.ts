@@ -1,41 +1,58 @@
 import type { CardDef } from '@game/core';
 
+/** One of Fable's nine legends: he keeps his stats, so the printed 2/1 only shows on a copy made from nothing. */
+const legend = (id: string, name: string, text: string, rest: Partial<CardDef>): CardDef =>
+  ({ id: `fable_${id}`, name, tribe: 'neutral', tier: 6, attack: 2, health: 1, keywords: [], effects: [], token: true, text, ...rest });
+
 /**
  * HERO MINIONS: a minion only a hero's power hands out. The TOKEN doctrine: resolvable by id, member of NO set, so no
  * Shop, Discover or random pool can offer one (`token`).
  */
 export const HERO_MINIONS: readonly CardDef[] = [
   {
-    // PIP (owner 2026-12-25): "He will start the game with a 1/1 neutral minion that randomly rolls quests and rewards.
-    // Every time the quest resets it's a new one out of a smallish pool of quests." Tobin's minion. It can be sold, and
-    // his hero power rerolls it for 1 Gold. The Quest itself lives on the COPY (`BoardCard.minionQuestRolled`), which is
-    // also what the card prints (`rolledQuestText`); `quest` and `text` here are what a copy with nothing rolled shows.
+    // FABLE (owner 2026-12-26; id `pip` is his first name's). The Storyteller's minion. The adventure picked on turn 1 is
+    // three Quests, one after another, on the COPY (`BoardCard.minionQuestRolled`); this `quest` only marks him a Quest
+    // minion, and `text` is what a Fable with no adventure shows. Rules: `sim/story.ts`.
     id: 'pip',
-    name: 'Pip',
+    name: 'Fable',
     tribe: 'neutral',
     tier: 1,
-    attack: 1,
+    attack: 2,
     health: 1,
     keywords: [],
     effects: [],
     token: true,
-    quest: { goal: { kind: 'play', count: 3 }, reward: { kind: 'discover' } },
-    questPool: {
-      goals: [
-        { kind: 'play', count: 3 },
-        { kind: 'play', count: 2, ownType: true }, // 2 minions of one of the game's types, rolled with the Quest
-        { kind: 'sell', count: 3 },
-        { kind: 'goldSpent', count: 12 },
-        { kind: 'gainCard', count: 4 },
-      ],
-      rewards: [
-        { kind: 'discover' },
-        { kind: 'discoverSpell' },
-        { kind: 'gold', amount: 3 },
-        { kind: 'shopBuff', attack: 2, health: 2 },
-        { kind: 'boardBuffImprove', attack: 1, health: 1, improve: 0 },
-      ],
-    },
-    text: '**Quest:** random. **Reward:** random. Each new Quest is a different one.',
+    quest: { goal: { kind: 'play', count: 3 }, reward: { kind: 'story', adventure: 'none', step: 1 } },
+    text: 'Finish **3 Quests** to become a legend.',
+  },
+  legend('dragonslayer', 'Dragonslayer', '**Rally:** give your minions **+4/+4** permanently. Improves every **10** friendly attacks.', {
+    keywords: ['RL'],
+    effects: [
+      { on: 'onAttack', do: 'rallyGiveAllPermanent', params: { attack: 4, health: 4 } },
+      { on: 'passive', do: 'friendlyAttacksImprove', params: { every: 10, step: 4 } },
+    ],
+  }),
+  legend('king', 'King', 'The first minion you play each turn: get a copy of it.', { effects: [{ on: 'passive', do: 'firstPlayCopy' }] }),
+  legend('undying', 'Undying', 'Your **Echoes** trigger an extra time.', { keywords: ['R'], triggerMultiplier: { families: ['deathrattle'], extra: 1, stacks: true } }),
+  legend('archmage', 'Archmage', 'The first Shop spell you cast each turn casts **3** times.', { effects: [{ on: 'passive', do: 'firstShopSpellCasts', params: { casts: 3 } }] }),
+  legend('merchantprince', 'Merchant Prince', '**Start of Turn:** **Discover** a Tier **6** minion.', { effects: [{ on: 'startOfTurn', do: 'startOfTurnDiscover', params: { tier: 6 } }] }),
+  legend('bard', 'Bard', '**Start of Combat:** trigger your minions\' **Shouts**.', { keywords: ['SC'], effects: [{ on: 'startOfCombat', do: 'scTriggerTribeShouts' }] }),
+  legend('avenger', 'Avenger', '**Avenge (4):** bring back your highest-Attack minion that died this combat. It attacks immediately.', { effects: [{ on: 'avenge', do: 'avengeReturnStrongest', params: { count: 4 } }] }),
+  legend('inventor', 'Inventor', '**Start of Turn:** **Discover** an **Equipment**. It is free this turn and can be used twice.', { effects: [{ on: 'startOfTurn', do: 'startOfTurnEquipment' }] }),
+  legend('warlord', 'Warlord', 'When you summon a minion in combat, give it the stats of this minion.', { effects: [{ on: 'onSummon', do: 'onSummonGiveOwnStats' }] }),
+  {
+    // THE CORE (Nexus, owner 2026-12-26): can't be sold. Its Pulse, Shards and Awakenings live on the copy (`BoardCard.core`);
+    // the text here is the base card, and every surface prints the live one (`coreText`). Rules: `sim/core.ts`.
+    id: 'nexuscore',
+    name: 'The Core',
+    tribe: 'neutral',
+    tier: 1,
+    attack: 0,
+    health: 6,
+    keywords: [],
+    effects: [{ on: 'endOfTurn', do: 'corePulse' }],
+    token: true,
+    noGild: true,
+    text: '**End of Turn:** give the minion to the left **+1** Attack and the minion to the right **+1** Health. Improves every **2** turns. Can\'t be sold.',
   },
 ];

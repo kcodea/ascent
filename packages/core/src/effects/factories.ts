@@ -7,6 +7,7 @@ import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded, gildEnchantGain } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_NEUTRAL_EFFECTS, playedTallyBonus } from './season1Neutral'; // Season 1 Symphony
+import { HERO_MINION_EFFECTS } from './heroMinionEffects'; // Fable's legends, Nexus's Core
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from './season1Spells'; // Season 1 spells (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
@@ -1998,6 +1999,49 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if ((payload as MinionPayload).minion !== self) return;
     for (const uid of huskHeldOf(self)) ctx.summonCopyFromHand(self.side, uid, self.uid, false);
   },
+  // ── FABLE'S LEGENDS (The Storyteller) and THE CORE (Nexus), owner 2026-12-26 ──
+  rallyGiveAllPermanent: (ctx, self, params, payload) => {
+    if (self.dead || (payload as MinionPayload).minion !== self) return; // Rally: this minion's own attack only
+    HERO_MINION_EFFECTS.rallyGiveAllPermanent(combatArena(ctx, self), params);
+  },
+  rallyBuffAdjacent: (ctx, self, params, payload) => {
+    if (self.dead || (payload as MinionPayload).minion !== self) return; // Rally: this minion's own attack only
+    HERO_MINION_EFFECTS.rallyBuffAdjacent(combatArena(ctx, self), params);
+  },
+  scGiveStatsToAdjacent: (ctx, self) => {
+    if (!self.dead) HERO_MINION_EFFECTS.scGiveStatsToAdjacent(combatArena(ctx, self));
+  },
+  /** Avenger: the highest-Attack friendly minion that died this combat returns at its full stats and attacks at once.
+   *  Gilded brings back two. Never itself, and never the same body twice (a returned one that dies again counts anew). */
+  avengeReturnStrongest: (ctx, self, params, payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    if (self.dead || side !== self.side) return;
+    const x = Math.max(1, num(params.count, 4));
+    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
+    if (seen <= 0 || seen % x !== 0) return;
+    ctx.returnStrongestDead?.(self.side, mul(self), self);
+  },
+  /** Warlord: "When you summon a minion in combat, give it the stats of this minion." Gilded x2. */
+  onSummonGiveOwnStats: (ctx, self, _params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
+    ctx.buff(minion, Math.max(0, self.attack) * mul(self), Math.max(0, self.maxHealth) * mul(self), self.uid);
+  },
+  /** Nexus x Death: both neighbours gain the Core's stats and every OTHER Echo it carries. Combat only, like any combat buff. */
+  deathrattleGiveSelfAdjacent: (ctx, self, _params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    const echoes = self.effects.filter((e) => isEchoEffect(e) && e.do !== 'deathrattleGiveSelfAdjacent');
+    for (const m of livingNeighbours(ctx, self)) {
+      ctx.buff(m, Math.max(0, self.attack), Math.max(0, self.maxHealth), self.uid);
+      if (echoes.length > 0) ctx.grantDeathrattle(m, echoes.map((e) => ({ ...e })));
+    }
+  },
+  // Passive markers: the attack / death resolvers (simulate.ts) and the run loop (sim/story.ts, sim/core.ts) read them.
+  friendlyAttacksImprove: () => {},
+  coreResonant: () => {},
+  coreThorned: () => {},
+  coreGrave: () => {},
+  coreFollowsAttacks: () => {},
   /** Black Ice — Avenge (N): gain a Ward (the `shieldUp` path, so the sim's Ward-Taunt sync hears it). Already Warded:
    *  nothing. A Gilded body has the same rule (a Ward cannot stack). */
   avengeGainWard: (ctx, self, params, payload) => {

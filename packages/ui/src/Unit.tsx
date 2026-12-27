@@ -205,7 +205,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         grantedRallyShout: u.grantedRallyShout, // Auctioneer × War: the granted Rally prints in combat too
         taughtSpellId: u.taughtSpellId, // a Mage-Pup names the spell it was taught
         spellProgress: u.spellProgress, spiritTally: spiritTallyShown, ascendProgress: u.ascendProgress, summonBonus: u.summonBonus,
-        minionQuestProgress: u.minionQuestProgress, minionQuestDone: u.minionQuestDone, minionQuestTribe: u.minionQuestTribe, minionQuestRolled: u.minionQuestRolled, // QUEST (minion keyword): ticks live mid-fight
+        minionQuestProgress: u.minionQuestProgress, minionQuestDone: u.minionQuestDone, minionQuestTribe: u.minionQuestTribe, minionQuestRolled: u.minionQuestRolled, core: u.core, // QUEST (minion keyword): ticks live mid-fight
         overflowBonus: u.overflowBonus, hpGrantBonus: u.hpGrantBonus, eotBonus: u.eotBonus, eotTick: u.eotTick,
         sellBonus: u.sellBonus, attackSeen: u.attackSeen, permaGain: u.permaGain,
         // Squirl Scout's snowball LIVE (R-TEXT-11): a combat Squirl Scout Shout grows it mid-fight, and the replay's

@@ -313,6 +313,7 @@ export interface UnitFrame {
   minionQuestDone?: boolean;
   minionQuestTribe?: MinionSnapshot['minionQuestTribe'];
   minionQuestRolled?: MinionSnapshot['minionQuestRolled'];
+  core?: MinionSnapshot['core'];
   /** QUEST: this body no longer tracks (it died this fight, or it arrived as a summoned copy). Its counter is kept
    *  for the card text, but the tally under the card is gone: only a counting body wears one. */
   minionQuestStopped?: true;
@@ -405,6 +406,7 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   ...(s.minionQuestDone ? { minionQuestDone: true } : {}),
   ...(s.minionQuestTribe ? { minionQuestTribe: s.minionQuestTribe } : {}),
   ...(s.minionQuestRolled ? { minionQuestRolled: s.minionQuestRolled } : {}),
+  ...(s.core ? { core: s.core } : {}), // NEXUS: the Core
   spellProgress: s.spellProgress, // Guel: seed his on-board spell tally for the live combat text
   spiritTally: s.spiritTally, // Set 3 Spirits: the carried tally, so Forest Colossus / Keeper / Aspect print live in combat
   damageDealt: s.damageDealt, // Pummel (Han Gover, Goldvein): the snapshot's seed (the run card's lifetime tally), then count each landed hit it deals on top

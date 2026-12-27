@@ -82,7 +82,8 @@ export type HeroPowerKind =
   | 'passaria' // Priestess (Duos only): 2 Gold — pass a non-Gilded Shop or board minion to your teammate (active, targeted)
   | 'magicHat' // Magician (Duos only, passive): the 3rd card bought sends the teammate a copy of a random one of the three (twice per turn)
   | 'gratitude' // Cindy (Duos only): 0 Gold, once per game — the teammate's next minion buy gives her a Gilded copy (active, untargeted)
-  | 'tagalong' // Tobin: starts with Pip, a 1/1 that rolls Quests; 1 Gold rerolls its Quest (active, untargeted, once per turn)
+  | 'tagalong' // The Storyteller (passive): starts with Fable; turn 1, choose 1 of 3 adventures for him (`story.ts`)
+  | 'feedCore' // Nexus (passive): starts with the Core; each Shop can hold a Shard for it (`nexusCore.ts`)
   | 'rosslerCharm'; // Rossler (passive): Start of turn 4, Choose One of 2 of 3 faces (Handsome / Intelligent / Charming), kept for the run
 
 export interface HeroPower {
@@ -579,20 +580,34 @@ export const HEROES: HeroDef[] = [
     },
   },
   {
-    // TOBIN TALLOW (owner 2026-12-25): the minion is the hero. He starts with Pip (`cards/heroMinions.ts`), a 1/1 that
-    // rolls a random Quest and a random reward, a new one after each reset. The button rerolls it. Out of Mimic, Void
-    // and Power Shifter (owner: "No cannot be found from those things"). Name and power name are placeholders for the owner.
+    // THE STORYTELLER (owner 2026-12-26; id from his first name, Tobin Tallow). The minion is the hero: Fable
+    // (`cards/heroMinions.ts`) lives one of nine adventures and becomes its legend. Out of Mimic, Void and Power Shifter.
     id: 'tobin',
-    name: 'Tobin Tallow',
-    blurb: 'Every road is a job, and Pip has already said yes to it.',
+    name: 'The Storyteller',
+    blurb: 'He put down the sword and picked up the book. The book had other ideas.',
     resolve: 30,
     armor: 21,
     power: {
-      name: 'Tagalong',
+      name: 'Another World',
       kind: 'tagalong',
-      cost: 1,
-      untargeted: true,
-      text: 'Start the game with **Pip**. Give Pip a new **Quest**.',
+      cost: 0,
+      passive: true,
+      text: 'Start the game with **Fable**. Turn 1: choose **1** of **3** adventures for him.',
+    },
+  },
+  {
+    // NEXUS (owner 2026-12-26): the Core can't be sold and grows with Shards. Out of Mimic, Void and Power Shifter.
+    id: 'nexus',
+    name: 'Nexus',
+    blurb: 'Every shard remembers the whole. She is only putting it back.',
+    resolve: 30,
+    armor: 21,
+    power: {
+      name: 'Feed the Core',
+      kind: 'feedCore',
+      cost: 0,
+      passive: true,
+      text: 'Start the game with **The Core**. Each Shop has a **25%** chance to hold a **Shard** for it.',
     },
   },
   {
@@ -1308,11 +1323,11 @@ const UNDISCOVERABLE_KINDS = new Set<HeroPowerKind>([
  *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. + Rascal's All In
  *  (owner 2026-12-07: mimic shouldnt be able to discover all in). Still available to Void. + Tobin (owner 2026-12-25:
  *  "No cannot be found from those things"), in both lists. */
-const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben', 'tobin']);
+const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben', 'tobin', 'nexus']);
 
 /** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. + Rossler (owner 2026-12-03): his
  *  power is a turn-4 Choose One on a schedule, so it is out of Mimic, Void and Power Shifter alike. */
-const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler', 'tobin']);
+const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler', 'tobin', 'nexus']);
 
 /**
  * The hero ids whose powers a power-Discover may offer. `who` picks the owner's exclusion list; `exclude`

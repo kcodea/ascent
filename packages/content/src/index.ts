@@ -5,6 +5,7 @@ import { TOKENS } from './cards/set1/tokens';
 import { HENCHMEN } from './cards/henchmen';
 import { GIFTS } from './cards/gifts';
 import { HERO_MINIONS } from './cards/heroMinions';
+import { CORE_SHARD_CARDS } from './nexus';
 import { SET3_HAND_SPELLS } from './cards/set3/handSpells';
 import { SET3_WHISPERS as RAW_SET3_WHISPERS } from './cards/set3/whispers';
 import { SET2_TOKENS } from './cards/set2/tokens';
@@ -13,6 +14,8 @@ import { SETS, poolFor, DUOS_CARDS } from './sets';
 import { EQUIPMENT_INDEX } from './equipment';
 import { DUOS_WHISPERS } from './cards/duos';
 
+export * from './story'; // The Storyteller's adventures
+export * from './nexus'; // Nexus's Shards and Awakenings
 export * from './sets';
 export { forkBaseId as season1ForkBase, SEASON1_FORK_PREFIX } from './cards/set6';
 export { HENCHMEN } from './cards/henchmen';
@@ -58,7 +61,8 @@ const RAW_ALL_CARDS: CardDef[] = [
   ...DUOS_CARDS,
   // DUOS Whispers (CueBee's Pass): granted Gift-class spells, member of no pool (not even the Duos one).
   ...DUOS_WHISPERS,
-  ...HERO_MINIONS, // Pip: reachable only through Tobin's hero power
+  ...HERO_MINIONS, // Fable, his legends, the Core: reachable only through their heroes
+  ...CORE_SHARD_CARDS,
 ].filter((card, i, arr) => arr.findIndex((c) => c.id === card.id) === i); // a shared card appears once
 
 /**

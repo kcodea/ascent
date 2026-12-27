@@ -16464,3 +16464,10 @@ body.playline-preview .playline-guides { display: block; }
 .playline-guide.commit span { left: auto; right: 12px; }
 .playline-guide.spell { --plg: #c08cff; }
 .playline-guide.spell span { left: 50%; transform: translateX(-50%); }
+
+/* The Storyteller's and Nexus's choose 1 of 3 (`HeroOfferCard`): the Quest Shop's card, wider so three goals fit. */
+.hero-offer { width: calc(var(--cw) * 1.18); min-height: calc(var(--cw) * 1.78); }
+.hero-offer .questcard-lbl { text-transform: none; letter-spacing: 0; font-size: calc(13 * var(--u)); color: #ffdf9c; }
+.hero-offer-core .questcard-lbl { color: #a9f0cd; }
+.hero-offer .questcard-txt b { color: #fff; }
+.hero-offer .questcard-art { object-position: center 12%; height: 62%; border-radius: calc(13 * var(--u)) calc(13 * var(--u)) 0 0; }

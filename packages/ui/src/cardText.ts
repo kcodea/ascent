@@ -1,4 +1,5 @@
-import { minionQuestDefOf, type MinionQuestDef, enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { coreText, fableText } from './heroMinionText';
+import { type CoreState, minionQuestDefOf, type MinionQuestDef, enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -382,37 +383,10 @@ export function transformProgressText(cardId: string, spellProgress: number): st
 }
 
 /** QUEST (minion keyword): the per-copy state the live text reads. Board / hand cards and combat units both carry it. */
-export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef }
+export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef; core?: CoreState }
 export const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t === 'dwarf' ? 'Dwarves' : `${t.charAt(0).toUpperCase()}${t.slice(1)}s`);
 /** The words an `ownType` Quest prints until its copy has rolled a type (then they become that type, "Beasts"). */
 export const MINION_QUEST_OWN_TYPE = 'minions of its type';
-/** The words of a ROLLED Quest (Pip). One phrase per goal and reward kind its pool holds; a kind with no phrase here
- *  fails `pipQuest.test.ts`. Gilded doubles the reward's numbers, never the goal (the Quest rule). */
-export function rolledQuestText(q: MinionQuestDef, golden: boolean): string {
-  const n = q.goal.count;
-  const g = golden ? 2 : 1;
-  const goal = ((): string => {
-    switch (q.goal.kind) {
-      case 'play': return `play **${n}** ${q.goal.tribe ? minionQuestPlural(q.goal.tribe) : 'minions'}`;
-      case 'sell': return `Sell **${n}** minions`;
-      case 'goldSpent': return `spend **${n} Gold**`;
-      case 'gainCard': return `add **${n} cards** to your hand`;
-      default: return '';
-    }
-  })();
-  const r = q.reward;
-  const reward = ((): string => {
-    switch (r.kind) {
-      case 'discover': return golden ? '**Discover 2** minions' : '**Discover** a minion';
-      case 'discoverSpell': return golden ? '**Discover 2** spells' : '**Discover** a spell';
-      case 'gold': return `gain **${r.amount * g} Gold**`;
-      case 'shopBuff': return `give minions in the Shop **+${r.attack * g}/+${r.health * g}**`;
-      case 'boardBuffImprove': return `give your minions **+${r.attack * g}/+${r.health * g}**`;
-      default: return '';
-    }
-  })();
-  return `**Quest:** ${goal}. **Reward:** ${reward}.`;
-}
 /**
  * QUEST, THE MINION KEYWORD: a Quest minion's live text on every surface (the post-pass of
  * `liveCardText`, so the shop, board, hand, Discover, end screen and the combat `Unit` all agree).
@@ -423,8 +397,10 @@ export function rolledQuestText(q: MinionQuestDef, golden: boolean): string {
  * and prints that form's own text). Returns `text` untouched for a card with no Quest.
  */
 export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState, golden = false): string {
-  // PIP: the Quest this copy rolled, spelled out, or (paid) the promise of the next one.
-  if (p.minionQuestRolled) return p.minionQuestDone ? '**Quest:** complete. A new one starts next turn.' : rolledQuestText(p.minionQuestRolled, golden);
+  if (p.core) return coreText(p.core); // NEXUS: the Core
+  // FABLE: the Quest of his adventure he is on, or (paid) the promise of the next one.
+  const story = p.minionQuestRolled && fableText(p.minionQuestRolled, golden, (id) => CARD_INDEX[id]?.name ?? id, !!p.minionQuestDone);
+  if (story) return story;
   const q = CARD_INDEX[cardId]?.quest;
   if (!q) return text;
   const at = text.indexOf('**Quest:**');

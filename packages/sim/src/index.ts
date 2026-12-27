@@ -50,6 +50,10 @@ export * from './tutorial';
 export * from './productionBots';
 export * from './opponents';
 export { CAST_TALLY_COUNTER } from './recruit';
+export * from './heroOffers'; // choose 1 of 3: adventures, Awakenings, Equipment
+export * from './story'; // The Storyteller (Fable)
+export * from './nexusCore'; // Nexus (the Core)
+export { isShardId } from './nexusOffer';
 export * from './minionQuest'; // QUEST, the minion keyword (not the run quests)
 export * from './rating';
 export * from './playerRating';

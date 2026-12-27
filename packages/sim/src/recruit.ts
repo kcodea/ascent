@@ -33,6 +33,9 @@ import { ancientShopSpellDiscount, ancientNoteShopSpell, ancientPass2EotLabel, a
 import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R-FX-ANCIENT-TENDRIL-01 / R-FX-ANCIENT-ORIGIN-01
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
+import { archmageExtraCasts, isEchoSummoner, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
+import { copyRandomShard, coreGraveOf, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
+import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
 import { magicHatView } from './magicHat';
 import { gratitudeMateArmed, gratitudeView } from './goldenGratitude';
@@ -239,7 +242,7 @@ import { COLLAPSE_ORIGINALS, buffStarform, collapseHits, collapseStarform, creat
 import { syncStarDestroyer } from './equipment';
 import { equipmentAimStepLegal, equipmentRandomSecondPool } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
-import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuestRubyOnSelf, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuestPlay, tickMinionQuestRubyOnSelf, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : fallback);
 
@@ -861,6 +864,7 @@ let CAPTURE_DEPTH = 0;
  */
 let SUBJECT_GRANT: BoardCard | null = null;
 let SUBJECT_MIRRORING = false;
+let CORE_MIRRORING = false;
 let SUBJECT_IDS: ReadonlySet<string> | null = null;
 function isSubjectCard(card: BoardCard): boolean {
   SUBJECT_IDS ??= new Set(Object.values(CARD_INDEX).filter((d) => d.effects.some((e) => e.do === 'adjacentGainsOnly')).map((d) => d.id));
@@ -981,6 +985,14 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   // SUBJECT 1: a board minion's gain is gained by each Subject 1 beside it, down the chain (see `subjectMirrorPulse`). A gain
   // ON a Subject 1 that is not a copy (an Engraved one's own carry-back) starts no instance: its neighbours had their own.
   if (!SUBJECT_MIRRORING && (attack > 0 || health > 0) && source !== 'Gild' && !isSubjectCard(card)) subjectMirrorPulse(card, attack, health, count);
+  // MIRROR CORE (Nexus): a gain on a minion beside the Core lands on the one on its other side too. One hop, never back.
+  if (VAULT && !CORE_MIRRORING && (attack > 0 || health > 0) && source !== 'Gild' && VAULT.board.includes(card)) {
+    const other = coreMirrorOf(VAULT, card);
+    if (other) {
+      CORE_MIRRORING = true;
+      try { addBuff(other, 'Mirror Core', Math.max(0, attack), Math.max(0, health), count); } finally { CORE_MIRRORING = false; }
+    }
+  }
   // Sergeant: EVERY instance that grants it Attack (this buff is one such instance) permanently improves
   // its Deathrattle HP grant — in the shop here, mirrored in combat by `onGainAttackImproveHpGrant`. One
   // improvement per buff event (not scaled by the Attack amount), so two Forsaken Weavers buffing it on a
@@ -2648,7 +2660,7 @@ function spellCastsWithout(state: RunState, def: CardDef, card: Pick<BoardCard, 
   // whatever the spell would otherwise do.
   // …and a per-INSTANCE extra (Rune of the Astral Draft stamps its Discover pick `extraCasts: 1`) — added, like
   // Nimbus, because it reads "casts an additional time". Only the cast sites that hold the hand card pass it.
-  return mult + shopSpellBoardExtra(state, def) + nextSpellExtra(state) + (off.has('rune_astral_draft') ? 0 : (card?.extraCasts ?? 0));
+  return mult + (def.spell && isShopPoolSpell(def, poolOf(state).all) ? archmageExtraCasts(state) : 0) + shopSpellBoardExtra(state, def) + nextSpellExtra(state) + (off.has('rune_astral_draft') ? 0 : (card?.extraCasts ?? 0));
 }
 
 /**
@@ -4148,6 +4160,7 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
   const effects = effectsOverride ?? instanceEffects(minion);
   if (!effects.length) return;
   const hasDR = effects.some(isEchoEffect);
+  const resonance = coreResonance(ctx.state, minion); // read before its summons land between it and the Core (as combat)
   // THE ECHO CUE (owner ask 2026-08-28): "the echo animation ... should play ANYTIME an echo is triggered".
   // Stamped HERE because this is the single chokepoint every shop Echo passes through — a destroy, Ossuary
   // Rite, Deathsayer, Rune of the Reliquary, a Gravetwin's copied Echo, a borrowed body's departure. Putting
@@ -4189,7 +4202,7 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
     procRuneId(ctx.state, 'rune_catacomb'); // pulse the badge, as combat's fireTrigger('runeCatacomb') does
   }
   const extra = hasDR
-    ? foldEchoExtraFires({ reaperExtras: reaper, beastRitualExtra, echoExtraAlways: ctx.state.echoExtraAlways ?? 0, firstEchoBonus })
+    ? foldEchoExtraFires({ reaperExtras: reaper, beastRitualExtra, echoExtraAlways: (ctx.state.echoExtraAlways ?? 0) + resonance, firstEchoBonus })
     : 0;
   // Each repeat a Sylus adds is presented as its own (R-SYLUS-ECHO-AGAIN-01); the fires themselves are identical.
   const again = extra > 0 ? echoRepeatSources(ctx.state.board.filter((c) => c.uid !== minion.uid)) : [];
@@ -4485,7 +4498,7 @@ export function destroyMinionInShop(
 ): void {
   const state = ctx.state;
   const idx = state.board.indexOf(target);
-  if (idx < 0) return;
+  if (idx < 0 || isCore(target)) return; // NEXUS: the Core only ever dies in a fight, where it comes back
   const def = CARD_INDEX[target.cardId];
   // RUNE OF THE OPEN GRAVE (Set 3 design pass): the first Shop destroy each turn gains Rise BEFORE the Rise check.
   if (opts?.rise !== false) armOpenGrave(state, target);
@@ -4516,7 +4529,9 @@ export function destroyMinionInShop(
     //    matters is that the summons end up where the body died, which is what a player sees.
     state.vacatingUid = target.uid;
     const summonedFrom = state.board.length;
+    const heir = coreGraveOf(state, target); // GRAVE CORE (Nexus): read before the Echo's summons land between them
     fireRecruitDeathrattles(ctx, target); // 2. its Echo, anchored on the still-present body
+    if (heir) addBuff(heir, 'Grave Core', Math.max(0, target.attack), Math.max(0, target.health));
     fireOnFriendDeath(state, target, { returnsWhole: willRebirth }); // 3. watchers (a shop destroy is a real death)
     state.vacatingUid = wasVacating;
     // 4. …and NOW it leaves. Found by uid: the Echo's summons have shifted the indices around it.
@@ -9583,6 +9598,24 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(shopArena(ctx.state, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
   },
 
+  // ── FABLE'S LEGENDS AND THE CORE (owner 2026-12-26) ──
+  rallyGiveAllPermanent: (ctx, self, params, payload) => {
+    if ((payload as { minion?: BoardCard }).minion !== self) return;
+    HERO_MINION_EFFECTS.rallyGiveAllPermanent(shopArena(ctx.state, self), params);
+  },
+  rallyBuffAdjacent: (ctx, self, params, payload) => {
+    if ((payload as { minion?: BoardCard }).minion !== self) return;
+    HERO_MINION_EFFECTS.rallyBuffAdjacent(shopArena(ctx.state, self), params);
+  },
+  scGiveStatsToAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scGiveStatsToAdjacent(shopArena(ctx.state, self)); },
+  startOfTurnDiscover: (ctx, self, params) => {
+    const tier = num(params.tier, 6);
+    for (let i = 0; i < gold(self); i++) queueDiscover(ctx.state, { kind: 'minion', tier, exactTier: tier });
+  },
+  startOfTurnEquipment: (ctx, self) => { for (let i = 0; i < gold(self); i++) openEquipmentOffer(ctx.state); },
+  corePulse: (ctx, self, _params, payload) => { corePulse(ctx.state, self, (payload as { proc?: number }).proc ?? 0); },
+  coreCopyShard: (ctx, _self, params) => { copyRandomShard(ctx.state, num(params.count, 1)); },
+
   /** Deathrattle: buff the carry (+atk/+hp) — "random" friend out of combat. */
   deathrattleBuffRandom: (ctx, self, params) => {
     const friends = ctx.state.board.filter((c) => c !== self);
@@ -11138,7 +11171,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!self) return;
     const state = ctx.state;
     const idx = state.board.indexOf(self);
-    if (idx < 0) return;
+    if (idx < 0 || isCore(self)) return; // NEXUS: the Core can't be sold
     const sold = state.board.splice(idx, 1)[0]!; // counts as a sell
     gainGold(state, sellValueOf(sold, state)); // the Gold the player gets from the sell (bartering-aware)
     // It COUNTS AS A SELL, so Robin's Spoils banks its +1 next-turn Gold too (parity with the reducer's
@@ -11160,7 +11193,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!self) return;
     const state = ctx.state;
     const idx = state.board.indexOf(self);
-    if (idx < 0) return;
+    if (idx < 0 || isCore(self)) return; // NEXUS: the Core can't be sold
     const sold = state.board.splice(idx, 1)[0]!; // counts as a sell
     gainGold(state, sellValueOf(sold, state)); // bartering-aware (parity with the reducer's sell)
     bankSpoils(state, sold);
@@ -11179,7 +11212,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!self) return;
     const state = ctx.state;
     const idx = state.board.indexOf(self);
-    if (idx < 0) return;
+    if (idx < 0 || isCore(self)) return; // NEXUS: the Core can't be sold
     const target = [...state.shop].reverse().find((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; });
     if (!target) return; // the fizzle rule refuses this cast; belt-and-braces so a multi-effect wrapper can't sell for nothing
     const sold = state.board.splice(idx, 1)[0]!;
@@ -12272,11 +12305,14 @@ export function hasDeathrattle(c: CardDef): boolean {
 }
 
 /** Resolve a `DiscoverSpec`'s string filter id back to a card predicate (closures aren't serializable). */
-function discoverFilter(id: 'battlecry' | 'deathrattle' | 'equip' | 'quest'): (c: CardDef) => boolean {
+function discoverFilter(id: NonNullable<Extract<DiscoverSpec, { kind: 'minion' }>['filter']>): (c: CardDef) => boolean {
   if (id === 'battlecry') return hasBattlecry;
   if (id === 'deathrattle') return hasDeathrattle;
   if (id === 'equip') return hasEquip; // Rune of Empty Hands: an Equip minion
   if (id === 'quest') return (c) => !c.spell && isQuestMinion(c); // Questie: a Quest minion, never an Evolve minion (owner 2026-12-19)
+  if (id === 'rally') return isRallyDef; // Fable's adventures: Dragon's Lair, Fallen Banner, Lost Legion
+  if (id === 'avenge') return (c) => !c.spell && c.effects.some((e) => e.on === 'avenge');
+  if (id === 'echoSummon') return isEchoSummoner;
   return () => true;
 }
 
@@ -14055,6 +14091,7 @@ function bankSpoils(state: RunState, sold: BoardCard): void {
 
 export function settleMinionSale(state: RunState, sold: BoardCard): void {
   tickMinionQuests(state, 'sell', 1, minionQuestTypeOf(sold), sold.uid); // QUEST (minion keyword): "Sell N minions"
+  coreOnSale(state); // Nexus: the Hungry Core
   ancientOnSale(state, sold); // ANCIENT OF FORTUNE: a gilded sale gets a plain copy (a no-op unless the run has it)
   // Hoarder sells for a flat 2 Gold (golden 4); everything else for the base sell value. Rune of
   // Bartering (Shout minions sell for 2) is folded into the shared helper, so the UI coin matches.
@@ -14839,7 +14876,7 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
  */
 export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean; by?: RunState['swapFxBy'] } = {}): boolean {
   const bi = state.board.indexOf(boardMinion);
-  if (bi < 0 || state.shop.length === 0) return false;
+  if (bi < 0 || isCore(boardMinion) || state.shop.length === 0) return false; // NEXUS: the Core never leaves her board
   // The Displacement spell can't trade away a golden (triple): no RNG consumed on the no-op. Darah's Swap CAN (owner
   // 2026-12-18, R-SWAP-GILDED-01): the Gilded minion she sends to the Shop is stamped `noTripleReward` below.
   if (boardMinion.golden && !opts.allowGolden) return false;
@@ -15884,7 +15921,7 @@ export function landBorrowed(state: RunState, card: BoardCard, at: number): void
   );
   // It dies next, but it WAS played (R-LOAN-PLAY-01): Quest minions, the play meters and the "whenever you play"
   // watchers hear it like any other play, before the death beat.
-  tickMinionQuests(state, 'play', 1, minionQuestTypeOf(card), card.uid);
+  tickMinionQuestPlay(state, card);
   noteEldersVoicePlay(state, card);
   countMinionPlay(state, card);
   fireMinionPlayWatchers(state, card);
@@ -16303,6 +16340,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // and cast MULTIPLIERS still apply to its own resolution (Nimbus doubling Implosion is pinned behaviour —
   // the charge concerns what the cast DOES, not what it counts as).
   if (spellDef.token) return;
+  tickMinionQuests(state, 'cast', 1); // QUEST (minion keyword): "cast N spells" (Fable)
   // A GIFT (owner design 2026-08-26) DOES pay everything below — tallies, thresholds, the Ruby+Spell umbrella,
   // the `spellCast` watchers — because a Gift counts as a spell CAST. What it never does is become COPY FOOD:
   // each copy path below (`firstSpellThisTurnId`, Mushy's charge, `lastSpellCastId`, the echo runes) skips a
@@ -16402,6 +16440,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
     state.shopSpellsThisTurn = (state.shopSpellsThisTurn ?? 0) + 1;
     state.firstShopSpellThisTurnId ??= spellDef.id; // Rossler's Intelligent copies the FIRST Shop spell cast THIS turn (owner 2026-12-06)
     ancientNoteShopSpell(state); // ANCIENT OF WAR × Mimic: Shop spells cast this game (a no-op off Ancients runs)
+    coreOnSpell(state, spellDef, true); // Nexus: the Spellbound and Frothing Cores
     wizenedGemsOnCast(state, 1); // WIZENED GEMS: every Shop spell counts, whoever cast it
   }
   // The per-cast SHOP-SPELL RUNES (Summoning / Might / Kindling / Flagship / Scales) — ONE shared function, so a
@@ -16732,6 +16771,7 @@ export function shopRallyExtras(state: RunState, card: BoardCard): number {
   if (state.questTribeRallySlaughter && isTribe(card, state.questTribeRallySlaughter)) extra += 1;
   const always = state.rallyExtraAlways ?? 0;
   if (always > 0) { extra += always; procRuneId(state, 'rune_adventuring'); }
+  extra += coreResonance(state, card); // Nexus: the Resonant Core
   return extra;
 }
 
@@ -19290,12 +19330,14 @@ function fireMinionPlayWatchers(state: RunState, played: BoardCard): void {
   fireDemonPlayRunes(state, played); // Rune of the Chipper Sticker / Refreshments: "whenever you play a Demon"
   fireOnTribePlayed(state, played); // set 3 Spirits: "whenever you play a Spirit" — board + hand watchers, never the card itself
   countTribeUnionPlay(state, played); // Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tally (after the watchers: grant, then count)
+  storyOnPlay(state, played); // Fable: minions played this game, and the King's copy
+  coreOnPlay(state, played); // Nexus: the Tampered Core
   ancientOnPlay(state, played); // ANCIENT OF BONDS × Albus: the other same-parity-tier minions gain (a no-op unless picked)
 }
 
 export function playCard(state: RunState, played: BoardCard): void {
   // QUEST (minion keyword): "play N <type>" on every Quest minion already on the board (never its own play).
-  tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
+  tickMinionQuestPlay(state, played);
   noteEldersVoicePlay(state, played); // Elder's Voice: the turn's first PLAYED Shout card is remembered
   syncRunTribes(state); // Rune of Drakko: the played body (and every other copy) carries the run's type overrides before any trigger reads tribes
   syncUnity(state); // Rune of Unity: the played body may complete the full house, before any of its triggers read tribes

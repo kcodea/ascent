@@ -5,13 +5,15 @@ import type { RankMedal } from './rank';
 import type { RankAtStart } from './rankAtStart';
 import type { HeroReroll } from './heroReroll';
 import type { HelpfulRefreshState } from './helpfulRefresh';
-import { SEASON1_FORK_PREFIX, makeRng, rollMinionQuest } from '@game/core';
+import { SEASON1_FORK_PREFIX, makeRng } from '@game/core';
 import type { DisplayTally } from './displayTally';
-import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
+import type { CoreState, BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
 import { generateQuestOffer, questOfferPlan } from './quests';
+import { openStoryOffer, type StoryState } from './story';
+import { newCore, type NexusState } from './nexusCore';
 import { queueDiscover } from './recruit';
 import { rollCiaEnchants, rollShop, stockPool } from './shop';
 import { selectThreat, type ThreatId } from './threats';
@@ -37,6 +39,8 @@ export interface ShopCard {
   /** ANCIENT OF DEATH × Frantic Frank: this Clearance offer is on the "first one bought is free" price (cost 0). The
    *  first buy from the set re-prices the rest back to 2 Gold and clears the flag. */
   clearanceFree?: boolean;
+  /** NEXUS: this Shard took a minion's place in a full Shop, so buying it brings a minion back. */
+  shardFor?: true;
   /** ANCIENTS × Pete: this offer is a Contrabanana minion (the upgraded right-most offer). Set only on a run with
    *  Ancients on; read at the buy (Fortune's free Refresh). */
   banana?: boolean;
@@ -431,24 +435,22 @@ export interface BoardCard {
   /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (carried from its Shop offer on a buy;
    *  rolled on reaching the hand or board otherwise). `syncMinionQuestTypes`. */
   minionQuestTribe?: Tribe;
-  /** QUEST (`CardDef.questPool`, Pip): the goal + reward this copy rolled. Rolled in `syncMinionQuestTypes`, again at
+  /** QUEST (Fable): the goal + reward this copy is on. Set in `story.ts`, again at
    *  each reset and by Tobin's hero power. Read through `minionQuestOf`. */
   minionQuestRolled?: MinionQuestDef;
+  /** NEXUS'S CORE: its Pulse, Shards and Awakenings (`nexusCore.ts` owns every change). */
+  core?: CoreState;
   /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
    *  (`syncMinionQuests`) or is made by a triple. A COPY of the card has another uid, so it does not count on the
    *  original's progress: it starts its own Quest at 0 at the next action boundary. */
   minionQuestOwner?: string;
 }
 
-/** TOBIN'S MINION: put Pip in hand with its first Quest rolled, so the card names it before it is ever played. Shared by
- *  the start of the run and an adopted Tagalong. Nothing with a full hand. */
-export function grantPip(state: RunState): void {
-  const def = CARD_INDEX['pip'];
-  if (!def?.questPool || state.hand.length >= handCap(state)) return;
-  const rng = makeRng(state.rngCursor);
-  const minionQuestRolled = rollMinionQuest(def.questPool, state.tribes, (n) => rng.int(n));
-  state.rngCursor = rng.state();
-  state.hand.push({ uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: def.attack, health: def.health, keywords: [...def.keywords], golden: false, minionQuestRolled });
+/** Put a hero's own minion in hand at the start of the run. */
+export function grantHeroMinion(state: RunState, id: string, extra: Partial<BoardCard> = {}): void {
+  const def = CARD_INDEX[id];
+  if (!def || state.hand.length >= handCap(state)) return;
+  state.hand.push({ uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: def.attack, health: def.health, keywords: [...def.keywords], golden: false, ...extra });
 }
 
 export type Phase = 'recruit' | 'combat' | 'gameover' | 'victory';
@@ -557,7 +559,7 @@ export const DEFAULT_PRACTICE_CONFIG: PracticeConfig = {
 
 export type DiscoverSpec =
   | { kind: 'spell'; extraCasts?: number; duos?: DiscoverDuos } // `extraCasts` (Rune of the Astral Draft): the pick is stamped to cast that many more times
-  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; /** With `maxTier`: a tier RANGE, whatever the Shop tier (Pack Mother's "Tier 5 or 6"). */ minTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
+  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest' | 'rally' | 'avenge' | 'echoSummon'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; /** With `maxTier`: a tier RANGE, whatever the Shop tier (Pack Mother's "Tier 5 or 6"). */ minTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
   // A Discover from an EXPLICIT card-id pool (Rune of the Second Path's Greater-Quest reward minions; Rival's Reflection).
   // `spells` (Re-Pete x Ancient of Fortune, owner 2026-10-02: "Offer spells too"): spells in `ids` are offered too.
   // `lockWave`: the pick is locked in hand until that wave (Hourglass Reserve's `lockedUntilWave`).
@@ -2066,6 +2068,14 @@ export interface RunState {
    *  reducer blocks every non-`buyQuest` action (the tavern is locked) and the UI pauses the round timer; the
    *  bought quest moves to `activeQuests` and this clears, opening the normal shop. */
   questOffer?: string[];
+  /** Hero offers waiting for the open one to close (`heroOffers.ts`). */
+  heroOffers?: string[][];
+  /** THE STORYTELLER: the turn 1 offer, the adventure taken, minions played this game (`story.ts`). */
+  story?: StoryState;
+  /** NEXUS: the Shard roll and Awakening bookkeeping (`nexusCore.ts`). Set = this run is Nexus's. */
+  nexus?: NexusState;
+  /** Fable's King: the wave its copy was last made. */
+  kingWave?: number;
   /** Quests the player has bought this run, with live objective progress — rendered in the quest panel.
    *  Optional so pre-quest-system saves heal to `[]` rather than crashing on read. */
   activeQuests?: ActiveQuest[];
@@ -3653,7 +3663,14 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
       });
     }
   }
-  if (hero.power.kind === 'tagalong') grantPip(state); // Tobin: the run opens with Pip in hand, its first Quest rolled
+  if (hero.power.kind === 'tagalong') { // The Storyteller: Fable in hand, and turn 1's choice of adventure
+    grantHeroMinion(state, 'pip');
+    if (state.mode !== 'tutorial') openStoryOffer(state);
+  }
+  if (hero.power.kind === 'feedCore') { // Nexus: the Core in hand
+    grantHeroMinion(state, 'nexuscore', { core: newCore() });
+    state.nexus = { misses: 0, offered: 0 };
+  }
   if (heroId === 'chaos') {
     const def = CARD_INDEX['symbioticattachment'];
     if (def && state.hand.length < handCap(state)) {

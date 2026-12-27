@@ -38,6 +38,10 @@ import type { LobbyRules } from './lobby/types';
 import { accumulateContribution, tallyCombat } from './contribution';
 import { rollShop, topUpTavern, returnToPool, takeFromPool, rollCiaEnchants, tierSlots, stampNewShopOffers, refillShopMadness, shopMadness, SHOP_MADNESS_BUFF, rollEndOfQuarter, quarterCutOf } from './shop';
 import { generateQuestOffer, questOfferPlan } from './quests';
+import { heroOfferOf, openNextHeroOffer } from './heroOffers';
+import { pickEquipment, pickStory } from './story';
+import { buyShard, coreOf, coreOnBoard, coreOnGold, coreStartGold, coreStartOfTurn, isCore, pickAwakening, syncCore } from './nexusCore';
+import { isShardId } from './nexusOffer';
 import { DEFAULT_HERO_ID, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
 import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
@@ -85,7 +89,7 @@ import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
 import { tallyAfter } from './displayTally';
-import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, rerollPoolQuests, settleMinionQuests, startOfTurnMinionQuests, syncMinionQuests, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, startOfTurnMinionQuests, syncMinionQuests, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -137,6 +141,7 @@ function spendGold(s: RunState, amount: number): void {
     }
   }
   applyGoldSpent(s, amount);
+  coreOnGold(s, amount); // NEXUS: the Frothing Core
   tickMinionQuests(s, 'goldSpent', amount); // QUEST (minion keyword): "spend N Gold", counted Gold like every spend meter
   ancientOnGoldSpent(s, amount); // ANCIENTS × Brackus: Fortune's 50 Gold Discover, Genesis' Gild (a no-op unless picked)
   advanceQuestsBy(s, (o) => o.event === 'spendGold', amount); // Coin Hoard: "Spend N Gold" (counted, Big Spender included)
@@ -2005,6 +2010,7 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     const handBeforeQuests = next.hand.length;
     settleMinionQuests(next, { shop: next.phase === 'recruit', tripleReward: grantGoldenDiscover });
     syncMinionQuests(next);
+    syncCore(next); // NEXUS
     if (next.phase === 'recruit' && next.hand.length > handBeforeQuests) checkTriples(next); // a granted card can be a third copy
     arrivalTripleSweep(state, next); // a SUMMONED body can be one too (R-TRIPLE-SUMMON-01)
   }
@@ -2456,6 +2462,17 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       if (!card) return state;
       // A spell offer sitting in the minion row (Spell Cart's spell shop) buys into the hand at its OWN cost,
       // exactly like the right-hand spell slot — no minion creation / triple.
+      // NEXUS: a Shard goes straight into the Core. It is not a Shop spell and never a card in hand, so no spell hook,
+      // discount or hand limit touches it.
+      if (isShardId(card.id)) {
+        const price = card.cost ?? 0;
+        if (s.embers < price || !coreOf(s)) return state;
+        spendGold(s, price);
+        s.shop.splice(i, 1);
+        if (offer.shardFor) topUpTavern(s); // it had taken a minion's place
+        buyShard(s, card.id);
+        return s;
+      }
       if (card.spell) {
         const rowSpellFree = (s.nextCardFree ?? 0) > 0; // Rune of Festival Wages (see the spell-slot buy above)
         const sCost = rowSpellFree ? 0 : Math.max(0, (card.cost ?? 0) - spellCostReduction(s, card) - ancientEnchantedSpellCut(s, offer) - (offer.cartCut ? 1 : 0) - quarterCutOf(offer)); // pass the def — see the spell-slot buy above
@@ -3478,6 +3495,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       return s;
     }
     case 'sell': {
+      if (s.board.some((c) => c.uid === action.uid && isCore(c)) || s.hand.some((c) => c.uid === action.uid && isCore(c))) return state; // NEXUS: the Core can't be sold
       // Sell from the board or the hand.
       let sold: BoardCard | undefined;
       const bi = s.board.findIndex((c) => c.uid === action.uid);
@@ -3578,6 +3596,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // Refreshing Rubies (Set 3 Kobold rune, owner 2026-10-22): the `refresh` threshold ticks on the player's press only
       // (a free one included), the same meter Indy and Rosey read.
       advanceRuneThresholds(s, 'refresh', 1);
+      tickMinionQuests(s, 'refresh', 1); // QUEST (minion keyword): "Refresh the Shop N times" (Fable)
       // Rune of Open Enrollment: after a refresh, add ONE extra offer of your most common type per copy held
       // (owner 2026-08-27, unique-engine doubling).
       if (s.runeOpenEnrollment) { procRune(s, 'runeOpenEnrollment'); for (let k = 0; k < runeStacksOf(s, 'rune_open_enrollment'); k++) appendDominantTypeOffer(s); }
@@ -3635,6 +3654,14 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       const offer = s.questOffer;
       if (!offer) return state; // no quest shop open
       const questId = offer[action.index];
+      const heroPick = questId == null ? undefined : heroOfferOf(questId); // the two hero minions' offers share this channel
+      if (heroPick) {
+        s.questOffer = undefined;
+        const took = heroPick.kind === 'story' ? pickStory(s, heroPick.id) : heroPick.kind === 'core' ? pickAwakening(s, heroPick.id) : pickEquipment(s, heroPick.id);
+        if (!took) return state;
+        openNextStartOfTurnModal(s);
+        return s;
+      }
       if (questId == null || !QUEST_INDEX[questId]) return state; // invalid pick
       (s.activeQuests ??= []).push({ questId, progress: 0, completed: false });
       // A quest that IS the hero's power takes the power slot: its art replaces the button art, its objective
@@ -4268,10 +4295,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           conjureToHand(s, pool, reps); // Wishbone: two spells (conjureToHand is hand-cap safe)
           ancientAfterPocketMagic(s, s.hand.filter((c) => !heldUids.has(c.uid)));
         }
-      } else if (power.kind === 'tagalong') {
-        // Tobin: a new Quest (goal and reward) for Pip, counted from 0. Refused (no Gold, no charge) with no Pip whose
-        // Quest is still open: a completed one gets its new Quest next turn anyway.
-        if (!rerollPoolQuests(s)) return state;
       } else if (power.kind === 'dice') {
         // Gambler: locked until `heroDiceLockUntil`. Roll 1–6 (seeded), gain that Gold, then lock the power for
         // that many turns — a big roll pays more but costs more downtime. No charge while locked.
@@ -4573,7 +4596,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         || power.kind === 'questChronos' || power.kind === 'lesserQuest' || power.kind === 'runeforge'
         || power.kind === 'pathfinder' || power.kind === 'epicRuneforge' || power.kind === 'recurringGoldcrafter'
         || power.kind === 'vanguard' || power.kind === 'luckySeat' || power.kind === 'exhibition'
-        || power.kind === 'startingReflector' || power.kind === 'magicHat'
+        || power.kind === 'startingReflector' || power.kind === 'magicHat' || power.kind === 'tagalong' || power.kind === 'feedCore'
         // `heroQuest` (Fi / Coran) joined this list on 2026-08-28 with the quest archive. It was always a
         // start-of-run passive and always belonged here; the omission was masked because both heroes opened
         // the run holding a quest modal, and `modalOpen` refused the click before it could reach this chain.
@@ -5531,6 +5554,7 @@ export function playerBoardMinions(board: readonly BoardCard[]): BoardMinion[] {
     overflowBonus: b.overflowBonus, // Flowing Monk: flat grant bonus from the triple combine
     hpGrantBonus: b.hpGrantBonus ?? 0, // Sergeant: seed the Deathrattle HP-grant accrual into combat
     ascendProgress: b.ascendProgress ?? 0, // Tara: seed the prior ascend tally so the live tracker shows the total
+    ...(b.core ? { core: b.core } : {}), // NEXUS: the Core's Pulse and Shards, for its live text
     ...minionQuestCombatFields(b), // QUEST (minion keyword): the counter (while it counts), the paid mark, the rolled type
     spellProgress: b.spellProgress, // Guel: seed his on-board spell tally so the live combat text scales (not stuck at base)
     spiritTally: b.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it; Festival Keeper / Aspect print it
@@ -5946,6 +5970,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // QUEST (minion keyword): each tracking body's counter comes home (a body that died reports what it counted before
   // dying). A Quest the fight filled EVOLVES its board card now; any other reward is paid at the next Shop's start.
   carryBackMinionQuests(s, result.playerMinionQuests);
+  if (result.result === 'win') tickMinionQuests(s, 'win', 1);
   settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover });
   // Permanent mid-combat gains carry back to the run board (recorded as a buff so the inspect view shows
   // the source), win or lose. `engraved` comes from the *combat* minion's live keywords — so a minion
@@ -7184,6 +7209,7 @@ function advanceCombat(s: RunState): void {
   // Set 2 — the warband's own Start-of-Turn effects (Gemline Martyr), the symmetric twin of End of Turn. Fired
   // here as the shop opens, alongside the Start-of-Turn rune rewards below.
   // Each board minion's Start of Turn is its OWN beat (its medallion pulses, then what it made lands), left to right.
+  { const c = coreOnBoard(s); if (c && coreStartGold(s) > 0) recordSotBeat(s, { kind: 'minion', uid: c.uid, cardId: c.cardId, label: 'The Core' }, () => coreStartOfTurn(s), { always: true }); } // NEXUS: the Coin Shard
   applyStartOfTurn(s, (card, fire) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, fire, { always: true }));
   // QUEST (minion keyword): every Quest minion has stood on the board one more turn ("stay on your board for N
   // turns"), then every full Quest pays as its OWN Start of Turn beat, left to right. This is where a Quest that
@@ -7821,6 +7847,7 @@ function openNextStartOfTurnModal(s: RunState): void {
   // (buyRune / skipRuneforge drain back through here).
   if (pendingEpicForges(s) > 0 && !s.pendingForgeDeferred) { s.pendingEpicRuneforge = pendingEpicForges(s) - 1; openEpicRuneforge(s); return; }
   if (s.pendingBasicForge && !s.pendingBasicForge.deferred) { const g = s.pendingBasicForge.gold ?? 0; s.pendingBasicForge = undefined; openScheduledBasicRuneforge(s, g); return; }
+  if (openNextHeroOffer(s)) return;
   if (s.discoverQueue?.length) { openDiscover(s, s.discoverQueue.shift()!); return; } // then any queued start-of-turn Discovers
   // Every start-of-turn modal has cleared — the recruit phase is now interactive, so run any DEFERRED Fodder eat
   // (held at turn setup so the player saw the Fodder in the shop behind the quest/Runeforge overlay first).

@@ -687,6 +687,9 @@ export const EffectFactoryIdSchema = z.enum([
   'tribeAttackGainAlsoHealth',            // Waster (Season 1): passive marker, your Undead gain Health when they gain Attack
   'avengeGrantTribeMinionHeld',           // Husk (Season 1): Avenge (4), get a random Undead minion (remembered for its Echo)
   'deathrattleSummonHeldFromHand',        // Husk (Season 1): Echo, summon the minion its Avenge got, from hand
+  'rallyGiveAllPermanent', 'friendlyAttacksImprove', 'avengeReturnStrongest', 'onSummonGiveOwnStats', 'startOfTurnDiscover', // Fable's legends
+  'startOfTurnEquipment', 'firstPlayCopy', 'firstShopSpellCasts', // Fable's legends
+  'corePulse', 'rallyBuffAdjacent', 'scGiveStatsToAdjacent', 'coreResonant', 'coreThorned', 'coreGrave', 'coreFollowsAttacks', 'coreCopyShard', 'deathrattleGiveSelfAdjacent', // Nexus's Core
   'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
   'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
   'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, improving per copy played
@@ -799,7 +802,6 @@ export const CardDefSchema = z.object({
   attackImmuneTurns: z.number().int().positive().optional(),
   attackImmuneTurnsGilded: z.number().int().positive().optional(),
   ascendInto: z.string().optional(),
-  questPool: z.lazy(() => MinionQuestPoolSchema).optional(), // QUEST: the goals and rewards a rolling Quest minion picks from (Pip)
   quest: z.lazy(() => MinionQuestSchema).optional(), // QUEST, the minion keyword (see `MinionQuestDef` in core)
   attackOnSummon: z.boolean().optional(),
   spell: z.boolean().optional(),
@@ -1274,7 +1276,8 @@ export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('summon'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
-  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment', 'gainCard']), count: questCount }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment', 'gainCard', 'cast', 'refresh', 'attack', 'friendDeath', 'win', 'playGilded', 'shopTier']), count: questCount }).strict(),
+  z.object({ kind: z.literal('playTier'), count: questCount, minTier: z.number().int().min(1).max(7) }).strict(),
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
@@ -1288,7 +1291,6 @@ export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('randomMinion'), filter: z.literal('shout'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('summon'), cardId: z.string(), count: questCount.optional() }).strict(), // Chelsea Grin (Season 1)
+  z.object({ kind: z.literal('story'), adventure: z.string(), step: z.union([z.literal(1), z.literal(2)]) }).strict(), // Fable
 ]);
-/** At least two of each, so a reset can always roll a different goal and a different reward. */
-export const MinionQuestPoolSchema = z.object({ goals: z.array(MinionQuestGoalSchema).min(2), rewards: z.array(MinionQuestRewardSchema).min(2) }).strict();
-export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema }).strict();
+export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema, countsWhenDead: z.literal(true).optional() }).strict();

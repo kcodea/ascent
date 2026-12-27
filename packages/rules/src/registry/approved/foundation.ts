@@ -23707,7 +23707,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on "Summoning, round 2"', quote: 'For summoning, let\'s lock F.' },
       { kind: 'code', ref: 'packages/ui/src/drawnSummon/summonFx.ts (playSummons); packages/ui/src/useCombatReplay.ts (summonedKeys); packages/ui/src/Recruit.tsx (rowSeenRef)' },
-      { kind: 'fix-pr', ref: 'PRREF' },
+      { kind: 'fix-pr', ref: 'https://github.com/kcodea/ascent/pull/3370' },
     ],
     currentBehaviour: 'Conforms from 2026-12-27. With reduced motion, a Skip or no effects canvas the older pop and landing dust play instead.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/drawnSummon/summon.test.ts'], lastVerifiedAt: '2026-12-27' },

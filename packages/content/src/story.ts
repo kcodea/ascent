@@ -45,28 +45,21 @@ export const STORY_ADVENTURES: readonly StoryAdventure[] = [
 ];
 export const STORY_ADVENTURE_INDEX: Readonly<Record<string, StoryAdventure>> = Object.fromEntries(STORY_ADVENTURES.map((a) => [a.id, a]));
 
-/** The three offers are always one of each. The length moves when each Quest is meant to finish, so it sets the counts:
- *  a Short adventure ends near round 7, a Normal one near 10, a Long one near 12 (measured on Season 1 ranked runs). */
-export type StoryPace = 'quick' | 'normal' | 'long';
-export const STORY_PACES: readonly StoryPace[] = ['quick', 'normal', 'long'];
-export const STORY_PACE_NAME: Readonly<Record<StoryPace, string>> = { quick: 'Short', normal: 'Normal', long: 'Long' };
-
-/** THE GOALS. `counts[quest][pace]`, quest 1-3 by quick / normal / long. Normal is the owner's workshop numbers; the others
- *  follow what the median Season 1 run does by the round that Quest should finish (hero workshop `needS`). No row = the
- *  goal is not offered for that Quest. No goal comes up twice in one adventure. */
-type Row = readonly [number, number, number];
-export const STORY_GOALS: readonly { id: string; counts: readonly [Row | null, Row | null, Row | null]; goal: (count: number, quest: 1 | 2 | 3) => MinionQuestGoal }[] = [
-  { id: 'play', counts: [[1, 3, 4], [4, 6, 7], [7, 10, 14]], goal: (count) => ({ kind: 'play', count }) },
-  { id: 'cast', counts: [[1, 2, 3], [2, 4, 5], [5, 7, 9]], goal: (count) => ({ kind: 'cast', count }) },
-  { id: 'gold', counts: [[7, 12, 13], [12, 25, 26], [28, 37, 51]], goal: (count) => ({ kind: 'goldSpent', count }) },
-  { id: 'sell', counts: [[1, 2, 3], [1, 4, 5], [2, 6, 8]], goal: (count) => ({ kind: 'sell', count }) },
-  { id: 'refresh', counts: [[1, 3, 4], [3, 6, 7], [5, 9, 18]], goal: (count) => ({ kind: 'refresh', count }) },
-  { id: 'attack', counts: [[2, 5, 6], [4, 9, 10], [10, 12, 16]], goal: (count) => ({ kind: 'attack', count }) },
-  { id: 'die', counts: [[3, 5, 6], [4, 10, 11], [14, 15, 21]], goal: (count) => ({ kind: 'friendDeath', count }) },
-  { id: 'tier', counts: [[2, 2, 3], [3, 4, 5], [5, 6, 6]], goal: (count) => ({ kind: 'shopTier', count }) },
-  { id: 'high', counts: [[1, 2, 3], [1, 3, 4], [1, 4, 7]], goal: (count, quest) => ({ kind: 'playTier', count, minTier: quest + 1 }) },
-  { id: 'types', counts: [[2, 3, 4], [3, 4, 5], [4, 5, 5]], goal: (count) => ({ kind: 'playTypes', count }) },
-  { id: 'big', counts: [[4, 5, 8], [8, 15, 25], [20, 50, 100]], goal: (count) => ({ kind: 'haveAttack', count }) },
-  { id: 'spree', counts: [[2, 3, 3], [3, 4, 4], [4, 5, 6]], goal: (count) => ({ kind: 'buyInTurn', count }) },
-  { id: 'gild', counts: [null, null, [1, 1, 2]], goal: (count) => ({ kind: 'playGilded', count }) },
+/** THE GOALS. `counts` is Quest 1, 2, 3 (the owner's workshop numbers: an adventure ends near round 10). Every adventure rolls from
+ *  the same numbers: there are no Short or Long ones (owner 2026-12-27: "I don't like that mechanic at all"). `null` = the goal is not
+ *  offered for that Quest. No goal comes up twice in one adventure. */
+export const STORY_GOALS: readonly { id: string; counts: readonly [number | null, number | null, number | null]; goal: (count: number, quest: 1 | 2 | 3) => MinionQuestGoal }[] = [
+  { id: 'play', counts: [3, 6, 10], goal: (count) => ({ kind: 'play', count }) },
+  { id: 'cast', counts: [2, 4, 7], goal: (count) => ({ kind: 'cast', count }) },
+  { id: 'gold', counts: [12, 25, 37], goal: (count) => ({ kind: 'goldSpent', count }) },
+  { id: 'sell', counts: [2, 4, 6], goal: (count) => ({ kind: 'sell', count }) },
+  { id: 'refresh', counts: [3, 6, 9], goal: (count) => ({ kind: 'refresh', count }) },
+  { id: 'attack', counts: [5, 9, 12], goal: (count) => ({ kind: 'attack', count }) },
+  { id: 'die', counts: [5, 10, 15], goal: (count) => ({ kind: 'friendDeath', count }) },
+  { id: 'tier', counts: [2, 4, 6], goal: (count) => ({ kind: 'shopTier', count }) },
+  { id: 'high', counts: [2, 3, 4], goal: (count, quest) => ({ kind: 'playTier', count, minTier: quest + 1 }) },
+  { id: 'types', counts: [3, 4, 5], goal: (count) => ({ kind: 'playTypes', count }) },
+  { id: 'big', counts: [5, 15, 50], goal: (count) => ({ kind: 'haveAttack', count }) },
+  { id: 'spree', counts: [3, 4, 5], goal: (count) => ({ kind: 'buyInTurn', count }) },
+  { id: 'gild', counts: [null, null, 1], goal: (count) => ({ kind: 'playGilded', count }) },
 ];

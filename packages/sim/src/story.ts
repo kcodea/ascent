@@ -6,11 +6,11 @@
  * Start of Turn from 0, and one a fight fills pays at the next Start of Turn. The third is an evolve: at once, any phase.
  * One exception is his alone: his fight goals keep counting for the whole fight after he dies (`countsWhenDead`).
  *
- * The offer is always one Short, one Normal and one Long adventure; the goals roll at random, never the same goal twice in
+ * The offer is three different adventures; the goals roll at random, never the same goal twice in
  * one adventure, and all three show before the pick. Data: `content/story.ts`.
  */
 import { makeRng, type CardDef, type MinionQuestDef } from '@game/core';
-import { CARD_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURES, STORY_ADVENTURE_INDEX, STORY_GOALS, STORY_PACES, STORY_PACE_NAME, equipmentOf, type StoryPace } from '@game/content';
+import { CARD_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURES, STORY_ADVENTURE_INDEX, STORY_GOALS, equipmentOf } from '@game/content';
 import { addBuff, conjureToHand, dominantBoardTribe, fireShoutWithoutTarget, gainGold, grantMinionToHandOrBoard, hasBattlecry, hasDeathrattle, queueDiscover } from './recruit';
 import { runSpells } from './spellPool';
 import { equipmentState, grantRuneEquipment } from './equipment';
@@ -18,7 +18,7 @@ import { poolOf } from './cardPool';
 import { queueHeroOffer } from './heroOffers';
 import type { BoardCard, RunState } from './state';
 
-export interface StoryOffer { adventure: string; pace: StoryPace; /** `[goal id, count]` for each of the three Quests */ goals: [string, number][] }
+export interface StoryOffer { adventure: string; /** `[goal id, count]` for each of the three Quests */ goals: [string, number][] }
 export interface StoryState {
   offers: StoryOffer[];
   /** The adventure taken (index into `offers`). */
@@ -31,18 +31,16 @@ export interface StoryState {
 export function openStoryOffer(state: RunState): void {
   const rng = makeRng(state.rngCursor);
   const take = <T,>(from: T[]): T => from.splice(rng.int(from.length), 1)[0]!;
-  const adventures = STORY_ADVENTURES.map((a) => a.id), paces = [...STORY_PACES];
+  const adventures = STORY_ADVENTURES.map((a) => a.id);
   const offers: StoryOffer[] = [];
   for (let k = 0; k < 3; k++) {
-    const pace = take(paces);
-    const p = STORY_PACES.indexOf(pace);
     const goals: [string, number][] = [];
     for (const q of [2, 1, 0] as const) { // the last Quest first: it has a goal the others never roll
-      const open = STORY_GOALS.filter((g) => g.counts[q] && !goals.some(([id]) => id === g.id));
+      const open = STORY_GOALS.filter((g) => g.counts[q] !== null && !goals.some(([id]) => id === g.id));
       const g = open[rng.int(open.length)]!;
-      goals.unshift([g.id, g.counts[q]![p]!]);
+      goals.unshift([g.id, g.counts[q]!]);
     }
-    offers.push({ adventure: take(adventures), pace, goals });
+    offers.push({ adventure: take(adventures), goals });
   }
   state.rngCursor = rng.state();
   state.story = { offers };
@@ -61,7 +59,6 @@ export function storyQuest(offer: StoryOffer, step: 1 | 2 | 3): MinionQuestDef {
     countsWhenDead: true,
   };
 }
-export const storyPaceName = (o: StoryOffer): string => STORY_PACE_NAME[o.pace];
 
 /** The adventure is picked: every Fable you have starts its first Quest. */
 export function pickStory(state: RunState, adventure: string): boolean {

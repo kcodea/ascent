@@ -5,7 +5,7 @@
  * with, its caption says what the pick is (an adventure: all three goals, each with its reward), and hovering opens that card.
  */
 import type { ReactNode } from 'react';
-import { heroOfferOf, storyPaceName, storyQuest, type RunState } from '@game/sim';
+import { heroOfferOf, storyQuest, type RunState } from '@game/sim';
 import { CARD_INDEX, shardCardText, CORE_AWAKENING_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURE_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { equipmentArtFor } from './art';
@@ -38,7 +38,6 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       captions.push(
         <>
           <span className="ho-name sc-ink">{a.name}</span>
-          <span className="ho-kind sc-ink">{storyPaceName(offer)} adventure</span>
           <ol className="ho-steps">
             {([1, 2, 3] as const).map((q) => (
               <li key={q} className="sc-ink">

@@ -12,22 +12,21 @@ const fableOf = (s: RunState): BoardCard => [...s.hand, ...s.board].find((c) => 
 const nextTurn = (s: RunState): RunState => reduce(fight(s).s, { type: 'resolveCombat' });
 /** A run on `adventure` with these goals, Fable on the board at `step`, `n` into it. */
 const on = (adventure: string, step: 1 | 2 | 3, n: number, goals: StoryOffer['goals'] = [['sell', 2], ['sell', 2], ['sell', 2]], over: Partial<RunState> = {}, golden = false): RunState => {
-  const offer: StoryOffer = { adventure, pace: 'normal', goals };
+  const offer: StoryOffer = { adventure, goals };
   const f = body('f', 'pip', { attack: 2, health: 1, golden, minionQuestRolled: storyQuest(offer, step), minionQuestOwner: 'f', minionQuestProgress: n });
   return { ...createRun(7, 'tobin'), phase: 'recruit', embers: 20, questOffer: undefined, hand: [], shop: [], spell: null, ...over, story: { offers: [offer], picked: 0, played: 0 }, board: [f, ...(over.board ?? [])] } as unknown as RunState;
 };
 const sell = (s: RunState): RunState => reduce({ ...s, board: [...s.board, body('x', 'sandbag')] }, { type: 'sell', uid: 'x' });
 
 describe('the turn 1 offer', () => {
-  it('Fable starts in hand as a 2/1; three different adventures, one of each length, no goal twice in one', () => {
+  it('Fable starts in hand as a 2/1; three different adventures, no goal twice in one, every count straight from the table', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const s = createRun(seed, 'tobin') as RunState;
       expect(fableOf(s)).toMatchObject({ attack: 2, health: 1 });
       const o = s.story!.offers;
       expect(s.questOffer).toEqual(o.map((x) => `story:${x.adventure}`));
       expect(new Set(o.map((x) => x.adventure)).size).toBe(3);
-      expect(o.map((x) => x.pace).sort()).toEqual(['long', 'normal', 'quick']);
-      for (const x of o) { expect(new Set(x.goals.map(([g]) => g)).size).toBe(3); expect(x.goals.every(([, n]) => n > 0)).toBe(true); }
+      for (const x of o) { expect(new Set(x.goals.map(([g]) => g)).size).toBe(3); x.goals.forEach(([g, n], q) => expect(n).toBe(STORY_GOALS.find((d) => d.id === g)!.counts[q])); }
     }
   });
   it('a pick puts Fable on its first Quest and closes the offer', () => {

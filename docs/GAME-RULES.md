@@ -3756,7 +3756,8 @@ Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed b
   (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text
   or effect) is an evolve into a form with the same name and art.
 - **Gilded and triples.** Three Quest copies combine into a Gilded one whose progress is the highest of the
-  three. If any copy had already completed, the Gilded one is complete until it resets at the next Start of Turn. The goal count does
+  copies still unfinished (owner 2026-12-25): one complete copy and one that is 1 away make a Gilded one that is 1 away.
+  Only if all three had completed is the Gilded one complete until it resets at the next Start of Turn. The goal count does
   not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
   the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
   gives ONE Gilded copy of the card, not two plain copies.** A summon reward doubles like the

@@ -423,7 +423,7 @@ export interface BoardCard {
    *  goal. It counts only while `minionQuestOwner === uid` (see there) and the Quest is not done. */
   minionQuestProgress?: number;
   /** QUEST: this copy's Quest has paid. It counts nothing more until it resets at the next Start of Turn
-   *  (`startOfTurnMinionQuests`, owner 2026-12-19); a Gilded combine keeps the mark. */
+   *  (`startOfTurnMinionQuests`, owner 2026-12-19); a Gilded combine keeps the mark only when every copy had paid (2026-12-25). */
   minionQuestDone?: boolean;
   /** QUEST (`turns`, "survive a turn"): this minion died in the last combat, so the coming Start of Turn does not
    *  count for it. Set by the combat settle, cleared at every Start of Turn (`tickMinionQuestTurns`). */

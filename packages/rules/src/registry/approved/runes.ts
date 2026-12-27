@@ -4296,4 +4296,19 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: ['s6_sp_engrave'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1PlannerBake.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
+  {
+    id: "R-BOUNTY-EVOLVE-01",
+    title: "Bounty Board pays when you complete a Quest and when a minion Evolves",
+    statement: "Bounty Board reads \"When you complete a **Quest** or a minion **Evolves**, gain **3 Gold**.\" It pays 3 Gold per copy held, once for each completed minion Quest and once for each of your minions that Evolves. In the Shop the Gold arrives at once; for an Evolve at End of Turn or in a fight it arrives at the start of the next Shop. Evolve minions still are not Quests for anything else (R-EVOLVE-NOT-QUEST-01).",
+    domain: "runes",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-27 (Bounty Board did not pay for Pocket Watch; asked whether it stays Quest-only or also pays when a minion Evolves)", quote: "Pay on Evolve too" },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts settleMinionQuests, payBountyBoard; packages/content/src/runes.ts rune_bounty_board" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-27. From 2026-12-19 until then an Evolve paid nothing. Tara's ascend (The Outskirts) is not an Evolve and pays nothing.",
+    example: "With Bounty Board, three Pocket Watches that Evolve on the same sale give 9 Gold. Silverback Evolving in a fight gives 3 Gold at the start of the next Shop.",
+    contentIds: ["rune_bounty_board", "n2_stopwatch"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-12-27" },
+  },
 ];

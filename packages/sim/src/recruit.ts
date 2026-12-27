@@ -7982,7 +7982,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  in the shop, same ruling as Blaster) EXCEPT your minions of `exceptTribe`. Bodies taken to 0 die here too,
    *  their own Echoes firing — mirroring the shop `damageAll`. */
   deathrattleDamageAllExceptTribe: (ctx, self, params) => {
-    shopSprayExceptTribe(ctx.state, num(params.amount, 1) * gold(self), str(params.exceptTribe), self);
+    shopSprayExceptTribe(ctx.state, num(params.amount, 1), str(params.exceptTribe), self, gold(self)); // Gilded sprays twice, as in a fight (R-FELSPIKES-GILD-SHOP-01)
   },
   /** Set 2 — Gasket (Rally), SHOP half: a forced Rally in the Shop (Rune of Lasting Cadence, R-RALLY-FORCED-01).
    *  The Shop has no enemy, so "all minions except friendly Demons" is YOUR non-Demons — Fel Spikes' shop ruling

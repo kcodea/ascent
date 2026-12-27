@@ -25,6 +25,19 @@ describe('a Shop hit is recorded', () => {
     expect(strikes(s)).toEqual([[1, 'f', 'a', amount], [1, 'f', 'b', amount]]);
   });
 
+  it('a Gilded Fel Spikes sprays twice for its own damage, never once for double, so what answers a hit answers each (R-FELSPIKES-GILD-SHOP-01)', () => {
+    const gain = (golden: boolean) => {
+      const s = shop([card('f', 'dm_felspikes', 4, 4, golden), card('a', 'trainingdummy', 0, 20), card('r', 'dm_radrachel', 8, 20)]);
+      fireRecruitDeathrattlesForTest(s, s.board[0]!);
+      return { hits: strikes(s), rachel: s.board.find((c) => c.uid === 'r')!.attack - 8 };
+    };
+    const plain = gain(false), gilded = gain(true);
+    expect(plain.hits).toEqual([[1, 'f', 'a', 4]]);
+    expect(gilded.hits).toEqual([[1, 'f', 'a', 4], [2, 'f', 'a', 4]]);
+    expect(plain.rachel).toBeGreaterThan(0);
+    expect(gilded.rachel).toBe(plain.rachel * 2);
+  });
+
   it('a Gilded Gasket made to Rally: two volleys, in order', () => {
     const s = shop([card('g', 'dm_gasket', 4, 4, true), card('a', 'trainingdummy', 0, 20), card('b', 'trainingdummy', 0, 20)]);
     fireRallies(s);

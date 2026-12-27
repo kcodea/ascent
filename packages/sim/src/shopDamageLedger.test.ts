@@ -12,6 +12,9 @@ import { fireRallies, fireRecruitDeathrattlesForTest, roseyHearsRubies } from '.
  * moves, while its Attack climbs by 16 a spray. The Health was right; the inspect ledger only listed the gains
  * ("Rad Rachel x401 +1604/+802" over a 16 Health badge). Shop damage is now its own negative ledger row, so the
  * breakdown adds up to the stats shown.
+ *
+ * Since 2026-12-26 ("Shop should match combat", R-FELSPIKES-GILD-SHOP-01) that Gilded spray is two sprays of 4, so Rachel answers
+ * eight hits, not four: each Echo is now +32 Attack and +8 Health net to every non-Demon.
  */
 const gilded = (uid: string, cardId: string): BoardCard => {
   const d = CARD_INDEX[cardId]!;
@@ -27,18 +30,17 @@ const ledgerTotal = (c: BoardCard): [number, number] => {
 };
 
 describe('Shop damage is itemised in the buff ledger (R-LEDGER-SHOP-DAMAGE-01)', () => {
-  it("the owner's board: Fel Spikes Echoes + Rad Rachel leave non-Demon Health flat, and the ledger says why", () => {
+  it("the owner's board: Fel Spikes Echoes + Rad Rachel, and the ledger says why the Health is lower than her gains", () => {
     const s = shopRun([
       gilded('f1', 'dm_felspikes'), gilded('f2', 'dm_felspikes'), gilded('r', 'dm_radrachel'),
       gilded('u', 'uron'), gilded('h', 'b2_hawkus'), gilded('n1', 'trainingdummy'), gilded('n2', 'trainingdummy'),
     ]);
     for (let i = 0; i < 100; i++) fireRecruitDeathrattlesForTest(s, s.board[0]!);
     const uron = s.board.find((c) => c.uid === 'u')!;
-    // The real state the owner saw: 1614/14 (Attack +1600, Health unchanged).
-    expect([uron.attack, uron.health]).toEqual([14 + 1600, 14]);
-    expect(uron.buffs?.find((b) => b.source === 'Rad Rachel')).toMatchObject({ attack: 1600, health: 800, count: 400 });
-    // ...and now the damage that cancelled the Health is on the ledger too.
-    expect(uron.buffs?.find((b) => b.source === 'Fel Spikes (damage)')).toMatchObject({ attack: 0, health: -800, count: 100 });
+    expect([uron.attack, uron.health]).toEqual([14 + 3200, 14 + 1600 - 800]);
+    expect(uron.buffs?.find((b) => b.source === 'Rad Rachel')).toMatchObject({ attack: 3200, health: 1600, count: 800 });
+    // ...and now the damage is on the ledger too.
+    expect(uron.buffs?.find((b) => b.source === 'Fel Spikes (damage)')).toMatchObject({ attack: 0, health: -800, count: 200 });
     // Every minion's ledger adds up to the stats it shows; the Demons took no damage, so they carry no damage row.
     for (const c of s.board) expect(ledgerTotal(c), c.cardId).toEqual([c.attack, c.health]);
     for (const uid of ['f1', 'f2', 'r']) expect(s.board.find((c) => c.uid === uid)!.buffs?.some((b) => isShopDamageRow(b.source))).toBe(false);

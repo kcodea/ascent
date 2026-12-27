@@ -23633,4 +23633,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-25. Before, each sound left two full-size copies behind until the browser next cleaned up.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts'], lastVerifiedAt: '2026-12-25' },
   },
+  {
+    id: 'R-FELSPIKES-GILD-SHOP-01',
+    title: 'A Gilded Fel Spikes sprays twice in the Shop, as in a fight',
+    statement:
+      'When the Echo of a Gilded Fel Spikes goes off outside a fight it deals its damage twice, as two separate sprays, exactly as in a fight. It is never one spray of double damage. '
+      + 'Whatever answers a Demon dealing damage (Rad Rachel) or a minion taking it answers each hit. A minion the first spray takes to 0 is not hit by the second.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-26, asked whether a Gilded Fel Spikes should spray twice in the Shop as in combat, instead of once for double', quote: 'Shop should match combat' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (deathrattleDamageAllExceptTribe, shopSprayExceptTribe)' },
+    ],
+    contentIds: ['dm_felspikes'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
+  },
 ];

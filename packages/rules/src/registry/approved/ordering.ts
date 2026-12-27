@@ -2180,8 +2180,7 @@ export const ORDERING_RULES: GameRule[] = [
     contentIds: ['dm_felspikes', 'dm_gasket'],
     currentBehaviour:
       'From 2026-12-26 (fix/shop-damage-fx). PARTIAL. The tests pin that every Shop hit is recorded with its source, target, amount and volley, that no other line of the Shop engine takes Health from a minion, the times of the plan, and the End of Turn order (skull, volley, hit and death, answer). '
-      + 'The picture and the sounds are not pinned by a test. Known gap: Hawg and Eatah have no hit effect at End of Turn. '
-      + 'A Gilded Fel Spikes is one spray of double damage in the Shop and two sprays in a fight; that is the rule of the card today, not of this effect.',
+      + 'The picture and the sounds are not pinned by a test. Known gap: Hawg and Eatah have no hit effect at End of Turn.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts', 'packages/ui/src/shopStrike/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
 ];

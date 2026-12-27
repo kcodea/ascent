@@ -53,6 +53,14 @@ describe('the Core is never lost', () => {
   });
 });
 
+describe('one Core, always', () => {
+  it('a spell that copies a minion in the Shop never leaves a second one', () => {
+    const s = run([], core({ pulse: 4 }), [], { hand: [body('m', 'sp_mirrorimage')] });
+    const n = reduce(s, { type: 'play', uid: 'm', targetUid: 'core' });
+    expect([...n.board, ...n.hand].filter((c) => c.cardId === 'nexuscore').map((c) => c.core?.pulse)).toEqual([4]);
+  });
+});
+
 describe('Shards', () => {
   it('about 1 Shop in 3 holds one, never above your Tier, never 4 misses in a row, and other heroes never see one', () => {
     let s = { ...createRun(11, 'nexus'), embers: 900 } as RunState, hits = 0, dry = 0;

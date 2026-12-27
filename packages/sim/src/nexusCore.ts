@@ -203,19 +203,26 @@ export function coreSurvives(card: BoardCard): boolean {
   card.health = Math.max(1, card.health);
   return true;
 }
-/** THE BACKSTOP: whatever an action did to her cards, the Core she had is still hers after it. Each known remover skips it
- *  on its own; this catches the ones nobody has met yet (and is what makes "can't be lost" a rule, not a list). */
+/** THE BACKSTOP: whatever an action did to her cards, she has exactly ONE Core after it. Each known remover skips it on
+ *  its own; this catches the ones nobody has met yet. A Core turned into something else turns back in place; one that is
+ *  gone returns where it stood; a copy made in the Shop is dropped (copies are for a fight only). */
 function keepCore(state: RunState, before: RunState): void {
-  if (coreOf(state)) return;
-  const at = before.board.findIndex(isCore);
-  const had = at >= 0 ? before.board[at] : before.hand.find(isCore);
+  const had = coreOf(before);
+  const mine = had && [...state.board, ...state.hand].find((c) => isCore(c) && c.uid === had.uid) || coreOf(state);
+  const only = (zone: BoardCard[]): BoardCard[] => zone.some((c) => isCore(c) && c !== mine) ? zone.filter((c) => !isCore(c) || c === mine) : zone;
+  if (mine) { state.board = only(state.board); state.hand = only(state.hand); return; }
   if (!had) return;
   const core = structuredClone(had);
-  if (at >= 0 && state.board.length < CONFIG.boardMax) state.board.splice(Math.min(at, state.board.length), 0, core); else state.hand.push(core);
+  const turned = state.board.findIndex((c) => c.uid === had.uid);
+  const at = before.board.indexOf(had);
+  if (turned >= 0) state.board[turned] = core;
+  else if (at >= 0 && state.board.length < CONFIG.boardMax) state.board.splice(Math.min(at, state.board.length), 0, core);
+  else state.hand.push(core);
 }
 export function syncCore(state: RunState, before: RunState): void {
-  if (!state.nexus || state.phase !== 'recruit') return;
+  if (!state.nexus || state === before) return;
   keepCore(state, before);
+  if (state.phase !== 'recruit') return;
   const card = coreOf(state);
   if (!card) return;
   if (ancientCoreIs(state, 'fortune') && !state.runeEquipment?.some((r) => r.equipmentId === 'shardcutter')) { // held for the run

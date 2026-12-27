@@ -25,7 +25,7 @@ export const CORE_SHARD_INDEX: Readonly<Record<string, CoreShard>> = Object.from
 /** What the Shard's own card says at this Pulse. */
 export const shardCardText = (id: string, pulse: number): string => (CORE_SHARD_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse)).replace(/\{2P\}/g, String(2 * pulse));
 export const CORE_SHARD_CARDS: readonly CardDef[] = CORE_SHARDS.map((s) => ({
-  id: s.id, name: s.name, tribe: 'neutral', tier: s.tier as CardDef['tier'], attack: 0, health: 0, keywords: [], effects: [], token: true, spell: true, cost: s.cost, text: shardCardText(s.id, 1),
+  id: s.id, name: s.name, tribe: 'neutral', tier: s.tier as CardDef['tier'], attack: 0, health: 1, keywords: [], effects: [], token: true, spell: true, cost: s.cost, text: shardCardText(s.id, 1),
 }));
 
 /** Shards before the Core awakens (my pick, owner has not set it), and the chance each Shop holds one. */

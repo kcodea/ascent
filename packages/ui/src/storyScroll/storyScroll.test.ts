@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { STORY_ADVENTURES } from '@game/content';
+import { STORY_ADVENTURES, STORY_GOALS } from '@game/content';
+import { storyGoalLine } from '../heroMinionText';
 import { DROP, fallAt, openAt, PICK } from './scrollTimes';
 import { openMix, pickMix } from './storyScrollMix';
 
@@ -9,6 +10,12 @@ import { openMix, pickMix } from './storyScrollMix';
 describe("Fable's adventure scrolls", () => {
   it('every adventure has its own wax seal', () => {
     for (const a of STORY_ADVENTURES) expect(existsSync(fileURLToPath(new URL(`./art/seal_${a.id}.webp`, import.meta.url))), a.id).toBe(true);
+  });
+  it('every goal has a tale for every adventure and Quest, with its number, in plain player text', () => {
+    for (const g of STORY_GOALS) for (const a of STORY_ADVENTURES) for (const step of [1, 2, 3] as const) {
+      const line = storyGoalLine(g.goal(7, step), a.id, step);
+      expect(line, g.id).toMatch(/\*\*7( Gold| Attack)?\*\*/); expect(line).toMatch(/^[A-Z*].{20,95}\.$/); expect(line).not.toMatch(/—|--|undefined/);
+    }
   });
   it('it is shut until its seal has flared, then opens all the way and never past it', () => {
     expect(openAt(0)).toBe(0); expect(openAt(DROP.open)).toBe(0);

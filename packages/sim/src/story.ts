@@ -10,7 +10,7 @@
  * one adventure, and all three show before the pick. Data: `content/story.ts`.
  */
 import { makeRng, type CardDef, type MinionQuestDef } from '@game/core';
-import { CARD_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURES, STORY_ADVENTURE_INDEX, STORY_GOALS, STORY_GROWTH, STORY_PACES, STORY_PACE_NAME, equipmentOf, type StoryPace } from '@game/content';
+import { CARD_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURES, STORY_ADVENTURE_INDEX, STORY_GOALS, STORY_PACES, STORY_PACE_NAME, equipmentOf, type StoryPace } from '@game/content';
 import { addBuff, conjureToHand, dominantBoardTribe, fireShoutWithoutTarget, gainGold, grantMinionToHandOrBoard, hasBattlecry, hasDeathrattle, queueDiscover } from './recruit';
 import { runSpells } from './spellPool';
 import { equipmentState, grantRuneEquipment } from './equipment';
@@ -130,11 +130,8 @@ const PAY: Record<string, readonly [(s: RunState, self: BoardCard, g: number) =>
 function discover(s: RunState, g: number, filter: 'rally' | 'deathrattle' | 'battlecry' | 'avenge' | 'equip' | 'echoSummon'): void {
   for (let i = 0; i < g; i++) queueDiscover(s, { kind: 'minion', tier: s.tier, filter });
 }
-/** The first or second Quest is complete: Fable grows, then the adventure pays. */
+/** The first or second Quest is complete: the adventure pays. */
 export function payStoryQuest(state: RunState, card: BoardCard, adventure: string, step: 1 | 2, g: number, triple: (s: RunState) => void): void {
-  if (!PAY[adventure]) return;
-  const grow = STORY_GROWTH[step - 1]! * g;
-  addBuff(card, 'Adventure', grow, grow);
   PAY[adventure]?.[step - 1]?.(state, card, g, triple);
 }
 

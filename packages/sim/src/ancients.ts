@@ -4063,10 +4063,10 @@ function payHeroQuest(state: RunState, r: HeroQuestReward): void {
   } else if (r.kind === 'allTypes') markHeroQuestAllTypes(state);
 }
 
-/** BONDS, paid: every minion on your board counts as every type (`allTypes` bodies in combat too). Idempotent. */
+/** BONDS, paid: every minion on your board and in your hand counts as every type (`allTypes` bodies in combat too). Idempotent. */
 function markHeroQuestAllTypes(state: RunState): void {
   if (!heroQuestReward(state, 'allTypes')) return;
-  for (const c of state.board) if (!c.allTribes) c.allTribes = true;
+  for (const c of [...state.board, ...state.hand]) if (!c.allTribes && CARD_INDEX[c.cardId]?.spell !== true && !CARD_INDEX[c.cardId]?.ruby) c.allTribes = true;
 }
 
 /** BONDS: the played minion adds each of its types not seen yet; an every-type minion adds one the Quest still misses. */
@@ -6853,7 +6853,7 @@ function brackusBondsGraft(attack: number, health: number): EffectDef {
 export function ancientSyncPass1(state: RunState): void {
   const a = live(state);
   if (!a?.picked) return;
-  markHeroQuestAllTypes(state); // TOBIN × BONDS, paid: every arrival on the board
+  markHeroQuestAllTypes(state); // TOBIN × BONDS, paid: every arrival on the board and in hand
   if (effectOf(state, 'drakkoAllTypes')) {
     for (const c of [...state.board, ...state.hand]) if (c.cardId === DRAKKO_CARD_ID && !c.allTribes) c.allTribes = true;
   }

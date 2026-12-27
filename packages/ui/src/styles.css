@@ -16491,7 +16491,6 @@ body.playline-preview .playline-guides { display: block; }
 .ho-steps li:nth-child(-n+2) .ho-reward { min-height: calc(76 * var(--u)); box-sizing: border-box; }
 .ho-steps li:nth-child(3) .ho-reward { min-height: calc(92 * var(--u)); box-sizing: border-box; }
 .ho-reward b { color: #f3d68a; }
-.ho-reward .ho-grow { color: #7dea6a; font-size: calc(13.5 * var(--u)); }
 .ho-text b { color: #fff; }
 .ho-text { margin-top: calc(8 * var(--u)); font-weight: 600; font-size: calc(15 * var(--u)); line-height: 1.3; }
 .disc-toggle.disc-peek.ho-peek { top: 86%; }

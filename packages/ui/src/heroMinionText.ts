@@ -4,44 +4,54 @@
  * all read them.
  */
 import type { CoreState, MinionQuestDef, MinionQuestGoal } from '@game/core';
-import { CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURE_INDEX, STORY_GROWTH } from '@game/content';
+import { CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURE_INDEX, STORY_ADVENTURES } from '@game/content';
 
 const s = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
-/** Goal words; undefined for a kind these heroes never use. */
-export function heroGoalText(g: MinionQuestGoal): string | undefined {
-  const n = g.count;
+const x = (n: number): string => (n === 1 ? 'once' : `**${n}** times`);
+/**
+ * A goal in a storyteller's words (owner 2026-12-27: "make the quest objective text more whimsical"). Each line still says the game action
+ * and its number first, so it reads at a glance; the tale comes after. Three tellings each, so one goal on two scrolls rarely reads the same.
+ */
+function tellings(g: MinionQuestGoal): readonly [string, string, string] | undefined {
+  const n = g.count, one = n === 1;
   switch (g.kind) {
-    case 'play': return g.tribe ? undefined : `play **${n}** ${s(n, 'minion')}`;
-    case 'cast': return `cast **${n}** ${s(n, 'spell')}`;
-    case 'goldSpent': return `spend **${n} Gold**`;
-    case 'sell': return `sell **${n}** ${s(n, 'minion')}`;
-    case 'refresh': return `Refresh the Shop **${n}** ${s(n, 'time')}`;
-    case 'attack': return `attack **${n}** ${s(n, 'time')} with your minions`;
-    case 'friendDeath': return `**${n}** of your minions die`;
-    case 'shopTier': return `reach Shop Tier **${n}**`;
-    case 'playTier': return `play **${n}** ${s(n, 'minion')} of Tier **${g.minTier}** or higher`;
-    case 'playTypes': return `play minions of **${n}** different types`;
-    case 'haveAttack': return `have a minion with **${n} Attack**`;
-    case 'buyInTurn': return `buy **${n}** cards in one turn`;
-    case 'playGilded': return n === 1 ? 'play a Gilded minion' : `play **${n}** Gilded minions`;
+    case 'play': return g.tribe ? undefined : [`Play **${n}** ${s(n, 'minion')} to fill the seats by the fire`, `Play **${n}** ${s(n, 'minion')}, for no hero travels alone`, `Play **${n}** ${s(n, 'minion')} and set off down the road`];
+    case 'cast': return [`Cast **${n}** ${s(n, 'spell')} to wake the old magic`, `Cast **${n}** ${s(n, 'spell')} and mind your eyebrows`, `Cast **${n}** ${s(n, 'spell')} under a crooked moon`];
+    case 'goldSpent': return [`Spend **${n} Gold** and ask no questions`, `Spend **${n} Gold** at the goblin market`, `Spend **${n} Gold** before the dragon smells it`];
+    case 'sell': return [`Sell **${n}** ${s(n, 'minion')} and wave goodbye`, `Sell **${n}** ${s(n, 'minion')} who ${one ? 'misses' : 'miss'} home`, `Sell **${n}** ${s(n, 'minion')} to a passing circus`];
+    case 'refresh': return [`Refresh the Shop ${x(n)}, looking for a friendly face`, `Refresh the Shop ${x(n)} and peek behind the curtain`, `Refresh the Shop ${x(n)} until the shopkeeper sighs`];
+    case 'attack': return [`Attack ${x(n)}, as the brave do in songs`, `Attack ${x(n)} and shout something heroic`, `Attack ${x(n)} before supper gets cold`];
+    case 'friendDeath': return [`**${n}** of your minions must die, for every tale needs tears`, `**${n}** of your minions must die, so the bards can sing of them`, `**${n}** of your minions must die, bravely if they can`];
+    case 'shopTier': return [`Reach Shop Tier **${n}**, where the tall tales are kept`, `Reach Shop Tier **${n}** by the winding stair`, `Reach Shop Tier **${n}** and admire the view`];
+    case 'playTier': { const t = `Play **${n}** ${s(n, 'minion')} of Tier **${g.minTier}** or higher`; return [`${t}, the stuff of legends`, `${t}, and try not to stare`, `${t}, capes and all`]; }
+    case 'playTypes': { const t = `Play minions of **${n}** different types`; return [`${t}, a most unlikely fellowship`, `${t} and hope they get along`, `${t}, all in one leaky boat`]; }
+    case 'haveAttack': { const t = `Have a minion with **${n} Attack**`; return [`${t}, fit to frighten a giant`, `${t}, and stand well back`, `${t}, so the mountains take notice`]; }
+    case 'buyInTurn': { const t = `Buy **${n}** cards in one turn`; return [`${t} and leave the shelves bare`, `${t}, like a prince on holiday`, `${t} before the clock strikes`]; }
+    case 'playGilded': { const t = one ? 'Play a Gilded minion' : `Play **${n}** Gilded minions`; return [`${t}, bright as a crown`, `${t} and dazzle the crowd`, `${t}, polished for the last page`]; }
     default: return undefined;
   }
+}
+/** The goal of an adventure's Quest `step` (1 to 3), as a sentence. */
+export function storyGoalLine(g: MinionQuestGoal, adventure: string, step: number): string {
+  const at = STORY_ADVENTURES.findIndex((a) => a.id === adventure);
+  return `${tellings(g)?.[(at + step) % 3] ?? ''}.`;
 }
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Fable's card: the Quest he is on, or the wait for the next one. Undefined for any other rolled Quest. */
 export function fableText(q: MinionQuestDef, golden: boolean, legendName: (id: string) => string, done: boolean): string | undefined {
   const r = q.reward;
-  if (r.kind === 'evolve') return `**Quest 3 of 3:** ${heroGoalText(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
+  if (r.kind === 'evolve') {
+    const into = STORY_ADVENTURES.find((a) => a.legend === r.into);
+    return into && `**Quest 3 of 3:** ${storyGoalLine(q.goal, into.id, 3)} **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
+  }
   if (r.kind !== 'story') return undefined;
   const a = STORY_ADVENTURE_INDEX[r.adventure];
   if (!a) return undefined;
   if (done) return `**Quest ${r.step} of 3:** complete. The next one starts next turn.`;
-  const grow = STORY_GROWTH[r.step - 1]! * (golden ? 2 : 1);
   const pay = r.step === 1 ? (golden ? a.r1Gild : a.r1) : golden ? a.r2Gild : a.r2;
-  return `**Quest ${r.step} of 3:** ${heroGoalText(q.goal)}. **Reward:** gain **+${grow}/+${grow}** and ${pay}.`;
+  return `**Quest ${r.step} of 3:** ${storyGoalLine(q.goal, r.adventure, r.step)} **Reward:** ${pay}.`;
 }
-export const goalLine = (g: MinionQuestGoal): string => `${cap(heroGoalText(g) ?? '')}.`;
 export const rewardLine = (t: string): string => `${cap(t)}.`;
 
 /** An Awakening's words at this Pulse. */

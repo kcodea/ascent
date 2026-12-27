@@ -5398,12 +5398,13 @@ export const HEROES_RULES: GameRule[] = [
       + 'spells, in the Shop or in combat, then Shop spells cost 1 Gold less for the game. War: attack 10 times with minions, then Discover a '
       + 'Tier 7 minion at 100/100. Time: every 5 minions bought, Discover an exact copy of a minion you control. Bonds: play a minion of 5 '
       + 'different types (never more than the game has; an every-type minion fills one missing type), then your minions count as every type, '
-      + 'in combat and for minions summoned there too. The count shows live on the power and leaves its counter when the Quest is complete.',
+      + 'on your board and in your hand, in combat and for minions summoned there too. The count shows live on the power and leaves its counter when the Quest is complete.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25', quote: 'Death - buy 9 cards: your first echo triggers 2 additional times in combat / Fortune - cast 6 shop spells: shop spells cost 1g less this game.' },
       { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25 (same message)', quote: 'Bonds - play a minion of 5 different types: your minions count as every type.' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-27', quote: 'the "all" should apply to all minions bought in hand as well, not just on board.' },
     ],
     currentBehaviour: 'Built 2026-12-25 (feat/quest-minion-hero). Genesis (play 12 minions: Discover 2 Tier 7 minions) is our placeholder and not covered by this rule. Time repeating and War paying once are our readings, flagged.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/tobin.test.ts', 'packages/sim/src/ancientProcs.test.ts'], lastVerifiedAt: '2026-12-25' },

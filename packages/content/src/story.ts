@@ -7,8 +7,8 @@ import type { MinionQuestGoal } from '@game/core';
 export interface StoryAdventure {
   id: string;
   name: string;
-  /** The first and second reward, plain and for a Gilded Fable (rewards double, goals never do). Fable's own +4/+4 and
-   *  +8/+8 come on top (`STORY_GROWTH`). */
+  /** The first and second reward, plain and for a Gilded Fable (rewards double, goals never do). Fable himself gains
+   *  nothing from them (owner 2026-12-27). */
   r1: string; r1Gild: string;
   r2: string; r2Gild: string;
   /** What Fable becomes. */
@@ -44,9 +44,6 @@ export const STORY_ADVENTURES: readonly StoryAdventure[] = [
     r2: 'give your minions **+1/+1** for every **3** minions you played this game', r2Gild: 'give your minions **+2/+2** for every **3** minions you played this game' },
 ];
 export const STORY_ADVENTURE_INDEX: Readonly<Record<string, StoryAdventure>> = Object.fromEntries(STORY_ADVENTURES.map((a) => [a.id, a]));
-
-/** Fable's own stats with the first and second reward (a Gilded Fable gains twice as much). */
-export const STORY_GROWTH = [4, 8] as const;
 
 /** The three offers are always one of each. The length moves when each Quest is meant to finish, so it sets the counts:
  *  a Short adventure ends near round 7, a Normal one near 10, a Long one near 12 (measured on Season 1 ranked runs). */

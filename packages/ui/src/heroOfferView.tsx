@@ -6,11 +6,11 @@
  */
 import type { ReactNode } from 'react';
 import { heroOfferOf, storyPaceName, storyQuest, type RunState } from '@game/sim';
-import { CARD_INDEX, CORE_AWAKENING_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURE_INDEX, STORY_GROWTH } from '@game/content';
+import { CARD_INDEX, CORE_AWAKENING_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURE_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { equipmentArtFor } from './art';
 import { coreAwakeningArt } from './coreFace';
-import { awakeningText, goalLine, rewardLine } from './heroMinionText';
+import { awakeningText, rewardLine, storyGoalLine } from './heroMinionText';
 import { liveBoardView } from './instView';
 import { MdText } from './MdText';
 
@@ -28,13 +28,12 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
     if (kind === 'story') {
       const offer = run.story!.offers.find((o) => o.adventure === id)!;
       const a = STORY_ADVENTURE_INDEX[id]!, legend = CARD_INDEX[a.legend]!;
-      // Fable keeps his stats, so the legend shows them with both Quests' growth on top.
+      // Fable keeps his stats, so the legend shows them.
       const fable = own.find((c) => c.cardId === 'pip');
-      const grown = STORY_GROWTH[0] + STORY_GROWTH[1];
-      const goals = ([1, 2, 3] as const).map((q) => goalLine(storyQuest(offer, q).goal));
+      const goals = ([1, 2, 3] as const).map((q) => storyGoalLine(storyQuest(offer, q).goal, id, q));
       cards.push({
         name: legend.name, cardId: legend.id, tribe: legend.tribe, tier: legend.tier, keywords: legend.keywords, text: legend.text,
-        attack: (fable?.attack ?? 2) + grown, health: (fable?.health ?? 1) + grown, baseAttack: legend.attack, baseHealth: legend.health,
+        attack: fable?.attack ?? 2, health: fable?.health ?? 1, baseAttack: legend.attack, baseHealth: legend.health,
       });
       captions.push(
         <>
@@ -46,7 +45,7 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
                 <div className="ho-goal"><MdText text={goals[q - 1]!} /></div>
                 <div className="ho-reward">
                   {q === 3 ? <><b>Becomes the {legend.name}</b><span><MdText text={legend.text} /></span></>
-                    : <><span><MdText text={rewardLine(q === 1 ? a.r1 : a.r2)} /></span><b className="ho-grow">Fable +{STORY_GROWTH[q - 1]}/+{STORY_GROWTH[q - 1]}</b></>}
+                    : <span><MdText text={rewardLine(q === 1 ? a.r1 : a.r2)} /></span>}
                 </div>
               </li>
             ))}

@@ -45,16 +45,16 @@ describe('the turn 1 offer', () => {
 });
 
 describe('the chain', () => {
-  it('pays, grows him, and moves on at the next Start of Turn, never two in one turn', () => {
+  it('pays, never grows him, and moves on at the next Start of Turn, never two in one turn', () => {
     const paid = sell(on('road', 1, 1));
-    expect(fableOf(paid)).toMatchObject({ attack: 6, health: 5, minionQuestDone: true });
+    expect(fableOf(paid)).toMatchObject({ attack: 2, health: 1, minionQuestDone: true });
     const more = sell(sell(paid));
-    expect(fableOf(more)).toMatchObject({ attack: 6, health: 5 });
+    expect(more.embers).toBe(paid.embers + 2); // two sales, no second payout
     const next = nextTurn(more);
     expect(fableOf(next)).toMatchObject({ minionQuestProgress: 0 });
     expect(fableOf(next).minionQuestRolled!.reward).toMatchObject({ kind: 'story', step: 2 });
     const second = sell(sell(next));
-    expect(fableOf(second)).toMatchObject({ attack: 14, health: 13 });
+    expect(fableOf(second)).toMatchObject({ attack: 2, health: 1, minionQuestDone: true });
     expect(fableOf(nextTurn(second)).minionQuestRolled!.reward).toEqual({ kind: 'evolve', into: 'fable_merchantprince' });
   });
   it('the third makes him the legend at once, stats kept', () => {
@@ -63,15 +63,14 @@ describe('the chain', () => {
     expect(n.board[0]).toMatchObject({ cardId: 'fable_undying', attack: 30, health: 40 });
     expect(n.board[0]!.keywords).toContain('R');
   });
-  it('a Gilded Fable grows twice as much and pays twice as much for the same goal', () => {
+  it('a Gilded Fable pays twice as much for the same goal', () => {
     const plain = sell(on('road', 1, 1)), gild = sell(on('road', 1, 1, undefined, {}, true));
     expect(gild.embers - plain.embers).toBe(4);
-    expect(gild.board[0]).toMatchObject({ attack: 10, health: 9 });
   });
   it('his fight goals keep counting after he dies, and pay at the next Start of Turn', () => {
     const s = on('road', 1, 0, [['die', 3], ['sell', 2], ['gold', 90]], { board: [body('a', 'sandbag', { attack: 0, health: 1 }), body('b', 'sandbag', { attack: 0, health: 1 })] });
     const n = nextTurn(s);
-    expect(fableOf(n)).toMatchObject({ attack: 6, health: 5 });
+    expect(fableOf(n).minionQuestRolled!.reward).toMatchObject({ kind: 'story', step: 2 });
   });
   it('counts Refreshes, spells, plays by Tier, a Shop Tier, types, Attack and buys in one turn', () => {
     const at = (g: string, n: number, over: Partial<RunState> = {}): RunState => on('road', 1, 0, [[g, n], ['sell', 2], ['gold', 90]], over);
@@ -197,6 +196,9 @@ describe('The Storyteller\'s Ancients: each is a Quest of its own', () => {
     expect(n.board.every((c) => c.allTribes)).toBe(true);
     expect(ancientCombatMods(n).ancientAllTypes).toBe(true);
     expect(fight(n).s.lastCombat!.initial.player.length).toBeGreaterThan(0);
+    // A minion in hand is every type too, the moment it is bought; a spell is not (owner 2026-12-27).
+    const bought = reduce({ ...n, phase: 'recruit', embers: 20, hand: [body('sp', 'emberpouch')], shop: [{ uid: 'q', cardId: 'sandbag' }] } as RunState, { type: 'buy', uid: 'q' });
+    expect(bought.hand.map((c) => [c.cardId, !!c.allTribes])).toEqual([['emberpouch', false], ['sandbag', true]]);
     const same = reduce({ ...s, hand: [body('z', 'sandbag')] }, { type: 'play', uid: 'z' });
     expect(same.ancients!.heroQuest?.n ?? 0).toBe(0); // a typeless minion adds nothing
   });

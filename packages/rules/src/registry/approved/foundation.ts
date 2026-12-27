@@ -11061,7 +11061,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Leaving the game (switching apps, locking the phone) and coming back never shows an error. A render crash is '
       + 'first retried silently (one remount, nothing shown); only a crash that comes straight back shows the Game paused '
       + 'screen: one Continue, no error text outside a collapsed Details. Continue remounts, or, crashing again right after a '
-      + 'remount, saves and reloads to the title Continue. A code-split chunk that fails to load is fetched again, each try '
+      + 'remount, saves and reloads to the title Continue. In a live match (Versus, Duos) the first Continue always remounts, since a reload there loses the round\'s purchases. A code-split chunk that fails to load is fetched again, each try '
       + 'once the page is visible, and a failed load of the FX primitives is retried on the next call instead of cached. A '
       + 'cloud save whose answer was lost (the page froze mid-request) is recognised as a write from this same device when the '
       + 'row is exactly that write (same run, this device, the next revision), never reported as the game moving to another '
@@ -12636,7 +12636,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Opening your teammate\'s screen (and coming back) no longer tears down and rebuilds the whole game screen: the frame, the buttons, the rail position and the teammate portrait stay, and only what differs (the cards, the rows, the overlays, the hero panel) is drawn again. '
       + 'Nothing in flight on the screen you leave plays on the one you arrive at: no effect fires for the difference between the two runs, no card rolls or pops from the other screen\'s card with the same id, no held stat, sparkle, flourish or timer carries over, a drag in progress ends, and your own End of Turn in progress finishes at once as before. '
-      + 'Coming back shows your own board exactly as it is, with nothing replayed. A new game or a replay seek still starts the screen fresh.',
+      + 'Coming back shows your own board exactly as it is, with nothing replayed. A new game or a replay seek still starts the screen fresh. '
+      + 'A swap never crashes the game, however often you swap and whatever a screen state rests on.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -12644,9 +12645,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'fix-pr', ref: 'perf/duos-swap-no-remount' },
       { kind: 'code', ref: 'packages/ui/src/screenSwap.ts; packages/ui/src/Game.tsx (runKey); packages/ui/src/Recruit.tsx (screenId, swapped); packages/ui/src/Card.tsx (ScreenContext); packages/ui/src/versus/VersusHud.tsx (the dock key)' },
     ],
-    currentBehaviour: 'Since 2026-10-29 (perf/duos-swap-no-remount). Before, Recruit was keyed on the run on screen, so each swap unmounted and remounted the whole recruit tree (one or two frames over 33 ms per swap on the desktop bench, 250-500 ms of long tasks on a 4x-throttled phone).',
+    currentBehaviour: 'Since 2026-10-29 (perf/duos-swap-no-remount). Before, Recruit was keyed on the run on screen, so each swap unmounted and remounted the whole recruit tree (one or two frames over 33 ms per swap on the desktop bench, 250-500 ms of long tasks on a 4x-throttled phone). Fixed 2026-12-25 (fix/duos-swap-crash): since v0.2.39 every swap crashed, because one state (Drakko\'s offers) rests on a fresh object and was reset again on every re-render.',
     example: 'Your Kobold just played its Battlecry and its flourish is still glowing when you click Bob\'s portrait. Bob\'s board appears without that glow on his card in the same slot, and when you click back your board is there as you left it, with no effect playing a second time.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/screenSwap.test.tsx'], lastVerifiedAt: '2026-10-29' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/screenSwap.test.tsx', 'packages/ui/src/duosSwapRecruit.test.tsx'], lastVerifiedAt: '2026-10-29' },
   },
   {
     id: 'R-VERSUS-HEROPICK-RETRY-01',
@@ -22653,17 +22654,18 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-EQUIP-01',
     title: 'On a phone your Equipment stands beside your runes and says what it does while you use it',
-    statement: "On a phone your Equipment stands left of your runes, level with the middle one, with its name under it. Your runes never move, with or without an Equipment. While you hold it or aim it, what it does is written above it in readable letters, with its current values, in front of everything. An older, shorter phone has no room beside the runes, so there it stands right of your hero.",
+    statement: "On a phone your Equipment stands left of your runes, level with the middle one, with its name under it. Your runes never move, with or without an Equipment. The camera cut-out never covers its cost. While you hold it or aim it, what it does is written above it in readable letters, with its current values, in front of everything. An older, shorter phone has no room beside the runes, so there it stands right of your hero.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'move the equip to the left of the rune nodesand make it large and the text of what it does easy to see' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16, on a first try with a text box under raised runes', quote: 'this looks terrible. plus its changing the layout of the players rune slots. those shouldnt ever move' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'when clicking and dragging, the description should also show above it. slide it down also so that the item is vertically centered with the middle rune node.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23', quote: 'We need to nudge the gold cost to the right a bit on equipment. The camera covers it.' },
       { kind: 'code', ref: 'packages/ui/src/stage.ts (hasLeftStrip); packages/ui/src/touchUi.css (data-pz-strip)' },
     ],
-    currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). The room beside the runes, clear of the cut-out, is about 60 screen px, so the picture is no larger than it was; its name and its words are. Checked in photos at 874 x 402 and 667 x 375, in phone emulation.",
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx', 'packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-12-16' },
+    currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). The room beside the runes, clear of the cut-out, is about 60 screen px, so the picture is no larger than it was; its name and its words are. Checked in photos at 874 x 402 and 667 x 375, in phone emulation. Since 2026-12-23 the cost stands in from the corner; before, it sat under the cut-out.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx', 'packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-PHONE-PLAY-01',
@@ -23503,7 +23505,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-MOBILE-CRASH-NOTES-01',
     title: 'A crash report from the iPhone app says what the phone was doing',
     statement:
-      'When the game closes by itself in the iPhone app, its crash report also carries what the app noted around it: whether iOS '
+      'When the game closes by itself in the iPhone app, its crash report also carries what the app noted around it: the reason iOS logged for closing it, whether iOS '
       + 'closed only the game or the whole app, low-memory warnings, how hot the phone was, and the free memory of the phone before '
       + 'and after. The notes are taken only while the app is in use, name no player and no other app, and never hold a report up: '
       + 'without them the report goes as before. A crash with no memory warning is not proof that memory was fine.',
@@ -23513,9 +23515,44 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'my game on mobile crashed last night. can you find it and look through the metrics to figure out why?' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: build the crash recorder and add it to the two-swipe exit pull request?)', quote: 'Build it' },
       { kind: 'code', ref: 'apps/mobile/ios/App/App/CrashNotes.swift; CapacitorView.swift (crashNotes); packages/ui/src/mobileShell.ts (readShellCrashNotes); packages/ui/src/crashReport.ts (whatClosed, payload.shell)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-25 (after v0.2.44)', quote: 'We still had a crash. felt better but still having issues' },
     ],
-    currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. PARTIAL: iPhone only, and not yet seen on a real crash. Android sends the report without notes.',
+    currentBehaviour: 'Built 2026-12-23 (feat/phone-swipe-guard), app runtime 2. Real crashes carry the notes since 2026-12-24. The logged reason and the unpacked memory size came 2026-12-25 with app runtime 3: read back correctly in the iPhone simulator when the page was closed on purpose, not yet seen on a real crash. PARTIAL: iPhone only; Android sends the report without notes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/crashReportIos.test.ts', 'packages/ui/src/mobileShell.test.ts', 'apps/mobile/runtime.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-INSPECT-REFS-01',
+    title: 'On touch, the enlarged view of a card shows the cards it names, at what you would get now',
+    statement:
+      'Every card or rune that gives, summons, casts or talks about a particular card previews that card, on every device. A '
+      + 'mouse reads the preview on hover; touch has no hover, so the enlarged view shows the named cards beside the card, '
+      + 'wherever it was opened from (the Shop, your board and hand, a fight, a Discover, the Compendium). The enlarged card '
+      + 'keeps its own size and height, and the whole row fits the screen. A card of yours, and any rune during a game, previews '
+      + 'what you would get right now; an opponent\x27s fight card previews the printed card. A card or rune that talks about a '
+      + 'group (Dwarven Ales, Special Rubies) shows one of the group, drawn once per open.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (playing on his iPhone)', quote: 'there are a lot of rune rewards and minions on mobile that provide other cards or spells, and it does not show the preview of that card, minion, or spell from those various items.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (approving the proposed previews)', quote: 'build the previews' },
+      { kind: 'code', ref: 'packages/ui/src/refViews.ts; packages/ui/src/Inspect.tsx; packages/ui/src/RuneInspect.tsx; packages/ui/src/RuneCard.tsx; packages/ui/src/cardRefs.ts (pickOnePoolFor); packages/content/src/index.ts (referencedCardIds)' },
+    ],
+    currentBehaviour: 'PARTIAL since 2026-12-23 (feat/phone-card-previews): cards and offered runes conform. Runes you own still open a text tip on touch, and hero powers and Equipment name cards without previewing them.',
+    example: 'Tap Angie with your Imps grown by +6/+7: a 7/8 Imp stands beside it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refViews.test.tsx', 'packages/content/src/refPreview.test.ts', 'packages/content/src/runePreview.test.ts'], lastVerifiedAt: '2026-12-23' },
+  },
+  {
+    id: 'R-PHONE-SPECTATE-END-01',
+    title: 'On a phone the end of a watched game fits the screen, with its buttons always in reach',
+    statement: 'When a game you are watching ends, the whole notice fits the phone: the place, the next game and the buttons on one side, what you earned on the other. However long the rewards are, only they scroll; Continue, which closes it, is always on screen.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (playing on his iPhone)', quote: "when spectating a match. When it ends the UI is too large and there's no way to close out as you can't navigate to it" },
+      { kind: 'code', ref: 'packages/ui/src/touchUi.css (.lvend)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-23 (feat/phone-card-previews). The panel was zoomed 1.85x with no height limit, so a win with rewards pushed the buttons off the screen. Judged in photos at 874 x 402, 932 x 430 and 667 x 375, in phone emulation; the test pins the height limit and what scrolls.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
   {
     id: 'R-PERF-LAYER-SIZE-01',

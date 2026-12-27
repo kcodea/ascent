@@ -43,13 +43,19 @@ describe('the iPhone app\'s notes on a crash report (R-MOBILE-CRASH-NOTES-01)', 
     const { report } = await load();
     const rows: CrashReportRow[] = [];
     report.scheduleCrashReportUpload(() => ok(rows));
-    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 3000);
+    await vi.advanceTimersByTimeAsync(report.UPLOAD_DELAY_MS + 31_000);
     return rows;
   };
 
   it('says only the page closed when the app is still the same run, with the numbers', async () => {
     const [row] = await send(() => Promise.resolve({ notes: JSON.stringify({ current: run(4000) }) }));
     expect(row!.payload.shell).toEqual({ closed: 'page', current: run(4000) });
+  });
+
+  it('carries WebKit\'s own reason when the app found one', async () => {
+    const why = [{ ago: 9, text: 'processDidTerminateOrFailedToLaunch: reason=ExceededMemoryLimit' }];
+    const [row] = await send(() => Promise.resolve({ notes: JSON.stringify({ current: run(4000), why }) }));
+    expect(row!.payload.shell).toEqual({ closed: 'page', current: run(4000), why });
   });
 
   it('says the whole app closed when it was launched again since', async () => {

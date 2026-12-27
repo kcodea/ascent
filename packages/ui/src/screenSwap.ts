@@ -42,17 +42,18 @@ export function heldScreenKey(prev: string, live: string, watchingMate: boolean)
 /**
  * True on every render, up to its commit, where the run on screen has changed identity since the last commit. Committed
  * in a layout effect, so a render React throws away (StrictMode's double render) still sees the swap; every reset below
- * is idempotent, so seeing it twice is harmless.
+ * is idempotent, so seeing it twice is harmless. The true value is the new screen's id: two swaps in a row always differ.
  */
-export function useScreenSwapped(screenId: string): boolean {
+export type Swapped = false | string;
+export function useScreenSwapped(screenId: string): Swapped {
   const seen = useRef(screenId);
   const swapped = seen.current !== screenId;
   useLayoutEffect(() => { seen.current = screenId; }, [screenId]);
-  return swapped;
+  return swapped && (screenId || '(none)');
 }
 
 /** `useRef(init)`, re-initialised to `init` (evaluated on this render, from the new run) on a screen swap. */
-export function useSwapRef<T>(init: T, swapped: boolean): MutableRefObject<T> {
+export function useSwapRef<T>(init: T, swapped: Swapped): MutableRefObject<T> {
   const ref = useRef(init);
   if (swapped) ref.current = init;
   return ref;
@@ -71,12 +72,22 @@ function atRest(v: unknown, rest: unknown): boolean {
  * `useState(init)`, put back to `init` on a screen swap (during the render, React's "adjust state on a prop change"
  * pattern: React re-renders at once, before anything commits, so no effect or paint ever sees the old screen's value).
  * `init` is read on every render for this; pass a function when building it costs anything.
+ *
+ * ONCE PER SWAP: `swapped` stays true through React's immediate re-render, and a resting value built fresh each time (an
+ * object) never equals the last one, so without `reset` that re-render reset again, forever (React error 301 on every Duos
+ * teammate swap, v0.2.39 to v0.2.44). `reset` is the value the swap to this screen already put in; a render React throws away loses the
+ * state but not the ref, so the check is "is my value in the state", never just "did I reset".
  */
-export function useSwapState<S>(init: S | (() => S), swapped: boolean): [S, Dispatch<SetStateAction<S>>] {
+export function useSwapState<S>(init: S | (() => S), swapped: Swapped): [S, Dispatch<SetStateAction<S>>] {
   const pair = useState(init);
-  if (swapped) {
+  const reset = useRef<{ screen: string; value: S } | null>(null);
+  if (!swapped) reset.current = null;
+  else if (reset.current?.screen !== swapped || !Object.is(pair[0], reset.current.value)) {
     const rest = typeof init === 'function' ? (init as () => S)() : init;
-    if (!atRest(pair[0], rest)) pair[1](() => rest);
+    if (!atRest(pair[0], rest)) {
+      reset.current = { screen: swapped, value: rest };
+      pair[1](() => rest);
+    }
   }
   return pair;
 }

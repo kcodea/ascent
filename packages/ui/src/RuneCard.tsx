@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
 import type { Keyword, QuestReward, RuneDef, Tribe } from '@game/core';
-import { CARD_INDEX, RUNE_DUP_UNIQUE, runeStacks } from '@game/content';
+import { RUNE_DUP_UNIQUE, runeStacks } from '@game/content';
 import { Card, mdBold, type CardView } from './Card';
+import { pickOnePoolFor } from './cardRefs';
+import { runeRefViews, runOnScreen } from './refViews';
 import { Icon } from './Icon';
 import { runeArt } from './art';
 import { withImpStats } from './cardText';
@@ -55,25 +57,6 @@ export function runeAccentTribe(rune: Pick<RuneDef, 'tribes'>): Tribe {
 /** Runes carry no badge keywords — one stable empty list so `KeywordDefs`' memo key never churns. */
 const NO_KEYWORDS: Keyword[] = [];
 
-function cardViewOf(id: string, golden = false): CardView | null {
-  const def = CARD_INDEX[id];
-  if (!def) return null;
-  const g = golden ? 2 : 1;
-  return {
-    name: def.name, cardId: def.id, tribe: def.tribe, tribe2: def.tribe2,
-    attack: def.attack * g, health: def.health * g, keywords: [...def.keywords],
-    text: golden ? (def.goldenText ?? def.text) : def.text,
-    goldenText: def.goldenText, tier: def.tier, spell: def.spell, cost: def.cost, golden,
-    baseAttack: def.attack * g, baseHealth: def.health * g,
-  };
-}
-
-/** The cards a rune previews (its reward's grants, then `previewCards`), as card views: its hover preview and the
- *  touch RuneInspect. */
-export function runeRewardViews(rune: Pick<RuneDef, 'reward' | 'previewCards'>): CardView[] {
-  return previewIdsOf(rune).map((x) => cardViewOf(x.id, x.golden)).filter((v): v is CardView => v !== null);
-}
-
 /**
  * One rune offered in the Runeforge — a stone-carved, engraved tablet: a rune sigil, the name, its Gold cost, and
  * the effect it grants for the run. Bought for its cost on click (greyed when you can't afford it). A rune that
@@ -103,12 +86,14 @@ export function RuneCard({ rune, affordable, onBuy, cost, duplicating, pickSfx }
   // A self-improving rune the run already grew (a second copy, a re-offer) prints its CURRENT value, never the base
   // (R-RUNE-LIVE-TEXT-01). An unowned rune has no live state and reads exactly as printed.
   const runeLive = usePlayerRuneLive();
-  const rewardCards = runeRewardViews(rune);
+  // Built as the hover opens (live values, a pool's one card drawn then), so a wall of runes builds none.
+  const [rewardCards, setRewardCards] = useState<CardView[]>([]);
   // The glossary pills a rune's text raises (Amplified, Equip, Rebirth, …) — the same `KeywordDefs` column a card
   // hover shows, so a term is explained wherever it is printed (owner ask 2026-09-18). Runes carry no badges.
   const kwCard = { keywords: NO_KEYWORDS, text: rune.text };
   const hasDefs = detectCardKeywords(kwCard).length > 0;
-  const hasPreview = rewardCards.length > 0 || hasDefs;
+  const namesCards = previewIdsOf(rune).length > 0 || pickOnePoolFor(rune.text, []).length > 0;
+  const hasPreview = namesCards || hasDefs;
   const [tip, setTip] = useState<RefPopupPos | null>(null);
   const timer = useRef<number | null>(null);
   // The estimate below opens the chain; the measured pass re-places it on the REAL width (player report
@@ -119,6 +104,8 @@ export function RuneCard({ rune, affordable, onBuy, cost, duplicating, pickSfx }
     if (!hasPreview) return;
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
+      const rewardCards = runeRefViews(rune, runOnScreen());
+      setRewardCards(rewardCards);
       const r = rectToStage(el.getBoundingClientRect()); // stage px (stage.ts): written as the tip's CSS left/top
       const vp = stageViewport();
       const gap = 10;

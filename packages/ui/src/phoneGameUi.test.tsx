@@ -168,3 +168,26 @@ describe('R-LOCATION-08: on a phone the tribes at hero select are navy name card
     expect(rulesOf(css, '.hs-poster')).toBe(rulesOf(css, small, '.hs-poster')); // the desktop parchments are untouched here
   });
 });
+
+describe('R-PHONE-SPECTATE-END-01: the end of a watched game fits a phone', () => {
+  const css = read('touchUi.css');
+  const P = 'html[data-touch-ui][data-touch-small] .lvend';
+  it('is never taller than the screen, and only the rewards scroll, so the buttons are always there', () => {
+    expect(css).toMatch(/--lvend-h: calc\(\(100 \* var\(--vh, 1vh\)[^;]*\/ var\(--lvend-z\)\)/); // the cap divides by the zoom
+    expect(rulesOf(css, `${P} .vspanel {`) || rulesOf(css, `${P} .vspanel `)).toContain('max-height: var(--lvend-h)');
+    const xp = rulesOf(css, P, '> .lvend-xp').split('\n')[0]!;
+    expect(xp).toContain('overflow-y: auto');
+    expect(xp).toContain('grid-column: 2');
+    expect(read('live/SpectatorEndNotice.tsx')).toMatch(/className="vspanel-actions">[\s\S]*dismissSpectatorEnd\(\); \}\}>Continue</); // outside the scrolling part
+  });
+  it('no other phone rule zooms it past that cap', () => {
+    expect(read('partyHome/shell/phoneMenus.css')).not.toMatch(/\.lvend[^{]*\.vspanel[^{]*\{[^}]*zoom/);
+    expect(css.match(/\.lvend \.vspanel \{[^}]*zoom:/g)).toHaveLength(1);
+  });
+});
+
+describe('R-PHONE-EQUIP-01: the camera never covers the Equipment\'s cost', () => {
+  it('the cost stands in from the corner, only where the Equipment is beside the cut-out', () => {
+    expect(rulesOf(read('touchUi.css'), '[data-touch-small][data-pz-strip]', '.equipslot .hpwrap .hpcost')).toMatch(/translate: calc\(\d+ \* var\(--u\)\) 0/);
+  });
+});

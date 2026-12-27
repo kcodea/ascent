@@ -26,8 +26,14 @@ export function crashResponse(now: number, lastRetryAt: number | null): 'retry' 
   return lastRetryAt !== null && now - lastRetryAt < RECRASH_MS ? 'show' : 'retry';
 }
 
-/** What Continue on the Paused screen does: remount, or (crashing again right after a remount) save and reload. */
-export function continueAction(now: number, lastRetryAt: number | null): 'remount' | 'reload' {
+/**
+ * What Continue on the Paused screen does: remount, or (crashing again right after a remount) save and reload.
+ * A LIVE MATCH (Versus, Duos) has no save: a reload goes back to the last round the server holds and loses this round's
+ * purchases (player report 2026-12-25). There the first Continue always remounts, which keeps the run in memory, and only
+ * a crash right after a Continue (`lastContinueAt`) reloads.
+ */
+export function continueAction(now: number, lastRetryAt: number | null, live?: { lastContinueAt: number | null }): 'remount' | 'reload' {
+  if (live) return live.lastContinueAt !== null && now - live.lastContinueAt < RECRASH_MS ? 'reload' : 'remount';
   return lastRetryAt !== null && now - lastRetryAt < RECRASH_MS ? 'reload' : 'remount';
 }
 
@@ -48,6 +54,13 @@ export function continueAction(now: number, lastRetryAt: number | null): 'remoun
 /** When the boundary last remounted the game (one boundary in the app; module scope so the static
  *  `getDerivedStateFromError` can read it without side effects). */
 let lastRetryAt: number | null = null;
+/** When Continue was last pressed (the live-match rule in `continueAction`). */
+let lastContinueAt: number | null = null;
+
+/** Is a live match (Versus, Duos) on screen? */
+function liveMatch(): boolean {
+  try { return useGame.getState().run.mode === 'versus'; } catch { return false; }
+}
 
 /** A remount must not hand the Shop a full clock: the clock-reset effect opens a mounting turn at full time unless a
  *  resume is pending, so hand it the seconds showing now, exactly as Continue from the title does. */
@@ -88,12 +101,13 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private onContinue = (): void => {
     const now = Date.now();
-    if (continueAction(now, lastRetryAt) === 'reload') {
+    if (continueAction(now, lastRetryAt, liveMatch() ? { lastContinueAt } : undefined) === 'reload') {
       try { useGame.getState().flushSave(); } catch { /* the autosave already holds the last turn */ }
       window.location.reload();
       return;
     }
     lastRetryAt = now;
+    lastContinueAt = now;
     holdShopClock();
     this.setState({ error: null, componentStack: null, retrying: false });
   };

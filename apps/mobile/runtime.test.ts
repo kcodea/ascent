@@ -94,6 +94,20 @@ describe('the mobile runtime lock', () => {
     expect(notes.indexOf('self.previous = try?')).toBeLessThan(notes.indexOf('self.add("launch")'));
   });
 
+  it('the iPhone app reads WebKit\'s own reason for closing the page, from its own log only (R-MOBILE-CRASH-NOTES-01)', () => {
+    const notes = read('./ios/App/App/CrashNotes.swift');
+    expect(notes).toContain('OSLogStore(scope: .currentProcessIdentifier)');
+    expect(notes).toContain('"com.apple.WebKit"');
+    const telling = /telling = \[(.*)\]/.exec(notes)![1]!;
+    expect(telling).toContain('"processDidTerminate"');
+    expect(telling, 'WebKit writes "reason=" for ordinary drawing too').not.toContain('"reason="');
+    expect(notes, 'the store hands back the whole session').toContain('where entry.date >= oldest');
+    // a slow log never costs the other notes: the app answers before the page stops waiting
+    const logWait = Number(/logWait: TimeInterval = (\d+)/.exec(notes)![1]), pageWait = Number(/readShellCrashNotes\(timeoutMs = ([\d_]+)\)/.exec(read('../../packages/ui/src/mobileShell.ts'))![1]!.replace(/_/g, ''));
+    expect(logWait * 1000).toBeLessThan(pageWait);
+    expect(notes).toContain('total_uncompressed_pages_in_compressor');
+  });
+
   it('the update plugin talks to nobody but our release feed', () => {
     const cfg = read('./capacitor.config.ts');
     expect(cfg).toContain('autoUpdate: false');

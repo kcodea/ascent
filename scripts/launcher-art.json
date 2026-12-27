@@ -1,20 +1,17 @@
 {
-  "label": "2026-12-24-2",
+  "label": "2026-12-25",
   "patchNotes": {
-    "note": "2026-12-24-undead-aura-triple",
-    "layout": "minions",
-    "minions": [
+    "note": "2026-12-24-lantern-and-swap",
+    "layout": "panels",
+    "panels": [
       {
-        "art": "packages/ui/src/art/minions/u3_poochy.webp",
-        "frame": "silver-undead-beast"
+        "art": "packages/ui/src/art/heroes/darah.webp"
       },
       {
-        "art": "packages/ui/src/art/minions/s6_u3_rodrick.webp",
-        "frame": "gilded-undead"
+        "art": "packages/ui/src/art/spells/lanternofsouls.webp"
       },
       {
-        "art": "packages/ui/src/art/minions/knit.webp",
-        "frame": "gilded-undead"
+        "art": "packages/ui/src/art/heroes/gorr.webp"
       }
     ]
   },
@@ -23,10 +20,10 @@
     "layout": "panels",
     "panels": [
       {
-        "art": "packages/ui/src/art/skins/skin_magician_2.webp"
+        "art": "packages/ui/src/art/skins/skin_alchemist_11.webp"
       },
       {
-        "art": "packages/ui/src/art/skins/skin_hydraskus_5.webp"
+        "art": "packages/ui/src/art/skins/skin_armadiyo_5.webp"
       }
     ],
     "packs": [

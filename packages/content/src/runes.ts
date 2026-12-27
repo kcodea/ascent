@@ -1950,6 +1950,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Friendly minions that **Rise** keep their **Rubies**.',
     reward: { kind: 'combatFlag', flag: 'runeGemCrypt' },
+    previewCards: ['ruby'],
     sets: ['set3'],
   },
   {
@@ -4774,7 +4775,7 @@ export const EPIC_RUNES: RuneDef[] = [
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
     text: 'The first **4 Rubies** you cast each turn also give your **Starform** their stats.',
-    previewCards: ['ce3_starform'],
+    previewCards: ['ce3_starform', 'ruby'],
     reward: { kind: 'combatFlag', flag: 'runeGemStar' },
     sets: [], // PARKED 2026-10-14: was ['set3']. Its Celestial half moved to Set 4 (owner swap) and its other tribe stayed in Set 3, so it works in neither set; offered nowhere (never archived) pending an owner call
   },
@@ -5383,7 +5384,7 @@ export const EPIC_RUNES: RuneDef[] = [
     cost: 4,
     epic: true,
     text: 'Get a **Party Crasher**. **Party Crashers** also cast their **Rubies** on your **Beasts**.',
-    previewCards: ['k_gemstorm'],
+    previewCards: ['k_gemstorm', 'ruby'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['k_gemstorm'] }, { kind: 'combatFlag', flag: 'runeUninvitedGuests' }] },
     sets: ['set2'],
   },

@@ -54,17 +54,20 @@ export function setShellPlaying(playing: boolean): void {
 }
 
 /** One run of the app, as it noted it (apps/mobile/ios/App/App/CrashNotes.swift). Times: `launchedAt` and `t` are ms
- *  since 1970; a row is [seconds since launch, free MB, in use MB, compressed MB, heat 0-3], for the whole phone. */
+ *  since 1970; a row is [seconds since launch, free MB, in use MB, compressed MB, heat 0-3, compressed MB unpacked (runtime 3)],
+ *  for the whole phone. iOS judges a process by its unpacked size. */
 export interface ShellRun { launchedAt: number; events: { t: number; k: string }[]; recent: number[][]; minutes: number[][] }
-export interface ShellCrashNotes { current: ShellRun; previous?: ShellRun }
+/** `why` (runtime 3): what WebKit logged about processes it lost in the three minutes before, oldest first. */
+export interface ShellCrashNotes { current: ShellRun; previous?: ShellRun; why?: { ago: number; text: string }[] }
 
 const isRun = (v: unknown): v is ShellRun => {
   const r = v as Partial<ShellRun> | null | undefined;
   return !!r && typeof r.launchedAt === 'number' && Array.isArray(r.events) && Array.isArray(r.recent) && Array.isArray(r.minutes);
 };
 
-/** Never rejects and never hangs: null in a browser, on Android, on an older app, on nonsense, or after `timeoutMs`. */
-export async function readShellCrashNotes(timeoutMs = 2000): Promise<ShellCrashNotes | null> {
+/** Never rejects and never hangs: null in a browser, on Android, on an older app, on nonsense, or after `timeoutMs`.
+ *  The wait is long because the app reads its log to answer; nothing on screen waits for it. */
+export async function readShellCrashNotes(timeoutMs = 30_000): Promise<ShellCrashNotes | null> {
   if (!isMobileShell()) return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -73,6 +76,6 @@ export async function readShellCrashNotes(timeoutMs = 2000): Promise<ShellCrashN
     const got = await Promise.race([ask, new Promise<null>((r) => { timer = setTimeout(() => r(null), timeoutMs); })]);
     const v = got?.notes ? (JSON.parse(got.notes) as Partial<ShellCrashNotes>) : null;
     if (!v || !isRun(v.current)) return null;
-    return { current: v.current, ...(isRun(v.previous) ? { previous: v.previous } : {}) };
+    return { current: v.current, ...(isRun(v.previous) ? { previous: v.previous } : {}), ...(Array.isArray(v.why) && v.why.length > 0 ? { why: v.why } : {}) };
   } catch { return null; } finally { if (timer !== undefined) clearTimeout(timer); }
 }

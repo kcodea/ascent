@@ -282,7 +282,7 @@ export const BookCardCell = memo(function BookCardCell({ card, gilded, liveRun, 
   const view = useMemo(() => toView(card, gilded, liveRun), [card, gilded, liveRun]);
   const refs = useMemo(() => refViewsFor(card.id, liveRun), [card.id, liveRun]);
   const duosTag = isDuosOnly(card);
-  return <LazyCell eager={eager}>{() => <><Card card={view} forceFull suppressPop plated refCards={refs} {...(press ? { onClick: () => useGame.getState().inspectCard(inspectViewOf(view, undefined)) } : {})} />{duosTag && <DuosTag />}</>}</LazyCell>;
+  return <LazyCell eager={eager}>{() => <><Card card={view} forceFull suppressPop plated refCards={refs} {...(press ? { onClick: () => useGame.getState().inspectCard(inspectViewOf(view, undefined), { refs }) } : {})} />{duosTag && <DuosTag />}</>}</LazyCell>;
 });
 
 /** The Compendium subtitle while the Guides tab is up: what the chosen pill is showing. */

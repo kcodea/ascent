@@ -7,6 +7,8 @@ import { resolveMech } from './mechIcon';
 import { useGame } from './store';
 import { upgradeImages } from './fullResArt';
 import { clickAsPick, inspectActionFor, lastPointerWasTouch, lastTouchTarget, tapClosesInspect } from './touchInput';
+import { cardRefViews, runOnScreen, settleRefPool } from './refViews';
+import { touchUi } from './touchUi';
 import { useSpectate } from './versus/spectate';
 import { usePhLayer } from './partyHome/shell/usePhLayer';
 import './discoverEntrance/discoverEntrance.css'; // the gold action pill the touch Buy / Pick button reuses
@@ -48,6 +50,15 @@ export function Inspect() {
   const cardRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => (inspect ? upgradeImages(cardRef.current) : undefined), [inspect]);
 
+  // THE CARDS IT NAMES (R-INSPECT-REFS-01, owner 2026-12-23): touch has no hover, so the enlarged view shows them beside the
+  // card. A mouse reads them on hover as ever. Once per open: a pool (a random Ale) draws one card and keeps it.
+  const refs = useMemo(() => {
+    if (!inspect || !touchUi().on) return [];
+    const from = useGame.getState().inspectFrom;
+    const own = from?.of === inspect ? from : null;
+    return own?.refs ? settleRefPool(own.refs) : cardRefViews(inspect, own?.mine ? runOnScreen() : undefined);
+  }, [inspect]);
+
   if (!inspect) return null;
   const act = (): void => {
     if (!action) return;
@@ -67,7 +78,7 @@ export function Inspect() {
       role="dialog"
       aria-label={`${inspect.name}. Close to dismiss.`}
     >
-      <div className="inspect-card" ref={cardRef} onClick={(e) => e.stopPropagation()}>
+      <div className={`inspect-card${refs.length ? ' has-refs' : ''}`} ref={cardRef} onClick={(e) => e.stopPropagation()}>
         {inspect.buffs && inspect.buffs.length > 0 && (
           <div className="inspect-buffs">
             <div className="ib-title">Buffs</div>
@@ -100,6 +111,11 @@ export function Inspect() {
           forceFull
           plated
         />
+        {refs.length > 0 && (
+          <div className="inspect-refs" data-n={refs.length}>
+            {refs.map((rv, i) => <div className="inspect-ref" key={`${rv.cardId ?? i}-${i}`}><Card card={{ ...rv, chooseBothKey: undefined }} forceFull suppressPop plated /></div>)}
+          </div>
+        )}
         <KeywordDefs card={inspect} mech={resolveMech(inspect)} />
       </div>
       {action && (

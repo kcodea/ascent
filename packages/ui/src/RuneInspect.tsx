@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { RuneCard, runeRewardViews } from './RuneCard';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { RuneCard } from './RuneCard';
+import { runeRefViews, runOnScreen } from './refViews';
 import { Card } from './Card';
 import { upgradeImages } from './fullResArt';
 import { tapClosesInspect } from './touchInput';
@@ -114,8 +115,9 @@ export function RuneInspect() {
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, [view]);
+  // Once per open: a pool (a random Ale) draws one card and keeps it.
+  const rewards = useMemo(() => (view ? runeRefViews(view.rune, runOnScreen()) : []), [view]);
   if (!view) return null;
-  const rewards = runeRewardViews(view.rune);
   return (
     <div className="inspect-ov rune-inspect-ov" ref={ovRef} onClickCapture={(e) => { tapClosesInspect(e, closeRuneInspect); }} onClick={closeRuneInspect} onContextMenu={(e) => { e.preventDefault(); closeRuneInspect(); }} role="dialog" aria-label={`${view.rune.name}. Close to dismiss.`}>
       <div className="inspect-card rune-inspect" ref={ref} onClick={(e) => e.stopPropagation()}>

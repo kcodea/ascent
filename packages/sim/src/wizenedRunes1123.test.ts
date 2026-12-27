@@ -592,15 +592,12 @@ describe('HUNTSMAN in the recruit phase: every destroy and every death', () => {
     expect(gain(s) - fromFight).toBe(12);
     expect(s.sotBeatFx?.some((b) => JSON.stringify(b).includes('"H"')), 'a Start of Turn beat carries the gain').toBe(true);
   });
-  it('NOT deaths in the engine today: a sale, a Shop minion Consumed, Devour Soul, a return to hand (a loan expiry IS a death: R-LOAN-DEATH-01)', () => {
+  it('NOT deaths in the engine today: a sale, a Shop minion Consumed, a return to hand (a loan expiry IS a death: R-LOAN-DEATH-01)', () => {
     const none = (s: RunState, why: string): void => expect(gain(s), why).toBe(0);
     none(act(base({ board: [H(), body('v', 'sandbag')] }), { type: 'sell', uid: 'v' }), 'a sale');
     const eat = base({ board: [H(), body('d', 'dm_felspikes')], shop: [{ uid: 'o', cardId: 'sandbag' }] as RunState['shop'] });
     expect(consumeShopMinion(eat, at(eat, 'd'), 0)).toBe(true);
     none(eat, 'a Shop minion Consumed');
-    const dev = act(base({ board: [H(), body('v', 'sandbag', { attack: 0 })], hand: [body('s', 'devour')] }), { type: 'play', uid: 's', targetUid: 'v' });
-    expect(dev.board.map((c) => c.uid)).toEqual(['H']);
-    none(dev, 'Devour Soul');
     const ret = act(base({ board: [H(), body('v', 'sandbag')], hand: [body('s', 'seconddraft')] }), { type: 'play', uid: 's', targetUid: 'v' });
     expect(ret.board.map((c) => c.uid)).toEqual(['H']);
     none(ret, 'a return to hand');

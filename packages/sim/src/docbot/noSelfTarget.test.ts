@@ -198,7 +198,7 @@ const RECRUIT_NOT_A_CHOICE: Record<string, string> = {
   onTribePlayedConsumeShop: 'the random pick is the EATER (which Demon consumes) and the shop offer; a spell-less watcher with `params.self` eats itself by design ("this consumes")',
   battlecryScoutSpread: 'routes through othersOnBoard — listed only because the Beast COUNT scan reads state.board (it counts itself, it never grants itself)',
   goldSpentMagnetize: 'the pool is the Magnetic CARD INDEX, not the board',
-  spellDevour: 'a SPELL: the devoured pair is positional (`indexOf(self)` is the spell target, not a minion source)',
+  spellDevour: 'a SPELL: the destroyed body IS the spell target and the fed one is drawn from the others',
   spellBuffRandomFriendlies: 'a SPELL cast by the player — no minion source to exclude',
   demonConsumesShop: 'Proxus (Duos): the random pick is which Demon EATS and which Shop offer; Proxus is a Demon, so it may be the eater by design ("a Demon consumes")',
   spellCastDemonConsumesShop: 'the random pick is which Demon EATS and which shop offer — the eater may be this body by design ("a friendly Demon consumes", itself included as a Demon)',

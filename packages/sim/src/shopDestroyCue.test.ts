@@ -41,9 +41,10 @@ describe('a Shop destroy stamps one death cue for the destroyed body', () => {
     expect(deathsFor(s).sort(), 'the Graverobber is a non-Demon too: it dies to the spray as well').toEqual(['cat', 'gr', 'spikes']);
   });
 
-  it('Devour (a spell that eats a friendly minion)', () => {
+  it('Devour Soul (a spell that destroys a friendly minion)', () => {
     let s = run({ board: [body('sandbag', 'meal'), body('alley', 'friend')], hand: [body('devour', 'sp')] });
     s = reduce(s, { type: 'play', uid: 'sp', targetUid: 'meal' });
+    s = reduce(s, { type: 'resolveShopDeath' });
     expect(s.board.some((c) => c.uid === 'meal')).toBe(false);
     expect(deathsFor(s)).toEqual(['meal']);
   });

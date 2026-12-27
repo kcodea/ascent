@@ -891,7 +891,7 @@ export type EffectFactoryId =
   | 'summonBuffTribeImprove' // Mama Bear: on summoning a beast, buff it + improve the buff in/out of combat (Beast)
   | 'countTribeSummon' // Pack Leader: on summoning a tribe member, accrue a permanent per-instance tally (summonBonus)
   | 'spellPowerShift' // Power Shifter: Discover a new hero power, replacing the one you wield
-  | 'spellDevour' // cast: devour the target, spit its stats onto a random friend (Channeling the Devourer)
+  | 'spellDevour' // cast: destroy the target, giving its stats to a random friend (Devour Soul)
   | 'castSpell' // a minion casts a named spell (auto-targets a friend)
   | 'endOfTurnGetRandomSpells' // Crypt Scribe: End of Turn — conjure N random spells to hand
   | 'gainEmbers' // cast: gain Embers (untargeted — Ember Pouch)

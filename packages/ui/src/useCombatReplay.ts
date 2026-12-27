@@ -15,6 +15,9 @@ import { playSpellEdge } from './spellEdge/spellEdgeFx';
 import { studyInFight } from './studyCast/studySource';
 import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
 import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
+import { clapBook, clearBooks } from './bookClap/bookFx';
+import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
+import { heldBooks } from './bookClap/heldBooks';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
@@ -2301,6 +2304,12 @@ export function useCombatReplay(
     const was = lastRectRef.current.get(caster);
     return playLantern({ key: `fight:${caster}`, el: findEl(caster), spot: was ? { x: was.cx, y: was.cy } : null, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 }, targets);
   };
+  /** Front to Back's book on a minion, one clap a cast (R-FX-FRONT-TO-BACK-01). Your held copies light up only for your own side. */
+  const combatBook = (spellId: string | undefined, target: string, el: Element, total: number, casts = 1): number[] | null => {
+    if (!isFrontToBack(spellId)) return null;
+    const mine = !frameRef.current?.enemy.some((u) => u.uid === target);
+    return clapBook(el, gainsOf([total], casts), { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, ...(mine ? { held: heldBooks } : {}) });
+  };
   const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player', lantern: string | null = null): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
@@ -3012,6 +3021,7 @@ export function useCombatReplay(
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
+    clearBooks(); // …and Front to Back's book
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
     clearPicks(); // …and Picky Dragon's cards
@@ -3362,6 +3372,15 @@ export function useCombatReplay(
       // Decided here rather than at the moment level because an on-attack cast now resolves INSIDE the wind-up:
       // the moment belongs to the ATTACK, so the spell is no longer visible from the moment's own binding and
       // only the individual buff still knows which spell caused it.
+      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion, for either side (R-FX-FRONT-TO-BACK-01).
+      if (!heroGrant) {
+        const claps = combatBook(c.spellId, c.target, tEl, c.attack + c.health, c.count);
+        if (claps && claps.length > 1) { // each cast's own part goes up on its own clap
+          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs }))]);
+          continue;
+        }
+        if (claps) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, claps[0]! * (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1))); continue; }
+      }
       const authored = heroGrant ? null : authoredBuffDefFor(c.spellId);
       if (authored !== null) {
         playDef(authored, { source: tc, target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
@@ -3694,6 +3713,14 @@ export function useCombatReplay(
       // The def plays HERE rather than being skipped outright: this body was buffed like any other, so the
       // spell's effect belongs on it — dropping the pulse without playing the def would leave the one minion
       // the spell hit hardest showing nothing at all.
+      // …and so does a caster that chose itself for Front to Back: the book claps on it (R-FX-FRONT-TO-BACK-01).
+      const claps = combatBook(s.spellId, s.uid, el, s.attack + s.health, s.count);
+      if (claps) {
+        if (!unitOf(s.uid)) continue;
+        if (claps.length > 1) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps));
+        else scheduleRoll(s.uid, claps[0]!);
+        continue;
+      }
       const authored = authoredBuffDefFor(s.spellId);
       if (authored !== null) {
         const at = { x: cx, y: cy };

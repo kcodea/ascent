@@ -60,6 +60,8 @@ import { getCastPreviewConfig, runeCastFlourishLook } from '../castPreviewConfig
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
 import { QUICK_STUDY } from '../studyCast/studySource';
 import { canLantern } from '../lanternCast/lanternFx';
+import { canBook } from '../bookClap/bookFx';
+import { isFrontToBack } from '../bookClap/bookTiming';
 import { canPick } from '../pickyChoice/pickyFx';
 import { CHOICE_ID } from '../pickyChoice/pickyPlan';
 import { LANTERN_ID } from '../lanternCast/lanternSource';
@@ -101,6 +103,7 @@ export function playGenericCastSound(spellId: string, byMinion = false): boolean
   if (byMinion && spellId === CHOICE_ID && canPick()) return false; // Picky Dragon's pick has its own sound (R-PICKY-SAME-AGAIN-01)
   if (spellId === QUICK_STUDY && canSpellEdge()) return false; // its burning card has its own sound (R-FX-QUICK-STUDY-01)
   if (spellId === LANTERN_ID && canLantern()) return false; // …and so have the souls (R-FX-LANTERN-SOULS-01)
+  if (isFrontToBack(spellId) && canBook()) return false; // …and the book (R-FX-FRONT-TO-BACK-01)
   if (spellId === 'displacement' && canSpellEdge()) return false; // …and the portals (R-FX-SWAP-PORTAL-01)
   if (!spellCastSoundAllowed(`cast:${spellId}`)) return false;
   sfx.castSpell();

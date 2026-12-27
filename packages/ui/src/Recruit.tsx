@@ -129,6 +129,9 @@ import { inHandRange } from './ownHandRange';
 import { CHOICE_ID, isPicky, pickedGrants, typeCell } from './pickyChoice/pickyPlan';
 import { canLantern, playLantern } from './lanternCast/lanternFx';
 import { type HandCast, LANTERN_ID, lanternInShop } from './lanternCast/lanternSource';
+import { canBook, clapBook } from './bookClap/bookFx';
+import { clapAt, gainsOf, isFrontToBack, strengthOf } from './bookClap/bookTiming';
+import { heldBooks } from './bookClap/heldBooks';
 import { clearSwaps, playSwap } from './swapPortal/portalFx';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { HudBar } from './HudBar';
@@ -6656,6 +6659,8 @@ export function Recruit() {
       // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): the Attack Flashover gave burns in along the Dragon's bottom edge. The rest
       // of this gain (its Health) keeps whatever presents it below.
       shopFuse(runRef.current.board, ev.targetUid, ev.attack, ev.health);
+      // FRONT TO BACK, cast by a minion or a rune, claps its book on the minion instead of a tendril (R-FX-FRONT-TO-BACK-01).
+      if (isFrontToBack(ev.spellId) && clapBook(findEl(ev.targetUid), [ev.attack + ev.health], { held: heldBooks })) return;
       // Its bite plays off the moment cues and its On Watcher effect in the pre-pass below: no tendril.
       if (bindingFor(ev.sourceCardId, 'minionBuffed')) return;
       // A SPELL'S OWN EFFECT REPLACES THE CASTER'S TENDRIL (owner ruling 2026-09-24: "the growth and waking rift
@@ -6874,7 +6879,7 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug');
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug' || (isFrontToBack(e.spellId) && canBook()));
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
     // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
@@ -6921,6 +6926,8 @@ export function Recruit() {
       if (breathed && isGrowth(e.spellId) && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
       // …and a Waking Rift: the number waits for its first star (R-WAKING-RIFT-STARFALL-01).
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
+      // …and a Front to Back: the number waits for the book to clap (R-FX-FRONT-TO-BACK-01).
+      if (breathed && isFrontToBack(e.spellId) && canBook() && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, clapAt(strengthOf(e.attack + e.health), 0) + linkAt(e));
     }
     if (wraithWave) { // what he gave himself: no record names it
       const his = run.recruitBuffFx.filter((e) => isWraithGift(e) && !sotOwned?.has(e) && !drakkoPlan?.owned.has(e) && !echoPlan?.buffAt.has(e));
@@ -8859,6 +8866,16 @@ export function Recruit() {
           },
         );
       },
+      // FRONT TO BACK at End of Turn, whoever cast it (R-FX-FRONT-TO-BACK-01): the number waits for its clap.
+      spellOnTarget: (spellId, uid, gain) => {
+        const at = isFrontToBack(spellId) ? clapBook(findEl(uid), [gain.attack + gain.health], { held: heldBooks }) : null;
+        if (!at) return false;
+        const fuse = shopFuse(runRef.current.board, uid, gain.attack, gain.health);
+        holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: at[0]! });
+        fuse?.();
+        clangHeld = true;
+        return true;
+      },
       castFanOutGain: (spellId, casterUid, uid, index, gain) => {
         shopFuse(runRef.current.board, uid, gain.attack, gain.health); // Flashover's fuse; the spell's own row holds the number
         const target = restingOf(uid);
@@ -9960,6 +9977,25 @@ export function Recruit() {
   // Bloody) additionally carries the minions it buffed THIS action as trail targets, so the def fans out
   // cursor→minion instead of firing once at the point, and claims them for the buff-FX suppression filter
   // (Step 4 below) so the generic tendril pop doesn't ALSO play on top of the authored trail.
+  /** Your own Front to Back (R-FX-FRONT-TO-BACK-01): one book on each minion it buffed, one clap for each time it was cast. False: undrawn. */
+  const castBook = (cardId: string, card?: Parameters<typeof spellCasts>[2]): boolean => {
+    if (!isFrontToBack(cardId) || !canBook()) return false;
+    const st = useGame.getState().run, def = CARD_INDEX[cardId], mine = new Map<string, { attack: number; health: number }[]>();
+    for (const e of st.recruitBuffFx) {
+      if (e.kind !== 'spell' || e.sourceRuneId || e.castByUid || e.fromHeroPower || e.fromRune || e.overflow?.rune) continue;
+      mine.set(e.targetUid, [...(mine.get(e.targetUid) ?? []), { attack: Math.max(0, e.attack), health: Math.max(0, e.health) }]);
+    }
+    const drawn = new Set<string>();
+    for (const [uid, got] of mine) {
+      const at = clapBook(findEl(uid), gainsOf(got.map((g) => g.attack + g.health), def ? ownCastCount(st, def, card) : 1), { held: heldBooks });
+      if (!at) continue;
+      drawn.add(uid);
+      const last = at[at.length - 1]! - at[0]!;
+      holdStat(uid, { attack: got.reduce((n, g) => n + g.attack, 0), health: got.reduce((n, g) => n + g.health, 0) }, { origin: 'cue', startAt: at[0]!, ...(last > 0 ? { rollMs: last + 120 } : {}) });
+    }
+    if (drawn.size > 0) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: drawn };
+    return drawn.size > 0;
+  };
   const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2]): void => {
     fireAleWatchers(cardId);
     if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
@@ -10148,6 +10184,7 @@ export function Recruit() {
         if (a.cardId === 'displacement' && canSpellEdge()) return; // the portals are its cast (R-FX-SWAP-PORTAL-01)
         // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
         if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
+        if (castBook(a.cardId, a.card)) return; // the book is its cast (R-FX-FRONT-TO-BACK-01)
         if (a.targetUid) {
           const target = a.targetUid;
           if (bindingFor(a.cardId, 'spellCast')) fireSpellCastFx(a.cardId, a.at, a.card);

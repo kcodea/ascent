@@ -24,6 +24,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   rachelHorns: ['dm_radrachel'],
   studyCast: ['quickstudy', 'd3_studioussteven', 's6_dm_voxus'], // the spell and the minions that name it (R-FX-QUICK-STUDY-01); any other caster decodes it on the first cast
   lanternCast: ['lanternofsouls', 'anubis', 'watcher', 'u3_hierophant'],
+  bookClap: ['fronttoback', 's6_fronttoback'], // the spell and the season's own copy of it (R-FX-FRONT-TO-BACK-01); a minion that casts it decodes it on the first cast
   swapPortal: ['displacement'], // Darah has no card: her first Swap decodes it at boot (warmSwapPortal)
   spinWhip: ['s6_b_spinetail'],
   redRake: ['b4_hawg', 'b4_eatah', 's6_rune_aggressive'], // the cards and runes that play Red Rake (RED_RAKE_CARDS, RED_RAKE_RUNES); a pointer source would make these shared

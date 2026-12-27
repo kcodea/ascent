@@ -5106,6 +5106,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-FX-FRONT-TO-BACK-01',
+    title: 'Front to Back claps a book of light shut on the minion, in three strengths, whoever casts it and in every phase',
+    statement:
+      'Front to Back has its own cast, "Clap Shut": a book of golden light opens on top of the minion and claps shut on it, and its '
+      + 'number goes up on the clap. The book is stronger when one cast gives over 100 total stats (Attack and Health together): thicker, '
+      + 'with a few loose pages. Over 500 it is the great book, which runs through its pages first. All three are gold. Cast more than '
+      + 'once, the same book claps once for each cast, and each clap adds its own part. After the last clap the improved number lights up on '
+      + 'every copy its caster holds. It looks the same cast by you, a minion, a rune or an opponent, in the Shop, at End of Turn and in combat.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Clap shut is the best for sure but make the pages look ethereal and when they close should be on "top" of the card and not behind it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Make 3 tiers of strength for it now. Breakpoints when it grants total stats over 100 and then total stats over 500' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on colours for each strength', quote: 'Eh just go back to how you had it with the all gold' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on its sound mixes', quote: 'Build it with paper' },
+      { kind: 'fix-pr', ref: 'feat/front-to-back-book: packages/ui/src/bookClap/' },
+    ],
+    example: 'Front to Back at +54/+54 gives 108 stats: the thick book claps, three or four pages fly up, and the minion gains +54/+54 as it shuts.',
+    currentBehaviour:
+      'Conforms as of 2026-12-27. The printed number on a held copy changes at once, as all card text does; its light comes after the clap. '
+      + 'Copies held by an opponent are not shown, so they do not light. With reduced motion, or where the book cannot be drawn, the plain cast plays.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bookClap/book.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-LANTERN-SOULS-01',
     title: 'Lantern of Souls frees one soul for every Undead it reaches, whoever casts it and in every phase',
     statement:

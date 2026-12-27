@@ -8,6 +8,8 @@ import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { CARD_INDEX, CardDefSchema, EPIC_RUNES, EQUIPMENT_INDEX, RUNES, RUNE_INDEX, SETS, poolFor, runeOfferedIn } from '@game/content';
 import { createRun, reduce, type Action, type BoardCard, type RunState } from './index';
 import { equipmentCostOf, equipmentState } from './equipment';
+import { equipmentAimLegal, equipmentHasLegalAim } from './equipmentAim';
+import { fireEquipmentFree } from './recruit';
 
 const card = (id: string, uid: string, over: Partial<BoardCard> = {}): BoardCard => {
   const c = CARD_INDEX[id]!;
@@ -80,6 +82,25 @@ describe('Everything: Equip Disperse (3)', () => {
     expect(b.embers).toBe(a.embers - 3);
   });
   it('Gilded gives double', () => expect(stats(use(s(true), 'p'), 'p')).toEqual([21, 16]));
+  // R-EQUIP-DISPERSE-01 (owner 2026-12-27): "a different friendly minion".
+  it('never itself: refused, nothing paid, and the picker does not light it', () => {
+    const a = s();
+    expect(use(a, 'e')).toBe(a);
+    expect(equipmentAimLegal(a, 'e')).toBe(false);
+    expect(equipmentAimLegal(a, 'p')).toBe(true);
+  });
+  it('never another Everything either, and alone it has nothing to aim at', () => {
+    const two = play({ ...s(), hand: [card('s6_n_everything', 'e2')] }, 'e2');
+    expect([equipmentAimLegal(two, 'e'), equipmentAimLegal(two, 'e2'), equipmentAimLegal(two, 'p')]).toEqual([false, false, true]);
+    expect(equipmentHasLegalAim(play(run({ hand: [card('s6_n_everything', 'e')] }), 'e'))).toBe(false);
+  });
+  it('a free fire (Counterrotation) never lands on an Everything', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const a = structuredClone({ ...s(), rngCursor: seed });
+      expect(fireEquipmentFree(a, EQUIPMENT_INDEX['s6_disperse']!, 'plain', at(a, 'e'))).toEqual({ targetUid: 'p' });
+      expect(stats(a, 'e')).toEqual([10, 7]);
+    }
+  });
 });
 
 describe('Elder Shrieker: Equip Shriek (3)', () => {

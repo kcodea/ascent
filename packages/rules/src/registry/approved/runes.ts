@@ -4252,7 +4252,7 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-S6-REWARD-MINIONS-01',
     title: 'The minions only a Season 1 rune gives',
     statement:
-      'Everything: Equip Disperse (3), which gives a friendly minion this minion\'s current stats while it keeps its own. Elder Shrieker: Equip Shriek (3), which triggers every End of Turn effect you have, minions, runes and quests; with none it cannot be used and costs nothing. '
+      'Everything: Equip Disperse (3), which gives a different friendly minion this minion\'s current stats while it keeps its own. Elder Shrieker: Equip Shriek (3), which triggers every End of Turn effect you have, minions, runes and quests; with none it cannot be used and costs nothing. '
       + 'Wick: at Start of Combat it is an exact copy of the minion to its left, for that fight only; Wicks resolve left to right, and one with nothing to its left stays itself. N-Gin 1: at Start of Combat it gains the stats of both neighbours. Recycler: Sell a minion printed as Tier 2, get a random Tier 1 minion. '
       + 'Gilded: Disperse gives double, Shriek triggers twice, Wick\'s copy has double stats, N-Gin 1 gains double, Recycler gives 2. None of them is ever drawn from the Shop pool.',
     domain: 'runes',

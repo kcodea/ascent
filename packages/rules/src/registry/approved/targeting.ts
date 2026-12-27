@@ -426,7 +426,7 @@ export const TARGETING_RULES: GameRule[] = [
   {
     id: "R-EQUIP-AIM-03",
     title: "An Equipment may always be aimed at the minion that granted it, when that minion is a viable target",
-    statement: "The minion that granted an Equipment is judged like any other minion on your board. If it passes the Equipment's own checks (the type it names, the type it rules out, not Gilded for the Leash, a free hand slot, a minion in the Shop) the player may aim at it, the picker lights it, and the bots see it as legal. If it fails one, it is refused like any other minion would be: Umbra is a Beast, so the Culling Knife, which takes a non-Beast, never aims at Umbra. The one exception is the Leash, which never takes a minion that granted it (R-EQUIP-COPIES-01). Fetch may Treat Bag itself, EMS may Deathfibrillate itself, Titan Sculptor may hammer itself. This covers the AIM only: a random second pick (the Culling Knife's Beast) still skips the granter (R-TARGET-03).",
+    statement: "The minion that granted an Equipment is judged like any other minion on your board. If it passes the Equipment's own checks (the type it names, the type it rules out, not Gilded for the Leash, a free hand slot, a minion in the Shop) the player may aim at it, the picker lights it, and the bots see it as legal. If it fails one, it is refused like any other minion would be: Umbra is a Beast, so the Culling Knife, which takes a non-Beast, never aims at Umbra. The exceptions are the Leash (R-EQUIP-COPIES-01) and Disperse (R-EQUIP-DISPERSE-01), which never take a minion that granted them. Fetch may Treat Bag itself, EMS may Deathfibrillate itself, Titan Sculptor may hammer itself. This covers the AIM only: a random second pick (the Culling Knife's Beast) still skips the granter (R-TARGET-03).",
     domain: "targeting",
     status: "approved",
     evidence: [
@@ -436,6 +436,20 @@ export const TARGETING_RULES: GameRule[] = [
     currentBehaviour: "Conforms from 2026-12-15. Before, an aim never landed on the granter (R-TARGET-03, owner 2026-09-18) unless the Equipment carried the opt-out (Bloodpot, Napkin, Soul Jar). Builder reading the owner has not confirmed: the random second pick keeps skipping the granter.",
     contentIds: ["b2_fetch", "b2_houndmaster", "u3_ems", "e3_sculptor", "e3_frank", "dm_finedining", "dm_pitwarden"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/docbot/noSelfTarget.test.ts", "packages/sim/src/equipment.test.ts", "packages/sim/src/equipmentAim.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
+    id: "R-EQUIP-DISPERSE-01",
+    title: "Disperse gives stats to a different minion, never an Everything that granted it",
+    statement: "Everything's Disperse takes a DIFFERENT friendly minion. It can never land on an Everything that granted it, so not on itself and not on another copy you control ('different' reads as it does for Wolvie, Griff and Chimerus). The aim is refused before any Gold or charge is spent, the picker does not light it, and a free fire (Rune of Counterrotation, Rune of Dismantling) skips it too, as it does for the Leash. With no other minion on your board Disperse cannot be used.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-27", quote: "the rune that gives the everything minion needs a \"different\" modifier. It can currently target itself which is broken" },
+      { kind: "code", ref: "packages/content/src/equipment.ts DISPERSE neverItsGranter; packages/sim/src/equipmentAim.ts equipmentAimStepLegal; packages/sim/src/recruit.ts fireEquipmentFree" },
+    ],
+    currentBehaviour: "Fixed 2026-12-27. Before, Everything could take its own stats and doubled every use. Builder reading the owner has not confirmed: another Everything is refused too.",
+    contentIds: ["s6_n_everything"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/season1PlannerBake.test.ts", "packages/sim/src/docbot/noSelfTarget.test.ts"], lastVerifiedAt: "2026-12-27" },
   },
   {
     id: "R-EQUIP-AIM-02",

@@ -50,8 +50,9 @@ export interface EquipmentDefinition {
    *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
    *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). Set by the Culling Knife (owner 2026-12-21). */
   mayTargetSelf?: true;
-  /** An AIM may never land on a body that granted this Equipment: the one exception to R-EQUIP-AIM-03. Only the Leash sets
-   *  it (owner 2026-12-15): every Equip minion played adds a charge, so a Houndmaster that Leashed itself and was replayed
+  /** This Equipment may never land on a body that granted it, aimed or fired for free: the exception to R-EQUIP-AIM-03. The
+   *  Leash and Disperse set it. Disperse (owner 2026-12-27, "a different friendly minion"): giving its own stats to itself
+   *  doubled it every use. Leash (owner 2026-12-15): every Equip minion played adds a charge, so a Houndmaster that Leashed itself and was replayed
    *  would pay its own charge back without end. Every granting body counts, so two Houndmasters cannot trade either. */
   neverItsGranter?: true;
   /** THE AIM IS TRIBE-GATED (Cascades, owner 2026-11-29: "a friendly Beast", "a friendly Demon"): only a
@@ -986,16 +987,17 @@ export const POOP: EquipmentDefinition = {
 
 /** DISPERSE, Everything's Equipment (Season 1 rune reward, owner planner 2026-12-22): "Give a friendly minion this minion's
  *  stats." The aimed minion gains the granting body's CURRENT Attack and Health; the granter keeps its own ("it just
- *  grants stats to another minion"). The granter is a legal aim like any other (R-EQUIP-AIM-03). If it was sold this turn,
- *  its printed stats are given (`card`). Gilded: double. */
+ *  grants stats to another minion"). DIFFERENT (owner 2026-12-27): never an Everything that granted it (`neverItsGranter`,
+ *  R-EQUIP-DISPERSE-01). If it was sold this turn, its printed stats are given (`card`). Gilded: double. */
 export const DISPERSE: EquipmentDefinition = {
   id: 's6_disperse',
   name: 'Disperse',
-  text: "Give a friendly minion this minion's stats.",
-  goldenText: "Give a friendly minion **double** this minion's stats.",
+  text: "Give a different friendly minion this minion's stats.",
+  goldenText: "Give a different friendly minion **double** this minion's stats.",
   baseCost: 3,
   targetMode: 'friendly',
-  aimPrompt: ['Select a minion to give stats to'],
+  neverItsGranter: true, // owner 2026-12-27
+  aimPrompt: ['Select a different minion to give stats to'],
   effectId: 'equipmentGiveOwnStats',
   params: { mult: 1, card: 's6_n_everything' },
   gildedParams: { mult: 2, card: 's6_n_everything' },

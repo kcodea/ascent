@@ -4354,8 +4354,10 @@ export function fireEquipmentFree(state: RunState, def: EquipmentDefinition, ver
     // that type, a random one included; a full hand refuses a hand-bound Equipment (`needsHandRoom`); a two-aim
     // Equipment (`secondTarget`) and a random-heir one (`randomSecond`, Culling Knife) draw a second, different body.
     // The sold body (`exclude`) is never a pick. The
-    // granting-body rule (R-TARGET-03) is the slot's: a fire outside it names no granter.
-    const pool = state.board.filter((c) => c.uid !== exclude && equipmentAimStepLegal(state, def, [], c.uid));
+    // random-heir granter rule (R-TARGET-03) is the slot's: a fire outside it names no granter. `neverItsGranter` (Leash,
+    // Disperse) holds here too, or Counterrotation could hand Everything its own stats (R-EQUIP-DISPERSE-01).
+    const granters = def.neverItsGranter ? [self.uid, ...(state.equipment?.available.find((g) => g.equipmentId === def.id)?.sourceUids ?? [])] : [];
+    const pool = state.board.filter((c) => c.uid !== exclude && equipmentAimStepLegal(state, def, granters, c.uid));
     if (pool.length === 0) { state.rngCursor = rng.state(); return false; }
     target = pool[rng.int(pool.length)];
     if (def.secondTarget) {

@@ -17,7 +17,7 @@ import type { BoardCard, RunState } from './state';
  *
  * The Equipment charge and cost rules themselves stay in `equipment.ts` (`equipmentOwnCapacity`, `equipmentCostOf`):
  * Tool Belt, Grand Architect and Tune-Up are terms of those two functions, never a second rule.
- * Bounty Board is paid in `minionQuest.ts` (`bountyBoardOnQuest`); Triple Seeker's type roll is `syncMinionQuestTypes`.
+ * Bounty Board is paid in `minionQuest.ts` (`payBountyBoard`); Triple Seeker's type roll is `syncMinionQuestTypes`.
  */
 
 /**

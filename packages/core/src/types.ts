@@ -1366,8 +1366,8 @@ export function minionQuestTribe(goal: MinionQuestGoal, rolled?: Tribe): Tribe |
 /**
  * QUEST vs EVOLVE (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01). Both ride `CardDef.quest` (one counter, one tally, one
  * combat half), but they are two different things to the player. An EVOLVE minion (`reward.kind === 'evolve'`) prints
- * "When <goal>, **Evolve** into **X**.", never resets, and is NOT a Quest for anything that reads Quests (Bounty Board,
- * Questie's Discover). A QUEST minion is every other `quest` card: it pays, then resets at the next Start of Turn.
+ * "When <goal>, **Evolve** into **X**.", never resets, and is NOT a Quest for anything that reads Quests (Questie's
+ * Discover; Bounty Board pays for an Evolve only because it names Evolves). A QUEST minion is every other `quest` card: it pays, then resets at the next Start of Turn.
  * Read these two, never `!!def.quest`, wherever "a Quest" matters.
  */
 export function isEvolveMinion(def: Pick<CardDef, 'quest'> | undefined): boolean {
@@ -2411,7 +2411,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // from hand returns to hand (Shop); looseChange = every 4th Ruby card cast from hand gives 1 Gold (Shop).
   | 'runeSharpened' | 'runePawnTicket' | 'runeSleightOfHand' | 'runeLooseChange'
   // Cascades (2026-11-29): toolBelt = every Equipment has 1 more own charge each turn (per copy; `equipmentOwnCapacity`);
-  // bountyBoard = completing a minion Quest gives 3 Gold (per copy; `settleMinionQuests`).
+  // bountyBoard = completing a minion Quest, or a minion Evolving, gives 3 Gold (per copy; `settleMinionQuests`).
   | 'runeToolBelt' | 'runeBountyBoard'
   // Set 2 Epic Dragon rune Sequencing (owner 2026-11-14): 3 different spells cast (any phase) = a copy of the first one.
   | 'runeSequencing'

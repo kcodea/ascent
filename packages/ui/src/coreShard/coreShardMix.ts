@@ -13,8 +13,9 @@ const OWN: Record<string, readonly [string, number, number]> = {
 };
 export function shardMix(id: string): CutCue[] {
   const own = OWN[id];
-  return [cue(0, 'fx/multicast-shimmer', 0.35, 1.1), cue(SHARD.out - 30, 'fx/evolve-whoosh-e', 0.35, 1.1), cue(SHARD.land - 5, 'fx/glass-pop', 0.45, 0.9), cue(SHARD.land, 'fx/evolve-land-b', 0.5, 1),
-    ...(own ? [cue(SHARD.land + 20, own[0], own[1], own[2])] : [])];
+  return [cue(0, 'fx/multicast-shimmer', 0.35, 1.1), cue(SHARD.out - 40, 'fx/evolve-whoosh-e', 0.35, 1.1), cue(SHARD.set, 'fx/glass-pop', 0.5, 1.1),
+    cue(SHARD.climb - 10, 'fx/evolve-charge-b', 0.35, 1.4), cue(SHARD.land, 'fx/evolve-land-b', 0.5, 1),
+    ...(own ? [cue(SHARD.land + 15, own[0], own[1], own[2])] : [])];
 }
 export const wakeMix = (n: number): CutCue[] => [
   ...Array.from({ length: n }, (_, i) => cue(WAKE.first + i * WAKE.step, 'fx/glass-pop', 0.28, 0.85 + i * 0.09)),

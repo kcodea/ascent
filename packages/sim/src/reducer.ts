@@ -39,7 +39,7 @@ import { accumulateContribution, tallyCombat } from './contribution';
 import { rollShop, topUpTavern, returnToPool, takeFromPool, rollCiaEnchants, tierSlots, stampNewShopOffers, refillShopMadness, shopMadness, SHOP_MADNESS_BUFF, rollEndOfQuarter, quarterCutOf } from './shop';
 import { generateQuestOffer, questOfferPlan } from './quests';
 import { heroOfferOf, openNextHeroOffer } from './heroOffers';
-import { pickEquipment, pickStory } from './story';
+import { devFableQuest, pickEquipment, pickStory } from './story';
 import { addShard, buyShard, coreOf, coreOnBoard, coreOnGold, coreStartGold, coreStartOfTurn, isCore, pickAwakening, syncCore } from './nexusCore';
 import { isShardId } from './nexusOffer';
 import { DEFAULT_HERO_ID, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
@@ -2328,7 +2328,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   const settlesDeath = action.type === 'resolveShopDeath' && !!state.pendingDeath;
   // THE AWAKENING LEADS THE RUNEFORGE (R-ANCIENT-ORDER-01): the Ancient pick is answerable through the open forge.
   const ancientLeadsForge = action.type === 'pickAncient' && ancientLeadsRuneforge(state);
-  if (modalOpen(state) && !combatTransition && !settlesDeath && !ancientLeadsForge && action.type !== 'discover' && action.type !== 'chooseOne' && action.type !== 'cancelChoice' && action.type !== 'battlecryTarget' && action.type !== 'buyQuest' && action.type !== 'pickPower' && action.type !== 'buyRune' && action.type !== 'skipRuneforge' && action.type !== 'rerollRuneforge' && action.type !== 'devGrant' && action.type !== 'closeScout' && !endTurnEscapesAim && !clockEndsAim) {
+  if (modalOpen(state) && !combatTransition && !settlesDeath && !ancientLeadsForge && action.type !== 'discover' && action.type !== 'chooseOne' && action.type !== 'cancelChoice' && action.type !== 'battlecryTarget' && action.type !== 'buyQuest' && action.type !== 'pickPower' && action.type !== 'buyRune' && action.type !== 'skipRuneforge' && action.type !== 'rerollRuneforge' && action.type !== 'devGrant' && action.type !== 'devFableQuest' && action.type !== 'closeScout' && !endTurnEscapesAim && !clockEndsAim) {
     return state;
   }
 
@@ -3957,6 +3957,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       return s;
     }
 
+    case 'devFableQuest': // DEV builds only: the pass after every action pays what this fills, exactly like a real Quest
+      return s.phase === 'recruit' && devFableQuest(s, action.to, action.adventure) ? s : state;
     case 'devOpenRuneforge': {
       // DEV Scene Builder only (owner ask 2026-10-07): open the Runeforge without playing to its turn, so the forge
       // look can be iterated on. It rolls through the SAME openers a real run uses: Epic is the turn-8 Epic forge

@@ -1,6 +1,6 @@
 /**
- * THE CORE'S TWO SCENES, the picture (R-FX-CORE-SHARD-01). A SHARD GOES IN: it rises out of Nexus's hero power, flies to the Core, hangs
- * over it and snaps in. SIX COME BACK (owner 2026-12-27: "looks great for the awakening"): the Shards you fed the Core come back out,
+ * THE CORE'S TWO SCENES, the picture (R-FX-CORE-SHARD-01). A SHARD GOES IN ("Into Its Socket", owner 2026-12-27): it rises out of Nexus's
+ * hero power, lands in its own socket, and its power climbs up through the Core. SIX COME BACK (owner 2026-12-27: "looks great for the awakening"): the Shards you fed the Core come back out,
  * hang round it and slam in together, and the Core is its Awakening.
  *
  * A pure function of time and place. Units: a minion `UNIT` wide (`lanternDraw.ts`). THE TABLE RULE: everything lies flat round the card.
@@ -25,8 +25,9 @@ const COLOURS: Record<string, Ramp> = {
 const ORDER = Object.keys(COLOURS);
 export const CORE_FUEL: Fuel = { ramp: COLOURS.shard_pulse!, ramps: ORDER.map((k) => COLOURS[k]!), dark: 'vec3(.02, .03, .02)', smoky: true };
 
-/** In ms. SHARD: it is out of the hero power by `out`, over the Core at `over`, in at `land`. WAKE: the Shards leave one by one, `slam`. */
-export const SHARD = { out: 150, over: 480, drop: 550, land: 620, end: 1300 } as const;
+/** In ms. SHARD: out of the hero power by `out`, over its socket at `over`, in it at `set`, its power climbs from `climb`, the Core is full
+ *  and shows its new face at `land`. WAKE: the Shards leave one by one, `slam`. */
+export const SHARD = { out: 150, over: 450, drop: 470, set: 560, climb: 630, land: 850, end: 1500 } as const;
 export const WAKE = { first: 60, step: 52, rush: 765, slam: 860, end: 1900 } as const;
 /** Two Shards added at once (the Twin Core) go in this far apart. */
 export const PAIR_GAP = 130;
@@ -176,43 +177,70 @@ function touch(c: CoreAt, b: number, id: string): void {
       const a = (k / 16) * TAU, q = seg(b, (k % 4) * 20, 430 + (k % 4) * 30), d = eOut(q);
       if (q > 0 && q < 1) U.q(K.FLAME, x + Math.cos(a) * (56 + 44 * d) * z, y + Math.sin(a) * (66 + 40 * d) * z, 40 * (1 - 0.3 * q), 30 * (1 - 0.3 * q), a, 0.7, 0.95 * (1 - q), 0.25, k, 0.12 + 0.6 * q, 1, b * 0.002);
     }
-  } else { ring(0, 26); ring(110, 26); if (id === 'shard_giant') ring(220, 34); }
+  } else { ring(0, 44); if (id === 'shard_giant') ring(130, 54); }
 }
 
+/** The Shard's own socket, and the sockets that feed the Core with it, from the Core's middle. */
+export interface Row { to: Pt; feed: readonly Pt[] }
+const SOCKET = 28, ONE: Pt[] = [{ x: 0, y: 0 }];
 /** One Shard going in. `from`: the middle of the hero power (null: it forms above the Core). */
-export function drawShard(o: Sheets, t: number, id: string, from: Pt | null, c: CoreAt): void {
+export function drawShard(o: Sheets, t: number, id: string, from: Pt | null, c: CoreAt, row: Row): void {
   if (t < 0 || t > SHARD.end) return;
   sheets(o, id);
-  const hx = c.x + 1, hy = c.y - 14, fx = from ? from.x : hx, fy = from ? from.y : hy - 120;
+  const S = row.to, sx = c.x + S.x * c.s, sy = c.y + S.y * c.s, fx = from ? from.x : c.x, fy = from ? from.y : c.y - 134;
   if (t < 620) {
     // the hero power lets it go
-    const g = bell(t, 0, 80, 420);
-    U.q(K.GLOW, fx, fy, 105, 105, 0, 0.5, 0.9 * g, 0.4);
+    U.q(K.GLOW, fx, fy, 112, 112, 0, 0.5, 0.95 * bell(t, 0, 90, 430), 0.4);
     O.q(K.GLOW, fx, fy, 46, 46, 0, 0.75, 0.6 * bell(t, 0, 60, 260), 0.4);
-    O.q(K.STAR, fx, fy, 60 + 50 * eOut(t / 260), 60 + 50 * eOut(t / 260), 0.4, 0.95, 0.8 * Math.exp(-t * 0.011), 0.3, 4);
-    dust(O, t - 60, fx, fy, 16, 4, 80, 520);
+    O.q(K.STAR, fx, fy, 60 + 60 * eOut(t / 260), 60 + 60 * eOut(t / 260), 0.4, 0.95, 0.9 * Math.exp(-t * 0.01), 0.3, 4);
+    dust(O, t - 40, fx, fy, 18, 4, 86, 540);
   }
-  if (t < SHARD.land) {
-    const v = eIO(seg(t, SHARD.out - 30, SHARD.over)), up = back(seg(t, 20, 210), 1.3), drop = seg(t, SHARD.drop, SHARD.land) ** 2.4, breathe = 1 + 0.06 * sst(SHARD.over, SHARD.drop, t);
-    const arc = 60 + 0.12 * Math.hypot(hx - fx, hy - fy), path = (u: number): void => { P.x = lerp(fx, hx, u); P.y = lerp(fy, hy - 8, u) - arc * Math.sin(u * Math.PI); };
-    path(v); const x = P.x, y = lerp(P.y, hy, drop), z = lerp(lerp(34, 122, up) * breathe, 46, drop), lift = lerp(80 * up, 0, drop);
+  if (t < SHARD.set) {
+    // over the table to the row, a breath above its socket, then in
+    const v = eIO(seg(t, SHARD.out - 30, SHARD.over)), up = back(seg(t, 20, 210), 1.3), drop = seg(t, SHARD.drop, SHARD.set) ** 2.4;
+    const hx = sx - 6, hy = sy - 62, arc = 60 + 0.08 * Math.hypot(hx - fx, hy - fy), path = (u: number): void => { P.x = lerp(fx, hx, u); P.y = lerp(fy, hy, u) - arc * Math.sin(u * Math.PI); };
+    path(v); const x = lerp(P.x, sx, drop), y = lerp(P.y, sy, drop), z = lerp(lerp(34, 104, up), SOCKET, drop), lift = lerp(84 * up, 0, drop);
     if (t > 20) {
-      B.q(K.GLOW, x, y, z * 0.72, z * 0.78, 0, 0.55, 0.75 * up * (1 - drop * 0.4), 0.4);
-      if (v > 0 && v < 1) comet(B, path, v, Math.max(0, v - 0.42), 30, 0.75 * (1 - sst(0.85, 1, v)), 9, t);
-      if (v > 0.05) for (let k = 0; k < 9; k++) { // glints it sheds on the way
+      B.q(K.GLOW, x, y, z * 0.62, z * 0.66, 0, 0.55, 0.75 * up, 0.4);
+      if (v > 0 && v < 1) comet(B, path, v, Math.max(0, v - 0.4), 30, 0.8 * (1 - sst(0.86, 1, v)), 9, t);
+      if (v > 0.05) for (let k = 0; k < 11; k++) { // glints it sheds on the way
         const w = v - 0.4 * (0.1 + 0.9 * R(k, 6)), q = (v - w) / 0.4;
         if (w <= 0 || v >= 1) continue;
-        path(w); const r = 7 * (1 - q); O.q(K.GLOW, P.x + (R(k, 7) - 0.5) * 40 * q, P.y + (R(k, 8) - 0.5) * 40 * q, r, r, 0, 0.9, 0.9 * (1 - q), 0.35);
+        path(w); const r = 7 * (1 - q); O.q(K.GLOW, P.x + (R(k, 7) - 0.5) * 44 * q, P.y + (R(k, 8) - 0.5) * 44 * q, r, r, 0, 0.9, 0.9 * (1 - q), 0.35);
       }
-      o.gem(id, x, y, z, UP * sst(110, 440, t) + Math.sin(t * 0.05) * 0.03 * sst(SHARD.over, SHARD.drop, t), lift, 0.8 * bell(t, 20, 70, 240) + 0.25 * sst(SHARD.drop - 10, SHARD.land, t));
+      o.gem(id, x, y, z, UP * sst(90, 410, t), lift, 0.8 * bell(t, 20, 70, 240) + 0.3 * drop);
     }
     return;
   }
-  const b = t - SHARD.land, g = Math.exp(-b * 0.0055), r = 120 + 70 * eOut(b / 260), { x, y, s } = c;
-  U.q(K.GLOW, x, y, 150 * s, 160 * s, 0, 0.48, 0.9 * g * sst(720, 420, b), 0.4);
-  U.q(K.STAR, x, y, r * s, (r + 8) * s, 0.4, 0.9, 0.9 * Math.exp(-b * 0.01), 0.3, 6);
-  if (id !== 'shard_ward') rim(U, c, eOut(seg(b, 0, 230)), 17 * (1 - 0.4 * sst(200, 640, b)), sst(0, 50, b) * (1 - sst(360, 660, b)), 5, t);
-  O.q(K.GLOW, hx, hy, 44 * s, 54 * s, 0, 0.8, 0.75 * Math.exp(-b * 0.008), 0.4);
+  const a = t - SHARD.set, { x, y, s } = c;
+  if (a < 620) {
+    // the socket takes it
+    const f = Math.exp(-a * 0.0075), r = 40 + 26 * eOut(a / 220);
+    O.q(K.GLOW, sx, sy, 36, 36, 0, 0.75, 0.9 * f * sst(560, 300, a), 0.4); O.q(K.STAR, sx, sy, r, r, 0.4, 1, Math.exp(-a * 0.012), 0.3, 7); spray(O, a, sx, sy, 8, 41, 230, 300, 0.8);
+  }
+  // its power climbs into the Core; the Shard that fills the row takes every socket with it
+  const many = row.feed.length > 1, feed = many ? row.feed : ONE;
+  if (!many) ONE[0] = S;
+  if (t < SHARD.land + 40) for (let i = 0; i < feed.length; i++) {
+    const X = c.x + feed[i]!.x * s, Y = c.y + feed[i]!.y * s, t0 = SHARD.set + 40 + (Math.abs(feed[i]!.x - S.x) / 28) * 22;
+    const head = eIO(seg(t, t0, t0 + 210)), tail = eIO(seg(t, t0 + 130, SHARD.land + 20)), ex = x + (X - x) * 0.25;
+    if (head - tail > 0.02) comet(O, (u) => { const w = 1 - u, p = w * w * w, q = 3 * w * w * u, g = 3 * w * u * u, h = u * u * u; P.x = p * X + q * X + g * ex + h * x; P.y = p * (Y - 4) + q * (Y - 44) + g * (y + 70 * s) + h * (y + 30 * s); }, head, tail, many ? 11 : 17, 1, i * 4 + 2, t);
+    if (many) O.q(K.GLOW, X, Y, 26, 26, 0, 0.8, 0.8 * bell(t, t0 - 20, t0 + 30, t0 + 260), 0.35);
+  }
+  if (t < SHARD.land) {
+    const g = eIO(seg(t, SHARD.climb, SHARD.land)), k = 0.6 + 0.4 * g;
+    U.q(K.GLOW, x, y, 130 * k * s, 140 * k * s, 0, 0.5, 0.95 * g, 0.4);
+    if (g > 0) {
+      const line = y + (84 - 168 * g) * s, w = (70 * Math.sqrt(Math.max(0, 1 - ((line - y) / (90 * s)) ** 2)) + 4) * s;
+      O.q(K.GLOW, x, line, w * 1.1, 20, 0, 0.9, 0.95, 0.35); O.q(K.GLOW, x, line, w * 1.25, 5, 0, 1, 1, 0.2);
+      for (let i = 0; i < 10; i++) { const q = (t * 0.004 + R(i, 2)) % 1, r = 5 * (1 - q); O.q(K.GLOW, x + (R(i, 3) - 0.5) * 90 * s, line - 26 * q, r, r, 0, 1, 0.9 * (1 - q) * g, 0.3); }
+    }
+    return;
+  }
+  // full: light behind the card and none on its edge, so a Taunt shield never gets a second outline
+  const b = t - SHARD.land, r = 135 + 85 * eOut(b / 260), z = 1.05 * s;
+  U.q(K.GLOW, x, y, 165 * z, 172 * z, 0, 0.5, 1.1 * Math.exp(-b * 0.0048) * sst(SHARD.end - SHARD.land, 420, b), 0.4);
+  U.q(K.STAR, x, y, r * z, (r + 7) * z, 0.4, 0.95, 1.15 * Math.exp(-b * 0.0085), 0.3, 6);
   touch(c, b, id);
 }
 
@@ -250,9 +278,9 @@ export function drawWake(o: Sheets, t: number, six: readonly string[], to: strin
 
 /** What the Core's own card wears. */
 export function shardPose(t: number): { s: number; y: number } {
-  if (t < SHARD.land) return { s: 1 + 0.035 * sst(SHARD.over - 20, SHARD.drop, t), y: 0 };
-  const b = t - SHARD.land, end = 1 - sst(480, 660, b);
-  return { s: 1 - 0.1 * Math.exp(-b * 0.011) * Math.cos(b * 0.021) * end, y: -hop(b - 60, 5) * end };
+  if (t < SHARD.land) return { s: 1 + 0.05 * eIO(seg(t, SHARD.climb, SHARD.land)), y: 0 };
+  const b = t - SHARD.land, end = 1 - sst(480, 640, b);
+  return { s: 1 + 0.11 * Math.exp(-b * 0.0095) * Math.cos(b * 0.017) * end, y: -hop(b, 6) * end };
 }
 export function wakePose(t: number, n: number): { s: number; y: number } {
   if (t < WAKE.slam) {
@@ -263,5 +291,5 @@ export function wakePose(t: number, n: number): { s: number; y: number } {
   const b = t - WAKE.slam;
   return { s: 1 + 0.13 * Math.exp(-b * 0.0085) * Math.cos(b * 0.016) * (1 - sst(700, 1000, b)), y: 0 };
 }
-/** The rows' small shake at the slam. */
-export const wakeShake = (b: number): Pt => { const k = 7 * Math.exp(-b * 0.013) * (1 - sst(240, 320, b)); return { x: Math.sin(b * 0.16) * k * 0.6, y: Math.cos(b * 0.13) * k }; };
+/** The rows' small shake: `a` px, at the slam and (less) as a Shard hits its socket. */
+export const wakeShake = (b: number, a = 7): Pt => { const k = a * Math.exp(-b * 0.013) * (1 - sst(240, 320, b)); return { x: Math.sin(b * 0.16) * k * 0.6, y: Math.cos(b * 0.13) * k }; };

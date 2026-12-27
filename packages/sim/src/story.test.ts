@@ -239,3 +239,29 @@ describe('The Storyteller\'s Ancients: each is a Quest of its own', () => {
     expect(same.ancients!.heroQuest?.n ?? 0).toBe(0); // a typeless minion adds nothing
   });
 });
+
+describe('the DEV button (devFableQuest)', () => {
+  it('each press finishes the next Quest and pays it, and the third evolves him', () => {
+    let s = reduce(on('road', 1, 0), { type: 'devFableQuest', to: 'quest' });
+    expect(s.embers).toBe(24);
+    expect(fableOf(s).minionQuestDone).toBe(true);
+    s = reduce(s, { type: 'devFableQuest', to: 'quest' });
+    expect(fableOf(s).minionQuestRolled!.reward).toMatchObject({ kind: 'story', step: 2 });
+    s = reduce({ ...s, discover: undefined }, { type: 'devFableQuest', to: 'quest' });
+    expect(s.board[0]!.cardId).toBe('fable_merchantprince');
+  });
+  it('evolves into any legend, from a fresh run with its offer still open, and from another legend', () => {
+    let s = createRun(7, 'tobin') as RunState;
+    for (const a of STORY_ADVENTURES) {
+      s = reduce({ ...s, discover: undefined }, { type: 'devFableQuest', to: 'evolve', adventure: a.id });
+      expect(s.board.map((c) => c.cardId)).toEqual([a.legend]);
+      expect(s.questOffer).toBeUndefined();
+    }
+  });
+  it('works on every goal', () => {
+    for (const g of STORY_GOALS) {
+      const s = reduce(on('road', 3, 0, [['sell', 2], ['sell', 2], [g.id, g.counts[2]!]]), { type: 'devFableQuest', to: 'quest' });
+      expect(s.board[0]!.cardId, g.id).toBe('fable_merchantprince');
+    }
+  });
+});

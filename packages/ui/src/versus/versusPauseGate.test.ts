@@ -21,7 +21,7 @@ const EVERY_ACTION: Record<Action['type'], true> = {
   activateEquipment: true, ancientSetMeter: true, battlecryTarget: true, buy: true, buyHenchman: true, buyQuest: true, buyRune: true,
   cancelChoice: true, chooseOne: true, closeScout: true, combatBladeAttackPreview: true, combatEscalationPreview: true,
   combatFriendlyDeathPreview: true, combatScoutPreview: true, combatSpellCastPreview: true, combatSpellPowerPreview: true, devGrant: true,
-  devOpenRuneforge: true, sellWindowExpired: true, discover: true, faceOmen: true, freeze: true, godGrantRune: true, godPrint: true,
+  devOpenRuneforge: true, devFableQuest: true, sellWindowExpired: true, discover: true, faceOmen: true, freeze: true, godGrantRune: true, godPrint: true,
   heroPower: true, landCombat: true, passCard: true, receivePass: true, passRefunded: true, restoreEffectPass: true, noteMateTribes: true, pickAncient: true, pickPower: true, play: true, reorderHand: true, reorderShop: true,
   reposition: true, rerollRuneforge: true, resolveCombat: true, resolveShopDeath: true, roll: true, selectEquipment: true, sell: true,
   settleCombat: true, shopClockExpired: true, skipRuneforge: true, upgrade: true,

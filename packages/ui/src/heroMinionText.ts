@@ -97,6 +97,13 @@ export function coreSheet(core: CoreState, keywords: readonly string[]): CoreShe
   return rows;
 }
 /** One row per Shard kind held, with today's numbers. */
+/** The row of sockets under the Core: before it awakens one for each Shard and one for each still to come, then one for each kind with its count. */
+export function coreSockets(core: CoreState): { held: (ReturnType<typeof coreShardRows>[number] & { key: string; badge: number })[]; empty: number; single: boolean; total: number } {
+  const rows = coreShardRows(core), total = rows.reduce((a, r) => a + r.count, 0), single = core.awake.length === 0 && total <= CORE_AWAKEN_AT;
+  const held = single ? rows.flatMap((r) => Array.from({ length: r.count }, (_, i) => ({ ...r, key: `${r.id}${i}`, badge: 0 })))
+    : rows.map((r) => ({ ...r, key: r.id, badge: r.count > 1 ? r.count : 0 }));
+  return { held, empty: single ? CORE_AWAKEN_AT - held.length : 0, single, total };
+}
 export function coreShardRows(core: CoreState): { id: string; name: string; count: number; text: string }[] {
   const p = core.pulse;
   const n = (id: string): number => core.shards[id] ?? 0;

@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import type { CoreState } from '@game/core';
 import { CORE_AWAKEN_AT } from '@game/content';
 import { artFor } from './art';
-import { coreShardRows } from './heroMinionText';
+import { coreSockets } from './heroMinionText';
 import { MdText } from './MdText';
 import { rectToStage, stageHost, stageViewport } from './stage';
 
@@ -18,14 +18,9 @@ const TIP_W = 200; // stage px, the width of `.shardtip`
 
 export function CoreShards({ core, onTip }: { core: CoreState; onTip?: (open: boolean, card: HTMLElement | null) => void }): JSX.Element {
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
-  const rows = coreShardRows(core);
-  const total = rows.reduce((a, r) => a + r.count, 0);
+  const { held, empty, total } = coreSockets(core);
   const waiting = core.awake.length === 0;
-  const single = waiting && total <= CORE_AWAKEN_AT;
-  const held = single ? rows.flatMap((r) => Array.from({ length: r.count }, (_, i) => ({ ...r, key: `${r.id}${i}`, badge: 0 })))
-    : rows.map((r) => ({ ...r, key: r.id, badge: r.count > 1 ? r.count : 0 }));
-  const empty = single ? CORE_AWAKEN_AT - held.length : 0;
-  const shown = tip && rows.find((r) => r.id === tip.id);
+  const shown = tip && held.find((r) => r.id === tip.id);
   const label = waiting ? `${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT} Shards to the Awakening` : `${total} Shards`;
   return (
     <span className={`coreshards${held.length > 6 ? ' many' : ''}`} role="group" aria-label={label}>

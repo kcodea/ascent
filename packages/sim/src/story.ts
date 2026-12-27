@@ -14,7 +14,8 @@ import { addBuff, conjureToHand, dominantBoardTribe, fireShoutWithoutTarget, gai
 import { runSpells } from './spellPool';
 import { equipmentState, grantRuneEquipment } from './equipment';
 import { poolOf } from './cardPool';
-import { queueHeroOffer } from './heroOffers';
+import { heroOfferOf, queueHeroOffer } from './heroOffers';
+import { evolveBoardCard, resetMinionQuests } from './minionQuest';
 import type { BoardCard, RunState } from './state';
 
 export interface StoryOffer { adventure: string; /** `[goal id, count, the two types it names]` for each of the three Quests */ goals: [string, number, [Tribe, Tribe]?][] }
@@ -67,6 +68,30 @@ export function pickStory(state: RunState, adventure: string): boolean {
   if (at < 0) return false;
   state.story!.picked = at;
   for (const c of [...state.hand, ...state.board]) if (c.cardId === 'pip') c.minionQuestRolled = storyQuest(state.story!.offers[at]!, 1);
+  return true;
+}
+
+/**
+ * DEV builds only (owner 2026-12-27: "a button for the storyteller to complete the quest too so i can just test the evolved forms quickly").
+ * Fills the Quest Fable is on, or skips to the last one. `adventure` names the legend to become; with none picked yet it takes the first offer.
+ * One already evolved goes back to Fable first, so every legend can be tried on one board. It only fills the count: the ordinary pass pays it.
+ */
+export function devFableQuest(state: RunState, to: 'quest' | 'evolve', adventure?: string): boolean {
+  const story = state.story, legends = new Set(STORY_ADVENTURES.map((a) => a.legend));
+  const card = state.board.find((c) => c.cardId === 'pip') ?? (to === 'evolve' ? state.board.find((c) => legends.has(c.cardId)) : undefined);
+  const waiting = state.questOffer?.[0] ? heroOfferOf(state.questOffer[0])?.kind === 'story' : false;
+  if (!story || !card || (adventure && !STORY_ADVENTURE_INDEX[adventure]) || (state.questOffer && !waiting) || state.discover) return false;
+  if (card.cardId !== 'pip') evolveBoardCard(card, 'pip');
+  if (adventure && !story.offers.some((o) => o.adventure === adventure)) story.offers[story.picked ?? 0]!.adventure = adventure;
+  if (waiting) state.questOffer = undefined;
+  if (story.picked === undefined || adventure) pickStory(state, adventure ?? story.offers[0]!.adventure);
+  else resetMinionQuests(state, [card]); // one already paid this turn: on to the next
+  if (to === 'evolve' || !card.minionQuestRolled) card.minionQuestRolled = storyQuest(story.offers[story.picked!]!, to === 'evolve' ? 3 : 1);
+  // This one goal is read off the turn itself, so a filled count would be read back down.
+  if (card.minionQuestRolled.goal.kind === 'buyInTurn') card.minionQuestRolled = { ...card.minionQuestRolled, goal: { kind: 'sell', count: 1 } };
+  card.minionQuestOwner = card.uid;
+  card.minionQuestDone = undefined;
+  card.minionQuestProgress = card.minionQuestRolled.goal.count;
   return true;
 }
 

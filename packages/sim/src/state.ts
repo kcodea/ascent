@@ -3401,6 +3401,8 @@ export type Action =
   | { type: 'godGrantRune'; runeId: string }
   /** DEV Scene Builder only: open a real Runeforge (Basic or Epic) on the current turn, rolled by the run's own forge logic. */
   | { type: 'devOpenRuneforge'; epic: boolean }
+  /** DEV builds only (owner 2026-12-27): fill Fable's Quest now, or evolve him, into `adventure`'s legend when one is named. */
+  | { type: 'devFableQuest'; to: 'quest' | 'evolve'; adventure?: string }
   /** ANCIENTS: lock in an offered Ancient (the awakening Discover). */
   | { type: 'pickAncient'; id: AncientId }
   /** ANCIENTS, DEV Scene Builder only: set the meter's points filled (full awakens it). */

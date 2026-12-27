@@ -519,6 +519,7 @@ export function instView(
     keywords: shownKeywords, text: shownText + tempTags + linkTag,
     goldenText: goldenText !== undefined && linkTag ? goldenText + linkTag : goldenText,
     golden: inst.golden,
+    ...(inst.core ? { core: inst.core } : {}),
     tier: c.tier, spell, ruby: c.ruby, target: c.target,
     // Rubies show the ×N badge too (owner 2026-07-24) — this gate dropped it for anything not flagged `spell`,
     // and a Ruby carries `ruby: true` WITHOUT `spell: true`, so a multi-cast Ruby showed no badge at all.

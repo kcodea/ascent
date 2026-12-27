@@ -11,6 +11,7 @@ import { CARD_INDEX, CORE_AWAKENINGS, CORE_AWAKENING_INDEX, CORE_AWAKEN_AT, CORE
 import { addBuff, conjureToHand, consumeShopMinion, gainGold, mintRubies } from './recruit';
 import { ancientCoreIs } from './ancients';
 import { grantRuneEquipment } from './equipment';
+import { CONFIG } from './config';
 import { queueHeroOffer } from './heroOffers';
 import type { BoardCard, RunState } from './state';
 
@@ -196,8 +197,25 @@ export function pickAwakening(state: RunState, id: string): boolean {
 }
 
 /** The action boundary: War's Battle Shard, the Ancient's effects on the Core, and an Awakening that is due. */
-export function syncCore(state: RunState): void {
+/** Shop damage never takes the Core: it is left at 1 Health. */
+export function coreSurvives(card: BoardCard): boolean {
+  if (!isCore(card)) return false;
+  card.health = Math.max(1, card.health);
+  return true;
+}
+/** THE BACKSTOP: whatever an action did to her cards, the Core she had is still hers after it. Each known remover skips it
+ *  on its own; this catches the ones nobody has met yet (and is what makes "can't be lost" a rule, not a list). */
+function keepCore(state: RunState, before: RunState): void {
+  if (coreOf(state)) return;
+  const at = before.board.findIndex(isCore);
+  const had = at >= 0 ? before.board[at] : before.hand.find(isCore);
+  if (!had) return;
+  const core = structuredClone(had);
+  if (at >= 0 && state.board.length < CONFIG.boardMax) state.board.splice(Math.min(at, state.board.length), 0, core); else state.hand.push(core);
+}
+export function syncCore(state: RunState, before: RunState): void {
   if (!state.nexus || state.phase !== 'recruit') return;
+  keepCore(state, before);
   const card = coreOf(state);
   if (!card) return;
   if (ancientCoreIs(state, 'fortune') && !state.runeEquipment?.some((r) => r.equipmentId === 'shardcutter')) { // held for the run

@@ -45,27 +45,30 @@ export const rewardLine = (t: string): string => `${cap(t)}.`;
 /** An Awakening's words at this Pulse. */
 export const awakeningText = (id: string, pulse: number): string => (CORE_AWAKENING_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse));
 
-/** The Core's own line. Its Shards and Awakenings are their own rows (`coreRows`). */
+/** The Core's own line and its Awakenings. Its Shards are the boxes beside the card (`coreShardRows`): ten kinds of them
+ *  would never fit on it. */
 export function coreText(core: CoreState): string {
   const p = core.pulse;
-  const rows = coreRows(core).map((r) => r.text).filter(Boolean);
+  const rows = core.awake.map((id) => awakeningText(id, p));
   const left = 2 - (core.ticks % 2);
   return [`**End of Turn:** give the minion to the left **+${p}** Attack and the minion to the right **+${p}** Health. Improves in **${left}** ${s(left, 'turn')}.`, ...rows].join(' ');
 }
-/** One row per Shard kind held that does something, then each Awakening, with today's numbers. */
-export function coreRows(core: CoreState): { id: string; name: string; count: number; text: string }[] {
+/** One row per Shard kind held, with today's numbers. */
+export function coreShardRows(core: CoreState): { id: string; name: string; count: number; text: string }[] {
   const p = core.pulse;
   const n = (id: string): number => core.shards[id] ?? 0;
-  const echo = p * n('shard_ember') + 2 * p * n('shard_inferno');
+  const ember = p * n('shard_ember'), inferno = 2 * p * n('shard_inferno');
   const line: Record<string, string> = {
+    shard_stone: `+${2 * n('shard_stone')}/+${6 * n('shard_stone')} and **Taunt**.`,
+    shard_pulse: `The Core's numbers are **+${2 * n('shard_pulse')}** higher.`,
+    shard_ward: `+${4 * n('shard_ward')}/+${4 * n('shard_ward')} and **Ward**.`,
+    shard_soul: '**Rise**.',
+    shard_surge: `The Core's numbers were doubled${n('shard_surge') > 1 ? ` **${n('shard_surge')}** times` : ''}.`,
     shard_coin: `**Start of Turn:** gain **${n('shard_coin')} Gold**.`,
-    shard_ember: echo ? `**Echo:** give your minions **+${echo}/+${echo}**.` : '',
-    shard_battle: `**Rally:** give adjacent minions **+${p * n('shard_battle')}/+${p * n('shard_battle')}**.`,
-    shard_inferno: n('shard_ember') ? '' : `**Echo:** give your minions **+${echo}/+${echo}**.`,
+    shard_ember: `**Echo:** give your minions **+${ember}/+${ember}**.`,
+    shard_battle: `+${4 * n('shard_battle')} Attack. **Rally:** give adjacent minions **+${p * n('shard_battle')}/+${p * n('shard_battle')}**.`,
+    shard_inferno: `**Echo:** give your minions **+${inferno}/+${inferno}**.`,
     shard_giant: `**Start of Combat:** give adjacent minions this minion's stats${n('shard_giant') > 1 ? `, **${n('shard_giant')}** times` : ''}.`,
   };
-  return [
-    ...core.awake.map((id) => ({ id, name: CORE_AWAKENING_INDEX[id]?.name ?? id, count: 1, text: awakeningText(id, p) })),
-    ...CORE_SHARDS.filter((x) => n(x.id) > 0).map((x) => ({ id: x.id, name: x.name, count: n(x.id), text: line[x.id] ?? '' })),
-  ];
+  return CORE_SHARDS.filter((x) => n(x.id) > 0).map((x) => ({ id: x.id, name: x.name, count: n(x.id), text: line[x.id] ?? '' }));
 }

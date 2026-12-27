@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import { detectCardKeywords, type DetectableCard } from './detectCardKeywords';
 import { Icon } from './Icon';
+import type { CoreState } from '@game/core';
+import { artFor } from './art';
+import { coreShardRows } from './heroMinionText';
+import { MdText } from './MdText';
 import { mechMedallionSrc } from './mechMedallion';
 import type { Mechanic } from './mechanics';
 
@@ -14,7 +18,7 @@ import type { Mechanic } from './mechanics';
  * that term is HOISTED to the top of the column and its title wears the same medallion icon the gem shows, so the
  * keyword on the unit's gem reads first and is unmistakably the one pictured (owner ask 2026-09-22).
  */
-export function KeywordDefs({ card, mech }: { card: DetectableCard; mech?: Mechanic | null }): JSX.Element | null {
+export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: CoreState }; mech?: Mechanic | null }): JSX.Element | null {
   const defs = useMemo(() => {
     const list = detectCardKeywords(card);
     if (!mech) return list;
@@ -22,10 +26,18 @@ export function KeywordDefs({ card, mech }: { card: DetectableCard; mech?: Mecha
     if (i <= 0) return list; // absent, or already first — nothing to reorder
     return [list[i]!, ...list.slice(0, i), ...list.slice(i + 1)];
   }, [card.keywords, card.text, mech?.id]);
-  if (defs.length === 0) return null;
+  // THE CORE (Nexus): what each Shard it holds gives right now comes first, in the same boxes.
+  const shards = card.core ? coreShardRows(card.core) : [];
+  if (defs.length === 0 && shards.length === 0) return null;
   const medSrc = mech ? mechMedallionSrc(mech.id) : null;
   return (
     <div className="kwdefs" aria-label="Keyword definitions">
+      {shards.map((r) => (
+        <div className="kwbox kwbox-shard" key={r.id}>
+          <div className="kwbox-name"><span className="kwbox-ico"><img decoding="sync" src={artFor(r.id)} alt="" /></span>{r.name}{r.count > 1 ? ` x${r.count}` : ''}</div>
+          <div className="kwbox-def"><MdText text={r.text} /></div>
+        </div>
+      ))}
       {defs.map((d) => {
         const isMech = !!mech && d.mechanic === mech.id;
         return (

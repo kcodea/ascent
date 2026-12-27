@@ -13,7 +13,7 @@ import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { createPortal } from 'react-dom';
 import { QUEST_FX } from './questFx/questFxConfig';
 import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from 'react';
-import { damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
+import { type CoreState, damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
 import { CARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
 import { bindingFor } from './choreo/bindings';
 import type { StepProgress } from './cardText';
@@ -343,6 +343,8 @@ const doubleNums = (s: string): string =>
   s.split(/(\{\{.*?\}\})/).map((seg) => (seg.startsWith('{{') ? seg : doubleNumsRaw(seg))).join('');
 
 export interface CardView {
+  /** THE CORE (Nexus): its record, for the Shard boxes beside the hovered card. */
+  core?: CoreState;
   /** ANCIENTS × Lord of the Risen: this card's Rise wears a tinted look (War's RED Undying Rise, Death's regained
    *  BLUE Rise). Only read while the card has Rise (`R`); absent = the ordinary aqua-green Rise. */
   riseTint?: RiseTint;
@@ -993,7 +995,7 @@ export const Card = memo(function Card({
       // zoomed like the cards. Fold it into the width estimate so the flip/clamp keeps the WHOLE cluster on
       // screen: without it a card + referenced card + defs runs off the right edge and laps the hovered tile
       // and the right-side UI. 0 when the card references no keyword defs.
-      const nDefs = detectCardKeywords(card).length;
+      const nDefs = detectCardKeywords(card).length + (card.core ? 1 : 0);
       const defsW = nDefs > 0 ? gap + Math.min(144, vp.w * 0.25) * zoom : 0;
       const tipW = cardW * n + (n - 1) * gap + defsW; // cards laid left→right, plus the defs column
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else

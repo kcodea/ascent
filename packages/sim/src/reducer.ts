@@ -2010,7 +2010,7 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     const handBeforeQuests = next.hand.length;
     settleMinionQuests(next, { shop: next.phase === 'recruit', tripleReward: grantGoldenDiscover });
     syncMinionQuests(next);
-    syncCore(next); // NEXUS
+    syncCore(next, state); // NEXUS
     if (next.phase === 'recruit' && next.hand.length > handBeforeQuests) checkTriples(next); // a granted card can be a third copy
     arrivalTripleSweep(state, next); // a SUMMONED body can be one too (R-TRIPLE-SUMMON-01)
   }
@@ -8825,7 +8825,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       // Sell the ENTIRE board through the sell case's own rituals: the shared value helper, then the on-sell
       // and minion-sold notifications, so Hoard Whelp / Voicekeeper behave exactly as a manual sell. The
       // 3-Gold premium lands once per body on top of the normal sell value.
-      const toSell = [...s.board];
+      const toSell = s.board.filter((c) => !isCore(c)); // NEXUS: the Core can't be sold
       for (const sold of toSell) {
         const i = s.board.findIndex((c) => c.uid === sold.uid);
         if (i < 0) continue; // an on-sell effect removed it already
@@ -8911,6 +8911,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       if (pool.length > 0) {
         const rng = makeRng(s.rngCursor);
         s.board = s.board.map((c) => {
+          if (isCore(c)) return c; // NEXUS: the Core is never replaced
           const pick = pool[rng.int(pool.length)]!;
           return { uid: c.uid, cardId: pick.id, tribe: pick.tribe, attack: pick.attack, health: pick.health, keywords: [...pick.keywords], golden: false };
         });

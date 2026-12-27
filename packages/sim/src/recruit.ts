@@ -34,7 +34,7 @@ import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
 import { archmageExtraCasts, isEchoSummoner, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
-import { copyRandomShard, coreGraveOf, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
+import { copyRandomShard, coreSurvives, coreGraveOf, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
 import { magicHatView } from './magicHat';
@@ -507,7 +507,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
         // "damage-taken triggers fire in both phases"). Only effects with a Shop body run, so nothing older moves.
         if (amount > 0) fireShopDamaged(state, c, amount);
       }
-      const dead = state.board.filter((c) => c.health <= 0);
+      const dead = state.board.filter((c) => c.health <= 0 && !coreSurvives(c));
       for (const d of dead) {
         const idx = state.board.indexOf(d);
         if (idx >= 0) state.board.splice(idx, 1);
@@ -5243,7 +5243,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!t) return;
     const atk = t.attack, hp = t.health;
     const bi = st.board.indexOf(t);
-    if (bi < 0) return;
+    if (bi < 0 || isCore(t)) return; // NEXUS: the Core can't be sold
     st.board.splice(bi, 1);
     gainGold(st, sellValueWithBonus(t, st));
     fireOnMinionSold(st, t);
@@ -13578,7 +13578,7 @@ export function shopSprayExceptTribe(state: RunState, amount: number, exc: strin
       fireShopDamaged(state, c, amount); // Set 4: a landed hit wakes the Shop's damage-taken watchers (Apua / Alan)
     }
   }
-  const dead = state.board.filter((c) => c.health <= 0);
+  const dead = state.board.filter((c) => c.health <= 0 && !coreSurvives(c));
   for (const d of dead) {
     const idx = state.board.indexOf(d);
     if (idx >= 0) state.board.splice(idx, 1);
@@ -20000,7 +20000,7 @@ export function passMinionToTeammate(state: RunState, target: BoardCard, power?:
     return effectPassCard(state, card, 'shop', si, { power, restored });
   }
   const bi = state.board.findIndex((c) => c.uid === target.uid);
-  if (bi < 0) return false;
+  if (bi < 0 || isCore(state.board[bi]!)) return false; // NEXUS: the Core stays with her
   const [card] = state.board.splice(bi, 1);
   return !!card && effectPassCard(state, card, 'board', bi, { power, restored });
 }

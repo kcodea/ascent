@@ -16471,3 +16471,9 @@ body.playline-preview .playline-guides { display: block; }
 .hero-offer-core .questcard-lbl { color: #a9f0cd; }
 .hero-offer .questcard-txt b { color: #fff; }
 .hero-offer .questcard-art { object-position: center 12%; height: 62%; border-radius: calc(13 * var(--u)) calc(13 * var(--u)) 0 0; }
+
+/* The Core's Shard boxes (KeywordDefs): the Shard's own picture beside its name. */
+.kwbox-shard .kwbox-ico { width: 18px; height: 18px; border-radius: 50%; overflow: hidden; }
+.kwbox-shard .kwbox-ico img { object-fit: cover; }
+.kwbox-shard .kwbox-name { color: #8ff0be; }
+.kwbox-shard { border-color: #1f7a54; }

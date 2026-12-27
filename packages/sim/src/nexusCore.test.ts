@@ -41,6 +41,18 @@ describe('the Core', () => {
   });
 });
 
+describe('the Core is never lost', () => {
+  it('a rune that sells or replaces your whole board leaves it, and Shop damage leaves it at 1 Health', () => {
+    for (const id of ['rune_altar', 'rune_evolution']) {
+      const s = { ...run([bag('a')], core({ pulse: 4 }), [body('b', 'pup')]), tier: 4, runeforgeOffer: [id] } as unknown as RunState;
+      const n = reduce(s, { type: 'buyRune', index: 0 });
+      expect(n.runeforgeOffer, id).toBeUndefined();
+      expect(at(n, 'core').core!.pulse, id).toBe(4);
+      expect(n.board.some((c) => c.cardId === 'sandbag'), id).toBe(false);
+    }
+  });
+});
+
 describe('Shards', () => {
   it('about 1 Shop in 3 holds one, never above your Tier, never 4 misses in a row, and other heroes never see one', () => {
     let s = { ...createRun(11, 'nexus'), embers: 900 } as RunState, hits = 0, dry = 0;

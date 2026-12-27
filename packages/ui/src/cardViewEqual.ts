@@ -28,7 +28,7 @@ const SCALAR_KEYS = [
 /** Compile-time exhaustiveness: any `CardView` key not covered here (scalar or an explicit non-scalar below)
  *  leaves `_MissingKey` non-never, and the `_exhaustive` assignment fails to compile — the guard Codex asked
  *  for, so a new displayed field can't silently slip past the comparison and cause a stale card. */
-type _MissingKey = Exclude<keyof CardView, (typeof SCALAR_KEYS)[number] | 'keywords' | 'buffs' | 'stepProgress'>;
+type _MissingKey = Exclude<keyof CardView, (typeof SCALAR_KEYS)[number] | 'keywords' | 'buffs' | 'stepProgress' | 'core'>;
 const _exhaustive: [_MissingKey] extends [never] ? true : ['CardView field not covered by cardViewEqual:', _MissingKey] = true;
 void _exhaustive;
 
@@ -60,7 +60,8 @@ function stepEqual(a: CardView['stepProgress'], b: CardView['stepProgress']): bo
 export function cardViewEqual(a: CardView, b: CardView): boolean {
   if (a === b) return true;
   for (const k of SCALAR_KEYS) if (a[k] !== b[k]) return false;
-  return keywordsEqual(a.keywords, b.keywords) && buffsEqual(a.buffs, b.buffs) && stepEqual(a.stepProgress, b.stepProgress);
+  return keywordsEqual(a.keywords, b.keywords) && buffsEqual(a.buffs, b.buffs) && stepEqual(a.stepProgress, b.stepProgress)
+    && (a.core === b.core || JSON.stringify(a.core) === JSON.stringify(b.core)); // Nexus's Core only: undefined on every other card
 }
 
 /**

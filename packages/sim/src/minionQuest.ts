@@ -368,22 +368,27 @@ export function startOfTurnMinionQuests(state: RunState, opts: MinionQuestSettle
 }
 
 /**
- * A triple of Quest minions: the Gilded card starts at the FURTHEST copy's progress (and that copy's rolled type),
- * and it is already complete if ANY copy had paid; like any paid Quest it resets at the next Start of Turn
+ * A triple of Quest minions: the Gilded card starts at the progress of the furthest copy that is still UNFINISHED (and
+ * that copy's rolled type). A copy that already paid is skipped (owner 2026-12-25: a complete one and one that is 1 away
+ * make a Gilded one that is 1 away), and a copy that never stood on the board is an unfinished one at 0. Only when EVERY
+ * copy had paid is the Gilded one complete; like any paid Quest it then resets at the next Start of Turn
  * (`startOfTurnMinionQuests`, owner 2026-12-19). Stamped for the new card's own uid, so it
  * keeps the progress while it waits in hand and counts again once it is on the board.
  */
 export function minionQuestGildCarry(def: CardDef, combined: readonly BoardCard[], goldenUid: string): Partial<BoardCard> {
   if (!def.quest) return {};
+  // a copy that never stood on the board has no progress of its own (0), and has not paid
+  const progressOf = (c: BoardCard): number => (c.minionQuestOwner === c.uid ? c.minionQuestProgress ?? 0 : 0);
+  const paidCopy = (c: BoardCard): boolean => c.minionQuestOwner === c.uid && !!c.minionQuestDone;
+  const paid = combined.length > 0 && combined.every(paidCopy);
   let best: BoardCard | undefined;
   for (const c of combined) {
-    if (c.minionQuestOwner !== c.uid) continue; // a copy that never stood on the board has no progress of its own
-    if (!best || (c.minionQuestProgress ?? 0) > (best.minionQuestProgress ?? 0)) best = c;
+    if (!paid && paidCopy(c)) continue;
+    if (!best || progressOf(c) > progressOf(best)) best = c;
   }
-  const paid = combined.some((c) => c.minionQuestOwner === c.uid && c.minionQuestDone);
   return {
     minionQuestOwner: goldenUid,
-    minionQuestProgress: best?.minionQuestProgress ?? 0,
+    minionQuestProgress: best ? progressOf(best) : 0,
     ...(paid ? { minionQuestDone: true } : {}),
     ...(best?.minionQuestTribe ? { minionQuestTribe: best.minionQuestTribe } : {}),
   };

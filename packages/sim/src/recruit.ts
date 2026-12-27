@@ -497,9 +497,9 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
     damageAll: (amount) => {
       // The shop has no enemy: YOUR board takes it (owner ruling 2026-08-04). A body taken to 0 dies here
       // too — removed, its own Echo firing, the same cascade combat runs.
+      const volley = amount > 0 ? openShopVolley(state, self, state.board) : 0;
       for (const c of [...state.board]) {
-        c.health -= amount;
-        recordShopDamage(c, nameOf(self), amount); // the ledger adds up to the Health shown (R-LEDGER-SHOP-DAMAGE-01)
+        landShopStrike(state, self, c, amount, volley);
         // A landed hit on a friendly body: the Shop's damage-taken watchers answer it (Apua / Alan, R-WOUND-01's
         // "damage-taken triggers fire in both phases"). Only effects with a Shop body run, so nothing older moves.
         if (amount > 0) fireShopDamaged(state, c, amount);
@@ -1201,8 +1201,9 @@ export function captureBuffFx(
   const heroShare = new Map<string, { a: number; h: number }>();
   for (let i = fxStart; i < state.recruitBuffFx.length; i++) {
     const r = state.recruitBuffFx[i]!;
-    if (!r.fromHeroPower && !r.fromRune) { innerTargets.add(r.targetUid); continue; }
+    if (!r.fromHeroPower && !r.fromRune && !r.strike) { innerTargets.add(r.targetUid); continue; }
     const t = heroShare.get(r.targetUid) ?? { a: 0, h: 0 };
+    if (r.strike) { t.h -= r.damage ?? 0; heroShare.set(r.targetUid, t); continue; } // a hit claims nothing: what this capture gave is measured without it
     t.a += r.attack; t.h += r.health;
     heroShare.set(r.targetUid, t);
   }
@@ -4687,16 +4688,19 @@ export function fireSummonOverflow(state: RunState, body?: { cardId: string; gol
   // RUNE OF THE CROWDED CRYPT (Set 3 batch 2): the shop half — "+1/+1 permanently … triggers TWICE in the Shop",
   // `times` × copies held. The combat half is the `runeOverflow` flag (amount 1) the simulator already reads.
   const n = state.recruitBuffFx.reduce((m, r) => Math.max(m, r.overflow?.n ?? 0), 0) + 1; // which body of this action it is
-  const cc = state.runeCrowdedCrypt;
-  if (cc) {
-    procRuneId(state, 'rune_crowded_crypt');
-    const reps = cc.times * runeStacksOf(state, 'rune_crowded_crypt'), from = state.recruitBuffFx.length;
-    captureBuffFx(state, undefined, 'spell', () => {
-      for (const c of state.board) addBuff(c, 'Crowded Crypt', cc.attack * reps, cc.health * reps);
-    });
+  const payRune = (id: string, label: string, attack: number, health: number): void => {
+    const rune = heldRuneId(state, id), from = state.recruitBuffFx.length; // the copy this run holds (a Season 1 fork has its own badge)
+    procRuneId(state, rune);
+    captureBuffFx(state, undefined, 'spell', () => { for (const c of state.board) addBuff(c, label, attack, health); });
     // The rune pays like Squatimus does, from its badge (R-RUNE-OVERFLOW-FX-01).
-    if (body) for (const rec of state.recruitBuffFx.slice(from)) if (!rec.sourceUid && !rec.overflow) rec.overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), rune: 'rune_crowded_crypt' };
-  }
+    if (body) for (const rec of state.recruitBuffFx.slice(from)) if (!rec.sourceUid && !rec.overflow) rec.overflow = { n, cardId: body.cardId, ...(body.golden ? { golden: true as const } : {}), rune };
+  };
+  const cc = state.runeCrowdedCrypt, ccStacks = cc ? runeStacksOf(state, 'rune_crowded_crypt') : 0;
+  if (cc) payRune('rune_crowded_crypt', 'Crowded Crypt', cc.attack * cc.times * ccStacks, cc.health * cc.times * ccStacks);
+  // RUNE OF OVERFLOW, the Shop half (R-RUNE-OVERFLOW-SHOP-01): what the `runeOverflow` flag holds past Crowded Crypt's own
+  // share of it (that rune arms the same flag for combat, and pays its Shop half above).
+  const ov = (state.questFlags?.runeOverflow ?? 0) - (cc ? cc.attack * ccStacks : 0);
+  if (ov > 0) payRune('rune_overflow', 'Overflow', ov, ov);
   deadWeightOnOverflow(state, raiseUndeadAuraShop); // Set 3 Undead rune Dead Weight: the Undead Aura +2 Attack
   const ctx = makeContext(state);
   for (const c of [...state.board]) {
@@ -7981,7 +7985,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  in the shop, same ruling as Blaster) EXCEPT your minions of `exceptTribe`. Bodies taken to 0 die here too,
    *  their own Echoes firing — mirroring the shop `damageAll`. */
   deathrattleDamageAllExceptTribe: (ctx, self, params) => {
-    shopSprayExceptTribe(ctx.state, num(params.amount, 1) * gold(self), str(params.exceptTribe), self);
+    shopSprayExceptTribe(ctx.state, num(params.amount, 1), str(params.exceptTribe), self, gold(self)); // Gilded sprays twice, as in a fight (R-FELSPIKES-GILD-SHOP-01)
   },
   /** Set 2 — Gasket (Rally), SHOP half: a forced Rally in the Shop (Rune of Lasting Cadence, R-RALLY-FORCED-01).
    *  The Shop has no enemy, so "all minions except friendly Demons" is YOUR non-Demons — Fel Spikes' shop ruling
@@ -11065,10 +11069,6 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     bankNextCombatKeyword(ctx.state, self, keyword, str(params.label) || 'Next combat', typeof params.critChance === 'number' ? params.critChance : undefined);
   },
 
-  /** Channeling the Devourer — cast: devour the targeted friendly minion (`self`, removed from the
-   *  board) and spit its stats onto a RANDOM other friend. It transfers existing stats, so it does NOT
-   *  scale with spell power; the `singleCast` flag on its card keeps spell-quantity multipliers from
-   *  devouring twice. Records `devourFx` so the UI can fling the stats over as a projectile. */
   /** POWER SHIFTER (T5): Discover a NEW hero power and wield it for the rest of the run, replacing the
    *  current one. Draws from MIMIC's pool — the owner's single source of "which powers are discoverable"
    *  (`powerDiscoverPool`, heroes.ts) — minus the power you already wield, since re-offering it is a dud
@@ -11091,23 +11091,31 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     st.rngCursor = rng.state();
     st.powerOffer = { heroIds, slot: 'shifter' };
   },
+  /** Devour Soul (R-DEVOUR-DESTROY-01, owner 2026-12-26): cast: give the targeted friendly minion's (`self`) stats to a
+   *  RANDOM other friend, then DESTROY it: a real Shop death (its Echo, the death watchers, the destroy runes, a Rise or
+   *  Rebirth return). It transfers existing stats, so it does NOT scale with spell power; `singleCast` on the card keeps
+   *  spell multipliers from destroying twice. Records `devourFx` so the UI can fling the stats over as a projectile. */
   spellDevour: (ctx, self) => {
     const board = ctx.state.board;
-    const idx = board.indexOf(self);
-    if (idx < 0) return;
-    const attack = self.attack;
-    const health = self.health;
-    board.splice(idx, 1); // devour the chosen minion
-    // The UI's destroy animation (R-SHOP-DESTROY-FX-01). Only the cue: Devour stays what it always was in the sim.
-    stampShopFx(ctx.state, { kind: 'death', uid: self.uid, cardId: self.cardId });
-    if (board.length === 0) return; // nothing left to feed
+    if (!board.includes(self)) return;
+    const attack = Math.max(0, self.attack);
+    const health = Math.max(0, self.health);
+    // From hand: the two-step death every aimed destroy uses, so the Echo, the departure and any return get their beats.
+    // Cast by something else (or while another death waits), there is no beat to wait for: it dies at once.
+    const destroy = (): void => {
+      if (isHandCast('devour') && !ctx.state.pendingDeath) ctx.state.pendingDeath = { uid: self.uid, kind: 'destroy' };
+      else destroyMinionInShop(ctx, self);
+    };
+    // Who is fed is settled before the death, so a body its Echo summons (or its own return) never eats the stats.
+    const others = board.filter((c) => c !== self);
+    if (others.length === 0) { destroy(); return; } // nothing left to feed
     const rng = makeRng(ctx.state.rngCursor);
-    const recipient = board[rng.int(board.length)]!;
+    const recipient = others[rng.int(others.length)]!;
     ctx.state.rngCursor = rng.state();
     addBuff(recipient, 'Devour Soul', attack, health);
     // INSATIABILITY (Season 1): each copy feeds one more friendly minion, a different one each time.
     const alsoTo: string[] = [];
-    const rest = board.filter((c) => c !== recipient);
+    const rest = others.filter((c) => c !== recipient);
     for (let k = insatiabilityExtras(ctx.state); k > 0 && rest.length > 0; k--) {
       const more = rest.splice(rng.int(rest.length), 1)[0]!;
       addBuff(more, 'Devour Soul', attack, health);
@@ -11115,6 +11123,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     }
     if (alsoTo.length > 0) { ctx.state.rngCursor = rng.state(); procRuneId(ctx.state, 's6_rune_insatiability'); }
     ctx.state.devourFx = { toUid: recipient.uid, attack, health, ...(alsoTo.length > 0 ? { alsoTo } : {}) };
+    destroy();
   },
 
   /** Lantern Light — give the target +Tier/+Tier (your current Tavern Tier), PLUS the run's spell power on
@@ -13516,6 +13525,40 @@ export function fireOnSell(state: RunState, card: BoardCard): void {
  * the token lives in the Shop and only grows / leaves there. Both fire through `captureBuffFx` so a watcher's
  * payout (Twin Star buffing itself, a Zenith-style payoff) animates like every other reaction.
  */
+/**
+ * SHOP DAMAGE THAT STAYS, told to the screen (R-FX-SHOP-STRIKE-01, owner 2026-12-26: "we need hit numbers and animations"). Every
+ * effect that damages your own minions in the Shop lands its hits through these two, never with a bare `health -=`: the hit is
+ * itemised in the ledger and recorded with who threw it, so the presentation always has a hit to show.
+ *
+ * `openShopVolley` names one volley (all it hits at once) and announces it to an End of Turn beat; `landShopStrike` is one hit of it.
+ */
+/** The hits an End of Turn beat has already told, so none is told twice. */
+const shownStrikes = new WeakSet<object>();
+function openShopVolley(state: RunState, source: BoardCard | undefined, targets: readonly BoardCard[]): number {
+  state.recruitBuffFx ??= []; // a save from before the records
+  const volley = state.recruitBuffFx.reduce((n, r) => Math.max(n, r.strike ?? 0), 0) + 1;
+  const { collector } = makeContext(state);
+  if (collector.enabled && targets.length > 0) {
+    recruitTriggerFrames[recruitTriggerFrames.length - 1]?.flush(); // what the volley before this one did is its own
+    collector.emit({
+      type: 'shopStrike', target: { zone: 'board', side: 'player' },
+      ...(source ? { sourceUid: source.uid, cardId: source.cardId } : {}),
+      hits: targets.map((c) => c.uid),
+    });
+  }
+  return volley;
+}
+function landShopStrike(state: RunState, source: BoardCard | undefined, c: BoardCard, amount: number, volley: number): void {
+  c.health -= amount;
+  recordShopDamage(c, source ? nameOf(source) : 'Shop', amount); // the ledger adds up to the Health shown (R-LEDGER-SHOP-DAMAGE-01)
+  if (amount <= 0) return;
+  state.recruitBuffFx.push({
+    ...(source ? { sourceUid: source.uid } : {}), targetUid: c.uid, attack: 0, health: 0, damage: amount, strike: volley,
+    sourceCardId: source?.cardId ?? '', sourceTribe: source?.tribe ?? 'neutral',
+    kind: source && state.board.includes(source) ? 'minion' : 'deathrattle',
+  });
+}
+
 /** The Shop half of "deal N to all minions except friendly <tribe>" (Fel Spikes' Echo): the Shop has no enemy, so
  *  YOUR board takes it except your `exc` minions. `passes` sprays; a body at 0 stops taking hits, and bodies taken to 0
  *  die once after the spray, their own Echoes firing, mirroring the shop `damageAll`. A Demon `source` dealing a landed
@@ -13526,12 +13569,12 @@ export function shopSprayExceptTribe(state: RunState, amount: number, exc: strin
   const victims = state.board.filter((c) => !(exc && isTribe(c, exc as never)));
   const demonSource = !!source && isTribe(source, 'demon');
   for (let p = 0; p < passes; p++) {
+    const volley = openShopVolley(state, source, victims.filter((c) => c.health > 0 && state.board.includes(c)));
     for (const c of victims) {
       if (c.health <= 0 || !state.board.includes(c)) continue;
-      c.health -= amount;
       // Permanent Shop damage is itemised in the ledger BEFORE the reactions it wakes, so a Rad Rachel heal and the
       // hit that caused it both show (owner report 2026-10-22, R-LEDGER-SHOP-DAMAGE-01).
-      recordShopDamage(c, source ? nameOf(source) : 'Shop', amount);
+      landShopStrike(state, source, c, amount, volley);
       if (demonSource) fireShopDemonDealtDamage(state, source!, p, c);
       fireShopDamaged(state, c, amount); // Set 4: a landed hit wakes the Shop's damage-taken watchers (Apua / Alan)
     }
@@ -16155,13 +16198,16 @@ export function castSpell(state: RunState, spellDef: CardDef, target?: BoardCard
   // echo (each echo is its own cast and reaches here itself).
   if (spellDef.whisper) whisperCastShop(state, spellDef, target && state.board.includes(target) ? target : undefined);
   if (spellDef.whisper && target) gemWhispersShop(state, target); // Set 3 new hybrid runes: Rune of Gem Whispers
-  if (target && state.board.includes(target)) fireOnSpellCastOnThis(state, target, spellDef);
+  // Devour Soul's target is dying (its body only waits for the destroy beat): nothing "cast on this" answers from it, so a
+  // Reflector or Mirrorwing never casts the destroy again (R-DEVOUR-DESTROY-01).
+  const destroyed = spellDef.effects.some((e) => e.do === 'spellDevour');
+  if (target && !destroyed && state.board.includes(target)) fireOnSpellCastOnThis(state, target, spellDef);
   // SET 4 — WHISP: a Whisper cast on a Dragon is also cast on every Whisp (a full cast each, never re-echoing).
   if (spellDef.whisper && target && state.board.includes(target)) whisperEchoOnDragons(state, spellDef, target);
   // Rune of Lorekeeping (balance 9/23: "when you cast a spell on a minion, give it an additional +3/+3" — owner:
   // "works with all spells, rubies, clues etc"): ANY spell cast ON a friendly minion — Shop spells and Gifts
   // (a Clue is a Gift) here; a Ruby is not a `castSpell` and pays from its landing site (`fireOnRubyPlayed`).
-  if (target && !spellDef.ruby) applyLorekeeping(state, target);
+  if (target && !destroyed && !spellDef.ruby) applyLorekeeping(state, target);
   // Untargeted "run" cast effects (e.g. Ember Pouch) act on the run, not a minion.
   // Embers are uncapped within a turn (like selling), so no max-embers clamp here.
   for (const effect of spellDef.effects) {
@@ -18961,9 +19007,16 @@ function withRecruitTrigger(
           const gift = (to: string) => ({ uid, cardId: r.sourceCardId, n: o.n, body: o.cardId, to, ...(o.golden ? { golden: true as const } : {}), ...(o.from ? { from: o.from } : {}) });
           return o.own ? [gift(r.targetUid), gift(uid)] : [gift(r.targetUid)];
         }).filter((o, i, all) => all.findIndex((x) => x.uid === o.uid && x.n === o.n && x.to === o.to) === i);
+        // What this trigger's Shop damage took from a minion (R-FX-SHOP-STRIKE-01): its number, on the beat the hit lands.
+        const taken = (from: number, uid: string): number => {
+          let n = 0;
+          for (const r of state.recruitBuffFx.slice(from)) if (r.strike && r.targetUid === uid && !shownStrikes.has(r)) { n += r.damage ?? 0; shownStrikes.add(r); }
+          return n;
+        };
         for (const [uid, was] of before) {
           const now = state.board.find((c) => c.uid === uid) ?? state.hand.find((c) => c.uid === uid);
           if (!now) continue;
+          const struck = taken(buffStart, uid);
           // BEAT SYSTEM (PR 6c): rubies this trigger played on this minion are their OWN consequence (rubyPlayed),
           // not a generic stat bump — so the viewer/player can fire the gem cascade. Carve the ruby portion out of
           // the stat delta (each Ruby adds 1+rubyBonus per axis); any REMAINING delta is a real ordinary buff.
@@ -18979,7 +19032,7 @@ function withRecruitTrigger(
           });
           const da = now.attack - was.a - rubyN * (1 + rb.attack);
           const dh = now.health - was.h - rubyN * (1 + rb.health);
-          if (da === 0 && dh === 0) continue;
+          if (da === 0 && dh === 0 && !struck) continue; // a hit whose answer gave it all back still landed
           // The spell this beat's MINION cast (Rope Wrangler-style End-of-Turn casts, a Moira-fired Mage-Pup): the
           // presenter lets a spell with its own cast effect replace the caster's tendril (owner ruling 2026-09-24).
           const castSpellId = spec.source.kind === 'minion' ? spellCastBySince(state, castStart, spec.source.uid)
@@ -18988,7 +19041,7 @@ function withRecruitTrigger(
           const castByUid = castSpellId && castActor?.kind === 'minion' ? castActor.uid : undefined;
           const shouts = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.targetUid === uid && r.shoutFires && r.sourceUid ? [{ uid: r.sourceUid, cardId: r.sourceCardId, fires: r.shoutFires }] : []));
           const overflows = overflowGifts.some((o) => o.to === uid) ? overflowGifts : [];
-          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}), ...(overflows.length ? { overflows } : {}) });
+          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}), ...(overflows.length ? { overflows } : {}), ...(struck ? { struck } : {}) });
         }
         // Cards this trigger put in hand (conjures / grants), in arrival order.
         for (const c of state.hand) {
@@ -19020,6 +19073,8 @@ function withRecruitTrigger(
             target: { zone: 'board', uid, cardId: was.cardId, side: 'player' },
             index: was.index,
             ...(RISING?.has(uid) ? { rise: true } : {}),
+            // Shop damage killed it (0: the hit's number has shown, a reaction came between it and the death).
+            ...(state.recruitBuffFx.some((r) => r.strike && r.targetUid === uid) ? { struck: taken(0, uid) } : {}),
           });
         }
         // Bodies this trigger TRANSFORMED IN PLACE — same uid, new cardId (Skybound Ascendant's End-of-Turn

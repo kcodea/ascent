@@ -212,6 +212,15 @@ export function isSpeedTimedAnim(anim: string | null | undefined): boolean {
   return !!anim && anim.split(' ').some((c) => SPEED_TIMED_ANIMS.has(c));
 }
 
+/** A damage number's splash tilt: random-looking but STABLE for its id (owner ask 2026-08-27, dev "Random rotation" toggle), so it never
+ *  re-rolls on a re-render and never touches Math.random. Undefined with the toggle off. */
+export function splashTilt(id: string): string | undefined {
+  if (!cfg.rotRandom) return undefined;
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return `${(((((h >>> 0) % 2001) / 1000) - 1) * cfg.rotRange).toFixed(1)}deg`; // -range..+range
+}
+
 /** The speed-scaled custom properties for an element that STARTS an animation now, at speed `spd` (default: the
  *  live speed): the same values `applyFloatConfig` would have pushed to :root at that speed. */
 export function speedVars(spd: number = live): Record<string, string> {

@@ -115,6 +115,8 @@ export interface StatsChangedConsequence extends ConsequenceBase {
    *  had no room, watcher (`uid`) and minion that got it (`to`), so the whole of it can be drawn from any one gain. The beat's own
    *  source is whatever set the summon off. A RUNE that paid (Crowded Crypt) is named `rune:<its id>` in `uid`. Absent otherwise. */
   overflows?: { uid: string; cardId: string; n: number; body: string; to: string; golden?: true; from?: string }[];
+  /** Shop damage took this much Health (R-FX-SHOP-STRIKE-01): it is delivered as its volley (`shopStrike`) lands. Absent otherwise. */
+  struck?: number;
 }
 export interface KeywordChangedConsequence extends ConsequenceBase {
   type: 'keywordChanged';
@@ -169,6 +171,15 @@ export interface EchoAgainConsequence extends ConsequenceBase {
   target: ZoneTargetRef;
   cardId: string;
 }
+/** A volley of Shop damage leaves its source for every minion in `hits` (R-FX-SHOP-STRIKE-01). It changes nothing itself: the Health it
+ *  takes and the bodies it kills are the `struck` consequences after it, which land with it. */
+export interface ShopStrikeConsequence extends ConsequenceBase {
+  type: 'shopStrike';
+  target: ZoneTargetRef;
+  sourceUid?: string;
+  cardId?: string;
+  hits: string[];
+}
 export interface CardDestroyedConsequence extends ConsequenceBase {
   type: 'cardDestroyed';
   target: ZoneTargetRef;
@@ -181,6 +192,8 @@ export interface CardDestroyedConsequence extends ConsequenceBase {
   /** True when the body is coming BACK this same beat (Rise) — the UI shows the death but must not treat the
    *  slot as freed for good. Mirrors combat's `death.rise` flag. */
   rise?: boolean;
+  /** Shop damage killed it, with this hit (R-FX-SHOP-STRIKE-01): it dies as its volley (`shopStrike`) lands. Absent otherwise. */
+  struck?: number;
 }
 export interface CardTransformedConsequence extends ConsequenceBase {
   type: 'cardTransformed';
@@ -298,7 +311,8 @@ export type ConsequenceEvent =
   | ShoutAgainConsequence
   | FodderEatenConsequence
   | EchoFiredConsequence
-  | EchoAgainConsequence;
+  | EchoAgainConsequence
+  | ShopStrikeConsequence;
 
 export type GamePresentationEvent = SourceTriggerEvent | ConsequenceEvent;
 
@@ -328,7 +342,8 @@ export type ConsequenceDraft =
   | Omit<ShoutAgainConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<FodderEatenConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
   | Omit<EchoFiredConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
-  | Omit<EchoAgainConsequence, 'id' | 'sequence' | 'step' | 'parentId'>;
+  | Omit<EchoAgainConsequence, 'id' | 'sequence' | 'step' | 'parentId'>
+  | Omit<ShopStrikeConsequence, 'id' | 'sequence' | 'step' | 'parentId'>;
 
 /** What a mutation site hands the collector to open a trigger scope. */
 export interface BeginTriggerSpec {

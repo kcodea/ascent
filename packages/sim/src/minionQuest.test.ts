@@ -12,7 +12,7 @@ import type { CardDef, CombatEvent, MinionQuestDef, Tribe } from '@game/core';
 import { CARD_INDEX, CardDefSchema } from '@game/content';
 import { createRun, deserialize, opponentBoard, reduce, serialize, snapshotBoard, type BoardCard, type BoardSnapshot, type RunState } from './index';
 import { addBuff, fireShopRally, mintRubies, noteFodderConsumed, restoreVaultkeeper, stampVaultkeeper } from './recruit';
-import { minionQuestArmed, settleMinionQuests, syncMinionQuests } from './minionQuest';
+import { minionQuestGildCarry, minionQuestArmed, settleMinionQuests, syncMinionQuests } from './minionQuest';
 
 const SET = 'set2';
 const fresh = (): RunState => createRun(11, 'warden', 'ascent', undefined, SET);
@@ -304,12 +304,23 @@ describe('minion Quest: Gilded combine', () => {
     expect(at(s, g.uid).minionQuestDone).toBe(true);
     expect(s.maxGoldBonus).toBe(4);
   });
-  it('if any copy had already paid, the Gilded one is complete (until the next Start of Turn resets it)', () => {
-    let s = triple({ minionQuestProgress: 3, minionQuestDone: true }, { minionQuestProgress: 1 });
+  it('a copy that already paid is skipped: complete + 1 away makes a Gilded one that is 1 away (owner 2026-12-25)', () => {
+    let s = triple({ minionQuestProgress: 3, minionQuestDone: true }, { minionQuestProgress: 2 });
     const g = golden(s);
-    expect(g.minionQuestDone).toBe(true);
-    s = reduce(reduce(play(s, g.uid), { type: 'roll' }), { type: 'roll' });
-    expect(s.maxGoldBonus ?? 0).toBe(0);
+    expect(g.minionQuestDone).toBeFalsy();
+    expect(g.minionQuestProgress).toBe(2);
+    s = reduce(play(s, g.uid), { type: 'roll' });
+    expect(at(s, g.uid).minionQuestDone).toBe(true);
+    expect(s.maxGoldBonus).toBe(4);
+  });
+  it('a copy that never stood on the board counts as unfinished at 0', () => {
+    const g = golden(triple({ minionQuestProgress: 3, minionQuestDone: true }, { minionQuestProgress: 3, minionQuestDone: true }));
+    expect(g.minionQuestDone).toBeFalsy();
+    expect(g.minionQuestProgress).toBe(0);
+  });
+  it('only when every copy had paid is the Gilded one complete', () => {
+    const paid = (uid: string): BoardCard => card('sq_gold', uid, { minionQuestOwner: uid, minionQuestProgress: 3, minionQuestDone: true });
+    expect(minionQuestGildCarry(CARD_INDEX.sq_gold!, [paid('a'), paid('b'), paid('c')], 'g')).toMatchObject({ minionQuestOwner: 'g', minionQuestProgress: 3, minionQuestDone: true });
   });
 });
 

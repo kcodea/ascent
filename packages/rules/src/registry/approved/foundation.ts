@@ -5130,6 +5130,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/bookClap/book.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
+    id: 'R-PICKY-SAME-AGAIN-01',
+    title: 'Picky Dragon picks a type off the minion to his right, and it becomes the card he gives you',
+    statement:
+      'Picky Dragon has his own Rally, "Same Again". One soft gold edge lights the minion to his right. Its type lifts off as a card, stands '
+      + 'toward the middle of the table, turns, and the new minion comes out of it and flies into the hand. Gilded picks two, side by side. '
+      + 'It rides his own swing and adds no time to it. When something else sets his Rally off (Rallying, a rune, an Echo) it plays on its '
+      + 'own clock, and the next attack waits until the card is in the hand. It is the same on both sides: the enemy card flies face down '
+      + 'into the enemy hand. The card in the hand is never lost to the effect: with nothing drawn, or a play cut short, it is simply there.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Same again for picky is good but doesn\'t need the like swirl, make that part simpler.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the simpler version', quote: 'picky looks fine for the animation' },
+      { kind: 'fix-pr', ref: 'feat/gravus-picky-fx: packages/ui/src/pickyChoice/' },
+    ],
+    example: 'Picky Dragon attacks with an Undead to his right: a gold Undead card lifts off it, and as he strikes an Undead minion flies out of that card into your hand.',
+    currentBehaviour:
+      'Conforms as of 2026-12-25. Its sound is the "Magic" mix (pickyChoice/pickyMix.ts). With reduced motion, or where it cannot be drawn, '
+      + 'the card forms in the hand as any other does. A Rally set off in the Shop or at End of Turn plays it too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/pickyChoice/picky.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
     id: 'R-FX-LANTERN-SOULS-01',
     title: 'Lantern of Souls frees one soul for every Undead it reaches, whoever casts it and in every phase',
     statement:
@@ -23656,5 +23678,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-25. Before, each sound left two full-size copies behind until the browser next cleaned up.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-FELSPIKES-GILD-SHOP-01',
+    title: 'A Gilded Fel Spikes sprays twice in the Shop, as in a fight',
+    statement:
+      'When the Echo of a Gilded Fel Spikes goes off outside a fight it deals its damage twice, as two separate sprays, exactly as in a fight. It is never one spray of double damage. '
+      + 'Whatever answers a Demon dealing damage (Rad Rachel) or a minion taking it answers each hit. A minion the first spray takes to 0 is not hit by the second.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-26, asked whether a Gilded Fel Spikes should spray twice in the Shop as in combat, instead of once for double', quote: 'Shop should match combat' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (deathrattleDamageAllExceptTribe, shopSprayExceptTribe)' },
+    ],
+    contentIds: ['dm_felspikes'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
 ];

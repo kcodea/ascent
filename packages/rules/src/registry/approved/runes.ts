@@ -1096,6 +1096,24 @@ export const RUNES_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-RUNE-OVERFLOW-SHOP-01',
+    title: 'Rune of Overflow pays in the Shop phase too, and only to your board',
+    statement:
+      'Rune of Overflow gives your minions +4/+4 permanently for every Overflow, in the Shop phase, at End of Turn and in combat. Each copy held pays again. '
+      + 'Rune of the Crowded Crypt held beside it keeps its own Shop amount, and neither one is counted twice. '
+      + 'Both runes buff the minions on your board only, in every phase. Minions in your hand get nothing.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Discord screenshot, 2026-12-25 (player bug report, passed on by the owner)', quote: "No overflow proc'd during shop phase for when completing Gilded Chelsea with 1 shop spot open." },
+      { kind: 'owner-chat', ref: 'Discord screenshot, 2026-12-25 (same player, passed on by the owner)', quote: "That rune is also proc'ing to hand. Not sure if intended" },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireSummonOverflow; packages/sim/src/reducer.ts (playerBoardBuffGain at settle)' },
+    ],
+    contentIds: ['rune_overflow', 's6_rune_overflow', 'rune_crowded_crypt'],
+    currentBehaviour: 'Fixed 2026-12-25. The rune only had a combat half before, so an Overflow in the Shop gave nothing, and after a fight the bonus also went to the minions in hand.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/overflowSignal.test.ts', 'packages/sim/src/season1Undead.test.ts', 'packages/sim/src/runeFinalFour.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
     id: 'R-SET3RUNE-04',
     title: 'Set 3 rune design pass: seven reprices',
     statement:
@@ -4160,6 +4178,23 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-21. In the Shop, a Beast attacking means its Rally firing.',
     contentIds: ['s6_rune_aggressive', 's6_rune_armored_hide', 's6_rune_horned_up', 's6_rune_fated', 's6_rune_discoverability', 's6_rune_insatiability', 's6_rune_grevlin_inc', 's6_rune_grim_fate'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-DEVOUR-DESTROY-01',
+    title: 'Devour Soul destroys its target: a real Shop death',
+    statement:
+      'Devour Soul gives the chosen friendly minion\'s current stats to a random other friendly minion (one more per copy of Insatiability), then destroys it. '
+      + 'That is a Shop destroy like any other: its Echo triggers, every "when a minion dies" effect hears it, the destroy runes (Gravedigger, Last Rites, Open Grave) count it, '
+      + 'and a minion with Rise or Rebirth returns. Who gets the stats is settled before the death. It is cast once: no spell multiplier repeats it, and nothing "cast on this" on the destroyed minion (Reflector, Mirrorwing, Lorekeeping) answers it.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-26', quote: 'im wondering if devour soul should change to "Destroy a minion and give its stats to a friendly minion." so that it triggers death effects ... okay make the change' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts spellDevour, castSpell' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-26. Before, the minion was removed without dying: no Echo, no death watcher, no return.',
+    contentIds: ['devour', 's6_rune_insatiability', 'n2_huntsman'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/devourDestroy.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
   {
     id: 'R-S6-SMART-REFRESH-01',

@@ -423,7 +423,7 @@ export interface BoardCard {
    *  goal. It counts only while `minionQuestOwner === uid` (see there) and the Quest is not done. */
   minionQuestProgress?: number;
   /** QUEST: this copy's Quest has paid. It counts nothing more until it resets at the next Start of Turn
-   *  (`startOfTurnMinionQuests`, owner 2026-12-19); a Gilded combine keeps the mark. */
+   *  (`startOfTurnMinionQuests`, owner 2026-12-19); a Gilded combine keeps the mark only when every copy had paid (2026-12-25). */
   minionQuestDone?: boolean;
   /** QUEST (`turns`, "survive a turn"): this minion died in the last combat, so the coming Start of Turn does not
    *  count for it. Set by the combat settle, cleared at every Start of Turn (`tickMinionQuestTurns`). */
@@ -628,6 +628,10 @@ export interface BuffFxEvent {
    *  the owner's damage defs for it (a ribbon from the source when it hit another body, a burst on the source when it
    *  hit itself) instead of a tendril. `attack`/`health` are 0 on a hit record. Absent on every buff. */
   damage?: number;
+  /** A hit that STAYS (R-FX-SHOP-STRIKE-01): Shop damage nothing in the same effect heals back (a Shop-fired Fel Spikes Echo, a Gasket
+   *  Rally, a damage-all). The number says which volley of this action it belongs to, so each volley is thrown once. Always beside
+   *  `damage`. Absent on a self-damaging Beast's hit, which its own +Health follows. */
+  strike?: number;
 }
 
 /** One card a Ruby landed on this action, and HOW MANY landed on it. The count is the information: a gilded

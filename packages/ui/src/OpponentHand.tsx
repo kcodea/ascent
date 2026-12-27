@@ -8,6 +8,8 @@ import { cardPlateLookOf } from './cardPlate/cardPlateLook';
 import { publicArt } from './phoneArt';
 import { stageHost, toStage } from './stage';
 import { setHandSummonSource, type HandSummonOrigin, type HandSummonSource } from './handSummonFx';
+import { expectPick } from './pickyChoice/pickyFx';
+import { isPickAt, pickKey } from './pickyChoice/pickyPlan';
 import { playPlateCoalesce } from './plateCoalesce';
 import {
   EMPTY_START_HAND, oppHandBackSrc, oppHandFan, oppHandSignature, oppStartHand, opponentHandCards,
@@ -154,7 +156,8 @@ export const OpponentHand = memo(function OpponentHand({ events, through, summon
   // plays; the starting hand and a remount draw at rest.
   const seenRef = useRef<Set<string> | null>(null);
   useLayoutEffect(() => {
-    if (!shown) { seenRef.current = null; return; }
+    // An EMPTY hand has been seen too: the first card it is given arrives like any other.
+    if (!shown) { seenRef.current = active && foe?.seat ? new Set() : null; return; }
     const seen = seenRef.current;
     seenRef.current = new Set(cards.map((c) => c.key));
     if (!seen) return;
@@ -163,11 +166,14 @@ export const OpponentHand = memo(function OpponentHand({ events, through, summon
       if (!c.grant || seen.has(c.key)) continue;
       const el = cardEls.get(c.key);
       if (!el) continue;
+      // One Picky Dragon picked flies out of its type card (R-PICKY-SAME-AGAIN-01).
+      const at = events.findIndex((e, i) => e.type === 'toHand' && e.side === 'enemy' && (e.uid || `g${i}`) === c.key);
+      if (at >= 0 && isPickAt(events, at) && expectPick(pickKey('enemy', events[at]!.type === 'toHand' ? c.key : undefined, at), el, useGame.getState().combatSpeed)) continue;
       if (n++ < COALESCE_PER_COMMIT) {
         playPlateCoalesce(el);
       } else el.classList.add('ohpop');
     }
-  }, [cards, shown]);
+  }, [cards, shown, events, active, foe?.seat]);
 
   if (!shown) return null;
   const n = cards.length;

@@ -21,7 +21,7 @@ describe('Season 1 runes, what the player reads', () => {
     expect(liveRuneText(id, RUNE_INDEX[id]!.text, {})).toBe(RUNE_INDEX[id]!.text);
   });
   it('Devour Soul and Grevlin & Co. print what the runes change', () => {
-    expect(runeRewrittenText('devour', CARD_INDEX['devour']!.text, { insatiability: 1 })).toBe('Devour a friendly minion and spit its stats onto {{2 random}} other friends.');
+    expect(runeRewrittenText('devour', CARD_INDEX['devour']!.text, { insatiability: 1 })).toBe('Destroy a friendly minion and give its stats to {{2 random}} friendly minions.');
     expect(runeRewrittenText('dm_grevlin', CARD_INDEX['dm_grevlin']!.text, { grevlinInc: true })).toContain('{{Sell 2 minions}}');
     expect(stepProgress('dm_grevlin', { soldProgress: 1, grevlinInc: true })).toMatchObject({ current: 1, total: 2 });
     expect(stepProgress('dm_grevlin', { soldProgress: 1 })).toMatchObject({ current: 1, total: 3 });

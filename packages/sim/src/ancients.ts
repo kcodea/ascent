@@ -1405,8 +1405,8 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'core', kind: 'death' }],
     },
     fortune: {
-      offerText: '**Equip Shardcutter (2):** add a copy of a random **Shard** the Core has.',
-      powerText: '{base} **Equip Shardcutter (2):** add a copy of a random **Shard** the Core has.',
+      offerText: '**Equip Shardcutter (1): Discover** a **Shard** for the Core.',
+      powerText: '{base} **Equip Shardcutter (1): Discover** a **Shard** for the Core.',
       effects: [{ do: 'core', kind: 'fortune' }],
     },
     war: {
@@ -1415,8 +1415,8 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'core', kind: 'war' }],
     },
     time: {
-      offerText: 'The **Pulse** improves every turn. Adding a **Shard** triggers the Core\'s **End of Turn**.',
-      powerText: '{base} The **Pulse** improves every turn. Adding a **Shard** triggers the Core\'s **End of Turn**.',
+      offerText: 'The Core\'s **End of Turn** improves every turn. Adding a **Shard** triggers it.',
+      powerText: '{base} The Core\'s **End of Turn** improves every turn. Adding a **Shard** triggers it.',
       effects: [{ do: 'core', kind: 'time' }],
     },
     bonds: {

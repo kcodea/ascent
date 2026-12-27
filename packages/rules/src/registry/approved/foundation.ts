@@ -5129,6 +5129,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lanternCast/lanternCast.test.ts'], lastVerifiedAt: '2026-12-24' },
   },
   {
+    id: 'R-CORE-SHEET-01',
+    title: 'The Core prints one line, its upgrades are one sheet beside it, and its Shards are in the Compendium',
+    statement:
+      'The Core\'s card prints only its End of Turn. Hovering or inspecting it opens one sheet in place of the glossary: its Awakening (or '
+      + 'how many Shards are left to it), then one row for each moment it acts, equal moments added together, today\'s numbers, and the Shards '
+      + 'behind the row with their counts. Keywords are the ones it has now: a spell can take a Shard\'s Taunt, Ward or Rise off, and it stays '
+      + 'off until another such Shard. While Nexus is being played the Compendium has a Shards section with all of them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: "the core's text is a lot, and we need to figure out a way to make it easier to see its upgrades and whatnot. also, we need to show the shards in the compendium when shard weaver is being played" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, same message', quote: 'shatter isnt removing taunt here.' },
+    ],
+    example: 'Two Ember Shards and one Inferno Shard at 3: one Echo row, "Give your minions +12/+12", with both Shards on it.',
+    currentBehaviour: 'Conforms as of 2026-12-27. The sheet\'s layout is ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-CORE-SHARD-01',
     title: 'A Shard flies out of the hero power into the Core, and an Awakening brings the Shards back out',
     statement:

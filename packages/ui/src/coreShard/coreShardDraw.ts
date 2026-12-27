@@ -19,7 +19,7 @@ const COLOURS: Record<string, Ramp> = {
   mirror: ['#0a1230', '#3a62b4', '#8fc4ff', '#dff1ff', '#ffffff'], frothing: ['#2a1200', '#a85a04', '#f8a81c', '#ffe6a0', '#ffffff'],
   hungry: ['#24000a', '#a0062a', '#f0304a', '#ffa8a0', '#fff6f0'], grave: ['#02201d', '#0b6f66', '#22b8a8', '#a4f7ea', '#fafffe'],
   tampered: ['#260600', '#b02c00', '#ff7a12', '#ffd077', '#fffbef'], twin: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'],
-  resonant: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'], thorned: ['#07210a', '#1f7a1c', '#5fd42a', '#c9f76a', '#fbffe6'],
+  resonant: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'],
   spellbound: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'],
 };
 const ORDER = Object.keys(COLOURS);

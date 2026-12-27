@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 import { QUEST_FX } from './questFx/questFxConfig';
 import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from 'react';
 import { type CoreState, damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
-import { CARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
 import { bindingFor } from './choreo/bindings';
 import type { StepProgress } from './cardText';
 import { formatStat, statFit } from './formatStat';
@@ -1001,7 +1001,7 @@ export const Card = memo(function Card({
       // screen: without it a card + referenced card + defs runs off the right edge and laps the hovered tile
       // and the right-side UI. 0 when the card references no keyword defs.
       const nDefs = detectCardKeywords(card).length + (card.sideBoxes ? 1 : 0);
-      const defsW = nDefs > 0 ? gap + Math.min(144, vp.w * 0.25) * zoom : 0;
+      const defsW = card.core ? gap + Math.min(216, vp.w * 0.32) * zoom : nDefs > 0 ? gap + Math.min(144, vp.w * 0.25) * zoom : 0; // the Core's sheet is wider
       const tipW = cardW * n + (n - 1) * gap + defsW; // cards laid left→right, plus the defs column
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else
       // CENTRED — never slammed against the left edge, which is what "shoved off to the left side of the
@@ -1090,7 +1090,7 @@ export const Card = memo(function Card({
   // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
   const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
   const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper || isHandSpell ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
-  const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : 'Shop Spell';
+  const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : CORE_SHARD_INDEX[card.cardId] ? 'Shard' : 'Shop Spell'; // a Shard is never a Shop spell
   const useSpellFrame = spellLike && pframeOk;
   const spellFrameSrc = whisperLook ? WHISPER_SPELL_FRAME_SRC : SPELL_FRAME_SRC;
   const useStdFrame = !spellLike && !isTaunt && sframeOk;
@@ -1119,7 +1119,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${card.core ? ' corecard' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1629,11 +1629,11 @@ export const Card = memo(function Card({
             {/* When the reveal opens LEFT (flipped, origin 'right'), the cards sit nearest the hovered tile and
                 the defs go on the far (outward) side, so the column never laps back over the source. Opening
                 right, it's the reverse: cards first, defs on the far right. */}
-            {refPos.origin === 'right' && <KeywordDefs card={card} mech={mech} hover />}
+            {refPos.origin === 'right' && <KeywordDefs card={card} mech={mech} />}
             {popupCards.map((rc, i) => (
               <Card key={`${rc.cardId ?? i}-${i}`} card={rc} forceFull plated />
             ))}
-            {refPos.origin === 'left' && <KeywordDefs card={card} mech={mech} hover />}
+            {refPos.origin === 'left' && <KeywordDefs card={card} mech={mech} />}
           </div></div>
         </div>,
         stageHost(),

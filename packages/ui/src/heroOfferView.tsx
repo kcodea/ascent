@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { heroOfferOf, storyPaceName, storyQuest, type RunState } from '@game/sim';
-import { CARD_INDEX, CORE_AWAKENING_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURE_INDEX } from '@game/content';
+import { CARD_INDEX, shardCardText, CORE_AWAKENING_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURE_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { equipmentArtFor } from './art';
 import { coreAwakeningArt } from './coreFace';
@@ -59,12 +59,16 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       const view = liveBoardView(as, run);
       cards.push({ ...view, name: CORE_AWAKENING_INDEX[id]!.name, artUrl: coreAwakeningArt(id) });
       captions.push(<><span className="ho-name">{CORE_AWAKENING_INDEX[id]!.name}</span><span className="ho-text"><MdText text={awakeningText(id, core.core!.pulse)} /></span></>);
+    } else if (kind === 'shard') {
+      const shard = CARD_INDEX[id]!, text = shardCardText(id, own.find((c) => c.core)?.core!.pulse ?? 1);
+      cards.push({ name: shard.name, cardId: id, tribe: 'neutral', attack: 0, health: 0, keywords: [], text, spell: true, tier: shard.tier });
+      captions.push(<><span className="ho-name">{shard.name}</span><span className="ho-text"><MdText text={text} /></span></>);
     } else {
       const eq = EQUIPMENT_INDEX[id]!;
       cards.push({ name: eq.name, cardId: `equipment:${id}`, artUrl: equipmentArtFor(id), tribe: 'neutral', attack: 0, health: 0, keywords: [], text: eq.text, spell: true, tier: 1 });
       captions.push(<><span className="ho-name">{eq.name}</span><span className="ho-kind">Free this turn, two uses</span><span className="ho-text"><MdText text={eq.text} /></span></>);
     }
   }
-  const words = { story: ['Choose an Adventure', 'Adventures'], core: ['The Core Awakens', 'Awakenings'], equip: ['Discover', 'Equipment'] }[kind]!;
+  const words = { story: ['Choose an Adventure', 'Adventures'], core: ['The Core Awakens', 'Awakenings'], equip: ['Discover', 'Equipment'], shard: ['Discover a Shard', 'Shards'] }[kind]!;
   return { title: words[0]!, noun: words[1]!, cards, captions, occasion: `hero:${run.seed}:${run.wave}:${ids.join(',')}`, adventures: kind === 'story' ? ids.map((i) => heroOfferOf(i)!.id) : undefined };
 }

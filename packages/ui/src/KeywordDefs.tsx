@@ -3,7 +3,7 @@ import { detectCardKeywords, type DetectableCard } from './detectCardKeywords';
 import { Icon } from './Icon';
 import type { CoreState } from '@game/core';
 import { artFor } from './art';
-import { coreShardRows } from './heroMinionText';
+import { coreSheet } from './heroMinionText';
 import { MdText } from './MdText';
 import { mechMedallionSrc } from './mechMedallion';
 import type { Mechanic } from './mechanics';
@@ -21,7 +21,7 @@ import type { Mechanic } from './mechanics';
 /** One extra box: a title and its words, with a picture beside the title when `art` is set. */
 export interface SideBox { id: string; name: string; text: string; art?: string }
 
-export function KeywordDefs({ card, mech, hover }: { /** The hover reveal, not Inspect. */ hover?: boolean; card: DetectableCard & { core?: CoreState; sideBoxes?: readonly SideBox[] }; mech?: Mechanic | null }): JSX.Element | null {
+export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: CoreState; sideBoxes?: readonly SideBox[] }; mech?: Mechanic | null }): JSX.Element | null {
   const defs = useMemo(() => {
     const list = detectCardKeywords(card);
     if (!mech) return list;
@@ -29,15 +29,31 @@ export function KeywordDefs({ card, mech, hover }: { /** The hover reveal, not I
     if (i <= 0) return list; // absent, or already first — nothing to reorder
     return [list[i]!, ...list.slice(0, i), ...list.slice(i + 1)];
   }, [card.keywords, card.text, mech?.id]);
-  // THE CORE (Nexus): Inspect lists what every Shard gives right now. The hover reveal stays clean: there the sockets
-  // on the Core read one Shard at a time (`CoreShards`).
-  const extra: readonly SideBox[] = card.sideBoxes ?? (card.core && !hover ? coreShardRows(card.core).map((r) => ({ id: r.id, name: r.count > 1 ? `${r.name} x${r.count}` : r.name, text: r.text, art: artFor(r.id) })) : []);
+  const extra: readonly SideBox[] = card.sideBoxes ?? [];
+  // THE CORE (Nexus, owner 2026-12-27): one sheet of what it does now, in place of the glossary.
+  if (card.core) {
+    return (
+      <div className="kwdefs coresheet" aria-label="What the Core does">
+        <div className="kwbox">
+          {coreSheet(card.core, card.keywords).map((r) => (
+            <div className={`cs-row${r.wake ? ' wake' : ''}`} key={r.id}>
+              <div className="cs-head">
+                <span>{r.title}</span>
+                {r.gems.map((g) => <span className="cs-gem" key={g.id} aria-label={`${g.name}${g.count > 1 ? ` x${g.count}` : ''}`}><img decoding="sync" src={artFor(g.id)} alt="" />{g.count > 1 && <b>{g.count}</b>}</span>)}
+              </div>
+              <div className="cs-text"><MdText text={r.text} /></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (defs.length === 0 && extra.length === 0) return null;
   const medSrc = mech ? mechMedallionSrc(mech.id) : null;
   return (
     <div className="kwdefs" aria-label="Keyword definitions">
       {extra.map((r) => (
-        <div className={`kwbox ${card.sideBoxes ? 'kwbox-quest' : 'kwbox-shard'}`} key={r.id}>
+        <div className="kwbox kwbox-quest" key={r.id}>
           <div className="kwbox-name">{r.art && <span className="kwbox-ico"><img decoding="sync" src={r.art} alt="" /></span>}{r.name}</div>
           <div className="kwbox-def"><MdText text={r.text} /></div>
         </div>

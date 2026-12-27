@@ -4878,7 +4878,7 @@ export function simulate(
   /** The death listeners that read the dying body. `returning` = this is a Rise / Rebirth death. */
   /** NEXUS'S CORE: every living Core with the marker `mark` that stands next to `m` (`m` may have just died), with the
    *  living minion on the Core's OTHER side. Dead bodies between them are stepped over, as every "adjacent" read does. */
-  function coresBeside(m: Minion, mark: 'coreResonant' | 'coreThorned' | 'coreGrave' | 'coreFollowsAttacks'): [Minion, Minion | undefined][] {
+  function coresBeside(m: Minion, mark: 'coreResonant' | 'coreGrave' | 'coreFollowsAttacks'): [Minion, Minion | undefined][] {
     const row = boards[m.side];
     let out: [Minion, Minion | undefined][] | undefined;
     for (let i = 0; i < row.length; i++) {
@@ -6310,12 +6310,6 @@ export function simulate(
         const at = events.length;
         applyDamage(attacker, charged ? chargeCounterDamage(counterAttack) : counterAttack, counterVenom, false, target); // retaliation
         if (charged) tagChargeHit(attacker, at);
-        // THORNED CORE (Nexus): "When a minion next to the Core is attacked, the minion on its other side hits the attacker too."
-        for (const [, other] of coresBeside(target, 'coreThorned')) {
-          if (!other || other.attack <= 0) continue;
-          victims.push({ m: attacker, killer: other, rises0: risesOf(attacker) });
-          applyDamage(attacker, other.attack, other.keywords.includes('V'), false, other);
-        }
       }
       // RICOCHET (keyword `RC`, owner 2026-11-30: "half of this minion's damage is also dealt to 2 random enemy minions").
       // Part of the same simultaneous clash as Cleave: its hits land in PHASE 1 and its deaths resolve in PHASE 2 with

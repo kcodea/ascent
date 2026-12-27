@@ -1,5 +1,5 @@
 import { type CoreState, type CardDef, type MinionQuestDef, damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, shardCardText } from '@game/content';
 import { ancientClearanceSellValue, sellValueOf, spiritsPlayedThisTurn, playedThisTurnFor, anySpellsCastThisTurn, CONFIG, chooseBothActive, dominantBoardTribe, hasTier7Access, rubyStatBonus, runeStacksOf, spellAttackBonus, spellDisplayText, spellHealthBonus, type BoardCard, type RunState, grimToastFold, unityAuraFold, defIsTribe, runTallyFor, conductorBuffLive } from '@game/sim';
 import { UNDEAD_AURA_ROW, bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
 import type { CardView } from './Card';
@@ -33,6 +33,8 @@ export interface LiveTextParams {
   /** Runes that change a specific card's printed RULE — surfaced as a green note on that card. */
   runeFlags?: RuneTextFlags;
   spellBonus: number; spellBonusH: number; frontToBackBonus: number; frontToBackBonusH?: number; growthBonus?: number; juggler?: boolean; carnivalCoin?: { gold: number; attack: number; health: number };
+  /** NEXUS: the Core's Pulse, for a Shard's own numbers. */
+  corePulse?: number;
   spellsThisTurn: number; spellsCast: number; deathrattlesTriggered: number;
   /** Grim's live total counts its OWN Echo on top of `deathrattlesTriggered` (the tally is bumped before an Echo
    *  fires). False only for an ENEMY combat body, whose snapshot tally is frozen and never bumped mid-fight. */
@@ -208,11 +210,13 @@ export const clearanceSellNote = (gold: number): string => `[[Sells for ${gold} 
 export const LINKED_TAG = '((Linked))';
 
 export function liveCardText(cardId: string, p: LiveTextParams): { text: string; goldenText: string | undefined } {
+  if (p.corePulse !== undefined && CORE_SHARD_INDEX[cardId]) return { text: shardCardText(cardId, p.corePulse), goldenText: undefined };
   const core = liveCardTextCore(cardId, p);
   // QUEST (minion keyword): the live counter (or "complete") on BOTH variants, on every surface this chain feeds.
   const r = CARD_INDEX[cardId]?.quest || p.core
     ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p, true) : undefined }
     : core;
+  if (p.core) return r; // the Core's sheet lists its keywords
   if (!p.keywords?.some((k) => k === 'R' || k === 'CR' || k === 'EG')) return r;
   // Granted Rise ends BOTH variants (owner 2026-09-26), and so does a granted Critical Strike / Engraved, which have no
   // mark on the card body (owner 2026-11-16). A golden with no goldenText of its own renders `text`.

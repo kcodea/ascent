@@ -1231,6 +1231,8 @@ export function conjuredView(cardId: string, run: RunState): CardView | null { /
 provideRefViewBuilders({ conjuredView, tokenRefView });
 
 interface ShopViewOpts {
+  /** NEXUS: the Core's Pulse, for a Shard's own numbers. */
+  corePulse?: number;
   /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies (`RunState.tribeUnionPlays`), so an offer prints its improved gain. */
   tribeUnionPlays?: Record<string, number>;
   /** Rune of Drakko: the run's type overrides (`RunState.cardTribes`), so a Shop offer's tribe line reads them too. */
@@ -1377,6 +1379,7 @@ export function liveOptsFromRun(run: RunState): ShopViewOpts { // exported for t
     cardTribes: run.cardTribes, // Rune of Drakko: the tribe line reads the run's type overrides
     tribeUnionPlays: run.tribeUnionPlays ?? {}, // Vaultkeeper: the run-wide improve tally (owner 2026-10-20); {} = "the player's, none yet", never the copy's own
     cardBuffs: run.cardBuffs, undeadBuyAtk: run.undeadBuyAtk, deathrattlesTriggered: run.deathrattlesTriggered,
+    corePulse: run.nexus ? [...run.board, ...run.hand].find((c) => c.core)?.core!.pulse : undefined,
     spellsCast: run.spellsCast, spellsThisTurn: run.spellsThisTurn, soulsmanGold: run.soulsmanGold,
     impAura: run.impBuff, rubyCasts: run.rubyCasts, fodderConsumed: run.fodderConsumedThisTurn,
     // The …Live readers fold the combat replay's display-only previews, so a Quil/Sporebat/Mammoth casting
@@ -1467,7 +1470,7 @@ function offerChoosesBoth(cardId: string, golden: boolean, o: ShopViewOpts): boo
 /** Build the LiveTextParams for a shop/Discover OFFER (no per-instance accruals — it isn't owned yet). */
 function offerLiveTextParams(golden: boolean, o: ShopViewOpts, cardId?: string): LiveTextParams {
   return {
-    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes,
+    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes, corePulse: o.corePulse,
     spellBonus: o.spellBonus ?? 0, spellBonusH: o.spellBonusH ?? o.spellBonus ?? 0, frontToBackBonus: o.frontToBackBonus ?? 0,
     spellsThisTurn: o.spellsThisTurn ?? 0, spellsCast: o.spellsCast ?? 0, deathrattlesTriggered: o.deathrattlesTriggered ?? 0,
     clingEnchant: o.cardBuffs?.cling, fodderConsumed: o.fodderConsumed,

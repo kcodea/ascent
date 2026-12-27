@@ -34,7 +34,7 @@ import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
 import { archmageExtraCasts, isEchoSummoner, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
-import { copyRandomShard, coreSurvives, coreGraveOf, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
+import { discoverShard, coreSurvives, coreGraveOf, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
 import { magicHatView } from './magicHat';
@@ -9614,7 +9614,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   },
   startOfTurnEquipment: (ctx, self) => { for (let i = 0; i < gold(self); i++) openEquipmentOffer(ctx.state); },
   corePulse: (ctx, self, _params, payload) => { corePulse(ctx.state, self, (payload as { proc?: number }).proc ?? 0); },
-  coreCopyShard: (ctx, _self, params) => { copyRandomShard(ctx.state, num(params.count, 1)); },
+  coreDiscoverShard: (ctx, _self, params) => { discoverShard(ctx.state, num(params.count, 1)); },
 
   /** Deathrattle: buff the carry (+atk/+hp) — "random" friend out of combat. */
   deathrattleBuffRandom: (ctx, self, params) => {

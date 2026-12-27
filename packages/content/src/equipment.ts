@@ -1023,14 +1023,14 @@ export const SHRIEK: EquipmentDefinition = {
 export const COFFIN_FLOP_S6: EquipmentDefinition = { ...COFFIN_FLOP, id: 's6_coffin_flop', text: '**Discover** an **Undead** minion.', goldenText: '**Discover** an **Undead** minion, twice.', baseCost: 2 };
 export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2, gildedCost: 1 };
 
-/** SHARDCUTTER (Nexus x Ancient of Fortune, 2026-12-26): held for the run, granted by the Ancient. */
+/** SHARDCUTTER (Nexus x Ancient of Fortune, 2026-12-26): held for the run, granted by the Ancient. Discovers since 2026-12-27 (owner). */
 export const SHARDCUTTER: EquipmentDefinition = {
   id: 'shardcutter',
   name: 'Shardcutter',
-  text: 'Add a copy of a random **Shard** the Core has. Never a Soul Shard.',
-  baseCost: 2,
+  text: '**Discover** a **Shard** for the Core.',
+  baseCost: 1,
   targetMode: 'none',
-  effectId: 'coreCopyShard',
+  effectId: 'coreDiscoverShard',
   params: { count: 1 },
 };
 

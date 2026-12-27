@@ -1220,9 +1220,8 @@ export type EffectFactoryId =
   | 'rallyBuffAdjacent' // Battle Shard: Rally, adjacent minions +attack/+health. Both phases
   | 'scGiveStatsToAdjacent' // Giant Shard: Start of Combat, adjacent minions gain this minion's stats. Both phases
   | 'coreResonant' // Resonant Core: passive MARKER, adjacent minions' Echoes and Rallies fire an extra time
-  | 'coreThorned' // Thorned Core: passive MARKER, when an adjacent minion is attacked the one on the other side hits the attacker too
   | 'coreGrave' // Grave Core: passive MARKER, when an adjacent minion dies the one on the other side gains its stats
-  | 'coreCopyShard' // Shardcutter (Nexus x Fortune): add a copy of a random Shard the Core has (sim)
+  | 'coreDiscoverShard' // Shardcutter (Nexus x Fortune): Discover a Shard, it goes into the Core (sim)
   | 'coreFollowsAttacks' // Nexus x War: passive MARKER, when an adjacent minion attacks, the Core attacks too
   | 'deathrattleGiveSelfAdjacent' // Nexus x Death: Echo, adjacent minions gain this minion's stats and its other Echoes
   | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
@@ -1409,6 +1408,9 @@ export interface CoreState {
   sold?: number;
   /** Gold spent towards the Frothing Awakening's next Ale. */
   spent?: number;
+  /** Nexus's Ancients, for the Core's own words: the numbers improve every turn (Time), it reaches every minion (Bonds). */
+  everyTurn?: true;
+  everyMinion?: true;
 }
 
 /** THE Quest this copy is on: the one it rolled, else its card's own. Every reader of a minion's Quest goes through here. */

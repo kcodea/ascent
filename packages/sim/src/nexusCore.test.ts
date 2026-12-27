@@ -1,4 +1,4 @@
-/** NEXUS AND THE CORE (owner 2026-12-26): Shards, the Pulse, the nine Awakenings, what can never happen to the Core. */
+/** NEXUS AND THE CORE (owner 2026-12-26): Shards, the Pulse, the Awakenings, what can never happen to the Core. */
 import { describe, expect, it } from 'vitest';
 import type { CoreState } from '@game/core';
 import { NOOP_COLLECTOR } from '@game/core';
@@ -85,6 +85,15 @@ describe('Shards', () => {
     expect(at(n, 'core').keywords).toContain('T');
     expect(n.shopSpellsThisTurn ?? 0).toBe(0);
   });
+  it('Shatter takes a Stone Shard\'s Taunt off, and it stays off until the next Stone Shard', () => {
+    let n = buy(run([], core(), []), 'shard_stone');
+    expect(at(n, 'core').keywords).toContain('T');
+    n = reduce({ ...n, hand: [body('sh', 'shatter')] }, { type: 'play', uid: 'sh', targetUid: 'core' });
+    expect(at(n, 'core').keywords).not.toContain('T');
+    n = reduce({ ...n, embers: 20 }, { type: 'roll' });
+    expect(at(n, 'core').keywords).not.toContain('T');
+    expect(at(buy(n, 'shard_stone'), 'core').keywords).toContain('T');
+  });
   it('every Shard stacks and rides the Pulse', () => {
     const s = run([bag('a')], core(), [bag('b')]);
     for (const x of CORE_SHARDS) addShard(s, x.id);
@@ -113,7 +122,7 @@ describe('Awakenings', () => {
     const p = reduce(n, { type: 'buyQuest', index: 0 });
     expect(at(p, 'core').core!.awake).toEqual([n.questOffer![0]!.slice(5)]);
     expect(buy(p, 'shard_stone').questOffer).toBeUndefined();
-    expect(CORE_AWAKENINGS).toHaveLength(9);
+    expect(CORE_AWAKENINGS).toHaveLength(8);
   });
   it('Tampered: left buffs your minions, right gets 2 Rubies', () => {
     const s = woke('tampered', [bag('a')], [body('b', 'pup')], { hand: [bag('h')] }); // two of a kind: three would combine
@@ -144,17 +153,9 @@ describe('Awakenings', () => {
     const got = ['x', 'y', 'z'].map((u) => { b = reduce(b, { type: 'play', uid: u }); return at(b, 'a').attack; });
     expect(got).toEqual([4, 7, 7]);
   });
-  it('Resonant: an extra Echo from a neighbour; Thorned and Grave act in the fight', () => {
+  it('Resonant: an extra Echo from a neighbour; Grave pays in the Shop too', () => {
     const pups = (awake: string[]): number => fight(run([body('p', 'pack', { attack: 1, health: 1, keywords: ['T'] })], core({ awake }, { health: 9000 }), []), foes(1, 100, 100000)).events.filter((e) => e.type === 'summon' && e.side === 'player').length;
     expect(pups(['resonant'])).toBe(pups([]) * 2);
-    // Thorned: `b` hits back when `a` is attacked, without `b` ever having swung or been hit itself.
-    const early = (awake: string[]): number => {
-      const ev = fight(run([bag('a', { attack: 0, health: 900, keywords: ['T'] })], core({ awake }, { health: 9000 }), [bag('b', { attack: 50, health: 9000, keywords: [] })]), foes(1, 3, 100000)).events;
-      const foe = ev.findIndex((e) => e.type === 'attack' && e.attacker === 'm3');
-      const next = ev.findIndex((e, k) => k > foe && e.type === 'attack');
-      return ev.slice(foe, next).filter((e) => e.type === 'dmg' && e.source === 'm2').length;
-    };
-    expect([early([]), early(['thorned'])]).toEqual([0, 1]);
   });
 });
 
@@ -184,7 +185,15 @@ describe('Nexus\'s Ancients (drafts)', () => {
     expect([stats(b, 'a'), stats(b, 'b')]).toEqual([[3, 1], [3, 1]]);
     let f = reduce(hers('fortune', [], []), { type: 'roll' });
     expect(f.equipment!.available.map((g) => g.equipmentId)).toContain('shardcutter');
+    // Shardcutter (owner 2026-12-27): 1 Gold, Discover a Shard, straight into the Core; only Shards at or below your Tier.
+    const gold = f.embers;
     f = reduce(f, { type: 'activateEquipment' } as never);
-    expect(at(f, 'core').core!.shards.shard_ember).toBe(2);
+    expect(f.embers).toBe(gold - 1);
+    expect(f.questOffer!.length).toBeGreaterThan(1);
+    for (const o of f.questOffer!) expect(CARD_INDEX[o.slice('shard:'.length)]!.tier).toBeLessThanOrEqual(f.tier);
+    const took = f.questOffer![0]!.slice('shard:'.length), had = at(f, 'core').core!.shards[took] ?? 0;
+    f = reduce(f, { type: 'buyQuest', index: 0 });
+    expect(at(f, 'core').core!.shards[took]).toBe(had + 1);
+    expect(f.questOffer).toBeUndefined();
   });
 });

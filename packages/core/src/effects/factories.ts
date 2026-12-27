@@ -2039,7 +2039,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // Passive markers: the attack / death resolvers (simulate.ts) and the run loop (sim/story.ts, sim/core.ts) read them.
   friendlyAttacksImprove: () => {},
   coreResonant: () => {},
-  coreThorned: () => {},
   coreGrave: () => {},
   coreFollowsAttacks: () => {},
   /** Black Ice — Avenge (N): gain a Ward (the `shieldUp` path, so the sim's Ward-Taunt sync hears it). Already Warded:

@@ -358,7 +358,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onSummonBuffTribeAll:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gipsie (Season 1): an Undead arrives, your minions +3/+4 (rides the summon, like Flat)
   // THE STORYTELLER's legends and NEXUS's Core (2026-12-26). Every one shows its own source; bespoke looks come after the owner has played them.
   'factory:rallyGiveAllPermanent:onAttack': { policy: 'ownBeat', family: 'rally' }, // Dragonslayer
-  'factory:coreCopyShard:equip': { policy: 'ownBeat', family: 'equipment' }, // Shardcutter (Nexus x Fortune)
+  'factory:coreDiscoverShard:equip': { policy: 'ownBeat', family: 'equipment' }, // Shardcutter (Nexus x Fortune)
   'factory:friendlyAttacksImprove:passive': { policy: 'passive', family: 'react' }, // Dragonslayer: a counter
   'factory:avengeReturnStrongest:avenge': { policy: 'ownBeat', family: 'avenge' }, // Avenger
   'factory:onSummonGiveOwnStats:onSummon': { policy: 'ownBeat', family: 'react' }, // Warlord
@@ -370,7 +370,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyBuffAdjacent:onAttack': { policy: 'ownBeat', family: 'rally' }, // Battle Shard
   'factory:scGiveStatsToAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Giant Shard
   'factory:coreResonant:passive': { policy: 'passive', family: 'react' },
-  'factory:coreThorned:passive': { policy: 'passive', family: 'react' },
   'factory:coreGrave:passive': { policy: 'ownBeat', family: 'react' },
   'factory:coreFollowsAttacks:passive': { policy: 'passive', family: 'react' },
   'factory:deathrattleGiveSelfAdjacent:onDeath': { policy: 'ownBeat', family: 'echo' }, // Nexus x Death

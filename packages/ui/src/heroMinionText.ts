@@ -4,7 +4,7 @@
  * all read them.
  */
 import type { CoreState, MinionQuestDef, MinionQuestGoal } from '@game/core';
-import { CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURE_INDEX, STORY_ADVENTURES } from '@game/content';
+import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURE_INDEX, STORY_ADVENTURES } from '@game/content';
 
 const s = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
 const x = (n: number): string => (n === 1 ? 'once' : `**${n}** times`);
@@ -57,14 +57,33 @@ export const rewardLine = (t: string): string => `${cap(t)}.`;
 /** An Awakening's words at this Pulse. */
 export const awakeningText = (id: string, pulse: number): string => (CORE_AWAKENING_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse));
 
-/** The Core's own line and its Awakenings. Its Shards are the boxes beside the card (`coreShardRows`): ten kinds of them
- *  would never fit on it. */
+const improvesIn = (core: CoreState): number => (core.everyTurn ? 1 : 2 - (core.ticks % 2));
+/** The Core's card: its own line only. Everything it has been given is on the sheet beside it (`coreSheet`, owner 2026-12-27: "the core's text is a lot"). */
 export function coreText(core: CoreState): string {
   const p = core.pulse;
-  const rows = core.awake.map((id) => awakeningText(id, p));
-  const left = 2 - (core.ticks % 2);
-  if (rows.length > 0) return [...rows, `**End of Turn:** left **+${p}** Attack, right **+${p}** Health (improves in **${left}**).`].join(' ');
-  return `**End of Turn:** give the minion to the left **+${p}** Attack and the minion to the right **+${p}** Health. Improves in **${left}** ${s(left, 'turn')}.`;
+  return core.everyMinion ? `**End of Turn:** every minion to the left gets **+${p}** Attack, every one to the right **+${p}** Health.`
+    : `**End of Turn:** left minion **+${p}** Attack, right minion **+${p}** Health.`;
+}
+export interface CoreSheetRow { id: string; title: string; text: string; /** The Shards behind it. */ gems: { id: string; name: string; count: number }[]; wake?: boolean }
+/** THE CORE'S SHEET: what it does now, one row for each moment, same moments added together, with the Shards behind each. `keywords` are the ones it
+ *  really has (Shatter can take Taunt off). */
+export function coreSheet(core: CoreState, keywords: readonly string[]): CoreSheetRow[] {
+  const p = core.pulse;
+  const n = (id: string): number => core.shards[`shard_${id}`] ?? 0;
+  const gems = (...ids: string[]): CoreSheetRow['gems'] => ids.filter((id) => n(id) > 0).map((id) => ({ id: `shard_${id}`, name: `${cap(id)} Shard`, count: n(id) }));
+  const rows: CoreSheetRow[] = [];
+  const total = Object.values(core.shards).reduce((a, k) => a + k, 0), turns = improvesIn(core), echo = p * (n('ember') + 2 * n('inferno'));
+  for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p), gems: [], wake: true });
+  if (core.awake.length === 0) rows.push({ id: 'wait', title: 'Awakening', text: `**${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT}** Shards.`, gems: [], wake: true });
+  rows.push({ id: 'end', title: 'End of Turn', text: `**+${p}** to each side. Improves in **${turns}** ${s(turns, 'turn')}.`, gems: gems('pulse', 'surge') });
+  if (n('coin')) rows.push({ id: 'start', title: 'Start of Turn', text: `Gain **${n('coin')} Gold**.`, gems: gems('coin') });
+  if (n('giant')) rows.push({ id: 'fight', title: 'Start of Combat', text: `Give adjacent minions its stats${n('giant') > 1 ? `, **${n('giant')}** times` : ''}.`, gems: gems('giant') });
+  if (n('battle')) rows.push({ id: 'rally', title: 'Rally', text: `Give adjacent minions **+${p * n('battle')}/+${p * n('battle')}**.`, gems: gems('battle') });
+  if (echo) rows.push({ id: 'echo', title: 'Echo', text: `Give your minions **+${echo}/+${echo}**.`, gems: gems('ember', 'inferno') });
+  const has = [['T', 'Taunt'], ['DS', 'Ward'], ['R', 'Rise']].filter(([k]) => keywords.includes(k!)).map(([, w]) => `**${w}**`);
+  const body = gems('stone', 'ward', 'soul');
+  if (has.length > 0 || body.length > 0) rows.push({ id: 'body', title: 'Always', text: has.length > 0 ? `${has.join(', ')}.` : 'More stats.', gems: body });
+  return rows;
 }
 /** One row per Shard kind held, with today's numbers. */
 export function coreShardRows(core: CoreState): { id: string; name: string; count: number; text: string }[] {

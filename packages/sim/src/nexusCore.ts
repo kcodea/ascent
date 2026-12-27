@@ -48,16 +48,18 @@ export function compileCore(state: RunState, card: BoardCard): void {
   if (n('battle')) add('onAttack', 'rallyBuffAdjacent', { attack: p * n('battle'), health: p * n('battle') });
   for (let i = 0; i < n('giant'); i++) add('startOfCombat', 'scGiveStatsToAdjacent');
   if (core.awake.includes('resonant')) add('passive', 'coreResonant');
-  if (core.awake.includes('thorned')) add('passive', 'coreThorned');
   if (core.awake.includes('grave')) add('passive', 'coreGrave');
   if (ancientCoreIs(state, 'war')) add('passive', 'coreFollowsAttacks');
   if (ancientCoreIs(state, 'death')) add('onDeath', 'deathrattleGiveSelfAdjacent');
   card.grantedEffects = [...(card.grantedEffects ?? []).filter((e) => !e.params?.core), ...fx];
   const kw = (id: string, k: BoardCard['keywords'][number]): void => { if (n(id) && !card.keywords.includes(k)) card.keywords = [...card.keywords, k]; };
-  kw('stone', 'T'); kw('ward', 'DS'); kw('soul', 'R'); kw('battle', 'RL'); kw('giant', 'SC');
+  kw('battle', 'RL'); kw('giant', 'SC'); // Taunt, Ward and Rise are given once, with their Shard (`addShard`), so they can be taken off again
+  if (ancientCoreIs(state, 'time')) core.everyTurn = true; else delete core.everyTurn;
+  if (ancientCoreIs(state, 'bonds')) core.everyMinion = true; else delete core.everyMinion;
   if (ancientCoreIs(state, 'bonds')) card.allTribes = true;
 }
 
+const SHARD_KEYWORD: Readonly<Record<string, BoardCard['keywords'][number]>> = { shard_stone: 'T', shard_ward: 'DS', shard_soul: 'R' };
 /** Add `times` copies of a Shard to the Core. */
 export function addShard(state: RunState, id: string, times = 1): boolean {
   const card = coreOf(state);
@@ -71,6 +73,8 @@ export function addShard(state: RunState, id: string, times = 1): boolean {
     else if (id === 'shard_ward') addBuff(card, def.name, 4, 4);
     else if (id === 'shard_pulse') core.pulse += 2;
     else if (id === 'shard_surge') core.pulse *= 2;
+    const gives = SHARD_KEYWORD[id];
+    if (gives && !card.keywords.includes(gives)) card.keywords = [...card.keywords, gives];
     compileCore(state, card);
     if (ancientCoreIs(state, 'time') && state.board.includes(card)) corePulseHit(state, card); // TIME: adding a Shard triggers its End of Turn
   }
@@ -79,16 +83,18 @@ export function addShard(state: RunState, id: string, times = 1): boolean {
 /** A bought Shard: twice with the Twin Awakening. */
 export const buyShard = (state: RunState, id: string): boolean => addShard(state, id, coreOf(state)?.core!.awake.includes('twin') ? 2 : 1);
 
-/** FORTUNE's Shardcutter: a copy of a random Shard it already has. Soul is left out: a second one does nothing. */
-export function copyRandomShard(state: RunState, times: number): void {
+/** FORTUNE's Shardcutter (owner 2026-12-27): Discover a Shard at or below your Shop Tier; it goes into the Core. A second Soul does nothing, so
+ *  it is never offered. */
+export function discoverShard(state: RunState, times: number): void {
+  const core = coreOf(state)?.core;
+  if (!core) return;
   for (let i = 0; i < times; i++) {
-    const core = coreOf(state)?.core;
-    const have = core ? CORE_SHARDS.filter((s) => s.id !== 'shard_soul' && core.shards[s.id]) : [];
-    if (have.length === 0) return;
+    const pool = CORE_SHARDS.filter((s) => s.tier <= state.tier && !(s.id === 'shard_soul' && core.shards.shard_soul)).map((s) => s.id);
     const rng = makeRng(state.rngCursor);
-    const id = have[rng.int(have.length)]!.id;
+    const ids: string[] = [];
+    while (ids.length < 3 && pool.length > 0) ids.push(pool.splice(rng.int(pool.length), 1)[0]!);
     state.rngCursor = rng.state();
-    addShard(state, id);
+    queueHeroOffer(state, 'shard', ids);
   }
 }
 

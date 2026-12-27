@@ -4,7 +4,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import { keyLabelOf } from './keybinds/keybinds';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
 import { pendingSetId } from './locationReveal/pendingLocation';
-import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, shardCardText, CORE_SHARD_CARDS, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
 import { HEROES, chooseBothActive, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
 import { Card, inspectViewOf, type CardView } from './Card';
@@ -125,7 +125,7 @@ export function poolIds(setId: Parameters<typeof poolFor>[0], duos = false): Poo
 
 /** Left-rail category: a real tribe, the tribe-less "spells" bucket, the "rewards" (quest-reward cards) bucket,
  *  or the "quests" bucket (the quest DEFINITIONS themselves — objective + art, rendered as QuestCards). */
-type Category = Tribe | 'spells' | 'gifts' | 'rewards' | 'quests' | 'runes' | 'runeRewards' | 'heroes';
+type Category = Tribe | 'spells' | 'gifts' | 'rewards' | 'quests' | 'runes' | 'runeRewards' | 'heroes' | 'shards';
 
 export const CAT_META: Record<Category, { label: string; icon: string }> = {
   beast: { label: 'Beasts', icon: 'paw' },
@@ -145,10 +145,12 @@ export const CAT_META: Record<Category, { label: string; icon: string }> = {
   runes: { label: 'Runes', icon: 'anvil' },
   runeRewards: { label: 'Rune Rewards', icon: 'gift' },
   heroes: { label: 'Heroes', icon: 'shield' },
+  shards: { label: 'Shards', icon: 'star' }, // NEXUS: only while she is being played (owner 2026-12-27)
 };
 
 /** Left-rail categories that are NOT tribes — used to derive the selected-tribe subset from `cats`. */
-const NON_TRIBE_CATS = new Set<Category>(['spells', 'gifts', 'rewards', 'quests', 'runes', 'runeRewards', 'heroes']);
+const NON_TRIBE_CATS = new Set<Category>(['spells', 'gifts', 'rewards', 'quests', 'runes', 'runeRewards', 'heroes', 'shards']);
+const SHARD_IDS: ReadonlySet<string> = new Set(CORE_SHARD_CARDS.map((c) => c.id));
 
 const TIERS = [1, 2, 3, 4, 5, 6, 7] as const;
 const NOOP = (): void => {};
@@ -243,6 +245,7 @@ export function toView(c: CardDef, gilded = false, run?: RunState): CardView {
   const atk = rubyUp ? c.attack + rb.attack : c.attack * mul;
   const hp = rubyUp ? c.health + rb.health : c.health * mul;
   const rubyText = rubyUp ? rubyLiveText(c.text, `{{+${atk}/+${hp}}}`) : null;
+  const corePulse = run?.nexus && CORE_SHARD_INDEX[c.id] ? [...run.board, ...run.hand].find((x) => x.core)?.core!.pulse : undefined; // a Shard's numbers right now
   return {
     name: c.name,
     cardId: c.id,
@@ -251,7 +254,7 @@ export function toView(c: CardDef, gilded = false, run?: RunState): CardView {
     attack: atk,
     health: hp,
     keywords: c.keywords,
-    text: rubyText ?? both ?? c.text,
+    text: corePulse !== undefined ? shardCardText(c.id, corePulse) : rubyText ?? both ?? c.text,
     goldenText: rubyText ?? both ?? c.goldenText,
     golden: gild,
     baseAttack: c.attack * mul,
@@ -304,7 +307,7 @@ function compendiumSetPickerEnabled(): boolean {
 
 const BOOK_CATS_KEY = 'ascent.compendium.cats';
 function readBookCats(): Set<Category> {
-  try { const v: unknown = JSON.parse(localStorage.getItem(BOOK_CATS_KEY) ?? '[]'); return new Set(Array.isArray(v) ? (v as Category[]) : []); } catch { return new Set(); }
+  try { const v: unknown = JSON.parse(localStorage.getItem(BOOK_CATS_KEY) ?? '[]'); return new Set(Array.isArray(v) ? (v as Category[]).filter((c) => c !== 'shards') : []); } catch { return new Set(); }
 }
 
 /** A hero under the shell's Compendium: the portrait melts into the plate, the name and Health sit on it, the power below. */
@@ -466,6 +469,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   // "Findable this run" scoping (the run's active tribes, its Choose One (Both) text) applies ONLY while the
   // book shows the run's own set. Browsing any other set, or browsing from the title, shows that WHOLE set.
   const browsingRun = !showTitle && setId === runSetId;
+  const shardsShown = browsingRun && !!run.nexus;
   const setOptions: SetPickerOption[] = useMemo(
     () => Object.values(SETS).filter((d) => everySet || live.includes(d) || d.id === runSetId).map((d) => ({ id: d.id, name: everySet ? setListName(d) : setPlaceName(d), live: live.includes(d) })),
     [everySet, runSetId], // the live sets are fixed for the life of a build
@@ -549,7 +553,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   // than being deleted, so restoring the tab when quests come back is a one-line change here. A quest-reward
   // token that is ALSO a real minion still shows in its tribe gallery (BUYABLE_CARDS membership is unchanged);
   // only the pure reward-only tokens, which needed the now-absent bucket to appear, go dark.
-  const categories: Category[] = useMemo(() => [...tribes, 'neutral', 'spells', 'gifts', 'runes', 'runeRewards', 'heroes'], [tribes]);
+  const categories: Category[] = useMemo(() => [...tribes, 'neutral', 'spells', ...(shardsShown ? ['shards' as const] : []), 'gifts', 'runes', 'runeRewards', 'heroes'], [tribes, shardsShown]);
 
   // THE MENU PORTRAITS (polish 2026-10-09): each left-menu row wears a round portrait of real painted art, the lobby
   // rail's row grammar. A tribe (and Neutral) shows its highest-tier minion in the SHOWN set (ties by name), Spells the
@@ -566,6 +570,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     for (const t of [...tribes, 'neutral' as Tribe]) m.set(t, best(pool.buyable.filter((c) => c.tribe === t && !c.spell)));
     m.set('spells', best(pool.spells));
     m.set('gifts', best(GIFTS));
+    m.set('shards', best(CORE_SHARD_CARDS));
     m.set('runeRewards', best(runeRewardCardsFor(setId)));
     const rune = [...RUNES, ...EPIC_RUNES].find((r) => !r.duos && runeOfferedIn(r, setId) && !!runeArt(r.id));
     m.set('runes', rune ? runeArt(rune.id) : undefined);
@@ -668,11 +673,11 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     // Rune rewards are not tribe-scoped (the Runeforge isn't tribe-bound; `grantRune` ignores the gate) but ARE
     // set-scoped (`runeRewardCardsFor`) — added like spells. The set's
     // Rubies ride with its spells (un-scoped too: Ruby spells are neutral, so a Ruby is findable in any run of it).
-    for (const c of [...minions, ...evolutions, ...pool.spells, ...RUBIES, ...rewards, ...RUNE_REWARD_CARDS, ...gifts]) {
+    for (const c of [...minions, ...evolutions, ...pool.spells, ...(shardsShown ? CORE_SHARD_CARDS : []), ...RUBIES, ...rewards, ...RUNE_REWARD_CARDS, ...gifts]) {
       if (!seen.has(c.id)) { seen.add(c.id); out.push(c); }
     }
     return out;
-  }, [tribes, pool, RUBIES, QUEST_REWARD_CARDS, RUNE_REWARD_CARDS, gifts]); // all per-set (+ the Duos toggle): they change only when the shown set does
+  }, [tribes, pool, shardsShown, RUBIES, QUEST_REWARD_CARDS, RUNE_REWARD_CARDS, gifts]); // all per-set (+ the Duos toggle): they change only when the shown set does
 
 
   const query = searchQ.trim().toLowerCase();
@@ -706,7 +711,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
       return hits.filter((c) => {
         const tribeOk = tribeSel.length === 0 || tribeSel.includes(c.tribe) || (!!c.tribe2 && tribeSel.includes(c.tribe2));
         const poolOk = poolSel.length === 0
-          || (poolSel.includes('spells') && SPELL_POOL_IDS.has(c.id)) || (poolSel.includes('gifts') && giftIds.has(c.id))
+          || (poolSel.includes('spells') && SPELL_POOL_IDS.has(c.id)) || (poolSel.includes('gifts') && giftIds.has(c.id)) || (poolSel.includes('shards') && SHARD_IDS.has(c.id))
           || (poolSel.includes('rewards') && QUEST_REWARD_IDS.has(c.id)) || (poolSel.includes('runeRewards') && RUNE_REWARD_IDS.has(c.id));
         return tribeOk && poolOk;
       });
@@ -719,12 +724,13 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     const showGifts = cats.has('gifts');
     const showRewards = cats.has('rewards');
     const showRuneRewards = cats.has('runeRewards');
-    const special = showSpells || showGifts || showRewards || showRuneRewards;
+    const showShards = cats.has('shards');
+    const special = showShards || showSpells || showGifts || showRewards || showRuneRewards;
     const tribeSel = [...cats].filter((x): x is Tribe => !NON_TRIBE_CATS.has(x));
     return allCards.filter((c) => {
       if (kw && !kw.match(c)) return false;
       if (special) {
-        return (showRewards && QUEST_REWARD_IDS.has(c.id)) || (showSpells && SPELL_POOL_IDS.has(c.id)) || (showGifts && giftIds.has(c.id)) || (showRuneRewards && RUNE_REWARD_IDS.has(c.id));
+        return (showShards && SHARD_IDS.has(c.id)) || (showRewards && QUEST_REWARD_IDS.has(c.id)) || (showSpells && SPELL_POOL_IDS.has(c.id)) || (showGifts && giftIds.has(c.id)) || (showRuneRewards && RUNE_REWARD_IDS.has(c.id));
       }
       // Minion mode: buyable minions + evolutions only, narrowed by the selected tribes.
       if (!MINION_POOL_IDS.has(c.id)) return false;
@@ -764,7 +770,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     });
   }, [inCategory, tribes, cats]); // (stackColour reads `cats`, listed)
   // What the chart is counting, for its caption — mirrors the subtitle's noun.
-  const chartNoun = query ? 'matches' : [cats.has('spells') && 'spells', cats.has('gifts') && 'gifts', cats.has('rewards') && 'quest rewards', cats.has('runeRewards') && 'rune rewards'].filter(Boolean).join(' & ') || 'minions';
+  const chartNoun = query ? 'matches' : [cats.has('spells') && 'spells', cats.has('shards') && 'Shards', cats.has('gifts') && 'gifts', cats.has('rewards') && 'quest rewards', cats.has('runeRewards') && 'rune rewards'].filter(Boolean).join(' & ') || 'minions';
 
   // Related-card hover previews (owner ask 2026-09-18): the same popup the shop shows — the token a card summons,
   // the spell it casts, the Ruby it makes — at PRINTED stats (bar the Ruby grant below). Built once per
@@ -884,7 +890,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
         : cats.has('quests')
         ? `${questsToShow.length} quests ${browsingRun ? 'available this run' : 'in the game'}`
         : `${filtered.length} ${
-            [cats.has('spells') && 'spells', cats.has('gifts') && 'gifts', cats.has('rewards') && 'quest rewards', cats.has('runeRewards') && 'rune rewards']
+            [cats.has('spells') && 'spells', cats.has('shards') && 'Shards', cats.has('gifts') && 'gifts', cats.has('rewards') && 'quest rewards', cats.has('runeRewards') && 'rune rewards']
               .filter(Boolean)
               .join(' & ') || 'minions'
           } ${!browsingRun || cats.has('runeRewards') || cats.has('gifts') ? 'in the game' : 'findable this run'}`;
@@ -1122,7 +1128,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
                 {c === 'spells' && <span className="book-railcap">Library</span>}
                 <button
                   className={`book-cat${!guidesOn && cats.has(c) ? ' on' : ''}`}
-                  style={{ '--c': c === 'spells' ? 'var(--acc)' : c === 'rewards' ? 'var(--gold)' : c === 'quests' ? 'var(--acc-dk)' : c === 'runes' ? '#b078e6' : c === 'gifts' ? '#ffd27a' : c === 'runeRewards' ? '#c9a4ec' : c === 'heroes' ? '#e0b34a' : `var(--t-${c})` } as CSSProperties}
+                  style={{ '--c': c === 'spells' ? 'var(--acc)' : c === 'shards' ? '#3fcf8e' : c === 'rewards' ? 'var(--gold)' : c === 'quests' ? 'var(--acc-dk)' : c === 'runes' ? '#b078e6' : c === 'gifts' ? '#ffd27a' : c === 'runeRewards' ? '#c9a4ec' : c === 'heroes' ? '#e0b34a' : `var(--t-${c})` } as CSSProperties}
                   onClick={(e) => toggleCat(c, e.ctrlKey || e.metaKey || e.shiftKey)}
                   aria-pressed={!guidesOn && cats.has(c)}
                   aria-label={CAT_META[c].label}

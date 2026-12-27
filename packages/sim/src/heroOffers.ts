@@ -1,13 +1,13 @@
 /**
  * THE "CHOOSE 1 OF 3" CARDS OF THE TWO HERO MINIONS (owner 2026-12-26): The Storyteller's turn 1 adventure, Nexus's
- * Awakening and Inventor's Equipment. They ride `RunState.questOffer`, so the modal guard, the clock, the bots and the
+ * Awakening and Discovered Shard, and Inventor's Equipment. They ride `RunState.questOffer`, so the modal guard, the clock, the bots and the
  * replay treat them like any Quest pick; an id with a `:` is one of these (`story:dragon`, `core:mirror`, `equip:loupe`).
  * One shows at a time: with another pick open, an offer waits in `heroOffers` and opens when that one closes.
  */
 import { modalOpen } from './recruit';
 import type { RunState } from './state';
 
-export type HeroOfferKind = 'story' | 'core' | 'equip';
+export type HeroOfferKind = 'story' | 'core' | 'equip' | 'shard';
 export function heroOfferOf(id: string): { kind: HeroOfferKind; id: string } | undefined {
   const at = id.indexOf(':');
   return at < 0 ? undefined : { kind: id.slice(0, at) as HeroOfferKind, id: id.slice(at + 1) };

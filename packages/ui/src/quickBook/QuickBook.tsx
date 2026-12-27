@@ -10,7 +10,7 @@
  */
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { duosPoolFor, EPIC_RUNES, poolFor, RUNES, setPlaceName, SETS, type SetId } from '@game/content';
+import { CORE_SHARD_CARDS, duosPoolFor, EPIC_RUNES, poolFor, RUNES, setPlaceName, SETS, type SetId } from '@game/content';
 import { runTribesForSeed } from '@game/sim';
 import { GameScroll } from '../GameScroll';
 import { LazyCell, LazyRootProvider } from '../bookLazy';
@@ -30,7 +30,7 @@ import './quickBook.css';
 
 const NOOP = (): void => {};
 const TIERS = [1, 2, 3, 4, 5, 6, 7] as const;
-const tint = (t: QuickTab): string => (t === 'spells' ? 'var(--acc)' : t === 'runes' ? '#b078e6' : `var(--t-${t})`);
+const tint = (t: QuickTab): string => (t === 'spells' ? 'var(--acc)' : t === 'shards' ? '#3fcf8e' : t === 'runes' ? '#b078e6' : `var(--t-${t})`);
 /** The tab it was last left on, this session: opening it again in the middle of a game goes back to it. */
 let lastTab: QuickTab | null = null;
 
@@ -73,7 +73,8 @@ export function QuickBook(): JSX.Element {
   const inRun = useGame((s) => !isPreRun(s) && s.heroChoices === null);
   const run = useGame((s) => s.run);
   const [scope] = useState(scopeNow);
-  const tabs = useMemo(() => quickTabs(scope.tribes, scope.location?.posters.filter(isTribePoster) ?? null), [scope]);
+  const shards = inRun && !!run.nexus; // Nexus's Shards (owner 2026-12-27)
+  const tabs = useMemo(() => quickTabs(scope.tribes, scope.location?.posters.filter(isTribePoster) ?? null, shards), [scope, shards]);
   const [picked, setTab] = useState<QuickTab>(() => asked?.tribe ?? (lastTab && tabs.some((t) => t.id === lastTab) ? lastTab : tabs[0]!.id));
   // The light moves at once; the page (cards to mount) follows a frame behind it, under motion the browser runs on its own.
   const tab = useDeferredValue(picked);
@@ -135,12 +136,12 @@ export function QuickBook(): JSX.Element {
   const shown: CardDef[] = useMemo(() => {
     const m = makeSearchMatcher(q);
     // A search looks through the whole game, whatever the tab: in a game the question is "where is that card".
-    const from = query ? [...cards.minions, ...cards.spells].filter((c) => m(c.name) || m(c.text ?? '') || m(c.goldenText ?? ''))
-      : tab === 'runes' ? [] : tab === 'spells' ? cards.spells : cards.minions.filter((c) => matchesTab(c, tab));
+    const from = query ? [...cards.minions, ...cards.spells, ...(shards ? CORE_SHARD_CARDS : [])].filter((c) => m(c.name) || m(c.text ?? '') || m(c.goldenText ?? ''))
+      : tab === 'runes' ? [] : tab === 'shards' ? CORE_SHARD_CARDS : tab === 'spells' ? cards.spells : cards.minions.filter((c) => matchesTab(c, tab));
     const seen = new Set<string>();
     return from.filter((c) => !seen.has(c.id) && !!seen.add(c.id)).filter((c) => tiers.size === 0 || tiers.has(c.tier))
       .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
-  }, [cards, tab, q, query, tiers]);
+  }, [cards, tab, q, query, tiers, shards]);
   const runes = useMemo(() => {
     if (!query && tab !== 'runes') return [];
     const m = makeSearchMatcher(q);
@@ -193,7 +194,7 @@ export function QuickBook(): JSX.Element {
                 <button key={name} type="button" className={`qb-pill${epic === e ? ' on' : ''}`} aria-pressed={epic === e} onClick={() => { sfx.tick(); setEpic(e); }}>{name}</button>
               ))}
               <span className="qb-gap" />
-              {tabs.map((t) => t.id).filter((t): t is Tribe => t !== 'spells' && t !== 'runes').map((t) => (
+              {tabs.map((t) => t.id).filter((t): t is Tribe => t !== 'spells' && t !== 'runes' && t !== 'shards').map((t) => (
                 <button key={t} type="button" className={`qb-pill qb-tribe${runeTribe === t ? ' on' : ''}`} style={{ '--tc': tint(t) } as CSSProperties} aria-pressed={runeTribe === t} onClick={() => { sfx.tick(); setRuneTribe((r) => (r === t ? null : t)); }}>{CAT_META[t].label}</button>
               ))}
             </>

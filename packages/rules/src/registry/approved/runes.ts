@@ -4162,6 +4162,23 @@ export const RUNES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
+    id: 'R-DEVOUR-DESTROY-01',
+    title: 'Devour Soul destroys its target: a real Shop death',
+    statement:
+      'Devour Soul gives the chosen friendly minion\'s current stats to a random other friendly minion (one more per copy of Insatiability), then destroys it. '
+      + 'That is a Shop destroy like any other: its Echo triggers, every "when a minion dies" effect hears it, the destroy runes (Gravedigger, Last Rites, Open Grave) count it, '
+      + 'and a minion with Rise or Rebirth returns. Who gets the stats is settled before the death. It is cast once: no spell multiplier repeats it, and nothing "cast on this" on the destroyed minion (Reflector, Mirrorwing, Lorekeeping) answers it.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-26', quote: 'im wondering if devour soul should change to "Destroy a minion and give its stats to a friendly minion." so that it triggers death effects ... okay make the change' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts spellDevour, castSpell' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-26. Before, the minion was removed without dying: no Echo, no death watcher, no return.',
+    contentIds: ['devour', 's6_rune_insatiability', 'n2_huntsman'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/devourDestroy.test.ts'], lastVerifiedAt: '2026-12-26' },
+  },
+  {
     id: 'R-S6-SMART-REFRESH-01',
     title: 'Smart Refreshes: 1 Refresh in 4 is helpful, the 6th is certain',
     statement:

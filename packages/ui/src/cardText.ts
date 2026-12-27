@@ -503,7 +503,7 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
   }
   // Insatiability (Season 1): Devour Soul feeds one more friend per copy. Grevlin Incorporated: 3 Sells read 2.
-  if (cardId === 'devour' && flags.insatiability) return text.replace('a random other friend', `{{${1 + flags.insatiability} random}} other friends`);
+  if (cardId === 'devour' && flags.insatiability) return text.replace('a **random** friendly minion', `{{${1 + flags.insatiability} random}} friendly minions`);
   if (flags.grevlinInc && season1ForkBase(cardId) === 'dm_grevlin') return text.replace(/\*\*Sell (\d+) minions\*\*/, (_m, n: string) => `{{Sell ${minionSoldEvery(cardId, Number(n), true)} minions}}`);
   // Walk the Plank: "a random friendly Dwarf" is 3 of them.
   if (cardId === 'dw_gangplank' && flags.walkThePlank) return text.replace('a **random** friendly **Dwarf', '{{3 random}} friendly **Dwarves');

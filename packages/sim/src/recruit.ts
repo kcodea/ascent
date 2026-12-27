@@ -11065,10 +11065,6 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     bankNextCombatKeyword(ctx.state, self, keyword, str(params.label) || 'Next combat', typeof params.critChance === 'number' ? params.critChance : undefined);
   },
 
-  /** Channeling the Devourer — cast: devour the targeted friendly minion (`self`, removed from the
-   *  board) and spit its stats onto a RANDOM other friend. It transfers existing stats, so it does NOT
-   *  scale with spell power; the `singleCast` flag on its card keeps spell-quantity multipliers from
-   *  devouring twice. Records `devourFx` so the UI can fling the stats over as a projectile. */
   /** POWER SHIFTER (T5): Discover a NEW hero power and wield it for the rest of the run, replacing the
    *  current one. Draws from MIMIC's pool — the owner's single source of "which powers are discoverable"
    *  (`powerDiscoverPool`, heroes.ts) — minus the power you already wield, since re-offering it is a dud
@@ -11091,23 +11087,31 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     st.rngCursor = rng.state();
     st.powerOffer = { heroIds, slot: 'shifter' };
   },
+  /** Devour Soul (R-DEVOUR-DESTROY-01, owner 2026-12-26): cast: give the targeted friendly minion's (`self`) stats to a
+   *  RANDOM other friend, then DESTROY it: a real Shop death (its Echo, the death watchers, the destroy runes, a Rise or
+   *  Rebirth return). It transfers existing stats, so it does NOT scale with spell power; `singleCast` on the card keeps
+   *  spell multipliers from destroying twice. Records `devourFx` so the UI can fling the stats over as a projectile. */
   spellDevour: (ctx, self) => {
     const board = ctx.state.board;
-    const idx = board.indexOf(self);
-    if (idx < 0) return;
-    const attack = self.attack;
-    const health = self.health;
-    board.splice(idx, 1); // devour the chosen minion
-    // The UI's destroy animation (R-SHOP-DESTROY-FX-01). Only the cue: Devour stays what it always was in the sim.
-    stampShopFx(ctx.state, { kind: 'death', uid: self.uid, cardId: self.cardId });
-    if (board.length === 0) return; // nothing left to feed
+    if (!board.includes(self)) return;
+    const attack = Math.max(0, self.attack);
+    const health = Math.max(0, self.health);
+    // From hand: the two-step death every aimed destroy uses, so the Echo, the departure and any return get their beats.
+    // Cast by something else (or while another death waits), there is no beat to wait for: it dies at once.
+    const destroy = (): void => {
+      if (isHandCast('devour') && !ctx.state.pendingDeath) ctx.state.pendingDeath = { uid: self.uid, kind: 'destroy' };
+      else destroyMinionInShop(ctx, self);
+    };
+    // Who is fed is settled before the death, so a body its Echo summons (or its own return) never eats the stats.
+    const others = board.filter((c) => c !== self);
+    if (others.length === 0) { destroy(); return; } // nothing left to feed
     const rng = makeRng(ctx.state.rngCursor);
-    const recipient = board[rng.int(board.length)]!;
+    const recipient = others[rng.int(others.length)]!;
     ctx.state.rngCursor = rng.state();
     addBuff(recipient, 'Devour Soul', attack, health);
     // INSATIABILITY (Season 1): each copy feeds one more friendly minion, a different one each time.
     const alsoTo: string[] = [];
-    const rest = board.filter((c) => c !== recipient);
+    const rest = others.filter((c) => c !== recipient);
     for (let k = insatiabilityExtras(ctx.state); k > 0 && rest.length > 0; k--) {
       const more = rest.splice(rng.int(rest.length), 1)[0]!;
       addBuff(more, 'Devour Soul', attack, health);
@@ -11115,6 +11119,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     }
     if (alsoTo.length > 0) { ctx.state.rngCursor = rng.state(); procRuneId(ctx.state, 's6_rune_insatiability'); }
     ctx.state.devourFx = { toUid: recipient.uid, attack, health, ...(alsoTo.length > 0 ? { alsoTo } : {}) };
+    destroy();
   },
 
   /** Lantern Light — give the target +Tier/+Tier (your current Tavern Tier), PLUS the run's spell power on
@@ -16155,13 +16160,16 @@ export function castSpell(state: RunState, spellDef: CardDef, target?: BoardCard
   // echo (each echo is its own cast and reaches here itself).
   if (spellDef.whisper) whisperCastShop(state, spellDef, target && state.board.includes(target) ? target : undefined);
   if (spellDef.whisper && target) gemWhispersShop(state, target); // Set 3 new hybrid runes: Rune of Gem Whispers
-  if (target && state.board.includes(target)) fireOnSpellCastOnThis(state, target, spellDef);
+  // Devour Soul's target is dying (its body only waits for the destroy beat): nothing "cast on this" answers from it, so a
+  // Reflector or Mirrorwing never casts the destroy again (R-DEVOUR-DESTROY-01).
+  const destroyed = spellDef.effects.some((e) => e.do === 'spellDevour');
+  if (target && !destroyed && state.board.includes(target)) fireOnSpellCastOnThis(state, target, spellDef);
   // SET 4 — WHISP: a Whisper cast on a Dragon is also cast on every Whisp (a full cast each, never re-echoing).
   if (spellDef.whisper && target && state.board.includes(target)) whisperEchoOnDragons(state, spellDef, target);
   // Rune of Lorekeeping (balance 9/23: "when you cast a spell on a minion, give it an additional +3/+3" — owner:
   // "works with all spells, rubies, clues etc"): ANY spell cast ON a friendly minion — Shop spells and Gifts
   // (a Clue is a Gift) here; a Ruby is not a `castSpell` and pays from its landing site (`fireOnRubyPlayed`).
-  if (target && !spellDef.ruby) applyLorekeeping(state, target);
+  if (target && !destroyed && !spellDef.ruby) applyLorekeeping(state, target);
   // Untargeted "run" cast effects (e.g. Ember Pouch) act on the run, not a minion.
   // Embers are uncapped within a turn (like selling), so no max-embers clamp here.
   for (const effect of spellDef.effects) {

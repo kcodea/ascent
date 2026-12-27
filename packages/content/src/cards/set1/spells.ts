@@ -113,8 +113,8 @@ export const SPELLS: CardDef[] = [
     text: '**Discover** a new hero power. It replaces your current one.',
   },
   {
-    // Targeted sacrifice: the picked minion is devoured (removed) and a RANDOM other friend inherits its
-    // stats. `singleCast` keeps spell-quantity multipliers from devouring twice. No spell-power scaling
+    // Targeted sacrifice: the picked minion is DESTROYED (a real Shop death, owner 2026-12-26) and a RANDOM other friend
+    // inherits its stats. `singleCast` keeps spell-quantity multipliers from destroying twice. No spell-power scaling
     // (it transfers existing stats, not a flat grant).
     id: 'devour',
     name: 'Devour Soul', // was 'Channeling the Devourer' (owner 2026-10-09: names fit on one line); id unchanged
@@ -128,7 +128,7 @@ export const SPELLS: CardDef[] = [
     cost: 3,
     target: 'friendly',
     effects: [{ on: 'cast', do: 'spellDevour' }],
-    text: 'Devour a friendly minion and spit its stats onto a random other friend.',
+    text: 'Destroy a friendly minion and give its stats to a **random** friendly minion.',
   },
   {
     // Targeted +2/+4 (scales with spell power) plus a Taunt toggle: gives Taunt if the target lacks it,

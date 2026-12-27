@@ -91,8 +91,8 @@ describe('1. the generic cast sound rings for every source, once per burst per s
   });
 
   it('every other path goes through the same gate: the End-of-Turn presenter, combat `sc`, the player\'s own cast', () => {
-    expect(src('../Recruit.tsx')).toContain('playGenericCastSound(cardId); // the cast sound, from every source');
-    expect(src('../useCombatReplay.ts')).toContain('playGenericCastSound(e.spellId);');
+    expect(src('../Recruit.tsx')).toContain("playGenericCastSound(cardId, source.kind === 'minion'); // the cast sound, from every source");
+    expect(src('../useCombatReplay.ts')).toContain('playGenericCastSound(e.spellId, !e.rune);');
     const store = src('../store.ts');
     expect(store).toContain('else if (def?.spell && card) playGenericCastSound(card.cardId);');
     expect(store).not.toContain('else if (def?.spell) sfx.castSpell();');

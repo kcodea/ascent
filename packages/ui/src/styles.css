@@ -4054,6 +4054,9 @@ body.modalup .app { z-index: auto; }
 /* QUICK STUDY'S BURNING CARD (studyCast/, R-FX-QUICK-STUDY-01): one kept unseen to copy, and the copy, under the effects canvas (z110). */
 .studycast-stock, .lanterncast-stock { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; z-index: -1; contain: layout; }
 .studycast-card { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 109; will-change: transform, opacity; }
+.pickytype { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 109; overflow: hidden; background-repeat: no-repeat; will-change: transform, opacity; }
+.pickytype-hot { position: absolute; inset: 0; opacity: 0; background: #fffdf0; mask-repeat: no-repeat; will-change: opacity; }
+.pickytype-shine { position: absolute; inset: 6% 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 246, 214, 0.55), transparent); transform: translateX(-160%); will-change: transform; }
 .studycast-face { zoom: calc(var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52)); width: max-content; }
 .studycast-glow { position: absolute; opacity: 0; filter: brightness(0) invert(1); will-change: opacity; }
 .studycast-stock .plate-tribe, .lanterncast-stock .plate-tribe, .studycast-card .plate-tribe { display: none; }

@@ -16,6 +16,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   cleanCut: ['dw_brakka'],
   dawnclawWrap: ['b2_dawnclaw'],
   gallowsAxe: ['s6_u_gallows'],
+  pickyChoice: ['d3_choosey', 's6_d3_choosey'],
   grimSkull: ['grim'],
   jensenGift: ['jenkins'],
   executeFx: ['venom', 'labexperiment', 'b2_raven', 'b2_tort'], // every minion that has Execute or gives it (R-FX-EXECUTE-THROUGH-01)

@@ -195,6 +195,16 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   s6_u_gallows: [
     'fx/gallows-axe-throw',
   ],
+  d3_choosey: [
+    'fx/evolve-reveal-b',
+    'fx/pack-card-flip',
+    'fx/quest-burst-b',
+  ],
+  s6_d3_choosey: [
+    'fx/evolve-reveal-b',
+    'fx/pack-card-flip',
+    'fx/quest-burst-b',
+  ],
 };
 
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */

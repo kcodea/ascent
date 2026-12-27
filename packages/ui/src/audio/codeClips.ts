@@ -11,7 +11,7 @@
  *
  * A committed SNAPSHOT of a scan of `packages/ui/src` (every `'fx/<slug>'` literal in a non-test .ts/.tsx file whose
  * clip is in `audio/fx/`). `codeClips.test.ts` re-runs the scan and fails, printing the lists, when this drifts. The pack
- * shop and pack opener (`progression/packShop`, `progression/packOpening`) are left out: menu screens, never in a fight.
+ * shop and pack opener (`progression/packShop`, `progression/packOpening`) and Fable's adventure scrolls (`storyScroll`) are left out: menu screens, never in a fight.
  */
 export const CODE_FX_CLIPS: readonly string[] = [
   'fx/alexis_gaming_cam-woosh-long-cartoon-370386',

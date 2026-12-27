@@ -91,7 +91,7 @@ export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, b
 
 /** A phone's way to read an option before picking it (owner 2026-12-16, R-PHONE-DISCOVER-EYE-01): an eye on the card's top-left corner opens its Inspect view.
  *  Only on an option drawn as its picture: a whole card already says what it does. */
-function OfferEye({ card }: { card: CardView }): JSX.Element {
+export function OfferEye({ card }: { card: CardView }): JSX.Element {
   const skin = useMinionSkinMap().get(card.cardId);
   return (
     <button type="button" className="disc-eye" aria-label={`Inspect ${card.name}`}

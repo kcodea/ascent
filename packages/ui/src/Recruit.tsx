@@ -363,6 +363,7 @@ import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } 
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { heroOfferView } from './heroOfferView';
+import { StoryScrolls, warmStoryScrolls } from './storyScroll/StoryScrolls';
 import { useCoreSettled } from './coreShard/coreShardFx';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
@@ -12355,6 +12356,8 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
 }) {
   const hero = useMemo(() => (heroRun ? heroOfferView(heroRun) : undefined), [heroRun]);
   const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
+  const scrolls = hero?.adventures !== undefined;
+  useEffect(() => { if (scrolls) warmStoryScrolls(); }, [scrolls]); // while the curtain is still up
   // An Awakening opens once the Shard that earned it is in the Core.
   const settled = useCoreSettled(hero && questOffer?.[0]?.startsWith('core:') ? hero.occasion : null);
   // A hero's choice IS the Discover screen (owner 2026-12-26): its dialog, entrance, title and Peek button.
@@ -12362,8 +12365,10 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
     if (overlaysHeld || !settled) return null;
     return (
       <>
-        <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className="ho-peek" />
-        {!questMin && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} occasion={hero.occasion} speed={replaySpeed}
+        <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
+        {!questMin && hero.adventures && <StoryScrolls title={hero.title} cards={hero.cards} captions={hero.captions} adventures={hero.adventures} occasion={hero.occasion} speed={replaySpeed}
+          pingKeyOf={(i) => questOfferKey(questOffer[i]!) ?? ''} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
+        {!questMin && !hero.adventures && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} occasion={hero.occasion} speed={replaySpeed}
           pingKeyOf={(i) => questOfferKey(questOffer[i]!)} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
       </>
     );

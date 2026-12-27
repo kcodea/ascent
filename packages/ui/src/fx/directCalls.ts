@@ -156,9 +156,9 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'smart-refresh-wake': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
   // THE DISCOVER ENTRANCE (2026-09-25): the golden dust under each arriving Discover / Choose One option, and the glints
   // over its face.
-  'discover-arrive': ['discoverEntrance/entrance.ts'],
+  'discover-arrive': ['discoverEntrance/entrance.ts', 'storyScroll/StoryScrolls.tsx'],
   // THE LOBBY REVEAL (2026-10-31): the sweep's glints over each line-up portrait, and the lock-in's sparkle pop.
-  'discover-glint': ['discoverEntrance/entrance.ts', 'lobbyReveal/LobbyReveal.tsx'],
+  'discover-glint': ['discoverEntrance/entrance.ts', 'lobbyReveal/LobbyReveal.tsx', 'storyScroll/StoryScrolls.tsx'],
   // THE RUNEFORGE ENTRANCE (2026-09-24): the dust puff under each landing rune tablet, the embers off the forge
   // floor as it opens, and the Epic forge's flare as its last tablet lands.
   'runeforge-embers': ['runeforgeEntrance/entrance.ts'],

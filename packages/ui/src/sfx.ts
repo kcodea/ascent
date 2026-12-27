@@ -60,6 +60,7 @@ import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
 import { LANTERN_CLIPS } from './lanternCast/lanternMix';
 import { CORE_CLIPS } from './coreShard/coreShardMix';
+import { SCROLL_CLIPS } from './storyScroll/storyScrollMix';
 import { PORTAL_MIX } from './swapPortal/portalMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
 import { shopStirMix, stirLevel, type StirCue } from './shopStir/stirMix';
@@ -2331,6 +2332,9 @@ export const sfx = {
   warmLanternCast: (): void => { if (!LITE_ART) for (const c of LANTERN_CLIPS) loadSample(c); },
   /** Lantern of Souls sets the souls free (R-FX-LANTERN-SOULS-01). `lead`: ms until the picture's own zero. */
   lanternCast: (lead: number, mix: readonly CutCue[], speed = 1): SfxHandle | null => playCut(mix, lead, speed),
+  warmStoryScroll: (): void => { for (const c of SCROLL_CLIPS) loadSample(c); },
+  /** Fable's adventure scrolls open, or the picked one flies to Fable (R-FX-STORY-SCROLL-01). */
+  storyScroll: (mix: readonly CutCue[], speed: number): SfxHandle | null => playCut(mix, 0, speed),
   /** The first Core on screen: its clips, decoded before the first Shard. */
   warmCoreShard: (): void => { for (const c of CORE_CLIPS) loadSample(c); },
   /** A Shard goes into Nexus's Core, or it awakens (R-FX-CORE-SHARD-01). `lead`: ms until the picture's own zero. */

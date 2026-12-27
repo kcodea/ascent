@@ -1,0 +1,32 @@
+/* FABLE'S ADVENTURE SCROLLS (`StoryScrolls.tsx`): painted rods, paper and seals; everything here is static, the moves are in the component. */
+.story-ov .disc-cards { gap: calc(26 * var(--u)); align-items: flex-start; margin-top: calc(70 * var(--u)); }
+.story-scroll { --sc-w: calc(478 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.13); --sc-h: calc(704 * var(--u)); position: relative; display: block; width: var(--sc-w); height: calc(var(--sc-h) + var(--sc-roll) * 2); border-radius: 0; user-select: none; transition: transform 0.16s ease-out; }
+.story-scroll:hover, .story-scroll:focus-visible { transform: translateY(calc(-8 * var(--u))) scale(1.012); outline: none; }
+.sc-fall { position: absolute; inset: 0; transform-origin: 50% var(--sc-roll); }
+.sc-win { position: absolute; left: 0; right: 0; top: calc(var(--sc-roll) * 0.92); height: calc(var(--sc-h) + var(--sc-roll) * 0.16); overflow: hidden; }
+.sc-sheet { position: absolute; inset: 0; }
+.sc-paper { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.sc-rod-top, .sc-rod-bottom { position: absolute; left: 0; width: 100%; height: var(--sc-roll); max-width: none; }
+.sc-rod-top { top: 0; }
+.sc-low { position: absolute; left: 0; right: 0; top: var(--sc-roll); height: var(--sc-h); pointer-events: none; }
+.sc-rod-bottom { top: 100%; transform-origin: 50% 0; }
+.sc-seal, .sc-glow { position: absolute; left: 50%; top: 100%; width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: calc(-14 * var(--u)) 0 0 calc(-48 * var(--u)); max-width: none; filter: drop-shadow(0 calc(4 * var(--u)) calc(4 * var(--u)) rgba(20, 8, 0, 0.55)); }
+.sc-glow { filter: none; opacity: 0; transform: scale(2.3); border-radius: 50%; background: radial-gradient(circle, rgba(255, 232, 160, 0.95) 0%, rgba(255, 190, 80, 0.5) 34%, rgba(255, 170, 60, 0) 68%); }
+.sc-body { position: absolute; inset: calc(44 * var(--u)) 17% calc(46 * var(--u)); display: flex; flex-direction: column; align-items: center; font-family: var(--font-ui); color: #2f1a0b; }
+.sc-legend { --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * 0.96); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85); position: relative; margin-bottom: calc(42 * var(--u)); }
+.story-scroll .ho-name { font-size: calc(27 * var(--u)); font-weight: 900; color: #6d1510; text-align: center; white-space: nowrap; }
+.story-scroll .ho-kind { margin-top: 0; font-size: calc(15 * var(--u)); color: #6a4a26; }
+.story-scroll .ho-steps { flex: 1 1 auto; justify-content: space-evenly; margin-top: calc(4 * var(--u)); gap: 0; font-size: calc(18 * var(--u)); line-height: 1.2; color: inherit; }
+.story-scroll .ho-steps li { overflow: visible; border: 0; border-radius: 0; background: none; padding: calc(8 * var(--u)) 0 calc(8 * var(--u)) calc(34 * var(--u)); }
+.story-scroll .ho-steps li::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(2 * var(--u)); background: linear-gradient(90deg, rgba(109, 62, 20, 0), rgba(109, 62, 20, 0.6) 25%, rgba(109, 62, 20, 0.6) 75%, rgba(109, 62, 20, 0)); }
+.story-scroll .ho-goal { position: static; padding: 0; color: #2f1a0b; font-weight: 800; }
+.story-scroll .ho-goal::before { content: counter(q); left: 0; top: calc(8 * var(--u)); width: calc(26 * var(--u)); height: auto; transform: none; display: block; border-radius: 0; background: none; color: #6d1510; font: 900 calc(25 * var(--u)) / 0.95 var(--font-ui); text-align: center; }
+.story-scroll .ho-reward { display: block; margin-top: calc(3 * var(--u)); padding: 0; min-height: 0 !important; background: none; color: #4f3216; }
+.story-scroll .ho-goal b { color: inherit; }
+.story-scroll .ho-reward b { color: #7b2a08; }
+.story-scroll .ho-reward b:not(.ho-grow) + span { display: block; }
+.story-scroll .ho-reward .ho-grow { display: block; color: #22601b; font-size: calc(16 * var(--u)); }
+.disc-toggle.disc-peek.sc-peek { top: 92.5%; }
+/* the copy that plays the pick out */
+.discover-ov.sc-ghost { pointer-events: none; background: none; animation: none; }
+.sc-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(18, 11, 6, 0.66), rgba(10, 6, 3, 0.86)); }

@@ -5150,6 +5150,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
+    id: 'R-FX-STORY-SCROLL-01',
+    title: 'Fable\'s adventures are three scrolls that unroll, and the picked one flies into Fable',
+    statement:
+      'The choice of an adventure is three painted scrolls, each with its own wax seal. They fall in rolled up, the seal flares, and each '
+      + 'unrolls to show the minion Fable becomes, the adventure\'s name, and all three Quests with their rewards. Hovering the minion opens its '
+      + 'card. The picked scroll rolls up and flies into Fable. A press while they open shows them open and never picks. Peek and back does '
+      + 'not play the opening again. The pick itself never waits for the animation.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Make a bespoke animation and look for them so they look kinda like scrolls and then keep the mouseover for the minion' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/storyScroll/' },
+    ],
+    example: 'Turn 1 as The Storyteller: three sealed scrolls drop in and unroll. You pick Dragon\'s Lair and it flies to Fable.',
+    currentBehaviour: 'Conforms as of 2026-12-27. Its sounds are game clips the owner has not confirmed. With reduced motion the scrolls are simply open.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/storyScroll/storyScroll.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-SWAP-PORTAL-01',
     title: 'A swap goes through two portals: violet for Displacement, white and gold for Darah',
     statement:

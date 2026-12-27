@@ -23694,4 +23694,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     contentIds: ['dm_felspikes'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
+  {
+    id: 'R-FX-SUMMON-DRAWN-01',
+    title: 'A summoned minion is drawn in light, then the light turns to smoke',
+    statement:
+      'When a minion is summoned, two thin lines of light draw its frame down both sides from the top, the minion is there with its numbers within a fifth of a second, and the line turns to smoke '
+      + 'that rolls outward and thins away. The light takes the color of its type. It plays in every phase, on both sides and from every source, except where a minion has an arrival of its own '
+      + '(out of the hand, a Rise or Rebirth coming back, a teammate flying in, a Start of Turn arrival, a gild, the player playing it). Several at once overlap and never wait for each other. '
+      + 'It adds no time to a fight, never darkens the board and never covers Attack or Health.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on "Summoning, round 2"', quote: 'For summoning, let\'s lock F.' },
+      { kind: 'code', ref: 'packages/ui/src/drawnSummon/summonFx.ts (playSummons); packages/ui/src/useCombatReplay.ts (summonedKeys); packages/ui/src/Recruit.tsx (rowSeenRef)' },
+      { kind: 'fix-pr', ref: 'PRREF' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-27. With reduced motion, a Skip or no effects canvas the older pop and landing dust play instead.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drawnSummon/summon.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
 ];

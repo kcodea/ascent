@@ -98,6 +98,7 @@ import { isPickAt, PICK, picksIn, typeCell } from './pickyChoice/pickyPlan';
 import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
+import { clearSummons, isSummonDrawn, playSummons, summonReadMs } from './drawnSummon/summonFx';
 import { RISE } from './riseReturn/riseDraw';
 import { aimExecute, beingExecuted, clearExecutes, executeDraws, strikeExecute, type Strike } from './executeFx/executeFx';
 import { type ExecuteKill, executeKillsIn } from './executeFx/executeKills';
@@ -2638,6 +2639,7 @@ export function useCombatReplay(
     clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
     clearPicks(); // Picky Dragon's cards (R-PICKY-SAME-AGAIN-01)
     clearRiseReturns();
+    clearSummons();
     clearExecutes();
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
@@ -3028,6 +3030,7 @@ export function useCombatReplay(
     pickDueRef.current = 0;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
+    clearSummons();
     clearRiseReturns(); // …and every Rise between its death and its return
     clearExecutes(); // …and every executed card
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
@@ -4637,7 +4640,8 @@ export function useCombatReplay(
           const { cx, cy, w, h } = layoutRectOf(el);
           if (w < 1 || h < 1) continue; // not laid out yet → no valid spawn rect
           leanRises(cx, cy); // a place its own Echo is filling leans toward each of them (R-FX-RISE-RETURN-01)
-          // The authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
+          if (isSummonDrawn(uid)) continue; // its frame is drawn and turns to smoke instead (R-FX-SUMMON-DRAWN-01)
+          // Where that cannot be drawn: the authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
           // what the hand-written `pixiFx.dust(cx, cy, w, h)` used its w/h for).
           playDef('landing-dust', { source: { x: cx, y: cy }, target: { x: cx, y: cy } }, { scale: cardFxScale(w), uids: { source: uid, target: uid } });
           consequenceLedgerRef.current.note(performance.now(), defReadMs('landing-dust'));
@@ -5806,6 +5810,33 @@ export function useCombatReplay(
     const heldSeen = handHeldSeenRef.current;
     launchHandSummonFlights(flights, findEl, { speed: combatSpeedRef.current, ownSound: (f) => !heldSeen.has(f.boardUid) });
   }, [active, handOrigins, enemyHandOrigins, visibleFrame, beatIdx, turbo, findEl]);
+
+  // ── EVERY OTHER SUMMON (R-FX-SUMMON-DRAWN-01) ── a body a `summon` put on either board has its frame drawn in light the moment
+  // it is DRAWN (a withheld one, when it is let go), whichever beat carried it. One that came back (a Rise, a Rebirth), flew in with
+  // a Duos teammate or came out of a hand has its own arrival. Declared after the hand's, so those are already in flight here.
+  const summonedKeys = useMemo(() => {
+    const s = new Set<string>();
+    if (active) for (const e of events) if (e.type === 'summon') s.add(`${e.side === 'player' ? 'p' : 'e'}:${e.minion.uid}`);
+    return s;
+  }, [active, events]);
+  const summonSeenRef = useRef<{ keys: Set<string>; beat: number; events: readonly CombatEvent[] } | null>(null);
+  useLayoutEffect(() => {
+    if (!active || summonedKeys.size === 0) { summonSeenRef.current = null; return; }
+    const prev = summonSeenRef.current?.events === events ? summonSeenRef.current : null;
+    const seen = prev?.keys ?? new Set<string>(), fresh: { uid: string; cardId: string; tribe: Tribe; tribe2?: Tribe | undefined }[] = [];
+    for (const [k, row] of [['p', visibleFrame.player], ['e', visibleFrame.enemy]] as const) for (const u of row) {
+      const key = `${k}:${u.uid}`;
+      if (!summonedKeys.has(key) || seen.has(key) || isSummonHeld(u.uid)) continue;
+      seen.add(key);
+      fresh.push(u);
+    }
+    const stepped = !!prev && (beatIdx === prev.beat || beatIdx === prev.beat + 1);
+    summonSeenRef.current = { keys: seen, beat: beatIdx, events };
+    if (!stepped || turbo || fresh.length === 0) return;
+    const speed = combatSpeedRef.current;
+    const took = playSummons(fresh.filter((u) => !isHandSummonInFlight(u.uid)).map((u) => ({ uid: u.uid, el: findEl(u.uid), cardId: u.cardId, tribe: u.tribe, tribe2: u.tribe2 })), speed);
+    if (took > 0) consequenceLedgerRef.current.note(performance.now(), summonReadMs(took, speed));
+  }, [active, events, summonedKeys, visibleFrame, beatIdx, turbo, findEl]);
 
   // Enemy minions killed so far (deaths landed up to the current beat) — Cassen's Collision counter ticks
   // up live in combat off this; settleCombat banks the same total at the end.

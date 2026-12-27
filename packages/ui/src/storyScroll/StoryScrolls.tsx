@@ -6,6 +6,8 @@
  * PERF: painted pictures and compositor-only moves (transform, opacity). The paper is uncovered by two opposite moves, never by a changing height.
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { STORY_ADVENTURE_INDEX } from '@game/content';
+import { artFor } from '../art';
 import { Card, type CardView } from '../Card';
 import { OfferEye } from '../discoverEntrance/DiscoverDialog';
 import { OfferBanner } from '../discoverEntrance/OfferBanner';
@@ -73,7 +75,8 @@ let warmed = false;
 export function warmStoryScrolls(): void {
   if (warmed || typeof Image === 'undefined') return;
   warmed = true;
-  for (const src of [rodTop, rodBottom, paper, ...Object.values(SEALS)]) { const i = new Image(); i.src = src; void i.decode?.().catch(() => undefined); }
+  const legends = useGame.getState().run.story?.offers.map((o) => artFor(STORY_ADVENTURE_INDEX[o.adventure]?.legend) ?? paper) ?? [];
+  for (const src of [rodTop, rodBottom, paper, ...Object.values(SEALS), ...legends]) { const i = new Image(); i.src = src; void i.decode?.().catch(() => undefined); }
   sfx.warmStoryScroll();
   warmScrollEnergy();
 }
@@ -123,9 +126,13 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
               <div className="sc-fall">
                 <div className="sc-win"><div className="sc-sheet">
                   <img className="sc-paper" src={paper} alt="" draggable={false} />
+                  {/* the end of the tale: who Fable becomes, painted into the foot of the scroll (owner pick 2026-12-27) */}
+                  <div className="sc-ink sc-scene"><img src={artFor(card.cardId)} alt="" draggable={false} decoding="sync" /></div>
                   <div className="sc-body">
-                    <div className="sc-ink sc-legend"><Card card={card} mine suppressPop />{touchUi().small && <OfferEye card={card} />}</div>
+                    {/* never seen: the painting's hover, which opens the minion's full card */}
+                    <div className="sc-legend"><Card card={card} mine suppressPop /></div>
                     {captions[i]}
+                    {touchUi().small && <OfferEye card={card} />}
                   </div>
                 </div></div>
                 <img className="sc-rod-top" src={rodTop} alt="" draggable={false} />

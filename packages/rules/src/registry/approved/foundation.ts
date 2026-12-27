@@ -5190,7 +5190,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Fable\'s adventures are three scrolls that unroll, and the picked one turns to light that flows into Fable',
     statement:
       'The choice of an adventure is three painted scrolls, each with its own wax seal. They fall in rolled up, the seal flares, and each '
-      + 'unrolls to show the minion Fable becomes, the adventure\'s name, and all three Quests with their rewards, in plain words with no flavor text. All three fit side by side on a phone held sideways, where an eye button opens the minion. Hovering the minion opens its '
+      + 'unrolls to show the adventure\'s name, the minion Fable becomes painted across the foot of the scroll behind the third Quest (no stats, no card frame), and all three Quests with their rewards, in plain words with no flavor text. All three fit side by side on a phone held sideways, where an eye button opens the minion. Hovering the painting opens the minion\'s '
       + 'card. When the third Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll burns away from the bottom into gold light, and the light streams into Fable. A press while they open shows them open and never picks. Peek and back does '
       + 'not play the opening again. The pick itself never waits for the animation.',
     domain: 'foundation',

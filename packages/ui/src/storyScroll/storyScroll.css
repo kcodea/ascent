@@ -1,6 +1,6 @@
 /* FABLE'S ADVENTURE SCROLLS (`StoryScrolls.tsx`): painted rods, paper and seals; everything here is static, the moves are in the component. */
-.story-ov .disc-cards { gap: calc(22 * var(--u)); align-items: flex-start; margin-top: calc(40 * var(--u)); }
-.story-scroll { --sc-w: calc(580 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.137); --sc-h: calc(446 * var(--u)); position: relative; display: block; width: var(--sc-w); height: calc(var(--sc-h) + var(--sc-roll) * 2); border-radius: 0; user-select: none; transition: transform 0.16s ease-out; }
+.story-ov .disc-cards { gap: calc(22 * var(--u)); align-items: flex-start; margin-top: calc(6 * var(--u)); }
+.story-scroll { --sc-w: calc(580 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.137); --sc-h: calc(556 * var(--u)); --sc-end: calc(286 * var(--u)); position: relative; display: block; width: var(--sc-w); height: calc(var(--sc-h) + var(--sc-roll) * 2); border-radius: 0; user-select: none; transition: transform 0.16s ease-out; }
 .story-scroll:hover, .story-scroll:focus-visible { transform: translateY(calc(-8 * var(--u))) scale(1.012); outline: none; }
 .sc-fall { position: absolute; inset: 0; transform-origin: 50% var(--sc-roll); }
 .sc-win { position: absolute; left: 0; right: 0; top: calc(var(--sc-roll) * 0.92); height: calc(var(--sc-h) + var(--sc-roll) * 0.16); overflow: hidden; }
@@ -12,29 +12,38 @@
 .sc-rod-bottom { top: 100%; transform-origin: 50% 0; }
 .sc-seal, .sc-glow { position: absolute; left: 50%; top: 100%; width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: calc(-14 * var(--u)) 0 0 calc(-48 * var(--u)); max-width: none; filter: drop-shadow(0 calc(4 * var(--u)) calc(4 * var(--u)) rgba(20, 8, 0, 0.55)); }
 .sc-glow { filter: none; opacity: 0; transform: scale(2.3); border-radius: 50%; background: radial-gradient(circle, rgba(255, 232, 160, 0.95) 0%, rgba(255, 190, 80, 0.5) 34%, rgba(255, 170, 60, 0) 68%); }
-.sc-body { position: absolute; inset: calc(26 * var(--u)) 13% calc(38 * var(--u)); display: grid; grid-template: auto auto 1fr / auto 1fr; column-gap: calc(20 * var(--u)); font-family: var(--font-ui); color: #2f1a0b; }
-.sc-legend { --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * 0.72); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85); position: relative; grid-row: 1 / span 2; margin-bottom: calc(18 * var(--u)); }
-.story-scroll .ho-name { align-self: end; font-size: calc(37 * var(--u)); font-weight: 900; line-height: 1.02; color: #6d1510; text-align: left; text-wrap: balance; }
-.story-scroll .ho-kind { margin-top: calc(6 * var(--u)); font-size: calc(23 * var(--u)); font-weight: 800; color: #6a4a26; text-align: left; }
-.story-scroll .ho-steps { grid-column: 1 / -1; justify-content: space-between; margin: 0; gap: 0; font-size: calc(24 * var(--u)); line-height: 1.12; color: inherit; }
-.story-scroll .ho-steps li { overflow: visible; border: 0; border-radius: 0; background: none; padding: calc(8 * var(--u)) 0 0 calc(34 * var(--u)); }
+.sc-body { position: absolute; inset: calc(17 * var(--u)) 13% calc(50 * var(--u)); display: grid; grid-template: auto auto 1fr / minmax(0, 1fr); font-family: var(--font-ui); color: #2f1a0b; }
+.sc-legend { position: absolute; left: 0; right: 0; bottom: calc(-40 * var(--u)); height: calc(var(--sc-end) * 0.8); opacity: 0; }
+.sc-legend > .card { width: 100% !important; height: 100% !important; }
+.story-scroll .ho-name, .story-scroll .ho-kind, .story-scroll .ho-steps { position: relative; pointer-events: none; }
+.sc-scene { position: absolute; left: 9.4%; right: 9.4%; bottom: 0; height: var(--sc-end); overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 25%), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.sc-scene img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 6%; }
+.sc-scene::after { content: ''; position: absolute; inset: 46% 0 0; background: linear-gradient(transparent, rgba(24, 10, 2, 0.88) 48%); }
+.story-scroll .ho-name { font-size: calc(37 * var(--u)); font-weight: 900; line-height: 1.02; color: #6d1510; text-align: center; white-space: nowrap; }
+.story-scroll .ho-kind { margin: calc(4 * var(--u)) 0 calc(9 * var(--u)); font-size: calc(23 * var(--u)); font-weight: 800; color: #6a4a26; text-align: center; }
+.story-scroll .ho-steps { justify-content: flex-start; margin: 0; gap: 0; font-size: calc(24 * var(--u)); line-height: 1.12; color: inherit; }
+.story-scroll .ho-steps li { overflow: visible; border: 0; border-radius: 0; background: none; padding: calc(8 * var(--u)) 0 0 calc(34 * var(--u)); margin-bottom: calc(6 * var(--u)); }
 .story-scroll .ho-steps li::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(2 * var(--u)); background: linear-gradient(90deg, rgba(109, 62, 20, 0), rgba(109, 62, 20, 0.6) 25%, rgba(109, 62, 20, 0.6) 75%, rgba(109, 62, 20, 0)); }
 .story-scroll .ho-goal { position: static; padding: 0; color: #2f1a0b; font-weight: 800; }
 .story-scroll .ho-goal::before { content: counter(q); left: 0; top: calc(8 * var(--u)); width: calc(24 * var(--u)); height: auto; transform: none; display: block; border-radius: 0; background: none; color: #6d1510; font: 900 calc(33 * var(--u)) / 0.95 var(--font-ui); text-align: center; }
 .story-scroll .ho-reward { display: block; margin-top: calc(1 * var(--u)); padding: 0; min-height: 0 !important; background: none; color: #1a6114; font-weight: 800; }
 .story-scroll .ho-steps b { color: inherit; font-weight: inherit; }
+.story-scroll .ho-steps li:last-child { margin: auto 0 0; padding-top: 0; }
+.story-scroll .ho-steps li:last-child::before { display: none; }
+.story-scroll .ho-steps li:last-child .ho-goal, .story-scroll .ho-steps li:last-child .ho-goal::before { top: 0; color: #ffe9c0; }
+.story-scroll .ho-steps li:last-child .ho-reward { color: #a4f584; font-size: 1.14em; }
 .disc-toggle.disc-peek.sc-peek { top: 92.5%; }
 /* A PHONE, held sideways (owner 2026-12-27: "so it works for mobile too"): all three fit side by side, with larger words on a taller sheet. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.655); translate: 0 calc(var(--lvh, 100dvh) * -0.012); }
 @media (max-aspect-ratio: 19/10) { html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.54); } }
 html[data-touch-ui][data-touch-small] .story-ov .disc-panel { margin-inline: calc(-700 * var(--u)); } /* wider than the screen before it is scaled: it still centres */
 html[data-touch-ui][data-touch-small] .story-ov .disc-cards { gap: calc(4 * var(--u)); }
-html[data-touch-ui][data-touch-small] .story-scroll { --sc-w: calc(660 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.12); --sc-h: calc(520 * var(--u)); }
-html[data-touch-ui][data-touch-small] .story-scroll .sc-body { inset: calc(26 * var(--u)) 12% calc(50 * var(--u)); }
-html[data-touch-ui][data-touch-small] .story-scroll .ho-name { font-size: calc(39 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll { --sc-w: calc(660 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.12); --sc-h: calc(580 * var(--u)); --sc-end: calc(296 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll .sc-body { inset: calc(13 * var(--u)) 12% calc(32 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll .ho-name { font-size: calc(41 * var(--u)); }
 html[data-touch-ui][data-touch-small] .story-scroll .ho-steps { font-size: calc(28.5 * var(--u)); }
 html[data-touch-ui][data-touch-small] .story-scroll .ho-kind { font-size: calc(27 * var(--u)); }
-html[data-touch-ui][data-touch-small] .sc-legend .disc-eye { width: 52%; left: -30%; top: -14%; }
+html[data-touch-ui][data-touch-small] .sc-body .disc-eye { width: 13%; left: auto; right: -2%; top: auto; bottom: calc(var(--sc-end) * 0.44); }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek.sc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 1.6; top: 91.5%; }
 /* the copy that plays the pick out */
 .discover-ov.sc-ghost { pointer-events: none; background: none; animation: none; }

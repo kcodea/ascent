@@ -53,7 +53,7 @@ describe('End of Turn is told of it', () => {
   });
   it('two volleys each take their own', () => {
     const events = eot({ runeLastingCadence: true } as Partial<RunState>, [card('g', 'dm_gasket', 4, 4, true), card('a', 'trainingdummy', 0, 20)]);
-    const told = events.flatMap((e) => (e.type === 'shopStrike' ? ['volley'] : e.type === 'statsChanged' && e.struck ? [e.struck] : []));
+    const told = events.flatMap<string | number>((e) => (e.type === 'shopStrike' ? ['volley'] : e.type === 'statsChanged' && e.struck ? [e.struck] : []));
     expect(told).toEqual(['volley', 2, 'volley', 2]);
   });
 });

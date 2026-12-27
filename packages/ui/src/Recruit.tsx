@@ -11562,7 +11562,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
     const rises = pairShopRises(cues);
     // Hold the row for the NEXT commit's slide. Set here rather than in the FLIP effect because only
     // this one knows a death happened; the FLIP effect sees an ordinary board change.
-    if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs, slotOpenMs, strikes ? strikes.landedAt + STRIKE.read : 0);
+    if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs, slotOpenMs, strikes ? strikes.landedAt + (strikes.struckAt.size > 0 ? STRIKE.fallen : STRIKE.read) : 0);
     /** How much later than usual this body dies: it was killed by a hit that has to land first. */
     const lateBy = (uid: string): number => strikes?.struckAt.get(uid) ?? 0;
     let hitsEnd = strikes ? strikes.landedAt + STRIKE.read : 0;

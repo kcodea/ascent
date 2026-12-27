@@ -27,6 +27,8 @@ export const STRIKE = {
   stagger: 110,
   /** After the last hit, this long before anything answers it. */
   read: 60,
+  /** After a hit that killed, the row stays open this long, and the dead minion's number is gone by the time it has closed over its slot. */
+  fallen: 260,
 } as const;
 
 /** One hit, from whichever record carries it. */

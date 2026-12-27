@@ -3,6 +3,7 @@
  * fight: the source's own bound `damage` effect (Fel Spikes' skewers, Gasket's burst), or Red Rake when it has none, and the fight's
  * damage number on every minion it hits. WHEN each part shows is `strikePlan.ts`; the callers own the clock and the Health.
  */
+import { CardFollow } from '../cardFollow';
 import { bindingFor, bindingPlayedIds } from '../choreo/bindings';
 import type { BeatEnd } from '../drakkoBeat/beatFx';
 import { gasketInhale, gasketLand, type GasketBodies } from '../felFire/felFireFx';
@@ -15,6 +16,7 @@ import { shopFxLater } from '../fx/shopFxQueue';
 import { playRedRake } from '../redRake/rakeFx';
 import { sfx } from '../sfx';
 import { stageHost, toStage, xToStage, yToStage } from '../stage';
+import { STRIKE } from './strikePlan';
 import { volleyScale, volleySpeed } from '../useCombatReplay';
 
 /** Where a minion that already left stood. */
@@ -93,6 +95,16 @@ export function floatShopDamage(uid: string, amount: number, slot: LastSlot, spe
   float.append(body);
   box.append(float);
   stageHost().append(box);
+  // It belongs to its minion: it goes with the card when the row closes up. The follow reads no layout, and one that left keeps its place.
+  const follow = CardFollow.of(live(uid)), x0 = follow?.now.x ?? 0, y0 = follow?.now.y ?? 0;
+  if (follow) {
+    const ride = (): void => {
+      if (!box.isConnected || follow.update().gone) return;
+      box.style.translate = `${toStage(follow.now.x - x0).toFixed(1)}px ${toStage(follow.now.y - y0).toFixed(1)}px`;
+      requestAnimationFrame(ride);
+    };
+    requestAnimationFrame(ride);
+  } else box.animate([{ opacity: 1 }, { opacity: 0 }], { delay: STRIKE.fallen / speed, duration: 140 / speed, fill: 'forwards' }); // its slot is about to be another's
   window.setTimeout(() => box.remove(), floatDurations(speed).floatDur + 60);
 }
 /** Drop every number at once: the Shop is going away. */

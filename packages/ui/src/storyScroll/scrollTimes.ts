@@ -2,8 +2,9 @@
 export const DROP = { land: 340, seal: 400, open: 520, opened: 1160, end: 1480 } as const;
 /** Each scroll starts this long after the one on its left. */
 export const STEP = 130;
-/** PICK: every scroll rolls up; yours is stamped, flies to Fable and goes in. */
-export const PICK = { rolled: 280, stamp: 290, fly: 420, land: 860, end: 1200 } as const;
+/** PICK: the others roll up and go. Yours lights up, burns away from the bottom (`burn` to `burnt`), and its light streams into Fable: the
+ *  `first` of it reaches him, the bulk is in by `land`. */
+export const PICK = { rolled: 280, burn: 110, burnt: 560, first: 620, land: 1060, end: 1640 } as const;
 
 const clamp = (v: number): number => Math.max(0, Math.min(1, v));
 /** How far unrolled (0 to 1): it runs down quickly, stops, and springs back a touch. */

@@ -5168,21 +5168,40 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
+    id: 'R-HERO-STORY-LOG-01',
+    title: 'The Storyteller\'s hero power shows the adventure, and Fable\'s card says only the Quest and its reward',
+    statement:
+      'Once an adventure is picked, hovering the Storyteller\'s hero power shows its three Quests with their rewards: a tick on the ones done, the live '
+      + 'count on the one Fable is on, the rest dimmed. In a fight the count is left to the one under Fable. When Fable is gone the power reads as it '
+      + 'did at the start. Fable\'s own card has no flavor text: the Quest, then the Reward. The flavor lines are on the scrolls only.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'remove any flavor text from this, it should just say Quest: 5 friendly minions die. Reward: Discover a Shout minion.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'then have the hero power show the current quest/objective as well or something? or maybe the completed rewards show trhere?' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/StoryLog.tsx' },
+    ],
+    example: 'On the second Quest of Singing Mountain: a tick on Discover a Shout minion, then Attack 10 times, 1/10.',
+    currentBehaviour: 'Conforms as of 2026-12-27.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/storyLog.test.tsx', 'packages/ui/src/storyScroll/storyScroll.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-STORY-SCROLL-01',
-    title: 'Fable\'s adventures are three scrolls that unroll, and the picked one flies into Fable',
+    title: 'Fable\'s adventures are three scrolls that unroll, and the picked one turns to light that flows into Fable',
     statement:
       'The choice of an adventure is three painted scrolls, each with its own wax seal. They fall in rolled up, the seal flares, and each '
       + 'unrolls to show the minion Fable becomes, the adventure\'s name, and all three Quests with their rewards. Hovering the minion opens its '
-      + 'card. When the third Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll rolls up and flies into Fable. A press while they open shows them open and never picks. Peek and back does '
+      + 'card. When the third Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll burns away from the bottom into gold light, and the light streams into Fable. A press while they open shows them open and never picks. Peek and back does '
       + 'not play the opening again. The pick itself never waits for the animation.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Make a bespoke animation and look for them so they look kinda like scrolls and then keep the mouseover for the minion' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, after playing it', quote: 'fable evolves before the animation goes off, fix that.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'the scroll should dissipate into energy and flow into fable after being selected instead of the scroll dropping onto him.' },
       { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/storyScroll/' },
     ],
-    example: 'Turn 1 as The Storyteller: three sealed scrolls drop in and unroll. You pick Dragon\'s Lair and it flies to Fable.',
+    example: 'Turn 1 as The Storyteller: three sealed scrolls drop in and unroll. You pick Dragon\'s Lair, and it burns away into light that streams into Fable.',
     currentBehaviour: 'Conforms as of 2026-12-27. Its sounds are game clips the owner has not confirmed. With reduced motion the scrolls are simply open.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/storyScroll/storyScroll.test.ts'], lastVerifiedAt: '2026-12-27' },
   },

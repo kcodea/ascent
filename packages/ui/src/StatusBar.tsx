@@ -45,6 +45,7 @@ import { TurnPips } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
 import { playQuestComplete } from './questFx/questFx';
 import { AncientCounterView } from './PowerCounters';
+import { StoryLog, storyLog } from './StoryLog';
 import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { runeTally } from './runeTally';
 import { QUEST_INDEX, RUNE_INDEX } from '@game/content';
@@ -607,6 +608,7 @@ export function StatusBar() {
   const rosslerFace = power.kind === 'rosslerCharm' ? run.rosslerFace : undefined;
   const tipRule = powerParts ? renameTerms(powerParts.power) : powerRule;
   const tipRuleShown = rosslerFace ? tipRule.replace(`**${ROSSLER_FACE_NAME[rosslerFace]}.** `, '') : tipRule;
+  const adventure = storyLog(run); // THE STORYTELLER: his power tells the adventure (R-HERO-STORY-LOG-01)
   // …and the REWARD, on its own line beneath. The objective alone says what to do but not what you get — the
   // half that decides whether the quest is worth steering the run toward (owner ask 2026-08-22). Only while
   // the quest is UNFINISHED: once complete, `powerRule` above has already flipped to the reward, and printing
@@ -1386,7 +1388,8 @@ export function StatusBar() {
                   : pickedAncient && <span className="herotip-anc" style={{ color: ancientTextColor(pickedAncient) }}>{ANCIENTS[pickedAncient].name}</span>}
               </div>
               {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
-              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />
+              {adventure ? <><span className="herotip-rule">{adventure.name}</span><StoryLog log={adventure} /></>
+                : <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />}
               {slotRuneTip?.liveLine && <NextSpellLine note={{ text: slotRuneTip.liveLine, ...(slotRuneTip.liveCardId ? { cardId: slotRuneTip.liveCardId } : {}) }} />}
               {powerReward && (
                 <span className="herotip-reward">

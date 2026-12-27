@@ -36,6 +36,26 @@ export function storyGoalLine(g: MinionQuestGoal, adventure: string, step: numbe
   const at = STORY_ADVENTURES.findIndex((a) => a.id === adventure);
   return `${tellings(g)?.[(at + step) % 3] ?? ''}.`;
 }
+/** The same goal in plain words, for Fable's card and the hero power (owner 2026-12-27: "remove any flavor text from this"). */
+export function storyGoalPlain(g: MinionQuestGoal): string {
+  const n = g.count, one = n === 1;
+  switch (g.kind) {
+    case 'play': return `play **${n}** ${s(n, 'minion')}`;
+    case 'cast': return `cast **${n}** ${s(n, 'spell')}`;
+    case 'goldSpent': return `spend **${n} Gold**`;
+    case 'sell': return `sell **${n}** ${s(n, 'minion')}`;
+    case 'refresh': return `refresh the Shop ${x(n)}`;
+    case 'attack': return `attack ${x(n)}`;
+    case 'friendDeath': return `**${n}** friendly ${one ? 'minion dies' : 'minions die'}`;
+    case 'shopTier': return `reach Shop Tier **${n}**`;
+    case 'playTier': return `play **${n}** ${s(n, 'minion')} of Tier **${g.minTier}** or higher`;
+    case 'playTypes': return `play minions of **${n}** different types`;
+    case 'haveAttack': return `have a minion with **${n} Attack**`;
+    case 'buyInTurn': return `buy **${n}** cards in one turn`;
+    case 'playGilded': return one ? 'play a **Gilded** minion' : `play **${n} Gilded** minions`;
+    default: return '';
+  }
+}
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Fable's card: the Quest he is on, or the wait for the next one. Undefined for any other rolled Quest. */
@@ -43,14 +63,14 @@ export function fableText(q: MinionQuestDef, golden: boolean, legendName: (id: s
   const r = q.reward;
   if (r.kind === 'evolve') {
     const into = STORY_ADVENTURES.find((a) => a.legend === r.into);
-    return into && `**Quest 3 of 3:** ${storyGoalLine(q.goal, into.id, 3)} **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
+    return into && `**Quest:** ${storyGoalPlain(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
   }
   if (r.kind !== 'story') return undefined;
   const a = STORY_ADVENTURE_INDEX[r.adventure];
   if (!a) return undefined;
-  if (done) return `**Quest ${r.step} of 3:** complete. The next one starts next turn.`;
+  if (done) return '**Quest:** complete. The next one starts next turn.';
   const pay = r.step === 1 ? (golden ? a.r1Gild : a.r1) : golden ? a.r2Gild : a.r2;
-  return `**Quest ${r.step} of 3:** ${storyGoalLine(q.goal, r.adventure, r.step)} **Reward:** ${pay}.`;
+  return `**Quest:** ${storyGoalPlain(q.goal)}. **Reward:** ${pay}.`;
 }
 export const rewardLine = (t: string): string => `${cap(t)}.`;
 

@@ -1,7 +1,7 @@
 /**
  * FABLE'S ADVENTURES, AS SCROLLS (owner 2026-12-27: "Make a bespoke animation and look for them so they look kinda like scrolls and then keep the
  * mouseover for the minion"). Three painted scrolls fall in rolled up, each held by its adventure's own wax seal; the seal flares, the scroll unrolls
- * and the ink comes up. Pick one and it rolls up, is stamped and flies into Fable (R-FX-STORY-SCROLL-01).
+ * and the ink comes up. Pick one and it burns away into light that streams into Fable (R-FX-STORY-SCROLL-01).
  *
  * PERF: painted pictures and compositor-only moves (transform, opacity). The paper is uncovered by two opposite moves, never by a changing height.
  */
@@ -14,8 +14,10 @@ import { canPlayDefs, playDef } from '../fx/playDef';
 import { moveCard } from '../felFire/fireStage';
 import { sfx, type SfxHandle } from '../sfx';
 import { useGame } from '../store';
-import { stageHost, toStage } from '../stage';
+import { stageHost } from '../stage';
 import { touchUi } from '../touchUi';
+import { leftAt } from './scrollEnergyDraw';
+import { playScrollEnergy, warmScrollEnergy } from './scrollEnergyFx';
 import { DROP, fallAt, openAt, PICK, STEP } from './scrollTimes';
 import { openMix, pickMix } from './storyScrollMix';
 import rodTop from './art/rod_top.webp';
@@ -53,11 +55,10 @@ const flare = (scroll: Element, wait: number, speed: number): (Animation | null)
   ];
 };
 /** A puff of gold where a scroll lands. Read once, at that moment. */
-function puff(el: Element | null, def: 'discover-arrive' | 'discover-glint'): void {
+function puff(el: Element | null): void {
   if (!el?.isConnected || !canPlayDefs()) return;
   const r = el.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  if (def === 'discover-arrive') playDef('discover-arrive', { source: p, target: p, cursor: p }, { intensity: 0.8 });
-  else playDef('discover-glint', { source: p, target: p, cursor: p }, { intensity: 0.8 });
+  playDef('discover-arrive', { source: p, target: p, cursor: p }, { intensity: 0.8 });
 }
 
 /** The openings already played: a Peek and back shows the scrolls open. */
@@ -74,6 +75,7 @@ export function warmStoryScrolls(): void {
   warmed = true;
   for (const src of [rodTop, rodBottom, paper, ...Object.values(SEALS)]) { const i = new Image(); i.src = src; void i.decode?.().catch(() => undefined); }
   sfx.warmStoryScroll();
+  warmScrollEnergy();
 }
 export function StoryScrolls({ title, cards, captions, adventures, occasion, speed, pingKeyOf, onPick }: StoryScrollsProps): JSX.Element {
   const root = useRef<HTMLDivElement | null>(null);
@@ -91,7 +93,7 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
       all.push(run(s.querySelector('.sc-fall'), (t) => { const f = fallAt(t); return { translate: `0 calc(${f.y.toFixed(3)} * var(--sc-roll))`, rotate: `${((i - 1 || 0.5) * f.rot).toFixed(3)}deg` }; }, 0, 700, w, speed, 'backwards'));
       all.push(...unroll(s, openAt, 0, DROP.end, w, speed, 'backwards'), ...flare(s, w + DROP.seal, speed));
       [...s.querySelectorAll('.sc-ink')].forEach((k, n) => all.push((k as HTMLElement).animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 260 / speed, delay: (w + DROP.open + 130 + n * 95) / speed, easing: 'ease-out', fill: 'backwards' })));
-      timers.push(setTimeout(() => puff(s.querySelector('.sc-rod-top'), 'discover-arrive'), (w + DROP.land) / speed));
+      timers.push(setTimeout(() => puff(s.querySelector('.sc-rod-top')), (w + DROP.land) / speed));
     });
     const sound: SfxHandle | null = sfx.storyScroll(openMix(scrolls.length), speed);
     const done = (): void => { opening.current = null; played.add(occasion); if (played.size > 40) played.delete(played.values().next().value as string); };
@@ -156,24 +158,22 @@ function sendOff(from: HTMLElement, chosen: number, speed: number): void {
   fade(dim, 420); fade(ghost.querySelector('.disc-ornate'), 200);
   const uid = useGame.getState().run.board.find((c) => c.cardId === 'pip')?.uid;
   const fable = uid === undefined ? null : document.querySelector<HTMLElement>(`[data-zone="warband"] .card[data-uid="${uid}"]`);
-  const to = fable?.getBoundingClientRect();
   const shut = (t: number): number => { const u = Math.min(1, t / PICK.rolled); return 1 - u * u * (3 - 2 * u); };
   [...ghost.querySelectorAll('.story-scroll')].forEach((s, i) => {
-    const body = s.querySelector('.sc-fall'), rod = s.querySelector('.sc-rod-top')!.getBoundingClientRect();
-    unroll(s, shut, 0, PICK.rolled, 0, speed, 'both');
-    if (i !== chosen) { (body as HTMLElement).animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `0 40px` }], { duration: 220 / speed, delay: 170 / speed, fill: 'both', easing: 'ease-in' }); return; }
+    if (i !== chosen) {
+      unroll(s, shut, 0, PICK.rolled, 0, speed, 'both');
+      (s.querySelector('.sc-fall') as HTMLElement).animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `0 40px` }], { duration: 220 / speed, delay: 170 / speed, fill: 'both', easing: 'ease-in' });
+      return;
+    }
     (s as HTMLElement).style.zIndex = '2';
-    flare(s, PICK.stamp, speed);
-    const dx = to ? toStage(to.left + to.width / 2 - (rod.left + rod.width / 2)) : 0, dy = to ? toStage(to.top + to.height / 2 - rod.bottom) : 60;
-    run(body, (t) => {
-      const u = (t - PICK.fly) / (PICK.land - PICK.fly), k = u * u * (3 - 2 * u), z = 1 + 0.08 * Math.sin(Math.min(1, u * 2.4) * Math.PI) - 0.78 * u ** 1.7;
-      return { translate: `${(dx * k).toFixed(1)}px ${(dy * k - 70 * Math.sin(u * Math.PI)).toFixed(1)}px`, scale: z.toFixed(4), rotate: `${(Math.sign(dx || 1) * 10 * Math.sin(u * Math.PI)).toFixed(2)}deg`, opacity: u > 0.9 ? (1 - u) * 10 : 1 };
-    }, PICK.fly, PICK.land, 0, speed, 'both');
+    const paperBox = s.querySelector('.sc-win')!.getBoundingClientRect();
+    // the seal and the lower rod go first, then the edge climbs, and the top rod is last
+    fade(s.querySelector('.sc-low'), 170, PICK.burn - 60); fade(s.querySelector('.sc-rod-top'), 130, PICK.burnt - 90);
+    unroll(s, leftAt, 0, PICK.burnt, 0, speed, 'both');
+    playScrollEnergy(paperBox, fable, speed);
   });
   sfx.storyScroll(pickMix(), speed);
-  setTimeout(() => {
-    puff(fable, 'discover-glint');
-    moveCard(fable, [{ scale: '1' }, { scale: '1.13', offset: 0.25 }, { scale: '0.97', offset: 0.6 }, { scale: '1' }], 340, speed);
-  }, PICK.land / speed);
-  setTimeout(() => ghost.remove(), PICK.end / speed);
+  // he swells as the light goes in, and settles
+  setTimeout(() => moveCard(fable, [{ scale: '1' }, { scale: '1.07', offset: 0.55 }, { scale: '1.12', offset: 0.68 }, { scale: '0.98', offset: 0.86 }, { scale: '1' }], 800, speed), (PICK.land - 500) / speed);
+  setTimeout(() => ghost.remove(), (PICK.burnt + 80) / speed);
 }

@@ -2,7 +2,9 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { STORY_ADVENTURES, STORY_GOALS } from '@game/content';
-import { storyGoalLine } from '../heroMinionText';
+import { fableText, storyGoalLine, storyGoalPlain } from '../heroMinionText';
+import { FireBuf } from '../felFire/fireMesh';
+import { drawScrollEnergy, leftAt } from './scrollEnergyDraw';
 import { DROP, fallAt, openAt, PICK } from './scrollTimes';
 import { openMix, pickMix } from './storyScrollMix';
 
@@ -16,6 +18,23 @@ describe("Fable's adventure scrolls", () => {
       const line = storyGoalLine(g.goal(7, step), a.id, step);
       expect(line, g.id).toMatch(/\*\*7( Gold| Attack)?\*\*/); expect(line).toMatch(/^[A-Z*].{20,95}\.$/); expect(line).not.toMatch(/—|--|undefined/);
     }
+  });
+  it("Fable's own card says the goal and the reward and nothing else", () => {
+    for (const g of STORY_GOALS) expect(storyGoalPlain(g.goal(7, 2)), g.id).toMatch(/^[a-z*][^.]{6,45}$/);
+    expect(fableText({ goal: { kind: 'friendDeath', count: 5 }, reward: { kind: 'story', adventure: 'song', step: 1 } }, false, (x) => x, false))
+      .toBe('**Quest:** **5** friendly minions die. **Reward:** **Discover** a **Shout** minion.');
+  });
+  it('the picked scroll burns away from the bottom and its light ends up in Fable', () => {
+    expect(leftAt(0)).toBe(1); expect(leftAt(PICK.burnt)).toBe(0); expect(PICK.burnt).toBeLessThan(PICK.land);
+    const under = new FireBuf(80), over = new FireBuf(), paper = { x: 300, y: 100, w: 330, h: 500 };
+    let most = 0;
+    for (let t = 0; t <= PICK.end; t += 20) for (const c of [{ x: 900, y: 600, s: 1 }, null]) {
+      under.reset(); over.reset(); drawScrollEnergy(under, over, t, paper, c);
+      most = Math.max(most, over.n); expect(under.n).toBeLessThan(80);
+      for (let i = 0; i < over.n * 20; i++) expect(Number.isFinite(over.v[i]!)).toBe(true);
+    }
+    expect(most).toBeGreaterThan(150); expect(most).toBeLessThan(1000);
+    under.reset(); over.reset(); drawScrollEnergy(under, over, PICK.end - 1, paper, { x: 900, y: 600, s: 1 }); expect(over.n).toBeLessThan(5);
   });
   it('it is shut until its seal has flared, then opens all the way and never past it', () => {
     expect(openAt(0)).toBe(0); expect(openAt(DROP.open)).toBe(0);

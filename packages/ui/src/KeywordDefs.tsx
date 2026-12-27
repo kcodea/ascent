@@ -21,7 +21,7 @@ import type { Mechanic } from './mechanics';
 /** One extra box: a title and its words, with a picture beside the title when `art` is set. */
 export interface SideBox { id: string; name: string; text: string; art?: string }
 
-export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: CoreState; sideBoxes?: readonly SideBox[] }; mech?: Mechanic | null }): JSX.Element | null {
+export function KeywordDefs({ card, mech, hover }: { /** The hover reveal, not Inspect. */ hover?: boolean; card: DetectableCard & { core?: CoreState; sideBoxes?: readonly SideBox[] }; mech?: Mechanic | null }): JSX.Element | null {
   const defs = useMemo(() => {
     const list = detectCardKeywords(card);
     if (!mech) return list;
@@ -29,8 +29,9 @@ export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: Co
     if (i <= 0) return list; // absent, or already first — nothing to reorder
     return [list[i]!, ...list.slice(0, i), ...list.slice(i + 1)];
   }, [card.keywords, card.text, mech?.id]);
-  // THE CORE (Nexus): what each Shard it holds gives right now comes first, in the same boxes.
-  const extra: readonly SideBox[] = card.sideBoxes ?? (card.core ? coreShardRows(card.core).map((r) => ({ id: r.id, name: r.count > 1 ? `${r.name} x${r.count}` : r.name, text: r.text, art: artFor(r.id) })) : []);
+  // THE CORE (Nexus): Inspect lists what every Shard gives right now. The hover reveal stays clean: there the sockets
+  // on the Core read one Shard at a time (`CoreShards`).
+  const extra: readonly SideBox[] = card.sideBoxes ?? (card.core && !hover ? coreShardRows(card.core).map((r) => ({ id: r.id, name: r.count > 1 ? `${r.name} x${r.count}` : r.name, text: r.text, art: artFor(r.id) })) : []);
   if (defs.length === 0 && extra.length === 0) return null;
   const medSrc = mech ? mechMedallionSrc(mech.id) : null;
   return (

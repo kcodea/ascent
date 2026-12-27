@@ -2,7 +2,7 @@
  * THE TWO HEROES' CHOICES ON THE DISCOVER SCREEN (owner 2026-12-26: "the adventure select aesthetic needs to match our
  * discover aesthetic ... mouseover should show the evolved minion reward you get"). Fable's adventures, the Core's
  * Awakenings and the Inventor's Equipment are each three ordinary Discover options: the tile is the real card you end up
- * with, its caption says what the pick is, and hovering opens that card.
+ * with, its caption says what the pick is (an adventure: all three goals, each with its reward), and hovering opens that card.
  */
 import type { ReactNode } from 'react';
 import { heroOfferOf, storyPaceName, storyQuest, type RunState } from '@game/sim';
@@ -35,16 +35,22 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       cards.push({
         name: legend.name, cardId: legend.id, tribe: legend.tribe, tier: legend.tier, keywords: legend.keywords, text: legend.text,
         attack: (fable?.attack ?? 2) + grown, health: (fable?.health ?? 1) + grown, baseAttack: legend.attack, baseHealth: legend.health,
-        sideBoxes: ([1, 2, 3] as const).map((q) => ({
-          id: `q${q}`, name: `Quest ${q}`,
-          text: `${goals[q - 1]} ${q === 3 ? `Become the **${legend.name}**.` : rewardLine(`gain **+${STORY_GROWTH[q - 1]}/+${STORY_GROWTH[q - 1]}** and ${q === 1 ? a.r1 : a.r2}`)}`,
-        })),
       });
       captions.push(
         <>
           <span className="ho-name">{a.name}</span>
           <span className="ho-kind">{storyPaceName(offer)} adventure</span>
-          <ol className="ho-goals">{goals.map((g) => <li key={g}><MdText text={g} /></li>)}</ol>
+<ol className="ho-steps">
+            {([1, 2, 3] as const).map((q) => (
+              <li key={q}>
+                <div className="ho-goal"><MdText text={goals[q - 1]!} /></div>
+                <div className="ho-reward">
+                  {q === 3 ? <><b>Becomes the {legend.name}</b><span><MdText text={legend.text} /></span></>
+                    : <><span><MdText text={rewardLine(q === 1 ? a.r1 : a.r2)} /></span><b className="ho-grow">Fable +{STORY_GROWTH[q - 1]}/+{STORY_GROWTH[q - 1]}</b></>}
+                </div>
+              </li>
+            ))}
+          </ol>
         </>,
       );
     } else if (kind === 'core') {

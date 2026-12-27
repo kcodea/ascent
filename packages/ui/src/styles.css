@@ -16477,15 +16477,36 @@ body.playline-preview .playline-guides { display: block; }
 .kwbox-shard { border-color: #1f7a54; }
 
 /* A HERO'S CHOICE on the Discover screen (`heroOfferView`): each option's caption, and the Peek button under them. */
-.hero-choice .disc-cards { gap: calc(56 * var(--u)); align-items: flex-start; --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * 1.6); margin-top: calc(40 * var(--u)); }
-.hero-choice .disc-slot { flex-direction: column; align-items: center; width: calc(290 * var(--u)); }
-.disc-caption { display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: calc(44 * var(--u)); text-align: center; pointer-events: none; font-family: var(--font-ui); color: #efe3c6; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+.hero-choice .disc-cards { gap: calc(30 * var(--u)); align-items: flex-start; --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * 1.6); margin-top: calc(40 * var(--u)); }
+.hero-choice .disc-slot { flex-direction: column; align-items: center; width: calc(330 * var(--u)); }
+.disc-caption { display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: calc(54 * var(--u)); text-align: center; pointer-events: none; font-family: var(--font-ui); color: #efe3c6; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
 .ho-name { font-family: 'Cinzel Decorative', var(--font-display, serif); font-weight: 700; font-size: calc(23 * var(--u)); line-height: 1.15; color: #f3d68a; }
 .ho-kind { margin-top: calc(3 * var(--u)); font-weight: 700; font-size: calc(13 * var(--u)); color: #cdbd9a; }
-.ho-goals { list-style: none; counter-reset: q; margin: calc(10 * var(--u)) 0 0; padding: 0; text-align: left; font-weight: 600; font-size: calc(17 * var(--u)); line-height: 1.3; }
-.ho-goals li { counter-increment: q; position: relative; padding: calc(3 * var(--u)) 0 calc(3 * var(--u)) calc(24 * var(--u)); }
-.ho-goals li::before { content: counter(q); position: absolute; left: 0; font-weight: 900; color: #f0cd72; }
-.ho-goals b, .ho-text b { color: #fff; }
+/* An adventure's three steps: the goal, then what it pays, in the game's own dark boxes (`.kwbox` colours). */
+.ho-steps { list-style: none; counter-reset: q; margin: calc(10 * var(--u)) 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: calc(6 * var(--u)); text-align: left; font-weight: 600; font-size: calc(15 * var(--u)); line-height: 1.25; text-shadow: none; }
+.ho-steps li { counter-increment: q; position: relative; overflow: hidden; border: 1px solid #7d6230; border-radius: calc(9 * var(--u)); background: #0b1730; }
+.ho-goal { position: relative; padding: calc(6 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)) calc(38 * var(--u)); color: #fff; }
+.ho-goal::before { content: counter(q); position: absolute; left: calc(9 * var(--u)); top: 50%; width: calc(21 * var(--u)); height: calc(21 * var(--u)); transform: translateY(-50%); border-radius: 50%; background: #d9a441; color: #1b1206; font-weight: 900; font-size: calc(14 * var(--u)); line-height: calc(21 * var(--u)); text-align: center; }
+.ho-reward { display: flex; flex-direction: column; padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)) calc(38 * var(--u)); background: #1c3157; color: #dfe7f6; }
+.ho-steps li:nth-child(-n+2) .ho-reward { min-height: calc(76 * var(--u)); box-sizing: border-box; }
+.ho-steps li:nth-child(3) .ho-reward { min-height: calc(92 * var(--u)); box-sizing: border-box; }
+.ho-reward b { color: #f3d68a; }
+.ho-reward .ho-grow { color: #7dea6a; font-size: calc(13.5 * var(--u)); }
+.ho-text b { color: #fff; }
 .ho-text { margin-top: calc(8 * var(--u)); font-weight: 600; font-size: calc(15 * var(--u)); line-height: 1.3; }
 .disc-toggle.disc-peek.ho-peek { top: 86%; }
 .kwbox-quest .kwbox-name { color: #f3d68a; }
+/* THE CORE'S SHARD SOCKETS (`CoreShards.tsx`). Static paint; sits where a tally sits on the board, and on the frame's
+   bottom edge on the big hover card. */
+.coreshards { position: absolute; left: 50%; top: calc(100% + var(--ccw, 100px) * 0.24); transform: translateX(-50%); z-index: 6; display: flex; justify-content: center; gap: calc(var(--ccw, 100px) * 0.02); font-family: var(--font-ui); }
+.coreshards.many { flex-wrap: wrap; width: calc(var(--ccw, 100px) * 1.2); }
+.unit.foe .card:not(.plated) .coreshards { top: calc(100% + var(--ccw, 100px) * 0.1); }
+.card.plated .coreshards { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * var(--plate-scale, 1.5) * 1.5550 * 0.875); }
+.card.plated:has(> .coreshards) .plate-tribe { display: none; } /* the Core has no type; its sockets take that seat */
+.cshard { position: relative; flex: none; box-sizing: border-box; width: calc(var(--ccw, 100px) * 0.215); height: calc(var(--ccw, 100px) * 0.215); border-radius: 50%; border: max(1px, calc(var(--ccw, 100px) * 0.014)) solid #d9a441; background: #0b1730; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.cshard img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.hero-choice .disc-slot .card:not(.plated) .coreshards { display: none; } /* the caption sits there */
+.cshard.empty { border-color: #a88a52; background: rgba(8, 14, 28, 0.55); pointer-events: none; }
+.cshard b { position: absolute; right: -22%; bottom: -18%; min-width: 62%; border-radius: 1em; background: #d9a441; color: #1b1206; font-weight: 900; font-size: calc(var(--ccw, 100px) * 0.1); line-height: 1.2; text-align: center; }
+.shardtip { position: fixed; z-index: 470; width: 200px; box-sizing: border-box; margin-top: 8px; transform: translateX(-50%); pointer-events: none; font-size: 14px; }
+.shardtip .kwbox-name { font-size: 16px; }

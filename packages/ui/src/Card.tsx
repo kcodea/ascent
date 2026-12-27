@@ -1,3 +1,4 @@
+import { CoreShards } from './CoreShards';
 import { useCoreFace } from './coreFace';
 import { isResilientHeld, isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
@@ -999,7 +1000,7 @@ export const Card = memo(function Card({
       // zoomed like the cards. Fold it into the width estimate so the flip/clamp keeps the WHOLE cluster on
       // screen: without it a card + referenced card + defs runs off the right edge and laps the hovered tile
       // and the right-side UI. 0 when the card references no keyword defs.
-      const nDefs = detectCardKeywords(card).length + (card.core || card.sideBoxes ? 1 : 0);
+      const nDefs = detectCardKeywords(card).length + (card.sideBoxes ? 1 : 0);
       const defsW = nDefs > 0 ? gap + Math.min(144, vp.w * 0.25) * zoom : 0;
       const tipW = cardW * n + (n - 1) * gap + defsW; // cards laid left→right, plus the defs column
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else
@@ -1237,6 +1238,10 @@ export const Card = memo(function Card({
             </div>
           )}
         </>
+      )}
+      {/* NEXUS: the Core's Shards, set into its bottom edge. On a socket, only that Shard's own tip shows. */}
+      {card.core && (
+        <CoreShards core={card.core} onTip={(open, el) => { if (open) hideRefTip(); else if (el?.matches(':hover')) showRefTip(el); }} />
       )}
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a
           `label` override for cadence cards ("2 Turns" until Money Maker fires). Keyed on the shown value so each
@@ -1624,11 +1629,11 @@ export const Card = memo(function Card({
             {/* When the reveal opens LEFT (flipped, origin 'right'), the cards sit nearest the hovered tile and
                 the defs go on the far (outward) side, so the column never laps back over the source. Opening
                 right, it's the reverse: cards first, defs on the far right. */}
-            {refPos.origin === 'right' && <KeywordDefs card={card} mech={mech} />}
+            {refPos.origin === 'right' && <KeywordDefs card={card} mech={mech} hover />}
             {popupCards.map((rc, i) => (
               <Card key={`${rc.cardId ?? i}-${i}`} card={rc} forceFull plated />
             ))}
-            {refPos.origin === 'left' && <KeywordDefs card={card} mech={mech} />}
+            {refPos.origin === 'left' && <KeywordDefs card={card} mech={mech} hover />}
           </div></div>
         </div>,
         stageHost(),

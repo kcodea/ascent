@@ -1,6 +1,6 @@
 import { coreText, fableText } from './heroMinionText';
 import { type CoreState, minionQuestDefOf, type MinionQuestDef, enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
-import { CARD_INDEX, CORE_AWAKEN_AT, equipmentOf, season1ForkBase } from '@game/content';
+import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
@@ -1662,9 +1662,8 @@ export function stepProgress(
   const n = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
   const cyc = (v: number, total: number): StepProgress => ({ current: v <= 0 ? 0 : ((v - 1) % total) + 1, total });
 
-  // NEXUS'S CORE: its Shards toward the Awakening on the Quest plate, so it reads "4/6" (done once it has awakened).
-  if (p.core) return p.core.awake.length > 0 ? { current: CORE_AWAKEN_AT, total: CORE_AWAKEN_AT, quest: true, done: true }
-    : { current: Math.min(CORE_AWAKEN_AT, Object.values(p.core.shards).reduce((a, k) => a + k, 0)), total: CORE_AWAKEN_AT, quest: true };
+  // NEXUS'S CORE has no number plate: its six Shard sockets are the count (`CoreShards.tsx`).
+  if (p.core) return null;
 
   // QUEST (minion keyword, owner ask 2026-11-29: "quest minions need their tallies below them like avenge and other
   // counters"): the Quest's own counter, current / goal, on every surface that shows a step counter. Only for a copy

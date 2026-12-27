@@ -182,7 +182,7 @@ describe('the call sites', () => {
     expect(recruit).toContain("const at = origin.kind === 'rune' ? runeSlotPoint(origin.id) : origin.kind === 'hero' || origin.kind === 'heroPower' ? heroPowerPoint() : null;");
   });
   it('the Rise beam replaces the giver\'s buff tendril on the same minion (Runic Beetle)', () => {
-    expect(read('../Recruit.tsx')).toContain("run.recruitBuffFx.filter((e) => !(e.kind === 'minion' && riseOwned.has(`${e.sourceUid}|${e.targetUid}`)))");
+    expect(read('../Recruit.tsx')).toContain("buffFxAll.filter((e) => !(e.kind === 'minion' && riseOwned.has(`${e.sourceUid}|${e.targetUid}`)))");
   });
   it('combat: every beat checks for a rune-given keyword', () => {
     expect(read('../useCombatReplay.ts')).toContain('startRuneKeywordBeams(beat, events, combatSpeedRef.current,');

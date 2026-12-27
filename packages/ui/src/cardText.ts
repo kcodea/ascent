@@ -396,10 +396,10 @@ export const MINION_QUEST_OWN_TYPE = 'minions of its type';
  * `**Quest:**` on is replaced by "**Quest:** complete." (an evolve needs nothing here: the minion is its new form
  * and prints that form's own text). Returns `text` untouched for a card with no Quest.
  */
-export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState, golden = false): string {
+export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState): string {
   if (p.core) return coreText(p.core); // NEXUS: the Core
-  // FABLE: the Quest of his adventure he is on, or (paid) the promise of the next one.
-  const story = p.minionQuestRolled && fableText(p.minionQuestRolled, golden, (id) => CARD_INDEX[id]?.name ?? id, !!p.minionQuestDone);
+  // FABLE: his adventure's Quest, and what he becomes.
+  const story = p.minionQuestRolled && fableText(p.minionQuestRolled, (id) => CARD_INDEX[id]?.name ?? id);
   if (story) return story;
   const q = CARD_INDEX[cardId]?.quest;
   if (!q) return text;

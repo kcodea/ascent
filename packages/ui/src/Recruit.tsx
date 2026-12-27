@@ -35,7 +35,7 @@ import { shippedBeatConfig } from './choreographer/beatConfig';
 import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
-import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
+import type { ConsequenceEvent, Keyword, MinionQuestDef, PresentationBatch, Tribe } from '@game/core';
 import { ALE_IDS, enchantMul, gildEnchantGain, minionQuestDefOf, spellRefusesTarget } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
@@ -115,7 +115,7 @@ import { captureRuneLockIn } from './runeLockInCapture';
 import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
 import { provideRefViewBuilders } from './refViews';
-import { instView, liveCardText, playsAsSpell, tribeFace, type LiveTextParams, type SellTextState } from './instView';
+import { instView, liveCardText, playsAsSpell, rolledFormOf, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubies, spellScalesWithSpellPower } from './handBuffFx';
@@ -4923,14 +4923,14 @@ export function Recruit() {
     const m = new Map<string, CardView[]>();
     // The hover popup's referenced spells print through the one live chain (R-TEXT-SURFACES-01).
     const refLive: ShopViewOpts = { ...liveOptsFromRun(run), cardBuffs: cardBuffsLive };
-    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean; boardFirstSpellId?: string }): void => {
+    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean; boardFirstSpellId?: string; minionQuestRolled?: MinionQuestDef }): void => {
       // The manual map first (Fodder/Imp cards whose references aren't effect params — e.g. Feed *consumes*
       // Fodder), then every card the effects actually name (summoned tokens, granted/transformed cards) so ANY
       // card that mentions another in its text surfaces it. De-duped, manual order wins.
       // The manual map + every effect-named card + the derived Ruby rule — ONE rule, shared with the Compendium
       // (`cardRefs.ts`), so a card previews the same things in the shop and in the book.
       // Then the spell it would cast or copy right now, when it remembers one (R-TEXT-NEXT-SPELL-01).
-      const refs = [...new Set([...relatedCardIds(cardId), ...nextSpellIdsForCard(run, cardId, owner?.boardFirstSpellId)])];
+      const refs = [...new Set([...relatedCardIds(cardId, rolledFormOf(owner?.minionQuestRolled)), ...nextSpellIdsForCard(run, cardId, owner?.boardFirstSpellId)])];
       const spellLive = { a: spellBonus, h: spellBonusH, ftb: ftbBonus, ftbH: ftbBonusH, goldSpent: countedGoldSpentThisTurn(run), goldPouchValue: run.goldPouchValue, tier: run.tier, growthBonus: run.growthBonus, anySpellsThisTurn: anySpellsCastThisTurn(run), spellsCast: run.spellsCast, rubyCasts: run.rubyCasts, whisperImprove: run.whisperImprove, carnivalCoin: carnivalCoinLive(run) };
       // `cardBuffsLive`, NOT `run.cardBuffs` — the raw map holds only the PERMANENT enchants, so a Fodder
       // token previewed here printed 3/3 while the shop card next to it showed 6/6, dropping Heckbinder's

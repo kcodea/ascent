@@ -18,12 +18,12 @@ export function FableDev(): JSX.Element | null {
   return (
     <div className="fabledev" role="group" aria-label="Fable test buttons">
       <b>Dev</b>
-      {has && <button className="btn" disabled={busy} onClick={() => dispatch({ type: 'devFableQuest', to: 'quest' })}>Finish Quest</button>}
+      {has && <button className="btn" disabled={busy} onClick={() => dispatch({ type: 'devFableQuest' })}>Finish Quest</button>}
       <button className="btn" disabled={busy} aria-expanded={open} onClick={() => setOpen(!open)}>Evolve into</button>
       {open && (
         <div className="fabledev-list">
           {STORY_ADVENTURES.map((a) => (
-            <button key={a.id} className="btn" disabled={busy || a.legend === legend} onClick={() => { setOpen(false); dispatch({ type: 'devFableQuest', to: 'evolve', adventure: a.id }); }}>
+            <button key={a.id} className="btn" disabled={busy || a.legend === legend} onClick={() => { setOpen(false); dispatch({ type: 'devFableQuest', adventure: a.id }); }}>
               {CARD_INDEX[a.legend]?.name}
             </button>
           ))}

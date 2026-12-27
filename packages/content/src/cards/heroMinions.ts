@@ -11,8 +11,8 @@ const legend = (id: string, name: string, text: string, rest: Partial<CardDef>):
 export const HERO_MINIONS: readonly CardDef[] = [
   {
     // FABLE (owner 2026-12-26; id `pip` is his first name's). The Storyteller's minion. The adventure picked on turn 1 is
-    // three Quests, one after another, on the COPY (`BoardCard.minionQuestRolled`); this `quest` only marks him a Quest
-    // minion, and `text` is what a Fable with no adventure shows. Rules: `sim/story.ts`.
+    // his one Quest, on the COPY (`BoardCard.minionQuestRolled`); this `quest` only marks him an Evolve minion (every
+    // adventure rolls its own goal and form), and `text` is what a Fable with no adventure shows. Rules: `sim/story.ts`.
     id: 'pip',
     name: 'Fable',
     tribe: 'neutral',
@@ -22,8 +22,8 @@ export const HERO_MINIONS: readonly CardDef[] = [
     keywords: [],
     effects: [],
     token: true,
-    quest: { goal: { kind: 'play', count: 3 }, reward: { kind: 'story', adventure: 'none', step: 1 } },
-    text: 'Finish **3 Quests** to become a legend.',
+    quest: { goal: { kind: 'play', count: 3 }, reward: { kind: 'evolve', into: 'fable_king' } },
+    text: 'Finish an adventure to **Evolve** into a legend.',
   },
   legend('dragonslayer', 'Dragonslayer', '**Rally:** give your minions **+4/+4** permanently. Improves every **10** friendly attacks.', { tribe: 'dragon',
     keywords: ['RL'],

@@ -1,10 +1,10 @@
 /**
- * THE WORDS OF THE TWO HERO MINIONS (owner 2026-12-26): Fable's current Quest, the adventure offer, and the Core with
+ * THE WORDS OF THE TWO HERO MINIONS (owner 2026-12-26): Fable's Quest, the adventure offer, and the Core with
  * everything it holds. Always the live numbers. The one place these lines are written; the card, the fight and the offer
  * all read them.
  */
 import type { CoreState, MinionQuestDef, MinionQuestGoal } from '@game/core';
-import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURE_INDEX, STORY_ADVENTURES } from '@game/content';
+import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURES } from '@game/content';
 import { minionQuestPlural } from './cardText';
 
 const s = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
@@ -49,19 +49,11 @@ export function storyGoalPlain(g: MinionQuestGoal): string {
 }
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** Fable's card: the Quest he is on, or the wait for the next one. Undefined for any other rolled Quest. */
-export function fableText(q: MinionQuestDef, golden: boolean, legendName: (id: string) => string, done: boolean): string | undefined {
+/** Fable's card: his Quest and what he becomes. Undefined for any other rolled Quest. */
+export function fableText(q: MinionQuestDef, legendName: (id: string) => string): string | undefined {
   const r = q.reward;
-  if (r.kind === 'evolve') {
-    const into = STORY_ADVENTURES.find((a) => a.legend === r.into);
-    return into && `**Quest:** ${storyGoalPlain(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
-  }
-  if (r.kind !== 'story') return undefined;
-  const a = STORY_ADVENTURE_INDEX[r.adventure];
-  if (!a) return undefined;
-  if (done) return '**Quest:** complete. The next one starts next turn.';
-  const pay = r.step === 1 ? (golden ? a.r1Gild : a.r1) : golden ? a.r2Gild : a.r2;
-  return `**Quest:** ${storyGoalPlain(q.goal)}. **Reward:** ${pay}.`;
+  if (r.kind !== 'evolve' || !STORY_ADVENTURES.some((a) => a.legend === r.into)) return undefined;
+  return `**Quest:** ${storyGoalPlain(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
 }
 export const rewardLine = (t: string): string => `${cap(t)}.`;
 

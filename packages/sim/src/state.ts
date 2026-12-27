@@ -562,7 +562,7 @@ export const DEFAULT_PRACTICE_CONFIG: PracticeConfig = {
 
 export type DiscoverSpec =
   | { kind: 'spell'; extraCasts?: number; duos?: DiscoverDuos } // `extraCasts` (Rune of the Astral Draft): the pick is stamped to cast that many more times
-  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest' | 'rally' | 'avenge' | 'echoSummon'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; /** With `maxTier`: a tier RANGE, whatever the Shop tier (Pack Mother's "Tier 5 or 6"). */ minTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
+  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; /** With `maxTier`: a tier RANGE, whatever the Shop tier (Pack Mother's "Tier 5 or 6"). */ minTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
   // A Discover from an EXPLICIT card-id pool (Rune of the Second Path's Greater-Quest reward minions; Rival's Reflection).
   // `spells` (Re-Pete x Ancient of Fortune, owner 2026-10-02: "Offer spells too"): spells in `ids` are offered too.
   // `lockWave`: the pick is locked in hand until that wave (Hourglass Reserve's `lockedUntilWave`).
@@ -2073,7 +2073,7 @@ export interface RunState {
   questOffer?: string[];
   /** Hero offers waiting for the open one to close (`heroOffers.ts`). */
   heroOffers?: string[][];
-  /** THE STORYTELLER: the turn 1 offer, the adventure taken, minions played this game (`story.ts`). */
+  /** THE STORYTELLER: the turn 1 offer and the adventure taken (`story.ts`). */
   story?: StoryState;
   /** NEXUS: the Shard roll and Awakening bookkeeping (`nexusCore.ts`). Set = this run is Nexus's. */
   nexus?: NexusState;
@@ -3402,7 +3402,7 @@ export type Action =
   /** DEV Scene Builder only: open a real Runeforge (Basic or Epic) on the current turn, rolled by the run's own forge logic. */
   | { type: 'devOpenRuneforge'; epic: boolean }
   /** DEV builds only (owner 2026-12-27): fill Fable's Quest now, or evolve him, into `adventure`'s legend when one is named. */
-  | { type: 'devFableQuest'; to: 'quest' | 'evolve'; adventure?: string }
+  | { type: 'devFableQuest'; adventure?: string }
   /** ANCIENTS: lock in an offered Ancient (the awakening Discover). */
   | { type: 'pickAncient'; id: AncientId }
   /** ANCIENTS, DEV Scene Builder only: set the meter's points filled (full awakens it). */

@@ -3958,7 +3958,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
     }
 
     case 'devFableQuest': // DEV builds only: the pass after every action pays what this fills, exactly like a real Quest
-      return s.phase === 'recruit' && devFableQuest(s, action.to, action.adventure) ? s : state;
+      return s.phase === 'recruit' && devFableQuest(s, action.adventure) ? s : state;
     case 'devOpenRuneforge': {
       // DEV Scene Builder only (owner ask 2026-10-07): open the Runeforge without playing to its turn, so the forge
       // look can be iterated on. It rolls through the SAME openers a real run uses: Epic is the turn-8 Epic forge

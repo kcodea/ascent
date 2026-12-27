@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { STORY_ADVENTURES, STORY_GOALS } from '@game/content';
 import { fableText, storyGoalPlain } from '../heroMinionText';
+import { relatedCardIds } from '../cardRefs';
 import { FireBuf } from '../felFire/fireMesh';
 import { drawScrollEnergy, leftAt } from './scrollEnergyDraw';
 import { DROP, fallAt, openAt, PICK } from './scrollTimes';
@@ -14,9 +15,13 @@ describe("Fable's adventure scrolls", () => {
     for (const a of STORY_ADVENTURES) expect(existsSync(fileURLToPath(new URL(`./art/seal_${a.id}.webp`, import.meta.url))), a.id).toBe(true);
   });
   it("Fable's own card says the goal and the reward and nothing else", () => {
-    for (const g of STORY_GOALS) expect(storyGoalPlain(g.goal(7, 2, ['dragon', 'undead'])), g.id).toMatch(/^[a-z*][^.]{6,45}$/);
-    expect(fableText({ goal: { kind: 'friendDeath', count: 5 }, reward: { kind: 'story', adventure: 'song', step: 1 } }, false, (x) => x, false))
-      .toBe('**Quest:** **5** friendly minions die. **Reward:** **Discover** a **Shout** minion.');
+    for (const g of STORY_GOALS) expect(storyGoalPlain(g.goal(7, ['dragon', 'undead'])), g.id).toMatch(/^[a-z*][^.]{6,45}$/);
+    expect(fableText({ goal: { kind: 'friendDeath', count: 5 }, reward: { kind: 'evolve', into: 'fable_bard' } }, () => 'Bard'))
+      .toBe('**Quest:** **5** friendly minions die. **Reward:** become the **Bard** and keep your stats.');
+  });
+  it('his hover shows the legend he will be, never another one', () => {
+    expect(relatedCardIds('pip')).toEqual([]);
+    expect(relatedCardIds('pip', 'fable_bard')).toEqual(['fable_bard']);
   });
   it('the picked scroll burns away from the bottom and its light ends up in Fable', () => {
     expect(leftAt(0)).toBe(1); expect(leftAt(PICK.burnt)).toBe(0); expect(PICK.burnt).toBeLessThan(PICK.land);

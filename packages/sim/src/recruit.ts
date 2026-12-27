@@ -33,7 +33,7 @@ import { ancientShopSpellDiscount, ancientNoteShopSpell, ancientPass2EotLabel, a
 import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R-FX-ANCIENT-TENDRIL-01 / R-FX-ANCIENT-ORIGIN-01
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
-import { archmageExtraCasts, isEchoSummoner, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
+import { archmageExtraCasts, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
 import { discoverShard, coreSurvives, coreGraveOf, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
@@ -12312,9 +12312,6 @@ function discoverFilter(id: NonNullable<Extract<DiscoverSpec, { kind: 'minion' }
   if (id === 'deathrattle') return hasDeathrattle;
   if (id === 'equip') return hasEquip; // Rune of Empty Hands: an Equip minion
   if (id === 'quest') return (c) => !c.spell && isQuestMinion(c); // Questie: a Quest minion, never an Evolve minion (owner 2026-12-19)
-  if (id === 'rally') return isRallyDef; // Fable's adventures: Dragon's Lair, Fallen Banner, Lost Legion
-  if (id === 'avenge') return (c) => !c.spell && c.effects.some((e) => e.on === 'avenge');
-  if (id === 'echoSummon') return isEchoSummoner;
   return () => true;
 }
 
@@ -19332,7 +19329,7 @@ function fireMinionPlayWatchers(state: RunState, played: BoardCard): void {
   fireDemonPlayRunes(state, played); // Rune of the Chipper Sticker / Refreshments: "whenever you play a Demon"
   fireOnTribePlayed(state, played); // set 3 Spirits: "whenever you play a Spirit" — board + hand watchers, never the card itself
   countTribeUnionPlay(state, played); // Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tally (after the watchers: grant, then count)
-  storyOnPlay(state, played); // Fable: minions played this game, and the King's copy
+  storyOnPlay(state, played); // the King's copy
   coreOnPlay(state, played); // Nexus: the Tampered Core
   ancientOnPlay(state, played); // ANCIENT OF BONDS × Albus: the other same-parity-tier minions gain (a no-op unless picked)
 }

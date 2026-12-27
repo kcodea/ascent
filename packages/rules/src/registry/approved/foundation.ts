@@ -5170,11 +5170,12 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-HERO-STORY-LOG-01',
-    title: 'The Storyteller\'s hero power shows the adventure, and Fable\'s card says only the Quest and its reward',
+    title: 'The Storyteller\'s hero power shows the Quest, and Fable\'s card says only the Quest and its reward',
     statement:
-      'Once an adventure is picked, hovering the Storyteller\'s hero power shows its three Quests with their rewards: a tick on the ones done, the live '
-      + 'count on the one Fable is on, the rest dimmed. In a fight the count is left to the one under Fable. When Fable is gone the power reads as it '
-      + 'did at the start. Fable\'s own card has no flavor text: the Quest, then the Reward. The scrolls use the same plain words.',
+      'Once an adventure is picked, hovering the Storyteller\'s hero power shows its Quest with the live count and the legend it makes, and a tick '
+      + 'once Fable is that legend. In a fight the count is left to the one under Fable. When Fable is gone the power reads as it did at the start. '
+      + 'Fable\'s own card has no flavor text: the Quest, then the Reward. Hovering Fable shows the legend his own adventure leads to. The scrolls use '
+      + 'the same plain words.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5182,7 +5183,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'then have the hero power show the current quest/objective as well or something? or maybe the completed rewards show trhere?' },
       { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/StoryLog.tsx' },
     ],
-    example: 'On the second Quest of Singing Mountain: a tick on Discover a Shout minion, then Attack 10 times, 1/10.',
+    example: 'Singing Mountain with "Attack 35 times": the power reads Attack 35 times, 12/35, Become the Bard.',
     currentBehaviour: 'Conforms as of 2026-12-27.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/storyLog.test.tsx', 'packages/ui/src/storyScroll/storyScroll.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
@@ -5191,8 +5192,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Fable\'s adventures are three scrolls that unroll, and the picked one turns to light that flows into Fable',
     statement:
       'The choice of an adventure is three painted scrolls, each with its own wax seal. They fall in rolled up, the seal flares, and each '
-      + 'unrolls to show the adventure\'s name, the minion Fable becomes painted across the foot of the scroll behind the third Quest (no stats, no card frame), and all three Quests with their rewards, in plain words with no flavor text. No adventure is Short or Long: all roll their goals at random from one pool of 30 with the same numbers, and the nine goals of one offer are all different. All three fit side by side on a phone held sideways, where an eye button opens the minion. Hovering the painting opens the minion\'s '
-      + 'card. When the third Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll burns away from the bottom into gold light, and the light streams into Fable. A press while they open shows them open and never picks. Peek and back does '
+      + 'unrolls to show the adventure\'s name, the minion Fable becomes painted across the lower half of the scroll (no stats, no card frame) with what that minion does written over it, and the one Quest above, in plain words with no flavor text. All adventures roll their goal at random from one pool of 30, and the three goals of one offer are different. All three fit side by side on a phone held sideways, where an eye button opens the minion. Hovering the painting opens the minion\'s '
+      + 'card. When the Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll burns away from the bottom into gold light, and the light streams into Fable. A press while they open shows them open and never picks. Peek and back does '
       + 'not play the opening again. The pick itself never waits for the animation.',
     domain: 'foundation',
     status: 'approved',

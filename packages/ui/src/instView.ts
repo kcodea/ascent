@@ -214,7 +214,7 @@ export function liveCardText(cardId: string, p: LiveTextParams): { text: string;
   const core = liveCardTextCore(cardId, p);
   // QUEST (minion keyword): the live counter (or "complete") on BOTH variants, on every surface this chain feeds.
   const r = CARD_INDEX[cardId]?.quest || p.core
-    ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p, true) : undefined }
+    ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p) : undefined }
     : core;
   if (p.core) return r; // the Core's sheet lists its keywords
   if (!p.keywords?.some((k) => k === 'R' || k === 'CR' || k === 'EG')) return r;
@@ -403,6 +403,9 @@ export function clearanceSellGoldOf(inst: BoardCard, s: SellTextState | undefine
   return sellValueOf(inst, s);
 }
 
+/** The form a ROLLED Evolve Quest leads to (Fable's legend). */
+export const rolledFormOf = (q?: MinionQuestDef): string | undefined => (q?.reward.kind === 'evolve' ? q.reward.into : undefined);
+
 /** Does this card play as a SPELL from the hand (a cast, not a minion landing)? The Triple Reward (`discoverspell`) is
  *  data-flagged as a minion-shaped token but plays and shows as a spell. One rule for the hand view and the watch screen. */
 export const playsAsSpell = (def: { id: string; spell?: boolean } | undefined): boolean => !!def && (def.spell === true || def.id === 'discoverspell');
@@ -524,6 +527,7 @@ export function instView(
     goldenText: goldenText !== undefined && linkTag ? goldenText + linkTag : goldenText,
     golden: inst.golden,
     ...(inst.core ? { core: inst.core } : {}),
+    becomes: rolledFormOf(inst.minionQuestRolled),
     tier: c.tier, spell, ruby: c.ruby, target: c.target,
     // Rubies show the ×N badge too (owner 2026-07-24) — this gate dropped it for anything not flagged `spell`,
     // and a Ruby carries `ruby: true` WITHOUT `spell: true`, so a multi-cast Ruby showed no badge at all.

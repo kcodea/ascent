@@ -5374,29 +5374,30 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: 'R-HERO-TOBIN-01',
-    title: 'Tobin starts with Pip, a 1/1 whose Quest and reward are rolled at random and change at every reset',
+    title: 'The Storyteller starts with Fable, whose adventure is one Quest that Evolves him',
     statement:
-      'Tobin starts the game with Pip in hand: a 1/1 neutral minion no pool offers, which can be sold. Each copy of Pip carries its own '
-      + 'rolled Quest (one goal, one reward, from its list), printed on the card. When a complete Quest resets at the Start of Turn it '
-      + 'becomes a different goal with a different reward, from 0; an open Quest keeps its count. Tagalong (1 Gold, once per turn) rolls a '
-      + 'new Quest for Pip on the board or in hand, from 0, and is refused at no cost with no Pip or a complete Quest. Mimic, Void and Power '
-      + 'Shifter never offer Tagalong. All rolls come off the run cursor.',
+      'The Storyteller starts the game with Fable on the board: a 2/1 with no type that no pool offers and that can be sold. Turn 1 offers 3 '
+      + 'different adventures with 3 different goals, rolled at random. The one picked is Fable\'s ONE Quest: the moment it is full, in any phase, he '
+      + 'Evolves into that adventure\'s legend and keeps his stats. It never resets, and like every Evolve minion he is not a Quest minion for '
+      + 'Bounty Board or Questie. Every goal is sized to finish between turns 7 and 10. His fight goals keep counting for the whole fight after he '
+      + 'dies. Mimic, Void and Power Shifter never offer the power. All rolls come off the run cursor.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25', quote: "He will start the game with a 1/1 neutral minion that randomly rolls quests and rewards. Every time the quest resets it's a new one out of a smallish pool of quests." },
-      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25 (follow-up)', quote: 'Yea the minion can be sold, yes you can reroll the quest using the hero power for 1g. No cannot be found from those things' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-27', quote: "let's simplify the storyteller hero - no more steps, just 1 quest like how other quest/evolve minions work, with an objectives aimed between turn 7-10" },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-27 (earlier)', quote: 'I just want it to random roll objectives and player will determine which they think is best etc.' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25', quote: 'Yea the minion can be sold' },
     ],
-    currentBehaviour: 'Built 2026-12-25 (feat/quest-minion-hero). Flagged to the owner: the names, once per turn, and a reroll losing the count are our readings.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tobin.test.ts', 'packages/ui/src/pipQuest.test.ts'], lastVerifiedAt: '2026-12-25' },
+    currentBehaviour: 'Built 2026-12-27 (feat/two-heroes). Counts come from 296 ranked games; the ones with no direct record (buffs on Fable, his damage, Rally and Echo triggers) are estimates.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/story.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
     id: 'R-ANCTOBIN-01',
     title: 'Tobin\'s Ancients are Quests of his own, counted from the pick',
     statement:
-      'Death: buy 9 cards (spells count), then the first friendly Echo of each combat triggers 2 additional times. Fortune: cast 6 Shop '
-      + 'spells, in the Shop or in combat, then Shop spells cost 1 Gold less for the game. War: attack 10 times with minions, then Discover a '
-      + 'Tier 7 minion at 100/100. Time: every 5 minions bought, Discover an exact copy of a minion you control. Bonds: play a minion of 5 '
+      'Death: buy 9 cards (spells count), then the first friendly Echo of each combat triggers 2 additional times. Fortune: sell 6 '
+      + 'minions, then Shop spells cost 1 Gold less for the game. War: attack 12 times with minions, then Discover a Tier 7 minion at 100/100. '
+      + 'Time: buy 5 minions, then Discover an exact copy of a minion you control, once. Genesis: summon 13 minions, then Discover a Gilded minion of your most common type. Bonds: play a minion of 5 '
       + 'different types (never more than the game has; an every-type minion fills one missing type), then your minions count as every type, '
       + 'on your board and in your hand, in combat and for minions summoned there too. The count shows live on the power and leaves its counter when the Quest is complete.',
     domain: 'heroes',
@@ -5406,7 +5407,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25 (same message)', quote: 'Bonds - play a minion of 5 different types: your minions count as every type.' },
       { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-27', quote: 'the "all" should apply to all minions bought in hand as well, not just on board.' },
     ],
-    currentBehaviour: 'Built 2026-12-25 (feat/quest-minion-hero). Genesis (play 12 minions: Discover 2 Tier 7 minions) is our placeholder and not covered by this rule. Time repeating and War paying once are our readings, flagged.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/tobin.test.ts', 'packages/sim/src/ancientProcs.test.ts'], lastVerifiedAt: '2026-12-25' },
+    currentBehaviour: 'Built 2026-12-25 (feat/quest-minion-hero). The owner has since written Death as each turn (Shop included) and Fortune as 8 sales on the workshop page; both wait for his go.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/story.test.ts', 'packages/sim/src/ancientProcs.test.ts'], lastVerifiedAt: '2026-12-25' },
   },
 ];

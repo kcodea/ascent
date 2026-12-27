@@ -1383,9 +1383,7 @@ export type MinionQuestReward =
   /** Chelsea Grin (Season 1 Undead, owner planner 2026-12-21): "summon 3 Skeletons". `count` copies of `cardId` summoned
    *  onto the board beside the Quest minion (a full board Overflows, like any Shop summon). A Gilded Quest minion summons
    *  twice as many plain copies (owner 2026-12-23). */
-  | { kind: 'summon'; cardId: string; count?: number }
-  /** FABLE (The Storyteller): quest `step` (1 or 2) of the adventure `adventure`. What each one pays lives in `sim/story.ts`. */
-  | { kind: 'story'; adventure: string; step: 1 | 2 };
+  | { kind: 'summon'; cardId: string; count?: number };
 export interface MinionQuestDef {
   goal: MinionQuestGoal;
   reward: MinionQuestReward;

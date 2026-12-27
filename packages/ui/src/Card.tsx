@@ -349,6 +349,8 @@ export interface CardView {
   sideBoxes?: readonly SideBox[];
   /** THE CORE (Nexus): its record, for the Shard boxes beside the hovered card. */
   core?: CoreState;
+  /** FABLE: the legend this copy's adventure makes him (its hover and Inspect show that card). */
+  becomes?: string;
   /** ANCIENTS × Lord of the Risen: this card's Rise wears a tinted look (War's RED Undying Rise, Death's regained
    *  BLUE Rise). Only read while the card has Rise (`R`); absent = the ordinary aqua-green Rise. */
   riseTint?: RiseTint;

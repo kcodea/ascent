@@ -28,7 +28,7 @@ import { CONFIG, hasTier7Access } from './config';
 import { addBuff, applyRunShopBuff, conjureToHand, gainGold, grantMinionToHandOrBoard, hasBattlecry, hasDeathrattle, isTribe, queueDiscover, summonTokenShop } from './recruit';
 import { legalRandomMinionPool } from './cardPool';
 import { currentCollector } from './activeCollector';
-import { advanceStoryQuest, payStoryQuest, storyQuest } from './story';
+import { storyQuest } from './story';
 
 /** The Quest this board / hand card is on: the one it rolled (Fable), else its def's. */
 export function minionQuestOf(card: Pick<BoardCard, 'cardId' | 'minionQuestRolled'>): MinionQuestDef | undefined {
@@ -59,8 +59,8 @@ const ownTypePool = (state: RunState): Tribe[] => state.tribes.filter((t) => t !
  * not re-rolled here (only a Quest reset re-rolls it, `resetMinionQuests`); a fresh Shop offer of the same card is another showing and rolls its own. O(shop + hand + board).
  */
 export function syncMinionQuestTypes(state: RunState): void {
-  // FABLE: a copy that is on no Quest yet starts the adventure picked, from its first one.
-  if (state.story?.picked !== undefined) for (const c of [...state.hand, ...state.board]) if (c.cardId === 'pip' && !c.minionQuestRolled) c.minionQuestRolled = storyQuest(state.story.offers[state.story.picked]!, 1);
+  // FABLE: a copy that is on no Quest yet starts the adventure picked.
+  if (state.story?.picked !== undefined) for (const c of [...state.hand, ...state.board]) if (c.cardId === 'pip' && c.minionQuestRolled?.reward.kind !== 'evolve') c.minionQuestRolled = storyQuest(state.story.offers[state.story.picked]!);
   const pool = ownTypePool(state);
   if (pool.length === 0) return;
   let rng: ReturnType<typeof makeRng> | undefined;
@@ -316,8 +316,6 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
   summon: (state, card, reward, g) => {
     for (let i = 0; i < (reward.count ?? 1) * g; i++) summonTokenShop(state, reward.cardId, card.uid);
   },
-  /** FABLE's first and second Quest: he grows, then his adventure pays (`sim/story.ts`). */
-  story: (state, card, reward, g, opts) => payStoryQuest(state, card, reward.adventure, reward.step, g, opts.tripleReward),
   /** What the game gives for a triple: the reducer's one Triple Reward grant. Gilded doubles. */
   tripleReward: (state, _card, reward, g, opts) => { for (let i = 0; i < (reward.count ?? 1) * g; i++) opts.tripleReward(state); },
 };
@@ -391,7 +389,6 @@ export function resetMinionQuests(state: RunState, cards: readonly BoardCard[]):
     card.minionQuestProgress = 0;
     card.minionQuestTypes = undefined;
     card.minionQuestDone = undefined;
-    advanceStoryQuest(state, card); // Fable: on to the adventure's next Quest
     if (hasOwnTypeQuest(card.cardId)) {
       const pool = ownTypePool(state);
       if (pool.length === 0) continue;

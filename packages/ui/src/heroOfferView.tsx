@@ -2,7 +2,7 @@
  * THE TWO HEROES' CHOICES ON THE DISCOVER SCREEN (owner 2026-12-26: "the adventure select aesthetic needs to match our
  * discover aesthetic ... mouseover should show the evolved minion reward you get"). Fable's adventures, the Core's
  * Awakenings and the Inventor's Equipment are each three ordinary Discover options: the tile is the real card you end up
- * with, its caption says what the pick is (an adventure: all three goals, each with its reward), and hovering opens that card.
+ * with, its caption says what the pick is (an adventure: its goal, the legend and what that legend does), and hovering opens that card.
  */
 import type { ReactNode } from 'react';
 import { heroOfferOf, storyQuest, type RunState } from '@game/sim';
@@ -30,7 +30,6 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       const a = STORY_ADVENTURE_INDEX[id]!, legend = CARD_INDEX[a.legend]!;
       // Fable keeps his stats, so the legend shows them.
       const fable = own.find((c) => c.cardId === 'pip');
-      const goals = ([1, 2, 3] as const).map((q) => rewardLine(storyGoalPlain(storyQuest(offer, q).goal)));
       cards.push({
         name: legend.name, cardId: legend.id, tribe: legend.tribe, tier: legend.tier, keywords: legend.keywords, text: legend.text,
         attack: fable?.attack ?? 2, health: fable?.health ?? 1, baseAttack: legend.attack, baseHealth: legend.health,
@@ -38,16 +37,11 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       captions.push(
         <>
           <span className="ho-name sc-ink">{a.name}</span>
-          <ol className="ho-steps">
-            {([1, 2, 3] as const).map((q) => (
-              <li key={q} className="sc-ink">
-                <div className="ho-goal"><MdText text={goals[q - 1]!} /></div>
-                <div className="ho-reward">
-                  <MdText text={q === 3 ? `Become the **${legend.name}**.` : rewardLine(q === 1 ? a.r1 : a.r2)} />
-                </div>
-              </li>
-            ))}
-          </ol>
+          <span className="ho-quest sc-ink"><span><MdText text={rewardLine(storyGoalPlain(storyQuest(offer).goal))} /></span></span>
+          <span className="ho-end sc-ink">
+            <span className="ho-become">Become the {legend.name}</span>
+            <span className="ho-does"><MdText text={legend.text ?? ''} /></span>
+          </span>
         </>,
       );
     } else if (kind === 'core') {

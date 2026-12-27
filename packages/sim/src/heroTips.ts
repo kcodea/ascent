@@ -57,7 +57,7 @@ export const HERO_TIPS: Readonly<Record<string, HeroTip>> = {
   kindness: { difficulty: 'Easy', tip: 'Gifts are free value — hold one until the turn it swings the fight, and lean into runes that hand you more.' },
   merrin: { difficulty: 'Easy', tip: 'Use Pocket Magic to round out curve and generate cheap high quality spells in late game.' },
   nexus: { difficulty: 'Medium', tip: 'Put your two best minions beside the Core and buy every Shard you see. The Core awakens at 6.' },
-  tobin: { difficulty: 'Easy', tip: 'Read all three goals before you pick. A Short adventure pays early, a Long one gives you time to build.' },
+  tobin: { difficulty: 'Easy', tip: 'Weigh the goal against the legend. Pick a goal your build will finish anyway, and keep Fable on the board so it counts.' },
   gambler: { difficulty: 'Easy', tip: 'Always roll on turn 1. If you roll a 1, do not roll on turn 2. Otherwise, roll whenever you can.' },
   xerox: { difficulty: 'Medium', tip: 'Holding out to copy a huge carry minion is great. Sometimes it’s worth it to copy just for a triple of a strong engine as well.' },
   frank: { difficulty: 'Easy', tip: 'Use clearance every turn.' },

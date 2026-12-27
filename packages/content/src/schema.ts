@@ -1292,6 +1292,5 @@ export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('randomMinion'), filter: z.literal('shout'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('summon'), cardId: z.string(), count: questCount.optional() }).strict(), // Chelsea Grin (Season 1)
-  z.object({ kind: z.literal('story'), adventure: z.string(), step: z.union([z.literal(1), z.literal(2)]) }).strict(), // Fable
 ]);
 export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema, countsWhenDead: z.literal(true).optional() }).strict();

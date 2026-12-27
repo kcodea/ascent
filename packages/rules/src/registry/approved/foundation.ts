@@ -5173,7 +5173,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Once an adventure is picked, hovering the Storyteller\'s hero power shows its three Quests with their rewards: a tick on the ones done, the live '
       + 'count on the one Fable is on, the rest dimmed. In a fight the count is left to the one under Fable. When Fable is gone the power reads as it '
-      + 'did at the start. Fable\'s own card has no flavor text: the Quest, then the Reward. The flavor lines are on the scrolls only.',
+      + 'did at the start. Fable\'s own card has no flavor text: the Quest, then the Reward. The scrolls use the same plain words.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5190,7 +5190,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Fable\'s adventures are three scrolls that unroll, and the picked one turns to light that flows into Fable',
     statement:
       'The choice of an adventure is three painted scrolls, each with its own wax seal. They fall in rolled up, the seal flares, and each '
-      + 'unrolls to show the minion Fable becomes, the adventure\'s name, and all three Quests with their rewards. Hovering the minion opens its '
+      + 'unrolls to show the minion Fable becomes, the adventure\'s name, and all three Quests with their rewards, in plain words with no flavor text. All three fit side by side on a phone held sideways, where an eye button opens the minion. Hovering the minion opens its '
       + 'card. When the third Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll burns away from the bottom into gold light, and the light streams into Fable. A press while they open shows them open and never picks. Peek and back does '
       + 'not play the opening again. The pick itself never waits for the animation.',
     domain: 'foundation',
@@ -5199,6 +5199,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Make a bespoke animation and look for them so they look kinda like scrolls and then keep the mouseover for the minion' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, after playing it', quote: 'fable evolves before the animation goes off, fix that.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'the scroll should dissipate into energy and flow into fable after being selected instead of the scroll dropping onto him.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, third playtest', quote: 'The adventure select needs to become more readable and smaller so it works for mobile too. Take a pass at improving that and make the scrolls less realistic and more painted looking' },
       { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/storyScroll/' },
     ],
     example: 'Turn 1 as The Storyteller: three sealed scrolls drop in and unroll. You pick Dragon\'s Lair, and it burns away into light that streams into Fable.',

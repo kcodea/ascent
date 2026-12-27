@@ -10,7 +10,7 @@ import { CARD_INDEX, shardCardText, CORE_AWAKENING_INDEX, EQUIPMENT_INDEX, STORY
 import type { CardView } from './Card';
 import { equipmentArtFor } from './art';
 import { coreAwakeningArt } from './coreFace';
-import { awakeningText, rewardLine, storyGoalLine } from './heroMinionText';
+import { awakeningText, rewardLine, storyGoalPlain } from './heroMinionText';
 import { liveBoardView } from './instView';
 import { MdText } from './MdText';
 
@@ -30,7 +30,7 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       const a = STORY_ADVENTURE_INDEX[id]!, legend = CARD_INDEX[a.legend]!;
       // Fable keeps his stats, so the legend shows them.
       const fable = own.find((c) => c.cardId === 'pip');
-      const goals = ([1, 2, 3] as const).map((q) => storyGoalLine(storyQuest(offer, q).goal, id, q));
+      const goals = ([1, 2, 3] as const).map((q) => rewardLine(storyGoalPlain(storyQuest(offer, q).goal)));
       cards.push({
         name: legend.name, cardId: legend.id, tribe: legend.tribe, tier: legend.tier, keywords: legend.keywords, text: legend.text,
         attack: fable?.attack ?? 2, health: fable?.health ?? 1, baseAttack: legend.attack, baseHealth: legend.health,
@@ -44,8 +44,7 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
               <li key={q} className="sc-ink">
                 <div className="ho-goal"><MdText text={goals[q - 1]!} /></div>
                 <div className="ho-reward">
-                  {q === 3 ? <><b>Becomes the {legend.name}</b><span><MdText text={legend.text} /></span></>
-                    : <span><MdText text={rewardLine(q === 1 ? a.r1 : a.r2)} /></span>}
+                  <MdText text={q === 3 ? `Become the **${legend.name}**.` : rewardLine(q === 1 ? a.r1 : a.r2)} />
                 </div>
               </li>
             ))}

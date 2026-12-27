@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { STORY_ADVENTURES, STORY_GOALS } from '@game/content';
-import { fableText, storyGoalLine, storyGoalPlain } from '../heroMinionText';
+import { fableText, storyGoalPlain } from '../heroMinionText';
 import { FireBuf } from '../felFire/fireMesh';
 import { drawScrollEnergy, leftAt } from './scrollEnergyDraw';
 import { DROP, fallAt, openAt, PICK } from './scrollTimes';
@@ -12,12 +12,6 @@ import { openMix, pickMix } from './storyScrollMix';
 describe("Fable's adventure scrolls", () => {
   it('every adventure has its own wax seal', () => {
     for (const a of STORY_ADVENTURES) expect(existsSync(fileURLToPath(new URL(`./art/seal_${a.id}.webp`, import.meta.url))), a.id).toBe(true);
-  });
-  it('every goal has a tale for every adventure and Quest, with its number, in plain player text', () => {
-    for (const g of STORY_GOALS) for (const a of STORY_ADVENTURES) for (const step of [1, 2, 3] as const) {
-      const line = storyGoalLine(g.goal(7, step), a.id, step);
-      expect(line, g.id).toMatch(/\*\*7( Gold| Attack)?\*\*/); expect(line).toMatch(/^[A-Z*].{20,95}\.$/); expect(line).not.toMatch(/—|--|undefined/);
-    }
   });
   it("Fable's own card says the goal and the reward and nothing else", () => {
     for (const g of STORY_GOALS) expect(storyGoalPlain(g.goal(7, 2)), g.id).toMatch(/^[a-z*][^.]{6,45}$/);

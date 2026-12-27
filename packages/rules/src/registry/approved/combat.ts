@@ -382,7 +382,7 @@ export const COMBAT_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike (LEMON), 2026-12-17, relayed by the owner as something to try', quote: 'can you try having the echo effect follow the unit as it travels?' },
-      { kind: 'code', ref: 'packages/ui/src/slotFollow.ts (followSlot); packages/ui/src/pixiFx.ts (deathrattle, Ride)' },
+      { kind: 'code', ref: 'packages/ui/src/slotFollow.ts (followSlot); packages/ui/src/echoSkull/echoSkullFx.ts (playEchoSkull, slide)' },
     ],
     currentBehaviour: 'From 2026-12-17 (feat/echo-follows-unit). Before, the skull stayed where the minion stood when it died. The Shop skull is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-17' },
@@ -501,5 +501,23 @@ export const COMBAT_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, measured live with the speed ramp on: a Deathrattle death removed at 0.45 of 0.67 s snapped its neighbours 51px, a summon opening cut by a buff beat snapped 41px, a Rise return pop was cut by its own next swing at 0.36 of 0.7 s.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-FX-ECHO-SKULL-01',
+    title: 'An Echo draws the dying card into its skull, then bursts into a ring of smoke',
+    statement:
+      'When a minion with an Echo dies, the purple skull pops up on it, the card is pulled into the skull, and the skull bursts: a smoky '
+      + 'ring comes out of the skull itself and rolls outward, with a few thin curls and embers. The card leaves only once. When the '
+      + 'Echo goes off on a minion that stays on the board, nothing is pulled in and the ring rolls out behind it. The Attack and Health of '
+      + 'every minion stay readable, nothing darkens the board, and Echoes that go off together overlap. It looks the same in combat for '
+      + 'both sides, in the Shop and at End of Turn, and its sounds, their timing and everything that follows an Echo are not changed by it.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-27, choosing concept A ("The Same Skull, Cleaner")', quote: 'lock in A for echo' },
+      { kind: 'code', ref: 'packages/ui/src/echoSkull/ (echoDraw.ts, echoSkullFx.ts, echoTiming.ts); packages/ui/src/pixiFx.ts (deathrattle)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-27 (claude/feat-echo-skull-fx-2af6aa). A body with an exit of its own (Grim\'s burn, a cut, an execute, a Rise) keeps it and still gets the skull. PARTIAL: an Echo set off in combat by another minion, without a death, still shows no skull, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/echoSkull/echoSkull.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
 ];

@@ -20,6 +20,7 @@ import { warmWhips } from './spinWhip/whipFx';
 import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmEchoSkull } from './echoSkull/echoSkullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
 import { warmGallowsAxe } from './gallowsAxe/axeFx';
 import { warmPartingGift } from './jensenGift/giftFx';
@@ -344,6 +345,7 @@ export function Game() {
     warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
     warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
+    warmEchoSkull(); // an Echo: its skull on the GPU, its shaders linked and one surface built before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
     warmPicky(); // Picky Dragon's pick: his type cards decoded and the shader linked before his first Rally

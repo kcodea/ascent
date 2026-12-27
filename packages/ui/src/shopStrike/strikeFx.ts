@@ -3,6 +3,7 @@
  * fight: the source's own bound `damage` effect (Fel Spikes' skewers, Gasket's burst), or Red Rake when it has none, and the fight's
  * damage number on every minion it hits. WHEN each part shows is `strikePlan.ts`; the callers own the clock and the Health.
  */
+import { echoNumberMs } from '../echoSkull/echoTiming';
 import { CardFollow } from '../cardFollow';
 import { bindingFor, bindingPlayedIds } from '../choreo/bindings';
 import type { BeatEnd } from '../drakkoBeat/beatFx';
@@ -71,6 +72,12 @@ export function playStrikeVolley(v: { sourceUid?: string; cardId: string; hits: 
   });
 }
 
+/** The number that killed a minion with an Echo has been read and is gone as its skull takes the card, as in a fight (R-FX-ECHO-SKULL-01). */
+export function hurryShopDamage(uid: string): void {
+  for (const box of document.querySelectorAll<HTMLElement>('.shopdmg')) {
+    if (box.dataset.over === uid) box.animate?.([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: echoNumberMs(1, false), fill: 'forwards' });
+  }
+}
 let floatId = 0;
 /** The fight's damage number, over a minion hit in the Shop. The same element and look as `Recruit`'s combat floats. */
 export function floatShopDamage(uid: string, amount: number, slot: LastSlot, speed = 1): void {
@@ -80,6 +87,7 @@ export function floatShopDamage(uid: string, amount: number, slot: LastSlot, spe
   const box = document.createElement('div'), float = document.createElement('span'), body = document.createElement('span'), splash = document.createElement('img');
   box.className = 'floatanchor shopdmg';
   box.setAttribute('aria-hidden', 'true');
+  box.dataset.over = uid;
   for (const [k, val] of Object.entries(speedVars(speed))) box.style.setProperty(k, val);
   Object.assign(box.style, { left: `${xToStage(r.left + r.width / 2)}px`, top: `${yToStage(r.top + r.height / 2)}px`, width: `${toStage(r.width)}px`, height: `${toStage(r.height)}px` });
   float.className = 'float dmg';

@@ -16,10 +16,8 @@
  *      killing blow. The Shop has no blow, so the dip is it.
  *   2. POP (`popMs`): combat's `dyingpop`, flash bright, swell, then shrink, drop and grey out. The authored
  *      `death-dissolve` smoke plays under it, now anchored on the remembered rect.
- *   An Echo body pops too, but without the smoke: its purple skull is its particles (combat's `pixiFx.deathrattle`).
- *   Combat FADES an Echo body under the skull; the Shop does not, because a Shop destroy has no killing blow in
- *   front of it, and a fade under the skull is exactly the "kinda just go away" the owner reported (judged on the
- *   capture, 2026-12-04). A RISING body fades in place (combat's `dying rising`): it is coming straight back.
+ *   An Echo body has no pop and no smoke: it takes the dip, then stands whole until its purple skull draws it in (`pull`,
+ *   `echoSkull/`, R-FX-ECHO-SKULL-01), as in combat. A RISING body fades in place (combat's `dying rising`): it is coming straight back.
  *
  * The survivors close the gap with the row's ordinary commit slide (held `shiftDelayMs` first), as before.
  *
@@ -39,12 +37,14 @@ export const SHOP_DESTROY_FX = {
   struckMs: 140,
   /** Combat's `dyingpop` / `dyingfade` length (`--death-dur` at 1x). */
   popMs: 320,
+  /** An Echo body stands this long at most: its skull has drawn it in by then (R-FX-ECHO-SKULL-01). */
+  pullMs: 620,
   /** Reduced motion: one plain fade. */
   reducedMs: 220,
 } as const;
 
-/** `pop` = combat's death pop; `fade` = a Rising body (its re-form is the drama). */
-export type ShopDestroyVariant = 'pop' | 'fade';
+/** `pop` = combat's death pop; `pull` = an Echo body, drawn into its skull; `fade` = a Rising body (its re-form is the drama). */
+export type ShopDestroyVariant = 'pop' | 'pull' | 'fade';
 
 /** The cue shape this module reads (a subset of `ShopDeathFx`, so the UI need not import the sim type). */
 export interface ShopDestroyCue { kind: string; uid: string; rise?: boolean }
@@ -58,7 +58,7 @@ export interface ShopDestroyPlan {
 
 /**
  * PURE: which bodies get a destroy ghost this action, and how. One per `death` cue (deduped by uid, in cue order).
- * A body that will Rise fades; every other body pops, with the smoke unless it has an `echo` cue in the batch. `echo` and
+ * A body that will Rise fades; one with an `echo` cue in the batch is drawn into its skull; every other body pops, with the smoke. `echo` and
  * `rise` cues never make a ghost of their own (an Echo on a body that stays, a risen body arriving).
  */
 export function planShopDestroys(cues: readonly ShopDestroyCue[]): ShopDestroyPlan[] {
@@ -68,7 +68,7 @@ export function planShopDestroys(cues: readonly ShopDestroyCue[]): ShopDestroyPl
   for (const c of cues) {
     if (c.kind !== 'death' || seen.has(c.uid)) continue;
     seen.add(c.uid);
-    out.push({ uid: c.uid, variant: c.rise ? 'fade' : 'pop', smoke: !c.rise && !echoed.has(c.uid) });
+    out.push({ uid: c.uid, variant: c.rise ? 'fade' : echoed.has(c.uid) ? 'pull' : 'pop', smoke: !c.rise && !echoed.has(c.uid) });
   }
   return out;
 }
@@ -141,6 +141,17 @@ export function shopDestroyKeyframes(variant: ShopDestroyVariant, opts: ShopDest
     );
     return { frames, ms };
   }
+  if (variant === 'pull') {
+    // Whole until its Echo skull takes it (`echoSkull/` hides it then); the fade is for a skull that could not.
+    const whole = SHOP_DESTROY_FX.pullMs;
+    frames.push(
+      { offset: at(lead) * (ms / whole), transform: 'none', opacity: 1 },
+      { offset: 0.85, transform: 'none', opacity: 1, easing: 'ease' },
+      { offset: 1, transform: 'none', opacity: 0 },
+    );
+    if (lead > 0) frames[1]!.offset = (lead * 0.45) / whole;
+    return { frames, ms: whole };
+  }
   // Combat's `dyingpop`, the same three stops, rescaled into the pop window.
   frames.push(
     { offset: at(lead), transform: 'none', opacity: 1, filter: 'none', easing: 'ease' },
@@ -193,6 +204,7 @@ export function playShopDestroyGhost(uid: string, box: ShopDestroyBox, variant: 
   g.querySelectorAll('[data-uid]').forEach((n) => n.removeAttribute('data-uid'));
   g.classList.remove(...STRIP);
   g.classList.add('shopdestroy-ghost');
+  g.dataset.leaves = variant;
   g.setAttribute('aria-hidden', 'true');
   const s = g.style;
   s.removeProperty('animation');

@@ -16,7 +16,7 @@ import { normalizePresentationBatch } from './choreographer/adapters/presentatio
 import { createTimelinePlayer, runTimeline } from './choreographer/livePlayer';
 import { legacyEotRepeatPlan, repeatTickFxIntensity } from './choreographer/repeatPacing';
 import { presentConsequence, type PresenterContext } from './choreographer/consequencePresenters';
-import { clearShopDamage, floatShopDamage, playStrikeVolley } from './shopStrike/strikeFx';
+import { clearShopDamage, floatShopDamage, hurryShopDamage, playStrikeVolley } from './shopStrike/strikeFx';
 import { strikeTravelMs } from './shopStrike/strikeTravel';
 import { isShopStrike, planRunStrikes, planShopStrikes, STRIKE, strikeHits, type StrikePlan } from './shopStrike/strikePlan';
 import { launchShopExecuteGiven } from './fx/executeGivenLaunch';
@@ -3488,7 +3488,7 @@ export function Recruit() {
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(pendingDeathUid);
         (isGrim(runRef.current.board.find((c) => c.uid === pendingDeathUid)?.cardId) ? noteEchoSkull : noteEchoBurst)(pendingDeathUid);
-        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
+        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale, null, 1, { card: () => findEl(pendingDeathUid) ?? shopDestroyGhostOf(pendingDeathUid) });
       }, ms - lead));
     }
     if (ms <= 0) { dispatch({ type: 'resolveShopDeath' }); return () => timers.forEach(window.clearTimeout); }
@@ -9086,7 +9086,7 @@ export function Recruit() {
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(uid);
         if (isGrim(cardId)) echoSkull(uid); else noteEchoBurst(uid);
-        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
+        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale, null, 1, { card: () => findEl(uid), lives: true });
       },
       shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
       echoAgain: (sylusUid, uid, speed, cardId) => {
@@ -9113,10 +9113,10 @@ export function Recruit() {
         const r = el.getBoundingClientRect();
         // A rising body dies IN FULL (owner 2026-09-09) — its return is the `rise` shop cue (the reborn re-form
         // on the new body), so `rise` no longer short-circuits to a bloom in place.
-        void rise;
         const hasEcho = !!cardId && !!CARD_INDEX[cardId]?.effects?.some(isEchoEffect);
         if (isGrim(cardId)) echoSkull(uid); else if (hasEcho) noteEchoBurst(uid);
-        if (hasEcho) { pixiFx.deathrattle(r.left + r.width / 2, r.top + r.height / 2, r.width); return; }
+        if (hasEcho) hurryShopDamage(uid);
+        if (hasEcho) { pixiFx.deathrattle(r.left + r.width / 2, r.top + r.height / 2, r.width, null, 1, rise ? undefined : { card: () => findEl(uid), atOnce: true }); return; }
         if (!canPlayDefs()) return;
         const a = anchorsForUnits(null, uid); // no source: the anchors fold onto the dying unit
         if (a) playDef('death-dissolve', a, { uids: { source: null, target: uid } });
@@ -11648,7 +11648,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
         if (!box || box.el.isConnected) continue; // never measured, or still on the board (not a departure)
         const late = lateBy(plan.uid), delayMs = late > 0 ? late : fallLeadMs() + k * DESTROY_BEAT.staggerMs;
         // A Rising body's sound is its return (the `rise` cue); every other death rings combat's death bed.
-        const played = playShopDestroyGhost(plan.uid, box, plan.variant, { reduced, rapid, delayMs, ...(plan.variant === 'pop' ? { onStart: () => sfx.death() } : {}) });
+        const played = playShopDestroyGhost(plan.uid, box, plan.variant === 'pull' && !cfg.echoEnabled ? 'pop' : plan.variant, { reduced, rapid, delayMs, ...(plan.variant !== 'fade' ? { onStart: () => sfx.death() } : {}) });
         if (played <= 0) continue;
         if (late > 0) hitsEnd = Math.max(hitsEnd, late + shopDestroyBeatMs(1, { reduced, rapid })); else k++;
         ghostDelay.set(plan.uid, delayMs);
@@ -11688,7 +11688,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
       if (!base) continue;
       const at = { x: base.x + cfg.offsetX, y: base.y + cfg.offsetY, w: base.w * cfg.sizeScale };
       const fire = (): void => {
-        if (fx.kind === 'echo') { pixiFx.deathrattle(at.x, at.y, at.w); return; }
+        if (fx.kind === 'echo') { if (dying.has(fx.uid)) hurryShopDamage(fx.uid); pixiFx.deathrattle(at.x, at.y, at.w, null, 1, { card: () => (dying.has(fx.uid) ? shopDestroyGhostOf(fx.uid) : findEl(fx.uid)), lives: !dying.has(fx.uid) && live !== null }); return; }
         // A RISEN body has returned (owner 2026-09-09): combat's reborn re-form on the new card, one beat after the
         // death it followed. `base` was read from the live, freshly-mounted element above.
         // A REBIRTH return plays its phoenix flame instead (cross-phase: the same burst combat plays).

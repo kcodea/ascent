@@ -43,6 +43,7 @@ import { gatherRunBuffs } from './runBuffs';
 import { questObjectiveText, questProgressText, questRewardText, questRewardLiveText, questRewardLiveOf } from './questText';
 import { TurnPips } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
+import { playQuestComplete } from './questFx/questFx';
 import { AncientCounterView } from './PowerCounters';
 import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { runeTally } from './runeTally';
@@ -896,6 +897,16 @@ export function StatusBar() {
     : [];
   const ancientFaceXY = ancientCounterList.filter((c): c is Extract<AncientCounter, { kind: 'xy' }> => c.kind === 'xy');
   const ancientHeaderCounters = ancientCounterList.filter((c) => c.kind !== 'xy');
+  // THE ANCIENT'S QUEST COMPLETES (owner 2026-12-26: "needs an animation when it completes somewhat similar to minion
+  // completes"): the minion Quest's own completion scene, on the hero power. Once per run; a loaded run plays nothing.
+  const heroQuestDone = !!run.ancients?.heroQuest?.done;
+  const heroQuestSeenRef = useRef(`${run.seed}:${heroQuestDone}`);
+  useEffect(() => {
+    const was = heroQuestSeenRef.current;
+    heroQuestSeenRef.current = `${run.seed}:${heroQuestDone}`;
+    const r = heroQuestDone && was === `${run.seed}:false` ? powerBtnRef.current?.getBoundingClientRect() : undefined;
+    if (r && r.width > 0) playQuestComplete('hero-power', { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }, { card: powerBtnRef.current });
+  }, [run.seed, heroQuestDone]);
   const powerCenter = heroPowerCenterOf(power, run, combatEnemyDeaths); // (a hero Avenge is a tally in the header stack now)
   // ROSSLER's Handsome Avenge (3) on the shared tally (R-TEXT-AVENGE-TALLY-01): deaths since the last fire, filling up,
   // then the reset after the heal. Null once both fires are spent (the pill dims instead).
@@ -1262,7 +1273,7 @@ export function StatusBar() {
                 {powerCenter && <span key={`m${powerCenter}`} className="hpb-face-main">{powerCenter}</span>}
                 {faceXY && <FaceValue key={`x${faceXY}`} text={faceXY} sub={!!powerCenter} payout={!!payout} name={power.name} />}
                 {ancientFaceXY.map((c) => (
-                  <span key={`a${c.now}/${c.of}`} className="hpb-face-anc" style={pickedAncient ? ancientVars(pickedAncient) as CSSProperties : undefined} role="img" aria-label={`${power.name}: Pummel ${c.now} of ${c.of} damage`}>{c.now}/{c.of}</span>
+                  <span key={`a${c.now}/${c.of}`} className={`hpb-face-anc${c.id === 'heroQuest' ? ' quest' : ''}`} data-len={c.of > 9 ? 'mid' : undefined} style={pickedAncient ? ancientVars(pickedAncient) as CSSProperties : undefined} role="img" aria-label={`${power.name}: ${c.id === 'heroQuest' ? `Quest ${c.now} of ${c.of}` : `Pummel ${c.now} of ${c.of} damage`}`}>{c.now}/{c.of}</span>
                 ))}
               </span>
             )}

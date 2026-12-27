@@ -43,9 +43,15 @@ export interface DiscoverDialogProps {
    *  where the text IS the decision. */
   full?: boolean;
   className?: string;
+  /** The banner's words. Default "Discover". */
+  title?: string;
+  /** A line or two printed under each option (a hero's choice names what the card stands for). */
+  captions?: readonly ReactNode[];
+  /** Each option's ping key, when it is neither a card nor a hero power. */
+  pingKeyOf?: (index: number) => string | undefined;
 }
 
-export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, burstRef, source, label, full, className, pingSet }: DiscoverDialogProps): JSX.Element {
+export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, burstRef, source, label, full, className, pingSet, title = 'Discover', captions, pingKeyOf }: DiscoverDialogProps): JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const entrance = useOfferEntrance(rootRef, occasion, { openCue: true, speed });
   return (
@@ -64,15 +70,16 @@ export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, b
       <div className="disc-burst" ref={burstRef} aria-hidden="true" />
       <div className="disc-panel">
         <span className="disc-gem disc-gem-top" aria-hidden="true" />
-        <OfferBanner title="Discover" source={source} />
+        <OfferBanner title={title} source={source} />
         <div className="disc-cards">
           {cards.map((card, i) => (
             <div className="disc-slot" data-pick-sfx key={`${ids[i] ?? card.cardId}-${i}`} style={{ '--c': `var(--t-${card.tribe})` } as CSSProperties}
-              data-ping={pingSet === 'disc' ? discKey(ids, i) : pingSet === 'pow' ? powKey(ids, i) : undefined}>
+              data-ping={pingSet === 'disc' ? discKey(ids, i) : pingSet === 'pow' ? powKey(ids, i) : pingKeyOf?.(i)}>
               {/* The entrance owns the arrival, so the card's own mount-pop is off (it would compound the flight). */}
               <Card card={card} mine suppressPop tripleReady={triples?.[i]} forceFull={full} plated={full} onClick={() => { if (entrance.canPick(i)) onPick(i); }} />
               <OfferSheen />
               {!full && touchUi().small && <OfferEye card={card} />}
+              {captions?.[i] && <div className="disc-caption">{captions[i]}</div>}
             </div>
           ))}
         </div>

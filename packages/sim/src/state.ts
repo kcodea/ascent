@@ -8,7 +8,7 @@ import type { HelpfulRefreshState } from './helpfulRefresh';
 import { SEASON1_FORK_PREFIX, makeRng } from '@game/core';
 import type { DisplayTally } from './displayTally';
 import type { CoreState, BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
-import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
+import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, SHARD_MISSES_MAX, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
 import { generateQuestOffer, questOfferPlan } from './quests';
@@ -16,6 +16,7 @@ import { openStoryOffer, type StoryState } from './story';
 import { newCore, type NexusState } from './nexusCore';
 import { queueDiscover } from './recruit';
 import { rollCiaEnchants, rollShop, stockPool } from './shop';
+import { rollShardOffer } from './nexusOffer';
 import { selectThreat, type ThreatId } from './threats';
 import type { BoardSnapshot } from './snapshot';
 
@@ -440,17 +441,19 @@ export interface BoardCard {
   minionQuestRolled?: MinionQuestDef;
   /** NEXUS'S CORE: its Pulse, Shards and Awakenings (`nexusCore.ts` owns every change). */
   core?: CoreState;
+  /** QUEST "play minions of N different types": the types played so far. */
+  minionQuestTypes?: Tribe[];
   /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
    *  (`syncMinionQuests`) or is made by a triple. A COPY of the card has another uid, so it does not count on the
    *  original's progress: it starts its own Quest at 0 at the next action boundary. */
   minionQuestOwner?: string;
 }
 
-/** Put a hero's own minion in hand at the start of the run. */
+/** Put a hero's own minion on the board at the start of the run (owner 2026-12-26: not in hand). */
 export function grantHeroMinion(state: RunState, id: string, extra: Partial<BoardCard> = {}): void {
   const def = CARD_INDEX[id];
-  if (!def || state.hand.length >= handCap(state)) return;
-  state.hand.push({ uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: def.attack, health: def.health, keywords: [...def.keywords], golden: false, ...extra });
+  if (!def || state.board.length >= CONFIG.boardMax) return;
+  state.board.push({ uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: def.attack, health: def.health, keywords: [...def.keywords], golden: false, ...extra });
 }
 
 export type Phase = 'recruit' | 'combat' | 'gameover' | 'victory';
@@ -3663,13 +3666,14 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
       });
     }
   }
-  if (hero.power.kind === 'tagalong') { // The Storyteller: Fable in hand, and turn 1's choice of adventure
+  if (hero.power.kind === 'tagalong') { // The Storyteller: Fable on the board, and turn 1's choice of adventure
     grantHeroMinion(state, 'pip');
     if (state.mode !== 'tutorial') openStoryOffer(state);
   }
-  if (hero.power.kind === 'feedCore') { // Nexus: the Core in hand
+  if (hero.power.kind === 'feedCore') { // Nexus: the Core on the board, and a Shard in the first Shop
     grantHeroMinion(state, 'nexuscore', { core: newCore() });
-    state.nexus = { misses: 0, offered: 0 };
+    state.nexus = { misses: SHARD_MISSES_MAX, offered: 0 };
+    rollShardOffer(state, () => undefined); // the first Shop was rolled before she had a Core
   }
   if (heroId === 'chaos') {
     const def = CARD_INDEX['symbioticattachment'];

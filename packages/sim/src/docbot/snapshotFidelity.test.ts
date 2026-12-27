@@ -177,6 +177,7 @@ function boardCardExemplar(): Required<BoardCard> {
     minionQuestDone: true,
     minionQuestDied: true, // QUEST ("survive a turn"): died in the last combat
     minionQuestTribe: 'beast',
+    minionQuestTypes: ['beast'],
     minionQuestRolled: { goal: { kind: 'sell', count: 3 }, reward: { kind: 'gold', amount: 3 } },
     core: { pulse: 3, ticks: 4, shards: { shard_stone: 1 }, awake: ['mirror'] }, // NEXUS: the Core
     minionQuestOwner: 'exemplar-uid', // = this card's own uid: the instance owns its progress, so the capture carries it

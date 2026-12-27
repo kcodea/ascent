@@ -535,6 +535,7 @@ export function instView(
     stepProgress: live?.onBoard
       ? ((): ReturnType<typeof stepProgress> => {
           const sp = stepProgress(inst.cardId, {
+            core: inst.core,
             spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, summonBonus: inst.summonBonus, // spiritTally: Festival Keeper / Aspect (owner 2026-09-11)
             ascendProgress: inst.ascendProgress, eotTick: eotTickShown ?? 0, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
             shoutTick: inst.shoutTick, soldProgress: inst.soldProgress, grimoireCharged: live?.grimoireCharged,
@@ -559,7 +560,7 @@ export function instView(
           // 0/40), and it advertises the threshold the next fight counts toward (owner 2026-09-19).
           // A QUEST tally shows from 0/N too: the goal is the whole card, and 0/6 is how you see it has started counting.
           // TURN PIPS show from the first turn: the whole wait is the point (R-TEXT-TURN-PIPS-01).
-          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest || !!sp?.turns;
+          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest || !!sp?.turns || !!inst.core;
           if (!sp || !(sp.current > 0 || showsZero)) return null;
           // GOLD PLATE: the Gold in hand lets the plate show it is within reach (R-TEXT-GOLD-PLATE-01).
           return sp.gold && live?.goldHeld !== undefined ? { ...sp, goldHeld: live.goldHeld } : sp;

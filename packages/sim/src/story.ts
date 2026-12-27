@@ -51,7 +51,7 @@ export function openStoryOffer(state: RunState): void {
 
 const questGoal = (offer: StoryOffer, step: 1 | 2 | 3): MinionQuestDef['goal'] => {
   const [id, count] = offer.goals[step - 1]!;
-  return STORY_GOALS.find((g) => g.id === id)!.goal(count, step);
+  return (STORY_GOALS.find((g) => g.id === id) ?? STORY_GOALS[0]!).goal(count, step);
 };
 /** The Quest for `step` of an adventure. The offer card and Fable's own card both read it. */
 export function storyQuest(offer: StoryOffer, step: 1 | 2 | 3): MinionQuestDef {

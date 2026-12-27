@@ -1,3 +1,4 @@
+import { useCoreFace } from './coreFace';
 import { isResilientHeld, isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
@@ -149,7 +150,7 @@ import { renameTerms } from './terms';
 import { getRebirthConfig } from './rebirthConfig';
 import { CROWN_FRAMES } from './rebirthCrown';
 import { colourTerms } from './termColour';
-import { KeywordDefs } from './KeywordDefs';
+import { KeywordDefs, type SideBox } from './KeywordDefs';
 import { refPopupLeft } from './refPreviewPlacement';
 import { offBook, offBookClass, useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { detectCardKeywords } from './detectCardKeywords';
@@ -343,6 +344,8 @@ const doubleNums = (s: string): string =>
   s.split(/(\{\{.*?\}\})/).map((seg) => (seg.startsWith('{{') ? seg : doubleNumsRaw(seg))).join('');
 
 export interface CardView {
+  /** Boxes shown beside the hovered card, above its keyword boxes (Fable's three Quests on an adventure offer). */
+  sideBoxes?: readonly SideBox[];
   /** THE CORE (Nexus): its record, for the Shard boxes beside the hovered card. */
   core?: CoreState;
   /** ANCIENTS × Lord of the Risen: this card's Rise wears a tinted look (War's RED Undying Rise, Death's regained
@@ -576,7 +579,7 @@ const TierAura = memo(function TierAura({ tier, golden, tstyle }: { tier: number
 });
 
 export const Card = memo(function Card({
-  card,
+  card: given,
   uid,
   onClick,
   highlight,
@@ -728,6 +731,7 @@ export const Card = memo(function Card({
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
   autoRoll?: boolean;
 }) {
+  const card = useCoreFace(given, uid, !!onBoard); // Nexus's Core wears its Awakening; every other card passes through
   const boardTiersOn = useBoardTierBadgesOn(); // Settings: tier medallions on board minions (R-TIER-BADGE-BOARD-02)
   const tierStyle = useTierBadgeStyle(); // Settings: which medallion art draws the tier (R-TIER-BADGE-STYLE-01)
   const frameStyle = useMinionFrameStyle(); // Settings: the thin ring or the Classic oval (R-MINION-FRAME-STYLE-01)
@@ -995,7 +999,7 @@ export const Card = memo(function Card({
       // zoomed like the cards. Fold it into the width estimate so the flip/clamp keeps the WHOLE cluster on
       // screen: without it a card + referenced card + defs runs off the right edge and laps the hovered tile
       // and the right-side UI. 0 when the card references no keyword defs.
-      const nDefs = detectCardKeywords(card).length + (card.core ? 1 : 0);
+      const nDefs = detectCardKeywords(card).length + (card.core || card.sideBoxes ? 1 : 0);
       const defsW = nDefs > 0 ? gap + Math.min(144, vp.w * 0.25) * zoom : 0;
       const tipW = cardW * n + (n - 1) * gap + defsW; // cards laid left→right, plus the defs column
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else

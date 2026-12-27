@@ -20,7 +20,9 @@ export function heroGoalText(g: MinionQuestGoal): string | undefined {
     case 'friendDeath': return `**${n}** of your minions die`;
     case 'shopTier': return `reach Shop Tier **${n}**`;
     case 'playTier': return `play **${n}** ${s(n, 'minion')} of Tier **${g.minTier}** or higher`;
-    case 'win': return `win **${n}** ${s(n, 'fight')}`;
+    case 'playTypes': return `play minions of **${n}** different types`;
+    case 'haveAttack': return `have a minion with **${n} Attack**`;
+    case 'buyInTurn': return `buy **${n}** cards in one turn`;
     case 'playGilded': return n === 1 ? 'play a Gilded minion' : `play **${n}** Gilded minions`;
     default: return undefined;
   }
@@ -51,7 +53,8 @@ export function coreText(core: CoreState): string {
   const p = core.pulse;
   const rows = core.awake.map((id) => awakeningText(id, p));
   const left = 2 - (core.ticks % 2);
-  return [`**End of Turn:** give the minion to the left **+${p}** Attack and the minion to the right **+${p}** Health. Improves in **${left}** ${s(left, 'turn')}.`, ...rows].join(' ');
+  if (rows.length > 0) return [...rows, `**End of Turn:** left **+${p}** Attack, right **+${p}** Health (improves in **${left}**).`].join(' ');
+  return `**End of Turn:** give the minion to the left **+${p}** Attack and the minion to the right **+${p}** Health. Improves in **${left}** ${s(left, 'turn')}.`;
 }
 /** One row per Shard kind held, with today's numbers. */
 export function coreShardRows(core: CoreState): { id: string; name: string; count: number; text: string }[] {

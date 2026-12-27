@@ -68,6 +68,8 @@ export const STORY_GOALS: readonly { id: string; counts: readonly [Row | null, R
   { id: 'die', counts: [[3, 5, 6], [4, 10, 11], [14, 15, 21]], goal: (count) => ({ kind: 'friendDeath', count }) },
   { id: 'tier', counts: [[2, 2, 3], [3, 4, 5], [5, 6, 6]], goal: (count) => ({ kind: 'shopTier', count }) },
   { id: 'high', counts: [[1, 2, 3], [1, 3, 4], [1, 4, 7]], goal: (count, quest) => ({ kind: 'playTier', count, minTier: quest + 1 }) },
-  { id: 'win', counts: [[1, 2, 3], [1, 2, 3], [1, 2, 3]], goal: (count) => ({ kind: 'win', count }) },
+  { id: 'types', counts: [[2, 3, 4], [3, 4, 5], [4, 5, 5]], goal: (count) => ({ kind: 'playTypes', count }) },
+  { id: 'big', counts: [[4, 5, 8], [8, 15, 25], [20, 50, 100]], goal: (count) => ({ kind: 'haveAttack', count }) },
+  { id: 'spree', counts: [[2, 3, 3], [3, 4, 4], [4, 5, 6]], goal: (count) => ({ kind: 'buyInTurn', count }) },
   { id: 'gild', counts: [null, null, [1, 1, 2]], goal: (count) => ({ kind: 'playGilded', count }) },
 ];

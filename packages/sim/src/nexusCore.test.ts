@@ -21,9 +21,10 @@ const stats = (s: RunState, uid: string): number[] => [at(s, uid).attack, at(s, 
 const buy = (s: RunState, id: string): RunState => reduce({ ...s, shop: [{ uid: 'o', cardId: id }] } as RunState, { type: 'buy', uid: 'o' });
 
 describe('the Core', () => {
-  it('starts in hand as a 0/6 and can never be sold', () => {
+  it('starts on the board as a 0/6, with a Shard in the first Shop, and can never be sold', () => {
     const s = createRun(7, 'nexus') as RunState;
-    expect(s.hand[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 6 });
+    expect(s.board[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 6 });
+    for (let seed = 1; seed < 40; seed++) expect((createRun(seed, 'nexus') as RunState).shop.filter((o) => o.cardId.startsWith('shard_')), String(seed)).toHaveLength(1);
     const b = run([], core(), []);
     expect(reduce(b, { type: 'sell', uid: 'core' })).toBe(b);
   });
@@ -173,7 +174,7 @@ describe('in the Shop too', () => {
 });
 
 describe('Nexus\'s Ancients (drafts)', () => {
-  const hers = (id: AncientId, left: BoardCard[], right: BoardCard[]): RunState => ({ ...pickedRun('nexus', id), questOffer: undefined, hand: [], shop: [], embers: 20, board: [...left, core({ pulse: 2, shards: { shard_ember: 1 } }), ...right] } as RunState);
+  const hers = (id: AncientId, left: BoardCard[], right: BoardCard[]): RunState => ({ ...pickedRun('nexus', id), questOffer: undefined, hand: [], shop: [], embers: 20, nexus: { misses: 0, offered: 0 }, board: [...left, core({ pulse: 2, shards: { shard_ember: 1 } }), ...right] } as RunState);
   it('all six print their rule', () => { for (const id of ANCIENT_IDS) expect(heroPowerText(pickedRun('nexus', id))).not.toMatch(/—|--|\{/); });
   it('War adds one Battle Shard, Time triggers on a Shard, Bonds reaches every minion, Fortune equips', () => {
     const w = reduce(hers('war', [], []), { type: 'roll' });

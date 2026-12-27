@@ -86,10 +86,11 @@ export function syncMinionQuests(state: RunState): void {
     if (!q || card.minionQuestOwner === card.uid) continue;
     card.minionQuestOwner = card.uid;
     card.minionQuestProgress = 0;
+    card.minionQuestTypes = undefined;
     card.minionQuestDone = undefined;
     if (!hasOwnTypeQuest(card.cardId)) card.minionQuestTribe = undefined;
   }
-  readShopTier(state);
+  readStateGoals(state);
 }
 
 /**
@@ -155,12 +156,29 @@ export function tickMinionQuests(
 export function tickMinionQuestPlay(state: RunState, played: BoardCard): void {
   tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
   tickMinionQuests(state, 'playTier', 1, undefined, played.uid, CARD_INDEX[played.cardId]?.tier ?? 0);
+  for (const card of state.board) { // "play minions of N different types": an every-type minion adds one still missing
+    if (card.uid === played.uid || !minionQuestArmed(card) || minionQuestOf(card)!.goal.kind !== 'playTypes') continue;
+    const seen = card.minionQuestTypes ?? [];
+    const missing = state.tribes.filter((t) => t !== 'neutral' && !seen.includes(t) && isTribe(played, t));
+    const add = CARD_INDEX[played.cardId]?.universalTribe || played.allTribes ? missing.slice(0, 1) : missing;
+    if (add.length === 0) continue;
+    card.minionQuestTypes = [...seen, ...add];
+    card.minionQuestProgress = card.minionQuestTypes.length;
+    logMinionQuestTick(card, add.length);
+  }
   if (played.golden) tickMinionQuests(state, 'playGilded', 1, undefined, played.uid);
 }
 
-/** "Reach Shop Tier N" is a state, not a count: the counter IS the Tier you have. */
-function readShopTier(state: RunState): void {
-  for (const c of state.board) if (minionQuestArmed(c) && minionQuestOf(c)!.goal.kind === 'shopTier') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, state.tier);
+/** The goals that are a STATE, not a count: "reach Shop Tier N" (the Tier you have), "have a minion with N Attack" (the
+ *  most any of your minions has had), "buy N cards in one turn" (this turn's buys, so it starts over each turn). */
+function readStateGoals(state: RunState): void {
+  for (const c of state.board) {
+    if (!minionQuestArmed(c)) continue;
+    const kind = minionQuestOf(c)!.goal.kind;
+    if (kind === 'shopTier') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, state.tier);
+    else if (kind === 'haveAttack') c.minionQuestProgress = Math.max(c.minionQuestProgress ?? 0, ...state.board.map((b) => b.attack));
+    else if (kind === 'buyInTurn' && state.phase === 'recruit') c.minionQuestProgress = state.cardsBoughtThisTurn ?? 0;
+  }
 }
 
 /** `addBuff`'s half: a stat gain landed on `card`. Counts one toward its own "buff this minion N times" Quest. */
@@ -191,6 +209,7 @@ export function evolveBoardCard(card: BoardCard, into: string): boolean {
   card.tribe = def.tribe;
   for (const k of def.keywords) if (!card.keywords.includes(k)) card.keywords = [...card.keywords, k];
   card.minionQuestProgress = undefined;
+  card.minionQuestTypes = undefined;
   card.minionQuestDone = undefined;
   card.minionQuestTribe = undefined;
   card.minionQuestRolled = undefined;
@@ -306,7 +325,7 @@ export function boardBuffImproveGrant(reward: Extract<MinionQuestReward, { kind:
  * are paid by the next call that has the Shop open. Stamps `minionQuestFx` for the screen. O(board).
  */
 export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts): void {
-  readShopTier(state);
+  readStateGoals(state);
   const done: NonNullable<RunState['minionQuestFx']> = [];
   for (const card of [...state.board]) {
     if (!minionQuestArmed(card)) continue;
@@ -361,6 +380,7 @@ export function resetMinionQuests(state: RunState, cards: readonly BoardCard[]):
     if (card.minionQuestOwner !== card.uid || !card.minionQuestDone) continue;
     if (!isQuestMinion(CARD_INDEX[card.cardId])) continue;
     card.minionQuestProgress = 0;
+    card.minionQuestTypes = undefined;
     card.minionQuestDone = undefined;
     advanceStoryQuest(state, card); // Fable: on to the adventure's next Quest
     if (hasOwnTypeQuest(card.cardId)) {

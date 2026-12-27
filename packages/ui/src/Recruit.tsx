@@ -362,7 +362,7 @@ import { anchorsForUnits, combatAnchorsFromRects } from './fx/combatAnchors';
 import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } from './choreo/channels/rubyLanded';
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
-import { HeroOfferCard, heroOfferTitle } from './HeroOfferCard';
+import { heroOfferView } from './heroOfferView';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
@@ -12352,7 +12352,19 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
   /** The Storyteller's and Nexus's choices ride the same offer (`heroOffers.ts`); only those two heroes pass their run. */
   heroRun?: RunState;
 }) {
-  const heroOffer = heroOfferTitle(questOffer?.[0]);
+  const hero = useMemo(() => (heroRun ? heroOfferView(heroRun) : undefined), [heroRun]);
+  const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
+  // A hero's choice IS the Discover screen (owner 2026-12-26): its dialog, entrance, title and Peek button.
+  if (hero && questOffer) {
+    if (overlaysHeld) return null;
+    return (
+      <>
+        <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className="ho-peek" />
+        {!questMin && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} occasion={hero.occasion} speed={replaySpeed}
+          pingKeyOf={(i) => questOfferKey(questOffer[i]!)} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
+      </>
+    );
+  }
   return (
     <>
       {/* Quest overlay — mirrors the Discover flow: a blurred modal that can be MINIMIZED to inspect the shop
@@ -12365,7 +12377,7 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
           aria-description={questMin ? 'Return to the quest offer' : 'Inspect the shop, then return to choose a quest'}
         >
           {questMin
-            ? <><Icon name="up" /> {heroOffer?.back ?? 'Return to Quests'} · {questOffer.length} options</>
+            ? <><Icon name="up" /> Return to Quests · {questOffer.length} options</>
             : <><Icon name="eye" /> Inspect the shop</>}
         </button>
       )}
@@ -12373,12 +12385,11 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
         <div className="discover-ov quest-ov" role="dialog" aria-label="Choose a quest">
           <div className="disc-panel quest-ov-panel">
             <span className="disc-gem disc-gem-top" aria-hidden="true" />
-            <div className="disc-banner"><span className="disp">{heroOffer?.title ?? 'Quest Shop'}</span></div>
-            <div className="disc-sub">{heroOffer?.sub ?? 'Choose a quest to begin the turn'}</div>
+            <div className="disc-banner"><span className="disp">Quest Shop</span></div>
+            <div className="disc-sub">Choose a quest to begin the turn</div>
             <div className="disc-cards quest-ov-cards">
               {questOffer.map((id, i) => {
                 const q = QUEST_INDEX[id];
-                if (heroOffer && heroRun) return <HeroOfferCard key={id} id={id} run={heroRun} onBuy={() => dispatch({ type: 'buyQuest', index: i })} pingKey={questOfferKey(id)} />;
                 return q ? <QuestCard key={id} quest={q} onBuy={() => dispatch({ type: 'buyQuest', index: i })} pingKey={questOfferKey(id)} /> : null;
               })}
             </div>

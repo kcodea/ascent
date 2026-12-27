@@ -40,7 +40,7 @@ describe('the turn 1 offer', () => {
     expect(powerDiscoverPool('mimic', [], createRun(7, 'tobin').tribes)).not.toContain('tobin');
     expect(powerDiscoverPool('void', [], createRun(7, 'tobin').tribes)).not.toContain('tobin');
     for (const a of STORY_ADVENTURES) expect(CARD_INDEX[a.legend]?.token, a.id).toBe(true);
-    expect(STORY_GOALS).toHaveLength(11);
+    expect(STORY_GOALS).toHaveLength(13);
   });
 });
 
@@ -69,20 +69,26 @@ describe('the chain', () => {
     expect(gild.board[0]).toMatchObject({ attack: 10, health: 9 });
   });
   it('his fight goals keep counting after he dies, and pay at the next Start of Turn', () => {
-    const s = on('road', 1, 0, [['die', 3], ['sell', 2], ['win', 2]], { board: [body('a', 'sandbag', { attack: 0, health: 1 }), body('b', 'sandbag', { attack: 0, health: 1 })] });
+    const s = on('road', 1, 0, [['die', 3], ['sell', 2], ['gold', 90]], { board: [body('a', 'sandbag', { attack: 0, health: 1 }), body('b', 'sandbag', { attack: 0, health: 1 })] });
     const n = nextTurn(s);
     expect(fableOf(n)).toMatchObject({ attack: 6, health: 5 });
   });
-  it('counts Refreshes, spells, plays by Tier, a Shop Tier and a won fight', () => {
-    const at = (g: string, n: number, over: Partial<RunState> = {}): RunState => on('road', 1, 0, [[g, n], ['sell', 2], ['win', 2]], over);
+  it('counts Refreshes, spells, plays by Tier, a Shop Tier, types, Attack and buys in one turn', () => {
+    const at = (g: string, n: number, over: Partial<RunState> = {}): RunState => on('road', 1, 0, [[g, n], ['sell', 2], ['gold', 90]], over);
     expect(fableOf(reduce(at('refresh', 5), { type: 'roll' })).minionQuestProgress).toBe(1);
     expect(fableOf(reduce(at('cast', 5, { hand: [body('g', 'emberpouch')] }), { type: 'play', uid: 'g' })).minionQuestProgress).toBe(1);
     const t2 = Object.values(CARD_INDEX).find((c) => c.tier === 2 && !c.spell && !c.token && !c.chooseOne && c.effects.length === 0)!;
     expect(fableOf(reduce(at('high', 5, { hand: [body('h', t2.id)] }), { type: 'play', uid: 'h' })).minionQuestProgress).toBe(1);
     expect(fableOf(reduce(at('high', 5, { hand: [body('h', 'sandbag')] }), { type: 'play', uid: 'h' })).minionQuestProgress).toBe(0);
     expect(fableOf(reduce(at('tier', 2, { tier: 2 } as Partial<RunState>), { type: 'roll' })).minionQuestDone).toBe(true);
-    const won = reduce(fight(at('win', 5, { board: [body('a', 'sandbag', { attack: 500, health: 500 })] }), foes(1, 1, 1)).s, { type: 'resolveCombat' });
-    expect(fableOf(won).minionQuestProgress).toBe(1);
+    let ty = at('types', 5, { hand: [body('x', 'pup'), body('y', 'pack'), body('z', 'sandbag')] }); // two Beasts and a Neutral
+    for (const uid of ['x', 'y', 'z']) ty = reduce(ty, { type: 'play', uid });
+    expect(fableOf(ty).minionQuestProgress).toBe(1);
+    expect(fableOf(reduce(at('big', 30, { board: [body('a', 'sandbag', { attack: 17, health: 5 })] }), { type: 'roll' })).minionQuestProgress).toBe(17);
+    const shop = at('spree', 3, { shop: [{ uid: 's1', cardId: 'pup' }, { uid: 's2', cardId: 'pack' }] } as Partial<RunState>);
+    const two = reduce(reduce(shop, { type: 'buy', uid: 's1' }), { type: 'buy', uid: 's2' });
+    expect(fableOf(two).minionQuestProgress).toBe(2);
+    expect(fableOf(reduce(fight(two, foes(1, 1, 1)).s, { type: 'resolveCombat' })).minionQuestProgress).toBe(0); // one turn only
   });
   it('every adventure pays both rewards without an error, and something changes', () => {
     for (const a of STORY_ADVENTURES) for (const step of [1, 2] as const) {

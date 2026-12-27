@@ -65,6 +65,10 @@ export interface PresenterContext {
   /** The minion whose Echo this beat repeats, when the beat is one of Sylus's (R-SYLUS-ECHO-AGAIN-01): what the beat gives comes from
    *  THAT minion, in its own effect, not from Sylus. Optional. */
   echoOwner?: (beatId: string) => { uid: string; cardId: string } | undefined;
+  /** A volley of Shop damage leaves its source (R-FX-SHOP-STRIKE-01); what it took lands with it. Optional. */
+  shopStrike?: (volley: { sourceUid?: string; cardId: string; hits: readonly string[] }, speed: number) => void;
+  /** …and hits this minion for `damage`, now: its number. Optional. */
+  strikeLand?: (uid: string, damage: number) => void;
   /** Rubies landing on a board minion — the bound gem cascade. */
   rubyLanded: (uid: string, count: number) => void;
   /** Spell power rose: flourish on the source + pop the held spells whose printed values just changed. */
@@ -152,8 +156,15 @@ export type ConsequencePresenter = (args: PresenterArgs) => void;
  * rather than something a human has to remember when adding a consequence.
  */
 export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], ConsequencePresenter> = {
-  statsChanged: ({ consequence: c, beat, ctx, index = 0 }) => {
-    if (c.type !== 'statsChanged' || !c.target.uid) return;
+  statsChanged: ({ consequence, beat, ctx, index = 0 }) => {
+    if (consequence.type !== 'statsChanged' || !consequence.target.uid) return;
+    let c = consequence;
+    if (c.struck) { // damage, not a gain (R-FX-SHOP-STRIKE-01): only what is left over once the hit is taken out was given to it
+      ctx.strikeLand?.(consequence.target.uid, c.struck);
+      c = { ...c, health: c.health + c.struck };
+      if (c.attack <= 0 && c.health <= 0) return;
+    }
+    if (!c.target.uid) return;
     // A CAST of a spell with its own effect, by a card OR A RUNE (owner rulings 2026-09-24): the effect plays on the
     // cast's beat (`spellResolved`) and replaces every ribbon for the gains it produced, the rail's included.
     if (c.spellId && ctx.spellHasCastFx?.(c.spellId)) return;
@@ -228,6 +239,10 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     if (c.type !== 'echoFired' || !c.target.uid) return;
     ctx.echoFired(c.target.uid, c.cardId);
   },
+  shopStrike: ({ consequence: c, beat, ctx }) => {
+    if (c.type !== 'shopStrike') return;
+    ctx.shopStrike?.({ ...(c.sourceUid ? { sourceUid: c.sourceUid } : {}), cardId: c.cardId ?? '', hits: c.hits }, 1 / (beat.pace?.scale ?? 1));
+  },
   shoutAgain: ({ consequence: c, beat, ctx }) => {
     if (c.type !== 'shoutAgain' || !c.target.uid) return;
     ctx.shoutAgain(c.drakkoUid, c.target.uid, 1 / (beat.pace?.scale ?? 1));
@@ -238,6 +253,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
   },
   cardDestroyed: ({ consequence: c, ctx }) => {
     if (c.type !== 'cardDestroyed') return;
+    if (c.struck && c.target.uid) ctx.strikeLand?.(c.target.uid, c.struck);
     // Just the departure. The crumble rides its own `fodderEaten` consequence, which carries the meal.
     ctx.cardDestroyed(c.target.uid ?? '', c.target.zone, c.target.cardId, c.rise);
   },

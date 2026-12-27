@@ -190,6 +190,7 @@ function foldUndelivered(base: PresentationProjection, c: ConsequenceEvent): Pre
         grantedCards: [...base.grantedCards, { uid: c.target.uid ?? c.id, cardId: c.cardId, zone: 'hand', eventId: c.id }],
       };
     case 'echoFired':
+    case 'shopStrike':
     case 'shoutAgain':
     case 'echoAgain':
       return base; // the fire itself changes no projected state — its effects arrive as their own consequences

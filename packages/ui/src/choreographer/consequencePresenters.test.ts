@@ -22,7 +22,7 @@ import type { ConsequenceEvent } from '@game/core';
 const ALL_CONSEQUENCE_TYPES = [
   'statsChanged', 'keywordChanged', 'cardSummoned', 'cardDestroyed', 'cardTransformed', 'cardGranted',
   'spellResolved', 'resourceChanged', 'shopChanged', 'auraChanged', 'counterChanged', 'rubyPlayed',
-  'fodderEaten', 'echoFired', 'shoutAgain', 'echoAgain',
+  'fodderEaten', 'echoFired', 'shoutAgain', 'echoAgain', 'shopStrike',
 ] as const;
 
 const spyContext = () => ({
@@ -47,6 +47,16 @@ describe('every consequence type has a presenter', () => {
     const rune = { id: 'beat:2', source: { kind: 'rune', id: 'rune_reliquary' } } as CompiledBeat;
     const b = spyContext(); presentConsequence({ consequence: gain, beat: rune, ctx: b });
     expect(b.statGain).toHaveBeenCalledWith('tgt', 'board', 2, 2, undefined);
+  });
+
+  it('Shop damage is a hit with its number, never a loss drawn as a gain; what is left once it is taken out is one (R-FX-SHOP-STRIKE-01)', () => {
+    const hurt = (health: number, struck: number) => {
+      const strikeLand = vi.fn(), ctx = { ...spyContext(), strikeLand };
+      presentConsequence({ consequence: { type: 'statsChanged', id: 'e', sequence: 1, step: 1, target: { zone: 'board', uid: 't', cardId: 'stray', side: 'player' }, attack: 0, health, permanent: true, struck } as ConsequenceEvent, beat, ctx });
+      return [strikeLand.mock.calls, ctx.statGain.mock.calls.map((c) => c.slice(2, 4))];
+    };
+    expect(hurt(-4, 4)).toEqual([[['t', 4]], []]);
+    expect(hurt(-1, 4)).toEqual([[['t', 4]], [[0, 3]]]);
   });
 
   it.each(ALL_CONSEQUENCE_TYPES)('%s is covered', (type) => {

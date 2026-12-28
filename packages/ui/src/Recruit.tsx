@@ -16,7 +16,7 @@ import { normalizePresentationBatch } from './choreographer/adapters/presentatio
 import { createTimelinePlayer, runTimeline } from './choreographer/livePlayer';
 import { legacyEotRepeatPlan, repeatTickFxIntensity } from './choreographer/repeatPacing';
 import { presentConsequence, type PresenterContext } from './choreographer/consequencePresenters';
-import { clearShopDamage, floatShopDamage, playStrikeVolley } from './shopStrike/strikeFx';
+import { clearShopDamage, floatShopDamage, hurryShopDamage, playStrikeVolley } from './shopStrike/strikeFx';
 import { strikeTravelMs } from './shopStrike/strikeTravel';
 import { isShopStrike, planRunStrikes, planShopStrikes, STRIKE, strikeHits, type StrikePlan } from './shopStrike/strikePlan';
 import { launchShopExecuteGiven } from './fx/executeGivenLaunch';
@@ -86,7 +86,7 @@ import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale val
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
 import { isAncientBuffLabel } from '@game/sim'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { playAncientProcBurst } from './ancientProcFx';
-import { type Action, auraFxTargets, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
+import { type Action, type AleRecruitFx, auraFxTargets, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
 import { createPortal, flushSync } from 'react-dom';
 import { setCardId, setCardStats, toggleCardKeyword, setEnemyStats, setEnemyCardId, toggleEnemyKeyword, toggleEnemyGolden, removeEnemy, foeSnapshotOf } from './sandboxEdit';
 import { UnitEditor } from './UnitEditor';
@@ -131,6 +131,9 @@ import { canLantern, playLantern } from './lanternCast/lanternFx';
 import { type HandCast, LANTERN_ID, lanternInShop } from './lanternCast/lanternSource';
 import { canBook, clapBook } from './bookClap/bookFx';
 import { clapAt, gainsOf, isFrontToBack, strengthOf } from './bookClap/bookTiming';
+import { canFist, claimCard, clearFists, expectCard, oweCards, slam } from './aleFist/fistFx';
+import { handMoved } from './aleFist/handFlight';
+import { ALE_ID, aleGrants, castsInTurn, giftsOf, landsAt, shopKey } from './aleFist/fistPlan';
 import { heldBooks } from './bookClap/heldBooks';
 import { canRise, riseCard } from './championAle/riseFx';
 import { castStarts, isChampionsAle, KNOCK_MS, RISE } from './championAle/riseTiming';
@@ -1996,6 +1999,18 @@ export function Recruit() {
     if (b && t) playSwap(b, t, run.swapFxBy === 'hero' ? 'holy' : 'rift');
   }, [run.swapFxSeq, run.swapFxBoardUid, run.swapFxShopUid, run.swapFxBy]);
   useEffect(() => clearSwaps, [run.phase]);
+  /** A card an Ale gave that a triple used up in the same commit: which one, and where its fist lands. */
+  const aleGildFrom = (ales: readonly AleRecruitFx[], onScreen: readonly BoardCard[]): { uid: string; at: { x: number; y: number } } | null => {
+    for (const r of ales) {
+      const uid = r.uids.find((u) => !onScreen.some((c) => c.uid === u));
+      if (!uid) continue;
+      const el = r.source.kind === 'minion' ? findEl(r.source.uid) : r.source.kind === 'rune' ? runeNodeEl(r.source.id) : r.source.kind === 'equipment' ? document.querySelector('.equipslot .heropowerbtn') : null, b = el?.getBoundingClientRect();
+      const at = b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : r.source.kind === 'hand' && lastCastRef.current?.cardId === ALE_ID ? lastCastRef.current.at : null;
+      if (at) return { uid, at };
+    }
+    return null;
+  };
+  useEffect(() => clearFists, [run.phase]); // a Reinforcing Ale's card still on its way is simply in the hand (R-FX-REINFORCING-ALE-01)
   // NB: the quest tendril is fired from the END-OF-TURN BEAT LOOP (see `endTurn` below), NOT from a reducer
   // signal. `questTendrilFx` is still stamped in the sim and still drives the NODE PULSE in QuestBadges, but
   // the ribbon itself has to be drawn while the board is still on screen: the End-of-Turn commit (`faceOmen`)
@@ -3491,7 +3506,7 @@ export function Recruit() {
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(pendingDeathUid);
         (isGrim(runRef.current.board.find((c) => c.uid === pendingDeathUid)?.cardId) ? noteEchoSkull : noteEchoBurst)(pendingDeathUid);
-        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
+        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale, null, 1, { card: () => findEl(pendingDeathUid) ?? shopDestroyGhostOf(pendingDeathUid) });
       }, ms - lead));
     }
     if (ms <= 0) { dispatch({ type: 'resolveShopDeath' }); return () => timers.forEach(window.clearTimeout); }
@@ -3617,8 +3632,10 @@ export function Recruit() {
       // echo and the cast clip — exactly the path a hand-cast Ale takes on release (owner ask 2026-09-09).
       // Staggered so two pours (Gilded) read as two.
       if (cue.spellIds?.length && slot) {
+        const aleGifts = (useGame.getState().run.aleRecruitFx ?? []).filter((r) => r.source.kind === 'equipment');
         cue.spellIds.forEach((spellId, i) => {
-          const pour = (): void => { sfx.castSpell(); fireSpellCastFx(spellId, slot); };
+          const gave = spellId === ALE_ID ? aleGifts.shift() : undefined;
+          const pour = (): void => { sfx.castSpell(); if (!gave || !castFist(slot, [gave])) fireSpellCastFx(spellId, slot); };
           const delay = cfg.useDelayMs + i * 220;
           if (delay > 0) timers.push(window.setTimeout(pour, delay)); else pour();
         });
@@ -4508,6 +4525,8 @@ export function Recruit() {
       if (g >= 0) { granted.splice(g, 1); return false; }           // already materialised mid-fight
       return true;
     });
+    // REINFORCING ALE (R-FX-REINFORCING-ALE-01): exactly the cards one gave this action, and no other.
+    const ales = run.phase === 'recruit' ? (run.aleRecruitFx ?? []).filter((r) => r.phase === 'recruit') : [];
     // The bought card slides into its slot from where you released it, instead of materialising.
     if (bought) {
       const el = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${bought.uid}"]`);
@@ -4537,7 +4556,8 @@ export function Recruit() {
           need: gildNeedOf(run, gold.cardId),
           bought: bought
             ? { uid: bought.uid, at: { x: bought.from.x + bought.from.w / 2, y: bought.from.y + bought.from.h / 2 } }
-            : null,
+            // …or the one an Ale gave, minted and used up in the same commit: it leaves from under the fist.
+            : aleGildFrom(ales, onScreen),
           fallback: { x: window.innerWidth / 2, y: window.innerHeight * 0.46 },
         });
         playGildTrail(sources, el, gold.uid);
@@ -4581,6 +4601,7 @@ export function Recruit() {
       // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has formed, and it draws on a 2D
       // canvas for most of its life. At three or more actions a second the card simply arrives, ready to take.
       if (RAPID_FX.skipPlates && shopInputRapid()) continue;
+      if (ales.some((r) => r.uids.includes(c.uid)) && expectCard(shopKey(c.uid), card)) continue; // it jumps up off the table
       playPlateCoalesce(card);
     }
   });
@@ -4635,6 +4656,7 @@ export function Recruit() {
      the index is tracked so a batch that reveals several at once (a Skipped replay) materialises each of
      them exactly once. The list emptying just resets the index, so it re-arms for the next fight/turn. */
   const pickedKeys = useMemo(() => pickedGrants(replay.replayEvents, (i) => inHandRange(i, replay.ownHand)), [replay.replayEvents, replay.ownHand]);
+  const aleKeys = useMemo(() => aleGrants(replay.replayEvents, (i) => inHandRange(i, replay.ownHand)), [replay.replayEvents, replay.ownHand]);
   useLayoutEffect(() => {
     const prev = grantsShownRef.current;
     grantsShownRef.current = handPreviews.length;
@@ -4646,11 +4668,13 @@ export function Recruit() {
       if (el.offsetWidth > 0) {
         // One Picky Dragon picked flies out of its type card (R-PICKY-SAME-AGAIN-01).
         const key = inCombat ? pickedKeys.get(i) : undefined;
-        if (!(key ? expectPick(key, el, useGame.getState().combatSpeed) : !inCombat && claimPick('eot:', el))) playPlateCoalesce(el);
+        // …and one a Reinforcing Ale gave jumps up off the table (R-FX-REINFORCING-ALE-01).
+        const ale = inCombat ? aleKeys.get(i) : undefined;
+        if (!(key ? expectPick(key, el, useGame.getState().combatSpeed) : ale ? expectCard(ale, el, useGame.getState().combatSpeed) : !inCombat && (claimPick('eot:', el) || claimCard(handPreviews[i]!, el)))) playPlateCoalesce(el);
         grantPlayedRef.current.push(handPreviews[i]!);   // so it doesn't materialise again as it commits
       }
     }
-  }, [handPreviews, inCombat, run.combatSettled, pickedKeys]);
+  }, [handPreviews, inCombat, run.combatSettled, pickedKeys, aleKeys]);
 
   // Hand reorder (drag a hand card sideways): the GSAP Flip state captured at drop, glided by a dedicated
   // layout effect. Separate from the warband/shop FLIP above — the hand's translateY tuck breaks the manual
@@ -8262,7 +8286,7 @@ export function Recruit() {
     if (run.phase !== 'recruit') return;
     // The spell's OWN cast effect (Growth's `growth-effect`), once per cast — every rune / minion cast in the
     // Shop (owner 2026-09-24: "by any means … any phase"). Independent of the preview gate. See `fx/spellCastFx.ts`.
-    playRecordedCastFx(run.castFx, 'recruit');
+    playRecordedCastFx(giftsOf(run.castFx ?? [], run.aleRecruitFx ?? [], new Set(run.hand.map((c) => c.uid))), 'recruit');
     const cancels = (run.castFx ?? []).filter((c) => c.phase === 'recruit').map((c) => fireCastPreviewAt(c.source, c.spellId));
     return () => { for (const cancel of cancels) cancel(); };
     // Keyed on the seq ONLY (see the fodder watcher above): the array ref changes every action.
@@ -8626,6 +8650,7 @@ export function Recruit() {
      resize moves everything without a commit, so the same read is repeated on `resize`. The glide effect
      above keys on a subset of this, so within one commit it still reads the previous positions first. */
   const handLayoutKey = `${handOrderKey}|${handPreviews.length}|${compactCards ? '1' : '0'}`;
+  useLayoutEffect(handMoved, [handLayoutKey]); // a card on its way heads for its new place (R-FX-REINFORCING-ALE-01)
   useLayoutEffect(() => {
     if (inCombat && !whisperFade) { handLeftsRef.current.clear(); return; }
     const refresh = (): void => {
@@ -8816,6 +8841,15 @@ export function Recruit() {
     let feastNow: ReadonlySet<string> | null = null;
     const feastBeats = feastEaters(timeline);
     let soulBeat = false, eotStudy: { by?: string } | null = null;
+    const eotAles = castsInTurn(timeline); // what each Reinforcing Ale of this turn gives (R-FX-REINFORCING-ALE-01)
+    /** The cards this cast gives, told to the hand as it plays, and the board waits until they are there. */
+    const eotAleGift = (cardId: string, source: { kind: string; uid?: string; id?: string }): { cards: readonly string[] } | undefined => {
+      const mine = cardId === ALE_ID ? eotAles.findIndex((c) => c.by === (source.kind === 'rune' ? source.id : source.uid)) : -1;
+      if (mine < 0) return undefined;
+      const cards = eotAles.splice(mine, 1)[0]!.keys;
+      if (cards.length > 0 && canFist()) { oweCards(cards); pickLandsAt = Math.max(pickLandsAt, performance.now() + (source.kind === 'rune' ? 400 : 0) + 170 + landsAt(cards.length)); }
+      return { cards };
+    };
     let pickLandsAt = 0; // when the last card Picky Dragon picked is in the hand (R-PICKY-SAME-AGAIN-01)
     let eotLantern: { key: string; el: Element | null; until: number } | null = null; // …and Lantern of Souls' (R-FX-LANTERN-SOULS-01)
     const lanternNow = (): boolean => eotLantern !== null && performance.now() < eotLantern.until && canLantern();
@@ -8840,8 +8874,9 @@ export function Recruit() {
         // The spell's own cast effect, on the cast's beat, whatever the source (fx/spellCastFx.ts); a RUNE'S cast
         // (Rune of Recurrence) stems from its node on the rail (owner ruling 2026-09-24).
         // A rune's cast also FLOURISHES on its node first (owner 2026-09-24: the rune cast flourish).
-        if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id);
-        else if (source.kind === 'minion') playMinionSpellCastFx(cardId, source.uid);
+        const gave = eotAleGift(cardId, source);
+        if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, gave);
+        else if (source.kind === 'minion') playMinionSpellCastFx(cardId, source.uid, gave);
         else playSpellCastFx(cardId);
         // Its gain comes next, on the spell's own beat, which names no body: remember who cast it (R-FX-QUICK-STUDY-01).
         if (cardId === QUICK_STUDY) eotStudy = { by: source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid };
@@ -9109,7 +9144,7 @@ export function Recruit() {
         const r = el.getBoundingClientRect();
         preFiredEchoRef.current.add(uid);
         if (isGrim(cardId)) echoSkull(uid); else noteEchoBurst(uid);
-        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
+        pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale, null, 1, { card: () => findEl(uid), lives: true });
       },
       shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
       echoAgain: (sylusUid, uid, speed, cardId) => {
@@ -9136,10 +9171,10 @@ export function Recruit() {
         const r = el.getBoundingClientRect();
         // A rising body dies IN FULL (owner 2026-09-09) — its return is the `rise` shop cue (the reborn re-form
         // on the new body), so `rise` no longer short-circuits to a bloom in place.
-        void rise;
         const hasEcho = !!cardId && !!CARD_INDEX[cardId]?.effects?.some(isEchoEffect);
         if (isGrim(cardId)) echoSkull(uid); else if (hasEcho) noteEchoBurst(uid);
-        if (hasEcho) { pixiFx.deathrattle(r.left + r.width / 2, r.top + r.height / 2, r.width); return; }
+        if (hasEcho) hurryShopDamage(uid);
+        if (hasEcho) { pixiFx.deathrattle(r.left + r.width / 2, r.top + r.height / 2, r.width, null, 1, rise ? undefined : { card: () => findEl(uid), atOnce: true }); return; }
         if (!canPlayDefs()) return;
         const a = anchorsForUnits(null, uid); // no source: the anchors fold onto the dying unit
         if (a) playDef('death-dissolve', a, { uids: { source: null, target: uid } });
@@ -10019,6 +10054,15 @@ export function Recruit() {
     if (drawn.size > 0) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: drawn };
     return drawn.size > 0;
   };
+  /** REINFORCING ALE (R-FX-REINFORCING-ALE-01): one fist at `at` for each cast in `gave`, spaced as every repeat is, and the cards it put
+   *  in the hand jump up from under it. False when it cannot be drawn: the plain cast plays, and the cards form in the hand. */
+  const castFist = (at: { x: number; y: number }, gave: readonly AleRecruitFx[]): boolean => {
+    if (gave.length === 0 || !canFist()) return false;
+    fireAleWatchers(ALE_ID);
+    const held = new Set(useGame.getState().run.hand.map((c) => c.uid));
+    gave.forEach((g, i) => { slam(at, g.uids.filter((u) => held.has(u)).map(shopKey), { delayMs: i > 0 ? recastLandMs(i, true) : 0 }); });
+    return true;
+  };
   const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2]): void => {
     fireAleWatchers(cardId);
     if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
@@ -10221,6 +10265,7 @@ export function Recruit() {
         // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
         if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (castBook(a.cardId, a.card)) return; // the book is its cast (R-FX-FRONT-TO-BACK-01)
+        if (a.cardId === ALE_ID && castFist(a.at, (useGame.getState().run.aleRecruitFx ?? []).filter((r) => r.source.kind === 'hand'))) return; // …and the fist (R-FX-REINFORCING-ALE-01)
         if (a.targetUid) {
           const target = a.targetUid;
           if (bindingFor(a.cardId, 'spellCast')) fireSpellCastFx(a.cardId, a.at, a.card);
@@ -11684,7 +11729,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
         if (!box || box.el.isConnected) continue; // never measured, or still on the board (not a departure)
         const late = lateBy(plan.uid), delayMs = late > 0 ? late : fallLeadMs() + k * DESTROY_BEAT.staggerMs;
         // A Rising body's sound is its return (the `rise` cue); every other death rings combat's death bed.
-        const played = playShopDestroyGhost(plan.uid, box, plan.variant, { reduced, rapid, delayMs, ...(plan.variant === 'pop' ? { onStart: () => sfx.death() } : {}) });
+        const played = playShopDestroyGhost(plan.uid, box, plan.variant === 'pull' && !cfg.echoEnabled ? 'pop' : plan.variant, { reduced, rapid, delayMs, ...(plan.variant !== 'fade' ? { onStart: () => sfx.death() } : {}) });
         if (played <= 0) continue;
         if (late > 0) hitsEnd = Math.max(hitsEnd, late + shopDestroyBeatMs(1, { reduced, rapid })); else k++;
         ghostDelay.set(plan.uid, delayMs);
@@ -11724,7 +11769,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
       if (!base) continue;
       const at = { x: base.x + cfg.offsetX, y: base.y + cfg.offsetY, w: base.w * cfg.sizeScale };
       const fire = (): void => {
-        if (fx.kind === 'echo') { pixiFx.deathrattle(at.x, at.y, at.w); return; }
+        if (fx.kind === 'echo') { if (dying.has(fx.uid)) hurryShopDamage(fx.uid); pixiFx.deathrattle(at.x, at.y, at.w, null, 1, { card: () => (dying.has(fx.uid) ? shopDestroyGhostOf(fx.uid) : findEl(fx.uid)), lives: !dying.has(fx.uid) && live !== null }); return; }
         // A RISEN body has returned (owner 2026-09-09): combat's reborn re-form on the new card, one beat after the
         // death it followed. `base` was read from the live, freshly-mounted element above.
         // A REBIRTH return plays its phoenix flame instead (cross-phase: the same burst combat plays).

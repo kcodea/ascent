@@ -20,6 +20,7 @@ import { warmWhips } from './spinWhip/whipFx';
 import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmEchoSkull } from './echoSkull/echoSkullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
 import { warmGallowsAxe } from './gallowsAxe/axeFx';
 import { warmPartingGift } from './jensenGift/giftFx';
@@ -166,6 +167,7 @@ import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
 import { warmBook } from './bookClap/bookFx';
 import { warmRise } from './championAle/riseFx';
+import { warmFist } from './aleFist/fistFx';
 import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
@@ -331,6 +333,7 @@ export function Game() {
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
     warmRise(); // Champion's Ale: its arrow on the GPU, its shaders linked
+    warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one
     warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
     warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
@@ -346,6 +349,7 @@ export function Game() {
     warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
     warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
+    warmEchoSkull(); // an Echo: its skull on the GPU, its shaders linked and one surface built before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
     warmPicky(); // Picky Dragon's pick: his type cards decoded and the shader linked before his first Rally

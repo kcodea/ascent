@@ -58,7 +58,20 @@ export const LOOK_KIND: Record<string, string> = { rarity: 'Rarity pack', catego
 export const SOURCE_LABEL: Record<string, string> = { shop: 'Bought in the shop', free: 'Free shop pack', reward: 'Reward', level: 'Level up', welcome: 'Welcome gift' };
 const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary', 'ancient', 'secret'];
 
-export interface CosmeticsView { category: string }
+/** Packs by look, sorted by its headings (owner 2026-12-27). The first press reads high to low for a number and A to Z for words. */
+export type LookKey = 'name' | 'kind' | 'opened' | 'bought' | 'spent';
+export interface LookSort { key: LookKey; dir: 1 | -1 }
+export const LOOK_COLS: ReadonlyArray<[LookKey, string]> = [['name', 'Pack'], ['kind', 'Kind'], ['opened', 'Opened'], ['bought', 'Bought'], ['spent', 'Aether spent']];
+export const nextLookSort = (s: LookSort, key: LookKey): LookSort =>
+  s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === 'name' || key === 'kind' ? 1 : -1 };
+type Look = CosmeticsData['packs']['byLook'][number];
+const lookKind = (l: Look): string => LOOK_KIND[l.kind] ?? titleCase(l.kind);
+export function sortLooks(looks: readonly Look[], s: LookSort): Look[] {
+  const by = (a: Look, b: Look): number => s.key === 'name' ? lookName(a.id).localeCompare(lookName(b.id)) : s.key === 'kind' ? lookKind(a).localeCompare(lookKind(b)) : a[s.key] - b[s.key];
+  return [...looks].sort((a, b) => s.dir * by(a, b) || b.opened - a.opened || lookName(a.id).localeCompare(lookName(b.id)));
+}
+
+export interface CosmeticsView { category: string; looks: LookSort }
 
 export function renderCosmetics(d: CosmeticsData, c: Ctx, v: CosmeticsView): string {
   const p = d.packs;
@@ -67,8 +80,8 @@ export function renderCosmetics(d: CosmeticsData, c: Ctx, v: CosmeticsView): str
   const halfW = Math.round(c.chartWidth / 2 - 12) < 300 ? c.chartWidth : Math.round(c.chartWidth / 2 - 12);
 
   const looks = p.byLook.length === 0 ? '<p class="dk-empty">No packs in this range.</p>'
-    : `<div class="dk-tablewrap"><table><thead><tr><th>Pack</th><th>Kind</th><th>Opened</th><th>Bought</th><th>Aether spent</th></tr></thead><tbody>${p.byLook.map((l) =>
-      `<tr><td>${esc(lookName(l.id))}</td><td><span class="dk-sub">${esc(LOOK_KIND[l.kind] ?? titleCase(l.kind))}</span></td><td class="dk-num">${int(l.opened)}</td><td class="dk-num">${int(l.bought)}</td><td class="dk-num">${int(l.spent)}</td></tr>`).join('')}</tbody></table></div>`;
+    : `<div class="dk-tablewrap"><table class="dk-sorttable"><thead><tr>${LOOK_COLS.map(([k, label]) => `<th${k === v.looks.key ? ` aria-sort="${v.looks.dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-lsort="${k}">${label}</button></th>`).join('')}</tr></thead><tbody>${sortLooks(p.byLook, v.looks).map((l) =>
+      `<tr><td>${esc(lookName(l.id))}</td><td><span class="dk-sub">${esc(lookKind(l))}</span></td><td class="dk-num">${int(l.opened)}</td><td class="dk-num">${int(l.bought)}</td><td class="dk-num">${int(l.spent)}</td></tr>`).join('')}</tbody></table></div>`;
   const rarities = [...p.byRarity].sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
 
   const items = inCategory(d.items, v.category);

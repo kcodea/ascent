@@ -10,7 +10,7 @@ import { showModeration, wireModeration } from './moderation';
 import { viewOfHash, withView, type View } from './modLogic';
 import { DEFAULT_ROSTER, firstDir, renderPlayer, renderRoster, rosterBody, type ModeFilter, type PlayersCtx, type RosterKey, type RosterState } from './players';
 import { renderFun, renderHighlights, renderLive } from './views';
-import { ALL, renderCosmetics } from './cosmetics';
+import { ALL, nextLookSort, renderCosmetics, type LookKey, type LookSort } from './cosmetics';
 import { copyText, saveCard, type ArtUrl } from './shareCard';
 import type { Insight } from './fun';
 
@@ -62,6 +62,7 @@ const state = {
   ancSort: { ...DEFAULT_ANC_SORT } as AncSort,
   /** The Cosmetics part's category filter (local; the read carries every item). */
   cosCat: ALL as string,
+  looks: { key: 'opened', dir: -1 } as LookSort,
   openHero: null as string | null,
   roster: { ...DEFAULT_ROSTER } as RosterState,
   player: { id: playerOfHash(location.hash), data: null as PlayerData | null, seq: 0 },
@@ -454,7 +455,7 @@ function renderMedals(b: Breakdown): void {
 function render(): void {
   $('sample').hidden = !state.sample;
   $('tz').textContent = state.overview?.tz ?? TZ;
-  if (state.game) $('setline').textContent = `Live set: ${state.game.setId.replace(/^set/, 'Set ')} · ${state.game.activeTribes.map(tribeName).join(', ')}`;
+  if (state.game) $('setline').textContent = `Live: ${state.game.setName ?? state.game.setId} · ${state.game.activeTribes.map(tribeName).join(', ')}`;
   renderFilters(state.breakdown);
   renderNav();
   const part = $('sec-' + state.sec);
@@ -502,7 +503,7 @@ function renderPart(): void {
   else if (state.sec === 'fun' && p.fun) el.innerHTML = renderFun(p.fun, c);
   else if (state.sec === 'players') el.innerHTML = playersTabs() + playersBody(c);
   else if (state.sec === 'health' && p.health) el.innerHTML = renderHealth(p.health, c);
-  else if (state.sec === 'cosmetics' && p.cosmetics) el.innerHTML = renderCosmetics(p.cosmetics, c, { category: state.cosCat });
+  else if (state.sec === 'cosmetics' && p.cosmetics) el.innerHTML = renderCosmetics(p.cosmetics, c, { category: state.cosCat, looks: state.looks });
   else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, c, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '', tiers: p.tiers ?? null, ancients: p.ancients ?? null, ancSort: state.ancSort, openHero: state.openHero });
 }
 function playersTabs(): string {
@@ -673,6 +674,8 @@ function wire(): void {
   wireTips();
   // The Cosmetics part's category filter is local (the read already carries every item).
   $('sec-cosmetics').addEventListener('click', (ev) => {
+    const look = (ev.target as HTMLElement).closest<HTMLElement>('button[data-lsort]')?.dataset.lsort as LookKey | undefined;
+    if (look) { state.looks = nextLookSort(state.looks, look); renderPart(); $('sec-cosmetics').querySelector<HTMLButtonElement>(`button[data-lsort="${look}"]`)?.focus(); return; }
     const v = (ev.target as HTMLElement).closest('#cos-cat button')?.getAttribute('data-v');
     if (!v || v === state.cosCat) return;
     state.cosCat = v;

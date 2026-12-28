@@ -166,6 +166,7 @@ import { LanternCardStock } from './lanternCast/LanternCardStock';
 import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
 import { warmBook } from './bookClap/bookFx';
+import { warmShields } from './aleShield/shieldFx';
 import { warmFist } from './aleFist/fistFx';
 import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
@@ -333,6 +334,7 @@ export function Game() {
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
     warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one
     warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
+    warmShields(); // Defensive Ale: its crystal shield on the GPU and its shaders linked before the first one
     warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
     warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one

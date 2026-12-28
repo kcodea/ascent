@@ -49,7 +49,7 @@ export interface PresenterContext {
   castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number, gain: { attack: number; health: number }) => boolean;
   /** A gain from a spell that plays on the minion itself whoever cast it (Front to Back, R-FX-FRONT-TO-BACK-01). Returns whether it did;
    *  false keeps the ordinary path. Optional. */
-  spellOnTarget?: (spellId: string, uid: string, gain: { attack: number; health: number }) => boolean;
+  spellOnTarget?: (spellId: string, uid: string, gain: { attack: number; health: number }, by?: { runeId?: string; uid?: string }) => boolean;
   /** A gain a minion's own SHOUT gave (`statsChanged.shouts`), whatever set the Shout off: its card may present it itself
    *  (Warhorn Captain's horn, R-CAPTAIN-HORN-01). Returns whether it did; false keeps the ordinary path. Optional. */
   shoutGain?: (shouts: readonly { uid: string; cardId: string; fires: number }[], uid: string, gain: { attack: number; health: number }) => boolean;
@@ -171,7 +171,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // A CAST of a spell with its own effect, by a card OR A RUNE (owner rulings 2026-09-24): the effect plays on the
     // cast's beat (`spellResolved`) and replaces every ribbon for the gains it produced, the rail's included.
     if (c.spellId && ctx.spellHasCastFx?.(c.spellId)) return;
-    if (c.spellId && c.target.zone === 'board' && ctx.spellOnTarget?.(c.spellId, c.target.uid, { attack: c.attack, health: c.health })) return;
+    if (c.spellId && c.target.zone === 'board' && ctx.spellOnTarget?.(c.spellId, c.target.uid, { attack: c.attack, health: c.health }, { runeId: c.castByRune, uid: c.castByUid })) return;
     // Ahead of the rune's and the hero power's ribbons: a Shout one of them set off is still that minion's Shout.
     if (c.shouts && c.target.zone === 'board' && ctx.shoutGain?.(c.shouts, c.target.uid, { attack: c.attack, health: c.health })) return;
     if (c.overflows && c.target.zone === 'board' && ctx.overflowGain?.(c.overflows, c.target.uid, { attack: c.attack, health: c.health })) return;

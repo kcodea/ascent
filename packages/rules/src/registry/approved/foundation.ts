@@ -23695,6 +23695,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
   {
+    id: 'R-FX-DEFENSIVE-ALE-01',
+    title: 'Defensive Ale sends a shield in behind each minion it buffs',
+    statement:
+      'Every cast of Defensive Ale, from the hand, a minion or a rune, in the Shop, at End of Turn and in combat, on both sides, raises one crystal shield where it was cast. The shield splits '
+      + 'into one for each minion that cast really buffed (one minion: the same shield, no split; none: it rises and is gone). Each flies in BEHIND its card and locks there, and that minion\'s Health '
+      + 'goes up once, whole, at that moment. A doubled number (Edward Keg-hands) is still one cast. A repeated cast has its own shields over the last. Nothing is drawn on an Attack or a Health '
+      + 'as the shields land, the board is not darkened, and it adds no time to a fight. The symbol is light that has gone hard, see-through with bright edges, never a solid object.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-27, choosing from the moving concepts', quote: 'E for defensive' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/aleShield/ (shieldFx, shieldDraw, shieldTiming, shieldNumber); packages/ui/src/aleSigns/signMesh.ts; Recruit.tsx (pourShields); useCombatReplay.ts (combatShields)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-27. Under rapid Shop input the number lands at once (R-PERF-APM-01). With reduced motion or while skipping, the spell\'s earlier plain look plays. The froth and first shield at the pointer lie over whatever is under the pointer for a fifth of a second.',
+    contentIds: ['wo_health'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleShield/shield.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-REINFORCING-ALE-01',
     title: 'Reinforcing Ale bangs a crystal fist on the table, and the new minion jumps up and flies to its own place in the hand',
     statement:

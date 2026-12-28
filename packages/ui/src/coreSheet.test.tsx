@@ -13,7 +13,7 @@ import { quickTabs } from './quickBook/quickBookModel';
 import { QuickBook } from './quickBook/QuickBook';
 import { useGame } from './store';
 
-const core = (o: Partial<CoreState> = {}): CoreState => ({ pulse: 3, ticks: 1, shards: {}, given: {}, bought: 0, awake: [], ...o });
+const core = (o: Partial<CoreState> = {}): CoreState => ({ pulse: 3, shards: {}, given: {}, bought: 0, awake: [], ...o });
 
 describe('the Core sheet', () => {
   it('adds the same moments together and names the Shards behind them', () => {

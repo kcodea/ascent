@@ -6,7 +6,7 @@ import { FireBuf, RAMP_STEP } from '../felFire/fireMesh';
 import { CORE_FUEL, drawShard, drawWake, SHARD, shardPose, type Sheets, WAKE, wakePose } from './coreShardDraw';
 import { CORE_CLIPS, shardMix, wakeMix } from './coreShardMix';
 
-const core = (shards: Record<string, number>, awake: string[] = []): CoreState => ({ pulse: 1, ticks: 0, shards, given: {}, bought: 0, awake });
+const core = (shards: Record<string, number>, awake: string[] = []): CoreState => ({ pulse: 1, shards, given: {}, bought: 0, awake });
 
 /** R-FX-CORE-SHARD-01 */
 describe('what the Core plays', () => {

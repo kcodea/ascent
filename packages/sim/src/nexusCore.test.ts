@@ -8,7 +8,7 @@ import { addShard, ANCIENT_IDS, compileCore, createRun, heroPowerText, reduce, t
 import { applyEndOfTurn as endOfTurn, destroyMinionInShop, restoreVaultkeeper, stampVaultkeeper } from './recruit';
 import { body, fight, foes, pickedRun } from './ancientProcs.testkit';
 
-const core = (over: Partial<CoreState> = {}, card: Partial<BoardCard> = {}): BoardCard => body('core', 'nexuscore', { attack: 0, health: 6, core: { pulse: 1, ticks: 0, shards: {}, given: {}, bought: 0, awake: [], ...over }, ...card });
+const core = (over: Partial<CoreState> = {}, card: Partial<BoardCard> = {}): BoardCard => body('core', 'nexuscore', { attack: 0, health: 6, core: { pulse: 1, shards: {}, given: {}, bought: 0, awake: [], ...over }, ...card });
 const run = (left: BoardCard[], c: BoardCard, right: BoardCard[], over: Partial<RunState> = {}): RunState => {
   const s = { ...createRun(7, 'nexus'), phase: 'recruit', embers: 20, hand: [], shop: [], spell: null, ...over, board: [...left, c, ...right] } as RunState;
   compileCore(s, c);
@@ -22,20 +22,21 @@ const stats = (s: RunState, uid: string): number[] => [at(s, uid).attack, at(s, 
 const buy = (s: RunState, id: string): RunState => reduce({ ...s, shop: [{ uid: 'o', cardId: id }] } as RunState, { type: 'buy', uid: 'o' });
 
 describe('the Core', () => {
-  it('starts on the board as a 0/6, with a Shard in the first Shop, and can never be sold', () => {
+  it('starts on the board as a 0/2, with a Shard in the first Shop, and can never be sold', () => {
     const s = createRun(7, 'nexus') as RunState;
-    expect(s.board[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 6 });
+    expect(s.board[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 2 });
     for (let seed = 1; seed < 40; seed++) expect((createRun(seed, 'nexus') as RunState).shop.filter((o) => o.cardId.startsWith('shard_')), String(seed)).toHaveLength(1);
     const b = run([], core(), []);
     expect(reduce(b, { type: 'sell', uid: 'core' })).toBe(b);
   });
-  it('End of Turn: Attack left, Health right; the Pulse improves every 2nd turn', () => {
+  it('End of Turn: Attack left, Health right; only Shards raise it, never turns', () => {
     const s = run([bag('a')], core(), [bag('b')]);
     applyEndOfTurn(s);
     expect([stats(s, 'a'), stats(s, 'b')]).toEqual([[2, 1], [1, 2]]);
     expect(at(s, 'core').core!.pulse).toBe(1);
-    applyEndOfTurn(s);
-    expect(at(s, 'core').core!.pulse).toBe(2);
+    for (let i = 0; i < 5; i++) applyEndOfTurn(s);
+    expect(at(s, 'core').core!.pulse).toBe(1);
+    expect([stats(s, 'a'), stats(s, 'b')]).toEqual([[7, 1], [1, 7]]);
   });
   it('comes home from a fight with everything it held', () => {
     const s = run([], core({ pulse: 4, shards: { shard_ember: 1 }, given: { shard_ember: 6 } }), [bag('b')]);

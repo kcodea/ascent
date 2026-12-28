@@ -5196,12 +5196,13 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CORE-SHARDS-01',
     title: 'Shards grow with your Shop Tier, and each Awakening adds its own',
     statement:
-      'A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 25% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 9. Each Awakening adds its own stackable Shard, offered twice as often as each of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +2/+2 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
+      'The Core is a 0/2 that gives +1 Attack to its left and +1 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 25% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 9. Each Awakening adds its own stackable Shard, offered twice as often as each of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +2/+2 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Okay wait what if instead of having one for every tier, the numbers grow with shop tier?' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'No they wouldn\'t change after being bought.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'let\'s remove the improve effect from the core\'s baseline effect. let\'s just have it be a 0/2 minion with the +1 etc' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'have bespoke shards that each awakening adds to the pool or something? Like the consume one adds a shard that buffs shop minions or something idk' },
     ],
     example: 'An Ember Shard bought at Tier 1 gives the Core "Echo: give your minions +1/+1"; a second one at Tier 6 adds +10/+10 to it.',

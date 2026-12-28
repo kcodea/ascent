@@ -1218,7 +1218,7 @@ export type EffectFactoryId =
   | 'spellsOnThisExtraCast' // Archmage (Fable): passive MARKER, a spell cast on this minion from hand casts an extra time (sim)
   | 'spellCastRubySelf' // Gem Baron (Fable): a spell was cast, cast a Ruby on this. His own Ruby never wakes it. Both phases
   | 'onConsumeGainStatsToo' // World Eater (Fable): another minion Consumed a Shop minion, this gains the same stats (Shop)
-  | 'corePulse' // The Core (Nexus): End of Turn, left minion +Pulse Attack, right minion +Pulse Health, then the Pulse improves (sim)
+  | 'corePulse' // The Core (Nexus): End of Turn, left minion +Pulse Attack, right minion +Pulse Health (sim)
   | 'rallyBuffAdjacent' // Battle Shard: Rally, adjacent minions +attack/+health. Both phases
   | 'scGiveStatsToAdjacent' // Giant Core: Start of Combat, adjacent minions gain this minion's stats. Both phases
   | 'coreResonant' // Resonant Core: passive MARKER, adjacent minions' Echoes and Rallies fire an extra time
@@ -1396,10 +1396,8 @@ export interface MinionQuestDef {
  * read the same record. `sim/core.ts` owns every change to it and compiles it into `grantedEffects`.
  */
 export interface CoreState {
-  /** The number everything about the Core uses. */
+  /** The number everything about the Core uses: 1, and more only from Shards. */
   pulse: number;
-  /** End of Turns so far: the Pulse improves on every 2nd. */
-  ticks: number;
   /** How many of each Shard it holds, by Shard card id. */
   shards: Record<string, number>;
   /** What each kind has given in all. A Shard's number is fixed when it is bought, so this is a sum, not a product. */

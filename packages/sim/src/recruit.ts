@@ -9642,7 +9642,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (ate && minion !== self) addBuff(self, nameOf(self), ate.attack * gold(self), ate.health * gold(self));
   },
   startOfTurnEquipment: (ctx, self) => { for (let i = 0; i < gold(self); i++) openEquipmentOffer(ctx.state); },
-  corePulse: (ctx, self, _params, payload) => { corePulse(ctx.state, self, (payload as { proc?: number }).proc ?? 0); },
+  corePulse: (ctx, self) => corePulse(ctx.state, self),
 
   /** Deathrattle: buff the carry (+atk/+hp) — "random" friend out of combat. */
   deathrattleBuffRandom: (ctx, self, params) => {

@@ -64,7 +64,6 @@ export function awakeningText(id: string, pulse: number, core?: CoreState): stri
   return left > 0 ? `${text} (**${left}${id === 'frothing' ? ' Gold' : ''}** to go.)` : text;
 }
 
-const improvesIn = (core: CoreState): number => 2 - (core.ticks % 2);
 /** The Core's card: its own line only. Everything it has been given is on the sheet beside it (`coreSheet`, owner 2026-12-27: "the core's text is a lot"). */
 export function coreText(core: CoreState): string {
   const p = core.pulse;
@@ -97,10 +96,10 @@ export function coreSheet(core: CoreState, keywords: readonly string[]): CoreShe
   const gems = (...ids: string[]): CoreSheetRow['gems'] => ids.filter((id) => (core.shards[`shard_${id}`] ?? 0) > 0).map((id) => ({ id: `shard_${id}`, name: CORE_SHARD_INDEX[`shard_${id}`]!.name, count: core.shards[`shard_${id}`]! }));
   const after = (id: string): string => shardLine(`shard_${id}`, core).replace(/^\*\*\w+:\*\* /, '');
   const rows: CoreSheetRow[] = [];
-  const total = Object.values(core.shards).reduce((a, k) => a + k, 0), turns = improvesIn(core);
+  const total = Object.values(core.shards).reduce((a, k) => a + k, 0);
   for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p, core), gems: [], wake: true });
   if (core.awake.length === 0) rows.push({ id: 'wait', title: 'Awakening', text: `**${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT}** Shards.`, gems: [], wake: true });
-  rows.push({ id: 'end', title: 'End of Turn', text: `**${core.everyMinion ? `+${p}/+${p}** to all your minions` : `+${p}** to each side`}. Improves in **${turns}** ${s(turns, 'turn')}.`, gems: gems('pulse') });
+  rows.push({ id: 'end', title: 'End of Turn', text: `**${core.everyMinion ? `+${p}/+${p}** to all your minions` : `+${p}** to each side`}.`, gems: gems('pulse') });
   if (gems('battle').length > 0) rows.push({ id: 'rally', title: 'Rally', text: cap(after('battle')), gems: gems('battle') });
   if (gems('ember').length > 0) rows.push({ id: 'echo', title: 'Echo', text: cap(after('ember')), gems: gems('ember') });
   // An Awakening's own Shard: what it has paid out.

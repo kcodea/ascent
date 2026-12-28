@@ -421,7 +421,7 @@ export interface OracleExcuse {
  *  printed number. */
 export const ORACLE_ARM: Readonly<Record<string, { minion?: Partial<BoardMinion>; why: string }>> = {
   nexuscore: {
-    minion: { core: { pulse: 1, ticks: 0, shards: {}, given: {}, bought: 0, awake: [] } },
+    minion: { core: { pulse: 1, shards: {}, given: {}, bought: 0, awake: [] } },
     why: 'the Core gives nothing without its own record (`BoardCard.core`), which a run always has: this is the one it starts with',
   },
   packleader: {

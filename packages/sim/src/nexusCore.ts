@@ -34,7 +34,7 @@ export const coreShardCount = (core: CoreState): number => Object.values(core.sh
 export const coreAwake = (state: Pick<RunState, 'board'>, id: string): BoardCard | undefined => { const c = coreOnBoard(state); return c?.core!.awake.includes(id) ? c : undefined; };
 const pulseOf = (c: BoardCard): number => c.core!.pulse;
 
-export const newCore = (): CoreState => ({ pulse: 1, ticks: 0, shards: {}, given: {}, bought: 0, awake: [] });
+export const newCore = (): CoreState => ({ pulse: 1, shards: {}, given: {}, bought: 0, awake: [] });
 
 /** A run saved before Shards had fixed numbers holds neither field: it plays on, with what its Shards gave so far already in its stats. */
 const whole = (core: CoreState): CoreState => { core.given ??= {}; core.bought ??= coreShardCount(core); return core; };
@@ -106,7 +106,7 @@ export function buyShard(state: RunState, id: string): boolean {
   if (!card) return false;
   whole(card.core!).bought += 1;
   const took = addShard(state, id, card.core!.awake.includes('twin') ? 2 : 1);
-  if (took && ancientCoreIs(state, 'time') && state.board.includes(card)) corePulseHit(state, card);
+  if (took && ancientCoreIs(state, 'time') && state.board.includes(card)) corePulse(state, card);
   return took;
 }
 
@@ -128,8 +128,9 @@ export function coreOnBuyMinion(state: RunState): void {
   if (hit) placeShard(state, rollShardId(state));
 }
 
-/** The Core's End of Turn gift: Attack to the left, Health to the right. BONDS: all of it, to all your minions. */
-function corePulseHit(state: RunState, card: BoardCard): void {
+/** `corePulse`, the Core's End of Turn gift: Attack to the left, Health to the right. Only Shards raise it (owner 2026-12-27). BONDS: all of it, to all your minions. */
+export function corePulse(state: RunState, card: BoardCard): void {
+  if (!card.core) return;
   const at = state.board.indexOf(card);
   const p = pulseOf(card);
   if (ancientCoreIs(state, 'bonds')) { for (const c of [...state.board]) addBuff(c, 'The Core', p, p); return; }
@@ -137,16 +138,6 @@ function corePulseHit(state: RunState, card: BoardCard): void {
   if (left) addBuff(left, 'The Core', p, 0);
   if (right) addBuff(right, 'The Core', 0, p);
 }
-/** `corePulse`, its End of Turn. A repeated End of Turn gives again; what it gives still improves only once, every 2nd turn. */
-export function corePulse(state: RunState, card: BoardCard, proc: number): void {
-  if (!card.core) return;
-  corePulseHit(state, card);
-  if (proc > 0) return;
-  card.core.ticks += 1;
-  if (card.core.ticks % 2 === 0) card.core.pulse += 1;
-  compileCore(state, card);
-}
-
 const pulseAll = (state: RunState, source: string, core: BoardCard): void => { const p = pulseOf(core); for (const c of state.board) addBuff(c, source, p, p); };
 
 /** TAMPERED: a minion played to the Core's left buffs your minions, to its right gets 2 Rubies. */
@@ -185,7 +176,7 @@ export function coreOnGold(state: RunState, amount: number): void {
 /** FROTHING: casting an Ale triggers the Core's End of Turn. SPELLBOUND: every 2nd Shop spell, across turns, gives your minions the Pulse. */
 export function coreOnSpell(state: RunState, spell: CardDef, shopSpell: boolean): void {
   const froth = ALE_IDS.includes(spell.id) ? coreAwake(state, 'frothing') : undefined;
-  if (froth) corePulseHit(state, froth);
+  if (froth) corePulse(state, froth);
   const bound = shopSpell ? coreAwake(state, 'spellbound') : undefined;
   if (!bound) return;
   bound.core!.cast = ((bound.core!.cast ?? 0) + 1) % SPELLBOUND_EVERY;

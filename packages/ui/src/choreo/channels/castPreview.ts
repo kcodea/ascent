@@ -14,6 +14,7 @@
  * resets at the start of every combat and on a replay seek / rewatch.
  */
 import type { CombatEvent } from '@game/core';
+import { castsInFight, isFistAle } from '../../aleFist/fistPlan';
 import type { Moment } from '../compile';
 
 export interface CombatSpellCast {
@@ -25,6 +26,8 @@ export interface CombatSpellCast {
   /** The caster's side when the event stamps it (every rune cast does): only the PLAYER's rune (the one on screen)
    *  is used as an anchor, and an ENEMY's cast plays its board-wide effect on the enemy's board. */
   side?: 'player' | 'enemy';
+  /** A Reinforcing Ale: the cards it gave, by the names they go by on their way to the hand (R-FX-REINFORCING-ALE-01). */
+  gave?: readonly string[];
 }
 
 /** Every "X casts Y" in the moment window, in event order. Only `sc` events carrying a `spellId` are casts;
@@ -33,7 +36,7 @@ export function spellCastsIn(moment: Pick<Moment, 'start' | 'end'>, events: read
   const out: CombatSpellCast[] = [];
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
-    if (e?.type === 'sc' && typeof e.spellId === 'string' && typeof e.source === 'string') out.push({ source: e.source, spellId: e.spellId, ...(e.rune ? { rune: e.rune } : {}), ...(e.side ? { side: e.side } : {}) });
+    if (e?.type === 'sc' && typeof e.spellId === 'string' && typeof e.source === 'string') out.push({ source: e.source, spellId: e.spellId, ...(e.rune ? { rune: e.rune } : {}), ...(e.side ? { side: e.side } : {}), ...(isFistAle(e.spellId) ? { gave: castsInFight(events).casts.get(i)?.keys ?? [] } : {}) });
   }
   return out;
 }

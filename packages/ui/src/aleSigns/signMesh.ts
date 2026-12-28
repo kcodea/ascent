@@ -5,7 +5,7 @@
  * always drifting off it. One instanced draw, however many are flying.
  *
  * Reusable: any effect may fill a `SignBuf` with `sign(...)`. The pictures are baked by `scripts/bake-ale-signs.mjs`; a new one is a new
- * cell there and a new name in `SIGNS`. An effect with a picture of its own passes a `signSheet`.
+ * cell there and a new name in `SIGNS`. An effect with a picture of its own passes a `signSheet` (`../aleFist/fistFx.ts`).
  */
 import { Buffer, BufferUsage, Geometry, ImageSource, Mesh, Shader, Texture, type Renderer, type TextureSource } from 'pixi.js';
 import { noiseSource, glslColour, type Ramp } from '../felFire/fireMesh';
@@ -13,7 +13,7 @@ import { linkShader } from '../fx/shaderPool';
 import signsUrl from './signs.webp';
 
 /** The signs in the picture, left to right. */
-export const SIGNS = ['mine'] as const;
+export const SIGNS = ['mine', 'health'] as const;
 export type Sign = (typeof SIGNS)[number];
 
 const STRIDE = 16;
@@ -94,7 +94,9 @@ export function signSheet(url: string, names: readonly string[]): SignSheet {
     names,
     get source() { return source; },
     load: () => (loading ??= (async () => {
-      try { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); source = new ImageSource({ resource: img, autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear', autoGarbageCollect: false }); } catch { loading = null; }
+      const img = new Image();
+      img.decoding = 'async'; img.src = url;
+      try { await img.decode(); source = new ImageSource({ resource: img, autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear', autoGarbageCollect: false }); } catch { loading = null; }
     })()),
   };
 }

@@ -16286,6 +16286,11 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 /* JENSEN & FI'S PARTING GIFT (R-JENSEN-GIFT-01): blown up, the killer's card flies in pieces (jensenGift/giftFx.ts) and the real one is
    gone, numbers and all. Only while it is dying: one that Rises is itself again at once. */
 .unit.dying[data-blown] .card { visibility: hidden; }
+/* AN ECHO'S DYING CARD (R-FX-ECHO-SKULL-01): from the moment it is drawn into the skull (echoSkull/, under the board) the real one shows its
+   fading numbers and nothing else. */
+.unit.dying[data-echopull] .card, .card[data-echopull], .card[data-echopull] * { visibility: hidden; }
+.unit.dying[data-echopull] .card .badge:is(.atk, .hp), .unit.dying[data-echopull] .card .badge:is(.atk, .hp) *,
+.card[data-echopull] .badge:is(.atk, .hp), .card[data-echopull] .badge:is(.atk, .hp) * { visibility: visible; }
 /* An executed minion's pieces are drawn by executeFx/executeFx.ts; its own card is gone from the hit until its body leaves (R-FX-EXECUTE-THROUGH-01). */
 .unit[data-executed] .card { visibility: hidden !important; }
 /* A SWAP (R-FX-SWAP-PORTAL-01): both cards are drawn by swapPortal/portalFx.ts until they land. Never `display`: they keep their places. */
@@ -16467,3 +16472,12 @@ body.playline-preview .playline-guides { display: block; }
 .playline-guide.commit span { left: auto; right: 12px; }
 .playline-guide.spell { --plg: #c08cff; }
 .playline-guide.spell span { left: 50%; transform: translateX(-50%); }
+/* REINFORCING ALE (R-FX-REINFORCING-ALE-01, aleFist/handFlight.ts): a copy of the new hand card on its way from the table to its place in the
+   hand, wearing the hand's own dress (.zone / .row.hand) so that it lands on the real one without a jump. Over the effects' canvas, under a
+   dragged card. Moved by one transform a frame. */
+.alefist-card { position: fixed; z-index: 112; pointer-events: none; will-change: transform, opacity; }
+.alefist-card > .zone[data-zone] { position: absolute; inset: 0; margin: 0; padding: 0; width: auto; height: auto; max-width: none; transform: none; translate: none; display: block; }
+.alefist-card > .zone > .row.hand { position: absolute; inset: 0; margin: 0; padding: 0; width: auto; height: auto; min-height: 0; display: block; transform: none; translate: none; }
+.alefist-card .alefist-slot { position: absolute; inset: 0; }
+.alefist-card * { pointer-events: none !important; } /* never hovered: `.handpad` would otherwise take the pointer back */
+.alefist-card .alefist-slot > .card { margin: 0; }

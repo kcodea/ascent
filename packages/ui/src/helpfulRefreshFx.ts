@@ -33,7 +33,7 @@ export function sendThreads(row: HTMLElement, only: readonly string[] | null, la
     sfx.helpfulRefresh();
     if (from) stop = playLook('smart-refresh', { from, to: cards.map((card) => ({ x: 0, y: 0, card })) });
   }, HR_LAUNCH_MS);
-  const hit = land ? setTimeout(() => land(order), HR_HIT_MS) : undefined;
+  const hit = setTimeout(() => { if (order.length) sfx.helpfulRefreshLand(); land?.(order); }, HR_HIT_MS); // one sound for the whole row
   return () => { clearTimeout(launch); clearTimeout(hit); stop?.(); };
 }
 
@@ -47,6 +47,8 @@ export function useHelpfulRefreshFx(state: HelpfulRefreshState | undefined, rowR
   const live = useRef(state);
   live.current = state;
   const cancel = useRef<(() => void) | null>(null);
+  const held = !!state;
+  useEffect(() => { if (held) sfx.warmHelpfulRefresh(); }, [held]); // decoded before the first helpful one
   useEffect(() => {
     const isNew = n > seen.current;
     seen.current = n;

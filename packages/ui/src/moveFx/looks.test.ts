@@ -40,10 +40,29 @@ describe('R-FX-BOARD-LOOKS-01: the board and Gold effects as Mike picked them', 
     const { ms, pace } = LOOKS.sell as Look;
     expect(ms / pace).toBeCloseTo(ms * 0.6, 5);
   });
+  it('the click on the table is a small puff: 30% of the size it was drawn at', () => {
+    expect(LOOKS['click-puff'].size).toEqual([26 * 0.3, 26 * 0.3]);
+  });
   it('the arrow grows with the bubble, then the bubble bursts', () => {
     const { steps } = LOOKS['shop-tier-up'] as Look, burst = Math.min(...steps.filter((s) => s.move === 'fly').map((s) => s.at));
     expect(poseAt(steps, 'top', burst - 60, 0).s).toBeGreaterThan(1.2);
     expect(poseAt(steps, 'T', burst - 60, 0).s).toBe(1); // the gem itself waits for the burst
+  });
+  it('the Upgrade bursts within half a second', () => {
+    const { steps, pace } = LOOKS['shop-tier-up'] as Look;
+    expect(steps.find((s) => s.move === 'fly')!.at / pace).toBeLessThan(500);
+  });
+  it('Refresh is one ripple, and it bends the table alone, never the cost or the rest of the UI', () => {
+    const l = LOOKS.refresh as Look;
+    expect(l.steps.filter((s) => s.move === 'ripple').map((s) => s.p.n)).toEqual([1]);
+    expect(l.low).toBe(true);
+    expect(src('moveFx/moveFx.ts')).toContain('z: look.low ? LENS_LOW_Z : LENS_Z');
+    expect(src('moveFx/moveFx.ts')).toContain('const LENS_LOW_Z = 1;');
+  });
+  it('Thaw: small shards and a light mist that stays near its card', () => {
+    const { steps } = LOOKS['freeze-break'] as Look, of = (m: string) => steps.find((s) => s.move === m)!.p;
+    expect(of('fly').s).toBe(0.75);
+    expect([of('mistring').far, of('mistring').al]).toEqual([1.61, 0.8]);
   });
   it('Smart Refresh swaps the cards on the frame the first thread lands', () => {
     expect(LOOKS['smart-refresh'].steps.find((s) => s.move === 'ripple')!.at).toBe(SMART_HIT);

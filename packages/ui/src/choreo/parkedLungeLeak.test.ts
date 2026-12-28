@@ -31,8 +31,9 @@ describe('a parked swing never outlives the combat replay (R-PERF-LUNGE-LEAK-01)
   });
 
   it("useCombatReplay kills the held lunge and every live lunge when it unmounts, not only on the next fight's reset", () => {
-    // The unmount cleanup: an effect with no deps whose teardown kills `heldLungeRef`'s timeline and every live lunge.
-    const unmount = /useEffect\(\(\) => \(\) => \{[\s\S]{0,320}heldLungeRef\.current\?\.tl\.kill\(\);\s*killLiveLunges\(\);[\s\S]{0,300}\}, \[\]\);/;
+    // The unmount cleanup: an effect with no deps whose teardown kills `heldLungeRef`'s timeline and every live lunge (anywhere
+    // in that one effect: its list of effects to clear keeps growing).
+    const unmount = /useEffect\(\(\) => \(\) => \{(?:(?!\n {2}\}, \[)[\s\S])*?heldLungeRef\.current\?\.tl\.kill\(\);\s*killLiveLunges\(\);[\s\S]{0,300}\}, \[\]\);/;
     expect(src).toMatch(unmount);
   });
 

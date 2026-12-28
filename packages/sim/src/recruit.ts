@@ -13871,6 +13871,7 @@ export function applyRubyRiderAction(state: RunState, target: BoardCard, def: Ca
 let dannyRecasting = false;
 export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1, tallied = false): void {
   fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies, tallied);
+  if (!tallied) runeMightOnCast(state, rubies);
   const extra = !dannyRecasting && rubies > 0 ? rubyOnSelfExtraCasts(card, CARD_INDEX[card.cardId]) : 0;
   if (extra <= 0) return;
   dannyRecasting = true;
@@ -13878,6 +13879,7 @@ export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: n
     for (let k = 0; k < extra; k++) {
       addBuff(card, 'Ruby', rubyAttack, rubyHealth);
       fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies, tallied);
+      if (!tallied) runeMightOnCast(state, rubies);
     }
   } finally { dannyRecasting = false; }
 }
@@ -16058,7 +16060,7 @@ export function fireShopEchoOf(state: RunState, minion: BoardCard): void {
 
 /**
  * THE PER-CAST SHOP-SPELL RUNES — everything a single Shop-spell cast pays that is not a counter or a board
- * watcher: Rune of Summoning, Rune of Might, Rune of Kindling, Rune of the Flagship, Rune of Scales. Called
+ * watcher: Rune of Summoning, Rune of Kindling, Rune of the Flagship, Rune of Scales. Called
  * once per cast from `castSpell`'s tail, and once per HAND-CAST Ruby from `countRubyAsShopSpell` (Rune of the
  * Spellstone: "Rubies you cast from hand count as Shop spells" — Spellstone audit 2026-09-23, owner: "make sure that this
  * works across all shop spell based triggers"). One function, so the two can never disagree about the set.
@@ -16080,20 +16082,6 @@ export function fireShopSpellCastRunes(state: RunState): void {
   // 2026-08-19; was +2/+2, and before that left-most only at +3/+3). Wrapped for FX so the gain descends onto
   // the minion instead of the number jumping. On a one-minion board the two ends are the same body, so buff it
   // once (not twice).
-  // RUNE OF MIGHT: every Shop spell you cast ALSO casts Might of Aeon. A real cast through `applyCastEffects`,
-  // so it picks up spell power and the spell counters see it — but guarded against recursion, since the cast it
-  // triggers would otherwise re-enter this same hook forever.
-  if (state.runeMight && !state.runeMightCasting) {
-    procRune(state, 'runeMight');
-    const might = CARD_INDEX['mightofaeon'];
-    if (might) {
-      state.runeMightCasting = true;
-      // One Might of Aeon per copy held (recurring family, owner 2026-08-27); the guard still blocks recursion.
-      // The RUNE is the caster (cast preview, owner ask 2026-09-23): Might of Aeon previews above Rune of Might's badge.
-      try { withCastActor({ kind: 'rune', id: 'rune_might' }, () => { for (let k = 0; k < runeStacksOf(state, 'rune_might'); k++) applyCastEffects(makeContext(state), might, undefined); }); }
-      finally { state.runeMightCasting = false; }
-    }
-  }
   if (state.runeKindling && state.board.length > 0) {
     procRune(state, 'runeKindling');
     const ends = state.board.length === 1
@@ -16120,6 +16108,27 @@ export function fireShopSpellCastRunes(state: RunState): void {
       for (const c of state.board) if (isTribe(c, 'dragon')) addBuff(c, 'Scales', 4 * sc, 5 * sc); // owner 2026-08-11 (was +2/+2)
     });
   }
+}
+
+/**
+ * RUNE OF MIGHT: "Whenever you cast a spell, cast Might of Aeon." (R-RUNE-MIGHT-REAL-CAST-01, owner 2026-12-28.)
+ * It hears EVERY spell: a Shop spell or a Gift (`noteSpellCast`) and every Ruby cast in the Shop phase or at End of
+ * Turn, whoever casts it (`fireOnRubyPlayed`, and the reducer's hand Ruby branch). A bounce is not a cast.
+ * What it casts is a whole cast too (`castSpell`), so Cavern Fiend, Forsaken Mage and the spell runes count it. The
+ * latch is the ONE exception: nothing cast while a Might of Aeon resolves wakes the rune again, so it never loops.
+ */
+export function runeMightOnCast(state: RunState, casts = 1): void {
+  if (!state.runeMight || state.runeMightCasting || casts <= 0) return;
+  const might = CARD_INDEX['mightofaeon'];
+  if (!might) return;
+  state.runeMightCasting = true;
+  try {
+    for (let n = 0; n < casts; n++) {
+      procRune(state, 'runeMight');
+      // One per copy held (recurring family, owner 2026-08-27). The RUNE is the caster, so it previews above its badge.
+      withCastActor({ kind: 'rune', id: 'rune_might' }, () => { for (let k = 0; k < runeStacksOf(state, 'rune_might'); k++) castSpell(state, might); });
+    }
+  } finally { state.runeMightCasting = false; }
 }
 
 /**
@@ -16457,7 +16466,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
     ancientNoteShopSpell(state); // ANCIENT OF WAR × Mimic: Shop spells cast this game (a no-op off Ancients runs)
     wizenedGemsOnCast(state, 1); // WIZENED GEMS: every Shop spell counts, whoever cast it
   }
-  // The per-cast SHOP-SPELL RUNES (Summoning / Might / Kindling / Flagship / Scales) — ONE shared function, so a
+  // The per-cast SHOP-SPELL RUNES (Summoning / Kindling / Flagship / Scales) — ONE shared function, so a
   // Spellstone Ruby ("counts as a Shop spell") fires exactly the same set (audit 2026-09-23: it used to reach
   // the counters and the board watchers but none of these). The Runic Hoard is fired beside it, not inside:
   // it pays on EVERY spell (a Ruby with or without the Spellstone) from the Ruby path directly.
@@ -16498,6 +16507,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
       fireSpellCastWatcher(ctx, card, effect, spellDef);
     }
   }
+  runeMightOnCast(state); // last: your cast has fully paid before the rune's own cast starts
 }
 
 /**

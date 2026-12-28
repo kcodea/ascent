@@ -1058,7 +1058,8 @@ export const ORDERING_RULES: GameRule[] = [
       + "shows the effect that trigger has (the card's own, or the stock effect for that kind of trigger) and nothing on "
       + "the medallion otherwise. A card's own effect outranks the stock one. A trigger effect that plays on its own card "
       + "in combat rides that card, and the part of it the effect is anchored to, for as long as it plays. The trigger's "
-      + "sound is unchanged.",
+      + "sound is unchanged. An Avenge is the exception: it has an effect of its own, the fist and then the frame "
+      + "(R-FX-AVENGE-FIST-01), not the stock one.",
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -1069,7 +1070,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'fx/trigger-pulse-replacements: packages/ui/src/choreo/stockTriggerFx.ts (STOCK_TRIGGER_DEFS, triggerFxFor); packages/ui/src/choreo/channels/triggerPulse.ts (triggerPulseScan); packages/ui/src/Card.tsx + styles.css (the .cgem pulse classes and their CSS removed); packages/ui/src/fx/playDef.ts (trackUnits); packages/ui/src/choreo/score.ts (playCardMechanic, deathFx plays the Echo slot); packages/ui/src/Recruit.tsx (the End of Turn beat)' },
     ],
     currentBehaviour: "LIVE from 2026-11-19. The pulse's CSS and the classes that drew it are deleted. Start of Combat, "
-      + "Avenge, End of Turn and Rally play the owner's 'medallion' def as their stock effect. Echo and Watcher have a stock "
+      + "End of Turn and Rally play the owner's 'medallion' def as their stock effect (Avenge did until 2026-12-27). Echo and Watcher have a stock "
       + "slot by def name (echo-stock, watcher-stock) with nothing saved, so an Echo shows nothing on its medallion and a "
       + "Watcher shows only its card-frame bloom. Also left with no medallion cue: Karwind's crit, a Rise or Rebirth "
       + "firing, a cadence card's progress tick, Start of Turn, a granted Rally or Echo, and any other combat effect with "
@@ -2182,5 +2183,25 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-26 (fix/shop-damage-fx). PARTIAL. The tests pin that every Shop hit is recorded with its source, target, amount and volley, that no other line of the Shop engine takes Health from a minion, the times of the plan, and the End of Turn order (skull, volley, hit and death, answer). '
       + 'The picture and the sounds are not pinned by a test. Known gap: Hawg and Eatah have no hit effect at End of Turn.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts', 'packages/ui/src/shopStrike/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
+  },
+  {
+    id: 'R-FX-AVENGE-FIST-01',
+    title: 'An Avenge going off is the fist, then the frame, starting on the death that fills its tally',
+    statement:
+      'When a minion\'s Avenge goes off, on either side, the friend\'s light runs low along the table in two twined gold threads into its Avenge medallion. The fist turns gold, swells toward the player and slams down, and its landing lights the frame up both sides; '
+      + 'where the two lights meet at the top the whole rim flares outward once. Then the tally empties and the fist is silver again (a Gilded card\'s stays gold). It starts on the death that fills the tally, for every minion whose tally that death fills, whatever the Avenge gives. '
+      + 'What the Avenge does keeps its own time and lands over the effect: no beat waits for it and no fight is longer. With no fallen friend to come from, it starts at the fist. An Avenge that goes off twice at once plays once. The trigger sound comes with the slam. '
+      + 'It moves with its card and leaves with it, never covers an Attack or Health, and never darkens the board. A card with an Avenge effect of its own keeps that instead.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, choosing concept M ("Fist, then Frame") on the Avenge medallion concept page', quote: 'Option M for the Avenge medallion looks perfect.' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3371' },
+      { kind: 'code', ref: 'packages/ui/src/avengeFist/* (avengePlan: who and when, avengeDraw: the picture, fistMesh, avengeFx, tallyHold); packages/ui/src/useCombatReplay.ts (avengePlan); packages/ui/src/AvengeTally.tsx; packages/ui/src/choreo/stockTriggerFx.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-27 (feat/avenge-fist-frame-fx). PARTIAL. The tests pin that every Avenge card goes off on each death that fills its tally on both sides, the counting after a rebirth or a summon, one play for several deaths, the order of the fist, the landing and the frame, and the tally waiting for the flare. '
+      + 'The picture on screen, the sound and the length of a fight are not pinned by a test. A minion\'s Avenge goes off only in a fight; the Shop\'s Avenges are heroes\' and Ancients\', which have no medallion and keep their own effects. No card has an Avenge effect of its own yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/avengeFist/avengeFist.test.ts', 'packages/ui/src/choreo/stockTriggerFx.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
 ];

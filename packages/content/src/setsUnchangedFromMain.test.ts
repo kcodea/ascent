@@ -28,7 +28,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   b2_derenor: 'Derenor: every 5 minions played (owner 2026-12-15; was bought)',
   n2_fatecarver: 'Fatecarver: +7/+7 (owner 2026-12-15)',
   k3_splitpick: 'Pickles: Tier 3, 3/4',
-  u3_bicyclebob: 'Bicycle Bob: the text says permanently (owner 2026-12-24)',
+  u3_bicyclebob: 'Bicycle Bob: +2/+2 (owner planner 2026-12-28); the text says permanently (owner 2026-12-24)',
   u3_ems: 'EMS: Gilded, its Deathfibrillator is used twice a turn and costs 1 less (owner 2026-12-24)',
   devour: 'Devour Soul: destroys the minion (a real death), text to match (owner 2026-12-26)',
   knit: 'Spear Warden: a Gilded one gets +8/+4 per death (owner 2026-12-24)',

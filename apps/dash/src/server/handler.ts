@@ -52,6 +52,8 @@ export function playerOf(url: URL): string | null {
   return UUID.test(u) ? u : null;
 }
 
+/** One set, or a season's places joined by commas. */
+const SETS_RE = /^set[0-9]{1,3}(,set[0-9]{1,3}){0,9}$/;
 /** The RPC arguments for a request, from an allow-list of shapes only (anything else is dropped). */
 export function rpcArgs(endpoint: Endpoint, url: URL): Record<string, string | number | null> {
   const q = url.searchParams;
@@ -68,7 +70,7 @@ export function rpcArgs(endpoint: Endpoint, url: URL): Record<string, string | n
   if (endpoint === 'balance' || endpoint === 'ancients' || endpoint === 'tiers') {
     const mode = q.get('mode') ?? '';
     const set = q.get('set') ?? '';
-    return { ...range, p_tz, p_mode: ['ranked', 'unrated', 'all'].includes(mode) ? mode : 'ranked', p_set: /^set[0-9]{1,3}$/.test(set) ? set : null };
+    return { ...range, p_tz, p_mode: ['ranked', 'unrated', 'all'].includes(mode) ? mode : 'ranked', p_set: SETS_RE.test(set) ? set : null };
   }
   if (endpoint !== 'breakdown') return { ...range, p_tz };
   const patch = q.get('patch') ?? '';

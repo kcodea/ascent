@@ -3031,34 +3031,34 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    A tiered frame ART DISC the badge sits in once a stat crosses a value tier, driven by `data-milestone`
    (0..6 = tierOf(value); see choreo/statMilestones.ts). Tier 0 (below 0) shows NO frame and keeps the flat
    `.plate`; tiers 1..6 render `<img.msframe>` (public/frames/milestone-{atk,hp}-{1..6}.webp) and hide the plate.
-   The lineup: plain silver (≥0), silver dagger (≥50), gold (≥150), pink (≥500), blue (≥2000), crystal (≥5000).
+   The lineup (Runeforged, 2026-12-27): plain silver ring (≥0), silver (≥50), gold (≥150), magenta (≥500), indigo
+   (≥2000), crystal (≥5000). The SAME ring in all twelve pictures (R-MEDALLION-RING-01).
    The number (`.value`) stays put — the frame disc is sized/offset AROUND it, so the frame grows without moving
    the digit. Attack = sword motif, Health = heart motif; both escalate and OVERFLOW the badge box (the
    sword/heart extend past the disc), which is why `.atk`/`.hp` keep `overflow: visible`.
    Pure STATIC paint — no looping animation. The value roll and one-shot `useBadgePop` are untouched.
    NOTE: `data-milestone`/`--msf-*` are MILESTONE tiers — DISTINCT from the unit's shop tier (`--tier-N`).
    The frame art overflows the 60px badge; the `--msf-scale`/`--msf-dx`/`--msf-dy` knobs per tier seat each
-   frame's disc on the number (art discs sit slightly right-of/below their image centre, hence the default dy). */
+   frame's disc on the number. The ring is the exact centre of each picture, which is 96px at card size (1.6x). */
 .badge:not([data-milestone='0']) > .plate { display: none; }   /* framed tiers: the art disc replaces the plate */
 .badge > .msframe {
   position: absolute;
   left: 50%; top: 50%;
   width: calc(60px * var(--msf-scale, 1));
   height: auto;
-  transform: translate(-50%, -50%) translate(var(--msf-dx, -0.5px), var(--msf-dy, 3px));
+  transform: translate(-50%, -50%) translate(var(--msf-dx, -1px), var(--msf-dy, -1px));
   pointer-events: none;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 /* Per-tier frame size — set on the .badge so BOTH the frame img and the tint disc (its children) inherit it.
    Values come from the 🏅 Milestone Badges tuner (milestoneFrameConfig.ts); the literals are the shipped
-   fallback if a config var is ever absent. Ornate high tiers have a smaller disc-to-image ratio, so they scale
-   up to keep the disc — and thus the number — a constant on-screen size. */
-.badge[data-milestone='1'] { --msf-scale: var(--ms-scale-1, 1); --ms-glow: var(--ms-glow-1, #c9d3e0); }
-.badge[data-milestone='2'] { --msf-scale: var(--ms-scale-2, 1); --ms-glow: var(--ms-glow-2, #c9d3e0); }
-.badge[data-milestone='3'] { --msf-scale: var(--ms-scale-3, 1); --ms-glow: var(--ms-glow-3, #ffd54a); }
-.badge[data-milestone='4'] { --msf-scale: var(--ms-scale-4, 1); --ms-glow: var(--ms-glow-4, #ff5edb); }
-.badge[data-milestone='5'] { --msf-scale: var(--ms-scale-5, 1); --ms-glow: var(--ms-glow-5, #4fd1ff); }
-.badge[data-milestone='6'] { --msf-scale: var(--ms-scale-6, 1); --ms-glow: var(--ms-glow-6, #ffffff); } /* crystal */
+   fallback if a config var is ever absent. Every picture holds the same ring at the same size, so they share one scale. */
+.badge[data-milestone='1'] { --msf-scale: var(--ms-scale-1, 1.6); --ms-glow: var(--ms-glow-1, #c9d3e0); }
+.badge[data-milestone='2'] { --msf-scale: var(--ms-scale-2, 1.6); --ms-glow: var(--ms-glow-2, #c9d3e0); }
+.badge[data-milestone='3'] { --msf-scale: var(--ms-scale-3, 1.6); --ms-glow: var(--ms-glow-3, #ffd54a); }
+.badge[data-milestone='4'] { --msf-scale: var(--ms-scale-4, 1.6); --ms-glow: var(--ms-glow-4, #ff5edb); }
+.badge[data-milestone='5'] { --msf-scale: var(--ms-scale-5, 1.6); --ms-glow: var(--ms-glow-5, #4fd1ff); }
+.badge[data-milestone='6'] { --msf-scale: var(--ms-scale-6, 1.6); --ms-glow: var(--ms-glow-6, #ffffff); } /* crystal */
 /* Per-tier × per-stat tint + BUFFED number colour (owner ask 2026-09-19): each tier's disc and its buffed digit
    have their own Attack / Health colour. Set on the badge so the .mstint and .value children inherit them. */
 .badge.atk[data-milestone='1'] { --mstint-cur: var(--ms-tint-atk-1, #ffa200); --ms-numup-cur: var(--ms-numup-atk-1, #6ffe5d); }
@@ -3079,9 +3079,9 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .badge > .msglow {
   position: absolute;
   left: 50%; top: 50%;
-  width: calc(60px * var(--msf-scale, 1) * var(--msglow-frac, 0.95));
+  width: calc(60px * var(--msf-scale, 1) * var(--msglow-frac, 0.6));
   aspect-ratio: 1;
-  transform: translate(-50%, -50%) translate(var(--msf-dx, -0.5px), var(--msf-dy, 3px));
+  transform: translate(-50%, -50%) translate(var(--msf-dx, -1px), var(--msf-dy, -1px));
   border-radius: 50%;
   pointer-events: none;
   background: var(--ms-glow, #c9d3e0);
@@ -3101,9 +3101,9 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .badge > .mstint {
   position: absolute;
   left: 50%; top: 50%;
-  width: calc(60px * var(--msf-scale, 1) * var(--mstint-frac, 0.66));
+  width: calc(60px * var(--msf-scale, 1) * var(--mstint-frac, 0.45));
   aspect-ratio: 1;
-  transform: translate(-50%, -50%) translate(var(--mstint-dx, -1.5px), var(--mstint-dy, -0.5px));
+  transform: translate(-50%, -50%) translate(var(--mstint-dx, -1px), var(--mstint-dy, -1px));
   border-radius: 50%;
   pointer-events: none;
   opacity: var(--mstint-opacity, 1);
@@ -3127,7 +3127,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .mscoin .badge > .msframe { filter: none; }
 .mscoin-edge, .mscoin-hot {
   position: absolute; left: 50%; top: 50%; width: calc(60px * var(--msf-scale, 1)); aspect-ratio: 1;
-  transform: translate(-50%, -50%) translate(var(--msf-dx, -0.5px), var(--msf-dy, 3px)) translateZ(var(--z, 0px));
+  transform: translate(-50%, -50%) translate(var(--msf-dx, -1px), var(--msf-dy, -1px)) translateZ(var(--z, 0px));
 }
 .mscoin-edge { -webkit-mask: var(--art) center / 100% 100% no-repeat; mask: var(--art) center / 100% 100% no-repeat; background: color-mix(in srgb, var(--ms-metal-hi) calc(var(--lit) * 1%), var(--ms-metal-lo)); }
 .mscoin-spin.flat .mscoin-edge { display: none; }
@@ -3135,7 +3135,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 /* White hot: the frame itself, whitened once. No picture mask here: each new mask picture cost a 70 ms GPU stall on
    the lock-in (measured 2026-12-18), and the glint is simply clipped to the round face. */
 .mscoin-hot { filter: brightness(0) invert(1); opacity: 0; will-change: opacity; }
-.mscoin-shine { position: absolute; inset: 4px; border-radius: 50%; overflow: hidden; }
+.mscoin-shine { position: absolute; inset: 1px 3px 3px 1px; border-radius: 50%; overflow: hidden; }
 .mscoin-glint { position: absolute; inset: 0; opacity: 0; will-change: transform, opacity; background: linear-gradient(115deg, transparent 40%, rgba(255, 252, 240, 0.9) 49%, rgba(255, 252, 240, 0.9) 51%, transparent 60%); }
 .mscoin-shade { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; background: radial-gradient(closest-side, rgba(10, 6, 14, 0.85), rgba(10, 6, 14, 0.45) 55%, transparent); opacity: 0; will-change: transform, opacity; }
 .mscoin-part { opacity: 0; will-change: transform, opacity; }
@@ -3511,6 +3511,10 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .card.compact .badge:not([data-milestone='0']) > .value { font-size: calc(var(--msnum-size, 33px) * var(--sv-fit, 1)); }
 .card.compact .atk { left: calc(var(--ccw) * -0.02); }
 .card.compact .hp { right: calc(var(--ccw) * -0.02); }
+/* On the board rows (the Shop, your board, both sides in combat) the badges step in toward the card's centre, so a medallion's
+   swords or heart never cover the next minion's number (R-MEDALLION-RING-01). The phone's own inset is in touchUi.css. */
+.zone:is([data-zone='tavern'], [data-zone='warband']) .card.compact .atk { left: calc(var(--ccw) * 0.035); }
+.zone:is([data-zone='tavern'], [data-zone='warband']) .card.compact .hp { right: calc(var(--ccw) * 0.035); }
 /* mechanic medallion — eclipses the arch's bottom-centre, between the attack/health badges.
    `--cgem-dx`/`--cgem-dy`/`--cgem-size` (🎖️ Medallions tuner, medallionConfig.ts) layer a further px nudge +
    scale ON TOP of the box's own centering (`left: 50%` + the `translateX(-50%)` that precedes them below) — a
@@ -9797,8 +9801,8 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .cv2-tile .card { --pill: calc(var(--ccw) * 0.62); }
 .cv2-tile .card .atk, .cv2-tile .card .hp { width: calc(var(--ccw) * 0.29); height: calc(var(--ccw) * 0.29); }
 .cv2-tile .card .badge > .msframe { width: calc(var(--pill) * var(--msf-scale, 1)); }
-.cv2-tile .card .badge > .msglow { width: calc(var(--pill) * var(--msf-scale, 1) * var(--msglow-frac, 0.95)); }
-.cv2-tile .card .badge > .mstint { width: calc(var(--pill) * var(--msf-scale, 1) * var(--mstint-frac, 0.66)); }
+.cv2-tile .card .badge > .msglow { width: calc(var(--pill) * var(--msf-scale, 1) * var(--msglow-frac, 0.6)); }
+.cv2-tile .card .badge > .mstint { width: calc(var(--pill) * var(--msf-scale, 1) * var(--mstint-frac, 0.45)); }
 .cv2-tile .card .badge > .value, .cv2-tile .card .badge:not([data-milestone='0']) > .value { font-size: calc(var(--pill) * 0.4333 * var(--sv-fit, 1)); }
 /* A hovered tile lifts above its neighbours so the card's own hover popups aren't clipped by the next tile. */
 .cv2-tile:hover { z-index: 3; }

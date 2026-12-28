@@ -13,7 +13,7 @@ export function paintWhole(card: Element): HTMLCanvasElement | null {
     const disc = b.querySelector<HTMLImageElement>('.msframe'), plate = b.querySelector('.plate'), value = b.querySelector('.value');
     // The milestone frame is only the ring: its colour is the tint behind it (`.mstint`).
     const tint = b.querySelector('.mstint');
-    if (disc && disc.complete && disc.naturalWidth > 0) { g.fillStyle = tint ? getComputedStyle(tint).backgroundColor : '#000'; g.beginPath(); g.arc(x, y, rad * 0.86, 0, Math.PI * 2); g.fill(); const q = disc.getBoundingClientRect(); g.drawImage(disc, X(q.left), Y(q.top), q.width * k, q.height * k); }
+    if (disc && disc.complete && disc.naturalWidth > 0) { const t = (tint ?? disc).getBoundingClientRect(); g.fillStyle = tint ? getComputedStyle(tint).backgroundColor : '#000'; g.beginPath(); g.arc(X(t.left + t.width / 2), Y(t.top + t.height / 2), tint ? (t.width / 2) * k : rad * 0.86, 0, Math.PI * 2); g.fill(); const q = disc.getBoundingClientRect(); g.drawImage(disc, X(q.left), Y(q.top), q.width * k, q.height * k); }
     else if (plate) {
       const st = getComputedStyle(plate);
       for (const [q, fill] of [[1.07, '#9c6f24'], [1, st.borderTopColor], [0.88, st.backgroundColor]] as const) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, rad * q, 0, Math.PI * 2); g.fill(); }

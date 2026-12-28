@@ -23694,4 +23694,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     contentIds: ['dm_felspikes'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
+  {
+    id: 'R-MEDALLION-RING-01',
+    title: 'Attack and Health medallions are one set: the same ring at every milestone, swords behind Attack and a heart behind Health',
+    statement:
+      'Every Attack and Health medallion is built on the same ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
+      + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
+      + 'and new medallion art never changes the number\'s size or colour. The parts that fly in when a milestone is reached are the ones in the picture.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
+      { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-27 (feat/runeforged-medallions). The swords and hearts reach further out than the old art, so on the board rows (Shop, your board, both sides in combat) both badges step in by 3.5% of the card '
+      + 'and never cover the next minion\'s number. That step on desktop is the builder\'s call: the owner asked for it on phones on 2026-10-24.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
 ];

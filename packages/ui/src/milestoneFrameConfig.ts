@@ -21,11 +21,10 @@ function hexToRgba(hex: string, alpha: number): string {
  * `applyMilestoneFrameVars()` still runs at load, so the owner's tuned numbers are what players see once baked
  * into DEFAULTS below.
  *
- * ── Why per-tier frame SIZE but a single frame OFFSET ────────────────────────────────────────────────────
- * The five frame arts share one disc geometry (the leather sits at the same spot in each PNG), but the ornate
- * high tiers wrap the disc in a thicker rim, so the disc is a SMALLER fraction of the image — each tier needs
- * its own scale to keep the disc (and thus the number) a constant on-screen size. The disc's OFFSET within the
- * image is the same across tiers, so one dx/dy nudge seats all five.
+ * ── One ring, so one size and one offset (R-MEDALLION-RING-01) ─────────────────────────────────────────────
+ * All twelve pictures hold the SAME ring, the same size, in the exact middle of a square that is 96 px at the
+ * authored card size (1.6 x the 60px badge). The swords and hearts reach out behind it to fill the rest. So every
+ * tier shares one scale and one dx/dy; the per-tier dials stay for tuning.
  */
 export interface MilestoneFrameConfig {
   // ── Frame size, per tier (× of the 60px badge) ──────────────────────────────────────────────────────────
@@ -67,12 +66,12 @@ export interface MilestoneFrameConfig {
   glow1: string; glow2: string; glow3: string; glow4: string; glow5: string; glow6: string;
 }
 
-/** Shipped values — the current authored look. Frame scales seat each tier's disc; tint/number match today. */
+/** Shipped values: the current authored look (the Runeforged set, 2026-12-27). */
 const DEFAULTS: MilestoneFrameConfig = {
-  scale1: 1, scale2: 1, scale3: 1, scale4: 1, scale5: 1, scale6: 1,
-  frameDx: -0.5, frameDy: 3,
+  scale1: 1.6, scale2: 1.6, scale3: 1.6, scale4: 1.6, scale5: 1.6, scale6: 1.6,
+  frameDx: -1, frameDy: -1,
 
-  tintFrac: 0.76, tintOpacity: 1, tintDx: 0, tintDy: 0,
+  tintFrac: 0.45, tintOpacity: 1, tintDx: -1, tintDy: -1,
   tintAtk1: '#ffa200', tintAtk2: '#bdbdbd', tintAtk3: '#ceb65f', tintAtk4: '#d48cce', tintAtk5: '#767ad5', tintAtk6: '#749cec',
   tintHp1: '#cf0707', tintHp2: '#525252', tintHp3: '#805e00', tintHp4: '#700067', tintHp5: '#2d0070', tintHp6: '#00378f',
 
@@ -82,7 +81,7 @@ const DEFAULTS: MilestoneFrameConfig = {
   numUpHp1: '#6ffe5d', numUpHp2: '#6ffe5d', numUpHp3: '#6ffe5d', numUpHp4: '#ee70ff', numUpHp5: '#b994ff', numUpHp6: '#8aadff',
   numShadowX: 0, numShadowY: 1, numShadowBlur: 4.5, numShadowOpacity: 1, numShadowColor: '#000000',
 
-  glowSize: 0.95, glowBlur: 9, glowOpacity: 0.75,
+  glowSize: 0.6, glowBlur: 9, glowOpacity: 0.75,
   glow1: '#c9d3e0', glow2: '#c9d3e0', glow3: '#ffd54a', glow4: '#ff5edb', glow5: '#4fd1ff', glow6: '#ffffff',
 };
 
@@ -105,7 +104,8 @@ const RANGES: Record<Exclude<keyof MilestoneFrameConfig, ColorKey>, [number, num
 
 export { DEFAULTS as MILESTONE_FRAME_DEFAULTS };
 
-const KEY = 'ascent.milestoneframe';
+/** v2: the Runeforged art (2026-12-27) has a different scale and centre, so dials saved for the old art do not carry over. */
+const KEY = 'ascent.milestoneframe.v2';
 
 let cfg: MilestoneFrameConfig = (() => {
   if (!import.meta.env.DEV) return { ...DEFAULTS };
@@ -192,7 +192,7 @@ export function resetMilestoneFrameConfig(): void {
 /** [label, unit, hint, group] per numeric dial; colours are appended after, declaration order = render order. */
 const NUM_SPECS: Record<keyof typeof RANGES, [string, TunerControl['unit'], string, string]> = {
   scale1: ['Tier 1 size (0–49)', '×', 'Size of the plain silver frame vs the badge.', 'Frame size (per tier)'],
-  scale2: ['Tier 2 size (≥50)', '×', 'Size of the silver dagger frame.', 'Frame size (per tier)'],
+  scale2: ['Tier 2 size (≥50)', '×', 'Size of the silver sword / heart frame.', 'Frame size (per tier)'],
   scale3: ['Tier 3 size (≥150)', '×', 'Size of the gold frame.', 'Frame size (per tier)'],
   scale4: ['Tier 4 size (≥500)', '×', 'Size of the pink frame.', 'Frame size (per tier)'],
   scale5: ['Tier 5 size (≥2000)', '×', 'Size of the blue frame.', 'Frame size (per tier)'],

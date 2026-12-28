@@ -81,7 +81,7 @@ describe('variant selection', () => {
     // [file, device px it is drawn at on an iPhone (874 x 402 @3x), measured 2026-12-22]
     const drawn: [string, number][] = [
       ['rune-slot-1.webp', 145], ['rune-slot-3.webp', 145], ['frames/rune-chains.webp', 140], ['frames/rune-sheen-2.webp', 85],
-      ['frames/tier/silver-3.webp', 60], ['frames/milestone-atk-2.webp', 94], ['frames/milestone-hp-6.webp', 94],
+      ['frames/tier/silver-3.webp', 60], ['frames/milestone-atk-2.webp', 150], ['frames/milestone-hp-6.webp', 150],
       ['frames/end_button_base.webp', 228], ['frames/tavernup_base.webp', 241], ['frames/freeze_base.webp', 195],
       ['frames/end_button_gem.webp', 134], ['frames/end_button_gem_cracked.webp', 134], ['frames/tavernup_gem.webp', 144], ['frames/freeze_gem.webp', 97],
     ];

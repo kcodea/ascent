@@ -76,7 +76,7 @@ export function phonePublicCap(rel: string): number | null {
   if (/^frames\/rune-sheen-/.test(rel)) return 128; // ~85
   if (rel === 'frames/rune-chains.webp') return 192; // ~140
   if (/^frames\/tier\//.test(rel)) return 192; // ~60, ~2.5x that enlarged
-  if (/^frames\/milestone-/.test(rel)) return 256; // ~95, ~2.5x that enlarged
+  if (/^frames\/milestone-/.test(rel)) return 384; // ~150 (the swords and hearts reach out past the ring), ~2.5x that enlarged
   if (/^frames\/(?:end_button|freeze|tavernup)_base\.webp$/.test(rel)) return 288; // ~195 to 240
   if (/^frames\/(?:end_button_gem|freeze_gem|tavernup_gem|tavernup_tier)/.test(rel)) return 224; // ~95 to 145
   if (rel === 'frames/title-logo.png') return 768; // a 1254 px master; hidden on a phone's menu, a small mark elsewhere

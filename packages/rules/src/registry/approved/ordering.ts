@@ -2226,4 +2226,23 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The picture on screen and the speed are not pinned by a test. A browser that cannot bend what is behind an element, a phone and reduced motion get the effects without the clear ripples. A watched sale shows the coins without the card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-FX-POWER-LOOKS-01',
+    title: 'The hero power and the Equipment slot play the effects the owner picked, and a used up Equipment stays in its slot',
+    statement:
+      'A hero power used: its emblem lights and gold mist rolls off all round. It lands on a minion: a gold ribbon leaves the button that was armed and runs into that minion, on its front, wherever its card goes. '
+      + 'An Equipment gained or used: heat runs round the rim first, and the click comes where it meets, with embers. The sound of gaining one is on the click. '
+      + 'Used up: the slot glows hot, cools and lets go of a few embers while its picture greys. The picture never leaves the slot, and a soft gold light runs over it the first time the player can see it with a charge again. '
+      + 'An Amplified use: the outline of the slot lifts off twice. Light round the slot has the slot\'s own square shape. An Equipment with an effect of its own sends that one alone to its target.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/powerLooks.ts, powerMoves.ts, powerPlays.ts; packages/ui/src/StatusBar.tsx; packages/ui/src/Recruit.tsx' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-sl0uk7). PARTIAL. The tests pin the lengths, that whatever moves returns to rest, the order of heat and click, the slot\'s shape, where a ribbon starts and ends, and when the returning light plays. '
+      + 'The picture on screen is not pinned by a test. The Auctioneer\'s Pulse keeps its own effect on its target. The gold mist also marks a ping and a hero locking in as a lobby opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/powerLooks.test.tsx', 'packages/ui/src/equipRail.test.tsx', 'packages/ui/src/useAmplifiedSlotFx.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

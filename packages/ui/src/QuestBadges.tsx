@@ -18,6 +18,9 @@ import { useGame, type CombatQuestDelta } from './store';
 import { RuneTipBody } from './runeTipBody';
 import { usePlayerRuneLive } from './useRuneLive';
 import { playDef } from './fx/playDef';
+import { type QuestNodeState, useQuestNodeFx } from './questNodeFx';
+import { warmRuneColour } from './moveFx/runeColour';
+import { CHAINS_GONE } from './moveFx/runeLooks';
 import { sfx } from './sfx';
 import { questKey, runeKey } from './pings/pingKeys';
 import './runeSheenConfig'; // side-effect: reflects the --rsh-* rune-sheen vars at load
@@ -53,6 +56,7 @@ function combatDeltaFor(o: QuestObjective, d: CombatQuestDelta | null): number {
  * (or its tribe emblem as a fallback), and hovering floats the reward's LIVE ongoing state — Warm Embers'
  * Shouts remaining, Trail Rations' repeat countdown, else the reward it granted.
  */
+const NO_NODES: readonly QuestNodeState[] = [];
 /** Runes that unlock a THIRD rack rune — Rune of the Epic Forge (schedules an extra turn-8 epic visit) and Rune of
  *  Duplication (a 3rd badge off the turn-9 epic). Owning either lifts the chains (owner ask 2026-08-19). */
 const THIRD_RUNE_UNLOCKERS = ['rune_epic_forge', 'rune_duplication'];
@@ -105,11 +109,10 @@ export function QuestBadges({ run: shownRun }: { run?: RunState } = {}) {
   // arrival already played on an earlier mount, or a cue from another run (the Duos teammate view), reads as none.
   const runKey = `${run.seed}:${run.heroId}`;
   const runeArrival = useRuneArrivalFx(useGame((s) => s.runeArrival), runKey);
-  // The pop's shape is the ceremony's to own — it is the last beat of that sequence, tuned against it in the
-  // same panel. Read per render rather than captured, so a dial moved between arrivals takes effect.
+  // The badge waits hidden for the arrival's own delay, then its effect brings it in.
   const arrivalVars = useMemo(() => {
     const t = getRuneLockInConfig();
-    return { '--rune-pop': `${t.arrivePopMs}ms`, '--rune-pop-scale': `${t.arrivePopScale}` } as CSSProperties;
+    return { '--rune-wait': `${t.arriveDelayMs}ms` } as CSSProperties;
   }, [runeArrival?.seq]);
   const combatQuestDelta = useGame((s) => s.combatQuestDelta); // live combat progress during the replay (null otherwise) // ids that JUST completed mid-replay (pre-settle)
   // The chains show at the start of EVERY run (even for a hero that will get a 3rd rune) and BREAK once, 1000ms
@@ -120,8 +123,9 @@ export function QuestBadges({ run: shownRun }: { run?: RunState } = {}) {
   const [chainsBroken, setChainsBroken] = useState(() => readRuneChainsBroken(runKey));
   useEffect(() => {
     if (!canThird || chainsBroken || borrowed) return;
+    let gone = 0;
     const t = window.setTimeout(() => {
-      // Shatter FX at the locked slot (the chains' own screen position), then remove the chains.
+      // They shake, then break: the effect plays on the chains themselves, which are taken away under its flash.
       const el = document.querySelector('.questbadges .rune-chains');
       if (el) {
         const r = el.getBoundingClientRect();
@@ -130,9 +134,9 @@ export function QuestBadges({ run: shownRun }: { run?: RunState } = {}) {
       }
       sfx.runeChainBreak();
       writeRuneChainsBroken(runKey);
-      setChainsBroken(true);
+      gone = window.setTimeout(() => setChainsBroken(true), el ? CHAINS_GONE : 0);
     }, RUNE_CHAINS_BREAK_MS);
-    return () => window.clearTimeout(t);
+    return () => { window.clearTimeout(t); window.clearTimeout(gone); };
   }, [canThird, chainsBroken, runKey]);
   // Show a badge once a quest has activated — a one-shot flips `completed`; a REPEATABLE (Hoard Spark, Imp Census,
   // …) never does but bumps `completionCount` on each re-fire, so include those too (they pulse on every re-fire).
@@ -184,6 +188,13 @@ export function QuestBadges({ run: shownRun }: { run?: RunState } = {}) {
     return { slot, id, epic: !!RUNE_INDEX[id]?.epic, pulse: (triggered[id] ?? 0) + (run.runeProcs?.[id] ?? 0) - held, seq: procced };
   }), [pulseIds.join('|'), runes.length, triggered, run.questTendrilFx, run.questTendrilSeq, run.runeProcs, run.sotRuneProcs, sotReleased, sotKey]);
   useRuneTriggerFx(runeSlots);
+  const runeIds = pulseIds.join('|');
+  useEffect(() => { for (const id of runeIds.split('|')) if (id) warmRuneColour(id); }, [runeIds]); // read ahead of the first effect
+  useQuestNodeFx(borrowed ? NO_NODES : nodes.map((aq): QuestNodeState => {
+    const r = QUEST_INDEX[aq.questId]!.reward, now = completedNow.includes(aq.questId);
+    const paid = r.kind === 'recurringEndOfTurn' && (run.questTendrilFx ?? []).some((t) => t.effect === r.effect);
+    return { id: aq.questId, done: aq.completed || (aq.completionCount ?? 0) > 0 || now, now, count: aq.completionCount ?? 0, fires: triggered[aq.questId] ?? 0, seq: paid ? run.questTendrilSeq ?? 0 : 0 };
+  }), runKey);
   // Chains on the LOCKED third rune slot — shown from the very start for EVERY run, until they BREAK (above).
   // The badge row renders for the chains alone, even with no quests and no runes yet.
   const showChains = borrowed ? !canThird : !chainsBroken; // a borrowed run shows its slot as it stands, no ceremony

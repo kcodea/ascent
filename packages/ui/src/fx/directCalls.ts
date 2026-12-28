@@ -138,7 +138,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'rebirth-flame': ['choreo/channels/aura.ts'],
   // A RESILIENT Ward's first hit: its orange layer bursts off the plain Ward (R-FX-WARD-SNAP-01, 2026-12-22).
   'resilient-ward-burst': ['choreo/channels/aura.ts'],
-  'rune-buff-unit': ['Recruit.tsx', 'useCombatReplay.ts'],
+  'rune-buff-unit': ['buffFxRender.ts'],
   // THE RUNE CAST FLOURISH (2026-09-24, owner: "a bit of flair … a 'magic' element to it? nothing crazy"): the glyph
   // flash on a casting rune's node, and the mote it sends to where a single-play spell effect lands. Every rune
   // cast in every phase reaches these through `fx/spellCastFx.ts` (`playRuneSpellCastFx`).
@@ -149,7 +149,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'rune-slot-break': ['QuestBadges.tsx'],
   // THE DISCOVER ENTRANCE (2026-09-25): the golden dust under each arriving Discover / Choose One option, and the glints
   // over its face.
-  'discover-arrive': ['discoverEntrance/entrance.ts'],
   // THE LOBBY REVEAL (2026-10-31): the sweep's glints over each line-up portrait, and the lock-in's sparkle pop.
   'discover-glint': ['discoverEntrance/entrance.ts', 'lobbyReveal/LobbyReveal.tsx'],
   // THE RUNEFORGE ENTRANCE (2026-09-24): the dust puff under each landing rune tablet, the embers off the forge
@@ -238,6 +237,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // moment cue: the combat score can only anchor to board units, so a rune badge is unreachable from it (see
   // `runeTriggerFx.ts`'s header) and this resolves its binding directly instead.
   'runeTriggerFx.ts': 1,
+  // `questNodeFx.ts`: a quest completing, or its reward going off, on its own node: the def its binding names (R-FX-RUNE-LOOKS-01).
+  'questNodeFx.ts': 1,
   // The death handler's projectile-Echo launch — one `playDef(echoBinding.def, …)` firing Fel Spikes' spike
   // volley from the dying body a beat before its damage lands (a `launchOnDeath` binding). Not a moment cue:
   // it deliberately fires OFF the damage beat, so it resolves its binding directly here (see `echoWaves`).

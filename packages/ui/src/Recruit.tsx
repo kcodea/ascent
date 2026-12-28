@@ -304,8 +304,8 @@ import { resolveGildSources, snapshotGildCandidates, type GildSnap, type Pt } fr
 import { slideHome } from './rowSlide';
 import { playBuySlide, type BuyFrom } from './buySlide';
 import { clearHandSummonFx, isHandSummonInFlight, launchHandSummonFlights, playerGrantUidsOf, setPlayerGrantUids, shopHandSummonFlights } from './handSummonFx';
-import { fireBuffFx, playRuneBuffTrail, tribeLookFor } from './buffFxRender';
-import { buffTotalsByLabel, runesThatBuffed } from './fx/runeBuffLabel';
+import { fireBuffFx, playRuneBuffTrail, playRuneBuffUnit, tribeLookFor } from './buffFxRender';
+import { buffTotalsByLabel, runeIdForBuffLabel, runesThatBuffed } from './fx/runeBuffLabel';
 import { planShoutChain, wrapLeadOn } from './choreo/shoutChain';
 import { playWrapCall } from './dawnclawWrap/wrapFx';
 import { isDawnclaw } from './dawnclawWrap/wrapTiming';
@@ -398,6 +398,7 @@ import { cascade, scheduleLands, waves as asWaves } from './fx/land';
 import { heldFor, holdOrigin, holdStat, releaseAllStats, releaseStat, replaceHold, scheduleFor } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { runeCastTrailLeadMs } from './fx/runeCastFlourish';
+import { TRAIL_HIT } from './moveFx/runeLooks';
 import { shopInputRapid } from './fx/actionPressure';
 import { planShopDestroys, playShopDestroyGhost, SHOP_DESTROY_FX, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
 import { DESTROY_BEAT } from './choreographer/destroyBeat';
@@ -2327,18 +2328,18 @@ export function Recruit() {
       if (uids.includes(card.uid)) trailRunes.set(card.uid, runesThatBuffed(runeLedgerRef.current.get(card.uid), card).filter((id) => !shown.has(`${id}|${card.uid}`)));
     }
     const raf = requestAnimationFrame(() => {
-      const camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       for (const uid of uids) {
         const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`);
         const at = el ? restingCenterOf(el) : null;
         if (!at || (told.has(uid) && !trailRunes.get(uid)?.length)) continue; // it left the DOM (sold/tripled) before paint, or its effect plays already
-        playDef('rune-buff-unit', { target: at, camera }, { uids: { target: uid } });
-        // THE TRAIL (owner 2026-11-13, R-RUNE-TRAIL-01): the gold `rune-buff-trail` from each rune that buffed this
-        // unit, out of the rune's own node. Which rune is read off the card's buff ledger (`trailRunes`, below).
+        // THE TRAIL (owner 2026-11-13, R-RUNE-TRAIL-01): `rune-buff-trail` from each rune that buffed this unit, out of
+        // the rune's own node and in its colour. Which rune is read off the card's buff ledger (`trailRunes`, below).
+        let trail = false;
         for (const runeId of trailRunes.get(uid) ?? []) {
           const node = runeNodeCentre(runeId);
-          if (node) playRuneBuffTrail(node, at, { uids: { source: null, target: uid } });
+          if (node) { trail = true; playRuneBuffTrail(node, at, { uids: { source: null, target: uid }, rune: runeId }); }
         }
+        playRuneBuffUnit(uid, at, trailRunes.get(uid)?.[0], trail ? TRAIL_HIT : 0); // it shines as the trail reaches it
       }
     });
     return () => cancelAnimationFrame(raf);
@@ -9332,7 +9333,7 @@ export function Recruit() {
         playRuneBuffTrail(
           { x: nr.left + nr.width / 2, y: nr.top + nr.height / 2 },
           { x: ur.left + ur.width / 2, y: ur.top + ur.height / 2 },
-          { uids: { source: null, target: targetUid } },
+          { uids: { source: null, target: targetUid }, rune: sourceId },
         );
       },
       // The buff-gust EFFECT was removed 2026-08-17 (owner: old, and ~half of all jank). The CUE stays on the
@@ -9823,7 +9824,7 @@ export function Recruit() {
           playRuneBuffTrail(
             { x: nr.left + nr.width / 2, y: nr.top + nr.height / 2 },
             { x: ur.left + ur.width / 2, y: ur.top + ur.height / 2 },
-            { uids: { source: null, target: targetUid } },
+            { uids: { source: null, target: targetUid }, rune: b.label ? runeIdForBuffLabel(b.label) : null },
           );
         }
       }
@@ -9927,11 +9928,10 @@ export function Recruit() {
         // at End of Turn, on the beat — like the gems, the action-level cue can't (the board is gone once
         // `faceOmen` commits). `bfx.runeBuffUnits` is the sim's per-beat source-label diff.
         if (bfx.runeBuffUnits?.length && canPlayDefs()) {
-          const camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
           for (const uid of bfx.runeBuffUnits) {
             const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`);
             const at = el ? restingCenterOf(el) : null;
-            if (at) playDef('rune-buff-unit', { target: at, camera }, { uids: { target: uid } });
+            if (at) playRuneBuffUnit(uid, at, b.label ? runeIdForBuffLabel(b.label) : null);
           }
         }
         // The RUN-WIDE shop buff this beat produced (Soul Defiler, Display Curator) — the shop-wide aura, on

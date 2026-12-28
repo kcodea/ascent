@@ -22,6 +22,9 @@ import { RACHEL_ID } from './rachelHorns/hornsTiming';
 import { askTribe, askTribeShop, type TribeEnd } from './tribeBuff/tribeFx';
 import { buffLookOf } from './tribeBuff/buffLook';
 import type { TribeLook } from './tribeBuff/tribeTiming';
+import { isLook, type Look, LOOKS } from './moveFx/looks';
+import { runeColour } from './moveFx/runeColour';
+import { TENDRIL_HIT, TRAIL_HIT } from './moveFx/runeLooks';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -41,7 +44,7 @@ export const TENDRIL_TRAIL_TRAVEL_MS: number =
 export function playRuneBuffTrail(
   source: { x: number; y: number },
   target: { x: number; y: number },
-  opts: { uids?: { source?: string | null; target?: string | null }; intensity?: number } = {},
+  opts: { uids?: { source?: string | null; target?: string | null }; intensity?: number; /** The rune that sends it: the trail is its colour. */ rune?: string | null } = {},
 ): void {
   // THE SOUND DOES NOT STACK (owner 2026-11-13: "the sound shouldnt stack"): a board-wide buff fires one trail per
   // unit in the same moment, and only the first of that burst carries the def's Sound layers. Same rule and same
@@ -49,10 +52,15 @@ export function playRuneBuffTrail(
   // the gap each ring.
   const sound = runeBuffTrailSoundAllowed();
   playDef('rune-buff-trail', { source, target }, {
-    uids: opts.uids,
+    uids: opts.uids, colour: runeColour(opts.rune),
     ...(opts.intensity !== undefined && opts.intensity < 1 ? { intensity: opts.intensity } : {}),
     ...(sound ? {} : { muteSound: true }),
   });
+}
+
+/** A minion a rune buffed shines in that rune's colour (R-FX-RUNE-LOOKS-01), `wait` ms from now: with a trail on its way, as that lands. */
+export function playRuneBuffUnit(uid: string, at: { x: number; y: number }, rune: string | null | undefined, wait = 0): void {
+  playDef('rune-buff-unit', { target: at, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } }, { uids: { target: uid }, colour: runeColour(rune), wait, ...(wait > 0 ? { intensity: 0.5 } : {}) }); // the trail brings its own light
 }
 
 let runeBuffTrailSoundAt = -Infinity;
@@ -143,6 +151,8 @@ export function fireBuffFx(o: {
   /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): its own `ancient-tendril-<id>` def plays in place of
    *  the stock trail once one is saved (`fx/ancientTendrils.ts`). Unsaved, or absent, the stock path runs as before. */
   ancient?: AncientId;
+  /** The rune whose cast this is: its trail is that rune's colour (R-FX-RUNE-LOOKS-01). */
+  rune?: string;
   /** The source's Shout gave it, this many times (`BuffFxEvent.shoutFires`), `gain` Attack and Health in all (R-CAPTAIN-HORN-01). */
   shout?: { fires: number; gain: number };
   /** What this buff gives (Attack and Health together), in the Shop: its part of a number that several buffs bring waits for its own. */
@@ -172,7 +182,8 @@ export function fireBuffFx(o: {
       ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}),
       ...(sound ? {} : { muteSound: true }),
     });
-    return ancientTendrilLandingMs(ancientDef, TENDRIL_TRAIL_TRAVEL_MS, index);
+    // The tendril drawn is the Ancient's own look (R-FX-RUNE-LOOKS-01), so the number waits for that one.
+    return isLook(ancientDef.id) ? TENDRIL_HIT + ((LOOKS[ancientDef.id] as Look).stagger ?? 0) * index : ancientTendrilLandingMs(ancientDef, TENDRIL_TRAIL_TRAVEL_MS, index);
   }
   // THE BUFFER'S OWN EFFECT, OUTSIDE COMBAT (R-GANGPLANK-LANDHO-01). Combat plays a source card's `buffWave` def in
   // place of the tendril before it ever gets here (`fireBuffCasts`); every Shop path (a Shop action, Start of Turn,
@@ -268,7 +279,8 @@ export function fireBuffFx(o: {
   if (TENDRIL_TRIBES.has(o.tribe)) {
     playDef(`tendril-trail-${o.tribe}`, { source: o.source, target: o.target }, { uids: o.uids, ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}) });
   } else {
-    playRuneBuffTrail(o.source, o.target, { uids: o.uids, intensity: o.intensity });
+    playRuneBuffTrail(o.source, o.target, { uids: o.uids, intensity: o.intensity, rune: o.rune });
+    return TRAIL_HIT;
   }
   return TENDRIL_TRAIL_TRAVEL_MS;
 }

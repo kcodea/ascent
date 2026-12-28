@@ -35,7 +35,7 @@ describe('defaults', () => {
       combatOncePerFight: 1,
       // The rune cast flourish (2026-09-24 concept values, not yet owner-tuned).
       runeFlourishOn: 1, runeFlourishPulse: 0.14, runeFlourishPulseMs: 360, runeFlourishFlashSize: 1,
-      runeFlourishMoteMs: 280, runeFlourishMoteSize: 1, runeFlourishLeadMs: 110, runeFlourishRepeatMs: 110,
+      runeFlourishMoteMs: 400, runeFlourishMoteSize: 1, runeFlourishLeadMs: 110, runeFlourishRepeatMs: 110,
     });
     expect(castPreviewLook('shop')).toEqual({ scale: 0.6, side: 'above', offsetX: 0, offsetY: -32, alpha: 1 });
     expect(castPreviewLook('combat').side).toBe('right');
@@ -103,7 +103,7 @@ describe('the panel', () => {
     reloadCastPreviewConfigForTest();
     expect(runeCastFlourishLook()).toMatchObject({ on: false, pulse: 0.3, pulseMs: 500, moteMs: 420 });
     resetCastPreviewConfig();
-    expect(runeCastFlourishLook()).toMatchObject({ on: true, pulse: 0.14, pulseMs: 360, moteMs: 280, moteSize: 1 });
+    expect(runeCastFlourishLook()).toMatchObject({ on: true, pulse: 0.14, pulseMs: 360, moteMs: 400, moteSize: 1 });
   });
   it('flipping the gate back on restores every knob exactly once, shop and combat each carrying the full set', () => {
     const keys = castPreviewControlsFor({ rune: true, minion: true, combat: true }).map((c) => c.key);

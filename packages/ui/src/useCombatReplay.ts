@@ -3,6 +3,7 @@ import { rosslerHealLengthMs } from './rosslerHeal/rosslerHealConfig';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { castFxTravels, clearWaitingCastFx, playCastFanOutBuffFx, playGenericCastSound, releaseCastFx, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
+import { TRAIL_HIT } from './moveFx/runeLooks';
 import { perfMonitor } from './perfMonitor';
 import { toScreen, toStage } from './stage';
 import gsap from 'gsap';
@@ -149,7 +150,7 @@ import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
 import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
-import { fireBuffFx, playRuneBuffTrail, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
+import { fireBuffFx, playRuneBuffTrail, playRuneBuffUnit, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
 import { cardFxScale } from './fx/cardScale';
@@ -4355,20 +4356,18 @@ export function useCombatReplay(
     // of the tendril grouping (which keys on a living source). Both sides — an enemy's rune buff sparkles on
     // its own minion, which is correct.
     if (canPlayDefs()) {
-      const rbCamera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (!e || e.type !== 'buff' || !isRuneBuffSource(e.source) || overflowOf(e)?.rune) continue; // its Overflow wave is what shows it
         const a = anchorOf(e.target);
         if (!a) continue;
-        playDef('rune-buff-unit', { target: { x: a.cx, y: a.cy }, camera: rbCamera }, { uids: { target: e.target } });
-        // THE TRAIL (owner 2026-11-13: "yes add the trail in combat too"): the gold `rune-buff-trail` from the rune's
+        const rune = runeIdForBuffLabel(e.source);
+        // THE TRAIL (owner 2026-11-13: "yes add the trail in combat too"): `rune-buff-trail`, in the rune's colour, from the rune's
         // own node to the unit, as in the Shop. Only the PLAYER's runes have a node on screen (the rack, or the
         // hero-power slot), so an enemy's rune buff and a label that names no rune keep the sparkle alone.
-        if (unitSides.get(e.target) === 'player') {
-          const node = runeNodeCentre(runeIdForBuffLabel(e.source));
-          if (node) playRuneBuffTrail(node, { x: a.cx, y: a.cy }, { uids: { source: null, target: e.target } });
-        }
+        const node = unitSides.get(e.target) === 'player' ? runeNodeCentre(rune) : null;
+        if (node) playRuneBuffTrail(node, { x: a.cx, y: a.cy }, { uids: { source: null, target: e.target }, rune });
+        playRuneBuffUnit(e.target, { x: a.cx, y: a.cy }, rune, node ? TRAIL_HIT : 0);
       }
     }
     // SHOP BUFFS EARNED IN THE FIGHT (R-SHOP-STIR-02): the word Shop above the minion that gave it, wherever it stands, and

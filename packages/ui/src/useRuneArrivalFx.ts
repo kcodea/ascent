@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { playDef } from './fx/playDef';
 import { badgeCenterOf } from './runeTriggerFx';
 import { getRuneLockInConfig } from './runeLockInConfig';
+import { runeColour } from './moveFx/runeColour';
 import { sfx } from './sfx';
 
 /**
@@ -23,9 +24,9 @@ import { sfx } from './sfx';
  *
  * ── The anchor ────────────────────────────────────────────────────────────────────────────────────────────
  *
- * Measured on the NEXT FRAME, never now: the badge re-renders on the commit that flips the phase (its art
- * appears), so its box is only trustworthy after layout — the same rule `runeTriggerFx` follows and for the
- * same reason. `badgeCenterOf` returns null for a badge that is not in the DOM, and a null anchor SKIPS the
+ * Measured in the layout effect of the commit that flips the phase, so the badge is laid out and has not been painted
+ * yet: the effect itself brings the badge in from nothing (R-FX-RUNE-LOOKS-01), and a frame of the finished art before
+ * it would be a blink. `badgeCenterOf` returns null for a badge that is not in the DOM, and a null anchor SKIPS the
  * play rather than firing it at the corner.
  */
 export interface RuneArrivalCue {
@@ -92,7 +93,7 @@ export function useRuneArrivalFx(rawCue: RuneArrivalCue | null, runKey: string):
     && (rawCue.runKey === undefined || rawCue.runKey === runKey) // another run's cue (teammate view, a new run)
     && !(rawCue.phase === 'arrived' && playedArrivals.has(arrivalKey(rawCue)) && ownKey.current !== arrivalKey(rawCue))
     ? rawCue : null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!cue || cue.phase !== 'arrived') return;
     const key = arrivalKey(cue);
     if (playedArrivals.has(key)) return; // already played for this arrival, on this mount or an earlier one
@@ -100,7 +101,6 @@ export function useRuneArrivalFx(rawCue: RuneArrivalCue | null, runKey: string):
     ownKey.current = key;
 
     const t = getRuneLockInConfig();
-    let raf = 0;
     let timer = 0;
     let fired = false;
     const fire = (): void => {
@@ -115,18 +115,14 @@ export function useRuneArrivalFx(rawCue: RuneArrivalCue | null, runKey: string):
       playDef('rune-select-implosion', {
         source: at, target: at, cursor: at,
         camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
-      });
+      }, { colour: runeColour(cue.runeId) });
       sfx.runeSelectImplosion(t.arriveSfxVolume, t.arriveSfxDelayMs);
     };
-    // `arriveDelayMs` is measured from the ceremony's END, and this hook runs on the commit that marks it —
-    // so the dial is simply a delay from here.
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      if (t.arriveDelayMs > 0) timer = window.setTimeout(fire, t.arriveDelayMs);
-      else fire();
-    });
+    // `arriveDelayMs` is measured from the ceremony's END, and this hook runs on the commit that marks it, so the dial
+    // is simply a delay from here. The badge stays hidden through it (`.rune-arrived`, styles.css).
+    if (t.arriveDelayMs > 0) timer = window.setTimeout(fire, t.arriveDelayMs);
+    else fire();
     return () => {
-      if (raf !== 0) cancelAnimationFrame(raf);
       if (timer !== 0) window.clearTimeout(timer);
       // Unmounted before the beat could land: it never played, so the next mount may still play it.
       if (!fired) { playedArrivals.delete(key); if (ownKey.current === key) ownKey.current = null; }

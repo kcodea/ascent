@@ -1587,7 +1587,7 @@
       "primitive": "sound",
       "name": "hit sound",
       "anchor": "target",
-      "at": 120,
+      "at": 190,
       "params": {
         "clip": "fx/ancient-tendril-genesis-hit",
         "gain": 1,

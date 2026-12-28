@@ -13,13 +13,13 @@ import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { K, Pen } from '../tribeBuff/tribeMesh';
-import { flatOf, type LightOn, lightCard, lightPicture } from './lights';
+import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
 import { type Ctx, type Light, type Move, MOVES, type Pose, type Spot } from './moves';
 import { type Colour, colourAt, cssAt, MOVE_FUEL } from './moveMesh';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
-const MAX_SPEED = 8;
+export const MAX_SPEED = 8;
 const POOL_MAX = 3;
 /** One thing shows at most this many plays of a look at once; the oldest leaves. */
 const PER_THING = 2;
@@ -39,6 +39,10 @@ export interface LookCall {
   /** How strong its light is (1 = as approved). */
   intensity?: number;
   colour?: Colour;
+  /** All of it in front, whatever the look says. */
+  front?: boolean;
+  /** It starts this many ms later (on the look's own clock). */
+  wait?: number;
   /** Called once, however it ends. */
   onEnd?: () => void;
 }
@@ -67,8 +71,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
     const { el, r } = hit, k = r.width / L.w;
     thing.spot = { x: r.left + r.width / 2, y: r.top + r.height / 2, rx: L.rx * L.w, ry: (L.ry * r.height) / k, k: k * scale };
     thing.pose = L.pose ? [...el.querySelectorAll<HTMLElement>(L.pose)] : [el];
-    const img = L.light ? el.querySelector<HTMLImageElement>(L.light) : null;
-    if (lit(me) && img) thing.light = lightPicture(img, colour);
+    if (lit(me) && L.light !== undefined) thing.light = lightPictures(L.light === '' ? [el as HTMLImageElement] : el.querySelectorAll<HTMLImageElement>(L.light), colour);
     if (L.top) {
       thing.topEl = el.querySelector<HTMLElement>(L.top.find);
       thing.top = { ...thing.spot, x: thing.spot.x + L.top.x * r.width, y: thing.spot.y + L.top.y * r.width };
@@ -84,7 +87,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
     const f = CardFollow.of(end.card);
     if (f) {
       thing.follow = f;
-      thing.spot = { x: f.x0, y: f.y0, rx: look.size[0], ry: look.size[1], k: (f.w / SKETCH_CARD) * scale };
+      thing.spot = { x: f.x0, y: f.y0, rx: look.size[0], ry: look.size[1], k: (f.w / SKETCH_CARD) * scale, nums: f.card.querySelector('.badge.atk') !== null };
       thing.pose = [f.card];
       if (lit(me)) thing.light = lightCard(f.card, colour, addSprite);
     }
@@ -151,10 +154,11 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const steps = bright === 1 ? look.steps : look.steps.map((s) => (s.p.al === undefined ? s : { ...s, p: { ...s.p, al: s.p.al * bright } }));
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
   const stage = pool.pop() ?? new FireStage(MOVE_FUEL);
-  stage.mount(1);
+  const front = look.front || look.above || c.front, wait = Math.max(0, c.wait ?? 0);
+  stage.mount(1, look.above);
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, 0); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
-  const S = c.from ? thingOf({ ...look, el: LOOKS.refresh.el }, c.from, 1, colour, mine, addSprite) : null;
+  const S = c.from ? thingOf({ ...look, el: look.from ?? LOOKS.refresh.el }, c.from, 1, colour, mine, addSprite) : null;
   const end = look.ms + (T.length - 1) * Math.max(0, ...steps.map((s) => s.gap));
   const rate = (speed * look.pace) / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
 
@@ -167,6 +171,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     const keys = poseKeys(el, set, on, end, i, g.spot.k, on === 'top');
     if (!keys) return;
     const a = moveCard(el, keys, end, speed * look.pace, c.to[i]?.still ? 'forwards' : 'none');
+    if (a && wait > 0) a.currentTime = -wait / (speed * look.pace);
     if (a) { g.follow?.own(a); moves.push(a); }
   };
   T.forEach((g, i) => { for (const el of g.pose) animate(g, el, theirs, 'T', i); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
@@ -196,7 +201,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const pen = new Pen();
   pen.set = colourAt(colour);
   const uids = c.to.map((e) => (e.card as HTMLElement | null | undefined)?.dataset?.uid ?? null);
-  let t = 0, done = false;
+  let t = -wait, done = false;
   const play: Play = {
     id, key,
     end: () => {
@@ -218,7 +223,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     const here: Spot = { ...base, x: base.x + p.x * base.k, y: base.y + p.y * base.k, k: base.k * (0.5 + 0.5 * p.s) }, s = p.s, a = p.a;
     each(set, on, 'draw', t, i, (m, b, st, n) => {
       if (m.kind !== 'draw') return;
-      pen.buf = look.front || m.over || st.p.over ? stage.over.buf : stage.under.buf;
+      pen.buf = front || m.over || st.p.over ? stage.over.buf : stage.under.buf;
       pen.set = colourAt(st.c ?? colour);
       m.f(pen, b, here, st.p, n, X);
     });
@@ -229,12 +234,13 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
       pen.q(K.GLOW, here.x, here.y, base.rx * base.k * 1.25, base.ry * base.k * 1.7, 0, l.heat, l.a * 0.55, 0.6);
     }
   };
-  const wall = setTimeout(play.end, (end / look.pace + 2000) / Math.min(1, speed)); // a hidden tab stops the frame clock
+  const wall = setTimeout(play.end, ((end + wait) / look.pace + 2000) / Math.min(1, speed)); // a hidden tab stops the frame clock
   const stop = pixiFx.addUpdater((dt) => {
     t += dt * rate;
     if (t >= end) { play.end(); return; }
     frame += 1;
     stage.over.buf.reset(); stage.under.buf.reset();
+    if (S?.follow) { const f = S.follow.update(); if (!f.gone) { S.spot.x = f.now.x; S.spot.y = f.now.y; } }
     for (let i = 0; i < T.length; i++) {
       const g = T[i]!;
       ti = i;
@@ -248,7 +254,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
         if (f.gone) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; }
         g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s;
       }
-      if (S) each(theirs, 'T', 'run', t, i, (m, b, st, n) => { if (m.kind === 'run') { pen.buf = look.front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, g.spot, st.p, i + n, X); } });
+      if (S) each(theirs, 'T', 'run', t, i, (m, b, st) => { if (m.kind === 'run') { pen.buf = front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, g.spot, st.p, i, X); } });
       draw(g, theirs, 'T', i);
       if (g.top) draw(g, theirs, 'top', i);
     }
@@ -296,7 +302,6 @@ export function warmLooks(): void {
   setTimeout(stage, 0);
   if (!LITE_ART) setTimeout(() => { lensFilter(RING); lensFilter(DOME); }, 0);
   pixiFx.onRendererReady((renderer, slot) => {
-    if (slot === 'above') return;
     setTimeout(() => { (slot === 'under' ? stage().under : stage().over).link(renderer); }, 0);
   });
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearLooks); });

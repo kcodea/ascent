@@ -1046,7 +1046,7 @@ export const ORDERING_RULES: GameRule[] = [
       + "(Priestess, Magician, Cindy) included since Ancients reached Duos (#2758; feat/ancient-procs-duos). Not covered: Cindy x "
       + "Bonds' Link mirror (a stat link on both teammates' runs; the mirrored gain itself shows). Like the rune "
       + "burst it plays on the player's own button only; a foe's Ancient pulses its marker in the log but shows no burst. "
-      + "A combat proc is its own short beat (the rune trigger's hold).",
+      + "A combat proc is its own short beat (the rune trigger's hold). From 2026-12-28 the burst is in the picked Ancient's colour (R-FX-RUNE-LOOKS-01).",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientProcs.test.ts', 'packages/ui/src/ancientProcFx.test.ts'], lastVerifiedAt: '2026-11-17' },
   },
   {
@@ -1106,7 +1106,8 @@ export const ORDERING_RULES: GameRule[] = [
       + "Ancient's tendrils fired within 120 ms of each other are one burst (fireBuffFx's ancientBurstIndex, per Ancient); "
       + "recipient k plays with playDef index k, so each layer's workbench Stagger delays it by Stagger x k, and the "
       + "returned landing time adds the landing layer's Stagger x k. Sound layers do not stagger, and the no-stacking "
-      + "rule still lets only the first tendril of a burst sound.",
+      + "rule still lets only the first tendril of a burst sound. From 2026-12-28 the picture, the cascade and the landing are "
+      + "R-FX-RUNE-LOOKS-01's (packages/ui/src/moveFx/runeLooks.ts); a saved def supplies only the sounds.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/ancientTendrilReadiness.test.ts'], lastVerifiedAt: '2026-11-21' },
   },
   // ── Cascades, 2026-11-29: the Quest complete and evolve moments, and "after ... attacks" ──
@@ -2225,5 +2226,25 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-28 (claude/project-thread-g478zb). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, the order of the sale and of the Upgrade, when Smart Refresh swaps the cards, and that the buttons play these. '
       + 'The picture on screen and the speed are not pinned by a test. A browser that cannot bend what is behind an element, a phone and reduced motion get the effects without the clear ripples. A watched sale shows the coins without the card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-RUNE-LOOKS-01',
+    title: 'Runes, quests and Ancients play the effects the owner picked, each in the colour of what it comes from',
+    statement:
+      'A rune\'s effect is in the general colour of that rune: light runs round its node as it goes off, an Epic rune draws a seal round itself, its buff flies to the minion and lights it as it lands, its cast sends a bead of light, and it is drawn into its slot when bought. '
+      + 'The chains on a rune slot shake and burst off. A quest\'s rim is drawn in light as it completes, and the quest glows each time its reward goes off after that. '
+      + 'An Ancient\'s effects are in that Ancient\'s colour: it steps out of its own light on the offer, and lands on the hero power. Each Ancient\'s tendril keeps its own shape and is a little different every time, but always ends on the front of the minion it is for. '
+      + 'The Discover\'s cards each fade in inside an outline of light. '
+      + 'What reaches a minion is drawn in front of it, and its number changes as the light lands. What plays on a dialog is drawn over the dialog. No outline crosses an Attack or a Health, nothing darkens the board, and all of it is gone in about a second and a half.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/runeLooks.ts (what each one is), runeMoves.ts (the seal, the outline, the tendrils), runeColour.ts (the colours); packages/ui/src/questNodeFx.ts; packages/ui/src/buffFxRender.ts (playRuneBuffTrail, playRuneBuffUnit)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-0sdrqc). PARTIAL. The tests pin the lengths, that whatever moves returns to rest, when each lands, that what flies is drawn in front, the two that play over a dialog, one colour for each Ancient, how a rune\'s colour is read from its picture, that a tendril varies but never misses, that the outline leaves the numbers clear, and when a quest\'s two effects play. '
+      + 'The picture on screen is not pinned by a test. A rune is gold until its picture has loaded, and an enemy rune has no node on screen, so its buff only lights the minion.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/runeLooks.test.ts', 'packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/fx/runeBuffLabel.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

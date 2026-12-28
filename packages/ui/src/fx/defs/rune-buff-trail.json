@@ -1750,7 +1750,7 @@
       "primitive": "sound",
       "name": "impact sound",
       "anchor": "target",
-      "at": 210,
+      "at": 350,
       "params": {
         "clip": "fx/rune-buff-trail-impact",
         "gain": 0.21,

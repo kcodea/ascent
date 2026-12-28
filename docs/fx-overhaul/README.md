@@ -30,7 +30,7 @@ staggered its targets a little (`gap()` in `stage`): write the gap you want. A p
 (Cia, Funeral on Loan), needs a play that does not end by itself, which the player does not have yet.
 
 Moves that several batches need are written. The rest, and the batch that needs each: `spent` (2), `veil`, `mistloop`, `carry`, `hold`, `ringof`,
-`drift`, `glint` (3), `rope`, `rise` (4), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
+`drift`, `glint` (3), `rope`, `rise` (4), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
 
 ## Rules that came from Mike's notes
 
@@ -55,3 +55,8 @@ thing once too (a real cast, a real sale): the caller is where most of batch 1's
 What bit batch 1: React replaces a card's element when an offer swaps, which ends what follows it (the player finds it again once); a minion sold is gone from
 the page before the sale is presented (`holdSold`); the local type check and web build need `NODE_OPTIONS=--max-old-space-size=12000`; run
 `npm run perf:apm -- --dist <bench build> --guard --secs 15` before the pull request.
+
+What batch 5 added to the player: `from` (where a look's giver stands), `stagger` (each next target of one gift starts that much later), `above` (it plays over a
+dialog: without it the dialog hides all but the flash), and a caller's `colour` and `wait`. A node on the HUD needs `over: 1` for its line of light, because its gold
+frame lies over the table's effects. `edge` outlines a card and leaves its Attack and Health clear. A minion's buff goes through `playRuneBuffUnit` / `fireBuffFx`
+in `buffFxRender.ts`, and the number waits for the landing time next to the looks (`TRAIL_HIT`, `TENDRIL_HIT`).

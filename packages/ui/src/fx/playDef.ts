@@ -5,9 +5,10 @@ import { pixiFx } from '../pixiFx';
 import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
-import { isLook, type LookId } from '../moveFx/looks';
-import { nearestColour } from '../moveFx/moveMesh';
-import { playLook } from '../moveFx/moveFx';
+import { isLook, type Look, type LookId, LOOKS } from '../moveFx/looks';
+import { type Colour, nearestColour } from '../moveFx/moveMesh';
+import { MAX_SPEED, playLook } from '../moveFx/moveFx';
+import { MOVES } from '../moveFx/moves';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { type CoinPay, payCoins, printedGold } from '../aleSigns/coinFx';
@@ -117,6 +118,10 @@ export interface PlayDefOptions extends FxScaleAxes {
    * large `time` on a long def can push a play past `player.ts`'s `FIRE_TIMEOUT_MS` (10s of SIMULATED time)
    * or this module's `PLAY_TIMEOUT_MS` (15s of wall clock), which force-retire it. Nothing in the library is
    * within an order of magnitude of that. */
+  /** The colour set one of the board's own effects plays in (`moveFx/`). Only those read it. */
+  colour?: Colour;
+  /** It starts this many ms late, on the effects' own clock. Only the board's own effects read it. */
+  wait?: number;
   /** Called EXACTLY once when the effect retires — whether it played out naturally or was cancelled — and
    *  after teardown has finished, so the callback sees a fully cleaned-up world. */
   onDone?: () => void;
@@ -634,11 +639,16 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
 function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
   const at = anchors.target ?? anchors.source ?? anchors.cursor;
   if (!at || typeof document === 'undefined') return null;
-  const uid = opts.uids?.target;
+  const look: Look = LOOKS[id], uid = opts.uids?.target, giver = opts.uids?.source;
+  // A Skip races the effects' clock: the look keeps up with it, cards included. Too fast to see: nothing is drawn, the old effect neither.
+  const speed = (opts.speed ?? 1) * (fxSlowRate() || 1) * (opts.realTime ? 1 : pixiFx.getTimeScale());
+  if (speed > MAX_SPEED && pixiFx.renderer !== null) { opts.onDone?.(); return () => {}; }
+  const travels = anchors.source && look.steps.some((s) => s.on === 'S' || MOVES[s.move].kind === 'run');
   const cancel = playLook(id, {
     to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }],
-    speed: (opts.speed ?? 1) * (fxSlowRate() || 1), scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone,
-    ...(opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
+    ...(travels ? { from: { ...anchors.source!, card: giver ? document.querySelector(unitSelector(giver)) : null } } : {}),
+    speed, scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
+    ...(opts.colour ? { colour: opts.colour } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });
   if (!cancel) return null;
   // The authored def's own Sound layers, as they were.

@@ -1599,7 +1599,7 @@
       "primitive": "sound",
       "name": "hit sound",
       "anchor": "target",
-      "at": 320,
+      "at": 190,
       "params": {
         "clip": "fx/ancient-tendril-fortune-hit",
         "gain": 1,

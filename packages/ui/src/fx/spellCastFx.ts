@@ -429,7 +429,7 @@ export function playRuneCastBuffFx(o: { runeId: string; spellId?: string; target
   if (spellCastFanOutFor(o.spellId)) return false; // a fan-out spell whose defs cannot play yet: nothing to draw
   if (!node) return false;
   afterMs(lead, () => {
-    fireBuffFx({ source: node, target: o.target, cardId: o.spellId ?? '', tribe: 'neutral', sourceless: false, uids: { source: null, target: o.targetUid } });
+    fireBuffFx({ source: node, target: o.target, cardId: o.spellId ?? '', tribe: 'neutral', sourceless: false, uids: { source: null, target: o.targetUid }, rune: o.runeId });
   });
   return true;
 }

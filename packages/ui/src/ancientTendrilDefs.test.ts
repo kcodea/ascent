@@ -23,6 +23,7 @@ import {
 } from './fx/ancientTendrils';
 import { body, combatVerdict, foes, pickedRun, shopRun } from './ancientTendrils.testkit';
 import { groupBuffCasts } from './choreo/channels/buffCast';
+import { TENDRIL_HIT } from './moveFx/runeLooks';
 import type { Moment } from './choreo/compile';
 
 const mockPlayDef = playDef as unknown as ReturnType<typeof vi.fn>;
@@ -83,12 +84,12 @@ describe('R-FX-ANCIENT-TENDRIL-02: fireBuffFx', () => {
     fireBuffFx({ ...at, cardId: 'x', tribe: 'beast', sourceless: false, ancient: unsaved });
     expect(mockPlayDef).toHaveBeenLastCalledWith('tendril-trail-beast', expect.anything(), expect.anything());
   });
-  it('a saved def plays in place of the stock trail, from a tribe minion too, and times the roll', () => {
+  it('its own tendril plays in place of the stock trail, from a tribe minion too, and the roll waits for that tendril, whatever a saved def says', () => {
     registerSavedDef(ribbonDef(ancientTendrilDefId('war'), 444));
     const ms = fireBuffFx({ ...at, cardId: 'x', tribe: 'beast', sourceless: false, ancient: 'war', uids: { source: 's', target: 't' } });
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
     expect(mockPlayDef).toHaveBeenCalledWith('ancient-tendril-war', at, expect.objectContaining({ uids: { source: 's', target: 't' } }));
-    expect(ms).toBe(444);
+    expect(ms).toBe(TENDRIL_HIT);
   });
   it('STAGGER: one burst numbers its tendrils per Ancient, and each roll waits for its own staggered landing', () => {
     const staggered = {
@@ -100,11 +101,11 @@ describe('R-FX-ANCIENT-TENDRIL-02: fireBuffFx', () => {
     try {
       // A board-wide grant: three tendrils in one frame are recipients 0, 1, 2.
       const ms = [0, 1, 2].map(() => fireBuffFx({ ...at, cardId: '', tribe: 'neutral', sourceless: false, ancient: 'bonds' }));
-      expect(ms).toEqual([140, 240, 340]);
+      expect(ms).toEqual([TENDRIL_HIT, TENDRIL_HIT + 40, TENDRIL_HIT + 80]); // the approved gap for Bonds
       expect(mockPlayDef.mock.calls.map((c) => (c[2] as { index?: number }).index)).toEqual([undefined, 1, 2]);
       // A later grant is a new burst: recipient 0 again.
       now.mockReturnValue(1_005_000);
-      expect(fireBuffFx({ ...at, cardId: '', tribe: 'neutral', sourceless: false, ancient: 'bonds' })).toBe(140);
+      expect(fireBuffFx({ ...at, cardId: '', tribe: 'neutral', sourceless: false, ancient: 'bonds' })).toBe(TENDRIL_HIT);
     } finally {
       now.mockRestore();
     }

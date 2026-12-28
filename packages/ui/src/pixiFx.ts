@@ -607,7 +607,7 @@ class FxController {
    * THE LINGERING-STARS BUG (owner report 2026-09-25: "bug - sometimes getting these stars lingering", "i think
    * it's from discover"). Both aux canvases skip rendering while nothing is mounted (the idle bargain below).
    * A canvas keeps showing whatever it last presented, so the moment the LAST container left, the canvas froze
-   * on the frame before: every star (`discover-glint`) and dust puff (`discover-arrive`) still in the air at
+   * on the frame before: every star (`discover-glint`) still in the air at
    * that instant stayed painted over the shop, at full alpha, until the next above-slot effect happened to
    * render. Picking a Discover card mid-entrance is the everyday trigger (its `cancel` retires the in-flight
    * dust and glints), but ANY retire does it: a natural finish (the updater retires before this renders), the

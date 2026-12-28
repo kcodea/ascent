@@ -25,10 +25,11 @@ export class FireStage {
     this.overBox.addChild(this.over.mesh);
     this.underBox.addChild(this.under.mesh);
   }
-  mount(scale: number): void {
+  /** `above`: the front layer goes over the dialogs. */
+  mount(scale: number, above = false): void {
     this.overBox.scale.set(scale);
     this.underBox.scale.set(scale);
-    this.offs = [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
+    this.offs = [pixiFx.mountLayer(this.overBox, above ? 'above' : 'over'), pixiFx.mountLayer(this.underBox, 'under')];
   }
   unmount(): void {
     for (const off of this.offs) off();

@@ -1599,7 +1599,7 @@
       "primitive": "sound",
       "name": "hit sound",
       "anchor": "target",
-      "at": 170,
+      "at": 190,
       "params": {
         "clip": "fx/ancient-tendril-war-hit",
         "gain": 1,

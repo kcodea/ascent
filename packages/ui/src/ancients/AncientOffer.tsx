@@ -12,6 +12,10 @@ import { ancientColor, getAncientsConfig, revealStyleOf } from './ancientsConfig
 import { playCue } from './ancientsSound';
 import { ancientRevealBurst, ancientRevealSpark } from './ancientsSmoke';
 import { panelTimeline } from './panelClock';
+import { fxSlowRate } from '../replay/replayRate';
+import { playLook } from '../moveFx/moveFx';
+import { ANCIENT_COLOUR } from '../moveFx/runeColour';
+import { OFFER_HIT } from '../moveFx/runeLooks';
 import { rectToStage, stageHost, toStage } from '../stage';
 import '../discoverEntrance/discoverEntrance.css';
 import './ancients.css';
@@ -22,9 +26,10 @@ import { ancientKey } from '../pings/pingKeys';
  * animation unique to the ancients in timing, sound and appearance"). Mounted by the awakening (`AncientGate`) on its
  * `reveal` beat, over the Discover view's backdrop:
  *   · the banner ("An Ancient Awakens") pops in;
- *   · each Ancient REVEALS OUT OF A SPARK (owner 2026-09-27; the rise-and-slam was retired the same day): a point of its
- *     colour gathers, bursts, and the card appears out of the light, overexposed and settling. The middle first, then
- *     the sides left → right. Three styles (`revealStyle`, the ✦ tuner): burst / seam / bloom;
+ *   · each Ancient REVEALS OUT OF ITS LIGHT (owner 2026-09-27: "if they revealed out of the spark"; the approved effect
+ *     since 2026-12-28, R-FX-RUNE-LOOKS-01): wisps of its colour are drawn in, its picture settles into them, white hot,
+ *     and lands with a soft well of light. The middle first, then the sides left → right. The older `seam` and `bloom`
+ *     styles are still on the ✦ tuner (`revealStyle`);
  *   · the name, then the effect, after the card; "Choose one" once all are present; a slow transform-only idle float.
  * A card takes its click only once every Ancient is present. WAAPI transform / opacity (and the seam style's one-shot
  * clip), scheduled up front; Pixi one-shots. Reduced motion: a plain fade, sounds kept.
@@ -210,13 +215,12 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
     };
 
     /**
-     * ONE ANCIENT OUT OF ITS SPARK (owner 2026-09-27: "if they revealed out of the spark or something that may be
+     * ONE ANCIENT OUT OF ITS SPARK, the older two styles (the game's own is `revealInLight`) (owner 2026-09-27: "if they revealed out of the spark or something that may be
      * cool? i think the rise and slam in general is pretty bad"). From `t0`:
      *   SPARK    a crisp star-point of its colour lights where the card will stand; motes are drawn in and a faint ring
      *            contracts onto it (`ancient-reveal-spark`), the point tightening: the anticipation (`sparkMs`).
      *   BURST    it bursts: the pick's own ring (`ancient-pick-impact`) and the reveal's turbulent sparks
      *            (`ancient-slam-sparks`), in its colour, and the card appears OUT of the light, by the style:
-     *              burst  the card expands from the spark's centre, a hair past full size, and settles;
      *              seam   the spark draws a vertical slash of light that opens like a seam, the card inside it;
      *              bloom  the spark swells into a disc of light filling the art, which resolves into the card;
      *            its art OVEREXPOSED first (a flood of its colour and white) and settling to normal (`overexposeMs`).
@@ -233,6 +237,7 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
       const burst = t0 + c.sparkMs;
       const M = Math.max(120, c.materialiseMs);
       const fit = Math.max(0.5, Math.min(2.5, core.w / 290));
+      if (style === 'burst') return revealInLight(i, t0);
       at(t0, () => ancientRevealSpark(col, core, fit, c.sparkMs));
       at(burst, () => ancientRevealBurst(col, core, fit));
       // The point of light: in, tightening, then gone into the burst. ONE animation per element (two stacked one-shots
@@ -267,27 +272,12 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
           { opacity: 1, clipPath: 'inset(0 50% 0 50% round 6%)' },
           { opacity: 1, clipPath: 'inset(0 0 0 0 round 6%)' },
         ], { duration: Math.round(M * 0.75), delay: burst, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)', fill: 'backwards' });
-      } else if (style === 'bloom') {
+      } else {
         anim(card, [
           { opacity: 0, transform: 'scale(0.97)' },
           { opacity: 1, transform: 'scale(1)', offset: 0.45 },
           { opacity: 1, transform: 'scale(1)' },
         ], { duration: M, delay: burst - 40, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' });
-      } else {
-        anim(card, [
-          { opacity: 0, transform: 'scale(0.06)', easing: 'cubic-bezier(0.12, 0.8, 0.3, 1)' },
-          { opacity: 1, offset: 0.12 },
-          { opacity: 1, transform: 'scale(1.03)', offset: 0.62, easing: 'cubic-bezier(0.4, 0, 0.3, 1)' },
-          { opacity: 1, transform: 'scale(1)' },
-        ], { duration: M, delay: burst, fill: 'backwards' });
-        // It opens as a DISC of light, not a growing square (the pick's collapse, reversed): a one-shot round clip from
-        // the spark's point, gone once it covers the card.
-        const cy = `${toStage(core.w / 2).toFixed(1)}px`; // the art's centre in the card (the art is its top square)
-        anim(card, [
-          { clipPath: `circle(0% at 50% ${cy})`, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
-          { clipPath: `circle(48% at 50% ${cy})`, offset: 0.55, easing: 'ease-in' },
-          { clipPath: `circle(100% at 50% ${cy})` },
-        ], { duration: Math.round(M * 0.8), delay: burst, fill: 'backwards' });
       }
       // OVEREXPOSED, then settling: a flood of its colour and white over the art, held a moment, resolving away.
       if (c.landFlash > 0) {
@@ -301,6 +291,17 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
       at(burst + M, () => land(i));
       return burst + M;
     };
+
+    /** The one the game uses (R-FX-RUNE-LOOKS-01): light in its own colour is drawn in, the picture settles into it, and it lands. The
+     *  effect moves the picture itself (`ancient-pick`); the card is only kept from sight until then. */
+    function revealInLight(i: number, t0: number): number {
+      const core = cores[i]!, land0 = t0 + OFFER_HIT;
+      at(t0, () => { playLook('ancient-pick', { to: [core], colour: ANCIENT_COLOUR[offer[i]!], speed: fxSlowRate() || 1 }); });
+      anim(slots[i]!.querySelector('.anc-card'), [{ opacity: 0 }, { opacity: 0 }], { duration: t0 + 240, fill: 'backwards' });
+      textIn(i, land0);
+      at(land0 + 60, () => land(i));
+      return land0 + 60;
+    }
 
     // THE ORDER: the middle first (the eye is already at the centre, under the title), then the sides left → right, a
     // short stagger apart, so the eye sweeps outward in reading order.

@@ -11,7 +11,7 @@ import './discoverEntrance.css';
 
 /**
  * THE DISCOVER DIALOG: the Discover overlay's markup (scrim, burst layer, banner, the option cards) plus its
- * ENTRANCE (owner ask 2026-09-25: the cards float in with a little dust and shimmer).
+ * ENTRANCE (owner ask 2026-09-25: the cards float in with a little dust and shimmer; outlined in light since 2026-12-28).
  *
  * Lifted out of `Recruit.tsx`'s `DiscoverOverlay` so the live Discover and the tuner's sandbox render the SAME
  * markup: a preview that drifted from the real row would be tuning something the player never sees.

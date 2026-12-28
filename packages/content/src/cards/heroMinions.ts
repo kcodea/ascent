@@ -45,7 +45,7 @@ export const HERO_MINIONS: readonly CardDef[] = [
   legend('worldeater', 'World Eater', 'When a minion **Consumes** a minion in the Shop, this minion gains the stats too.', { tribe: 'demon', effects: [{ on: 'onConsume', do: 'onConsumeGainStatsToo' }] }),
   {
     // THE CORE (Nexus, owner 2026-12-26): can't be sold. Its Pulse, Shards and Awakenings live on the copy (`BoardCard.core`);
-    // the text here is the base card, and every surface prints the live one (`coreText`). Rules: `sim/core.ts`.
+    // the text here is the base card, and every surface prints the live one (`coreText`). Rules: `sim/nexusCore.ts`.
     id: 'nexuscore',
     name: 'The Core',
     tribe: 'neutral',
@@ -57,5 +57,6 @@ export const HERO_MINIONS: readonly CardDef[] = [
     token: true,
     noGild: true,
     text: '**End of Turn:** give the minion to the left **+1** Attack and the minion to the right **+1** Health. Improves every **2** turns. Can\'t be sold.',
+    goldenText: '**End of Turn:** give the minion to the left **+1** Attack and the minion to the right **+1** Health. Improves every **2** turns. Can\'t be sold.',
   },
 ];

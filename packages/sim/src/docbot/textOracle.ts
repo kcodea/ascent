@@ -324,8 +324,10 @@ export function runEotLane(def: CardDef, printed: PrintedBuff, golden: boolean):
     uid: 'oracleEot', cardId: def.id, tribe: def.tribe,
     attack: def.attack * mult, health: def.health * mult,
     keywords: [...def.keywords], golden,
+    ...(ORACLE_ARM[def.id]?.minion ?? {}),
   } as BoardCard;
-  const s = shopBase([subj, ...shoutRow()]);
+  const row = shoutRow();
+  const s = shopBase(subj.core ? [row[0]!, subj, ...row.slice(1)] : [subj, ...row]); // the Core acts on both its sides
   const before = { ...s, board: s.board.map((c) => ({ ...c })) } as RunState;
   const chanBefore = channelSnap(s);
   applyEndOfTurn(s);

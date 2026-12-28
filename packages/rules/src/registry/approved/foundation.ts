@@ -22975,6 +22975,73 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-MEDALLION-RING-01',
+    title: 'Attack and Health medallions are one set: the same ring at every milestone, swords behind Attack and a heart behind Health',
+    statement:
+      'Every Attack and Health medallion is built on the same thin ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
+      + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
+      + 'and new medallion art never changes the number\'s size or colour, or where the badge sits on the card. The parts that fly in when a milestone is reached are the ones in the picture.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the ring thickness (then sent 4 px, swords 77%, hearts 80%)', quote: 'the thickness of the new frame bordres may be too thick. can we make identical versions that are thinner?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the badges\' place', quote: 'why does the positioning of the badges look different from whree they typically are? can we fix that?' },
+      { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-27 (feat/runeforged-medallions). The badges sit exactly where they did before the new art. The swords and hearts reach further out, so on a full desktop board of big minions '
+      + 'one can touch the next minion\'s number. Phones keep the step in the owner asked for on 2026-10-24.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-NUMBER-EDGE-01',
+    title: 'The numbers on the Attack and Health medallions have a thin dark outline with a hard lower edge, on one switch',
+    statement:
+      'The number on an Attack or Health medallion has a thin dark outline all the way round and a hard edge under it, on every medallion and on every screen, also while the medallion flies. '
+      + 'It never changes the number\'s size, colour or place. One switch turns it off, and off is exactly the look from before it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, picking from six number treatments', quote: 'i like stroke with a hard lower ledge. lets build that into the game. i may not love it when testing so lets make it easy to toggle back to as it is now if i dont like it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, with a screenshot of the sliders at 51 / 38 / 63 / 38', quote: 'i like these settings for the numbers though' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (data-msnum-edge); packages/ui/src/milestoneFrameConfig.ts (numEdge)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), at the values the owner dialled in: thickness 51, outline opacity 38, edge drop 63, edge opacity 38. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-ORDER-01',
+    title: 'Where two milestone badges touch, the higher milestone is drawn on top',
+    statement:
+      'When the Attack or Health medallion of one minion overlaps the medallion of the minion beside it, the one at the higher milestone is always on top: crystal over indigo, magenta, gold, steel, then plain. '
+      + 'It holds in the Shop and in combat, on both sides, and follows the medallion on screen as it changes. A minion that is attacking, being hit or being aimed at still comes out above the row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27', quote: 'any badge milestone tier that is higher than another should have priority viewing over lesser versions' },
+      { kind: 'code', ref: 'packages/ui/src/badgeOrder.ts; packages/ui/src/styles.css (data-bz); packages/ui/src/Recruit.tsx (both rows of minions)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions). At the same milestone the minion further right is on top, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/badgeOrder.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-ROW-CARD-GAP-01',
+    title: 'Cards in the Shop, the warband and both sides of a fight stand 17 px apart',
+    statement: 'Neighbouring cards have the same gap in the Shop row and the warband row, 17 px at 1920 x 1080, and a fight uses the same two rows, so your minions and the opponent\'s are spaced exactly like the Shop.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'lets change the warband and shop row card gap from 14px to 17px' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'does this also affect the combat opponent boards? i want to make sure it does' },
+      { kind: 'code', ref: 'packages/ui/src/layoutConfig.ts (shopGap, wbGap); packages/ui/src/styles.css (--row-gap)' },
+    ],
+    currentBehaviour: 'From 2026-12-28 (feat/runeforged-medallions). The gap scales with the board. Zoomed phones keep their own tighter share of it (--gap-tighten).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-MOBILE-PLAYING-01',
     title: 'Dragging a card never swipes a phone player out of the game',
     statement: 'Everywhere in the phone app, a swipe up from the bottom edge goes to the game and only a second swipe leaves the app, where the phone allows that. While a game is on screen, the screen does not dim or lock; in every menu, hero select included, it does as usual.',

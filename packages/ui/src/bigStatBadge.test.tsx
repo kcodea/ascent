@@ -100,8 +100,8 @@ describe('big stat badges: the CSS contract', () => {
     expect(css).not.toMatch(/--ms-k/);
     expect(css).not.toMatch(/--ccw-board/);
     expect(rule('.badge > .msframe')).toMatch(/width: calc\(60px \* var\(--msf-scale, 1\)\);/);
-    expect(rule('.badge > .msglow')).toMatch(/width: calc\(60px \* var\(--msf-scale, 1\) \* var\(--msglow-frac, 0\.95\)\);/);
-    expect(rule('.badge > .mstint')).toMatch(/width: calc\(60px \* var\(--msf-scale, 1\) \* var\(--mstint-frac, 0\.66\)\);/);
+    expect(rule('.badge > .msglow')).toMatch(/width: calc\(60px \* var\(--msf-scale, 1\) \* var\(--msglow-frac, 0\.6\)\);/);
+    expect(rule('.badge > .mstint')).toMatch(/width: calc\(60px \* var\(--msf-scale, 1\) \* var\(--mstint-frac, 0\.45\)\);/);
   });
 
   it('shrink-to-fit stays readable: a 4-6 glyph number is >= 13px even on the 0.78-scaled Recent Games tile', () => {

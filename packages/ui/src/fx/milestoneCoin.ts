@@ -30,15 +30,8 @@ const SHARP = 2.5;
 const THICK = 7.5;
 const SLICES = 6;
 const SLICES_MANY = 3;
-/** The ring in the frame art, as fractions of the art: its centre and its rim. */
-const RING_ART: Record<StatKind, { x: number; y: number; r: number }> = {
-  attack: { x: 0.484, y: 0.439, r: 0.399 },
-  health: { x: 0.484, y: 0.441, r: 0.4 },
-};
-const RING_ART_6: Record<StatKind, { x: number; y: number; r: number }> = {
-  attack: { x: 0.497, y: 0.436, r: 0.378 },
-  health: { x: 0.495, y: 0.483, r: 0.375 },
-};
+/** The ring in the frame art, as fractions of the art: its centre and its rim. The same in all twelve pictures. */
+export const RING_ART = { x: 0.5, y: 0.5, r: 0.251 } as const;
 
 /** What a copy of a medallion is made from. */
 interface CoinLook {
@@ -119,7 +112,6 @@ export function medallionAway(badge: HTMLElement | null): boolean {
 }
 
 const art = (stat: StatKind, tier: number): string => publicArt(`frames/milestone-${stat === 'attack' ? 'atk' : 'hp'}-${tier}.webp`);
-const ringOf = (stat: StatKind, tier: number): { x: number; y: number; r: number } => (tier >= 6 ? RING_ART_6 : RING_ART)[stat];
 const pct = (n: number): string => `${(n * 100).toFixed(1)}%`;
 
 function node(cls: string, parent: HTMLElement): HTMLElement {
@@ -168,7 +160,7 @@ function partNode(f: CoinLook, i: number, angles: readonly number[], parent: HTM
     hi = Math.min(hi, d / 2);
     lo = Math.min(lo, (tau - d) / 2);
   }
-  const ring = ringOf(f.stat, f.tier);
+  const ring = RING_ART;
   const steps = 24;
   const pts: string[] = [];
   const arc = (r: number, s: number): void => {
@@ -253,7 +245,7 @@ function buildCoin(f: CoinLook, parent: HTMLElement, at: { x: number; y: number 
   const spin = node('mscoin-spin', el);
   const old = face(f, f.from, f.fromText, slices, spin);
   const fresh = face(f, f.tier, '', slices, spin);
-  const ring = ringOf(f.stat, f.tier);
+  const ring = RING_ART;
   fresh.style.setProperty('--ring', `circle(${pct(ring.r)} at ${pct(ring.x)} ${pct(ring.y)})`);
   fresh.classList.add('bare');
   const top = fresh.querySelector<HTMLElement>('.mscoin-top')!;

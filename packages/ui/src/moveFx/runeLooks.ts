@@ -25,7 +25,7 @@ export const RUNE_LOOKS = {
     ['seal', 0, { r: 1.25, turn: 1.1, ms: 760, over: 1 }], ['core', 0], ['punch', 380], ['hot', 380, { amt: 0.8 }], ['mistring', 390, { far: 1.8 }], ['fly', 390, { shape: FLY.mote, n: 34, far: 170, from: 1.2, s: 1.3 }],
   ], { el: node }),
   'rune-buff-trail': look('gold', CARD, [
-    ['run', 0, { kind: RIB.wisp, w: 28, bow: 0.24, ms: 380, head: 0, over: 1 }], ['orb', 0, { bow: 0.24, over: 1, s: 1.15 }],
+    ['run', 0, { kind: RIB.wisp, w: 28, bow: 0.24, ms: 380, head: 0, over: 1 }], ['orb', 0, { bow: -0.24, over: 1, s: 1.15 }], // (each next step bows the other way: this keeps the bead on its ribbon)
     ['core', 340, { s: 1.2 }], ['hot', 350, { amt: 0.7 }], ['mistring', 350, { far: 1.4, over: 1 }], ['motes', 350, { n: 12, over: 1 }],
   ], { from: node }),
   'rune-buff-unit': look('gold', CARD, [['punch', 0, { amt: 0.09 }], ['hot', 0, { amt: 0.6 }], ['motes', 0, { n: 28, far: 62 }], ['aura', 0, { far: 0.3, al: 0.6 }]]),

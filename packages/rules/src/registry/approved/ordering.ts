@@ -2249,6 +2249,27 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/powerLooks.test.tsx', 'packages/ui/src/equipRail.test.tsx', 'packages/ui/src/useAmplifiedSlotFx.test.tsx'], lastVerifiedAt: '2026-12-28' },
   },
   {
+    id: 'R-FX-SPELL-LOOKS-01',
+    title: 'Spells and Rubies play the effects the owner picked: they leave the caster, land in front of the minion, and numbers rise as they land',
+    statement:
+      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a ring of light and motes on the minion it was aimed at; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
+      + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight and tugs it away: the card leaves the Shop at the tug, never before. '
+      + 'Bloodbinder\'s Bleed is a ruby lance to each marked enemy, Paymaster Pimm throws coins, and an Ale fizzes on the Dwarf that made it. '
+      + 'What crosses the board starts at its caster (where the spell was let go, for a spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
+      + 'A minion\'s new Attack and Health show when the effect reaches it. When a card leaves the board while an effect plays on it, the effect fades out.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-22 (the lasso beam)', quote: 'Make sure that the beam hits the target before the card is stolen from shop and granted to hand.' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/spellLooks.ts and spellMoves.ts (the effects, SPELL_HIT, LASSO_HIT); packages/ui/src/moveFx/moveFx.ts (the player); packages/ui/src/fx/playDef.ts and spellCastFx.ts (origin); packages/ui/src/lassoHolds.ts (LASSO_CONTACT_MS)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card is held until the tug. '
+      + 'The picture on screen and the speed are not pinned by a test. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-FX-RUNE-LOOKS-01',
     title: 'Runes, quests and Ancients play the effects the owner picked, each in the colour of what it comes from',
     statement:

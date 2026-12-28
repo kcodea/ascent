@@ -27,6 +27,10 @@ const PER_THING = 2;
 const KEY_MS = 16;
 const SKETCH_CARD = 190;
 const CARD_SIZE: [number, number] = [90, 108];
+/** Half the size of a giver that is only a place: a release point, a badge, a slot. */
+const PLACE_SIZE: [number, number] = [24, 24];
+/** An effect on a card that leaves the board fades where the card was, over this long. */
+const GONE_MS = 220;
 
 /** One end of a play. A card (`card`), or a place on the screen (px), or a button found under that place. */
 export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement } }
@@ -48,7 +52,7 @@ export interface LookCall {
 }
 
 /** One thing a look plays on. */
-interface Thing { spot: Spot; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean }
+interface Thing { spot: Spot; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean; /** When its card left the board. */ gone?: number }
 
 /** How big the board is drawn next to the sketch's (1920 x 1080). */
 const boardScale = (): number => Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -96,8 +100,17 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
   return thing;
 }
 
+/** A card is pushed along the line from who hit it: the steps with that way filled in, for this one target. */
+function aimed(steps: readonly Step[], S: Spot | undefined, T: Spot): readonly Step[] {
+  const l = S ? Math.hypot(T.x - S.x, T.y - S.y) : 0;
+  if (!S || l < 1 || !steps.some((s) => s.move === 'knock')) return steps;
+  return steps.map((s) => (s.move === 'knock' ? { ...s, p: { ...s.p, ux: (T.x - S.x) / l, uy: (T.y - S.y) / l } } : s));
+}
+
 const pose: Pose = { s: 1, x: 0, y: 0, r: 0, a: 1 };
 const light: Light = { a: 0, heat: 1 };
+/** A spot where its thing stands now. */
+const posed = (c: Spot, p: Pose): Spot => ({ ...c, x: c.x + p.x * c.k, y: c.y + p.y * c.k, k: c.k * (0.5 + 0.5 * p.s) });
 /** Every step of one kind that is on for this thing at `t`. */
 function each(steps: readonly Step[], on: Step['on'], kind: Move['kind'], t: number, i: number, f: (m: Move, b: number, s: Step, n: number) => void): void {
   for (let n = 0; n < steps.length; n++) {
@@ -158,7 +171,8 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   stage.mount(1, look.above);
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, 0); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
-  const S = c.from ? thingOf({ ...look, el: look.from ?? LOOKS.refresh.el }, c.from, 1, colour, mine, addSprite) : null;
+  const S = c.from ? thingOf({ ...look, el: look.from ?? LOOKS.refresh.el, size: c.from.card ? look.size : PLACE_SIZE }, c.from, 1, colour, mine, addSprite) : null;
+  const mySteps = T.map((g) => aimed(theirs, S?.spot, g.spot));
   const end = look.ms + (T.length - 1) * Math.max(0, ...steps.map((s) => s.gap));
   const rate = (speed * look.pace) / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
 
@@ -174,7 +188,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     if (a && wait > 0) a.currentTime = -wait / (speed * look.pace);
     if (a) { g.follow?.own(a); moves.push(a); }
   };
-  T.forEach((g, i) => { for (const el of g.pose) animate(g, el, theirs, 'T', i); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
+  T.forEach((g, i) => { for (const el of g.pose) animate(g, el, mySteps[i]!, 'T', i); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
   if (S) for (const el of S.pose) animate(S, el, mine, 'S', 0);
 
   const lenses = new Map<string, { el: HTMLElement; close: () => void; seen: number } | null>();
@@ -220,7 +234,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   };
   const draw = (g: Thing, set: readonly Step[], on: Step['on'], i: number): void => {
     const p = poseAt(set, on, t, i), base = on === 'top' ? g.top ?? g.spot : g.spot;
-    const here: Spot = { ...base, x: base.x + p.x * base.k, y: base.y + p.y * base.k, k: base.k * (0.5 + 0.5 * p.s) }, s = p.s, a = p.a;
+    const here = posed(base, p), s = p.s, a = p.a;
     each(set, on, 'draw', t, i, (m, b, st, n) => {
       if (m.kind !== 'draw') return;
       pen.buf = front || m.over || st.p.over ? stage.over.buf : stage.under.buf;
@@ -240,11 +254,10 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     if (t >= end) { play.end(); return; }
     frame += 1;
     stage.over.buf.reset(); stage.under.buf.reset();
-    if (S?.follow) { const f = S.follow.update(); if (!f.gone) { S.spot.x = f.now.x; S.spot.y = f.now.y; } }
+    if (S?.follow) { const f = S.follow.update(); if (!f.gone) { S.spot.x = f.now.x; S.spot.y = f.now.y; S.spot.k = (f.w / SKETCH_CARD) * f.now.s; } } // a giver that lunges or slides
     for (let i = 0; i < T.length; i++) {
       const g = T[i]!;
       ti = i;
-      let left = false;
       if (g.follow) {
         let f = g.follow.update();
         if (f.gone && uids[i]) { // the row was drawn again under it (a swapped offer): go on with the card that took its place
@@ -252,12 +265,18 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
           uids[i] = null; // once
           if (next) { g.follow = next; f = next.update(); }
         }
-        left = f.gone;
-        if (!left) { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
+        if (f.gone) { g.light?.end(); g.light = null; g.soft = false; g.gone ??= t; }
+        else { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
       }
-      if (S) each(theirs, 'T', 'run', t, i, (m, b, st) => { if (m.kind === 'run') { pen.buf = front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, g.spot, st.p, i, X); } });
-      if (left) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; } // what is already on its way still arrives
-      draw(g, theirs, 'T', i);
+      // Its card left: what is on it fades, and what is already on its way still arrives. The rope is on it.
+      const left = g.gone === undefined ? 1 : Math.max(0, 1 - (t - g.gone) / (GONE_MS * rate));
+      const set = left === 1 ? mySteps[i]! : mySteps[i]!.map((s) => (MOVES[s.move].kind === 'run' && s.move !== 'rope' ? s : { ...s, p: { ...s.p, al: (s.p.al ?? 1) * left } }));
+      if (S) {
+        const to = posed(g.spot, poseAt(set, 'T', t, i));
+        each(set, 'T', 'run', t, i, (m, b, st, n) => { if (m.kind === 'run') { pen.buf = front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, to, st.p, i + n, X); } });
+      }
+      if (left === 0) continue;
+      draw(g, set, 'T', i);
       if (g.top) draw(g, theirs, 'top', i);
     }
     if (S) { ti = -1; draw(S, mine, 'S', 0); }

@@ -482,7 +482,7 @@
     {
       "primitive": "sound",
       "anchor": "travel",
-      "at": 0,
+      "at": 410,
       "params": {
         "clip": "fx/universfield-whip-snap-242215",
         "gain": 1,

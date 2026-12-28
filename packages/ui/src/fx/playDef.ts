@@ -136,6 +136,11 @@ export interface PlayDefOptions extends FxScaleAxes {
    */
   uids?: { source?: string | null; target?: string | null };
   /**
+   * Who sent it, for an effect that lands ON its target yet still comes from somewhere (`buffedOn`: Runebind's thread, R-FX-SPELL-LOOKS-01).
+   * There `source` is the target's own place. Only the move-made looks read it; every other effect ignores it.
+   */
+  origin?: { x: number; y: number; uid?: string | null };
+  /**
    * Which recipient this copy is, when a moment plays the def on several units. Drives `FxLayer.stagger` —
    * see that field. Omitted = 0, so a single-target fire is unaffected.
    */
@@ -637,16 +642,20 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
 
 /** One of the board's own effects, at the place asked for, or on that minion and wherever it goes. Null when it cannot be drawn. */
 function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
-  const at = anchors.target ?? anchors.source ?? anchors.cursor;
+  const look: Look = LOOKS[id], src = anchors.source;
+  const at = look.self ? src ?? anchors.target ?? anchors.cursor : anchors.target ?? src ?? anchors.cursor;
   if (!at || typeof document === 'undefined') return null;
-  const look: Look = LOOKS[id], uid = opts.uids?.target, giver = opts.uids?.source;
+  const card = (uid: string | null | undefined): Element | null => (uid ? document.querySelector(unitSelector(uid)) : null);
+  // A moment with one end names the unit at that end only.
+  const uid = look.self ? opts.uids?.source : opts.uids?.target ?? (src && src.x === at.x && src.y === at.y ? opts.uids?.source : null);
+  // Who sends it, for a look that travels or moves its giver. A giver standing where it lands sends nothing.
+  const by = opts.origin ?? (src ? { ...src, uid: opts.uids?.source } : null);
+  const from = by && look.steps.some((s) => s.on === 'S' || MOVES[s.move].kind === 'run') && Math.hypot(by.x - at.x, by.y - at.y) > 4 ? { x: by.x, y: by.y, card: card(by.uid) } : undefined;
   // A Skip races the effects' clock: the look keeps up with it, cards included. Too fast to see: nothing is drawn, the old effect neither.
   const speed = (opts.speed ?? 1) * (fxSlowRate() || 1) * (opts.realTime ? 1 : pixiFx.getTimeScale());
   if (speed > MAX_SPEED && pixiFx.renderer !== null) { opts.onDone?.(); return () => {}; }
-  const travels = anchors.source && look.steps.some((s) => s.on === 'S' || MOVES[s.move].kind === 'run');
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }],
-    ...(travels ? { from: { ...anchors.source!, card: giver ? document.querySelector(unitSelector(giver)) : null } } : {}),
+    to: [{ x: at.x, y: at.y, card: card(uid) }], from,
     speed, scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
     ...(opts.colour ? { colour: opts.colour } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });

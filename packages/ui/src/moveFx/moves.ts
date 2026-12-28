@@ -8,6 +8,7 @@ import { clamp, eIn, eIO, eOut, lerp, sst, TAU } from '../tribeBuff/tribeKit';
 import { K } from '../tribeBuff/tribeMesh';
 import { along, at, few, FLY, grown, inOut, mote, PATH, RIB, ribbon, shape, z, type Move } from './moveKit';
 import { MIST, MIST_RING, SHARD } from './moveMesh';
+import { SPELL_MOVES } from './spellMoves';
 export * from './moveKit';
 
 const PI = Math.PI;
@@ -206,7 +207,8 @@ export const MOVES = {
   } },
   // ── how the thing itself moves ──
   lean: { kind: 'pose', ms: 420, d: { amt: 0.07 }, f(P, b, p) { const v = b / p.ms!; P.r += p.amt! * Math.sin(v * 9) * (1 - v); } },
-  knock: { kind: 'pose', ms: 420, d: { amt: 20 }, f(P, b, p) { P.x += p.amt! * Math.sin(PI * eOut(b / p.ms!)); } },
+  /** Pushed away from the giver (a negative `amt`: pulled toward it). The player fills in the way, `ux` and `uy`; to the right without a giver. */
+  knock: { kind: 'pose', ms: 420, d: { amt: 20, ux: 1, uy: 0 }, f(P, b, p) { const o = p.amt! * Math.sin(PI * eOut(b / p.ms!)); P.x += o * p.ux!; P.y += o * p.uy!; } },
   /** It arrives: hidden until then, and it settles to its own size. */
   come: { kind: 'pose', hold: true, early: true, ms: 420, d: { from: 1.25 }, f(P, b, p) { const v = clamp(b / p.ms!); P.a *= sst(0, 0.5, v); P.s *= lerp(p.from!, 1, eOut(v)); } },
   punch: { kind: 'pose', ms: 420, d: { amt: 0.12 }, f(P, b, p) { const v = b / p.ms!; P.s *= 1 + p.amt! * Math.exp(-v * 5) * Math.cos(v * 13) * sst(0, 0.04, v); } },
@@ -221,5 +223,6 @@ export const MOVES = {
   hot: { kind: 'light', ms: 420, d: { amt: 0.8, al: 1 }, f(L, b, p) { const v = b / p.ms!, a = p.amt! * p.al! * sst(0, 0.06, v) * (1 - v) ** 1.7; if (a > L.a) { L.a = a; L.heat = 1 - 0.55 * sst(0, 0.7, v); } } },
   /** It heats up and stays hot until it is let go. */
   warm: { kind: 'light', ms: 600, d: { amt: 0.7, out: 160, al: 1 }, f(L, b, p) { const v = clamp(b / (p.ms! - p.out!)), a = p.amt! * p.al! * (0.15 + 0.85 * v * v) * (1 - clamp((b - p.ms! + p.out!) / p.out!)); if (a > L.a) { L.a = a; L.heat = 0.62 + 0.38 * v; } } },
+  ...SPELL_MOVES,
 } satisfies Record<string, Move>;
 export type MoveName = keyof typeof MOVES;

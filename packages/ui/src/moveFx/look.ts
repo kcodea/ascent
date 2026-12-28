@@ -12,18 +12,20 @@ export interface Look {
   size: [number, number];
   /** All of it is drawn in front (it plays on a card, or on something the table's canvas lies under). */
   front?: true;
+  /** It plays on the giver, not on what it is aimed at. */
+  self?: true;
   /** How fast its clock runs (a step's times are the sketch's own ms). */
   pace: number;
   /** How long it lasts in all on that clock, for one target. */
   ms: number;
 }
-type Raw = [move: MoveName, at: number, set?: Record<string, number>, on?: 'S' | 'top', c?: Colour];
+type Raw = [move: MoveName, at: number, set?: Record<string, number>, on?: 'S' | 'top' | undefined, c?: Colour];
 /** `tune`: what Mike set on the page's own dials. `pace` is a speed; `size` and `strength` are shares. */
 interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front' | 'self'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

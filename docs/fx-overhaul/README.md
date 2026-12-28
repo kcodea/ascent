@@ -10,7 +10,7 @@ Mike approved 79 replacement effects on 2026-12-28 ("ok they are all done"). Thi
 
 ## Batches (`group` in `approved.json`)
 
-1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand`. 4. `spell`, `ruby`. 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
+1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand`. 4. `spell`, `ruby` (done, R-FX-SPELL-LOOKS-01). 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
 
 ## How to build one
 
@@ -30,11 +30,16 @@ staggered its targets a little (`gap()` in `stage`): write the gap you want. A p
 (Cia, Funeral on Loan), needs a play that does not end by itself, which the player does not have yet.
 
 Moves that several batches need are written. The rest, and the batch that needs each: `spent` (2), `veil`, `mistloop`, `carry`, `hold`, `ringof`,
-`drift`, `glint` (3), `rope`, `rise` (4), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
+`drift`, `glint` (3), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
+
+Batch 4 added `rope`, `rise` and `band` (`spellMoves.ts`), and to the player: `from` can be a card (the effect follows it) or a bare place; `self: true` on a
+look plays it on the giver; `knock` pushes along the line from the giver (`ux`, `uy`); an effect whose card leaves the page fades in 220 ms. A caller of `playDef`
+that knows where a cast came from passes `origin`. When a number or a card must wait for the landing, export the landing time beside the look
+(`SPELL_HIT`, `LASSO_HIT`) and read it at the caller, so the two cannot drift apart.
 
 ## Rules that came from Mike's notes
 
-- What lands on a minion lands on its FRONT: `over: 1`. Batches 5 to 7 have many of these.
+- What lands on a minion lands on its FRONT: `over: 1`. Wide rings and bands stay behind, or they cross Attack and Health. Batches 5 to 7 have many of these.
 - Never darken the board. Never cover Attack or Health. Gone in about a second.
 - The effect goes where its card goes: pass `card`, never a place read once.
 - Rune, tribe, rank and Ancient effects take the colour of the thing that plays them (`colour: null` in the list).

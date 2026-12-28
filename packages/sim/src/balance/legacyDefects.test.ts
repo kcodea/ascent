@@ -7,7 +7,7 @@
  * a measurement they trusted. None of these are regressions to preserve — they are the legacy instrument's known
  * blind spots, pinned so B1/B3/B5 can prove they no longer have them.
  *
- * Roadmap defect (e) — `productionBots/bots.test.ts` "every difficulty is far stronger than the legacy greedy
+ * Roadmap defect (e) — `productionBots/bots.legacyGap.test.ts` (then in `bots.test.ts`) "every difficulty is far stronger than the legacy greedy
  * policy" never runs the greedy policy — is a documentation finding (the test's title overclaims), recorded in the
  * B0 report rather than fixtured here: there is no runtime behaviour to pin.
  */

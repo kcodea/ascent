@@ -15,9 +15,16 @@ import { playSpellEdge } from './spellEdge/spellEdgeFx';
 import { studyInFight } from './studyCast/studySource';
 import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
 import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
+import { avengeIsFist, avengeRings, canAvengeFist, clearAvenges, playAvenge } from './avengeFist/avengeFx';
+import { avengesIn, planAvenges } from './avengeFist/avengePlan';
 import { clapBook, clearBooks } from './bookClap/bookFx';
+import { clearCoins } from './aleSigns/coinFx';
 import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
+import { clearSwords, raiseSword } from './bloodyAle/swordFx';
+import { isBloodyAle, SWORD_AGAIN } from './bloodyAle/swordTiming';
+import { clearRises, riseCard } from './championAle/riseFx';
+import { castStarts, isChampionsAle, KNOCK_MS } from './championAle/riseTiming';
 import { clearShields, flyShields } from './aleShield/shieldFx';
 import { isDefensiveAle } from './aleShield/shieldTiming';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
@@ -102,6 +109,7 @@ import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
 import { echoNumberMs } from './echoSkull/echoTiming';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
+import { clearSummons, isSummonDrawn, playSummons, summonReadMs } from './drawnSummon/summonFx';
 import { RISE } from './riseReturn/riseDraw';
 import { aimExecute, beingExecuted, clearExecutes, executeDraws, strikeExecute, type Strike } from './executeFx/executeFx';
 import { type ExecuteKill, executeKillsIn } from './executeFx/executeKills';
@@ -2314,6 +2322,23 @@ export function useCombatReplay(
     const mine = !frameRef.current?.enemy.some((u) => u.uid === target);
     return clapBook(el, gainsOf([total], casts), { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, ...(mine ? { held: heldBooks } : {}) });
   };
+  /** An Ale whose number goes up in one step, as its sword or shield lands. */
+  const isWholeAle = (spellId: string | undefined): boolean => isBloodyAle(spellId) || isDefensiveAle(spellId);
+  /** Bloody Ale's sword over a minion, one a cast (R-FX-BLOODY-ALE-01), poured by whoever cast it, from where they fell, or by a rune's node. */
+  const combatSwords = (spellId: string | undefined, caster: string, target: string, el: Element, casts = 1): number[] | null => {
+    if (!isBloodyAle(spellId)) return null;
+    const his = findEl(caster), at = his ? layoutRectOf(his) : lastRectRef.current.get(caster);
+    const node = at || frameRef.current?.enemy.some((u) => u.uid === target) ? null : runeNodeCentre(runeIdForBuffLabel(caster)); // only your own runes are on screen
+    return raiseSword(el, { from: at ? { x: at.cx, y: at.cy } : node, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, at: Array.from({ length: Math.max(1, casts) }, (_, k) => k * SWORD_AGAIN) });
+  };
+  /** Whichever cast plays on the minion itself: Front to Back's book, or Champion's Ale's arrow (R-FX-CHAMPION-ALE-01), poured by `caster`
+   *  or from where they fell. When each cast's number goes up (real ms from now), or null: neither, or it can not be drawn. */
+  const combatCast = (spellId: string | undefined, caster: string, target: string, el: Element, total: number, casts = 1): number[] | null => {
+    if (!isChampionsAle(spellId)) return combatBook(spellId, target, el, total, casts);
+    const body = caster === target ? null : findEl(caster)?.getBoundingClientRect(), was = caster === target ? undefined : lastRectRef.current.get(caster);
+    const from = body ? { x: body.left + body.width / 2, y: body.top + body.height / 2 } : was ? { x: was.cx, y: was.cy } : null;
+    return riseCard(el, { from, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, at: castStarts(casts, false) });
+  };
   /** Defensive Ale's shield in behind a minion, one a cast (R-FX-DEFENSIVE-ALE-01), from behind whoever cast it or a rune's own node. */
   const combatShields = (spellId: string | undefined, caster: string, el: Element, casts = 1): number[] | null => {
     if (!isDefensiveAle(spellId)) return null;
@@ -2355,6 +2380,8 @@ export function useCombatReplay(
   // the proc harness's `scanProcs`) that computes a moment index for `seekTo` folds the SAME array and can't
   // silently address a different moment than the one the replay is actually showing.
   const events = useMemo(() => replayOrder(combat?.events ?? []), [combat]);
+  /** Whose Avenge goes off on which death (R-FX-AVENGE-FIST-01), read once per fight. */
+  const avengePlan = useMemo(() => (combat ? planAvenges(events, combat.initial) : []), [combat, events]);
   // Duos: the part of the log that is MY board's, for everything that draws MY hand (R-DUOS-HAND-OWN-01).
   const ownHand = useMemo(() => ownHandRange(events, combat?.duosMember), [events, combat?.duosMember]);
   // Moments are Beat-shaped (choreographer phase 1): identical grouping to the old buildBeats (equivalence-
@@ -2647,8 +2674,10 @@ export function useCombatReplay(
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
     clearPicks(); // Picky Dragon's cards (R-PICKY-SAME-AGAIN-01)
+    clearAvenges();
     clearFists(); // Reinforcing Ale's (R-FX-REINFORCING-ALE-01)
     clearRiseReturns();
+    clearSummons();
     clearExecutes();
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
@@ -2705,10 +2734,10 @@ export function useCombatReplay(
     });
   }, []);
 
-  const scheduleRoll = useCallback((uid: string, ms: number): void => {
+  const scheduleRoll = useCallback((uid: string, ms: number, rollMs = COMBAT_ROLL_MS): void => {
     if (fuseOwnsRoll(uid, ms)) return; // Flashover's fuse delivers this number at its ignite (R-FX-FLASHOVER-FUSE-01)
     // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
-    consequenceLedgerRef.current.note(performance.now(), ms + COMBAT_ROLL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+    consequenceLedgerRef.current.note(performance.now(), ms + rollMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
     const id = ++rollRegistryIdRef.current;
     const entry: { uid: string; strikeTimer: number | null; cancelRoll: (() => void) | null } =
       { uid, strikeTimer: null, cancelRoll: null };
@@ -2733,7 +2762,7 @@ export function useCombatReplay(
       // `onComplete` prunes this entry the moment the roll finishes on its own (fix round 1, Finding 4) — so
       // a combat with many buffs doesn't accumulate a completed-roll entry per buff for the rest of the
       // fight. Bounded either way (cleared in full by `cancelPendingRolls`/`cancelRollForUid`), just tidier.
-      entry.cancelRoll = driveRoll(uid, COMBAT_ROLL_MS, () => combatSpeedRef.current, () => {
+      entry.cancelRoll = driveRoll(uid, rollMs, () => combatSpeedRef.current, () => {
         rollRegistryRef.current.delete(id);
       });
     }, ms);
@@ -3030,9 +3059,13 @@ export function useCombatReplay(
     clearBreaths(); // …and Dragonflame's breath
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
+    clearAvenges(); // …and every Avenge's fist (R-FX-AVENGE-FIST-01)
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
     clearBooks(); // …and Front to Back's book
+    clearSwords(); // …and Bloody Ale's swords
+    clearCoins(); // …and Golden Ale's coins
+    clearRises(); // …and Champion's Ale's arrow
     clearShields(); // …and Defensive Ale's shields
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
@@ -3041,6 +3074,7 @@ export function useCombatReplay(
     pickDueRef.current = 0;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
+    clearSummons();
     clearRiseReturns(); // …and every Rise between its death and its return
     clearExecutes(); // …and every executed card
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
@@ -3325,7 +3359,7 @@ export function useCombatReplay(
     // moment, but they all release the SAME store hold together, so only the timing of the first is needed
     // — later casts on the same target no longer aggregate atk/hp here (the store already holds the beat's
     // full delta, installed by the layout effect below).
-    const perTarget = new Map<string, number>();
+    const perTarget = new Map<string, number>(), raised = new Set<string>();
     // Cascade order for source-authored buff defs (a minion buffing several others — Standard Bearer's rally):
     // each successive beam gets the next `index`, so a def that staggers its layers fans out one-by-one instead
     // of all at once. Only the source-authored branch advances it; the generic tendril has no per-target stagger.
@@ -3385,13 +3419,14 @@ export function useCombatReplay(
       // Decided here rather than at the moment level because an on-attack cast now resolves INSIDE the wind-up:
       // the moment belongs to the ATTACK, so the spell is no longer visible from the moment's own binding and
       // only the individual buff still knows which spell caused it.
-      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion, for either side (R-FX-FRONT-TO-BACK-01).
+      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion (R-FX-FRONT-TO-BACK-01) and CHAMPION'S ALE raises it, for either side.
       if (!heroGrant) {
-        const claps = combatBook(c.spellId, c.target, tEl, c.attack + c.health, c.count) ?? combatShields(c.spellId, c.source, tEl, c.count);
-        if (claps && (claps.length > 1 || isDefensiveAle(c.spellId))) { // each cast's own part goes up on its own clap
-          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs, whole: isDefensiveAle(c.spellId) }))]);
+        const claps = combatCast(c.spellId, c.source, c.target, tEl, c.attack + c.health, c.count) ?? combatSwords(c.spellId, c.source, c.target, tEl, c.count) ?? combatShields(c.spellId, c.source, tEl, c.count);
+        if (claps && (claps.length > 1 || isWholeAle(c.spellId))) { // each cast's own part goes up on its own clap
+          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs, whole: isWholeAle(c.spellId) }))]);
           continue;
         }
+        if (claps && isChampionsAle(c.spellId)) raised.add(c.target); // it changes in one knock, as the card lands
         if (claps) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, claps[0]! * (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1))); continue; }
       }
       const authored = heroGrant ? null : authoredBuffDefFor(c.spellId);
@@ -3611,7 +3646,7 @@ export function useCombatReplay(
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;
-      // A shield's Health goes up in one step as it locks in (R-FX-DEFENSIVE-ALE-01).
+      // A sword's Attack (R-FX-BLOODY-ALE-01) and a shield's Health (R-FX-DEFENSIVE-ALE-01) go up in one step as they land.
       scheduleSteppedRoll(target, steppedRevealPlan(strikes.map((x) => x.gain), strikes.map((x) => x.atMs)), strikes.every((x) => x.whole) ? 1 : undefined);
     }
     for (const [target, strikeMs] of perTarget) {
@@ -3626,7 +3661,7 @@ export function useCombatReplay(
       // else to author here. `scheduleRoll` is what actually starts that clock, on its own combat-lifetime
       // timer (Task 6) rather than one the next beat's cleanup can cancel — see its own comment.
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
-      scheduleRoll(target, ms);
+      scheduleRoll(target, ms, raised.has(target) ? KNOCK_MS : undefined);
     }
   }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns, tribeEnds]);
 
@@ -3728,11 +3763,11 @@ export function useCombatReplay(
       // spell's effect belongs on it — dropping the pulse without playing the def would leave the one minion
       // the spell hit hardest showing nothing at all.
       // …and so does a caster that chose itself for Front to Back: the book claps on it (R-FX-FRONT-TO-BACK-01).
-      const claps = combatBook(s.spellId, s.uid, el, s.attack + s.health, s.count) ?? combatShields(s.spellId, s.uid, el, s.count);
+      const claps = combatCast(s.spellId, s.uid, s.uid, el, s.attack + s.health, s.count) ?? combatSwords(s.spellId, s.uid, s.uid, el, s.count) ?? combatShields(s.spellId, s.uid, el, s.count);
       if (claps) {
         if (!unitOf(s.uid)) continue;
-        if (claps.length > 1 || isDefensiveAle(s.spellId)) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps), isDefensiveAle(s.spellId) ? 1 : undefined);
-        else scheduleRoll(s.uid, claps[0]!);
+        if (claps.length > 1 || isWholeAle(s.spellId)) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps), isWholeAle(s.spellId) ? 1 : undefined);
+        else scheduleRoll(s.uid, claps[0]!, isChampionsAle(s.spellId) ? KNOCK_MS : undefined);
         continue;
       }
       const authored = authoredBuffDefFor(s.spellId);
@@ -4190,8 +4225,9 @@ export function useCombatReplay(
     const pulseScan = triggerPulseScan(
       beat, events, cardIds,
       (cardId, on) => !!CARD_INDEX[cardId]?.effects?.some((f) => f.on === on),
-      (cardId, trigger) => canPlayDefs() && triggerFxFor(cardId, trigger) !== null,
+      (cardId, trigger) => (trigger === 'avenge' && avengeIsFist(cardId)) || (canPlayDefs() && triggerFxFor(cardId, trigger) !== null),
     );
+    const avenging = avengesIn(avengePlan, beat); // …their fists start with the deaths, in the cue effect below
     const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.payers.map((x) => x.uid))); // an Overflow card's own effect stands in for its pulse and its sound (R-SQUATIMUS-WRAITHS-01)
     for (const uid of pulseScan.pulse) if (!payers.has(uid)) trig.add(uid);
     const firedUids = new Set(pulseScan.fired);
@@ -4406,7 +4442,7 @@ export function useCombatReplay(
       }
     }
     if (firedUids.size === 0 && beatWatchers.length === 0) return;
-    if (beatWatchers.length > 0 || [...firedUids].some((uid) => !payers.has(uid))) sfx.triggerPulse(); // once per beat regardless of how many units pulse (the dedupe is built in too)
+    if (beatWatchers.length > 0 || [...firedUids].some((uid) => !payers.has(uid) && !(pulseScan.avenged.includes(uid) && (avengeRings(uid) || (avenging.has(uid) && canAvengeFist()))))) sfx.triggerPulse(); // an Avenge rings as its fist lands. Otherwise once per beat regardless of how many units pulse (the dedupe is built in too)
     // Each triggering unit also plays its OWN effect voiceline (cards/<id>.effect.mp3) — the combat half of the
     // per-card effect sound (the shop half fires from store.ts on a Battlecry). Deduped by cardId so a beat with
     // several copies of one card firing plays that clip once. Silent until the clip is recorded. Watchers are
@@ -4655,7 +4691,8 @@ export function useCombatReplay(
           const { cx, cy, w, h } = layoutRectOf(el);
           if (w < 1 || h < 1) continue; // not laid out yet → no valid spawn rect
           leanRises(cx, cy); // a place its own Echo is filling leans toward each of them (R-FX-RISE-RETURN-01)
-          // The authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
+          if (isSummonDrawn(uid)) continue; // its frame is drawn and turns to smoke instead (R-FX-SUMMON-DRAWN-01)
+          // Where that cannot be drawn: the authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
           // what the hand-written `pixiFx.dust(cx, cy, w, h)` used its w/h for).
           playDef('landing-dust', { source: { x: cx, y: cy }, target: { x: cx, y: cy } }, { scale: cardFxScale(w), uids: { source: uid, target: uid } });
           consequenceLedgerRef.current.note(performance.now(), defReadMs('landing-dust'));
@@ -4797,6 +4834,16 @@ export function useCombatReplay(
       else timers.push(window.setTimeout(() => { if (!combatHeld()) fn(); }, deathWait));
     };
     if (deathWait > 0) onDeaths(() => setDeathsPlayed(beatIdx));
+    // AN AVENGE STARTS ON THE DEATH THAT FILLS ITS TALLY (R-FX-AVENGE-FIST-01), under whatever it then does: no beat waits for it.
+    const avenging = avengesIn(avengePlan, beat);
+    if (avenging.size > 0) onDeaths(() => {
+      for (const [uid, fallen] of avenging) {
+        if (!avengeIsFist(cardIds.get(uid))) continue;
+        const spots = fallen.flatMap((f) => { const r = lastRectRef.current.get(f); return r ? [{ x: r.cx, y: r.cy }] : []; });
+        const ms = playAvenge({ uid, el: findEl(uid), fallen: spots, speed: combatSpeedRef.current });
+        if (ms > 0) consequenceLedgerRef.current.note(performance.now(), ms);
+      }
+    });
     onDeaths(() => {
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
@@ -5824,6 +5871,33 @@ export function useCombatReplay(
     const heldSeen = handHeldSeenRef.current;
     launchHandSummonFlights(flights, findEl, { speed: combatSpeedRef.current, ownSound: (f) => !heldSeen.has(f.boardUid) });
   }, [active, handOrigins, enemyHandOrigins, visibleFrame, beatIdx, turbo, findEl]);
+
+  // ── EVERY OTHER SUMMON (R-FX-SUMMON-DRAWN-01) ── a body a `summon` put on either board has its frame drawn in light the moment
+  // it is DRAWN (a withheld one, when it is let go), whichever beat carried it. One that came back (a Rise, a Rebirth), flew in with
+  // a Duos teammate or came out of a hand has its own arrival. Declared after the hand's, so those are already in flight here.
+  const summonedKeys = useMemo(() => {
+    const s = new Set<string>();
+    if (active) for (const e of events) if (e.type === 'summon') s.add(`${e.side === 'player' ? 'p' : 'e'}:${e.minion.uid}`);
+    return s;
+  }, [active, events]);
+  const summonSeenRef = useRef<{ keys: Set<string>; beat: number; events: readonly CombatEvent[] } | null>(null);
+  useLayoutEffect(() => {
+    if (!active || summonedKeys.size === 0) { summonSeenRef.current = null; return; }
+    const prev = summonSeenRef.current?.events === events ? summonSeenRef.current : null;
+    const seen = prev?.keys ?? new Set<string>(), fresh: { uid: string; cardId: string; tribe: Tribe; tribe2?: Tribe | undefined }[] = [];
+    for (const [k, row] of [['p', visibleFrame.player], ['e', visibleFrame.enemy]] as const) for (const u of row) {
+      const key = `${k}:${u.uid}`;
+      if (!summonedKeys.has(key) || seen.has(key) || isSummonHeld(u.uid)) continue;
+      seen.add(key);
+      fresh.push(u);
+    }
+    const stepped = !!prev && (beatIdx === prev.beat || beatIdx === prev.beat + 1);
+    summonSeenRef.current = { keys: seen, beat: beatIdx, events };
+    if (!stepped || turbo || fresh.length === 0) return;
+    const speed = combatSpeedRef.current;
+    const took = playSummons(fresh.filter((u) => !isHandSummonInFlight(u.uid)).map((u) => ({ uid: u.uid, el: findEl(u.uid), cardId: u.cardId, tribe: u.tribe, tribe2: u.tribe2 })), speed);
+    if (took > 0) consequenceLedgerRef.current.note(performance.now(), summonReadMs(took, speed));
+  }, [active, events, summonedKeys, visibleFrame, beatIdx, turbo, findEl]);
 
   // Enemy minions killed so far (deaths landed up to the current beat) — Cassen's Collision counter ticks
   // up live in combat off this; settleCombat banks the same total at the end.

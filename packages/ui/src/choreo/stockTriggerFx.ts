@@ -19,9 +19,9 @@ import { bindingAt, bindingFor, type BindingKind, type FxBinding } from './bindi
  */
 export const STOCK_TRIGGER_DEFS = {
   // Owner 2026-11-19: "i just created and saved "medallion" - use that as the effect for start of combat, avenge,
-  // end of turn, and rally. lets ignore the others for now". One def, four triggers.
+  // end of turn, and rally. lets ignore the others for now". One def, three triggers: an AVENGE has its own effect
+  // since 2026-12-27 (the fist, then the frame: `avengeFist/`, R-FX-AVENGE-FIST-01), which is not a def.
   startOfCombat: 'medallion',
-  avenge: 'medallion',
   endOfTurn: 'medallion',
   rally: 'medallion',
   // Not authored yet: these resolve to nothing until a def is saved under the name, so both still pulse.

@@ -7,8 +7,9 @@
  *   1. every changed file is one of the files `npm run launcher:art` writes, or its spec (isLauncherFile)
  *   2. those files agree with each other: the spec can be drawn, the wired file is what the script writes for it, and
  *      both pictures are there (pictureProblems). This is a file comparison, not a test run.
- *   3. on `main`, the commit before it passed `verify`. The ship command trusts `verify` on the newest commit, so a
- *      picture commit may only pass on the strength of a tested game.
+ *   3. on `main`, the commit before it did not fail `verify`. The ship command trusts `verify`, so a picture commit only
+ *      passes on the strength of a tested game: while that commit's tests still run, the answer names it (`waitFor`), and
+ *      this commit's `verify` waits for them and takes their result instead of running them a second time.
  *
  * It needs git and Node, and no `npm ci`. The checkout needs a depth of 2: HEAD^1 is the pull request's base (HEAD is the
  * merge GitHub made for the run), or the previous commit on `main`.
@@ -37,7 +38,7 @@ export function pictureProblems(spec, wired, has = existsSync) {
   return out;
 }
 
-/** The decision: { skip, why }. `parentVerify` is the `verify` conclusion of the commit before, read only on `main`. */
+/** The decision: { skip, why, waitFor? }. `parentVerify` is the `verify` conclusion of the commit before, read only on `main`. */
 export function decide({ event, heavyLabel = false, before = null, parent = null, files, problems, parentVerify = null }) {
   const no = (why) => ({ skip: false, why });
   if (event !== 'pull_request' && event !== 'push') return no(`a ${event} run always tests everything`);
@@ -48,7 +49,8 @@ export function decide({ event, heavyLabel = false, before = null, parent = null
   if (problems.length > 0) return no(`the launcher picture files do not agree: ${problems.join('; ')}`);
   if (event === 'push') {
     if (!before || before !== parent) return no('the push holds more than one commit');
-    if (parentVerify !== 'success') return no(`the commit before it has not passed verify (${parentVerify ?? 'no result yet'})`);
+    if (parentVerify === null) return { skip: true, why: 'only the launcher pictures changed; the commit before is still being tested', waitFor: parent };
+    if (parentVerify !== 'success') return no(`the commit before it has not passed verify (${parentVerify})`);
   }
   return { skip: true, why: 'only the launcher pictures changed' };
 }
@@ -74,7 +76,7 @@ function main() {
     d = { skip: false, why: `could not tell (${String(e.message).split('\n')[0]})` };
   }
   console.log(`${d.skip ? 'SKIP the build and the game tests' : 'RUN everything'}: ${d.why}`);
-  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `launcher_only=${d.skip}\n`);
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `launcher_only=${d.skip}\nwait_for=${d.waitFor ?? ''}\n`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

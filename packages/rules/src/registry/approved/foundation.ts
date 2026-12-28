@@ -20044,14 +20044,15 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'recomputed. Measured that day on the live pool: a Gorun recording from 2026-11-28 had a Run Strength of 64 with the Blade Mastery it '
       + 'was recorded under and 37 with the one released on 2026-12-01, and the game still showed and matched on the old number. '
       + 'PARTIAL in three ways. (1) Ship writes the changed scores to supabase/backfill/rescore-v<version>.sql and an OWNER applies it '
-      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) Ship re-scores only when a file under '
+      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) A re-score is owed only when a file under '
       + 'packages/core/src or packages/content/src, or one of the listed sim files, differs from the previous release; --no-rescore skips it. '
       + '(3) Only the live window is re-scored: a run outside it keeps its old score, which matters only if the window is widened (run '
       + 'npm run strength -- backfill then). A game uploaded by a copy that has not updated yet is scored with the older rules until the next '
       + 're-score. Since 2026-12-03 the re-score also covers the round scores, and the file rates the pool itself '
       + '(pool_strength_refresh + histograms inside its transaction): its first version ended with pool_refresh_dirty(), which an '
-      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL; the step itself '
-      + 'has not been run in a real ship.',
+      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL. '
+      + 'Since 2026-12-28 it is a job of its own (npm run ship:rescore, scripts/ship-rescore.mjs): ship says it is owed and is done, and one '
+      + 'left undone is carried on to the next release.',
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
@@ -22974,6 +22975,73 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-MEDALLION-RING-01',
+    title: 'Attack and Health medallions are one set: the same ring at every milestone, swords behind Attack and a heart behind Health',
+    statement:
+      'Every Attack and Health medallion is built on the same thin ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
+      + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
+      + 'and new medallion art never changes the number\'s size or colour, or where the badge sits on the card. The parts that fly in when a milestone is reached are the ones in the picture.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the ring thickness (then sent 4 px, swords 77%, hearts 80%)', quote: 'the thickness of the new frame bordres may be too thick. can we make identical versions that are thinner?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the badges\' place', quote: 'why does the positioning of the badges look different from whree they typically are? can we fix that?' },
+      { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-27 (feat/runeforged-medallions). The badges sit exactly where they did before the new art. The swords and hearts reach further out, so on a full desktop board of big minions '
+      + 'one can touch the next minion\'s number. Phones keep the step in the owner asked for on 2026-10-24.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-NUMBER-EDGE-01',
+    title: 'The numbers on the Attack and Health medallions have a thin dark outline with a hard lower edge, on one switch',
+    statement:
+      'The number on an Attack or Health medallion has a thin dark outline all the way round and a hard edge under it, on every medallion and on every screen, also while the medallion flies. '
+      + 'It never changes the number\'s size, colour or place. One switch turns it off, and off is exactly the look from before it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, picking from six number treatments', quote: 'i like stroke with a hard lower ledge. lets build that into the game. i may not love it when testing so lets make it easy to toggle back to as it is now if i dont like it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, with a screenshot of the sliders at 51 / 38 / 63 / 38', quote: 'i like these settings for the numbers though' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (data-msnum-edge); packages/ui/src/milestoneFrameConfig.ts (numEdge)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), at the values the owner dialled in: thickness 51, outline opacity 38, edge drop 63, edge opacity 38. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-ORDER-01',
+    title: 'Where two milestone badges touch, the higher milestone is drawn on top',
+    statement:
+      'When the Attack or Health medallion of one minion overlaps the medallion of the minion beside it, the one at the higher milestone is always on top: crystal over indigo, magenta, gold, steel, then plain. '
+      + 'It holds in the Shop and in combat, on both sides, and follows the medallion on screen as it changes. A minion that is attacking, being hit or being aimed at still comes out above the row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27', quote: 'any badge milestone tier that is higher than another should have priority viewing over lesser versions' },
+      { kind: 'code', ref: 'packages/ui/src/badgeOrder.ts; packages/ui/src/styles.css (data-bz); packages/ui/src/Recruit.tsx (both rows of minions)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions). At the same milestone the minion further right is on top, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/badgeOrder.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-ROW-CARD-GAP-01',
+    title: 'Cards in the Shop, the warband and both sides of a fight stand 17 px apart',
+    statement: 'Neighbouring cards have the same gap in the Shop row and the warband row, 17 px at 1920 x 1080, and a fight uses the same two rows, so your minions and the opponent\'s are spaced exactly like the Shop.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'lets change the warband and shop row card gap from 14px to 17px' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'does this also affect the combat opponent boards? i want to make sure it does' },
+      { kind: 'code', ref: 'packages/ui/src/layoutConfig.ts (shopGap, wbGap); packages/ui/src/styles.css (--row-gap)' },
+    ],
+    currentBehaviour: 'From 2026-12-28 (feat/runeforged-medallions). The gap scales with the board. Zoomed phones keep their own tighter share of it (--gap-tighten).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-MOBILE-PLAYING-01',
     title: 'Dragging a card never swipes a phone player out of the game',
     statement: 'Everywhere in the phone app, a swipe up from the bottom edge goes to the game and only a second swipe leaves the app, where the phone allows that. While a game is on screen, the screen does not dim or lock; in every menu, hero select included, it does as usual.',
@@ -23331,7 +23399,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1\'s three locations share it.',
     contentIds: ['s6_u_mort'],
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-SEASON-01',
@@ -23493,20 +23561,36 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-CI-NIGHTLY-01',
+    title: 'A red nightly or weekly run means a real finding',
+    statement:
+      'The scheduled checks (Doc Bot nightly, the nightly slow tests, the weekly retro) really run what they are there to run, and finish inside their time limit. A red one means the game or a check needs attention, never that the check could not start, ran out of time, or still expects a card\'s old numbers. A red one is fixed, not left red.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread 2026-12-28', quote: 'so we mighti as well work on fixing the flaky test and red nightlies' },
+      { kind: 'code', ref: 'packages/tools/src/retro-reinject.lib.ts (renderRetroVitestConfig); packages/tools/src/balance/strategistBenchPool.ts (runMixedBenchmarkPooled); packages/sim/src/docbot/interactionSweep.ts (echoSummonsPerDeath); packages/sim/src/docbot/entryPaths.ts (CAST_NOISE)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-28. The wording is the builder\'s reading of the owner\'s ask. Before: the weekly retro crashed while loading its test config from 2026-09-24 and measured nothing, the strategist benchmark played six lobbies in a row and outgrew its 45 minutes, and the interaction sweep wanted a flat 2 Skeletons from each Mort death. Once the retro ran again it found one real gap: Doc Bot\'s check that a hand-only spell does something had stopped noticing spells that do nothing, and it notices them again. No test holds the time limit itself: a run that goes over is cancelled and shows red.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/retro-reinject.test.ts', 'packages/tools/src/balance/strategistBenchPool.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts', 'packages/sim/src/docbot/entryPaths.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-CI-LAUNCHER-PICTURES-01',
     title: 'A change made only of launcher pictures does not run the game tests',
     statement:
-      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change only counts as passed when the version before it passed all the tests, so a release still always rests on a tested game.',
+      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change takes the test result of the version before it, and waits for it when it is not in yet, so it can merge at any time and a release still always rests on a tested game.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'do not run tests on the launcher images' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: set up the rule that lets picture-only launcher changes skip the game tests?)', quote: 'Set up the rule' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit; pictures merging at any time was part of that step)', quote: 'All three, in order' },
       { kind: 'code', ref: 'scripts/ci-launcher-only.mjs (isLauncherFile, pictureProblems, decide); .github/workflows/ci.yml (jobs changes, verify); .github/workflows/phone-budgets.yml (paths)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
-    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
+      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. Since 2026-12-28, when the version before is still being tested, the picture change waits for that result; before, it ran everything a second time. When the version before failed, it still runs everything.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-PROG-PACK-46',
@@ -23695,57 +23779,70 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
   {
-    id: 'R-MEDALLION-RING-01',
-    title: 'Attack and Health medallions are one set: the same ring at every milestone, swords behind Attack and a heart behind Health',
+    id: 'R-FX-BLOODY-ALE-01',
+    title: 'Bloody Ale raises the mug\'s sword over each minion it buffs, and the Attack goes up as it slams down',
     statement:
-      'Every Attack and Health medallion is built on the same thin ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
-      + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
-      + 'and new medallion art never changes the number\'s size or colour, or where the badge sits on the card. The parts that fly in when a milestone is reached are the ones in the picture.',
+      'Every cast of Bloody Ale (your hand, a minion, a rune, Equipment, End of Turn, a fight), on either side and in replays, plays one animation. Froth pops and red ale runs from where it was cast '
+      + 'to each minion that cast really buffed, never to one it did not. The sword painted on the mug appears small over that minion\'s card, point up, and rises toward you as the card lifts with it. '
+      + 'Then the two slam down together, the card goes white hot and cools through red, and its Attack changes once, on that hit. The sword is a white blade in a vivid red glow that never turns pink; '
+      + 'its groove, the ring round its middle diamond and the gaps at its guard are open, so the minion shows through them. It is light that has gone hard, never a solid object. '
+      + 'The sword is the only thing drawn over the art, and only until the hit; nothing covers an Attack or Health number, the rings stay close to the card, and the board is never darkened. '
+      + 'A doubled number (Edward Keg-hands) is still one cast. Every extra cast plays over the one before, and a card always ends at its own size. Buffed cards that stand side by side rise a little less, so neither covers the other\'s numbers. A card that is picked up, sold or killed is let go '
+      + 'at once. It adds no time to a fight, blocks no input, and keeps the cast sound the Ale already had. An Ale that buffs nobody lands on nobody.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the ring thickness (then sent 4 px, swords 77%, hearts 80%)', quote: 'the thickness of the new frame bordres may be too thick. can we make identical versions that are thinner?' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the badges\' place', quote: 'why does the positioning of the badges look different from whree they typically are? can we fix that?' },
-      { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, approving concept P', quote: 'aewsome - lower the size of the sword by 10% and lets build it' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the sword', quote: 'i dont like the dark elements on the inside of the sword. make those dark areas transparent intside' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the symbols', quote: 'almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/bloodyAle/; packages/ui/src/aleSigns/signMesh.ts; Recruit.tsx (fireOne, spellOnTarget, fireSpellCastFx); useCombatReplay.ts (combatSwords)' },
     ],
-    currentBehaviour:
-      'From 2026-12-27 (feat/runeforged-medallions). The badges sit exactly where they did before the new art. The swords and hearts reach further out, so on a full desktop board of big minions '
-      + 'one can touch the next minion\'s number. Phones keep the step in the owner asked for on 2026-10-24.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
+    example: 'With Edward Keg-hands on the board, a Bloody Ale from hand raises one sword over each of three minions, and each Attack goes up by 6 at once.',
+    currentBehaviour: 'Conforms from 2026-12-27. Under rapid Shop input the number lands at once (R-PERF-APM-01). When it can not be drawn (reduced motion, a Skip, no canvas) the Ale\'s earlier plain look stands in.',
+    contentIds: ['wo_attack'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bloodyAle/sword.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
-    id: 'R-MEDALLION-NUMBER-EDGE-01',
-    title: 'The numbers on the Attack and Health medallions have a thin dark outline with a hard lower edge, on one switch',
+    id: 'R-FX-CHAMPION-ALE-01',
+    title: "Champion's Ale raises the minion on an arrow of light, and the numbers go up as it lands",
     statement:
-      'The number on an Attack or Health medallion has a thin dark outline all the way round and a hard edge under it, on every medallion and on every screen, also while the medallion flies. '
-      + 'It never changes the number\'s size, colour or place. One switch turns it off, and off is exactly the look from before it.',
+      "Champion's Ale plays one animation whoever casts it (your cast, a minion, a rune, Equipment, End of Turn, a fight), on either side and in "
+      + "replays: purple ale runs from where it was cast to the minion the cast names, the arrow from the mug opens under its card pointing up, the "
+      + 'card lifts toward you and drops, and its numbers change once, as it lands. '
+      + 'The arrow is hard light, not an object: see-through, with bright edges, facets inside, a moving gleam and light drifting off it. '
+      + 'The arrow, ring and sparks stay behind the card and off its numbers; only the card itself flashes white. The board is never darkened. '
+      + 'Every extra cast plays again over the one before it, and the card always ends at its own size. A card that is picked up, sold or killed '
+      + 'is let go at once. It adds no time to a fight, blocks no input, and keeps the cast sound the Ale already had. An Ale that hits nobody shows nothing.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, picking from six number treatments', quote: 'i like stroke with a hard lower ledge. lets build that into the game. i may not love it when testing so lets make it easy to toggle back to as it is now if i dont like it' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, with a screenshot of the sliders at 51 / 38 / 63 / 38', quote: 'i like these settings for the numbers though' },
-      { kind: 'code', ref: 'packages/ui/src/styles.css (data-msnum-edge); packages/ui/src/milestoneFrameConfig.ts (numEdge)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the concept page', quote: 'E for champions is amazing' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/championAle/; packages/ui/src/aleSigns/; Recruit.tsx (fireOne, riseAtEnd, fireSpellCastFx); useCombatReplay.ts (combatCast)' },
     ],
-    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), at the values the owner dialled in: thickness 51, outline opacity 38, edge drop 63, edge opacity 38. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
+    example: "With Edward Keg-hands on the board a Champion's Ale from hand is still one lift, and the numbers go up by +10/+10.",
+    currentBehaviour: "Conforms from 2026-12-27. When it can not be drawn (reduced motion, a Skip, no canvas) the Ale's earlier plain look stands in. Several casts at once count their numbers up from the first landing to the last in the Shop.",
+    contentIds: ['wo_champion'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/championAle/rise.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
-    id: 'R-MEDALLION-ORDER-01',
-    title: 'Where two milestone badges touch, the higher milestone is drawn on top',
+    id: 'R-FX-SUMMON-DRAWN-01',
+    title: 'A summoned minion is drawn in light, then the light turns to smoke',
     statement:
-      'When the Attack or Health medallion of one minion overlaps the medallion of the minion beside it, the one at the higher milestone is always on top: crystal over indigo, magenta, gold, steel, then plain. '
-      + 'It holds in the Shop and in combat, on both sides, and follows the medallion on screen as it changes. A minion that is attacking, being hit or being aimed at still comes out above the row.',
+      'When a minion is summoned, two thin lines of light draw its frame down both sides from the top, the minion is there with its numbers within a fifth of a second, and the line turns to smoke '
+      + 'that rolls outward and thins away. The light takes the color of its type: two types share it, no type is pale gold, and a minion that counts as every type wears a soft rainbow, each type color on its own part of the oval. It plays in every phase, on both sides and from every source, except where a minion has an arrival of its own '
+      + '(out of the hand, a Rise or Rebirth coming back, a teammate flying in, a Start of Turn arrival, a gild, the player playing it). Several at once overlap and never wait for each other. '
+      + 'It adds no time to a fight, never darkens the board and never covers Attack or Health.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-27', quote: 'any badge milestone tier that is higher than another should have priority viewing over lesser versions' },
-      { kind: 'code', ref: 'packages/ui/src/badgeOrder.ts; packages/ui/src/styles.css (data-bz); packages/ui/src/Recruit.tsx (both rows of minions)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on "Summoning, round 2"', quote: 'For summoning, let\'s lock F.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on a minion of every type; then, on the sketch\'s every-color option: "Oh, never mind. I see you did that with the every color option."', quote: 'The only issue I have is with the all type because it looks the same as dragon, which is white. Can we do something where it looks slightly more rainbow so it looks like it\'s incorporating a lot of the different colors of the various tribes? It doesn\'t have to be anything too crazy' },
+      { kind: 'code', ref: 'packages/ui/src/drawnSummon/summonFx.ts (playSummons); packages/ui/src/useCombatReplay.ts (summonedKeys); packages/ui/src/Recruit.tsx (rowSeenRef)' },
+      { kind: 'fix-pr', ref: 'https://github.com/kcodea/ascent/pull/3370' },
     ],
-    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions). At the same milestone the minion further right is on top, as before.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/badgeOrder.test.ts'], lastVerifiedAt: '2026-12-27' },
+    currentBehaviour: 'Conforms from 2026-12-27. With reduced motion, a Skip or no effects canvas the older pop and landing dust play instead.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drawnSummon/summon.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
     id: 'R-FX-DEFENSIVE-ALE-01',
@@ -23793,17 +23890,82 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleFist/fist.test.ts', 'packages/sim/src/aleRecruitFx.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
-    id: 'R-ROW-CARD-GAP-01',
-    title: 'Cards in the Shop, the warband and both sides of a fight stand 17 px apart',
-    statement: 'Neighbouring cards have the same gap in the Shop row and the warband row, 17 px at 1920 x 1080, and a fight uses the same two rows, so your minions and the opponent\'s are spaced exactly like the Shop.',
+    id: 'R-CI-SPEED-01',
+    title: 'No single test holds up a merge or a release, and a run whose tests pass is green',
+    statement:
+      'The checks before a merge and before a release run side by side, so no one test decides how long everybody waits. Slow whole-game '
+      + 'cases are kept in files of their own so they can run together, and a test over a database gives it fresh table statistics after '
+      + 'filling it. Tests run under the same settings on the build server as on a developer machine, and leave no timer or loading behind '
+      + 'that can turn a passing run red after they finish.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'lets change the warband and shop row card gap from 14px to 17px' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'does this also affect the combat opponent boards? i want to make sure it does' },
-      { kind: 'code', ref: 'packages/ui/src/layoutConfig.ts (shopGap, wbGap); packages/ui/src/styles.css (--row-gap)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28', quote: 'i find that the amount of time it takes for us to ship ascent once we are ready and everything is merged is pretty long' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? first on the list: faster tests)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'vitest.config.ts (HEAVY_GROUPS, env MODE); packages/progression/src/crateOdds.db.test.ts and skins.db.test.ts (analyze); packages/ui/src/simWorker/client.test.ts (hand-fired timers)' },
     ],
-    currentBehaviour: 'From 2026-12-28 (feat/runeforged-medallions). The gap scales with the board. Zoomed phones keep their own tighter share of it (--gap-tighten).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-28' },
+    example: 'The crate odds test took 26 minutes of a 30 minute run on main for v0.2.44, because the test database never learned that its tables had filled up.',
+    currentBehaviour:
+      'PARTIAL from 2026-12-28. The two random failures seen most (the sim worker client, background art loading after a test) are fixed at '
+      + 'their cause, and the crate, skin, bot, scouting and self-play suites are repaired or split. The tests below pin the shared setting '
+      + 'and that every group runs in CI: nothing yet fails a run because one test grew slow.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/testModeGuard.test.ts', 'packages/tools/src/ciTestGroups.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-PARALLEL-01',
+    title: 'A ship builds while the tests run, and publishes only when both are green',
+    statement:
+      'A ship can start as soon as the last change is merged. It fixes the commit it ships, builds the installer beside the tests of that '
+      + 'commit, and publishes only when those tests and that build are both green. Until the tests are green it changes nothing a player '
+      + 'is using: only a brand new Versus server, which nobody can be on yet, may go up early. If the tests fail it stops the build and '
+      + 'publishes nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28', quote: 'id like us to dive into how we can make this process quicker, smoother, and less reliant on all the things at once' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? second on the list: a ship command that waits and builds early)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/ship.mjs (steps 2, 4, 5); apps/desktop/ship/shipLib.mjs (verifyState, earlyStart, shipGate); workers/versus/scripts/server-plan.ts' },
+    ],
+    example: 'The last pull request merges at 3:00 and Ship Ascent is said at 3:01. The installer is ready at 3:14, the tests finish at 3:17, and the release goes out then.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-28; the first real ship with it has not happened yet. A server already in use is updated right after green. When the friends hub changed, or a server '
+      + 'could not be checked, nothing starts before green. A Worker put up early stays if the tests then fail; no build talks to it.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-KEY-01',
+    title: 'A ship does not stop for a database line every time the content changes',
+    statement:
+      'Every new Versus server shipped from one computer uses the same saved key, so the database is told about it once and later ships do '
+      + 'not stop for it. The key lives only in that computer\'s private settings file and on the servers. It is never printed or committed; '
+      + 'only its fingerprint is. A key the database does not know yet always stops the ship before it publishes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with?)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/versus-key.mjs; scripts/ship.mjs (standingKey, deployBoth); workers/versus/scripts/writer-secret.mjs' },
+    ],
+    example: 'Seven of nine releases before this rule had new content, and each of those stopped until someone ran a line in Supabase.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-28, once `npm run versus:key` has been run on the shipping computer. Without it each new server gets its own key and the ship '
+      + 'pauses for its line, as before. The friends hub keeps its own separate key.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-COMMIT-01',
+    title: 'A ship can leave the newest changes out, and never goes back past a release',
+    statement:
+      'A ship takes the newest version of the game on main. When that one failed its tests, or is still being tested, an owner can have an '
+      + 'earlier one shipped instead: the newest that passed, or one they name. It is always newer than the last release, it needs its own '
+      + 'green tests like any other, and the ship says which merged changes it leaves out.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/ship.mjs (pickCommit); apps/desktop/ship/shipLib.mjs (parseArgs)' },
+    ],
+    example: 'Ten changes are merged and the tenth breaks a test. Shipping the newest that passed releases the other nine and names the tenth as left out.',
+    currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

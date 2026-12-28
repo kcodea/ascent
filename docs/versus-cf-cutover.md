@@ -38,6 +38,11 @@ Supabase before uploading the zip, or that Worker's matches leave no records), d
 changed, then builds the zip with the Worker URL baked in. Nothing else is deployed for Versus. `--versus-cf` (the old
 opt-in flag) is still accepted and changes nothing; `--versus-cf-no-persist` is for test packs only.
 
+**The desktop ship** (`npm run ship`) deploys the same two servers. With a standing key (`npm run versus:key`, once per
+shipping computer) it gives every new Worker that key, so there is no SQL line per release (R-SHIP-KEY-01). To replace a
+standing key: remove its line from the root `.env`, run the command and its SQL line again, and delete the old row only
+when no Worker still in use was shipped with it.
+
 **Desktop builds** (`scripts/release-desktop.mjs`) do not deploy a Worker. A desktop build talks to the Worker named
 after its own content revision, so ship one only for a commit whose Worker a web release already deployed.
 

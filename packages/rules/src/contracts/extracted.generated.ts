@@ -53215,8 +53215,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
-            "health": 3
+            "attack": 4,
+            "health": 4
           }
         }
       }
@@ -53403,8 +53403,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
-            "health": 4
+            "attack": 4,
+            "health": 5
           }
         }
       }
@@ -53609,7 +53609,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
           "kind": "const",
           "plain": {
             "attack": 10,
-            "health": 10
+            "health": 10,
+            "pickCount": 2
           }
         }
       }
@@ -58265,8 +58266,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 1,
-            "health": 1
+            "attack": 2,
+            "health": 2
           }
         }
       }

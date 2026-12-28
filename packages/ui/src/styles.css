@@ -10177,6 +10177,9 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
   opacity: 0; animation: avtfire 420ms ease-out both;
 }
 @keyframes avtfire { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+/* …and while its fist plays, it stays lit until the light has gone round the frame (`--avt-held`, tallyHold.ts). */
+.avtally.held::before { animation: avtheld var(--avt-held, 670ms) linear both; }
+@keyframes avtheld { 0%, 12% { opacity: 0; } 32%, 78% { opacity: 0.95; } 100% { opacity: 0; } }
 /* Seat: the rune rack's meter and a quest badge's repeat chip. Larger than their text so a diamond reads. */
 .qb-tally.qb-pips { font-size: calc(14 * var(--u)); padding: calc(2 * var(--u)) calc(5 * var(--u)); isolation: isolate; }
 .questbadge-chip.qb-pips { font-size: calc(12 * var(--u)); isolation: isolate; }

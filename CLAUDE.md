@@ -169,7 +169,7 @@ a rule in a skill stops being true, fix it in the same PR as the behaviour chang
   then `typecheck:web` (presentation: `@game/ui` + `apps/web`, which need the DOM/JSX lib). Both are gated in
   CI as separate steps. `build:web` is a Vite/esbuild transpile and does **not** typecheck — this is the gate.
 - `npm test` — Vitest (determinism + golden + effect tests)
-- `npm run test:slow` — the NIGHTLY-ONLY vitest suites (`NIGHTLY_ONLY` in `vitest.config.ts`; today the ~13 min
+- `npm run test:slow` — the NIGHTLY-ONLY vitest suites (`NIGHTLY_ONLY` in `vitest.config.ts`; today the
   strategist benchmark). `npm test` and PR CI skip them; `.github/workflows/nightly-slow-tests.yml` runs them nightly +
   on manual dispatch (a failed run = a regression). CI gives each `HEAVY_GROUPS` suite its own runner (`--mode heavy-<i>`).
 - `npm run harness` — headless combat: prints a narrated event log + proves determinism
@@ -182,9 +182,9 @@ a rule in a skill stops being true, fix it in the same PR as the behaviour chang
 
 **Only the exact phrase "Ship Ascent" from Mike or Kevin runs `npm run ship`. Nothing else publishes a GitHub release** (not
 "release", "deploy" or "cut a build"; ask what they mean). It ships the desktop app that friends' installed copies update
-from: it needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`, refuses unless `verify` is green on `origin/main`, deploys
-the hub and Versus Worker, builds the installer in CI, and publishes the GitHub release only after the CI smoke test
-passes. Details: `scripts/ship.mjs`, `docs/superpowers/specs/2026-11-04-desktop-auto-update-design.md`.
+from: it needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`, takes the tip of `origin/main`, builds the installer
+in CI beside that commit's tests, and publishes the GitHub release only when `verify` AND the build's smoke test are green
+(R-SHIP-PARALLEL-01: so start it right after the last merge, without waiting for `verify`; red tests publish nothing). Details: `scripts/ship.mjs`, `docs/superpowers/specs/2026-11-04-desktop-auto-update-design.md`.
 
 **Every ship brings the launcher's two update pictures** (R-LAUNCHER-11, owner 2026-12-09: "whenever we ship ascent, this
 should be baked in going forward. if none are provided, you should make the judgement calls, and generate them
@@ -198,23 +198,30 @@ picture for each. So on "Ship Ascent", BEFORE `npm run ship`:
    Kevin handed over an image, use it (`"layout": "image"`, any size, it is cropped to the tile). If not, do not ask:
    compose one from the game's own art (`"panels"` for heroes, skins and packs; `"minions"` for minions in their real
    frames), and look at the result before you commit it.
-3. `npm run launcher:art`, then PR, merge, and wait for `verify` on `origin/main`. A PR with only these files skips the game
-   tests (R-CI-LAUNCHER-PICTURES-01), so keep anything else out of it, and merge it after `main` itself is green. Show both pictures in the same
+3. `npm run launcher:art`, then PR and merge (ship waits for `verify` itself). A PR with only these files skips the game
+   tests (R-CI-LAUNCHER-PICTURES-01), so keep anything else out of it. It can merge at any time: on `main` it waits for the tests of the commit before. Show both pictures in the same
    message as the ship result.
 
 `npm run ship` refuses a commit whose pictures are the previous release's; `--keep-launcher-art` ships with the old ones
 and is only for when Mike or Kevin says to.
 
-**Exit code 3 means PAUSED for the SQL step:** a new Worker's writer secret needs its one SQL line run in Supabase. Relay
-the printed SQL line(s) to the developer, and run `npm run ship -- --resume` only after they confirm it ran. Never run a
-ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe and only prints the plan.
+**A ship takes the tip of `main`.** When the tip is red, or a change is still being tested, `npm run ship -- --green` ships the newest
+commit that passed, and `--commit <id>` a chosen one (R-SHIP-COMMIT-01). Both leave out what merged later, so use them only when
+Mike or Kevin says to: offer it, and name what would be left out.
 
-**A ship ends with the pool re-score** (R-STRENGTH-RESCORE-01, owner 2026-12-01). A recorded board's strength score is
-saved at upload, so after a release that changes combat the ship fights every live recorded board again (its strength
-score AND its round score, which the medal limits read) and writes the scores that moved, plus a full re-rating, to `supabase/backfill/rescore-v<version>.sql`. It runs after the release is published, can take half an
-hour, and never fails the ship (exit code stays 0). **If the output ends with `ONE STEP LEFT`, relay its
+**Exit code 3 means PAUSED for the SQL step:** the database does not know a new Worker's key yet. Relay
+the printed SQL line(s) to the developer, and run `npm run ship -- --resume` only after they confirm it ran. Never run a
+ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe and only prints the plan. The build keeps
+going during a pause. `npm run versus:key`, run once per shipping computer (it saves a standing key in the untracked root
+`.env` and prints one SQL line), ends these pauses (R-SHIP-KEY-01). Never print or commit that key.
+
+**After a ship comes the pool re-score, a job of its own** (R-STRENGTH-RESCORE-01, owner 2026-12-01). A recorded board's strength score is
+saved at upload, so a release that changes combat ends with `NEXT: ... npm run ship:rescore`. The ship is done and reported at that
+point: then run that command in the background as part of the same "Ship Ascent" (nothing waits for it). It fights every live recorded board again (its strength
+score AND its round score, which the medal limits read) and writes the scores that moved, plus a full re-rating, to `supabase/backfill/rescore-v<version>.sql`. It can take half an
+hour. If it stops, run it again; one left undone is carried on to the next release. **If the output ends with `ONE STEP LEFT`, relay its
 `npm run db:apply -- ... --yes` line to the developer: an owner applies it, never Claude.** No file means nothing moved.
-`--no-rescore` skips it; `npm run strength -- rescore` runs it by hand.
+`--no-rescore` on the ship skips it; `npm run strength -- rescore` runs it by hand.
 
 ## Releasing: every Netlify package ships its Versus Worker (Versus is Cloudflare only)
 
@@ -268,7 +275,7 @@ Worker writes (results, history, ratings, Live Games rows). Runbook: [`docs/vers
     `verify` starts — that is not "CI disabled", just not-yet-started; wait and re-poll. Since 2026-09-24 the
     work runs as parallel `checks` + `test (N)` shard jobs and `verify` is the aggregator that `needs:` them
     all — it stays pending until the slowest shard ends and fails if any job failed, was skipped or cancelled.
-    Since 2026-10-28 PRs skip the 4 heavy self-play shards (they run on push to `main`, nightly, dispatch, or a PR
+    Since 2026-10-28 PRs skip the heavy self-play shards (they run on push to `main`, nightly, dispatch, or a PR
     labelled `ci:heavy`) — see [`docs/concurrency.md` §7](docs/concurrency.md#7-ci-what-runs-where).
   - **Claude MAY merge from the CLI** once `verify` is green — `gh pr merge --squash` then works with no
     override. Anything `gh` does is attributed to the authenticated owner, so "a review from the other person"

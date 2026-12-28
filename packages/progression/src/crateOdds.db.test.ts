@@ -71,6 +71,9 @@ async function playerOwning(ids: readonly string[]): Promise<string> {
   await db.query('insert into public.rank_results (user_id, run_id, placement, seed) values ($1, $2, 6, 1)', [u, `r-${u}`]);
   await db.query('select public.settle_progression($1, $2, $3, null, false, 1, null)', [u, 'ranked', `r-${u}`]);
   for (const id of ids) await db.query("insert into public.player_cosmetics (user_id, cosmetic_id, source) values ($1, $2, 'test') on conflict do nothing", [u, id]);
+  // PGlite never runs autovacuum, so without this the planner still thinks the table is empty and every crate pick re-scans
+  // everything the player owns: minutes instead of seconds, and slower with each new cosmetic (R-CI-SPEED-01).
+  await db.exec('analyze public.player_cosmetics; analyze public.cosmetic_catalog;');
   return u;
 }
 async function ownedIds(u: string): Promise<string[]> {

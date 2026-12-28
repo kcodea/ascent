@@ -113,8 +113,8 @@ medal + division — see *Ranked ladder* below).
     *"how do we fix these discrepancies? this is bad for us"*, *"build the re-score into ship ascent"*). Until then a
     stored score was never recomputed, so after a balance change a recorded game kept the strength it had under the old
     rules while its boards fought under the new ones: measured 2026-12-01, a Gorun recording rated 64 with the Blade
-    Mastery it was recorded under and 37 with the one released that day. Now Ship Ascent, after the release is
-    published, fights every live recorded board again with the shipped rules whenever a combat file differs from the
+    Mastery it was recorded under and 37 with the one released that day. Now a job of its own after each
+    Ship Ascent (`npm run ship:rescore`) fights every live recorded board again with the shipped rules whenever a combat file differs from the
     previous release, and writes the scores that moved to `supabase/backfill/rescore-v<version>.sql`. That covers both
     scores a board holds: its strength score (Run Strength) and its **round score** (R-LOBBY-23, the Mid Game and Final
     Board Strength the medal limits read). An owner applies that file (`npm run db:apply`); in the same transaction

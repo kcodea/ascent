@@ -160,7 +160,7 @@ behaviour from a legacy symbol.**
   must pass those exclusions (`ratedSeatOptions` / `seatExclusionsFor` in the store), or a Practice game set to
   Bronze makes the next rated lobby easier. Your own boards are scored in idle slices from capture
   (`ui/src/boardStrength/`), never on an interaction path; the run-end freeze reads them. Never read `runStrength`
-  in combat. **A stored score goes stale when combat changes** (R-STRENGTH-RESCORE-01, 2026-12-01): Ship Ascent fights
+  in combat. **A stored score goes stale when combat changes** (R-STRENGTH-RESCORE-01, 2026-12-01): `npm run ship:rescore` fights
   the live boards again after a release that touches a combat file and writes the moved scores, strength AND round
   (R-LOBBY-23), for an owner to apply, with the full `pool_strength_refresh` in the same transaction
   (`npm run strength -- rescore`). Never end a scores UPDATE with `pool_refresh_dirty()` alone: an UPDATE of

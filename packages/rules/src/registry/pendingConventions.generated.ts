@@ -155,7 +155,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "'echo' family · 80 cards",
     "statement": "All 80 'echo' cards trigger the same way. Gilding doubles their output; a few summon a gilded token instead. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "58 effect factories across 80 cards dispatch through the 'echo' presentation family, all on the single trigger 'onDeath' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline is the safe reading, with Void Panther / T-Rex / Chicken Brawl gilding the token they summon instead of doubling the count (owner ruling 2026-08-28).",
+    "currentBehaviour": "57 effect factories across 80 cards dispatch through the 'echo' presentation family, all on the single trigger 'onDeath' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline is the safe reading, with Void Panther / T-Rex / Chicken Brawl gilding the token they summon instead of doubling the count (owner ruling 2026-08-28).",
     "cardText": "Exemplar — Amun Rab: \"Deathrattle: Summon 7 Imps and give your Imps +5/+5.\" · Members: Amun Rab · Anubis, Last Gate · Ashen Heir · Armadiyo · Bullseye · Dawnclaw · Wooly · T-Rex · Voidmother · Wolvie · Eatah · Blaster · … and 68 more",
     "example": "Amun Rab follows the 'echo' convention — its trigger fires on onDeath. Gilded T-Rex summons one GILDED T-Rex Baby, while gilded Wolves Den summons 6 Crypt Wolves instead of 3.",
     "contentIds": [
@@ -257,11 +257,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-family-endOfTurn",
-    "title": "'endOfTurn' family · 34 cards",
-    "statement": "All 34 'endOfTurn' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "'endOfTurn' family · 35 cards",
+    "statement": "All 35 'endOfTurn' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "40 effect factories across 34 cards dispatch through the 'endOfTurn' presentation family, all on the single trigger 'endOfTurn' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · Members: Abyssal Feeder · Aeon Guard · Stonehorn Archivist · Roundabout · Combinator · Crypt Scribe · Skybounder · Earwing · Shrieker · Soul Defiler · Bob Blart · Hydraskus · … and 22 more",
+    "currentBehaviour": "41 effect factories across 35 cards dispatch through the 'endOfTurn' presentation family, all on the single trigger 'endOfTurn' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · Members: Abyssal Feeder · Aeon Guard · Stonehorn Archivist · Roundabout · Combinator · Crypt Scribe · Skybounder · Earwing · Shrieker · Soul Defiler · Bob Blart · Hydraskus · … and 23 more",
     "example": "Abyssal Feeder follows the 'endOfTurn' convention — its trigger fires on endOfTurn. its printed numbers double when the card is gilded.",
     "contentIds": [
       "abyssalfeeder",
@@ -290,6 +290,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "n2_bellringer",
       "n2_stopwatch_done",
       "nexuscore",
+      "pip",
       "ritualist",
       "ropewrangler",
       "s6_dm_gourmand",
@@ -875,7 +876,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "'startOfCombat' family · 20 cards",
     "statement": "All 20 'startOfCombat' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "27 effect factories across 20 cards dispatch through the 'startOfCombat' presentation family, all on the single trigger 'startOfCombat' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "currentBehaviour": "28 effect factories across 20 cards dispatch through the 'startOfCombat' presentation family, all on the single trigger 'startOfCombat' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
     "cardText": "Exemplar — Abhorrent Horror: \"Start of Combat: Gain +Attack/+Health equal to the Fodder consumed this turn.\" · Members: Abhorrent Horror · Arena Heckler · Quil · Spots · Bloodbinder · Bucky · Bard · Grave Body · Gravewarden · Frack Attack · Mirrorhide Rhino · Pack Leader · … and 8 more",
     "example": "Abhorrent Horror follows the 'startOfCombat' convention — its trigger fires on startOfCombat. its printed numbers double when the card is gilded.",
     "contentIds": [
@@ -1970,7 +1971,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "These 9 powers all active, but only against a staged precondition (a pair to complete, a fight behind you, a spell cast). — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "heroes",
     "currentBehaviour": "heroPowerFamilies.ts classifies these 9 powers as 'active-conditional'; the heroPowerLane + stager suites verify each against that reading.",
-    "cardText": "Exemplar — Cindy, Golden Gratitude: \"The next minion your teammate buys gives you a Gilded copy of it. Once per game.\" · Members: Cindy — Golden Gratitude [gratitude] · Gildmaster — Gildcrafter [gildcrafter] · Hunch — Rounded Spellbook [roundedSpellbook] · Membrance — Memory [memory] · Nexus — Feed the Core [feedCore] · Priestess — Passaria [passaria] · Quillen — Archive [archive] · The Storyteller — Another World [tagalong] · Underdweller — Soulkeeper [soulkeeper]",
+    "cardText": "Exemplar — Cindy, Golden Gratitude: \"The next minion your teammate buys gives you a Gilded copy of it. Once per game.\" · Members: Cindy — Golden Gratitude [gratitude] · Gildmaster — Gildcrafter [gildcrafter] · Hunch — Rounded Spellbook [roundedSpellbook] · Membrance — Memory [memory] · The Shard Weaver — Feed the Core [feedCore] · Priestess — Passaria [passaria] · Quillen — Archive [archive] · The Storyteller — Another World [tagalong] · Underdweller — Soulkeeper [soulkeeper]",
     "example": "Cindy's Golden Gratitude active, but only against a staged precondition (a pair to complete, a fight behind you, a spell cast)."
   },
   {
@@ -2567,15 +2568,16 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-trigger-consume",
-    "title": "Trigger: this minion Consumes something · 3 cards",
-    "statement": "All 3 of these fire on one trigger: this minion Consumes something. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "Trigger: this minion Consumes something · 4 cards",
+    "statement": "All 4 of these fire on one trigger: this minion Consumes something. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "3 effect factories across 3 cards dispatch on 'onConsume' (recruit) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Feast Master: \"After a friendly Demon Consumes, give your other minions +3/+3.\" · Members: Feast Master · Enigma · Enigma",
+    "currentBehaviour": "4 effect factories across 4 cards dispatch on 'onConsume' (recruit) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Feast Master: \"After a friendly Demon Consumes, give your other minions +3/+3.\" · Members: Feast Master · Enigma · World Eater · Enigma",
     "example": "Feast Master fires when this minion Consumes something, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "dm_feastmaster",
       "dm_jumbo",
+      "fable_worldeater",
       "s6_dm_jumbo"
     ]
   },
@@ -2693,11 +2695,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-trigger-goldSpent",
-    "title": "Trigger: you spend Gold this turn · 8 cards",
-    "statement": "All 8 of these fire on one trigger: you spend Gold this turn. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "Trigger: you spend Gold this turn · 9 cards",
+    "statement": "All 9 of these fire on one trigger: you spend Gold this turn. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "8 effect factories across 8 cards dispatch on 'goldSpent' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Stardust Peddler: \"Every 5 Gold spent, create a Starform, or give it +3/+3.\" · Members: Stardust Peddler · Billings · Dwarf King, Brill · Coinfire · Mountainbond · Tapkeeper · Alchemist Brisbane · Dwarf King, Brill",
+    "currentBehaviour": "8 effect factories across 9 cards dispatch on 'goldSpent' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Stardust Peddler: \"Every 5 Gold spent, create a Starform, or give it +3/+3.\" · Members: Stardust Peddler · Billings · Dwarf King, Brill · Coinfire · Mountainbond · Tapkeeper · Innkeeper · Alchemist Brisbane · Dwarf King, Brill",
     "example": "Stardust Peddler fires when you spend Gold this turn, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "ce3_peddler",
@@ -2706,6 +2708,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "dw_coinfire",
       "dw_mountainbond",
       "dw_tapkeeper",
+      "fable_innkeeper",
       "k_alchemist",
       "s6_dw_brill"
     ]

@@ -11,17 +11,17 @@ import type { GameRule } from '../schema';
 export const WORDING_PENDING: GameRule[] = [
   {
     "id": "q-word-lg-duration-01",
-    "title": "Wording: run vs game · 8 vs 40",
+    "title": "Wording: run vs game · 8 vs 43",
     "statement": "Run-long effects say \"this run\" / \"for the rest of the run\" — never \"game\". — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "text",
     "status": "needs-ruling",
-    "currentBehaviour": "Both spellings are live: \"this run\" in 8 printed texts, \"this game\" in 40. Approving picks \"this run\"; the LG-DURATION-01 guide predicate then watches new text.",
+    "currentBehaviour": "Both spellings are live: \"this run\" in 8 printed texts, \"this game\" in 43. Approving picks \"this run\"; the LG-DURATION-01 guide predicate then watches new text.",
     "cardText": "\"this run\" — Bane: \"After you trigger a Shout, give your Imps +3/+3 this run.\" · \"this game\" — Brood Matron: \"Avenge (2): Summon an Imp and give your Imps +1/+1 this game. (Max 3 Imps per combat.)\"",
     "example": "Brood Matron would be re-worded to the \"this run\" form; mechanics untouched.",
     "evidence": [
       {
         "kind": "docbot-scan",
-        "ref": "textParse.wording · LG-DURATION-01 (corpus survey: 8 vs 40)"
+        "ref": "textParse.wording · LG-DURATION-01 (corpus survey: 8 vs 43)"
       }
     ],
     "sourceQueue": "textParse.wording",
@@ -52,6 +52,9 @@ export const WORDING_PENDING: GameRule[] = [
       "s6_rune_menagerie_set2",
       "s6_rune_s_tier_pot",
       "s6_u_mort",
+      "shard_hungry",
+      "shard_surge",
+      "shard_tampered",
       "w4_tome"
     ]
   },
@@ -262,17 +265,17 @@ export const WORDING_PENDING: GameRule[] = [
   },
   {
     "id": "q-word-lg-verb-02",
-    "title": "Wording: Consume vs devour · 39 vs 2",
+    "title": "Wording: Consume vs devour · 40 vs 2",
     "statement": "The eat mechanic is the keyword \"Consume\" — flavor \"devour\" is reserved for non-mechanical prose. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "text",
     "status": "needs-ruling",
-    "currentBehaviour": "Both spellings are live: \"Consume\" in 39 printed texts, \"devour\" in 2. Approving picks \"Consume\"; the LG-VERB-02 guide predicate then watches new text.",
+    "currentBehaviour": "Both spellings are live: \"Consume\" in 40 printed texts, \"devour\" in 2. Approving picks \"Consume\"; the LG-VERB-02 guide predicate then watches new text.",
     "cardText": "\"Consume\" — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · \"devour\" — Fred: \"A 1/1 Demon Fodder. Your Demons devour it from the tavern.\"",
     "example": "Fred would be re-worded to the \"Consume\" form; mechanics untouched.",
     "evidence": [
       {
         "kind": "docbot-scan",
-        "ref": "textParse.wording · LG-VERB-02 (corpus survey: 39 vs 2)"
+        "ref": "textParse.wording · LG-VERB-02 (corpus survey: 40 vs 2)"
       }
     ],
     "sourceQueue": "textParse.wording",
@@ -289,17 +292,17 @@ export const WORDING_PENDING: GameRule[] = [
   },
   {
     "id": "q-word-lg-zone-01",
-    "title": "Wording: Shop vs tavern · 312 vs 9",
+    "title": "Wording: Shop vs tavern · 314 vs 9",
     "statement": "The buy row is always \"the Shop\" in text; every remaining \"tavern\" is updated to match. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "text",
     "status": "needs-ruling",
-    "currentBehaviour": "Both spellings are live: \"Shop\" in 312 printed texts, \"tavern\" in 9. Approving picks \"Shop\"; the LG-ZONE-01 guide predicate then watches new text.",
+    "currentBehaviour": "Both spellings are live: \"Shop\" in 314 printed texts, \"tavern\" in 9. Approving picks \"Shop\"; the LG-ZONE-01 guide predicate then watches new text.",
     "cardText": "\"Shop\" — Black Hole: \"Your Starform consumes 3 random Shop minions.\" · \"tavern\" — Korok, the Hungerer: \"When you buy 4 cards, give your Fodder +1/+1 and add 1 Fodder to your next tavern.\"",
     "example": "Korok, the Hungerer would be re-worded to the \"Shop\" form; mechanics untouched.",
     "evidence": [
       {
         "kind": "docbot-scan",
-        "ref": "textParse.wording · LG-ZONE-01 (corpus survey: 312 vs 9)"
+        "ref": "textParse.wording · LG-ZONE-01 (corpus survey: 314 vs 9)"
       }
     ],
     "sourceQueue": "textParse.wording",

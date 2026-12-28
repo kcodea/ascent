@@ -182,7 +182,36 @@ export type EntryPathRef =
 
 /** Non-shop cards nobody names in ACTIVE content, runes, heroes, quests, equipment or the run engine — with
  *  the reason each is legitimately unreachable. A card that gains a path makes its entry stale. */
+const LEGEND = "one of Fable's legends: he turns into it in place when his adventure is done (story.ts), never through a hand or board entry. Driven in packages/sim/src/story.test.ts";
+const SHARD = "a Shard: offered only by The Shard Weaver's own Shop roll (nexusOffer.ts) and goes straight into the Core. Driven in packages/sim/src/nexusCore.test.ts";
 export const ENTRY_ORPHAN_EXCUSED: Readonly<Record<string, string>> = {
+  fable_dragonslayer: LEGEND,
+  fable_king: LEGEND,
+  fable_undying: LEGEND,
+  fable_archmage: LEGEND,
+  fable_merchantprince: LEGEND,
+  fable_bard: LEGEND,
+  fable_avenger: LEGEND,
+  fable_inventor: LEGEND,
+  fable_warlord: LEGEND,
+  fable_gembaron: LEGEND,
+  fable_innkeeper: LEGEND,
+  fable_worldeater: LEGEND,
+  nexuscore: "The Shard Weaver's starting minion: put on the board by `createRun` (state.ts), like Fable. Driven in packages/sim/src/nexusCore.test.ts",
+  shard_stone: SHARD,
+  shard_pulse: SHARD,
+  shard_ember: SHARD,
+  shard_battle: SHARD,
+  shard_surge: SHARD,
+  shard_mirror: SHARD,
+  shard_frothing: SHARD,
+  shard_spellbound: SHARD,
+  shard_crossed: SHARD,
+  shard_hungry: SHARD,
+  shard_tampered: SHARD,
+  shard_giant: SHARD,
+  shard_twin: SHARD,
+  shard_resonant: SHARD,
   pip: "The Storyteller's starting minion (owner 2026-12-25): put on the board by `createRun` (state.ts `grantPip`), which is not an entry-site file. Driven for real in packages/sim/src/story.test.ts",
   b2_ninjapal: "an authored token of the Learn Ascent tutorial's seats (packages/sim/src/tutorial/learnAscent.ts) — never minted, summoned or offered in a normal run",
   w3_ripple: "Falx's Whisper: Falx was archived 2026-10-27 (owner Set 3 list), so no active card grants Ripple and random Whisper rolls skip it (its only owner is in no set). Old saves holding Falx still grant it through CARD_INDEX",

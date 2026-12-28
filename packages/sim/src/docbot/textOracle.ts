@@ -418,6 +418,10 @@ export interface OracleExcuse {
  *  the card graduates from excused to covered. `why` must say what state is staged and why that equals the
  *  printed number. */
 export const ORACLE_ARM: Readonly<Record<string, { minion?: Partial<BoardMinion>; why: string }>> = {
+  nexuscore: {
+    minion: { core: { pulse: 1, ticks: 0, shards: {}, given: {}, bought: 0, awake: [] } },
+    why: 'the Core gives nothing without its own record (`BoardCard.core`), which a run always has: this is the one it starts with',
+  },
   packleader: {
     minion: { summonBonus: 3 },
     why: 'scTribeBuffImproving params are attack:0/step:0 — the whole rate is the countTribeSummon accrual (+3 per Beast played); summonBonus=3 stages "one Beast played", which is the printed +3/+3',

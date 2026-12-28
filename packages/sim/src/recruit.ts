@@ -5821,6 +5821,15 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   scBeastAura: (ctx, self, params) => {
     ARENA_EFFECTS.scBeastAura(shopArena(ctx.state, self), params); // the later-arrivals aura half is combat-only
   },
+  // Passive MARKERS of Fable's legends: King is read by `storyOnPlay`, Archmage by `targetExtraCasts`.
+  firstPlayCopy: () => {},
+  spellsOnThisExtraCast: () => {},
+  /** Bard (Fable), in a Shop replay of Start of Combat: your minions' Shouts, left to right, each its own beat. */
+  scTriggerTribeShouts: (ctx, self, params) => {
+    const tribe = str(params.tribe) as Tribe | '';
+    const shouters = ctx.state.board.filter((c) => hasBattlecry(CARD_INDEX[c.cardId]!) && (!tribe || isTribe(c, tribe)));
+    replayShoutsAsChain(ctx, self, 'factory:scTriggerTribeShouts:startOfCombat', 'startOfCombat', shouters.flatMap((c) => Array.from({ length: gold(self) }, () => c)));
+  },
   scTriggerLeftmostEchoes: (ctx, self, params) => {
     ARENA_EFFECTS.scTriggerLeftmostEchoes(shopArena(ctx.state, self), params); // pays the recruit Echo tallies
   },

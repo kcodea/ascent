@@ -2968,7 +2968,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (def.gift) {
           const giftTarget = def.target ? s.board.find((c) => c.uid === action.targetUid) : undefined;
           if (def.target && !giftTarget) return state; // aimed gift with no valid friendly target → fizzle, kept
-          if (giftTarget && spellRefusesTarget(def, giftTarget)) return state; // Parting Gifts never takes the Core
+          if (giftTarget && spellRefusesTarget(def, giftTarget)) return state;
           // A TARGETED Gift with `giftMulticast` is the one Gift a cast multiplier reaches (none ships today: Tower
           // Shield and Clue were the case until they became Shop spells, R-HANDSPELL-SHOPBUFF-01): Yazzus repeats it ("your targeted spells" — owner 2026-09-09; the one Yazzus for
           // every set since 2026-09-16). Nothing else does — every other multiplier still skips Gifts.
@@ -3500,7 +3500,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       return s;
     }
     case 'sell': {
-      if (s.board.some((c) => c.uid === action.uid && isCore(c)) || s.hand.some((c) => c.uid === action.uid && isCore(c))) return state; // NEXUS: the Core can't be sold
       // Sell from the board or the hand.
       let sold: BoardCard | undefined;
       const bi = s.board.findIndex((c) => c.uid === action.uid);
@@ -4512,7 +4511,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Devourer: eat a friendly BOARD minion and hand its stats to a random OTHER friendly. Needs a real
         // second body to receive them, so a board of one is a no-op (no charge, nothing eaten) — otherwise the
         // power would silently delete a minion for 1 Gold.
-        if (!card || isCore(card)) return state;
+        if (!card) return state;
         const others = s.board.filter((c) => c.uid !== card.uid);
         if (others.length === 0) return state;
         const rng = makeRng(s.rngCursor);
@@ -8836,7 +8835,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       // Sell the ENTIRE board through the sell case's own rituals: the shared value helper, then the on-sell
       // and minion-sold notifications, so Hoard Whelp / Voicekeeper behave exactly as a manual sell. The
       // 3-Gold premium lands once per body on top of the normal sell value.
-      const toSell = s.board.filter((c) => !isCore(c)); // NEXUS: the Core can't be sold
+      const toSell = [...s.board];
       for (const sold of toSell) {
         const i = s.board.findIndex((c) => c.uid === sold.uid);
         if (i < 0) continue; // an on-sell effect removed it already

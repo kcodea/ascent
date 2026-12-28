@@ -3,16 +3,16 @@
  * `compileCore` turns that record into keywords and `grantedEffects`, so its Echo, Rally and Start of Combat run through
  * the same factories every granted effect does, in both phases, on both sides.
  *
- * There is only ever one: it can't be sold, Gilded, or swapped away. A copy made in a fight is a combat copy.
+ * There is only ever one: it can't be Gilded, returned or swapped away. It CAN be sold and destroyed (owner 2026-12-28), and then no Shard is ever offered
+ * again. A copy made in a fight is a combat copy.
  */
 import { ALE_IDS, isEchoEffect, makeRng, type CardDef, type CoreState, type EffectDef } from '@game/core';
 import { CARD_INDEX, CORE_AWAKENINGS, CORE_AWAKENING_INDEX, CORE_AWAKEN_AT, CORE_SHARDS, CORE_SHARD_INDEX, GENESIS_SHARD_PCT, shardNumber, SPELLBOUND_EVERY, surgeNumber } from '@game/content';
 import { addBuff, applyRunShopBuff, canRallyInShop, conjureToHand, consumeShopMinion, improveRubies, instanceEffects, mintRubies } from './recruit';
 import { runSpells } from './spellPool';
 import { ancientCoreIs } from './ancients';
-import { CONFIG } from './config';
-import { queueHeroOffer } from './heroOffers';
-import { placeShard, rollShardId } from './nexusOffer';
+import { heroOfferOf, queueHeroOffer } from './heroOffers';
+import { isShardId, placeShard, rollShardId } from './nexusOffer';
 import type { BoardCard, RunState } from './state';
 
 export const CORE_ID = 'nexuscore';
@@ -34,7 +34,7 @@ export const coreShardCount = (core: CoreState): number => Object.values(core.sh
 export const coreAwake = (state: Pick<RunState, 'board'>, id: string): BoardCard | undefined => { const c = coreOnBoard(state); return c?.core!.awake.includes(id) ? c : undefined; };
 const pulseOf = (c: BoardCard): number => c.core!.pulse;
 
-export const newCore = (): CoreState => ({ pulse: 1, shards: {}, given: {}, bought: 0, awake: [] });
+export const newCore = (): CoreState => ({ pulse: 2, shards: {}, given: {}, bought: 0, awake: [] });
 
 /** A run saved before Shards had fixed numbers holds neither field: it plays on, with what its Shards gave so far already in its stats. */
 const whole = (core: CoreState): CoreState => { core.given ??= {}; core.bought ??= coreShardCount(core); return core; };
@@ -48,7 +48,6 @@ export function compileCore(state: RunState, card: BoardCard): void {
   if (ember) add('onDeath', 'deathrattleBuffAll', { attack: ember, health: ember });
   if (battle) add('onAttack', 'rallyBuffAll', { attack: battle, health: battle });
   if (core.awake.includes('giant')) add('startOfCombat', 'scGiveStatsToAdjacent');
-  if (core.awake.includes('crossed')) add('startOfCombat', 'scCrossAdjacent');
   if (core.awake.includes('resonant')) add('passive', 'coreResonant');
   if (ancientCoreIs(state, 'war')) add('passive', 'coreFollowsAttacks');
   card.grantedEffects = [...(card.grantedEffects ?? []).filter((e) => !e.params?.core), ...fx];
@@ -86,7 +85,6 @@ export function addShard(state: RunState, id: string, times = 1): boolean {
       case 'shard_stone': case 'shard_surge': case 'shard_giant': addBuff(card, def.name, n, n); break;
       case 'shard_pulse': core.pulse += n; break;
       case 'shard_mirror': for (const c of [left, right]) if (c) addBuff(c, def.name, n, n); break;
-      case 'shard_crossed': if (left) addBuff(left, def.name, n, 0); if (right) addBuff(right, def.name, 0, n); break;
       case 'shard_frothing': getAle(state); break;
       case 'shard_spellbound': conjureToHand(state, runSpells(state).filter((c) => c.tier <= state.tier), 1); break;
       case 'shard_hungry': applyRunShopBuff(state, n, n, def.name, id); break;
@@ -140,13 +138,13 @@ export function corePulse(state: RunState, card: BoardCard): void {
 }
 const pulseAll = (state: RunState, source: string, core: BoardCard): void => { const p = pulseOf(core); for (const c of state.board) addBuff(c, source, p, p); };
 
-/** TAMPERED: a minion played to the Core's left buffs your minions, to its right gets 2 Rubies. */
+/** TAMPERED: a minion played to the Core's left buffs your minions, to its right gets a Ruby. */
 export function coreOnPlay(state: RunState, played: BoardCard): void {
   const core = coreAwake(state, 'tampered');
   if (!core || core === played) return;
   const at = state.board.indexOf(played);
   if (at < 0) return;
-  if (at < state.board.indexOf(core)) pulseAll(state, 'Tampered Core', core); else mintRubies(state, 2);
+  if (at < state.board.indexOf(core)) pulseAll(state, 'Tampered Core', core); else mintRubies(state, 1);
 }
 /** HUNGRY: every 3rd minion you sell, the Core Consumes a random minion in the Shop. */
 export function coreOnSale(state: RunState): void {
@@ -230,27 +228,22 @@ export function devCoreAwaken(state: RunState, awakening?: string): boolean {
   return pickAwakening(state, awakening);
 }
 
-/** Shop damage never takes the Core: it is left at 1 Health. */
-export function coreSurvives(card: BoardCard): boolean {
-  if (!isCore(card)) return false;
-  card.health = Math.max(1, card.health);
-  return true;
-}
-/** THE BACKSTOP: whatever an action did to her cards, she has exactly ONE Core after it. Each known remover skips it on
- *  its own; this catches the ones nobody has met yet. A Core turned into something else turns back in place; one that is
- *  gone returns where it stood; a copy made in the Shop is dropped (copies are for a fight only). */
+/** THE BACKSTOP: never a second Core (a copy made in the Shop is dropped: copies are for a fight only), and one turned into something else turns
+ *  back in place. One that was sold or destroyed stays gone. */
 function keepCore(state: RunState, before: RunState): void {
   const had = coreOf(before);
   const mine = had && [...state.board, ...state.hand].find((c) => isCore(c) && c.uid === had.uid) || coreOf(state);
   const only = (zone: BoardCard[]): BoardCard[] => zone.some((c) => isCore(c) && c !== mine) ? zone.filter((c) => !isCore(c) || c === mine) : zone;
   if (mine) { state.board = only(state.board); state.hand = only(state.hand); return; }
-  if (!had) return;
-  const core = structuredClone(had);
-  const turned = state.board.findIndex((c) => c.uid === had.uid);
-  const at = before.board.indexOf(had);
-  if (turned >= 0) state.board[turned] = core;
-  else if (at >= 0 && state.board.length < CONFIG.boardMax) state.board.splice(Math.min(at, state.board.length), 0, core);
-  else state.hand.push(core);
+  const turned = had ? state.board.findIndex((c) => c.uid === had.uid) : -1;
+  if (turned >= 0) state.board[turned] = structuredClone(had!);
+}
+/** No Core, no Shards: the ones in the Shop leave with it, and so does any choice about it that was still waiting. */
+function dropShards(state: RunState): void {
+  if (state.shop.some((o) => isShardId(o.cardId))) state.shop = state.shop.filter((o) => !isShardId(o.cardId));
+  const hers = (offer: readonly string[] | undefined): boolean => ['core', 'shard'].includes(heroOfferOf(offer?.[0] ?? '')?.kind ?? '');
+  if (hers(state.questOffer)) state.questOffer = undefined;
+  if (state.heroOffers?.some(hers)) { state.heroOffers = state.heroOffers.filter((o) => !hers(o)); if (state.heroOffers.length === 0) state.heroOffers = undefined; }
 }
 /** The action boundary: one Core, the Ancient's effects on it, and an Awakening that is due. */
 export function syncCore(state: RunState, before: RunState): void {
@@ -258,7 +251,7 @@ export function syncCore(state: RunState, before: RunState): void {
   keepCore(state, before);
   if (state.phase !== 'recruit') return;
   const card = coreOf(state);
-  if (!card) return;
+  if (!card) { dropShards(state); return; }
   const gift = ancientCoreIs(state, 'war') ? 'DS' : ancientCoreIs(state, 'death') ? 'RB' : undefined;
   if (gift && !state.nexus.kw) { state.nexus.kw = true; if (!card.keywords.includes(gift)) card.keywords = [...card.keywords, gift]; }
   compileCore(state, card);

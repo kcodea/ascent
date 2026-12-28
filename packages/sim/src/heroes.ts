@@ -596,7 +596,7 @@ export const HEROES: HeroDef[] = [
     },
   },
   {
-    // NEXUS (owner 2026-12-26): the Core can't be sold and grows with Shards. Out of Mimic, Void and Power Shifter.
+    // NEXUS (owner 2026-12-26): the Core grows with Shards. Out of Mimic, Void and Power Shifter.
     id: 'nexus',
     name: 'The Shard Weaver',
     blurb: 'Every shard remembers the whole. She is only putting it back.',

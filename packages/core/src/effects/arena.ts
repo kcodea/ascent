@@ -430,12 +430,11 @@ const others = (arena: EffectArena, pred?: (m: ArenaBody) => boolean): ArenaBody
  * auto-pick goes through: the arena bodies (`arena.rng()`), the combat factories (`ctx.rng`) and the Shop's
  * `refireTarget` (the run cursor). An empty pool draws nothing and returns undefined (the effect does nothing).
  */
-/** The Shard Weaver's Core, which never leaves the board or becomes another minion (R-CORE-STAYS-01). */
+/** The Shard Weaver's Core: it can be sold and destroyed, but never returned to hand or turned into another minion (R-CORE-STAYS-01). */
 const CORE_ID = 'nexuscore';
-/** Every aimed effect that destroys its target, sells it, sends it home or turns it into another minion. */
+/** Every aimed effect that sends its target home or turns it into another minion. */
 const TAKES_TARGET_AWAY: ReadonlySet<string> = new Set([
-  'spellDevour', 'spellSellToDemon', 'spellSellToBeast', 'spellSellToShopRightmost', 'spellReturnToHand', 'spellTransformTierUp',
-  'spellDestroyTargetGetSpell', 'giftPartingGifts', 'battlecryDestroyForSpell', 'battlecryDestroyForDiscover',
+  'spellReturnToHand', 'spellTransformTierUp',
 ]);
 export const takesTargetAway = (def: Pick<CardDef, 'effects'>): boolean => def.effects.some((e) => TAKES_TARGET_AWAY.has(e.do));
 

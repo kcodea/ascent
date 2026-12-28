@@ -206,7 +206,6 @@ export const ENTRY_ORPHAN_EXCUSED: Readonly<Record<string, string>> = {
   shard_mirror: SHARD,
   shard_frothing: SHARD,
   shard_spellbound: SHARD,
-  shard_crossed: SHARD,
   shard_hungry: SHARD,
   shard_tampered: SHARD,
   shard_giant: SHARD,

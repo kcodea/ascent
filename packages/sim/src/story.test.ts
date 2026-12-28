@@ -43,7 +43,7 @@ describe('the turn 1 offer', () => {
     expect(powerDiscoverPool('mimic', [], createRun(7, 'tobin').tribes)).not.toContain('tobin');
     expect(powerDiscoverPool('void', [], createRun(7, 'tobin').tribes)).not.toContain('tobin');
     for (const a of STORY_ADVENTURES) expect(CARD_INDEX[a.legend]?.token, a.id).toBe(true);
-    expect(STORY_GOALS).toHaveLength(30);
+    expect(STORY_GOALS).toHaveLength(25);
   });
 });
 
@@ -53,7 +53,7 @@ describe('his one Quest', () => {
       const s = on(a.id, 1); Object.assign(s.board[0]!, { attack: 30, health: 40, golden: true });
       expect(sell(s).board[0], a.id).toMatchObject({ cardId: a.legend, attack: 30, health: 40, golden: true });
     }
-    expect(sell(on('crypt', 1)).board[0]!.keywords).toContain('R');
+    expect(sell(on('crypt', 1)).board[0]!.keywords).toEqual([]); // no Rise (owner 2026-12-28)
   });
   it('not a moment before, and it never resets with the turn', () => {
     const s = sell(on('road', 0, ['sell', 3]));
@@ -72,7 +72,7 @@ describe('his one Quest', () => {
     s.board[0]!.minionQuestRolled = { goal: { kind: 'sell', count: 2 }, reward: { kind: 'story', adventure: 'road', step: 1 } } as never;
     expect(fableOf(reduce(s, { type: 'freeze' })).minionQuestRolled).toMatchObject({ goal: { kind: 'play', count: 20 }, reward: { kind: 'evolve' } });
   });
-  it('counts Refreshes, spells, plays by Tier, a Shop Tier, types, Attack and buys in one turn', () => {
+  it('counts Refreshes, spells, plays by Tier, a Shop Tier and Attack', () => {
     const at = (g: string, n: number, over: Partial<RunState> = {}): RunState => on('road', 0, [g, n], over);
     expect(fableOf(reduce(at('refresh', 5), { type: 'roll' })).minionQuestProgress).toBe(1);
     expect(fableOf(reduce(at('cast', 5, { hand: [body('g', 'emberpouch')] }), { type: 'play', uid: 'g' })).minionQuestProgress).toBe(1);
@@ -80,16 +80,9 @@ describe('his one Quest', () => {
     expect(fableOf(reduce(at('high', 5, { hand: [body('h', t4.id)] }), { type: 'play', uid: 'h' })).minionQuestProgress).toBe(1);
     expect(fableOf(reduce(at('high', 5, { hand: [body('h', 'sandbag')] }), { type: 'play', uid: 'h' })).minionQuestProgress).toBe(0);
     expect(reduce(at('tier', 2, { tier: 2 } as Partial<RunState>), { type: 'roll' }).board[0]!.cardId).toBe('fable_merchantprince');
-    let ty = at('types', 5, { hand: [body('x', 'pup'), body('y', 'pack'), body('z', 'sandbag')] }); // two Beasts and a Neutral
-    for (const uid of ['x', 'y', 'z']) ty = reduce(ty, { type: 'play', uid });
-    expect(fableOf(ty).minionQuestProgress).toBe(1);
     expect(fableOf(reduce(at('big', 30, { board: [body('a', 'sandbag', { attack: 17, health: 5 })] }), { type: 'roll' })).minionQuestProgress).toBe(17);
-    const shop = at('spree', 3, { shop: [{ uid: 's1', cardId: 'pup' }, { uid: 's2', cardId: 'pack' }] } as Partial<RunState>);
-    const two = reduce(reduce(shop, { type: 'buy', uid: 's1' }), { type: 'buy', uid: 's2' });
-    expect(fableOf(two).minionQuestProgress).toBe(2);
-    expect(fableOf(reduce(fight(two, foes(1, 1, 1)).s, { type: 'resolveCombat' })).minionQuestProgress).toBe(0); // one turn only
   });
-  it('counts buys, plays by class and by two types, Shop Echoes and deaths, cards to hand, buffs and board states', () => {
+  it('counts buys, plays by class, Shop Echoes and deaths, cards to hand, buffs and board states', () => {
     const start = (g: Goal, over: Partial<RunState> = {}): RunState => reduce(on('road', 0, g, over), { type: 'freeze' });
     const n = (s: RunState): number => fableOf(s).minionQuestProgress ?? 0;
     const play = (g: Goal, id: string): number => n(reduce(start(g, { hand: [body('h', id)] }), { type: 'play', uid: 'h' }));
@@ -101,9 +94,7 @@ describe('his one Quest', () => {
     expect(play(['shout', 9], shout)).toBe(1);
     expect(play(['echoes', 9], echo)).toBe(1); expect(play(['echoes', 9], 'sandbag')).toBe(0);
     expect(play(['summon', 9], 'sandbag')).toBe(1);
-    const beast = find((c) => c.tribe === 'beast' && !c.tribe2 && c.effects.length === 0), demon = find((c) => c.tribe === 'demon' && !c.tribe2 && c.effects.length === 0);
-    const either: Goal = ['either', 9, ['beast', 'dragon']];
-    expect(play(either, beast)).toBe(1); expect(play(either, demon)).toBe(0);
+    const beast = find((c) => c.tribe === 'beast' && !c.tribe2 && c.effects.length === 0);
     const bought = (g: Goal): number => n(reduce(start(g, { shop: [{ uid: 'o', cardId: 'sandbag' }] as unknown as RunState['shop'] }), { type: 'buy', uid: 'o' }));
     expect(bought(['buy', 9])).toBe(1); expect(bought(['hand', 9])).toBe(1);
     const board = [body('a', 'sandbag', { attack: 30, health: 40 }), body('b', beast, { attack: 10, health: 5 }), body('c', beast, { attack: 10, health: 5 })];
@@ -111,7 +102,6 @@ describe('his one Quest', () => {
     expect(n(start(['team', 999], { board }))).toBe(52);
     const dead = start(['die', 9], { board }); afterShopDestroy(dead, dead.board.find((c) => c.uid === 'b')!); expect(n(dead)).toBe(1); // a Shop death counts
     const buffed = start(['buff', 9]); addBuff(fableOf(buffed), 'test', 1, 1); expect(n(buffed)).toBe(1);
-    expect(n(start(['same', 9], { board, tribes: ['beast', 'demon'] }))).toBe(2);
   });
   it('counts Echoes, deaths on both sides, damage and the end of the turn in a fight', () => {
     const after = (g: Goal, over: Partial<RunState> = {}, foe = foes(1, 1, 1, 3)): number => fableOf(reduce(fight(reduce(on('road', 0, g, over), { type: 'freeze' }), foe).s, { type: 'resolveCombat' })).minionQuestProgress ?? 0;
@@ -121,7 +111,6 @@ describe('his one Quest', () => {
     expect(after(['buff', 99], { board: full })).toBe(1); // his own End of Turn growth
     const echo = Object.values(CARD_INDEX).find((c) => !c.token && c.effects.length === 1 && c.effects[0]!.on === 'onDeath' && c.effects[0]!.do.startsWith('deathrattle'))!.id;
     expect(after(['echo', 99], { board: [body('e', echo, { attack: 1, health: 1 })] }, foes(1, 50, 500, 3))).toBeGreaterThan(0);
-    expect(after(['full', 9], { board: full })).toBe(1); expect(after(['full', 9])).toBe(0);
     expect(after(['unspent', 9])).toBe(1); expect(after(['unspent', 9], { embers: 0 })).toBe(0);
   });
 });
@@ -129,16 +118,25 @@ describe('his one Quest', () => {
 describe('the legends', () => {
   const run = (board: BoardCard[], over: Partial<RunState> = {}): RunState => ({ ...createRun(7, 'indy'), phase: 'recruit', embers: 20, shop: [], hand: [], ...over, board } as RunState);
   const cast = (s: RunState, uid: string, targetUid?: string): RunState => reduce(s, { type: 'play', uid, targetUid } as never);
-  it('Archmage: a spell cast on him from hand casts once more (Gilded twice), a Ruby too, and only on him', () => {
-    const gain = (id: string, golden: boolean, spell: string): number => { const s = run([body('m', id, { attack: 1, health: 1, golden })], { hand: [body('sp', spell)] }); return at0(cast(s, 'sp', 'm')); };
-    const at0 = (s: RunState): number => s.board[0]!.attack - 1;
-    const aimed = Object.values(CARD_INDEX).find((c) => c.spell && c.target === 'friendly' && !c.token && !c.chooseOne && !c.singleCast && c.tier <= 2 && gain('sandbag', false, c.id) > 0)!.id;
-    for (const spell of [aimed, 'ruby']) {
-      const one = gain('sandbag', false, spell);
-      expect(gain('fable_archmage', false, spell), spell).toBe(one * 2); expect(gain('fable_archmage', true, spell), spell).toBe(one * 3);
-      const beside = cast(run([body('m', 'fable_archmage'), body('n', 'sandbag', { attack: 1, health: 1 })], { hand: [body('sp', spell)] }), 'sp', 'n');
-      expect(beside.board[1]!.attack - 1, spell).toBe(one);
-    }
+  it('Dragonslayer: a Shop spell gives him +5/+5, the 5th one +10/+10; a Ruby gives nothing; Gilded doubles', () => {
+    const go = (golden: boolean, spells: string[]): number[] => {
+      let s = run([body('m', 'fable_dragonslayer', { attack: 0, health: 1, golden }), body('n', 'sandbag')], { hand: spells.map((id, i) => body(`h${i}`, id)) });
+      return spells.map((id, i) => { const was = s.board[0]!.attack; s = cast(s, `h${i}`, id === 'ruby' ? 'n' : undefined); return s.board[0]!.attack - was; });
+    };
+    const five = Array.from({ length: 5 }, () => 'emberpouch');
+    expect(go(false, five)).toEqual([5, 5, 5, 5, 10]); expect(go(true, five)).toEqual([10, 10, 10, 10, 20]);
+    expect(go(false, ['ruby'])).toEqual([0]);
+  });
+  it('Dragonslayer in a fight: a Shop spell cast there gives him the stats and counts for good', () => {
+    const f = fight(run([body('m', 'fable_dragonslayer', { attack: 1, health: 9000 }), body('c', 'd2_flamebeat', { attack: 1, health: 9000 })]), foes(1, 1, 100000));
+    const casts = f.events.filter((e) => e.type === 'buff' && e.target === 'm0' && e.attack === 5).length;
+    expect(casts).toBeGreaterThan(0);
+    expect(reduce(f.s, { type: 'resolveCombat' }).board[0]!.spellProgress).toBeGreaterThanOrEqual(casts);
+  });
+  it('Archmage: Avenge (3), your Shop spells gain +2/+2 for the rest of the run', () => {
+    const dead = (n: number, golden = false): RunState => nextTurn(run([body('m', 'fable_archmage', { attack: 0, health: 9000, golden }), ...Array.from({ length: n }, (_, i) => body(`s${i}`, 'sandbag', { attack: 0, health: 1, keywords: ['T'] }))]));
+    const power = (s: RunState): number[] => [s.spellBonus.attack, s.spellBonus.health];
+    expect(power(dead(2))).toEqual([0, 0]); expect(power(dead(3))).toEqual([2, 2]); expect(power(dead(3, true))).toEqual([4, 4]);
   });
   it('Gem Baron: one Ruby on himself for each spell, a Ruby you cast included, and his own never wakes him', () => {
     const up = (golden: boolean, spell: string): number => { const s = cast(run([body('m', 'fable_gembaron', { attack: 1, health: 1, golden }), body('n', 'sandbag')], { hand: [body('sp', spell)] }), 'sp', spell === 'ruby' ? 'n' : undefined); return s.board[0]!.attack - 1; };
@@ -165,6 +163,14 @@ describe('the legends', () => {
     const n = nextTurn(s); expect([n.board[0]!.attack, n.board[0]!.health]).toEqual([3, 2]);
     expect(CARD_INDEX.fable_merchantprince!.effects.some((e) => e.on === 'endOfTurn')).toBe(false);
   });
+  it('King: one who Evolves mid turn copies the next minion played, and each King counts his own', () => {
+    const s = on('crown', 0, ['play', 1]); s.hand = [body('a', 'sandbag'), body('b', 'pup'), body('c', 'pack')];
+    const one = reduce(s, { type: 'play', uid: 'a' });
+    expect(one.board.some((c) => c.cardId === 'fable_king')).toBe(true); expect(one.hand.map((c) => c.cardId)).toEqual(['pup', 'pack']);
+    const two = reduce(one, { type: 'play', uid: 'b' });
+    expect(two.hand.map((c) => c.cardId)).toEqual(['pack', 'pup']);
+    expect(reduce(two, { type: 'play', uid: 'c' }).hand.map((c) => c.cardId)).toEqual(['pup']);
+  });
   it('King: a copy of the first minion each turn only', () => {
     const n = reduce(run([body('k', 'fable_king')], { hand: [body('a', 'sandbag'), body('b', 'pup')] }), { type: 'play', uid: 'a' });
     expect(n.hand.filter((c) => c.cardId === 'sandbag')).toHaveLength(1);
@@ -179,11 +185,8 @@ describe('the legends', () => {
     expect(n.equipment!.available.find((g) => g.equipmentId === id)!.grants).toBe(2);
     expect(n.equipmentFreeThisTurn).toContain(id);
   });
-  it('Dragonslayer buffs on his attack and the gain is permanent; Avenger brings the strongest back', () => {
-    const s = run([body('d', 'fable_dragonslayer', { attack: 1, health: 900, keywords: ['RL'] }), body('a', 'sandbag', { attack: 0, health: 900 })]);
-    const back = nextTurn(s);
-    expect(back.board.find((c) => c.uid === 'a')!.attack).toBeGreaterThan(0);
-    const v = run([body('v', 'fable_avenger', { attack: 0, health: 9000 }), ...[1, 2, 3, 4].map((i) => body(`s${i}`, 'sandbag', { attack: i * 10, health: 1, keywords: ['T'] }))]);
+  it('Avenger: Avenge (5) brings the strongest back', () => {
+    const v = run([body('v', 'fable_avenger', { attack: 0, health: 9000 }), ...[1, 2, 3, 4, 5].map((i) => body(`s${i}`, 'sandbag', { attack: i * 10, health: 1, keywords: ['T'] }))]);
     const f = fight(v, foes(3, 5, 5000));
     expect(f.events.some((e) => e.type === 'summon' && e.side === 'player')).toBe(true);
   });
@@ -206,7 +209,7 @@ describe('The Storyteller\'s Ancients: each is a Quest of its own', () => {
     const done = at('death', { n: 9, done: true });
     expect(heroPowerText(done)).toContain('complete');
     expect(ancientCounters(done)).toEqual([]);
-    expect(heroPowerText(pickedRun('tobin', 'war'), 0, { attacks: 4 })).toContain('4/12'); // live in the fight
+    expect(heroPowerText(pickedRun('tobin', 'war'), 0, { attacks: 4 })).toContain('4/13'); // live in the fight
   });
   it('DEATH: the 9th card bought turns on 2 more triggers for the first Echo of each turn, in the Shop or the fight', () => {
     expect(ancientCombatMods(at('death', { n: 8 })).ancientFirstEcho).toBeUndefined();
@@ -221,13 +224,13 @@ describe('The Storyteller\'s Ancients: each is a Quest of its own', () => {
     expect(ancientCombatMods(s).ancientFirstEcho).toBeUndefined(); // spent this turn
     expect(ancientCombatMods({ ...s, wave: s.wave + 1 } as RunState).ancientFirstEcho).toEqual({ extra: 2 });
   });
-  it('FORTUNE: the 8th minion sold takes 1 Gold off Shop spells', () => {
-    const s = at('fortune', { n: 7 }, { board: [body('a', 'sandbag')] });
+  it('FORTUNE: the 9th minion sold takes 1 Gold off Shop spells', () => {
+    const s = at('fortune', { n: 8 }, { board: [body('a', 'sandbag')] });
     expect(spellCostReduction(reduce(s, { type: 'sell', uid: 'a' })) - spellCostReduction(s)).toBe(1);
   });
-  it('WAR: twelve attacks, across fights, then a Tier 7 Discover at 100/100, once', () => {
+  it('WAR: thirteen attacks, across fights, then a Tier 7 Discover at 100/100, once', () => {
     let s = nextTurn(at('war', { n: 0 }, { board: [body('a', 'sandbag', { attack: 1, health: 900 })] }));
-    for (let i = 0; i < 14 && !s.discover; i++) s = nextTurn(s);
+    for (let i = 0; i < 15 && !s.discover; i++) s = nextTurn(s);
     expect(s.phase).toBe('recruit');
     expect(s.discover!.every((id) => CARD_INDEX[id]!.tier === 7)).toBe(true);
     expect(discoverOfferCard(s, 0)).toMatchObject({ attack: 100, health: 100 });
@@ -241,9 +244,9 @@ describe('The Storyteller\'s Ancients: each is a Quest of its own', () => {
     expect(n.discover!.every((id) => { const d = CARD_INDEX[id]!; return d.tribe === 'beast' || d.tribe2 === 'beast' || d.universalTribe; })).toBe(true);
     expect(discoverOfferCard(n, 0)).toMatchObject({ golden: true });
   });
-  it('TIME: the 5th minion bought offers exact copies of your minions, once', () => {
+  it('TIME: the 6th minion bought offers exact copies of your minions, once', () => {
     const big = body('a', 'sandbag', { attack: 40, health: 50, keywords: ['T', 'W'], golden: true });
-    const n = buy(at('time', { n: 4 }, { board: [big] }), 'pip');
+    const n = buy(at('time', { n: 5 }, { board: [big] }), 'pip');
     expect(n.discover).toEqual(['sandbag']);
     expect(discoverOfferCard(n, 0)).toMatchObject({ attack: 40, health: 50, keywords: ['T', 'W'], golden: true });
     const got = reduce(n, { type: 'discover', index: 0 });

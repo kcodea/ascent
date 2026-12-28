@@ -33,8 +33,8 @@ import { ancientShopSpellDiscount, ancientNoteShopSpell, ancientPass2EotLabel, a
 import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R-FX-ANCIENT-TENDRIL-01 / R-FX-ANCIENT-ORIGIN-01
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
-import { archmageExtraCasts, firstEchoThisTurn, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
-import { coreSurvives, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
+import { firstEchoThisTurn, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
+import { coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
 import { magicHatView } from './magicHat';
@@ -507,7 +507,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
         // "damage-taken triggers fire in both phases"). Only effects with a Shop body run, so nothing older moves.
         if (amount > 0) fireShopDamaged(state, c, amount);
       }
-      const dead = state.board.filter((c) => c.health <= 0 && !coreSurvives(c));
+      const dead = state.board.filter((c) => c.health <= 0);
       for (const d of dead) {
         const idx = state.board.indexOf(d);
         if (idx >= 0) state.board.splice(idx, 1);
@@ -2682,13 +2682,12 @@ export function shopSpellBoardExtra(state: Pick<RunState, 'board'>, def: Pick<Ca
  * added types count. `undefined` (no aim) = 0. Read-only: nothing is spent. The from-hand cast sites (a Shop spell, a
  * Ruby, an aimed Whisper / multicast Gift) add it to their count once they know the target; a `singleCast` spell
  * never multiplies, so its site skips this.
- * ARCHMAGE (Fable): "Spells you cast on this minion cast an extra time" adds its own here, for the same casts.
  */
 export function targetExtraCasts(
   state: Pick<RunState, 'board' | 'cardTribes'>,
   target: { board?: BoardCard; offer?: ShopCard } | undefined,
 ): number {
-  return dragonTargetExtraCasts(state, target) + archmageExtraCasts(target?.board);
+  return dragonTargetExtraCasts(state, target);
 }
 export function dragonTargetExtraCasts(
   state: Pick<RunState, 'board' | 'cardTribes'>,
@@ -2698,11 +2697,11 @@ export function dragonTargetExtraCasts(
   if (!aimedDragon) return 0;
   return state.board.reduce((n, c) => n + (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) * (c.golden ? 2 : 1), 0);
 }
-/** Suulomades and the Archmage pulse when they add casts (the Yazzus beat, R-FX-EPIC-FIRE-01). Presentation only. */
+/** Suulomades pulses when it adds casts (the Yazzus beat, R-FX-EPIC-FIRE-01). Presentation only. */
 export function stampTargetCasts(state: RunState, extra: number, target: { board?: BoardCard; offer?: ShopCard }): void {
   if (extra <= 0) return;
   const dragon = dragonTargetExtraCasts(state, target) > 0;
-  stampEpicFire(state, state.board.filter((c) => (dragon && (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) > 0) || (c === target.board && archmageExtraCasts(c) > 0)).map((c) => c.uid));
+  stampEpicFire(state, state.board.filter((c) => dragon && (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) > 0).map((c) => c.uid));
 }
 
 /** Implosion's cast count: once by default, plus one more per Demon you control (so 1 + your Demons). Shared by
@@ -4509,7 +4508,7 @@ export function destroyMinionInShop(
 ): void {
   const state = ctx.state;
   const idx = state.board.indexOf(target);
-  if (idx < 0 || isCore(target)) return; // NEXUS: the Core only ever dies in a fight, where it comes back
+  if (idx < 0) return;
   const def = CARD_INDEX[target.cardId];
   // RUNE OF THE OPEN GRAVE (Set 3 design pass): the first Shop destroy each turn gains Rise BEFORE the Rise check.
   if (opts?.rise !== false) armOpenGrave(state, target);
@@ -4665,6 +4664,7 @@ function riseReturn(state: RunState, target: BoardCard, slot: number, summonedFr
     health: 1 + cb.health + (def ? buyHealthAura(state, def) : 0),
     keywords: (def?.keywords ?? []).filter((k) => k !== 'R'),
     golden: target.golden,
+    ...(target.core ? { core: target.core } : {}), // THE SHARD WEAVER: the Core is its Shards, so they Rise with it
   };
   // RUNE OF THE GEM CRYPT (Set 3 design pass): the risen body keeps the Rubies the dying one had (its 'Ruby' ledger).
   if (state.questFlags?.runeGemCrypt) {
@@ -5256,7 +5256,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!t) return;
     const atk = t.attack, hp = t.health;
     const bi = st.board.indexOf(t);
-    if (bi < 0 || isCore(t)) return; // NEXUS: the Core can't be sold
+    if (bi < 0) return;
     st.board.splice(bi, 1);
     gainGold(st, sellValueWithBonus(t, st));
     fireOnMinionSold(st, t);
@@ -5821,9 +5821,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   scBeastAura: (ctx, self, params) => {
     ARENA_EFFECTS.scBeastAura(shopArena(ctx.state, self), params); // the later-arrivals aura half is combat-only
   },
-  // Passive MARKERS of Fable's legends: King is read by `storyOnPlay`, Archmage by `targetExtraCasts`.
+  // Passive MARKER of Fable's King, read by `storyOnPlay`.
   firstPlayCopy: () => {},
-  spellsOnThisExtraCast: () => {},
   /** Bard (Fable), in a Shop replay of Start of Combat: your minions' Shouts, left to right, each its own beat. */
   scTriggerTribeShouts: (ctx, self, params) => {
     const tribe = str(params.tribe) as Tribe | '';
@@ -9497,8 +9496,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // End of Turn right before the fight, and a second mark would overwrite the first or reach combat unsettled.
     const refired = !payload.target;
     const target = payload.target
-      ?? refireTarget(ctx.state, othersOnBoard(ctx.state, self, (c) => c.uid !== ctx.state.pendingDeath?.uid && !isCore(c)));
-    if (!target || isCore(target)) return;
+      ?? refireTarget(ctx.state, othersOnBoard(ctx.state, self, (c) => c.uid !== ctx.state.pendingDeath?.uid));
+    if (!target) return;
     const tier = CARD_INDEX[target.cardId]?.tier ?? 1;
     // TWO STEPS, like Funeral on Loan (owner 2026-08-28: "graverobber is still janky - can you add the same
     // polish"). The victim is MARKED as dying and stays on the board for this action; its Echo, its departure
@@ -9621,16 +9620,12 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   },
 
   // ── FABLE'S LEGENDS AND THE CORE (owner 2026-12-26) ──
-  rallyGiveAllPermanent: (ctx, self, params, payload) => {
-    if ((payload as { minion?: BoardCard }).minion !== self) return;
-    HERO_MINION_EFFECTS.rallyGiveAllPermanent(shopArena(ctx.state, self), params);
-  },
+  spellCastGainImproving: (ctx, self, params) => { HERO_MINION_EFFECTS.spellCastGainImproving(shopArena(ctx.state, self), params); },
   rallyBuffAll: (ctx, self, params, payload) => {
     if ((payload as { minion?: BoardCard }).minion !== self) return;
     HERO_MINION_EFFECTS.rallyBuffAll(shopArena(ctx.state, self), params);
   },
   scGiveStatsToAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scGiveStatsToAdjacent(shopArena(ctx.state, self)); },
-  scCrossAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scCrossAdjacent(shopArena(ctx.state, self)); },
   startOfTurnDiscover: (ctx, self, params) => {
     const tier = num(params.tier, 6);
     for (let i = 0; i < gold(self); i++) queueDiscover(ctx.state, { kind: 'minion', tier, exactTier: tier });
@@ -11160,7 +11155,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  spell multipliers from destroying twice. Records `devourFx` so the UI can fling the stats over as a projectile. */
   spellDevour: (ctx, self) => {
     const board = ctx.state.board;
-    if (!board.includes(self) || isCore(self)) return; // the Core can't be destroyed in the Shop, so it gives nothing
+    if (!board.includes(self)) return;
     const attack = Math.max(0, self.attack);
     const health = Math.max(0, self.health);
     // From hand: the two-step death every aimed destroy uses, so the Echo, the departure and any return get their beats.
@@ -11204,7 +11199,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!self) return;
     const state = ctx.state;
     const idx = state.board.indexOf(self);
-    if (idx < 0 || isCore(self)) return; // NEXUS: the Core can't be sold
+    if (idx < 0) return;
     const sold = state.board.splice(idx, 1)[0]!; // counts as a sell
     gainGold(state, sellValueOf(sold, state)); // the Gold the player gets from the sell (bartering-aware)
     // It COUNTS AS A SELL, so Robin's Spoils banks its +1 next-turn Gold too (parity with the reducer's
@@ -11226,7 +11221,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!self) return;
     const state = ctx.state;
     const idx = state.board.indexOf(self);
-    if (idx < 0 || isCore(self)) return; // NEXUS: the Core can't be sold
+    if (idx < 0) return;
     const sold = state.board.splice(idx, 1)[0]!; // counts as a sell
     gainGold(state, sellValueOf(sold, state)); // bartering-aware (parity with the reducer's sell)
     bankSpoils(state, sold);
@@ -11245,7 +11240,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!self) return;
     const state = ctx.state;
     const idx = state.board.indexOf(self);
-    if (idx < 0 || isCore(self)) return; // NEXUS: the Core can't be sold
+    if (idx < 0) return;
     const target = [...state.shop].reverse().find((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby; });
     if (!target) return; // the fizzle rule refuses this cast; belt-and-braces so a multi-effect wrapper can't sell for nothing
     const sold = state.board.splice(idx, 1)[0]!;
@@ -11997,7 +11992,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       : str(params.heir) === 'leftmost'
         ? ctx.state.board.find((c) => c.uid !== target?.uid && (!heirTribe || isTribe(c, heirTribe)))
         : undefined);
-    if (!target || !heir || target.uid === heir.uid || isCore(target)) return;
+    if (!target || !heir || target.uid === heir.uid) return;
     if (!ctx.state.board.some((c) => c.uid === target.uid) || !ctx.state.board.some((c) => c.uid === heir.uid)) return;
     const tribe = str(params.tribe) as Tribe | '';
     if (tribe && !isTribe(target, tribe)) return;
@@ -13642,7 +13637,7 @@ export function shopSprayExceptTribe(state: RunState, amount: number, exc: strin
       fireShopDamaged(state, c, amount); // Set 4: a landed hit wakes the Shop's damage-taken watchers (Apua / Alan)
     }
   }
-  const dead = state.board.filter((c) => c.health <= 0 && !coreSurvives(c));
+  const dead = state.board.filter((c) => c.health <= 0);
   for (const d of dead) {
     const idx = state.board.indexOf(d);
     if (idx >= 0) state.board.splice(idx, 1);

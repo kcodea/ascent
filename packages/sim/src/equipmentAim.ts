@@ -1,4 +1,3 @@
-import { isCore } from './nexusCore';
 import { CARD_INDEX, EQUIPMENT_INDEX, type EquipmentDefinition } from '@game/content';
 import { isTribe } from './recruit';
 import { selectedEquipment } from './equipment';
@@ -27,7 +26,7 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  * hand-bound Equipment (`needsHandRoom`, Leash) has no legal aim while the hand is full. An untargeted Equipment has nothing to aim at.
  */
 type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer' | 'questRecurringEndOfTurn' | 'runeFiveBanners' | 'runeStrangeCaravanEot' | 'runeLapidary' | 'runeCrucibleChoir'>;
-type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'targetNotCore' | 'targetNotGolden' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'needsShopMinion' | 'needsEndOfTurn' | 'mayTargetSelf' | 'neverItsGranter'>;
+type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'targetNotGolden' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'needsShopMinion' | 'needsEndOfTurn' | 'mayTargetSelf' | 'neverItsGranter'>;
 
 /** A hand-bound Equipment (`needsHandRoom`) cannot be used at all while the hand is full. */
 function handBlocks(run: AimRun, def: AimDef): boolean {
@@ -54,7 +53,6 @@ export function equipmentAimStepLegal(run: AimRun, def: AimDef, sourceUids: read
   if (second) return !!def.secondTarget && uid !== firstUid; // the heir: any OTHER friendly minion
   if (def.targetTribe && !isTribe(card, def.targetTribe)) return false;
   if (def.targetNotTribe && isTribe(card, def.targetNotTribe)) return false; // Culling Knife: "a friendly non-Beast"
-  if (def.targetNotCore && isCore(card)) return false;
   if (def.targetNotGolden && card.golden) return false; // Leash: never a Gilded minion (owner 2026-12-15)
   return !def.randomSecond || equipmentRandomSecondPool(run, def, sourceUids, uid).length > 0;
 }

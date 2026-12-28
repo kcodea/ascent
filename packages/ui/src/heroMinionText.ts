@@ -78,7 +78,6 @@ function shardLine(id: string, core: CoreState): string {
     case 'shard_ember': return `**Echo:** give your minions **+${g}/+${g}**.`;
     case 'shard_battle': return `**Rally:** give your minions **+${g}/+${g}**.`;
     case 'shard_mirror': return `Gave the minions next to it **+${g}/+${g}**.`;
-    case 'shard_crossed': return `Gave the left minion **+${g}** Attack and the right one **+${g}** Health.`;
     case 'shard_frothing': return `Got **${n}** ${s(n, 'Dwarven Ale')}.`;
     case 'shard_spellbound': return `Got **${n}** ${s(n, 'Shop spell')}.`;
     case 'shard_hungry': return `Minions in the Shop have **+${g}/+${g}**.`;

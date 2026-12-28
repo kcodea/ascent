@@ -15,7 +15,7 @@ describe("Fable's adventure scrolls", () => {
     for (const a of STORY_ADVENTURES) expect(existsSync(fileURLToPath(new URL(`./art/seal_${a.id}.webp`, import.meta.url))), a.id).toBe(true);
   });
   it("Fable's own card says how he grows, the goal and the reward, and nothing else", () => {
-    for (const g of STORY_GOALS) expect(storyGoalPlain(g.goal(7, ['dragon', 'undead'])), g.id).toMatch(/^[a-z*][^.]{6,45}$/);
+    for (const g of STORY_GOALS) expect(storyGoalPlain(g.goal(7)), g.id).toMatch(/^[a-z*][^.]{6,45}$/);
     expect(fableText({ goal: { kind: 'friendDeath', count: 5 }, reward: { kind: 'evolve', into: 'fable_bard' } }, () => 'Bard'))
       .toBe('**End of Turn:** gain **+1/+1**. **Quest:** **5** friendly minions die. **Reward:** become the **Bard** and keep your stats.');
   });

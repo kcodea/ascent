@@ -1208,21 +1208,18 @@ export type EffectFactoryId =
   | 'tribeAttackGainAlsoHealth' // Waster (Season 1 Undead): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Attack gains that much Health (both phases; golden double; one hop, Flashover-guarded)
   | 'avengeGrantTribeMinionHeld' // Husk (Season 1 Undead): Avenge (`count`), get a random `tribe` minion (x2 golden) and REMEMBER it for this fight (combat)
   | 'deathrattleSummonHeldFromHand' // Husk (Season 1 Undead): Echo, summon a copy of each minion its Avenge got this fight, from hand (combat; the Spirit hand-summon path)
-  | 'rallyGiveAllPermanent' // Dragonslayer (Fable): Rally, your minions +attack/+health permanently, plus this copy's `summonBonus`. Both phases
-  | 'friendlyAttacksImprove' // Dragonslayer: passive MARKER the attack resolver counts (`every` friendly attacks, `step`)
+  | 'spellCastGainImproving' // Dragonslayer (Fable): a Shop spell was cast, this gains +attack/+health, growing by the step every `improveEvery` casts seen (`spellProgress`). Both phases
   | 'avengeReturnStrongest' // Avenger (Fable): Avenge (`count`), bring back the highest-Attack friendly minion that died this combat; it attacks at once
   | 'onSummonGiveOwnStats' // Warlord (Fable): a minion summoned in combat gains this minion's stats
   | 'startOfTurnDiscover' // Merchant Prince (Fable): Start of Turn, Discover a minion of Tier `tier` (Shop)
   | 'startOfTurnEquipment' // Inventor (Fable): Start of Turn, Discover an Equipment, free this turn with 2 uses (Shop)
   | 'firstPlayCopy' // King (Fable): passive MARKER, the first minion you play each turn: get a copy (sim)
-  | 'spellsOnThisExtraCast' // Archmage (Fable): passive MARKER, a spell cast on this minion from hand casts an extra time (sim)
   | 'spellCastRubySelf' // Gem Baron (Fable): a spell was cast, cast a Ruby on this. His own Ruby never wakes it. Both phases
   | 'onConsumeGainStatsToo' // World Eater (Fable): another minion Consumed a Shop minion, this gains the same stats (Shop)
   | 'corePulse' // The Core (Nexus): End of Turn, left minion +Pulse Attack, right minion +Pulse Health (sim)
   | 'rallyBuffAll' // Battle Shard: Rally, your minions +attack/+health. Both phases
   | 'scGiveStatsToAdjacent' // Giant Core: Start of Combat, adjacent minions gain this minion's stats. Both phases
   | 'coreResonant' // Resonant Core: passive MARKER, adjacent minions' Echoes and Rallies fire an extra time
-  | 'scCrossAdjacent' // Crossed Core: Start of Combat, the left minion gains the right one's Attack, the right one gains the left one's Health. Both phases
   | 'coreFollowsAttacks' // Nexus x War: passive MARKER, when an adjacent minion attacks, the Core attacks too
   | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
   | 'tauntWhileWarded' // Black Ice: passive marker read by the combat sim on every Ward change (`shield` / `shieldUp` / a granted Ward): while Warded this has Taunt, and the Taunt it gave goes when the Ward breaks

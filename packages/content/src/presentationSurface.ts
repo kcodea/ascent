@@ -183,7 +183,6 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   { key: 'factory:rallyBuffAll:onAttack', users: ['shard_battle'] },
   { key: 'factory:scGiveStatsToAdjacent:startOfCombat', users: ['nexuscore'] },
   { key: 'factory:coreResonant:passive', users: ['nexuscore'] },
-  { key: 'factory:scCrossAdjacent:startOfCombat', users: ['nexuscore'] },
   { key: 'factory:coreFollowsAttacks:passive', users: ['nexuscore'] },
 ];
 

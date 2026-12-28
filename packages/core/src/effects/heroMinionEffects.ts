@@ -16,12 +16,12 @@ export const HERO_MINION_EFFECTS = {
     GEMMING = true;
     try { arena.playRubiesOn(arena.self, arena.self.golden ? 2 : 1); } finally { GEMMING = false; }
   },
-  /** DRAGONSLAYER: "Rally: give your minions +4/+4 permanently. Improves every 10 friendly attacks." The improvement is
-   *  this copy's `summonBonus`; the attack resolver counts the attacks (`friendlyAttacksImprove`). Gilded x2. */
-  rallyGiveAllPermanent(arena: EffectArena, params: Record<string, unknown>): void {
+  /** DRAGONSLAYER: "Whenever you cast a Shop spell, this gains +5/+5. Improves every 4 casts." The casts are this copy's own
+   *  `spellProgress` (`spellCastImproveSelf`, listed after this one). Gilded x2. */
+  spellCastGainImproving(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
-    const bonus = arena.self.summonBonus ?? 0;
-    for (const m of arena.friends()) arena.buffPermanent(m, (num(params.attack, 4) + bonus) * g, (num(params.health, 4) + bonus) * g);
+    const steps = Math.floor(Math.max(0, arena.self.spellProgress ?? 0) / Math.max(1, num(params.improveEvery, 4)));
+    arena.buff(arena.self, (num(params.attack) + steps * num(params.stepAttack)) * g, (num(params.health) + steps * num(params.stepHealth)) * g);
   },
   /** BATTLE SHARD: "Rally: give your minions +N/+N." The Core is one of them (owner 2026-12-27: all friendly minions, not just adjacent). */
   rallyBuffAll(arena: EffectArena, params: Record<string, unknown>): void {
@@ -32,14 +32,5 @@ export const HERO_MINION_EFFECTS = {
     const a = Math.max(0, arena.self.attack);
     const h = Math.max(0, arena.self.maxHealth ?? arena.self.health);
     if (a > 0 || h > 0) for (const m of [...arena.neighboursOf(arena.self)]) arena.buff(m, a, h);
-  },
-  /** CROSSED CORE: "Start of Combat: the left minion gains the right one's Attack, and the right minion gains the left
-   *  one's Health." Both are read before either gift. With a minion on one side only, nothing. */
-  scCrossAdjacent(arena: EffectArena): void {
-    const [left, right] = arena.neighboursOf(arena.self);
-    if (!left || !right) return;
-    const a = Math.max(0, right.attack), h = Math.max(0, left.maxHealth ?? left.health);
-    if (a > 0) arena.buff(left, a, 0);
-    if (h > 0) arena.buff(right, 0, h);
   },
 };

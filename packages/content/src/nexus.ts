@@ -27,7 +27,6 @@ export const CORE_SHARDS: readonly CoreShard[] = [
   shard('mirror', 'Mirror', 1, 'Give the minions next to the Core **+{N}/+{N}**.', late(2, 4, 6, 8), { awake: 'mirror' }),
   shard('frothing', 'Frothing', 1, 'Get a random **Dwarven Ale**.', undefined, { awake: 'frothing' }),
   shard('spellbound', 'Spellbound', 1, 'Get a random Shop spell.', undefined, { awake: 'spellbound' }),
-  shard('crossed', 'Crossed', 1, 'Give the minion to the Core\'s left **+{N}** Attack and the one to its right **+{N}** Health.', late(6, 8, 12, 16), { awake: 'crossed' }),
   shard('hungry', 'Hungry', 2, 'Minions in the Shop have **+{N}/+{N}** this game.', late(2, 3, 4, 5), { awake: 'hungry' }),
   shard('tampered', 'Tampered', 2, 'Your **Rubies** give **+{N}/+{N}** more this game.', late(1, 2, 2, 2), { awake: 'tampered' }),
   shard('giant', 'Giant', 2, 'Give the Core **+{N}/+{N}**.', late(10, 15, 20, 25), { awake: 'giant' }),
@@ -60,13 +59,12 @@ export const SPELLBOUND_EVERY = 2;
 /** THE AWAKENINGS: choose 1 of 3. `name` is also the Core's new name. `{P}` is what the Core gives right now. */
 export interface CoreAwakening { id: string; name: string; text: string }
 export const CORE_AWAKENINGS: readonly CoreAwakening[] = [
-  { id: 'tampered', name: 'Tampered Core', text: 'When you play a minion to the left, give your minions **+{P}/+{P}**. To the right: get **2 Rubies**.' },
-  { id: 'mirror', name: 'Mirror Core', text: 'When a minion next to the Core gains stats in the Shop, the one on the other side gains them too.' },
+  { id: 'tampered', name: 'Tampered Core', text: 'When you play a minion to the left, give your minions **+{P}/+{P}**. To the right: get a **Ruby**.' },
+  { id: 'mirror', name: 'Mirror Core', text: 'When an adjacent minion gains stats in the Shop, the one on the other side gains them too.' },
   { id: 'twin', name: 'Twin Core', text: 'Each **Shard** you buy is added twice.' },
   { id: 'resonant', name: 'Resonant Core', text: 'The minions next to the Core trigger their **Echoes** and **Rallies** an extra time.' },
   { id: 'hungry', name: 'Hungry Core', text: 'When you sell **3** minions, the Core **Consumes** a random minion in the Shop.' },
   { id: 'frothing', name: 'Frothing Core', text: 'Every **10 Gold** you spend, get a random **Dwarven Ale**. Casting an Ale triggers the Core\'s **End of Turn**.' },
-  { id: 'crossed', name: 'Crossed Core', text: '**Start of Combat:** the left minion gains the right one\'s Attack, and the right minion gains the left one\'s Health.' },
   { id: 'spellbound', name: 'Spellbound Core', text: `Every **${SPELLBOUND_EVERY}** Shop spells you cast, give your minions **+{P}/+{P}**.` },
   { id: 'giant', name: 'Giant Core', text: '**Start of Combat:** give adjacent minions this minion\'s stats.' },
 ];

@@ -7,7 +7,7 @@
  *
  * The offer is three different adventures with three different goals, rolled at random, all shown before the pick. Data: `content/story.ts`.
  */
-import { makeRng, type MinionQuestDef, type Tribe } from '@game/core';
+import { makeRng, type MinionQuestDef } from '@game/core';
 import { CARD_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURES, STORY_ADVENTURE_INDEX, STORY_GOALS, equipmentOf } from '@game/content';
 import { grantMinionToHandOrBoard } from './recruit';
 import { equipmentState, grantRuneEquipment } from './equipment';
@@ -17,7 +17,7 @@ import { evolveBoardCard } from './minionQuest';
 import { ancientFirstEchoExtra } from './ancients';
 import type { BoardCard, RunState } from './state';
 
-export interface StoryOffer { adventure: string; /** `[goal id, count, the two types it names]` */ goal: [string, number, [Tribe, Tribe]?] }
+export interface StoryOffer { adventure: string; /** `[goal id, count]` */ goal: [string, number] }
 export interface StoryState {
   offers: StoryOffer[];
   /** The adventure taken (index into `offers`). */
@@ -31,8 +31,8 @@ export function openStoryOffer(state: RunState): void {
   const adventures = STORY_ADVENTURES.map((a) => a.id);
   const offers: StoryOffer[] = [], goals = [...STORY_GOALS];
   for (let k = 0; k < 3; k++) {
-    const g = take(goals), types = state.tribes.filter((t) => t !== 'neutral');
-    offers.push({ adventure: take(adventures), goal: g.id === 'either' ? [g.id, g.count, [take(types), take(types)]] : [g.id, g.count] });
+    const g = take(goals);
+    offers.push({ adventure: take(adventures), goal: [g.id, g.count] });
   }
   state.rngCursor = rng.state();
   state.story = { offers };
@@ -41,9 +41,9 @@ export function openStoryOffer(state: RunState): void {
 
 /** The Quest of an adventure. The offer card and Fable's own card both read it. */
 export function storyQuest(offer: StoryOffer): MinionQuestDef {
-  const [id, count, types]: StoryOffer['goal'] = offer.goal ?? ['play', 20]; // a run saved before 2026-12-27 has no `goal`
+  const [id, count]: StoryOffer['goal'] = offer.goal ?? ['play', 20]; // a run saved before 2026-12-27 has no `goal`
   return {
-    goal: (STORY_GOALS.find((g) => g.id === id) ?? STORY_GOALS[0]!).goal(count, types ?? ['beast', 'demon']),
+    goal: (STORY_GOALS.find((g) => g.id === id) ?? STORY_GOALS[0]!).goal(count),
     reward: { kind: 'evolve', into: STORY_ADVENTURE_INDEX[offer.adventure]!.legend },
     countsWhenDead: true,
   };
@@ -73,8 +73,6 @@ export function devFableQuest(state: RunState, adventure?: string): boolean {
   if (waiting) state.questOffer = undefined;
   if (story.picked === undefined || adventure) pickStory(state, adventure ?? story.offers[0]!.adventure);
   if (!card.minionQuestRolled) card.minionQuestRolled = storyQuest(story.offers[story.picked!]!);
-  // This one goal is read off the turn itself, so a filled count would be read back down.
-  if (card.minionQuestRolled.goal.kind === 'buyInTurn') card.minionQuestRolled = { ...card.minionQuestRolled, goal: { kind: 'sell', count: 1 } };
   card.minionQuestOwner = card.uid;
   card.minionQuestDone = undefined;
   card.minionQuestProgress = card.minionQuestRolled.goal.count;
@@ -83,18 +81,14 @@ export function devFableQuest(state: RunState, adventure?: string): boolean {
 
 const has = (state: RunState, effect: string): BoardCard[] => state.board.filter((c) => CARD_INDEX[c.cardId]?.effects.some((e) => e.do === effect));
 
-/** A minion was played from hand. KING: "The first minion you play each turn: get a copy of it." */
+/** A minion was played from hand. KING: "Get a plain copy of the first minion you play each turn." The first one THIS King sees (owner 2026-12-28:
+ *  "if you evolve it mid turn, it'll trigger on the next minion played"), so each King keeps its own count. */
 export function storyOnPlay(state: RunState, played: BoardCard): void {
-  const kings = has(state, 'firstPlayCopy').filter((c) => c !== played);
-  if (kings.length === 0 || state.kingWave === state.wave) return;
-  state.kingWave = state.wave;
   const def = CARD_INDEX[played.cardId];
+  const kings = has(state, 'firstPlayCopy').filter((c) => c !== played && c.kingWave !== state.wave);
+  if (def) for (const k of kings) k.kingWave = state.wave;
   if (def) for (const k of kings) for (let i = 0; i < (k.golden ? 2 : 1); i++) grantMinionToHandOrBoard(state, def, false);
 }
-
-/** ARCHMAGE: "Spells you cast on this minion cast an extra time." Read-only. */
-export const archmageExtraCasts = (target: BoardCard | undefined): number =>
-  (target && CARD_INDEX[target.cardId]?.effects.some((e) => e.do === 'spellsOnThisExtraCast') ? (target.golden ? 2 : 1) : 0);
 
 /** ANCIENT OF DEATH: the extra triggers for the first Echo of the TURN, spent here when that Echo is a Shop one. */
 export function firstEchoThisTurn(state: RunState): number {

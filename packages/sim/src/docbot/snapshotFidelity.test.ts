@@ -180,6 +180,7 @@ function boardCardExemplar(): Required<BoardCard> {
     minionQuestTypes: ['beast'],
     minionQuestRolled: { goal: { kind: 'sell', count: 3 }, reward: { kind: 'gold', amount: 3 } },
     core: { pulse: 3, shards: { shard_stone: 1 }, given: { shard_stone: 3 }, bought: 1, awake: ['mirror'] }, // NEXUS: the Core
+    kingWave: 3,
     minionQuestOwner: 'exemplar-uid', // = this card's own uid: the instance owns its progress, so the capture carries it
   };
 }

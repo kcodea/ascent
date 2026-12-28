@@ -847,14 +847,14 @@ export function runescaleText(cardId: string, golden: boolean, spellProgress: nu
 }
 
 /**
- * PETAH (owner 2026-12-10, R-PETAH-IMPROVE-01): its spell-cast grant grows by `stepAttack`/`stepHealth` for every
+ * PETAH (owner 2026-12-10, R-PETAH-IMPROVE-01) and Fable's DRAGONSLAYER: the spell-cast grant grows by `stepAttack`/`stepHealth` for every
  * `improveEvery` Shop spells cast while THIS instance was on the board (`spellProgress`). Print the grant it gives
  * right now (green) in place of the first "+A/+B"; the improve clause's own "+A/+B" stays. Null until it has improved.
  * The countdown to the next step is the step counter under the card (`stepProgress`).
  */
 export function spellImproveGrantText(cardId: string, golden: boolean, spellProgress: number): string | null {
   const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  const eff = def?.effects.find((e) => (e.do === 'onSpellCastBuffRandomTribe' || e.do === 'spellCastGainImproving') && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
   if (!def || !eff) return null;
   const p = eff.params as { attack?: number; health?: number; improveEvery?: number; stepAttack?: number; stepHealth?: number };
   const steps = Math.floor(Math.max(0, spellProgress) / Math.max(1, Number(p.improveEvery ?? 3)));
@@ -1695,7 +1695,7 @@ export function stepProgress(
 
   if (def.effects.some((e) => e.do === 'spellCastBuffOthers')) return cyc(p.spellProgress ?? 0, 4); // Guel
   // Petah (owner 2026-12-10): Shop spells toward the next improve of its grant.
-  const improving = def.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  const improving = def.effects.find((e) => (e.do === 'onSpellCastBuffRandomTribe' || e.do === 'spellCastGainImproving') && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
   if (improving) return cyc(p.spellProgress ?? 0, Math.max(1, n((improving.params as { improveEvery?: number }).improveEvery, 3)));
   // PUMMEL (X) — the DAMAGE meter ("Pummel (40): Get a Dwarven Ale. (Once per combat)" — Han Gover; "Pummel (6):
   // Gain 3 Gold next turn. (Once per combat)" — Goldvein): the running per-instance tally toward X. Tracker, not a

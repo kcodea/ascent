@@ -1372,14 +1372,14 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'heroQuest', goal: 'buyCards', count: 9, reward: { kind: 'firstEchoExtra', extra: 2 } }],
     },
     fortune: {
-      offerText: '**Quest:** sell **8** minions. **Reward:** Shop spells cost **1 Gold** less this game.',
-      powerText: '{base} Sell **8** minions (**{hq}**): Shop spells cost **1 Gold** less this game.',
-      effects: [{ do: 'heroQuest', goal: 'sellMinions', count: 8, reward: { kind: 'shopSpellDiscount', gold: 1 } }],
+      offerText: '**Quest:** sell **9** minions. **Reward:** Shop spells cost **1 Gold** less this game.',
+      powerText: '{base} Sell **9** minions (**{hq}**): Shop spells cost **1 Gold** less this game.',
+      effects: [{ do: 'heroQuest', goal: 'sellMinions', count: 9, reward: { kind: 'shopSpellDiscount', gold: 1 } }],
     },
     war: {
-      offerText: '**Quest:** attack **12** times with your minions. **Reward:** **Discover** a Tier 7 minion and set its stats to **100/100**.',
-      powerText: '{base} Attack **12** times with your minions (**{hq}**): **Discover** a Tier 7 minion and set its stats to **100/100**.',
-      effects: [{ do: 'heroQuest', goal: 'attacks', count: 12, reward: { kind: 'discover', tier: 7, count: 1, setStats: { attack: 100, health: 100 } } }],
+      offerText: '**Quest:** attack **13** times with your minions. **Reward:** **Discover** a Tier 7 minion and set its stats to **100/100**.',
+      powerText: '{base} Attack **13** times with your minions (**{hq}**): **Discover** a Tier 7 minion and set its stats to **100/100**.',
+      effects: [{ do: 'heroQuest', goal: 'attacks', count: 13, reward: { kind: 'discover', tier: 7, count: 1, setStats: { attack: 100, health: 100 } } }],
     },
     genesis: {
       offerText: '**Quest:** summon **13** minions. **Reward:** **Discover** a Gilded minion of your most common type.',
@@ -1387,9 +1387,9 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'heroQuest', goal: 'summonMinions', count: 13, reward: { kind: 'discoverGildedTopType' } }],
     },
     time: {
-      offerText: '**Quest:** buy **5** minions. **Reward:** **Discover** an exact copy of a minion you control.',
-      powerText: '{base} Buy **5** minions (**{hq}**): **Discover** an exact copy of a minion you control.',
-      effects: [{ do: 'heroQuest', goal: 'buyMinions', count: 5, reward: { kind: 'discoverExactBoardCopy' } }],
+      offerText: '**Quest:** buy **6** minions. **Reward:** **Discover** an exact copy of a minion you control.',
+      powerText: '{base} Buy **6** minions (**{hq}**): **Discover** an exact copy of a minion you control.',
+      effects: [{ do: 'heroQuest', goal: 'buyMinions', count: 6, reward: { kind: 'discoverExactBoardCopy' } }],
     },
     bonds: {
       offerText: '**Quest:** play minions of **5** different types. **Reward:** your minions count as every type.',

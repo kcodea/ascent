@@ -6143,16 +6143,6 @@ export function simulate(
       }
       bumpQuestTally('attack', attacker, attacker.side); // "Attack N times with Beasts" quest
       tickMinionQuests(attacker.side, 'attack', 1); // Fable's "attack N times with your minions"
-      // DRAGONSLAYER (Fable): "Improves every 10 friendly attacks." The count and the improvement both ride home on the copy.
-      for (const m of boards[attacker.side]) {
-        if (m.dead || m.health <= 0) continue;
-        const imp = m.effects.find((e) => e.do === 'friendlyAttacksImprove');
-        if (!imp) continue;
-        const every = Math.max(1, Number(imp.params?.every ?? 10)), step = Number(imp.params?.step ?? 4);
-        m.spellProgress = ((m.spellProgress ?? 0) + 1) % every;
-        emit({ type: 'spellProgress', target: m.uid, amount: m.spellProgress });
-        if (m.spellProgress === 0) { m.summonBonus = (m.summonBonus ?? 0) + step; emit({ type: 'improve', target: m.uid, amount: step }); }
-      }
       // NEXUS x WAR: a minion next to the Core attacks, so the Core attacks too, once this swing has settled.
       for (const [core] of coresBeside(attacker, 'coreFollowsAttacks')) pendingAttackOnSummon.push({ minion: core });
       // RUNE OF COMBATATIVE RUBIES (owner 2026-09-25): a RUNNING meter over friendly attacks, carried in from the run

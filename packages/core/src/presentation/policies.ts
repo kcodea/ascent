@@ -358,22 +358,19 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:deathrattleSummonHeldFromHand:onDeath': { policy: 'ownBeat', family: 'echo' }, // Husk (Season 1): Echo, summon that Undead from hand
   'factory:onSummonBuffTribeAll:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gipsie (Season 1): an Undead arrives, your minions +3/+4 (rides the summon, like Flat)
   // THE STORYTELLER's legends and NEXUS's Core (2026-12-26). Every one shows its own source; bespoke looks come after the owner has played them.
-  'factory:rallyGiveAllPermanent:onAttack': { policy: 'ownBeat', family: 'rally' }, // Dragonslayer
+  'factory:spellCastGainImproving:spellCast': { policy: 'foldedCue', family: 'castReact' }, // Dragonslayer
   'factory:scTriggerTribeShouts:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Bard
-  'factory:friendlyAttacksImprove:passive': { policy: 'passive', family: 'react' }, // Dragonslayer: a counter
   'factory:avengeReturnStrongest:avenge': { policy: 'ownBeat', family: 'avenge' }, // Avenger
   'factory:onSummonGiveOwnStats:onSummon': { policy: 'ownBeat', family: 'react' }, // Warlord
   'factory:startOfTurnDiscover:startOfTurn': { policy: 'ownBeat', family: 'startOfTurn' }, // Merchant Prince
   'factory:startOfTurnEquipment:startOfTurn': { policy: 'ownBeat', family: 'startOfTurn' }, // Inventor
   'factory:firstPlayCopy:passive': { policy: 'ownBeat', family: 'react' }, // King
-  'factory:spellsOnThisExtraCast:passive': { policy: 'passive', family: 'react' }, // Archmage: the extra casts are the show
   'factory:spellCastRubySelf:spellCast': { policy: 'ownBeat', family: 'react' }, // Gem Baron
   'factory:onConsumeGainStatsToo:onConsume': { policy: 'foldedCue', family: 'react' }, // World Eater: rides the Consume that fed it
   'factory:corePulse:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // The Core
   'factory:rallyBuffAll:onAttack': { policy: 'ownBeat', family: 'rally' }, // Battle Shard
   'factory:scGiveStatsToAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Giant Core
   'factory:coreResonant:passive': { policy: 'passive', family: 'react' },
-  'factory:scCrossAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Crossed Core
   'factory:coreFollowsAttacks:passive': { policy: 'passive', family: 'react' },
   'factory:avengeGainWard:avenge': { policy: 'ownBeat', family: 'avenge' }, // Black Ice (Season 1): Avenge (5), gain Ward
   'factory:tauntWhileWarded:passive': { policy: 'passive', family: 'passive' }, // Black Ice (Season 1): a marker the sim reads on every Ward change, never dispatched

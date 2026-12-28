@@ -2000,9 +2000,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     for (const uid of huskHeldOf(self)) ctx.summonCopyFromHand(self.side, uid, self.uid, false);
   },
   // ── FABLE'S LEGENDS (The Storyteller) and THE CORE (Nexus), owner 2026-12-26 ──
-  rallyGiveAllPermanent: (ctx, self, params, payload) => {
-    if (self.dead || (payload as MinionPayload).minion !== self) return; // Rally: this minion's own attack only
-    HERO_MINION_EFFECTS.rallyGiveAllPermanent(combatArena(ctx, self), params);
+  spellCastGainImproving: (ctx, self, params, payload) => {
+    if (!self.dead && (payload as { side: Side }).side === self.side) HERO_MINION_EFFECTS.spellCastGainImproving(combatArena(ctx, self), params);
   },
   rallyBuffAll: (ctx, self, params, payload) => {
     if (self.dead || (payload as MinionPayload).minion !== self) return; // Rally: this minion's own attack only
@@ -2010,9 +2009,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
   scGiveStatsToAdjacent: (ctx, self) => {
     if (!self.dead) HERO_MINION_EFFECTS.scGiveStatsToAdjacent(combatArena(ctx, self));
-  },
-  scCrossAdjacent: (ctx, self) => {
-    if (!self.dead) HERO_MINION_EFFECTS.scCrossAdjacent(combatArena(ctx, self));
   },
   /** Avenger: the highest-Attack friendly minion that died this combat returns at its full stats and attacks at once.
    *  Gilded brings back two. Never itself, and never the same body twice (a returned one that dies again counts anew). */
@@ -2035,7 +2031,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (!self.dead && side === self.side) HERO_MINION_EFFECTS.spellCastRubySelf(combatArena(ctx, self));
   },
   // Passive markers: the attack / death resolvers (simulate.ts) and the run loop (sim/story.ts, sim/core.ts) read them.
-  friendlyAttacksImprove: () => {},
   coreResonant: () => {},
   coreFollowsAttacks: () => {},
   /** Black Ice — Avenge (N): gain a Ward (the `shieldUp` path, so the sim's Ward-Taunt sync hears it). Already Warded:

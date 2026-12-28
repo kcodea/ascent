@@ -441,6 +441,8 @@ export interface BoardCard {
   minionQuestRolled?: MinionQuestDef;
   /** NEXUS'S CORE: its Pulse, Shards and Awakenings (`nexusCore.ts` owns every change). */
   core?: CoreState;
+  /** FABLE'S KING: the turn this one last made its copy (`story.ts`). */
+  kingWave?: number;
   /** QUEST "play minions of N different types": the types played so far. */
   minionQuestTypes?: Tribe[];
   /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
@@ -2081,8 +2083,6 @@ export interface RunState {
   story?: StoryState;
   /** NEXUS: the Shard roll and Awakening bookkeeping (`nexusCore.ts`). Set = this run is Nexus's. */
   nexus?: NexusState;
-  /** Fable's King: the wave its copy was last made. */
-  kingWave?: number;
   /** THE STORYTELLER × DEATH: the turn whose first Echo was a Shop one (the fight then has no first Echo left). */
   storyEchoWave?: number;
   /** Quests the player has bought this run, with live objective progress — rendered in the quest panel.

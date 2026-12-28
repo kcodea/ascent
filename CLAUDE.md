@@ -182,9 +182,9 @@ a rule in a skill stops being true, fix it in the same PR as the behaviour chang
 
 **Only the exact phrase "Ship Ascent" from Mike or Kevin runs `npm run ship`. Nothing else publishes a GitHub release** (not
 "release", "deploy" or "cut a build"; ask what they mean). It ships the desktop app that friends' installed copies update
-from: it needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`, refuses unless `verify` is green on `origin/main`, deploys
-the hub and Versus Worker, builds the installer in CI, and publishes the GitHub release only after the CI smoke test
-passes. Details: `scripts/ship.mjs`, `docs/superpowers/specs/2026-11-04-desktop-auto-update-design.md`.
+from: it needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`, takes the tip of `origin/main`, builds the installer
+in CI beside that commit's tests, and publishes the GitHub release only when `verify` AND the build's smoke test are green
+(R-SHIP-PARALLEL-01: so start it right after the last merge, without waiting for `verify`; red tests publish nothing). Details: `scripts/ship.mjs`, `docs/superpowers/specs/2026-11-04-desktop-auto-update-design.md`.
 
 **Every ship brings the launcher's two update pictures** (R-LAUNCHER-11, owner 2026-12-09: "whenever we ship ascent, this
 should be baked in going forward. if none are provided, you should make the judgement calls, and generate them
@@ -198,16 +198,18 @@ picture for each. So on "Ship Ascent", BEFORE `npm run ship`:
    Kevin handed over an image, use it (`"layout": "image"`, any size, it is cropped to the tile). If not, do not ask:
    compose one from the game's own art (`"panels"` for heroes, skins and packs; `"minions"` for minions in their real
    frames), and look at the result before you commit it.
-3. `npm run launcher:art`, then PR, merge, and wait for `verify` on `origin/main`. A PR with only these files skips the game
+3. `npm run launcher:art`, then PR and merge (ship waits for `verify` itself). A PR with only these files skips the game
    tests (R-CI-LAUNCHER-PICTURES-01), so keep anything else out of it, and merge it after `main` itself is green. Show both pictures in the same
    message as the ship result.
 
 `npm run ship` refuses a commit whose pictures are the previous release's; `--keep-launcher-art` ships with the old ones
 and is only for when Mike or Kevin says to.
 
-**Exit code 3 means PAUSED for the SQL step:** a new Worker's writer secret needs its one SQL line run in Supabase. Relay
+**Exit code 3 means PAUSED for the SQL step:** the database does not know a new Worker's key yet. Relay
 the printed SQL line(s) to the developer, and run `npm run ship -- --resume` only after they confirm it ran. Never run a
-ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe and only prints the plan.
+ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe and only prints the plan. The build keeps
+going during a pause. `npm run versus:key`, run once per shipping computer (it saves a standing key in the untracked root
+`.env` and prints one SQL line), ends these pauses (R-SHIP-KEY-01). Never print or commit that key.
 
 **A ship ends with the pool re-score** (R-STRENGTH-RESCORE-01, owner 2026-12-01). A recorded board's strength score is
 saved at upload, so after a release that changes combat the ship fights every live recorded board again (its strength

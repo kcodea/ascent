@@ -168,6 +168,7 @@ import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
 import { warmAvenge } from './avengeFist/avengeFx';
 import { warmBook } from './bookClap/bookFx';
+import { warmCoins } from './aleSigns/coinFx';
 import { warmRise } from './championAle/riseFx';
 import { warmShields } from './aleShield/shieldFx';
 import { warmFist } from './aleFist/fistFx';
@@ -335,6 +336,7 @@ export function Game() {
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmCoins(); // Golden Ale: its sign on the GPU and its shaders linked before the first one
     warmRise(); // Champion's Ale: its arrow on the GPU, its shaders linked
     warmAvenge(); // an Avenge going off: the fist on the GPU, its shaders linked and one surface built before the first one
     warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one

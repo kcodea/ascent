@@ -1,4 +1,5 @@
 import type { RunState } from '@game/sim';
+import type { CoinPay } from '../aleSigns/coinFx';
 
 /**
  * RECRUIT MOMENTS — the shop phase's answer to a combat `Moment`.
@@ -192,8 +193,9 @@ export function spellCastMoment(
   point: { x: number; y: number },
   recipients: RecruitRecipient[] = [],
   casts = 1,
+  coins?: CoinPay,
 ): RecruitMoment {
-  return { kind: 'spellCast', sourceCardId: cardId, recipients, point, casts };
+  return { kind: 'spellCast', sourceCardId: cardId, recipients, point, casts, ...(coins ? { coins } : {}) };
 }
 
 /** One recipient of a moment, and how many times it received. `count` above 1 is a STACK — two Rubies on
@@ -227,6 +229,8 @@ export interface RecruitMoment {
   /** spellCast only: how many times the spell resolved. The point burst plays once per cast, so a multicast
    *  reads as several procs rather than one (owner ask 2026-09-01). Absent = once. */
   casts?: number;
+  /** spellCast of a Golden Ale only: the Gold EACH cast pays (R-FX-GOLDEN-ALE-01). */
+  coins?: CoinPay;
   /** `shopBuffAll` only: how much the run-wide shop channel rose. Carried for a future def that wants to
    *  scale with the size of the buff (and for the cue's own logging); the shipped aura is a fixed play. */
   attack?: number;

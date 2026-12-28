@@ -18,6 +18,7 @@ import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
 import { avengeIsFist, avengeRings, canAvengeFist, clearAvenges, playAvenge } from './avengeFist/avengeFx';
 import { avengesIn, planAvenges } from './avengeFist/avengePlan';
 import { clapBook, clearBooks } from './bookClap/bookFx';
+import { clearCoins } from './aleSigns/coinFx';
 import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
 import { clearRises, riseCard } from './championAle/riseFx';
@@ -3051,6 +3052,7 @@ export function useCombatReplay(
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
     clearBooks(); // …and Front to Back's book
+    clearCoins(); // …and Golden Ale's coins
     clearRises(); // …and Champion's Ale's arrow
     clearShields(); // …and Defensive Ale's shields
     clearAxes(); // …and Gallows' axes

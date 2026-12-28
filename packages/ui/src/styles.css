@@ -2804,7 +2804,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    the tribe ring) plus gold arrows floating up around it, so it shouts "buy me to combine". */
 /* Triple-ready: tribe ring + 3d edge stay static on the card; only the gold halo breathes, via an
    opacity-only ::before (was an animated box-shadow → per-frame repaint). */
-.card.tripready { z-index: 5; box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(255, 178, 40, 0.62), 0 3px 0 var(--shadow); }
+.card.tripready { z-index: calc(5 + var(--bz, 0)); box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(255, 178, 40, 0.62), 0 3px 0 var(--shadow); }
 .card.tripready::before { content: ''; position: absolute; inset: 0; border-radius: var(--arch-radius); pointer-events: none; box-shadow: 0 0 40px 12px rgba(255, 198, 80, 1); animation: kwglow 1.15s ease-in-out infinite; will-change: opacity; }
 
 .triparrows { position: absolute; inset: 0; pointer-events: none; z-index: 26; overflow: visible; }
@@ -2825,7 +2825,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    short of a Gild on. The own-triple hint above, tinted the Duos pass teal: the same static ring + an opacity-only
    breathing ::before on a Shop card, the plate's own hover-glow layer recoloured (a static drop-shadow, set once) on a
    plated hand card, and the same rising arrows in teal. Only opacity / transform animate (the kwglow rule). */
-.card.matetrip:not(.plated) { z-index: 5; box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(64, 214, 236, 0.62), 0 3px 0 var(--shadow); }
+.card.matetrip:not(.plated) { z-index: calc(5 + var(--bz, 0)); box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(64, 214, 236, 0.62), 0 3px 0 var(--shadow); }
 .card.matetrip:not(.plated)::before { content: ''; position: absolute; inset: 0; border-radius: var(--arch-radius); pointer-events: none; box-shadow: 0 0 40px 12px rgba(96, 226, 244, 1); animation: kwglow 1.15s ease-in-out infinite; will-change: opacity; }
 .card.plated.matetrip .plateglow:not(.bothglow) {
   filter: drop-shadow(0 0 2px #bff6ff) drop-shadow(0 0 4px rgba(64, 214, 236, 0.95)) drop-shadow(0 0 12px rgba(64, 214, 236, 0.9));
@@ -3054,15 +3054,14 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   pointer-events: none;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
+/* THE HIGHER MILESTONE IS ON TOP (R-MEDALLION-ORDER-01): `badgeOrder.ts` lifts a card whose badge must cover its neighbour's.
+   Kept above the state rules (attacking, struck, targeted), which still win. */
+:where(.row) > .card[data-bz] { z-index: calc(5 + var(--bz, 0)); }
+:where(.app.combat) .unit[data-bz] { z-index: calc(1 + var(--bz, 0)); }
 /* Per-tier frame size — set on the .badge so BOTH the frame img and the tint disc (its children) inherit it.
    Values come from the 🏅 Milestone Badges tuner (milestoneFrameConfig.ts); the literals are the shipped
    fallback if a config var is ever absent. Every picture holds the same ring at the same size, so they share one scale. */
 .badge[data-milestone='1'] { --msf-scale: var(--ms-scale-1, 1.6); --ms-glow: var(--ms-glow-1, #c9d3e0); }
-/* The switch in the Milestone Badges panel: the plain badge wears the grey ring from before the Runeforged set. That art has its
-   ring in another place and at another size, so it brings its own numbers. */
-html[data-ms-plain-original] .badge[data-milestone='1'] { --msf-scale: 1; --msf-dx: -0.5px; --msf-dy: 3px; --mstint-frac: 0.76; --mstint-dx: 0px; --mstint-dy: 0px; --msglow-frac: 0.95; }
-html[data-ms-plain-original] .badge.atk[data-milestone='1'] > .msframe { content: var(--ms-plain-atk); }
-html[data-ms-plain-original] .badge.hp[data-milestone='1'] > .msframe { content: var(--ms-plain-hp); }
 .badge[data-milestone='2'] { --msf-scale: var(--ms-scale-2, 1.6); --ms-glow: var(--ms-glow-2, #c9d3e0); }
 .badge[data-milestone='3'] { --msf-scale: var(--ms-scale-3, 1.6); --ms-glow: var(--ms-glow-3, #ffd54a); }
 .badge[data-milestone='4'] { --msf-scale: var(--ms-scale-4, 1.6); --ms-glow: var(--ms-glow-4, #ff5edb); }
@@ -3144,7 +3143,7 @@ html[data-ms-plain-original] .badge.hp[data-milestone='1'] > .msframe { content:
 /* White hot: the frame itself, whitened once. No picture mask here: each new mask picture cost a 70 ms GPU stall on
    the lock-in (measured 2026-12-18), and the glint is simply clipped to the round face. */
 .mscoin-hot { filter: brightness(0) invert(1); opacity: 0; will-change: opacity; }
-.mscoin-shine { position: absolute; inset: 1px 3px 3px 1px; border-radius: 50%; overflow: hidden; }
+.mscoin-shine { position: absolute; inset: 5px 7px 7px 5px; border-radius: 50%; overflow: hidden; }
 .mscoin-glint { position: absolute; inset: 0; opacity: 0; will-change: transform, opacity; background: linear-gradient(115deg, transparent 40%, rgba(255, 252, 240, 0.9) 49%, rgba(255, 252, 240, 0.9) 51%, transparent 60%); }
 .mscoin-shade { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; background: radial-gradient(closest-side, rgba(10, 6, 14, 0.85), rgba(10, 6, 14, 0.45) 55%, transparent); opacity: 0; will-change: transform, opacity; }
 .mscoin-part { opacity: 0; will-change: transform, opacity; }

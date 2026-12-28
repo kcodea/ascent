@@ -27,7 +27,7 @@ describe('the medallions share one ring', () => {
     for (const stat of STATS) for (const tier of TIERS) {
       const f = `milestone-${stat}-${tier}`;
       expect(Math.max(...await alphaRing(f, [0, 0.05, 0.1, 0.15, 0.19])), `${f}: number space`).toBeLessThan(8);
-      expect(Math.min(...await alphaRing(f, [0.24, 0.27])), `${f}: ring`).toBeGreaterThan(200);
+      expect(Math.min(...await alphaRing(f, [0.22, 0.24])), `${f}: ring`).toBeGreaterThan(200);
     }
   });
   it('the plain first medallion ends where the animation says the ring ends', async () => {
@@ -38,7 +38,7 @@ describe('the medallions share one ring', () => {
     expect(Math.abs(60 * D.scale1 * RING_ART.r - RING_R)).toBeLessThan(0.5);
     // the colour behind the number fills the opening and never shows outside the ring
     const tint = (60 * D.scale1 * D.tintFrac) / 2;
-    expect(tint).toBeGreaterThan(60 * D.scale1 * 0.21);
+    expect(tint).toBeGreaterThan(60 * D.scale1 * 0.212);
     expect(tint).toBeLessThan(RING_R - 2);
   });
   it('the number keeps its size and place', () => { expect([D.numSize, D.numDx, D.numDy]).toEqual([26, -1, -1.5]); });
@@ -51,7 +51,7 @@ describe('the parts that fly in are the ones in the picture', () => {
   });
   it('every part has art outside the ring in its direction', async () => {
     for (const [stat, key] of [['attack', 'atk'], ['health', 'hp']] as const) for (const tier of [2, 3, 4, 5, 6]) {
-      const a = await alphaRing(`milestone-${key}-${tier}`, [0.32]);
+      const a = await alphaRing(`milestone-${key}-${tier}`, [0.265]);
       for (const q of partAngles(stat, tier)) {
         const i = Math.round((((q * 180) / Math.PI + 360) % 360) / 5) % 72;
         expect(Math.max(a[i]!, a[(i + 1) % 72]!, a[(i + 71) % 72]!), `${key} ${tier} at ${q.toFixed(2)}`).toBeGreaterThan(150);

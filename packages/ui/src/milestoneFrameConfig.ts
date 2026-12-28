@@ -31,8 +31,6 @@ export interface MilestoneFrameConfig {
   // ── The whole badge (ring, art, tint, glow and number together), per stat ───────────────────────────────
   /** Nudge from where the badge normally sits, in px at the 60px badge size: + is right / down. It scales with the badge. */
   atkX: number; atkY: number; hpX: number; hpY: number;
-  /** 1 = the plain badge (0 to 49) wears the grey ring from before the Runeforged set, at its own size and place; 0 = the new one. */
-  plainOriginal: number;
 
   // ── Frame size, per tier (× of the 60px badge) ──────────────────────────────────────────────────────────
   scale1: number; scale2: number; scale3: number; scale4: number; scale5: number; scale6: number;
@@ -81,7 +79,6 @@ export interface MilestoneFrameConfig {
 
 /** Shipped values: the current authored look (the Runeforged set, 2026-12-27). */
 const DEFAULTS: MilestoneFrameConfig = {
-  plainOriginal: 0, // owner 2026-12-27, on trial
   atkX: 0, atkY: 0, hpX: 0, hpY: 0,
 
   scale1: 1.6, scale2: 1.6, scale3: 1.6, scale4: 1.6, scale5: 1.6, scale6: 1.6,
@@ -112,7 +109,6 @@ type ColorKey =
   | 'glow1' | 'glow2' | 'glow3' | 'glow4' | 'glow5' | 'glow6';
 
 const RANGES: Record<Exclude<keyof MilestoneFrameConfig, ColorKey>, [number, number, number]> = {
-  plainOriginal: [0, 1, 1],
   atkX: [-60, 60, 0.5], atkY: [-60, 60, 0.5], hpX: [-60, 60, 0.5], hpY: [-60, 60, 0.5],
   scale1: [0.8, 3, 0.01], scale2: [0.8, 3, 0.01], scale3: [0.8, 3, 0.01], scale4: [0.8, 3, 0.01], scale5: [0.8, 3, 0.01], scale6: [0.8, 3, 0.01],
   frameDx: [-40, 40, 0.5], frameDy: [-40, 40, 0.5],
@@ -157,12 +153,6 @@ const edgeRgba = (pct: number): string => hexToRgba(EDGE_COLOR, Number((1 - (1 -
 export function applyMilestoneFrameVars(): void {
   if (typeof document === 'undefined') return;
   const r = document.documentElement.style;
-  // The original grey badge: the art goes in as a CSS picture, so the switch is live on every card at once.
-  document.documentElement.toggleAttribute('data-ms-plain-original', cfg.plainOriginal >= 0.5);
-  for (const stat of ['atk', 'hp']) {
-    if (cfg.plainOriginal >= 0.5) r.setProperty(`--ms-plain-${stat}`, `url("${new URL(publicArt(`frames/milestone-${stat}-1-original.webp`), document.baseURI).href}")`);
-    else r.removeProperty(`--ms-plain-${stat}`);
-  }
   // Percent of the badge's own box, so one value moves it by the same share on a board, hand or phone card.
   const share = (px: number): string => `${(px / 60) * 100}%`;
   r.setProperty('--ms-atk-x', share(cfg.atkX));
@@ -240,7 +230,7 @@ export function resetMilestoneFrameConfig(): void {
 }
 
 /** [label, unit, hint, group] per numeric dial; colours are appended after, declaration order = render order. */
-const NUM_SPECS: Record<Exclude<keyof typeof RANGES, 'plainOriginal' | 'numEdge' | 'numEdgeDrop' | 'numEdgeThick' | 'numOutlineOpacity' | 'numDropOpacity'>, [string, TunerControl['unit'], string, string]> = {
+const NUM_SPECS: Record<Exclude<keyof typeof RANGES, 'numEdge' | 'numEdgeDrop' | 'numEdgeThick' | 'numOutlineOpacity' | 'numDropOpacity'>, [string, TunerControl['unit'], string, string]> = {
   atkX: ['Attack X', 'px', 'Move the whole Attack badge left (−) or right (+), at every milestone.', 'Badge position'],
   atkY: ['Attack Y', 'px', 'Move the whole Attack badge up (−) or down (+), at every milestone.', 'Badge position'],
   hpX: ['Health X', 'px', 'Move the whole Health badge left (−) or right (+), at every milestone.', 'Badge position'],
@@ -318,11 +308,7 @@ const edgeControls: TunerControl<Extract<keyof MilestoneFrameConfig, string>>[] 
   group: 'Number look', min: 0, max: 100, step: 1 },
   { key: 'numDropOpacity', label: 'Edge opacity', hint: 'How solid the hard lower edge is. 0 hides it, 100 is solid.', group: 'Number look', min: 0, max: 100, step: 1 },
 ];
-const plainControl: TunerControl<Extract<keyof MilestoneFrameConfig, string>> = {
-  key: 'plainOriginal', label: 'Original grey badge', hint: 'Under 50, wear the plain grey badge from before the new set. The milestones from 50 up keep the new art.', group: 'Plain badge (0–49)',
-  kind: 'toggle', onValue: 1, offValue: 0, onOffLabels: ['original', 'new'], min: 0, max: 1, step: 1,
-};
-const controls = [plainControl, edgeControl, ...edgeControls, ...numControls, ...colorControls];
+const controls = [edgeControl, ...edgeControls, ...numControls, ...colorControls];
 
 export const SPEC: TunerSpec<MilestoneFrameConfig> = {
   id: 'milestoneframe',            // FROZEN — indexes this panel's dragged position in localStorage

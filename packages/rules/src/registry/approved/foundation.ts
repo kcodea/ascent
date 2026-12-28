@@ -23698,7 +23698,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-MEDALLION-RING-01',
     title: 'Attack and Health medallions are one set: the same ring at every milestone, swords behind Attack and a heart behind Health',
     statement:
-      'Every Attack and Health medallion is built on the same ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
+      'Every Attack and Health medallion is built on the same thin ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
       + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
       + 'and new medallion art never changes the number\'s size or colour, or where the badge sits on the card. The parts that fly in when a milestone is reached are the ones in the picture.',
     domain: 'foundation',
@@ -23707,6 +23707,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the ring thickness (then sent 4 px, swords 77%, hearts 80%)', quote: 'the thickness of the new frame bordres may be too thick. can we make identical versions that are thinner?' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the badges\' place', quote: 'why does the positioning of the badges look different from whree they typically are? can we fix that?' },
       { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
     ],
@@ -23730,5 +23731,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), at the values the owner dialled in: thickness 51, outline opacity 38, edge drop 63, edge opacity 38. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-ORDER-01',
+    title: 'Where two milestone badges touch, the higher milestone is drawn on top',
+    statement:
+      'When the Attack or Health medallion of one minion overlaps the medallion of the minion beside it, the one at the higher milestone is always on top: crystal over indigo, magenta, gold, steel, then plain. '
+      + 'It holds in the Shop and in combat, on both sides, and follows the medallion on screen as it changes. A minion that is attacking, being hit or being aimed at still comes out above the row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27', quote: 'any badge milestone tier that is higher than another should have priority viewing over lesser versions' },
+      { kind: 'code', ref: 'packages/ui/src/badgeOrder.ts; packages/ui/src/styles.css (data-bz); packages/ui/src/Recruit.tsx (both rows of minions)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions). At the same milestone the minion further right is on top, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/badgeOrder.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
 ];

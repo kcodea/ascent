@@ -31,7 +31,7 @@ const THICK = 7.5;
 const SLICES = 6;
 const SLICES_MANY = 3;
 /** The ring in the frame art, as fractions of the art: its centre and its rim. The same in all twelve pictures. */
-export const RING_ART = { x: 0.5, y: 0.5, r: 0.2935 } as const;
+export const RING_ART = { x: 0.5, y: 0.5, r: 0.251 } as const;
 
 /** What a copy of a medallion is made from. */
 interface CoinLook {

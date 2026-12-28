@@ -22,7 +22,7 @@ const TURN_END = 195;
 export const PARTS_MS = 150;
 
 /** The medallion ring's outer radius on the card, px: the same ring in every version. */
-export const RING_R = 28;
+export const RING_R = 24;
 
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const seg = (t: number, a: number, b: number): number => clamp((t - a) / (b - a));

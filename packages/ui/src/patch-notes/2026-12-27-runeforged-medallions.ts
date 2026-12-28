@@ -7,6 +7,7 @@ export default patchNote({
   details: [
     'Milestones are unchanged: 50, 150, 500, 2,000 and 5,000.',
     'Steel, gold, magenta, indigo, then crystal. Both stats share the same ring, so they always match.',
+    'When two medallions overlap, the higher milestone is on top.',
     'The numbers have a thin dark outline, so they are easier to read.',
   ],
 });

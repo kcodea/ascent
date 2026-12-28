@@ -34,30 +34,30 @@ describe('defIsTribe — an All-types card counts as EVERY tribe', () => {
 });
 
 describe("Quillen's Archive pays out for a tribe the set does not carry", () => {
-  // Reproduces the owner's board: two types already banked, then ARCHIVE an Undead body (a real targeted
+  // Reproduces the owner's board: two types already banked, then ARCHIVE a Mech body (no location carries Mechs; it was an Undead while Set 2 had none) (a real targeted
   // hero-power dispatch — Archive removes the minion and records its type) so the 3-count bucket pays.
-  const undeadCard = Object.values(CARD_INDEX).find((c) => c.tribe === 'undead' && !c.spell && !c.ruby)!;
+  const mechCard = Object.values(CARD_INDEX).find((c) => c.tribe === 'mech' && !c.spell && !c.ruby)!;
   const bc = (uid: string, cardId: string) => {
     const d = CARD_INDEX[cardId]!;
     return { uid, cardId, tribe: d.tribe, attack: d.attack, health: d.health, keywords: [...d.keywords], golden: false };
   };
   const armed = (): RunState => ({
-    ...createRun(9, 'quillen'), phase: 'recruit', tier: 5, heroReady: true, embers: 20,
+    ...createRun(9, 'quillen'), phase: 'recruit', tier: 6 /* Season 1's All-types card, Paragon, is Tier 6 since 2026-12-28 */, heroReady: true, embers: 20,
     archivedTribes: ['beast', 'dwarf'],
-    board: [bc('u1', undeadCard.id)], hand: [],
+    board: [bc('u1', mechCard.id)], hand: [],
   } as unknown as RunState);
 
-  it('archiving an UNDEAD at Tier 5 pays all three banked types, not two', () => {
+  it('archiving a MECH pays all three banked types, not two', () => {
     const next = reduce(armed(), { type: 'heroPower', uid: 'u1' } as never);
     const picks = next.discover ?? [];
-    expect(picks.length, 'beast + dwarf + undead should each contribute a pick').toBe(3);
+    expect(picks.length, 'beast + dwarf + mech should each contribute a pick').toBe(3);
   });
 
-  it('the UNDEAD pick is an All-types card — Set 2 carries no other Undead', () => {
+  it('the MECH pick is an All-types card: no location carries a Mech', () => {
     const next = reduce(armed(), { type: 'heroPower', uid: 'u1' } as never);
     const picks = next.discover ?? [];
     const universal = picks.filter((id) => CARD_INDEX[id]?.universalTribe);
-    expect(universal.length, `no All-types card in ${picks.join(', ')} — the Undead slot found nothing`).toBeGreaterThanOrEqual(1);
+    expect(universal.length, `no All-types card in ${picks.join(', ')} — the Mech slot found nothing`).toBeGreaterThanOrEqual(1);
   });
 });
 

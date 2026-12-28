@@ -10,7 +10,7 @@ Mike approved 79 replacement effects on 2026-12-28 ("ok they are all done"). Thi
 
 ## Batches (`group` in `approved.json`)
 
-1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand`. 4. `spell`, `ruby` (done, R-FX-SPELL-LOOKS-01). 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
+1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power` (done, R-FX-POWER-LOOKS-01). 3. `hand`. 4. `spell`, `ruby` (done, R-FX-SPELL-LOOKS-01). 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
 
 ## How to build one
 
@@ -29,13 +29,15 @@ From the sketch to the game: `kind: 'haze'` is `kind: RIB.haze`, `style: 'snake'
 staggered its targets a little (`gap()` in `stage`): write the gap you want. A pose that lasts, or that follows a card for as long as a state holds
 (Cia, Funeral on Loan), needs a play that does not end by itself, which the player does not have yet.
 
-Moves that several batches need are written. The rest, and the batch that needs each: `spent` (2), `veil`, `mistloop`, `carry`, `hold`, `ringof`,
+Moves that several batches need are written. The rest, and the batch that needs each: `veil`, `mistloop`, `carry`, `hold`, `ringof`,
 `drift`, `glint` (3), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
 
 Batch 4 added `rope`, `rise` and `band` (`spellMoves.ts`), and to the player: `from` can be a card (the effect follows it) or a bare place; `self: true` on a
 look plays it on the giver; `knock` pushes along the line from the giver (`ux`, `uy`); an effect whose card leaves the page fades in 220 ms. A caller of `playDef`
 that knows where a cast came from passes `origin`. When a number or a card must wait for the landing, export the landing time beside the look
 (`SPELL_HIT`, `LASSO_HIT`) and read it at the caller, so the two cannot drift apart.
+
+A look sent from a button names that button in `from` (batch 2). The status bar's buttons cover the table's canvas, so a look on them is `front: true`.
 
 ## Rules that came from Mike's notes
 

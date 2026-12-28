@@ -167,7 +167,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   stage.mount(1);
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, 0); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
-  const S = c.from ? thingOf({ ...look, el: LOOKS.refresh.el, size: c.from.card ? look.size : PLACE_SIZE }, c.from, 1, colour, mine, addSprite) : null;
+  const S = c.from ? thingOf({ ...look, el: look.from ?? LOOKS.refresh.el, size: c.from.card ? look.size : PLACE_SIZE }, c.from, 1, colour, mine, addSprite) : null;
   const mySteps = T.map((g) => aimed(theirs, S?.spot, g.spot));
   const end = look.ms + (T.length - 1) * Math.max(0, ...steps.map((s) => s.gap));
   const rate = (speed * look.pace) / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
@@ -263,13 +263,14 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
         if (f.gone) { g.light?.end(); g.light = null; g.soft = false; g.gone ??= t; }
         else { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
       }
-      const left = g.gone === undefined ? 1 : 1 - (t - g.gone) / (GONE_MS * rate);
-      if (left <= 0) continue;
-      const set = left === 1 ? mySteps[i]! : mySteps[i]!.map((s) => ({ ...s, p: { ...s.p, al: (s.p.al ?? 1) * left } }));
+      // Its card left: what is on it fades, and what is already on its way still arrives. The rope is on it.
+      const left = g.gone === undefined ? 1 : Math.max(0, 1 - (t - g.gone) / (GONE_MS * rate));
+      const set = left === 1 ? mySteps[i]! : mySteps[i]!.map((s) => (MOVES[s.move].kind === 'run' && s.move !== 'rope' ? s : { ...s, p: { ...s.p, al: (s.p.al ?? 1) * left } }));
       if (S) {
         const to = posed(g.spot, poseAt(set, 'T', t, i));
         each(set, 'T', 'run', t, i, (m, b, st, n) => { if (m.kind === 'run') { pen.buf = look.front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, to, st.p, i + n, X); } });
       }
+      if (left === 0) continue;
       draw(g, set, 'T', i);
       if (g.top) draw(g, theirs, 'top', i);
     }

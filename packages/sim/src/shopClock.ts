@@ -81,6 +81,7 @@ export const SHOP_CLOCK_POLICY: Record<Action['type'], 'open' | 'locked'> = {
   godGrantRune: 'open',
   devOpenRuneforge: 'open',
   devFableQuest: 'open',
+  devCoreAwaken: 'open',
   ancientSetMeter: 'open',
 };
 

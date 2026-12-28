@@ -218,6 +218,18 @@ export function pickAwakening(state: RunState, id: string): boolean {
   return true;
 }
 
+/** DEV: awaken into this one, as often as you like, or (none named) get the choice of 3 again. The Core is filled to six Shards first. */
+export function devCoreAwaken(state: RunState, awakening?: string): boolean {
+  const card = coreOf(state);
+  if (!card || !state.nexus || (awakening !== undefined && !CORE_AWAKENING_INDEX[awakening])) return false;
+  const fill = CORE_SHARDS.filter((s) => !s.awake && s.id !== 'shard_surge').map((s) => s.id);
+  for (let i = 0; coreShardCount(card.core!) < CORE_AWAKEN_AT; i++) addShard(state, fill[i % fill.length]!);
+  card.core!.awake = [];
+  if (awakening === undefined) { state.nexus.offered = 0; compileCore(state, card); return true; } // the pass after every action makes the offer
+  state.nexus.offered = 1;
+  return pickAwakening(state, awakening);
+}
+
 /** Shop damage never takes the Core: it is left at 1 Health. */
 export function coreSurvives(card: BoardCard): boolean {
   if (!isCore(card)) return false;

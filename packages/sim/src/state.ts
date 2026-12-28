@@ -3409,6 +3409,7 @@ export type Action =
   | { type: 'devOpenRuneforge'; epic: boolean }
   /** DEV builds only (owner 2026-12-27): fill Fable's Quest now, or evolve him, into `adventure`'s legend when one is named. */
   | { type: 'devFableQuest'; adventure?: string }
+  | { type: 'devCoreAwaken'; awakening?: string }
   /** ANCIENTS: lock in an offered Ancient (the awakening Discover). */
   | { type: 'pickAncient'; id: AncientId }
   /** ANCIENTS, DEV Scene Builder only: set the meter's points filled (full awakens it). */

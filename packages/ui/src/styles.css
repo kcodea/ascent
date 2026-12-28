@@ -16516,7 +16516,7 @@ body.playline-preview .playline-guides { display: block; }
 .shardtip { position: fixed; z-index: 470; width: 200px; box-sizing: border-box; margin-top: 8px; transform: translateX(-50%); pointer-events: none; font-size: 14px; }
 .shardtip .kwbox-name { font-size: 16px; }
 
-/* DEV only: the Storyteller's test buttons (FableDev.tsx) */
+/* DEV only: the Storyteller's and the Shard Weaver's test buttons (FableDev.tsx, CoreDev.tsx) */
 .fabledev { position: absolute; left: 14px; top: 24%; z-index: 3000; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border: 1.5px solid rgba(196, 160, 92, 0.6); border-radius: 9px; background: rgba(13, 22, 39, 0.94); font-family: var(--font-ui); }
 .fabledev > b { color: #d9b46a; font-size: 11px; letter-spacing: 0.08em; text-align: center; }
 .fabledev .btn { padding: 6px 12px; font-size: 13px; white-space: nowrap; }

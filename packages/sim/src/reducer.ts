@@ -40,7 +40,7 @@ import { rollShop, topUpTavern, returnToPool, takeFromPool, rollCiaEnchants, tie
 import { generateQuestOffer, questOfferPlan } from './quests';
 import { heroOfferOf, openNextHeroOffer } from './heroOffers';
 import { devFableQuest, pickEquipment, pickStory } from './story';
-import { addShard, buyShard, coreOf, coreOnBuyMinion, coreOnGold, isCore, pickAwakening, shardPrice, syncCore } from './nexusCore';
+import { addShard, buyShard, coreOf, coreOnBuyMinion, coreOnGold, devCoreAwaken, isCore, pickAwakening, shardPrice, syncCore } from './nexusCore';
 import { frozenShardOffer, isShardId } from './nexusOffer';
 import { DEFAULT_HERO_ID, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
 import { buildEnemyBoard, selectThreat } from './threats';
@@ -3963,6 +3963,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
 
     case 'devFableQuest': // DEV builds only: the pass after every action pays what this fills, exactly like a real Quest
       return s.phase === 'recruit' && devFableQuest(s, action.adventure) ? s : state;
+    case 'devCoreAwaken': // DEV builds only: the Core's Awakening without buying six Shards first
+      return s.phase === 'recruit' && !modalOpen(s) && devCoreAwaken(s, action.awakening) ? s : state;
     case 'devOpenRuneforge': {
       // DEV Scene Builder only (owner ask 2026-10-07): open the Runeforge without playing to its turn, so the forge
       // look can be iterated on. It rolls through the SAME openers a real run uses: Epic is the turn-8 Epic forge

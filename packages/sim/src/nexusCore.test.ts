@@ -272,3 +272,22 @@ describe('The Shard Weaver\'s Ancients', () => {
     expect(n).toBeGreaterThan(75); expect(n).toBeLessThan(125);
   });
 });
+
+describe('the DEV buttons (devCoreAwaken)', () => {
+  it('awakens into the named one from any Core, again and again, with six Shards in it', () => {
+    let s = run([], core({}, { health: 2 }), []);
+    for (const a of CORE_AWAKENINGS) {
+      s = reduce(s, { type: 'devCoreAwaken', awakening: a.id });
+      expect(at(s, 'core').core!.awake, a.id).toEqual([a.id]);
+      expect(Object.values(at(s, 'core').core!.shards).reduce((x, y) => x + y, 0)).toBe(6);
+      expect(s.questOffer ?? null, 'no second offer').toBeNull();
+    }
+    expect(reduce(s, { type: 'devCoreAwaken', awakening: 'nope' })).toBe(s);
+  });
+  it('with none named it makes the choice of 3 again, and the pick works', () => {
+    let s = reduce(run([], core({ awake: ['giant'], shards: { shard_pulse: 6 } }), []), { type: 'devCoreAwaken' });
+    expect(s.questOffer).toHaveLength(3);
+    s = reduce(s, { type: 'buyQuest', index: 0 });
+    expect(at(s, 'core').core!.awake).toHaveLength(1);
+  });
+});

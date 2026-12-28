@@ -21,7 +21,8 @@ const MOST = 4;
 /** What changed on the Core: the Shards added, or the Awakening it just got. Null: nothing to play. */
 export function coreChange(was: CoreState | undefined, now: CoreState | undefined): { shards: string[] } | { awake: string } | null {
   if (!was || !now || was === now) return null;
-  if (now.awake.length > was.awake.length) return { awake: now.awake[now.awake.length - 1]! };
+  const woke = now.awake[now.awake.length - 1];
+  if (woke !== undefined && !was.awake.includes(woke)) return { awake: woke };
   const shards = Object.entries(now.shards).flatMap(([id, n]) => Array.from({ length: Math.max(0, n - (was.shards[id] ?? 0)) }, () => id));
   return shards.length > 0 && shards.length <= MOST ? { shards } : null;
 }
@@ -60,7 +61,7 @@ export function useCoreFace(given: CardView, uid: string | undefined, onBoard: b
     // The face it keeps until the scene is in. Its sockets fill one by one before that, as each Shard lands (`onSet`).
     const old = { ...was };
     const steps = 'shards' in change ? shardSteps(was.core!, change.shards) : null;
-    const land = el === null ? null : steps === null ? playAwakening(el, coreFed(was.core!), (change as { awake: string }).awake)
+    const land = el === null ? null : steps === null ? playAwakening(el, coreFed(given.core!), (change as { awake: string }).awake)
       : playShards(el, steps.ins, (i) => { old.core = steps.cores[i]!; flushSync(() => again((n) => n + 1)); /* on screen now: its socket pops next */ });
     if (land !== null) {
       waiting.current.push(old);

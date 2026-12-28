@@ -11,6 +11,7 @@ import { isPracticeDevSetRun, practiceTribeOptions, type PracticeConfig } from '
 import { mount, type Mounted } from './renderedText.mount';
 import { useGame } from './store';
 import { PracticeOptions } from './PracticeOptions';
+import { pendingSetId } from './locationReveal/pendingLocation';
 
 const LIVE: SetId = activeSet().id;
 const DEV: SetId = 'set3'; // the Underbelly: any location but the live one
@@ -74,6 +75,23 @@ describe('the Practice screen: dev-only Locations row', { timeout: 120_000 }, ()
       expect(run.setId).toBe('set9');
       expect(isPracticeDevSetRun(run)).toBe(false); // a real practice game: it is saved like any other
     } finally { SETS.set5.enabled = false; for (const id of places) SETS[id].enabled = true; }
+  });
+
+  it('God Mode has its own Locations row, of the live places only, and the game is played at the pick (R-SEASON-03)', () => {
+    const el = open({ godMode: true });
+    const god = (): HTMLButtonElement[] => [...el.querySelectorAll<HTMLButtonElement>('.pogodplace .poseg-btn')];
+    expect(god().map((b) => b.textContent)).toEqual(['Cascades (Season 1)', 'The Sunken Archive', 'The Emberforge'].map((n) => expect.stringContaining(n.replace(' (Season 1)', ''))));
+    expect(god().every((b) => !b.disabled)).toBe(true);
+    press(god()[1]!);
+    expect(god().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+    act(() => { useGame.getState().confirmPracticeSetup(); });
+    expect(pendingSetId(useGame.getState())).toBe('set8'); // the gate reveals the picked place too
+    act(() => { useGame.getState().pickHero(useGame.getState().heroChoices![0]!); });
+    const run = useGame.getState().run;
+    expect(run.godMode).toBe(true);
+    expect(run.setId).toBe('set8');
+    expect(isPracticeDevSetRun(run)).toBe(false);
+    act(() => { useGame.getState().openTitle(); });
   });
 
   it('carries no native tooltip and no em dash', () => {

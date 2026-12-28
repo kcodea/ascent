@@ -1,4 +1,5 @@
 import type { PracticeConfig, RunState } from './state';
+import { practicePlaceChoices } from './practiceTribes';
 import { forgeFilteredDuplicate } from './runeDup';
 
 /**
@@ -16,13 +17,13 @@ export const GOD_MODE_GOLD = 999;
 
 /** God Mode's fixed practice settings (owner sketch 2026-10-08): the Sandbox Mode options are greyed out while God
  *  Mode is selected, so God Mode ignores them - every hero, Unlimited health, every tribe, no timer, opponents of
- *  every rank. */
+ *  every rank. The LOCATION is the one pick it keeps (R-SEASON-03, owner 2026-12-28). */
 export function godPracticeConfig(cfg: PracticeConfig): PracticeConfig {
-  // The dev-only Set pick (`setId`) is a Sandbox Mode option: God Mode always plays the live set (its chosen-round
-  // boards are recorded runs, which only exist for the live set).
-  const { setId: _devSet, ...rest } = cfg;
-  void _devSet;
-  return { ...rest, godMode: true, heroes: 'all', health: 'unlimited', tribes: [], timeMult: 0, rank: 'all' };
+  // Only a LIVE location is kept: a developer build's pick of an unreleased one is dropped, because God Mode's
+  // chosen-round boards are recorded runs, which only exist for live locations.
+  const { setId, ...rest } = cfg;
+  const place = practicePlaceChoices().some((p) => p.id === setId) ? { setId } : {};
+  return { ...rest, ...place, godMode: true, heroes: 'all', health: 'unlimited', tribes: [], timeMult: 0, rank: 'all' };
 }
 
 export function isGodMode(run: Pick<RunState, 'godMode'>): boolean {

@@ -5671,7 +5671,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'then Start. Sandbox Mode is selected every time the Practice screen opens. Sandbox Mode\'s options (heroes, '
       + 'health, time, tribes) are greyed out and cannot be changed while God Mode is selected. God Mode ignores them '
       + 'and always plays with every hero, Unlimited health, every tribe and no timer, leaving the player\'s Sandbox '
-      + 'Mode settings as they were.',
+      + 'Mode settings as they were. The location is the one pick both modes have (R-SEASON-03).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -23365,16 +23365,17 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-SEASON-03',
     title: 'Practice lets the player choose the location',
-    statement: 'With several locations live, Practice shows a Locations row with the live ones, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
+    statement: 'With several locations live, Practice shows a Locations row with the live ones, in Sandbox Mode and in God Mode, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Roll 1/3 when you press Play, before hero select, and save it on the game. Practice lets you choose. yes' },
-      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf)' },
+      { kind: 'owner-chat', ref: 'Kevin on Discord, 2026-12-24, answering a player who could pick a location in Sandbox but not in God Mode (screenshot sent in the Claude Code session 2026-12-28)', quote: 'Got it ok that\x27s an oversight, we can fix that' },
+      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf); packages/sim/src/godMode.ts (godPracticeConfig keeps a live pick)' },
     ],
-    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location. God Mode has no row and plays the first live location.',
+    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location in Sandbox Mode; God Mode lists the live ones only. The two modes share one pick.',
     example: 'A Practice pick of The Sunken Archive is dropped while only Cascades is live.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/ui/src/PracticeOptionsSet.test.tsx', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-SEASON-04',

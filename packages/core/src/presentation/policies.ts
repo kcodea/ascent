@@ -365,14 +365,15 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:startOfTurnDiscover:startOfTurn': { policy: 'ownBeat', family: 'startOfTurn' }, // Merchant Prince
   'factory:startOfTurnEquipment:startOfTurn': { policy: 'ownBeat', family: 'startOfTurn' }, // Inventor
   'factory:firstPlayCopy:passive': { policy: 'ownBeat', family: 'react' }, // King
-  'factory:firstShopSpellCasts:passive': { policy: 'passive', family: 'react' }, // Archmage: the extra casts are the show
+  'factory:spellsOnThisExtraCast:passive': { policy: 'passive', family: 'react' }, // Archmage: the extra casts are the show
+  'factory:spellCastRubySelf:spellCast': { policy: 'ownBeat', family: 'react' }, // Gem Baron
+  'factory:onConsumeGainStatsToo:onConsume': { policy: 'foldedCue', family: 'react' }, // World Eater: rides the Consume that fed it
   'factory:corePulse:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // The Core
   'factory:rallyBuffAdjacent:onAttack': { policy: 'ownBeat', family: 'rally' }, // Battle Shard
-  'factory:scGiveStatsToAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Giant Shard
+  'factory:scGiveStatsToAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Giant Core
   'factory:coreResonant:passive': { policy: 'passive', family: 'react' },
-  'factory:coreGrave:passive': { policy: 'ownBeat', family: 'react' },
+  'factory:scCrossAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Crossed Core
   'factory:coreFollowsAttacks:passive': { policy: 'passive', family: 'react' },
-  'factory:deathrattleGiveSelfAdjacent:onDeath': { policy: 'ownBeat', family: 'echo' }, // Nexus x Death
   'factory:avengeGainWard:avenge': { policy: 'ownBeat', family: 'avenge' }, // Black Ice (Season 1): Avenge (5), gain Ward
   'factory:tauntWhileWarded:passive': { policy: 'passive', family: 'passive' }, // Black Ice (Season 1): a marker the sim reads on every Ward change, never dispatched
   'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm

@@ -4,7 +4,7 @@
  * all read them.
  */
 import type { CoreState, MinionQuestDef, MinionQuestGoal } from '@game/core';
-import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARDS, STORY_ADVENTURES } from '@game/content';
+import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARD_INDEX, CORE_SHARDS, SPELLBOUND_EVERY, STORY_ADVENTURES } from '@game/content';
 import { minionQuestPlural } from './cardText';
 
 const s = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
@@ -49,43 +49,65 @@ export function storyGoalPlain(g: MinionQuestGoal): string {
 }
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** Fable's card: his Quest and what he becomes. Undefined for any other rolled Quest. */
+/** Fable's card: how he grows, his Quest and what he becomes. Undefined for any other rolled Quest. */
 export function fableText(q: MinionQuestDef, legendName: (id: string) => string): string | undefined {
   const r = q.reward;
   if (r.kind !== 'evolve' || !STORY_ADVENTURES.some((a) => a.legend === r.into)) return undefined;
-  return `**Quest:** ${storyGoalPlain(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
+  return `**End of Turn:** gain **+1/+1**. **Quest:** ${storyGoalPlain(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
 }
 export const rewardLine = (t: string): string => `${cap(t)}.`;
 
-/** An Awakening's words at this Pulse. */
-export const awakeningText = (id: string, pulse: number): string => (CORE_AWAKENING_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse));
+/** An Awakening's words at this Pulse. With the Core itself, the ones that count something say how far off the next one is. */
+export function awakeningText(id: string, pulse: number, core?: CoreState): string {
+  const text = (CORE_AWAKENING_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse));
+  const left = !core ? 0 : id === 'spellbound' ? SPELLBOUND_EVERY - (core.cast ?? 0) : id === 'hungry' ? 3 - (core.sold ?? 0) : id === 'frothing' ? 10 - (core.spent ?? 0) : 0;
+  return left > 0 ? `${text} {{${id === 'frothing' ? `${left} Gold` : left} to go}}` : text;
+}
 
-const improvesIn = (core: CoreState): number => (core.everyTurn ? 1 : 2 - (core.ticks % 2));
+const improvesIn = (core: CoreState): number => 2 - (core.ticks % 2);
 /** The Core's card: its own line only. Everything it has been given is on the sheet beside it (`coreSheet`, owner 2026-12-27: "the core's text is a lot"). */
 export function coreText(core: CoreState): string {
   const p = core.pulse;
-  return core.everyMinion ? `**End of Turn:** every minion to the left gets **+${p}** Attack, every one to the right **+${p}** Health.`
+  return core.everyMinion ? `**End of Turn:** give your minions **+${p}/+${p}**.`
     : `**End of Turn:** left minion **+${p}** Attack, right minion **+${p}** Health.`;
+}
+/** What all the Shards of one kind in the Core have given, or still give. The sheet and the sockets both read it. */
+function shardLine(id: string, core: CoreState): string {
+  const n = core.shards[id] ?? 0, g = core.given[id] ?? 0;
+  switch (id) {
+    case 'shard_pulse': return `The Core gives **+${g}** more.`;
+    case 'shard_ember': return `**Echo:** give your minions **+${g}/+${g}**.`;
+    case 'shard_battle': return `**Rally:** give adjacent minions **+${g}/+${g}**.`;
+    case 'shard_mirror': return `Gave the minions next to it **+${g}/+${g}**.`;
+    case 'shard_crossed': return `Gave the left minion **+${g}** Attack and the right one **+${g}** Health.`;
+    case 'shard_frothing': return `Got **${n}** ${s(n, 'Dwarven Ale')}.`;
+    case 'shard_spellbound': return `Got **${n}** ${s(n, 'Shop spell')}.`;
+    case 'shard_hungry': return `Minions in the Shop have **+${g}/+${g}**.`;
+    case 'shard_tampered': return `Your **Rubies** give **+${g}/+${g}** more.`;
+    case 'shard_twin': return `Discovered **${n}** ${s(n, 'Shard')}.`;
+    case 'shard_resonant': return `Gave **Rise** or **Flurry** ${x(n)}.`;
+    default: return `The Core has **+${g}/+${g}**.`; // Stone, Surge, Giant
+  }
 }
 export interface CoreSheetRow { id: string; title: string; text: string; /** The Shards behind it. */ gems: { id: string; name: string; count: number }[]; wake?: boolean }
 /** THE CORE'S SHEET: what it does now, one row for each moment, same moments added together, with the Shards behind each. `keywords` are the ones it
  *  really has (Shatter can take Taunt off). */
 export function coreSheet(core: CoreState, keywords: readonly string[]): CoreSheetRow[] {
   const p = core.pulse;
-  const n = (id: string): number => core.shards[`shard_${id}`] ?? 0;
-  const gems = (...ids: string[]): CoreSheetRow['gems'] => ids.filter((id) => n(id) > 0).map((id) => ({ id: `shard_${id}`, name: `${cap(id)} Shard`, count: n(id) }));
+  const gems = (...ids: string[]): CoreSheetRow['gems'] => ids.filter((id) => (core.shards[`shard_${id}`] ?? 0) > 0).map((id) => ({ id: `shard_${id}`, name: CORE_SHARD_INDEX[`shard_${id}`]!.name, count: core.shards[`shard_${id}`]! }));
+  const after = (id: string): string => shardLine(`shard_${id}`, core).replace(/^\*\*\w+:\*\* /, '');
   const rows: CoreSheetRow[] = [];
-  const total = Object.values(core.shards).reduce((a, k) => a + k, 0), turns = improvesIn(core), echo = p * (n('ember') + 2 * n('inferno'));
-  for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p), gems: [], wake: true });
+  const total = Object.values(core.shards).reduce((a, k) => a + k, 0), turns = improvesIn(core);
+  for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p, core), gems: [], wake: true });
   if (core.awake.length === 0) rows.push({ id: 'wait', title: 'Awakening', text: `**${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT}** Shards.`, gems: [], wake: true });
-  rows.push({ id: 'end', title: 'End of Turn', text: `**+${p}** to each side. Improves in **${turns}** ${s(turns, 'turn')}.`, gems: gems('pulse', 'surge') });
-  if (n('coin')) rows.push({ id: 'start', title: 'Start of Turn', text: `Gain **${n('coin')} Gold**.`, gems: gems('coin') });
-  if (n('giant')) rows.push({ id: 'fight', title: 'Start of Combat', text: `Give adjacent minions its stats${n('giant') > 1 ? `, **${n('giant')}** times` : ''}.`, gems: gems('giant') });
-  if (n('battle')) rows.push({ id: 'rally', title: 'Rally', text: `Give adjacent minions **+${p * n('battle')}/+${p * n('battle')}**.`, gems: gems('battle') });
-  if (echo) rows.push({ id: 'echo', title: 'Echo', text: `Give your minions **+${echo}/+${echo}**.`, gems: gems('ember', 'inferno') });
-  const has = [['T', 'Taunt'], ['DS', 'Ward'], ['R', 'Rise']].filter(([k]) => keywords.includes(k!)).map(([, w]) => `**${w}**`);
-  const body = gems('stone', 'ward', 'soul');
-  if (has.length > 0 || body.length > 0) rows.push({ id: 'body', title: 'Always', text: has.length > 0 ? `${has.join(', ')}.` : 'More stats.', gems: body });
+  rows.push({ id: 'end', title: 'End of Turn', text: `**${core.everyMinion ? `+${p}/+${p}** to all your minions` : `+${p}** to each side`}. Improves in **${turns}** ${s(turns, 'turn')}.`, gems: gems('pulse') });
+  if (gems('battle').length > 0) rows.push({ id: 'rally', title: 'Rally', text: cap(after('battle')), gems: gems('battle') });
+  if (gems('ember').length > 0) rows.push({ id: 'echo', title: 'Echo', text: cap(after('ember')), gems: gems('ember') });
+  // An Awakening's own Shard: what it has paid out.
+  for (const d of CORE_SHARDS) if (d.awake && d.id !== 'shard_giant' && (core.shards[d.id] ?? 0) > 0) rows.push({ id: d.id, title: d.name, text: shardLine(d.id, core), gems: gems(d.id.slice(6)) });
+  const has = [['T', 'Taunt'], ['DS', 'Ward'], ['R', 'Rise'], ['RB', 'Rebirth'], ['W', 'Flurry']].filter(([k]) => keywords.includes(k!)).map(([, w]) => `**${w}**`);
+  const body = gems('stone', 'surge', 'giant'), stats = body.reduce((a, g) => a + (core.given[g.id] ?? 0), 0);
+  if (has.length > 0 || body.length > 0) rows.push({ id: 'body', title: 'Always', text: [...(stats > 0 ? [`**+${stats}/+${stats}**`] : []), ...has].join(', ') + '.', gems: body });
   return rows;
 }
 /** One row per Shard kind held, with today's numbers. */
@@ -97,20 +119,5 @@ export function coreSockets(core: CoreState): { held: (ReturnType<typeof coreSha
   return { held, empty: single ? CORE_AWAKEN_AT - held.length : 0, single, total };
 }
 export function coreShardRows(core: CoreState): { id: string; name: string; count: number; text: string }[] {
-  const p = core.pulse;
-  const n = (id: string): number => core.shards[id] ?? 0;
-  const ember = p * n('shard_ember'), inferno = 2 * p * n('shard_inferno');
-  const line: Record<string, string> = {
-    shard_stone: `+${2 * n('shard_stone')}/+${6 * n('shard_stone')} and **Taunt**.`,
-    shard_pulse: `The Core's numbers are **+${2 * n('shard_pulse')}** higher.`,
-    shard_ward: `+${4 * n('shard_ward')}/+${4 * n('shard_ward')} and **Ward**.`,
-    shard_soul: '**Rise**.',
-    shard_surge: `The Core's numbers were doubled${n('shard_surge') > 1 ? ` **${n('shard_surge')}** times` : ''}.`,
-    shard_coin: `**Start of Turn:** gain **${n('shard_coin')} Gold**.`,
-    shard_ember: `**Echo:** give your minions **+${ember}/+${ember}**.`,
-    shard_battle: `+${4 * n('shard_battle')} Attack. **Rally:** give adjacent minions **+${p * n('shard_battle')}/+${p * n('shard_battle')}**.`,
-    shard_inferno: `**Echo:** give your minions **+${inferno}/+${inferno}**.`,
-    shard_giant: `**Start of Combat:** give adjacent minions this minion's stats${n('shard_giant') > 1 ? `, **${n('shard_giant')}** times` : ''}.`,
-  };
-  return CORE_SHARDS.filter((x) => n(x.id) > 0).map((x) => ({ id: x.id, name: x.name, count: n(x.id), text: line[x.id] ?? '' }));
+  return CORE_SHARDS.filter((d) => (core.shards[d.id] ?? 0) > 0).map((d) => ({ id: d.id, name: d.name, count: core.shards[d.id]!, text: shardLine(d.id, core) }));
 }

@@ -1215,15 +1215,15 @@ export type EffectFactoryId =
   | 'startOfTurnDiscover' // Merchant Prince (Fable): Start of Turn, Discover a minion of Tier `tier` (Shop)
   | 'startOfTurnEquipment' // Inventor (Fable): Start of Turn, Discover an Equipment, free this turn with 2 uses (Shop)
   | 'firstPlayCopy' // King (Fable): passive MARKER, the first minion you play each turn: get a copy (sim)
-  | 'firstShopSpellCasts' // Archmage (Fable): passive MARKER, the first Shop spell each turn casts `casts` times (sim)
+  | 'spellsOnThisExtraCast' // Archmage (Fable): passive MARKER, a spell cast on this minion from hand casts an extra time (sim)
+  | 'spellCastRubySelf' // Gem Baron (Fable): a spell was cast, cast a Ruby on this. His own Ruby never wakes it. Both phases
+  | 'onConsumeGainStatsToo' // World Eater (Fable): another minion Consumed a Shop minion, this gains the same stats (Shop)
   | 'corePulse' // The Core (Nexus): End of Turn, left minion +Pulse Attack, right minion +Pulse Health, then the Pulse improves (sim)
   | 'rallyBuffAdjacent' // Battle Shard: Rally, adjacent minions +attack/+health. Both phases
-  | 'scGiveStatsToAdjacent' // Giant Shard: Start of Combat, adjacent minions gain this minion's stats. Both phases
+  | 'scGiveStatsToAdjacent' // Giant Core: Start of Combat, adjacent minions gain this minion's stats. Both phases
   | 'coreResonant' // Resonant Core: passive MARKER, adjacent minions' Echoes and Rallies fire an extra time
-  | 'coreGrave' // Grave Core: passive MARKER, when an adjacent minion dies the one on the other side gains its stats
-  | 'coreDiscoverShard' // Shardcutter (Nexus x Fortune): Discover a Shard, it goes into the Core (sim)
+  | 'scCrossAdjacent' // Crossed Core: Start of Combat, the left minion gains the right one's Attack, the right one gains the left one's Health. Both phases
   | 'coreFollowsAttacks' // Nexus x War: passive MARKER, when an adjacent minion attacks, the Core attacks too
-  | 'deathrattleGiveSelfAdjacent' // Nexus x Death: Echo, adjacent minions gain this minion's stats and its other Echoes
   | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
   | 'tauntWhileWarded' // Black Ice: passive marker read by the combat sim on every Ward change (`shield` / `shieldUp` / a granted Ward): while Warded this has Taunt, and the Taunt it gave goes when the Ward breaks
   | 'shoutBuffDifferentTypes' // Symphony (Season 1): Shout, `count` random friendly minions of different types +attack/+health, plus the run's `playedTally` (`step` per copy played); golden x2. Both phases
@@ -1398,18 +1398,23 @@ export interface MinionQuestDef {
 export interface CoreState {
   /** The number everything about the Core uses. */
   pulse: number;
-  /** End of Turns so far: the Pulse improves on every 2nd (every one with Nexus's Ancient of Time). */
+  /** End of Turns so far: the Pulse improves on every 2nd. */
   ticks: number;
   /** How many of each Shard it holds, by Shard card id. */
   shards: Record<string, number>;
-  /** Awakenings it has, by id. */
+  /** What each kind has given in all. A Shard's number is fixed when it is bought, so this is a sum, not a product. */
+  given: Record<string, number>;
+  /** Shards bought this game (the Surge Shard). A Discovered or doubled one is not a purchase. */
+  bought: number;
+  /** Its Awakening, by id. Never more than one. */
   awake: string[];
   /** Minions sold towards the Hungry Awakening, 0-2. */
   sold?: number;
   /** Gold spent towards the Frothing Awakening's next Ale. */
   spent?: number;
-  /** Nexus's Ancients, for the Core's own words: the numbers improve every turn (Time), it reaches every minion (Bonds). */
-  everyTurn?: true;
+  /** Shop spells cast towards the Spellbound Awakening's next gift. */
+  cast?: number;
+  /** Ancient of Bonds, for the Core's own words: its End of Turn gives everything to every minion. */
   everyMinion?: true;
 }
 

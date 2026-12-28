@@ -52,7 +52,7 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       cards.push({ ...view, name: CORE_AWAKENING_INDEX[id]!.name, artUrl: coreAwakeningArt(id) });
       captions.push(<><span className="ho-name">{CORE_AWAKENING_INDEX[id]!.name}</span><span className="ho-text"><MdText text={awakeningText(id, core.core!.pulse)} /></span></>);
     } else if (kind === 'shard') {
-      const shard = CARD_INDEX[id]!, text = shardCardText(id, own.find((c) => c.core)?.core!.pulse ?? 1);
+      const shard = CARD_INDEX[id]!, text = shardCardText(id, run.tier, Math.max(0, (own.find((c) => c.core)?.core!.bought ?? 1) - 1)); // a Discovered Shard is not another purchase
       cards.push({ name: shard.name, cardId: id, tribe: 'neutral', attack: 0, health: 0, keywords: [], text, spell: true, tier: shard.tier });
       captions.push(<><span className="ho-name">{shard.name}</span><span className="ho-text"><MdText text={text} /></span></>);
     } else {

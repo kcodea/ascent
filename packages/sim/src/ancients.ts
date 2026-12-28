@@ -1367,14 +1367,14 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
   // THE STORYTELLER (owner 2026-12-26): "Quests on their own", none of them about Fable. Each pays once.
   tobin: {
     death: {
-      offerText: '**Quest:** buy **9** cards. **Reward:** your first **Echo** each combat triggers **2** additional times.',
-      powerText: '{base} Buy **9** cards (**{hq}**): your first **Echo** each combat triggers **2** additional times.',
+      offerText: '**Quest:** buy **9** cards. **Reward:** your first **Echo** each turn triggers **2** additional times.',
+      powerText: '{base} Buy **9** cards (**{hq}**): your first **Echo** each turn triggers **2** additional times.',
       effects: [{ do: 'heroQuest', goal: 'buyCards', count: 9, reward: { kind: 'firstEchoExtra', extra: 2 } }],
     },
     fortune: {
-      offerText: '**Quest:** sell **6** minions. **Reward:** Shop spells cost **1 Gold** less this game.',
-      powerText: '{base} Sell **6** minions (**{hq}**): Shop spells cost **1 Gold** less this game.',
-      effects: [{ do: 'heroQuest', goal: 'sellMinions', count: 6, reward: { kind: 'shopSpellDiscount', gold: 1 } }],
+      offerText: '**Quest:** sell **8** minions. **Reward:** Shop spells cost **1 Gold** less this game.',
+      powerText: '{base} Sell **8** minions (**{hq}**): Shop spells cost **1 Gold** less this game.',
+      effects: [{ do: 'heroQuest', goal: 'sellMinions', count: 8, reward: { kind: 'shopSpellDiscount', gold: 1 } }],
     },
     war: {
       offerText: '**Quest:** attack **12** times with your minions. **Reward:** **Discover** a Tier 7 minion and set its stats to **100/100**.',
@@ -1397,36 +1397,36 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'heroQuest', goal: 'playTypes', count: 5, reward: { kind: 'allTypes' } }],
     },
   },
-  // NEXUS (2026-12-26): DRAFTS of ours, waiting for the owner.
+  // THE SHARD WEAVER (owner 2026-12-27, the questions page).
   nexus: {
     death: {
-      offerText: 'When the Core dies, the minions next to it gain its stats and its **Echo**.',
-      powerText: '{base} When the Core dies, the minions next to it gain its stats and its **Echo**.',
+      offerText: 'The Core gains **Rebirth**.',
+      powerText: '{base} The Core gains **Rebirth**.',
       effects: [{ do: 'core', kind: 'death' }],
     },
     fortune: {
-      offerText: '**Equip Shardcutter (1): Discover** a **Shard** for the Core.',
-      powerText: '{base} **Equip Shardcutter (1): Discover** a **Shard** for the Core.',
+      offerText: '**Shards** cost **0 Gold**.',
+      powerText: '{base} **Shards** cost **0 Gold**.',
       effects: [{ do: 'core', kind: 'fortune' }],
     },
     war: {
-      offerText: 'The Core gains a **Battle Shard**. When a minion next to the Core attacks, the Core attacks too.',
-      powerText: '{base} When a minion next to the Core attacks, the Core attacks too.',
+      offerText: 'The Core gains **Ward**. When a minion next to the Core attacks, the Core attacks too.',
+      powerText: '{base} The Core gains **Ward**. When a minion next to the Core attacks, the Core attacks too.',
       effects: [{ do: 'core', kind: 'war' }],
     },
     time: {
-      offerText: 'The Core\'s **End of Turn** improves every turn. Adding a **Shard** triggers it.',
-      powerText: '{base} The Core\'s **End of Turn** improves every turn. Adding a **Shard** triggers it.',
+      offerText: 'Buying a **Shard** triggers the Core\'s **End of Turn**.',
+      powerText: '{base} Buying a **Shard** triggers the Core\'s **End of Turn**.',
       effects: [{ do: 'core', kind: 'time' }],
     },
     bonds: {
-      offerText: 'The Core counts as every type. Its **End of Turn** reaches every minion.',
-      powerText: '{base} The Core counts as every type. Its **End of Turn** reaches every minion.',
+      offerText: 'The Core\'s **End of Turn** gives all your minions its full Attack and Health.',
+      powerText: '{base} The Core\'s **End of Turn** gives all your minions its full Attack and Health.',
       effects: [{ do: 'core', kind: 'bonds' }],
     },
     genesis: {
-      offerText: 'The Core awakens a second time: choose **1** more of **3**.',
-      powerText: '{base} The Core awakens a second time.',
+      offerText: 'When you buy a minion, there is a **50%** chance to add a **Shard** to the Shop.',
+      powerText: '{base} When you buy a minion, there is a **50%** chance to add a **Shard** to the Shop.',
       effects: [{ do: 'core', kind: 'genesis' }],
     },
   },
@@ -4554,10 +4554,13 @@ export function procAncient(state: RunState, times = 1): void {
   a.procs = (a.procs ?? 0) + times;
 }
 
+/** THE STORYTELLER × DEATH: "your first Echo each turn triggers 2 additional times." 0 once this turn's first Echo has fired in the Shop. */
+export const ancientFirstEchoExtra = (state: RunState): number => (state.storyEchoWave === state.wave ? 0 : heroQuestReward(state, 'firstEchoExtra')?.extra ?? 0);
+
 export function ancientCombatMods(state: RunState): Partial<QuestCombatMods> {
   const out: Partial<QuestCombatMods> = {};
-  const fe = heroQuestReward(state, 'firstEchoExtra'); // TOBIN × DEATH, paid
-  if (fe) out.ancientFirstEcho = { extra: fe.extra };
+  const fe = ancientFirstEchoExtra(state); // TOBIN × DEATH, paid, and no Echo in the Shop this turn
+  if (fe > 0) out.ancientFirstEcho = { extra: fe };
   if (heroQuestReward(state, 'allTypes')) out.ancientAllTypes = true; // TOBIN × BONDS, paid: bodies summoned mid-fight too
   const war = effectOf(state, 'friendlyDeathBuffsGilded');
   if (war) out.ancientWar = { attack: war.attack, health: war.health, label: ANCIENTS.war.name };

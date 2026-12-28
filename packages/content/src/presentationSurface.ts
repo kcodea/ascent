@@ -181,11 +181,10 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   { key: 'factory:deathrattleDamageLowestEnemy:onDeath', users: ['rune_imp_legion'] },
   // NEXUS's Core (2026-12-26): what its Shards and Awakenings graft onto it (`sim/nexusCore.ts`), and Death's Echo.
   { key: 'factory:rallyBuffAdjacent:onAttack', users: ['shard_battle'] },
-  { key: 'factory:scGiveStatsToAdjacent:startOfCombat', users: ['shard_giant'] },
+  { key: 'factory:scGiveStatsToAdjacent:startOfCombat', users: ['nexuscore'] },
   { key: 'factory:coreResonant:passive', users: ['nexuscore'] },
-  { key: 'factory:coreGrave:passive', users: ['nexuscore'] },
+  { key: 'factory:scCrossAdjacent:startOfCombat', users: ['nexuscore'] },
   { key: 'factory:coreFollowsAttacks:passive', users: ['nexuscore'] },
-  { key: 'factory:deathrattleGiveSelfAdjacent:onDeath', users: ['nexuscore'] },
 ];
 
 /** Every presentation key the live content produces, with its producers. Deterministic order (sorted). */

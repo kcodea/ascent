@@ -34,7 +34,7 @@ export interface LiveTextParams {
   runeFlags?: RuneTextFlags;
   spellBonus: number; spellBonusH: number; frontToBackBonus: number; frontToBackBonusH?: number; growthBonus?: number; juggler?: boolean; carnivalCoin?: { gold: number; attack: number; health: number };
   /** NEXUS: the Core's Pulse, for a Shard's own numbers. */
-  corePulse?: number;
+  shardsBought?: number;
   spellsThisTurn: number; spellsCast: number; deathrattlesTriggered: number;
   /** Grim's live total counts its OWN Echo on top of `deathrattlesTriggered` (the tally is bumped before an Echo
    *  fires). False only for an ENEMY combat body, whose snapshot tally is frozen and never bumped mid-fight. */
@@ -210,7 +210,7 @@ export const clearanceSellNote = (gold: number): string => `[[Sells for ${gold} 
 export const LINKED_TAG = '((Linked))';
 
 export function liveCardText(cardId: string, p: LiveTextParams): { text: string; goldenText: string | undefined } {
-  if (p.corePulse !== undefined && CORE_SHARD_INDEX[cardId]) return { text: shardCardText(cardId, p.corePulse), goldenText: undefined };
+  if (CORE_SHARD_INDEX[cardId]) return { text: shardCardText(cardId, p.tier, p.shardsBought ?? 0), goldenText: undefined };
   const core = liveCardTextCore(cardId, p);
   // QUEST (minion keyword): the live counter (or "complete") on BOTH variants, on every surface this chain feeds.
   const r = CARD_INDEX[cardId]?.quest || p.core

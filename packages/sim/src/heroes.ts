@@ -598,7 +598,7 @@ export const HEROES: HeroDef[] = [
   {
     // NEXUS (owner 2026-12-26): the Core can't be sold and grows with Shards. Out of Mimic, Void and Power Shifter.
     id: 'nexus',
-    name: 'Nexus',
+    name: 'The Shard Weaver',
     blurb: 'Every shard remembers the whole. She is only putting it back.',
     resolve: 30,
     armor: 21,
@@ -607,7 +607,7 @@ export const HEROES: HeroDef[] = [
       kind: 'feedCore',
       cost: 0,
       passive: true,
-      text: 'Start the game with **The Core**. Each Shop has a **25%** chance to hold a **Shard** for it.',
+      text: 'Start the game with **The Core**. The first Shop each turn holds a **Shard** for it. Refreshes can hold one too.',
     },
   },
   {

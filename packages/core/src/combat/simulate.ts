@@ -4880,7 +4880,7 @@ export function simulate(
   /** The death listeners that read the dying body. `returning` = this is a Rise / Rebirth death. */
   /** NEXUS'S CORE: every living Core with the marker `mark` that stands next to `m` (`m` may have just died), with the
    *  living minion on the Core's OTHER side. Dead bodies between them are stepped over, as every "adjacent" read does. */
-  function coresBeside(m: Minion, mark: 'coreResonant' | 'coreGrave' | 'coreFollowsAttacks'): [Minion, Minion | undefined][] {
+  function coresBeside(m: Minion, mark: 'coreResonant' | 'coreFollowsAttacks'): [Minion, Minion | undefined][] {
     const row = boards[m.side];
     let out: [Minion, Minion | undefined][] | undefined;
     for (let i = 0; i < row.length; i++) {
@@ -5040,12 +5040,6 @@ export function simulate(
       }
     }
     if (!returning) fallen[minion.side].push({ uid: minion.uid, cardId: minion.cardId, golden: minion.golden, attack: minion.attack, maxHealth: Math.max(1, minion.maxHealth) });
-    // GRAVE CORE (Nexus): "When a minion next to the Core dies, the minion on its other side gains its stats."
-    for (const [core, other] of coresBeside(minion, 'coreGrave')) {
-      if (!other) continue;
-      nextStep();
-      ctx.buff(other, Math.max(0, minion.attack), Math.max(0, minion.maxHealth), core.uid);
-    }
     // Only a body that STAYS dead enters the Colossus graveyard: a Rise / Rebirth body is back on the board, and
     // resurrecting it would copy a living minion (the Final Gate graveyard follows the same rule).
     if (!returning && (minion.tribe === 'beast' || minion.tribe2 === 'beast' || (!!minion.universalTribe || !!cards[minion.cardId]?.universalTribe))

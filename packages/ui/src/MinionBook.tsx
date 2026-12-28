@@ -6,7 +6,7 @@ import { inRunTribes, type CardDef, type Tribe } from '@game/core';
 import { pendingSetId } from './locationReveal/pendingLocation';
 import { CARD_INDEX, CORE_SHARD_INDEX, shardCardText, CORE_SHARD_CARDS, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
-import { HEROES, chooseBothActive, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
+import { HEROES, chooseBothActive, coreOf, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
 import { Card, inspectViewOf, type CardView } from './Card';
 import { chooseBothText } from './cardText';
 import { rubyLiveText } from './instView';
@@ -245,7 +245,7 @@ export function toView(c: CardDef, gilded = false, run?: RunState): CardView {
   const atk = rubyUp ? c.attack + rb.attack : c.attack * mul;
   const hp = rubyUp ? c.health + rb.health : c.health * mul;
   const rubyText = rubyUp ? rubyLiveText(c.text, `{{+${atk}/+${hp}}}`) : null;
-  const corePulse = run?.nexus && CORE_SHARD_INDEX[c.id] ? [...run.board, ...run.hand].find((x) => x.core)?.core!.pulse : undefined; // a Shard's numbers right now
+  const shardText = run && CORE_SHARD_INDEX[c.id] ? shardCardText(c.id, run.tier, coreOf(run)?.core!.bought ?? 0) : undefined; // a Shard's number right now
   return {
     name: c.name,
     cardId: c.id,
@@ -254,7 +254,7 @@ export function toView(c: CardDef, gilded = false, run?: RunState): CardView {
     attack: atk,
     health: hp,
     keywords: c.keywords,
-    text: corePulse !== undefined ? shardCardText(c.id, corePulse) : rubyText ?? both ?? c.text,
+    text: shardText ?? rubyText ?? both ?? c.text,
     goldenText: rubyText ?? both ?? c.goldenText,
     golden: gild,
     baseAttack: c.attack * mul,

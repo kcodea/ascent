@@ -8,7 +8,7 @@ import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 /** No mid-fight hand previews (a stable empty list: the hand row is memoized). */
 const NO_HAND_PREVIEWS: CardView[] = [];
 import { targetPromptFor } from './targetPrompt';
-import { CARD_INDEX, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
 import { runBackgroundOdds } from './simWorker/backgroundOdds';
 import { prewarmSimWorker } from './simWorker/client';
 import { compileTimeline } from './choreographer/compileTimeline';
@@ -245,7 +245,7 @@ import { CombatRoundLabel, combatRound } from './CombatRoundLabel';
 import { FreezeButton } from './FreezeButton';
 import { SummaryGem } from './SummaryGem';
 import { HandMeter } from './HandMeter'; // the hand-room strip under the board frame (owner 2026-12-02)
-import { handCap } from '@game/sim';
+import { coreOf, handCap, shardPrice } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { useShopDeal } from './useShopDeal';
@@ -1242,8 +1242,9 @@ export function conjuredView(cardId: string, run: RunState): CardView | null { /
 provideRefViewBuilders({ conjuredView, tokenRefView });
 
 interface ShopViewOpts {
-  /** NEXUS: the Core's Pulse, for a Shard's own numbers. */
-  corePulse?: number;
+  /** THE SHARD WEAVER: Shards bought so far, for the Surge Shard's number, and what a Shard costs now. */
+  shardsBought?: number;
+  shardsFree?: boolean;
   /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies (`RunState.tribeUnionPlays`), so an offer prints its improved gain. */
   tribeUnionPlays?: Record<string, number>;
   /** Rune of Drakko: the run's type overrides (`RunState.cardTribes`), so a Shop offer's tribe line reads them too. */
@@ -1390,7 +1391,7 @@ export function liveOptsFromRun(run: RunState): ShopViewOpts { // exported for t
     cardTribes: run.cardTribes, // Rune of Drakko: the tribe line reads the run's type overrides
     tribeUnionPlays: run.tribeUnionPlays ?? {}, // Vaultkeeper: the run-wide improve tally (owner 2026-10-20); {} = "the player's, none yet", never the copy's own
     cardBuffs: run.cardBuffs, undeadBuyAtk: run.undeadBuyAtk, deathrattlesTriggered: run.deathrattlesTriggered,
-    corePulse: run.nexus ? [...run.board, ...run.hand].find((c) => c.core)?.core!.pulse : undefined,
+    shardsBought: run.nexus ? coreOf(run)?.core!.bought : undefined, shardsFree: !!run.nexus && shardPrice(run, 'shard_stone') === 0,
     spellsCast: run.spellsCast, spellsThisTurn: run.spellsThisTurn, soulsmanGold: run.soulsmanGold,
     impAura: run.impBuff, rubyCasts: run.rubyCasts, fodderConsumed: run.fodderConsumedThisTurn,
     // The …Live readers fold the combat replay's display-only previews, so a Quil/Sporebat/Mammoth casting
@@ -1481,7 +1482,7 @@ function offerChoosesBoth(cardId: string, golden: boolean, o: ShopViewOpts): boo
 /** Build the LiveTextParams for a shop/Discover OFFER (no per-instance accruals — it isn't owned yet). */
 function offerLiveTextParams(golden: boolean, o: ShopViewOpts, cardId?: string): LiveTextParams {
   return {
-    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes, corePulse: o.corePulse,
+    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes, shardsBought: o.shardsBought,
     spellBonus: o.spellBonus ?? 0, spellBonusH: o.spellBonusH ?? o.spellBonus ?? 0, frontToBackBonus: o.frontToBackBonus ?? 0,
     spellsThisTurn: o.spellsThisTurn ?? 0, spellsCast: o.spellsCast ?? 0, deathrattlesTriggered: o.deathrattlesTriggered ?? 0,
     clingEnchant: o.cardBuffs?.cling, fodderConsumed: o.fodderConsumed,
@@ -1554,7 +1555,8 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     // matching the reducer's buy path (`spellCostReduction`). When it's actually cheaper than the printed
     // cost, flag `costChanged` so the coin renders on a green "discount" box (Lazarus on board → green price).
     const base = c.cost ?? 0;
-    const cost = Math.max(0, base - (opts.spellCostMod ?? 0));
+    // A Shard is not a Shop spell: no spell discount reaches it, only the Shard Weaver's Ancient of Fortune (`shardPrice`).
+    const cost = CORE_SHARD_INDEX[c.id] ? (opts.shardsFree ? 0 : base) : Math.max(0, base - (opts.spellCostMod ?? 0));
     return {
       name: c.name, cardId: c.id, tribe: c.tribe, attack: 0, health: 0,
       // A shop SPELL renders from `spellDisplayText`, not `liveCardText` — so the (Both) rendering has to be

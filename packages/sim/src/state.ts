@@ -8,7 +8,7 @@ import type { HelpfulRefreshState } from './helpfulRefresh';
 import { SEASON1_FORK_PREFIX, makeRng } from '@game/core';
 import type { DisplayTally } from './displayTally';
 import type { CoreState, BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
-import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, SHARD_MISSES_MAX, duosPoolFor, poolFor, type SetId } from '@game/content';
+import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
 import { generateQuestOffer, questOfferPlan } from './quests';
@@ -2083,6 +2083,8 @@ export interface RunState {
   nexus?: NexusState;
   /** Fable's King: the wave its copy was last made. */
   kingWave?: number;
+  /** THE STORYTELLER × DEATH: the turn whose first Echo was a Shop one (the fight then has no first Echo left). */
+  storyEchoWave?: number;
   /** Quests the player has bought this run, with live objective progress — rendered in the quest panel.
    *  Optional so pre-quest-system saves heal to `[]` rather than crashing on read. */
   activeQuests?: ActiveQuest[];
@@ -3678,7 +3680,7 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
   }
   if (hero.power.kind === 'feedCore') { // Nexus: the Core on the board, and a Shard in the first Shop
     grantHeroMinion(state, 'nexuscore', { core: newCore() });
-    state.nexus = { misses: SHARD_MISSES_MAX, offered: 0 };
+    state.nexus = { wave: 0, offered: 0 };
     rollShardOffer(state, () => undefined); // the first Shop was rolled before she had a Core
   }
   if (heroId === 'chaos') {

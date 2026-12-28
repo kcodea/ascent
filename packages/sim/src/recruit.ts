@@ -33,8 +33,8 @@ import { ancientShopSpellDiscount, ancientNoteShopSpell, ancientPass2EotLabel, a
 import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R-FX-ANCIENT-TENDRIL-01 / R-FX-ANCIENT-ORIGIN-01
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
-import { archmageExtraCasts, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
-import { discoverShard, coreSurvives, coreGraveOf, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
+import { archmageExtraCasts, firstEchoThisTurn, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
+import { coreSurvives, coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
 import { magicHatView } from './magicHat';
@@ -2661,7 +2661,7 @@ function spellCastsWithout(state: RunState, def: CardDef, card: Pick<BoardCard, 
   // whatever the spell would otherwise do.
   // …and a per-INSTANCE extra (Rune of the Astral Draft stamps its Discover pick `extraCasts: 1`) — added, like
   // Nimbus, because it reads "casts an additional time". Only the cast sites that hold the hand card pass it.
-  return mult + (def.spell && isShopPoolSpell(def, poolOf(state).all) ? archmageExtraCasts(state) : 0) + shopSpellBoardExtra(state, def) + nextSpellExtra(state) + (off.has('rune_astral_draft') ? 0 : (card?.extraCasts ?? 0));
+  return mult + shopSpellBoardExtra(state, def) + nextSpellExtra(state) + (off.has('rune_astral_draft') ? 0 : (card?.extraCasts ?? 0));
 }
 
 /**
@@ -2682,7 +2682,14 @@ export function shopSpellBoardExtra(state: Pick<RunState, 'board'>, def: Pick<Ca
  * added types count. `undefined` (no aim) = 0. Read-only: nothing is spent. The from-hand cast sites (a Shop spell, a
  * Ruby, an aimed Whisper / multicast Gift) add it to their count once they know the target; a `singleCast` spell
  * never multiplies, so its site skips this.
+ * ARCHMAGE (Fable): "Spells you cast on this minion cast an extra time" adds its own here, for the same casts.
  */
+export function targetExtraCasts(
+  state: Pick<RunState, 'board' | 'cardTribes'>,
+  target: { board?: BoardCard; offer?: ShopCard } | undefined,
+): number {
+  return dragonTargetExtraCasts(state, target) + archmageExtraCasts(target?.board);
+}
 export function dragonTargetExtraCasts(
   state: Pick<RunState, 'board' | 'cardTribes'>,
   target: { board?: BoardCard; offer?: ShopCard } | undefined,
@@ -2691,10 +2698,11 @@ export function dragonTargetExtraCasts(
   if (!aimedDragon) return 0;
   return state.board.reduce((n, c) => n + (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) * (c.golden ? 2 : 1), 0);
 }
-/** Suulomades pulses when it adds casts (the Yazzus beat, R-FX-EPIC-FIRE-01). Presentation only. */
-export function stampDragonTargetCasts(state: RunState, extra: number): void {
+/** Suulomades and the Archmage pulse when they add casts (the Yazzus beat, R-FX-EPIC-FIRE-01). Presentation only. */
+export function stampTargetCasts(state: RunState, extra: number, target: { board?: BoardCard; offer?: ShopCard }): void {
   if (extra <= 0) return;
-  stampEpicFire(state, state.board.filter((c) => (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) > 0).map((c) => c.uid));
+  const dragon = dragonTargetExtraCasts(state, target) > 0;
+  stampEpicFire(state, state.board.filter((c) => (dragon && (CARD_INDEX[c.cardId]?.dragonTargetExtraCast ?? 0) > 0) || (c === target.board && archmageExtraCasts(c) > 0)).map((c) => c.uid));
 }
 
 /** Implosion's cast count: once by default, plus one more per Demon you control (so 1 + your Demons). Shared by
@@ -4202,6 +4210,7 @@ function fireRecruitDeathrattles(ctx: RecruitContext, minion: BoardCard, effects
     firstEchoBonus = ctx.state.echoFirstEachCombat ?? 0;
     procRuneId(ctx.state, 'rune_catacomb'); // pulse the badge, as combat's fireTrigger('runeCatacomb') does
   }
+  if (hasDR) firstEchoBonus += firstEchoThisTurn(ctx.state); // THE STORYTELLER × DEATH: one first Echo a turn, Shop and fight together
   const extra = hasDR
     ? foldEchoExtraFires({ reaperExtras: reaper, beastRitualExtra, echoExtraAlways: (ctx.state.echoExtraAlways ?? 0) + resonance, firstEchoBonus })
     : 0;
@@ -4531,9 +4540,7 @@ export function destroyMinionInShop(
     //    matters is that the summons end up where the body died, which is what a player sees.
     state.vacatingUid = target.uid;
     const summonedFrom = state.board.length;
-    const heir = coreGraveOf(state, target); // GRAVE CORE (Nexus): read before the Echo's summons land between them
     fireRecruitDeathrattles(ctx, target); // 2. its Echo, anchored on the still-present body
-    if (heir) addBuff(heir, 'Grave Core', Math.max(0, target.attack), Math.max(0, target.health));
     fireOnFriendDeath(state, target, { returnsWhole: willRebirth }); // 3. watchers (a shop destroy is a real death)
     state.vacatingUid = wasVacating;
     // 4. …and NOW it leaves. Found by uid: the Echo's summons have shifted the indices around it.
@@ -9614,13 +9621,19 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     HERO_MINION_EFFECTS.rallyBuffAdjacent(shopArena(ctx.state, self), params);
   },
   scGiveStatsToAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scGiveStatsToAdjacent(shopArena(ctx.state, self)); },
+  scCrossAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scCrossAdjacent(shopArena(ctx.state, self)); },
   startOfTurnDiscover: (ctx, self, params) => {
     const tier = num(params.tier, 6);
     for (let i = 0; i < gold(self); i++) queueDiscover(ctx.state, { kind: 'minion', tier, exactTier: tier });
   },
+  spellCastRubySelf: (ctx, self) => { HERO_MINION_EFFECTS.spellCastRubySelf(shopArena(ctx.state, self)); },
+  /** World Eater: another minion Consumed a Shop minion, this gains what it gained. Its own Consume already fed it. */
+  onConsumeGainStatsToo: (_ctx, self, _params, payload) => {
+    const { minion, ate } = payload as { minion?: BoardCard; ate?: { attack: number; health: number } };
+    if (ate && minion !== self) addBuff(self, nameOf(self), ate.attack * gold(self), ate.health * gold(self));
+  },
   startOfTurnEquipment: (ctx, self) => { for (let i = 0; i < gold(self); i++) openEquipmentOffer(ctx.state); },
   corePulse: (ctx, self, _params, payload) => { corePulse(ctx.state, self, (payload as { proc?: number }).proc ?? 0); },
-  coreDiscoverShard: (ctx, _self, params) => { discoverShard(ctx.state, num(params.count, 1)); },
 
   /** Deathrattle: buff the carry (+atk/+hp) — "random" friend out of combat. */
   deathrattleBuffRandom: (ctx, self, params) => {
@@ -13343,7 +13356,7 @@ export function applyCastEffects(ctx: RecruitContext, spellDef: CardDef, target?
 function fire(
   ctx: RecruitContext,
   event: 'onBuy' | 'onSummon' | 'onConsume',
-  payload: { minion: BoardCard; shop?: boolean }, // `shop`: this consume ate a SHOP minion (Broodlord's gate)
+  payload: { minion: BoardCard; shop?: boolean; ate?: { attack: number; health: number } }, // `shop`: this consume ate a SHOP minion (Broodlord's gate), `ate` = what the eater gained (World Eater)
 ): void {
   // QUEST (minion keyword): "summon N <type>" (Season 1 Moshmellows) counts every Shop arrival, before the watchers.
   if (event === 'onSummon') tickMinionQuests(ctx.state, 'summon', 1, minionQuestTypeOf(payload.minion), payload.minion.uid);
@@ -15650,7 +15663,7 @@ export function consumeShopOffer(
   // SHOP MADNESS (Set 2 rune, owner 2026-11-13): the eaten slot refills AT ONCE, before the watchers hear the eat, so
   // a Hydraskus feast (every Demon eats) or Bottomless Banquet's bonus bite always finds a fresh meal.
   refillShopMadness(state, [offerIndex]);
-  fire(ctx, 'onConsume', { minion: eater, shop: true }); // `shop` distinguishes a SHOP eat from a Fodder one (Broodlord counts only these)
+  fire(ctx, 'onConsume', { minion: eater, shop: true, ate: { attack: gainA, health: gainH } }); // `shop` distinguishes a SHOP eat from a Fodder one (Broodlord counts only these)
   // Rune of the Empty Plate counts EVERY Consume (owner 2026-11-08): a Shop-minion eat ticks it here, ONE per minion
   // eaten (a Gilded `times: 2` is still one minion; Bottomless Banquet's bonus bite is its own). This covers a Demon's
   // eat, the STARFORM eating a Shop minion, and a Demon eating the Starform. Fodder ticks in `noteFodderConsumed`,

@@ -688,8 +688,8 @@ export const EffectFactoryIdSchema = z.enum([
   'avengeGrantTribeMinionHeld',           // Husk (Season 1): Avenge (4), get a random Undead minion (remembered for its Echo)
   'deathrattleSummonHeldFromHand',        // Husk (Season 1): Echo, summon the minion its Avenge got, from hand
   'rallyGiveAllPermanent', 'friendlyAttacksImprove', 'avengeReturnStrongest', 'onSummonGiveOwnStats', 'startOfTurnDiscover', // Fable's legends
-  'startOfTurnEquipment', 'firstPlayCopy', 'firstShopSpellCasts', // Fable's legends
-  'corePulse', 'rallyBuffAdjacent', 'scGiveStatsToAdjacent', 'coreResonant', 'coreGrave', 'coreFollowsAttacks', 'coreDiscoverShard', 'deathrattleGiveSelfAdjacent', // Nexus's Core
+  'startOfTurnEquipment', 'firstPlayCopy', 'spellsOnThisExtraCast', 'spellCastRubySelf', 'onConsumeGainStatsToo', // Fable's legends
+  'corePulse', 'rallyBuffAdjacent', 'scGiveStatsToAdjacent', 'scCrossAdjacent', 'coreResonant', 'coreFollowsAttacks', // Nexus's Core
   'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
   'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
   'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, improving per copy played

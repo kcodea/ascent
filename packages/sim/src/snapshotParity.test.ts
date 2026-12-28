@@ -75,7 +75,7 @@ const fullCard = (): BoardCard => ({
   copiedEcho: [{ on: 'onDeath', do: 'dsSummon', params: { cardId: 'pup' } }],
   grantedEffects: [{ on: 'onDeath', do: 'dsSummon', params: { cardId: 'pup' } }],
   impBank: { attack: 2, health: 1 }, seedEchoes: 1, seedEchoesTemp: 1, whisperTick: 2,
-  core: { pulse: 3, ticks: 4, shards: { shard_stone: 1 }, awake: ['mirror'] },
+  core: { pulse: 3, ticks: 4, shards: { shard_stone: 1 }, given: { shard_stone: 3 }, bought: 1, awake: ['mirror'] },
   minionQuestProgress: 4, minionQuestDone: true, minionQuestTribe: 'beast', minionQuestRolled: { goal: { kind: 'sell', count: 3 }, reward: { kind: 'gold', amount: 3 } }, minionQuestOwner: 'a', // QUEST: owned by this uid
   buffs: [{ source: 'Growth', attack: 1, health: 1, count: 1 }],
 } as unknown as BoardCard);

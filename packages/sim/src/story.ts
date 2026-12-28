@@ -14,6 +14,7 @@ import { equipmentState, grantRuneEquipment } from './equipment';
 import { poolOf } from './cardPool';
 import { heroOfferOf, queueHeroOffer } from './heroOffers';
 import { evolveBoardCard } from './minionQuest';
+import { ancientFirstEchoExtra } from './ancients';
 import type { BoardCard, RunState } from './state';
 
 export interface StoryOffer { adventure: string; /** `[goal id, count, the two types it names]` */ goal: [string, number, [Tribe, Tribe]?] }
@@ -91,10 +92,15 @@ export function storyOnPlay(state: RunState, played: BoardCard): void {
   if (def) for (const k of kings) for (let i = 0; i < (k.golden ? 2 : 1); i++) grantMinionToHandOrBoard(state, def, false);
 }
 
-/** ARCHMAGE: extra casts for the first Shop spell of the turn (read-only, so the card's x N badge can preview it). */
-export function archmageExtraCasts(state: RunState): number {
-  if ((state.shopSpellsThisTurn ?? 0) > 0) return 0;
-  return has(state, 'firstShopSpellCasts').reduce((n, c) => n + 2 * (c.golden ? 2 : 1), 0);
+/** ARCHMAGE: "Spells you cast on this minion cast an extra time." Read-only. */
+export const archmageExtraCasts = (target: BoardCard | undefined): number =>
+  (target && CARD_INDEX[target.cardId]?.effects.some((e) => e.do === 'spellsOnThisExtraCast') ? (target.golden ? 2 : 1) : 0);
+
+/** ANCIENT OF DEATH: the extra triggers for the first Echo of the TURN, spent here when that Echo is a Shop one. */
+export function firstEchoThisTurn(state: RunState): number {
+  const extra = ancientFirstEchoExtra(state);
+  if (extra > 0) state.storyEchoWave = state.wave;
+  return extra;
 }
 
 /** INVENTOR: offer 3 Equipment out of the ones this set's Equip minions carry, at or below your Shop Tier. */

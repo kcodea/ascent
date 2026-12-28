@@ -1,40 +1,63 @@
 import type { CardDef } from '@game/core';
 
 /**
- * NEXUS'S SHARDS AND AWAKENINGS (owner 2026-12-26). A Shard is a plain spell that goes straight into the Core when bought:
- * never a Shop spell, never in hand, never copied or repeated. `token` keeps it out of every pool; Nexus's own Shop roll
- * (`sim/nexusOffer.ts`) is the only thing that offers one. `{P}` in a line is the live Pulse, `{2P}` twice it.
+ * THE SHARD WEAVER'S SHARDS AND AWAKENINGS (owner 2026-12-27, the questions page). A Shard is a plain spell that goes straight into the Core when
+ * bought: never a Shop spell, never in hand, never copied or repeated. `token` keeps it out of every pool; her own Shop
+ * roll (`sim/nexusOffer.ts`) is the only thing that offers one. A Shard's number grows with your SHOP TIER and is fixed the
+ * moment it is bought. Everyone gets the first five; each Awakening adds one of its own, twice as likely as the others.
  */
-export interface CoreShard { id: string; name: string; tier: number; cost: number; /** what the bought card says */ text: string; /** its line on the Core; `{n}` = how many it holds */ line: string }
-const shard = (id: string, name: string, tier: number, text: string, line: string): CoreShard =>
-  ({ id: `shard_${id}`, name: `${name} Shard`, tier, cost: tier <= 2 ? 1 : tier <= 4 ? 2 : 3, text, line });
+export interface CoreShard {
+  id: string; name: string; tier: number; cost: number;
+  /** its number at Shop Tier 1 to 6 */ num?: readonly number[];
+  /** what the card says: `{N}` its number, `{S}` Surge's live total */ text: string;
+  /** the Awakening that adds it to the Shop */ awake?: string;
+}
+const shard = (id: string, name: string, cost: number, text: string, num?: readonly number[], more: Partial<CoreShard> = {}): CoreShard =>
+  ({ id: `shard_${id}`, name: `${name} Shard`, tier: 1, cost, text, num, ...more });
+/** An Awakening's Shard: one number up to Tier 3, then one for each Tier. */
+const late = (n: number, four: number, five: number, six: number): readonly number[] => [n, n, n, four, five, six];
+export const SURGE_PER = 2;
 export const CORE_SHARDS: readonly CoreShard[] = [
-  shard('stone', 'Stone', 1, 'Give the Core **+2/+6** and **Taunt**.', '**Taunt**'),
-  shard('pulse', 'Pulse', 1, 'Increase the Core\'s numbers by **2** (now **{P}**).', ''),
-  shard('coin', 'Coin', 2, 'Give the Core "**Start of Turn:** gain **1 Gold**".', '**Start of Turn:** gain **{n} Gold**.'),
-  shard('ember', 'Ember', 2, 'Give the Core "**Echo:** give your minions **+{P}/+{P}**".', '**Echo:** give your minions **+{nP}/+{nP}**.'),
-  shard('battle', 'Battle', 3, 'Give the Core **+4** Attack and "**Rally:** give adjacent minions **+{P}/+{P}**".', '**Rally:** give adjacent minions **+{nP}/+{nP}**.'),
-  shard('ward', 'Ward', 3, 'Give the Core **+4/+4** and **Ward**.', '**Ward**'),
-  shard('inferno', 'Inferno', 4, 'Give the Core "**Echo:** give your minions **+{2P}/+{2P}**".', '**Echo:** give your minions **+{2nP}/+{2nP}**.'),
-  shard('soul', 'Soul', 5, 'Give the Core **Rise**.', '**Rise**'),
-  shard('surge', 'Surge', 5, 'Double the Core\'s numbers (now **{P}**).', ''),
-  shard('giant', 'Giant', 6, 'Give the Core "**Start of Combat:** give adjacent minions this minion\'s stats".', '**Start of Combat:** give adjacent minions this minion\'s stats.'),
+  shard('stone', 'Stone', 1, 'Give the Core **+{N}/+{N}**.', [3, 4, 6, 8, 10, 14]),
+  shard('pulse', 'Pulse', 1, 'The Core gives **+{N}** more.', [1, 2, 3, 4, 5, 6]),
+  shard('ember', 'Ember', 2, 'Give the Core "**Echo:** give your minions **+{N}/+{N}**".', [1, 2, 4, 6, 8, 10]),
+  shard('battle', 'Battle', 2, 'Give the Core "**Rally:** give adjacent minions **+{N}/+{N}**".', [2, 3, 5, 7, 9, 12]),
+  shard('surge', 'Surge', 2, `Give the Core **+{S}/+{S}** (**+${SURGE_PER}/+${SURGE_PER}** for each Shard bought this game).`, undefined, { tier: 4 }),
+  // Each Awakening's own.
+  shard('mirror', 'Mirror', 1, 'Give the minions next to the Core **+{N}/+{N}**.', late(2, 4, 6, 8), { awake: 'mirror' }),
+  shard('frothing', 'Frothing', 1, 'Get a random **Dwarven Ale**.', undefined, { awake: 'frothing' }),
+  shard('spellbound', 'Spellbound', 1, 'Get a random Shop spell.', undefined, { awake: 'spellbound' }),
+  shard('crossed', 'Crossed', 1, 'Give the minion to the Core\'s left **+{N}** Attack and the one to its right **+{N}** Health.', late(6, 8, 12, 16), { awake: 'crossed' }),
+  shard('hungry', 'Hungry', 2, 'Minions in the Shop have **+{N}/+{N}** this game.', late(2, 3, 4, 5), { awake: 'hungry' }),
+  shard('tampered', 'Tampered', 2, 'Your **Rubies** give **+{N}/+{N}** more this game.', late(1, 2, 2, 2), { awake: 'tampered' }),
+  shard('giant', 'Giant', 2, 'Give the Core **+{N}/+{N}**.', late(10, 15, 20, 25), { awake: 'giant' }),
+  shard('twin', 'Twin', 2, '**Discover** a **Shard**.', undefined, { awake: 'twin' }),
+  shard('resonant', 'Resonant', 2, 'Give a random friendly **Echo** minion **Rise**, or a random **Rally** minion **Flurry**.', undefined, { awake: 'resonant' }),
 ];
 export const CORE_SHARD_INDEX: Readonly<Record<string, CoreShard>> = Object.fromEntries(CORE_SHARDS.map((s) => [s.id, s]));
 
-/** What the Shard's own card says at this Pulse. */
-export const shardCardText = (id: string, pulse: number): string => (CORE_SHARD_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse)).replace(/\{2P\}/g, String(2 * pulse));
+/** A Shard's number at this Shop Tier (a Tier 7 Shop reads as 6). */
+export const shardNumber = (id: string, shopTier: number): number => CORE_SHARD_INDEX[id]?.num?.[Math.max(0, Math.min(5, shopTier - 1))] ?? 0;
+/** What Surge gives when `bought` Shards have been bought, itself included. */
+export const surgeNumber = (bought: number): number => SURGE_PER * bought;
+/** What the Shard's own card says at this Shop Tier, with `bought` Shards bought so far (the one being read comes on top). */
+export const shardCardText = (id: string, shopTier: number, bought: number): string => (CORE_SHARD_INDEX[id]?.text ?? '')
+  .replace(/\{N\}/g, String(shardNumber(id, shopTier))).replace(/\{S\}/g, String(surgeNumber(bought + 1)));
 export const CORE_SHARD_CARDS: readonly CardDef[] = CORE_SHARDS.map((s) => ({
-  id: s.id, name: s.name, tribe: 'neutral', tier: s.tier as CardDef['tier'], attack: 0, health: 1, keywords: [], effects: [], token: true, spell: true, cost: s.cost, text: shardCardText(s.id, 1),
+  id: s.id, name: s.name, tribe: 'neutral', tier: s.tier as CardDef['tier'], attack: 0, health: 1, keywords: [], effects: [], token: true, spell: true, cost: s.cost, text: shardCardText(s.id, 1, 0),
 }));
 
-/** Shards before the Core awakens (my pick, owner has not set it), and the chance each Shop holds one. */
+/** Shards before the Core awakens. The first Shop of a turn always holds a Shard; every refresh has this chance. */
 export const CORE_AWAKEN_AT = 6;
 export const SHARD_CHANCE_PCT = 25;
-/** A Shop always holds a Shard after this many in a row without one. */
-export const SHARD_MISSES_MAX = 3;
+/** How much likelier the Awakening's own Shard is than one of the first five. */
+export const AWAKE_SHARD_WEIGHT = 2;
+/** GENESIS: the chance a bought minion leaves a Shard in the Shop. */
+export const GENESIS_SHARD_PCT = 50;
+/** SPELLBOUND: Shop spells for each gift. */
+export const SPELLBOUND_EVERY = 2;
 
-/** THE AWAKENINGS: choose 1 of 3. (Thorned was cut, owner 2026-12-27.) `name` is also the Core's new name. */
+/** THE AWAKENINGS: choose 1 of 3. `name` is also the Core's new name. `{P}` is what the Core gives right now. */
 export interface CoreAwakening { id: string; name: string; text: string }
 export const CORE_AWAKENINGS: readonly CoreAwakening[] = [
   { id: 'tampered', name: 'Tampered Core', text: 'When you play a minion to the left, give your minions **+{P}/+{P}**. To the right: get **2 Rubies**.' },
@@ -42,8 +65,9 @@ export const CORE_AWAKENINGS: readonly CoreAwakening[] = [
   { id: 'twin', name: 'Twin Core', text: 'Each **Shard** you buy is added twice.' },
   { id: 'resonant', name: 'Resonant Core', text: 'The minions next to the Core trigger their **Echoes** and **Rallies** an extra time.' },
   { id: 'hungry', name: 'Hungry Core', text: 'When you sell **3** minions, the Core **Consumes** a random minion in the Shop.' },
-  { id: 'frothing', name: 'Frothing Core', text: 'Every **10 Gold** you spend, get a random **Dwarven Ale**. When you cast one, give your minions **+{P}/+{P}**.' },
-  { id: 'grave', name: 'Grave Core', text: 'When a minion next to the Core dies, the minion on the other side gains its stats.' },
-  { id: 'spellbound', name: 'Spellbound Core', text: 'After each of your first **2** Shop spells each turn, give your minions **+{P}/+{P}**.' },
+  { id: 'frothing', name: 'Frothing Core', text: 'Every **10 Gold** you spend, get a random **Dwarven Ale**. Casting an Ale triggers the Core\'s **End of Turn**.' },
+  { id: 'crossed', name: 'Crossed Core', text: '**Start of Combat:** the left minion gains the right one\'s Attack, and the right minion gains the left one\'s Health.' },
+  { id: 'spellbound', name: 'Spellbound Core', text: `Every **${SPELLBOUND_EVERY}** Shop spells you cast, give your minions **+{P}/+{P}**.` },
+  { id: 'giant', name: 'Giant Core', text: '**Start of Combat:** give adjacent minions this minion\'s stats.' },
 ];
 export const CORE_AWAKENING_INDEX: Readonly<Record<string, CoreAwakening>> = Object.fromEntries(CORE_AWAKENINGS.map((a) => [a.id, a]));

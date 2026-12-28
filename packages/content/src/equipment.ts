@@ -1023,17 +1023,6 @@ export const SHRIEK: EquipmentDefinition = {
 export const COFFIN_FLOP_S6: EquipmentDefinition = { ...COFFIN_FLOP, id: 's6_coffin_flop', text: '**Discover** an **Undead** minion.', goldenText: '**Discover** an **Undead** minion, twice.', baseCost: 2 };
 export const DEATHFIBRILLATOR_S6: EquipmentDefinition = { ...DEATHFIBRILLATOR, id: 's6_deathfibrillator', baseCost: 2, gildedCost: 1 };
 
-/** SHARDCUTTER (Nexus x Ancient of Fortune, 2026-12-26): held for the run, granted by the Ancient. Discovers since 2026-12-27 (owner). */
-export const SHARDCUTTER: EquipmentDefinition = {
-  id: 'shardcutter',
-  name: 'Shardcutter',
-  text: '**Discover** a **Shard** for the Core.',
-  baseCost: 1,
-  targetMode: 'none',
-  effectId: 'coreDiscoverShard',
-  params: { count: 1 },
-};
-
 export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER, BLAST_PUMP, PRISMATIC_PICK, DUELING_RUBETTAS, POURMANS_KEG, THYMEPIECE, COFFIN_FLOP, DEATHFIBRILLATOR, MAGNIFYING_GLASS, WHIPLASSO, SPIRITBRINGER, REVELMAKER, COMET, STELLAR_LENS, STAR_DESTROYER, CALIBRATION_WRENCH, DRAGONS_EGG, SPELL_GENERATOR, JAR_OF_SECRETS, ROYAL_EDICT, GOLD_GIFTER,
   ENLISTMENT, CHISEL, LOUPE, // Cascades, Dwarves + Kobolds (2026-11-29)
   TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Cascades Beasts (owner 2026-11-29)
@@ -1044,7 +1033,6 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER
   ROYAL_EDICT_S6, // Season 1 Vellum (owner planner 2026-12-21)
   CULLING_KNIFE_S6, POOP, // Season 1 Beasts: Umbra fork's Knife, Pupu (owner planner 2026-12-21)
   DISPERSE, SHRIEK, // Season 1 rune rewards: Everything, Elder Shrieker (owner planner 2026-12-22)
-  SHARDCUTTER, // Nexus
   COFFIN_FLOP_S6, DEATHFIBRILLATOR_S6, // Season 1 Robinson / EMS (owner planner 2026-12-21)
 ];
 

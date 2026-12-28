@@ -2011,6 +2011,9 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   scGiveStatsToAdjacent: (ctx, self) => {
     if (!self.dead) HERO_MINION_EFFECTS.scGiveStatsToAdjacent(combatArena(ctx, self));
   },
+  scCrossAdjacent: (ctx, self) => {
+    if (!self.dead) HERO_MINION_EFFECTS.scCrossAdjacent(combatArena(ctx, self));
+  },
   /** Avenger: the highest-Attack friendly minion that died this combat returns at its full stats and attacks at once.
    *  Gilded brings back two. Never itself, and never the same body twice (a returned one that dies again counts anew). */
   avengeReturnStrongest: (ctx, self, params, payload) => {
@@ -2027,19 +2030,13 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
     ctx.buff(minion, Math.max(0, self.attack) * mul(self), Math.max(0, self.maxHealth) * mul(self), self.uid);
   },
-  /** Nexus x Death: both neighbours gain the Core's stats and every OTHER Echo it carries. Combat only, like any combat buff. */
-  deathrattleGiveSelfAdjacent: (ctx, self, _params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    const echoes = self.effects.filter((e) => isEchoEffect(e) && e.do !== 'deathrattleGiveSelfAdjacent');
-    for (const m of livingNeighbours(ctx, self)) {
-      ctx.buff(m, Math.max(0, self.attack), Math.max(0, self.maxHealth), self.uid);
-      if (echoes.length > 0) ctx.grantDeathrattle(m, echoes.map((e) => ({ ...e })));
-    }
+  spellCastRubySelf: (ctx, self, _params, payload) => {
+    const { side } = payload as { side: Side };
+    if (!self.dead && side === self.side) HERO_MINION_EFFECTS.spellCastRubySelf(combatArena(ctx, self));
   },
   // Passive markers: the attack / death resolvers (simulate.ts) and the run loop (sim/story.ts, sim/core.ts) read them.
   friendlyAttacksImprove: () => {},
   coreResonant: () => {},
-  coreGrave: () => {},
   coreFollowsAttacks: () => {},
   /** Black Ice — Avenge (N): gain a Ward (the `shieldUp` path, so the sim's Ward-Taunt sync hears it). Already Warded:
    *  nothing. A Gilded body has the same rule (a Ward cannot stack). */

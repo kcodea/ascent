@@ -57,6 +57,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/rise-wisp',
   'fx/rise-wraith',
   'fx/rune-buff-trail-cast',
+  'fx/rune-buff-trail-impact',
   'fx/shop-mist-wind',
   'fx/sonic-thump',
   'fx/soumages-magic-spell-333896',

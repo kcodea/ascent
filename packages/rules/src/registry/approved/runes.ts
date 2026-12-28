@@ -4217,7 +4217,7 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-S6-SMART-REFRESH-FX-01',
     title: 'A helpful Refresh shows magic, never words',
     statement:
-      'When Smart Refreshes makes a Refresh helpful, threads in the Refresh button\'s own blue-violet leave that button and run into each changed card, nearest first. Where one lands a clear ring and a soft mist leave the card\'s rim, and the ordinary card that was just dealt fades off the helpful one. Every card can be read throughout and it is over within 1.1 seconds, the cards themselves within 0.9. No text says what the Refresh did. '
+      'When Smart Refreshes makes a Refresh helpful, threads in the Refresh button\'s own blue-violet leave that button and run into each changed card, nearest first. Where one lands a clear ring and a soft mist leave the card\'s rim, and the ordinary card that was just dealt fades off the helpful one. Every card can be read throughout and it is over within 1.1 seconds, the cards themselves within 0.9. No text says what the Refresh did. It is heard twice and no more: one sound as the threads leave the button, and one as the first card is reached, however many cards change. '
       + 'When no changed card is on record, the same threads run into the whole row. '
       + 'It plays once per helpful Refresh, looks the same for every outcome, never plays on a restored run and never blocks a click.',
     domain: 'runes',
@@ -4228,6 +4228,8 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second animation', quote: 'this looks great, the rune hops in place though and raises when it activates, fix that please' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second version of the warble', quote: 'Warble Refresh: keep, tweak or kill. keep' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, picking the threads and mist on the effects page', quote: 'combine C and D, make the puff of color and threads the same color as the refresh button' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing it in the test build', quote: 'can we add a sound effect to the smart refresh? a sound when it triggers and when it lands on the units? just one sound, not repeated for each unit hit' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3389' },
       { kind: 'code', ref: 'packages/ui/src/refreshWarble.ts; packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/moveFx/looks.ts smart-refresh' },
     ],
     currentBehaviour: 'Conforms since 2026-12-28 (the streak from the rune and the bubble before that). The rune\'s badge keeps its own trigger pulse.',

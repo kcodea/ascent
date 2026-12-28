@@ -14,11 +14,11 @@ export * from './moveKit';
 const PI = Math.PI;
 export const MOVES = {
   /** Clear rings that bend what is behind them: the Dragon buff's ripples. */
-  ripple: { kind: 'draw', ms: 420, d: { far: 1.62, amt: 1, n: 3, al: 1 }, f(e, b, c, p, i, X) {
+  ripple: { kind: 'draw', ms: 420, d: { from: 0.08, far: 1.62, amt: 1, n: 3, al: 1 }, f(e, b, c, p, i, X) {
     for (let k = 0; k < p.n!; k++) {
       const v = (b - (k * 62 * p.ms!) / 420) / (p.ms! * (0.79 + 0.1 * k));
       if (v <= 0 || v >= 1) continue;
-      const r = lerp(0.08, p.far!, eOut(v) * 0.55 + v * 0.45), f = sst(0, 0.08, v) * (1 - sst(0.5, 1, v)) * [1, 0.66, 0.42][k % 3]! * p.amt!, [w, h] = shape(c, r);
+      const r = lerp(p.from!, p.far!, eOut(v) * 0.55 + v * 0.45), f = sst(0, 0.08, v) * (1 - sst(0.5, 1, v)) * [1, 0.66, 0.42][k % 3]! * p.amt!, [w, h] = shape(c, r);
       e.q(K.PEARL_RING, c.x, c.y, w * 2, h * 2, 0, 1.2 * f, 0.62 * f * p.al!, 0, 0.13 + i * 0.21, 1, 0.15 / Math.max(0.5, r), b * 0.003);
       X.bend(`r${i}:${k}`, c, w, h, 15 * z(c) * (1 + k * 0.2), 15 * f, false);
     }

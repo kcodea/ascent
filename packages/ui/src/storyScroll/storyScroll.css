@@ -31,11 +31,11 @@
 .ho-quest { display: grid; place-content: center; min-height: calc(82 * var(--u)); margin-top: calc(5 * var(--u)); font-size: calc(35 * var(--u)); line-height: 1.08; font-weight: 800; text-wrap: balance; }
 .ho-quest b, .ho-does b { color: inherit; font-weight: 900; }
 .ho-end { margin-top: auto; }
-.story-scroll .ho-name { margin-top: calc(5 * var(--u)); font-size: calc(32 * var(--u)); line-height: 1.05; white-space: nowrap; text-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) #060a16; }
-.ho-does { min-height: 4.8em; margin-top: calc(7 * var(--u)); font-size: calc(22 * var(--u)); line-height: 1.2; font-weight: 700; color: #f1ead9; text-wrap: balance; text-shadow: 0 calc(1 * var(--u)) calc(4 * var(--u)) #060a16; }
+.story-scroll .ho-name { margin-top: calc(5 * var(--u)); font-size: calc(32 * var(--u)); line-height: 1.05; white-space: nowrap; text-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) #120a05; }
+.ho-does { min-height: 4.8em; margin-top: calc(7 * var(--u)); font-size: calc(22 * var(--u)); line-height: 1.2; font-weight: 700; color: #f1ead9; text-wrap: balance; text-shadow: 0 calc(1 * var(--u)) calc(4 * var(--u)) #120a05; }
 .sc-scene { position: absolute; left: 3.6%; right: 3.6%; bottom: 0; height: var(--sc-end); overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 13%); mask: linear-gradient(transparent, #000 13%); }
 .sc-scene img { width: 100%; height: 78%; max-width: none; object-fit: cover; object-position: 50% 12%; }
-.sc-scene::after { content: ''; position: absolute; inset: 34% 0 0; background: linear-gradient(transparent, rgba(16, 24, 46, 0.9) 42%, #141d36 62%); }
+.sc-scene::after { content: ''; position: absolute; inset: 34% 0 0; background: linear-gradient(transparent, rgba(38, 26, 17, 0.88) 42%, #2a1d13 62%); }
 .disc-toggle.disc-peek.sc-peek { top: 92.5%; }
 /* A PHONE, held sideways (owner 2026-12-27: "so it works for mobile too"): all three fit side by side, with larger words on a taller sheet. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.655); translate: 0 calc(var(--lvh, 100dvh) * -0.012); }

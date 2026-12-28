@@ -5317,7 +5317,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-FX-STORY-SCROLL-01',
     title: 'Fable\'s adventures are three scrolls that unroll, and the picked one turns to light that flows into Fable',
     statement:
-      'The choice of an adventure is three painted scrolls in the navy and antique gold of the game\'s own frames, each under one wax seal. They arrive in place rolled shut, never across the title, the seal breaks into light, and each '
+      'The choice of an adventure is three painted scrolls in the dark leather brown and antique gold of the game\'s card frames, never blue, each under one wax seal. They arrive in place rolled shut, never across the title, the seal breaks into light, and each '
       + 'opens from its middle to show, top to bottom: the word Quest and the goal in plain words, the painting of the minion Fable becomes (no stats, no card frame), then "Fable becomes", its name and what it does. No adventure name and no flavor text. All adventures roll their goal at random from one pool of 30, and the three goals of one offer are different. All three fit side by side on a phone held sideways, where an eye button opens the minion. Hovering the painting opens the minion\'s '
       + 'card. When the Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll burns away from the bottom into gold light, and the light streams into Fable. A press while they open shows them open and never picks. Peek and back does '
       + 'not play the opening again. The pick itself never waits for the animation.',
@@ -5329,6 +5329,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'the scroll should dissipate into energy and flow into fable after being selected instead of the scroll dropping onto him.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, third playtest', quote: 'The adventure select needs to become more readable and smaller so it works for mobile too. Take a pass at improving that and make the scrolls less realistic and more painted looking' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'It looks way off compared to other effects and animations of similar type. Keep the overall concept but improve and clarify it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on a navy version', quote: 'I don\'t like thie blue and stuff the colors look off here' },
       { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/storyScroll/' },
     ],
     example: 'Turn 1 as The Storyteller: three sealed scrolls arrive and open. You pick the Dragonslayer\'s, and it burns away into light that streams into Fable.',

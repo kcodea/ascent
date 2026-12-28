@@ -1,7 +1,7 @@
 /**
  * FABLE'S ADVENTURES, AS SCROLLS (owner 2026-12-27: "Make a bespoke animation and look for them so they look kinda like scrolls and then keep the
  * mouseover for the minion"; 2026-12-28: "It looks way off compared to other effects and animations of similar type. Keep the overall concept but
- * improve and clarify it"). Three painted scrolls, in the navy and antique gold of the game's own frames, arrive in place rolled shut under one wax
+ * improve and clarify it"). Three painted scrolls, in the dark leather brown and antique gold of the game's card frames, arrive in place rolled shut under one wax
  * seal; the seal breaks into light and each opens from its middle, up and down at once. Pick one and it burns away into light that streams into
  * Fable (R-FX-STORY-SCROLL-01).
  *

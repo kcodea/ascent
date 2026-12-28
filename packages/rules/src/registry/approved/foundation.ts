@@ -23703,7 +23703,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Then the two slam down together, the card goes white hot and cools through red, and its Attack changes once, on that hit. The sword is a white blade in a vivid red glow that never turns pink; '
       + 'its groove, the ring round its middle diamond and the gaps at its guard are open, so the minion shows through them. It is light that has gone hard, never a solid object. '
       + 'The sword is the only thing drawn over the art, and only until the hit; nothing covers an Attack or Health number, the rings stay close to the card, and the board is never darkened. '
-      + 'A doubled number (Edward Keg-hands) is still one cast. Every extra cast plays over the one before, and a card always ends at its own size. A card that is picked up, sold or killed is let go '
+      + 'A doubled number (Edward Keg-hands) is still one cast. Every extra cast plays over the one before, and a card always ends at its own size. Buffed cards that stand side by side rise a little less, so neither covers the other\'s numbers. A card that is picked up, sold or killed is let go '
       + 'at once. It adds no time to a fight, blocks no input, and keeps the cast sound the Ale already had. An Ale that buffs nobody lands on nobody.',
     domain: 'foundation',
     status: 'approved',

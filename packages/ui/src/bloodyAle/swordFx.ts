@@ -28,7 +28,7 @@ import { CardLightMesh, MOST_NUMBERS, noLight, Pen, TRIBE_FUEL } from '../tribeB
 import { BLOOD_SET } from '../tribeBuff/tribeTiming';
 import swordUrl from './sword.webp';
 import { ALE_RED, drawFroth, drawLanding, drawPour, drawShadow, drawSword, FOAM } from './swordDraw';
-import { cardLift, cardScale, heatAt, heatTint, stillAt, SWORD, SWORD_AGAIN } from './swordTiming';
+import { cardLift, cardScale, heatAt, heatTint, LIFT, LIFT_BESIDE, stillAt, SWORD, SWORD_AGAIN } from './swordTiming';
 
 /** An Ale reaches three minions. */
 const POOL_MAX = 3;
@@ -62,7 +62,7 @@ class Stage {
 /** One cast in a play: when it began (its clock), where its ale leaves from (on the board, in picture units; null: there is no stream), and
  *  whether this play draws the froth there (one of the cast's minions does). */
 interface Cast { at: number; from: { x: number; y: number } | null; froth: boolean; drawn: boolean; lite: boolean }
-interface Play { card: HTMLElement; follow: CardFollow; t: number; speed: number; scale: number; casts: Cast[]; shop: boolean; lift: Animation | null; raise: Animation | null; leaving: number; rows: Set<Element>; numbers: Num[]; end: () => void }
+interface Play { card: HTMLElement; follow: CardFollow; t: number; speed: number; scale: number; casts: Cast[]; shop: boolean; /** How high it goes. */ high: number; /** Its clock when `lift` began. */ liftFrom: number; lift: Animation | null; raise: Animation | null; leaving: number; rows: Set<Element>; numbers: Num[]; end: () => void }
 
 const pool: Stage[] = [];
 const live = new Set<Play>();
@@ -71,10 +71,10 @@ export const swordsLive = (): number => live.size;
 /** Give the card its move from now on, worked out from every cast on it. The new one takes over before the old one is let go. */
 function moveFor(p: Play): void {
   const { follow, t, speed } = p, was = [p.lift, p.raise], at = p.casts.map((c) => c.at), left = stillAt(at) - t;
-  p.lift = p.raise = null;
+  p.lift = p.raise = null; p.liftFrom = t;
   if (left > 0 && !follow.gone) {
     const n = Math.min(360, Math.max(2, Math.ceil(left / STEP)));
-    p.lift = follow.own(moveCard(follow.card, Array.from({ length: n + 1 }, (_, i): Keyframe => ({ scale: i === n ? '1' : cardScale(t + (left * i) / n, at).toFixed(4) })), left, speed));
+    p.lift = follow.own(moveCard(follow.card, Array.from({ length: n + 1 }, (_, i): Keyframe => ({ scale: i === n ? '1' : cardScale(t + (left * i) / n, at, p.high).toFixed(4) })), left, speed));
     // while it is up it lies over the cards beside it
     if (p.lift) p.raise = (follow.card.closest<HTMLElement>('.unit') ?? follow.card).animate([{ zIndex: 9 }, { zIndex: 9 }], { duration: left / speed });
   }
@@ -83,8 +83,8 @@ function moveFor(p: Play): void {
 /** The minion was picked up, sold or killed: the card is let go from where it is, and what is round it fades. */
 function leave(p: Play): void {
   if (p.leaving > 0) return;
-  p.leaving = p.t + 0.001;
-  const from = cardScale(p.t, p.casts.map((c) => c.at)), was = [p.lift, p.raise];
+  p.leaving = p.t + 0.001; p.liftFrom = p.t;
+  const from = cardScale(p.t, p.casts.map((c) => c.at), p.high), was = [p.lift, p.raise];
   p.lift = !p.follow.gone && Math.abs(from - 1) > 0.002 ? p.follow.own(moveCard(p.follow.card, [{ scale: from.toFixed(4) }, { scale: '1' }], LEAVE, p.speed)) : null;
   p.raise = null;
   for (const a of was) a?.cancel();
@@ -95,10 +95,10 @@ function dim(l: FireLayer, f: number): void { const { v, n } = l.buf; for (let i
 function open(follow: CardFollow, speed: number): Play {
   const stage = pool.pop() ?? new Stage(), pen = new Pen(), scale = follow.w / UNIT;
   const node: Node = { x: follow.x0 / scale, y: follow.y0 / scale, k: 1, i: 0, hit: SWORD.hit, d: 1, gap: 0, set: 0, off: atHome() };
-  let over = false, painted = false;
+  let over = false, painted = false, born = performance.now();
   stage.mount(scale);
   const p: Play = {
-    card: follow.card, follow, t: 0, speed, scale, casts: [], shop: !follow.card.closest('.unit'), lift: null, raise: null, leaving: 0, rows: new Set(), numbers: [],
+    card: follow.card, follow, t: 0, speed, scale, casts: [], shop: !follow.card.closest('.unit'), high: LIFT, liftFrom: 0, lift: null, raise: null, leaving: 0, rows: new Set(), numbers: [],
     end: () => {
       if (over) return;
       over = true;
@@ -109,8 +109,13 @@ function open(follow: CardFollow, speed: number): Play {
     },
   };
   const wall = setTimeout(p.end, 12000); // a hidden tab stops the frame clock
-  const stop = pixiFx.addUpdater((dt) => {
+  const stop = pixiFx.addUpdater((step) => {
+    // The first frame's step began before the cast did: a drop is a busy frame, and the light must not run ahead of its card.
+    const dt = born > 0 ? Math.min(step, performance.now() - born) : step;
+    born = 0;
     p.t += dt * (speed / Math.max(0.01, pixiFx.getTimeScale())); // the FX clock already carries a Skip's extra speed
+    // The card's own move starts on the first painted frame: kept on this clock, so sword, card and number land as one.
+    if (p.lift?.playState === 'running' && Math.abs(Number(p.lift.currentTime) * speed - (p.t - p.liftFrom)) > 6) p.lift.currentTime = (p.t - p.liftFrom) / speed;
     const { t } = p, last = p.casts[p.casts.length - 1];
     if (!last || t > last.at + SWORD.end || (p.leaving > 0 && t > p.leaving + LEAVE)) { p.end(); return; }
     offFrom(node.off!, follow.update().now, node, scale);
@@ -134,9 +139,9 @@ function open(follow: CardFollow, speed: number): Play {
     keepNumbersOff(glow.holes, p.numbers, scale);
     table.commit(); glow.commit(); signs.commit();
     const l = noLight();
-    for (const a of at) { const h = heatAt(t - a - SWORD.hit) * fade; if (h > l.flash) { l.flash = h; l.tint = heatTint(t - a - SWORD.hit); } }
+    if (!follow.gone) for (const a of at) { const h = heatAt(t - a - SWORD.hit) * fade; if (h > l.flash) { l.flash = h; l.tint = heatTint(t - a - SWORD.hit); } }
     stage.light.mesh.rotation = node.off!.tilt;
-    stage.light.draw(node.x + node.off!.dx, node.y + node.off!.dy, node.off!.s * (p.leaving > 0 ? 1 : cardScale(t, at)), BLOOD_SET, l, 0);
+    stage.light.draw(node.x + node.off!.dx, node.y + node.off!.dy, node.off!.s * (p.leaving > 0 ? 1 : cardScale(t, at, p.high)), BLOOD_SET, l, 0);
   });
   live.add(p);
   return p;
@@ -181,6 +186,11 @@ export function raiseSword(el: Element | null | undefined, o: SwordOpts = {}): n
   });
   p.casts.sort((a, b) => a.at - b.at);
   p.casts = p.casts.filter((c) => t < c.at + SWORD.end);
+  // Cards side by side that are up together go a little less high, unless one is already in the air.
+  const flat = (q: Play): boolean => cardLift(q.t, q.casts.map((c) => c.at)) === 0;
+  const beside = [...live].filter((q) => q !== p && q.leaving === 0 && Math.abs(q.follow.y0 - follow.y0) < follow.w * 0.5 && Math.abs(q.follow.x0 - follow.x0) < follow.w * 1.3);
+  if (flat(p)) p.high = beside.length > 0 ? LIFT_BESIDE : LIFT;
+  for (const q of beside) if (q.high !== LIFT_BESIDE && flat(q)) { q.high = LIFT_BESIDE; moveFor(q); }
   moveFor(p);
   return at.map((a) => (a + SWORD.hit) / speed);
 }

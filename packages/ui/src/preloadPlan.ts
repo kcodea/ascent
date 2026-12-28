@@ -122,6 +122,7 @@ const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob('./gallowsAxe/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Gallows' thrown axe (gallowsAxe/axeMesh.ts)
   ...(import.meta.glob('./bloodyAle/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Bloody Ale's sword (bloodyAle/swordFx.ts)
   ...(import.meta.glob('./bookClap/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Front to Back's pages (bookClap/bookFx.ts)
+  ...(import.meta.glob('./aleSigns/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Ales' crystal signs (aleSigns/signMesh.ts)
   ...(import.meta.glob('./pickyChoice/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Picky Dragon's type cards (pickyChoice/typeCard.ts)
   ...(import.meta.glob('./swapPortal/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the swap's portal rings (swapPortal/portalMesh.ts)
   ...(import.meta.glob('./jensenGift/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Jensen & Fi's dynamite (jensenGift/dynamiteArt.ts)

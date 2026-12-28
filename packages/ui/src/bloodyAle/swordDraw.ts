@@ -94,9 +94,9 @@ function drops(e: Pen, b: number, c: Node, n: number): void {
 /** Light under the card while the sword is over it, then the landing: two small rings that stay close to it, and short sparks off the rim. */
 export function drawLanding(e: Pen, t: number, c: Node, lite: boolean): void {
   const b = t - SWORD.hit, less = lite ? 0.4 : 1;
-  halo(e, c, 1.4 + 0.2 * eOut(seg(t, SWORD.rise, SWORD.risen)), 0.3, 0.85 * sst(140, 230, t) * (1 - sst(SWORD.hit, SWORD.hit + 220, t)), 0.2);
+  halo(e, c, 1.24 + 0.1 * eOut(seg(t, SWORD.rise, SWORD.risen)), 0.3, 0.5 * sst(140, 230, t) * (1 - sst(SWORD.hit, SWORD.hit + 220, t)), 0.2);
   if (b < 0) return;
-  halo(e, c, 1.4, 0.35, 0.7 * Math.exp(-b * 0.009) * (1 - sst(400, 520, b)), 0.3);
+  halo(e, c, 1.28, 0.35, 0.6 * Math.exp(-b * 0.009) * (1 - sst(400, 520, b)), 0.3);
   drops(e, b, c, Math.round(26 * less));
   pulse(e, b, c, 1.26, 300, 1, { w: 0.045, trail: 0.14 });
   pulse(e, b - 60, c, 1.36, 320, 0.55, { w: 0.03, trail: 0.12 });

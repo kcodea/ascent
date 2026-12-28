@@ -122,7 +122,7 @@ function fakeCard(left = 100): Fake {
   const el = document.createElement('div'), anims: Fake['anims'] = [];
   el.className = 'card';
   el.getBoundingClientRect = () => ({ left, top: 100, width: 154, height: 186, right: left + 154, bottom: 286, x: left, y: 100, toJSON: () => ({}) });
-  el.animate = ((frames: Keyframe[], o: { duration: number }) => { const a = { frames, ms: o.duration, cancelled: false }; anims.push(a); return { cancel: () => { a.cancelled = true; }, playState: 'running', effect: { getTiming: () => ({ fill: 'none' }) } }; }) as unknown as HTMLElement['animate'];
+  el.animate = ((frames: Keyframe[], o: { duration: number }) => { const a = { frames, ms: o.duration, cancelled: false, currentTime: 0 }; anims.push(a); return Object.assign(a, { cancel: () => { a.cancelled = true; }, playState: 'running', effect: { getTiming: () => ({ fill: 'none' }) } }); }) as unknown as HTMLElement['animate'];
   document.body.append(el);
   return { el, anims };
 }
@@ -151,7 +151,7 @@ describe('the play', () => {
   });
   it('a second cast joins the first: one lift at a time, from where the card is, ending at its own size', async () => {
     const { raiseSword, swordsLive } = await import('./swordFx'), f = fakeCard();
-    raiseSword(f.el); step(240); raiseSword(f.el);
+    raiseSword(f.el); step(0); step(240); raiseSword(f.el);
     expect(swordsLive()).toBe(1);
     const [a, b] = lifts(f);
     expect(a!.cancelled).toBe(true); expect(b!.cancelled).toBe(false);
@@ -159,7 +159,7 @@ describe('the play', () => {
   });
   it('lets go of a card that is picked up, and is gone soon after', async () => {
     const { raiseSword, swordsLive } = await import('./swordFx'), f = fakeCard();
-    raiseSword(f.el); step(260); f.el.classList.add('dragsrc'); step(16);
+    raiseSword(f.el); step(0); step(260); f.el.classList.add('dragsrc'); step(16);
     const all = lifts(f);
     expect(all[0]!.cancelled).toBe(true); expect(all[1]!.ms).toBeLessThanOrEqual(140); expect(all[1]!.frames[1]!.scale).toBe('1');
     step(140); expect(swordsLive()).toBe(0);
@@ -167,9 +167,20 @@ describe('the play', () => {
   it('foams once where it was poured, however many minions it reached', async () => {
     const { raiseSword } = await import('./swordFx'), from = { x: 900, y: 300 }, was = fx.layers.length;
     for (const x of [100, 300, 500]) raiseSword(fakeCard(x).el, { from });
-    step(20);
+    step(0); step(20);
     const drawn = fx.layers.slice(was).concat(fx.layers.slice(0, was)).map((l) => l.buf.n).filter((n) => n > 0);
     expect(drawn.filter((n) => n > 40)).toHaveLength(1);
+  });
+  it('the light never runs ahead of its card: the busy frame of the drop is not counted, and the card is put back on the same clock', async () => {
+    const { raiseSword } = await import('./swordFx'), f = fakeCard();
+    raiseSword(f.el); step(90); step(16);
+    expect(Number((lifts(f)[0] as unknown as { currentTime: number }).currentTime)).toBeLessThan(60);
+  });
+  it('two cards side by side go up less, so they never cover each other\'s numbers', async () => {
+    const { raiseSword } = await import('./swordFx'), a = fakeCard(100), b = fakeCard(270), c = fakeCard(900);
+    for (const f of [a, b, c]) raiseSword(f.el);
+    const top = (f: Fake): number => Math.max(...lifts(f).at(-1)!.frames.map((k) => Number(k.scale)));
+    expect(top(a)).toBeCloseTo(1.12, 2); expect(top(b)).toBeCloseTo(1.12, 2); expect(top(c)).toBeCloseTo(1.2, 2);
   });
   it('a clear ends every play and gives the card back', async () => {
     const { clearSwords, raiseSword, swordsLive } = await import('./swordFx'), f = fakeCard();

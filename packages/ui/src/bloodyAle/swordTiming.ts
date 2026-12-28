@@ -11,17 +11,20 @@ export const SWORD = { arrive: 150, rise: 145, shown: 190, risen: 270, up: 155, 
 /** Outside your own hand, a cast repeated on one minion in one moment follows the one before by this much. */
 export const SWORD_AGAIN = 200;
 /** How much closer to you the card comes, how hard it lands, and how long until it has settled. */
-const LIFT = 0.2, PUNCH = 0.15, SETTLE = 460;
+export const LIFT = 0.2;
+/** …and beside another card that is up: any higher and the two would cover each other's numbers. */
+export const LIFT_BESIDE = 0.12;
+const PUNCH = 0.15, SETTLE = 460;
 
 /** How high the card is, 0 to 1, `t` ms into a cast. */
 export const liftAt = (t: number): number => eIO(seg(t, SWORD.up, SWORD.top)) * (1 - eIn(seg(t, SWORD.fall, SWORD.hit)));
 const landScale = (b: number): number => (b < 0 || b >= SETTLE ? 1 : 1 - PUNCH * Math.exp(-b * 0.0115) * Math.cos(b * 0.021) * (1 - sst(SETTLE - 100, SETTLE, b)));
 /** The card under every cast on it, each begun at one of `casts`: the highest lift, and every landing. Never more than one lift high, and
  *  its own size again once the last has settled. */
-export function cardScale(t: number, casts: readonly number[]): number {
+export function cardScale(t: number, casts: readonly number[], lift = LIFT): number {
   let land = 1;
   for (const at of casts) land *= landScale(t - at - SWORD.hit);
-  return (1 + LIFT * cardLift(t, casts)) * land;
+  return (1 + lift * cardLift(t, casts)) * land;
 }
 export const cardLift = (t: number, casts: readonly number[]): number => casts.reduce((n, at) => Math.max(n, liftAt(t - at)), 0);
 export const stillAt = (casts: readonly number[]): number => Math.max(...casts) + SWORD.hit + SETTLE;

@@ -92,7 +92,7 @@ describe('useEquipBeamCascade — one beam per fire, each on its own beat', () =
   it('the stagger is the lasso\'s gap, and the schedule is launch = i × gap, contact = launch + the beam\'s travel', () => {
     expect(EQUIP_BEAM_STAGGER_MS).toBe(LASSO_STAGGER_MS);
     expect(equipBeamSchedule(3, 50)).toEqual([
-      { launchAt: 50, contactAt: 250 }, { launchAt: 350, contactAt: 550 }, { launchAt: 650, contactAt: 850 },
+      { launchAt: 50, contactAt: 380 }, { launchAt: 350, contactAt: 680 }, { launchAt: 650, contactAt: 980 },
     ]);
     expect(equipBeamSchedule(0)).toEqual([]);
   });

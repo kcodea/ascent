@@ -54,12 +54,10 @@ export interface EquipBeam {
 export const EQUIP_BEAM_STAGGER_MS = LASSO_STAGGER_MS;
 
 /** How long the body an Equipment's own effect buffed holds its pre-buff badge, measured from the moment its
- *  beam launches. Set to CONTACT — the `travelMs` of the owner's `spiritbinder` beam, the point at which the
- *  strand has finished growing from the slot to the card — so the roll opens as the beam arrives rather than
- *  while it is still crossing. The shockwave layer's earlier `at` (90ms) is a flare on the destination, not the
- *  arrival; opening the roll there put the badge 110ms ahead of the strand and read as the numbers moving on
- *  their own (review 2026-09-22). `spiritbinderBeamGuard.test.ts` pins this to the def's own `travelMs`. */
-export const EQUIP_BUFF_LAND_MS = 200;
+ *  beam launches. Set to CONTACT — when the `spiritbinder` look's smoke reaches the card and it lights up (`SPIRIT_HIT` in
+ *  `moveFx/gearLooks.ts`) — so the roll opens as the beam arrives rather than while it is still crossing, which
+ *  read as the numbers moving on their own (review 2026-09-22). `spiritbinderBeamGuard.test.ts` pins the two together. */
+export const EQUIP_BUFF_LAND_MS = 330;
 
 /**
  * The cues of one action that are BEAMS: `use` cues of an Equipment flagged `useFxTargetsBuffed` that carry a

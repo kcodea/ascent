@@ -7,6 +7,7 @@ import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
 import { isLook, type LookId } from '../moveFx/looks';
 import { nearestColour } from '../moveFx/moveMesh';
+import { gearEnds } from '../moveFx/gearFx';
 import { playLook } from '../moveFx/moveFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
@@ -130,6 +131,8 @@ export interface PlayDefOptions extends FxScaleAxes {
    * for a real moment.
    */
   uids?: { source?: string | null; target?: string | null };
+  /** Every minion an untargeted Equipment lands on, by uid (`equipReach`). Read by the effects that run to each of them. */
+  reach?: readonly string[];
   /**
    * Which recipient this copy is, when a moment plays the def on several units. Drives `FxLayer.stagger` —
    * see that field. Omitted = 0, so a single-target fire is unaffected.
@@ -635,8 +638,10 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   const at = anchors.target ?? anchors.source ?? anchors.cursor;
   if (!at || typeof document === 'undefined') return null;
   const uid = opts.uids?.target;
+  const gear = gearEnds(id, anchors.source, opts.reach);
+  if (gear?.to?.length === 0) { opts.onDone?.(); return () => undefined; } // an Equipment that landed on nobody
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }],
+    to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }], ...gear,
     speed: (opts.speed ?? 1) * (fxSlowRate() || 1), scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone,
     ...(opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });

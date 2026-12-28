@@ -25,10 +25,11 @@ export class FireStage {
     this.overBox.addChild(this.over.mesh);
     this.underBox.addChild(this.under.mesh);
   }
-  mount(scale: number): void {
+  /** `front`: the canvas in front, `above` for an effect that plays over an open window. */
+  mount(scale: number, front: 'over' | 'above' = 'over'): void {
     this.overBox.scale.set(scale);
     this.underBox.scale.set(scale);
-    this.offs = [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
+    this.offs = [pixiFx.mountLayer(this.overBox, front), pixiFx.mountLayer(this.underBox, 'under')];
   }
   unmount(): void {
     for (const off of this.offs) off();

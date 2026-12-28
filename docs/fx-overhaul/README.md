@@ -10,7 +10,7 @@ Mike approved 79 replacement effects on 2026-12-28 ("ok they are all done"). Thi
 
 ## Batches (`group` in `approved.json`)
 
-1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand`. 4. `spell`, `ruby`. 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
+1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand`. 4. `spell`, `ruby`. 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear` (done, R-FX-GEAR-LOOKS-01).
 
 ## How to build one
 
@@ -30,7 +30,7 @@ staggered its targets a little (`gap()` in `stage`): write the gap you want. A p
 (Cia, Funeral on Loan), needs a play that does not end by itself, which the player does not have yet.
 
 Moves that several batches need are written. The rest, and the batch that needs each: `spent` (2), `veil`, `mistloop`, `carry`, `hold`, `ringof`,
-`drift`, `glint` (3), `rope`, `rise` (4), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
+`drift`, `glint` (3), `rope`, `rise` (4), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6). `lift`, `crank` and `hop` are in `gearMoves.ts`.
 
 ## Rules that came from Mike's notes
 

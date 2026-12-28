@@ -4,6 +4,7 @@
  * part of the thing that moves by itself (the Upgrade button's arrow). Last, a colour of the step's own. `over: 1`: in front of the thing.
  */
 import { type Look, look } from './look';
+import { GEAR_LOOKS } from './gearLooks';
 import { FLY, RIB } from './moveKit';
 export type { Look, Step } from './look';
 
@@ -38,6 +39,7 @@ export const LOOKS = {
     ['dip', 0, { amt: 0.06 }, 'S'], ['hot', 0, { amt: 0.4 }, 'S'], ['run', 0, { kind: RIB.silk, head: 0, n: 2, w: 17, gap: G, bow: 0.14 }], ['ripple', 290, { gap: G, far: 1.5, n: 1 }], ['aura', 290, { gap: G, far: 0.45 }],
     ['mistring', 300, { gap: G, far: 1.6, thick: 0.22, ms: 720 }], ['hot', 300, { gap: G, amt: 0.35 }],
   ]),
+  ...GEAR_LOOKS,
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
 export const isLook = (id: string): id is LookId => Object.hasOwn(LOOKS, id);

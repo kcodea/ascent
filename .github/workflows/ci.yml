@@ -84,7 +84,7 @@ jobs:
   # (see `testSelection` in vitest.config.ts): each HEAVY_GROUPS entry gets its own runner (`--mode heavy-<i>`)
   # and everything else is sharded evenly with `--mode light`. If you add/remove a heavy group, add/remove its
   # matrix entry here; if you change the light shard count, keep the `--shard=N/<total>` denominator in sync.
-  # The strategist benchmark (~13 min) is NIGHTLY-ONLY — see nightly-slow-tests.yml / `npm run test:slow`.
+  # The strategist benchmark is NIGHTLY-ONLY — see nightly-slow-tests.yml / `npm run test:slow`.
   test:
     needs: changes
     if: needs.changes.outputs.launcher_only != 'true'

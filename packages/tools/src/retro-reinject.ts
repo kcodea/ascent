@@ -92,7 +92,7 @@ function runVitest(files: string[]): VitestJsonReport | null {
     env: { ...process.env, CI: '1', FORCE_COLOR: '0' },
   });
   if (!existsSync(RESULT_JSON)) {
-    console.error(`    vitest produced no report (exit ${res.status}); stderr tail:\n${(res.stderr ?? '').split('\n').slice(-12).join('\n')}`);
+    console.error(`    vitest produced no report (exit ${res.status}); stderr:\n${(res.stderr ?? '').trim().split('\n').slice(0, 12).join('\n')}`);
     return null;
   }
   return JSON.parse(readFileSync(RESULT_JSON, 'utf8')) as VitestJsonReport;

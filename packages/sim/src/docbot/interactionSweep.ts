@@ -206,6 +206,18 @@ export interface InteractionSweepOptions {
   triples?: boolean;
 }
 
+/**
+ * What a plain copy's Echo summons at each of its first `deaths` deaths of the game. Flat for every card but one
+ * whose count grows with its own deaths (`deathTally` + `deathsPer`: Mort, R-S6-MORT-01, "1 more for every 2 Morts
+ * that died this game", the dying one counted). Worked out from the card's data, never from the engine's own
+ * `deathTallySummon`, so the sweep still checks the engine.
+ */
+function echoSummonsPerDeath(cardId: string, plain: number, deaths: number): number[] {
+  const params = CARD_INDEX[cardId]?.effects.find((e) => e.on === 'onDeath' && e.params?.deathTally !== undefined)?.params;
+  const per = typeof params?.deathsPer === 'number' ? params.deathsPer : 1;
+  return Array.from({ length: deaths }, (_, i) => plain + (params ? Math.floor((i + 1) / per) : 0));
+}
+
 export function runInteractionSweep(opts: InteractionSweepOptions): InteractionSweepReport {
   const cap = opts.candidateCap ?? Number.POSITIVE_INFINITY;
   const cand = selectCandidates(opts.contracts, Number.isFinite(cap) ? cap : Number.MAX_SAFE_INTEGER);
@@ -367,10 +379,12 @@ export function runInteractionSweep(opts: InteractionSweepOptions): InteractionS
   // ── PF5 Echo × Rise: a granted Rise means the body dies TWICE — the echo must fire per death. ───────────
   for (const producer of cand.deathSummon) {
     const d = deathSummonEffect(producer)!;
-    if (d.plain * 2 > BOARD_CAP) {
+    const perDeath = echoSummonsPerDeath(producer.contentId, d.plain, 2);
+    const expected = perDeath.reduce((a, b) => a + b, 0);
+    if (expected > BOARD_CAP) {
       push({
         family: 'echo-x-rise', tier: 'pair', members: [producer.contentId],
-        verdict: 'inapplicable', evidence: `two echo fires (${d.plain * 2} tokens) exceed the ${BOARD_CAP}-slot cap`, comboKeys: [],
+        verdict: 'inapplicable', evidence: `two echo fires (${expected} tokens) exceed the ${BOARD_CAP}-slot cap`, comboKeys: [],
       });
       continue;
     }
@@ -378,10 +392,10 @@ export function runInteractionSweep(opts: InteractionSweepOptions): InteractionS
     const n = summonsOf(r, d.cardId);
     push({
       family: 'echo-x-rise', tier: 'pair', members: [producer.contentId],
-      verdict: n === d.plain * 2 ? 'covered' : 'failed',
-      evidence: `combat: ${producer.contentId} granted Rise died, rose with 1 Health, died again → ${n} × '${d.cardId}' (expected ${d.plain} × 2 deaths)`,
+      verdict: n === expected ? 'covered' : 'failed',
+      evidence: `combat: ${producer.contentId} granted Rise died, rose with 1 Health, died again → ${n} × '${d.cardId}' (expected ${perDeath.join(' + ')} over 2 deaths)`,
       comboKeys: [combinationKey(['echo', 'rise'])],
-      measurement: { base: d.plain, variant: n, expectedFactor: 2 },
+      measurement: { base: d.plain, variant: n, expectedFactor: expected / d.plain },
       trace: { summonCounts: { [d.cardId]: n }, factoryStamps: factoryStamps(r.events) },
     });
   }

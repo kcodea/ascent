@@ -82,9 +82,9 @@ describe('stat, tier, type and name moves', () => {
     ['s6_u3_ems', 3, 4, 7],
     ['s6_u3_robinson', 4, 5, 6],
     ['s6_u_husk', 6, 7, 6],
-    ['s6_u_gulaag', 4, 1, 1],
+    ['s6_u_gulaag', 4, 4, 3],
     ['s6_u_krane', 6, 5, 9],
-    ['s6_u_gallows', 5, 9, 6],
+    ['s6_u_gallows', 5, 7, 4],
     ['s6_u_chelseagrin', 1, 1, 4],
     ['s6_u_gipsie', 6, 8, 11],
     ['s6_u_loxley', 6, 1, 1],
@@ -97,7 +97,7 @@ describe('stat, tier, type and name moves', () => {
   it('Rising Pup is an Undead and a Beast; Keeper Rodrick is renamed, and Gilded summons one Gilded Spear Warden (owner 2026-12-24)', () => {
     expect(CARD_INDEX['s6_u3_poochy']).toMatchObject({ tribe: 'undead', tribe2: 'beast', keywords: ['T', 'R'] });
     const r = CARD_INDEX['s6_u3_rodrick']!;
-    expect(r.name).toBe('Keeper Rodrick');
+    expect([r.name, r.attack, r.health]).toEqual(['Keeper Rodrick', 7, 3]);
     expect([r.keywords, r.text, r.goldenText]).toEqual([['R'], CARD_INDEX['u3_rodrick']!.text, '**Rise. Echo:** summon a **Gilded Spear Warden**.']);
   });
   it('Quote has Rise; Krane and Gallows are Rally minions', () => {
@@ -163,9 +163,9 @@ describe('EMS and Robinson: their Equipment cost 2', () => {
   });
 });
 
-describe('Squatimus: Overflow, give your minions +3/+3 permanently', () => {
-  it('SHOP: +3/+3 (Gilded +6/+6)', () => {
-    for (const [golden, want] of [[false, 3], [true, 6]] as const) {
+describe('Squatimus: Overflow, give your minions +4/+4 permanently', () => {
+  it('SHOP: +4/+4 (Gilded +8/+8)', () => {
+    for (const [golden, want] of [[false, 4], [true, 8]] as const) {
       const s = run([card('s6_u3_squatimus', 'q', { golden }), card('s6ut_plain', 'a')]);
       fireSummonOverflow(s);
       expect([at(s, 'a').attack, at(s, 'a').health]).toEqual([1 + want, 30 + want]);
@@ -260,7 +260,7 @@ describe("Gallows: Rally, also deal this minion's damage to the highest-health e
     };
     const out = fight([bm('s6_u_gallows', { health: 900 })], foes());
     const [taunt, tall, mid] = out.initial.enemy.map((m) => m.uid);
-    expect(firstHits(out, 2), 'the swing on the Taunt, the splash on the tallest').toEqual([`${taunt}:9`, `${tall}:9`].sort());
+    expect(firstHits(out, 2), 'the swing on the Taunt, the splash on the tallest').toEqual([`${taunt}:7`, `${tall}:7`].sort());
     const g = fight([bm('s6_u_gallows', { attack: 18, health: 900, golden: true })], foes());
     const [gt, gtall, gmid] = g.initial.enemy.map((m) => m.uid);
     expect(firstHits(g, 3)).toEqual([`${gt}:18`, `${gtall}:18`, `${gmid}:18`].sort());
@@ -269,7 +269,7 @@ describe("Gallows: Rally, also deal this minion's damage to the highest-health e
   it('SHOP: a Shop Rally is inert (no enemies)', () => {
     const s = run([card('s6_u_gallows', 'g'), card('s6ut_plain', 'a')]);
     fireShopRally(s, at(s, 'g'));
-    expect([at(s, 'g').health, at(s, 'a').health]).toEqual([6, 30]);
+    expect([at(s, 'g').health, at(s, 'a').health]).toEqual([4, 30]);
   });
 });
 
@@ -296,7 +296,7 @@ describe('Chelsea Grin: Quest, play 5 Undead minions. Reward: summon 3 Skeletons
     const board = [armed('s6_u_chelseagrin', 'q', 4, { golden: true }), card('s6_u3_squatimus', 'sq'), card('s6ut_plain', 'a'), card('s6ut_tall', 'b'), card('s6ut_shout', 'c')];
     const s = play(run(board, [card('s6ut_dead', 'u')]), 'u');
     expect(skeletons(s).map((c) => !!c.golden)).toEqual([false]);
-    expect(at(s, 'a').attack, 'five Overflows, +3/+3 each').toBe(1 + 15);
+    expect(at(s, 'a').attack, 'five Overflows, +4/+4 each').toBe(1 + 20);
   });
   it('Gilded with one free spot: Rune of Overflow pays for each of the five with no room (player report 2026-12-25)', () => {
     const board = [armed('s6_u_chelseagrin', 'q', 4, { golden: true }), card('s6ut_plain', 'p'), card('s6ut_plain', 'a'), card('s6ut_tall', 'b'), card('s6ut_shout', 'c')];
@@ -309,51 +309,57 @@ describe('Chelsea Grin: Quest, play 5 Undead minions. Reward: summon 3 Skeletons
     const s = play(run(board, [card('s6ut_dead', 'u')]), 'u');
     expect(s.board).toHaveLength(7);
     expect(skeletons(s)).toHaveLength(1);
-    expect(at(s, 'a').attack, 'two Overflows, +3/+3 each').toBe(1 + 6);
+    expect(at(s, 'a').attack, 'two Overflows, +4/+4 each').toBe(1 + 8);
   });
 });
 
-describe('Gipsie: whenever you summon an Undead, give your minions +3/+4', () => {
-  it('SHOP: playing an Undead buffs every minion, any type (Gilded +6/+8); a non-Undead does nothing', () => {
+describe('Gipsie: whenever you summon an Undead, give your minions +4/+5', () => {
+  it('SHOP: playing an Undead buffs every minion, any type (Gilded +8/+10); a non-Undead does nothing', () => {
     const s = play(run([card('s6_u_gipsie', 'g'), card('s6ut_plain', 'a')], [card('s6ut_dead', 'u'), card('s6ut_plain', 'n')]), 'u');
-    expect([at(s, 'a').attack, at(s, 'a').health]).toEqual([4, 34]);
-    expect([at(s, 'u').attack, at(s, 'u').health]).toEqual([4, 34]);
-    expect([at(s, 'g').attack, at(s, 'g').health]).toEqual([11, 15]);
+    expect([at(s, 'a').attack, at(s, 'a').health]).toEqual([5, 35]);
+    expect([at(s, 'u').attack, at(s, 'u').health]).toEqual([5, 35]);
+    expect([at(s, 'g').attack, at(s, 'g').health]).toEqual([12, 16]);
     const t = play(s, 'n');
-    expect([at(t, 'a').attack, at(t, 'a').health], 'a non-Undead played').toEqual([4, 34]);
+    expect([at(t, 'a').attack, at(t, 'a').health], 'a non-Undead played').toEqual([5, 35]);
     const gs = play(run([card('s6_u_gipsie', 'g', { golden: true }), card('s6ut_plain', 'a')], [card('s6ut_dead', 'u')]), 'u');
-    expect([at(gs, 'a').attack, at(gs, 'a').health]).toEqual([7, 38]);
+    expect([at(gs, 'a').attack, at(gs, 'a').health]).toEqual([9, 40]);
   });
   it('its own play does not trigger it', () => {
     const s = play(run([card('s6ut_plain', 'a')], [card('s6_u_gipsie', 'g')]), 'g');
     expect(at(s, 'a').health).toBe(30);
   });
-  it('COMBAT: each summoned Skeleton buffs the whole side +3/+4', () => {
+  it('COMBAT: each summoned Skeleton buffs the whole side +4/+5', () => {
     const out = fight([bm('s6_u_mort', { attack: 0, keywords: ['T'] }), bm('s6_u_gipsie', { attack: 0, health: 900 }), bm('s6ut_plain', { attack: 0, health: 900 })], [bm('s6ut_plain', { attack: 10, health: 9000 })]);
     const plain = out.initial.player[2]!.uid;
     const skels = out.events.filter((e) => e.type === 'summon' && e.minion.cardId === 'u3_skeleton' && e.side === 'player').length;
     expect(skels).toBe(2);
-    expect(out.events.filter((e) => e.type === 'buff' && e.target === plain && e.attack === 3 && e.health === 4)).toHaveLength(2);
+    expect(out.events.filter((e) => e.type === 'buff' && e.target === plain && e.attack === 4 && e.health === 5)).toHaveLength(2);
   });
 });
 
-describe('Loxley: Overflow, give your highest-health minion +10/+10 permanently', () => {
-  it('SHOP: only the tallest friend, itself included (Gilded +20/+20)', () => {
+describe('Loxley: Overflow, give your 2 highest-health minions +10/+10 permanently', () => {
+  it('SHOP: the 2 tallest friends, itself included, a tie to the left-most (Gilded +20/+20)', () => {
     for (const [golden, want] of [[false, 10], [true, 20]] as const) {
       const s = run([card('s6_u_loxley', 'l', { golden }), card('s6ut_plain', 'a'), card('s6ut_tall', 't'), card('s6ut_plain', 'b')]);
       fireSummonOverflow(s);
       expect([at(s, 't').attack, at(s, 't').health]).toEqual([1 + want, 60 + want]);
-      expect([at(s, 'a').health, at(s, 'b').health, at(s, 'l').health]).toEqual([30, 30, 1]);
+      expect([at(s, 'a').health, at(s, 'b').health, at(s, 'l').health]).toEqual([30 + want, 30, 1]);
     }
     const self = run([card('s6_u_loxley', 'l', { health: 90 }), card('s6ut_tall', 't')]);
     fireSummonOverflow(self);
-    expect(at(self, 'l').health).toBe(100);
+    expect([at(self, 'l').health, at(self, 't').health]).toEqual([100, 70]);
+    const alone = run([card('s6_u_loxley', 'l')]);
+    fireSummonOverflow(alone);
+    expect(at(alone, 'l').health, 'alone: once, not twice').toBe(11);
   });
-  it('COMBAT: a Skeleton with no room pays the tallest friend +10/+10, carried home', () => {
+  it('COMBAT: a Skeleton with no room pays the 2 tallest friends +10/+10, carried home', () => {
     const fill = ['s6ut_plain', 's6ut_plain', 's6ut_plain', 's6ut_tall'].map((id) => bm(id, { attack: 0 }));
     const out = fight([bm('s6_u_mort', { attack: 0, keywords: ['T'] }), bm('s6_u_loxley', { attack: 0, health: 40 }), bm('s6ut_plain', { attack: 0 }), ...fill], [bm('s6ut_plain', { attack: 10, health: 9000 })]);
     const tall = out.initial.player[6]!.uid;
-    expect(out.events.some((e) => e.type === 'buff' && e.target === tall && e.attack === 10 && e.health === 10)).toBe(true);
+    const paid = out.events.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.attack === 10 && e.health === 10).map((e) => e.target);
+    expect(paid[0]).toBe(tall);
+    expect(paid.length % 2, 'two minions an Overflow').toBe(0);
+    for (let i = 0; i < paid.length; i += 2) expect(paid[i], 'two different minions').not.toBe(paid[i + 1]);
   });
 });
 

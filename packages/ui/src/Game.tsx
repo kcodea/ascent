@@ -27,6 +27,7 @@ import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmRiseReturn } from './riseReturn/riseFx';
+import { warmSummons } from './drawnSummon/summonFx';
 import { warmExecute } from './executeFx/executeFx';
 import { warmRiseGiven } from './riseReturn/riseGivenFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
@@ -165,8 +166,10 @@ import { StudyCardStock } from './studyCast/StudyCardStock';
 import { LanternCardStock } from './lanternCast/LanternCardStock';
 import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
+import { warmAvenge } from './avengeFist/avengeFx';
 import { warmBook } from './bookClap/bookFx';
 import { warmSwords } from './bloodyAle/swordFx';
+import { warmShields } from './aleShield/shieldFx';
 import { warmFist } from './aleFist/fistFx';
 import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
@@ -332,9 +335,11 @@ export function Game() {
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmAvenge(); // an Avenge going off: the fist on the GPU, its shaders linked and one surface built before the first one
     warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one
     warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
     warmSwords(); // Bloody Ale: its sword on the GPU, its three plays built and their shaders linked
+    warmShields(); // Defensive Ale: its crystal shield on the GPU and its shaders linked before the first one
     warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
     warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one
@@ -359,6 +364,7 @@ export function Game() {
     warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
+    warmSummons(); // a minion summoned: its layer built and its shaders linked before the first one
     warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one
     warmExecute(); // …and Execute, given and spent
     warmSecondBeat(); // Drakko's heartbeat: the same

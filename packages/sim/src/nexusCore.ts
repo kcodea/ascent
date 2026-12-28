@@ -8,6 +8,7 @@
  */
 import { ALE_IDS, isEchoEffect, makeRng, type CardDef, type CoreState, type EffectDef } from '@game/core';
 import { CARD_INDEX, CORE_AWAKENINGS, CORE_AWAKENING_INDEX, CORE_AWAKEN_AT, CORE_SHARDS, CORE_SHARD_INDEX, GENESIS_SHARD_PCT, shardNumber, SPELLBOUND_EVERY, surgeNumber } from '@game/content';
+import { captureShopStir } from './shopStir';
 import { addBuff, applyRunShopBuff, canRallyInShop, conjureToHand, consumeShopMinion, improveRubies, instanceEffects, mintRubies } from './recruit';
 import { runSpells } from './spellPool';
 import { ancientCoreIs } from './ancients';
@@ -87,7 +88,7 @@ export function addShard(state: RunState, id: string, times = 1): boolean {
       case 'shard_mirror': for (const c of [left, right]) if (c) addBuff(c, def.name, n, n); break;
       case 'shard_frothing': getAle(state); break;
       case 'shard_spellbound': conjureToHand(state, runSpells(state).filter((c) => c.tier <= state.tier), 1); break;
-      case 'shard_hungry': applyRunShopBuff(state, n, n, def.name, id); break;
+      case 'shard_hungry': captureShopStir(state, { kind: 'minion', sourceUid: card.uid, cardId: id }, () => applyRunShopBuff(state, n, n, def.name, id)); break; // the purple mist leaves the Core (R-SHOP-STIR-01)
       case 'shard_tampered': improveRubies(state, n, n); break;
       case 'shard_twin': discoverShard(state); break;
       case 'shard_resonant': giveResonance(state); break;

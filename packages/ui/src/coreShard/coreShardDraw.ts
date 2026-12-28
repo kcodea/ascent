@@ -15,7 +15,7 @@ const COLOURS: Record<string, Ramp> = {
   shard_ember: ['#260600', '#b02c00', '#ff7a12', '#ffd077', '#fffbef'], shard_battle: ['#04182c', '#1a5f96', '#4fb9ee', '#c2ecff', '#ffffff'],
   shard_surge: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'], shard_mirror: ['#0a1a20', '#4a7f86', '#b9e6df', '#eefff6', '#ffffff'],
   shard_frothing: ['#2a1200', '#a85a04', '#f8a81c', '#ffe6a0', '#ffffff'], shard_spellbound: ['#04083a', '#1a35c0', '#3f7bff', '#b0d0ff', '#ffffff'],
-  shard_hungry: ['#24000a', '#a0062a', '#f0304a', '#ffa8a0', '#fff6f0'],
+  shard_hungry: ['#16002c', '#5a12a8', '#a03cf0', '#dcb0ff', '#fbf4ff'],
   shard_tampered: ['#2a0404', '#b8180c', '#ff4a24', '#ffc08a', '#fff8ee'], shard_giant: ['#031c06', '#0a6a1c', '#2fc944', '#a4ff9c', '#f8fff5'],
   shard_twin: ['#0a2002', '#3a8a0c', '#86e83a', '#dcffa8', '#fdfff4'], shard_resonant: ['#02201f', '#0a7f80', '#22d2cc', '#a8fbf4', '#fafffe'],
 };

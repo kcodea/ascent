@@ -1989,6 +1989,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, asked whether Contract Butcher should have the mist or keep its own burst', quote: 'Switch Butcher' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about the old burst Market Tormentor still played on itself', quote: 'yes market tormentor should get the new single target effect' },
       { kind: 'owner-chat', ref: "Claude Code session, 2026-12-23, with a screenshot of Rune of the Merchant's Chorus", quote: 'this isnt triggering the new shop buff animations mike built, fix that' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the Hungry Shard, whose mist now leaves the Core once the Shard is in it', quote: 'the animation you\'re using is the OLD animation. use the one that contract butcher uses.' },
       { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir, captureRuneStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
     ],
     contentIds: ['dm_butcher', 'dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],

@@ -177,6 +177,13 @@ describe('Shards', () => {
     const took = reduce(twin, { type: 'buyQuest', index: 0 });
     expect(at(took, 'core').core!.shards[twin.questOffer![0]!.slice(6)]).toBe(1); expect(at(took, 'core').core!.bought).toBe(0);
   });
+  it('Hungry: what it gives the Shop is recorded as leaving the Core, so the Shop plays the purple mist (R-SHOP-STIR-01)', () => {
+    const s = { ...run([], core(), []), tier: 4, shop: [{ uid: 'o', cardId: 'pup' }, { uid: 'p', cardId: 'pup' }], shopStirFx: [], shopStirFxSeq: 0 } as unknown as RunState;
+    addShard(s, 'shard_hungry');
+    const n = shardNumber('shard_hungry', 4);
+    expect(s.shopStirFx).toEqual([{ kind: 'minion', sourceUid: 'core', cardId: 'shard_hungry', all: true, hits: [{ uid: 'o', attack: n, health: n }, { uid: 'p', attack: n, health: n }] }]);
+    expect(s.shopStirFxSeq).toBe(1);
+  });
   it('Resonant: Rise for an Echo minion or Flurry for a Rally one, never a keyword it has', () => {
     const s = run([body('p', 'pack')], core(), [bag('b')]);
     addShard(s, 'shard_resonant');

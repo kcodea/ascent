@@ -7337,7 +7337,8 @@ export function Recruit() {
     const beatAt = (i: number): number | null => beats.filter((b) => b.stir[0] <= i && i < b.stir[1]).sort((a, b) => (a.stir[1] - a.stir[0]) - (b.stir[1] - b.stir[0]))[0]?.at ?? null;
     const cues = planStirs(all, beatAt).filter((c) => !sotOwned.has(c.rec));
     // The minion this play drops lands first, whoever gives the buff (R-PLAY-FREE-FALL-01); a fallen giver or a rune also waits for the skulls.
-    const waits = (r: StirRecord): number => (r.kind === 'rune' || r.kind === 'heroPower' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
+    // What a Shard gives the Shop leaves the Core once the Shard is in it (R-FX-CORE-SHARD-01).
+    const waits = (r: StirRecord): number => (CORE_SHARD_INDEX[r.cardId] ? CORE_SHARD.land : r.kind === 'rune' || r.kind === 'heroPower' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
     playShopStirs(cues.map((c) => (beatAt(all.indexOf(c.rec)) === null ? { ...c, at: c.at + waits(c.rec) } : c)));
   }, [run.shopStirFxSeq]);
   useEffect(() => clearStirs, [screenId]);

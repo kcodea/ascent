@@ -68,7 +68,7 @@ export function awakeningText(id: string, pulse: number, core?: CoreState): stri
 export function coreText(core: CoreState): string {
   const p = core.pulse;
   return core.everyMinion ? `**End of Turn:** give your minions **+${p}/+${p}**.`
-    : `**End of Turn:** left minion **+${p}** Attack, right minion **+${p}** Health.`;
+    : `**End of Turn:** minions to the left get **+${p}** Attack, to the right **+${p}** Health.`;
 }
 /** What all the Shards of one kind in the Core have given, or still give. The sheet and the sockets both read it. */
 function shardLine(id: string, core: CoreState): string {
@@ -98,7 +98,7 @@ export function coreSheet(core: CoreState, keywords: readonly string[]): CoreShe
   const total = Object.values(core.shards).reduce((a, k) => a + k, 0);
   for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p, core), gems: [], wake: true });
   if (core.awake.length === 0) rows.push({ id: 'wait', title: 'Awakening', text: `**${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT}** Shards.`, gems: [], wake: true });
-  rows.push({ id: 'end', title: 'End of Turn', text: `**${core.everyMinion ? `+${p}/+${p}** to all your minions` : `+${p}** to each side`}.`, gems: gems('pulse') });
+  rows.push({ id: 'end', title: 'End of Turn', text: `**${core.everyMinion ? `+${p}/+${p}** to all your minions` : `+${p}** Attack to the left, **+${p}** Health to the right`}.`, gems: gems('pulse') });
   if (gems('battle').length > 0) rows.push({ id: 'rally', title: 'Rally', text: cap(after('battle')), gems: gems('battle') });
   if (gems('ember').length > 0) rows.push({ id: 'echo', title: 'Echo', text: cap(after('ember')), gems: gems('ember') });
   // An Awakening's own Shard: what it has paid out.

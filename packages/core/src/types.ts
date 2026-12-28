@@ -1216,7 +1216,7 @@ export type EffectFactoryId =
   | 'firstPlayCopy' // King (Fable): passive MARKER, the first minion you play each turn: get a copy (sim)
   | 'spellCastRubySelf' // Gem Baron (Fable): a spell was cast, cast a Ruby on this. His own Ruby never wakes it. Both phases
   | 'onConsumeGainStatsToo' // World Eater (Fable): another minion Consumed a Shop minion, this gains the same stats (Shop)
-  | 'corePulse' // The Core (Nexus): End of Turn, left minion +Pulse Attack, right minion +Pulse Health (sim)
+  | 'corePulse' // The Core (Nexus): End of Turn, every minion to its left +Pulse Attack, every one to its right +Pulse Health (sim)
   | 'rallyBuffAll' // Battle Shard: Rally, your minions +attack/+health. Both phases
   | 'scGiveStatsToAdjacent' // Giant Core: Start of Combat, adjacent minions gain this minion's stats. Both phases
   | 'coreResonant' // Resonant Core: passive MARKER, adjacent minions' Echoes and Rallies fire an extra time

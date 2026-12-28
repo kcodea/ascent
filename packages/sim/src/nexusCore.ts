@@ -126,15 +126,15 @@ export function coreOnBuyMinion(state: RunState): void {
   if (hit) placeShard(state, rollShardId(state));
 }
 
-/** `corePulse`, the Core's End of Turn gift: Attack to the left, Health to the right. Only Shards raise it (owner 2026-12-27). BONDS: all of it, to all your minions. */
+/** `corePulse`, the Core's End of Turn gift: Attack to EVERY minion on its left, Health to every one on its right (owner 2026-12-28: "it should hit every minion on board. left side gets attack, right side gets health"). Only Shards raise it. BONDS: all of it, to all your minions. */
 export function corePulse(state: RunState, card: BoardCard): void {
   if (!card.core) return;
   const at = state.board.indexOf(card);
   const p = pulseOf(card);
   if (ancientCoreIs(state, 'bonds')) { for (const c of [...state.board]) addBuff(c, 'The Core', p, p); return; }
-  const left = at > 0 ? state.board[at - 1] : undefined, right = state.board[at + 1];
-  if (left) addBuff(left, 'The Core', p, 0);
-  if (right) addBuff(right, 'The Core', 0, p);
+  if (at < 0) return;
+  for (const c of state.board.slice(0, at)) addBuff(c, 'The Core', p, 0);
+  for (const c of state.board.slice(at + 1)) addBuff(c, 'The Core', 0, p);
 }
 const pulseAll = (state: RunState, source: string, core: BoardCard): void => { const p = pulseOf(core); for (const c of state.board) addBuff(c, source, p, p); };
 

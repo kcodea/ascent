@@ -36,7 +36,7 @@ describe('the Core sheet', () => {
   });
   it('prints only the keywords it still has, the Ancient that changes its line, and how far off an Awakening is', () => {
     expect(coreSheet(core(), ['DS', 'RB']).at(-1)!.text).toBe('**Ward**, **Rebirth**.');
-    expect(coreText(core())).toBe('**End of Turn:** left minion **+3** Attack, right minion **+3** Health.');
+    expect(coreText(core())).toBe('**End of Turn:** minions to the left get **+3** Attack, to the right **+3** Health.');
     expect(coreText(core({ everyMinion: true }))).toBe('**End of Turn:** give your minions **+3/+3**.');
     const wake = (id: string, over: Partial<CoreState> = {}): string => coreSheet(core({ awake: [id], ...over }), [])[0]!.text;
     expect(wake('spellbound')).toContain('(**2** to go.)'); expect(wake('spellbound', { cast: 1 })).toContain('(**1** to go.)');

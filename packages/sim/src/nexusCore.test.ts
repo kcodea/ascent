@@ -36,6 +36,15 @@ describe('the Core', () => {
     expect(at(s, 'core').core!.pulse).toBe(1);
     expect([stats(s, 'a'), stats(s, 'b')]).toEqual([[7, 1], [1, 7]]);
   });
+  it('End of Turn reaches every minion on the board: all of the left gains Attack, all of the right Health', () => {
+    const s = run([bag('a'), bag('b'), bag('c')], core({ pulse: 4 }), [bag('d'), bag('e')]);
+    applyEndOfTurn(s);
+    expect(['a', 'b', 'c', 'd', 'e'].map((u) => stats(s, u))).toEqual([[5, 1], [5, 1], [5, 1], [1, 5], [1, 5]]);
+    expect(at(s, 'core').attack).toBe(0);
+    const edge = run([], core({ pulse: 4 }), [bag('a'), bag('b')]); // the Core moved to the end: Health for everyone
+    applyEndOfTurn(edge);
+    expect([stats(edge, 'a'), stats(edge, 'b')]).toEqual([[1, 5], [1, 5]]);
+  });
   it('Battle Shard: its Rally gives every friendly minion the stats, not just the two beside it', () => {
     const s = run([bag('far', { health: 900 }), bag('a', { health: 900 })], core({ shards: { shard_battle: 1 }, given: { shard_battle: 9 } }, { attack: 5, health: 900 }), [bag('b', { health: 900 })]);
     const buffs = fight(s, foes(1, 0, 5000)).s.lastCombat!.events.filter((e) => e.type === 'buff' && 'attack' in e && e.attack === 9);

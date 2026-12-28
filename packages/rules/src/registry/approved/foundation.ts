@@ -5212,6 +5212,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
+    id: 'R-CORE-PULSE-01',
+    title: "The Core's End of Turn reaches every minion on its side of the board",
+    statement:
+      'At End of Turn every minion to the left of the Core gains Attack and every minion to the right gains Health, all the way to the ends of the board, not only the two beside it. The Core gains nothing itself. Moving the Core to one end gives the whole board the same stat. Anything else that triggers its End of Turn (Time, an Ale with the Frothing Core) does the same.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'the end of turn should it every minion on board. left side gets attack, right side gets health. core can be moved anyways if they want to buff all minions with attack or health etc.' },
+    ],
+    example: 'A Core that gives +4 with three minions on its left and two on its right: +4 Attack for each of the three, +4 Health for each of the two.',
+    currentBehaviour: 'Conforms as of 2026-12-28 (`corePulse` in sim/nexusCore.ts). Bonds still gives all your minions both stats.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-CORE-STAYS-01',
     title: 'The Core can be sold and destroyed, and then no Shard is ever offered again',
     statement:
@@ -5236,7 +5250,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Change the end of turn to give all minions the full value' },
     ],
-    example: 'Time, with a Core that gives +5: buy a Stone Shard, and the left minion gains +5 Attack and the right one +5 Health at once.',
+    example: 'Time, with a Core that gives +5: buy a Stone Shard, and every minion to its left gains +5 Attack and every one to its right +5 Health at once.',
     currentBehaviour: 'Conforms as of 2026-12-27. Genesis is 50% and Bonds includes the Core itself: both ours, not yet confirmed by the owner. A gift from Time or a cast Ale does not count toward the next improvement.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
   },

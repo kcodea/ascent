@@ -2,7 +2,8 @@
  * THE ECHO SKULL, the picture (R-FX-ECHO-SKULL-01, owner 2026-12-27: "lock in A for echo"). Pure functions of time (ms at 1x since the
  * skull's first frame), in card units: a minion's frame is `ECHO_CARD_W` wide.
  *
- * The skull bounces in as it always has. A dying card is drawn into it, thin threads of mist going in with it, and the skull swells as
+ * The skull bounces in as it always has. A dying card starts to dissolve almost at once, then what is left of it is drawn into the
+ * skull, thin threads of mist going in with it, and the skull swells as
  * it takes the card. At the burst it flashes and comes apart, and a ring of smoke comes out of the skull itself and thins as it rolls
  * outward, with a few curling blades of mist and embers behind it.
  */
@@ -49,12 +50,17 @@ export function skullPose(b: number, p: number): SkullPose | null {
   return { s: SIZE * (1.16 + 0.5 * easeOut(k)), up: UP, alpha: 1 - step(90, ECHO.skullGone, q), er: 0.05 + 0.95 * k, flash: 0.55 * Math.exp(-0.022 * q) };
 }
 
-export interface PullPose { /** How far in it has gone, 0 to 1. */ in: number; flash: number }
-/** The dying card on its way into the skull. Null before it starts and once it is in. */
-export function pullPose(p: number): PullPose | null {
-  if (p < ECHO.pull || p >= ECHO.gone) return null;
-  return { in: Math.max(0.0001, seg(p, ECHO.pull, ECHO.gone) ** 1.7), flash: 0.3 * (1 - step(160, 300, p)) };
+export interface CardPose { /** How far in it has gone, 0 to 1. */ in: number; /** Eaten away, 0 to 1 (the first holes show at about .2). */ er: number; flash: number }
+/** The dying card: it comes apart from `ECHO.melt`, mostly from one side, and what is left goes into the skull from `ECHO.pull`. One
+ *  motion: the holes travel in with it. `since` = when its picture was ready; a late one catches up instead of jumping. Null before it
+ *  starts and once it is in. */
+export function cardPose(p: number, since = 0): CardPose | null {
+  if (p < ECHO.melt || p >= ECHO.gone) return null;
+  const er = 0.24 * seg(p, ECHO.melt, 70) + 0.15 * seg(p, 60, 300) + 0.05 * seg(p, 300, 440), late = Math.max(0, since - ECHO.melt);
+  return { in: Math.max(CARD_AT_REST, seg(p, ECHO.pull, ECHO.gone) ** 1.7), er: late > 0 ? Math.min(er, (p - since) * 0.0053) : er, flash: 0.35 * step(0, 110, p) * (1 - step(170, 360, p)) };
 }
+/** Not on its way in yet. Not 0: the shader tells the card from the skull by it. */
+const CARD_AT_REST = 0.0001;
 /** How much of its Attack and Health still shows. */
 export const numbersAt = (p: number): number => 1 - step(ECHO.numbers, ECHO.numbersGone, p);
 

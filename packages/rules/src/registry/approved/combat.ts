@@ -504,17 +504,19 @@ export const COMBAT_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-ECHO-SKULL-01',
-    title: 'An Echo draws the dying card into its skull, then bursts into a ring of smoke',
+    title: 'An Echo dissolves the dying card and draws it into its skull, then bursts into a ring of smoke',
     statement:
-      'When a minion with an Echo dies, the purple skull pops up on it, the card is pulled into the skull, and the skull bursts: a smoky '
-      + 'ring comes out of the skull itself and rolls outward, with a few thin curls and embers. The card leaves only once. When the '
-      + 'Echo goes off on a minion that stays on the board, nothing is pulled in and the ring rolls out behind it. The Attack and Health of '
+      'When a minion with an Echo dies, the purple skull pops up on it and the card starts to dissolve almost at once. What is '
+      + 'left of the card is then pulled into the skull, holes and all, as one motion, and the skull bursts: a smoky ring comes out of the '
+      + 'skull itself and rolls outward, with a few thin curls and embers. The card dissolves and leaves only once. When the '
+      + 'Echo goes off on a minion that stays on the board, that minion stays whole and the ring rolls out behind it. The Attack and Health of '
       + 'every minion stay readable, nothing darkens the board, and Echoes that go off together overlap. It looks the same in combat for '
       + 'both sides, in the Shop and at End of Turn, and its sounds, their timing and everything that follows an Echo are not changed by it.',
     domain: 'combat',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner 2026-12-27, choosing concept A ("The Same Skull, Cleaner")', quote: 'lock in A for echo' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-27, after watching concept A again', quote: 'at about 30 milliseconds is when the card should start dissolving like the original idea had, and then it moves into that swirling effect. So if you look at option B, the skull echoes, you\'ll see the card sort of dissolving away. We still want that effect to start happening at around the 30 millisecond mark, and then the pull-in effect that you have at about 290 milliseconds, we want that as well. But it should be kind of combined with that original dissolve effect. So maybe it starts a little bit later than 30 milliseconds.' },
       { kind: 'code', ref: 'packages/ui/src/echoSkull/ (echoDraw.ts, echoSkullFx.ts, echoTiming.ts); packages/ui/src/pixiFx.ts (deathrattle)' },
     ],
     currentBehaviour: 'Conforms as of 2026-12-27 (claude/feat-echo-skull-fx-2af6aa). A body with an exit of its own (Grim\'s burn, a cut, an execute, a Rise) keeps it and still gets the skull. PARTIAL: an Echo set off in combat by another minion, without a death, still shows no skull, as before.',

@@ -7,10 +7,12 @@ import { ECHO_BURST_MS } from '../grimSkull/skullTiming';
 export const ECHO = {
   /** The skull bounces in. */
   pop: 320,
-  /** The dying card goes into the skull: from, to. */
+  /** The dying card starts to come apart in small holes: its picture takes over here, and the first hole shows at about 60. */
+  melt: 25,
+  /** What is left of it goes into the skull, holes and all: from, to. */
   pull: 272, gone: 456,
   /** Its Attack and Health fade: from, to. */
-  numbers: 280, numbersGone: 350,
+  numbers: 110, numbersGone: 260,
   burst: ECHO_BURST_MS,
   /** After the burst: how long the skull takes to come apart, the smoke ring to roll out, the curls and embers to go. */
   skullGone: 170, ring: 560, end: ECHO_BURST_MS + 660,

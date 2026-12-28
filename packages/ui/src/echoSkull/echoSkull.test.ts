@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** R-FX-ECHO-SKULL-01: the Echo skull (owner 2026-12-27: "lock in A for echo"). */
-type Picture = { draws: ({ in: number } | null)[]; set: ReturnType<typeof vi.fn> };
+type Picture = { draws: ({ in: number; er: number } | null)[]; set: ReturnType<typeof vi.fn> };
 type Layer = { holes: Float32Array; buf: { n: number } };
 const fx = vi.hoisted(() => ({ ticks: new Set<(dt: number) => void>(), frame: 0, bursts: 0, pictures: [] as unknown[], layers: [] as unknown[] }));
 vi.mock('../pixiFx', () => ({
@@ -41,7 +41,7 @@ vi.mock('pixi.js', async (real) => ({
 
 import { FireBuf } from '../felFire/fireMesh';
 import { ECHO_BURST_MS } from '../grimSkull/skullTiming';
-import { drawEchoSkull, numbersAt, pullPose, ringFront, skullPose } from './echoDraw';
+import { cardPose, drawEchoSkull, numbersAt, ringFront, skullPose } from './echoDraw';
 import { clearEchoSkulls, echoSkullsLive, goesIn, playEchoSkull, UNDER_MAX } from './echoSkullFx';
 import { ECHO, echoNumberMs } from './echoTiming';
 
@@ -73,15 +73,27 @@ describe('the picture', () => {
 
   it('bursts when it always has, and the card is in the skull by then', () => {
     expect(ECHO.burst).toBe(ECHO_BURST_MS);
-    expect(pullPose(ECHO.pull - 1)).toBeNull();
-    expect(pullPose(ECHO.pull)!.in).toBeLessThan(0.01);
-    expect(pullPose(ECHO.burst - 5)!.in).toBeGreaterThan(0.9);
-    expect(pullPose(ECHO.gone)).toBeNull();
+    expect(cardPose(ECHO.pull)!.in).toBeLessThan(0.01);
+    expect(cardPose(ECHO.burst - 5)!.in).toBeGreaterThan(0.9);
+    expect(cardPose(ECHO.gone)).toBeNull();
+  });
+  it('the card starts to dissolve at about 30 ms, well before the pull, and there is card left to pull in', () => {
+    expect(cardPose(ECHO.melt - 1)).toBeNull();
+    expect(ECHO.melt).toBeLessThanOrEqual(30);
+    expect(cardPose(90)!.er).toBeGreaterThan(0.2); // the first holes show at .2
+    expect(cardPose(90)!.in).toBeLessThan(0.001);
+    for (let p = ECHO.melt, last = 0; p < ECHO.gone; p += 5) { const { er } = cardPose(p)!; expect(er).toBeGreaterThanOrEqual(last); last = er; }
+    expect(cardPose(ECHO.pull)!.er).toBeGreaterThan(0.33);
+    expect(cardPose(ECHO.gone - 1)!.er - cardPose(ECHO.pull)!.er).toBeLessThan(0.1);
+  });
+  it('a card whose picture was late opens its holes from there, and has caught up by the pull', () => {
+    expect(cardPose(112, 110)!.er).toBeLessThan(0.05);
+    expect(cardPose(ECHO.pull, 110)).toEqual(cardPose(ECHO.pull));
   });
   it('the numbers are gone before the card closes in on them', () => {
     expect(numbersAt(ECHO.numbers)).toBe(1);
     expect(numbersAt(ECHO.numbersGone)).toBe(0);
-    expect(pullPose(ECHO.numbersGone)!.in).toBeLessThan(0.3);
+    expect(cardPose(ECHO.numbersGone)!.in).toBeLessThan(0.3);
   });
   it('the skull never jumps in size as it bursts, and is gone by 620 ms', () => {
     const before = skullPose(ECHO.burst - 0.01, ECHO.burst - 0.01)!, after = skullPose(ECHO.burst, ECHO.burst)!;
@@ -113,11 +125,13 @@ describe('a play', () => {
     expect(echoSkullsLive()).toBe(0); expect(fx.ticks.size).toBe(0);
     expect(document.querySelector('[data-echopull]')).toBeNull();
   });
-  it('the card leaves once: the real one is hidden exactly while its copy goes in', () => {
+  it('the card leaves once: the real one is hidden from the first hole to the end, so its own death never shows', () => {
     const c = card(); play(c);
-    run(ECHO.pull - 12); expect(c.parentElement!.hasAttribute('data-echopull')).toBe(false);
-    run(24); expect(c.parentElement!.hasAttribute('data-echopull')).toBe(true);
-    expect(copies().some((p) => p.draws.some((d) => d && d.in > 0))).toBe(true);
+    run(ECHO.melt - 5); expect(c.parentElement!.hasAttribute('data-echopull')).toBe(false);
+    for (let t = ECHO.melt; t < ECHO.end - 20; t += 40) { run(40); expect(c.parentElement!.hasAttribute('data-echopull'), `${t}`).toBe(true); }
+    const drawn = copies().flatMap((p) => p.draws).filter((d) => d !== null);
+    expect(drawn.some((d) => d.er > 0.2 && d.in < 0.001)).toBe(true); // coming apart where it stands
+    expect(drawn.some((d) => d.er > 0.2 && d.in > 0.5)).toBe(true); // and going in with its holes
     const css = readFileSync('packages/ui/src/styles.css', 'utf8');
     expect(css).toMatch(/\.unit\.dying\[data-echopull\] \.card, [^{]*\{ visibility: hidden; \}/);
   });

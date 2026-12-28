@@ -17,10 +17,11 @@ out vec2 uv; out vec2 at; flat out vec4 fx;
 void main() { uv = aUV; at = aPosition; fx = aFx; gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.)).xy, 0., 1.); }`;
 const C = ECHO_PURPLE.ramp.map(glslColour);
 /**
- * fx = alpha, flash, how eaten away it is, how far into the skull it has been drawn (0: not at all).
+ * fx = alpha, flash, how eaten away it is, how far into the skull it has been drawn (0: this is the skull; a card at rest is .0001).
  *
  * Drawn in: each point looks for its colour further out than it is, more so the later it gets, so the picture runs toward the skull
  * and turns a little as it goes. It is read eight times along that way (the smear), and thins out from the rim inward in soft holes.
+ * The holes it has already are looked up where its colour is, so they go in with it.
  */
 const FRAG = /* glsl */ `#version 300 es
 precision highp float;
@@ -35,12 +36,12 @@ vec3 ramp(float h) {
 }
 const vec2 MID = vec2(.5, .455), OVAL = vec2(.83, 1.);
 void main() {
-  vec4 c; float g = fx.w;
-  if (g > 0.) {
+  vec4 c; float g = fx.w; vec2 own = uv;
+  if (g > .0002) {
     vec2 q = (uv - MID) * OVAL; float r = length(q); vec2 way = q / max(r, .0001);
     float slow = smoothstep(.35, .65, (texture(uNz, way * .16).r + texture(uNz, way * .16 + vec2(.05, .02)).r + texture(uNz, way * .16 - vec2(.02, .05)).r) / 3.);
     float from = r / max(.05, 1. - g * (.34 + .42 * slow) - .20 * g * g), turn = g * g * 1.3 * (1. - smoothstep(0., .5, r)), co = cos(turn), si = sin(turn);
-    way = vec2(way.x * co - way.y * si, way.x * si + way.y * co);
+    way = vec2(way.x * co - way.y * si, way.x * si + way.y * co); own = MID + way * from / OVAL;
     c = vec4(0.); float thin = g * 1.10 - .14;
     for (int i = 0; i < 8; i++) {
       float t = float(i) / 7., rr = from * (1. + t * g * .85); vec2 u = MID + way * rr / OVAL;
@@ -54,7 +55,7 @@ void main() {
   } else c = texture(uTex, uv);
   c.rgb = mix(c.rgb, ramp(.75 + .25 * fx.y) * c.a, fx.y);
   if (fx.z > 0.) {
-    float n = texture(uNz, uv * .55).r * .65 + texture(uNz, uv * 1.7).g * .35, e = fx.z * 1.25 - .12;
+    float s = g > 0. ? .37 : 0., n = textureLod(uNz, own * .55 + s, 0.).r * .65 + textureLod(uNz, own * 1.7 + s, 0.).g * .35, e = fx.z * 1.25 - .12;
     c.rgb = mix(c.rgb, ramp(.78) * c.a, 1. - smoothstep(e + .02, e + .16, n)); c *= smoothstep(e, e + .05, n);
   }
   float a = fx.x;

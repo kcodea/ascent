@@ -6,8 +6,8 @@
  * card goes in at the fight's own pace when that is faster (`cardRate`), so it is gone exactly when a dying card always was and never
  * stands under what comes to its place.
  *
- * THE CARD LEAVES ONCE. Its picture is copied while it still stands. From the pull on the real one is hidden (`data-echopull`, styles.css:
- * only its numbers still show, fading) and the copy is what goes in, under the board so it never covers a neighbour. A card already
+ * THE CARD LEAVES ONCE. Its picture is copied while it still stands. From its first hole on the real one is hidden (`data-echopull`,
+ * styles.css: only its numbers still show, fading) and the copy, which moves with it, is what comes apart and goes in, under the board so it never covers a neighbour. A card already
  * leaving another way (cut in two, blown up, executed, about to Rise) is left to that. One that cannot be copied fades as before.
  */
 import { CanvasSource } from 'pixi.js';
@@ -19,7 +19,7 @@ import { artPicture, frameShape } from '../tribeBuff/frameShape';
 import { CardFollow } from '../cardFollow';
 import { place, type Placed } from '../thaneClang/clangFx';
 import { sfx } from '../sfx';
-import { drawEchoSkull, ECHO_CARD_W, numbersAt, pullPose, skullPose, type EchoCard } from './echoDraw';
+import { cardPose, drawEchoSkull, ECHO_CARD_W, numbersAt, skullPose, type EchoCard } from './echoDraw';
 import { EchoPicture, upload } from './echoMesh';
 import { ECHO_PURPLE } from './echoFuel';
 import { ECHO } from './echoTiming';
@@ -37,6 +37,8 @@ export interface EchoOptions {
 }
 type Slide = () => number | { x: number; y: number };
 
+/** How long the first hole waits for the card's picture to be decoded. */
+const WAIT_MS = 110;
 const POOL_MAX = 3;
 /** Room behind the cards for the ring, every curl and every ember at once (`echoSkull.test.ts` counts them). */
 export const UNDER_MAX = 480;
@@ -103,7 +105,9 @@ export function playEchoSkull(x: number, y: number, w: number, slide: Slide | nu
   const at: Placed | null = first && place(first);
   // A minion that lives carries its skull with it when its row makes room (the caller may know better: `slide`).
   const follow = o.lives && !slide ? CardFollow.of(first) : null, fx = follow?.now.x ?? 0, fy = follow?.now.y ?? 0;
-  let copied = false, from = at && { ...at, sx: 0, sy: 0 };
+  let copied = false, since = 0;
+  /** The dying card, followed through its recoil and its row closing up, and how wide it is at its own size. */
+  let rides: CardFollow | null = null, wide = 0;
   const S = { x: 0, y: 0 }, T = { x: 0, y: 0 };
   const off = at ? { x: at.x - x, y: at.y - y } : { x: 0, y: 0 };
   // The Attack and Health of the card, from its middle: nothing is ever drawn over them.
@@ -131,22 +135,28 @@ export function playEchoSkull(x: number, y: number, w: number, slide: Slide | nu
     },
   };
   const wall = setTimeout(play.end, 6000 / Math.min(1, rate)); // a hidden tab stops the frame clock
-  const copy = (sx: number, sy: number): boolean => {
+  const ride = (seat: Placed): void => {
+    rides = CardFollow.of(seat.el);
+    wide = seat.w / (rides?.now.s || 1);
+    hold?.cancel();
+    held = seat.el; hold = wear(held, faded);
+  };
+  const hide = (): void => { hid = held!.closest('.unit') ?? held; hid!.setAttribute('data-echopull', ''); };
+  const copy = (): boolean => {
     const el = find(), seat = el && goesIn(el) ? place(el) : null;
     if (!seat || !cardReady(seat.el)) return false;
     // Its frame and its art decode on another thread while the skull stands there: copying them straight off the card stalls a frame.
     const shape = frameShape(seat.el), art = artPicture(seat.el);
-    if ((shape === 'loading' || art === 'loading') && !o.atOnce && p < ECHO.pull - 20) return false;
+    if ((shape === 'loading' || art === 'loading') && !o.atOnce && p < WAIT_MS) return false;
     const picture = paintCard(seat.el, false, levelBox(seat.el, seat.tilt), shape === 'loading' ? null : shape, art === 'loading' ? null : art);
     if (!picture) return false;
     copied = true;
     stage.card.set(picture, pixiFx.renderer);
-    from = { ...seat, sx, sy };
-    held = seat.el;
-    hold = wear(held, 1);
+    ride(seat);
+    since = p;
     return true;
   };
-  if (o.atOnce) copy(0, 0);
+  if (o.atOnce) copy();
   const stop = pixiFx.addUpdater((dt) => {
     b += dt * rate;
     p += dt * cardRate;
@@ -157,30 +167,23 @@ export function playEchoSkull(x: number, y: number, w: number, slide: Slide | nu
     S.x = (x + sx) / scale; S.y = (y + sy) / scale; T.x = S.x + off.x / scale; T.y = S.y + off.y / scale;
 
     // ── the card ──
-    if (!o.lives && !copied && p < ECHO.gone && copiedAt !== pixiFx.frameId() && copy(sx, sy)) copiedAt = pixiFx.frameId();
-    const pull = copied ? pullPose(p) : null;
-    if (pull && !hid) {
-      const el = find(), seat = el && place(el);
-      if (el && !goesIn(el)) { copied = false; let_go(); stage.card.clear(); } // it has begun to leave another way since
-      else {
-        if (seat) {
-          from = { ...seat, sx, sy }; // where it has come to rest
-          if (seat.el !== held) { hold?.cancel(); held = seat.el; hold = wear(held, 1); }
-          hid = seat.el.closest('.unit') ?? seat.el;
-          hid.setAttribute('data-echopull', '');
-        }
-      }
+    if (!o.lives && !copied && p < ECHO.gone && copiedAt !== pixiFx.frameId() && copy()) copiedAt = pixiFx.frameId();
+    const pose = copied ? cardPose(p, since) : null;
+    if (copied && held && !held.isConnected && p < ECHO.gone) { // the Shop puts a copy in its place as it dies
+      const el = find(), seat = el && goesIn(el) ? place(el) : null;
+      if (seat) { ride(seat); if (hid) hide(); }
     }
+    if (copied && held?.isConnected && p < ECHO.gone && !goesIn(held)) { copied = false; let_go(); stage.card.clear(); } // it has begun to leave another way since
+    if (pose && copied && !hid && held) hide();
     if (copied && held) {
       const n = numbersAt(p);
       if (n !== faded) { faded = n; hold?.cancel(); hold = wear(held, n); }
     }
-    // A body that was taken off the board at once (End of Turn) is still there to be drawn in.
-    const stands = copied && !pull && p < ECHO.pull && held !== null && !held.isConnected && find() === null;
-    if (from && (pull || stands)) {
-      const k = from.w / w;
-      const dx = PIC_X * k, dy = PIC_Y * k, co = Math.cos(from.tilt), si = Math.sin(from.tilt);
-      stage.card.draw((from.x + sx - from.sx) / scale + dx * co - dy * si, (from.y + sy - from.sy) / scale + dx * si + dy * co, (PIC_W / 2) * k, (PIC_H / 2) * k, from.tilt, { alpha: 1, flash: pull?.flash ?? 0, er: 0, in: pull?.in ?? 0 });
+    // A body that was taken off the board at once (End of Turn) is still there to be drawn.
+    const stands = copied && !pose && p < ECHO.melt && held !== null && !held.isConnected;
+    if (copied && rides && (pose || stands)) {
+      const { now } = (rides as CardFollow).update(), w1 = wide * now.s, k = w1 / w, dx = PIC_X * k, dy = PIC_Y * k, co = Math.cos(now.tilt), si = Math.sin(now.tilt);
+      stage.card.draw(now.x / scale + dx * co - dy * si, now.y / scale + dx * si + dy * co, (PIC_W / 2) * k, (PIC_H / 2) * k, now.tilt, { alpha: 1, flash: pose?.flash ?? 0, er: pose?.er ?? 0, in: pose?.in ?? 0.0001 });
     } else stage.card.clear();
 
     // ── the skull and its light ──

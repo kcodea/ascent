@@ -9,11 +9,13 @@ const resolvePath = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const NIGHTLY_ONLY = ['packages/sim/src/balance/strategy/benchmark.test.ts'];
 // HEAVY_GROUPS are the multi-minute self-play suites. CI gives each group its OWN runner (`--mode heavy-<i>`) and
 // shards everything else with `--mode light`, so two heavy files can never land in one shard and set the floor.
+// Inside a group vitest runs FILES side by side but the tests of one file one after another, so a suite's slow cases get a
+// file each (`bots.<case>.test.ts`); the globs pick up a new one by itself (R-CI-SPEED-01).
 // Adding/removing a group here? Keep the `heavy-<i>` matrix entries in .github/workflows/ci.yml in sync.
 const HEAVY_GROUPS = [
-  ['packages/sim/src/productionBots/bots.test.ts'],
-  ['packages/sim/src/balance/selfPlayLobby.test.ts'],
-  ['packages/sim/src/balance/scoutContext.test.ts', 'packages/sim/src/balance/generalistPilot.test.ts'],
+  ['packages/sim/src/productionBots/bots{,.*}.test.ts'],
+  ['packages/sim/src/balance/selfPlayLobby{,.*}.test.ts'],
+  ['packages/sim/src/balance/scoutContext{,.*}.test.ts', 'packages/sim/src/balance/generalistPilot.test.ts'],
   ['packages/sim/src/balance/selfPlayArmor.test.ts', 'packages/sim/src/lobby/lobby.test.ts'],
 ];
 // `workers/**` (2026-10-28): the Versus Cloudflare room's rules on a fake clock (pure Node; the workerd round trip is
@@ -66,6 +68,9 @@ export default defineConfig(({ mode }) => ({
     // default node environment, untouched).
     // Which files run is decided by `testSelection` above (the `--mode` groups).
     ...testSelection(mode),
+    // `--mode light` also renames `import.meta.env.MODE`, which switched OFF every `MODE === 'test'` guard in the UI on CI
+    // only: background art kept loading after a test ended and failed runs at random (R-CI-SPEED-01).
+    env: { MODE: 'test' },
     // Polyfill `navigator` for Node < 21 (CI pins Node 20) so pixi.js's module-load `isSafari()` doesn't throw
     // when a test transitively imports pixiFx (the choreographer impact/lunge/engine tests). See the setup file.
     setupFiles: ['./vitest.setup.ts'],

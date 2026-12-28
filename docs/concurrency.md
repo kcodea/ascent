@@ -120,6 +120,8 @@ parallel PRs stop queueing behind GitHub's concurrent-job cap:
   `scripts/ci-launcher-only.mjs`). On `main` that needs a green `verify` on the commit before; otherwise everything runs.
 - **Concurrency:** a new push to a PR cancels that PR's in-flight run. Runs on `main`, nightly and dispatch are
   never cancelled. Adding an unrelated label starts a separate run that does not cancel the real one.
+- **A slow case gets its own file** (R-CI-SPEED-01): vitest runs files side by side but one file's tests in turn. The heavy groups are
+  globs (`bots{,.*}.test.ts`), so a new `bots.<case>.test.ts` joins its group by itself.
 - The strategist benchmark stays in `nightly-slow-tests.yml`; phone budgets stay in `phone-budgets.yml` (own
   concurrency group, UI paths only). Neither is part of `verify`.
 

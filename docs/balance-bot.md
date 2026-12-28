@@ -139,7 +139,7 @@ boards they **themselves fought**. Both runners now hand the pilot exactly that 
 (`nextOpponent`, `field`, `myHealth` / `myArmor` / `lossCap`): the pinned lobby from the real table (this-round
 intel for the next foe, settle intel for the rest, the pilot's own combat memory of boards it fought); the
 self-play lobby from each seat's settled state (there the next foe's intel is last round's — its board does not
-exist yet). A test (`balance/scoutContext.test.ts`) proves no context ever carries a board from a wave the pilot has
+exist yet). A test (`balance/scoutContext.test.ts` and `scoutContext.selfPlay.test.ts`) proves no context ever carries a board from a wave the pilot has
 not met. The runners also pass `seatedRecordings` — a **fairness guard, not player information** — so the pool
 panel never samples a seated recording (its future boards would be the exact boards to come).
 

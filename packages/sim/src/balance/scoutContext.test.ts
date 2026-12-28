@@ -2,23 +2,21 @@
  * THE SCOUTING CONTEXT RULES — what both runners hand the pilot is exactly what a player could see
  * (`productionBots/scout.ts` documents the rule and its sources), and NEVER a board from a wave the pilot has
  * not met. Hermetic: a fixture corpus is registered into the module-global pool (own worker, like the pinned test).
+ * The self-play half is in `scoutContext.selfPlay.test.ts` and `scoutContext.legacyShape.test.ts`, so they run side by side.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerOpponents } from '../opponents';
 import type { BoardSnapshot } from '../snapshot';
-import { GREEDY_PILOT, pilotFor } from './pilots';
 import { runPinnedLobby } from './pinnedLobby';
-import { runSelfPlayLobby } from './selfPlayLobby';
+import { capturing, identity } from './scoutContextTestKit';
 import { createGeneralistPilot } from './generalistPilot';
-import { NOOP_RECORDER, type ExperimentIdentity, type ExperimentManifest, type LobbyRecord, type SeatContext, type SeatPilot } from './types';
+import { NOOP_RECORDER, type ExperimentManifest, type LobbyRecord, type SeatContext } from './types';
 
-const identity: ExperimentIdentity = { schemaVersion: 1, engineRevision: 'test', dirtyDigest: '', contentDigest: '', poolDigest: '', effectDigest: '', manifestDigest: '' };
 const pinnedManifest: ExperimentManifest = {
   schemaVersion: 1, name: 'scout pinned', mode: 'pinnedLobby', setId: 'set2',
   policy: { id: 'greedy', budget: { depth: 1, beam: 1, maxNodes: 1, positionCandidates: 1 } },
   seeds: { start: 1, count: 1 }, corpus: { name: 'fixture', digest: 'fixture' }, fightRules: 'shipped',
 };
-const selfPlayManifest: ExperimentManifest = { ...pinnedManifest, name: 'scout selfplay', mode: 'selfPlayLobby', corpus: undefined, fightRules: 'corrected' };
 
 // ── the fixture corpus: nine recorded set-2 runs whose boards CHANGE every wave (attack = f(wave)), so a board
 //    from the wrong wave is distinguishable from the right one. ──────────────────────────────────────────────
@@ -38,12 +36,6 @@ const boardAt = (heroId: string, wave: number): BoardSnapshot => {
 };
 
 beforeAll(() => { registerOpponents(FIXTURE); });
-
-/** A pilot that plays greedy and keeps every context it was handed. */
-function capturing(): SeatPilot & { seen: SeatContext[] } {
-  const seen: SeatContext[] = [];
-  return { id: 'greedy', seen, decide: (run, ctx) => { if (seen[seen.length - 1] !== ctx) seen.push(ctx); return GREEDY_PILOT.decide(run, ctx); } };
-}
 
 describe('the pinned lobby scouts exactly what the rail shows', () => {
   let rec: LobbyRecord; let seen: SeatContext[];
@@ -131,41 +123,5 @@ describe('the pinned lobby scouts exactly what the rail shows', () => {
     const r = runPinnedLobby({ ...pinnedManifest, policy: { id: 'generalist', budget: p.budget } }, 2, p, NOOP_RECORDER, identity);
     expect(r.failure).toBeUndefined();
     expect(r.seats.find((s) => s.seatId === 's0')!.termination).toBe('placed');
-  });
-});
-
-describe('the self-play lobby scouts strictly past information', () => {
-  it('next opponent + field carry last-round intel, own health, and only boards the seat itself fought', () => {
-    const pilots = Array.from({ length: 8 }, () => capturing());
-    const rec = runSelfPlayLobby(selfPlayManifest, 3, (i) => pilots[i]!, NOOP_RECORDER, identity);
-    expect(rec.failure).toBeUndefined();
-    let contexts = 0; let remembered = 0;
-    for (const p of pilots) {
-      for (const ctx of p.seen) {
-        contexts++;
-        expect(ctx.myHealth).toBeGreaterThan(0);
-        // Every seat's intel (the next opponent included) is from a settled round: strictly before this one.
-        for (const s of [...ctx.field!, ...(ctx.nextOpponent ? [ctx.nextOpponent] : [])]) {
-          if (s.intel) expect(s.intel.round).toBeLessThan(ctx.round);
-          if (ctx.round === 1) expect(s.intel).toBeNull();
-          if (s.lastFought) {
-            remembered++;
-            expect(s.lastFought.round).toBeLessThan(ctx.round);
-            const met = rec.rounds.find((r) => r.round === s.lastFought!.round && r.seatId === ctx.seatId);
-            expect(met?.opponentSeatId).toBe(s.seatId);
-          }
-        }
-        // The pairing is the one the table then fought.
-        const mine = rec.rounds.find((r) => r.round === ctx.round && r.seatId === ctx.seatId);
-        if (mine && ctx.nextOpponent) expect(ctx.nextOpponent.seatId).toBe(mine.opponentSeatId);
-      }
-    }
-    expect(contexts).toBeGreaterThan(8);
-    expect(remembered).toBeGreaterThan(0);
-  });
-
-  it('a pilot without scouting still gets the legacy context shape', () => {
-    const rec = runSelfPlayLobby(selfPlayManifest, 4, () => pilotFor('greedy'), NOOP_RECORDER, identity);
-    expect(rec.failure).toBeUndefined();
   });
 });

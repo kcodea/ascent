@@ -18,6 +18,8 @@ import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
 import { clapBook, clearBooks } from './bookClap/bookFx';
 import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
+import { clearShields, flyShields } from './aleShield/shieldFx';
+import { isDefensiveAle } from './aleShield/shieldTiming';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
@@ -2310,6 +2312,12 @@ export function useCombatReplay(
     const mine = !frameRef.current?.enemy.some((u) => u.uid === target);
     return clapBook(el, gainsOf([total], casts), { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, ...(mine ? { held: heldBooks } : {}) });
   };
+  /** Defensive Ale's shield in behind a minion, one a cast (R-FX-DEFENSIVE-ALE-01), from behind whoever cast it or a rune's own node. */
+  const combatShields = (spellId: string | undefined, caster: string, el: Element, casts = 1): number[] | null => {
+    if (!isDefensiveAle(spellId)) return null;
+    const his = findEl(caster), at = his ? layoutRectOf(his) : lastRectRef.current.get(caster), node = at ? null : runeNodeCentre(caster);
+    return flyShields({ key: `fight:${caster}`, from: at ? { x: at.cx, y: at.cy } : node, body: !node, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 }, el, casts);
+  };
   const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player', lantern: string | null = null): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
@@ -2667,11 +2675,11 @@ export function useCombatReplay(
    * The hold is re-placed with a TTL that outlives the LAST step when the default would not — a cascade of
    * four sources ends well past `COMBAT_HOLD_TTL_MS`, and an early fail-open would snap the final number in.
    */
-  const scheduleSteppedRoll = useCallback((uid: string, steps: RevealStep[]): void => {
+  const scheduleSteppedRoll = useCallback((uid: string, steps: RevealStep[], stepMs = STEP_ROLL_MS): void => {
     if (steps.length === 0) return;
     combatHeldRef.current = combatHeldRef.current.filter((u) => u !== uid);
     const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
-    const endMs = steps[steps.length - 1]!.atMs + STEP_ROLL_MS / speed + HOLD_GRACE_MS;
+    const endMs = steps[steps.length - 1]!.atMs + stepMs / speed + HOLD_GRACE_MS;
     consequenceLedgerRef.current.note(performance.now(), endMs);
     const held = heldFor(uid); // just placed this beat, nothing revealed yet: the whole delta
     if (held && endMs > COMBAT_HOLD_TTL_MS / speed) replaceHold(uid, held, { origin: 'effect', ttlMs: endMs });
@@ -2680,7 +2688,7 @@ export function useCombatReplay(
       // separate numbers instead of the next step cutting this roll short. `step.atMs` is wall-clock, and
       // `driveRollSegment` divides by speed, so the gap is converted back into speed-1 ms here.
       const next = steps[k + 1];
-      const rollMs = next ? Math.min(STEP_ROLL_MS, Math.max(0, (next.atMs - step.atMs) * speed)) : STEP_ROLL_MS;
+      const rollMs = next ? Math.min(stepMs, Math.max(0, (next.atMs - step.atMs) * speed)) : stepMs;
       const id = ++rollRegistryIdRef.current;
       const entry: { uid: string; strikeTimer: number | null; cancelRoll: (() => void) | null } =
         { uid, strikeTimer: null, cancelRoll: null };
@@ -3022,6 +3030,7 @@ export function useCombatReplay(
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
     clearBooks(); // …and Front to Back's book
+    clearShields(); // …and Defensive Ale's shields
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
     clearPicks(); // …and Picky Dragon's cards
@@ -3328,7 +3337,7 @@ export function useCombatReplay(
     // ONE BITE PER MINION (owner 2026-11-09): two Beardsleys on one Beast -> the first to fire bites, the rest play only
     // their On Watcher effect. Only for buffers with a watcher (King Oona's bananas still play per buffer). Checked AT FIRE TIME, so "first" is the left-most buffer (the cascade order).
     const bitten = new Set<string>();
-    const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
+    const steppedStrikes = new Map<string, { gain: number; atMs: number; whole?: boolean }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     /** What the ribbon and the tribe effects bring, and which allies a tribe effect reaches (each gain then waits for its own). */
     const giftStrikes = new Map<string, { gain: number; atMs: number }[]>(), tribeGifted = new Set<string>();
@@ -3374,9 +3383,9 @@ export function useCombatReplay(
       // only the individual buff still knows which spell caused it.
       // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion, for either side (R-FX-FRONT-TO-BACK-01).
       if (!heroGrant) {
-        const claps = combatBook(c.spellId, c.target, tEl, c.attack + c.health, c.count);
-        if (claps && claps.length > 1) { // each cast's own part goes up on its own clap
-          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs }))]);
+        const claps = combatBook(c.spellId, c.target, tEl, c.attack + c.health, c.count) ?? combatShields(c.spellId, c.source, tEl, c.count);
+        if (claps && (claps.length > 1 || isDefensiveAle(c.spellId))) { // each cast's own part goes up on its own clap
+          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs, whole: isDefensiveAle(c.spellId) }))]);
           continue;
         }
         if (claps) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, claps[0]! * (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1))); continue; }
@@ -3598,7 +3607,8 @@ export function useCombatReplay(
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;
-      scheduleSteppedRoll(target, steppedRevealPlan(strikes.map((x) => x.gain), strikes.map((x) => x.atMs)));
+      // A shield's Health goes up in one step as it locks in (R-FX-DEFENSIVE-ALE-01).
+      scheduleSteppedRoll(target, steppedRevealPlan(strikes.map((x) => x.gain), strikes.map((x) => x.atMs)), strikes.every((x) => x.whole) ? 1 : undefined);
     }
     for (const [target, strikeMs] of perTarget) {
       const tgt = unitOf(target);
@@ -3714,10 +3724,10 @@ export function useCombatReplay(
       // spell's effect belongs on it — dropping the pulse without playing the def would leave the one minion
       // the spell hit hardest showing nothing at all.
       // …and so does a caster that chose itself for Front to Back: the book claps on it (R-FX-FRONT-TO-BACK-01).
-      const claps = combatBook(s.spellId, s.uid, el, s.attack + s.health, s.count);
+      const claps = combatBook(s.spellId, s.uid, el, s.attack + s.health, s.count) ?? combatShields(s.spellId, s.uid, el, s.count);
       if (claps) {
         if (!unitOf(s.uid)) continue;
-        if (claps.length > 1) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps));
+        if (claps.length > 1 || isDefensiveAle(s.spellId)) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps), isDefensiveAle(s.spellId) ? 1 : undefined);
         else scheduleRoll(s.uid, claps[0]!);
         continue;
       }

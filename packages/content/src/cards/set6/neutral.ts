@@ -109,8 +109,8 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     universalTribe: true,
     token: true,
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_disperse' } }],
-    text: "**Equip Disperse (3):** give a friendly minion this minion's stats.",
-    goldenText: "**Equip Disperse (3):** give a friendly minion **double** this minion's stats.",
+    text: "**Equip Disperse (3):** give a different friendly minion this minion's stats.",
+    goldenText: "**Equip Disperse (3):** give a different friendly minion **double** this minion's stats.",
   },
   {
     // WICK (planner n_wick000001). A passive marker: the fight swaps it for a copy before the boards are built, the

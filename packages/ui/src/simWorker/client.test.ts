@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadStrengthReference, scoreBoard, type BoardSnapshot, type CombatOdds, type CombatOddsInput, type StrengthReference } from '@game/sim';
-import { createSimWorkerClient, type SimWorkerLike } from './client';
+import { createSimWorkerClient as createClient, type SimWorkerClient, type SimWorkerClientOptions, type SimWorkerLike } from './client';
 import { createSimWorkerHandler } from './handler';
 import { runBackgroundOdds } from './backgroundOdds';
 import { createStrengthScorer, type IdleDeadlineLike } from '../boardStrength/strengthScorer';
@@ -31,6 +31,11 @@ const timers = () => {
   const fns: (() => void)[] = [];
   return { set: (fn: () => void): (() => void) => { fns.push(fn); return () => { const i = fns.indexOf(fn); if (i >= 0) fns.splice(i, 1); }; }, fire: () => { for (const f of fns.splice(0)) f(); }, count: () => fns.length };
 };
+
+/** The client on hand-fired timers. On the real 10 s "never became ready" clock, a job a test leaves open was rejected with
+ *  nobody listening whenever the file ran longer than that, which failed a CI run whose tests had all passed. */
+const createSimWorkerClient = (spawn: () => SimWorkerLike | null, opts: SimWorkerClientOptions = {}): SimWorkerClient =>
+  createClient(spawn, { setTimer: timers().set, ...opts });
 
 describe('the sim worker client', () => {
   it('creates the worker once, lazily, and resolves each job by id', async () => {

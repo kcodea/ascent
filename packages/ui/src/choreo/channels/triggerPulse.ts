@@ -8,6 +8,8 @@ export interface TriggerPulseScan {
   fired: string[];
   /** The subset that still shows the stock medallion pulse (no effect replaced it). */
   pulse: string[];
+  /** The ones whose Avenge is all they fired for: the fist's slam rings for them (R-FX-AVENGE-FIST-01). */
+  avenged: string[];
 }
 
 /**
@@ -73,11 +75,13 @@ export function triggerPulseScan(
   }
   const fired: string[] = [];
   const pulse: string[] = [];
+  const avenged: string[] = [];
   for (const [uid, why] of reasons) {
     fired.push(uid);
+    if ([...why].every((r) => r === 'avenge')) avenged.push(uid);
     const cardId = cardIds.get(uid);
     const replaced = cardId !== undefined && [...why].every((r) => r !== 'other' && hasFx(cardId, r));
     if (!replaced) pulse.push(uid);
   }
-  return { fired, pulse };
+  return { fired, pulse, avenged };
 }

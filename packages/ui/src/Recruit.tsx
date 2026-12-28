@@ -137,6 +137,9 @@ import { canFist, claimCard, clearFists, expectCard, oweCards, slam } from './al
 import { handMoved } from './aleFist/handFlight';
 import { ALE_ID, aleGrants, castsInTurn, giftsOf, landsAt, shopKey } from './aleFist/fistPlan';
 import { heldBooks } from './bookClap/heldBooks';
+import { canShield, flyShields, pourAlone, type ShieldAsk } from './aleShield/shieldFx';
+import { landWithShields, type ShieldHit } from './aleShield/shieldNumber';
+import { isDefensiveAle, SHIELD, splitCasts } from './aleShield/shieldTiming';
 import { clearSwaps, playSwap } from './swapPortal/portalFx';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { HudBar } from './HudBar';
@@ -337,6 +340,7 @@ import { clearShopWhips, holdShopWhips, isWhipRecord, playShopWhips, whipGain } 
 import { isWhipGiver, WHIP_CLOCK } from './spinWhip/whipTiming';
 import { clearWraiths } from './overflow/overflowFx';
 import { breakRise, clearRiseReturns, gatherRise } from './riseReturn/riseFx';
+import { clearSummons, isSummonDrawn, playSummons } from './drawnSummon/summonFx';
 import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
 import { isGrim, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
@@ -386,6 +390,7 @@ import { buffSourceDelayMs, buffSourceRanks, oneBitePerTarget, playBuffSourceWat
 import { cascade, scheduleLands, waves as asWaves } from './fx/land';
 import { heldFor, holdOrigin, holdStat, releaseAllStats, releaseStat, replaceHold, scheduleFor } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
+import { runeCastTrailLeadMs } from './fx/runeCastFlourish';
 import { shopInputRapid } from './fx/actionPressure';
 import { planShopDestroys, playShopDestroyGhost, SHOP_DESTROY_FX, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
 import { DESTROY_BEAT } from './choreographer/destroyBeat';
@@ -710,6 +715,12 @@ const spellCastCount = (run: Parameters<typeof spellCasts>[0], def: Parameters<t
  *  Hoardflame / Dragon Breath "they cast twice") resolves as that RUNE's cast now, flourishing and travelling from
  *  its node on the rail (owner 2026-09-24: "the runes that repeat casts should use the rune-cast visual"), so the
  *  release point repeats only for the player's own resolutions. The ×N badge still shows the whole count. */
+/** Where a rune's or a minion's Defensive Ale is poured in the Shop: the rune's node, or behind the caster. */
+const shieldFrom = (when: string, runeId: string | undefined, casterUid: string | undefined): ShieldAsk => {
+  if (runeId) return { key: `${when}:rune:${runeId}`, from: runeNodeCentre(runeId), delayMs: runeCastTrailLeadMs() };
+  const el = casterUid ? document.querySelector<HTMLElement>(`[data-zone="warband"] [data-uid="${casterUid}"]`) : null;
+  return { key: `${when}:${casterUid ?? ''}`, from: el ? restingCenterOf(el) : null, body: true };
+};
 const ownCastCount = (run: Parameters<typeof spellCasts>[0], def: Parameters<typeof spellCasts>[1], card?: Parameters<typeof spellCasts>[2]): number => {
   const n = spellCastCount(run, def, card);
   if (def.ruby || def.gift) return n;
@@ -6588,7 +6599,7 @@ export function Recruit() {
     for (const c of fresh) {
       // A body summoned FROM THE HAND lands with its own dust and sound, on its landing (R-HANDSUMMON-FX-01).
       if (isHandSummonInFlight(c.uid)) continue;
-      const land = (): void => { puffOnBoard(c.uid); sfx.summon(c.cardId); };
+      const land = (): void => { arrivalPuff(c.uid); sfx.summon(c.cardId); };
       const shout = drakkoPlan?.arriveAt.get(c.uid); // a Shout Drakko made go off again summoned it: it lands with that one
       if (shout !== undefined) { shopFxLater(land, lead + shout + 30); continue; }
       const echo = echoPlan?.arriveAt.get(c.uid); // one of Sylus's repeats summoned it: it lands with that repeat
@@ -6615,6 +6626,26 @@ export function Recruit() {
     // (the Shop's landing rings its own summon sound: the arrival effect below stands down for these bodies)
   }, [run.board, run.handCopiedThisTurn, inCombat]);
   useEffect(() => () => clearHandSummonFx(), [screenId]);
+
+  // EVERY OTHER SUMMON, Shop half (R-FX-SUMMON-DRAWN-01): any minion the ROW has just gained, in the commit that shows it, so one a
+  // beat holds back (End of Turn, a repeated Shout or Echo, a Quest's reward) is drawn when it is let go. Not the player's own play or
+  // the Choose One it is previewing, a gild, a Rise coming back, or a Start of Turn arrival (it forms out of arcane dust): each of
+  // those has its own. A LAYOUT effect declared after the hand's, so the card is hidden on its first painted frame.
+  const rowSeenRef = useSwapRef<Set<string> | null>(null, swapped);
+  const rowWasRef = useSwapRef<{ triples: number; held: string | undefined; hand: ReadonlySet<string> }>({ triples: run.triplesMade ?? 0, held: undefined, hand: EMPTY_UIDS }, swapped);
+  useLayoutEffect(() => {
+    const prev = rowSeenRef.current, was = rowWasRef.current, shop = !inCombat && run.phase === 'recruit';
+    rowSeenRef.current = shop ? new Set(displayBoard.map((c) => c.uid)) : null;
+    rowWasRef.current = { triples: run.triplesMade ?? 0, held: gildHold?.uid, hand: new Set(run.hand.map((c) => c.uid)) };
+    if (!prev || !shop) return;
+    const tripled = (run.triplesMade ?? 0) > was.triples, back = new Set((run.shopDeathFx ?? []).filter((f) => f.kind === 'rise').map((f) => f.uid));
+    const fresh = displayBoard.filter((c) => !prev.has(c.uid) && !was.hand.has(c.uid) && !playerPlacedRef.current.has(c.uid) && c.uid !== chooseOnePreview?.card.uid && !(c.golden && (tripled || c.uid === was.held))
+      && !back.has(c.uid) && !sotArrivedRef.current.has(c.uid) && !isHandSummonInFlight(c.uid));
+    if (fresh.length === 0) return;
+    const fall = fallLeadMs();
+    playSummons(fresh.map((c) => ({ uid: c.uid, el: findEl(c.uid), cardId: c.cardId, tribe: c.tribe, delay: destroyPopLive && destroyPop!.uids.has(c.uid) ? destroyPop!.ms : fall })));
+  }, [displayBoard, run.hand, inCombat, run.phase]);
+  useEffect(() => () => clearSummons(), [screenId]);
 
 
   // Replay a batch of captured buff-other events as source→target tendrils (living minion) or descends
@@ -6687,6 +6718,8 @@ export function Recruit() {
       shopFuse(runRef.current.board, ev.targetUid, ev.attack, ev.health);
       // FRONT TO BACK, cast by a minion or a rune, claps its book on the minion instead of a tendril (R-FX-FRONT-TO-BACK-01).
       if (isFrontToBack(ev.spellId) && clapBook(findEl(ev.targetUid), [ev.attack + ev.health], { held: heldBooks })) return;
+      // DEFENSIVE ALE, cast by a minion or a rune, sends its shield in behind the minion (R-FX-DEFENSIVE-ALE-01).
+      if (isDefensiveAle(ev.spellId) && flyShields(shieldFrom('shop', ev.sourceRuneId, ev.castByUid ?? ev.sourceUid), findEl(ev.targetUid))) return;
       // Its bite plays off the moment cues and its On Watcher effect in the pre-pass below: no tendril.
       if (bindingFor(ev.sourceCardId, 'minionBuffed')) return;
       // A SPELL'S OWN EFFECT REPLACES THE CASTER'S TENDRIL (owner ruling 2026-09-24: "the growth and waking rift
@@ -6905,7 +6938,7 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug' || (isFrontToBack(e.spellId) && canBook()));
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug' || (isFrontToBack(e.spellId) && canBook()) || (isDefensiveAle(e.spellId) && canShield()));
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
     // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
@@ -6930,7 +6963,7 @@ export function Recruit() {
     // When a buff's link delivers, from the end of the destroy window (a Dawnclaw call's times are from the action).
     const linkAt = (e: RunState['recruitBuffFx'][number]): number => { const l = links.find((x) => x.buffs.includes(e)); return l ? (l.wrap ? Math.max(0, l.buffAtMs - lead) : l.buffAtMs) : 0; };
     const grinAt = new Map<string, number>();
-    const horned = new Set<string>();
+    const horned = new Set<string>(), shielded = new Set<string>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
     const gains = new Map<string, { attack: number; health: number }>();
@@ -6954,6 +6987,8 @@ export function Recruit() {
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
       // …and a Front to Back: the number waits for the book to clap (R-FX-FRONT-TO-BACK-01).
       if (breathed && isFrontToBack(e.spellId) && canBook() && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, clapAt(strengthOf(e.attack + e.health), 0) + linkAt(e));
+      // …and a Defensive Ale: the number waits for its shield to lock in (R-FX-DEFENSIVE-ALE-01).
+      if (breathed && isDefensiveAle(e.spellId) && canShield() && !grinAt.has(e.targetUid)) { grinAt.set(e.targetUid, SHIELD.hit + (e.sourceRuneId ? runeCastTrailLeadMs() : 0) + linkAt(e)); shielded.add(e.targetUid); }
     }
     if (wraithWave) { // what he gave himself: no record names it
       const his = run.recruitBuffFx.filter((e) => isWraithGift(e) && !sotOwned?.has(e) && !drakkoPlan?.owned.has(e) && !echoPlan?.buffAt.has(e));
@@ -6975,7 +7010,7 @@ export function Recruit() {
       const fz = fuseBoard && startAt <= 0 && shown.has(uid) ? shopFuseShare(run.board, uid, g) : null;
       const o = fz ? holdOrigin(uid) : null;
       if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
-      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else holdStat(uid, g, { origin: 'cue', startAt }); }
+      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else if (shielded.has(uid)) landWithShields(uid, [{ at: startAt, gain: g }]); else holdStat(uid, g, { origin: 'cue', startAt }); }
     }
     // …and a Dragon that buffed ITSELF (Matriarch's "+4 Health to your minions" includes her): `captureBuffFx` records no
     // self-buff, so its gain is read off the board diff (`prevStatsRef` still holds the last render's numbers here; the
@@ -8903,12 +8938,14 @@ export function Recruit() {
           },
         );
       },
-      // FRONT TO BACK at End of Turn, whoever cast it (R-FX-FRONT-TO-BACK-01): the number waits for its clap.
-      spellOnTarget: (spellId, uid, gain) => {
-        const at = isFrontToBack(spellId) ? clapBook(findEl(uid), [gain.attack + gain.health], { held: heldBooks }) : null;
+      // FRONT TO BACK at End of Turn, whoever cast it (R-FX-FRONT-TO-BACK-01): the number waits for its clap. DEFENSIVE ALE the same
+      // way: the number waits for its shield (R-FX-DEFENSIVE-ALE-01).
+      spellOnTarget: (spellId, uid, gain, by) => {
+        const at = isFrontToBack(spellId) ? clapBook(findEl(uid), [gain.attack + gain.health], { held: heldBooks }) : isDefensiveAle(spellId) ? flyShields(shieldFrom('eot', by?.runeId, by?.uid), findEl(uid)) : null;
         if (!at) return false;
         const fuse = shopFuse(runRef.current.board, uid, gain.attack, gain.health);
-        holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: at[0]! });
+        const g = { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) };
+        if (isDefensiveAle(spellId)) landWithShields(uid, [{ at: at[0]!, gain: g }]); else holdStat(uid, g, { origin: 'cue', startAt: at[0]! });
         fuse?.();
         clangHeld = true;
         return true;
@@ -9111,7 +9148,7 @@ export function Recruit() {
       },
       // A minion an End-of-Turn beat summoned: the landing dust + summon sound every other arrival gets (owner
       // 2026-09-24, every source). The body is injected onto the displayed board by the beat itself.
-      cardSummoned: (cardId, uid) => { puffOnBoard(uid); sfx.summon(cardId); },
+      cardSummoned: (cardId, uid) => { arrivalPuff(uid); sfx.summon(cardId); },
       echoFired: (uid, cardId) => {
         // The skull-shatter ON ITS BEAT, on the Echo minion — the same `pixiFx.deathrattle` the shop destroy
         // and combat play. Marked pre-fired so the legacy commit-time `shopDeathFx` stamp for this uid (still
@@ -10033,6 +10070,19 @@ export function Recruit() {
     if (drawn.size > 0) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: drawn };
     return drawn.size > 0;
   };
+  /** Your own Defensive Ale (R-FX-DEFENSIVE-ALE-01): out of the froth where you let go, a shield to each minion a cast buffed. False: undrawn. */
+  const pourShields = (pt: { x: number; y: number }, hits: RunState['recruitBuffFx'], casts: number): boolean => {
+    if (!canShield()) return false;
+    const seq = useGame.getState().run.recruitFxSeq, landed = new Map<string, ShieldHit[]>();
+    if (hits.length === 0) { pourAlone(pt); return true; }
+    splitCasts(hits, casts, (e) => e.targetUid).forEach((cast, k) => {
+      const wait = recastLandMs(k, true), pour = (): void => { for (const e of cast) flyShields({ key: `hand:${seq}:${k}`, from: pt }, findEl(e.targetUid)); };
+      for (const e of cast) landed.set(e.targetUid, [...(landed.get(e.targetUid) ?? []), { at: wait + SHIELD.hit, gain: { attack: Math.max(0, e.attack), health: Math.max(0, e.health) } }]);
+      if (wait > 0) shopFxLater(pour, wait); else pour();
+    });
+    for (const [uid, at] of landed) landWithShields(uid, at);
+    return true;
+  };
   /** REINFORCING ALE (R-FX-REINFORCING-ALE-01): one fist at `at` for each cast in `gave`, spaced as every repeat is, and the cards it put
    *  in the hand jump up from under it. False when it cannot be drawn: the plain cast plays, and the cards form in the hand. */
   const castFist = (at: { x: number; y: number }, gave: readonly AleRecruitFx[]): boolean => {
@@ -10067,6 +10117,7 @@ export function Recruit() {
     const hits = new Map<string, number>();
     for (const e of spellHits) hits.set(e.targetUid, (hits.get(e.targetUid) ?? 0) + 1);
     const recipients = targets.map((uid) => ({ uid, count: hits.get(uid) ?? 1 }));
+    if (isDefensiveAle(cardId) && pourShields(pt, spellHits, def ? ownCastCount(st, def, card) : 1)) return;
     // DRAGONFLAME: each number starts up as the first breath passes and keeps climbing while more follow.
     if (cardId === 'sp_dragonflame') {
       for (const r of recipients) {
@@ -10141,6 +10192,10 @@ export function Recruit() {
         { scale: cardFxScale(toScreen(el.offsetWidth)), intensity: 1.5, uids: { source: uid, target: uid } });
     });
   };
+
+  /** A minion that was SUMMONED: its frame is drawn in light and turns to smoke (`playSummons` below, R-FX-SUMMON-DRAWN-01). The dust is
+   *  for the ones that is not drawn for: a Rise coming back, and every summon with reduced motion. */
+  const arrivalPuff = (uid: string): void => { requestAnimationFrame(() => { if (!isSummonDrawn(uid)) puffOnBoard(uid); }); };
 
   // The same puff for a SHOP offer (R-PRESENT-SHOP-LANDING-DUST-01): one rearranged in the tavern row, exactly as a
   // rearranged warband minion gets it, and each offer a Refresh deals as it lands (`intensity` from the Shop Deal

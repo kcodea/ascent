@@ -23695,6 +23695,44 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
   {
+    id: 'R-FX-SUMMON-DRAWN-01',
+    title: 'A summoned minion is drawn in light, then the light turns to smoke',
+    statement:
+      'When a minion is summoned, two thin lines of light draw its frame down both sides from the top, the minion is there with its numbers within a fifth of a second, and the line turns to smoke '
+      + 'that rolls outward and thins away. The light takes the color of its type: two types share it, no type is pale gold, and a minion that counts as every type wears a soft rainbow, each type color on its own part of the oval. It plays in every phase, on both sides and from every source, except where a minion has an arrival of its own '
+      + '(out of the hand, a Rise or Rebirth coming back, a teammate flying in, a Start of Turn arrival, a gild, the player playing it). Several at once overlap and never wait for each other. '
+      + 'It adds no time to a fight, never darkens the board and never covers Attack or Health.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on "Summoning, round 2"', quote: 'For summoning, let\'s lock F.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on a minion of every type; then, on the sketch\'s every-color option: "Oh, never mind. I see you did that with the every color option."', quote: 'The only issue I have is with the all type because it looks the same as dragon, which is white. Can we do something where it looks slightly more rainbow so it looks like it\'s incorporating a lot of the different colors of the various tribes? It doesn\'t have to be anything too crazy' },
+      { kind: 'code', ref: 'packages/ui/src/drawnSummon/summonFx.ts (playSummons); packages/ui/src/useCombatReplay.ts (summonedKeys); packages/ui/src/Recruit.tsx (rowSeenRef)' },
+      { kind: 'fix-pr', ref: 'https://github.com/kcodea/ascent/pull/3370' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-27. With reduced motion, a Skip or no effects canvas the older pop and landing dust play instead.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drawnSummon/summon.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-DEFENSIVE-ALE-01',
+    title: 'Defensive Ale sends a shield in behind each minion it buffs',
+    statement:
+      'Every cast of Defensive Ale, from the hand, a minion or a rune, in the Shop, at End of Turn and in combat, on both sides, raises one crystal shield where it was cast. The shield splits '
+      + 'into one for each minion that cast really buffed (one minion: the same shield, no split; none: it rises and is gone). Each flies in BEHIND its card and locks there, and that minion\'s Health '
+      + 'goes up once, whole, at that moment. A doubled number (Edward Keg-hands) is still one cast. A repeated cast has its own shields over the last. Nothing is drawn on an Attack or a Health '
+      + 'as the shields land, the board is not darkened, and it adds no time to a fight. The symbol is light that has gone hard, see-through with bright edges, never a solid object.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-27, choosing from the moving concepts', quote: 'E for defensive' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/aleShield/ (shieldFx, shieldDraw, shieldTiming, shieldNumber); packages/ui/src/aleSigns/signMesh.ts; Recruit.tsx (pourShields); useCombatReplay.ts (combatShields)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-27. Under rapid Shop input the number lands at once (R-PERF-APM-01). With reduced motion or while skipping, the spell\'s earlier plain look plays. The froth and first shield at the pointer lie over whatever is under the pointer for a fifth of a second.',
+    contentIds: ['wo_health'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleShield/shield.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-REINFORCING-ALE-01',
     title: 'Reinforcing Ale bangs a crystal fist on the table, and the new minion jumps up and flies to its own place in the hand',
     statement:

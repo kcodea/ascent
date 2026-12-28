@@ -7,7 +7,7 @@
 const W = 390, H = 472, KEEP = 24;
 const shapes = new Map<string, ImageBitmap | 'loading' | 'none'>();
 
-const frameSrc = (card: Element): string => card.querySelector<HTMLImageElement>('.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)')?.currentSrc ?? '';
+export const frameSrc = (card: Element): string => card.querySelector<HTMLImageElement>('.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)')?.currentSrc ?? '';
 
 /** The shape of this card's frame: a bitmap, null when there is none to be had (copy the picture itself), or 'loading'. */
 export const frameShape = (card: Element): ImageBitmap | null | 'loading' => decoded(frameSrc(card), W, H);

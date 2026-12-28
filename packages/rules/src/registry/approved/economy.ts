@@ -748,6 +748,22 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts', 'packages/sim/src/season1Dwarves.test.ts', 'packages/sim/src/season1Demons.test.ts', 'packages/sim/src/set2Dwarves.test.ts', 'packages/sim/src/gangplankAnyCard.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-BALANCE-1228-01',
+    title: 'The 2026-12-28 Season 1 Undead pass',
+    statement: 'Bicycle Bob\'s Overflow gives a random other Undead +2/+2 permanently and improves by +2/+2 for every Undead played this turn (Gilded doubles both), in every set that sells it. In Season 1: Squatimus\'s Overflow gives your minions +4/+4 (Gilded +8/+8). '
+      + 'Loxley\'s Overflow gives your 2 highest-health minions +10/+10 (Gilded +20/+20): two different minions, both chosen before either gains, itself included, a tie to the left-most; alone it pays itself once. Gipsie gives your minions +4/+5 (Gilded +8/+10). '
+      + 'Gulaag is a 4/3, Keeper Rodrick a 7/3 and Gallows a 7/4.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'look at the location planner - ive committed changes.' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/undead.ts, set3/undead.ts; packages/core/src/effects/arena.ts overflowBuffAllPermanent (pickCount)' },
+    ],
+    contentIds: ['s6_u3_rodrick', 's6_u3_squatimus', 's6_u_gallows', 's6_u_gipsie', 's6_u_gulaag', 's6_u_loxley', 'u3_bicyclebob'],
+    currentBehaviour: 'Conforms since 2026-12-28. The planner carries no Gilded text, so Gilded numbers follow the new base. The base Squatimus (+3/+4) and Warden Rodrick (4/7) of older sets are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/sim/src/set3Undead.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-BALANCE-1223-02',
     title: 'The second 2026-12-23 Season 1 balance pass',
     statement: 'Fine Dining is a 3/2 and Knocked a 2/2. Small Print is a 2/5, Gem Gambler a 2/1, Harry a 4/1, Pluck a 3/5 and Pupu a 3/4. Jargus is Tier 4. Soul Broker is Tier 3 and Summons costs 1 Gold. In Season 1, Culling Knife costs 2 Gold. '

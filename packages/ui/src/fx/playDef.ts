@@ -6,8 +6,8 @@ import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
 import { isLook, type LookId } from '../moveFx/looks';
-import { nearestColour } from '../moveFx/moveMesh';
-import { playLook } from '../moveFx/moveFx';
+import { type Colour, nearestColour } from '../moveFx/moveMesh';
+import { playLook, travels } from '../moveFx/moveFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { type CoinPay, payCoins, printedGold } from '../aleSigns/coinFx';
@@ -198,6 +198,10 @@ export interface PlayDefOptions extends FxScaleAxes {
    * exact no-op — the def object is not even copied.
    */
   recolor?: readonly number[];
+  /** One of `moveFx/`'s approved effects in the colour of what plays it (a medal, a rune), by name. A def ignores it. */
+  lookColour?: Colour;
+  /** One of `moveFx/`'s effects that LAST (`Look.lasts`, played with `loop`): draws nothing while this is true. A def has `follow` for it. */
+  hidden?: () => boolean;
   /** With `recolor`: also tint each recoloured layer's GLOW FILTER (`glow_color`) to the palette's core stop, so an
    *  authored glow does not keep its old colour round the new one (see `recolorDef`). Off = exact old behaviour. */
   recolorGlow?: boolean;
@@ -626,21 +630,35 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   // …and GOLDEN ALE (R-FX-GOLDEN-ALE-01): the sign on its mug pays out in coins that fly to the Gold counter.
   if (id === 'coin-ale') return perfMonitor.measure(`fx:${id}`, () => playPayout(anchors, opts) ?? playDefInner(id, anchors, opts));
   // …and THE BOARD'S OWN EFFECTS (R-FX-BOARD-LOOKS-01): the Shop's buttons, Gold, the clock and the pointer.
-  if (isLook(id) && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => playBoardLook(id, anchors, opts) ?? playDefInner(id, anchors, opts));
+  if (isLook(id) && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => (sameMoment(id, opts) ? null : playBoardLook(id, anchors, opts) ?? playDefInner(id, anchors, opts)));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** The look that plays under each `dedupeKey`. A new fire within `coalesceMs` is the same moment and plays nothing; a later one takes its place. */
+const keyedLooks = new Map<string, { at: number; cancel: () => void }>();
+function sameMoment(id: LookId, opts: PlayDefOptions): boolean {
+  const had = opts.dedupeKey === undefined ? undefined : keyedLooks.get(`${id}|${opts.dedupeKey}`);
+  if (!had) return false;
+  if (performance.now() - had.at < (opts.coalesceMs ?? 0)) return true;
+  had.cancel();
+  return false;
 }
 
 /** One of the board's own effects, at the place asked for, or on that minion and wherever it goes. Null when it cannot be drawn. */
 function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
   const at = anchors.target ?? anchors.source ?? anchors.cursor;
   if (!at || typeof document === 'undefined') return null;
-  const uid = opts.uids?.target;
+  const uid = opts.uids?.target, from = anchors.source, giver = opts.uids?.source;
+  const key = opts.dedupeKey === undefined ? null : `${id}|${opts.dedupeKey}`;
   const cancel = playLook(id, {
     to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }],
-    speed: (opts.speed ?? 1) * (fxSlowRate() || 1), scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone,
-    ...(opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
+    speed: (opts.speed ?? 1) * (fxSlowRate() || 1), scale: opts.scale, intensity: opts.intensity, hidden: opts.hidden,
+    onEnd: () => { if (key) keyedLooks.delete(key); opts.onDone?.(); },
+    ...(from && travels(id) ? { from: { x: from.x, y: from.y, card: giver ? document.querySelector(unitSelector(giver)) : null } } : {}),
+    ...(opts.lookColour ? { colour: opts.lookColour } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });
   if (!cancel) return null;
+  if (key) keyedLooks.set(key, { at: performance.now(), cancel });
   // The authored def's own Sound layers, as they were.
   if (!opts.muteSound && getDef(id)?.layers.some((l) => l.primitive === 'sound')) playDefInner(id, anchors, { ...opts, onDone: undefined, soundOnly: true });
   if (FX_LEDGER_ON) fxOutcome(`def:${id}`, 'started');

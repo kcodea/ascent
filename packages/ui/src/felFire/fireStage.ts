@@ -25,10 +25,17 @@ export class FireStage {
     this.overBox.addChild(this.over.mesh);
     this.underBox.addChild(this.under.mesh);
   }
-  mount(scale: number): void {
+  /** `above`: both on the canvas over a full screen that covers the board, one on the other. */
+  mount(scale: number, above = false): void {
     this.overBox.scale.set(scale);
     this.underBox.scale.set(scale);
-    this.offs = [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
+    this.offs = above ? [pixiFx.mountLayer(this.underBox, 'above'), pixiFx.mountLayer(this.overBox, 'above')] : [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
+  }
+  /** Bring what is in front of the minions over the card in the player's hand (it is held above the usual canvas), or put it back. */
+  lift(up: boolean): void {
+    if (this.offs.length === 0) return;
+    this.offs[0]!();
+    this.offs[0] = up ? pixiFx.mountLayer(this.overBox, 'above') : pixiFx.mountLayer(this.overBox);
   }
   unmount(): void {
     for (const off of this.offs) off();

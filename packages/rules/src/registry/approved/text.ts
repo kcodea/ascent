@@ -603,8 +603,8 @@ export const TEXT_RULES: GameRule[] = [
     title: 'A card on loan is visibly marked "On Loan" while it waits in hand',
     statement:
       'A hand card that is destroyed when played this turn (a Funeral on Loan pick) is always told apart from a card '
-      + 'that would stay: it shows the words "On Loan" above the card (in hand and on its drag copy) and smoke rising '
-      + 'off it in hand. The marker goes away when the loan ends (the next turn) and is never worn by the body on the board.',
+      + 'that would stay: it shows the words "On Loan" above the card and smoke lying over it, both in hand and '
+      + 'while it is dragged. The marker goes away when the loan ends (the next turn) and is never worn by the body on the board.',
     domain: 'text',
     status: 'approved',
     evidence: [
@@ -615,8 +615,8 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms as of 2026-10-13: instView sets onLoanKey from the borrowed flag of a hand card (never on a board body); '
       + 'Card prints the words (plain text, dark drop shadow) and stamps the data-on-loan hook; useOnLoanFx loops the '
-      + 'owner-authored funeral-on-loan def on that hook, at most 1 at once, torn down in combat and under any overlay. '
-      + 'The smoke hides while the card is being dragged (the words stay on the drag copy).',
+      + 'owner-authored funeral-on-loan effect on that hook, at most 1 at once, torn down in combat and under any overlay. '
+      + 'Since 2026-12-28 the smoke lies over the card and goes with it while it is dragged (it used to hide).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/onLoanMark.test.tsx'], lastVerifiedAt: '2026-10-13' },
   },
   {

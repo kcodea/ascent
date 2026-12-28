@@ -12,6 +12,13 @@ export interface Look {
   size: [number, number];
   /** All of it is drawn in front (it plays on a card, or on something the table's canvas lies under). */
   front?: true;
+  /** It plays until it is told to end, for as long as a state holds. Every move in it `loops`. */
+  lasts?: true;
+  /** Half the size of the giver in px, where that is a bare place too. */
+  fromSize?: [number, number];
+  /** It plays on a full screen that covers the board (the canvas above it all). The pictures `face` finds in the thing are drawn again
+   *  between its two layers, so its light can still open BEHIND them. */
+  above?: { face?: string };
   /** How fast its clock runs (a step's times are the sketch's own ms). */
   pace: number;
   /** How long it lasts in all on that clock, for one target. */
@@ -23,7 +30,7 @@ interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front' | 'lasts' | 'fromSize' | 'above'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

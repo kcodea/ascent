@@ -10,7 +10,7 @@ Mike approved 79 replacement effects on 2026-12-28 ("ok they are all done"). Thi
 
 ## Batches (`group` in `approved.json`)
 
-1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand`. 4. `spell`, `ruby`. 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
+1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand` (done, R-FX-HAND-LOOKS-01). 4. `spell`, `ruby`. 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
 
 ## How to build one
 
@@ -26,11 +26,14 @@ speed, colour and targets. So most effects need only their entry, and no caller 
 
 From the sketch to the game: `kind: 'haze'` is `kind: RIB.haze`, `style: 'snake'` is `path: PATH.snake`, `shape` is `FLY`, `over: true` is `over: 1`, and
 `c` is the last item of a step. Every setting is a number. `draw` is `wisps` with `inn: 1`, `n: 14`, `far: 1.3`, `w: 14`. A sketch step without a `gap` still
-staggered its targets a little (`gap()` in `stage`): write the gap you want. A pose that lasts, or that follows a card for as long as a state holds
-(Cia, Funeral on Loan), needs a play that does not end by itself, which the player does not have yet.
+staggered its targets a little (`gap()` in `stage`): write the gap you want. `motes` with
+`inn: 1` is `gather`. `carry` is only the page moving a card about, to show that an effect follows it: leave it out.
 
-Moves that several batches need are written. The rest, and the batch that needs each: `spent` (2), `veil`, `mistloop`, `carry`, `hold`, `ringof`,
-`drift`, `glint` (3), `rope`, `rise` (4), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
+**An effect that lasts as long as a state** (Cia, Funeral on Loan) has `lasts: true` and is made only of moves marked `loops`, which repeat without a seam every
+`ms`. The caller ends it (`playDef(..., { loop: true, uids, hidden })`). While its card is dragged it is drawn on the canvas above, in front of the card.
+**An effect on a full screen over the board** (the post-game rank) has `above: { face }`; `face` is the picture to draw again between its two layers.
+
+Moves that several batches need are written. The rest, and the batch that needs each: `spent` (2), `rope`, `rise` (4), `seal`, `tendril` (5), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
 
 ## Rules that came from Mike's notes
 

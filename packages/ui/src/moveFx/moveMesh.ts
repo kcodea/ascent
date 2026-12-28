@@ -55,11 +55,16 @@ export function cssAt(c: Colour, heat: number): string {
   return `rgb(${a.map((v, j) => Math.round(v + (b[j]! - v) * (x - i))).join(',')})`;
 }
 
-/** Rolling mist (the fire surface's own), a ring of uneven smoke (p = how far, thickness, thinning) and a flat shard. */
-export const MIST = 10, MIST_RING = 22, SHARD = 24;
+/** The same as a number, for a tint. */
+export const cssNumber = (c: Colour, heat: number): number => cssAt(c, heat).slice(4, -1).split(',').reduce((n, v) => n * 256 + Number(v), 0);
+
+/** Rolling mist (the fire surface's own), a ring of uneven smoke (p = how far, thickness, thinning), a flat shard and a heart. */
+export const MIST = 10, MIST_RING = 22, SHARD = 24, HEART = 26;
 const SHAPES = /* glsl */ `
   else if (k == 22) { vec2 bend = vec2(N(uv * .16 + s + p.x * .10).r, N(uv * .16 + s.yx + .37 - p.x * .08).g) - .5, e = uv + bend * (.05 + .17 * p.x) + (vec2(N(uv * .42 + s.yx + .11).g, N(uv * .42 + s + .63).r) - .5) * .10 * p.x;
     float r = length(e); vec2 way = e / max(r, .001); float n = N(way * .13 + vec2(r * .20 - p.x * .30) + s).r * .45 + N(uv * .34 + s - way * p.x * .16).g * .35 + N(uv * .8 + s.yx - way * p.x * .3).r * .2, q = (r - p.x) / p.y;
     float body = exp(-q * q * (q > 0. ? 2.2 : .55)), wisp = smoothstep(.30 + .22 * p.z, .62 + .22 * p.z, n); a = body * mix(.30, 1., wisp) * (1. - p.z * (1. - wisp)) * smoothstep(1., .84, d); c = ramp(h * (.52 + .75 * n * body + .18 * wisp)); }
-  else if (k == 24) { float v2 = 1. - abs(uv.x) - abs(uv.y); a = smoothstep(0., .14, v2); c = ramp(h * (uv.y > 0. ? .74 : 1.) + .15 * v2); }`;
+  else if (k == 24) { float v2 = 1. - abs(uv.x) - abs(uv.y); a = smoothstep(0., .14, v2); c = ramp(h * (uv.y > 0. ? .74 : 1.) + .15 * v2); }
+  else if (k == 26) { vec2 q = vec2(abs(uv.x), .62 - uv.y) / 1.24, g = q - vec2(0., 1.); float m = .5 * max(q.x + q.y, 0.); vec2 w = q - vec2(m); float f = q.y + q.x > 1. ? length(q - vec2(.25, .75)) - .3536 : sqrt(min(dot(g, g), dot(w, w))) * sign(q.x - q.y);
+    a = smoothstep(.05, -.03, f); c = ramp(h * (.72 + .5 * smoothstep(-.16, 0., f))); a = max(a, .35 * exp(-max(f, 0.) * 7.) * smoothstep(1., .8, d)); }`;
 export const MOVE_FUEL: Fuel = { ...TRIBE_FUEL, ramp: COLOURS.gold, ramps: NAMES.map((n) => COLOURS[n]), own: TRIBE_FUEL.own + SHAPES };

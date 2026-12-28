@@ -10,7 +10,7 @@ import { CARD_W, PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
 import { frameShape } from '../shopStir/frameShape';
 import { frameSrc } from '../tribeBuff/frameShape';
 import type { Light } from './moves';
-import { type Colour, cssAt } from './moveMesh';
+import { type Colour, cssAt, cssNumber } from './moveMesh';
 
 const WIDEST = 320;
 const KEEP = 12;
@@ -78,7 +78,6 @@ function outlineOf(card: Element): Texture | null {
   try { (pixiFx.renderer as unknown as { texture?: { initSource?: (s: unknown) => void } } | null)?.texture?.initSource?.(t.source); } catch { /* the first draw sends it */ }
   return t;
 }
-const num = (css: string): number => css.slice(4, -1).split(',').reduce((n, v) => n * 256 + Number(v), 0);
 
 /** Light over a card, drawn into `box` (screen px). */
 export function lightCard(card: Element, colour: Colour, add: (s: Sprite) => void): LightOn | null {
@@ -93,7 +92,7 @@ export function lightCard(card: Element, colour: Colour, add: (s: Sprite) => voi
       if (!s.visible) return;
       s.position.set(x + PIC_X * k, y + PIC_Y * k);
       s.width = PIC_W * k; s.height = PIC_H * k;
-      s.alpha = l.a * a; s.tint = num(cssAt(colour, l.heat));
+      s.alpha = l.a * a; s.tint = cssNumber(colour, l.heat);
     },
     end() { s.destroy(); },
   };

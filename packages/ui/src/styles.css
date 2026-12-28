@@ -15680,6 +15680,8 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .mp-practice .pohint { font-size: 14px; font-weight: 600; color: rgba(255, 246, 228, 0.66); }
 .mp-practice .poseg-btn { font-size: 15px; padding: 9px 16px; }
 .mp-practice .poseg-btn.on, .mp-practice .poseg-btn.on:hover { color: var(--ui-title); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7); background: var(--ui-sheen), var(--ui-hover-plate); box-shadow: var(--ui-bevel), inset 0 0 0 1px color-mix(in srgb, var(--ui-title) 45%, transparent); }
+.mp-practice .pogodplace { padding-bottom: 14px; }
+.mp-practice .pogodplace .porow { grid-template-columns: 1fr; gap: 10px; padding: 0; }
 .mp-practice .pogod { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 28px; padding: 6px 0; }
 .mp-practice .pogod-item { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.24); }
 .mp-practice .pogod-t { font-family: var(--font-ui); font-weight: 900; font-size: 18px; color: #fff; }

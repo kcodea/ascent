@@ -243,6 +243,8 @@ html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode .ph-submode .phk-segbtn 
 html[data-ph-rail] .ph-settings.phr-mode > * { flex: none; }
 html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode .pho-optbar.multi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode .pho-optbar.multi > .pho-optbtn::before { content: none; }
+/* Place names are long ("The Sunken Archive"): tighter letters and sides, so each stays inside its pill. */
+html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode .pho-opt[aria-label="Locations"] .pho-optbtn { padding: 0 calc(3 * var(--phu)); letter-spacing: 0; }
 /* Every option is a plate row: a navy plate with the thin gild, its title, its control, its hint. */
 html[data-ph-rail] .ph-settings.phr-mode .pho-rows { gap: calc(8 * var(--phu)); }
 html[data-ph-rail] .ph-settings.phr-mode .pho-opt { padding: calc(12 * var(--phu)) calc(14 * var(--phu)); background: linear-gradient(180deg, rgba(28, 47, 88, 0.75), rgba(13, 26, 54, 0.85));

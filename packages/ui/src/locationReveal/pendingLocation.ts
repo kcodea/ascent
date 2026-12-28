@@ -18,7 +18,7 @@ export interface PendingLocationState {
   pendingTrial?: string | undefined;
 }
 
-/** The Practice config the game will be created with (God Mode plays the live set, whatever the draft holds). */
+/** The Practice config the game will be created with (God Mode keeps the picked location when it is a live one). */
 const effectivePractice = (cfg: PracticeConfig): PracticeConfig => (cfg.godMode === true ? godPracticeConfig(cfg) : cfg);
 
 /** Practice's location from its draft (its Location pick; the live one in a player build, where the draft holds none). */

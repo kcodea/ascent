@@ -38,6 +38,7 @@ jobs:
       checks: read # on main: did the commit before pass verify?
     outputs:
       launcher_only: ${{ steps.decide.outputs.launcher_only }}
+      wait_for: ${{ steps.decide.outputs.wait_for }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -142,10 +143,15 @@ jobs:
   # skipped or cancelled light shard can never read as green. The heavy shards may be `skipped` (their normal
   # state on a PR) but when they ran (main, nightly, dispatch, `ci:heavy`) anything other than success fails it.
   # The one exception: when `changes` SUCCEEDED and said the change is only launcher pictures, all three must be `skipped`.
+  # On main, while the commit before is still being tested, this job then waits for that commit's `verify` and copies it.
   verify:
     if: always()
     needs: [changes, checks, test, test-heavy]
     runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      checks: read # the commit before's verify
     steps:
       - name: All checks and test shards passed
         env:
@@ -153,10 +159,23 @@ jobs:
           HEAVY: ${{ needs.test-heavy.result }}
           CHANGES: ${{ needs.changes.result }}
           LAUNCHER_ONLY: ${{ needs.changes.outputs.launcher_only }}
+          WAIT_FOR: ${{ needs.changes.outputs.wait_for }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$CHANGES" = "success" ] && [ "$LAUNCHER_ONLY" = "true" ] && [ "$REQUIRED $HEAVY" = "skipped skipped skipped" ]; then
             echo "only the launcher pictures changed: the build and the game tests were skipped on purpose"
-            exit 0
+            if [ -z "$WAIT_FOR" ]; then exit 0; fi
+            echo "waiting for the tests of the commit before: $WAIT_FOR"
+            for _ in $(seq 1 210); do
+              got=$(gh api "repos/$GITHUB_REPOSITORY/commits/$WAIT_FOR/check-runs?check_name=verify&filter=latest" --jq '.check_runs[0].conclusion // ""' || true)
+              case "$got" in
+                success) echo "the commit before passed"; exit 0 ;;
+                "") sleep 20 ;;
+                *) echo "::error::the commit before finished as '$got', so this one cannot pass on its strength"; exit 1 ;;
+              esac
+            done
+            echo "::error::no result for the commit before after 70 minutes"
+            exit 1
           fi
           echo "checks + light tests: $REQUIRED | heavy tests: $HEAVY"
           for r in $REQUIRED; do

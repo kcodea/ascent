@@ -20044,14 +20044,15 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'recomputed. Measured that day on the live pool: a Gorun recording from 2026-11-28 had a Run Strength of 64 with the Blade Mastery it '
       + 'was recorded under and 37 with the one released on 2026-12-01, and the game still showed and matched on the old number. '
       + 'PARTIAL in three ways. (1) Ship writes the changed scores to supabase/backfill/rescore-v<version>.sql and an OWNER applies it '
-      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) Ship re-scores only when a file under '
+      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) A re-score is owed only when a file under '
       + 'packages/core/src or packages/content/src, or one of the listed sim files, differs from the previous release; --no-rescore skips it. '
       + '(3) Only the live window is re-scored: a run outside it keeps its old score, which matters only if the window is widened (run '
       + 'npm run strength -- backfill then). A game uploaded by a copy that has not updated yet is scored with the older rules until the next '
       + 're-score. Since 2026-12-03 the re-score also covers the round scores, and the file rates the pool itself '
       + '(pool_strength_refresh + histograms inside its transaction): its first version ended with pool_refresh_dirty(), which an '
-      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL; the step itself '
-      + 'has not been run in a real ship.',
+      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL. '
+      + 'Since 2026-12-28 it is a job of its own (npm run ship:rescore, scripts/ship-rescore.mjs): ship says it is owed and is done, and one '
+      + 'left undone is carried on to the next release.',
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
@@ -23496,17 +23497,18 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CI-LAUNCHER-PICTURES-01',
     title: 'A change made only of launcher pictures does not run the game tests',
     statement:
-      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change only counts as passed when the version before it passed all the tests, so a release still always rests on a tested game.',
+      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change takes the test result of the version before it, and waits for it when it is not in yet, so it can merge at any time and a release still always rests on a tested game.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'do not run tests on the launcher images' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: set up the rule that lets picture-only launcher changes skip the game tests?)', quote: 'Set up the rule' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit; pictures merging at any time was part of that step)', quote: 'All three, in order' },
       { kind: 'code', ref: 'scripts/ci-launcher-only.mjs (isLauncherFile, pictureProblems, decide); .github/workflows/ci.yml (jobs changes, verify); .github/workflows/phone-budgets.yml (paths)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
-    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
+      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. Since 2026-12-28, when the version before is still being tested, the picture change waits for that result; before, it ran everything a second time. When the version before failed, it still runs everything.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-PROG-PACK-46',
@@ -23866,5 +23868,22 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms in code from 2026-12-28, once `npm run versus:key` has been run on the shipping computer. Without it each new server gets its own key and the ship '
       + 'pauses for its line, as before. The friends hub keeps its own separate key.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-COMMIT-01',
+    title: 'A ship can leave the newest changes out, and never goes back past a release',
+    statement:
+      'A ship takes the newest version of the game on main. When that one failed its tests, or is still being tested, an owner can have an '
+      + 'earlier one shipped instead: the newest that passed, or one they name. It is always newer than the last release, it needs its own '
+      + 'green tests like any other, and the ship says which merged changes it leaves out.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/ship.mjs (pickCommit); apps/desktop/ship/shipLib.mjs (parseArgs)' },
+    ],
+    example: 'Ten changes are merged and the tenth breaks a test. Shipping the newest that passed releases the other nine and names the tenth as left out.',
+    currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

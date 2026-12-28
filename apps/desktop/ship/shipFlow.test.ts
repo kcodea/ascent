@@ -23,7 +23,7 @@ function repo() {
   const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   const write = (f: string, text: string) => { mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); writeFileSync(path.join(dir, f), text); };
   mkdirSync(dir);
-  for (const f of ['scripts/ship.mjs', 'scripts/lib/deployServers.mjs', 'apps/desktop/ship/shipLib.mjs', 'apps/desktop/packs.cjs', 'apps/desktop/semver.cjs', 'apps/desktop/package.json']) cpSync(path.join(root, f), path.join(dir, f));
+  for (const f of ['scripts/ship.mjs', 'scripts/lib/deployServers.mjs', 'scripts/lib/devEnv.mjs', 'scripts/ship-rescore.mjs', 'apps/desktop/ship/shipLib.mjs', 'apps/desktop/packs.cjs', 'apps/desktop/semver.cjs', 'apps/desktop/package.json']) cpSync(path.join(root, f), path.join(dir, f));
   write('.gitignore', 'node_modules\n.claude\n.env\n');
   write('workers/versus/package.json', '{}');
   write('packages/ui/src/patchNotes.ts', 'export const PATCH_NOTES = [];\n');
@@ -34,15 +34,17 @@ function repo() {
   execFileSync('git', ['clone', '-q', '--bare', dir, path.join(base, 'origin.git')], { stdio: 'ignore' });
   git('remote', 'add', 'origin', path.join(base, 'origin.git'));
   for (const nm of ['node_modules', 'apps/desktop/node_modules']) if (existsSync(path.join(root, nm))) symlinkSync(path.join(root, nm), path.join(dir, nm), 'junction');
-  return { dir, sha: git('rev-parse', 'HEAD'), log: path.join(base, 'log.txt'), state: path.join(dir, '.claude', 'ship-state.json') };
+  /** One more commit on main, as a merge would add. */
+  const merge = (f: string) => { write(f, '// changed\n'); git('add', '-A'); git('commit', '-qm', `change ${f}`); git('push', '-q', 'origin', 'main'); return git('rev-parse', 'HEAD'); };
+  return { dir, merge, sha: git('rev-parse', 'HEAD'), log: path.join(base, 'log.txt'), state: path.join(dir, '.claude', 'ship-state.json') };
 }
 
 const base = { tests: 'green', testsAt: 1000, build: 'success', buildTakes: 600, workerLive: false, hubCurrent: true, keyKnown: true };
-function ship(r: ReturnType<typeof repo>, scenario: Partial<typeof base> & { savedBuild?: boolean }, ...flags: string[]) {
+function ship(r: ReturnType<typeof repo>, scenario: Partial<typeof base> & { savedBuild?: boolean; sha?: string; commits?: Record<string, string>; rescoreFails?: boolean; script?: string }, ...flags: string[]) {
   writeFileSync(r.log, '');
-  const p = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(here, 'shipFlowStub.mjs')).href, path.join(r.dir, 'scripts/ship.mjs'), '--no-rescore', '--keep-launcher-art', ...flags], {
+  const p = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(here, 'shipFlowStub.mjs')).href, path.join(r.dir, scenario.script ?? 'scripts/ship.mjs'), '--keep-launcher-art', ...flags], {
     cwd: r.dir, encoding: 'utf8',
-    env: { ...process.env, NODE_OPTIONS: '', VERSUS_ALLOWED_ORIGINS: '', CLOUDFLARE_API_TOKEN: 'not-real', CLOUDFLARE_ACCOUNT_ID: 'not-real', SHIP_FLOW: JSON.stringify({ ...base, ...scenario, sha: r.sha }), SHIP_FLOW_LOG: r.log },
+    env: { ...process.env, NODE_OPTIONS: '', VERSUS_ALLOWED_ORIGINS: '', CLOUDFLARE_API_TOKEN: 'not-real', CLOUDFLARE_ACCOUNT_ID: 'not-real', SHIP_FLOW: JSON.stringify({ ...base, sha: r.sha, ...scenario }), SHIP_FLOW_LOG: r.log },
   });
   return { code: p.status, out: `${p.stdout}${p.stderr}`, log: readFileSync(r.log, 'utf8').trim().split('\n').filter(Boolean) };
 }
@@ -102,5 +104,53 @@ describe('the database line', () => {
     expect(got.code).toBe(3);
     expect(got.out).toMatch(/values \('[0-9a-f]{64}', 'ship standing key'\)/);
     expect(got.out).not.toContain(KEY);
+  });
+});
+
+describe('which commit ships (R-SHIP-COMMIT-01)', () => {
+  function three() {
+    const r = withKey(repo());
+    const [good, red] = [r.merge('packages/ui/src/a.ts'), r.merge('packages/ui/src/b.ts')];
+    return { r, good, red, commits: { [r.sha]: 'success', [good]: 'success', [red]: 'failure' } };
+  }
+  it('a red tip is refused, and --green ships the newest commit that passed and names what is left out', () => {
+    const { r, good, red, commits } = three();
+    const tip = ship(r, { commits, sha: red });
+    expect([tip.code, tip.log]).toEqual([1, []]);
+    expect(tip.out).toContain('--green');
+    const got = ship(r, { commits, sha: good, testsAt: 0 }, '--green');
+    expect(got.out).toMatch(/NOT in this release:\n.*change packages\/ui\/src\/b\.ts/);
+    expect(got.out).toContain(`commit        ${good}`);
+    expect(got.code).toBe(0);
+  });
+  it('--commit takes only a commit merged since the last release', () => {
+    const { r, good, commits } = three();
+    expect(ship(r, { commits, sha: good, testsAt: 0 }, '--commit', good.slice(0, 9)).code).toBe(0);
+    const old = ship(r, { commits }, '--commit', r.sha);
+    expect([old.code, old.log]).toEqual([1, []]);
+  });
+});
+
+describe('the re-score is a job of its own', () => {
+  it('a combat change leaves it owed; the job runs it, and keeps it owed when it stops half way', () => {
+    const r = withKey(repo());
+    const sha = r.merge('packages/core/src/combat.ts');
+    const note = path.join(r.dir, '.claude', 'ship-rescore.json');
+    const got = ship(r, { sha });
+    expect(got.code).toBe(0);
+    expect(got.out).toContain('npm run ship:rescore');
+    expect(got.log.join()).not.toContain('rescore');
+    expect(JSON.parse(readFileSync(note, 'utf8'))).toMatchObject({ version: '0.2.1', sha });
+    const job = { sha, script: 'scripts/ship-rescore.mjs' };
+    expect(ship(r, { ...job, rescoreFails: true }).code).toBe(1);
+    expect(existsSync(note)).toBe(true);
+    expect(ship(r, job)).toMatchObject({ code: 0, log: ['rescore [tests waiting]'] });
+    expect(existsSync(note)).toBe(false);
+    expect(ship(r, job).log).toEqual([]);
+  });
+  it('a release that changes no combat owes none', () => {
+    const r = withKey(repo());
+    ship(r, {});
+    expect(existsSync(path.join(r.dir, '.claude', 'ship-rescore.json'))).toBe(false);
   });
 });

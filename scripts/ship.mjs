@@ -3,6 +3,8 @@
  *
  *   npm run ship                 # patch bump (v0.2.0 -> v0.2.1; the very first ship is v0.2.0)
  *   npm run ship -- --minor     # or --major (anything else is rejected)
+ *   npm run ship -- --green      # ship the newest commit on main that passed verify, not the tip
+ *   npm run ship -- --commit <id> # ship this commit of main (newer than the last release)
  *   npm run ship -- --resume     # continue after exit code 3 (the SQL pause), using the saved plan
  *   npm run ship -- --dry-run    # print the plan (sha, version, steps) and exit; no side effects, no credentials needed
  *   npm run ship -- --no-rescore # skip step 9 (the pool re-score) for this ship
@@ -11,8 +13,8 @@
  * Only Mike or Kevin saying "Ship Ascent" runs this (CLAUDE.md, "Releasing: Ship Ascent"). The flow:
  *
  *   1. Preflight: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, `gh auth status`.
- *   2. Resolve `origin/main`. Its `verify` red: REFUSE. Still running: go on, and wait for it before anything players use
- *      changes (R-SHIP-PARALLEL-01, owner 2026-12-28). The commit is fixed here: a later merge goes in the next release.
+ *   2. Resolve `origin/main`, or an earlier commit of it with --green / --commit (R-SHIP-COMMIT-01). Its `verify`
+ *      red: REFUSE. Still running: go on, and wait for it before anything players use changes (R-SHIP-PARALLEL-01, owner 2026-12-28). The commit is fixed here: a later merge goes in the next release.
  *   3. Version = nextVersion(newest non-draft release tag, bump). REFUSE unless the launcher's two update pictures are
  *      new since that release (owner 2026-12-09; R-LAUNCHER-11): `npm run launcher:art` makes them.
  *   4. Clean detached worktree at that SHA, `npm ci`, then deployServers (hub + Versus Worker, as release:web does). Before
@@ -31,14 +33,12 @@
  *   9. THE POOL RE-SCORE (owner 2026-12-01: "build the re-score into ship ascent"; R-STRENGTH-RESCORE-01). A recorded
  *      board's strength score is saved at upload and never recomputed, so a release that changes combat leaves the
  *      opponent pool with scores the shipped rules no longer produce. When a combat file differs from the previous
- *      release (`rescorePlan`), ship runs `npm run strength -- rescore` in the ship worktree, at the shipped commit:
- *      every live board is fought again and the rows whose score moved are written to
- *      supabase/backfill/rescore-v<version>.sql for an OWNER to apply (`npm run db:apply -- <file> --yes`). It runs
- *      AFTER the release is published and never fails the ship: a release must not wait on, or be undone by, a
- *      re-score. No file means the stored scores already match.
+ *      release (`rescorePlan`), ship writes .claude/ship-rescore.json and names the job that does it, `npm run
+ *      ship:rescore` (scripts/ship-rescore.mjs). Its own job since 2026-12-28: it can take half an hour, and a release
+ *      must not wait on, or be undone by, a re-score. One left undone is carried on to the next release.
  *
- * Exit codes: 0 shipped (or dry run), 1 failed, 3 paused for the Supabase SQL step. A re-score that is waiting to be
- * applied, or that did not finish, still exits 0: the release is out, and the last lines of the output say what is left.
+ * Exit codes: 0 shipped (or dry run), 1 failed, 3 paused for the Supabase SQL step. A re-score that is still
+ * owed exits 0: the release is out, and the last lines of the output say what is left.
  */
 import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,11 +47,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, phoneFeedProblem, phoneZipProblem, patchNoteGlobPlugin, launcherArtProblem, verifyState, earlyStart, runState, shipGate, parseEnvText, writerKeyHash, writerKeySql, WRITER_KEY_ENV } from '../apps/desktop/ship/shipLib.mjs';
+import { rootEnvText } from './lib/devEnv.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, owedRescore, rescorePlan, packFeedProblem, packZipProblem, phoneFeedProblem, phoneZipProblem, patchNoteGlobPlugin, launcherArtProblem, verifyState, earlyStart, runState, shipGate, parseEnvText, writerKeyHash, writerKeySql, WRITER_KEY_ENV } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
 const STATE = path.join(ROOT, '.claude', 'ship-state.json');
+const OWED = path.join(ROOT, '.claude', 'ship-rescore.json'); // read by scripts/ship-rescore.mjs
 const REPO = 'kcodea/ascent';
 const WORKFLOW = 'desktop-release.yml';
 const INSTALLER_LINK = `https://github.com/${REPO}/releases/latest/download/ASCENT-Setup.exe`;
@@ -94,14 +96,29 @@ const buildOf = (id) => runState(JSON.parse(gh(['api', `repos/${REPO}/actions/ru
 
 /** This computer's standing key, and whether the database already accepts it (false also when that cannot be checked). */
 async function standingKey() {
-  const key = parseEnvText(readIf(path.join(ROOT, '.env')))[WRITER_KEY_ENV] ?? '';
+  const key = parseEnvText(rootEnvText(ROOT))[WRITER_KEY_ENV] ?? '';
   if (!key) return { key: '', known: false };
-  const env = { ...process.env, ...rescoreEnv(readIf(path.join(ROOT, 'apps', 'web', '.env')), readIf(path.join(ROOT, '.env'))) };
+  const env = { ...process.env, ...rescoreEnv(readIf(path.join(ROOT, 'apps', 'web', '.env')), rootEnvText(ROOT)) };
   try {
     const auth = env.SUPABASE_SERVICE_ROLE_KEY;
     const res = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/versus_cf_writer_keys?select=key_hash&key_hash=eq.${writerKeyHash(key)}`, { headers: { apikey: auth, Authorization: `Bearer ${auth}` } });
     return { key, known: res.ok && (await res.json()).length === 1 };
   } catch { return { key, known: false }; }
+}
+
+/**
+ * The commit this ship is for (R-SHIP-COMMIT-01): the tip of main, or with --commit / --green an earlier one. It is always on
+ * main and newer than the last release, so a ship can leave the newest changes out but never take a shipped one back.
+ */
+function pickCommit(prevTag) {
+  const tip = git(['rev-parse', 'origin/main']);
+  console.log(`  origin/main = ${tip}`);
+  if (!args.commit && !args.green) return tip;
+  const waiting = git(['rev-list', '--first-parent', ...(prevTag ? [`${prevTag}..origin/main`] : ['origin/main'])]).split('\n').filter(Boolean);
+  const sha = args.commit ? waiting.find((c) => c.startsWith(args.commit)) : waiting.find((c) => verifyOf(c) === 'green');
+  if (!sha) die(args.commit ? `${args.commit} is not a commit on main since ${prevTag ?? 'the start'}` : `no commit since ${prevTag ?? 'the start'} has passed verify`);
+  console.log(`  shipping ${sha} (${args.commit ? '--commit' : '--green: the newest one that passed verify'})`);
+  return sha;
 }
 
 /** Deploy both servers for the planned commit. `plan.sql` keeps the lines a person must run before this ship may publish. */
@@ -146,17 +163,18 @@ if (RESUME) {
   // ── 2. the commit, and its green verify ──────────────────────────────────────────────────────────────────
   step('fetching origin');
   git(['fetch', 'origin', '--prune', '--tags']); // the tags too: step 9 compares this commit with the previous release
-  const sha = git(['rev-parse', 'origin/main']);
-  console.log(`  origin/main = ${sha}`);
+  const releases = JSON.parse(gh(['release', 'list', '--repo', REPO, '--limit', '100', '--json', 'tagName,isDraft,publishedAt']));
+  const latest = latestPublished(releases);
+  const sha = pickCommit(latest?.tagName ?? null);
   console.log(`  ${git(['log', '-1', '--format=%ci  %s', sha])}`);
+  const left = git(['log', '--first-parent', '--format=%h %s', `${sha}..origin/main`]);
+  if (left) console.log(`  ! merged after it, so NOT in this release:\n${left.replace(/^/gm, '      ')}`);
   const verify = verifyOf(sha);
   if (verify === 'red' && DRY) console.log(`  ! verify FAILED on ${sha.slice(0, 9)} (a real ship would refuse)`);
-  else if (verify === 'red') die(`refusing to ship ${sha.slice(0, 9)}: its verify check failed. Fix main (or re-run the check), then ship again.`);
+  else if (verify === 'red') die(`refusing to ship ${sha.slice(0, 9)}: its verify check failed. Fix main (or re-run the check), then ship again. \`npm run ship -- --green\` ships the newest commit that passed, without what merged after it.`);
   else console.log(verify === 'green' ? `  ✓ verify is green on ${sha.slice(0, 9)}` : `  … verify is still running on ${sha.slice(0, 9)}: the build starts now, publishing waits for it`);
 
   // ── 3. version ───────────────────────────────────────────────────────────────────────────────────────────
-  const releases = JSON.parse(gh(['release', 'list', '--repo', REPO, '--limit', '100', '--json', 'tagName,isDraft,publishedAt']));
-  const latest = latestPublished(releases);
   const version = nextVersion(latest?.tagName ?? null, BUMP);
   console.log(`  latest release ${latest?.tagName ?? '(none)'} -> shipping v${version} (${BUMP})`);
   if (releases.some((r) => r.tagName === `v${version}` && !r.isDraft)) die(`v${version} is already published`);
@@ -185,7 +203,7 @@ DRY RUN: nothing was deployed, dispatched, published or written.
                on red: publish nothing and print why
             5. check ${FEED} reports ${plan.version}
             6. check ${PACK_FEED} is a valid game pack manifest for ${plan.version} and the release zip matches its size
-            7. pool re-score, after the release is out: ${d.run ? `WOULD RUN (${d.why}); changed scores go to ${rescoreFile(plan.version)} for an owner to apply` : `would be skipped (${d.why})`}
+            7. pool re-score, its own job once the release is out (npm run ship:rescore): ${d.run ? 'WOULD BE OWED' : 'not needed'} (${d.why})
   installer ${INSTALLER_LINK}`);
   process.exit(0);
 }
@@ -403,30 +421,13 @@ console.log(`
   installer     ${INSTALLER_LINK}  (permanent link; installed copies update themselves)
 `);
 
-// ── 9. the pool re-score (R-STRENGTH-RESCORE-01) ───────────────────────────────────────────────────────────
+// ── 9. the pool re-score is owed (R-STRENGTH-RESCORE-01) ───────────────────────────────────────────────────
 // The release is OUT at this point and the saved state is gone: nothing below may fail the ship or ask for a resume.
 const decision = rescoreDecision(plan);
-step(`pool re-score: ${decision.run ? 'running' : 'skipped'} (${decision.why})`);
-if (decision.run) {
-  const rel = rescoreFile(plan.version);
-  const out = path.join(ROOT, rel);
-  try {
-    // The ship worktree is clean and has no .env files: hand the tool the developer's backend settings.
-    const env = { ...process.env, ...rescoreEnv(readIf(path.join(ROOT, 'apps', 'web', '.env')), readIf(path.join(ROOT, '.env'))) };
-    console.log(`  v${plan.version} is already published. This fights every live recorded board again with the shipped rules; it can take`);
-    console.log('  half an hour, and stopping it is safe (run the command below later instead).');
-    run(`npm run strength -- rescore --out "${out}" --label "v${plan.version}"`, WT, env);
-    if (existsSync(out)) {
-      console.log(`
-ONE STEP LEFT: recorded boards changed strength under v${plan.version}. An owner applies the re-score:
-  npm run db:apply -- ${rel} --yes
-`);
-    } else console.log('  ✓ the stored scores already match the shipped rules: nothing to apply');
-  } catch (e) {
-    console.log(`
-! The pool re-score did not finish: ${String(e?.message ?? e).split('\n')[0]}
-  The release is NOT affected. Run it later from a checkout of ${plan.sha.slice(0, 9)}:
-  npm run strength -- rescore --out ${rel} --label v${plan.version}
-`);
-  }
-}
+let before = null;
+try { before = JSON.parse(readFileSync(OWED, 'utf8')); } catch { /* none */ }
+const owed = owedRescore(before, decision, plan);
+if (owed) {
+  writeFileSync(OWED, `${JSON.stringify(owed, null, 2)}\n`);
+  console.log(`NEXT: the pool re-score (${owed.why}). Nothing waits for it, and it can take half an hour:\n  npm run ship:rescore\n`);
+} else console.log(`pool re-score: not needed (${decision.why})`);

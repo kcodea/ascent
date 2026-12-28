@@ -12,4 +12,4 @@ export interface LauncherOnlyInput {
 }
 export function isLauncherFile(f: string): boolean;
 export function pictureProblems(spec: LauncherArtSpec, wired: string, has?: (p: string) => boolean): string[];
-export function decide(input: LauncherOnlyInput): { skip: boolean; why: string };
+export function decide(input: LauncherOnlyInput): { skip: boolean; why: string; waitFor?: string };

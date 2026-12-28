@@ -199,11 +199,15 @@ picture for each. So on "Ship Ascent", BEFORE `npm run ship`:
    compose one from the game's own art (`"panels"` for heroes, skins and packs; `"minions"` for minions in their real
    frames), and look at the result before you commit it.
 3. `npm run launcher:art`, then PR and merge (ship waits for `verify` itself). A PR with only these files skips the game
-   tests (R-CI-LAUNCHER-PICTURES-01), so keep anything else out of it, and merge it after `main` itself is green. Show both pictures in the same
+   tests (R-CI-LAUNCHER-PICTURES-01), so keep anything else out of it. It can merge at any time: on `main` it waits for the tests of the commit before. Show both pictures in the same
    message as the ship result.
 
 `npm run ship` refuses a commit whose pictures are the previous release's; `--keep-launcher-art` ships with the old ones
 and is only for when Mike or Kevin says to.
+
+**A ship takes the tip of `main`.** When the tip is red, or a change is still being tested, `npm run ship -- --green` ships the newest
+commit that passed, and `--commit <id>` a chosen one (R-SHIP-COMMIT-01). Both leave out what merged later, so use them only when
+Mike or Kevin says to: offer it, and name what would be left out.
 
 **Exit code 3 means PAUSED for the SQL step:** the database does not know a new Worker's key yet. Relay
 the printed SQL line(s) to the developer, and run `npm run ship -- --resume` only after they confirm it ran. Never run a
@@ -211,12 +215,13 @@ ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe
 going during a pause. `npm run versus:key`, run once per shipping computer (it saves a standing key in the untracked root
 `.env` and prints one SQL line), ends these pauses (R-SHIP-KEY-01). Never print or commit that key.
 
-**A ship ends with the pool re-score** (R-STRENGTH-RESCORE-01, owner 2026-12-01). A recorded board's strength score is
-saved at upload, so after a release that changes combat the ship fights every live recorded board again (its strength
-score AND its round score, which the medal limits read) and writes the scores that moved, plus a full re-rating, to `supabase/backfill/rescore-v<version>.sql`. It runs after the release is published, can take half an
-hour, and never fails the ship (exit code stays 0). **If the output ends with `ONE STEP LEFT`, relay its
+**After a ship comes the pool re-score, a job of its own** (R-STRENGTH-RESCORE-01, owner 2026-12-01). A recorded board's strength score is
+saved at upload, so a release that changes combat ends with `NEXT: ... npm run ship:rescore`. The ship is done and reported at that
+point: then run that command in the background as part of the same "Ship Ascent" (nothing waits for it). It fights every live recorded board again (its strength
+score AND its round score, which the medal limits read) and writes the scores that moved, plus a full re-rating, to `supabase/backfill/rescore-v<version>.sql`. It can take half an
+hour. If it stops, run it again; one left undone is carried on to the next release. **If the output ends with `ONE STEP LEFT`, relay its
 `npm run db:apply -- ... --yes` line to the developer: an owner applies it, never Claude.** No file means nothing moved.
-`--no-rescore` skips it; `npm run strength -- rescore` runs it by hand.
+`--no-rescore` on the ship skips it; `npm run strength -- rescore` runs it by hand.
 
 ## Releasing: every Netlify package ships its Versus Worker (Versus is Cloudflare only)
 

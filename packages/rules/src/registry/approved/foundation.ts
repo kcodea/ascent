@@ -23799,8 +23799,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'The crate odds test took 26 minutes of a 30 minute run on main for v0.2.44, because the test database never learned that its tables had filled up.',
     currentBehaviour:
       'PARTIAL from 2026-12-28. The two random failures seen most (the sim worker client, background art loading after a test) are fixed at '
-      + 'their cause, and the crate, skin, bot, scouting and self-play suites are repaired or split. The test below pins the shared setting '
-      + 'only: nothing yet fails a run because one test grew slow.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/testModeGuard.test.ts'], lastVerifiedAt: '2026-12-28' },
+      + 'their cause, and the crate, skin, bot, scouting and self-play suites are repaired or split. The tests below pin the shared setting '
+      + 'and that every group runs in CI: nothing yet fails a run because one test grew slow.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/testModeGuard.test.ts', 'packages/tools/src/ciTestGroups.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

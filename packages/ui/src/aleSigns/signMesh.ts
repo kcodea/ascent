@@ -4,12 +4,17 @@
  * object though."* So a sign is a see-through body with bright edges and facets, a gleam that crosses it, and light of its own shape
  * always drifting off it. One instanced draw, however many are flying.
  *
- * Reusable: each effect brings its own picture (`signSheet`: one webp, its signs side by side) and its own colours, and fills
- * `mesh.buf` with `sign(...)`. The pictures are baked by `scripts/bake-ale-signs.mjs`.
+ * Reusable: any effect may fill a `SignBuf` with `sign(...)`. The pictures are baked by `scripts/bake-ale-signs.mjs`; a new one is a new
+ * cell there and a new name in `SIGNS`. An effect with a picture of its own passes a `signSheet` (`../aleFist/fistFx.ts`).
  */
 import { Buffer, BufferUsage, Geometry, ImageSource, Mesh, Shader, Texture, type Renderer, type TextureSource } from 'pixi.js';
 import { noiseSource, glslColour, type Ramp } from '../felFire/fireMesh';
 import { linkShader } from '../fx/shaderPool';
+import signsUrl from './signs.webp';
+
+/** The signs in the picture, left to right. */
+export const SIGNS = ['mine', 'health'] as const;
+export type Sign = (typeof SIGNS)[number];
 
 const STRIDE = 16;
 export const SIGNS_MAX = 160;
@@ -20,7 +25,7 @@ export interface SignPose { alpha: number; sx: number; flash?: number; mist?: nu
 
 /** This frame's signs. Written from empty every frame. */
 export class SignBuf {
-  constructor(private readonly names: readonly string[]) {}
+  constructor(private readonly names: readonly string[] = SIGNS) {}
   readonly v = new Float32Array(STRIDE * SIGNS_MAX);
   n = 0;
   reset(): void { this.n = 0; }
@@ -81,9 +86,8 @@ void main() {
   finalColor = vec4(ramp(clamp(e.z * .42 + v * .62, 0., 1.)) * a, a * (1. - e.w));
 }`;
 
-/** One effect's picture: its signs' names, left to right, and the webp they are in. */
+/** A picture of signs: their names, left to right, and the webp they are in. Fetched once; the next cast tries again if it did not come. */
 export interface SignSheet { readonly names: readonly string[]; readonly source: TextureSource | null; load(): Promise<void> }
-/** Fetched once; a cast before it came is drawn without it, and the next one tries again. */
 export function signSheet(url: string, names: readonly string[]): SignSheet {
   let source: TextureSource | null = null, loading: Promise<void> | null = null;
   return {
@@ -96,6 +100,10 @@ export function signSheet(url: string, names: readonly string[]): SignSheet {
     })()),
   };
 }
+/** The picture the Ales share. */
+const SHARED = signSheet(signsUrl, SIGNS);
+export const loadSigns = (): Promise<void> => SHARED.load();
+export const signsReady = (): boolean => SHARED.source !== null;
 
 /** The mesh that draws them all at once, in one colour set (what the light drifting off them is made of). */
 export class SignMesh {
@@ -105,7 +113,7 @@ export class SignMesh {
   private readonly geometry: Geometry;
   private readonly shader: Shader;
   private bound: TextureSource | null = null;
-  constructor(ramp: Ramp, private readonly sheet: SignSheet) {
+  constructor(ramp: Ramp, private readonly sheet: SignSheet = SHARED) {
     this.buf = new SignBuf(sheet.names);
     this.inst = new Buffer({ data: this.buf.v, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST, shrinkToFit: false });
     const at = (i: number): { buffer: Buffer; format: 'float32x4'; stride: number; offset: number; instance: true } => ({ buffer: this.inst, format: 'float32x4', stride: STRIDE * 4, offset: i * 16, instance: true });

@@ -10,7 +10,7 @@ Three scheduled runs were red, each for its own reason. None was a game bug.
   generated throwaway config passed it to `mergeConfig`, which throws on a function. The config is resolved first, a
   test loads the generated file for real, and the runner prints the top of the error instead of its stack.
 - **Nightly Slow Tests** (cancelled at 45 min): the strategist benchmark plays six lobbies, and a lobby has gone from
-  under 2 minutes in early October to 6 or more. Seeds, budget and assertions are unchanged; the lobbies now play one
+  1 to 4 minutes in October to 6 or more. Seeds, budget and assertions are unchanged; the lobbies now play one
   per process (`strategistBenchPool.ts`), and the test moved to `packages/tools`, where Node workers live.
 
 Follow-up: the per-lobby cost keeps climbing. In a profile of seven rounds, `questCombatMods` (one very large object

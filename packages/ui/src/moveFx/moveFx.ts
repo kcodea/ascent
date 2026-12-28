@@ -154,7 +154,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   stage.mount(1);
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, 0); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
-  const S = c.from ? thingOf({ ...look, el: LOOKS.refresh.el }, c.from, 1, colour, mine, addSprite) : null;
+  const S = c.from ? thingOf({ ...look, el: look.from ?? LOOKS.refresh.el }, c.from, 1, colour, mine, addSprite) : null;
   const end = look.ms + (T.length - 1) * Math.max(0, ...steps.map((s) => s.gap));
   const rate = (speed * look.pace) / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
 
@@ -238,6 +238,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     for (let i = 0; i < T.length; i++) {
       const g = T[i]!;
       ti = i;
+      let left = false;
       if (g.follow) {
         let f = g.follow.update();
         if (f.gone && uids[i]) { // the row was drawn again under it (a swapped offer): go on with the card that took its place
@@ -245,10 +246,11 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
           uids[i] = null; // once
           if (next) { g.follow = next; f = next.update(); }
         }
-        if (f.gone) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; }
-        g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s;
+        left = f.gone;
+        if (!left) { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
       }
       if (S) each(theirs, 'T', 'run', t, i, (m, b, st, n) => { if (m.kind === 'run') { pen.buf = look.front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, g.spot, st.p, i + n, X); } });
+      if (left) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; } // what is already on its way still arrives
       draw(g, theirs, 'T', i);
       if (g.top) draw(g, theirs, 'top', i);
     }

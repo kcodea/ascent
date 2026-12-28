@@ -11,3 +11,6 @@ capabilities here" (Packs by look).
   One id, or none, answers as before. **Apply it before deploying the page**: the old functions read a list as "every set".
 - **Order.** Balance first, "Shop tier by round" under it.
 - **Packs by look.** Every heading sorts; numbers start high to low, words A to Z, a second press turns it round.
+- **Pictures.** 73 of Season 1's 306 cards and 22 runes showed none: a Season 1 version (`s6_<id>`) wears the picture of the
+  card it was made from, and `sync-game.mts` only looked for its own file. It now follows the game's lookup, and warns
+  about any live card left without one.

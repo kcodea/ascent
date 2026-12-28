@@ -12,7 +12,7 @@ import { getPrimitive } from './registry';
  * whole class of effects can't be expressed that way, because the CALLER knows something the author cannot:
  * how wide the card is, how much damage landed, how thick this particular caller wants the cloud. Nine
  * hand-written `pixiFx` effects were blocked on exactly that (`dust`, `deathrattle`, `shatterAt`,
- * `rebornSummon`, `impact`, `impactDust`, `impactPulse`, `critImpact`, `refreshBlast`). Two multipliers, on
+ * `rebornSummon`, `impact`, `impactDust`, `impactPulse`, `critImpact`). Two multipliers, on
  * params that opt in by declaring an `axis` (see `params.ts`), unblock the ones that only needed magnitude.
  *
  * ── what it deliberately is NOT ──────────────────────────────────────────────────────────────────────────

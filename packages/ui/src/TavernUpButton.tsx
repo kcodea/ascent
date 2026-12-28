@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { viewerPress } from './viewerGuard';
 import { onPressCue } from './pressCue';
 import { playDef } from './fx/playDef';
+import { warmLight } from './moveFx/moveFx';
 import { Icon } from './Icon';
 import { publicArt } from './phoneArt';
 
@@ -97,6 +98,10 @@ export const TavernUpButton = memo(function TavernUpButton({ tier, maxTier, cost
         <img decoding="sync" className="tvb-gem lit" src={publicArt(`frames/tavernup_gem.webp`)} alt="" draggable={false} />
         {/* Ambient SHEEN — a glare bar sweeping the gem's face, clipped to its circle; transform-only loop. */}
         <span className="tvb-sheen"><span className="tvb-sheen-bar" /></span>
+      </span>
+      {/* The gem's arrow on its own, over the baked one: unseen until an upgrade makes it grow (R-FX-BOARD-LOOKS-01). */}
+      <span className="tvb-arrow" aria-hidden="true">
+        <img decoding="sync" src={publicArt(`frames/tavernup_arrow.webp`)} alt="" draggable={false} onLoad={(e) => warmLight(e.currentTarget, 'blue')} />
       </span>
       <img decoding="sync" className="tvb-base" src={publicArt(`frames/tavernup_base.webp`)} alt="" draggable={false} />
       {/* Tier pips — the current tavern tier lit as an arc of segments around the orb. Each tier's art is a

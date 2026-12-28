@@ -1,0 +1,293 @@
+// The building blocks of every idea on the page. Each move is a pure function of time (ms), so it can be paused and scrubbed.
+// It draws with the same surface the game's newest effects use (soft rings, silk, wisps, threads, clear pearl light).
+'use strict';
+const { K, R, kit } = Fx, { clamp, lerp, seg, sst, eIn, eOut, eIO, curve } = kit, TAU = Math.PI * 2, PI = Math.PI;
+// Colour sets, dark to white hot.
+const COLOURS = {
+  refresh: ['#17133a', '#3f3a8c', '#6c62cf', '#b0a6f2', '#f0edff'], white: ['#76808e', '#cfd6e0', '#f6f8fb', '#ffffff', '#ffffff'],
+  gold: ['#5e2703', '#c4700a', '#f7ae24', '#ffe08a', '#fffdf0'], purple: ['#1c0533', '#6a1fb0', '#b15cf0', '#deb0ff', '#fbf3ff'],
+  orange: ['#3d1606', '#c4601f', '#ff9d5c', '#ffd3ab', '#fff8ee'], indigo: ['#0b0638', '#3a26c8', '#6a5cff', '#b9b2ff', '#f6f4ff'],
+  sand: ['#4a3a26', '#a48d68', '#e6d3ad', '#fbf0d6', '#ffffff'], green: ['#05240c', '#1d7a2a', '#4fd048', '#b9ff8a', '#fbffe8'],
+  pearl: ['#8a6a35', '#e6cb92', '#fff3d6', '#ffffff', '#ffffff'], red: ['#3a0a06', '#b3301a', '#ff5f38', '#ffb38c', '#fff1e4'],
+  teal: ['#03231f', '#0d7f71', '#22c8b4', '#a6fff0', '#ffffff'], star: ['#121a44', '#3a52c4', '#7f98ff', '#c9d6ff', '#ffffff'],
+  blood: ['#270308', '#8c0716', '#e8132a', '#ff5a50', '#ffe9e0'], ruby: ['#2a0416', '#a80d3e', '#ff3a6c', '#ffaec4', '#fff4f7'],
+  ice: ['#0a3358', '#2389cc', '#74d2ff', '#cff2ff', '#ffffff'], blue: ['#08154f', '#1f58da', '#4aa3ff', '#bfe3ff', '#ffffff'],
+  fel: ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'], fire: ['#3a0c02', '#c43a06', '#ff8a2a', '#ffd48a', '#fffbe8'],
+  bronze: ['#331304', '#93431a', '#e0894a', '#ffd2a6', '#fff6ea'], smoke: ['#17121e', '#3b3246', '#6d6079', '#aa9db6', '#e9e1ef'], soul: ['#0b1a1c', '#1f4a4c', '#4b8d88', '#a5dcd2', '#effffb'],
+  silver: ['#2c3440', '#7f8da0', '#c3d0de', '#eef4fa', '#ffffff'], pink: ['#3a0530', '#c41a93', '#ff5cd0', '#ffc0ee', '#fff5fc'],
+};
+const SETS = Object.keys(COLOURS), setOf = (n) => Math.max(0, SETS.indexOf(n));
+// Four shapes of this page's own: 22 a ring of uneven smoke (the summon effect's), 23 a spade, 24 a flat shard, 25 a crescent edge.
+const OWN = `
+  else if (k == 22) { vec2 bend = vec2(N(uv * .16 + s + p.x * .10).r, N(uv * .16 + s.yx + .37 - p.x * .08).g) - .5, e = uv + bend * (.05 + .17 * p.x) + (vec2(N(uv * .42 + s.yx + .11).g, N(uv * .42 + s + .63).r) - .5) * .10 * p.x;
+    float r = length(e); vec2 way = e / max(r, .001); float n = N(way * .13 + vec2(r * .20 - p.x * .30) + s).r * .45 + N(uv * .34 + s - way * p.x * .16).g * .35 + N(uv * .8 + s.yx - way * p.x * .3).r * .2, q = (r - p.x) / p.y;
+    float body = exp(-q * q * (q > 0. ? 2.2 : .55)), wisp = smoothstep(.30 + .22 * p.z, .62 + .22 * p.z, n); a = body * mix(.30, 1., wisp) * (1. - p.z * (1. - wisp)) * smoothstep(1., .84, d); c = ramp(h * (.52 + .75 * n * body + .18 * wisp)); }
+  else if (k == 23) { vec2 q = vec2(abs(uv.x), uv.y + .86) / 1.36, g = q - vec2(0., 1.); float m = .5 * max(q.x + q.y, 0.); vec2 w = q - vec2(m); float f = q.y + q.x > 1. ? length(q - vec2(.25, .75)) - .3536 : sqrt(min(dot(g, g), dot(w, w))) * sign(q.x - q.y);
+    float y = clamp((uv.y - .1) / .75, 0., 1.), st = uv.y > .1 && uv.y < .85 ? abs(uv.x) - (.05 + .27 * y * y) : 1.; f = min(f, st); a = smoothstep(.05, -.03, f); c = ramp(h * (.72 + .5 * smoothstep(-.16, 0., f))); a = max(a, .35 * exp(-max(f, 0.) * 7.) * smoothstep(1., .8, d)); }
+  else if (k == 24) { float v2 = 1. - abs(uv.x) - abs(uv.y); a = smoothstep(0., .14, v2); c = ramp(h * (uv.y > 0. ? .74 : 1.) + .15 * v2); }
+  else if (k == 25) { float g = 1. - uv.x * uv.x, tp = .42 - .95 * g, bt = .42 - .42 * g, v2 = min(uv.y - tp, bt - uv.y); a = smoothstep(0., .07, v2); c = ramp(h * .5 + .62 * exp(-(uv.y - tp) * 7.)); }
+  else if (k == 26) { vec2 q = vec2(abs(uv.x), .62 - uv.y) / 1.24, g = q - vec2(0., 1.); float m = .5 * max(q.x + q.y, 0.); vec2 w = q - vec2(m); float f = q.y + q.x > 1. ? length(q - vec2(.25, .75)) - .3536 : sqrt(min(dot(g, g), dot(w, w))) * sign(q.x - q.y);
+    a = smoothstep(.05, -.03, f); c = ramp(h * (.72 + .5 * smoothstep(-.16, 0., f))); a = max(a, .35 * exp(-max(f, 0.) * 7.) * smoothstep(1., .8, d)); }`;
+const FUEL = { ...Fx.TRIBE_FUEL, own: Fx.TRIBE_FUEL.own + OWN, ramp: COLOURS.gold, ramps: SETS.map((k) => COLOURS[k]) };
+
+// One spot on the board. rx, ry: half its size. Everything measured "r" is in its own radii, but grows evenly on wide shapes.
+const mean = (c) => ((c.rx + c.ry) / 2) * c.k;
+const size = (c, r) => [c.rx * c.k + (r - 1) * mean(c), c.ry * c.k + (r - 1) * mean(c)];
+const at = (c, a, r) => { const g = (r - 1) * mean(c); return r >= 1 ? [c.x + Math.cos(a) * (c.rx * c.k + g), c.y + Math.sin(a) * (c.ry * c.k + g)] : [c.x + Math.cos(a) * c.rx * c.k * r, c.y + Math.sin(a) * c.ry * c.k * r]; };
+const z = (c) => mean(c) / 100;                       // line widths follow the size of the thing
+const inOut = (v, a = 0.15, b = 0.45) => sst(0, a, v) * (1 - sst(b, 1, v));
+const KIND = { silk: K.SILK, haze: K.HAZE, wisp: K.WISP, pearl: K.PEARL, thread: K.THREAD, breath: K.BREATH };
+/** Draw the ribbon the pen holds. A pearl one is clear: its heat is how tall it stands. */
+function rib(e, kind, heat, al, seed, drift, len = 1) {
+  if (kind === 'thread') return e.rib(K.THREAD, heat, al, 0.25, seed, 0.35 * len, drift);
+  if (kind === 'pearl') return e.rib(K.PEARL, 0.5 * Math.min(1, al * 1.4), al, 0, seed, 1, 0);
+  e.rib(KIND[kind], heat, al, kind === 'silk' ? 0.4 : 0.35, seed, kind === 'wisp' ? 4.5 * len : 5 * len, drift, 1, kind === 'haze' ? 0.3 : kind === 'wisp' ? 0.8 : 0);
+}
+/** A path from one spot to another. style: 'arc' bows, 'low' runs under the row, 'line' is straight, 'snake' sways. */
+function path(S, T, style, i, bow = 0.22) {
+  const dx = T.x - S.x, dy = T.y - S.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, sd = i & 1 ? -1 : 1;
+  const P = (u, h) => [S.x + dx * u + nx * h, S.y + dy * u + ny * h];
+  if (style === 'line') return curve([P(0, 0), P(0.5, 0), P(1, 0)], 40);
+  if (style === 'snake') return curve([P(0, 0), P(0.25, l * 0.13 * sd), P(0.5, 0), P(0.75, -l * 0.11 * sd), P(1, 0)], 60);
+  if (style === 'low') { const h = (S.ry * S.k + 18 + 8 * i) * sd; return curve([P(0, 0), P(0.14, h * 0.8), P(0.5, h), P(0.86, h * 0.8), P(1, 0)], 60); }
+  return curve([P(0, 0), P(0.5, -l * bow * sd), P(1, 0)], 48);
+}
+
+// move(e, b, c, p, i): e = pen, b = ms since it began, c = the spot, p = its settings, i = which target. ms: how long it lasts.
+const MOVES = {
+  /** Clear rings that bend what is behind them: the Dragon buff's own ripples. */
+  ripple: { ms: 420, bend: true, d: { far: 1.62, amt: 1, n: 3 }, f(e, b, c, p, i, X) {
+    for (let k = 0; k < p.n; k++) {
+      const v = (b - k * 62 * p.ms / 420) / (p.ms * (0.79 + 0.1 * k)); if (v <= 0 || v >= 1) continue;
+      const r = lerp(0.08, p.far, eOut(v) * 0.55 + v * 0.45), f = sst(0, 0.08, v) * (1 - sst(0.5, 1, v)) * [1, 0.66, 0.42][k % 3] * p.amt, q = size(c, Math.max(r, 1)), g = r < 1 ? r : 1;
+      e.q(K.PEARL_RING, c.x, c.y, q[0] * 2 * g, q[1] * 2 * g, 0, 1.2 * f, 0.62 * f * p.al, 0, 0.13 + i * 0.21, 1, 0.15 / Math.max(0.5, r), b * 0.003);
+      X.bend(c, q[0] * g, q[1] * g, 15 * z(c) * (1 + k * 0.2), 15 * f, 0);
+    } } },
+  /** A clear bubble that swells out of the middle, holds the light for a moment and lets go. */
+  bubble: { ms: 620, bend: true, d: { far: 1.25, amt: 1, pop: 0.66 }, f(e, b, c, p, i, X) {
+    const v = b / p.ms, r = lerp(0.1, p.far, eOut(clamp(v / 0.62)) * (1 + 0.05 * Math.sin(v * 17) * (1 - v))) + (v > p.pop ? (v - p.pop) * 0.7 : 0), f = sst(0, 0.1, v) * (1 - sst(p.pop, 1, v));
+    const q = size(c, Math.max(r, 1)), g = r < 1 ? r : 1, w = q[0] * g, h = q[1] * g;
+    X.bend(c, w, h, 0, 0.3 * f * p.amt, 1); X.bend(c, w, h, 12 * z(c), 13 * f * p.amt, 0);
+    e.q(K.PEARL_RING, c.x, c.y, w * 2, h * 2, 0, 0.95 * f, 0.85 * f * p.al, 0, 0.3 + i * 0.2, 1, 0.1, b * 0.004);
+    e.q(K.GLOW, c.x - w * 0.42, c.y - h * 0.46, w * 0.26, h * 0.15, -0.7, 0.95, 0.75 * f * p.al, 0.5);
+    e.q(K.GLOW, c.x + w * 0.46, c.y + h * 0.5, w * 0.16, h * 0.08, -0.7, 0.9, 0.4 * f * p.al, 0.6);
+  } },
+  /** A soft shock in the thing's own shape. */
+  ring: { ms: 460, d: { from: 0.9, far: 1.6, w: 0.05, trail: 0.3, heat: 0.42 }, f(e, b, c, p, i) {
+    const v = b / p.ms, r = lerp(p.from, p.far, eOut(v)), q = size(c, Math.max(r, 1)), g = r < 1 ? r : 1, line = Math.hypot(lerp(p.w * 1.5, p.w * 0.6, v), 0.03);
+    e.q(K.SHOCK, c.x, c.y, q[0] * g * 1.11, q[1] * g * 1.11, 0, p.heat, 0.85 * p.al * (1 - sst(0.35, 1, v)), 0.4, 0.1 + i * 0.17, line, p.trail, b * 0.0002);
+  } },
+  /** A ring that closes in on it. */
+  close: { ms: 380, d: { far: 2, w: 0.05, heat: 0.4, to: 0.95 }, f(e, b, c, p, i) {
+    const v = b / p.ms, r = lerp(p.far, p.to, eIn(v) * 0.6 + v * 0.4), q = size(c, Math.max(r, 1)), g = r < 1 ? r : 1;
+    e.q(K.SHOCK, c.x, c.y, q[0] * g * 1.11, q[1] * g * 1.11, 0, p.heat, 0.8 * p.al * sst(0, 0.45, v) * (1 - sst(0.9, 1, v)), 0.45, 0.2 + i * 0.13, lerp(p.w * 0.7, p.w * 1.5, v), 0.05, -b * 0.0003);
+  } },
+  /** A soft aura that leaves the rim and thins out. No line anywhere. */
+  aura: { ms: 640, d: { far: 0.5, heat: 0.4 }, f(e, b, c, p, i) {
+    const v = b / p.ms, q = size(c, 1 + p.far * eOut(v));
+    e.q(K.AURA, c.x, c.y, q[0] * 1.7, q[1] * 1.7, 0, p.heat, 0.75 * p.al * inOut(v, 0.14, 0.32), 0.45, 0.13 + i * 0.21, 0, 0.6 * sst(0.3, 1, v) + 2, b * 0.004);
+  } },
+  /** One closed band round it whose edge sways as it spreads. */
+  sway: { ms: 640, d: { from: 1.02, far: 1.45, w: 30, kind: 'haze', heat: 0.46, am: 0.035 }, f(e, b, c, p, i) {
+    const v = b / p.ms, g = lerp(p.from, p.far, eOut(v)), am = p.am * sst(0, 0.3, v);
+    e.start();
+    for (let q = 0; q <= 58; q++) { const a = (q / 52) * TAU + PI / 2, m = Math.min(1, q / 6, (58 - q) / 6), o = at(c, a, g * (1 + am * (Math.sin(3 * a + b * 0.011 + i * 1.7) + 0.65 * Math.sin(5 * a - b * 0.015 + i)))); e.pt(o[0], o[1], p.w * z(c) * lerp(0.7, 1.25, v), q / 52, m, m); }
+    rib(e, p.kind, p.heat, 0.8 * p.al * inOut(v, 0.2, 0.3), 0.2 + i * 0.1, b * 0.002, 2);
+  } },
+  /** Curling wisps that leave the rim. inn: they come in instead. */
+  wisps: { ms: 620, d: { n: 9, far: 0.7, w: 15, kind: 'thread', heat: 0.6, inn: 0, curl: 0.5 }, f(e, b, c, p, i) {
+    const sd = 40 + i * 7 + p.n;
+    for (let y = 0; y < p.n; y++) {
+      const u = b / (p.ms * (0.65 + 0.35 * R(y, sd))); if (u >= 1) continue;
+      const a = ((y + 0.5 + (R(y, sd + 1) - 0.5) * 0.8) / p.n) * TAU - PI, cu = (y & 1 ? -1 : 1) * p.curl * (0.6 + 0.9 * R(y, sd + 3)), rc = p.far * (0.65 + 0.7 * R(y, sd + 4)), h = eOut(Math.min(1, u * 1.15)), tl = h * eIO(clamp((u - 0.1) / 0.9));
+      if (h - tl < 0.03) continue;
+      e.start();
+      for (let q = 0; q <= 12; q++) { const w = q / 12, s0 = lerp(tl, h, w), s = p.inn ? 1 - s0 : s0, o = at(c, a + cu * s * s, 0.93 + rc * s); e.pt(o[0], o[1], p.w * z(c) * (1 - u * 0.4) * Math.sin(PI * (0.02 + 0.96 * w)) ** 0.8, w); }
+      rib(e, p.kind, p.heat * (1.05 - 0.4 * u), 0.9 * p.al * (1 - sst(0.55, 1, u)), R(y, sd + 5), b * 0.001, 0.7);
+    } } },
+  /** Slow smoky tendrils of light that unroll from the rim. */
+  smoke: { ms: 900, d: { n: 6, far: 0.8, w: 46, heat: 0.62, curl: 0.9, inn: 0 }, f(e, b, c, p, i) { MOVES.wisps.f(e, b, c, { ...p, kind: 'haze', al: p.al * 0.75, heat: p.heat * 0.7 }, i); MOVES.wisps.f(e, b, c, { ...p, kind: 'wisp', w: p.w * 0.8, al: p.al * 0.6 }, i); } },
+  /** Glowing dust. inn: it gathers instead of drifting off. */
+  motes: { ms: 700, d: { n: 18, far: 70, s: 1.35, inn: 0 }, f(e, b, c, p, i) {
+    for (let y = 0; y < p.n; y++) {
+      const sd = 80 + i * 5, u = (b - R(y, sd + 1) * p.ms * 0.18) / (p.ms * (0.5 + 0.32 * R(y, sd))); if (u <= 0 || u >= 1) continue;
+      const a = R(y, sd + 2) * TAU, q = p.inn ? 1 - eIn(u) : eOut(u), o = at(c, a, 0.97 + 0.08 * R(y, sd + 3)), d = p.far * z(c) * q * (0.4 + 0.8 * R(y, sd + 4)), s = p.s * z(c) * (2 + 2.4 * R(y, sd + 5)) * (1 - u * 0.5), f = p.inn ? sst(0, 0.3, u) : 1 - u;
+      const px = o[0] + Math.cos(a) * d, py = o[1] + Math.sin(a) * d;
+      e.q(K.GLOW, px, py, s * 3.4, s * 3.4, 0, 0.55, 0.5 * p.al * f, 1); e.q(K.GLOW, px, py, s * 1.5, s * 1.5, 0, 0.95 - u * 0.3, p.al * f, 0.5);
+    } } },
+  /** Fine streaks off the rim. Used lightly. */
+  streaks: { ms: 420, d: { n: 20, far: 0.7, s: 1, heat: 0.85, from: 1 }, f(e, b, c, p, i) {
+    for (let y = 0; y < p.n; y++) {
+      const sd = 11 + i * 3, u = b / (p.ms * (0.5 + 0.5 * R(y, sd + 1))); if (u >= 1) continue;
+      const a = ((y + R(y, sd) * 1.6) / p.n) * TAU - PI, g = 0.35 + 0.9 * R(y, sd + 2), o = at(c, a, p.from + p.far * eOut(u) * g);
+      e.q(K.SPARK, o[0], o[1], (48 * g * (1 - u) + 5) * z(c) * p.s, (1.6 + 2.2 * R(y, sd + 5)) * z(c) * p.s * (1 - u * 0.5), Math.atan2(o[1] - c.y, o[0] - c.x), p.heat * (1 - u * 0.45), p.al * sst(1, 0.5, u) * sst(0, 0.12, u), 0.25, y);
+    } } },
+  /** A line of light that runs round the rim. */
+  rim: { ms: 520, d: { turns: 1, len: 1.7, w: 17, r: 1.09, n: 1, heat: 0.6, a0: -PI / 2, kind: 'thread' }, f(e, b, c, p, i) {
+    const v = b / p.ms, h = eIO(v) * p.turns * TAU, l = p.len * Math.sin(PI * clamp(v)) ** 0.6;
+    if (l < 0.05) return;
+    for (let k = 0; k < p.n; k++) {
+      e.start();
+      for (let q = 0; q <= 24; q++) { const w = q / 24, o = at(c, p.a0 + (k / p.n) * TAU + h - l * (1 - w), p.r); e.pt(o[0], o[1], p.w * z(c) * (0.2 + 0.8 * w) * Math.sin(PI * (0.04 + 0.93 * w)) ** 0.5, w); }
+      rib(e, p.kind, p.heat, p.al * inOut(v, 0.1, 0.7), 0.2 + k * 0.2, b * 0.001);
+    } } },
+  /** The whole outline drawn at once, then held and let go. */
+  outline: { ms: 700, d: { r: 1.09, w: 15, heat: 0.6, kind: 'thread', n: 2, draw: 0.35 }, f(e, b, c, p, i) {
+    const v = b / p.ms, g = eIO(clamp(v / p.draw)), f = 1 - sst(0.55, 1, v);
+    for (let k = 0; k < p.n; k++) {
+      e.start();
+      for (let q = 0; q <= 30; q++) { const w = q / 30, o = at(c, PI / 2 + (k / p.n) * TAU + (w * TAU * g) / p.n, p.r); e.pt(o[0], o[1], p.w * z(c), w); }
+      rib(e, p.kind, p.heat, p.al * f, 0.3 + k * 0.2, b * 0.0015);
+    } } },
+  /** Ribbons that wind round it. inn: they tighten; otherwise they loosen. */
+  coil: { ms: 560, d: { n: 3, turn: 1.9, w: 24, kind: 'haze', heat: 0.5, from: 1.08, far: 1.3 }, f(e, b, c, p, i) {
+    const v = b / p.ms, gg = eOut(v), f = inOut(v, 0.15, 0.4), ln = lerp(0.7, 2.2, eOut(clamp(v * 1.8)));
+    for (let k = 0; k < p.n; k++) {
+      const a0 = (k / p.n) * TAU + gg * p.turn;
+      e.start();
+      for (let m = 0; m <= 20; m++) { const w = m / 20, o = at(c, a0 - ln * (1 - w), lerp(p.from, lerp(p.from, p.far, gg), w)), s = Math.sin(PI * w) ** 0.7; e.pt(o[0], o[1], p.w * z(c) * lerp(0.6, 1, w) * (0.3 + 0.7 * s), w, s, s); }
+      rib(e, p.kind, p.heat, p.al * f, k * 0.17, b * 0.003);
+    } } },
+  /** Light lying open under it, with slow rays. */
+  well: { ms: 900, d: { far: 2, rays: 1, heat: 0.3 }, f(e, b, c, p, i) {
+    const v = b / p.ms, q = size(c, lerp(1.1, p.far, eOut(clamp(v * 1.6))));
+    e.q(K.WELL, c.x, c.y, q[0], q[1], 0, p.heat, p.al * inOut(v, 0.18, 0.45), 0.3, 0.2 + i * 0.13, 0, p.rays, b * 0.02);
+  } },
+  /** A soft light round it, gone fast. */
+  halo: { ms: 520, d: { far: 1.6, heat: 0.42 }, f(e, b, c, p) { const q = size(c, p.far), v = b / p.ms; e.q(K.GLOW, c.x, c.y, q[0] * 1.2, q[1] * 1.2, 0, p.heat, 1.0 * p.al * sst(0, 0.08, v) * (1 - v) ** 1.3, 0.35); } },
+  /** Soft rolling mist, pale and thin. */
+  mist: { ms: 900, d: { n: 10, far: 0.75, s: 46, heat: 0.55, add: 0.1 }, f(e, b, c, p, i) {
+    for (let y = 0; y < p.n; y++) {
+      const sd = 60 + i * 9, v = b / (p.ms * (0.7 + 0.3 * R(y, sd))); if (v >= 1) continue;
+      const a = ((y + 0.6 * R(y, sd + 1)) / p.n) * TAU, o = at(c, a + v * 0.25 * (y & 1 ? 1 : -1), 0.9 + p.far * eOut(v) * (0.6 + 0.6 * R(y, sd + 2))), s = p.s * z(c) * lerp(0.6, 1.5, eOut(v));
+      e.q(10, o[0], o[1], s * 1.25, s, a, p.heat, 0.8 * p.al * inOut(v, 0.12, 0.25), p.add, R(y, sd + 3), 0, 5, b * 0.0002);
+    } } },
+  /** Wide petals of silk that open round it. */
+  petals: { ms: 760, d: { n: 6, far: 0.85, w: 46, heat: 0.5, kind: 'haze', turn: 0.5 }, f(e, b, c, p, i) {
+    const v = b / p.ms, g = eOut(clamp(v * 1.5)), f = inOut(v, 0.15, 0.4);
+    for (let k = 0; k < p.n; k++) {
+      const a = (k / p.n) * TAU + p.turn * g + i;
+      e.start();
+      for (let q = 0; q <= 14; q++) { const w = q / 14, o = at(c, a + 0.5 * w * w, 0.86 + p.far * g * w); e.pt(o[0], o[1], p.w * z(c) * Math.sin(PI * (0.06 + 0.9 * w)) ** 0.9 * g, w); }
+      rib(e, p.kind, p.heat, p.al * f, k * 0.13, b * 0.002);
+    } } },
+  /** Small lights that circle it and settle onto the rim. */
+  orbit: { ms: 760, d: { n: 5, far: 1.5, to: 1, turn: 2.6, s: 1, tail: 0.7 }, f(e, b, c, p, i) {
+    const v = b / p.ms, pos = (u, k) => at(c, (k / p.n) * TAU + p.turn * eOut(u) + i, lerp(p.far, p.to, eIO(clamp(u * 1.1)))), f = inOut(v, 0.15, 0.75);
+    for (let k = 0; k < p.n; k++) {
+      e.start();
+      for (let q = 0; q <= 12; q++) { const w = q / 12, o = pos(Math.max(0, v - 0.2 * p.tail * (1 - w)), k); e.pt(o[0], o[1], 7 * p.s * z(c) * w, w); }
+      rib(e, 'thread', 0.7, 0.8 * f * p.al, k * 0.2, 0);
+      const o = pos(v, k), s = 7 * p.s * z(c); e.q(K.GLOW, o[0], o[1], s * 2.6, s * 2.6, 0, 0.55, 0.7 * f * p.al, 0.7); e.q(K.GLOW, o[0], o[1], s, s, 0, 0.97, f * p.al, 0.4);
+    } } },
+  /** Threads drawn in from around it, all at once. */
+  draw: { ms: 420, d: { n: 14, far: 1.3, w: 14, heat: 0.6, curl: 0.5 }, f(e, b, c, p, i) { MOVES.wisps.f(e, b, c, { ...p, inn: 1, kind: 'thread' }, i); } },
+  /** Light running out along hair-thin cracks. */
+  cracks: { ms: 620, d: { n: 8, far: 0.8, w: 15, heat: 0.62, from: 0.95 }, f(e, b, c, p, i) {
+    const v = b / p.ms, g = eOut(clamp(v * 2.4)), f = 1 - sst(0.35, 1, v);
+    for (let k = 0; k < p.n; k++) {
+      const a = ((k + 0.5 * R(k, 5 + i)) / p.n) * TAU, l = p.far * (0.55 + 0.6 * R(k, 6 + i)) * g;
+      e.start();
+      for (let q = 0; q <= 7; q++) { const w = q / 7, o = at(c, a + (R(q + k * 9, 7) - 0.5) * 0.15 * (q ? 1 : 0), p.from + l * w); e.pt(o[0], o[1], p.w * z(c) * (1 - w * 0.8), w); }
+      rib(e, 'thread', p.heat, p.al * f, k * 0.11, b * 0.002);
+    } } },
+  /** Flat clear plates that slide in and close round it (closed: they slide off). */
+  plates: { ms: 640, d: { n: 6, from: 1.6, r: 1.08, w: 17, heat: 0.55, off: 0, kind: 'haze' }, f(e, b, c, p, i) {
+    const v = b / p.ms, u = p.off ? 1 - eIn(clamp(v * 1.2)) : eOut(clamp(v / 0.45)), f = p.off ? 1 - sst(0.35, 0.95, v) : sst(0, 0.15, v) * (1 - sst(0.6, 1, v));
+    for (let k = 0; k < p.n; k++) {
+      const a = ((k + 0.5) / p.n) * TAU, h = (PI / p.n) * 0.86, A = at(c, a - h, lerp(p.from, p.r, u)), B = at(c, a + h, lerp(p.from, p.r, u));
+      e.start(); for (let q = 0; q <= 4; q++) e.pt(lerp(A[0], B[0], q / 4), lerp(A[1], B[1], q / 4), p.w * z(c), 0.1 + 0.8 * q / 4);
+      rib(e, p.kind, p.heat, p.al * f, k * 0.17, b * 0.002); e.rib(K.THREAD, 0.85, 0.7 * p.al * f, 0.25, k * 0.17, 0.35, 0, 0.35);
+    } } },
+  /** Licks of fire off the whole rim, outward. */
+  flames: { ms: 640, d: { n: 22, far: 0.5, s: 1, heat: 0.66 }, f(e, b, c, p, i) {
+    for (let k = 0; k < p.n; k++) {
+      const v = (b - 90 * R(k, 3)) / (p.ms * (0.6 + 0.3 * R(k, 4))); if (v <= 0 || v >= 1) continue;
+      const a = ((k + 0.7 * R(k, 5 + i)) / p.n) * TAU, o = at(c, a, 0.94 + p.far * 0.5 * eOut(v)), h = 44 * z(c) * p.s * (0.6 + 0.6 * R(k, 6)) * (0.6 + p.far) * eOut(clamp(v * 2));
+      e.q(7, o[0] + Math.cos(a) * h * 0.5, o[1] + Math.sin(a) * h * 0.5, h * 0.95, h, a + PI / 2, p.heat, 0.8 * p.al, 0.3, R(k, 8), sst(0.25, 1, v), 1.2, b * 0.0016);
+    } } },
+  /** Clear little bubbles that drift off the rim. */
+  fizz: { ms: 800, d: { n: 14, far: 0.7, s: 1 }, f(e, b, c, p, i) {
+    for (let k = 0; k < p.n; k++) {
+      const v = (b - 180 * R(k, 13)) / (p.ms * (0.5 + 0.28 * R(k, 14))); if (v <= 0 || v >= 1) continue;
+      const a = R(k, 15 + i) * TAU + 0.3 * Math.sin(v * 5 + k), o = at(c, a, 0.95 + p.far * eOut(v) * (0.4 + 0.8 * R(k, 16))), s = z(c) * p.s * (7 + 11 * R(k, 17)) * lerp(0.5, 1.1, eOut(v)), f = sst(0, 0.15, v) * (1 - sst(0.8, 1, v));
+      e.q(K.SHOCK, o[0], o[1], s * 1.11, s * 1.11, 0, 0.75, 0.8 * f * p.al, 0.4, k, 0.09, 0.02, 0); e.q(K.GLOW, o[0], o[1], s, s, 0, 0.6, 0.35 * f * p.al, 0.6); e.q(K.GLOW, o[0] - s * 0.35, o[1] - s * 0.35, s * 0.3, s * 0.3, 0, 1, 0.8 * f * p.al, 0.4);
+    } } },
+  /** Small discs of gold light that turn as they fly out and are gone. */
+  discs: { ms: 700, d: { n: 7, far: 0.8, s: 1 }, f(e, b, c, p, i) {
+    for (let k = 0; k < p.n; k++) {
+      const v = b / (p.ms * (0.65 + 0.35 * R(k, 23))); if (v >= 1) continue;
+      const a = ((k + 0.6 * R(k, 24)) / p.n) * TAU, o = at(c, a, 0.9 + p.far * eOut(v) * (0.6 + 0.6 * R(k, 25))), s = 13 * z(c) * p.s, w = s * Math.max(0.2, Math.abs(Math.cos(v * 7 + k))), f = 1 - sst(0.6, 1, v);
+      e.q(K.SHOCK, o[0], o[1], w * 1.1, s * 1.1, a, 0.8, f * p.al, 0.2, k, 0.16, 0.05, 0); e.q(K.GLOW, o[0], o[1], w * 1.3, s * 1.3, a, 0.7, 0.85 * f * p.al, 0.35); e.q(K.GLOW, o[0], o[1], s * 2.6, s * 2.6, 0, 0.5, 0.35 * f * p.al, 0.9);
+    } } },
+  /** A drawn circle with marks round it, turning slowly: a seal, a dial. */
+  seal: { ms: 900, d: { n: 12, r: 1.3, w: 11, heat: 0.6, turn: 0.5, tick: 0.12 }, f(e, b, c, p, i) {
+    const v = b / p.ms, g = eIO(clamp(v / 0.35)), f = 1 - sst(0.55, 1, v), t0 = p.turn * eOut(v);
+    for (const [r, dir] of [[p.r, 1], [p.r + p.tick * 1.9, -1]]) { e.start(); for (let q = 0; q <= 48; q++) { const o = at(c, -PI / 2 + dir * (q / 48) * TAU * g, r); e.pt(o[0], o[1], p.w * z(c), q / 48); } rib(e, 'thread', p.heat, 0.85 * p.al * f, 0.2, b * 0.001); }
+    for (let k = 0; k < p.n; k++) { if (k / p.n > g) break; const a = -PI / 2 + (k / p.n) * TAU + t0, A = at(c, a, p.r + p.tick * 0.45), B = at(c, a, p.r + p.tick * 1.45); e.start(); e.pt(A[0], A[1], p.w * 0.9 * z(c), 0); e.pt((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, p.w * 0.9 * z(c), 0.5); e.pt(B[0], B[1], p.w * 0.9 * z(c), 1); rib(e, 'thread', p.heat, p.al * f, 0.4, 0); }
+  } },
+  /** A band of light that crosses the face of it once. */
+  glint: { ms: 420, over: true, d: { w: 26, heat: 0.95, tilt: 0.45 }, f(e, b, c, p) {
+    const v = b / p.ms, u = lerp(-1.05, 1.05, eIO(v)), hh = Math.sqrt(Math.max(0, 1 - u * u)) * 0.95, rx = c.rx * c.k, ry = c.ry * c.k;
+    if (hh < 0.08) return;
+    e.start(); for (let q = 0; q <= 8; q++) { const w = q / 8, y = lerp(-hh, hh, w); e.pt(c.x + u * rx - y * p.tilt * rx * 0.3, c.y + y * ry, p.w * z(c), w); }
+    e.rib(K.HAZE, p.heat, 0.7 * p.al * Math.sin(PI * v), 0.7, 0.2, 2, 0, 1, 0.35);
+  } },
+  /** Light opening in the middle of its face. */
+  core: { ms: 420, over: true, d: { s: 1, heat: 0.9 }, f(e, b, c, p) { const v = b / p.ms, s = 62 * z(c) * p.s * lerp(0.4, 1.1, eOut(v)), f = sst(0, 0.1, v) * (1 - v) ** 1.5; e.q(K.GLOW, c.x, c.y, s * 1.7, s * 1.7, 0, p.heat * 0.7, 0.7 * f * p.al, 0.7); e.q(K.GLOW, c.x, c.y, s * 0.8, s * 0.8, 0, 1, f * p.al, 0.3); } },
+  /** The thing itself goes white hot, then cools through the colour. */
+  hot: { ms: 420, light: true, d: { amt: 0.8 }, f(L, b, p) { const v = b / p.ms; L.a = Math.max(L.a, p.amt * p.al * sst(0, 0.06, v) * (1 - v) ** 1.7); L.heat = 1 - 0.55 * sst(0, 0.7, v); L.set = p.set; } },
+  // ── how the thing itself moves ──
+  punch: { ms: 420, pose: true, d: { amt: 0.12 }, f(P, b, p) { const v = b / p.ms; P.s *= 1 + p.amt * Math.exp(-v * 5) * Math.cos(v * 13) * sst(0, 0.04, v); } },
+  squash: { ms: 420, pose: true, d: { amt: 0.14 }, f(P, b, p) { const v = b / p.ms, q = p.amt * Math.exp(-v * 4.5) * Math.cos(v * 12); P.s *= 1 - q; } },
+  dip: { ms: 300, pose: true, d: { amt: 0.08 }, f(P, b, p) { P.s *= 1 - p.amt * Math.sin(PI * (b / p.ms)); } },
+  lift: { ms: 420, pose: true, d: { amt: 0.18 }, f(P, b, p) { P.s *= 1 + p.amt * Math.sin(PI * eIO(b / p.ms)); } },
+  shiver: { ms: 360, pose: true, d: { amt: 5 }, f(P, b, p) { const v = b / p.ms; P.x += p.amt * Math.sin(b * 0.09) * (1 - v); } },
+  lean: { ms: 420, pose: true, d: { amt: 0.07 }, f(P, b, p) { const v = b / p.ms; P.r += p.amt * Math.sin(v * 9) * (1 - v); } },
+  knock: { ms: 420, pose: true, d: { amt: 20 }, f(P, b, p) { P.x += p.amt * Math.sin(PI * eOut(b / p.ms)); } },
+  leave: { ms: 500, pose: true, hold: true, d: { to: 0.8 }, f(P, b, p) { const v = clamp(b / p.ms); P.a *= 1 - eIO(v); P.s *= lerp(1, p.to, v); } },
+  come: { ms: 420, pose: true, hold: true, early: true, d: { from: 1.25 }, f(P, b, p) { const v = clamp(b / p.ms); P.a *= sst(0, 0.5, v); P.s *= lerp(p.from, 1, eOut(v)); } },
+  // ── from one to another ──
+  /** A ribbon that leaves the giver and runs into the target. */
+  run: { ms: 340, travel: true, d: { kind: 'haze', w: 20, style: 'arc', n: 1, len: 0.6, heat: 0.5, head: 1, bow: 0.22 }, f(e, b, S, T, p, i) {
+    const v = b / p.ms;
+    for (let k = 0; k < p.n; k++) {
+      const C = path(S, T, p.style, i + k, p.bow * (1 + (k >> 1) * 0.6)), h = eIO(clamp(v / 0.86)), tl = eIO(clamp((v - (1 - p.len) * 0.5) / (1 - (1 - p.len) * 0.5))) * h;
+      if (h - tl < 0.015) continue;
+      e.start(); for (let q = 0; q <= 34; q++) { const w = q / 34, o = C.at(lerp(tl, h, w)), g = Math.sin(PI * (0.04 + 0.9 * w)) ** 0.8; e.pt(o[0], o[1], p.w * T.k * g, w, sst(0, 0.3, w), 1); }
+      rib(e, p.kind, p.heat, p.al, k * 0.21 + i * 0.13, b * 0.002, 1.6); if (p.kind !== 'thread' && p.kind !== 'wisp') { e.even(); e.rib(K.THREAD, 0.7, 0.75 * p.al, 0.25, 0.2 + k * 0.1, 0.35, 0, 0.5); }
+      if (p.head) { const o = C.at(h), s = 11 * T.k * p.head * (1 - sst(0.9, 1, v)); e.q(K.GLOW, o[0], o[1], s * 2.8, s * 2.8, 0, 0.55, 0.75 * p.al, 0.7); e.q(K.GLOW, o[0], o[1], s, s, 0, 0.96, p.al, 0.35); }
+    } } },
+  /** The line you hold while aiming: it stays, and its light keeps flowing toward the target. */
+  aim: { ms: 1700, travel: true, d: { kind: 'silk', w: 18, bow: 0.14, heat: 0.55, n: 1, beads: 0, tip: 1 }, f(e, b, S, T, p, i) {
+    const f = Math.min(1, b / 160, (p.ms - b) / 160);
+    for (let k = 0; k < p.n; k++) {
+      const C = path(S, T, 'arc', k, p.bow * (1 + 0.5 * k)), n = 40;
+      e.start(); for (let q = 0; q <= n; q++) { const w = q / n, o = C.at(w * 0.94), y = 4 * Math.sin(w * 9 - b * 0.006 + k * 2) * Math.sin(PI * w); e.pt(o[0], o[1] + y, p.w * T.k * (0.55 + 0.45 * w), w, sst(0, 0.12, w), 1); }
+      rib(e, p.kind, p.heat, p.al * f, 0.2 + k * 0.23, -b * 0.0035, 2);
+      if (k === 0 && p.tip) { const o = C.at(0.94), s = 10 * T.k * (1 + 0.12 * Math.sin(b * 0.012)); e.q(K.GLOW, o[0], o[1], s * 2.8, s * 2.8, 0, 0.55, 0.7 * p.al * f, 0.7); e.q(K.GLOW, o[0], o[1], s, s, 0, 0.97, p.al * f, 0.35); }
+      if (k === 0) for (let y = 0; y < p.beads; y++) { const u = (b / 760 + y / p.beads) % 1, o = C.at(u * 0.94), s = 9 * T.k; e.q(K.GLOW, o[0], o[1], s * 2.4, s * 2.4, 0, 0.5, 0.7 * p.al * f * Math.sin(PI * u), 0.7); e.q(K.GLOW, o[0], o[1], s, s, 0, 0.95, p.al * f * Math.sin(PI * u), 0.35); }
+    }
+  } },
+  /** A soft ball of light, thrown. */
+  orb: { ms: 360, travel: true, d: { s: 1, style: 'arc', bow: 0.3 }, f(e, b, S, T, p, i) {
+    const v = b / p.ms, C = path(S, T, p.style, i, p.bow);
+    for (let k = 5; k >= 0; k--) { const u = eIO(clamp(v - k * 0.045)), o = C.at(u), s = 15 * T.k * p.s * (1 - k * 0.13) * (1 + 0.5 * Math.sin(PI * v)); e.q(K.GLOW, o[0], o[1], s * 2, s * 2, 0, 0.5, (k ? 0.22 : 0.75) * p.al, 0.7); if (!k) e.q(K.GLOW, o[0], o[1], s * 0.8, s * 0.8, 0, 0.98, p.al, 0.3); }
+  } },
+  /** A low front of light that crosses the whole board. */
+  front: { ms: 700, wide: true, d: { w: 60, kind: 'haze', heat: 0.42, dir: 1, tilt: 0.16, n: 2 }, f(e, b, V, p) {
+    const v = b / p.ms;
+    for (let k = 0; k < p.n; k++) {
+      const u = clamp(v * 1.15 - k * 0.09), x = lerp(-0.08, 1.08, p.dir > 0 ? eIO(u) : 1 - eIO(u)) * V.w;
+      e.start(); for (let q = 0; q <= 20; q++) { const w = q / 20; e.pt(x + (w - 0.5) * p.tilt * V.w + 14 * Math.sin(w * 7 + b * 0.006 + k), lerp(-0.05, 1.05, w) * V.h, p.w * (k ? 0.45 : 1), w); }
+      rib(e, p.kind, p.heat, p.al * Math.sin(PI * clamp(u)) ** 0.7 * (k ? 0.7 : 1), 0.2 + k * 0.3, b * 0.002, 2);
+    } } },
+  /** Long bands of light rolling over the whole board. */
+  curtain: { ms: 1000, wide: true, d: { n: 4, w: 46, heat: 0.55, kind: 'breath' }, f(e, b, V, p) {
+    const v = b / p.ms;
+    for (let k = 0; k < p.n; k++) { e.start(); for (let q = 0; q <= 30; q++) { const w = q / 30; e.pt(lerp(-0.05, 1.05, w) * V.w, V.h * ((k + 0.5) / p.n) + 26 * Math.sin(w * 5 + b * 0.0032 + k * 1.9), p.w * (0.7 + 0.3 * Math.sin(k + w * 4)), w, Math.min(1, w * 6, (1 - w) * 6), 1); } rib(e, p.kind, p.heat, 0.7 * p.al * inOut(clamp(v - k * 0.04), 0.25, 0.45), k * 0.23, b * 0.0016, 3); }
+  } },
+};
+const cap = (m) => MOVES[m];
+/** How long an idea lasts, with `n` targets reached `gap` ms apart. */
+const lengthOf = (f, n, gap) => Math.max(...f.map(([m, t, o = {}]) => t + (o.ms ?? cap(m).ms) + (o.on === 'S' || cap(m).wide ? 0 : (n - 1) * (o.gap ?? gap))));

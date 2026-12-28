@@ -2,9 +2,8 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { viewerPress } from './viewerGuard';
 import { onPressCue } from './pressCue';
 import { Icon } from './Icon';
-import { pixiFx } from './pixiFx';
-import { playDef } from './fx/playDef';
-import { getRefreshConfig } from './refreshConfig';
+import { playLook, warmLight } from './moveFx/moveFx';
+import './refreshConfig'; // reflects the `--rfb-*` look
 import { REFRESH_COOLDOWN_MS, refreshReady } from './refreshCooldown';
 import { publicArt } from './phoneArt';
 import { useDuosViewingClass } from './duosViewing';
@@ -21,19 +20,16 @@ import { useDuosViewingClass } from './duosViewing';
  * the End Turn diamond and the Tavern stone, and tuned live from the 🔄 dev tuner (`refreshConfig.ts`).
  *
  * Layers, cheapest-first (see styles.css "REFRESH CRYSTAL"):
- *   - `.rfb-art` (z1) — the crystal itself. It does NOT move on press (owner 2026-07-21): clicking emits
- *     dust and a shine flare, nothing more.
+ *   - `.rfb-art` (z1) — the crystal itself. A press squashes it, throws clear ripples and lights it for a moment (R-FX-BOARD-LOOKS-01).
  *   - `.rfb-glow` (z0, behind) — the hover halo. A stacked BOX-SHADOW on a rounded span so it paints
  *     outside the element and never clips square the way a filter drop-shadow would. Per
  *     `docs/performance.md` the breathing animates OPACITY only — the shadow itself is static.
  *     It is OFF for the whole Refresh cooldown (`.cooling`, R-REFRESH-COOLDOWN-02): no glow = not clickable yet.
  *   - `.rfb-sheen` (z2) — the ambient glare sweep, clipped to the crystal, transform-only.
- *   - `.rfb-shine` (z3) — the one-shot CLICK flare; mounts → animates → unmounts.
  *   - `.rfb-cost` (z4) — the live Gold cost coin.
  *   - `.rfb-label` — the glass "Refresh" pill floating ABOVE the crystal (owner request).
  *
- * The click dust + sprite blast come from Pixi helpers, read from `cfg` at click time (no CSS vars needed):
- * `impactDust` is the Tavern stone's billow, `refreshBlast` is this button's own jittered shard burst.
+ * The press effect is `refresh` in `moveFx/looks.ts`.
  *
  * Mounted through BOTH phases (owner ask 2026-08-17), like the Tavern Up stone: in combat it's inert and shown
  * at FULL art strength — the `off` dim is a "you can't afford this roll" cue, and during combat there is no roll
@@ -60,7 +56,6 @@ export const RefreshButton = memo(function RefreshButton({
 }) {
   const mateView = useDuosViewingClass(); // dimmed while I watch my Duos teammate (duosViewing.ts)
   const wrapRef = useRef<HTMLButtonElement>(null);
-  const [shining, setShining] = useState(false); // the one-shot click shine is playing
   const lastRollRef = useRef(-Infinity); // when the last accepted press rolled (refreshCooldown.ts)
   // The cooldown as the player SEES it: `.cooling` takes the glow off (hover glow included) until the button rolls again.
   // Two renders per accepted press; the gate itself reads `lastRollRef`, never this state.
@@ -68,30 +63,10 @@ export const RefreshButton = memo(function RefreshButton({
   const coolTimerRef = useRef<number | null>(null);
   useEffect(() => () => { if (coolTimerRef.current !== null) window.clearTimeout(coolTimerRef.current); }, []);
 
-  /** The press visual (dust, blast, shine): on a click, and on a spectator's replay of one (`pressCue.ts`). */
+  /** The press visual (`refresh` in moveFx/looks.ts): on a click, and on a spectator's replay of one (`pressCue.ts`). */
   const playPress = (): void => {
-    const cfg = getRefreshConfig();
     const r = wrapRef.current?.getBoundingClientRect();
-    if (r) {
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      // The authored `impact-dust` def — count → `intensity`, size → `scale`, lifetime → `time`.
-      if (cfg.dustCount > 0) {
-        playDef('impact-dust', { source: { x: cx, y: cy }, target: { x: cx, y: cy } },
-          { intensity: cfg.dustCount, scale: cfg.dustSize, time: cfg.dustLife });
-      }
-      // Sprite blast — every shard's angle/speed/life/size/spin is jittered inside `refreshBlast`, so no
-      // two presses look alike (owner request). Fired from the button's centre, like the dust.
-      if (cfg.blastCount > 0) {
-        pixiFx.refreshBlast(cx, cy, {
-          count: cfg.blastCount, speed: cfg.blastSpeed, spread: cfg.blastSpread,
-          life: cfg.blastLife, size: cfg.blastSize, color: cfg.blastColor,
-        });
-      }
-    }
-    if (cfg.shineMs > 0) {
-      setShining(true);
-      window.setTimeout(() => setShining(false), cfg.shineMs + 60);
-    }
+    if (r) playLook('refresh', { to: [{ x: r.left + r.width / 2, y: r.top + r.height / 2 }] });
   };
   useEffect(() => onPressCue('refresh', playPress));
   const click = (): void => {
@@ -125,13 +100,12 @@ export const RefreshButton = memo(function RefreshButton({
       <span className="rfb-artbox" aria-hidden="true">
         {/* The "Refresh" wordmark is baked into this art (RefreshButton1), so the old floating glass label
             is gone — it would print "Refresh" twice. */}
-        <img decoding="sync" className="rfb-art" src={publicArt(`frames/refresh_button1.webp`)} alt="" draggable={false} />
+        <img decoding="sync" className="rfb-art" src={publicArt(`frames/refresh_button1.webp`)} alt="" draggable={false} onLoad={(e) => warmLight(e.currentTarget, 'pearl')} />
         {/* Ambient SHEEN — a glare bar sweeping the crystal's face, clipped to it; transform-only loop. */}
         <span className="rfb-sheen"><span className="rfb-sheen-bar" /></span>
       </span>
       {/* The click SHINE — a one-shot radial flare blooming out of the crystal. Mounts, animates, unmounts,
           so nothing animates at rest. Replaced the press spin + shockwave rings (owner 2026-07-21). */}
-      {shining && <span className="rfb-shine" aria-hidden="true" />}
       {/* Cost coin — always shown IN THE SHOP. A free roll keeps the coin and turns it GREEN with a 0, rather
           than removing it (owner 2026-07-21): a vanishing badge made the button's shape shift and left the
           player reading absence, where a green 0 states the free roll outright. That reasoning is about

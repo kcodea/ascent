@@ -83,7 +83,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // THE GOLD FUSE BREAK (owner ask 2026-11-01, R-TIMER-FUSE-02): a gold ring and sparks where the fuse bar snaps as
   // the shop clock lights; fired once per break from `useGoldFuseBreak`.
   'gold-fuse-break': ['goldFuseBreak.ts'],
-  'freeze-break': ['FreezeButton.tsx'],
   // The Versus room's VS slam (R-VERSUS-ROOM-ENTER-01): the entrance and the face-off beat, under the VS mark.
   // + the Duos hand-off (R-DUOS-HANDOFF-BEAT-01): the same slam, in the team's colour, under the last body of a tag-in.
   'ground-slam': ['hitClatter/playMoment.ts', 'versus/VersusRoom.tsx'],
@@ -104,7 +103,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'down-rank': ['rank/rankTimeline.ts'],
   'hero-power-spark': ['StatusBar.tsx', 'lobbyReveal/LobbyReveal.tsx', 'pings/PingLayer.tsx'],
   'hero-power-target': ['Recruit.tsx'],
-  'impact-dust': ['EndTurnButton.tsx', 'RefreshButton.tsx', 'choreo/channels/impact.ts'],
+  'impact-dust': ['choreo/channels/impact.ts'],
   // IMMUNE WHILE ATTACKING (owner 2026-10-18): the shield's formation motes, its deflect sparks and its outward
   // shimmer, fired by literal id from the lunge's wind-up / contact / settle anchors.
   'immune-shield-deflect': ['choreo/channels/immuneShield.ts'],
@@ -148,12 +147,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The implosion on a rune's BADGE as the lock-in ceremony hands it over (owner ask 2026-08-31).
   'rune-select-implosion': ['useRuneArrivalFx.ts', 'versus/mateReadySlam.ts'],
   'rune-slot-break': ['QuestBadges.tsx'],
-  // SMART REFRESHES (2026-12-22): the rune wakes, a comet flies to the Shop, a wave of light crosses the row.
-  'smart-refresh-comet': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
-  'smart-refresh-glow': ['helpfulRefreshFx.ts'],
-  'smart-refresh-sweep': ['helpfulRefreshFx.ts'],
-  'smart-refresh-touch': ['helpfulRefreshFx.ts'],
-  'smart-refresh-wake': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
   // THE DISCOVER ENTRANCE (2026-09-25): the golden dust under each arriving Discover / Choose One option, and the glints
   // over its face.
   'discover-arrive': ['discoverEntrance/entrance.ts'],

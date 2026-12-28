@@ -1,0 +1,45 @@
+/** What a look is, and `look()`, which writes one down from a list of moves. A new batch's own file of looks imports from here. */
+import { type Move, MOVES, type MoveName } from './moves';
+import type { Colour } from './moveMesh';
+
+export interface Step { move: MoveName; at: number; on: 'S' | 'T' | 'top'; gap: number; p: Record<string, number>; /** Its own colour, where it is not the look's. */ c?: Colour }
+export interface Look {
+  c: Colour;
+  steps: readonly Step[];
+  /** The thing it plays on: found under the point the caller gives. `rx`, `ry`: half its shape as a share of its box; `w`: its width in the sketch. */
+  el?: { find: string; rx: number; ry: number; w: number; pose?: string; light?: string; top?: { find: string; x: number; y: number } };
+  /** Without a thing: half its size in px, at the board's own size. */
+  size: [number, number];
+  /** All of it is drawn in front (it plays on a card, or on something the table's canvas lies under). */
+  front?: true;
+  /** Its clear rings bend the table alone: they lie under every button, number, card and panel. */
+  low?: true;
+  /** How fast its clock runs (a step's times are the sketch's own ms). */
+  pace: number;
+  /** How long it lasts in all on that clock, for one target. */
+  ms: number;
+}
+type Raw = [move: MoveName, at: number, set?: Record<string, number>, on?: 'S' | 'top', c?: Colour];
+/** `tune`: what Mike set on the page's own dials. `pace` is a speed; `size` and `strength` are shares. */
+interface Tune { pace?: number; size?: number; strength?: number }
+const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
+const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
+
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front' | 'low'> = {}, tune: Tune = {}): Look {
+  const { pace = 1, size: wide = 1, strength = 1 } = tune;
+  let ms = 0;
+  const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {
+    const m: Move = MOVES[move], p: Record<string, number> = { ...m.d, ms: m.ms, ...set };
+    if (p.al !== undefined) p.al *= strength;
+    if (wide !== 1) {
+      if (p.far !== undefined) p.far = FAR_IN_PX.includes(move) ? p.far * wide : 1 + (p.far - 1) * wide;
+      if (p.w !== undefined && !NO_WIDTH.includes(move)) p.w *= Math.sqrt(wide);
+      if (p.s !== undefined) p.s *= Math.sqrt(wide);
+    }
+    const gap = p.gap ?? 0;
+    delete p.gap;
+    ms = Math.max(ms, at + p.ms!);
+    return { move, at, on: on ?? 'T', gap, p, ...(own ? { c: own } : {}) };
+  });
+  return { c, size, steps, pace, ms, ...more };
+}

@@ -1502,12 +1502,12 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
   filter: var(--etb-gemglow, drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95))) brightness(var(--etb-gem-hover, 1.53));
 }
 /* The strike FLASH — a white-hot pop of the gem masking the lit→dim swap. Static bright filter; the
-   one-shot animation (duration from the tuner via --etb-flash-ms) fades OPACITY only, then the layer
+   one-shot animation fades OPACITY only, then the layer
    unmounts — never a loop. */
 .etbwrap .etb-flash {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none;
   filter: brightness(2.4) saturate(0.45) drop-shadow(0 0 18px rgba(210, 240, 255, 0.9));
-  animation: etbstrikeflash var(--etb-flash-ms, 450ms) ease-out forwards;
+  animation: etbstrikeflash 450ms ease-out forwards;
 }
 @keyframes etbstrikeflash { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* The END-COMBAT relight — gentler than the strike: the LIT art blooms through and eases away while the
@@ -1733,6 +1733,9 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
   transform: translate(-50%, -50%);
 }
 .tvbwrap .tvb-gem { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; }
+/* The arrow on its own, exactly over the gem's baked one (R-FX-BOARD-LOOKS-01). Unseen at rest; an upgrade grows it. */
+.tvbwrap .tvb-arrow { position: absolute; z-index: 5; pointer-events: none; opacity: 0; left: 49.7%; top: 48.75%; width: 32.7%; transform: translate(-50%, -50%); }
+.tvbwrap .tvb-arrow img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
 /* MAX tier — the orb DIMS (owner ask 2026-08-14; the old broken-orb swap was removed). */
 .tvbwrap.maxed .tvb-gem { filter: grayscale(0.35) brightness(0.5); }
 /* TIER PIPS — the current tavern tier lit into the stone's slot arc. The six variants share ONE

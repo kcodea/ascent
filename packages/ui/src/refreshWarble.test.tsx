@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HelpfulRefreshState, ShopCard } from '@game/sim';
 import { RW_END_MS, RW_FADE_MS, RW_SWAP_MS, useRefreshWarble } from './refreshWarble';
 import { setRefreshWarble } from './refreshWarbleSwitch';
-import { TRIBE_CARD_W, tribeHitAt } from './tribeBuff/tribeTiming';
+import { SMART_GAP } from './moveFx/looks';
 
-vi.mock('./fx/playDef', () => ({ playDef: vi.fn(() => () => undefined), canPlayDefs: vi.fn(() => true) }));
+vi.mock('./moveFx/moveFx', () => ({ playLook: vi.fn(() => () => undefined) }));
 const was = [{ uid: 'a', cardId: 'pup' }] as ShopCard[];
 const st = (n: number, more: Partial<HelpfulRefreshState> = {}): HelpfulRefreshState => ({ misses: 0, last: 'kin', shown: { n, kind: 'kin' }, was, ...more });
 function Row({ s }: { s?: HelpfulRefreshState }): JSX.Element {
@@ -47,7 +47,7 @@ describe('R-S6-SMART-REFRESH-FX-01: the warble of a helpful Refresh', () => {
     setRefreshWarble(true); show(st(3)); expect(box.textContent).toBe('real'); // seen already
   });
   it('every ordinary card has faded off before the copies are taken away, even in the widest row', () => {
-    expect(RW_SWAP_MS + tribeHitAt('emerge', 3.5 * TRIBE_CARD_W * 1.2) + RW_FADE_MS).toBeLessThanOrEqual(RW_END_MS);
+    expect(RW_SWAP_MS + 6 * SMART_GAP + RW_FADE_MS).toBeLessThanOrEqual(RW_END_MS);
     expect(RW_END_MS).toBeLessThanOrEqual(900);
   });
 });

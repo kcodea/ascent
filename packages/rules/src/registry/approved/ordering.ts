@@ -520,8 +520,8 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/fx-sell: packages/ui/src/sellMedallion.ts; packages/ui/src/Recruit.tsx (sold presentation); packages/ui/src/choreo/bindings.json (sell rows)' },
     ],
     contentIds: ['d2_riverdrake', 'n2_salesman', 'quicksale'],
-    currentBehaviour: 'Conforms from 2026-11-09 (feat/fx-sell) for a sale you make by hand and for spectators. A whole-board sale (Rune Altar) plays no On Sell effect.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellMedallion.test.ts'], lastVerifiedAt: '2026-11-09' },
+    currentBehaviour: 'Conforms from 2026-11-09 (feat/fx-sell) for a sale you make by hand and for spectators. A whole-board sale (Rune Altar) plays no On Sell effect. Since 2026-12-28 the card turning to gold and the coins play on EVERY sale by hand (R-FX-BOARD-LOOKS-01); the On Sell effect adds its sound to that, so the picture never plays twice.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellMedallion.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-FX-BUFF-WATCHER-01',
@@ -2203,5 +2203,29 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-27 (feat/avenge-fist-frame-fx). PARTIAL. The tests pin that every Avenge card goes off on each death that fills its tally on both sides, the counting after a rebirth or a summon, one play for several deaths, the order of the fist, the landing and the frame, and the tally waiting for the flare. '
       + 'The picture on screen, the sound and the length of a fight are not pinned by a test. A minion\'s Avenge goes off only in a fight; the Shop\'s Avenges are heroes\' and Ancients\', which have no medallion and keep their own effects. No card has an Avenge effect of its own yet.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/avengeFist/avengeFist.test.ts', 'packages/ui/src/choreo/stockTriggerFx.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-BOARD-LOOKS-01',
+    title: 'The board buttons, Gold, the clock and the pointer play the effects the owner picked, light and gone in about a second',
+    statement:
+      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives and one smooth clear ripple rolls out over the table, never bending the cost, the numbers or any other UI. End Turn: light opens in the gem and one breath leaves its rim. '
+      + 'Freeze: a thin fast ring and cold mist cross the whole board and past its edges. Thaw: shards and mist leave each card. The last seconds: fire runs round the clock and closes on it. Gold fuse: a ring closes and pinches out. '
+      + 'Gold gained: coins ride a gold mist off the minion that brought it. A sale, every one made by hand: the card turns to light and is gone, and its coins fly well past it. Smart Refresh: threads in the Refresh button\'s own colour run into each changed card. '
+      + 'The table and the pointer give a soft puff and a small flash. None of them darkens the board, covers a card\'s Attack or Health, blocks a press or leaves anything behind. A button or card that moves for its effect is back exactly where it was. '
+      + 'What plays on a card goes where the card goes.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Upgrade the Shop', quote: 'lets have the up arrow grow and glow with the bubble before bursting' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Freeze the Shop', quote: 'this effect needs to be cast across the entire gameboard and beyond' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing Refresh in the test build', quote: 'just just have one smooth ripple instead of many. it also shouldnt ripple the UI effect like the cost of refreshing, etc' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3389' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/* (looks: what each one is; moves: the picture; moveFx: the player); packages/ui/src/fx/playDef.ts (playBoardLook)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-g478zb). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, the order of the sale and of the Upgrade, when Smart Refresh swaps the cards, and that the buttons play these. '
+      + 'The picture on screen and the speed are not pinned by a test. A browser that cannot bend what is behind an element, a phone and reduced motion get the effects without the clear ripples. A watched sale shows the coins without the card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-28' },
   },
 ];

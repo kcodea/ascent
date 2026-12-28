@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { viewerPress } from './viewerGuard';
 import { onPressCue } from './pressCue';
 import { playDef } from './fx/playDef';
+import { playLook, warmLight } from './moveFx/moveFx';
 import { publicArt } from './phoneArt';
 
 // Public-folder assets must carry the BASE_URL — itch serves the game from a CDN sub-path, where a
@@ -49,14 +50,10 @@ export const FreezeButton = memo(function FreezeButton({
     }
     // UNFREEZING: the authored 'freeze-break' FX explodes off each iced shop card (owner ask 2026-10-27). The
     // press fires BEFORE the toggle lands, so `frozen` is still true here and the tavern still carries `.frozen`.
-    // Rects are screen space, which is what Pixi wants (stage rule). `index` drives any authored per-card stagger.
+    // One play for the whole row, each part on its own card.
     if (frozen) {
-      document.querySelectorAll<HTMLElement>('[data-zone="tavern"].frozen .card').forEach((card, index) => {
-        const c = card.getBoundingClientRect();
-        const at = { x: c.left + c.width / 2, y: c.top + c.height / 2 };
-        const uid = card.dataset.uid ?? null;
-        playDef('freeze-break', { source: at, target: at }, { index, uids: { source: uid, target: uid } });
-      });
+      const cards = [...document.querySelectorAll<HTMLElement>('[data-zone="tavern"].frozen .card')];
+      playLook('freeze-break', { to: cards.map((card) => ({ x: 0, y: 0, card })) });
     }
   };
   useEffect(() => onPressCue('freeze', playPress));
@@ -76,7 +73,7 @@ export const FreezeButton = memo(function FreezeButton({
         ? (frozen ? 'Tavern frozen' : 'Tavern not frozen')
         : (frozen ? 'Unfreeze the tavern' : 'Freeze the tavern')}
     >
-      <img decoding="sync" className="frz-base" src={publicArt(`frames/freeze_base.webp`)} alt="" draggable={false} />
+      <img decoding="sync" className="frz-base" src={publicArt(`frames/freeze_base.webp`)} alt="" draggable={false} onLoad={(e) => warmLight(e.currentTarget, 'ice')} />
       <span className="frz-gembox" aria-hidden="true">
         <img decoding="sync" className="frz-gem lit" src={publicArt(`frames/freeze_gem.webp`)} alt="" draggable={false} />
         <img decoding="sync" className="frz-gem cracked" src={publicArt(`frames/freeze_gem_cracked.webp`)} alt="" draggable={false} />

@@ -36,6 +36,10 @@ describe('R-FX-BOARD-LOOKS-01: the board and Gold effects as Mike picked them', 
     expect(poseAt(steps, 'T', 60, 0).a).toBe(1);
     expect(poseAt(steps, 'T', ms - 1, 0).a).toBe(0);
   });
+  it('a sale is over in 60% of the time it was drawn at', () => {
+    const { ms, pace } = LOOKS.sell as Look;
+    expect(ms / pace).toBeCloseTo(ms * 0.6, 5);
+  });
   it('the arrow grows with the bubble, then the bubble bursts', () => {
     const { steps } = LOOKS['shop-tier-up'] as Look, burst = Math.min(...steps.filter((s) => s.move === 'fly').map((s) => s.at));
     expect(poseAt(steps, 'top', burst - 60, 0).s).toBeGreaterThan(1.2);

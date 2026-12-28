@@ -2004,9 +2004,9 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || (payload as MinionPayload).minion !== self) return; // Rally: this minion's own attack only
     HERO_MINION_EFFECTS.rallyGiveAllPermanent(combatArena(ctx, self), params);
   },
-  rallyBuffAdjacent: (ctx, self, params, payload) => {
+  rallyBuffAll: (ctx, self, params, payload) => {
     if (self.dead || (payload as MinionPayload).minion !== self) return; // Rally: this minion's own attack only
-    HERO_MINION_EFFECTS.rallyBuffAdjacent(combatArena(ctx, self), params);
+    HERO_MINION_EFFECTS.rallyBuffAll(combatArena(ctx, self), params);
   },
   scGiveStatsToAdjacent: (ctx, self) => {
     if (!self.dead) HERO_MINION_EFFECTS.scGiveStatsToAdjacent(combatArena(ctx, self));

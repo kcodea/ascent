@@ -370,7 +370,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellCastRubySelf:spellCast': { policy: 'ownBeat', family: 'react' }, // Gem Baron
   'factory:onConsumeGainStatsToo:onConsume': { policy: 'foldedCue', family: 'react' }, // World Eater: rides the Consume that fed it
   'factory:corePulse:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // The Core
-  'factory:rallyBuffAdjacent:onAttack': { policy: 'ownBeat', family: 'rally' }, // Battle Shard
+  'factory:rallyBuffAll:onAttack': { policy: 'ownBeat', family: 'rally' }, // Battle Shard
   'factory:scGiveStatsToAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Giant Core
   'factory:coreResonant:passive': { policy: 'passive', family: 'react' },
   'factory:scCrossAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Crossed Core

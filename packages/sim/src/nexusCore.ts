@@ -46,7 +46,7 @@ export function compileCore(state: RunState, card: BoardCard): void {
   const add = (on: EffectDef['on'], effect: EffectDef['do'], params: Record<string, number> = {}): void => { fx.push({ on, do: effect, params: { ...params, core: true } }); };
   const ember = core.given.shard_ember ?? 0, battle = core.given.shard_battle ?? 0;
   if (ember) add('onDeath', 'deathrattleBuffAll', { attack: ember, health: ember });
-  if (battle) add('onAttack', 'rallyBuffAdjacent', { attack: battle, health: battle });
+  if (battle) add('onAttack', 'rallyBuffAll', { attack: battle, health: battle });
   if (core.awake.includes('giant')) add('startOfCombat', 'scGiveStatsToAdjacent');
   if (core.awake.includes('crossed')) add('startOfCombat', 'scCrossAdjacent');
   if (core.awake.includes('resonant')) add('passive', 'coreResonant');

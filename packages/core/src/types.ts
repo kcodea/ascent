@@ -1219,7 +1219,7 @@ export type EffectFactoryId =
   | 'spellCastRubySelf' // Gem Baron (Fable): a spell was cast, cast a Ruby on this. His own Ruby never wakes it. Both phases
   | 'onConsumeGainStatsToo' // World Eater (Fable): another minion Consumed a Shop minion, this gains the same stats (Shop)
   | 'corePulse' // The Core (Nexus): End of Turn, left minion +Pulse Attack, right minion +Pulse Health (sim)
-  | 'rallyBuffAdjacent' // Battle Shard: Rally, adjacent minions +attack/+health. Both phases
+  | 'rallyBuffAll' // Battle Shard: Rally, your minions +attack/+health. Both phases
   | 'scGiveStatsToAdjacent' // Giant Core: Start of Combat, adjacent minions gain this minion's stats. Both phases
   | 'coreResonant' // Resonant Core: passive MARKER, adjacent minions' Echoes and Rallies fire an extra time
   | 'scCrossAdjacent' // Crossed Core: Start of Combat, the left minion gains the right one's Attack, the right one gains the left one's Health. Both phases

@@ -9625,9 +9625,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if ((payload as { minion?: BoardCard }).minion !== self) return;
     HERO_MINION_EFFECTS.rallyGiveAllPermanent(shopArena(ctx.state, self), params);
   },
-  rallyBuffAdjacent: (ctx, self, params, payload) => {
+  rallyBuffAll: (ctx, self, params, payload) => {
     if ((payload as { minion?: BoardCard }).minion !== self) return;
-    HERO_MINION_EFFECTS.rallyBuffAdjacent(shopArena(ctx.state, self), params);
+    HERO_MINION_EFFECTS.rallyBuffAll(shopArena(ctx.state, self), params);
   },
   scGiveStatsToAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scGiveStatsToAdjacent(shopArena(ctx.state, self)); },
   scCrossAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scCrossAdjacent(shopArena(ctx.state, self)); },

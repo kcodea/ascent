@@ -39,6 +39,12 @@ describe('the Core', () => {
     expect(at(s, 'core').core!.pulse).toBe(1);
     expect([stats(s, 'a'), stats(s, 'b')]).toEqual([[7, 1], [1, 7]]);
   });
+  it('Battle Shard: its Rally gives every friendly minion the stats, not just the two beside it', () => {
+    const s = run([bag('far', { health: 900 }), bag('a', { health: 900 })], core({ shards: { shard_battle: 1 }, given: { shard_battle: 9 } }, { attack: 5, health: 900 }), [bag('b', { health: 900 })]);
+    const buffs = fight(s, foes(1, 0, 5000)).s.lastCombat!.events.filter((e) => e.type === 'buff' && 'attack' in e && e.attack === 9);
+    const names = new Set(buffs.map((e) => (e as { target: string }).target));
+    expect([...names].sort()).toEqual(['m0', 'm1', 'm2', 'm3']);
+  });
   it('comes home from a fight with everything it held', () => {
     const s = run([], core({ pulse: 4, shards: { shard_ember: 1 }, given: { shard_ember: 6 } }), [bag('b')]);
     expect(at(reduce(fight(s, foes(3, 50, 5000)).s, { type: 'resolveCombat' }), 'core').core).toMatchObject({ pulse: expect.any(Number), shards: { shard_ember: 1 }, given: { shard_ember: 6 } });

@@ -23,9 +23,9 @@ export const HERO_MINION_EFFECTS = {
     const bonus = arena.self.summonBonus ?? 0;
     for (const m of arena.friends()) arena.buffPermanent(m, (num(params.attack, 4) + bonus) * g, (num(params.health, 4) + bonus) * g);
   },
-  /** BATTLE SHARD: "Rally: give adjacent minions +N/+N." */
-  rallyBuffAdjacent(arena: EffectArena, params: Record<string, unknown>): void {
-    for (const m of arena.neighboursOf(arena.self)) arena.buff(m, num(params.attack), num(params.health));
+  /** BATTLE SHARD: "Rally: give your minions +N/+N." The Core is one of them (owner 2026-12-27: all friendly minions, not just adjacent). */
+  rallyBuffAll(arena: EffectArena, params: Record<string, unknown>): void {
+    for (const m of [...arena.friends()]) arena.buff(m, num(params.attack), num(params.health));
   },
   /** GIANT CORE: "Start of Combat: give adjacent minions this minion's stats." Read once, before the first gift. */
   scGiveStatsToAdjacent(arena: EffectArena): void {

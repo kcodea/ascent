@@ -31,8 +31,8 @@ const totalFrom = (c: BoardCard, source: string): [number, number] =>
   (c.buffs ?? []).filter((b) => b.source === source).reduce<[number, number]>((t, b) => [t[0] + b.attack, t[1] + b.health], [0, 0]);
 
 const FORKS: Record<string, { tier: number; attack: number; health: number; name: string }> = {
-  n2_paragon: { tier: 5, attack: 6, health: 6, name: 'Paragon' },
-  n2_fatecarver: { tier: 6, attack: 8, health: 9, name: 'Fatecarver' },
+  n2_paragon: { tier: 6, attack: 8, health: 8, name: 'Paragon' },
+  n2_fatecarver: { tier: 5, attack: 7, health: 6, name: 'Fatecarver' },
   n2_grandarchitect: { tier: 7, attack: 10, health: 10, name: 'Grand Architect' },
   uron: { tier: 7, attack: 7, health: 7, name: 'Uron' },
 };

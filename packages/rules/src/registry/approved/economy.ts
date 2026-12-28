@@ -764,6 +764,20 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/sim/src/set3Undead.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
+    id: 'R-BALANCE-1228-02',
+    title: 'Season 1 Paragon and Fatecarver trade tiers',
+    statement: 'In Season 1, Paragon is a Tier 6 8/8 and Fatecarver is a Tier 5 7/6. Their effects are unchanged.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'i have made balance changes for season 1 commit these cahanges' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/neutral.ts' },
+    ],
+    contentIds: ['s6_n2_paragon', 's6_n2_fatecarver'],
+    currentBehaviour: 'Conforms since 2026-12-28. The base cards of older sets are unchanged (Paragon Tier 5 6/6, Fatecarver Tier 6 8/9).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-BALANCE-1223-02',
     title: 'The second 2026-12-23 Season 1 balance pass',
     statement: 'Fine Dining is a 3/2 and Knocked a 2/2. Small Print is a 2/5, Gem Gambler a 2/1, Harry a 4/1, Pluck a 3/5 and Pupu a 3/4. Jargus is Tier 4. Soul Broker is Tier 3 and Summons costs 1 Gold. In Season 1, Culling Knife costs 2 Gold. '

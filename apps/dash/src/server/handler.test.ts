@@ -221,6 +221,9 @@ describe('rpcArgs', () => {
     expect(existsSync(join(__dirname, '../../functions/api/balance.ts'))).toBe(true);
     expect(rpcArgs('balance', new URL('https://x/?from=2026-11-01&mode=unrated&set=set3'))).toEqual({ p_from: '2026-11-01', p_to: null, p_tz: 'UTC', p_mode: 'unrated', p_set: 'set3' });
     expect(rpcArgs('balance', new URL('https://x/?mode=drop%20table&set=x;--'))).toEqual({ p_from: null, p_to: null, p_tz: 'UTC', p_mode: 'ranked', p_set: null });
+    // a season's places travel together (owner 2026-12-27); anything else in the list drops the whole filter
+    expect(rpcArgs('balance', new URL('https://x/?set=set7,set8,set9')).p_set).toBe('set7,set8,set9');
+    expect(rpcArgs('balance', new URL('https://x/?set=set7,x')).p_set).toBeNull();
     // the Ancients-per-hero read takes the same allow-listed filters, and has its own Pages Function
     expect(existsSync(join(__dirname, '../../functions/api/ancients.ts'))).toBe(true);
     expect(rpcArgs('ancients', new URL('https://x/?from=2026-11-01&mode=all&set=set2'))).toEqual({ p_from: '2026-11-01', p_to: null, p_tz: 'UTC', p_mode: 'all', p_set: 'set2' });

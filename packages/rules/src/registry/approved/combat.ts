@@ -518,8 +518,9 @@ export const COMBAT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner 2026-12-27, choosing concept A ("The Same Skull, Cleaner")', quote: 'lock in A for echo' },
       { kind: 'owner-chat', ref: 'Owner 2026-12-27, after watching concept A again', quote: 'at about 30 milliseconds is when the card should start dissolving like the original idea had, and then it moves into that swirling effect. So if you look at option B, the skull echoes, you\'ll see the card sort of dissolving away. We still want that effect to start happening at around the 30 millisecond mark, and then the pull-in effect that you have at about 290 milliseconds, we want that as well. But it should be kind of combined with that original dissolve effect. So maybe it starts a little bit later than 30 milliseconds.' },
       { kind: 'code', ref: 'packages/ui/src/echoSkull/ (echoDraw.ts, echoSkullFx.ts, echoTiming.ts); packages/ui/src/pixiFx.ts (deathrattle)' },
+      { kind: 'fix-pr', ref: 'PR #3373 (the Echo skull rebuilt as concept A, with the early dissolve)' },
     ],
-    currentBehaviour: 'Conforms as of 2026-12-27 (claude/feat-echo-skull-fx-2af6aa). A body with an exit of its own (Grim\'s burn, a cut, an execute, a Rise) keeps it and still gets the skull. PARTIAL: an Echo set off in combat by another minion, without a death, still shows no skull, as before.',
+    currentBehaviour: 'Conforms as of 2026-12-27 (PR #3373). A body with an exit of its own (Grim\'s burn, a cut, an execute, a Rise) keeps it and still gets the skull. PARTIAL: an Echo set off in combat by another minion, without a death, still shows no skull, as before.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/echoSkull/echoSkull.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
 ];

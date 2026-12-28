@@ -8,6 +8,7 @@ export default patchNote({
     'Milestones are unchanged: 50, 150, 500, 2,000 and 5,000.',
     'Steel, gold, magenta, indigo, then crystal. Both stats share the same ring, so they always match.',
     'When two medallions overlap, the higher milestone is on top.',
+    'Minions stand a little further apart in the Shop, on your board and in combat.',
     'The numbers have a thin dark outline, so they are easier to read.',
   ],
 });

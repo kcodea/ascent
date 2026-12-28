@@ -23773,4 +23773,18 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Fights recorded before this change do not say which spell gave a card, so there the fist lands and the card forms out of the dust.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleFist/fist.test.ts', 'packages/sim/src/aleRecruitFx.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
+  {
+    id: 'R-ROW-CARD-GAP-01',
+    title: 'Cards in the Shop, the warband and both sides of a fight stand 17 px apart',
+    statement: 'Neighbouring cards have the same gap in the Shop row and the warband row, 17 px at 1920 x 1080, and a fight uses the same two rows, so your minions and the opponent\'s are spaced exactly like the Shop.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'lets change the warband and shop row card gap from 14px to 17px' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'does this also affect the combat opponent boards? i want to make sure it does' },
+      { kind: 'code', ref: 'packages/ui/src/layoutConfig.ts (shopGap, wbGap); packages/ui/src/styles.css (--row-gap)' },
+    ],
+    currentBehaviour: 'From 2026-12-28 (feat/runeforged-medallions). The gap scales with the board. Zoomed phones keep their own tighter share of it (--gap-tighten).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

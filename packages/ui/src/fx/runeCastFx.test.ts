@@ -84,7 +84,7 @@ describe('a rune cast plays the spell\'s own effect, stemming from the rune\'s n
     expect(replay.indexOf('castFxReplacesTendril(ev.spellId)')).toBeLessThan(replay.indexOf('playRuneCastBuffFx('));
     expect(replay.indexOf('playRuneCastBuffFx(')).toBeLessThan(replay.indexOf('fireBuffFx('));
     // The End-of-Turn authoritative `spellResolved` plays it from the rune too.
-    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id);");
+    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, gave);");
   });
 
   it('an UNBOUND spell a rune cast keeps a trail, now from the rune node (it drew nothing before)', () => {

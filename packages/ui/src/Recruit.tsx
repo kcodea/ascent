@@ -8831,6 +8831,14 @@ export function Recruit() {
     const feastBeats = feastEaters(timeline);
     let soulBeat = false, eotStudy: { by?: string } | null = null;
     const eotAles = castsInTurn(timeline); // what each Reinforcing Ale of this turn gives (R-FX-REINFORCING-ALE-01)
+    /** The cards this cast gives, told to the hand as it plays, and the board waits until they are there. */
+    const eotAleGift = (cardId: string, source: { kind: string; uid?: string; id?: string }): { cards: readonly string[] } | undefined => {
+      const mine = cardId === ALE_ID ? eotAles.findIndex((c) => c.by === (source.kind === 'rune' ? source.id : source.uid)) : -1;
+      if (mine < 0) return undefined;
+      const cards = eotAles.splice(mine, 1)[0]!.keys;
+      if (cards.length > 0 && canFist()) { oweCards(cards); pickLandsAt = Math.max(pickLandsAt, performance.now() + (source.kind === 'rune' ? 400 : 0) + 170 + landsAt(cards.length)); }
+      return { cards };
+    };
     let pickLandsAt = 0; // when the last card Picky Dragon picked is in the hand (R-PICKY-SAME-AGAIN-01)
     let eotLantern: { key: string; el: Element | null; until: number } | null = null; // …and Lantern of Souls' (R-FX-LANTERN-SOULS-01)
     const lanternNow = (): boolean => eotLantern !== null && performance.now() < eotLantern.until && canLantern();
@@ -8845,11 +8853,9 @@ export function Recruit() {
         // The spell's own cast effect, on the cast's beat, whatever the source (fx/spellCastFx.ts); a RUNE'S cast
         // (Rune of Recurrence) stems from its node on the rail (owner ruling 2026-09-24).
         // A rune's cast also FLOURISHES on its node first (owner 2026-09-24: the rune cast flourish).
-        const by = source.kind === 'rune' ? source.id : source.uid, mine = cardId === ALE_ID ? eotAles.findIndex((c) => c.by === by) : -1;
-        const cards = mine >= 0 ? eotAles.splice(mine, 1)[0]!.keys : [];
-        if (cards.length > 0 && canFist()) { oweCards(cards); pickLandsAt = Math.max(pickLandsAt, performance.now() + (source.kind === 'rune' ? 400 : 0) + 170 + landsAt(cards.length)); }
-        if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, { cards });
-        else if (source.kind === 'minion') playMinionSpellCastFx(cardId, source.uid, { cards });
+        const gave = eotAleGift(cardId, source);
+        if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, gave);
+        else if (source.kind === 'minion') playMinionSpellCastFx(cardId, source.uid, gave);
         else playSpellCastFx(cardId);
         // Its gain comes next, on the spell's own beat, which names no body: remember who cast it (R-FX-QUICK-STUDY-01).
         if (cardId === QUICK_STUDY) eotStudy = { by: source.kind === 'rune' && source.id ? runeFxAnchor(source.id) : source.uid };

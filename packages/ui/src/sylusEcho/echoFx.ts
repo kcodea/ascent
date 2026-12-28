@@ -108,7 +108,7 @@ export function playEchoAgain(c: EchoAgainCall): boolean {
     else if (ghostDue && B.card && cardReady(B.card)) { ghostDue = false; stage.ghost.setCard(paintCard(B.card, false, levelBox(B.card, B.tilt)), pixiFx.renderer); }
     track(fA, S);
     if (fB) track(fB, C); else C.x = (B.x + (slideB?.() ?? 0)) / scale;
-    if (!skull && t >= ECHO_AGAIN.skull) { skull = true; const at = { x: C.x * scale, y: C.y * scale }, go = fB ? () => { const { x, y } = fB.update().now; return { x: x - at.x, y: y - at.y }; } : followSlot(c.body.unit); pixiFx.deathrattle(at.x, at.y, w, go, rate); }
+    if (!skull && t >= ECHO_AGAIN.skull) { skull = true; const at = { x: C.x * scale, y: C.y * scale }, go = fB ? () => { const { x, y } = fB.update().now; return { x: x - at.x, y: y - at.y }; } : followSlot(c.body.unit); pixiFx.deathrattle(at.x, at.y, w, go, rate, fB ? { card: () => c.body.unit, lives: true } : undefined); }
     stage.path.set(S, C, up);
     const { under } = stage.smoke;
     under.buf.reset();

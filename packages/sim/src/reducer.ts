@@ -2404,6 +2404,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   if (s.rubyRiderFx?.length) s.rubyRiderFx = []; // the special-Ruby rider cues (Ripple / Dark / Golden) — same per-action contract
   s.lassoFx = []; // the Shop steals this action (the `lasso` beam cascade) — same per-action contract
   s.castFx = []; // the rune-/minion-cast spells this action (the cast preview) — same per-action contract
+  if (s.aleRecruitFx?.length) s.aleRecruitFx = []; // the cards a Reinforcing Ale gave (R-FX-REINFORCING-ALE-01) — same per-action contract
   if (s.recastFx?.length) s.recastFx = []; // the extra resolutions of a spell cast again (R-FX-MULTICAST-DROP-01) — same per-action contract
   s.gainCardFiredUids = []; // per-action: which hand arrivals already fired onGainCard (see the hand diff in `reduce`)
   s.gainAttackFiredUids = []; // per-action: Attack gains already dispatched inside the action (per-card EoT waves)

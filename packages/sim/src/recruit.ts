@@ -48,7 +48,7 @@ import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeilin
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
 import { captureRuneStir, captureShopStir } from './shopStir';
-import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordAleRecruitFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, shopRollsMade, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -180,6 +180,16 @@ function spellCastBySince(state: RunState, start: number, uid: string | undefine
     if (c.source.kind === 'minion' && c.source.uid === uid) ids.add(c.spellId);
   }
   return ids.size === 1 ? [...ids][0] : undefined;
+}
+
+/** Say which cards one Reinforcing Ale just put in the hand, and who cast it (`aleRecruitFx`). A minion only: a watcher of the
+ *  arriving card may add a card of its own (a Ruby), and that one keeps its own arrival. */
+function recordAleRecruit(state: RunState, added: readonly BoardCard[]): void {
+  const actor = castActorStack[castActorStack.length - 1];
+  const source = equipmentCastDepth > 0 ? { kind: 'equipment' as const } : actor ?? (handCastStack.length > 0 ? { kind: 'hand' as const } : undefined);
+  if (!source) return;
+  const uids = added.filter((c) => !CARD_INDEX[c.cardId]?.spell && !CARD_INDEX[c.cardId]?.ruby).map((c) => c.uid);
+  recordAleRecruitFx(state, { uids, source, phase: endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit' });
 }
 
 function recordActorCast(state: RunState, spellId: string, collector: PresentationCollector): void {
@@ -11381,8 +11391,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   spellGrantTopTypeMinion: (ctx, _self, params) => {
     // Edward Keg-hands (R-EDWARD-01): a hand-cast Reinforcing Ale gets 2 (Gilded Edward: 3) minions, one at a time
     // (each re-reads your most common type; a full hand stops the rest).
-    const n = Math.max(1, num(params._mag, 1));
+    const n = Math.max(1, num(params._mag, 1)), held = new Set(ctx.state.hand.map((c) => c.uid));
     for (let i = 0; i < n; i++) if (!grantTopTypeMinion(ctx.state)) break;
+    recordAleRecruit(ctx.state, ctx.state.hand.filter((c) => !held.has(c.uid)));
   },
 
   spellGildRandomTavern: (ctx) => {

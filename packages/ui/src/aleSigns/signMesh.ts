@@ -94,9 +94,7 @@ export function signSheet(url: string, names: readonly string[]): SignSheet {
     names,
     get source() { return source; },
     load: () => (loading ??= (async () => {
-      const img = new Image();
-      img.decoding = 'async'; img.src = url;
-      try { await img.decode(); source = new ImageSource({ resource: img, autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear', autoGarbageCollect: false }); } catch { loading = null; }
+      try { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); source = new ImageSource({ resource: img, autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear', autoGarbageCollect: false }); } catch { loading = null; }
     })()),
   };
 }

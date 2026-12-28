@@ -195,7 +195,7 @@ function recordAleRecruit(state: RunState, added: readonly BoardCard[]): void {
 function recordActorCast(state: RunState, spellId: string, collector: PresentationCollector): void {
   const actor = castActorStack[castActorStack.length - 1];
   if (!actor || equipmentCastDepth > 0) return;
-  recordCastFx(state, actor, spellId, endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit');
+  recordCastFx(state, actor, spellId, endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit', aleCastMagnitude(state, spellId));
   // The consequence needs a beat to belong to. A repeat rune's cast inside the PLAYER's own play (Shared Pour, Astral
   // Draft, Distillation: `castWithRuneRepeats`, 2026-09-24) runs under no trigger scope, since the player's play opens
   // none; there the per-action `castFx` record above is the whole presentation signal (the Shop watcher plays it), and

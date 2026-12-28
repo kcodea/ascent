@@ -3527,10 +3527,6 @@ html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
 .card.compact .badge:not([data-milestone='0']) > .value { font-size: calc(var(--msnum-size, 33px) * var(--sv-fit, 1)); }
 .card.compact .atk { left: calc(var(--ccw) * -0.02); }
 .card.compact .hp { right: calc(var(--ccw) * -0.02); }
-/* On the board rows (the Shop, your board, both sides in combat) the badges step in toward the card's centre, so a medallion's
-   swords or heart never cover the next minion's number (R-MEDALLION-RING-01). The phone's own inset is in touchUi.css. */
-.zone:is([data-zone='tavern'], [data-zone='warband']) .card.compact .atk { left: calc(var(--ccw) * 0.035); }
-.zone:is([data-zone='tavern'], [data-zone='warband']) .card.compact .hp { right: calc(var(--ccw) * 0.035); }
 /* mechanic medallion — eclipses the arch's bottom-centre, between the attack/health badges.
    `--cgem-dx`/`--cgem-dy`/`--cgem-size` (🎖️ Medallions tuner, medallionConfig.ts) layer a further px nudge +
    scale ON TOP of the box's own centering (`left: 50%` + the `translateX(-50%)` that precedes them below) — a

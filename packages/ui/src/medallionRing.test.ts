@@ -60,12 +60,11 @@ describe('the parts that fly in are the ones in the picture', () => {
   });
 });
 
-describe('a full board', () => {
-  it('the badges step in on every board row, so a medallion never covers the next minion\'s number', () => {
+describe('where the badges sit', () => {
+  it('the new art did not move them: the same place on every card, and nothing of its own for the desktop board', () => {
     const css = readFileSync('packages/ui/src/styles.css', 'utf8');
-    for (const [cls, side] of [['atk', 'left'], ['hp', 'right']]) {
-      const m = css.match(new RegExp(`\\.zone:is\\(\\[data-zone='tavern'\\], \\[data-zone='warband'\\]\\) \\.card\\.compact \\.${cls} \\{ ${side}: calc\\(var\\(--ccw\\) \\* ([\\d.]+)\\)`));
-      expect(Number(m?.[1]), cls).toBeGreaterThanOrEqual(0.03);
-    }
+    expect(css).toContain('.card.compact .atk { left: calc(var(--ccw) * -0.02); }');
+    expect(css).toContain('.card.compact .hp { right: calc(var(--ccw) * -0.02); }');
+    expect(css).not.toMatch(/\.zone[^{}]*\.card\.compact \.(atk|hp) \{ (left|right):/);
   });
 });

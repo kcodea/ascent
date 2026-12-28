@@ -40,7 +40,8 @@ describe('the badge position sliders', () => {
 
 describe('the number\'s edge', () => {
   it('ships on, and the switch turns it off and on again at once', () => {
-    expect(MILESTONE_FRAME_DEFAULTS.numEdge).toBe(1);
+    const { numEdge, numEdgeThick, numOutlineOpacity, numEdgeDrop, numDropOpacity } = MILESTONE_FRAME_DEFAULTS;
+    expect([numEdge, numEdgeThick, numOutlineOpacity, numEdgeDrop, numDropOpacity]).toEqual([1, 51, 38, 63, 38]); // the owner's dials
     expect(on()).toBe(true);
     setMilestoneFrameValue('numEdge', 0);
     expect(on()).toBe(false);
@@ -52,6 +53,8 @@ describe('the number\'s edge', () => {
   });
   it('the 0 to 100 slider sets how far the lower edge drops: 50 is the first version, 0 leaves only the outline', () => {
     const at = (): string => document.documentElement.style.getPropertyValue('--ms-ledge');
+    expect(at()).toBe('1.89px');
+    setMilestoneFrameValue('numEdgeDrop', 50);
     expect(at()).toBe('1.5px');
     expect(SPEC.controls.slice(2, 6).map((c) => [c.key, c.min, c.max, c.step])).toEqual(['numEdgeThick', 'numOutlineOpacity', 'numEdgeDrop', 'numDropOpacity'].map((k) => [k, 0, 100, 1]));
     setMilestoneFrameValue('numEdgeDrop', 0);
@@ -62,6 +65,9 @@ describe('the number\'s edge', () => {
   it('thickness, outline opacity and edge opacity each move their own part only', () => {
     const at = (): string[] => ['--ms-edge', '--ms-edge-c', '--ms-ledge-c'].map((v) => document.documentElement.style.getPropertyValue(v));
     const solid = 'rgba(11, 9, 16, 1)';
+    setMilestoneFrameValue('numOutlineOpacity', 100);
+    setMilestoneFrameValue('numDropOpacity', 100);
+    setMilestoneFrameValue('numEdgeThick', 50);
     expect(at()).toEqual(['1.1px', solid, solid]);
     setMilestoneFrameValue('numEdgeThick', 100);
     expect(at()).toEqual(['2.2px', solid, solid]);

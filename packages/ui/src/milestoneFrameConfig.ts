@@ -95,8 +95,8 @@ const DEFAULTS: MilestoneFrameConfig = {
   numColor: '#ffffff', numColorDown: '#ff5a4f', numStrokeW: 0, numStrokeColor: '#000000',
   numUpAtk1: '#6ffe5d', numUpAtk2: '#6ffe5d', numUpAtk3: '#6ffe5d', numUpAtk4: '#f9a8ff', numUpAtk5: '#ceadff', numUpAtk6: '#c2d1ff',
   numUpHp1: '#6ffe5d', numUpHp2: '#6ffe5d', numUpHp3: '#6ffe5d', numUpHp4: '#ee70ff', numUpHp5: '#b994ff', numUpHp6: '#8aadff',
-  numEdge: 1, // owner 2026-12-27, on trial: set 0 to go back to the plain soft shadow
-  numEdgeDrop: 50, numEdgeThick: 50, numOutlineOpacity: 100, numDropOpacity: 100,
+  numEdge: 1, // 0 is the plain soft shadow from before it
+  numEdgeDrop: 63, numEdgeThick: 51, numOutlineOpacity: 38, numDropOpacity: 38, // the owner's dials, 2026-12-27
   numShadowX: 0, numShadowY: 1, numShadowBlur: 4.5, numShadowOpacity: 1, numShadowColor: '#000000',
 
   glowSize: 0.6, glowBlur: 9, glowOpacity: 0.75,
@@ -142,10 +142,10 @@ export function getMilestoneFrameConfig(): MilestoneFrameConfig {
 }
 
 /** The lower edge's drop in px on the 26px number: 0 to 100 is 0 to 3px, so each step is a hair (0.03px). */
-export const ledgePx = (c: MilestoneFrameConfig = cfg): number => (c.numEdgeDrop / 100) * 3;
+export const ledgePx = (c: MilestoneFrameConfig = cfg): number => Number(((c.numEdgeDrop / 100) * 3).toFixed(3));
 
 /** The outline's thickness in px on the 26px number: 0 to 100 is 0 to 2.2px. */
-export const outlinePx = (c: MilestoneFrameConfig = cfg): number => (c.numEdgeThick / 100) * 2.2;
+export const outlinePx = (c: MilestoneFrameConfig = cfg): number => Number(((c.numEdgeThick / 100) * 2.2).toFixed(3));
 export const EDGE_COLOR = '#0b0910';
 /** Both parts are drawn as copies of the digits that overlap about four deep, so each copy takes the share that adds up to
  *  the opacity asked for (a plain 50% copy, four deep, would read as 94%). */

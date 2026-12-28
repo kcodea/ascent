@@ -23700,18 +23700,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Every Attack and Health medallion is built on the same ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
       + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
-      + 'and new medallion art never changes the number\'s size or colour. The parts that fly in when a milestone is reached are the ones in the picture.',
+      + 'and new medallion art never changes the number\'s size or colour, or where the badge sits on the card. The parts that fly in when a milestone is reached are the ones in the picture.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the badges\' place', quote: 'why does the positioning of the badges look different from whree they typically are? can we fix that?' },
       { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
     ],
     currentBehaviour:
-      'From 2026-12-27 (feat/runeforged-medallions). The swords and hearts reach further out than the old art, so on the board rows (Shop, your board, both sides in combat) both badges step in by 3.5% of the card '
-      + 'and never cover the next minion\'s number. That step on desktop is the builder\'s call: the owner asked for it on phones on 2026-10-24.',
+      'From 2026-12-27 (feat/runeforged-medallions). The badges sit exactly where they did before the new art. The swords and hearts reach further out, so on a full desktop board of big minions '
+      + 'one can touch the next minion\'s number. Phones keep the step in the owner asked for on 2026-10-24.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
@@ -23724,9 +23725,10 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, picking from six number treatments', quote: 'i like stroke with a hard lower ledge. lets build that into the game. i may not love it when testing so lets make it easy to toggle back to as it is now if i dont like it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, with a screenshot of the sliders at 51 / 38 / 63 / 38', quote: 'i like these settings for the numbers though' },
       { kind: 'code', ref: 'packages/ui/src/styles.css (data-msnum-edge); packages/ui/src/milestoneFrameConfig.ts (numEdge)' },
     ],
-    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), on trial. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), at the values the owner dialled in: thickness 51, outline opacity 38, edge drop 63, edge opacity 38. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
 ];

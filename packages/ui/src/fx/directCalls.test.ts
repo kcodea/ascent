@@ -206,9 +206,6 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       // 'ruby-bounce' + 'spell-bounce' joined on 2026-09-15: the cross-target re-cast ribbon, fired from the `bounceFx`
       // watcher in `Recruit.tsx` (shop) and the `bounceFx` channel in `choreo/score.ts` (combat).
       'freeze-blast',
-      // 'freeze-break' joined on 2026-10-27: the owner-authored ice shatter off each frozen shop card when the player
-      // unfreezes the tavern (`FreezeButton.tsx`).
-      'freeze-break',
       // 'funeral-on-loan' joined on 2026-10-13: the owner-authored On Loan smoke, a looping play that follows a
       // Funeral on Loan hand card (`useOnLoanFx.ts`).
       'funeral-on-loan',
@@ -252,8 +249,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       // (`runeforgeEntrance/entrance.ts`): embers as the forge opens, the Epic flare, and the dust under each landing tablet.
       'runeforge-embers', 'runeforge-epic-flare', 'runeforge-land-dust', 'self-buff-burst',
       'shop-tier-up', 'skip-sparks',
-      // The five joined on 2026-12-22: the magic over a helpful Refresh (Smart Refreshes), fired from `helpfulRefreshFx.ts`.
-      'smart-refresh-comet', 'smart-refresh-glow', 'smart-refresh-sweep', 'smart-refresh-touch', 'smart-refresh-wake', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
+      'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
       // 'tallyanimation1' left on 2026-09-28: Classic's centre tally was replaced by the shared damage formation (DOM).
       // 'tendril-trail-spirit' joined on 2026-09-17: the Spirit ribbon fires by literal id so its hits can be staggered.
       'tendril-trail-spirit',

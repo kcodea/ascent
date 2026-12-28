@@ -69,25 +69,6 @@ export interface RefreshConfig {
   shineBlur: number;
   /** Click SHINE — colour (hex). */
   shineColor: string;
-  /** Click DUST — billow AMOUNT (× the combat impact dust). 0 disables. */
-  dustCount: number;
-  /** Click DUST — puff SIZE (×). */
-  dustSize: number;
-  /** Click DUST — LIFETIME (×). */
-  dustLife: number;
-  /** Click BLAST — sprite shard COUNT. 0 disables it. */
-  blastCount: number;
-  /** Click BLAST — outward SPEED (px/s before per-shard jitter). */
-  blastSpeed: number;
-  /** Click BLAST — angular SPREAD (radians of random jitter per shard). 0 = a clean even ring; higher
-   *  scatters it. This is what makes every press look different. */
-  blastSpread: number;
-  /** Click BLAST — shard LIFETIME (ms before jitter). */
-  blastLife: number;
-  /** Click BLAST — shard SIZE (× before jitter). */
-  blastSize: number;
-  /** Click BLAST — shard colour (hex). */
-  blastColor: string;
   /** Disabled (can't afford / frozen) — the button art's brightness while dimmed. */
   artDim: number;
 }
@@ -123,20 +104,11 @@ const DEFAULTS: RefreshConfig = {
   shineSize: 1.75,
   shineBlur: 49,
   shineColor: '#f9e5ff',
-  dustCount: 0,
-  dustSize: 0.95,
-  dustLife: 0.75,
-  blastCount: 33,
-  blastSpeed: 600,
-  blastSpread: 3.2,
-  blastLife: 880,
-  blastSize: 0.6,
-  blastColor: '#beadff',
   artDim: 0.63,
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per NUMERIC key. */
-export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'glowColor' | 'shineColor' | 'costColor' | 'costFreeColor' | 'blastColor'>, [number, number, number]> = {
+export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'glowColor' | 'shineColor' | 'costColor' | 'costFreeColor'>, [number, number, number]> = {
   x: [-800, 800, 1],
   y: [-400, 600, 1],
   scale: [0.4, 2.5, 0.01],
@@ -159,14 +131,6 @@ export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'glowColor' | 'shin
   shineAlpha: [0, 1, 0.01],
   shineSize: [1, 3, 0.05],
   shineBlur: [0, 60, 1],
-  dustCount: [0, 4, 0.05],
-  dustSize: [0.2, 3, 0.05],
-  dustLife: [0.2, 3, 0.05],
-  blastCount: [0, 60, 1],
-  blastSpeed: [0, 1400, 10],
-  blastSpread: [0, 3.2, 0.05],
-  blastLife: [80, 1600, 10],
-  blastSize: [0.1, 3, 0.05],
   artDim: [0.3, 1, 0.01],
 };
 
@@ -198,19 +162,10 @@ export const RFB_DESC: Record<keyof RefreshConfig, string> = {
   shineSize: 'Click shine — how far the flare expands past the button (×).',
   shineBlur: 'Click shine — blur softness (px). Higher = a softer bloom.',
   shineColor: 'Click shine — colour.',
-  dustCount: 'Click — dust billow amount (× the combat impact dust). 0 = no dust.',
-  dustSize: 'Click — dust puff size (×).',
-  dustLife: 'Click — dust lifetime (×).',
-  blastCount: 'Click blast — how many sprite shards fly out. 0 = no blast.',
-  blastSpeed: 'Click blast — outward speed. Each shard is jittered around this, so they never fly as one.',
-  blastSpread: 'Click blast — angular randomness per shard. 0 = a clean even ring; higher = a scattered puff.',
-  blastLife: 'Click blast — how long shards live (ms), jittered per shard.',
-  blastSize: 'Click blast — shard size (×), jittered per shard.',
-  blastColor: 'Click blast — shard colour.',
   artDim: 'Disabled (can’t afford) — the button art’s brightness while dimmed.',
 };
 
-export const RFB_COLOR_KEYS = ['glowColor', 'shineColor', 'costColor', 'costFreeColor', 'blastColor'] as const;
+export const RFB_COLOR_KEYS = ['glowColor', 'shineColor', 'costColor', 'costFreeColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as RFB_DEFAULTS };
 

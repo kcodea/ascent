@@ -4217,8 +4217,8 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-S6-SMART-REFRESH-FX-01',
     title: 'A helpful Refresh shows magic, never words',
     statement:
-      'When Smart Refreshes makes a Refresh helpful, the rune flashes and throws sparks on its badge, which stays still in its socket, a streak of light flies to the Shop, light runs along the Shop edge, and a clear bubble rolls out through each changed card from the middle outward: the ordinary cards that were just dealt fade off and the helpful ones are there. Every card can be read throughout and it is over within 0.9 seconds. No text says what the Refresh did. '
-      + 'When no changed card is on record, a flash with sparks runs along the row instead. '
+      'When Smart Refreshes makes a Refresh helpful, threads in the Refresh button\'s own blue-violet leave that button and run into each changed card, nearest first. Where one lands a clear ring and a soft mist leave the card\'s rim, and the ordinary card that was just dealt fades off the helpful one. Every card can be read throughout and it is over within 1.1 seconds, the cards themselves within 0.9. No text says what the Refresh did. '
+      + 'When no changed card is on record, the same threads run into the whole row. '
       + 'It plays once per helpful Refresh, looks the same for every outcome, never plays on a restored run and never blocks a click.',
     domain: 'runes',
     status: 'approved',
@@ -4227,11 +4227,12 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the first animation', quote: 'it needs to be SO much faster and it but less blotchy/swampy, more like a flash with sparks' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second animation', quote: 'this looks great, the rune hops in place though and raises when it activates, fix that please' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second version of the warble', quote: 'Warble Refresh: keep, tweak or kill. keep' },
-      { kind: 'code', ref: 'packages/ui/src/refreshWarble.ts; packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/fx/defs/smart-refresh-*.json' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, picking the threads and mist on the effects page', quote: 'combine C and D, make the puff of color and threads the same color as the refresh button' },
+      { kind: 'code', ref: 'packages/ui/src/refreshWarble.ts; packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/moveFx/looks.ts smart-refresh' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-22.',
+    currentBehaviour: 'Conforms since 2026-12-28 (the streak from the rune and the bubble before that). The rune\'s badge keeps its own trigger pulse.',
     contentIds: ['s6_rune_smart_refreshes'],
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshWarble.test.tsx', 'packages/ui/src/helpfulRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshWarble.test.tsx', 'packages/ui/src/helpfulRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-S6-FORK-RUNE-01',

@@ -5,6 +5,9 @@ import { pixiFx } from '../pixiFx';
 import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
+import { isLook, type LookId } from '../moveFx/looks';
+import { nearestColour } from '../moveFx/moveMesh';
+import { playLook } from '../moveFx/moveFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { type CoinPay, payCoins, printedGold } from '../aleSigns/coinFx';
@@ -622,7 +625,26 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   if (id === 'waking-rift-fx') return perfMonitor.measure(`fx:${id}`, () => playStarfall(anchors, opts));
   // …and GOLDEN ALE (R-FX-GOLDEN-ALE-01): the sign on its mug pays out in coins that fly to the Gold counter.
   if (id === 'coin-ale') return perfMonitor.measure(`fx:${id}`, () => playPayout(anchors, opts) ?? playDefInner(id, anchors, opts));
+  // …and THE BOARD'S OWN EFFECTS (R-FX-BOARD-LOOKS-01): the Shop's buttons, Gold, the clock and the pointer.
+  if (isLook(id) && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => playBoardLook(id, anchors, opts) ?? playDefInner(id, anchors, opts));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** One of the board's own effects, at the place asked for, or on that minion and wherever it goes. Null when it cannot be drawn. */
+function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const at = anchors.target ?? anchors.source ?? anchors.cursor;
+  if (!at || typeof document === 'undefined') return null;
+  const uid = opts.uids?.target;
+  const cancel = playLook(id, {
+    to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }],
+    speed: (opts.speed ?? 1) * (fxSlowRate() || 1), scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone,
+    ...(opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
+  });
+  if (!cancel) return null;
+  // The authored def's own Sound layers, as they were.
+  if (!opts.muteSound && getDef(id)?.layers.some((l) => l.primitive === 'sound')) playDefInner(id, anchors, { ...opts, onDone: undefined, soundOnly: true });
+  if (FX_LEDGER_ON) fxOutcome(`def:${id}`, 'started');
+  return cancel;
 }
 
 /** Golden Ale's coins, from where it was cast. Null when they cannot be drawn: the authored def plays instead. */

@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
 import { getEndTurnConfig, rgba } from './endTurnConfig';
-import { pixiFx } from './pixiFx';
+import { playLook } from './moveFx/moveFx';
 import { playDef } from './fx/playDef';
 import { sfx } from './sfx';
 import { viewerPress } from './viewerGuard';
@@ -21,8 +21,8 @@ import { useDuosViewingClass } from './duosViewing';
  * The standalone END TURN / START COMBAT diamond — the gem-in-bronze button pinned to the board's
  * middle-right (de-coupled from the shop tray, owner direction 2026-07-16). Art: frames/end_button.webp
  * (lit gem) until pressed; frames/end_button_pressed2.webp (dim gem) from the click through the WHOLE
- * combat screen — it relights when the next shop phase opens. The hit also kicks up a dirt/smoke billow
- * (pixiFx.impactDust) at the gem.
+ * combat screen — it relights when the next shop phase opens. The press effect is `end-turn` in
+ * `moveFx/looks.ts` (R-FX-BOARD-LOOKS-01).
  *
  * Layered so every effect follows the DIAMOND silhouette and stays cheap:
  *   - Hover glow — a stacked ice-blue drop-shadow applied DIRECTLY on `.etb-gem` (styles.css → `--etb-gemglow`),
@@ -79,16 +79,13 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
   const pressedRef = useRef(pressed);
   pressedRef.current = pressed;
   const swapped = useScreenSwapped(screen);
-  const burstRef = useSwapRef(0, swapped); // timestamp of a pending strike burst — the rAF loop consumes it
   const struckAtRef = useSwapRef(-1, swapped); // when this press last struck (-1: not yet this turn) — one strike per End Turn
   const wakeRef = useRef<() => void>(() => {}); // re-arms the (idling) bolt loop — see the arc effect
-  const [striking, setStriking] = useSwapState(false, swapped); // the one-shot strike flash is playing
   const [relighting, setRelighting] = useSwapState(false, swapped); // the one-shot END-COMBAT shine is playing
   const [skipFlash, setSkipFlash] = useSwapState(false, swapped); // the one-shot gold pop on a Skip click
 
-  // The STRIKE (owner notes 2026-07-16): the art swaps to the dim gem immediately, and the swap is masked
-  // by a white-hot gem flash + a burst of lightning arcs + a dirt/smoke billow + an outward shockwave
-  // RIPPLE (pixiFx.impactPulse — the combat clack's expanding energy rings), all at the gem's live centre.
+  // The STRIKE (owner 2026-12-28, R-FX-BOARD-LOOKS-01): `end-turn` in moveFx/looks.ts. Only the gem dips; light opens in it, an aura
+  // leaves its rim and one clear ripple rolls out.
   /** END COMBAT (replay done): no strike sfx/vfx, a clean one-shot SHINE covers the dim to lit relight while the shop
    *  fades back in. Its pulse and the relight play on a click, and on a spectator's replay of one (`pressCue.ts`). */
   const playRelight = (): void => {
@@ -98,31 +95,14 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
     setRelighting(true);
     window.setTimeout(() => setRelighting(false), 700);
   };
-  /** The End Turn strike (dust, rings, bolts, the flash): on a click, and on a press cue (a spectator's replay of
+  /** The End Turn strike: on a click, and on a press cue (a spectator's replay of
    *  one, Versus's automatic End Turn). It also releases the crystal fuse's stored charge, so it plays ONCE per End
    *  Turn: a cue for a press that already struck (the gem still pressed, or a strike just now) is skipped. */
   const playStrike = (): void => {
     if (struckAtRef.current >= 0 && (pressedRef.current || performance.now() - struckAtRef.current < STRIKE_DEDUPE_MS)) return;
     struckAtRef.current = performance.now();
-    const cfg = getEndTurnConfig();
     const r = wrapRef.current?.getBoundingClientRect();
-    if (r) {
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      // The authored `impact-dust` def, on all three per-call dials: count → `intensity`, puff size →
-      // `scale`, lifetime → `time`. `time` is the axis that keeps the billow hanging LONGER without slowing
-      // it down (`speed` would do that instead) — exactly what the hand-written `life` multiplier meant.
-      if (cfg.strikeDustCount > 0) {
-        playDef('impact-dust', { source: { x: cx, y: cy }, target: { x: cx, y: cy } },
-          { intensity: cfg.strikeDustCount, scale: cfg.strikeDustSize, time: cfg.strikeDustLife });
-      }
-      if (cfg.strikeRings > 0) pixiFx.impactPulse(cx, cy, 1, { radius: cfg.strikeRingRadius, life: cfg.strikeRingLife, rings: cfg.strikeRings });
-    }
-    burstRef.current = performance.now();
-    wakeRef.current(); // the bolt loop idles when nothing is live — wake it to consume the burst
-    if (cfg.strikeFlash > 0) {
-      setStriking(true);
-      window.setTimeout(() => setStriking(false), cfg.strikeFlash + 60);
-    }
+    if (r) playLook('end-turn', { to: [{ x: r.left + r.width / 2, y: r.top + r.height / 2 }] });
   };
   useEffect(() => onPressCue('endTurn', playStrike));
   useEffect(() => onPressCue('endCombat', playRelight));
@@ -225,12 +205,6 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
           });
         }
       };
-      // A pending STRIKE burst — a whole volley at once, bypassing the pressed/rate gates so the crackle
-      // that masks the lit→dim art swap always fires (stale requests older than 500ms are dropped).
-      if (burstRef.current) {
-        if (now - burstRef.current < 500) for (let i = 0; i < cfg.strikeBolts; i++) spawnArc();
-        burstRef.current = 0;
-      }
       if (spawning && now - lastSpawn > 1000 / cfg.boltRate) {
         lastSpawn = now;
         spawnArc();
@@ -338,9 +312,6 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
       {/* Ambient SHEEN — a periodic glare sweeping the gem's face (lit AND pressed), clipped to the gem's
           diamond. The bar animates TRANSFORM only inside a static clip-path (compositor-cheap loop). */}
       <span className="etb-sheen" aria-hidden="true"><span className="etb-sheen-bar" /></span>
-      {/* The strike FLASH — a white-hot pop of the gem that masks the lit→dim swap. Mounted only for the
-          one-shot (its animation runs on mount and it unmounts right after — never a loop). */}
-      {striking && <img decoding="sync" className="etb-flash" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} aria-hidden="true" />}
       {/* The END-COMBAT relight — the LIT art shines through as the dim gem hands back to the shop. */}
       {skipFlash && <img decoding="sync" className="etb-flash skipflash" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} aria-hidden="true" />}
       {relighting && <img decoding="sync" className="etb-flash relight" src={publicArt(`frames/end_button_base.webp`)} alt="" draggable={false} aria-hidden="true" />}

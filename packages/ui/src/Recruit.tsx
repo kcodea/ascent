@@ -262,6 +262,7 @@ import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } 
 import { useShopDeal } from './useShopDeal';
 import { useRefreshWarble } from './refreshWarble';
 import { warbles } from './refreshWarbleSwitch';
+import { holdSold, type LookEnd, playSold } from './moveFx/moveFx';
 import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
@@ -678,7 +679,7 @@ function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
 const SELL_FLOAT_MS = 1000;
 
 /** No drop in progress: nothing was read ahead (R-PERF-APM-03, `dropRectsRef`). */
-const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null } = {};
+const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null } = {};
 
 /** The held card as `armFall` wants it (freeFall.ts): one layout read, before the drag's body class comes off. */
 function heldMinionOf(sel: string, v: { vx: number; vy: number }): HeldMinion | null {
@@ -5779,6 +5780,7 @@ export function Recruit() {
         // Any hand minion, not only one released over the warband zone: a play needs the play line, not the zone.
         plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null : undefined,
         gold: sellDrop ? document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect() ?? null : undefined,
+        sold: sellDrop ? holdSold() : null,
         held: handMinionDrop ? heldMinionOf('.dragcard .card', releaseVelocity(pointerTrailRef.current, performance.now())) : null,
       };
       document.body.classList.remove('dragging'); // cursor reverts on release
@@ -10321,7 +10323,7 @@ export function Recruit() {
      dust, not counted as an arrival), a spell's cast FX or sparks, a reposition's dust, a sale's Gold float and coins. */
   /** The rects the player's own drop read before the drag's body class came off (see `onUp`). `undefined` = not read
    *  for this drop (the consumer measures for itself); `null` = read, and the element was not there. */
-  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null }>(NO_DROP_RECTS);
+  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null }>(NO_DROP_RECTS);
   const presentRef = useRef<(a: PresentedAction) => void>(() => undefined);
   presentRef.current = (a: PresentedAction): void => {
     switch (a.kind) {
@@ -10397,11 +10399,12 @@ export function Recruit() {
           const g = { x: gr.left + gr.width / 2, y: gr.top + gr.height / 2 };
           playDef('coin', { source: g, target: g, cursor: g });
         }
-        // The sold card's own On Sell effect, where it was let go (R-FX-SELL-01).
+        playSold(dropRectsRef.current.sold, a.at); // the card itself turns to gold and is gone (R-FX-BOARD-LOOKS-01)
+        // The sold card's own On Sell effect, where it was let go (R-FX-SELL-01). `sell` is the picture above: only its sound is left.
         // A sale that cashes Quick Sale's bonus Gold also plays Quick Sale's On Sell effect on the unit, once per def.
         const played = new Set<string>();
         for (const sb of [a.cardId ? bindingFor(a.cardId, 'sell') : null, a.quickSale ? bindingFor(QUICK_SALE_ID, 'sell') : null]) {
-          if (sb) for (const id of bindingDefIds(sb)) if (!played.has(id)) { played.add(id); playDef(id, { source: a.at, target: a.at, cursor: a.at }, { gain: sb.gain }); }
+          if (sb) for (const id of bindingDefIds(sb)) if (!played.has(id)) { played.add(id); playDef(id, { source: a.at, target: a.at, cursor: a.at }, { gain: sb.gain, soundOnly: id === 'sell' }); }
         }
         return;
       }

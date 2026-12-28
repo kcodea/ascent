@@ -33,6 +33,7 @@ import { warmRiseGiven } from './riseReturn/riseGivenFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
 import { warmDeepBreaths } from './hydraBreath/breathFx';
+import { warmLooks } from './moveFx/moveFx';
 import { warmRedRake } from './redRake/rakeFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
@@ -375,6 +376,7 @@ export function Game() {
     warmDrawingInTime(); // Chronos drawing in time: the same
     warmRedRake(); // Red Rake (damage to your own minions): its surface built, its shaders linked and its three sounds decoded
     warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast
+    warmLooks(); // the board's own effects: one surface built, its shaders linked and its two lenses made before the first press
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

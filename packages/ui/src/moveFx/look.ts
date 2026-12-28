@@ -8,6 +8,8 @@ export interface Look {
   steps: readonly Step[];
   /** The thing it plays on: found under the point the caller gives. `rx`, `ry`: half its shape as a share of its box; `w`: its width in the sketch. */
   el?: { find: string; rx: number; ry: number; w: number; pose?: string; light?: string; top?: { find: string; x: number; y: number } };
+  /** The button that sends it, where that is not the Refresh button. */
+  from?: Look['el'];
   /** Without a thing: half its size in px, at the board's own size. */
   size: [number, number];
   /** All of it is drawn in front (it plays on a card, or on something the table's canvas lies under). */
@@ -32,7 +34,7 @@ interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front' | 'lasts' | 'fromSize' | 'above' | 'low'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'from' | 'front' | 'lasts' | 'fromSize' | 'above' | 'low'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

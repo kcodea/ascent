@@ -2,6 +2,7 @@ import {
   EQUIP_FX_DEFAULTS, EQUIP_FX_RANGES, getEquipFxConfig, resetEquipFxConfig, setEquipFxValue,
   type EquipFxConfig,
 } from './equipFxConfig';
+import { EQUIP_CLICK_MS } from './moveFx/powerLooks';
 import { TunerPanel } from './TunerPanel';
 import { selectedEquipmentDef } from '@game/sim';
 import { sfx } from './sfx';
@@ -67,7 +68,7 @@ function testEquip(): void {
   };
   if (cfg.sourceOn) spark(at, cfg.sourceDelayMs);
   if (cfg.slotOn) spark(slot, cfg.slotDelayMs);
-  if (cfg.sfxOn) sfx.equipClang(cfg.sfxDelayMs);
+  if (cfg.sfxOn) sfx.equipClang(cfg.sfxDelayMs + EQUIP_CLICK_MS);
 }
 
 /**

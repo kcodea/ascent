@@ -9,6 +9,7 @@ import { K } from '../tribeBuff/tribeMesh';
 import { along, at, few, FLY, grown, inOut, mote, PATH, RIB, ribbon, shape, z, type Move } from './moveKit';
 import { HAND_MOVES } from './handMoves';
 import { MIST, MIST_RING, SHARD } from './moveMesh';
+import { POWER_MOVES } from './powerMoves';
 export * from './moveKit';
 
 const PI = Math.PI;
@@ -223,5 +224,6 @@ export const MOVES = {
   /** It heats up and stays hot until it is let go. */
   warm: { kind: 'light', ms: 600, d: { amt: 0.7, out: 160, al: 1 }, f(L, b, p) { const v = clamp(b / (p.ms! - p.out!)), a = p.amt! * p.al! * (0.15 + 0.85 * v * v) * (1 - clamp((b - p.ms! + p.out!) / p.out!)); if (a > L.a) { L.a = a; L.heat = 0.62 + 0.38 * v; } } },
   ...HAND_MOVES,
+  ...POWER_MOVES,
 } satisfies Record<string, Move>;
 export type MoveName = keyof typeof MOVES;

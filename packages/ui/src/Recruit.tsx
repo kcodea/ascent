@@ -137,6 +137,9 @@ import { canFist, claimCard, clearFists, expectCard, oweCards, slam } from './al
 import { handMoved } from './aleFist/handFlight';
 import { ALE_ID, aleGrants, castsInTurn, giftsOf, landsAt, shopKey } from './aleFist/fistPlan';
 import { heldBooks } from './bookClap/heldBooks';
+import { canSword, raiseSword } from './bloodyAle/swordFx';
+import { landWithSwords } from './bloodyAle/swordNumber';
+import { comingOf, type Gain, isBloodyAle, SWORD, SWORD_AGAIN, swordSteps } from './bloodyAle/swordTiming';
 import { canRise, riseCard } from './championAle/riseFx';
 import { castStarts, isChampionsAle, KNOCK_MS, RISE } from './championAle/riseTiming';
 import { canShield, flyShields, pourAlone, type ShieldAsk } from './aleShield/shieldFx';
@@ -717,6 +720,12 @@ const spellCastCount = (run: Parameters<typeof spellCasts>[0], def: Parameters<t
  *  Hoardflame / Dragon Breath "they cast twice") resolves as that RUNE's cast now, flourishing and travelling from
  *  its node on the rail (owner 2026-09-24: "the runes that repeat casts should use the rune-cast visual"), so the
  *  release point repeats only for the player's own resolutions. The ×N badge still shows the whole count. */
+/** Where a rune's or a minion's Bloody Ale is poured in the Shop (R-FX-BLOODY-ALE-01): the rune's node, the caster, or where they `stood`. */
+const swordFrom = (runeId: string | undefined, casterUid: string | undefined, stood?: { x: number; y: number }): { from: { x: number; y: number } | null; at: number[] } => {
+  if (runeId) return { from: runeNodeCentre(runeId), at: [runeCastTrailLeadMs()] };
+  const el = casterUid ? document.querySelector<HTMLElement>(`[data-zone="warband"] [data-uid="${casterUid}"]`) : null;
+  return { from: el ? restingCenterOf(el) : stood ? { x: stood.x, y: stood.y } : null, at: [0] };
+};
 /** Where a rune's or a minion's Defensive Ale is poured in the Shop: the rune's node, or behind the caster. */
 const shieldFrom = (when: string, runeId: string | undefined, casterUid: string | undefined): ShieldAsk => {
   if (runeId) return { key: `${when}:rune:${runeId}`, from: runeNodeCentre(runeId), delayMs: runeCastTrailLeadMs() };
@@ -6720,6 +6729,9 @@ export function Recruit() {
       shopFuse(runRef.current.board, ev.targetUid, ev.attack, ev.health);
       // FRONT TO BACK, cast by a minion or a rune, claps its book on the minion instead of a tendril (R-FX-FRONT-TO-BACK-01).
       if (isFrontToBack(ev.spellId) && clapBook(findEl(ev.targetUid), [ev.attack + ev.health], { held: heldBooks })) return;
+      // BLOODY ALE, cast by a minion or a rune, raises its sword over the minion (R-FX-BLOODY-ALE-01).
+      const pourer = isBloodyAle(ev.spellId) ? ev.castByUid ?? ev.sourceUid : undefined;
+      if (isBloodyAle(ev.spellId) && raiseSword(findEl(ev.targetUid), swordFrom(ev.sourceRuneId, pourer, pourer ? departedAtReplay.get(pourer) : undefined))) return;
       // CHAMPION'S ALE, poured by a minion or a rune, raises the minion on its arrow (R-FX-CHAMPION-ALE-01).
       if (isChampionsAle(ev.spellId)) {
         const by = ev.castByUid ?? ev.sourceUid, byEl = by && !ev.sourceRuneId ? findEl(by) : null, gone = by ? departedAtReplay.get(by) : undefined;
@@ -6946,7 +6958,7 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug' || (isFrontToBack(e.spellId) && canBook()) || (isChampionsAle(e.spellId) && canRise()) || (isDefensiveAle(e.spellId) && canShield()));
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug' || (isFrontToBack(e.spellId) && canBook()) || (isChampionsAle(e.spellId) && canRise()) || (isBloodyAle(e.spellId) && canSword()) || (isDefensiveAle(e.spellId) && canShield()));
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
     // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
@@ -6972,6 +6984,7 @@ export function Recruit() {
     const linkAt = (e: RunState['recruitBuffFx'][number]): number => { const l = links.find((x) => x.buffs.includes(e)); return l ? (l.wrap ? Math.max(0, l.buffAtMs - lead) : l.buffAtMs) : 0; };
     const grinAt = new Map<string, number>(), raised = new Set<string>();
     const horned = new Set<string>(), shielded = new Set<string>();
+    const swords = new Map<string, { at: number; gain: Gain }[]>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
     const gains = new Map<string, { attack: number; health: number }>();
@@ -6995,6 +7008,12 @@ export function Recruit() {
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
       // …and a Front to Back: the number waits for the book to clap (R-FX-FRONT-TO-BACK-01).
       if (breathed && isFrontToBack(e.spellId) && canBook() && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, clapAt(strengthOf(e.attack + e.health), 0) + linkAt(e));
+      // …and a Bloody Ale: the number waits for its sword to land, each cast's part for its own (R-FX-BLOODY-ALE-01).
+      if (breathed && isBloodyAle(e.spellId) && canSword()) {
+        const had = swords.get(e.targetUid) ?? [], at = SWORD.hit + (e.sourceRuneId ? runeCastTrailLeadMs() : 0) + linkAt(e) + SWORD_AGAIN * had.length;
+        swords.set(e.targetUid, [...had, { at, gain: { attack: Math.max(0, e.attack), health: Math.max(0, e.health) } }]);
+        if (!grinAt.has(e.targetUid)) grinAt.set(e.targetUid, at);
+      }
       // …and a Champion's Ale: the number waits for the card to land (R-FX-CHAMPION-ALE-01).
       if (breathed && isChampionsAle(e.spellId) && canRise() && !grinAt.has(e.targetUid)) { grinAt.set(e.targetUid, RISE.hit + (e.sourceRuneId ? runeCastTrailLeadMs() : 0) + linkAt(e)); raised.add(e.targetUid); }
       // …and a Defensive Ale: the number waits for its shield to lock in (R-FX-DEFENSIVE-ALE-01).
@@ -7020,7 +7039,7 @@ export function Recruit() {
       const fz = fuseBoard && startAt <= 0 && shown.has(uid) ? shopFuseShare(run.board, uid, g) : null;
       const o = fz ? holdOrigin(uid) : null;
       if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
-      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else if (shielded.has(uid)) landWithShields(uid, [{ at: startAt, gain: g }]); else holdStat(uid, g, { origin: 'cue', startAt, ...(raised.has(uid) ? { rollMs: KNOCK_MS } : {}) }); }
+      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else if (swords.has(uid)) landWithSwords(uid, swordSteps(swords.get(uid)!, g, lead)); else if (shielded.has(uid)) landWithShields(uid, [{ at: startAt, gain: g }]); else holdStat(uid, g, { origin: 'cue', startAt, ...(raised.has(uid) ? { rollMs: KNOCK_MS } : {}) }); }
     }
     // …and a Dragon that buffed ITSELF (Matriarch's "+4 Health to your minions" includes her): `captureBuffFx` records no
     // self-buff, so its gain is read off the board diff (`prevStatsRef` still holds the last render's numbers here; the
@@ -8962,6 +8981,14 @@ export function Recruit() {
       // FRONT TO BACK at End of Turn, whoever cast it (R-FX-FRONT-TO-BACK-01): the number waits for its clap. DEFENSIVE ALE the same
       // way: the number waits for its shield (R-FX-DEFENSIVE-ALE-01).
       spellOnTarget: (spellId, uid, gain, by) => {
+        if (isBloodyAle(spellId)) { // …and BLOODY ALE's for its sword (R-FX-BLOODY-ALE-01)
+          const lands = raiseSword(findEl(uid), swordFrom(by?.runeId, by?.uid));
+          if (!lands) return false;
+          shopFuse(runRef.current.board, uid, gain.attack, gain.health);
+          landWithSwords(uid, [{ at: lands[0]!, gain: { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) } }]);
+          clangHeld = true;
+          return true;
+        }
         const at = isFrontToBack(spellId) ? clapBook(findEl(uid), [gain.attack + gain.health], { held: heldBooks }) : isDefensiveAle(spellId) ? flyShields(shieldFrom('eot', by?.runeId, by?.uid), findEl(uid)) : null;
         if (!at) return false;
         const fuse = shopFuse(runRef.current.board, uid, gain.attack, gain.health);
@@ -10139,6 +10166,14 @@ export function Recruit() {
     const hits = new Map<string, number>();
     for (const e of spellHits) hits.set(e.targetUid, (hits.get(e.targetUid) ?? 0) + 1);
     const recipients = targets.map((uid) => ({ uid, count: hits.get(uid) ?? 1 }));
+    // BLOODY ALE: a sword over each minion a cast buffed, and its Attack goes up as the sword lands (R-FX-BLOODY-ALE-01).
+    if (isBloodyAle(cardId) && canSword()) {
+      for (const [uid, c] of comingOf(spellHits, def ? ownCastCount(st, def, card) : 1)) {
+        const lands = raiseSword(findEl(uid), { from: pt, at: c.at });
+        if (lands) landWithSwords(uid, lands.map((at, k) => ({ at, gain: c.gains[k]! })));
+      }
+      return;
+    }
     if (isDefensiveAle(cardId) && pourShields(pt, spellHits, def ? ownCastCount(st, def, card) : 1)) return;
     // DRAGONFLAME: each number starts up as the first breath passes and keeps climbing while more follow.
     if (cardId === 'sp_dragonflame') {

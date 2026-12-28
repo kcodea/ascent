@@ -168,6 +168,7 @@ import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
 import { warmAvenge } from './avengeFist/avengeFx';
 import { warmBook } from './bookClap/bookFx';
+import { warmSwords } from './bloodyAle/swordFx';
 import { warmCoins } from './aleSigns/coinFx';
 import { warmRise } from './championAle/riseFx';
 import { warmShields } from './aleShield/shieldFx';
@@ -341,6 +342,7 @@ export function Game() {
     warmAvenge(); // an Avenge going off: the fist on the GPU, its shaders linked and one surface built before the first one
     warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one
     warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
+    warmSwords(); // Bloody Ale: its sword on the GPU, its three plays built and their shaders linked
     warmShields(); // Defensive Ale: its crystal shield on the GPU and its shaders linked before the first one
     warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays

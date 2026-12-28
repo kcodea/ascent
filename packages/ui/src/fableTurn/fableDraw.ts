@@ -37,7 +37,7 @@ export const FABLE_TIMES: Readonly<Record<Legend, { swap: number; land: number; 
 export const PAGE = { land: 300, hit: 430, end: 950 } as const;
 
 export interface PropOpts { h?: number; rot?: number; flip?: boolean; flash?: number; alpha?: number; lift?: number; tint?: number; /** Turns round this point of the picture (0..1). */ ax?: number; ay?: number }
-export type Prop = 'claw' | 'crown' | 'hand' | 'moon' | 'coin' | 'wing' | 'feather' | 'armhammer' | 'wolf1' | 'wolf2' | 'pick' | 'foam' | 'jawtop' | 'jawbottom' | 'page';
+export type Prop = 'claw' | 'crown' | 'hand' | 'moon' | 'coin' | 'wing' | 'feather' | 'armhammer' | 'wolf1' | 'wolf2' | 'pick' | 'foam' | 'jawtop' | 'jawbottom' | 'page' | 'mug' | 'ruby' | `pic_${string}`;
 export interface Move { x?: number; y?: number; rot?: number; sx?: number; sy?: number; flash?: number; alpha?: number; dark?: number; wash?: number; amount?: number }
 /** The four sheets of light, bottom to top, and the pictures between them. `prop` layers: 0 behind the card, 1 on it, 2 over the light. */
 export interface Sheets {
@@ -50,15 +50,17 @@ export interface Sheets {
 export interface Pose { x: number; y: number; s: number; sx: number; rot: number; a: number }
 
 let S: Sheets, ink = 0;
-const use = (k: Ink): void => { ink = INKS.indexOf(k) * RAMP_STEP; };
-const q = (b: FireBuf, kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, al: number, add: number, sd = 0, p0 = 0, p1 = 1, p2 = 0): void => b.q(kind, x, y, w, h, rot, heat, al, add, ink + (sd % RAMP_STEP), p0, p1, p2);
-const bell = (t: number, a: number, b: number, c: number): number => (t <= a || t >= c ? 0 : t < b ? sst(a, b, t) : 1 - sst(b, c, t));
+/** The abilities (`fableActs.ts`) draw with these same tools. */
+export const onSheets = (s: Sheets): void => { S = s; };
+export const use = (k: Ink): void => { ink = INKS.indexOf(k) * RAMP_STEP; };
+export const q = (b: FireBuf, kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, al: number, add: number, sd = 0, p0 = 0, p1 = 1, p2 = 0): void => b.q(kind, x, y, w, h, rot, heat, al, add, ink + (sd % RAMP_STEP), p0, p1, p2);
+export const bell = (t: number, a: number, b: number, c: number): number => (t <= a || t >= c ? 0 : t < b ? sst(a, b, t) : 1 - sst(b, c, t));
 /** Overshoots and settles, from 1 down to 0. */
-const ring = (b: number, f = 0.02, d = 0.0085): number => (b < 0 ? 0 : Math.exp(-b * d) * Math.cos(b * f));
+export const ring = (b: number, f = 0.02, d = 0.0085): number => (b < 0 ? 0 : Math.exp(-b * d) * Math.cos(b * f));
 
 // ───────────── the shared pieces ─────────────
 /** Sparks thrown out from the card's edge (`edge` 1) or from a point (0). */
-function spray(b: FireBuf, t: number, x: number, y: number, n: number, sd: number, far: number, life: number, size = 1, edge = 0, a0 = 0, wide = TAU, fall = 30): void {
+export function spray(b: FireBuf, t: number, x: number, y: number, n: number, sd: number, far: number, life: number, size = 1, edge = 0, a0 = 0, wide = TAU, fall = 30): void {
   if (t < 0 || t > life * 1.25) return;
   for (let k = 0; k < n; k++) {
     const L = life * (0.45 + 0.8 * R(k, sd)), p = t / L;
@@ -68,7 +70,7 @@ function spray(b: FireBuf, t: number, x: number, y: number, n: number, sd: numbe
   }
 }
 /** Soft motes that hang and fade. */
-function motes(b: FireBuf, t: number, x: number, y: number, n: number, sd: number, far: number, life: number, edge = 0, rise = 16): void {
+export function motes(b: FireBuf, t: number, x: number, y: number, n: number, sd: number, far: number, life: number, edge = 0, rise = 16): void {
   if (t < 0 || t > life) return;
   for (let k = 0; k < n; k++) {
     const p = t / (life * (0.5 + 0.5 * R(k, sd)));
@@ -110,7 +112,7 @@ function hand(t: number, len = 260): void {
 }
 const strip: StripPoint[] = Array.from({ length: 33 }, () => [0, 0, 0, 0, 0, 0, 0]);
 /** A burning line from one place to another. */
-function slash(b: FireBuf, x0: number, y0: number, x1: number, y1: number, w: number, heat: number, al: number, eaten: number, sd: number, ph: number, bow = 0): void {
+export function slash(b: FireBuf, x0: number, y0: number, x1: number, y1: number, w: number, heat: number, al: number, eaten: number, sd: number, ph: number, bow = 0): void {
   const n = 13, l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l, ny = (x1 - x0) / l;
   for (let i = 0; i < n; i++) {
     const v = i / (n - 1), c = Math.sin(v * Math.PI), p = strip[i]!;
@@ -119,10 +121,11 @@ function slash(b: FireBuf, x0: number, y0: number, x1: number, y1: number, w: nu
   b.strip(strip, n, ink + (sd % RAMP_STEP), 1.7, ph, 0.3);
 }
 /** A thin bright strand through `f`. */
-const line = new Float32Array(4 * 33);
-function thread(b: FireBuf, n: number, f: (v: number, i: number) => readonly [number, number], w: number, al: number, sd: number, ph: number, heat = 1): void {
-  for (let i = 0; i < n; i++) { const v = i / (n - 1), [x, y] = f(v, i), o = i * 4; line[o] = x; line[o + 1] = y; line[o + 2] = w; line[o + 3] = v; }
-  b.ribbon(K.THREAD, line, n, heat, al, 0.45, ink + (sd % RAMP_STEP), 1.2, ph);
+const line = new Float32Array(4 * 33), soft = new Float32Array(66);
+/** `ends`: 1 thins out at both ends, 2 is a tail that thins out behind its head. */
+export function thread(b: FireBuf, n: number, f: (v: number, i: number) => readonly [number, number], w: number, al: number, sd: number, ph: number, heat = 1, ends: 0 | 1 | 2 = 0): void {
+  for (let i = 0; i < n; i++) { const v = i / (n - 1), [x, y] = f(v, i), o = i * 4; line[o] = x; line[o + 1] = y; const z = ends === 0 ? 1 : ends === 1 ? sst(0, 0.14, v) * sst(1, 0.86, v) : v * sst(0, 0.5, v); soft[i * 2] = 1; soft[i * 2 + 1] = z; line[o + 2] = ends === 2 ? w * (0.25 + 0.75 * v) : w * (ends ? 0.45 + 0.55 * z : 1); line[o + 3] = v; }
+  b.ribbon(K.THREAD, line, n, heat, al, 0.45, ink + (sd % RAMP_STEP), 1.2, ph, ends ? soft : null);
 }
 
 interface Scene { draw: (t: number) => void; pose: (t: number, p: Pose) => void }

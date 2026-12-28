@@ -77,12 +77,13 @@ class PieceMesh {
 }
 
 /** A painting cropped as its card shows it, cut to the frame's opening, with the two number coins left out so they are never covered. */
-export function facePicture(img: CanvasImageSource, w: number, h: number, coins = true): HTMLCanvasElement {
+export function facePicture(img: CanvasImageSource, w: number, h: number, coins = true, whole = false): HTMLCanvasElement {
   const W = 336, H = Math.round((W * FACE.y) / FACE.x), k = W / (FACE.x * 2.1), cv = document.createElement('canvas'), g = cv.getContext('2d')!;
   cv.width = W; cv.height = H;
   g.beginPath(); g.ellipse(W / 2, H / 2, FACE.x * k, FACE.y * k, 0, 0, Math.PI * 2); g.clip();
   if (coins) { const z = Math.max(118 / w, 152 / h) * k; g.drawImage(img, W / 2 - (w * z) / 2, H / 2 - (h * z) / 2, w * z, h * z); }
   else g.drawImage(img, W / 2 - FACE.x * k, H / 2 - FACE.y * k, FACE.x * k * 2, FACE.y * k * 2);
+  if (whole) return cv; // a ghost of a card has no numbers to keep clear
   g.globalCompositeOperation = 'destination-out';
   for (const s of [-1, 1]) { g.beginPath(); g.arc(W / 2 + s * 44.3 * k, H / 2 + 49.6 * k, 18.6 * k, 0, Math.PI * 2); g.fill(); }
   return cv;
@@ -119,7 +120,7 @@ export class FableStage {
         const h = o.h ?? (w * t.height) / t.width, lift = o.lift ?? 0;
         const put = (e: Sprite, X: number, Y: number, tint: number, a: number): void => {
           e.texture = t; e.visible = a > 0.01; e.anchor.set(o.ax ?? 0.5, o.ay ?? 0.5); e.position.set(X, Y); e.rotation = o.rot ?? 0;
-          e.width = w; e.height = h; if (o.flip) e.scale.x = -e.scale.x; e.tint = tint; e.alpha = a;
+          e.scale.set(1); e.width = w; e.height = h; if (o.flip) e.scale.x = -e.scale.x; e.tint = tint; e.alpha = a;
         };
         put(s.shadow, x + 2 + lift * 0.14, y + 4 + lift * 0.4, 0, al * 0.38 * (1 - Math.min(0.55, lift / 90)));
         put(s.body, x, y, 0xffffff, al);

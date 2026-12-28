@@ -93,6 +93,7 @@ import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx'
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
 import { axeStruck, clearAxes, freeClock, throwAxes } from './gallowsAxe/axeFx';
+import { clearFists } from './aleFist/fistFx';
 import { clearPicks, playPicks } from './pickyChoice/pickyFx';
 import { isPickAt, PICK, picksIn, typeCell } from './pickyChoice/pickyPlan';
 import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
@@ -2637,6 +2638,7 @@ export function useCombatReplay(
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
     clearPicks(); // Picky Dragon's cards (R-PICKY-SAME-AGAIN-01)
+    clearFists(); // Reinforcing Ale's (R-FX-REINFORCING-ALE-01)
     clearRiseReturns();
     clearExecutes();
     heldLungeRef.current?.tl.kill();
@@ -3025,6 +3027,7 @@ export function useCombatReplay(
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
     clearPicks(); // …and Picky Dragon's cards
+    clearFists(); // …and Reinforcing Ale's
     pickDueRef.current = 0;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again

@@ -4096,7 +4096,10 @@ export type CombatEvent = (
       /** A MINION recorded as a hand grant that fits the hand joins the side's combat hand pool under this uid
        *  (`handGrantUid`), so a summon-from-hand later this fight can pick it and the replay can grey it
        *  (R-HAND-GRANT-SUMMON-01, owner 2026-10-23). Absent on every other `toHand` (spells, Rubies, visual-only). */
-      uid?: string } // a combat effect adds a card to your hand (Arcane Weaver)
+      uid?: string;
+      /** The spell whose cast gave it (`castingSpellId`), so that spell's own effect can carry the card to the hand
+       *  (R-FX-REINFORCING-ALE-01). Presentation only; absent when no spell was being cast. */
+      spellId?: string } // a combat effect adds a card to your hand (Arcane Weaver)
   | { type: 'handBuff'; uid: string; cardId: string; side: Side; attack: number; health: number; source?: string } // a combat effect buffs a card IN YOUR HAND — permanent (R-HAND-02, owner 2026-09-09), carried back via `playerHandBuffs`; the replay grows the hand card live
   | { type: 'hpGrant'; target: string; amount: number } // Sergeant: live HP-grant amount after each Attack-gain improvement
   | { type: 'spellProgress'; target: string; amount: number } // Archmagus Guel: on-board spell tally after a combat cast (live countdown)

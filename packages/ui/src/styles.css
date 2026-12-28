@@ -16467,3 +16467,12 @@ body.playline-preview .playline-guides { display: block; }
 .playline-guide.commit span { left: auto; right: 12px; }
 .playline-guide.spell { --plg: #c08cff; }
 .playline-guide.spell span { left: 50%; transform: translateX(-50%); }
+/* REINFORCING ALE (R-FX-REINFORCING-ALE-01, aleFist/handFlight.ts): a copy of the new hand card on its way from the table to its place in the
+   hand, wearing the hand's own dress (.zone / .row.hand) so that it lands on the real one without a jump. Over the effects' canvas, under a
+   dragged card. Moved by one transform a frame. */
+.alefist-card { position: fixed; z-index: 112; pointer-events: none; will-change: transform, opacity; }
+.alefist-card > .zone[data-zone] { position: absolute; inset: 0; margin: 0; padding: 0; width: auto; height: auto; max-width: none; transform: none; translate: none; display: block; }
+.alefist-card > .zone > .row.hand { position: absolute; inset: 0; margin: 0; padding: 0; width: auto; height: auto; min-height: 0; display: block; transform: none; translate: none; }
+.alefist-card .alefist-slot { position: absolute; inset: 0; }
+.alefist-card * { pointer-events: none !important; } /* never hovered: `.handpad` would otherwise take the pointer back */
+.alefist-card .alefist-slot > .card { margin: 0; }

@@ -5180,7 +5180,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The Core\'s card prints only its End of Turn. Hovering or inspecting it opens one sheet in place of the glossary: its Awakening (or '
       + 'how many Shards are left to it), then one row for each moment it acts, equal moments added together, today\'s numbers, and the Shards '
-      + 'behind the row with their counts. Keywords are the ones it has now: a spell can take its Ward or Rebirth off, and it stays '
+      + 'behind the row with their counts. The round Shard sockets are on the Core on the table only, never on its hover or inspect card. Keywords are the ones it has now: a spell can take its Ward or Rebirth off, and it stays '
       + 'off. An Awakening that counts something says how much is left. While The Shard Weaver is being played the Compendium has a Shards section with all of them.',
     domain: 'foundation',
     status: 'approved',

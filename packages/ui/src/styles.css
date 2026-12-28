@@ -16507,8 +16507,7 @@ body.playline-preview .playline-guides { display: block; }
 .coreshards { position: absolute; left: 50%; top: calc(100% + var(--ccw, 100px) * 0.24); transform: translateX(-50%); z-index: 6; display: flex; justify-content: center; gap: calc(var(--ccw, 100px) * 0.02); font-family: var(--font-ui); }
 .coreshards.many { flex-wrap: wrap; width: calc(var(--ccw, 100px) * 1.2); }
 .unit.foe .card:not(.plated) .coreshards { top: calc(100% + var(--ccw, 100px) * 0.1); }
-.card.plated .coreshards { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * var(--plate-scale, 1.5) * 1.5550 * 0.875); }
-.card.plated:has(> .coreshards) .plate-tribe { display: none; } /* the Core has no type; its sockets take that seat */
+.card.plated.corecard .plate-tribe { display: none; } /* the Core has no type */
 .cshard { position: relative; flex: none; box-sizing: border-box; width: calc(var(--ccw, 100px) * 0.215); height: calc(var(--ccw, 100px) * 0.215); border-radius: 50%; border: max(1px, calc(var(--ccw, 100px) * 0.014)) solid #d9a441; background: #0b1730; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
 .cshard img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .hero-choice .disc-slot .card:not(.plated) .coreshards { display: none; } /* the caption sits there */

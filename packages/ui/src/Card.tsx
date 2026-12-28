@@ -1241,8 +1241,9 @@ export const Card = memo(function Card({
           )}
         </>
       )}
-      {/* NEXUS: the Core's Shards, set into its bottom edge. On a socket, only that Shard's own tip shows. */}
-      {card.core && (
+      {/* NEXUS: the Core's Shards, set into its bottom edge on the table. Never on the hover or inspect card, whose sheet has them (owner
+          2026-12-27). On a socket, only that Shard's own tip shows. */}
+      {card.core && !usePlate && (
         <CoreShards core={card.core} onTip={(open, el) => { if (open) hideRefTip(); else if (el?.matches(':hover')) showRefTip(el); }} />
       )}
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a

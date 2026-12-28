@@ -7,6 +7,7 @@ import { createRun } from '@game/sim';
 import type { CoreState } from '@game/core';
 import { liveCardText } from './instView';
 import { coreSheet, coreText } from './heroMinionText';
+import { Card } from './Card';
 import { MinionBook } from './MinionBook';
 import { mount } from './renderedText.mount';
 import { quickTabs } from './quickBook/quickBookModel';
@@ -48,6 +49,14 @@ it('a Shard prints the number your Shop Tier gives it, and Surge the Shards boug
   expect(at('shard_ember', 1)).toContain('**+1/+1**'); expect(at('shard_ember', 6)).toContain('**+10/+10**');
   expect(at('shard_surge', 4, 7)).toContain('**+16/+16**');
   for (const x of CORE_SHARDS) for (const t of [1, 3, 6, 7]) expect(at(x.id, t)).not.toMatch(/\{|undefined/);
+});
+
+describe('the Shard sockets', () => {
+  it('are on the Core on the table, and not on its hover or inspect card', () => {
+    const view = { cardId: 'nexuscore', name: 'Core', tribe: 'neutral' as const, attack: 0, health: 2, keywords: [], text: '', tier: 1, core: core({ shards: { shard_ember: 2 }, given: { shard_ember: 4 } }) };
+    const sockets = (plated: boolean): number => { const m = mount(<Card card={view as never} plated={plated} />); const n = m.container.querySelectorAll('.cshard').length; m.unmount(); return n; };
+    expect([sockets(false), sockets(true)]).toEqual([6, 0]);
+  });
 });
 
 describe('the Compendium', () => {

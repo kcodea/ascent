@@ -2247,4 +2247,24 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The picture on screen is not pinned by a test. A rune is gold until its picture has loaded, and an enemy rune has no node on screen, so its buff only lights the minion.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/runeLooks.test.ts', 'packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/fx/runeBuffLabel.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-FX-COMBAT-LOOKS-01',
+    title: 'What a minion does, gains, loses and gives plays the effect the owner picked, in front of the minion',
+    statement:
+      'A Shout and every other trigger play ON the minion\'s medallion, wherever the card is at that moment. Pummel, a Watcher, Echohorn and Edward each have their own effect on the card. '
+      + 'A keyword gained and a Rebirth are in the color of the minion\'s tribe, and so is the ribbon a minion\'s buff rides on. A keyword lost shows on the minion that loses it, in the middle of a swing too. '
+      + 'Flurry given is white and Critical Strike given is a red cut; Gorun\'s Blade Mastery is a red blade thrown from the hero power. A minion that is Immune while attacking wears a clear dome until it is home again. '
+      + 'A Starform forms out of gathered light, and one that is pulled in shrinks to a bead that flies to its minion. '
+      + 'What reaches a minion is drawn in front of it, and the number or the keyword it brings shows as it lands. A minion that moves for its effect is back exactly where it was, nothing darkens the board, and all of it is gone in about a second.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/combatLooks.ts (what each one is), combatMoves.ts (the pictures); packages/ui/src/fx/playDef.ts; packages/ui/src/choreo/channels/keywordFired.ts; packages/ui/src/choreo/channels/immuneShield.ts; packages/ui/src/buffFxRender.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-fmk3j7). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, when each one lands, that what flies is drawn in front, the tribe colors, and which keywords show inside another moment. '
+      + 'The picture on screen is not pinned by a test. Most tribes\' buffs have an effect of their own, so the ribbon is seen for Kobolds, Celestials and a giver that is not in the row. A minion with no tribe is in sand.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/combatLooks.test.ts', 'packages/ui/src/choreo/keywordFired.test.ts', 'packages/ui/src/choreo/immuneShield.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

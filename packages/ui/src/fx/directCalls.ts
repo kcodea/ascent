@@ -107,7 +107,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // IMMUNE WHILE ATTACKING (owner 2026-10-18): the shield's formation motes, its deflect sparks and its outward
   // shimmer, fired by literal id from the lunge's wind-up / contact / settle anchors.
   'immune-shield-deflect': ['choreo/channels/immuneShield.ts'],
-  'immune-shield-dissipate': ['choreo/channels/immuneShield.ts'],
   'immune-shield-form': ['choreo/channels/immuneShield.ts'],
   // (`choreo/channels/duosHandoff.ts`: each body of a Duos tag-in or fly-in lands in it.)
   'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'hitClatter/playMoment.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
@@ -226,7 +225,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // NINE since 2026-09-21: `playCardMechanic` — ONE `playDef(binding.def, …)` shared by the `startOfCombatFx`
   // and `avengeFx` scan channels (the By-card binder's "On Start of Combat" / "On Avenge" cues), resolving
   // `bindingFor(cardId, 'startOfCombat'|'avenge')` per acting card. One helper, one play, both channels.
-  'choreo/score.ts': 10,
+  'choreo/score.ts': 11, // + `keywordFx` (R-FX-COMBAT-LOOKS-01: a keyword gained or lost inside another moment, its kind's binding)
+
   // The shop's binding path, the recruit-phase twin of score.ts's. Six `playDef(binding.def, …)`: the
   // per-card cascade (`fireLand`), the shop-gem volley's single spanning play (`runShopRubiedSpan`), the
   // shop-wide buff aura's single camera-anchored play (`runShopBuffAllFire`), the `spellCast` cast-FX

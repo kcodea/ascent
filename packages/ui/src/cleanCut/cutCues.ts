@@ -27,7 +27,7 @@ export function runCleanCutCues(
     onSettle: immune ? () => dropImmuneShield(attacker) : undefined,
     // Everything a hit brings lands here together: the Wards, a critical strike, an Execute, and then the numbers.
     onOpen: () => {
-      if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker);
+      if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker, ctx.combatSpeed);
       ctx.onImpactAuras?.(); // …the Wards, and an Execute (`executeFx/`)
       if (crit) { sfx.critHit(); ctx.onCritImpact?.(); }
       if (ctx.flurry) sfx.flurryHit();

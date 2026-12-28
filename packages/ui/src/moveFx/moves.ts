@@ -6,6 +6,7 @@
 import { R } from '../felFire/fireMesh';
 import { clamp, eIn, eIO, eOut, lerp, sst, TAU } from '../tribeBuff/tribeKit';
 import { K } from '../tribeBuff/tribeMesh';
+import { COMBAT_MOVES } from './combatMoves';
 import { along, at, few, FLY, grown, inOut, mote, PATH, RIB, ribbon, shape, z, type Move } from './moveKit';
 import { MIST, MIST_RING, SHARD } from './moveMesh';
 import { RUNE_MOVES } from './runeMoves';
@@ -223,5 +224,6 @@ export const MOVES = {
   /** It heats up and stays hot until it is let go. */
   warm: { kind: 'light', ms: 600, d: { amt: 0.7, out: 160, al: 1 }, f(L, b, p) { const v = clamp(b / (p.ms! - p.out!)), a = p.amt! * p.al! * (0.15 + 0.85 * v * v) * (1 - clamp((b - p.ms! + p.out!) / p.out!)); if (a > L.a) { L.a = a; L.heat = 0.62 + 0.38 * v; } } },
   ...RUNE_MOVES,
+  ...COMBAT_MOVES,
 } satisfies Record<string, Move>;
 export type MoveName = keyof typeof MOVES;

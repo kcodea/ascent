@@ -25,6 +25,8 @@ const POOL_MAX = 3;
 const PER_THING = 2;
 /** One keyframe of a thing's own move every this many ms. */
 const KEY_MS = 16;
+/** Nothing stands still longer than this, whatever its caller does. */
+const HOLD_MS = 8000;
 const SKETCH_CARD = 190;
 const CARD_SIZE: [number, number] = [90, 108];
 
@@ -43,12 +45,14 @@ export interface LookCall {
   front?: boolean;
   /** It starts this many ms later (on the look's own clock). */
   wait?: number;
+  /** For a look that can stand still (`Look.rest`): it stands there until this says so. */
+  until?: () => boolean;
   /** Called once, however it ends. */
   onEnd?: () => void;
 }
 
 /** One thing a look plays on. */
-interface Thing { spot: Spot; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean }
+interface Thing { spot: Spot; /** Where it lies on its card and how big it is, as shares of the card's width. */ on: { x: number; y: number; w: number } | null; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean }
 
 /** How big the board is drawn next to the sketch's (1920 x 1080). */
 const boardScale = (): number => Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -62,10 +66,12 @@ function under(find: string, x: number, y: number): { el: HTMLElement; r: DOMRec
   return null;
 }
 
+const onCard = (p: NonNullable<Thing['on']>, x: number, y: number, w: number): { x: number; y: number; k: number } => ({ x: x + p.x * w, y: y + p.y * w, k: p.w * w });
+
 function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps: readonly Step[], addSprite: Parameters<typeof lightCard>[2]): Thing {
   const lit = (on: Step['on']): boolean => steps.some((s) => s.on === on && MOVES[s.move].kind === 'light');
   const me = steps[0]?.on === 'S' ? 'S' : 'T';
-  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: boardScale() * scale }, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false };
+  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: boardScale() * scale }, on: null, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false };
   const L = look.el, hit = L && !end.card && !end.still ? under(L.find, end.x, end.y) : null;
   if (L && hit) {
     const { el, r } = hit, k = r.width / L.w;
@@ -89,7 +95,16 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
       thing.follow = f;
       thing.spot = { x: f.x0, y: f.y0, rx: look.size[0], ry: look.size[1], k: (f.w / SKETCH_CARD) * scale, nums: f.card.querySelector('.badge.atk') !== null };
       thing.pose = [f.card];
-      if (lit(me)) thing.light = lightCard(f.card, colour, addSprite);
+      const P = look.part;
+      if (P) {
+        const el = f.card.querySelector<HTMLElement>(P.find), r = el?.getBoundingClientRect(), there = el && r && r.width > 0;
+        const n = f.update().now, w = f.w * n.s; // where its card is this frame: it may be in the middle of a swing
+        thing.on = there ? { x: (r.left + r.width / 2 - n.x) / w, y: (r.top + r.height / 2 - n.y) / w, w: r.width / w / P.w } : { x: 0, y: 0.6, w: 1 / SKETCH_CARD };
+        thing.spot = { ...onCard(thing.on, n.x, n.y, w), rx: P.half, ry: P.half };
+        thing.spot.k *= scale;
+        thing.pose = there ? [el] : [];
+        if (there && lit(me)) thing.light = lightPictures(el.querySelectorAll<HTMLImageElement>(P.light), colour);
+      } else if (lit(me)) thing.light = lightCard(f.card, colour, addSprite);
     }
   }
   thing.soft = lit(me) && !thing.light;
@@ -167,15 +182,15 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   if (same.length >= PER_THING) same[0]!.end();
 
   const moves: Animation[] = [];
-  const animate = (g: Thing, el: HTMLElement, set: readonly Step[], on: Step['on'], i: number): void => {
+  const animate = (g: Thing, el: HTMLElement, set: readonly Step[], on: Step['on'], i: number, end1?: LookEnd): void => {
     const keys = poseKeys(el, set, on, end, i, g.spot.k, on === 'top');
     if (!keys) return;
-    const a = moveCard(el, keys, end, speed * look.pace, c.to[i]?.still ? 'forwards' : 'none');
+    const a = moveCard(el, keys, end, speed * look.pace, end1?.still ? 'forwards' : 'none');
     if (a && wait > 0) a.currentTime = -wait / (speed * look.pace);
     if (a) { g.follow?.own(a); moves.push(a); }
   };
-  T.forEach((g, i) => { for (const el of g.pose) animate(g, el, theirs, 'T', i); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
-  if (S) for (const el of S.pose) animate(S, el, mine, 'S', 0);
+  T.forEach((g, i) => { for (const el of g.pose) animate(g, el, theirs, 'T', i, c.to[i]); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
+  if (S) for (const el of S.pose) animate(S, el, mine, 'S', 0, c.from);
 
   const lenses = new Map<string, { el: HTMLElement; close: () => void; seen: number } | null>();
   let frame = 0, ti = 0;
@@ -201,7 +216,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const pen = new Pen();
   pen.set = colourAt(colour);
   const uids = c.to.map((e) => (e.card as HTMLElement | null | undefined)?.dataset?.uid ?? null);
-  let t = -wait, done = false;
+  let t = -wait, held = 0, done = false;
   const play: Play = {
     id, key,
     end: () => {
@@ -234,11 +249,14 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
       pen.q(K.GLOW, here.x, here.y, base.rx * base.k * 1.25, base.ry * base.k * 1.7, 0, l.heat, l.a * 0.55, 0.6);
     }
   };
-  const wall = setTimeout(play.end, ((end + wait) / look.pace + 2000) / Math.min(1, speed)); // a hidden tab stops the frame clock
+  const wall = setTimeout(play.end, ((end + wait) / look.pace + 2000 + (c.until ? HOLD_MS : 0)) / Math.min(1, speed)); // a hidden tab stops the frame clock
   const stop = pixiFx.addUpdater((dt) => {
     t += dt * rate;
+    if (c.until && look.rest !== undefined && t > look.rest && held < HOLD_MS && !c.until()) { t = look.rest; held += dt; }
     if (t >= end) { play.end(); return; }
     frame += 1;
+    // A slow page starts a card's own move a few frames late: a card must not still be hidden when its light is on it.
+    if (frame === 4) for (const m of moves) { const now = t / (speed * look.pace); if (m.playState === 'running' && Math.abs(Number(m.currentTime ?? 0) - now) > 25) m.currentTime = now; }
     stage.over.buf.reset(); stage.under.buf.reset();
     if (S?.follow) { const f = S.follow.update(); if (!f.gone) { S.spot.x = f.now.x; S.spot.y = f.now.y; } }
     for (let i = 0; i < T.length; i++) {
@@ -252,7 +270,8 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
           if (next) { g.follow = next; f = next.update(); }
         }
         if (f.gone) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; }
-        g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s;
+        if (g.on) { const o = onCard(g.on, f.now.x, f.now.y, f.w * f.now.s); g.spot.x = o.x; g.spot.y = o.y; g.spot.k = o.k * scale; }
+        else { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
       }
       if (S) each(theirs, 'T', 'run', t, i, (m, b, st) => { if (m.kind === 'run') { pen.buf = front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, g.spot, st.p, i, X); } });
       draw(g, theirs, 'T', i);

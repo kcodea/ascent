@@ -398,6 +398,7 @@ import { cascade, scheduleLands, waves as asWaves } from './fx/land';
 import { heldFor, holdOrigin, holdStat, releaseAllStats, releaseStat, replaceHold, scheduleFor } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { runeCastTrailLeadMs } from './fx/runeCastFlourish';
+import { goneToken } from './moveFx/goneToken';
 import { TRAIL_HIT } from './moveFx/runeLooks';
 import { shopInputRapid } from './fx/actionPressure';
 import { planShopDestroys, playShopDestroyGhost, SHOP_DESTROY_FX, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
@@ -8240,8 +8241,11 @@ export function Recruit() {
   // SOURCE RECT: the token is spliced from `run.shop` in the same commit that bumps the seq, so its card is
   // already gone when this passive effect runs. `shopRectsRef` (the drag layer's double-buffered measure
   // cache) still holds its pre-removal centre — `prev` after the layout snapshot swapped, `cur` while a slot is
-  // held — so the pull launches from where the token sat. No ghost is drawn for the token itself.
+  // held — so the pull launches from where the token sat, on a copy of the token (`goneToken`).
   const prevStarformFxSeq = useSwapRef(run.starformFxSeq ?? 0, swapped);
+  // The token's own card, as last drawn: a pull plays its fall on a copy of it (R-FX-COMBAT-LOOKS-01).
+  const tokenElRef = useRef<HTMLElement | null>(null);
+  useEffect(() => { tokenElRef.current = document.querySelector<HTMLElement>('[data-zone="tavern"] .card.starform') ?? tokenElRef.current; }, [run.shop, run.starformFxSeq]);
   useEffect(() => {
     const seq = run.starformFxSeq ?? 0;
     if (seq === prevStarformFxSeq.current) return;
@@ -8278,11 +8282,15 @@ export function Recruit() {
         const snap = shopRectsRef.current.prev.get(ev.fromUid) ?? shopRectsRef.current.cur.get(ev.fromUid);
         const source = live && live.width > 0 ? centre(live) : snap ? { x: snap.cx, y: snap.cy } : null;
         if (!source) continue; // never measured (a consume before the tavern laid out) — nothing to launch from
+        let copy: LookEnd | null = null;
         for (const toUid of ev.toUids) {
           const tEl = document.querySelector(`[data-zone="warband"] .row .card[data-uid="${toUid}"]`);
           const tr = tEl?.getBoundingClientRect();
           if (!tr || tr.width === 0) { missing += 1; continue; }
-          playDef('starform-pull', { source, target: centre(tr), camera }, { uids: { source: ev.fromUid, target: toUid } });
+          copy ??= goneToken(live && live.width > 0 ? null : tokenElRef.current, snap);
+          const el = copy?.still?.el;
+          const stop = playDef('starform-pull', { source, target: centre(tr), camera }, { uids: { source: ev.fromUid, target: toUid }, ...(copy ? { giver: copy } : {}), onDone: () => el?.remove() });
+          if (!stop) el?.remove();
           fired += 1;
         }
       }

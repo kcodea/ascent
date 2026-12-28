@@ -1,5 +1,7 @@
 import { anchorsForUnits, combatAnchorsFromRects, unitSelector } from './combatAnchors';
 import { trackSettledSlot } from './settledSlot';
+import { CRIT_HIT, FLURRY_HIT } from '../moveFx/combatLooks';
+import { isLook } from '../moveFx/looks';
 import { defArrivalMs } from './defArrival';
 import { getDef } from './fxDefs';
 import { canPlayDefs, playDef } from './playDef';
@@ -39,8 +41,9 @@ export const KEYWORD_BEAMS = {
  * WHEN a keyword's look appears, in ms after its beam LEAVES (at 1x), for a keyword whose moment the owner set by hand.
  * Absent = the moment the beam's tip arrives. Taunt's shield frame is a whole-card change the owner tuned by eye
  * (2026-11-13: "have the frame switch (appear) at 160 ms", then "delay the frame another 30ms"); a fixed moment, so re-saving the beam does not move it.
+ * Flurry lands with its first gust and Critical Strike with the cut that ends it (R-FX-COMBAT-LOOKS-01).
  */
-export const KEYWORD_LAND_AT_MS: Readonly<Partial<Record<BeamKeyword, number>>> = { T: 240 };
+export const KEYWORD_LAND_AT_MS: Readonly<Partial<Record<BeamKeyword, number>>> = { T: 240, W: FLURRY_HIT, CR: CRIT_HIT };
 
 /** When `kw`'s look lands, in ms after launch (at 1x), for a beam whose tip arrives at `arrive`. */
 export const keywordLandAtMs = (kw: BeamKeyword, arrive: number): number => Math.max(0, KEYWORD_LAND_AT_MS[kw] ?? arrive);
@@ -139,7 +142,7 @@ export function launchKeywordBeam(
     if (!anchors) { land(); return; }
     const settle = trackSettledSlot(() => document.querySelector(unitSelector(targetUid)));
     const stop = playDef(defId, settle ? { ...anchors, target: settle.start } : anchors,
-      { uids: { source: null, target: targetUid }, index: 0, gain: opts.gain, target: settle?.get, onDone: settle?.stop, ...(flight ? { speed: fxSpeed(s) } : {}) });
+      { uids: { source: null, target: targetUid }, index: 0, gain: opts.gain, target: settle?.get, onDone: settle?.stop, ...(flight || isLook(defId) ? { speed: fxSpeed(s) } : {}) });
     if (!stop) settle?.stop();
     if (sound && flight) sfx.wardWhoosh(s, WARD_GATHER_MS);
     if (sound && beam.launchSfx) playDef(beam.launchSfx, anchors, { uids: { source: null, target: targetUid } });

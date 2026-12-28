@@ -3,6 +3,7 @@
  * One list of moves each: [move, when it starts (ms), its own settings]. `on: 'S'`: on the giver, not the targets. `on: 'top'`: on the
  * part of the thing that moves by itself (the Upgrade button's arrow). Last, a colour of the step's own. `over: 1`: in front of the thing.
  */
+import { COMBAT_LOOKS } from './combatLooks';
 import { type Look, look } from './look';
 import { FLY, RIB } from './moveKit';
 import { RUNE_LOOKS } from './runeLooks';
@@ -40,6 +41,7 @@ export const LOOKS = {
     ['mistring', 300, { gap: G, far: 1.6, thick: 0.22, ms: 720 }], ['hot', 300, { gap: G, amt: 0.35 }],
   ]),
   ...RUNE_LOOKS,
+  ...COMBAT_LOOKS,
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
 export const isLook = (id: string): id is LookId => Object.hasOwn(LOOKS, id);

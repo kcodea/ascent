@@ -4,8 +4,9 @@ import type { RiseAhead } from '../../riseReturn/riseAhead';
 import { breakRise, landRise } from '../../riseReturn/riseFx';
 import { wardLost } from '../../fx/wardSnapLive';
 import { sfx } from '../../sfx';
-import { getRebirthConfig, rebirthPalette } from '../../rebirthConfig';
-import { pillarHostFor, spawnRebirthBurn, spawnRebirthPillar } from '../../fx/rebirthPillar';
+import { getRebirthConfig } from '../../rebirthConfig';
+import { liveCombatSpeed } from '../../floatConfig';
+import { spawnRebirthBurn } from '../../fx/rebirthPillar';
 
 /**
  * Aura channel (choreographer phase 3c) — the single owner of every combat aura burst/break/re-form FX+sfx
@@ -61,29 +62,13 @@ export function reformReborn(unit: HTMLElement | null, died: string, o: { rect?:
   sfx.rebornSummon();
 }
 
-/** A unit REBIRTHS (the `RB` keyword's full-body return, `reborn { rebirth: true }`) → its phoenix moment in blue
- *  and white fire (owner 2026-09-25; made loud 2026-09-26, "its not noticeable"): the one-shot `rebirth-flame`
- *  column erupts from the slot, recoloured to the 🔥 tuner's flame colours, sized by `burstScale` and stretched by
- *  `burstTime`; the flame whoosh follows `soundOffset` ms later (gap-gated, so a mass rebirth rings once). The unit's
- *  own re-form out of the fire is CSS (`.unit.rebirthing`), started by the same beat, and the pillar of fire it
- *  rises from is `fx/rebirthPillar.ts` (hosted on the unit, or `host` when a caller passes one). Fired at the beat START by the
- *  `rebirthFx` cue. `uid` is the returning unit.
- *
- *  SIZE: the rect is measured at beat start, while the re-entering slot is still expanding from zero WIDTH
- *  (`summonexpand`) — sizing off `w` made the first burst near-invisible. The height is stable, so the burst sizes
- *  off it (a card is ~0.75 as wide as it is tall). */
-export function reformRebirth(rect: { cx: number; cy: number; w: number; h: number } | null, uid: string | null, host: HTMLElement | null = null): void {
+/** A unit REBIRTHS (the `RB` keyword's full-body return, `reborn { rebirth: true }`): light in the colour of its tribe is drawn in,
+ *  opens, and the body steps out of it (`rebirth-flame`, R-FX-COMBAT-LOOKS-01), and the flame whoosh follows `soundOffset` ms later
+ *  (gap-gated, so a mass rebirth rings once). It plays on the returning unit's own card (`uid`), or at `rect` when there is none.
+ *  Fired at the beat START by the `rebirthFx` cue. */
+export function reformRebirth(rect: { cx: number; cy: number; w: number; h: number } | null, uid: string | null): void {
   const c = getRebirthConfig();
-  spawnRebirthPillar(host ?? pillarHostFor(uid), rect);
-  if (rect) {
-    const cardW = Math.max(rect.w, rect.h * 0.75);
-    playDef('rebirth-flame', { target: { x: rect.cx, y: rect.cy } }, {
-      uids: { source: null, target: uid },
-      scale: c.burstScale * (cardW / 180),
-      time: c.burstTime,
-      recolor: rebirthPalette(c),
-    });
-  }
+  if (rect) playDef('rebirth-flame', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid }, speed: liveCombatSpeed() });
   if (c.soundGain > 0 && rebirthSoundAllowed()) sfx.rebirthFlame(c.soundGain, c.soundOffset);
 }
 let lastRebirthSoundAt = 0;

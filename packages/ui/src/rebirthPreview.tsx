@@ -56,7 +56,7 @@ export function playRebirthPreview(): void {
     unit.classList.add('reborn', 'rebirthing');
     window.setTimeout(() => unit.classList.remove('reborn', 'rebirthing'), 1200);
   }
-  reformRebirth(rect, null, unit ?? (el instanceof HTMLElement ? el : null));
+  reformRebirth(rect, el?.getAttribute('data-uid') ?? null);
 }
 
 /** The burst alone over the screen centre; `count` > 1 plays a row of them at once (the mass-rebirth check). */

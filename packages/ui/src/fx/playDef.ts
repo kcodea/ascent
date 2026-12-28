@@ -6,8 +6,9 @@ import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
 import { isLook, type Look, type LookId, LOOKS } from '../moveFx/looks';
+import { tribeColour } from '../moveFx/combatLooks';
 import { type Colour, nearestColour } from '../moveFx/moveMesh';
-import { MAX_SPEED, playLook } from '../moveFx/moveFx';
+import { type LookEnd, MAX_SPEED, playLook } from '../moveFx/moveFx';
 import { MOVES } from '../moveFx/moves';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
@@ -122,6 +123,10 @@ export interface PlayDefOptions extends FxScaleAxes {
   colour?: Colour;
   /** It starts this many ms late, on the effects' own clock. Only the board's own effects read it. */
   wait?: number;
+  /** One that can stand still stands until this says so (`moveFx`'s `rest`). Only the board's own effects read it. */
+  until?: () => boolean;
+  /** The giver, when its card is already gone: a copy of it (`LookEnd.still`). Only the board's own effects read it. */
+  giver?: LookEnd;
   /** Called EXACTLY once when the effect retires — whether it played out naturally or was cancelled — and
    *  after teardown has finished, so the callback sees a fully cleaned-up world. */
   onDone?: () => void;
@@ -644,11 +649,13 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   const speed = (opts.speed ?? 1) * (fxSlowRate() || 1) * (opts.realTime ? 1 : pixiFx.getTimeScale());
   if (speed > MAX_SPEED && pixiFx.renderer !== null) { opts.onDone?.(); return () => {}; }
   const travels = anchors.source && look.steps.some((s) => s.on === 'S' || MOVES[s.move].kind === 'run');
+  const card = uid ? document.querySelector<HTMLElement>(unitSelector(uid)) : null;
+  const tribe = look.tribe ? tribeColour((card?.matches('.card') ? card : card?.querySelector<HTMLElement>('.card'))?.dataset.tribe) : undefined;
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }],
-    ...(travels ? { from: { ...anchors.source!, card: giver ? document.querySelector(unitSelector(giver)) : null } } : {}),
+    to: [{ x: at.x, y: at.y, card }], ...(opts.until ? { until: opts.until } : {}),
+    ...(travels ? { from: opts.giver ?? { ...anchors.source!, card: giver ? document.querySelector(unitSelector(giver)) : null } } : {}),
     speed, scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
-    ...(opts.colour ? { colour: opts.colour } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
+    ...(opts.colour ? { colour: opts.colour } : tribe ? { colour: tribe } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });
   if (!cancel) return null;
   // The authored def's own Sound layers, as they were.

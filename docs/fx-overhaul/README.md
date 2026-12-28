@@ -60,3 +60,7 @@ What batch 5 added to the player: `from` (where a look's giver stands), `stagger
 dialog: without it the dialog hides all but the flash), and a caller's `colour` and `wait`. A node on the HUD needs `over: 1` for its line of light, because its gold
 frame lies over the table's effects. `edge` outlines a card and leaves its Attack and Health clear. A minion's buff goes through `playRuneBuffUnit` / `fireBuffFx`
 in `buffFxRender.ts`, and the number waits for the landing time next to the looks (`TRAIL_HIT`, `TENDRIL_HIT`).
+
+What batch 6 added to the player: `part` (the look sits on a part of its card, such as the medallion, and follows it), `tribe` (it takes the colour of the tribe of
+the card it plays on), `rest` with a caller's `until` (it holds at that moment until the caller lets go), and a caller's `giver` (an element that stands in for a
+giver that has left the board). A keyword event that rides another moment is played by the `keywordFx` channel, not by the `keyword` kinds' own binding.

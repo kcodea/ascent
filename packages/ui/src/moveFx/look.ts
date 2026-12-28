@@ -16,6 +16,12 @@ export interface Look {
   above?: true;
   /** Without a thing: half its size in px, at the board's own size. */
   size: [number, number];
+  /** On a card, it plays on this part of it, wherever the card goes. `half`: half its size, and `w` its width, in the sketch. */
+  part?: { find: string; half: number; w: number; light: string };
+  /** Played in the colour of the tribe of the minion it plays on. */
+  tribe?: true;
+  /** It stands still at this time (on its own clock) for as long as its caller holds it (`until`). */
+  rest?: number;
   /** All of it is drawn in front (it plays on a card, or on something the table's canvas lies under). */
   front?: true;
   /** How fast its clock runs (a step's times are the sketch's own ms). */

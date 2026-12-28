@@ -1391,7 +1391,7 @@ export function liveOptsFromRun(run: RunState): ShopViewOpts { // exported for t
     cardTribes: run.cardTribes, // Rune of Drakko: the tribe line reads the run's type overrides
     tribeUnionPlays: run.tribeUnionPlays ?? {}, // Vaultkeeper: the run-wide improve tally (owner 2026-10-20); {} = "the player's, none yet", never the copy's own
     cardBuffs: run.cardBuffs, undeadBuyAtk: run.undeadBuyAtk, deathrattlesTriggered: run.deathrattlesTriggered,
-    shardsBought: run.nexus ? coreOf(run)?.core!.bought : undefined, shardsFree: !!run.nexus && shardPrice(run, 'shard_stone') === 0,
+    shardsBought: run.nexus ? coreOf(run)?.core!.bought ?? 0 : undefined, shardsFree: !!run.nexus && shardPrice(run, 'shard_stone') === 0,
     spellsCast: run.spellsCast, spellsThisTurn: run.spellsThisTurn, soulsmanGold: run.soulsmanGold,
     impAura: run.impBuff, rubyCasts: run.rubyCasts, fodderConsumed: run.fodderConsumedThisTurn,
     // The …Live readers fold the combat replay's display-only previews, so a Quil/Sporebat/Mammoth casting

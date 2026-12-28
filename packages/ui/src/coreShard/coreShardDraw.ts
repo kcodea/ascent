@@ -9,18 +9,15 @@ import { type FireBuf, type Fuel, K, R, RAMP_STEP, type Ramp, type StripPoint } 
 import { back, clamp, eOut, lerp, seg, sst } from '../spellEdge/spellEdgeDraw';
 
 const TAU = Math.PI * 2;
-/** Each Shard's own colours, then each Awakening's. */
+/** Each Shard's own colours, from its picture. An Awakening wears the colours of the Shard it adds. */
 const COLOURS: Record<string, Ramp> = {
   shard_stone: ['#1c1208', '#6b4a22', '#e09a2e', '#ffdf9a', '#fffaf0'], shard_pulse: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'],
-  shard_coin: ['#2a1500', '#b06a00', '#ffc21f', '#ffeb96', '#ffffff'], shard_ember: ['#260600', '#b02c00', '#ff7a12', '#ffd077', '#fffbef'],
-  shard_battle: ['#04182c', '#1a5f96', '#4fb9ee', '#c2ecff', '#ffffff'], shard_ward: ['#2a1c02', '#a8790c', '#ffd84a', '#fff3b0', '#ffffff'],
-  shard_inferno: ['#2a0002', '#b80a08', '#ff3a12', '#ffb04a', '#fff6e0'], shard_soul: ['#02201d', '#0b6f66', '#22b8a8', '#a4f7ea', '#fafffe'],
-  shard_surge: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'], shard_giant: ['#031c06', '#0a6a1c', '#2fc944', '#a4ff9c', '#f8fff5'],
-  mirror: ['#0a1230', '#3a62b4', '#8fc4ff', '#dff1ff', '#ffffff'], frothing: ['#2a1200', '#a85a04', '#f8a81c', '#ffe6a0', '#ffffff'],
-  hungry: ['#24000a', '#a0062a', '#f0304a', '#ffa8a0', '#fff6f0'], grave: ['#02201d', '#0b6f66', '#22b8a8', '#a4f7ea', '#fafffe'],
-  tampered: ['#260600', '#b02c00', '#ff7a12', '#ffd077', '#fffbef'], twin: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'],
-  resonant: ['#04200a', '#0f7a2a', '#3fe05a', '#b9ffb0', '#fbfff8'],
-  spellbound: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'],
+  shard_ember: ['#260600', '#b02c00', '#ff7a12', '#ffd077', '#fffbef'], shard_battle: ['#04182c', '#1a5f96', '#4fb9ee', '#c2ecff', '#ffffff'],
+  shard_surge: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'], shard_mirror: ['#0a1a20', '#4a7f86', '#b9e6df', '#eefff6', '#ffffff'],
+  shard_frothing: ['#2a1200', '#a85a04', '#f8a81c', '#ffe6a0', '#ffffff'], shard_spellbound: ['#04083a', '#1a35c0', '#3f7bff', '#b0d0ff', '#ffffff'],
+  shard_crossed: ['#1e1a02', '#7d8a10', '#f0c428', '#fff0a0', '#ffffff'], shard_hungry: ['#24000a', '#a0062a', '#f0304a', '#ffa8a0', '#fff6f0'],
+  shard_tampered: ['#2a0404', '#b8180c', '#ff4a24', '#ffc08a', '#fff8ee'], shard_giant: ['#031c06', '#0a6a1c', '#2fc944', '#a4ff9c', '#f8fff5'],
+  shard_twin: ['#0a2002', '#3a8a0c', '#86e83a', '#dcffa8', '#fdfff4'], shard_resonant: ['#02201f', '#0a7f80', '#22d2cc', '#a8fbf4', '#fafffe'],
 };
 const ORDER = Object.keys(COLOURS);
 export const CORE_FUEL: Fuel = { ramp: COLOURS.shard_pulse!, ramps: ORDER.map((k) => COLOURS[k]!), dark: 'vec3(.02, .03, .02)', smoky: true };
@@ -43,7 +40,7 @@ export interface Sheets { under: FireBuf; back: FireBuf; over: FireBuf; gem: Gem
 class Ink {
   private base = 0;
   constructor(private b: FireBuf) {}
-  to(b: FireBuf, id: string): this { this.b = b; this.base = Math.max(0, ORDER.indexOf(id)) * RAMP_STEP; return this; }
+  to(b: FireBuf, id: string): this { this.b = b; this.base = Math.max(0, ORDER.indexOf(id.startsWith('shard_') ? id : `shard_${id}`)) * RAMP_STEP; return this; }
   q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, al: number, add: number, sd = 0, p0 = 0, p1 = 1, p2 = 0): void { this.b.q(kind, x, y, w, h, rot, heat, al, add, this.base + (sd % RAMP_STEP), p0, p1, p2); }
   strip(p: readonly StripPoint[], n: number, sd: number, f: number, ph: number, add: number): void { this.b.strip(p, n, this.base + (sd % RAMP_STEP), f, ph, add); }
   thread(p: Float32Array, n: number, al: number, sd: number, ph: number): void { this.b.ribbon(K.THREAD, p, n, 1, al, 0.45, this.base + (sd % RAMP_STEP), 1.2, ph); }
@@ -153,31 +150,42 @@ function touch(c: CoreAt, b: number, id: string): void {
       const a = (k * TAU) / 4 + 0.5 + Math.floor(b / 90) * 0.8, al = (1 - sst(260, 460, b)) * (R(k, Math.floor(b / 60)) > 0.35 ? 1 : 0.25);
       bolt(x + Math.cos(a) * 58 * z, y + Math.sin(a) * 68 * z, x + Math.cos(a + 0.9) * 80 * z, y + Math.sin(a + 0.9) * 92 * z, k + 3, b, al, 7);
     }
-  } else if (id === 'shard_soul') {
-    for (let k = 0; k < 12; k++) {
-      const q = seg(b, k * 18, 420 + k * 22);
+  } else if (id === 'shard_mirror' || id === 'shard_crossed') {
+    // out to both neighbours at once; Crossed sends them over each other first
+    for (const k of [-1, 1]) {
+      const u = eOut(seg(b, 20, 380)), al = 1 - sst(300, 520, b), from = id === 'shard_crossed' ? -k : k * 0.3;
+      const path = (v: number): void => { P.x = x + lerp(from * 60, k * 128, v) * z; P.y = y + (id === 'shard_crossed' ? k * lerp(46, -26, v) : -18 * Math.sin(v * Math.PI)) * z; };
+      comet(O, path, u, Math.max(0, u - 0.6), 14, al, k > 0 ? 21 : 22, b);
+      path(u); O.q(K.GLOW, P.x, P.y, 26, 26, 0, 0.9, 0.9 * al, 0.3);
+    }
+  } else if (id === 'shard_frothing') {
+    // foam wells out all round it, bubbles popping in it
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * TAU + R(k, 2) * 0.4, q = clamp(b / (420 + 180 * R(k, 3))), d = eOut(q), r = (15 + 13 * R(k, 4)) * Math.sin(Math.PI * Math.min(1, 0.25 + q));
+      if (q < 1) U.q(K.PUFF, x + Math.cos(a) * (62 + 30 * d) * z, y + Math.sin(a) * (72 + 28 * d) * z, r * 1.5, r * 1.4, a, 0.95, 0.85 * (1 - q), 0.2, k, 0.2 + 0.4 * q, 1, b * 0.0004);
+    }
+    dust(O, b, x, y, 22, 43, 118, 620);
+  } else if (id === 'shard_spellbound') {
+    // glints run round its edge, one after another
+    for (let k = 0; k < 8; k++) {
+      const q = seg(b, k * 34, 220 + k * 34);
       if (q <= 0 || q >= 1) continue;
-      const a = (k / 12) * TAU + q * 0.9;
-      B.q(K.PUFF, x + Math.cos(a) * (60 + 32 * q) * z, y + Math.sin(a) * (70 + 28 * q) * z, 34 + 16 * q, 28 + 14 * q, a, 0.75, 0.6 * Math.sin(q * Math.PI), 0.3, k, 0.25 + 0.4 * q, 1, b * 0.0004);
+      edgeAt(c, k < 4 ? k / 4 : k / 4 - 2, 2);
+      const r = 32 * Math.sin(q * Math.PI); O.q(K.STAR, P.x, P.y, r, r, 0.4, 1, 1, 0.3, k); O.q(K.GLOW, P.x, P.y, r * 0.8, r * 0.8, 0, 0.7, 0.8, 0.35);
     }
-  } else if (id === 'shard_ward') {
-    // The Ward's own dome forms on this beat; a ring here would be a second line round it.
-    O.q(K.GLOW, x, y, 92 * z, 104 * z, 0, 0.75, 0.32 * (1 - sst(120, 480, b)), 0.35);
-  } else if (id === 'shard_coin') {
-    for (let k = 0; k < 7; k++) {
-      const q = seg(b, k * 38, 190 + k * 38);
-      if (q <= 0 || q >= 1) continue;
-      edgeAt(c, k < 4 ? k / 3.5 : k / 3.5 - 2, 0);
-      const r = 30 * Math.sin(q * Math.PI); O.q(K.STAR, P.x, P.y, r, r, 0.4, 1, 1, 0.3, k);
+  } else if (id === 'shard_hungry') {
+    // it bites: light is dragged in from all round
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * TAU + R(k, 5) * 0.3, q = seg(b, (k % 3) * 30, 330 + (k % 3) * 40), far = lerp(126, 58, q * q);
+      if (q > 0 && q < 1) U.q(K.SPARK, x + Math.cos(a) * far * z, y + Math.sin(a) * far * 1.12 * z, 46 * (0.5 + q), 9, a, 0.85, 0.95 * Math.sin(q * Math.PI), 0.3, k);
     }
-  } else if (id === 'shard_ember' || id === 'shard_inferno') {
-    const big = id === 'shard_inferno';
-    spray(O, b, x, y, big ? 46 : 26, 17, big ? 640 : 430, 520, 1.15);
-    if (big) for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * TAU, q = seg(b, (k % 4) * 20, 430 + (k % 4) * 30), d = eOut(q);
-      if (q > 0 && q < 1) U.q(K.FLAME, x + Math.cos(a) * (56 + 44 * d) * z, y + Math.sin(a) * (66 + 40 * d) * z, 40 * (1 - 0.3 * q), 30 * (1 - 0.3 * q), a, 0.7, 0.95 * (1 - q), 0.25, k, 0.12 + 0.6 * q, 1, b * 0.002);
-    }
-  } else { ring(0, 44); if (id === 'shard_giant') ring(130, 54); }
+    ring(300, 26);
+  } else if (id === 'shard_ember' || id === 'shard_tampered') {
+    const red = id === 'shard_tampered';
+    spray(O, b, x, y, red ? 34 : 26, 17, red ? 520 : 430, 520, 1.15);
+    if (red) for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + 0.3, q = seg(b, 0, 460), d = eOut(q); if (q < 1) O.q(K.STAR, x + Math.cos(a) * (50 + 62 * d) * z, y + Math.sin(a) * (58 + 58 * d) * z, 30 * (1 - q), 30 * (1 - q), 0.4, 1, 1 - q, 0.3, k); }
+  } else if (id === 'shard_resonant') { for (const k of [0, 1, 2]) ring(k * 95, 34 + 12 * k); // a struck tuning fork
+  } else { ring(0, 44); if (id === 'shard_giant' || id === 'shard_twin') ring(130, 54); }
 }
 
 /** The Shard's own socket, and the sockets that feed the Core with it, from the Core's middle. */

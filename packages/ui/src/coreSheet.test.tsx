@@ -13,38 +13,41 @@ import { quickTabs } from './quickBook/quickBookModel';
 import { QuickBook } from './quickBook/QuickBook';
 import { useGame } from './store';
 
-const core = (o: Partial<CoreState> = {}): CoreState => ({ pulse: 3, ticks: 1, shards: {}, awake: [], ...o });
+const core = (o: Partial<CoreState> = {}): CoreState => ({ pulse: 3, ticks: 1, shards: {}, given: {}, bought: 0, awake: [], ...o });
 
 describe('the Core sheet', () => {
   it('adds the same moments together and names the Shards behind them', () => {
-    const rows = coreSheet(core({ shards: { shard_ember: 2, shard_inferno: 1, shard_coin: 2 } }), []);
-    expect(rows.map((r) => r.title)).toEqual(['Awakening', 'End of Turn', 'Start of Turn', 'Echo']);
-    expect(rows[3]).toMatchObject({ text: 'Give your minions **+12/+12**.', gems: [{ id: 'shard_ember', count: 2 }, { id: 'shard_inferno', count: 1 }] });
+    const rows = coreSheet(core({ shards: { shard_ember: 2, shard_stone: 1, shard_giant: 2 }, given: { shard_ember: 12, shard_stone: 3, shard_giant: 20 } }), []);
+    expect(rows.map((r) => r.title)).toEqual(['Awakening', 'End of Turn', 'Echo', 'Always']);
+    expect(rows[2]).toMatchObject({ text: 'Give your minions **+12/+12**.', gems: [{ id: 'shard_ember', count: 2 }] });
+    expect(rows[3]).toMatchObject({ text: '**+23/+23**.', gems: [{ id: 'shard_stone', count: 1 }, { id: 'shard_giant', count: 2 }] });
     expect(rows[0]!.text).toBe('**5 of 6** Shards.');
   });
   it('every Shard shows somewhere on it, and every Awakening leads it', () => {
-    const all = Object.fromEntries(CORE_SHARDS.map((x) => [x.id, 1]));
-    for (const a of CORE_AWAKENINGS) {
-      const rows = coreSheet(core({ shards: all, awake: [a.id] }), ['T', 'DS', 'R']);
+    for (const a of CORE_AWAKENINGS) { // a run only ever meets the first five and its own Awakening's
+      const mine = CORE_SHARDS.filter((x) => !x.awake || x.awake === a.id).map((x) => x.id);
+      const rows = coreSheet(core({ shards: Object.fromEntries(mine.map((id) => [id, 1])), given: Object.fromEntries(mine.map((id) => [id, 4])), awake: [a.id] }), ['T', 'DS', 'RB']);
       expect(rows[0]).toMatchObject({ title: a.name, wake: true });
-      expect(new Set(rows.flatMap((r) => r.gems.map((g) => g.id)))).toEqual(new Set(CORE_SHARDS.map((x) => x.id)));
-      expect(rows.length).toBeLessThanOrEqual(7);
-      expect(JSON.stringify(rows)).not.toMatch(/—|--|undefined|\{2?P\}/);
+      expect(new Set(rows.flatMap((r) => r.gems.map((g) => g.id)))).toEqual(new Set(mine));
+      expect(rows.length).toBeLessThanOrEqual(6);
+      expect(JSON.stringify(rows)).not.toMatch(/—|--|undefined|NaN|\{P\}/);
     }
   });
-  it('prints only the keywords it still has, and the Ancients that change its line', () => {
-    expect(coreSheet(core({ shards: { shard_stone: 1, shard_ward: 1 } }), ['DS']).at(-1)!.text).toBe('**Ward**.');
+  it('prints only the keywords it still has, the Ancient that changes its line, and how far off an Awakening is', () => {
+    expect(coreSheet(core(), ['DS', 'RB']).at(-1)!.text).toBe('**Ward**, **Rebirth**.');
     expect(coreText(core())).toBe('**End of Turn:** left minion **+3** Attack, right minion **+3** Health.');
-    expect(coreText(core({ everyMinion: true }))).toContain('every minion to the left');
-    expect(coreSheet(core({ ticks: 0, everyTurn: true }), []).find((r) => r.id === 'end')!.text).toContain('**1** turn.');
+    expect(coreText(core({ everyMinion: true }))).toBe('**End of Turn:** give your minions **+3/+3**.');
+    const wake = (id: string, over: Partial<CoreState> = {}): string => coreSheet(core({ awake: [id], ...over }), [])[0]!.text;
+    expect(wake('spellbound')).toContain('{{2 to go}}'); expect(wake('spellbound', { cast: 1 })).toContain('{{1 to go}}');
+    expect(wake('hungry', { sold: 2 })).toContain('{{1 to go}}'); expect(wake('frothing', { spent: 4 })).toContain('{{6 Gold to go}}');
   });
 });
 
-it('a Shard prints what it would give right now', () => {
-  const at = (id: string): string => liveCardText(id, { corePulse: 9, tier: 1, golden: false } as never).text;
-  expect(at('shard_ember')).toContain('**+9/+9**');
-  expect(at('shard_inferno')).toContain('**+18/+18**');
-  for (const x of CORE_SHARDS) expect(at(x.id)).not.toMatch(/\{|Pulse/);
+it('a Shard prints the number your Shop Tier gives it, and Surge the Shards bought', () => {
+  const at = (id: string, tier: number, shardsBought = 0): string => liveCardText(id, { shardsBought, tier, golden: false } as never).text;
+  expect(at('shard_ember', 1)).toContain('**+1/+1**'); expect(at('shard_ember', 6)).toContain('**+10/+10**');
+  expect(at('shard_surge', 4, 7)).toContain('**+16/+16**');
+  for (const x of CORE_SHARDS) for (const t of [1, 3, 6, 7]) expect(at(x.id, t)).not.toMatch(/\{|undefined/);
 });
 
 describe('the Compendium', () => {
@@ -58,7 +61,7 @@ describe('the Compendium', () => {
     m.unmount(); useGame.setState(prev);
     return names;
   };
-  it('lists all ten Shards while Nexus is played, and has no such tab for anyone else', () => {
+  it('lists every Shard while Nexus is played, and has no such tab for anyone else', () => {
     expect(open('nexus').sort()).toEqual(CORE_SHARDS.map((x) => x.name).sort());
     expect(open('tobin')).toEqual([]);
   });

@@ -50,10 +50,10 @@ export function storyGoalPlain(g: MinionQuestGoal): string {
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Fable's card: how he grows, his Quest and what he becomes. Undefined for any other rolled Quest. */
-export function fableText(q: MinionQuestDef, legendName: (id: string) => string): string | undefined {
+export function fableText(q: MinionQuestDef, legendName: (id: string) => string, golden = false): string | undefined {
   const r = q.reward;
   if (r.kind !== 'evolve' || !STORY_ADVENTURES.some((a) => a.legend === r.into)) return undefined;
-  return `**End of Turn:** gain **+1/+1**. **Quest:** ${storyGoalPlain(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
+  return `**End of Turn:** gain **${golden ? '+2/+2' : '+1/+1'}**. **Quest:** ${storyGoalPlain(q.goal)}. **Reward:** become the **${legendName(r.into)}** and keep your stats.`;
 }
 export const rewardLine = (t: string): string => `${cap(t)}.`;
 
@@ -73,7 +73,7 @@ export function coreText(core: CoreState): string {
 }
 /** What all the Shards of one kind in the Core have given, or still give. The sheet and the sockets both read it. */
 function shardLine(id: string, core: CoreState): string {
-  const n = core.shards[id] ?? 0, g = core.given[id] ?? 0;
+  const n = core.shards[id] ?? 0, g = core.given?.[id] ?? 0;
   switch (id) {
     case 'shard_pulse': return `The Core gives **+${g}** more.`;
     case 'shard_ember': return `**Echo:** give your minions **+${g}/+${g}**.`;
@@ -106,7 +106,7 @@ export function coreSheet(core: CoreState, keywords: readonly string[]): CoreShe
   // An Awakening's own Shard: what it has paid out.
   for (const d of CORE_SHARDS) if (d.awake && d.id !== 'shard_giant' && (core.shards[d.id] ?? 0) > 0) rows.push({ id: d.id, title: d.name, text: shardLine(d.id, core), gems: gems(d.id.slice(6)) });
   const has = [['T', 'Taunt'], ['DS', 'Ward'], ['R', 'Rise'], ['RB', 'Rebirth'], ['W', 'Flurry']].filter(([k]) => keywords.includes(k!)).map(([, w]) => `**${w}**`);
-  const body = gems('stone', 'surge', 'giant'), stats = body.reduce((a, g) => a + (core.given[g.id] ?? 0), 0);
+  const body = gems('stone', 'surge', 'giant'), stats = body.reduce((a, g) => a + (core.given?.[g.id] ?? 0), 0);
   if (has.length > 0 || body.length > 0) rows.push({ id: 'body', title: 'Always', text: [...(stats > 0 ? [`**+${stats}/+${stats}**`] : []), ...has].join(', ') + '.', gems: body });
   return rows;
 }

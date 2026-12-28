@@ -383,7 +383,7 @@ export function transformProgressText(cardId: string, spellProgress: number): st
 }
 
 /** QUEST (minion keyword): the per-copy state the live text reads. Board / hand cards and combat units both carry it. */
-export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef; core?: CoreState }
+export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef; core?: CoreState; golden?: boolean }
 export const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t === 'dwarf' ? 'Dwarves' : `${t.charAt(0).toUpperCase()}${t.slice(1)}s`);
 /** The words an `ownType` Quest prints until its copy has rolled a type (then they become that type, "Beasts"). */
 export const MINION_QUEST_OWN_TYPE = 'minions of its type';
@@ -399,7 +399,7 @@ export const MINION_QUEST_OWN_TYPE = 'minions of its type';
 export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState): string {
   if (p.core) return coreText(p.core); // NEXUS: the Core
   // FABLE: his adventure's Quest, and what he becomes.
-  const story = p.minionQuestRolled && fableText(p.minionQuestRolled, (id) => CARD_INDEX[id]?.name ?? id);
+  const story = p.minionQuestRolled && fableText(p.minionQuestRolled, (id) => CARD_INDEX[id]?.name ?? id, p.golden);
   if (story) return story;
   const q = CARD_INDEX[cardId]?.quest;
   if (!q) return text;

@@ -6,19 +6,19 @@ import { FireBuf, RAMP_STEP } from '../felFire/fireMesh';
 import { CORE_FUEL, drawShard, drawWake, SHARD, shardPose, type Sheets, WAKE, wakePose } from './coreShardDraw';
 import { CORE_CLIPS, shardMix, wakeMix } from './coreShardMix';
 
-const core = (shards: Record<string, number>, awake: string[] = []): CoreState => ({ pulse: 1, ticks: 0, shards, awake });
+const core = (shards: Record<string, number>, awake: string[] = []): CoreState => ({ pulse: 1, ticks: 0, shards, given: {}, bought: 0, awake });
 
 /** R-FX-CORE-SHARD-01 */
 describe('what the Core plays', () => {
   it('a new Shard, two at once, an Awakening', () => {
     expect(coreChange(core({}), core({ shard_ember: 1 }))).toEqual({ shards: ['shard_ember'] });
-    expect(coreChange(core({ shard_coin: 1 }), core({ shard_coin: 3 }))).toEqual({ shards: ['shard_coin', 'shard_coin'] });
-    expect(coreChange(core({ shard_coin: 6 }), core({ shard_coin: 6 }, ['mirror']))).toEqual({ awake: 'mirror' });
+    expect(coreChange(core({ shard_pulse: 1 }), core({ shard_pulse: 3 }))).toEqual({ shards: ['shard_pulse', 'shard_pulse'] });
+    expect(coreChange(core({ shard_pulse: 6 }), core({ shard_pulse: 6 }, ['mirror']))).toEqual({ awake: 'mirror' });
   });
   it('nothing for other changes, or a whole board put in at once', () => {
-    const a = core({ shard_coin: 1 });
+    const a = core({ shard_pulse: 1 });
     expect(coreChange(a, { ...a, pulse: 5 })).toBeNull();
-    expect(coreChange(core({}), core({ shard_coin: 6 }))).toBeNull();
+    expect(coreChange(core({}), core({ shard_pulse: 6 }))).toBeNull();
     expect(coreChange(undefined, a)).toBeNull();
   });
   it('each Shard has its own socket, and the sixth takes the whole row with it', () => {
@@ -27,10 +27,10 @@ describe('what the Core plays', () => {
     expect(two.ins.map((s) => s.fills)).toEqual([false, true]);
     expect(two.ins[1]!.at).toBe(0); // Stone stands first in the row
     expect(two.cores.map((c) => Object.values(c.shards).reduce((a, n) => a + n, 0))).toEqual([5, 6]);
-    expect(shardSteps(core({ shard_coin: 6 }, ['mirror']), ['shard_ember']).ins[0]).toMatchObject({ n: 2, fills: false });
+    expect(shardSteps(core({ shard_pulse: 6 }, ['mirror']), ['shard_ember']).ins[0]).toMatchObject({ n: 2, fills: false });
   });
   it('the Shards you fed it come back: one of each first, at most six', () => {
-    expect(coreFed(core({ shard_coin: 4, shard_soul: 2 }))).toEqual(['shard_coin', 'shard_soul', 'shard_coin', 'shard_coin', 'shard_coin', 'shard_soul']);
+    expect(coreFed(core({ shard_pulse: 4, shard_surge: 2 }))).toEqual(['shard_pulse', 'shard_surge', 'shard_pulse', 'shard_pulse', 'shard_pulse', 'shard_surge']);
     expect(coreFed(core(Object.fromEntries(CORE_SHARDS.map((s) => [s.id, 1]))))).toHaveLength(6);
   });
 });
@@ -50,9 +50,10 @@ describe('the picture', () => {
   };
   it('every Shard and every Awakening has its own colours, fits its surfaces and leaves nothing behind', () => {
     const sets = CORE_FUEL.ramps!.length;
-    expect(sets).toBe(CORE_SHARDS.length + CORE_AWAKENINGS.length);
+    expect(sets).toBe(CORE_SHARDS.length); // an Awakening wears its own Shard's colours
+    for (const a of CORE_AWAKENINGS) expect(CORE_SHARDS.some((x) => x.id === `shard_${a.id}` && x.awake === a.id), a.id).toBe(true);
     const all = [...CORE_SHARDS.map((s) => play((o, t) => drawShard(o, t, s.id, { x: 100, y: 700 }, { ...AT, taunt: s.id === 'shard_stone' }, ROW), SHARD.end)),
-      ...CORE_AWAKENINGS.map((a) => play((o, t) => drawWake(o, t, coreFed(core({ shard_coin: 6 })), a.id, AT), WAKE.end))];
+      ...CORE_AWAKENINGS.map((a) => play((o, t) => drawWake(o, t, coreFed(core({ shard_pulse: 6 })), a.id, AT), WAKE.end))];
     all.forEach((r, i) => { expect(r.most).toBeGreaterThan(40); expect(r.most).toBeLessThan(1400); expect(r.left).toBe(0); expect(r.high).toBeLessThan(sets * RAMP_STEP); if (i > 0 && i < CORE_SHARDS.length) expect(r.low).toBeGreaterThanOrEqual(RAMP_STEP); });
   });
   it('the light goes round both sides of the card', () => {
@@ -60,13 +61,13 @@ describe('the picture', () => {
     const xs = Array.from({ length: o.under.n }, (_, i) => o.under.v[i * 20]!);
     expect(Math.min(...xs)).toBeLessThan(AT.x - 55); expect(Math.max(...xs)).toBeGreaterThan(AT.x + 55);
   });
-  it('a Ward Shard draws no line of its own round the Core: its dome is the line (R-FX-CORE-SHARD-01)', () => {
+  it('only the Shards meant to send out a ring draw one (R-FX-CORE-SHARD-01)', () => {
     const at = (id: string): number => { const o = sheets(); drawShard(o, SHARD.land + 240, id, null, AT, ROW); return o.under.n; };
-    expect(at('shard_ward')).toBeLessThan(6); expect(at('shard_stone')).toBeLessThan(20); expect(at('shard_pulse')).toBeGreaterThan(20);
+    expect(at('shard_stone')).toBeLessThan(20); expect(at('shard_pulse')).toBeGreaterThan(20);
   });
   it('the crystal is there until it is in, and the Core ends at its own size', () => {
-    const o = sheets(); drawShard(o, SHARD.set - 10, 'shard_coin', null, AT, ROW); expect(o.seen).toEqual(['shard_coin']);
-    drawShard(o, SHARD.set + 10, 'shard_coin', null, AT, ROW); expect(o.seen).toHaveLength(1);
+    const o = sheets(); drawShard(o, SHARD.set - 10, 'shard_pulse', null, AT, ROW); expect(o.seen).toEqual(['shard_pulse']);
+    drawShard(o, SHARD.set + 10, 'shard_pulse', null, AT, ROW); expect(o.seen).toHaveLength(1);
     expect(shardPose(SHARD.end).s).toBeCloseTo(1, 3); expect(wakePose(WAKE.end, 6).s).toBeCloseTo(1, 3);
   });
 });

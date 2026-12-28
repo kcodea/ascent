@@ -7,9 +7,11 @@ import { SHARD, WAKE } from './coreShardDraw';
 
 const cue = (at: number, clip: string, gain: number, rate: number): CutCue => [at, clip, gain, rate, 0, 10, 60];
 const OWN: Record<string, readonly [string, number, number]> = {
-  shard_stone: ['fx/heavy-rock-impact', 0.3, 1.1], shard_pulse: ['fx/reveal-shimmer', 0.4, 1.1], shard_coin: ['fx/reveal-shimmer', 0.4, 1.35],
-  shard_ember: ['fx/gen-ignite', 0.35, 1.1], shard_battle: ['fx/metal-woosh', 0.4, 1.15], shard_ward: ['shieldgain', 0.4, 1],
-  shard_inferno: ['fx/gen-ignite', 0.5, 0.9], shard_soul: ['fx/reaping-orb', 0.45, 1.1], shard_surge: ['fx/rr-zap', 0.35, 1], shard_giant: ['fx/sonic-thump', 0.4, 1],
+  shard_stone: ['fx/heavy-rock-impact', 0.3, 1.1], shard_pulse: ['fx/reveal-shimmer', 0.4, 1.1], shard_ember: ['fx/gen-ignite', 0.35, 1.1],
+  shard_battle: ['fx/metal-woosh', 0.4, 1.15], shard_surge: ['fx/rr-zap', 0.35, 1], shard_giant: ['fx/sonic-thump', 0.4, 1],
+  shard_mirror: ['fx/reveal-shimmer', 0.4, 1.35], shard_crossed: ['fx/metal-woosh', 0.4, 0.95], shard_frothing: ['fx/multicast-shimmer', 0.35, 0.8],
+  shard_spellbound: ['fx/multicast-shimmer', 0.4, 1.35], shard_hungry: ['fx/gen-ignite', 0.45, 0.8], shard_tampered: ['fx/reveal-shimmer', 0.4, 0.85],
+  shard_twin: ['fx/reveal-shimmer', 0.4, 1.2], shard_resonant: ['fx/reaping-orb', 0.45, 1.1],
 };
 export function shardMix(id: string): CutCue[] {
   const own = OWN[id];

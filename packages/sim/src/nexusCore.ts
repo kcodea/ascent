@@ -36,9 +36,12 @@ const pulseOf = (c: BoardCard): number => c.core!.pulse;
 
 export const newCore = (): CoreState => ({ pulse: 1, ticks: 0, shards: {}, given: {}, bought: 0, awake: [] });
 
+/** A run saved before Shards had fixed numbers holds neither field: it plays on, with what its Shards gave so far already in its stats. */
+const whole = (core: CoreState): CoreState => { core.given ??= {}; core.bought ??= coreShardCount(core); return core; };
+
 /** Write the Core's record into its keywords and granted effects. Everything it compiled before is replaced. */
 export function compileCore(state: RunState, card: BoardCard): void {
-  const core = card.core!;
+  const core = whole(card.core!);
   const fx: EffectDef[] = [];
   const add = (on: EffectDef['on'], effect: EffectDef['do'], params: Record<string, number> = {}): void => { fx.push({ on, do: effect, params: { ...params, core: true } }); };
   const ember = core.given.shard_ember ?? 0, battle = core.given.shard_battle ?? 0;
@@ -72,7 +75,7 @@ export function addShard(state: RunState, id: string, times = 1): boolean {
   const card = coreOf(state);
   const def = CORE_SHARD_INDEX[id];
   if (!card || !def) return false;
-  const core = card.core!;
+  const core = whole(card.core!);
   const n = id === 'shard_surge' ? surgeNumber(core.bought) : shardNumber(id, state.tier);
   for (let i = 0; i < times; i++) {
     core.shards[id] = (core.shards[id] ?? 0) + 1;
@@ -101,7 +104,7 @@ export const shardPrice = (state: RunState, id: string): number => (ancientCoreI
 export function buyShard(state: RunState, id: string): boolean {
   const card = coreOf(state);
   if (!card) return false;
-  card.core!.bought += 1;
+  whole(card.core!).bought += 1;
   const took = addShard(state, id, card.core!.awake.includes('twin') ? 2 : 1);
   if (took && ancientCoreIs(state, 'time') && state.board.includes(card)) corePulseHit(state, card);
   return took;

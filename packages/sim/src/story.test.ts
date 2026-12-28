@@ -1,12 +1,12 @@
 /** THE STORYTELLER AND FABLE (owner 2026-12-26): the turn 1 offer, his one Quest, the legends, his Ancients. */
 import { describe, expect, it } from 'vitest';
-import { isEvolveMinion, isQuestMinion } from '@game/core';
+import { isEvolveMinion, isQuestMinion, NOOP_COLLECTOR } from '@game/core';
 import { CARD_INDEX, STORY_ADVENTURES, STORY_GOALS } from '@game/content';
 import {
   ancientCombatMods, ancientCounters, ANCIENT_IDS, ancientOfferText, createRun, heroPowerText, powerDiscoverPool, reduce,
   spellCostReduction, storyQuest, type AncientId, type BoardCard, type RunState, type StoryOffer,
 } from './index';
-import { addBuff, afterShopDestroy } from './recruit';
+import { addBuff, afterShopDestroy, destroyMinionInShop, consumeShopMinion, restoreVaultkeeper, stampVaultkeeper } from './recruit';
 import { discoverOfferCard } from './discoverPick';
 import { body, fight, foes, pickedRun } from './ancientProcs.testkit';
 
@@ -70,7 +70,7 @@ describe('his one Quest', () => {
   it('a run saved while an adventure still had three Quests opens and plays on', () => {
     const s = on('road', 0); s.story = { offers: [{ adventure: 'road', goals: [['sell', 2]] }], picked: 0 } as unknown as RunState['story'];
     s.board[0]!.minionQuestRolled = { goal: { kind: 'sell', count: 2 }, reward: { kind: 'story', adventure: 'road', step: 1 } } as never;
-    expect(fableOf(reduce(s, { type: 'freeze' })).minionQuestRolled).toMatchObject({ goal: { kind: 'play', count: 18 }, reward: { kind: 'evolve' } });
+    expect(fableOf(reduce(s, { type: 'freeze' })).minionQuestRolled).toMatchObject({ goal: { kind: 'play', count: 20 }, reward: { kind: 'evolve' } });
   });
   it('counts Refreshes, spells, plays by Tier, a Shop Tier, types, Attack and buys in one turn', () => {
     const at = (g: string, n: number, over: Partial<RunState> = {}): RunState => on('road', 0, [g, n], over);
@@ -118,7 +118,7 @@ describe('his one Quest', () => {
     const full = Array.from({ length: 6 }, (_, i) => body(`t${i}`, 'sandbag', { attack: 50, health: 500 }));
     expect(after(['enemy', 99], { board: full })).toBeGreaterThan(0);
     expect(after(['damage', 9999], { board: full }, foes(1, 0, 500, 3))).toBeGreaterThan(0);
-    expect(after(['buff', 99], { board: full })).toBe(0);
+    expect(after(['buff', 99], { board: full })).toBe(1); // his own End of Turn growth
     const echo = Object.values(CARD_INDEX).find((c) => !c.token && c.effects.length === 1 && c.effects[0]!.on === 'onDeath' && c.effects[0]!.do.startsWith('deathrattle'))!.id;
     expect(after(['echo', 99], { board: [body('e', echo, { attack: 1, health: 1 })] }, foes(1, 50, 500, 3))).toBeGreaterThan(0);
     expect(after(['full', 9], { board: full })).toBe(1); expect(after(['full', 9])).toBe(0);
@@ -128,6 +128,43 @@ describe('his one Quest', () => {
 
 describe('the legends', () => {
   const run = (board: BoardCard[], over: Partial<RunState> = {}): RunState => ({ ...createRun(7, 'indy'), phase: 'recruit', embers: 20, shop: [], hand: [], ...over, board } as RunState);
+  const cast = (s: RunState, uid: string, targetUid?: string): RunState => reduce(s, { type: 'play', uid, targetUid } as never);
+  it('Archmage: a spell cast on him from hand casts once more (Gilded twice), a Ruby too, and only on him', () => {
+    const gain = (id: string, golden: boolean, spell: string): number => { const s = run([body('m', id, { attack: 1, health: 1, golden })], { hand: [body('sp', spell)] }); return at0(cast(s, 'sp', 'm')); };
+    const at0 = (s: RunState): number => s.board[0]!.attack - 1;
+    const aimed = Object.values(CARD_INDEX).find((c) => c.spell && c.target === 'friendly' && !c.token && !c.chooseOne && !c.singleCast && c.tier <= 2 && gain('sandbag', false, c.id) > 0)!.id;
+    for (const spell of [aimed, 'ruby']) {
+      const one = gain('sandbag', false, spell);
+      expect(gain('fable_archmage', false, spell), spell).toBe(one * 2); expect(gain('fable_archmage', true, spell), spell).toBe(one * 3);
+      const beside = cast(run([body('m', 'fable_archmage'), body('n', 'sandbag', { attack: 1, health: 1 })], { hand: [body('sp', spell)] }), 'sp', 'n');
+      expect(beside.board[1]!.attack - 1, spell).toBe(one);
+    }
+  });
+  it('Gem Baron: one Ruby on himself for each spell, a Ruby you cast included, and his own never wakes him', () => {
+    const up = (golden: boolean, spell: string): number => { const s = cast(run([body('m', 'fable_gembaron', { attack: 1, health: 1, golden }), body('n', 'sandbag')], { hand: [body('sp', spell)] }), 'sp', spell === 'ruby' ? 'n' : undefined); return s.board[0]!.attack - 1; };
+    expect([up(false, 'emberpouch'), up(true, 'emberpouch'), up(false, 'ruby')]).toEqual([1, 2, 1]);
+  });
+  it('Gem Baron in a fight: a spell cast there puts a Ruby on him too', () => {
+    const f = fight(run([body('m', 'fable_gembaron', { attack: 1, health: 9000 }), body('c', 'd2_flamebeat', { attack: 1, health: 9000 })]), foes(1, 1, 100000));
+    expect(f.events.filter((e) => e.type === 'buff' && e.target === 'm0').length).toBeGreaterThan(0);
+  });
+  it('Innkeeper: every 4 Gold spent', () => {
+    let s = run([body('m', 'fable_innkeeper', { attack: 1, health: 1 }), body('n', 'sandbag', { attack: 1, health: 1 })]);
+    for (let i = 0; i < 4; i++) { expect(s.board[1]!.attack).toBe(1); s = reduce({ ...s, embers: 20 }, { type: 'roll' }); }
+    expect(s.board.map((c) => [c.attack, c.health])).toEqual([[4, 5], [4, 5]]);
+  });
+  it('World Eater: gains what another minion gains from a Shop minion it Consumes, and nothing extra from his own', () => {
+    const go = (eater: string): RunState => { const s = run([body('m', 'fable_worldeater', { attack: 1, health: 1 }), body('n', 'sandbag', { attack: 1, health: 1 })], { shop: [{ uid: 'o', cardId: 'pup' }] as RunState['shop'] }); const prev = stampVaultkeeper(s); try { consumeShopMinion(s, s.board.find((c) => c.uid === eater)!, 0); } finally { restoreVaultkeeper(prev); } return s; };
+    const other = go('n'), own = go('m');
+    expect(other.board[1]!.attack).toBeGreaterThan(1);
+    expect([other.board[0]!.attack, other.board[0]!.health]).toEqual([other.board[1]!.attack, other.board[1]!.health]);
+    expect(own.board[0]!.attack).toBe(other.board[1]!.attack); expect(own.board[1]!.attack).toBe(1);
+  });
+  it('Fable gains +1/+1 at the End of Turn until he Evolves', () => {
+    const s = on('road', 0, ['play', 90]); s.board[0]!.uid = 'f';
+    const n = nextTurn(s); expect([n.board[0]!.attack, n.board[0]!.health]).toEqual([3, 2]);
+    expect(CARD_INDEX.fable_merchantprince!.effects.some((e) => e.on === 'endOfTurn')).toBe(false);
+  });
   it('King: a copy of the first minion each turn only', () => {
     const n = reduce(run([body('k', 'fable_king')], { hand: [body('a', 'sandbag'), body('b', 'pup')] }), { type: 'play', uid: 'a' });
     expect(n.hand.filter((c) => c.cardId === 'sandbag')).toHaveLength(1);
@@ -171,16 +208,21 @@ describe('The Storyteller\'s Ancients: each is a Quest of its own', () => {
     expect(ancientCounters(done)).toEqual([]);
     expect(heroPowerText(pickedRun('tobin', 'war'), 0, { attacks: 4 })).toContain('4/12'); // live in the fight
   });
-  it('DEATH: the 9th card bought turns on 2 more triggers for the first Echo of each fight', () => {
+  it('DEATH: the 9th card bought turns on 2 more triggers for the first Echo of each turn, in the Shop or the fight', () => {
     expect(ancientCombatMods(at('death', { n: 8 })).ancientFirstEcho).toBeUndefined();
     expect(ancientCombatMods(buy(at('death', { n: 8 }))).ancientFirstEcho).toEqual({ extra: 2 });
     const pups = (hq: Record<string, unknown>): number =>
       fight(at('death', hq, { board: [body('a', 'pack', { attack: 1, health: 1 })] }), foes(1, 100, 100000)).events.filter((e) => e.type === 'summon' && e.side === 'player').length;
     expect(pups({ n: 0 })).toBe(2);
     expect(pups({ n: 9, done: true })).toBe(6);
+    const s = at('death', { n: 9, done: true }, { board: [body('a', 'pack'), body('b', 'pack')] });
+    const kill = (uid: string): number => { const was = s.board.filter((c) => c.cardId === 'pup').length, prev = stampVaultkeeper(s); try { destroyMinionInShop({ state: s, collector: NOOP_COLLECTOR } as never, s.board.find((c) => c.uid === uid)!); } finally { restoreVaultkeeper(prev); } return s.board.filter((c) => c.cardId === 'pup').length - was; };
+    expect(kill('a')).toBeGreaterThan(2); s.board = s.board.filter((c) => c.cardId !== 'pup'); expect(kill('b')).toBe(2);
+    expect(ancientCombatMods(s).ancientFirstEcho).toBeUndefined(); // spent this turn
+    expect(ancientCombatMods({ ...s, wave: s.wave + 1 } as RunState).ancientFirstEcho).toEqual({ extra: 2 });
   });
-  it('FORTUNE: the 6th minion sold takes 1 Gold off Shop spells', () => {
-    const s = at('fortune', { n: 5 }, { board: [body('a', 'sandbag')] });
+  it('FORTUNE: the 8th minion sold takes 1 Gold off Shop spells', () => {
+    const s = at('fortune', { n: 7 }, { board: [body('a', 'sandbag')] });
     expect(spellCostReduction(reduce(s, { type: 'sell', uid: 'a' })) - spellCostReduction(s)).toBe(1);
   });
   it('WAR: twelve attacks, across fights, then a Tier 7 Discover at 100/100, once', () => {

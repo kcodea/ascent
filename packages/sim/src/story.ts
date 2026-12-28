@@ -41,7 +41,7 @@ export function openStoryOffer(state: RunState): void {
 
 /** The Quest of an adventure. The offer card and Fable's own card both read it. */
 export function storyQuest(offer: StoryOffer): MinionQuestDef {
-  const [id, count, types]: StoryOffer['goal'] = offer.goal ?? ['play', 18]; // a run saved before 2026-12-27 has no `goal`
+  const [id, count, types]: StoryOffer['goal'] = offer.goal ?? ['play', 20]; // a run saved before 2026-12-27 has no `goal`
   return {
     goal: (STORY_GOALS.find((g) => g.id === id) ?? STORY_GOALS[0]!).goal(count, types ?? ['beast', 'demon']),
     reward: { kind: 'evolve', into: STORY_ADVENTURE_INDEX[offer.adventure]!.legend },

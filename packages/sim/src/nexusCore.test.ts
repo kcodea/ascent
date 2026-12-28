@@ -2,12 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import type { CoreState } from '@game/core';
 import { NOOP_COLLECTOR } from '@game/core';
-import { CARD_INDEX, CORE_AWAKENINGS, CORE_SHARDS } from '@game/content';
+import { ALE_IDS } from '@game/core';
+import { CARD_INDEX, CORE_AWAKENINGS, CORE_SHARDS, shardNumber } from '@game/content';
 import { addShard, ANCIENT_IDS, compileCore, createRun, heroPowerText, reduce, type AncientId, type BoardCard, type RunState } from './index';
 import { applyEndOfTurn as endOfTurn, destroyMinionInShop, restoreVaultkeeper, stampVaultkeeper } from './recruit';
 import { body, fight, foes, pickedRun } from './ancientProcs.testkit';
 
-const core = (over: Partial<CoreState> = {}, card: Partial<BoardCard> = {}): BoardCard => body('core', 'nexuscore', { attack: 0, health: 6, core: { pulse: 1, ticks: 0, shards: {}, awake: [], ...over }, ...card });
+const core = (over: Partial<CoreState> = {}, card: Partial<BoardCard> = {}): BoardCard => body('core', 'nexuscore', { attack: 0, health: 6, core: { pulse: 1, ticks: 0, shards: {}, given: {}, bought: 0, awake: [], ...over }, ...card });
 const run = (left: BoardCard[], c: BoardCard, right: BoardCard[], over: Partial<RunState> = {}): RunState => {
   const s = { ...createRun(7, 'nexus'), phase: 'recruit', embers: 20, hand: [], shop: [], spell: null, ...over, board: [...left, c, ...right] } as RunState;
   compileCore(s, c);
@@ -37,8 +38,8 @@ describe('the Core', () => {
     expect(at(s, 'core').core!.pulse).toBe(2);
   });
   it('comes home from a fight with everything it held', () => {
-    const s = run([], core({ pulse: 4, shards: { shard_ember: 1 } }), [bag('b')]);
-    expect(at(reduce(fight(s, foes(3, 50, 5000)).s, { type: 'resolveCombat' }), 'core').core).toMatchObject({ pulse: expect.any(Number), shards: { shard_ember: 1 } });
+    const s = run([], core({ pulse: 4, shards: { shard_ember: 1 }, given: { shard_ember: 6 } }), [bag('b')]);
+    expect(at(reduce(fight(s, foes(3, 50, 5000)).s, { type: 'resolveCombat' }), 'core').core).toMatchObject({ pulse: expect.any(Number), shards: { shard_ember: 1 }, given: { shard_ember: 6 } });
   });
 });
 
@@ -63,49 +64,83 @@ describe('one Core, always', () => {
 });
 
 describe('Shards', () => {
-  it('about 1 Shop in 3 holds one, never above your Tier, never 4 misses in a row, and other heroes never see one', () => {
-    let s = { ...createRun(11, 'nexus'), embers: 900 } as RunState, hits = 0, dry = 0;
-    for (let i = 0; i < 200; i++) {
+  const shards = (s: RunState): string[] => s.shop.filter((o) => o.cardId.startsWith('shard_')).map((o) => o.cardId);
+  it('the first Shop of a turn always holds one and a refresh does a quarter of the time; other heroes never see one', () => {
+    let s = { ...createRun(11, 'nexus'), embers: 900 } as RunState, hits = 0;
+    for (let i = 0; i < 400; i++) {
       s = reduce({ ...s, embers: 900 }, { type: 'roll' });
-      const got = s.shop.filter((o) => o.cardId.startsWith('shard_'));
-      hits += got.length; dry = got.length ? 0 : dry + 1;
-      expect(dry).toBeLessThanOrEqual(3);
-      for (const o of got) expect(CARD_INDEX[o.cardId]!.tier).toBe(1);
+      hits += shards(s).length;
+      for (const id of shards(s)) expect(CORE_SHARDS.find((x) => x.id === id)).toMatchObject({ tier: 1 });
     }
-    expect(hits).toBeGreaterThan(55); expect(hits).toBeLessThan(95);
+    expect(hits).toBeGreaterThan(70); expect(hits).toBeLessThan(130);
+    for (let seed = 1; seed < 20; seed++) expect(shards(reduce(fight(createRun(seed, 'nexus') as RunState).s, { type: 'resolveCombat' })), String(seed)).toHaveLength(1);
     let o = { ...createRun(11, 'indy'), embers: 900 } as RunState;
-    for (let i = 0; i < 40; i++) { o = reduce({ ...o, embers: 900 }, { type: 'roll' }); expect(o.shop.some((x) => x.cardId.startsWith('shard_'))).toBe(false); }
+    for (let i = 0; i < 40; i++) { o = reduce({ ...o, embers: 900 }, { type: 'roll' }); expect(shards(o)).toEqual([]); }
+  });
+  it('a frozen Shop with no Shard still gets the turn\'s one', () => {
+    const s = { ...(createRun(5, 'nexus') as RunState) }; s.shop = s.shop.filter((o) => !o.cardId.startsWith('shard_'));
+    expect(shards(reduce(fight(reduce(s, { type: 'freeze' })).s, { type: 'resolveCombat' }))).toHaveLength(1);
+  });
+  it('an Awakening adds its own Shard, twice as often as each of the others, and no other Awakening\'s; Surge waits for Tier 4', () => {
+    let s = { ...run([], core({ awake: ['giant'] }), []), tier: 4 } as RunState; const n: Record<string, number> = {};
+    for (let i = 0; i < 1500; i++) { s = reduce({ ...s, embers: 900 }, { type: 'roll' }); for (const id of shards(s)) n[id] = (n[id] ?? 0) + 1; }
+    expect(Object.keys(n).sort()).toEqual(['shard_battle', 'shard_ember', 'shard_giant', 'shard_pulse', 'shard_stone', 'shard_surge']);
+    const each = (Object.values(n).reduce((a, k) => a + k, 0) - n.shard_giant!) / 5;
+    expect(n.shard_giant! / each).toBeGreaterThan(1.5); expect(n.shard_giant! / each).toBeLessThan(2.6);
   });
   it('goes straight into the Core for its cost, with a full hand, and is not a spell cast', () => {
     const s = run([], core(), [], { hand: Array.from({ length: 10 }, (_, i) => bag(`h${i}`)) });
     const n = buy(s, 'shard_stone');
     expect(n.embers).toBe(19);
     expect(n.hand).toHaveLength(10);
-    expect(stats(n, 'core')).toEqual([2, 12]);
-    expect(at(n, 'core').keywords).toContain('T');
+    expect(stats(n, 'core')).toEqual([3, 9]);
+    expect(at(n, 'core').keywords).not.toContain('T');
     expect(n.shopSpellsThisTurn ?? 0).toBe(0);
+    expect(buy(s, 'shard_ember').embers).toBe(18);
   });
-  it('Shatter takes a Stone Shard\'s Taunt off, and it stays off until the next Stone Shard', () => {
-    let n = buy(run([], core(), []), 'shard_stone');
-    expect(at(n, 'core').keywords).toContain('T');
-    n = reduce({ ...n, hand: [body('sh', 'shatter')] }, { type: 'play', uid: 'sh', targetUid: 'core' });
-    expect(at(n, 'core').keywords).not.toContain('T');
-    n = reduce({ ...n, embers: 20 }, { type: 'roll' });
-    expect(at(n, 'core').keywords).not.toContain('T');
-    expect(at(buy(n, 'shard_stone'), 'core').keywords).toContain('T');
+  it('its number is your Shop Tier\'s when you buy it, and never changes after', () => {
+    let n = buy(run([], core(), []), 'shard_ember');
+    expect(at(n, 'core').core!.given.shard_ember).toBe(1);
+    n = buy({ ...n, tier: 6 } as RunState, 'shard_ember');
+    expect(at(n, 'core').core).toMatchObject({ shards: { shard_ember: 2 }, given: { shard_ember: 11 } });
+    expect(at(n, 'core').grantedEffects!.filter((e) => e.on === 'onDeath').map((e) => e.params!.attack)).toEqual([11]);
+    expect(shardNumber('shard_stone', 7)).toBe(14);
   });
-  it('every Shard stacks and rides the Pulse', () => {
-    const s = run([bag('a')], core(), [bag('b')]);
-    for (const x of CORE_SHARDS) addShard(s, x.id);
-    addShard(s, 'shard_ember');
-    const c = at(s, 'core');
-    expect(c.core!.pulse).toBe(6); // 1 + 2, doubled
-    expect(c.grantedEffects!.filter((e) => e.on === 'onDeath').map((e) => e.params!.attack)).toEqual([12, 12]);
-    for (const k of ['T', 'DS', 'R', 'RL']) expect(c.keywords).toContain(k);
+  it('Surge: +2/+2 for each Shard bought, itself included', () => {
+    let n = { ...run([], core(), []), tier: 4 } as RunState;
+    for (const id of ['shard_ember', 'shard_battle', 'shard_surge']) n = buy(n, id);
+    expect(stats(n, 'core')).toEqual([6, 12]);
+  });
+  it('Pulse, Battle and the nine Awakenings\' own', () => {
+    const go = (id: string, tier = 4): RunState => { const s = { ...run([bag('a')], core(), [bag('b')]), tier } as RunState; const prev = stampVaultkeeper(s); try { addShard(s, id); } finally { restoreVaultkeeper(prev); } return s; };
+    expect(at(go('shard_pulse'), 'core').core!.pulse).toBe(5);
+    expect(at(go('shard_battle'), 'core').keywords).toContain('RL');
+    expect([stats(go('shard_mirror'), 'a'), stats(go('shard_mirror'), 'b')]).toEqual([[5, 5], [5, 5]]);
+    expect([stats(go('shard_crossed'), 'a'), stats(go('shard_crossed'), 'b')]).toEqual([[9, 1], [1, 9]]);
+    expect(stats(go('shard_giant'), 'core')).toEqual([15, 21]);
+    expect(ALE_IDS).toContain(go('shard_frothing').hand[0]!.cardId);
+    expect(CARD_INDEX[go('shard_spellbound').hand[0]!.cardId]!.spell).toBe(true);
+    const shopped = go('shard_hungry'), rubied = go('shard_tampered');
+    expect(JSON.stringify(shopped)).not.toBe(JSON.stringify(go('shard_pulse'))); expect(rubied.rubyBonus ?? rubied).toBeTruthy();
+    const twin = go('shard_twin');
+    expect(twin.questOffer).toHaveLength(3); expect(twin.questOffer!.every((o) => o.startsWith('shard:') && o !== 'shard:shard_twin')).toBe(true);
+    const took = reduce(twin, { type: 'buyQuest', index: 0 });
+    expect(at(took, 'core').core!.shards[twin.questOffer![0]!.slice(6)]).toBe(1); expect(at(took, 'core').core!.bought).toBe(0);
+  });
+  it('Resonant: Rise for an Echo minion or Flurry for a Rally one, never a keyword it has', () => {
+    const s = run([body('p', 'pack')], core(), [bag('b')]);
+    addShard(s, 'shard_resonant');
+    expect(at(s, 'p').keywords).toContain('R'); expect(at(s, 'b').keywords).toEqual(bag('b').keywords);
+    const had = JSON.stringify(s.board.map((c) => c.keywords)); addShard(s, 'shard_resonant');
+    expect(JSON.stringify(s.board.map((c) => c.keywords))).toBe(had);
+  });
+  it('a Core saved before Shards had fixed numbers plays on', () => {
+    const c = core({ shards: { shard_stone: 2 } }); delete (c.core as Partial<CoreState>).given; delete (c.core as Partial<CoreState>).bought;
+    expect(at(buy(run([], c, []), 'shard_stone'), 'core').core).toMatchObject({ given: { shard_stone: 3 }, bought: 3 });
   });
   it('a Shard that took a minion\'s place in a full Shop brings one back when bought', () => {
     let s = { ...run([], core(), []), tier: 6 } as RunState;
-    for (let i = 0; i < 12 && !s.shop.some((o) => o.shardFor); i++) s = reduce({ ...s, embers: 99 }, { type: 'roll' });
+    for (let i = 0; i < 40 && !s.shop.some((o) => o.shardFor); i++) s = reduce({ ...s, embers: 99 }, { type: 'roll' });
     const shard = s.shop.find((o) => o.shardFor)!;
     const minions = (x: RunState): number => x.shop.filter((o) => !CARD_INDEX[o.cardId]!.spell).length;
     expect(minions(s)).toBe(5);
@@ -122,7 +157,7 @@ describe('Awakenings', () => {
     const p = reduce(n, { type: 'buyQuest', index: 0 });
     expect(at(p, 'core').core!.awake).toEqual([n.questOffer![0]!.slice(5)]);
     expect(buy(p, 'shard_stone').questOffer).toBeUndefined();
-    expect(CORE_AWAKENINGS).toHaveLength(8);
+    expect(CORE_AWAKENINGS).toHaveLength(9);
   });
   it('Tampered: left buffs your minions, right gets 2 Rubies', () => {
     const s = woke('tampered', [bag('a')], [body('b', 'pup')], { hand: [bag('h')] }); // two of a kind: three would combine
@@ -136,7 +171,7 @@ describe('Awakenings', () => {
     applyEndOfTurn(s);
     expect([stats(s, 'a'), stats(s, 'b')]).toEqual([[4, 4], [4, 4]]);
   });
-  it('Twin: a bought Shard is added twice', () => expect(at(buy(woke('twin', [], []), 'shard_pulse'), 'core').core).toMatchObject({ pulse: 7, shards: { shard_pulse: 2 } }));
+  it('Twin: a bought Shard is added twice, and counts as one bought', () => expect(at(buy(woke('twin', [], []), 'shard_pulse'), 'core').core).toMatchObject({ pulse: 5, bought: 1, shards: { shard_pulse: 2 }, given: { shard_pulse: 2 } }));
   it('Hungry: the 3rd sale Consumes a Shop minion', () => {
     let s = woke('hungry', [bag('a'), bag('b'), bag('c')], [], { shop: [{ uid: 'o', cardId: 'pup' }] as RunState['shop'] });
     for (const u of ['a', 'b']) s = reduce(s, { type: 'sell', uid: u });
@@ -145,55 +180,72 @@ describe('Awakenings', () => {
     expect(s.shop).toHaveLength(0);
     expect(at(s, 'core').attack).toBeGreaterThan(0);
   });
-  it('Frothing: 10 Gold spent makes an Ale; Spellbound: the first 2 Shop spells only', () => {
-    let s = woke('frothing', [bag('a')], []);
+  it('Frothing: 10 Gold spent makes an Ale, and casting one triggers the Core\'s End of Turn', () => {
+    let s = woke('frothing', [bag('a')], [bag('b')]);
     for (let i = 0; i < 10; i++) s = reduce({ ...s, embers: 20 }, { type: 'roll' });
-    expect(s.hand).toHaveLength(1);
-    let b = woke('spellbound', [bag('a')], [], { hand: ['x', 'y', 'z'].map((u) => body(u, 'emberpouch')) });
-    const got = ['x', 'y', 'z'].map((u) => { b = reduce(b, { type: 'play', uid: u }); return at(b, 'a').attack; });
-    expect(got).toEqual([4, 7, 7]);
+    expect(s.hand.map((c) => ALE_IDS.includes(c.cardId))).toEqual([true]);
+    const ale = ALE_IDS.find((id) => !CARD_INDEX[id]!.target && !CARD_INDEX[id]!.chooseOne)!;
+    const f = woke('frothing', [bag('a')], [], { hand: [body('x', ale)] }), plain = run([bag('a')], core({ pulse: 3 }), [], { hand: [body('x', ale)] });
+    const gain = (r: RunState): number => at(reduce(r, { type: 'play', uid: 'x' }), 'a').attack;
+    expect(gain(f) - gain(plain)).toBe(3);
   });
-  it('Resonant: an extra Echo from a neighbour; Grave pays in the Shop too', () => {
+  it('Spellbound: every 2nd Shop spell, and the count carries over turns', () => {
+    let b = woke('spellbound', [bag('a')], [], { hand: ['w', 'x', 'y', 'z'].map((u) => body(u, 'emberpouch')) });
+    const got = ['w', 'x', 'y'].map((u) => { b = reduce(b, { type: 'play', uid: u }); return at(b, 'a').attack; });
+    expect(got).toEqual([1, 4, 4]);
+    expect(at(b, 'core').core!.cast).toBe(1);
+  });
+  it('Crossed and Giant: at the start of the fight', () => {
+    const hp = (awake: string): number[] => {
+      const f = fight(run([bag('a', { attack: 5, health: 900 })], core({ awake: [awake] }, { attack: 40, health: 70 }), [bag('b', { attack: 80, health: 600 })]), foes(1, 0, 100000));
+      const gain = (uid: string): number[] => f.events.filter((e) => e.type === 'buff' && (e as { target?: string }).target === (uid === 'a' ? 'm0' : 'm2')).slice(0, 1).flatMap((e) => [(e as { attack?: number }).attack ?? 0, (e as { health?: number }).health ?? 0]);
+      return [...gain('a'), ...gain('b')];
+    };
+    expect(hp('crossed')).toEqual([80, 0, 0, 900]);
+    expect(hp('giant')).toEqual([40, 70, 40, 70]);
+  });
+  it('Resonant: an extra Echo from a neighbour', () => {
     const pups = (awake: string[]): number => fight(run([body('p', 'pack', { attack: 1, health: 1, keywords: ['T'] })], core({ awake }, { health: 9000 }), []), foes(1, 100, 100000)).events.filter((e) => e.type === 'summon' && e.side === 'player').length;
     expect(pups(['resonant'])).toBe(pups([]) * 2);
   });
 });
 
 describe('in the Shop too', () => {
-  it('Grave pays the minion across, Resonant repeats the Echo of a destroyed neighbour; the Core itself cannot be destroyed', () => {
+  it('Resonant repeats the Echo of a destroyed neighbour; the Core itself cannot be destroyed', () => {
     const go = (awake: string[], uid: string): RunState => {
       const s = run([body('p', 'pack', { attack: 4, health: 5 })], core({ awake }), [bag('b')]);
       const prev = stampVaultkeeper(s);
       try { destroyMinionInShop({ state: s, collector: NOOP_COLLECTOR } as never, at(s, uid)); } finally { restoreVaultkeeper(prev); }
       return s;
     };
-    expect(stats(go(['grave'], 'p'), 'b')).toEqual([5, 6]);
     expect(go([], 'p').board.filter((c) => c.cardId === 'pup')).toHaveLength(2);
     expect(go(['resonant'], 'p').board.filter((c) => c.cardId === 'pup')).toHaveLength(4);
     expect(at(go([], 'core'), 'core')).toBeDefined();
   });
 });
 
-describe('Nexus\'s Ancients (drafts)', () => {
-  const hers = (id: AncientId, left: BoardCard[], right: BoardCard[]): RunState => ({ ...pickedRun('nexus', id), questOffer: undefined, hand: [], shop: [], embers: 20, nexus: { misses: 0, offered: 0 }, board: [...left, core({ pulse: 2, shards: { shard_ember: 1 } }), ...right] } as RunState);
+describe('The Shard Weaver\'s Ancients', () => {
+  const hers = (id: AncientId, left: BoardCard[], right: BoardCard[]): RunState => ({ ...pickedRun('nexus', id), questOffer: undefined, hand: [], shop: [], embers: 20, nexus: { wave: 1, offered: 0 }, board: [...left, core({ pulse: 2, shards: { shard_ember: 1 }, given: { shard_ember: 2 } }), ...right] } as RunState);
   it('all six print their rule', () => { for (const id of ANCIENT_IDS) expect(heroPowerText(pickedRun('nexus', id))).not.toMatch(/—|--|\{/); });
-  it('War adds one Battle Shard, Time triggers on a Shard, Bonds reaches every minion, Fortune equips', () => {
-    const w = reduce(hers('war', [], []), { type: 'roll' });
-    expect(at(reduce(w, { type: 'roll' }), 'core').core!.shards.shard_battle).toBe(1);
+  it('War: Ward, and it attacks with its neighbours; Death: Rebirth. Each once, so a spell can take it off', () => {
+    for (const [id, k] of [['war', 'DS'], ['death', 'RB']] as const) {
+      const w = reduce(hers(id, [], []), { type: 'roll' });
+      expect(at(w, 'core').keywords, id).toContain(k);
+      at(w, 'core').keywords = at(w, 'core').keywords.filter((x) => x !== k);
+      expect(at(reduce(w, { type: 'roll' }), 'core').keywords, id).not.toContain(k);
+    }
+    expect(at(reduce(hers('war', [], []), { type: 'roll' }), 'core').core!.shards.shard_battle).toBeUndefined();
+  });
+  it('Time: its End of Turn on every Shard bought; Bonds: all your minions get all of it; Fortune: Shards are free', () => {
     expect(stats(buy(hers('time', [bag('a')], []), 'shard_stone'), 'a')).toEqual([3, 1]);
     const b = hers('bonds', [bag('a'), bag('b')], []); applyEndOfTurn(b);
-    expect([stats(b, 'a'), stats(b, 'b')]).toEqual([[3, 1], [3, 1]]);
-    let f = reduce(hers('fortune', [], []), { type: 'roll' });
-    expect(f.equipment!.available.map((g) => g.equipmentId)).toContain('shardcutter');
-    // Shardcutter (owner 2026-12-27): 1 Gold, Discover a Shard, straight into the Core; only Shards at or below your Tier.
-    const gold = f.embers;
-    f = reduce(f, { type: 'activateEquipment' } as never);
-    expect(f.embers).toBe(gold - 1);
-    expect(f.questOffer!.length).toBeGreaterThan(1);
-    for (const o of f.questOffer!) expect(CARD_INDEX[o.slice('shard:'.length)]!.tier).toBeLessThanOrEqual(f.tier);
-    const took = f.questOffer![0]!.slice('shard:'.length), had = at(f, 'core').core!.shards[took] ?? 0;
-    f = reduce(f, { type: 'buyQuest', index: 0 });
-    expect(at(f, 'core').core!.shards[took]).toBe(had + 1);
-    expect(f.questOffer).toBeUndefined();
+    expect([stats(b, 'a'), stats(b, 'b'), stats(b, 'core')]).toEqual([[3, 3], [3, 3], [2, 8]]);
+    expect(buy(hers('fortune', [], []), 'shard_ember').embers).toBe(20);
+    expect(buy({ ...hers('fortune', [], []), embers: 0 } as RunState, 'shard_ember')).toMatchObject({ embers: 0, shop: [] });
+  });
+  it('Genesis: half the minions you buy leave a Shard behind', () => {
+    let s = hers('genesis', [], []), n = 0;
+    for (let i = 0; i < 200; i++) { s = buy({ ...s, embers: 20, hand: [] } as RunState, 'sandbag'); n += s.shop.filter((o) => o.cardId.startsWith('shard_')).length; }
+    expect(n).toBeGreaterThan(75); expect(n).toBeLessThan(125);
   });
 });

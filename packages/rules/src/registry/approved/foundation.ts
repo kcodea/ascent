@@ -5180,23 +5180,70 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The Core\'s card prints only its End of Turn. Hovering or inspecting it opens one sheet in place of the glossary: its Awakening (or '
       + 'how many Shards are left to it), then one row for each moment it acts, equal moments added together, today\'s numbers, and the Shards '
-      + 'behind the row with their counts. Keywords are the ones it has now: a spell can take a Shard\'s Taunt, Ward or Rise off, and it stays '
-      + 'off until another such Shard. While Nexus is being played the Compendium has a Shards section with all of them.',
+      + 'behind the row with their counts. Keywords are the ones it has now: a spell can take its Ward or Rebirth off, and it stays '
+      + 'off. An Awakening that counts something says how much is left. While The Shard Weaver is being played the Compendium has a Shards section with all of them.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: "the core's text is a lot, and we need to figure out a way to make it easier to see its upgrades and whatnot. also, we need to show the shards in the compendium when shard weaver is being played" },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, same message', quote: 'shatter isnt removing taunt here.' },
     ],
-    example: 'Two Ember Shards and one Inferno Shard at 3: one Echo row, "Give your minions +12/+12", with both Shards on it.',
+    example: 'Two Ember Shards bought at Shop Tiers 3 and 5: one Echo row, "Give your minions +12/+12", with the Shard and its count.',
     currentBehaviour: 'Conforms as of 2026-12-27. The sheet\'s layout is ours, not yet confirmed by the owner.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-CORE-SHARDS-01',
+    title: 'Shards grow with your Shop Tier, and each Awakening adds its own',
+    statement:
+      'A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 25% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 9. Each Awakening adds its own stackable Shard, offered twice as often as each of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +2/+2 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Okay wait what if instead of having one for every tier, the numbers grow with shop tier?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'No they wouldn\'t change after being bought.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'have bespoke shards that each awakening adds to the pool or something? Like the consume one adds a shard that buffs shop minions or something idk' },
+    ],
+    example: 'An Ember Shard bought at Tier 1 gives the Core "Echo: give your minions +1/+1"; a second one at Tier 6 adds +10/+10 to it.',
+    currentBehaviour: 'Conforms as of 2026-12-27. The Crossed Shard\'s numbers (6, 8, 12, 16) and what counts for Surge are ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-CORE-ANCIENTS-01',
+    title: "The Shard Weaver's Ancients",
+    statement:
+      'Death: the Core gains Rebirth. Fortune: Shards cost 0. War: the Core gains Ward and attacks when a minion next to it attacks. Time: buying a Shard triggers the Core\'s End of Turn. Bonds: its End of Turn gives all your minions its full Attack and Health. Genesis: buying a minion has a chance to leave a Shard in the Shop. A keyword is given once, so a spell can take it off.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Change the end of turn to give all minions the full value' },
+    ],
+    example: 'Time, with a Core that gives +5: buy a Stone Shard, and the left minion gains +5 Attack and the right one +5 Health at once.',
+    currentBehaviour: 'Conforms as of 2026-12-27. Genesis is 50% and Bonds includes the Core itself: both ours, not yet confirmed by the owner. A gift from Time or a cast Ale does not count toward the next improvement.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-STORY-LEGENDS-01',
+    title: 'What Fable and his legends do',
+    statement:
+      'Until he Evolves Fable gains +1/+1 at the End of Turn, and nothing more after. Archmage: a spell cast on him from hand casts an extra time (Gilded: 2), a Ruby included. World Eater: when another minion Consumes a minion in the Shop, he gains the same stats. Gem Baron: whenever you cast a spell, a Ruby is cast on him, in the Shop and in a fight; his own Ruby never wakes him. Innkeeper: every 4 Gold you spend gives your minions +3/+4. The Storyteller\'s Ancient of Death adds 2 triggers to your first Echo each turn: a Shop Echo spends it, and the start of the next turn gives it back.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Spells you cast on this minion cast an extra time' },
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'When a minion Consumes a minion in the Shop, this minion gains the stats too.' },
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Whenever you cast a spell, cast a Ruby on this' },
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Whenever you spend 4 Gold, give your minions +3/+4' },
+    ],
+    example: 'Gem Baron on the board: you cast a Ruby on another minion, and one Ruby is cast on Gem Baron too.',
+    currentBehaviour: 'Conforms as of 2026-12-27.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/story.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
     id: 'R-FX-CORE-SHARD-01',
     title: 'A Shard flies out of the hero power into the Core, and an Awakening brings the Shards back out',
     statement:
-      'When Nexus gets a Shard, its crystal rises out of the hero power and lands in its own socket under the Core, and its power climbs up through the Core. The Shard that fills the row takes all six sockets with it. Each Shard has its '
+      'When The Shard Weaver gets a Shard, its crystal rises out of the hero power and lands in its own socket under the Core, and its power climbs up through the Core. The Shard that fills the row takes all six sockets with it. Each Shard has its '
       + 'own colours and its own last touch. The socket fills as the crystal lands; the Core shows its new numbers and any keyword when the power reaches it, never before, and no line of light is drawn round it, so a Taunt shield never reads as two outlines. When the Core awakens, up to '
       + 'six of the Shards you fed it come back out, hang round it and slam in together, and the Core changes to its Awakening at the slam. '
       + 'The Awakening choice opens after the Shard that earned it is in. The rules never wait for either scene.',

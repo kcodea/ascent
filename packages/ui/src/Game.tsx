@@ -165,6 +165,7 @@ import { StudyCardStock } from './studyCast/StudyCardStock';
 import { LanternCardStock } from './lanternCast/LanternCardStock';
 import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
+import { warmAvenge } from './avengeFist/avengeFx';
 import { warmBook } from './bookClap/bookFx';
 import { warmShields } from './aleShield/shieldFx';
 import { warmFist } from './aleFist/fistFx';
@@ -332,6 +333,7 @@ export function Game() {
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmAvenge(); // an Avenge going off: the fist on the GPU, its shaders linked and one surface built before the first one
     warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one
     warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
     warmShields(); // Defensive Ale: its crystal shield on the GPU and its shaders linked before the first one

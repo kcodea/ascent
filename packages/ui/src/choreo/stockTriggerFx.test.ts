@@ -19,7 +19,6 @@ describe('triggerFxFor (R-FX-TRIGGER-STOCK-01)', () => {
   it('names one stock def per trigger that used to show only the medallion pulse', () => {
     expect(STOCK_TRIGGER_DEFS).toEqual({
       startOfCombat: 'medallion',
-      avenge: 'medallion',
       endOfTurn: 'medallion',
       rally: 'medallion',
       echo: 'echo-stock',
@@ -30,7 +29,7 @@ describe('triggerFxFor (R-FX-TRIGGER-STOCK-01)', () => {
   it('every stock def that is meant to be live exists in the registry', async () => {
     await import('../fx/primitives');
     const { getDef } = await import('../fx/fxDefs');
-    for (const kind of ['startOfCombat', 'avenge', 'endOfTurn', 'rally'] as const) {
+    for (const kind of ['startOfCombat', 'endOfTurn', 'rally'] as const) {
       expect(getDef(STOCK_TRIGGER_DEFS[kind]), kind).toBeDefined();
     }
   });

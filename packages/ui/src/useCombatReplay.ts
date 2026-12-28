@@ -15,6 +15,8 @@ import { playSpellEdge } from './spellEdge/spellEdgeFx';
 import { studyInFight } from './studyCast/studySource';
 import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
 import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
+import { avengeIsFist, avengeRings, canAvengeFist, clearAvenges, playAvenge } from './avengeFist/avengeFx';
+import { avengesIn, planAvenges } from './avengeFist/avengePlan';
 import { clapBook, clearBooks } from './bookClap/bookFx';
 import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
@@ -2355,6 +2357,8 @@ export function useCombatReplay(
   // the proc harness's `scanProcs`) that computes a moment index for `seekTo` folds the SAME array and can't
   // silently address a different moment than the one the replay is actually showing.
   const events = useMemo(() => replayOrder(combat?.events ?? []), [combat]);
+  /** Whose Avenge goes off on which death (R-FX-AVENGE-FIST-01), read once per fight. */
+  const avengePlan = useMemo(() => (combat ? planAvenges(events, combat.initial) : []), [combat, events]);
   // Duos: the part of the log that is MY board's, for everything that draws MY hand (R-DUOS-HAND-OWN-01).
   const ownHand = useMemo(() => ownHandRange(events, combat?.duosMember), [events, combat?.duosMember]);
   // Moments are Beat-shaped (choreographer phase 1): identical grouping to the old buildBeats (equivalence-
@@ -2647,6 +2651,7 @@ export function useCombatReplay(
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
     clearPicks(); // Picky Dragon's cards (R-PICKY-SAME-AGAIN-01)
+    clearAvenges();
     clearFists(); // Reinforcing Ale's (R-FX-REINFORCING-ALE-01)
     clearRiseReturns();
     clearExecutes();
@@ -3030,6 +3035,7 @@ export function useCombatReplay(
     clearBreaths(); // …and Dragonflame's breath
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
+    clearAvenges(); // …and every Avenge's fist (R-FX-AVENGE-FIST-01)
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
     clearBooks(); // …and Front to Back's book
@@ -4190,8 +4196,9 @@ export function useCombatReplay(
     const pulseScan = triggerPulseScan(
       beat, events, cardIds,
       (cardId, on) => !!CARD_INDEX[cardId]?.effects?.some((f) => f.on === on),
-      (cardId, trigger) => canPlayDefs() && triggerFxFor(cardId, trigger) !== null,
+      (cardId, trigger) => (trigger === 'avenge' && avengeIsFist(cardId)) || (canPlayDefs() && triggerFxFor(cardId, trigger) !== null),
     );
+    const avenging = avengesIn(avengePlan, beat); // …their fists start with the deaths, in the cue effect below
     const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.payers.map((x) => x.uid))); // an Overflow card's own effect stands in for its pulse and its sound (R-SQUATIMUS-WRAITHS-01)
     for (const uid of pulseScan.pulse) if (!payers.has(uid)) trig.add(uid);
     const firedUids = new Set(pulseScan.fired);
@@ -4406,7 +4413,7 @@ export function useCombatReplay(
       }
     }
     if (firedUids.size === 0 && beatWatchers.length === 0) return;
-    if (beatWatchers.length > 0 || [...firedUids].some((uid) => !payers.has(uid))) sfx.triggerPulse(); // once per beat regardless of how many units pulse (the dedupe is built in too)
+    if (beatWatchers.length > 0 || [...firedUids].some((uid) => !payers.has(uid) && !(pulseScan.avenged.includes(uid) && (avengeRings(uid) || (avenging.has(uid) && canAvengeFist()))))) sfx.triggerPulse(); // an Avenge rings as its fist lands. Otherwise once per beat regardless of how many units pulse (the dedupe is built in too)
     // Each triggering unit also plays its OWN effect voiceline (cards/<id>.effect.mp3) — the combat half of the
     // per-card effect sound (the shop half fires from store.ts on a Battlecry). Deduped by cardId so a beat with
     // several copies of one card firing plays that clip once. Silent until the clip is recorded. Watchers are
@@ -4797,6 +4804,16 @@ export function useCombatReplay(
       else timers.push(window.setTimeout(() => { if (!combatHeld()) fn(); }, deathWait));
     };
     if (deathWait > 0) onDeaths(() => setDeathsPlayed(beatIdx));
+    // AN AVENGE STARTS ON THE DEATH THAT FILLS ITS TALLY (R-FX-AVENGE-FIST-01), under whatever it then does: no beat waits for it.
+    const avenging = avengesIn(avengePlan, beat);
+    if (avenging.size > 0) onDeaths(() => {
+      for (const [uid, fallen] of avenging) {
+        if (!avengeIsFist(cardIds.get(uid))) continue;
+        const spots = fallen.flatMap((f) => { const r = lastRectRef.current.get(f); return r ? [{ x: r.cx, y: r.cy }] : []; });
+        const ms = playAvenge({ uid, el: findEl(uid), fallen: spots, speed: combatSpeedRef.current });
+        if (ms > 0) consequenceLedgerRef.current.note(performance.now(), ms);
+      }
+    });
     onDeaths(() => {
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];

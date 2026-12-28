@@ -61,7 +61,7 @@ export const rewardLine = (t: string): string => `${cap(t)}.`;
 export function awakeningText(id: string, pulse: number, core?: CoreState): string {
   const text = (CORE_AWAKENING_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse));
   const left = !core ? 0 : id === 'spellbound' ? SPELLBOUND_EVERY - (core.cast ?? 0) : id === 'hungry' ? 3 - (core.sold ?? 0) : id === 'frothing' ? 10 - (core.spent ?? 0) : 0;
-  return left > 0 ? `${text} {{${id === 'frothing' ? `${left} Gold` : left} to go}}` : text;
+  return left > 0 ? `${text} (**${left}${id === 'frothing' ? ' Gold' : ''}** to go.)` : text;
 }
 
 const improvesIn = (core: CoreState): number => 2 - (core.ticks % 2);

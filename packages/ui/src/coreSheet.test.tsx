@@ -38,8 +38,8 @@ describe('the Core sheet', () => {
     expect(coreText(core())).toBe('**End of Turn:** left minion **+3** Attack, right minion **+3** Health.');
     expect(coreText(core({ everyMinion: true }))).toBe('**End of Turn:** give your minions **+3/+3**.');
     const wake = (id: string, over: Partial<CoreState> = {}): string => coreSheet(core({ awake: [id], ...over }), [])[0]!.text;
-    expect(wake('spellbound')).toContain('{{2 to go}}'); expect(wake('spellbound', { cast: 1 })).toContain('{{1 to go}}');
-    expect(wake('hungry', { sold: 2 })).toContain('{{1 to go}}'); expect(wake('frothing', { spent: 4 })).toContain('{{6 Gold to go}}');
+    expect(wake('spellbound')).toContain('(**2** to go.)'); expect(wake('spellbound', { cast: 1 })).toContain('(**1** to go.)');
+    expect(wake('hungry', { sold: 2 })).toContain('(**1** to go.)'); expect(wake('frothing', { spent: 4 })).toContain('(**6 Gold** to go.)');
   });
 });
 

@@ -55,5 +55,5 @@ export const STORY_GOALS: readonly { id: string; count: number; goal: (count: nu
   { id: 'tough', count: 50, goal: (count) => ({ kind: 'haveHealth', count }) },
   { id: 'team', count: 180, goal: (count) => ({ kind: 'teamAttack', count }) },
   { id: 'same', count: 6, goal: (count) => ({ kind: 'sameType', count }) },
-  { id: 'damage', count: 45, goal: (count) => ({ kind: 'damageDealt', count }) },
+  { id: 'damage', count: 60, goal: (count) => ({ kind: 'damageDealt', count }) },
 ];

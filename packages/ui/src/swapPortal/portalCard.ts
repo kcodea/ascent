@@ -1,4 +1,5 @@
 /** The picture of a card that is about to go through a portal: the one `cardCut.ts` paints, with its Attack and Health on. */
+import { EDGE_COLOR, getMilestoneFrameConfig, ledgePx, outlinePx } from '../milestoneFrameConfig';
 import { cardCentre, frameBox, paintCard } from '../shardStream/cardCut';
 import { CARD_W, PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
 
@@ -22,7 +23,18 @@ export function paintWhole(card: Element): HTMLCanvasElement | null {
     // `font-size` is in the card's own px: the box it stands in says how big that is drawn.
     const st = getComputedStyle(value), grown = r.width / ((b as HTMLElement).offsetWidth || r.width);
     g.font = `${st.fontWeight} ${parseFloat(st.fontSize) * grown * k}px ${st.fontFamily}`;
-    g.fillStyle = st.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (document.documentElement.hasAttribute('data-msnum-edge') && b.getAttribute('data-milestone') !== '0') { // the number's edge, as the badge draws it
+      const { numDropOpacity, numOutlineOpacity } = getMilestoneFrameConfig(), before = g.globalAlpha;
+      g.strokeStyle = g.fillStyle = EDGE_COLOR; g.lineJoin = 'round'; g.lineWidth = 2 * outlinePx() * grown * k;
+      for (const [dy, pct] of [[ledgePx(), numDropOpacity], [0, numOutlineOpacity]] as const) {
+        g.globalAlpha = before * pct / 100;
+        const at = [value.textContent ?? '', x, y + rad * 0.05 + dy * grown * k] as const;
+        if (outlinePx() > 0) g.strokeText(...at); else g.fillText(...at); // no outline: the edge is a plain copy of the digits
+      }
+      g.globalAlpha = before;
+    }
+    g.fillStyle = st.color;
     g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowOffsetY = 2; g.shadowBlur = 2;
     g.fillText(value.textContent ?? '', x, y + rad * 0.05);
     g.shadowColor = 'transparent'; g.shadowOffsetY = g.shadowBlur = 0;

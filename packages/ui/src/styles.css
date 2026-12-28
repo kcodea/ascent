@@ -3004,6 +3004,10 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    Plate and value are SIBLINGS, never nested — that's what makes "one without the other" possible. */
 .atk, .hp { position: absolute; bottom: -12px; z-index: 6; flex: none; width: 60px; height: 60px; display: grid; place-items: center; }
 .atk { left: -8px; } .hp { right: -8px; }
+/* The whole badge, moved from the Milestone Badges panel (atkX / atkY / hpX / hpY). Percent of the badge's own box, so it
+   scales with the card. On `translate`, which nothing else on a badge uses: the pops and flights write `transform`. */
+.card .badge.atk { translate: var(--ms-atk-x, 0%) var(--ms-atk-y, 0%); }
+.card .badge.hp { translate: var(--ms-hp-x, 0%) var(--ms-hp-y, 0%); }
 .badge > .plate { position: absolute; inset: 0; border-radius: 16px; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
 .atk > .plate { background: var(--atk); } .hp > .plate { background: var(--hpc); }
 .badge > .value { position: relative; font-family: var(--font-ui); font-weight: 800; font-size: calc(30px * var(--sv-fit, 1)); color: #fff; }
@@ -3164,6 +3168,13 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    Higher specificity than the neutral rule above, so the state colour wins when the badge has .up / .down. */
 .badge.up:not([data-milestone='0']) > .value { color: var(--ms-numup-cur, #6ffe5d); }  /* buffed: per-tier × per-stat */
 .badge.down:not([data-milestone='0']) > .value { color: var(--msnum-down, #ff5a4f); } /* below base / floor */
+/* THE NUMBER'S EDGE (R-MEDALLION-NUMBER-EDGE-01): a thin dark outline with a hard lower ledge. The outline is the round ring
+   every label uses (R-OUTLINE-ROUND-01); the ledge is the lower half of the same ring, one step down. Static paint.
+   ON/OFF is one value: `numEdge` in milestoneFrameConfig.ts (off = the plain soft shadow above). */
+html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
+  --ol-r: var(--ms-edge, 1.1px); --ol-c: var(--ms-edge-c, #0b0910); --ol-ring: var(--ol-r) 0 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), 0 var(--ol-r) 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * -1) 0 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), 0 calc(var(--ol-r) * -1) 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c);
+  text-shadow: var(--ol-ring), var(--ol-r) var(--ms-ledge, 1.5px) 0 var(--ms-ledge-c, #0b0910), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071 + var(--ms-ledge, 1.5px)) 0 var(--ms-ledge-c, #0b0910), 0 calc(var(--ol-r) + var(--ms-ledge, 1.5px)) 0 var(--ms-ledge-c, #0b0910), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071 + var(--ms-ledge, 1.5px)) 0 var(--ms-ledge-c, #0b0910), calc(var(--ol-r) * -1) var(--ms-ledge, 1.5px) 0 var(--ms-ledge-c, #0b0910), 0 1px 2.5px #000;
+}
 /* MILESTONE TUNER PREVIEW — the 🏅 Milestone Badges panel renders the real badge markup for all ten tiers so it
    tracks the CSS vars live. The badges are normally absolute at a card's corners; here they lay out in rows, so
    their positioning is neutralised and the row leaves generous room for the frame overflow (sword/heart). */
@@ -9798,7 +9809,7 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
    sized FROM ITS CARD: one ratio for the disc (`--pill`, 0.62 of the arch width, close to how the 60px pill sat on
    Recent Games' 110px cards) and its number (26/60 of the disc, the tuned in-play ratio), for every milestone tier and the flat plate
    alike. Only the size changes; the tier art, tint and colours are the in-play ones. Static paint, no animation. */
-.cv2-tile .card { --pill: calc(var(--ccw) * 0.62); }
+.cv2-tile .card { --pill: calc(var(--ccw) * 0.62); --ms-edge: calc(var(--pill) * var(--ms-edge-n, 1.1) / 60); --ms-ledge: calc(var(--pill) * var(--ms-ledge-n, 1.5) / 60); }
 .cv2-tile .card .atk, .cv2-tile .card .hp { width: calc(var(--ccw) * 0.29); height: calc(var(--ccw) * 0.29); }
 .cv2-tile .card .badge > .msframe { width: calc(var(--pill) * var(--msf-scale, 1)); }
 .cv2-tile .card .badge > .msglow { width: calc(var(--pill) * var(--msf-scale, 1) * var(--msglow-frac, 0.6)); }

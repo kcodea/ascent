@@ -11,3 +11,5 @@ Masters: `C:\Game Assets\Ascent Art\UI\{Attack,Health} Medallions\final` (1120 p
 - **Neighbours.** The art reaches up to 40 px beside the number (24 before). On a seven-minion row it covered the last digit of the next
   Health number, so the board rows step both badges in by 3.5% of the card, as phones already did by 3%. The hand is unchanged.
 - The dev tuner's saved values moved to a new key (`ascent.milestoneframe.v2`): dials saved for the old art would misplace the new.
+- **Number edge, on trial.** Mike picked a thin dark outline with a hard lower edge (R-MEDALLION-NUMBER-EDGE-01) but may not keep it. To go back:
+  the "Number edge" switch in the Milestone Badges dev panel (this browser only), or `numEdge: 0` in `milestoneFrameConfig.ts` for everyone.

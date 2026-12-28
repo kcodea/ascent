@@ -23714,4 +23714,19 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and never cover the next minion\'s number. That step on desktop is the builder\'s call: the owner asked for it on phones on 2026-10-24.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
+  {
+    id: 'R-MEDALLION-NUMBER-EDGE-01',
+    title: 'The numbers on the Attack and Health medallions have a thin dark outline with a hard lower edge, on one switch',
+    statement:
+      'The number on an Attack or Health medallion has a thin dark outline all the way round and a hard edge under it, on every medallion and on every screen, also while the medallion flies. '
+      + 'It never changes the number\'s size, colour or place. One switch turns it off, and off is exactly the look from before it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, picking from six number treatments', quote: 'i like stroke with a hard lower ledge. lets build that into the game. i may not love it when testing so lets make it easy to toggle back to as it is now if i dont like it' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (data-msnum-edge); packages/ui/src/milestoneFrameConfig.ts (numEdge)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), on trial. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
 ];

@@ -27,6 +27,9 @@ function hexToRgba(hex: string, alpha: number): string {
  * tier shares one scale and one dx/dy; the per-tier dials stay for tuning.
  */
 export interface MilestoneFrameConfig {
+  // ── The whole badge (ring, art, tint, glow and number together), per stat ───────────────────────────────
+  /** Nudge from where the badge normally sits, in px at the 60px badge size: + is right / down. It scales with the badge. */
+  atkX: number; atkY: number; hpX: number; hpY: number;
   // ── Frame size, per tier (× of the 60px badge) ──────────────────────────────────────────────────────────
   scale1: number; scale2: number; scale3: number; scale4: number; scale5: number; scale6: number;
   // ── Frame position (px nudge so the disc lands on the number) ────────────────────────────────────────────
@@ -56,6 +59,12 @@ export interface MilestoneFrameConfig {
   /** Buffed digit colour per TIER, per stat — changes alongside the tint. Neutral/reduced stay single above. */
   numUpAtk1: string; numUpAtk2: string; numUpAtk3: string; numUpAtk4: string; numUpAtk5: string; numUpAtk6: string;
   numUpHp1: string; numUpHp2: string; numUpHp3: string; numUpHp4: string; numUpHp5: string; numUpHp6: string;
+  /** The number's edge: 1 = a thin dark outline with a hard lower ledge, 0 = the plain soft shadow it had before. */
+  numEdge: number;
+  /** How far the hard lower edge drops below the digits, 0 to 100 (see `ledgePx`): 0 is level with the outline, 50 is 1.5px. */
+  numEdgeDrop: number;
+  /** The outline's thickness, 0 to 100 (see `outlinePx`; 50 is 1.1px), and how solid the outline and the lower edge are, 0 to 100. */
+  numEdgeThick: number; numOutlineOpacity: number; numDropOpacity: number;
   /** Drop shadow behind the digit: offset (px), blur (px), colour and strength (0 = off, 1 = full). */
   numShadowX: number; numShadowY: number; numShadowBlur: number; numShadowOpacity: number; numShadowColor: string;
 
@@ -68,6 +77,8 @@ export interface MilestoneFrameConfig {
 
 /** Shipped values: the current authored look (the Runeforged set, 2026-12-27). */
 const DEFAULTS: MilestoneFrameConfig = {
+  atkX: 0, atkY: 0, hpX: 0, hpY: 0,
+
   scale1: 1.6, scale2: 1.6, scale3: 1.6, scale4: 1.6, scale5: 1.6, scale6: 1.6,
   frameDx: -1, frameDy: -1,
 
@@ -79,6 +90,8 @@ const DEFAULTS: MilestoneFrameConfig = {
   numColor: '#ffffff', numColorDown: '#ff5a4f', numStrokeW: 0, numStrokeColor: '#000000',
   numUpAtk1: '#6ffe5d', numUpAtk2: '#6ffe5d', numUpAtk3: '#6ffe5d', numUpAtk4: '#f9a8ff', numUpAtk5: '#ceadff', numUpAtk6: '#c2d1ff',
   numUpHp1: '#6ffe5d', numUpHp2: '#6ffe5d', numUpHp3: '#6ffe5d', numUpHp4: '#ee70ff', numUpHp5: '#b994ff', numUpHp6: '#8aadff',
+  numEdge: 1, // owner 2026-12-27, on trial: set 0 to go back to the plain soft shadow
+  numEdgeDrop: 50, numEdgeThick: 50, numOutlineOpacity: 100, numDropOpacity: 100,
   numShadowX: 0, numShadowY: 1, numShadowBlur: 4.5, numShadowOpacity: 1, numShadowColor: '#000000',
 
   glowSize: 0.6, glowBlur: 9, glowOpacity: 0.75,
@@ -94,10 +107,11 @@ type ColorKey =
   | 'glow1' | 'glow2' | 'glow3' | 'glow4' | 'glow5' | 'glow6';
 
 const RANGES: Record<Exclude<keyof MilestoneFrameConfig, ColorKey>, [number, number, number]> = {
+  atkX: [-60, 60, 0.5], atkY: [-60, 60, 0.5], hpX: [-60, 60, 0.5], hpY: [-60, 60, 0.5],
   scale1: [0.8, 3, 0.01], scale2: [0.8, 3, 0.01], scale3: [0.8, 3, 0.01], scale4: [0.8, 3, 0.01], scale5: [0.8, 3, 0.01], scale6: [0.8, 3, 0.01],
   frameDx: [-40, 40, 0.5], frameDy: [-40, 40, 0.5],
   tintFrac: [0, 1, 0.01], tintOpacity: [0, 1, 0.01], tintDx: [-40, 40, 0.5], tintDy: [-40, 40, 0.5],
-  numSize: [10, 60, 1], numDx: [-40, 40, 0.5], numDy: [-40, 40, 0.5], numStrokeW: [0, 6, 0.5],
+  numSize: [10, 60, 1], numDx: [-40, 40, 0.5], numDy: [-40, 40, 0.5], numStrokeW: [0, 6, 0.5], numEdge: [0, 1, 1], numEdgeDrop: [0, 100, 1], numEdgeThick: [0, 100, 1], numOutlineOpacity: [0, 100, 1], numDropOpacity: [0, 100, 1],
   numShadowX: [-20, 20, 0.5], numShadowY: [-20, 20, 0.5], numShadowBlur: [0, 20, 0.5], numShadowOpacity: [0, 1, 0.01],
   glowSize: [0, 2, 0.01], glowBlur: [0, 40, 1], glowOpacity: [0, 1, 0.01],
 };
@@ -121,11 +135,28 @@ export function getMilestoneFrameConfig(): MilestoneFrameConfig {
   return cfg;
 }
 
+/** The lower edge's drop in px on the 26px number: 0 to 100 is 0 to 3px, so each step is a hair (0.03px). */
+export const ledgePx = (c: MilestoneFrameConfig = cfg): number => (c.numEdgeDrop / 100) * 3;
+
+/** The outline's thickness in px on the 26px number: 0 to 100 is 0 to 2.2px. */
+export const outlinePx = (c: MilestoneFrameConfig = cfg): number => (c.numEdgeThick / 100) * 2.2;
+export const EDGE_COLOR = '#0b0910';
+/** Both parts are drawn as copies of the digits that overlap about four deep, so each copy takes the share that adds up to
+ *  the opacity asked for (a plain 50% copy, four deep, would read as 94%). */
+const COPIES = 4;
+const edgeRgba = (pct: number): string => hexToRgba(EDGE_COLOR, Number((1 - (1 - Math.min(100, Math.max(0, pct)) / 100) ** (1 / COPIES)).toFixed(4)));
+
 /** Push every dial to the CSS custom properties `styles.css` reads. Colours go through as-is; pixel dials get
  *  a `px` unit; the per-tier scales are unitless multipliers keyed `--ms-scale-<tier>`. */
 export function applyMilestoneFrameVars(): void {
   if (typeof document === 'undefined') return;
   const r = document.documentElement.style;
+  // Percent of the badge's own box, so one value moves it by the same share on a board, hand or phone card.
+  const share = (px: number): string => `${(px / 60) * 100}%`;
+  r.setProperty('--ms-atk-x', share(cfg.atkX));
+  r.setProperty('--ms-atk-y', share(cfg.atkY));
+  r.setProperty('--ms-hp-x', share(cfg.hpX));
+  r.setProperty('--ms-hp-y', share(cfg.hpY));
   r.setProperty('--ms-scale-1', String(cfg.scale1));
   r.setProperty('--ms-scale-2', String(cfg.scale2));
   r.setProperty('--ms-scale-3', String(cfg.scale3));
@@ -153,6 +184,13 @@ export function applyMilestoneFrameVars(): void {
   r.setProperty('--msnum-down', cfg.numColorDown);
   r.setProperty('--msnum-stroke-w', `${cfg.numStrokeW}px`);
   r.setProperty('--msnum-stroke-color', cfg.numStrokeColor);
+  document.documentElement.toggleAttribute('data-msnum-edge', cfg.numEdge >= 0.5);
+  r.setProperty('--ms-edge', `${outlinePx()}px`);
+  r.setProperty('--ms-edge-n', String(outlinePx()));
+  r.setProperty('--ms-edge-c', edgeRgba(cfg.numOutlineOpacity));
+  r.setProperty('--ms-ledge-c', edgeRgba(cfg.numDropOpacity));
+  r.setProperty('--ms-ledge', `${ledgePx()}px`);
+  r.setProperty('--ms-ledge-n', String(ledgePx()));
   r.setProperty('--msnum-shadow-x', `${cfg.numShadowX}px`);
   r.setProperty('--msnum-shadow-y', `${cfg.numShadowY}px`);
   r.setProperty('--msnum-shadow-blur', `${cfg.numShadowBlur}px`);
@@ -190,7 +228,11 @@ export function resetMilestoneFrameConfig(): void {
 }
 
 /** [label, unit, hint, group] per numeric dial; colours are appended after, declaration order = render order. */
-const NUM_SPECS: Record<keyof typeof RANGES, [string, TunerControl['unit'], string, string]> = {
+const NUM_SPECS: Record<Exclude<keyof typeof RANGES, 'numEdge' | 'numEdgeDrop' | 'numEdgeThick' | 'numOutlineOpacity' | 'numDropOpacity'>, [string, TunerControl['unit'], string, string]> = {
+  atkX: ['Attack X', 'px', 'Move the whole Attack badge left (−) or right (+), at every milestone.', 'Badge position'],
+  atkY: ['Attack Y', 'px', 'Move the whole Attack badge up (−) or down (+), at every milestone.', 'Badge position'],
+  hpX: ['Health X', 'px', 'Move the whole Health badge left (−) or right (+), at every milestone.', 'Badge position'],
+  hpY: ['Health Y', 'px', 'Move the whole Health badge up (−) or down (+), at every milestone.', 'Badge position'],
   scale1: ['Tier 1 size (0–49)', '×', 'Size of the plain silver frame vs the badge.', 'Frame size (per tier)'],
   scale2: ['Tier 2 size (≥50)', '×', 'Size of the silver sword / heart frame.', 'Frame size (per tier)'],
   scale3: ['Tier 3 size (≥150)', '×', 'Size of the gold frame.', 'Frame size (per tier)'],
@@ -207,7 +249,7 @@ const NUM_SPECS: Record<keyof typeof RANGES, [string, TunerControl['unit'], stri
   numDx: ['Number X', 'px', 'Nudge the number left/right within the disc.', 'Number'],
   numDy: ['Number Y', 'px', 'Nudge the number up/down within the disc.', 'Number'],
   numStrokeW: ['Number outline', 'px', 'Outline width around the digit — 0 is none.', 'Number'],
-  numShadowX: ['Shadow X', 'px', 'Drop-shadow offset left/right behind the digit.', 'Number shadow'],
+  numShadowX: ['Shadow X', 'px', 'Drop-shadow offset left/right behind the digit (Number edge off).', 'Number shadow'],
   numShadowY: ['Shadow Y', 'px', 'Drop-shadow offset up/down behind the digit.', 'Number shadow'],
   numShadowBlur: ['Shadow blur', 'px', 'How soft the drop shadow is — 0 is a hard edge.', 'Number shadow'],
   numShadowOpacity: ['Shadow strength', 'opacity', '0 hides the shadow, 1 is fully opaque.', 'Number shadow'],
@@ -217,7 +259,7 @@ const NUM_SPECS: Record<keyof typeof RANGES, [string, TunerControl['unit'], stri
 };
 
 const numControls: TunerControl<Extract<keyof MilestoneFrameConfig, string>>[] =
-  (Object.keys(NUM_SPECS) as (keyof typeof RANGES)[]).map((key) => {
+  (Object.keys(NUM_SPECS) as (keyof typeof NUM_SPECS)[]).map((key) => {
     const [label, unit, hint, group] = NUM_SPECS[key];
     const [min, max, step] = RANGES[key];
     return { key, label, unit, hint, group, min, max, step } as TunerControl<Extract<keyof MilestoneFrameConfig, string>>;
@@ -252,7 +294,19 @@ const colorControls: TunerControl<Extract<keyof MilestoneFrameConfig, string>>[]
   { key: 'glow6', label: 'Tier 6 glow (≥5000)', hint: 'Glow colour behind the top crystal frame.', group: 'Glow colours', kind: 'color', min: 0, max: 0, step: 0 },
 ];
 
-const controls = [...numControls, ...colorControls];
+/** First in the panel, so the owner can flip between the two looks while playing. */
+const edgeControl: TunerControl<Extract<keyof MilestoneFrameConfig, string>> = {
+  key: 'numEdge', label: 'Number edge', hint: 'A thin dark outline with a hard lower edge. Off is the plain soft shadow from before it.', group: 'Number look',
+  kind: 'toggle', onValue: 1, offValue: 0, onOffLabels: ['hard lower edge', 'as before'], min: 0, max: 1, step: 1,
+};
+const edgeControls: TunerControl<Extract<keyof MilestoneFrameConfig, string>>[] = [
+  { key: 'numEdgeThick', label: 'Outline thickness', hint: 'How thick the outline round the digits is. 50 is the first version. Needs Number edge on.', group: 'Number look', min: 0, max: 100, step: 1 },
+  { key: 'numOutlineOpacity', label: 'Outline opacity', hint: 'How solid the outline is. 0 hides it, 100 is solid.', group: 'Number look', min: 0, max: 100, step: 1 },
+  {  key: 'numEdgeDrop', label: 'Edge drop', hint: 'How far the hard lower edge drops below the digits. 0 is just the outline, 50 is the first version, 100 is the deepest. Needs Number edge on.',
+  group: 'Number look', min: 0, max: 100, step: 1 },
+  { key: 'numDropOpacity', label: 'Edge opacity', hint: 'How solid the hard lower edge is. 0 hides it, 100 is solid.', group: 'Number look', min: 0, max: 100, step: 1 },
+];
+const controls = [edgeControl, ...edgeControls, ...numControls, ...colorControls];
 
 export const SPEC: TunerSpec<MilestoneFrameConfig> = {
   id: 'milestoneframe',            // FROZEN — indexes this panel's dragged position in localStorage

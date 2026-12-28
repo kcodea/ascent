@@ -11,12 +11,16 @@
  * Only Mike or Kevin saying "Ship Ascent" runs this (CLAUDE.md, "Releasing: Ship Ascent"). The flow:
  *
  *   1. Preflight: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, `gh auth status`.
- *   2. Resolve `origin/main` and REFUSE unless its `verify` check-run concluded success.
+ *   2. Resolve `origin/main`. Its `verify` red: REFUSE. Still running: go on, and wait for it before anything players use
+ *      changes (R-SHIP-PARALLEL-01, owner 2026-12-28). The commit is fixed here: a later merge goes in the next release.
  *   3. Version = nextVersion(newest non-draft release tag, bump). REFUSE unless the launcher's two update pictures are
  *      new since that release (owner 2026-12-09; R-LAUNCHER-11): `npm run launcher:art` makes them.
- *   4. Clean detached worktree at that SHA, `npm ci`, then deployServers (hub + Versus Worker, as release:web does).
- *      A newly set writer secret prints its SQL line; ship saves .claude/ship-state.json and exits 3 (PAUSED).
- *   5. Dispatch desktop-release.yml with publish=true (a DRAFT release), watch the run.
+ *   4. Clean detached worktree at that SHA, `npm ci`, then deployServers (hub + Versus Worker, as release:web does). Before
+ *      green only a NEW Versus Worker is deployed, which no player can be on yet (`earlyStart`); a server in use waits.
+ *   5. Dispatch desktop-release.yml with publish=true (a DRAFT release) and watch it beside the tests (`shipGate`). Tests
+ *      red: the build is cancelled and nothing is published. A new Worker whose key the database does not know yet prints
+ *      its SQL line; ship saves .claude/ship-state.json and exits 3 (PAUSED) while the build goes on, and --resume picks
+ *      that build up. With a standing key (`npm run versus:key`, once per computer; R-SHIP-KEY-01) it does not pause.
  *   6. Green: fill the release notes from the patch note files ADDED since the previous release's tag (R-SHIP-NOTES-02:
  *      none repeated, none left out; by date only when that tag is unknown) and publish the draft.
  *      Red: leave the draft unpublished and print the run URL.
@@ -43,7 +47,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, phoneFeedProblem, phoneZipProblem, patchNoteGlobPlugin, launcherArtProblem } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, phoneFeedProblem, phoneZipProblem, patchNoteGlobPlugin, launcherArtProblem, verifyState, earlyStart, runState, shipGate, parseEnvText, writerKeyHash, writerKeySql, WRITER_KEY_ENV } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -83,10 +87,48 @@ const notesAddedSince = (tag, sha) => {
 };
 const rescoreDecision = (p) => rescorePlan({ enabled: RESCORE, prevTag: p.prevTag ?? null, changed: p.prevTag ? changedSince(p.prevTag, p.sha) : null });
 
+const readIf = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+const saveState = () => { mkdirSync(path.dirname(STATE), { recursive: true }); writeFileSync(STATE, `${JSON.stringify(plan, null, 2)}\n`); };
+const verifyOf = (sha) => verifyState(JSON.parse(gh(['api', `repos/${REPO}/commits/${sha}/check-runs?check_name=verify&per_page=100`])).check_runs);
+const buildOf = (id) => runState(JSON.parse(gh(['api', `repos/${REPO}/actions/runs/${id}`])));
+
+/** This computer's standing key, and whether the database already accepts it (false also when that cannot be checked). */
+async function standingKey() {
+  const key = parseEnvText(readIf(path.join(ROOT, '.env')))[WRITER_KEY_ENV] ?? '';
+  if (!key) return { key: '', known: false };
+  const env = { ...process.env, ...rescoreEnv(readIf(path.join(ROOT, 'apps', 'web', '.env')), readIf(path.join(ROOT, '.env'))) };
+  try {
+    const auth = env.SUPABASE_SERVICE_ROLE_KEY;
+    const res = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/versus_cf_writer_keys?select=key_hash&key_hash=eq.${writerKeyHash(key)}`, { headers: { apikey: auth, Authorization: `Bearer ${auth}` } });
+    return { key, known: res.ok && (await res.json()).length === 1 };
+  } catch { return { key, known: false }; }
+}
+
+/** Deploy both servers for the planned commit. `plan.sql` keeps the lines a person must run before this ship may publish. */
+async function deployBoth() {
+  const { key, known } = await standingKey();
+  const before = plan.workerUrl;
+  const d = await deployServers({ wt: WT, persist: true, writerKey: key });
+  if (before && before !== d.workerUrl) die(`the build was started for ${before}, but the Worker is ${d.workerUrl}. Nothing was published; start the ship again.`);
+  plan = { ...plan, workerUrl: d.workerUrl, hubUrl: d.hubUrl, contentRevision: d.workerRev, serversPending: false, sql: [...d.newSecrets, ...(key && !known ? [writerKeySql(key)] : [])] };
+  saveState();
+}
+/** Stop for the SQL lines, if there are any. The next --resume says they were run, so they are forgotten here. */
+const pauseForSql = () => {
+  const lines = plan.sql ?? [];
+  delete plan.sql;
+  if (!lines.length) return;
+  saveState();
+  console.log(`\nPAUSED: the database does not know this Versus server's key yet. Run ${lines.length === 1 ? 'this SQL line' : 'these SQL lines'} in Supabase:\n`);
+  for (const l of lines) console.log(`  ${l}`);
+  console.log('\nPAUSED — run this SQL in Supabase, then `npm run ship -- --resume`. The installer build goes on meanwhile.');
+  process.exit(3);
+};
 
 // ── 1. preflight ───────────────────────────────────────────────────────────────────────────────────────────
 step('preflight');
-const needsCloudflare = !RESUME;
+if (RESUME && !existsSync(STATE)) die(`no saved ship state at ${path.relative(ROOT, STATE)}: nothing to resume`);
+const needsCloudflare = !RESUME || resumeState(JSON.parse(readFileSync(STATE, 'utf8')), new Date()).serversPending === true;
 if (needsCloudflare && !DRY && (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID)) {
   die('ship deploys the Versus Worker: it needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment');
 }
@@ -94,11 +136,10 @@ try { execFileSync('gh', ['auth', 'status'], { stdio: 'ignore' }); } catch { die
 console.log(`  ✓ gh signed in${DRY ? ' (dry run: Cloudflare credentials not required)' : ''}`);
 
 const originsProblem = allowedOriginsProblem(process.env.VERSUS_ALLOWED_ORIGINS);
-if (originsProblem && !RESUME) die(originsProblem);
+if (originsProblem && needsCloudflare) die(originsProblem);
 
 let plan;
 if (RESUME) {
-  if (!existsSync(STATE)) die(`no saved ship state at ${path.relative(ROOT, STATE)}: nothing to resume`);
   plan = resumeState(JSON.parse(readFileSync(STATE, 'utf8')), new Date());
   console.log(`  resuming v${plan.version} at ${plan.sha.slice(0, 9)} (origin/main is NOT re-read)`);
 } else {
@@ -108,14 +149,10 @@ if (RESUME) {
   const sha = git(['rev-parse', 'origin/main']);
   console.log(`  origin/main = ${sha}`);
   console.log(`  ${git(['log', '-1', '--format=%ci  %s', sha])}`);
-  const checks = JSON.parse(gh(['api', `repos/${REPO}/commits/${sha}/check-runs?per_page=100`])).check_runs ?? [];
-  const verify = checks.find((c) => c.name === 'verify');
-  const verifyOk = verify?.conclusion === 'success';
-  if (!verifyOk) {
-    const why = verify ? `its conclusion is "${verify.conclusion ?? verify.status}"` : 'there is no check-run named verify on it yet';
-    if (DRY) console.log(`  ! verify is NOT green on ${sha.slice(0, 9)}: ${why} (a real ship would refuse)`);
-    else die(`refusing to ship ${sha.slice(0, 9)}: ${why}. Wait for CI on origin/main to go green.`);
-  } else console.log(`  ✓ verify is green on ${sha.slice(0, 9)}`);
+  const verify = verifyOf(sha);
+  if (verify === 'red' && DRY) console.log(`  ! verify FAILED on ${sha.slice(0, 9)} (a real ship would refuse)`);
+  else if (verify === 'red') die(`refusing to ship ${sha.slice(0, 9)}: its verify check failed. Fix main (or re-run the check), then ship again.`);
+  else console.log(verify === 'green' ? `  ✓ verify is green on ${sha.slice(0, 9)}` : `  … verify is still running on ${sha.slice(0, 9)}: the build starts now, publishing waits for it`);
 
   // ── 3. version ───────────────────────────────────────────────────────────────────────────────────────────
   const releases = JSON.parse(gh(['release', 'list', '--repo', REPO, '--limit', '100', '--json', 'tagName,isDraft,publishedAt']));
@@ -141,10 +178,11 @@ DRY RUN: nothing was deployed, dispatched, published or written.
   version   v${plan.version}
   tag       v${plan.version} (created when the draft is published)
   steps     1. clean detached worktree at ${path.relative(ROOT, WT)}, npm ci
-            2. deploy the friends hub + the Versus Worker (pauses with exit 3 if a new writer secret needs its SQL line)
-            3. dispatch ${WORKFLOW} (publish=true) and watch it: build, installer, smoke test, DRAFT release
-            4. on green: release notes from the patch notes since the previous release, publish the draft
-               on red: leave the draft and print the run URL
+            2. deploy the friends hub + the Versus Worker (one players are on waits for green tests; pauses with exit 3 if a
+               new Worker's key needs its SQL line)
+            3. dispatch ${WORKFLOW} (publish=true) beside the tests: build, installer, smoke test, DRAFT release
+            4. on green tests AND a green build: release notes from the patch notes since the previous release, publish the draft
+               on red: publish nothing and print why
             5. check ${FEED} reports ${plan.version}
             6. check ${PACK_FEED} is a valid game pack manifest for ${plan.version} and the release zip matches its size
             7. pool re-score, after the release is out: ${d.run ? `WOULD RUN (${d.why}); changed scores go to ${rescoreFile(plan.version)} for an owner to apply` : `would be skipped (${d.why})`}
@@ -169,50 +207,90 @@ console.log(`  ✓ HEAD ${plan.sha.slice(0, 9)}, tree clean`);
 if (!RESUME) {
   step('npm ci (lockfile-exact dependencies)');
   run('npm ci --no-audit --no-fund', WT, installEnv(process.env, process.execPath));
-  const d = await deployServers({ wt: WT, persist: true });
-  plan = { ...plan, workerUrl: d.workerUrl, hubUrl: d.hubUrl, contentRevision: d.workerRev };
-  if (d.newSecrets.length) {
-    mkdirSync(path.dirname(STATE), { recursive: true });
-    writeFileSync(STATE, `${JSON.stringify(plan, null, 2)}\n`);
-    console.log(`\nPAUSED: a new writer secret was set. Run ${d.newSecrets.length === 1 ? 'this SQL line' : 'these SQL lines'} in Supabase:\n`);
-    for (const l of d.newSecrets) console.log(`  ${l}`);
-    console.log('\nPAUSED — run this SQL in Supabase, then `npm run ship -- --resume`');
-    process.exit(3);
+  let early = 'deploy'; // tests already green: everything at once
+  if (verifyOf(plan.sha) !== 'green') {
+    step('the tests are still running: what can start now');
+    let serverPlan = null;
+    try {
+      const out = execSync('npx tsx workers/versus/scripts/server-plan.ts', { cwd: WT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+      serverPlan = JSON.parse(/^server-plan: (.+)$/m.exec(out)?.[1] ?? 'null');
+    } catch { /* unknown: nothing starts early */ }
+    early = earlyStart(serverPlan);
+    if (early === 'build') plan = { ...plan, workerUrl: serverPlan.workerUrl, hubUrl: serverPlan.hubUrl, contentRevision: serverPlan.contentRevision, serversPending: true };
+    console.log({
+      deploy: '  the Versus Worker is new and nobody is on it: deploying it and building now',
+      build: '  the Versus Worker is already live: building now, updating it once the tests are green',
+      wait: '  the friends hub changes too (or could not be checked): waiting for the tests first',
+    }[early]);
+    if (early === 'wait') await watch(() => { const v = verifyOf(plan.sha); return v === 'red' ? 'tests-failed' : v === 'green' ? 'go' : 'wait'; });
+  }
+  if (early !== 'build') await deployBoth();
+}
+
+/** Ask `next` every 20 seconds until it answers something other than 'wait'. A few failed looks in a row are ridden out. */
+async function watch(next) {
+  const started = Date.now();
+  let misses = 0;
+  let said = started;
+  for (;;) {
+    let move = 'wait';
+    try { move = next(); misses = 0; } catch (e) { if (++misses >= 6) die(`GitHub could not be read: ${String(e?.message ?? e).split('\n')[0]}. Nothing was published.`); }
+    if (move === 'tests-failed') {
+      if (plan.runId) { try { gh(['run', 'cancel', String(plan.runId), '--repo', REPO]); } catch { /* already over */ } }
+      die(`the tests FAILED on ${plan.sha.slice(0, 9)}. Nothing was published and nothing reached friends. Fix main, then ship again.`);
+    }
+    if (move !== 'wait') return move;
+    if (Date.now() - started > 90 * 60_000) die('waited 90 minutes for the tests and the build. Nothing was published; see the Actions tab, then `npm run ship -- --resume`.');
+    if (Date.now() - said > 120_000) { said = Date.now(); console.log(`  … ${Math.round((said - started) / 60_000)} min`); }
+    await sleep(20_000);
   }
 }
 
 // ── 5. dispatch + watch ────────────────────────────────────────────────────────────────────────────────────
-// Saved BEFORE dispatching, so "--resume" is always a valid way back. A resume re-dispatches the build, and the
-// workflow's cancel-in-progress cancels the earlier run if it is still going.
-mkdirSync(path.dirname(STATE), { recursive: true });
-writeFileSync(STATE, `${JSON.stringify(plan, null, 2)}
-`);
-const wantName = expectedRunName(plan.version, plan.sha);
-const listRuns = () => JSON.parse(gh(['run', 'list', '--repo', REPO, '--workflow', WORKFLOW, '--event', 'workflow_dispatch', '--limit', '30', '--json', 'databaseId,displayTitle']));
-// A resume re-dispatches the same version + sha, so the earlier run has the same name: remember it and never pick it.
-const oldRunIds = listRuns().filter((r) => r.displayTitle === wantName).map((r) => r.databaseId);
-step(`dispatching ${WORKFLOW} (publish=true, draft release)`);
-gh([
-  'workflow', 'run', WORKFLOW, '--repo', REPO, '--ref', 'main',
-  '-f', `sha=${plan.sha}`, '-f', `version=${plan.version}`, '-f', `versusUrl=${plan.workerUrl}`,
-  '-f', `hubUrl=${plan.hubUrl}`, '-f', `contentRevision=${plan.contentRevision}`, '-f', 'publish=true',
-]);
-let runId = null;
-for (let i = 0; i < 45 && !runId; i++) {
-  await sleep(4000);
-  runId = pickNewRun(listRuns(), wantName, oldRunIds);
+// Saved BEFORE dispatching, so "--resume" is always a valid way back. A resume picks up the build it already started unless
+// that one failed; a new dispatch cancels an earlier run that is still going (the workflow's cancel-in-progress).
+saveState();
+let reuse = false;
+if (plan.runId) { try { reuse = buildOf(plan.runId) !== 'failed'; } catch { /* gone: build again */ } }
+if (reuse) step(`the build is already started: run ${plan.runId}`);
+else {
+  const wantName = expectedRunName(plan.version, plan.sha);
+  const listRuns = () => JSON.parse(gh(['run', 'list', '--repo', REPO, '--workflow', WORKFLOW, '--event', 'workflow_dispatch', '--limit', '30', '--json', 'databaseId,displayTitle']));
+  // A resume re-dispatches the same version + sha, so the earlier run has the same name: remember it and never pick it.
+  const oldRunIds = listRuns().filter((r) => r.displayTitle === wantName).map((r) => r.databaseId);
+  step(`dispatching ${WORKFLOW} (publish=true, draft release)`);
+  gh([
+    'workflow', 'run', WORKFLOW, '--repo', REPO, '--ref', 'main',
+    '-f', `sha=${plan.sha}`, '-f', `version=${plan.version}`, '-f', `versusUrl=${plan.workerUrl}`,
+    '-f', `hubUrl=${plan.hubUrl}`, '-f', `contentRevision=${plan.contentRevision}`, '-f', 'publish=true',
+  ]);
+  let runId = null;
+  for (let i = 0; i < 45 && !runId; i++) {
+    await sleep(4000);
+    runId = pickNewRun(listRuns(), wantName, oldRunIds);
+  }
+  if (!runId) die(`no workflow run named "${wantName}" appeared within 3 minutes (check the Actions tab). The plan is saved: fix and run \`npm run ship -- --resume\` (it re-dispatches; cancel-in-progress cancels the earlier run).`);
+  plan = { ...plan, runId };
+  saveState();
 }
-if (!runId) die(`no workflow run named "${wantName}" appeared within 3 minutes (check the Actions tab). The plan is saved: fix and run \`npm run ship -- --resume\` (it re-dispatches; cancel-in-progress cancels the earlier run).`);
-const runUrl = `https://github.com/${REPO}/actions/runs/${runId}`;
+const runUrl = `https://github.com/${REPO}/actions/runs/${plan.runId}`;
 console.log(`  run ${runUrl}`);
-try {
-  execFileSync('gh', ['run', 'watch', String(runId), '--repo', REPO, '--exit-status'], { cwd: ROOT, stdio: 'inherit' });
-} catch {
-  die(`the desktop build FAILED. The draft release (if any) was left unpublished; nothing reached friends.\n  ${runUrl}\n  Fix forward, then run \`npm run ship -- --resume\` (re-dispatches; a stale draft v${plan.version} is replaced).`);
+pauseForSql();
+
+step('waiting for the tests and the build');
+for (;;) {
+  const move = await watch(() => shipGate({ verify: verifyOf(plan.sha), build: buildOf(plan.runId), serversPending: plan.serversPending === true }));
+  if (move === 'build-failed') die(`the desktop build FAILED. The draft release (if any) was left unpublished; nothing reached friends.\n  ${runUrl}\n  Fix forward, then run \`npm run ship -- --resume\` (re-dispatches; a stale draft v${plan.version} is replaced).`);
+  if (move === 'publish') break;
+  // 'update-servers': the tests are green, so the servers players are on may change now.
+  await deployBoth();
+  pauseForSql();
 }
+console.log('  ✓ the tests and the build are green');
 
 // ── 6. release notes, verify the draft, then publish it ────────────────────────────────────────────────────
-const unpublished = (why) => die(`draft v${plan.version} left UNPUBLISHED: ${why}; fix and run \`npm run ship -- --resume\``);
+// A refused draft is built again on --resume, so the finished run is forgotten.
+const unpublished = (why) => { delete plan.runId; saveState(); die(`draft v${plan.version} left UNPUBLISHED: ${why}; fix and run \`npm run ship -- --resume\``); };
 step('writing release notes and publishing the draft');
 let notesFrom = null; // what the published line says the notes were picked by
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'ascent-ship-'));
@@ -334,7 +412,6 @@ if (decision.run) {
   const out = path.join(ROOT, rel);
   try {
     // The ship worktree is clean and has no .env files: hand the tool the developer's backend settings.
-    const readIf = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
     const env = { ...process.env, ...rescoreEnv(readIf(path.join(ROOT, 'apps', 'web', '.env')), readIf(path.join(ROOT, '.env'))) };
     console.log(`  v${plan.version} is already published. This fights every live recorded board again with the shipped rules; it can take`);
     console.log('  half an hour, and stopping it is safe (run the command below later instead).');

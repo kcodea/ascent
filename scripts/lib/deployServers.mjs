@@ -19,16 +19,17 @@ const run = (cmd, cwd, env = process.env) => { console.log(`  $ ${cmd}`); execSy
 const WORKER_URL = /https:\/\/ascent-versus-v(\d+)-([0-9a-z]+)\.team-ascent\.workers\.dev/;
 
 /** Run writer-secret.mjs as release-web always did (its output reaches the console) and return the SQL lines it printed. */
-function runWriterSecret(name, workerDir) {
+function runWriterSecret(name, workerDir, writerKey = '') {
   const cmd = `node scripts/writer-secret.mjs ${name}`;
   console.log(`  $ ${cmd}`);
-  const r = spawnSync(cmd, { cwd: workerDir, encoding: 'utf8', shell: true, stdio: ['inherit', 'pipe', 'inherit'] });
+  const r = spawnSync(cmd, { cwd: workerDir, encoding: 'utf8', shell: true, stdio: ['inherit', 'pipe', 'inherit'], env: { ...process.env, ASCENT_VERSUS_WRITER_KEY: writerKey } });
   process.stdout.write(r.stdout ?? '');
   if (r.status !== 0) process.exit(r.status ?? 1);
   return String(r.stdout ?? '').split(/\r?\n/).filter((l) => l.startsWith('insert into'));
 }
 
-export async function deployServers({ wt, persist }) {
+/** `writerKey`: this computer's standing key for a new Versus Worker (R-SHIP-KEY-01); without it the Worker gets a new one. */
+export async function deployServers({ wt, persist, writerKey = '' }) {
   const sha = execSync('git rev-parse HEAD', { cwd: wt, encoding: 'utf8' }).trim();
   const newSecrets = [];
   // ── 3b. THE FRIENDS HUB FIRST: one stable Worker for every build, deployed only when its own code changed. It goes
@@ -116,7 +117,7 @@ export async function deployServers({ wt, persist }) {
       if (secrets.includes('VERSUS_WRITER_SECRET')) console.log('  ✓ result writer secret already set on this Worker');
       else {
         console.log('  this Worker has no result writer secret yet: setting one (run the SQL line it prints BEFORE uploading the zip)');
-        newSecrets.push(...runWriterSecret(name, workerDir));
+        newSecrets.push(...runWriterSecret(name, workerDir, writerKey));
       }
     }
   }

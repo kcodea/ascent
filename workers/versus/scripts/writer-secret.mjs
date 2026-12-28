@@ -7,6 +7,9 @@
  *   3. only their sha256 is printed, as the SQL line the lead runs once
  *      (`insert into public.versus_cf_writer_keys ...`, supabase/migrations/2026-11-04-versus-cf-writer.sql).
  *
+ * A STANDING KEY (R-SHIP-KEY-01): when ASCENT_VERSUS_WRITER_KEY is set (`npm run ship` passes the one `npm run versus:key` saved),
+ * a Versus Worker gets that key instead of a new one, and no SQL line is printed: its hash is already in the table.
+ *
  * Re-running rotates the key: insert the new hash, then delete the old row.
  *
  * `node workers/versus/scripts/writer-secret.mjs ascent-hub` does the same for THE FRIENDS HUB Worker, whose secret is
@@ -23,15 +26,18 @@ if (!name || !(isHub || /^ascent-versus(-test)?-v\d+-[0-9a-f]+$/.test(name))) {
   process.exit(2);
 }
 const secretName = isHub ? 'HUB_WRITER_SECRET' : 'VERSUS_WRITER_SECRET';
-const secret = randomBytes(32).toString('hex');
+const standing = isHub ? '' : (process.env.ASCENT_VERSUS_WRITER_KEY ?? '');
+if (standing && !/^[0-9a-f]{64}$/.test(standing)) { console.error('ASCENT_VERSUS_WRITER_KEY is not a key `npm run versus:key` made'); process.exit(2); }
+const secret = standing || randomBytes(32).toString('hex');
 const r = spawnSync('npx', ['wrangler', 'secret', 'put', secretName, '--name', name, ...(isHub ? ['--config', 'hub.wrangler.toml'] : [])], {
   cwd: fileURLToPath(new URL('..', import.meta.url)), input: `${secret}\n`, encoding: 'utf8', shell: process.platform === 'win32',
-  env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+  env: { ...process.env, ASCENT_VERSUS_WRITER_KEY: '', WRANGLER_SEND_METRICS: 'false' },
 });
 if (r.status !== 0) {
   console.error('wrangler secret put failed');
   process.exit(r.status ?? 1);
 }
+if (standing) { console.log(`${secretName} set on ${name} (the standing key).`); process.exit(0); }
 const hash = createHash('sha256').update(secret).digest('hex');
 console.log(`${secretName} set on ${name}. Run once on Supabase:`);
 console.log(`insert into public.versus_cf_writer_keys (key_hash, note) values ('${hash}', '${name}');`);

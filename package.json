@@ -158,6 +158,7 @@
     "versus:cf:dev": "npm run dev -w @game/versus-cf",
     "versus:cf:test": "npm run test:it -w @game/versus-cf",
     "versus:cf:measure": "npm run measure -w @game/versus-cf",
+    "versus:key": "node scripts/versus-key.mjs",
     "versus:cf:deploy": "npm run deploy -w @game/versus-cf --",
     "hub:dev": "npm run hub:dev -w @game/versus-cf",
     "hub:deploy": "npm run hub:deploy -w @game/versus-cf --",

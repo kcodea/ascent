@@ -23827,4 +23827,44 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and that every group runs in CI: nothing yet fails a run because one test grew slow.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/testModeGuard.test.ts', 'packages/tools/src/ciTestGroups.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-SHIP-PARALLEL-01',
+    title: 'A ship builds while the tests run, and publishes only when both are green',
+    statement:
+      'A ship can start as soon as the last change is merged. It fixes the commit it ships, builds the installer beside the tests of that '
+      + 'commit, and publishes only when those tests and that build are both green. Until the tests are green it changes nothing a player '
+      + 'is using: only a brand new Versus server, which nobody can be on yet, may go up early. If the tests fail it stops the build and '
+      + 'publishes nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28', quote: 'id like us to dive into how we can make this process quicker, smoother, and less reliant on all the things at once' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? second on the list: a ship command that waits and builds early)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/ship.mjs (steps 2, 4, 5); apps/desktop/ship/shipLib.mjs (verifyState, earlyStart, shipGate); workers/versus/scripts/server-plan.ts' },
+    ],
+    example: 'The last pull request merges at 3:00 and Ship Ascent is said at 3:01. The installer is ready at 3:14, the tests finish at 3:17, and the release goes out then.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-28; the first real ship with it has not happened yet. A server already in use is updated right after green. When the friends hub changed, or a server '
+      + 'could not be checked, nothing starts before green. A Worker put up early stays if the tests then fail; no build talks to it.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-KEY-01',
+    title: 'A ship does not stop for a database line every time the content changes',
+    statement:
+      'Every new Versus server shipped from one computer uses the same saved key, so the database is told about it once and later ships do '
+      + 'not stop for it. The key lives only in that computer\'s private settings file and on the servers. It is never printed or committed; '
+      + 'only its fingerprint is. A key the database does not know yet always stops the ship before it publishes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with?)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/versus-key.mjs; scripts/ship.mjs (standingKey, deployBoth); workers/versus/scripts/writer-secret.mjs' },
+    ],
+    example: 'Seven of nine releases before this rule had new content, and each of those stopped until someone ran a line in Supabase.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-28, once `npm run versus:key` has been run on the shipping computer. Without it each new server gets its own key and the ship '
+      + 'pauses for its line, as before. The friends hub keeps its own separate key.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

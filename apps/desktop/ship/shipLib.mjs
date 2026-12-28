@@ -2,6 +2,7 @@
  * Pure helpers for `npm run ship` (scripts/ship.mjs): versioning, release notes, resume state. No I/O here, so
  * shipLib.test.ts covers them without touching GitHub or Cloudflare.
  */
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 // The pack.json shape check the app itself uses (apps/desktop/packs.cjs is CommonJS and pure).
@@ -99,6 +100,10 @@ export function resumeState(saved, _now) {
   }
   // The release this ship is compared with for the pool re-score. Absent in a state saved by an older ship: unknown.
   if (typeof saved.prevTag === 'string' && saved.prevTag) out.prevTag = saved.prevTag;
+  // The installer build already started for this ship, and whether the servers still wait for green tests.
+  if (Number.isInteger(saved.runId)) out.runId = saved.runId;
+  if (saved.serversPending === true) out.serversPending = true;
+  if (Array.isArray(saved.sql) && saved.sql.length) out.sql = saved.sql; // SQL lines not shown to anyone yet
   return out;
 }
 
@@ -248,6 +253,51 @@ export function launcherArtProblem({ keep, prevTag, changed }) {
     + '(npm run launcher:art, see CLAUDE.md "Releasing: Ship Ascent"), merge them, wait for verify, and ship again. '
     + 'To ship with the previous pictures on purpose, pass --keep-launcher-art.';
 }
+
+// ── BUILDING WHILE THE TESTS RUN (owner 2026-12-28; R-SHIP-PARALLEL-01) ─────────────────────────────────────────
+//
+// The installer is built beside main's tests instead of after them. What players use still waits: no server they are on
+// is replaced, and nothing is published, before the tests of that exact commit are green.
+
+/** 'green' | 'red' | 'waiting' for a commit's check-runs: the NEWEST `verify` decides (a re-run replaces the first). */
+export function verifyState(checkRuns) {
+  const v = (checkRuns ?? []).filter((c) => c.name === 'verify').sort((a, b) => b.id - a.id)[0];
+  if (!v || v.status !== 'completed') return 'waiting';
+  return v.conclusion === 'success' ? 'green' : 'red';
+}
+
+/**
+ * What may start before the tests are green, from `server-plan.ts`:
+ *   'deploy'  a new Versus Worker no player can be on, beside an unchanged hub: deploy it and build now
+ *   'build'   the Worker is live, so players may be on it: build now, update it once the tests are green
+ *   'wait'    the hub changes too (a new Worker needs the new hub first), or something could not be checked: nothing early
+ */
+export function earlyStart(serverPlan) {
+  if (!serverPlan || serverPlan.hubCurrent !== true || !serverPlan.workerUrl || !serverPlan.contentRevision) return 'wait';
+  return { false: 'deploy', true: 'build' }[String(serverPlan.workerLive)] ?? 'wait';
+}
+
+/** 'passed' | 'failed' | 'running' for one GitHub Actions run ({ status, conclusion }). */
+export function runState(run) {
+  if (run?.status !== 'completed') return 'running';
+  return run.conclusion === 'success' ? 'passed' : 'failed';
+}
+
+/** The next move while the tests and the build run. 'publish' only ever comes from green tests, updated servers and a passed build. */
+export function shipGate({ verify, build, serversPending }) {
+  if (verify === 'red') return 'tests-failed';
+  if (build === 'failed') return 'build-failed';
+  if (verify === 'green' && serversPending) return 'update-servers';
+  return verify === 'green' && build === 'passed' ? 'publish' : 'wait';
+}
+
+// ── THE STANDING VERSUS KEY (R-SHIP-KEY-01) ─────────────────────────────────────────────────────────────────────
+
+/** Its name in the untracked root .env (`npm run versus:key` writes it). */
+export const WRITER_KEY_ENV = 'ASCENT_VERSUS_WRITER_KEY';
+export const writerKeyHash = (key) => createHash('sha256').update(key).digest('hex');
+/** The one line that lets the database accept a key. It holds the hash, never the key. */
+export const writerKeySql = (key) => `insert into public.versus_cf_writer_keys (key_hash, note) values ('${writerKeyHash(key)}', 'ship standing key') on conflict (key_hash) do nothing;`;
 
 // ── THE POOL RE-SCORE (owner 2026-12-01: "build the re-score into ship ascent"; R-STRENGTH-RESCORE-01) ──────────
 //

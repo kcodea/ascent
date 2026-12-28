@@ -8,6 +8,23 @@ const css = readFileSync('packages/ui/src/styles.css', 'utf8').replace(/\/\*[\s\
 const on = (): boolean => document.documentElement.hasAttribute('data-msnum-edge');
 afterEach(() => resetMilestoneFrameConfig());
 
+describe('the original grey badge switch', () => {
+  it('ships off; on, it swaps the art of the plain badge only, for both stats, from files that exist', () => {
+    const root = document.documentElement;
+    expect(root.hasAttribute('data-ms-plain-original')).toBe(false);
+    setMilestoneFrameValue('plainOriginal', 1);
+    expect(root.hasAttribute('data-ms-plain-original')).toBe(true);
+    for (const stat of ['atk', 'hp']) {
+      expect(root.style.getPropertyValue(`--ms-plain-${stat}`)).toContain(`frames/milestone-${stat}-1-original.webp`);
+      expect(readFileSync(`apps/web/public/frames/milestone-${stat}-1-original.webp`).length).toBeGreaterThan(1000);
+    }
+    const tiers = [...css.matchAll(/html\[data-ms-plain-original\] \.badge[^{]*data-milestone='(\d)'/g)].map((m) => m[1]);
+    expect(tiers).toEqual(['1', '1', '1']);
+    setMilestoneFrameValue('plainOriginal', 0);
+    expect(root.hasAttribute('data-ms-plain-original')).toBe(false);
+  });
+});
+
 describe('the badge position sliders', () => {
   it('move Attack and Health separately, in both directions, as a share of the badge; the shipped place is unchanged', () => {
     const at = (v: string): string => document.documentElement.style.getPropertyValue(v);
@@ -30,13 +47,13 @@ describe('the number\'s edge', () => {
     setMilestoneFrameValue('numEdge', 1);
     expect(on()).toBe(true);
   });
-  it('the switch is the first thing in the Milestone Badges panel', () => {
-    expect(SPEC.controls[0]).toMatchObject({ key: 'numEdge', kind: 'toggle', onValue: 1, offValue: 0 });
+  it('the switch is at the top of the Milestone Badges panel', () => {
+    expect(SPEC.controls[1]).toMatchObject({ key: 'numEdge', kind: 'toggle', onValue: 1, offValue: 0 });
   });
   it('the 0 to 100 slider sets how far the lower edge drops: 50 is the first version, 0 leaves only the outline', () => {
     const at = (): string => document.documentElement.style.getPropertyValue('--ms-ledge');
     expect(at()).toBe('1.5px');
-    expect(SPEC.controls.slice(1, 5).map((c) => [c.key, c.min, c.max, c.step])).toEqual(['numEdgeThick', 'numOutlineOpacity', 'numEdgeDrop', 'numDropOpacity'].map((k) => [k, 0, 100, 1]));
+    expect(SPEC.controls.slice(2, 6).map((c) => [c.key, c.min, c.max, c.step])).toEqual(['numEdgeThick', 'numOutlineOpacity', 'numEdgeDrop', 'numDropOpacity'].map((k) => [k, 0, 100, 1]));
     setMilestoneFrameValue('numEdgeDrop', 0);
     expect(at()).toBe('0px');
     setMilestoneFrameValue('numEdgeDrop', 100);

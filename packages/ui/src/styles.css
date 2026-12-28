@@ -3058,6 +3058,11 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    Values come from the 🏅 Milestone Badges tuner (milestoneFrameConfig.ts); the literals are the shipped
    fallback if a config var is ever absent. Every picture holds the same ring at the same size, so they share one scale. */
 .badge[data-milestone='1'] { --msf-scale: var(--ms-scale-1, 1.6); --ms-glow: var(--ms-glow-1, #c9d3e0); }
+/* The switch in the Milestone Badges panel: the plain badge wears the grey ring from before the Runeforged set. That art has its
+   ring in another place and at another size, so it brings its own numbers. */
+html[data-ms-plain-original] .badge[data-milestone='1'] { --msf-scale: 1; --msf-dx: -0.5px; --msf-dy: 3px; --mstint-frac: 0.76; --mstint-dx: 0px; --mstint-dy: 0px; --msglow-frac: 0.95; }
+html[data-ms-plain-original] .badge.atk[data-milestone='1'] > .msframe { content: var(--ms-plain-atk); }
+html[data-ms-plain-original] .badge.hp[data-milestone='1'] > .msframe { content: var(--ms-plain-hp); }
 .badge[data-milestone='2'] { --msf-scale: var(--ms-scale-2, 1.6); --ms-glow: var(--ms-glow-2, #c9d3e0); }
 .badge[data-milestone='3'] { --msf-scale: var(--ms-scale-3, 1.6); --ms-glow: var(--ms-glow-3, #ffd54a); }
 .badge[data-milestone='4'] { --msf-scale: var(--ms-scale-4, 1.6); --ms-glow: var(--ms-glow-4, #ff5edb); }

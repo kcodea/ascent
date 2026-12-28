@@ -13,3 +13,5 @@ Masters: `C:\Game Assets\Ascent Art\UI\{Attack,Health} Medallions\final` (1120 p
 - The dev tuner's saved values moved to a new key (`ascent.milestoneframe.v2`): dials saved for the old art would misplace the new.
 - **Number edge, on trial.** Mike picked a thin dark outline with a hard lower edge (R-MEDALLION-NUMBER-EDGE-01) but may not keep it. To go back:
   the "Number edge" switch in the Milestone Badges dev panel (this browser only), or `numEdge: 0` in `milestoneFrameConfig.ts` for everyone.
+- **Original grey badge, on trial.** A switch in the same panel (`plainOriginal`, ships off) puts the old plain ring back for stats under 50. It
+  swaps the art in CSS, which the Swap Portal's canvas copy of a card cannot see: if it stays, replace `milestone-{atk,hp}-1.webp` themselves.

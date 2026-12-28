@@ -21,6 +21,8 @@ import { clapBook, clearBooks } from './bookClap/bookFx';
 import { clearCoins } from './aleSigns/coinFx';
 import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
+import { clearRises, riseCard } from './championAle/riseFx';
+import { castStarts, isChampionsAle, KNOCK_MS } from './championAle/riseTiming';
 import { clearShields, flyShields } from './aleShield/shieldFx';
 import { isDefensiveAle } from './aleShield/shieldTiming';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
@@ -2318,6 +2320,14 @@ export function useCombatReplay(
     const mine = !frameRef.current?.enemy.some((u) => u.uid === target);
     return clapBook(el, gainsOf([total], casts), { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, ...(mine ? { held: heldBooks } : {}) });
   };
+  /** Whichever cast plays on the minion itself: Front to Back's book, or Champion's Ale's arrow (R-FX-CHAMPION-ALE-01), poured by `caster`
+   *  or from where they fell. When each cast's number goes up (real ms from now), or null: neither, or it can not be drawn. */
+  const combatCast = (spellId: string | undefined, caster: string, target: string, el: Element, total: number, casts = 1): number[] | null => {
+    if (!isChampionsAle(spellId)) return combatBook(spellId, target, el, total, casts);
+    const body = caster === target ? null : findEl(caster)?.getBoundingClientRect(), was = caster === target ? undefined : lastRectRef.current.get(caster);
+    const from = body ? { x: body.left + body.width / 2, y: body.top + body.height / 2 } : was ? { x: was.cx, y: was.cy } : null;
+    return riseCard(el, { from, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, at: castStarts(casts, false) });
+  };
   /** Defensive Ale's shield in behind a minion, one a cast (R-FX-DEFENSIVE-ALE-01), from behind whoever cast it or a rune's own node. */
   const combatShields = (spellId: string | undefined, caster: string, el: Element, casts = 1): number[] | null => {
     if (!isDefensiveAle(spellId)) return null;
@@ -2713,10 +2723,10 @@ export function useCombatReplay(
     });
   }, []);
 
-  const scheduleRoll = useCallback((uid: string, ms: number): void => {
+  const scheduleRoll = useCallback((uid: string, ms: number, rollMs = COMBAT_ROLL_MS): void => {
     if (fuseOwnsRoll(uid, ms)) return; // Flashover's fuse delivers this number at its ignite (R-FX-FLASHOVER-FUSE-01)
     // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
-    consequenceLedgerRef.current.note(performance.now(), ms + COMBAT_ROLL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+    consequenceLedgerRef.current.note(performance.now(), ms + rollMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
     const id = ++rollRegistryIdRef.current;
     const entry: { uid: string; strikeTimer: number | null; cancelRoll: (() => void) | null } =
       { uid, strikeTimer: null, cancelRoll: null };
@@ -2741,7 +2751,7 @@ export function useCombatReplay(
       // `onComplete` prunes this entry the moment the roll finishes on its own (fix round 1, Finding 4) — so
       // a combat with many buffs doesn't accumulate a completed-roll entry per buff for the rest of the
       // fight. Bounded either way (cleared in full by `cancelPendingRolls`/`cancelRollForUid`), just tidier.
-      entry.cancelRoll = driveRoll(uid, COMBAT_ROLL_MS, () => combatSpeedRef.current, () => {
+      entry.cancelRoll = driveRoll(uid, rollMs, () => combatSpeedRef.current, () => {
         rollRegistryRef.current.delete(id);
       });
     }, ms);
@@ -3043,6 +3053,7 @@ export function useCombatReplay(
     clearLanterns(); // …and Lantern of Souls' souls
     clearBooks(); // …and Front to Back's book
     clearCoins(); // …and Golden Ale's coins
+    clearRises(); // …and Champion's Ale's arrow
     clearShields(); // …and Defensive Ale's shields
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
@@ -3336,7 +3347,7 @@ export function useCombatReplay(
     // moment, but they all release the SAME store hold together, so only the timing of the first is needed
     // — later casts on the same target no longer aggregate atk/hp here (the store already holds the beat's
     // full delta, installed by the layout effect below).
-    const perTarget = new Map<string, number>();
+    const perTarget = new Map<string, number>(), raised = new Set<string>();
     // Cascade order for source-authored buff defs (a minion buffing several others — Standard Bearer's rally):
     // each successive beam gets the next `index`, so a def that staggers its layers fans out one-by-one instead
     // of all at once. Only the source-authored branch advances it; the generic tendril has no per-target stagger.
@@ -3396,13 +3407,14 @@ export function useCombatReplay(
       // Decided here rather than at the moment level because an on-attack cast now resolves INSIDE the wind-up:
       // the moment belongs to the ATTACK, so the spell is no longer visible from the moment's own binding and
       // only the individual buff still knows which spell caused it.
-      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion, for either side (R-FX-FRONT-TO-BACK-01).
+      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion (R-FX-FRONT-TO-BACK-01) and CHAMPION'S ALE raises it, for either side.
       if (!heroGrant) {
-        const claps = combatBook(c.spellId, c.target, tEl, c.attack + c.health, c.count) ?? combatShields(c.spellId, c.source, tEl, c.count);
+        const claps = combatCast(c.spellId, c.source, c.target, tEl, c.attack + c.health, c.count) ?? combatShields(c.spellId, c.source, tEl, c.count);
         if (claps && (claps.length > 1 || isDefensiveAle(c.spellId))) { // each cast's own part goes up on its own clap
           steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs, whole: isDefensiveAle(c.spellId) }))]);
           continue;
         }
+        if (claps && isChampionsAle(c.spellId)) raised.add(c.target); // it changes in one knock, as the card lands
         if (claps) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, claps[0]! * (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1))); continue; }
       }
       const authored = heroGrant ? null : authoredBuffDefFor(c.spellId);
@@ -3637,7 +3649,7 @@ export function useCombatReplay(
       // else to author here. `scheduleRoll` is what actually starts that clock, on its own combat-lifetime
       // timer (Task 6) rather than one the next beat's cleanup can cancel — see its own comment.
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
-      scheduleRoll(target, ms);
+      scheduleRoll(target, ms, raised.has(target) ? KNOCK_MS : undefined);
     }
   }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns, tribeEnds]);
 
@@ -3739,11 +3751,11 @@ export function useCombatReplay(
       // spell's effect belongs on it — dropping the pulse without playing the def would leave the one minion
       // the spell hit hardest showing nothing at all.
       // …and so does a caster that chose itself for Front to Back: the book claps on it (R-FX-FRONT-TO-BACK-01).
-      const claps = combatBook(s.spellId, s.uid, el, s.attack + s.health, s.count) ?? combatShields(s.spellId, s.uid, el, s.count);
+      const claps = combatCast(s.spellId, s.uid, s.uid, el, s.attack + s.health, s.count) ?? combatShields(s.spellId, s.uid, el, s.count);
       if (claps) {
         if (!unitOf(s.uid)) continue;
         if (claps.length > 1 || isDefensiveAle(s.spellId)) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps), isDefensiveAle(s.spellId) ? 1 : undefined);
-        else scheduleRoll(s.uid, claps[0]!);
+        else scheduleRoll(s.uid, claps[0]!, isChampionsAle(s.spellId) ? KNOCK_MS : undefined);
         continue;
       }
       const authored = authoredBuffDefFor(s.spellId);

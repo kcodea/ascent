@@ -23695,6 +23695,29 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
   {
+    id: 'R-FX-CHAMPION-ALE-01',
+    title: "Champion's Ale raises the minion on an arrow of light, and the numbers go up as it lands",
+    statement:
+      "Champion's Ale plays one animation whoever casts it (your cast, a minion, a rune, Equipment, End of Turn, a fight), on either side and in "
+      + "replays: purple ale runs from where it was cast to the minion the cast names, the arrow from the mug opens under its card pointing up, the "
+      + 'card lifts toward you and drops, and its numbers change once, as it lands. '
+      + 'The arrow is hard light, not an object: see-through, with bright edges, facets inside, a moving gleam and light drifting off it. '
+      + 'The arrow, ring and sparks stay behind the card and off its numbers; only the card itself flashes white. The board is never darkened. '
+      + 'Every extra cast plays again over the one before it, and the card always ends at its own size. A card that is picked up, sold or killed '
+      + 'is let go at once. It adds no time to a fight, blocks no input, and keeps the cast sound the Ale already had. An Ale that hits nobody shows nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the concept page', quote: 'E for champions is amazing' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/championAle/; packages/ui/src/aleSigns/; Recruit.tsx (fireOne, riseAtEnd, fireSpellCastFx); useCombatReplay.ts (combatCast)' },
+    ],
+    example: "With Edward Keg-hands on the board a Champion's Ale from hand is still one lift, and the numbers go up by +10/+10.",
+    currentBehaviour: "Conforms from 2026-12-27. When it can not be drawn (reduced motion, a Skip, no canvas) the Ale's earlier plain look stands in. Several casts at once count their numbers up from the first landing to the last in the Shop.",
+    contentIds: ['wo_champion'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/championAle/rise.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-SUMMON-DRAWN-01',
     title: 'A summoned minion is drawn in light, then the light turns to smoke',
     statement:

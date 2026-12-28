@@ -120,6 +120,7 @@ const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob('./thaneClang/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Lieutenant Thane's sword (thaneClang/swordMesh.ts)
   ...(import.meta.glob('./grimSkull/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Grim's bone mask (grimSkull/maskMesh.ts)
   ...(import.meta.glob('./gallowsAxe/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Gallows' thrown axe (gallowsAxe/axeMesh.ts)
+  ...(import.meta.glob('./championAle/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Champion's Ale's arrow (championAle/riseFx.ts)
   ...(import.meta.glob('./bookClap/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Front to Back's pages (bookClap/bookFx.ts)
   ...(import.meta.glob('./aleSigns/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Ales' crystal signs (aleSigns/signMesh.ts)
   ...(import.meta.glob('./aleFist/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Reinforcing Ale's gauntlet (aleFist/fistFx.ts)

@@ -137,6 +137,8 @@ import { canFist, claimCard, clearFists, expectCard, oweCards, slam } from './al
 import { handMoved } from './aleFist/handFlight';
 import { ALE_ID, aleGrants, castsInTurn, giftsOf, landsAt, shopKey } from './aleFist/fistPlan';
 import { heldBooks } from './bookClap/heldBooks';
+import { canRise, riseCard } from './championAle/riseFx';
+import { castStarts, isChampionsAle, KNOCK_MS, RISE } from './championAle/riseTiming';
 import { canShield, flyShields, pourAlone, type ShieldAsk } from './aleShield/shieldFx';
 import { landWithShields, type ShieldHit } from './aleShield/shieldNumber';
 import { isDefensiveAle, SHIELD, splitCasts } from './aleShield/shieldTiming';
@@ -6718,6 +6720,12 @@ export function Recruit() {
       shopFuse(runRef.current.board, ev.targetUid, ev.attack, ev.health);
       // FRONT TO BACK, cast by a minion or a rune, claps its book on the minion instead of a tendril (R-FX-FRONT-TO-BACK-01).
       if (isFrontToBack(ev.spellId) && clapBook(findEl(ev.targetUid), [ev.attack + ev.health], { held: heldBooks })) return;
+      // CHAMPION'S ALE, poured by a minion or a rune, raises the minion on its arrow (R-FX-CHAMPION-ALE-01).
+      if (isChampionsAle(ev.spellId)) {
+        const by = ev.castByUid ?? ev.sourceUid, byEl = by && !ev.sourceRuneId ? findEl(by) : null, gone = by ? departedAtReplay.get(by) : undefined;
+        const from = ev.sourceRuneId ? runeNodeCentre(ev.sourceRuneId) : byEl ? restingCenterOf(byEl as HTMLElement) : gone ? { x: gone.x, y: gone.y } : null;
+        if (riseCard(findEl(ev.targetUid), { from, at: castStarts(1, false, ev.sourceRuneId ? runeCastTrailLeadMs() : 0) })) return;
+      }
       // DEFENSIVE ALE, cast by a minion or a rune, sends its shield in behind the minion (R-FX-DEFENSIVE-ALE-01).
       if (isDefensiveAle(ev.spellId) && flyShields(shieldFrom('shop', ev.sourceRuneId, ev.castByUid ?? ev.sourceUid), findEl(ev.targetUid))) return;
       // Its bite plays off the moment cues and its On Watcher effect in the pre-pass below: no tendril.
@@ -6938,7 +6946,7 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug' || (isFrontToBack(e.spellId) && canBook()) || (isDefensiveAle(e.spellId) && canShield()));
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || isGrowth(e.spellId) || e.spellId === 'sparkplug' || (isFrontToBack(e.spellId) && canBook()) || (isChampionsAle(e.spellId) && canRise()) || (isDefensiveAle(e.spellId) && canShield()));
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
     // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
@@ -6962,7 +6970,7 @@ export function Recruit() {
     const links = (impWave || soulWave || hornWave || wrapWave || wraithWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan, wrapLeadOn(run.board)).links : [];
     // When a buff's link delivers, from the end of the destroy window (a Dawnclaw call's times are from the action).
     const linkAt = (e: RunState['recruitBuffFx'][number]): number => { const l = links.find((x) => x.buffs.includes(e)); return l ? (l.wrap ? Math.max(0, l.buffAtMs - lead) : l.buffAtMs) : 0; };
-    const grinAt = new Map<string, number>();
+    const grinAt = new Map<string, number>(), raised = new Set<string>();
     const horned = new Set<string>(), shielded = new Set<string>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
@@ -6987,6 +6995,8 @@ export function Recruit() {
       if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
       // …and a Front to Back: the number waits for the book to clap (R-FX-FRONT-TO-BACK-01).
       if (breathed && isFrontToBack(e.spellId) && canBook() && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, clapAt(strengthOf(e.attack + e.health), 0) + linkAt(e));
+      // …and a Champion's Ale: the number waits for the card to land (R-FX-CHAMPION-ALE-01).
+      if (breathed && isChampionsAle(e.spellId) && canRise() && !grinAt.has(e.targetUid)) { grinAt.set(e.targetUid, RISE.hit + (e.sourceRuneId ? runeCastTrailLeadMs() : 0) + linkAt(e)); raised.add(e.targetUid); }
       // …and a Defensive Ale: the number waits for its shield to lock in (R-FX-DEFENSIVE-ALE-01).
       if (breathed && isDefensiveAle(e.spellId) && canShield() && !grinAt.has(e.targetUid)) { grinAt.set(e.targetUid, SHIELD.hit + (e.sourceRuneId ? runeCastTrailLeadMs() : 0) + linkAt(e)); shielded.add(e.targetUid); }
     }
@@ -7010,7 +7020,7 @@ export function Recruit() {
       const fz = fuseBoard && startAt <= 0 && shown.has(uid) ? shopFuseShare(run.board, uid, g) : null;
       const o = fz ? holdOrigin(uid) : null;
       if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
-      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else if (shielded.has(uid)) landWithShields(uid, [{ at: startAt, gain: g }]); else holdStat(uid, g, { origin: 'cue', startAt }); }
+      else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else if (shielded.has(uid)) landWithShields(uid, [{ at: startAt, gain: g }]); else holdStat(uid, g, { origin: 'cue', startAt, ...(raised.has(uid) ? { rollMs: KNOCK_MS } : {}) }); }
     }
     // …and a Dragon that buffed ITSELF (Matriarch's "+4 Health to your minions" includes her): `captureBuffFx` records no
     // self-buff, so its gain is read off the board diff (`prevStatsRef` still holds the last render's numbers here; the
@@ -8882,6 +8892,16 @@ export function Recruit() {
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
     // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
     const echoOwners = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'echoAgain' && p.target.uid ? [[d.beatId, { uid: p.target.uid, cardId: p.cardId }] as const] : []; }));
+    /** Champion's Ale at End of Turn, whoever poured it (R-FX-CHAMPION-ALE-01): the number waits for the card to land. */
+    const riseAtEnd = (uid: string, from: { x: number; y: number } | null, gain: { attack: number; health: number }, lead: number): boolean => {
+      const at = riseCard(findEl(uid), { from, at: castStarts(1, false, lead) });
+      if (!at) return false;
+      const fuse = shopFuse(runRef.current.board, uid, gain.attack, gain.health);
+      holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: at[0]!, rollMs: KNOCK_MS });
+      fuse?.();
+      clangHeld = true;
+      return true;
+    };
     const presenterCtx: PresenterContext = {
       echoOwner: (beatId) => echoOwners.get(beatId),
       // A spell the beat's RUNE or MINION cast (owner ask 2026-09-23): its card preview above the caster, on the
@@ -8920,7 +8940,8 @@ export function Recruit() {
       // A gain a RUNE'S cast produced (Rune of Recurrence's End-of-Turn re-cast): it lands under the spell's own
       // child beat, which has no body to ribbon from, so it drew nothing. It now stems from the rune's node: the
       // spell's per-buff row (an Ale, Dragonflame) or the stock trail (owner ruling 2026-09-24).
-      runeCastGain: (runeId, spellId, uid, index) => {
+      runeCastGain: (runeId, spellId, uid, index, gain) => {
+        if (isChampionsAle(spellId) && riseAtEnd(uid, runeNodeCentre(runeId), gain, runeCastTrailLeadMs())) return;
         const target = restingOf(uid);
         if (target) playRuneCastBuffFx({ runeId, spellId, target, targetUid: uid, index });
       },
@@ -8952,6 +8973,7 @@ export function Recruit() {
       },
       castFanOutGain: (spellId, casterUid, uid, index, gain) => {
         shopFuse(runRef.current.board, uid, gain.attack, gain.health); // Flashover's fuse; the spell's own row holds the number
+        if (isChampionsAle(spellId) && riseAtEnd(uid, casterUid ? restingOf(casterUid) : null, gain, 0)) return true;
         const target = restingOf(uid);
         if (!target) return false;
         if (spellId === 'sp_dragonflame') holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: BREATH.land });
@@ -10133,6 +10155,19 @@ export function Recruit() {
         holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
           { origin: 'cue', startAt: STAR_HOLD_MS, rollMs: STAR.again + 40 });
       }
+    }
+    // CHAMPION'S ALE: the arrow raises the minion, once for each cast, and its number goes up as it lands (R-FX-CHAMPION-ALE-01).
+    if (isChampionsAle(cardId) && recipients.length > 0) {
+      const drawn = recipients.filter((r) => {
+        const mine = spellHits.filter((e) => e.targetUid === r.uid);
+        const at = riseCard(findEl(r.uid), { from: pt, at: castStarts(Math.max(r.count, targets.length === 1 && def ? ownCastCount(st, def, card) : 1), true) });
+        if (!at) return false;
+        const last = at[at.length - 1]! - at[0]!;
+        holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
+          { origin: 'cue', startAt: at[0]!, rollMs: last + KNOCK_MS });
+        return true;
+      });
+      if (drawn.length > 0) return;
     }
     // GROWTH: each number goes up as its seeds land, and keeps climbing while more casts follow (R-GROWTH-SEEDS-01).
     if (isGrowth(cardId)) {

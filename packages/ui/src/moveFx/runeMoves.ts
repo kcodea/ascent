@@ -1,7 +1,7 @@
 /** The two moves the runes and the Ancients add (R-FX-RUNE-LOOKS-01), as Mike approved them on the effects page (2026-12-28). */
 import { R } from '../felFire/fireMesh';
 import { clamp, eIO, eOut, lerp, sst, TAU } from '../tribeBuff/tribeKit';
-import { K, type Pen } from '../tribeBuff/tribeMesh';
+import { type Pen } from '../tribeBuff/tribeMesh';
 import { at, mote, RIB, ribbon, type Move, type Spot, z } from './moveKit';
 
 const PI = Math.PI;

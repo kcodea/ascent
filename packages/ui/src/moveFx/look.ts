@@ -19,6 +19,8 @@ export interface Look {
   /** It plays on a full screen that covers the board (the canvas above it all). The pictures `face` finds in the thing are drawn again
    *  between its two layers, so its light can still open BEHIND them. */
   above?: { face?: string };
+  /** Its clear rings bend the table alone: they lie under every button, number, card and panel. */
+  low?: true;
   /** How fast its clock runs (a step's times are the sketch's own ms). */
   pace: number;
   /** How long it lasts in all on that clock, for one target. */
@@ -30,7 +32,7 @@ interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front' | 'lasts' | 'fromSize' | 'above'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'front' | 'lasts' | 'fromSize' | 'above' | 'low'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

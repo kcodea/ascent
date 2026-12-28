@@ -3733,7 +3733,8 @@ share the engine below (`CardDef.quest`, one counter, one tally), split by the r
   an overshoot past the goal is dropped. The eleven: Pack Mother, Hibernator, Small Print, Moshmellows, Piggy, Pluck,
   Rookie, Time Capsule, Triple Seeker, White Belt Walter, Gilligan.
 - An **Evolve minion** (reward `evolve`) prints `When <goal>, Evolve into X.` (a keyword it has, such as Taunt, stays in
-  front). It is **not a Quest for anything**: Bounty Board pays no Gold for it and Questie never Discovers it. It
+  front). It is **not a Quest for anything**: Questie never Discovers it. Bounty Board pays its 3 Gold
+  because it names Evolves: "When you complete a Quest or a minion Evolves" (owner 2026-12-27, R-BOUNTY-EVOLVE-01). It
   never resets (it is its new form). The eight: Silverback, Sparky, Earphones, Suulo, Young Thane, Vault Guard,
   Little Batty, Pocket Watch.
 

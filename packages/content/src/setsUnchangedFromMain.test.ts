@@ -30,6 +30,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   k3_splitpick: 'Pickles: Tier 3, 3/4',
   u3_bicyclebob: 'Bicycle Bob: the text says permanently (owner 2026-12-24)',
   u3_ems: 'EMS: Gilded, its Deathfibrillator is used twice a turn and costs 1 less (owner 2026-12-24)',
+  devour: 'Devour Soul: destroys the minion (a real death), text to match (owner 2026-12-26)',
   knit: 'Spear Warden: a Gilded one gets +8/+4 per death (owner 2026-12-24)',
   k_faultline: 'Scrapper: Tier 2, 4/1, Rubies +1 Attack (owner planner 2026-12-23)',
   k_veinbreaker: 'Cave Cutter: the second branch gets 2 Special Rubies',

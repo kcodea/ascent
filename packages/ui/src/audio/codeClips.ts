@@ -123,6 +123,8 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_tormentor: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dw_aleus: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  fronttoback: ['fx/evolve-land-b', 'fx/heal-puff-e', 'fx/multicast-shimmer', 'fx/pack-card-flip', 'fx/pack-cards'],
+  s6_fronttoback: ['fx/evolve-land-b', 'fx/heal-puff-e', 'fx/multicast-shimmer', 'fx/pack-card-flip', 'fx/pack-cards'],
   s6_b_spinetail: ['fx/arrow-fly-a', 'fx/arrow-thump-a', 'fx/heal-puff-e', 'fx/heal-puff-f', 'fx/sonic-thump'], // his Spin Whip (R-SPINETAIL-WHIP-01)
   s6_dm_stanley: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'], // Season 1 (its forks decode their base card's clips)
   dm_radrachel: [
@@ -195,6 +197,16 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   s6_u_gallows: [
     'fx/gallows-axe-throw',
+  ],
+  d3_choosey: [
+    'fx/evolve-reveal-b',
+    'fx/pack-card-flip',
+    'fx/quest-burst-b',
+  ],
+  s6_d3_choosey: [
+    'fx/evolve-reveal-b',
+    'fx/pack-card-flip',
+    'fx/quest-burst-b',
   ],
 };
 

@@ -2712,12 +2712,13 @@ export const RUNES: RuneDef[] = [
     sets: ['set5'], // Cascades only
   },
   {
-    // A MINION Quest (the keyword), paid where a Quest completes (`settleMinionQuests`): 3 Gold per copy held. A Quest
-    // that completes at End of Turn or in a fight pays its Gold at the start of the next Shop.
+    // A MINION Quest (the keyword) or an Evolve, paid where both settle (`settleMinionQuests`): 3 Gold per copy held.
+    // One that settles at End of Turn or in a fight pays its Gold at the start of the next Shop. Evolves pay since
+    // 2026-12-27 (owner, R-BOUNTY-EVOLVE-01).
     id: 'rune_bounty_board',
     name: 'Bounty Board',
     cost: 2,
-    text: 'When you complete a **Quest**, gain **3 Gold**.',
+    text: 'When you complete a **Quest** or a minion **Evolves**, gain **3 Gold**.',
     reward: { kind: 'combatFlag', flag: 'runeBountyBoard' },
     sets: ['set5'], // Cascades only
   },

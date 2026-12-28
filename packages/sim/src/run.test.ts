@@ -1924,7 +1924,7 @@ describe('run loop (@game/sim)', () => {
     expect(s.spellsCast).toBe(1);
   });
 
-  it('Channeling the Devourer removes the target and feeds its stats to a random other friend', () => {
+  it('Devour Soul destroys the target and feeds its stats to a random other friend', () => {
     let s: RunState = {
       ...createRun(1),
       board: [
@@ -1933,8 +1933,10 @@ describe('run loop (@game/sim)', () => {
       ],
       hand: [{ uid: 'd', cardId: 'devour', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }],
     };
-    s = reduce(s, { type: 'play', uid: 'd', targetUid: 'eat' }); // devour the 6/5
-    expect(s.board.find((c) => c.uid === 'eat')).toBeUndefined(); // devoured
+    s = reduce(s, { type: 'play', uid: 'd', targetUid: 'eat' }); // destroy the 6/5
+    expect(s.pendingDeath, 'marked, then it dies').toEqual({ uid: 'eat', kind: 'destroy' });
+    s = reduce(s, { type: 'resolveShopDeath' });
+    expect(s.board.find((c) => c.uid === 'eat')).toBeUndefined(); // destroyed
     const recip = s.board.find((c) => c.uid === 'recip')!;
     expect([recip.attack, recip.health]).toEqual([7, 6]); // 1/1 + the devoured 6/5
     expect(s.devourFx).toEqual({ toUid: 'recip', attack: 6, health: 5 }); // projectile hint for the UI

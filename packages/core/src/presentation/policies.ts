@@ -1490,7 +1490,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_imp_legion:combat': { policy: 'foldedCue', family: 'combatModifier' },   // Imps carry "Echo: deal 3 to the lowest-Health enemy"
   'rune:rune_guels_apprentice:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // a Staff of Guel now + every Start of Turn
   'rune:rune_tool_belt:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Cascades: +1 own charge on every Equipment (Shop; read by the charge rule, the slot's number shows it)
-  'rune:rune_bounty_board:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Cascades: a completed minion Quest pays 3 Gold (Shop, or the next Shop's start)
+  'rune:rune_bounty_board:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Cascades: a completed minion Quest or an Evolve pays 3 Gold (Shop, or the next Shop's start)
   'rune:rune_collections:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Demon sold: the Shop +3/+2 permanently (Shop)
   'rune:rune_flamekeeper:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Dragonflame cast: your Dragons +2/+2 permanently
   'rune:rune_hatchling_roost:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shout Dragons cost 1 Gold (Shop price)

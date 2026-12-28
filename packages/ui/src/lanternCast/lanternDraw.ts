@@ -100,7 +100,7 @@ function drawSoul(o: FireBuf, c: Soul, v: number, z: number, sd: number, t: numb
 /** The Taunt shield's outline, from the top round to the top. */
 const SHIELD = [[0, -80], [30, -66], [57, -62], [57, -30], [56, 2], [50, 28], [34, 52], [0, 74], [-34, 52], [-50, 28], [-56, 2], [-57, -30], [-57, -62], [-30, -66], [0, -80]] as const;
 /** The light on the card's edge: `m` of the way round, both ways from the Attack. */
-function edge(o: FireBuf, c: Soul, m: number, w: number, al: number, sd: number, t: number): void {
+export function edge(o: FireBuf, c: Soul, m: number, w: number, al: number, sd: number, t: number): void {
   if (al <= 0.01 || m <= 0.02) return;
   for (let i = 0; i <= N; i++) {
     const u = i / N, a = wide[i]!, b = core[i]!;

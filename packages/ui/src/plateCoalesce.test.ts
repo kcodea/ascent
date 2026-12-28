@@ -206,6 +206,6 @@ describe('the dust budget (R-PERF-COALESCE-DUST-01)', () => {
 describe('what waits for an arrival', () => {
   it('a fight holds its result for the whole of this effect, not the old one\'s length', () => {
     const replay = readFileSync(join(here, 'useCombatReplay.ts'), 'utf8');
-    expect(replay).toContain("ledger.note(now, plateCoalesceMs())");
+    expect(replay).toContain("ledger.note(now, isPickAt(events, i) ? PICK.land / combatSpeedRef.current : plateCoalesceMs())");
   });
 });

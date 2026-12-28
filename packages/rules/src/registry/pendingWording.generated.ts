@@ -262,17 +262,17 @@ export const WORDING_PENDING: GameRule[] = [
   },
   {
     "id": "q-word-lg-verb-02",
-    "title": "Wording: Consume vs devour · 39 vs 3",
+    "title": "Wording: Consume vs devour · 39 vs 2",
     "statement": "The eat mechanic is the keyword \"Consume\" — flavor \"devour\" is reserved for non-mechanical prose. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "text",
     "status": "needs-ruling",
-    "currentBehaviour": "Both spellings are live: \"Consume\" in 39 printed texts, \"devour\" in 3. Approving picks \"Consume\"; the LG-VERB-02 guide predicate then watches new text.",
-    "cardText": "\"Consume\" — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · \"devour\" — Devour Soul: \"Devour a friendly minion and spit its stats onto a random other friend.\"",
-    "example": "Devour Soul would be re-worded to the \"Consume\" form; mechanics untouched.",
+    "currentBehaviour": "Both spellings are live: \"Consume\" in 39 printed texts, \"devour\" in 2. Approving picks \"Consume\"; the LG-VERB-02 guide predicate then watches new text.",
+    "cardText": "\"Consume\" — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · \"devour\" — Fred: \"A 1/1 Demon Fodder. Your Demons devour it from the tavern.\"",
+    "example": "Fred would be re-worded to the \"Consume\" form; mechanics untouched.",
     "evidence": [
       {
         "kind": "docbot-scan",
-        "ref": "textParse.wording · LG-VERB-02 (corpus survey: 39 vs 3)"
+        "ref": "textParse.wording · LG-VERB-02 (corpus survey: 39 vs 2)"
       }
     ],
     "sourceQueue": "textParse.wording",
@@ -283,7 +283,6 @@ export const WORDING_PENDING: GameRule[] = [
       ]
     },
     "contentIds": [
-      "devour",
       "fred",
       "s6_rune_insatiability"
     ]

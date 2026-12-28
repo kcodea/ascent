@@ -651,7 +651,8 @@ describe('Mirror Image', () => {
 });
 
 describe('Bounty Board', () => {
-  // Piggy ("Sell 6 minions", +1 max Gold) is a Quest minion; Pocket Watch ("When you Sell 4 minions, Evolve") is not.
+  // Piggy ("Sell 6 minions", +1 max Gold) is a Quest minion; Pocket Watch ("When you Sell 4 minions, Evolve") is an
+  // Evolve minion. Both pay (owner 2026-12-27, R-BOUNTY-EVOLVE-01).
   it('a Quest completed in the Shop pays 3 Gold at once, per copy held', () => {
     let s = withRune('rune_bounty_board', run([armed('dw_piggy', 'q', 5), card('o32_filler', 'a')]));
     const gold = s.embers;
@@ -664,13 +665,25 @@ describe('Bounty Board', () => {
     two = sell(two, 'a');
     expect(two.embers - g2 - 1).toBe(BOUNTY_BOARD_GOLD * 2);
   });
-  it('an Evolve minion is not a Quest: evolving pays nothing (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01)', () => {
-    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')]));
+  it('a minion that Evolves in the Shop pays 3 Gold at once, per copy held (owner 2026-12-27, R-BOUNTY-EVOLVE-01)', () => {
+    for (const copies of [1, 2]) {
+      let s = run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')]);
+      for (let i = 0; i < copies; i++) s = withRune('rune_bounty_board', s);
+      const gold = s.embers;
+      s = sell(s, 'a');
+      expect(at(s, 'q').cardId, 'it evolved').toBe('n2_stopwatch_done');
+      expect(s.embers - gold - 1, 'beyond the 1 Gold sale').toBe(BOUNTY_BOARD_GOLD * copies);
+      expect(procs(s, 'rune_bounty_board')).toBe(1);
+      const after = s.embers;
+      s = poke(s);
+      expect(s.embers - after, 'an evolve pays once').toBe(1);
+    }
+  });
+  it('every Pocket Watch that Evolves on the same sale pays 3 Gold each', () => {
+    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q1', 3), armed('n2_stopwatch', 'q2', 3), armed('n2_stopwatch_done', 'x'), card('o32_filler', 'a')]));
     const gold = s.embers;
     s = sell(s, 'a');
-    expect(at(s, 'q').cardId, 'it evolved').toBe('n2_stopwatch_done');
-    expect(s.embers - gold, 'only the 1 Gold sale').toBe(1);
-    expect(procs(s, 'rune_bounty_board')).toBe(0);
+    expect(s.embers - gold - 1, 'two evolved, the Stopwatch beside them did not').toBe(BOUNTY_BOARD_GOLD * 2);
   });
   it('pays nothing without a completion, and nothing without the rune', () => {
     let s = withRune('rune_bounty_board', run([armed('dw_piggy', 'q', 4), card('o32_filler', 'a')]));
@@ -690,12 +703,12 @@ describe('Bounty Board', () => {
     expect(at(paid, 'q').minionQuestDone).toBe(true);
     expect(paid.embers - base.embers).toBe(BOUNTY_BOARD_GOLD);
   });
-  it('an evolve in a fight pays no Gold (an Evolve minion is not a Quest, owner 2026-12-19)', () => {
+  it('an evolve in a fight pays its Gold at the start of the next Shop (owner 2026-12-27, R-BOUNTY-EVOLVE-01)', () => {
     let s = withRune('rune_bounty_board', run([armed('o32_dmgquest', 'q')]));
     s = faceOmen(s);
     const base = act({ ...s, questFlags: { ...s.questFlags, runeBountyBoard: false } }, { type: 'resolveCombat' });
     const paid = act(s, { type: 'resolveCombat' });
     expect(at(paid, 'q').cardId, 'it evolved').toBe('n2_stopwatch_done');
-    expect(paid.embers - base.embers).toBe(0);
+    expect(paid.embers - base.embers).toBe(BOUNTY_BOARD_GOLD);
   });
 });

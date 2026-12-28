@@ -16,7 +16,7 @@
  *                         the start of the next Shop, as its own Start of Turn beat).
  *  - `startOfTurnMinionQuests` RESETS a completed Quest at the next Start of Turn so it can complete again (owner
  *                         2026-12-19). An EVOLVE minion (`isEvolveMinion`: reward `evolve`) shares the counter but is
- *                         not a Quest: it never resets and Quest readers (Bounty Board, Questie) skip it.
+ *                         not a Quest: it never resets and Questie skips it. Bounty Board names Evolves on its own, so it pays for both.
  * Combat counts its own goals in `simulate.ts` (`tickMinionQuests` there) and reports each body's counter back
  * (`CombatResult.playerMinionQuests`); `carryBackMinionQuests` writes it onto the board card.
  */
@@ -226,17 +226,18 @@ export function evolveBoardCard(card: BoardCard, into: string): boolean {
   return true;
 }
 
-/** BOUNTY BOARD's Gold per completed Quest, per copy of the rune held. */
+/** BOUNTY BOARD's Gold per completed Quest or Evolve, per copy of the rune held. */
 export const BOUNTY_BOARD_GOLD = 3;
 
 /**
- * BOUNTY BOARD (Cascades Basic rune): "When you complete a Quest, gain 3 Gold." A MINION Quest, paid here at the
- * one place a Quest completes, once per completion (a Gilded Quest minion still completes once), times the copies of
- * the rune held. An EVOLVE minion is not a Quest and never pays it (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01): the
- * settle only calls this for a Quest minion's payout. A Quest that resets and completes again pays it again. With the Shop open the Gold arrives now. A Quest that completes at End of Turn or in a fight (only an
- * `evolve` settles then) banks it for the start of the next Shop (`bonusEmbersNextTurn`, the next-turn Gold channel).
+ * BOUNTY BOARD (Cascades Basic rune): "When you complete a Quest or a minion Evolves, gain 3 Gold." Paid at the one
+ * place both settle (`settleMinionQuests`), once per completion or Evolve (a Gilded minion still pays once), times the
+ * copies of the rune held. An Evolve pays because the rune NAMES it (owner 2026-12-27, R-BOUNTY-EVOLVE-01); an Evolve
+ * minion is still not a Quest (R-EVOLVE-NOT-QUEST-01). A Quest that resets and completes again pays again. With the
+ * Shop open the Gold arrives now. At End of Turn or after a fight (only an `evolve` settles then) it is banked for the
+ * start of the next Shop (`bonusEmbersNextTurn`, the next-turn Gold channel).
  */
-export function bountyBoardOnQuest(state: RunState, shopOpen: boolean): void {
+export function payBountyBoard(state: RunState, shopOpen: boolean): void {
   if (!state.questFlags?.runeBountyBoard) return;
   const gold = BOUNTY_BOARD_GOLD * Math.max(1, state.flagCopies?.runeBountyBoard ?? 1);
   procRuneId(state, 'rune_bounty_board');
@@ -344,8 +345,8 @@ export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts)
       if (reward.kind !== 'evolve') card.minionQuestDone = true; // marked first: a reward can never pay itself again
       (REWARDS[reward.kind] as (s: RunState, c: BoardCard, r: MinionQuestReward, g: number, o: MinionQuestSettleOpts) => void)(state, card, reward, card.golden ? 2 : 1, opts);
     };
-    // Bounty Board reads QUEST completions only: an evolve is not a Quest (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01).
-    const complete = (): void => { pay(); if (reward.kind !== 'evolve') bountyBoardOnQuest(state, opts.shop); };
+    // Bounty Board pays for a completed Quest and for an Evolve alike (owner 2026-12-27, R-BOUNTY-EVOLVE-01).
+    const complete = (): void => { pay(); payBountyBoard(state, opts.shop); };
     if (opts.wrap) opts.wrap(card, complete); else complete();
     done.push({ uid: card.uid, cardId: card.cardId, reward: reward.kind });
   }

@@ -106,7 +106,6 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
   orbitGainArriverBonus: 'the arriver is the payload and is compared against `self.uid`',
   onOrbitBuffShop: 'buffs SHOP OFFERS, which are a different zone from the board the source sits on',
   onOtherDemonConsumeEcho: 'the consuming Demon arrives in the payload; the shop minion consumed is the target',
-  spellDevour: 'picks a partner by board index around `indexOf(self)`, so the source is never its own victim',
   onSpellCastPlayRubiesSelfAndRandomTribe: 'recruit casts the printed self Ruby explicitly, then draws the "2 other" from '
     + '`othersOnBoard(state, self, …)` — the R-TARGET-03 pool, which never contains the source (Livewire, 2026-09-18)',
   rubySelfCastPerOtherRuby: 'the scan in `playRubyOn` skips `m === target`, so a Ruby landing on Double '

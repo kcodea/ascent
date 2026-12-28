@@ -222,6 +222,9 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // timed, rather than being hardwired to Bloodpot's. Same debt, same fix — moving the moment into
   // `recruitCues.ts` retires this line with the one above it.
   'EquipFxTuner.tsx': 1,
+  // Damage your minions take in the Shop (2026-12-26, R-FX-SHOP-STRIKE-01): the dealer's own `damage` (and Gasket's `rally`) row, via
+  // bindingFor. Two shapes: once on the source, and once per minion hit.
+  'shopStrike/strikeFx.ts': 2,
   // SIX since 2026-09-01: the `buffedOn` fan-out is a sixth `playDef(binding.def, …)`, playing ON each buffed
   // unit rather than travelling to it (Dragonflame). Same binding path, one more anchor convention.
   // +1 on 2026-09-01: the `shoutFx` cue plays a `shout`-kind binding per re-fire proc.

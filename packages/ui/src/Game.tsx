@@ -163,7 +163,9 @@ import { PixiFxLayer } from './PixiFxLayer';
 import { CastPreviewLayer } from './CastPreviewLayer';
 import { StudyCardStock } from './studyCast/StudyCardStock';
 import { LanternCardStock } from './lanternCast/LanternCardStock';
+import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
+import { warmBook } from './bookClap/bookFx';
 import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
@@ -328,6 +330,7 @@ export function Game() {
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
     warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
     warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one
@@ -344,6 +347,7 @@ export function Game() {
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
+    warmPicky(); // Picky Dragon's pick: his type cards decoded and the shader linked before his first Rally
     warmGallowsAxe(); // Gallows' thrown axe: his axe on the GPU, its shaders linked and its sound decoded before the first throw
     warmPartingGift(); // Jensen & Fi's dynamite: the same
     warmWraiths(); // Squatimus paying out an Overflow: the same

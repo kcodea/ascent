@@ -144,7 +144,7 @@ const NEW_RUNES: readonly RuneDef[] = [
   },
   {
     id: 's6_rune_insatiability', tribes: ['demon'], name: 'Insatiability', cost: 6, epic: true, sets: ['set6'],
-    text: 'Get a **Devour Soul**. Your **Devour Souls** spit stats on an extra friendly minion.',
+    text: 'Get a **Devour Soul**. Your **Devour Souls** give their stats to an extra friendly minion.',
     previewCards: ['devour'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['devour'] }, { kind: 'combatFlag', flag: 'runeInsatiability' }] },
   },

@@ -5106,6 +5106,52 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/studyCast/studyCast.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-FX-FRONT-TO-BACK-01',
+    title: 'Front to Back claps a book of light shut on the minion, in three strengths, whoever casts it and in every phase',
+    statement:
+      'Front to Back has its own cast, "Clap Shut": a book of golden light opens on top of the minion and claps shut on it, and its '
+      + 'number goes up on the clap. The book is stronger when one cast gives over 100 total stats (Attack and Health together): thicker, '
+      + 'with a few loose pages. Over 500 it is the great book, which runs through its pages first. All three are gold. Cast more than '
+      + 'once, the same book claps once for each cast, and each clap adds its own part. After the last clap the improved number lights up on '
+      + 'every copy its caster holds. It looks the same cast by you, a minion, a rune or an opponent, in the Shop, at End of Turn and in combat.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Clap shut is the best for sure but make the pages look ethereal and when they close should be on "top" of the card and not behind it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Make 3 tiers of strength for it now. Breakpoints when it grants total stats over 100 and then total stats over 500' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on colours for each strength', quote: 'Eh just go back to how you had it with the all gold' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on its sound mixes', quote: 'Build it with paper' },
+      { kind: 'fix-pr', ref: 'feat/front-to-back-book: packages/ui/src/bookClap/' },
+    ],
+    example: 'Front to Back at +54/+54 gives 108 stats: the thick book claps, three or four pages fly up, and the minion gains +54/+54 as it shuts.',
+    currentBehaviour:
+      'Conforms as of 2026-12-27. The printed number on a held copy changes at once, as all card text does; its light comes after the clap. '
+      + 'Copies held by an opponent are not shown, so they do not light. With reduced motion, or where the book cannot be drawn, the plain cast plays.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bookClap/book.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-PICKY-SAME-AGAIN-01',
+    title: 'Picky Dragon picks a type off the minion to his right, and it becomes the card he gives you',
+    statement:
+      'Picky Dragon has his own Rally, "Same Again". One soft gold edge lights the minion to his right. Its type lifts off as a card, stands '
+      + 'toward the middle of the table, turns, and the new minion comes out of it and flies into the hand. Gilded picks two, side by side. '
+      + 'It rides his own swing and adds no time to it. When something else sets his Rally off (Rallying, a rune, an Echo) it plays on its '
+      + 'own clock, and the next attack waits until the card is in the hand. It is the same on both sides: the enemy card flies face down '
+      + 'into the enemy hand. The card in the hand is never lost to the effect: with nothing drawn, or a play cut short, it is simply there.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24', quote: 'Same again for picky is good but doesn\'t need the like swirl, make that part simpler.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-24, on the simpler version', quote: 'picky looks fine for the animation' },
+      { kind: 'fix-pr', ref: 'feat/gravus-picky-fx: packages/ui/src/pickyChoice/' },
+    ],
+    example: 'Picky Dragon attacks with an Undead to his right: a gold Undead card lifts off it, and as he strikes an Undead minion flies out of that card into your hand.',
+    currentBehaviour:
+      'Conforms as of 2026-12-25. Its sound is the "Magic" mix (pickyChoice/pickyMix.ts). With reduced motion, or where it cannot be drawn, '
+      + 'the card forms in the hand as any other does. A Rally set off in the Shop or at End of Turn plays it too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/pickyChoice/picky.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
     id: 'R-FX-LANTERN-SOULS-01',
     title: 'Lantern of Souls frees one soul for every Undead it reaches, whoever casts it and in every phase',
     statement:
@@ -23712,5 +23758,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-25. Before, each sound left two full-size copies behind until the browser next cleaned up.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/audio/phoneAudioQuality.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
+  {
+    id: 'R-FELSPIKES-GILD-SHOP-01',
+    title: 'A Gilded Fel Spikes sprays twice in the Shop, as in a fight',
+    statement:
+      'When the Echo of a Gilded Fel Spikes goes off outside a fight it deals its damage twice, as two separate sprays, exactly as in a fight. It is never one spray of double damage. '
+      + 'Whatever answers a Demon dealing damage (Rad Rachel) or a minion taking it answers each hit. A minion the first spray takes to 0 is not hit by the second.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-26, asked whether a Gilded Fel Spikes should spray twice in the Shop as in combat, instead of once for double', quote: 'Shop should match combat' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (deathrattleDamageAllExceptTribe, shopSprayExceptTribe)' },
+    ],
+    contentIds: ['dm_felspikes'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
 ];

@@ -15,6 +15,9 @@ import { playSpellEdge } from './spellEdge/spellEdgeFx';
 import { studyInFight } from './studyCast/studySource';
 import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
 import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
+import { clapBook, clearBooks } from './bookClap/bookFx';
+import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
+import { heldBooks } from './bookClap/heldBooks';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
@@ -90,6 +93,8 @@ import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx'
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
 import { axeStruck, clearAxes, freeClock, throwAxes } from './gallowsAxe/axeFx';
+import { clearPicks, playPicks } from './pickyChoice/pickyFx';
+import { isPickAt, PICK, picksIn, typeCell } from './pickyChoice/pickyPlan';
 import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
@@ -2281,6 +2286,16 @@ export function useCombatReplay(
   /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
   const drakkoBeatAtRef = useRef(-1);
   /** The axe Gallows has in the air with no swing under it: the damage it is for (its event index), and when it lands (R-GALLOWS-AXE-01). */
+  /** PICKY DRAGON (R-PICKY-SAME-AGAIN-01): what he picks between `from` and `to`, on his swing or on its own. Real ms until it is in the hand. */
+  const pickFrom = (from: number, to: number, swing: Parameters<typeof playPicks>[1]): number => {
+    let ms = 0;
+    for (const { picks } of picksIn(events, from, to)) {
+      ms = Math.max(ms, playPicks(picks.map((p) => ({ key: p.key, cell: typeCell(cardIds.get(p.from)), from: findEl(p.from) })), swing, combatSpeedRef.current));
+    }
+    return ms;
+  };
+  /** …when the last one with no swing under it is in the hand: his own attack waits for it. */
+  const pickDueRef = useRef(0);
   const freeAxeRef = useRef<{ start: number; due: number } | null>(null);
   /** RED RAKE (R-FX-RED-RAKE-01): the casts of the beat on screen. `at`: when each struck minion's hit lands (wall ms from the
    *  beat's start); `until`: when the last one has landed and been read. */
@@ -2294,6 +2309,12 @@ export function useCombatReplay(
   const castLantern = (caster: string, targets: readonly (Element | null | undefined)[]): number[] => {
     const was = lastRectRef.current.get(caster);
     return playLantern({ key: `fight:${caster}`, el: findEl(caster), spot: was ? { x: was.cx, y: was.cy } : null, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 }, targets);
+  };
+  /** Front to Back's book on a minion, one clap a cast (R-FX-FRONT-TO-BACK-01). Your held copies light up only for your own side. */
+  const combatBook = (spellId: string | undefined, target: string, el: Element, total: number, casts = 1): number[] | null => {
+    if (!isFrontToBack(spellId)) return null;
+    const mine = !frameRef.current?.enemy.some((u) => u.uid === target);
+    return clapBook(el, gainsOf([total], casts), { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, ...(mine ? { held: heldBooks } : {}) });
   };
   const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player', lantern: string | null = null): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
@@ -2621,6 +2642,7 @@ export function useCombatReplay(
   useEffect(() => () => {
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
+    clearPicks(); // Picky Dragon's cards (R-PICKY-SAME-AGAIN-01)
     clearRiseReturns();
     clearExecutes();
     heldLungeRef.current?.tl.kill();
@@ -3005,8 +3027,11 @@ export function useCombatReplay(
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
+    clearBooks(); // …and Front to Back's book
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
+    clearPicks(); // …and Picky Dragon's cards
+    pickDueRef.current = 0;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
     clearRiseReturns(); // …and every Rise between its death and its return
@@ -3353,6 +3378,15 @@ export function useCombatReplay(
       // Decided here rather than at the moment level because an on-attack cast now resolves INSIDE the wind-up:
       // the moment belongs to the ATTACK, so the spell is no longer visible from the moment's own binding and
       // only the individual buff still knows which spell caused it.
+      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion, for either side (R-FX-FRONT-TO-BACK-01).
+      if (!heroGrant) {
+        const claps = combatBook(c.spellId, c.target, tEl, c.attack + c.health, c.count);
+        if (claps && claps.length > 1) { // each cast's own part goes up on its own clap
+          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs }))]);
+          continue;
+        }
+        if (claps) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, claps[0]! * (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1))); continue; }
+      }
       const authored = heroGrant ? null : authoredBuffDefFor(c.spellId);
       if (authored !== null) {
         playDef(authored, { source: tc, target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
@@ -3685,6 +3719,14 @@ export function useCombatReplay(
       // The def plays HERE rather than being skipped outright: this body was buffed like any other, so the
       // spell's effect belongs on it — dropping the pulse without playing the def would leave the one minion
       // the spell hit hardest showing nothing at all.
+      // …and so does a caster that chose itself for Front to Back: the book claps on it (R-FX-FRONT-TO-BACK-01).
+      const claps = combatBook(s.spellId, s.uid, el, s.attack + s.health, s.count);
+      if (claps) {
+        if (!unitOf(s.uid)) continue;
+        if (claps.length > 1) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps));
+        else scheduleRoll(s.uid, claps[0]!);
+        continue;
+      }
       const authored = authoredBuffDefFor(s.spellId);
       if (authored !== null) {
         const at = { x: cx, y: cy };
@@ -4020,6 +4062,8 @@ export function useCombatReplay(
         }, d - flight);
       }
     }
+    // PICKY DRAGON, SET OFF WITHOUT A SWING (R-PICKY-SAME-AGAIN-01): the next attack waits until his card is in the hand.
+    if (next.primary.type === 'attack') d = Math.max(d, pickDueRef.current - performance.now());
     // CHRONOS DRAWS IN TIME (R-CHRONOS-DRAW-01): an End of Turn he repeats mid-fight; his lead-in plays through the end of this wait.
     const drawnIn = chronosRepeatOf(next);
     let drawing: number | null = null;
@@ -4119,6 +4163,11 @@ export function useCombatReplay(
       if (el) { const r = layoutRectOf(el); rects.set(uid, r); return r; }
       return rects.get(uid) ?? null;
     };
+    // PICKY DRAGON, set off by something other than his own swing (Rallying, a rune, an Echo): on its own clock (R-PICKY-SAME-AGAIN-01).
+    if (beat.primary.type !== 'attack') {
+      const ms = pickFrom(beat.start, beat.end, null);
+      if (ms > 0) pickDueRef.current = Math.max(pickDueRef.current, performance.now() + ms);
+    }
     for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
       if (!e) continue;
@@ -4345,7 +4394,7 @@ export function useCombatReplay(
         sfx.cardEffect(e.spellId);
         // …and the generic cast sound, as a Shop cast rings (owner 2026-09-24: every source; burst-gated per spell,
         // so two Fatecarvers casting Growth in one beat ring once).
-        playGenericCastSound(e.spellId);
+        playGenericCastSound(e.spellId, !e.rune);
       }
     }
     if (firedUids.size === 0 && beatWatchers.length === 0) return;
@@ -4716,7 +4765,7 @@ export function useCombatReplay(
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (!e) continue;
-        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, plateCoalesceMs());
+        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, isPickAt(events, i) ? PICK.land / combatSpeedRef.current : plateCoalesceMs());
         if (e.avenge && typeof e.srcCard === 'string' && !avenged.has(e.srcCard)) {
           avenged.add(e.srcCard);
           const b = canPlayDefs() ? triggerFxFor(e.srcCard, 'avenge') : null;
@@ -5275,6 +5324,8 @@ export function useCombatReplay(
         const defenderUid = cur.primary.defender;
         // GALLOWS (R-GALLOWS-AXE-01): his Rally's damage is his axe, thrown as he swings. A parked swing lands on a later beat than the axe.
         const axes = heldWindup ? [] : axeHits(events, cur.start);
+        // PICKY DRAGON (R-PICKY-SAME-AGAIN-01): what this attack made him pick, on his own swing.
+        const picked = picksIn(events, cur.start, cur.end).length > 0;
         const swingCues: typeof runAttackExchangeCues = cardIds.get(atkUid) === BRAKKA_ID
           ? (m, from, to, _dx, _dy, ctx) => runCleanCutCues(m, from, to, blow ? cutHits(events, blow.start, blow.end, atkUid) : [], findEl, ctx)
           : runAttackExchangeCues;
@@ -5336,7 +5387,10 @@ export function useCombatReplay(
             }
             : undefined,
           onImpactAuras: executes ? () => { breakWards?.(); executes(); } : breakWards,
-          onSwing: axes.length ? (tl, contactS) => throwAxes(atkEl, axes, findEl, { tl, contactS }, combatSpeedRef.current) : undefined,
+          onSwing: axes.length || picked ? (tl, contactS) => {
+            if (axes.length) throwAxes(atkEl, axes, findEl, { tl, contactS }, combatSpeedRef.current);
+            if (picked) pickFrom(cur.start, cur.end, heldWindup ? null : { tl, contactS });
+          } : undefined,
           onStrikeLead: executes ? (leadMs) => aimExecute(strikesOf(kills), leadMs, combatSpeedRef.current) : undefined,
           // The Solar Wave: launched inside the wind-up; the strike connects no sooner than its first Beast lit + 150
           // (and the attacker's own gain + 90), the times measured from the launch.

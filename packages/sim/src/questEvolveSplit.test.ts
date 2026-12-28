@@ -5,7 +5,7 @@
  *    (R-MINIONQUEST-RESET-01). What it would have counted between completing and the reset is lost
  *    (R-MINIONQUEST-OVERFLOW-01).
  *  - An EVOLVE minion is not a Quest: "When <goal>, Evolve into X." and nothing that reads Quests sees it
- *    (R-EVOLVE-NOT-QUEST-01; Bounty Board and Questie are pinned in cascadesNeutrals.test.ts).
+ *    (R-EVOLVE-NOT-QUEST-01; Questie is pinned in cascadesNeutrals.test.ts, and so is Bounty Board, which names Evolves).
  *  - Triple Seeker re-rolls its type every time its Quest resets (R-MINIONQUEST-REROLL-01).
  *
  * Every test drives the real reducer (a sale, a play, a fight, a Start of Turn).

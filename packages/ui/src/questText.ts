@@ -223,7 +223,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
     case 'combatFlag':
       switch (r.flag) {
         case 'runeInsatiability':
-          return 'Your Devour Souls spit stats on an extra friendly minion';
+          return 'Your Devour Souls give their stats to an extra friendly minion';
         case 'runeGrevlinInc':
           return 'Your Grevlin & Co. only require 2 sold minions to activate';
         case 'runeCounterpoint':

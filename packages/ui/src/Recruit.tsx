@@ -338,6 +338,7 @@ import { clearShopWhips, holdShopWhips, isWhipRecord, playShopWhips, whipGain } 
 import { isWhipGiver, WHIP_CLOCK } from './spinWhip/whipTiming';
 import { clearWraiths } from './overflow/overflowFx';
 import { breakRise, clearRiseReturns, gatherRise } from './riseReturn/riseFx';
+import { clearSummons, isSummonDrawn, playSummons } from './drawnSummon/summonFx';
 import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
 import { isGrim, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
@@ -6596,7 +6597,7 @@ export function Recruit() {
     for (const c of fresh) {
       // A body summoned FROM THE HAND lands with its own dust and sound, on its landing (R-HANDSUMMON-FX-01).
       if (isHandSummonInFlight(c.uid)) continue;
-      const land = (): void => { puffOnBoard(c.uid); sfx.summon(c.cardId); };
+      const land = (): void => { arrivalPuff(c.uid); sfx.summon(c.cardId); };
       const shout = drakkoPlan?.arriveAt.get(c.uid); // a Shout Drakko made go off again summoned it: it lands with that one
       if (shout !== undefined) { shopFxLater(land, lead + shout + 30); continue; }
       const echo = echoPlan?.arriveAt.get(c.uid); // one of Sylus's repeats summoned it: it lands with that repeat
@@ -6623,6 +6624,26 @@ export function Recruit() {
     // (the Shop's landing rings its own summon sound: the arrival effect below stands down for these bodies)
   }, [run.board, run.handCopiedThisTurn, inCombat]);
   useEffect(() => () => clearHandSummonFx(), [screenId]);
+
+  // EVERY OTHER SUMMON, Shop half (R-FX-SUMMON-DRAWN-01): any minion the ROW has just gained, in the commit that shows it, so one a
+  // beat holds back (End of Turn, a repeated Shout or Echo, a Quest's reward) is drawn when it is let go. Not the player's own play or
+  // the Choose One it is previewing, a gild, a Rise coming back, or a Start of Turn arrival (it forms out of arcane dust): each of
+  // those has its own. A LAYOUT effect declared after the hand's, so the card is hidden on its first painted frame.
+  const rowSeenRef = useSwapRef<Set<string> | null>(null, swapped);
+  const rowWasRef = useSwapRef<{ triples: number; held: string | undefined; hand: ReadonlySet<string> }>({ triples: run.triplesMade ?? 0, held: undefined, hand: EMPTY_UIDS }, swapped);
+  useLayoutEffect(() => {
+    const prev = rowSeenRef.current, was = rowWasRef.current, shop = !inCombat && run.phase === 'recruit';
+    rowSeenRef.current = shop ? new Set(displayBoard.map((c) => c.uid)) : null;
+    rowWasRef.current = { triples: run.triplesMade ?? 0, held: gildHold?.uid, hand: new Set(run.hand.map((c) => c.uid)) };
+    if (!prev || !shop) return;
+    const tripled = (run.triplesMade ?? 0) > was.triples, back = new Set((run.shopDeathFx ?? []).filter((f) => f.kind === 'rise').map((f) => f.uid));
+    const fresh = displayBoard.filter((c) => !prev.has(c.uid) && !was.hand.has(c.uid) && !playerPlacedRef.current.has(c.uid) && c.uid !== chooseOnePreview?.card.uid && !(c.golden && (tripled || c.uid === was.held))
+      && !back.has(c.uid) && !sotArrivedRef.current.has(c.uid) && !isHandSummonInFlight(c.uid));
+    if (fresh.length === 0) return;
+    const fall = fallLeadMs();
+    playSummons(fresh.map((c) => ({ uid: c.uid, el: findEl(c.uid), cardId: c.cardId, tribe: c.tribe, delay: destroyPopLive && destroyPop!.uids.has(c.uid) ? destroyPop!.ms : fall })));
+  }, [displayBoard, run.hand, inCombat, run.phase]);
+  useEffect(() => () => clearSummons(), [screenId]);
 
 
   // Replay a batch of captured buff-other events as source→target tendrils (living minion) or descends
@@ -9125,7 +9146,7 @@ export function Recruit() {
       },
       // A minion an End-of-Turn beat summoned: the landing dust + summon sound every other arrival gets (owner
       // 2026-09-24, every source). The body is injected onto the displayed board by the beat itself.
-      cardSummoned: (cardId, uid) => { puffOnBoard(uid); sfx.summon(cardId); },
+      cardSummoned: (cardId, uid) => { arrivalPuff(uid); sfx.summon(cardId); },
       echoFired: (uid, cardId) => {
         // The skull-shatter ON ITS BEAT, on the Echo minion — the same `pixiFx.deathrattle` the shop destroy
         // and combat play. Marked pre-fired so the legacy commit-time `shopDeathFx` stamp for this uid (still
@@ -10160,6 +10181,10 @@ export function Recruit() {
         { scale: cardFxScale(toScreen(el.offsetWidth)), intensity: 1.5, uids: { source: uid, target: uid } });
     });
   };
+
+  /** A minion that was SUMMONED: its frame is drawn in light and turns to smoke (`playSummons` below, R-FX-SUMMON-DRAWN-01). The dust is
+   *  for the ones that is not drawn for: a Rise coming back, and every summon with reduced motion. */
+  const arrivalPuff = (uid: string): void => { requestAnimationFrame(() => { if (!isSummonDrawn(uid)) puffOnBoard(uid); }); };
 
   // The same puff for a SHOP offer (R-PRESENT-SHOP-LANDING-DUST-01): one rearranged in the tavern row, exactly as a
   // rearranged warband minion gets it, and each offer a Refresh deals as it lands (`intensity` from the Shop Deal

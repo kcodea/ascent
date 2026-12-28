@@ -27,6 +27,7 @@ import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmRiseReturn } from './riseReturn/riseFx';
+import { warmSummons } from './drawnSummon/summonFx';
 import { warmExecute } from './executeFx/executeFx';
 import { warmRiseGiven } from './riseReturn/riseGivenFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
@@ -361,6 +362,7 @@ export function Game() {
     warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
+    warmSummons(); // a minion summoned: its layer built and its shaders linked before the first one
     warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one
     warmExecute(); // …and Execute, given and spent
     warmSecondBeat(); // Drakko's heartbeat: the same

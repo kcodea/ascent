@@ -6,6 +6,7 @@
 import { type Look, look } from './look';
 import { FLY, RIB } from './moveKit';
 import { RUNE_LOOKS } from './runeLooks';
+import { POWER_LOOKS } from './powerLooks';
 export type { Look, Step } from './look';
 
 const G = 60; // smart refresh: one card after the other
@@ -42,6 +43,7 @@ export const LOOKS = {
     ['mistring', 300, { gap: G, far: 1.6, thick: 0.22, ms: 720 }], ['hot', 300, { gap: G, amt: 0.35 }],
   ]),
   ...RUNE_LOOKS,
+  ...POWER_LOOKS,
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
 export const isLook = (id: string): id is LookId => Object.hasOwn(LOOKS, id);

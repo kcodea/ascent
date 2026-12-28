@@ -10,7 +10,7 @@ Mike approved 79 replacement effects on 2026-12-28 ("ok they are all done"). Thi
 
 ## Batches (`group` in `approved.json`)
 
-1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power`. 3. `hand`. 4. `spell`, `ruby`. 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
+1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power` (done, R-FX-POWER-LOOKS-01). 3. `hand`. 4. `spell`, `ruby`. 5. `rune`, `ancient`. 6. `combat`, `card`. 7. `gear`.
 
 ## How to build one
 
@@ -29,8 +29,10 @@ From the sketch to the game: `kind: 'haze'` is `kind: RIB.haze`, `style: 'snake'
 staggered its targets a little (`gap()` in `stage`): write the gap you want. A pose that lasts, or that follows a card for as long as a state holds
 (Cia, Funeral on Loan), needs a play that does not end by itself, which the player does not have yet.
 
-Moves that several batches need are written. The rest, and the batch that needs each: `spent` (2), `veil`, `mistloop`, `carry`, `hold`, `ringof`,
+Moves that several batches need are written. The rest, and the batch that needs each: `veil`, `mistloop`, `carry`, `hold`, `ringof`,
 `drift`, `glint` (3), `rope`, `rise` (4), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
+
+A look sent from a button names that button in `from` (batch 2). The status bar's buttons cover the table's canvas, so a look on them is `front: true`.
 
 ## Rules that came from Mike's notes
 

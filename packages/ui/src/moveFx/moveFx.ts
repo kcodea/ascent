@@ -244,6 +244,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     for (let i = 0; i < T.length; i++) {
       const g = T[i]!;
       ti = i;
+      let left = false;
       if (g.follow) {
         let f = g.follow.update();
         if (f.gone && uids[i]) { // the row was drawn again under it (a swapped offer): go on with the card that took its place
@@ -251,10 +252,11 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
           uids[i] = null; // once
           if (next) { g.follow = next; f = next.update(); }
         }
-        if (f.gone) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; }
-        g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s;
+        left = f.gone;
+        if (!left) { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
       }
       if (S) each(theirs, 'T', 'run', t, i, (m, b, st) => { if (m.kind === 'run') { pen.buf = front || st.p.over ? stage.over.buf : stage.under.buf; pen.set = colourAt(st.c ?? colour); m.f(pen, b, S.spot, g.spot, st.p, i, X); } });
+      if (left) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; } // what is already on its way still arrives
       draw(g, theirs, 'T', i);
       if (g.top) draw(g, theirs, 'top', i);
     }

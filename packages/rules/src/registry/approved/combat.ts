@@ -382,7 +382,7 @@ export const COMBAT_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike (LEMON), 2026-12-17, relayed by the owner as something to try', quote: 'can you try having the echo effect follow the unit as it travels?' },
-      { kind: 'code', ref: 'packages/ui/src/slotFollow.ts (followSlot); packages/ui/src/pixiFx.ts (deathrattle, Ride)' },
+      { kind: 'code', ref: 'packages/ui/src/slotFollow.ts (followSlot); packages/ui/src/echoSkull/echoSkullFx.ts (playEchoSkull, slide)' },
     ],
     currentBehaviour: 'From 2026-12-17 (feat/echo-follows-unit). Before, the skull stayed where the minion stood when it died. The Shop skull is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-17' },
@@ -501,5 +501,27 @@ export const COMBAT_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, measured live with the speed ramp on: a Deathrattle death removed at 0.45 of 0.67 s snapped its neighbours 51px, a summon opening cut by a buff beat snapped 41px, a Rise return pop was cut by its own next swing at 0.36 of 0.7 s.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-FX-ECHO-SKULL-01',
+    title: 'An Echo dissolves the dying card and draws it into its skull, then bursts into a ring of smoke',
+    statement:
+      'When a minion with an Echo dies, the purple skull pops up on it and the card starts to dissolve almost at once. What is '
+      + 'left of the card is then pulled into the skull, holes and all, as one motion, and the skull bursts: a smoky ring comes out of the '
+      + 'skull itself and rolls outward, with a few thin curls and embers. The card dissolves and leaves only once. When the '
+      + 'Echo goes off on a minion that stays on the board, that minion stays whole and the ring rolls out behind it. The Attack and Health of '
+      + 'every minion on the board stay readable, and as those of a dying minion fade the mist closes over them, so no shadow of the medallions is left in it at any combat speed. Nothing darkens the board, and Echoes that go off together overlap. It looks the same in combat for '
+      + 'both sides, in the Shop and at End of Turn, and its sounds, their timing and everything that follows an Echo are not changed by it.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-27, choosing concept A ("The Same Skull, Cleaner")', quote: 'lock in A for echo' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-27, after watching concept A again', quote: 'at about 30 milliseconds is when the card should start dissolving like the original idea had, and then it moves into that swirling effect. So if you look at option B, the skull echoes, you\'ll see the card sort of dissolving away. We still want that effect to start happening at around the 30 millisecond mark, and then the pull-in effect that you have at about 290 milliseconds, we want that as well. But it should be kind of combined with that original dissolve effect. So maybe it starts a little bit later than 30 milliseconds.' },
+      { kind: 'code', ref: 'packages/ui/src/echoSkull/ (echoDraw.ts, echoSkullFx.ts, echoTiming.ts); packages/ui/src/pixiFx.ts (deathrattle)' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-27, playing it in the local preview, with a screenshot of a combat death', quote: 'when the unit echo triggers, you can see a slight shadow of the attack and health medallions underneath' },
+      { kind: 'fix-pr', ref: 'PR #3373 (the Echo skull rebuilt as concept A, with the early dissolve, and the medallion shadows gone from the mist)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-27 (PR #3373). A body with an exit of its own (Grim\'s burn, a cut, an execute, a Rise) keeps it and still gets the skull. PARTIAL: an Echo set off in combat by another minion, without a death, still shows no skull, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/echoSkull/echoSkull.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
 ];

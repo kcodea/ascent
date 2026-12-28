@@ -261,7 +261,7 @@ void main() {${fuel.ramps ? `
   else if (k == 10) { vec2 q = uv * .11 * p.y + s + vec2(0., p.z); float n = N(q + (N(q * 1.6 + .3).rg - .5) * .10).r, w = smoothstep(.22, .78, n); a = exp(-d * d * 2.6) * smoothstep(1., .55, d) * mix(.12, 1., w); c = ramp(h + .22 * (w - .5)); }${fuel.holy ? HOLY_KINDS : (fuel.smoky ? SMOKE_KINDS : '') + (fuel.own ?? '')}
   else { a = exp(-d * d * 3.4) * smoothstep(1., .7, d); c = ${fuel.dark}; }
   a *= alpha;${fuel.holes ? `
-  for (int i = 0; i < ${fuel.holes}; i++) { vec4 o = uHoles[i]; if (o.z <= 0.) break; a *= smoothstep(o.z * .94, o.z * 1.08, distance(at, o.xy)); }` : ''}
+  for (int i = 0; i < ${fuel.holes}; i++) { vec4 o = uHoles[i]; if (o.z <= 0.) break; a *= max(o.w, smoothstep(o.z * .94, o.z * 1.08, distance(at, o.xy))); }` : ''}
   finalColor = vec4(c * a, a * (1. - add));
 }`;
 
@@ -300,7 +300,8 @@ export function noiseSource(): BufferImageSource {
 /** One layer of a play: its pictures and the mesh that draws them all at once. Pooled, never rebuilt. */
 export class FireLayer {
   readonly buf: FireBuf;
-  /** Four numbers each: x, y, radius, nothing. The first with no radius ends the list (`Fuel.holes`). */
+  /** Four numbers each: x, y, radius, how far it has closed (0: nothing shows in it, 1: as if it were not there). The first with no
+   *  radius ends the list (`Fuel.holes`). */
   readonly holes: Float32Array | null;
   readonly mesh: Mesh<Geometry, Shader>;
   private readonly inst: Buffer;

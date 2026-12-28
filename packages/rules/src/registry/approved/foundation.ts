@@ -23713,4 +23713,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-27. With reduced motion, a Skip or no effects canvas the older pop and landing dust play instead.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/drawnSummon/summon.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
+  {
+    id: 'R-FX-REINFORCING-ALE-01',
+    title: 'Reinforcing Ale bangs a crystal fist on the table, and the new minion jumps up and flies to its own place in the hand',
+    statement:
+      'Reinforcing Ale has its own cast, "Fist on the Table": the blue gauntlet from its mug swings up and bangs down where it was cast, a blue '
+      + 'ring rolls out, and the minion it gives jumps up from that spot and flies to its own place in the hand. The gauntlet is magic gone '
+      + 'hard: bright edges, see-through, light drifting off it, never a solid object. The card that flies is the real new card, and it '
+      + 'replaces the arcane dust for that card only: every other card you are given still forms in the hand out of the dust. '
+      + 'The card is yours at once. If you touch it, play it or move on while it flies, it is simply in the hand, never missing and never '
+      + 'there twice. No card jumps up that you did not get. It plays for every cast, by you, a minion, a rune or an opponent, in the Shop, at End of Turn '
+      + 'and in combat. An opponent\'s card flies face down.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, choosing from the moving concepts', quote: 'love fist on the table' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/aleFist/ (fistFx.ts, handFlight.ts); packages/sim/src/recruit.ts (recordAleRecruit)' },
+    ],
+    contentIds: ['wo_reinforcement'],
+    example: 'With Edward Keg-hands on the board, one Reinforcing Ale is one fist and two minions: the second jumps up 130 ms after the first, each to its own place.',
+    currentBehaviour:
+      'Conforms as of 2026-12-27. Under rapid input the cards are simply in the hand and only the fist plays. When the card completes a triple at once, no card jumps up: '
+      + 'the gild effect starts from the fist. With reduced motion, or where the effect cannot be drawn, the plain cast plays and the card forms out of the dust. '
+      + 'Fights recorded before this change do not say which spell gave a card, so there the fist lands and the card forms out of the dust.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleFist/fist.test.ts', 'packages/sim/src/aleRecruitFx.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
 ];

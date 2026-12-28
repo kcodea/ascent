@@ -76,7 +76,7 @@ describe('the per-spell cast binding', () => {
 
   it('the Shop watcher and the legacy End-of-Turn beat both route through `playRecordedCastFx`', () => {
     const src = readRecruit();
-    expect(src).toContain("playRecordedCastFx(run.castFx, 'recruit')");
+    expect(src).toMatch(/playRecordedCastFx\(giftsOf\(run\.castFx \?\? \[\], .*\), 'recruit'\)/);
     expect(src).toContain('playRecordedCastFx(bfx.casts)');
   });
 });
@@ -112,8 +112,8 @@ describe.each(SPELLS)('%s plays its own effect in every phase, from every source
     const at = src.indexOf('spellCast: (cardId, source) => {');
     expect(at).toBeGreaterThan(0);
     // (A rune's cast flourishes first and plays the effect through `playRuneSpellCastFx`: runeCastFlourish.test.ts.)
-    expect(src.slice(at, at + 600)).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id);");
-    expect(src.slice(at, at + 600)).toContain('else playSpellCastFx(cardId);');
+    expect(src.slice(at, at + 700)).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, gave);");
+    expect(src.slice(at, at + 700)).toContain('else playSpellCastFx(cardId);');
     expect(plays(def)).toHaveLength(2);
   });
 

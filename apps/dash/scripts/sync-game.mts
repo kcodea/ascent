@@ -12,10 +12,11 @@ import { fileURLToPath } from 'node:url';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import sharp from 'sharp';
-import { ALL_CARDS, ARCHIVED_RUNES, EPIC_RUNES, RUNES, SETS, activeSet, poolFor } from '@game/content';
+import { ALL_CARDS, ARCHIVED_RUNES, EPIC_RUNES, RUNES, SETS, liveSets, poolFor, season1ForkBase, type SetDef } from '@game/content';
 import { ANCIENTS, HEROES, RANK_MEDALS, isArchivedHero, playableHeroes } from '@game/sim';
 import { ACHIEVEMENTS, COSMETICS, DIVISIONS_PER_MEDAL, TITLES, divisionName } from '@game/progression';
 import { TRIBE_ICON } from '../../../packages/ui/src/gauntlet/tribeIcon';
+import { ART_ALIAS } from '../../../packages/ui/src/artAlias';
 import { TRIBE_LABEL } from '../../../packages/ui/src/careerData';
 
 // Icon.tsx is compiled here with the classic JSX runtime, which needs a React global.
@@ -50,7 +51,12 @@ const heroArtFile = (id: string): string | null => {
   return null;
 };
 
-const set = activeSet();
+// WHAT IS LIVE (2026-12-27): a season is played at several places at once, each its own set. The page reads them as ONE
+// choice whose id is their ids joined ("set7,set8,set9"), and each place can still be picked alone.
+const live = liveSets();
+const liveId = live.map((d) => d.id).join(',');
+const liveTribes = [...new Set(live.flatMap((d) => [...d.tribes]))];
+const liveName = live.length > 1 || live[0]!.season ? live[0]!.name : `${live[0]!.name}: ${live[0]!.location}`;
 const heroes: Record<string, { name: string; art: string | null; archived: boolean }> = {};
 for (const h of HEROES) {
   const src = heroArtFile(h.id);
@@ -90,8 +96,8 @@ for (const m of ['startCombat', 'rebirth', 'mode-versus', 'mode-ranked', 'health
   medallions[m] = await put(`apps/web/public/medallions/${m}.webp`, `art/medallions/${m}.webp`, { width: 64, height: 64 });
 
 const runeArtFile = (id: string): string | null => {
-  for (const ext of ['webp', 'png']) {
-    const p = `packages/ui/src/art/runes/${id}.${ext}`;
+  for (const name of [id, season1ForkBase(id)]) for (const ext of ['webp', 'png']) { // the game's own lookup (`runeArt`)
+    const p = `packages/ui/src/art/runes/${name}.${ext}`;
     if (existsSync(resolve(REPO, p))) return p;
   }
   return null;
@@ -135,9 +141,10 @@ const fun: Record<string, string> = {};
 for (const [k, src] of Object.entries(FUN_ART)) fun[k] = await put(src, `art/fun/${k}.webp`, { width: 256 });
 
 const data = {
-  setId: set.id,
-  activeTribes: [...set.tribes],
-  activeHeroes: playableHeroes(set.tribes).map((h) => h.id),
+  setId: liveId,
+  setName: liveName,
+  activeTribes: liveTribes,
+  activeHeroes: playableHeroes(liveTribes).map((h) => h.id),
   heroes,
   tribes,
   medals,
@@ -149,8 +156,10 @@ const data = {
 };
 // The long name lists (~100 kB) only the round-two sections print: a second file, fetched the first time one opens.
 // Cards for the balance view: name, tier, tribes, minion or spell, art (resized), and which sets draw them.
+// The game's own lookup (`artFor`): an alias, the card's own file, then the card a Season 1 version (`s6_<id>`) was made from.
 const cardArtFile = (id: string, spell: boolean): string | null => {
-  for (const name of [id, `${id}1`]) for (const ext of ['webp', 'png']) {
+  const base = season1ForkBase(id);
+  for (const name of [ART_ALIAS[id], id, `${id}1`, base, `${base}1`]) if (name) for (const ext of ['webp', 'png']) {
     const p = `packages/ui/src/art/${spell ? 'spells' : 'minions'}/${name}.${ext}`;
     if (existsSync(resolve(REPO, p))) return p;
   }
@@ -173,13 +182,23 @@ for (const c of ALL_CARDS) {
 }
 const setCards: Record<string, string[]> = {};
 for (const id of Object.keys(SETS)) { const p = poolFor(id as keyof typeof SETS); setCards[id] = [...p.buyable, ...p.spells].map((c) => c.id); }
-const sets = Object.fromEntries(Object.entries(SETS).map(([id, d]) => [id, { name: (d as { name?: string }).name ?? id, enabled: !!d.enabled }]));
+// The Balance tab's Set list, newest first: the live season as one, its places, then the older sets. A season's whole
+// card list (`set6`) is a dev table nobody plays, so it is left out.
+const played = Object.values(SETS).filter((d) => d.location !== d.name) as SetDef[];
+const placeName = (d: SetDef): string => (d.season === 0 ? `Season 0: ${d.location}` : `${d.name}: ${d.location}`);
+const sets = Object.fromEntries([
+  ...(live.length > 1 ? [[liveId, { name: liveName, enabled: true }]] : []),
+  ...live.map((d) => [d.id, { name: placeName(d), enabled: true }]),
+  ...played.filter((d) => !d.enabled).reverse().map((d) => [d.id, { name: placeName(d), enabled: false }]),
+]) as Record<string, { name: string; enabled: boolean }>;
+if (live.length > 1) setCards[liveId] = [...new Set(live.flatMap((d) => setCards[d.id]!))];
 
 // The Balance tab lists every playable hero / tribe even with no game in the range (owner 2026-11-30: "i cant see all
 // heroes"): each set's playable heroes and tribes, and for "All sets" every hero a lobby can deal (any tribes).
 const setHeroes: Record<string, string[]> = {};
 const setTribes: Record<string, string[]> = {};
 for (const [id, d] of Object.entries(SETS)) { setTribes[id] = [...d.tribes]; setHeroes[id] = playableHeroes(d.tribes).map((h) => h.id); }
+if (live.length > 1) { setTribes[liveId] = liveTribes; setHeroes[liveId] = data.activeHeroes; }
 const allHeroes = playableHeroes().map((h) => h.id);
 
 const names = { runes, ancients, achievements, cosmetics, titles, cards, setCards, sets, minions, setHeroes, setTribes, allHeroes };
@@ -189,4 +208,6 @@ writeFileSync(resolve(PUB, 'game-names.json'), `${JSON.stringify(names)}\n`);
 // Per-tribe colour classes (the page's CSP forbids inline style attributes, so the colours travel as a stylesheet).
 const css = Object.entries(tribes).filter(([, t]) => t.color).map(([id, t]) => `.tr-${id} { --tc: ${t.color}; }`).join('\n');
 writeFileSync(resolve(PUB, 'game.css'), `/* generated by scripts/sync-game.mts: the game's --t-<tribe> colours */\n${css}\n`);
-console.log(`sync-game: set ${set.id}, ${Object.keys(heroes).length} heroes, ${Object.keys(tribes).length} tribes; art ${written} written, ${kept} up to date`);
+const bare = [...new Set(live.flatMap((d) => setCards[d.id]!))].filter((id) => cards[id] && !cards[id]!.art);
+if (bare.length > 0) console.warn(`sync-game: ${bare.length} live cards have no picture: ${bare.join(', ')}`);
+console.log(`sync-game: live ${liveName} (${liveId}), ${Object.keys(heroes).length} heroes, ${Object.keys(tribes).length} tribes; art ${written} written, ${kept} up to date`);

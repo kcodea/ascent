@@ -23493,6 +23493,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-CI-NIGHTLY-01',
+    title: 'A red nightly or weekly run means a real finding',
+    statement:
+      'The scheduled checks (Doc Bot nightly, the nightly slow tests, the weekly retro) really run what they are there to run, and finish inside their time limit. A red one means the game or a check needs attention, never that the check could not start, ran out of time, or still expects a card\'s old numbers. A red one is fixed, not left red.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread 2026-12-28', quote: 'so we mighti as well work on fixing the flaky test and red nightlies' },
+      { kind: 'code', ref: 'packages/tools/src/retro-reinject.lib.ts (renderRetroVitestConfig); packages/tools/src/balance/strategistBenchPool.ts (runMixedBenchmarkPooled); packages/sim/src/docbot/interactionSweep.ts (echoSummonsPerDeath); packages/sim/src/docbot/entryPaths.ts (CAST_NOISE)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-28. The wording is the builder\'s reading of the owner\'s ask. Before: the weekly retro crashed while loading its test config from 2026-09-24 and measured nothing, the strategist benchmark played six lobbies in a row and outgrew its 45 minutes, and the interaction sweep wanted a flat 2 Skeletons from each Mort death. Once the retro ran again it found one real gap: Doc Bot\'s check that a hand-only spell does something had stopped noticing spells that do nothing, and it notices them again. No test holds the time limit itself: a run that goes over is cancelled and shows red.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/retro-reinject.test.ts', 'packages/tools/src/balance/strategistBenchPool.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts', 'packages/sim/src/docbot/entryPaths.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-CI-LAUNCHER-PICTURES-01',
     title: 'A change made only of launcher pictures does not run the game tests',
     statement:
@@ -23780,20 +23795,5 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the gild effect starts from the fist. With reduced motion, or where the effect cannot be drawn, the plain cast plays and the card forms out of the dust. '
       + 'Fights recorded before this change do not say which spell gave a card, so there the fist lands and the card forms out of the dust.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleFist/fist.test.ts', 'packages/sim/src/aleRecruitFx.test.ts'], lastVerifiedAt: '2026-12-27' },
-  },
-  {
-    id: 'R-CI-NIGHTLY-01',
-    title: 'A red nightly or weekly run means a real finding',
-    statement:
-      'The scheduled checks (Doc Bot nightly, the nightly slow tests, the weekly retro) really run what they are there to run, and finish inside their time limit. A red one means the game or a check needs attention, never that the check could not start, ran out of time, or still expects a card\'s old numbers. A red one is fixed, not left red.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Mike, Claude project thread 2026-12-28', quote: 'so we mighti as well work on fixing the flaky test and red nightlies' },
-      { kind: 'code', ref: 'packages/tools/src/retro-reinject.lib.ts (renderRetroVitestConfig); packages/tools/src/balance/strategistBenchPool.ts (runMixedBenchmarkPooled); packages/sim/src/docbot/interactionSweep.ts (echoSummonsPerDeath)' },
-    ],
-    currentBehaviour:
-      'Conforms from 2026-12-28. The wording is the builder\'s reading of the owner\'s ask. Before: the weekly retro crashed while loading its test config from 2026-09-24 and measured nothing, the strategist benchmark played six lobbies in a row and outgrew its 45 minutes, and the interaction sweep wanted a flat 2 Skeletons from each Mort death. No test holds the time limit itself: a run that goes over is cancelled and shows red.',
-    enforcement: { kind: 'scenario', refs: ['packages/tools/src/retro-reinject.test.ts', 'packages/tools/src/balance/strategistBenchPool.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

@@ -13,5 +13,10 @@ Three scheduled runs were red, each for its own reason. None was a game bug.
   1 to 4 minutes in October to 6 or more. Seeds, budget and assertions are unchanged; the lobbies now play one
   per process (`strategistBenchPool.ts`), and the test moved to `packages/tools`, where Node workers live.
 
+The first retro run that measured found one regression, 9852e16f (targeted Gifts that do nothing): the entry-path lane
+compares the run before and after a cast, and `spellIdsThisTurn`, a newer counter, ticks on every cast, so a cast that did
+nothing looked effectful. The four lanes that keep such a list now name it, and a test fails when a field moves on every
+cast.
+
 Follow-up: the per-lobby cost keeps climbing. In a profile of seven rounds, `questCombatMods` (one very large object
 literal built for every position the bots weigh) was 23% of the time and garbage collection another 20%.

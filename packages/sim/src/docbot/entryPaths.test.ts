@@ -30,6 +30,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { GIFT_IDS } from '@game/content';
+import { reduce } from '../reducer';
 import type { RunState } from '../state';
 import {
   ENTRY_ORPHAN_EXCUSED, ENTRY_SITES, auditEntrySites, castProjection, entryScan, entryWorklist, pathLabel, stageArrival,
@@ -111,6 +112,21 @@ describe('Doc Bot — entry paths: the non-shop worklist', () => {
     const casts = scan.worklist.filter((w) => w.shape === 'cast' && w.paths.length > 0).map((w) => w.id);
     const seen = [...Object.keys(scan.verified), ...scan.inert, ...scan.refused, ...Object.keys(scan.unstaged)];
     expect(seen.sort()).toEqual(casts.sort());
+  });
+
+  it('no run field outside the bookkeeping list moves on EVERY cast (a new cast counter would make each no-op look effectful)', () => {
+    // `spellIdsThisTurn` arrived after the list was written, ticked on every cast, and the lane went blind to the very bug it was
+    // built for until the retro run measured it again (2026-12-28). The hand-built no-op below cannot see a new field; this can.
+    let always: Set<string> | undefined;
+    for (const id of GIFT_IDS) {
+      const staged = stageArrival(scan.worklist.find((w) => w.id === id)!);
+      if (!staged.ok) continue;
+      const before = JSON.parse(castProjection(staged.state)) as Record<string, unknown>;
+      const after = JSON.parse(castProjection(reduce(staged.state, { type: 'play', uid: staged.uid, targetUid: staged.state.board[0]!.uid }))) as Record<string, unknown>;
+      const moved = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+      always = new Set(always ? moved.filter((k) => always!.has(k)) : moved);
+    }
+    expect([...always!], 'field(s) every cast moves, whatever it does: add them to CAST_NOISE in entryPaths.ts').toEqual([]);
   });
 
   it('SABOTAGE: the projection calls a no-op cast inert, and a one-point change effectful', () => {

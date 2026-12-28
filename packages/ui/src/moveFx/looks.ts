@@ -31,7 +31,7 @@ export const LOOKS = {
   coins: look('gold', [90, 108], [
     ['punch', 0, { amt: 0.06 }], ['halo', 0, { far: 1.2 }], ['mistring', 0, { far: 1.6, thick: 0.24, ms: 760, heat: 0.66 }], ['mistring', 90, { far: 1.95, thick: 0.18, ms: 760, heat: 0.55, al: 0.7 }], ['discs', 40, { n: 9, far: 0.95, s: 1.1, over: 1 }],
   ]),
-  sell: look('gold', [90, 108], [['hot', 0, { amt: 1, ms: 420 }], ['leave', 120, { to: 0.72, ms: 260 }], ['discs', 150, { n: 14, far: 1.45, s: 1.05, ms: 820 }], ['motes', 150, { n: 20, far: 110 }]], { front: true }),
+  sell: look('gold', [90, 108], [['hot', 0, { amt: 1, ms: 420 }], ['leave', 120, { to: 0.72, ms: 260 }], ['discs', 150, { n: 14, far: 1.45, s: 1.05, ms: 820 }], ['motes', 150, { n: 20, far: 110 }]], { front: true }, { pace: 1 / 0.6 }), // 40% shorter than drawn (Mike, playing it, 2026-12-28)
   'click-puff': look('sand', [26, 26], [['mist', 0, { n: 7, s: 90, far: 0.9, ms: 520 }], ['ring', 0, { from: 0.3, far: 1.7, w: 0.06, al: 0.4, ms: 340 }]]),
   'cursor-swap-burst': look('blue', [26, 26], [['core', 0, { s: 2 }], ['streaks', 0, { n: 12, far: 1.6, s: 1.8 }], ['ring', 0, { from: 0.4, far: 2, w: 0.05 }]], { front: true }),
   'smart-refresh': look('refresh', [90, 108], [

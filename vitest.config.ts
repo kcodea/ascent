@@ -6,7 +6,7 @@ const resolvePath = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // ── Test groups (selected with `--mode`; plain `npm test` = everything except NIGHTLY_ONLY) ──────────────────
 // NIGHTLY_ONLY never runs on a PR: `npm run test:slow` (= `--mode nightly`) runs it locally, and
 // .github/workflows/nightly-slow-tests.yml runs it every night + on manual dispatch.
-const NIGHTLY_ONLY = ['packages/sim/src/balance/strategy/benchmark.test.ts'];
+const NIGHTLY_ONLY = ['packages/tools/src/balance/strategist-bench.test.ts'];
 // HEAVY_GROUPS are the multi-minute self-play suites. CI gives each group its OWN runner (`--mode heavy-<i>`) and
 // shards everything else with `--mode light`, so two heavy files can never land in one shard and set the floor.
 // Adding/removing a group here? Keep the `heavy-<i>` matrix entries in .github/workflows/ci.yml in sync.

@@ -61,6 +61,15 @@ describe('interaction sweep (§10.3) — the deterministic gate sample', () => {
     expect(failed.map((r) => `${r.family} [${r.members.join('+')}]: ${r.evidence}`)).toEqual([]);
   });
 
+  it('an Echo that grows with its own deaths is held to its growing count, not a flat one (Mort, R-S6-MORT-01)', () => {
+    // The capped sample above never reaches Mort, so only the nightly met him: it wanted 2 + 2 Skeletons, he owes 2 + 3.
+    const mort = runInteractionSweep({ contracts: CONTRACTS.filter((c) => c.contentId === 's6_u_mort') });
+    const row = mort.runs.find((r) => r.family === 'echo-x-rise');
+    expect(row, 'Mort has no echo-x-rise row').toBeDefined();
+    expect(row!.verdict, row!.evidence).toBe('covered');
+    expect(row!.measurement).toEqual({ base: 2, variant: 5, expectedFactor: 2.5 });
+  });
+
   it('the coverage table is internally consistent (§15.5 verdicts, evidence, measurements)', () => {
     expect(verifyInteractionTable(SWEEP.runs)).toEqual([]);
   });

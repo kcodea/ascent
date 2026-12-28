@@ -1,5 +1,5 @@
-# NIGHTLY SLOW TESTS — the vitest suites too slow for every PR's `verify` gate (the strategist benchmark alone is
-# ~13 min). The list lives in vitest.config.ts (`NIGHTLY_ONLY`); `npm run test:slow` runs the same thing locally.
+# NIGHTLY SLOW TESTS — the vitest suites too slow for every PR's `verify` gate (the strategist benchmark:
+# six self-play lobbies, one process per core). The list lives in vitest.config.ts (`NIGHTLY_ONLY`); `npm run test:slow` runs the same thing locally.
 #
 # Deliberately NOT a required check: it can never block a PR. A regression shows up as a FAILED run of this
 # workflow in the Actions tab (and GitHub's failed-scheduled-run email to the workflow's last editor).

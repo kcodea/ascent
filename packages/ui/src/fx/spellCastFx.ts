@@ -64,6 +64,8 @@ import { canBook } from '../bookClap/bookFx';
 import { isFrontToBack } from '../bookClap/bookTiming';
 import { canPick } from '../pickyChoice/pickyFx';
 import { CHOICE_ID } from '../pickyChoice/pickyPlan';
+import { slam } from '../aleFist/fistFx';
+import { isFistAle } from '../aleFist/fistPlan';
 import { LANTERN_ID } from '../lanternCast/lanternSource';
 
 type Point = { x: number; y: number };
@@ -187,9 +189,13 @@ export function sourceOnlyCastRow(spellId: string | null | undefined): FxBinding
   return fan;
 }
 
+/** What a Reinforcing Ale's cast gave (`aleFist/fistPlan.ts`): its cards fly from the spot to the hand it is for. */
+export interface CastGave { cards: readonly string[]; foe?: boolean; speed?: number }
+
 /** Play a no-buff row (`sourceOnlyCastRow`) once at `at` (the viewport centre when null). False when the spell has
  *  no such row or defs cannot play. Sound through the burst gate, like every spell-cast play. */
-export function playCastAtSource(spellId: string, at: Point | null, uid: string | null = null): boolean {
+export function playCastAtSource(spellId: string, at: Point | null, uid: string | null = null, gave?: CastGave): boolean {
+  if (isFistAle(spellId) && slam(at ?? viewportCentre(), gave?.cards ?? [], { speed: gave?.speed, foe: gave?.foe }) !== null) return true; // the fist (R-FX-REINFORCING-ALE-01)
   const row = sourceOnlyCastRow(spellId);
   if (!row || !canPlayDefs()) return false;
   const camera = viewportCentre();
@@ -209,11 +215,11 @@ function unitCentre(uid: string | null | undefined): Point | null {
 }
 
 /** A MINION'S cast, the spell's own effect: the single play (`playSpellCastFx`), or a no-buff row at its body. */
-export function playMinionSpellCastFx(spellId: string, uid: string | null | undefined): boolean {
+export function playMinionSpellCastFx(spellId: string, uid: string | null | undefined, gave?: CastGave): boolean {
   // Growth's seeds leave the minion that cast them (R-GROWTH-SEEDS-01); every other single effect keeps the board's middle.
   const body = castFxTravels(spellId) ? unitCentre(uid) : null;
   if (playSpellCastFx(spellId, body ? { anchors: { source: body, target: body, cursor: body }, uid: uid ?? null } : {})) return true;
-  return playCastAtSource(spellId, unitCentre(uid), uid ?? null);
+  return playCastAtSource(spellId, unitCentre(uid), uid ?? null, gave);
 }
 
 /**
@@ -230,6 +236,7 @@ export function playRuneSpellCastFx(
   runeId: string,
   where: { anchors?: FxAnchors | null; uid?: string | null } = {},
   delayMs = 0,
+  gave?: CastGave,
 ): boolean {
   const single = spellCastFxFor(spellId);
   const atSource = single ? null : sourceOnlyCastRow(spellId);
@@ -239,7 +246,7 @@ export function playRuneSpellCastFx(
     const f = playRuneCastFlourish(runeId, aim);
     if (single) afterMs(f.mote ? f.leadMs : 0, () => { playSpellCastFx(spellId, { ...where, runeId }); });
     // A no-buff row (Golden / Reinforcing Ale) plays once ON the node, released a lead after the flash like a trail.
-    else if (atSource) afterMs(runeCastTrailLeadMs(), () => { playCastAtSource(spellId, runeNodeCentre(runeId) ?? where.anchors?.source ?? null); });
+    else if (atSource) afterMs(runeCastTrailLeadMs(), () => { playCastAtSource(spellId, runeNodeCentre(runeId) ?? where.anchors?.source ?? null, null, gave); });
   });
   return willPlay;
 }
@@ -252,7 +259,7 @@ function repeatGap(): number {
 /** The sim's per-action cast records (`RunState.castFx` / `EotStepFx.casts`) for one phase, each one cast. A
  *  rune's record flourishes on the rune's node and stems its effect from there (`playRuneSpellCastFx`). */
 export function playRecordedCastFx(
-  records: readonly { spellId: string; phase?: 'recruit' | 'endOfTurn'; source?: { kind: string; id?: string } }[] | undefined,
+  records: readonly { spellId: string; phase?: 'recruit' | 'endOfTurn'; source?: { kind: string; id?: string }; gave?: readonly string[] }[] | undefined,
   phase?: 'recruit' | 'endOfTurn',
 ): number {
   let played = 0;
@@ -261,12 +268,12 @@ export function playRecordedCastFx(
   for (const r of records ?? []) {
     if (phase !== undefined && r.phase !== undefined && r.phase !== phase) continue;
     playGenericCastSound(r.spellId, r.source?.kind === 'minion'); // every rune / minion cast rings the cast sound too (burst-gated per spell)
-    const runeId = r.source?.kind === 'rune' ? r.source.id : undefined;
+    const runeId = r.source?.kind === 'rune' ? r.source.id : undefined, gave = r.gave && { cards: r.gave };
     if (runeId) {
       const k = perRune.get(runeId) ?? 0;
       perRune.set(runeId, k + 1);
-      if (playRuneSpellCastFx(r.spellId, runeId, {}, k * gap)) played++;
-    } else if (r.source?.kind === 'minion' ? playMinionSpellCastFx(r.spellId, (r.source as { uid?: string }).uid) : playSpellCastFx(r.spellId)) played++;
+      if (playRuneSpellCastFx(r.spellId, runeId, {}, k * gap, gave)) played++;
+    } else if (r.source?.kind === 'minion' ? playMinionSpellCastFx(r.spellId, (r.source as { uid?: string }).uid, gave) : playSpellCastFx(r.spellId)) played++;
   }
   return played;
 }
@@ -371,24 +378,25 @@ export function combatCastCamera(side: CastSide): Point {
  *  stemming from the rune's node when a PLAYER rune cast it (Rune of Spellhide). The caster's SIDE is the event's
  *  own stamp, else the replay's uid -> side lookup (`sideOf`), else the row its body renders in; an ENEMY's cast
  *  plays its board-wide effect on the enemy's board (`combatCastCamera`). */
-export function playCombatSpellCastFx(casts: readonly CombatSpellCast[], sideOf?: (uid: string) => CastSide | null): number {
+export function playCombatSpellCastFx(casts: readonly CombatSpellCast[], sideOf?: (uid: string) => CastSide | null, speed?: number): number {
   let played = 0;
   const perRune = new Map<string, number>();
   const gap = repeatGap();
   for (const c of casts) {
     const runeId = c.rune && c.side !== 'enemy' ? c.rune : null;
+    const gave = c.gave && { cards: c.gave, foe: (c.side ?? sideOf?.(c.source) ?? domSideOf(c.source)) === 'enemy', speed };
     if (runeId) {
       // A PLAYER rune's cast flourishes on its node whether or not the spell is bound (owner 2026-09-24).
       const k = perRune.get(runeId) ?? 0;
       perRune.set(runeId, k + 1);
       const bound = spellCastFxFor(c.spellId) !== null;
-      const go = (): boolean => playRuneSpellCastFx(c.spellId, runeId, bound ? { anchors: anchorsForUnits(c.source, c.source), uid: c.source } : {}, k * gap);
+      const go = (): boolean => playRuneSpellCastFx(c.spellId, runeId, bound ? { anchors: anchorsForUnits(c.source, c.source), uid: c.source } : {}, k * gap, gave);
       if (castFxTravels(c.spellId)) { holdForBuffs(c.spellId, go); played++; } else if (go()) played++;
       continue;
     }
     if (spellCastFxFor(c.spellId) === null) {
       // A no-buff row (Golden / Reinforcing Ale) plays once on the caster; everything else unbound is skipped here.
-      if (sourceOnlyCastRow(c.spellId) && playCastAtSource(c.spellId, anchorsForUnits(c.source, c.source)?.source ?? null, c.source)) played++;
+      if (sourceOnlyCastRow(c.spellId) && playCastAtSource(c.spellId, anchorsForUnits(c.source, c.source)?.source ?? null, c.source, gave)) played++;
       continue;
     }
     const side = c.side ?? sideOf?.(c.source) ?? domSideOf(c.source) ?? 'player';

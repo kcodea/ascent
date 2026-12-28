@@ -847,6 +847,20 @@ export function recordCastFx(s: RunState, source: CastFxSource, spellId: string,
   s.castFxSeq = (s.castFxSeq ?? 0) + 1;
 }
 
+/**
+ * THE REINFORCING ALE CHANNEL (R-FX-REINFORCING-ALE-01): one record per resolution of an Ale that gives a minion of your
+ * most common type, naming exactly the hand cards that resolution put in the hand (`uids`; two or three with Edward
+ * Keg-hands, none when the hand was full or there was no type), so the UI can send THOSE cards off the table and leave
+ * every other generated card its own arrival. `source` is who cast it: your own hand, a rune, a minion or the Equipment.
+ * Presentation only; never read by the sim.
+ */
+export interface AleRecruitFx { uids: string[]; source: CastFxSource | { kind: 'hand' } | { kind: 'equipment' }; phase: CastFx['phase'] }
+
+/** Record one such resolution on the per-action `aleRecruitFx` channel. */
+export function recordAleRecruitFx(s: RunState, rec: AleRecruitFx): void {
+  s.aleRecruitFx = [...(s.aleRecruitFx ?? []), rec];
+}
+
 /** Which tavern offers VEINSTORM gemmed this action, and whether it was the cast or a refresh re-stamp.
  *  Distinct from `rubyLandedFx` on purpose: Veinstorm gems the whole shop as ONE event (a spanning volley, a
  *  single sound), where a lone Ruby dragged onto an offer is a per-card gem — and only Veinstorm's chokepoint
@@ -1997,6 +2011,9 @@ export interface RunState {
   recastFx?: RecastFx[];
   /** Bumps once per recorded extra cast: the UI keys the drop off this (`?? 0` at every read). */
   recastFxSeq?: number;
+  /** THE REINFORCING ALE CHANNEL (R-FX-REINFORCING-ALE-01): which hand cards each cast put there this action (see
+   *  `AleRecruitFx`). Presentation only; cleared per action at the top of `reduce`, only written when one is cast. */
+  aleRecruitFx?: AleRecruitFx[];
   /** Wolvie's borrowed Echo (`deathrattleBuffNextSummon`): buff the NEXT minion summoned in the shop of this
    *  tribe, then clear. One-shot; also cleared at End of Turn so it never leaks into the next shop. */
   pendingSummonBuff?: { tribe: Tribe; attack: number; health: number; source: string };

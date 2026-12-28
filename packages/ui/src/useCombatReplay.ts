@@ -95,9 +95,11 @@ import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx'
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
 import { axeStruck, clearAxes, freeClock, throwAxes } from './gallowsAxe/axeFx';
+import { clearFists } from './aleFist/fistFx';
 import { clearPicks, playPicks } from './pickyChoice/pickyFx';
 import { isPickAt, PICK, picksIn, typeCell } from './pickyChoice/pickyPlan';
 import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
+import { echoNumberMs } from './echoSkull/echoTiming';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
 import { RISE } from './riseReturn/riseDraw';
@@ -2642,6 +2644,7 @@ export function useCombatReplay(
     clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
     clearPicks(); // Picky Dragon's cards (R-PICKY-SAME-AGAIN-01)
     clearAvenges();
+    clearFists(); // Reinforcing Ale's (R-FX-REINFORCING-ALE-01)
     clearRiseReturns();
     clearExecutes();
     heldLungeRef.current?.tl.kill();
@@ -3031,6 +3034,7 @@ export function useCombatReplay(
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
     clearPicks(); // …and Picky Dragon's cards
+    clearFists(); // …and Reinforcing Ale's
     pickDueRef.current = 0;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
@@ -4553,8 +4557,12 @@ export function useCombatReplay(
         // The blow that fells a Grim has gone by the time his mask comes up in its place (R-GRIM-SKULL-01), and the one that fells Jensen &
         // Fi by the time their dynamite is thrown out of it (R-JENSEN-GIFT-01).
         const fallen = (id: number): boolean => { const e = events[id]; return e?.type === 'dmg' && (grimFires.some((g) => g.uid === e.target && g.died !== undefined && g.died >= beat.start && g.died < beat.end) || gifts.some((g) => g.uid === e.target && g.died >= beat.start && g.died < beat.end)); };
+        // …and the one that fells any other minion with an Echo by the time its skull takes the card (R-FX-ECHO-SKULL-01).
+        const striker = attackerOfImpact(beats, beatIdx - 1);
+        const echoed = (id: number): string | null => { const e = events[id]; return e?.type === 'dmg' && CARD_INDEX[cardIds.get(e.target) ?? '']?.effects?.some(isEchoEffect) ? e.target : null; };
+        const numberMs = (id: number): number | null => { const sp = combatSpeedRef.current; if (fallen(id)) return Math.round((ECHO_BURST_MS + 60) / sp); const u = echoed(id); return u ? echoNumberMs(sp, u === striker) : null; };
         const axeShift = (id: number): number => { const k = axeNumberShift(events, id), e = events[id]; return k && e?.type === 'dmg' ? k * (rectOf(e.target)?.h ?? 0) : 0; };
-        const deaths = (blast ? deathsRaw.filter((s) => s.id !== blast.hit) : deathsRaw).map((d) => ({ ...d, y: d.y + axeShift(d.id), sv: fallen(d.id) ? { ...sv, '--death-float-dur': `${Math.round((ECHO_BURST_MS + 60) / combatSpeedRef.current)}ms` } : sv }));
+        const deaths = (blast ? deathsRaw.filter((s) => s.id !== blast.hit) : deathsRaw).map((d) => ({ ...d, y: d.y + axeShift(d.id), sv: numberMs(d.id) !== null ? { ...sv, '--death-float-dur': `${numberMs(d.id)}ms` } : sv }));
         setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
@@ -4866,7 +4874,7 @@ export function useCombatReplay(
       const grims = echoOfDeath(grimFires, i);
       if (grims) burnGrimCard(e.target);
       // …and so does a Dawnclaw's that calls: its spirit flares up out of the burst (R-DAWNCLAW-WRAP-01).
-      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1); // rides the body as the row closes up
+      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1, grims ? undefined : { card: () => findEl(e.target), cardRate: skullRate() }); // rides the body as the row closes up
       // …and an Echo that GIVES Ward (Lastlight) launches its bound effect from this slot a breath after the skull.
       if (r) launchWardsGiven(e.target, r, beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), goldenAt(e.target));
       // …and an Echo that GIVES Rise (Mumi, Wolvie, Anubis) launches its own from this slot, one after another.
@@ -5090,7 +5098,7 @@ export function useCombatReplay(
             if (isRise) burstDeathAuras(impactAtk, rect, combatSpeedRef.current, riseAhead(events, i));                       // spirit release, at home
             const grims = echoOfDeath(grimFires, i);
             if (grims) burnGrimCard(impactAtk);
-            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1);            // bone-skull shatter — always fires
+            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1, grims ? undefined : { card: () => findEl(impactAtk), cardRate: skullRate() });            // bone-skull shatter — always fires
             // An Echo that gives Ward (Lastlight killed mid-attack) launches from HOME, after its skull.
             if (hasDR) launchWardsGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), !!combat?.initial.player.concat(combat.initial.enemy).find((m) => m.uid === impactAtk)?.golden);
             if (hasDR) launchRisesGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));

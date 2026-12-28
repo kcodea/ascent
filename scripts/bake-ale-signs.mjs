@@ -36,6 +36,27 @@ const paint = async () => {
         for (let i = 0; i < 4; i++) { poly([[cx, cy], T[i], N[i]], [mi, lo, lo, hi][i]); poly([[cx, cy], T[i], N[(i + 3) % 4]], [hi, mi, lo, mi][i]); }
       },
     },
+    /** Defensive Ale: a shield with a spark at its heart. */
+    health: {
+      glow: '#12c776',
+      paint(g, ink) {
+        const [hi, mi] = ['#ffffff', '#c8ffd9'], cx = 330, cy = 338, k = 1.08;
+        const p = (x, y) => [S / 2 + (x - cx) * k, S / 2 + (y - cy) * k];
+        const O = (j) => {
+          const P = (x, y) => p(cx + (x - cx) * j, cy + (y - cy) * j);
+          g.moveTo(...P(330, 133)); g.quadraticCurveTo(...P(385, 205), ...P(487, 222));
+          g.bezierCurveTo(...P(490, 370), ...P(430, 480), ...P(330, 543)); g.bezierCurveTo(...P(230, 480), ...P(170, 370), ...P(173, 222));
+          g.quadraticCurveTo(...P(275, 205), ...P(330, 133)); g.closePath();
+        };
+        const frame = (f) => { g.beginPath(); O(1); O(0.82); g.fillStyle = f; g.fill('evenodd'); };
+        const glass = g.createLinearGradient(0, 90, 0, 430);
+        glass.addColorStop(0, 'rgba(70,240,160,.42)'); glass.addColorStop(1, 'rgba(16,150,100,.22)');
+        g.beginPath(); O(0.84); g.fillStyle = glass; g.fill();
+        ink(() => frame(mi));
+        g.save(); g.beginPath(); g.rect(0, 0, S / 2, S); g.clip(); frame(hi); g.restore();
+        ink(() => { g.beginPath(); [[330, 290], [336, 330], [364, 338], [336, 346], [330, 392], [324, 346], [296, 338], [324, 330]].forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...p(...q))); g.closePath(); g.fillStyle = hi; g.fill(); });
+      },
+    },
   };
 
   /** The treatment every sign gets. */

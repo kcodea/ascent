@@ -705,7 +705,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // Guarded before `at()` like `rubyFx`: with no defs ready this allocates nothing.
     else if (cue.ch === 'spellCastFx') {
       if (!canPlayDefs()) continue;
-      at(cue, () => { playCombatSpellCastFx(spellCastsIn(moment, ctx.events), ctx.sideOf); });
+      at(cue, () => { playCombatSpellCastFx(spellCastsIn(moment, ctx.events), ctx.sideOf, ctx.combatSpeed); });
     }
     else if (cue.ch === 'improveSelf') at(cue, () => {
       const uids: string[] = [];

@@ -38,7 +38,7 @@ describe('Golden Ale coins, by source', () => {
     expect(paid()).toEqual([{ gold: 2, theirs: false }, { gold: 2, theirs: true }]);
   });
   it('no other Ale has coins', () => {
-    playCastAtSource('wo_reinforcement', { x: 1, y: 1 }, null, { gold: 2 });
+    playCastAtSource('wo_reinforcement', { x: 1, y: 1 }, null, undefined, { gold: 2 });
     expect(vi.mocked(playDef).mock.calls[0]?.[2]).not.toHaveProperty('coins');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL, byCategory, inCategory, leastEquipped, leastOwned, lookName, mostEquipped, mostOwned, renderCosmetics } from './cosmetics';
+import { ALL, byCategory, inCategory, leastEquipped, leastOwned, lookName, mostEquipped, mostOwned, renderCosmetics, nextLookSort, sortLooks, type LookSort } from './cosmetics';
 import { fixtureCosmetics } from './fixtureCosmetics';
 import type { CosmeticItem } from './types';
 
@@ -34,7 +34,24 @@ describe('cosmetics rankings', () => {
     expect(lookName('themed-watercolor')).toBe('Watercolor');
   });
   it('renders the fixture with every block', () => {
-    const html = renderCosmetics(fixtureCosmetics({}, new Date('2026-12-06T12:00:00Z')), { chartWidth: 800, names: null } as never, { category: ALL });
+    const html = renderCosmetics(fixtureCosmetics({}, new Date('2026-12-06T12:00:00Z')), { chartWidth: 800, names: null } as never, { category: ALL, looks: { key: 'spent', dir: -1 } });
     for (const t of ['Packs opened', 'Most owned', 'Least owned', 'Most equipped', 'Least equipped', 'By category', 'cos-cat']) expect(html).toContain(t);
+  });
+});
+
+describe('packs by look: sorting by the headings (owner 2026-12-27)', () => {
+  const looks = [
+    { kind: 'rarity', id: 'rarity-rare', opened: 417, bought: 301, spent: 54425 },
+    { kind: 'themed', id: 'themed-chibi', opened: 238, bought: 238, spent: 90840 },
+    { kind: 'category', id: 'category-emote', opened: 137, bought: 137, spent: 47980 },
+  ];
+  const ids = (s: LookSort) => sortLooks(looks, s).map((l) => l.id.split('-')[1]);
+  it('numbers read high to low first, words A to Z first, and a second press turns it round', () => {
+    const spent = nextLookSort({ key: 'opened', dir: -1 }, 'spent');
+    expect(ids(spent)).toEqual(['chibi', 'rare', 'emote']);
+    expect(ids(nextLookSort(spent, 'spent'))).toEqual(['emote', 'rare', 'chibi']);
+    expect(ids(nextLookSort(spent, 'name'))).toEqual(['chibi', 'emote', 'rare']);
+    expect(ids(nextLookSort(spent, 'kind'))).toEqual(['emote', 'rare', 'chibi']);
+    expect(looks[0]!.id).toBe('rarity-rare'); // the read itself is never reordered
   });
 });

@@ -28,7 +28,7 @@ vi.mock('../cardFollow', () => ({
 import { CARD_INDEX } from '@game/content';
 import { FireBuf, K, RAMP_STEP } from '../felFire/fireMesh';
 import { TRIBE_SETS } from '../tribeBuff/tribeTiming';
-import { drawSummon, SUMMON, SUMMON_PICTURES, summonPose } from './summonDraw';
+import { drawSummon, EVERY, SUMMON, SUMMON_PICTURES, summonPose, WHEEL } from './summonDraw';
 import { clearSummons, isSummonDrawn, LIGHTS, playSummons, summonSets, summonsLive } from './summonFx';
 
 const read = (p: string): string => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
@@ -75,13 +75,26 @@ describe('a summoned minion: drawn, then smoke (R-FX-SUMMON-DRAWN-01)', () => {
       for (const q of p) expect([K.DARK, K.SMOKE, K.HOLE]).not.toContain(Math.floor(q[4]!));
     }
   });
-  it('wears its type: every type has its colours, two types share it, and one of every type is pale gold', () => {
-    for (const d of Object.values(CARD_INDEX)) for (const s of summonSets({ cardId: d.id })) expect(TRIBE_SETS[s]).toBeDefined();
+  it('wears its type: every type has its colours, and two types share it', () => {
+    for (const d of Object.values(CARD_INDEX)) for (const s of summonSets({ cardId: d.id })) expect(d.universalTribe ? s === EVERY : TRIBE_SETS[s] !== undefined).toBe(true);
     expect(summonSets({ cardId: 'pup' }).map((s) => TRIBE_SETS[s])).toEqual(['beast', 'beast']);
     expect(summonSets({ cardId: 'pup', tribe: 'beast', tribe2: 'mech' }).map((s) => TRIBE_SETS[s])).toEqual(['beast', 'mech']);
-    const all = Object.values(CARD_INDEX).find((d) => d.universalTribe)!;
-    expect(summonSets({ cardId: all.id }).map((s) => TRIBE_SETS[s])).toEqual(['neutral', 'neutral']);
     expect(new Set(at(90, 5, 3).map((p) => Math.floor(p[8]! / RAMP_STEP)))).toEqual(new Set([5, 3]));
+  });
+  it('one of every type is a soft rainbow: each colour on its own ninth, in one line and one ring of smoke', () => {
+    const sets = (ps: number[][]): Set<number> => new Set(ps.map((p) => Math.floor(p[8]! / RAMP_STEP))), pale = TRIBE_SETS.indexOf('neutral');
+    expect(summonSets({ cardId: 'n2_paragon' })).toEqual([EVERY, EVERY]);
+    expect(summonSets({ cardId: Object.values(CARD_INDEX).find((d) => (d.tribe ?? 'neutral') === 'neutral' && !d.universalTribe)!.id })).toEqual([pale, pale]);
+    expect(WHEEL.map((s) => TRIBE_SETS[s])).toEqual(['kobold', 'spirit', 'gold', 'dragon', 'beast', 'undead', 'celestial', 'mech', 'demon']);
+    // The line is in every colour while its tips and the glow inside stay pale.
+    expect(sets(at(90, EVERY))).toEqual(new Set([EVERY, pale]));
+    // No more sheets of smoke than a minion of one type, and a mote of each colour.
+    const smoke = (one: number): number => at(300, one).filter((p) => Math.floor(p[4]!) === 18).length;
+    expect(smoke(EVERY)).toBe(smoke(5));
+    const seen = new Set<number>();
+    for (let t = 190; t < SUMMON.end; t += 10) for (const s of sets(at(t, EVERY))) seen.add(s);
+    for (const w of WHEEL) expect(seen).toContain(w);
+    for (let t = 0; t <= SUMMON.end; t += 5) expect(at(t, EVERY).length).toBeLessThan(SUMMON_PICTURES);
   });
 });
 

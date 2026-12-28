@@ -14,5 +14,7 @@ Code: `packages/ui/src/drawnSummon/`.
 - **First use** is measured on a production build: a hidden card is held at 0.4% opacity, not 0 (at 0 the browser drew all of it on the frame it
   showed: 15 ms), and the four card lights a full row needs are built at boot. Fights with the effect on and off then have the same frame times.
 - **The slot** opens in 200 ms instead of 340 so the row is still when the minion shows, unless a slot beside it is closing in the same beat.
-- **Two types**: one line each, and one sheet of smoke each. Every type at once: pale gold.
+- **Two types**: one line each, and one sheet of smoke each.
+- **Every type at once** (`universalTribe`): a soft rainbow. It was pale gold, which the owner said looked the same as a Dragon. It is still one line
+  and one ring: the shader picks the color by where on the oval a pixel is (`wheel` in `summonDraw.ts`), so a full row costs the same as one color.
 - **The smoke ring** is shared with the Echo skull (`felFire/smokeRing.ts`).

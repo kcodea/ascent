@@ -24,7 +24,7 @@ import { frameShape, frameSrc } from '../tribeBuff/frameShape';
 import { SET } from '../tribeBuff/tribeArt';
 import { CardLightMesh, noLight } from '../tribeBuff/tribeMesh';
 import { setOf } from '../tribeBuff/tribeTiming';
-import { drawSummon, SUMMON, SUMMON_FUEL, SUMMON_PICTURES, sst, summonPose } from './summonDraw';
+import { drawSummon, EVERY, SUMMON, SUMMON_FUEL, SUMMON_PICTURES, sst, summonPose } from './summonDraw';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
 const MAX_SPEED = 8;
@@ -34,10 +34,10 @@ const POPS = new Set(['cardpop', 'summonpop', 'handpop']);
 
 export interface Summoned { uid: string; el: Element | null; cardId: string; tribe?: Tribe | undefined; tribe2?: Tribe | undefined; /** Real ms before it starts. */ delay?: number | undefined }
 
-/** The two colour sets a minion's lines wear: its type twice, or one for each of two types. A minion of every type is pale gold. */
+/** The two colour sets a minion's lines wear: its type twice, or one for each of two types. A minion of every type: all of them. */
 export function summonSets(m: Pick<Summoned, 'cardId' | 'tribe' | 'tribe2'>): readonly [number, number] {
   const def = CARD_INDEX[m.cardId], one = m.tribe ?? def?.tribe ?? 'neutral', two = m.tribe2 ?? def?.tribe2 ?? one;
-  if (def?.universalTribe) return [SET.neutral, SET.neutral];
+  if (def?.universalTribe) return [EVERY, EVERY];
   return [setOf(one), setOf(two)];
 }
 
@@ -215,7 +215,7 @@ function frame(s: Scene, step: number): void {
     if (!s.light) { s.light = light(); s.light.lendCard(s.lent); }
     glint.flash = p.flash; glint.tint = p.tint;
     s.light.mesh.rotation = o.tilt;
-    s.light.draw(home.x + o.dx, home.y + o.dy, o.s * p.s, s.sets[0], glint, s.i);
+    s.light.draw(home.x + o.dx, home.y + o.dy, o.s * p.s, s.sets[0] === EVERY ? SET.neutral : s.sets[0], glint, s.i);
   } else if (t >= SUMMON.own) dimmed(s); // back for the next one: a full row never needs more than were built at boot
   else if (s.light) s.light.mesh.visible = false;
 }

@@ -23699,13 +23699,14 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A summoned minion is drawn in light, then the light turns to smoke',
     statement:
       'When a minion is summoned, two thin lines of light draw its frame down both sides from the top, the minion is there with its numbers within a fifth of a second, and the line turns to smoke '
-      + 'that rolls outward and thins away. The light takes the color of its type. It plays in every phase, on both sides and from every source, except where a minion has an arrival of its own '
+      + 'that rolls outward and thins away. The light takes the color of its type: two types share it, no type is pale gold, and a minion that counts as every type wears a soft rainbow, each type color on its own part of the oval. It plays in every phase, on both sides and from every source, except where a minion has an arrival of its own '
       + '(out of the hand, a Rise or Rebirth coming back, a teammate flying in, a Start of Turn arrival, a gild, the player playing it). Several at once overlap and never wait for each other. '
       + 'It adds no time to a fight, never darkens the board and never covers Attack or Health.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on "Summoning, round 2"', quote: 'For summoning, let\'s lock F.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on a minion of every type; then, on the sketch\'s every-color option: "Oh, never mind. I see you did that with the every color option."', quote: 'The only issue I have is with the all type because it looks the same as dragon, which is white. Can we do something where it looks slightly more rainbow so it looks like it\'s incorporating a lot of the different colors of the various tribes? It doesn\'t have to be anything too crazy' },
       { kind: 'code', ref: 'packages/ui/src/drawnSummon/summonFx.ts (playSummons); packages/ui/src/useCombatReplay.ts (summonedKeys); packages/ui/src/Recruit.tsx (rowSeenRef)' },
       { kind: 'fix-pr', ref: 'https://github.com/kcodea/ascent/pull/3370' },
     ],

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { EQUIPMENT_INDEX } from '@game/content';
 import { describe, expect, it } from 'vitest';
-import { equipReach } from './gearFx';
+import { equipReach, gearEnds } from './gearFx';
 import { GEAR_LOOKS, SHOCK_HIT, SPIRIT_HIT } from './gearLooks';
 import type { Look } from './look';
 import { isLook } from './looks';
@@ -18,8 +18,12 @@ describe('R-FX-GEAR-LOOKS-01: the Equipment items play the effects Mike picked',
     for (const [id] of all) { expect(named, id).toContain(id); expect(isLook(id), id).toBe(true); }
   });
   it('what lands on a minion is drawn in front of it', () => {
-    for (const [id, l] of all) if (l.src) expect(l.front, id).toBe(true);
+    for (const [id, l] of all) if (l.from) expect(l.front, id).toBe(true);
     expect((GEAR_LOOKS['prismatic-pick'] as Look).above).toBe(true); // over the window it opens
+  });
+  it('one that travels leaves its Equipment button', () => {
+    const at = { x: 10, y: 20 };
+    for (const [id, l] of all) if (id !== 'prismatic-pick') expect(gearEnds(id, at, undefined)?.from, id).toEqual(l.from ? at : undefined);
   });
   it('each is over in about a second, and what moved is back at rest', () => {
     for (const [id, l] of all) {

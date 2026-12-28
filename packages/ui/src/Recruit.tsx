@@ -87,7 +87,7 @@ import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale val
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
 import { isAncientBuffLabel } from '@game/sim'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { playAncientProcBurst } from './ancientProcFx';
-import { type Action, type AleRecruitFx, auraFxTargets, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
+import { type Action, type AleRecruitFx, auraFxTargets, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, equipmentUsesLeft, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
 import { createPortal, flushSync } from 'react-dom';
 import { setCardId, setCardStats, toggleCardKeyword, setEnemyStats, setEnemyCardId, toggleEnemyKeyword, toggleEnemyGolden, removeEnemy, foeSnapshotOf } from './sandboxEdit';
 import { UnitEditor } from './UnitEditor';
@@ -378,6 +378,8 @@ import { commitFlipDeltas, type CommitSweep } from './commitFlip';
 import { dragTrailStep, newDragTrail } from './dragTrail';
 import { cardFxScale } from './fx/cardScale';
 import { playDef, canPlayDefs } from './fx/playDef';
+import { EQUIP_CLICK_MS } from './moveFx/powerLooks';
+import { playPowerSent, useEquipmentBackFx } from './moveFx/powerPlays';
 import { aleBubbleSources } from './fx/aleBubbleSources';
 import { resourceFxFor } from './choreographer/resourceFx';
 import { amplifiedIdsOf, equipmentFxFor, setEotAmplified } from './choreographer/equipmentFx';
@@ -3089,6 +3091,7 @@ export function Recruit() {
   // change shows on the next one. The CSS vars below are set FROM the same numbers, and the sweep backstop
   // derives from them (+400ms), so retuning can never strand the state machine mid-sweep.
   const wipeCfg = getScreenWipeConfig();
+  useEquipmentBackFx(equipmentUsesLeft(run), !!selectedEquipmentDef(run), sotBeatsMayPlay(run.phase, wipe), screenId);
   const wipeIsSweeping = wipeSweeping(wipe);
   const wipeIsExiting = wipeExiting(wipe);
   const wipeOnScreen = wipeUp(wipe);
@@ -3702,11 +3705,11 @@ export function Recruit() {
       if (cfg.sourceOn) spark(from, base + cfg.sourceDelayMs, true);
       if (cfg.slotOn) spark(slot, base + cfg.slotDelayMs, false);
       // The clang is scheduled on the AUDIO clock (see `sfx.equipClang`), so it cannot drift from the visual.
-      if (cfg.sfxOn && (!isRe || cfg.reequipSparkOn)) sfx.equipClang(base + cfg.sfxDelayMs);
-      // The CSS ring stays as the always-on floor: it reads even in production, where authored defs do not
-      // ship (`canPlayDefs()` is false), so an equip is never silent-and-invisible.
-      for (const at of [from, slot]) {
-        if (!at) continue;
+      if (cfg.sfxOn && (!isRe || cfg.reequipSparkOn)) sfx.equipClang(base + cfg.sfxDelayMs + EQUIP_CLICK_MS); // on the click
+      // The CSS ring is the floor: a re-equip's quiet mark, and an equip's wherever the spark cannot be drawn.
+      const drawn = canPlayDefs() && (!isRe || cfg.reequipSparkOn === 1);
+      for (const [at, on] of [[from, cfg.sourceOn], [slot, cfg.slotOn]] as const) {
+        if (!at || (drawn && on)) continue; // the spark is the picture there
         const n = document.createElement('div');
         n.className = `equipflash${isRe ? ' reequip' : ''}`;
         n.style.left = `${xToStage(at.x)}px`; // measured screen point -> stage px (stage.ts)
@@ -6038,7 +6041,8 @@ export function Recruit() {
           playDef('auctioneer-hp', { source: c, target: c, cursor: c }, { uids: { target: target.uid } });
           sfx.auctioneerPower();
         } else {
-          playDef('hero-power-target', { source: p, target: p, cursor: p });
+          // An Equipment with an effect of its own sends that instead (the use cue above).
+          if (!equipArmed || !equipDef?.useFxId) playPowerSent(anchorEl, target.uid, p, equipArmed);
         }
       } else if (equipArmed) armEquipment(); // released on nothing — cancels, spending no Gold and no use
       else armHero(); // released without a valid target — snaps back / cancels

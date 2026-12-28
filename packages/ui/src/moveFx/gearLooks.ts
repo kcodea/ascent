@@ -1,6 +1,6 @@
 /**
  * THE EQUIPMENT ITEMS' EFFECTS (R-FX-GEAR-LOOKS-01), as Mike picked them on the effects page, 2026-12-28. The format is `looks.ts`'s.
- * An item is either the giver (`src`: the light leaves its button) or the thing itself (`el`). What lands on a minion lands on its front.
+ * An item is either the giver (`from`: the light leaves its button) or the thing itself (`el`). What lands on a minion lands on its front.
  */
 import { type Look, look } from './look';
 import { FLY, PATH, RIB } from './moveKit';
@@ -8,7 +8,7 @@ import { FLY, PATH, RIB } from './moveKit';
 const CARD: [number, number] = [90, 108];
 /** The Equipment in its socket, which is a little bigger than its box. */
 const SLOT = { find: '.equipslot .hpwrap', rx: 0.545, ry: 0.535, w: 128, light: '.hpb-art' } as const;
-const ON_CARDS = { src: SLOT, front: true, stays: true } as const;
+const ON_CARDS = { from: SLOT, front: true, stays: true } as const;
 const ON_SLOT = { el: SLOT } as const;
 
 export const GEAR_LOOKS = {

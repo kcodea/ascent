@@ -20,7 +20,7 @@ const isGear = (id: string): id is keyof typeof GEAR_LOOKS => Object.hasOwn(GEAR
 
 /** Both ends of an Equipment's effect. Null: `id` is not one, or it plays on its own button, as any look does. */
 export function gearEnds(id: string, source: { x: number; y: number } | undefined, reach: readonly string[] | undefined): { from?: LookEnd; to?: LookEnd[] } | null {
-  if (!isGear(id) || !('src' in GEAR_LOOKS[id])) return null;
+  if (!isGear(id) || !('from' in GEAR_LOOKS[id])) return null;
   if (id === 'prismatic-pick') {
     const r = document.querySelector('.equipslot .heropowerbtn')?.getBoundingClientRect();
     // The two cards are still floating in: aim at where they come to rest.

@@ -89,6 +89,9 @@ async function playerOwning(ids: readonly string[]): Promise<string> {
   await db.query('insert into public.rank_results (user_id, run_id, placement, seed) values ($1, $2, 6, 1)', [u, `r-${u}`]);
   await db.query('select public.settle_progression($1, $2, $3, null, false, 1, null)', [u, 'ranked', `r-${u}`]);
   for (const id of ids) await db.query("insert into public.player_cosmetics (user_id, cosmetic_id, source) values ($1, $2, 'test') on conflict do nothing", [u, id]);
+  // PGlite never runs autovacuum, so without this the planner still thinks the table is empty and every crate pick re-scans
+  // everything the player owns: minutes instead of seconds, and slower with each new cosmetic (R-CI-SPEED-01).
+  await db.exec('analyze public.player_cosmetics; analyze public.cosmetic_catalog;');
   return u;
 }
 async function equip(u: string, slot: string | null, target: string | null, id: string | null): Promise<ReturnType<typeof parseProgressionProfile>> {
@@ -166,7 +169,8 @@ describe('the crate pool', () => {
     for (let lvl = 2; lvl <= NON_TITLE_CRATE_IDS.length + 2; lvl++) await db.query('insert into public.loot_crates (user_id, earned_level) values ($1, $2) on conflict do nothing', [u, lvl]);
     const ids = (await db.query<{ crate_id: string }>("select crate_id from public.loot_crates where user_id = $1 and state = 'sealed' order by earned_level", [u])).rows.map((r) => r.crate_id);
     const got: string[] = [];
-    for (const id of ids) {
+    for (const [n, id] of ids.entries()) {
+      if (n % 25 === 0) await db.exec('analyze public.player_cosmetics; analyze public.loot_crates;'); // the collection grows as it opens (see playerOwning)
       const r = parseOpenCrateResult((await one<{ j: unknown }>('select public.open_crate($1, $2) as j', [u, id])).j)!;
       if (r.status === 'opened') got.push(r.rewardId!);
       else expect(r.status).toBe('pool_exhausted');

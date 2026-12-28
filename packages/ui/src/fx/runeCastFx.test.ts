@@ -123,7 +123,7 @@ describe('a rune cast plays the spell\'s own effect, stemming from the rune\'s n
     presentConsequence({ consequence: gain('growth'), beat, ctx, index: 0 } as never);
     expect(runeCastGain).not.toHaveBeenCalled();
     presentConsequence({ consequence: gain('spiritfire'), beat, ctx, index: 1 } as never);
-    expect(runeCastGain).toHaveBeenCalledWith('rune_recurrence', 'spiritfire', 'a', 1);
+    expect(runeCastGain).toHaveBeenCalledWith('rune_recurrence', 'spiritfire', 'a', 1, { attack: 1, health: 1 }); // the gain, for a cast that holds its number (Champion's Ale)
     expect(statGain).not.toHaveBeenCalled();
     expect(questTendril).not.toHaveBeenCalled();
   });

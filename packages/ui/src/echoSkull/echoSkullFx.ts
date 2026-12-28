@@ -40,6 +40,8 @@ type Slide = () => number | { x: number; y: number };
 /** How long the first hole waits for the card's picture to be decoded. */
 const WAIT_MS = 110;
 const POOL_MAX = 3;
+/** How long after the burst there is still light in front of the cards. */
+const LIGHT_MS = 200;
 /** Room behind the cards for the ring, every curl and every ember at once (`echoSkull.test.ts` counts them). */
 export const UNDER_MAX = 480;
 const SKULL_W = 0.54 * ECHO_CARD_W / 2, SKULL_H = (SKULL_W * SKULL_TEX_H) / SKULL_TEX_W;
@@ -110,7 +112,7 @@ export function playEchoSkull(x: number, y: number, w: number, slide: Slide | nu
   let rides: CardFollow | null = null, wide = 0;
   const S = { x: 0, y: 0 }, T = { x: 0, y: 0 };
   const off = at ? { x: at.x - x, y: at.y - y } : { x: 0, y: 0 };
-  // The Attack and Health of the card, from its middle: nothing is ever drawn over them.
+  // The Attack and Health of the card, from its middle: nothing is drawn over them while they show.
   const badges = at ? [...at.el.querySelectorAll('.badge.atk, .badge.hp')].slice(0, 2).map((el) => {
     const r = el.getBoundingClientRect();
     return { x: (r.left + r.width / 2 - x) / scale, y: (r.top + r.height / 2 - y) / scale, r: r.width / 2 / scale };
@@ -156,6 +158,18 @@ export function playEchoSkull(x: number, y: number, w: number, slide: Slide | nu
     since = p;
     return true;
   };
+  const row = first?.closest('.unit')?.parentElement ?? null, seen = new Set<Element>();
+  let comes: CardFollow | null = null, came = 0;
+  /** The minion that has just come to this place, if there is one. Each is measured once. */
+  const newcomer = (): CardFollow | null => {
+    for (const el of row!.querySelectorAll('.unit:is(.summoned, .reborn):not(.dying)')) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      const to = place(el);
+      if (to && Math.abs(to.x - T.x * scale) < w / 2) return CardFollow.of(to.el);
+    }
+    return null;
+  };
   if (o.atOnce) copy();
   const stop = pixiFx.addUpdater((dt) => {
     b += dt * rate;
@@ -188,10 +202,15 @@ export function playEchoSkull(x: number, y: number, w: number, slide: Slide | nu
 
     // ── the skull and its light ──
     const holes = fire.over.holes!;
-    // Once a dying card's own numbers are gone there is nothing there to keep clear, unless the fight runs faster than the skull: then
-    // what the Echo summons is already standing in its place, with its numbers where the old ones were.
-    const clear = o.lives || p < ECHO.numbersGone || (cardRate > rate * 1.1 && b >= ECHO.burst);
-    badges.forEach((g, i) => { holes[i * 4] = S.x + g.x; holes[i * 4 + 1] = S.y + g.y; holes[i * 4 + 2] = clear ? g.r : 0; });
+    // The light keeps clear of numbers only as far as there ARE numbers: its place closes as a dying card's fade, or two round bites
+    // are left in the mist where they were. What the Echo summons can be standing there before the skull is gone: then it has its own.
+    if (!o.lives && !comes && row && b >= ECHO.burst && b < ECHO.burst + LIGHT_MS) { comes = newcomer(); came = p; }
+    const n = o.lives ? 1 : comes ? Math.min(1, (p - came) / 240) : numbersAt(p), c = comes?.update().now;
+    badges.forEach((g, i) => {
+      const k = c ? c.s : 1, h = i * 4;
+      holes[h] = c ? c.x / scale + (g.x - off.x / scale) * k : S.x + g.x; holes[h + 1] = c ? c.y / scale + (g.y - off.y / scale) * k : S.y + g.y;
+      holes[h + 2] = n > 0 ? g.r * k : 0; holes[h + 3] = 1 - n;
+    });
     fire.over.buf.reset(); fire.under.buf.reset();
     const card: EchoCard = o.lives ? 'lives' : copied ? 'pull' : 'none';
     drawEchoSkull(fire.over.buf, fire.under.buf, b, p, S, T, card);

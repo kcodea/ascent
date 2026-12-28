@@ -143,6 +143,34 @@ describe('a play', () => {
     const kept = (fx.layers as Layer[]).filter((l) => l.holes[2]! > 0 && l.holes[6]! > 0);
     expect(kept.length).toBe(1);
   });
+  describe('no trace of the medallions is left in the mist (owner 2026-12-27)', () => {
+    /** The holes the light leaves for numbers: the layer in front of the cards of the one play there is. */
+    const open = (): number[][] => (fx.layers as Layer[]).flatMap((l) => [0, 4].filter((i) => l.holes[i + 2]! > 0).map((i) => [...l.holes.slice(i, i + 4)]));
+    for (const cardRate of [1, 1.5, 2.5]) {
+      it(`the mist closes over them as they fade, at ${cardRate}x`, () => {
+        play(card(), { cardRate });
+        run(60 / cardRate); expect(open().map((h) => h[3])).toEqual([0, 0]);
+        for (let b = 60 / cardRate; b < ECHO.end - 20; b += 4) {
+          run(4);
+          const n = numbersAt(Math.ceil((b + 4) / 4) * 4 * cardRate), holes = open();
+          if (n <= 0) expect(holes, `${b}`).toEqual([]); // nothing there: no round place kept clear
+          else for (const h of holes) expect(1 - h[3]!).toBeLessThanOrEqual(numbersAt(b * cardRate) + 0.001);
+        }
+      });
+    }
+    it('what the Echo summons in its place has its own numbers clear, and only it', () => {
+      const c = card(), row = document.createElement('div'); document.body.appendChild(row); row.appendChild(c.parentElement!);
+      play(c, { cardRate: 2.5 });
+      run(ECHO.burst + 8); expect(open()).toEqual([]);
+      const far = card(2); far.parentElement!.className = 'unit summoned'; row.appendChild(far.parentElement!);
+      run(20); expect(open()).toEqual([]); // it stands somewhere else
+      const near = card(); near.parentElement!.className = 'unit summoned'; row.appendChild(near.parentElement!);
+      run(120);
+      expect(open()).toHaveLength(2);
+      for (const h of open()) expect(h[3]).toBe(0);
+      expect(open()[0]![0]).toBeCloseTo(120, 0); // where its Attack is on screen
+    });
+  });
   it('a card already leaving another way is left to that', () => {
     for (const a of ['data-cut', 'data-blown', 'data-executed', 'data-riseout']) { const c = card(); c.parentElement!.setAttribute(a, ''); expect(goesIn(c), a).toBe(false); }
     const c = card(); c.parentElement!.setAttribute('data-cut', ''); play(c); run(ECHO.burst);

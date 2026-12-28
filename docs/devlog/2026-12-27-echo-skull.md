@@ -12,6 +12,10 @@ burst that lived in `pixiFx.ts`; `pixiFx.deathrattle` is still the one way in, s
   hardly grows during the pull, or there would be nothing left to take in. A picture that was late opens its holes from there and catches up.
 - **Layers.** The card, the ring, the curls and the embers are under the cards, so they never cross a neighbour's numbers. A layer holds a
   fixed number of pictures and drops the rest without a word, so the test counts them (`UNDER_MAX`).
+- **The numbers' places.** The light in front of the cards leaves two round places clear for the Attack and Health. They were kept open
+  for the whole burst whenever the fight ran faster than 1.1x (it speeds itself up in a long one), for a minion that might have been summoned
+  there. With none there the owner saw "a slight shadow of the attack and health medallions". Now each place closes exactly as the numbers in
+  it fade (the fourth number of `FireLayer.holes`), and opens again only for a minion that has really come to stand there, on its own numbers.
 - **The killing number** stands in front of the skull. On an Echo death it now leaves at about 300 ms, in combat and in the Shop.
 - **First use.** Copying a card straight off the page cost one 17.7 ms frame, the picture's decode. The copy now waits for
   `tribeBuff/frameShape.ts` to decode it on another thread, up to 110 ms, with the real card standing: under 2 ms. Steady frames are about 0.1 ms, with no layout read.

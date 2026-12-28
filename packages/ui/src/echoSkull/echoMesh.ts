@@ -59,7 +59,7 @@ void main() {
     c.rgb = mix(c.rgb, ramp(.78) * c.a, 1. - smoothstep(e + .02, e + .16, n)); c *= smoothstep(e, e + .05, n);
   }
   float a = fx.x;
-  for (int i = 0; i < 2; i++) { vec4 o = uHoles[i]; if (o.z <= 0.) break; a *= smoothstep(o.z * .94, o.z * 1.08, distance(at, o.xy)); }
+  for (int i = 0; i < 2; i++) { vec4 o = uHoles[i]; if (o.z <= 0.) break; a *= max(o.w, smoothstep(o.z * .94, o.z * 1.08, distance(at, o.xy))); }
   finalColor = c * a;
 }`;
 

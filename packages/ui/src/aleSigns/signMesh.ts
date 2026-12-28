@@ -5,7 +5,7 @@
  * always drifting off it. One instanced draw, however many are flying.
  *
  * Reusable: any effect may fill a `SignBuf` with `sign(...)`. The pictures are baked by `scripts/bake-ale-signs.mjs`; a new one is a new
- * cell there and a new name in `SIGNS`.
+ * cell there and a new name in `SIGNS`. An effect with a picture of its own passes a `signSheet` (`../aleFist/fistFx.ts`).
  */
 import { Buffer, BufferUsage, Geometry, ImageSource, Mesh, Shader, Texture, type Renderer, type TextureSource } from 'pixi.js';
 import { noiseSource, glslColour, type Ramp } from '../felFire/fireMesh';
@@ -21,10 +21,11 @@ export const SIGNS_MAX = 160;
 const PI = Math.PI;
 
 /** How a sign is worn at one moment. `sx`: its width, -1..1, as a coin turns. `mist` 0..1: it lets go of its shape and is light again. */
-export interface SignPose { alpha: number; sx: number; flash?: number; mist?: number; rot?: number }
+export interface SignPose { alpha: number; sx: number; flash?: number; mist?: number; rot?: number; /** How strong the light always drifting off it is. */ drift?: number }
 
 /** This frame's signs. Written from empty every frame. */
 export class SignBuf {
+  constructor(private readonly names: readonly string[] = SIGNS) {}
   readonly v = new Float32Array(STRIDE * SIGNS_MAX);
   n = 0;
   reset(): void { this.n = 0; }
@@ -37,12 +38,12 @@ export class SignBuf {
     v[o + 12] = warp; v[o + 13] = erode; v[o + 14] = heat; v[o + 15] = add;
   }
   /** One sign, `size` high, centred on x, y. `now`: the play's clock (its gleam and its drift). */
-  sign(name: Sign, x: number, y: number, size: number, now: number, p: SignPose): void {
-    const { alpha, sx, flash = 0, mist = 0, rot = 0 } = p;
+  sign(name: string, x: number, y: number, size: number, now: number, p: SignPose): void {
+    const { alpha, sx, flash = 0, mist = 0, rot = 0, drift = 0.34 } = p;
     if (alpha <= 0.01 || size < 2) return;
-    const cell = SIGNS.indexOf(name), z = size * 1.18, w = Math.max(0.06, Math.abs(sx));
+    const cell = Math.max(0, this.names.indexOf(name)), z = size * 1.18, w = Math.max(0.06, Math.abs(sx));
     // the magic itself, always drifting off the hard edges
-    this.put(cell, true, x, y, z * 1.1 * w, z * 1.1, rot, 0.34 * alpha * (1 - mist), 0, 0, size * 0.01, now * 0.0011, 0.07, 0, 0.5, 0.45);
+    this.put(cell, true, x, y, z * 1.1 * w, z * 1.1, rot, drift * alpha * (1 - mist), 0, 0, size * 0.01, now * 0.0011, 0.07, 0, 0.5, 0.45);
     if (mist < 1) this.put(cell, false, x, y, z * w, z, rot, alpha * (1 - mist) * (0.9 + 0.1 * Math.sin(now * 0.021)), flash, ((now * 0.0021) % 1.9) - 0.45, 0, 0, 0, 0, 0, 0);
     if (mist > 0) { const g = 1 + 0.16 * mist; this.put(cell, true, x, y, z * g * w, z * g, rot, alpha * Math.sin(PI * Math.min(1, 0.5 + mist * 0.5)) * 1.1, 0, 0, 0, now * 0.0006, 0.02 + 0.16 * mist, mist * 0.9, 0.55, 0.3); }
   }
@@ -61,12 +62,12 @@ void main() {
   gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aA.xy + vec2(z.x * k - z.y * s, z.x * s + z.y * k), 1.)).xy, 0., 1.);
 }`;
 /** b = turn, alpha, is it light (else the body), cell. c = flash, gleam, seed, flow. e = warp, erode, heat, how additive. */
-const fragOf = (ramp: Ramp): string => /* glsl */ `#version 300 es
+const fragOf = (ramp: Ramp, cells: number): string => /* glsl */ `#version 300 es
 precision highp float;
 in vec2 uv; flat in vec4 b; flat in vec4 c; flat in vec4 e;
 uniform sampler2D uTex; uniform sampler2D uNz;
 out vec4 finalColor;
-const float CELLS = ${SIGNS.length}.;
+const float CELLS = ${cells}.;
 vec3 ramp(float h) { h = clamp(h, 0., 1.) * 4.; vec3 q = mix(${glslColour(ramp[0])}, ${glslColour(ramp[1])}, smoothstep(0., 1., h)); q = mix(q, ${glslColour(ramp[2])}, smoothstep(1., 2., h)); q = mix(q, ${glslColour(ramp[3])}, smoothstep(2., 3., h)); return mix(q, ${glslColour(ramp[4])}, smoothstep(3., 4., h)); }
 vec2 at(vec2 q) { return vec2((b.w + clamp(q.x, .002, .998)) / CELLS, q.y); }
 void main() {
@@ -85,42 +86,52 @@ void main() {
   finalColor = vec4(ramp(clamp(e.z * .42 + v * .62, 0., 1.)) * a, a * (1. - e.w));
 }`;
 
-let source: TextureSource | null = null, loading: Promise<void> | null = null;
-/** The signs' picture, once. The next cast tries again if it did not come. */
-export function loadSigns(): Promise<void> {
-  return (loading ??= (async () => {
-    const img = new Image();
-    img.decoding = 'async'; img.src = signsUrl;
-    try { await img.decode(); source = new ImageSource({ resource: img, autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear', autoGarbageCollect: false }); } catch { loading = null; }
-  })());
+/** A picture of signs: their names, left to right, and the webp they are in. Fetched once; the next cast tries again if it did not come. */
+export interface SignSheet { readonly names: readonly string[]; readonly source: TextureSource | null; load(): Promise<void> }
+export function signSheet(url: string, names: readonly string[]): SignSheet {
+  let source: TextureSource | null = null, loading: Promise<void> | null = null;
+  return {
+    names,
+    get source() { return source; },
+    load: () => (loading ??= (async () => {
+      const img = new Image();
+      img.decoding = 'async'; img.src = url;
+      try { await img.decode(); source = new ImageSource({ resource: img, autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear', autoGarbageCollect: false }); } catch { loading = null; }
+    })()),
+  };
 }
-export const signsReady = (): boolean => source !== null;
+/** The picture the Ales share. */
+const SHARED = signSheet(signsUrl, SIGNS);
+export const loadSigns = (): Promise<void> => SHARED.load();
+export const signsReady = (): boolean => SHARED.source !== null;
 
 /** The mesh that draws them all at once, in one colour set (what the light drifting off them is made of). */
 export class SignMesh {
-  readonly buf = new SignBuf();
+  readonly buf: SignBuf;
   readonly mesh: Mesh<Geometry, Shader>;
   private readonly inst: Buffer;
   private readonly geometry: Geometry;
   private readonly shader: Shader;
   private bound: TextureSource | null = null;
-  constructor(ramp: Ramp) {
+  constructor(ramp: Ramp, private readonly sheet: SignSheet = SHARED) {
+    this.buf = new SignBuf(sheet.names);
     this.inst = new Buffer({ data: this.buf.v, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST, shrinkToFit: false });
     const at = (i: number): { buffer: Buffer; format: 'float32x4'; stride: number; offset: number; instance: true } => ({ buffer: this.inst, format: 'float32x4', stride: STRIDE * 4, offset: i * 16, instance: true });
     this.geometry = new Geometry({
       attributes: { aPosition: { buffer: new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), format: 'float32x2' }, aA: at(0), aB: at(1), aC: at(2), aD: at(3) },
       indexBuffer: new Uint16Array([0, 1, 2, 1, 3, 2]), instanceCount: 0,
     });
-    this.shader = Shader.from({ gl: { vertex: VERT, fragment: fragOf(ramp) }, resources: { uTex: Texture.WHITE.source, uNz: noiseSource() } });
+    this.shader = Shader.from({ gl: { vertex: VERT, fragment: fragOf(ramp, sheet.names.length) }, resources: { uTex: Texture.WHITE.source, uNz: noiseSource() } });
     this.mesh = new Mesh({ geometry: this.geometry, shader: this.shader });
     this.mesh.visible = false;
   }
   /** Compile the shader and send the picture to the GPU now, off the play path. */
   link(renderer: Renderer): void {
     linkShader(renderer, this.shader);
-    void loadSigns().then(() => { try { if (source) (renderer as unknown as { texture?: { initSource?: (x: unknown) => void } }).texture?.initSource?.(source); } catch { /* a lost context: the first draw uploads it */ } });
+    void this.sheet.load().then(() => { const { source } = this.sheet; try { if (source) (renderer as unknown as { texture?: { initSource?: (x: unknown) => void } }).texture?.initSource?.(source); } catch { /* a lost context: the first draw uploads it */ } });
   }
   commit(): void {
+    const { source } = this.sheet;
     if (source && this.bound !== source) this.shader.resources.uTex = this.bound = source;
     const { n } = this.buf;
     this.mesh.visible = n > 0 && this.bound !== null;

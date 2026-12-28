@@ -2196,6 +2196,7 @@ export const ORDERING_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-27, choosing concept M ("Fist, then Frame") on the Avenge medallion concept page', quote: 'Option M for the Avenge medallion looks perfect.' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3371' },
       { kind: 'code', ref: 'packages/ui/src/avengeFist/* (avengePlan: who and when, avengeDraw: the picture, fistMesh, avengeFx, tallyHold); packages/ui/src/useCombatReplay.ts (avengePlan); packages/ui/src/AvengeTally.tsx; packages/ui/src/choreo/stockTriggerFx.ts' },
     ],
     currentBehaviour:

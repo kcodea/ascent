@@ -7,6 +7,7 @@
  * outward, with a few curling blades of mist and embers behind it.
  */
 import { K, R, type FireBuf } from '../felFire/fireMesh';
+import { smokeSheet } from '../felFire/smokeRing';
 import { HAZE, RING, STRAND } from './echoFuel';
 import { ECHO } from './echoTiming';
 
@@ -110,8 +111,8 @@ export const ringFront = (q: number): number => lerp(0.1, 0.8, 1 - (1 - clamp(q 
 function ring(e: FireBuf, q: number, C: Spot, T: Spot, k: number): void {
   if (q < 0 || q >= ECHO.ring || k <= 0) return;
   const p = q / ECHO.ring, f = ringFront(q), alpha = k * step(0, 0.04, p) * (1 - step(0.3, 1, p)), x = lerp(C.x, T.x, p), y = lerp(C.y, T.y, p), w = RX * 1.95, h = RY * 1.95;
-  e.q(RING, x, y, w, h, 0, 0.66 - 0.16 * p, alpha, 0.28, 0.21, f, lerp(0.13, 0.2, p), 0.85 * step(0.12, 1, p));
-  e.q(RING, x, y, w, h, 0, 0.52, alpha * 0.55, 0.15, 0.68, f * 0.8, lerp(0.13, 0.26, p), 0.3 + 0.7 * p);
+  smokeSheet(e, RING, x, y, w, h, 0.66 - 0.16 * p, alpha, 0.28, 0.21, f, lerp(0.13, 0.2, p), 0.85 * step(0.12, 1, p));
+  smokeSheet(e, RING, x, y, w, h, 0.52, alpha * 0.55, 0.15, 0.68, f * 0.8, lerp(0.13, 0.26, p), 0.3 + 0.7 * p);
 }
 
 /** Everything but the skull and the card. `S`: the place the skull stands on; `T`: the middle of the card. */

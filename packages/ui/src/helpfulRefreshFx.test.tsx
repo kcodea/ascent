@@ -8,6 +8,8 @@ import { HR_HIT_MS, HR_LAUNCH_MS, isHelpfulDeal, sendThreads, useHelpfulRefreshF
 import { SMART_GAP, SMART_HIT } from './moveFx/looks';
 import { playLook } from './moveFx/moveFx';
 
+import { sfx } from './sfx';
+
 const stop = vi.fn();
 vi.mock('./moveFx/moveFx', () => ({ playLook: vi.fn(() => stop) }));
 const sentTo = (n = 0) => vi.mocked(playLook).mock.calls[n]![1].to.map((e) => (e.card as HTMLElement).dataset.uid);
@@ -34,7 +36,7 @@ beforeEach(() => {
   for (const k of LAYOUT) Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get(this: HTMLElement) { return k === 'offsetLeft' ? 200 * 'abc'.indexOf(this.dataset.uid ?? 'a') : k === 'offsetTop' ? 0 : 100; } });
   document.body.innerHTML = '';
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.useFakeTimers(); vi.mocked(playLook).mockClear(); stop.mockClear();
+  vi.spyOn(sfx, 'helpfulRefresh'); vi.spyOn(sfx, 'helpfulRefreshLand'); vi.useFakeTimers(); vi.mocked(playLook).mockClear(); stop.mockClear();
   if (!globalThis.CSS?.escape) vi.stubGlobal('CSS', { escape: (s: string) => s });
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const x = this.dataset.uid ? 300 + 200 * 'abc'.indexOf(this.dataset.uid) : 20;
@@ -66,10 +68,22 @@ describe('R-S6-SMART-REFRESH-FX-01: a helpful Refresh shows magic, never words',
     r.unmount();
     expect(stop).toHaveBeenCalledTimes(1);
   });
+  it('it is heard twice: once as the threads leave and once as they land, however many cards change', () => {
+    const r = render(<Row state={st(1)} />);
+    r.rerender(<Row state={st(2)} />);
+    act(() => { vi.advanceTimersByTime(HR_LAUNCH_MS + 5); });
+    expect([sfx.helpfulRefresh, sfx.helpfulRefreshLand].map((f) => vi.mocked(f).mock.calls.length)).toEqual([1, 0]);
+    run();
+    expect([sfx.helpfulRefresh, sfx.helpfulRefreshLand].map((f) => vi.mocked(f).mock.calls.length)).toEqual([1, 1]);
+    r.rerender(<Row state={st(3)} uids={[]} />); run(); // every card gone: nothing to hear
+    expect([sfx.helpfulRefresh, sfx.helpfulRefreshLand].map((f) => vi.mocked(f).mock.calls.length)).toEqual([1, 1]);
+    r.unmount();
+  });
   it('leaving before the threads start plays nothing', () => {
     const r = render(<Row state={st(1)} />);
     r.rerender(<Row state={st(2)} />); r.unmount(); run();
     expect(playLook).not.toHaveBeenCalled();
+    expect(sfx.helpfulRefreshLand).not.toHaveBeenCalled();
   });
   it('only the changed cards are reached, and the row is told when the first one is', () => {
     const r = render(<Row />), row = r.container.querySelector('.card')!.parentElement!, land = vi.fn();

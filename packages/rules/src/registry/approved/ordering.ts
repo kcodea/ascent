@@ -2208,7 +2208,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-BOARD-LOOKS-01',
     title: 'The board buttons, Gold, the clock and the pointer play the effects the owner picked, light and gone in about a second',
     statement:
-      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives and clear ripples roll out. End Turn: light opens in the gem and one breath leaves its rim. '
+      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives and one smooth clear ripple rolls out over the table, never bending the cost, the numbers or any other UI. End Turn: light opens in the gem and one breath leaves its rim. '
       + 'Freeze: a thin fast ring and cold mist cross the whole board and past its edges. Thaw: shards and mist leave each card. The last seconds: fire runs round the clock and closes on it. Gold fuse: a ring closes and pinches out. '
       + 'Gold gained: coins ride a gold mist off the minion that brought it. A sale, every one made by hand: the card turns to light and is gone, and its coins fly well past it. Smart Refresh: threads in the Refresh button\'s own colour run into each changed card. '
       + 'The table and the pointer give a soft puff and a small flash. None of them darkens the board, covers a card\'s Attack or Health, blocks a press or leaves anything behind. A button or card that moves for its effect is back exactly where it was. '
@@ -2219,6 +2219,8 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Upgrade the Shop', quote: 'lets have the up arrow grow and glow with the bubble before bursting' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Freeze the Shop', quote: 'this effect needs to be cast across the entire gameboard and beyond' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing Refresh in the test build', quote: 'just just have one smooth ripple instead of many. it also shouldnt ripple the UI effect like the cost of refreshing, etc' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3389' },
       { kind: 'code', ref: 'packages/ui/src/moveFx/* (looks: what each one is; moves: the picture; moveFx: the player); packages/ui/src/fx/playDef.ts (playBoardLook)' },
     ],
     currentBehaviour:

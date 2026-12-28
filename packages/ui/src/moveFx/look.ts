@@ -14,6 +14,8 @@ export interface Look {
   size: [number, number];
   /** All of it is drawn in front (it plays on a card, or on something the table's canvas lies under). */
   front?: true;
+  /** Its clear rings bend the table alone: they lie under every button, number, card and panel. */
+  low?: true;
   /** It plays over an open window (the Choose One), on the canvas above it. */
   above?: true;
   /** It plays to its end where a card was, once that card has left. */
@@ -29,7 +31,7 @@ interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'src' | 'front' | 'above' | 'stays'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'src' | 'front' | 'above' | 'stays' | 'low'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

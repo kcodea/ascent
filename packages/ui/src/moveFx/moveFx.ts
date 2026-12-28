@@ -186,7 +186,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
       const k = `${ti}:${name}`;
       let l = lenses.get(k);
       if (l === undefined) {
-        const o = openLens({ ...(dome ? DOME : RING), width: LENS_PX, height: LENS_PX, z: LENS_Z });
+        const o = openLens({ ...(dome ? DOME : RING), width: LENS_PX, height: LENS_PX, z: look.low ? LENS_LOW_Z : LENS_Z });
         l = o ? { ...o, seen: 0 } : null;
         lenses.set(k, l);
       }
@@ -267,6 +267,8 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
 
 /** The lens is one round piece of glass, stretched to the shape: two filters in all, made at boot. */
 const LENS_PX = 320, LENS_Z = 190;
+/** Over the table and what is drawn on it, under the Shop's rows, the buttons, their numbers and the seats (6 and up). */
+const LENS_LOW_Z = 1;
 const RING = { profile: 'ring', refraction: 0.09, reach: 0.3, radius: 0.8 } as const;
 const DOME = { profile: 'dome', refraction: 0.16, curve: 2 } as const;
 

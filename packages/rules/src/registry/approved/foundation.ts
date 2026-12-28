@@ -23781,4 +23781,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Fights recorded before this change do not say which spell gave a card, so there the fist lands and the card forms out of the dust.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleFist/fist.test.ts', 'packages/sim/src/aleRecruitFx.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
+  {
+    id: 'R-CI-FLAKE-01',
+    title: 'A test run fails only for what its tests check, and reads the same in CI as on a developer\'s computer',
+    statement:
+      'Work a test starts ends with that test: a clock it does not wait for is one the test itself controls, so nothing it leaves behind can fail the run later. '
+      + 'The game code under test always knows it is being tested, whichever group of test files is running, so warm-up work that is switched off for tests is off in CI too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread 2026-12-28 (main was red with every test passing)', quote: 'we mighti as well work on fixing the flaky test and red nightlies' },
+      { kind: 'code', ref: 'vitest.config.ts (test.env.MODE); packages/ui/src/simWorker/client.test.ts (clientOf)' },
+    ],
+    example:
+      'A test asked a stand-in sim worker for a job and moved on. Ten seconds later, inside a slower test, the "never became ready" timeout ran out and failed the run with every test green.',
+    currentBehaviour:
+      'PARTIAL from 2026-12-28. The sim worker client tests put nothing on the real clock, and import.meta.env.MODE is "test" in every group. '
+      + 'Before, CI\'s --mode light also became MODE, so the card-forming pictures warmed up inside CI\'s tests and threw "window is not defined" after teardown, which never happened locally. '
+      + 'Nothing checks other test files for clocks they leave running.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/simWorker/client.test.ts', 'packages/ui/src/testMode.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

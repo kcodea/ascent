@@ -66,6 +66,9 @@ export default defineConfig(({ mode }) => ({
     // default node environment, untouched).
     // Which files run is decided by `testSelection` above (the `--mode` groups).
     ...testSelection(mode),
+    // `--mode light` / `heavy-<i>` / `nightly` only pick files. Without this they also became `import.meta.env.MODE`, so
+    // every "not in tests" guard in the UI (`MODE !== 'test'`) was open in CI and closed locally (R-CI-FLAKE-01).
+    env: { MODE: 'test' },
     // Polyfill `navigator` for Node < 21 (CI pins Node 20) so pixi.js's module-load `isSafari()` doesn't throw
     // when a test transitively imports pixiFx (the choreographer impact/lunge/engine tests). See the setup file.
     setupFiles: ['./vitest.setup.ts'],

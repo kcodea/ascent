@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadStrengthReference, scoreBoard, type BoardSnapshot, type CombatOdds, type CombatOddsInput, type StrengthReference } from '@game/sim';
-import { createSimWorkerClient, type SimWorkerLike } from './client';
+import { createSimWorkerClient, type SimWorkerClientOptions, type SimWorkerLike } from './client';
 import { createSimWorkerHandler } from './handler';
 import { runBackgroundOdds } from './backgroundOdds';
 import { createStrengthScorer, type IdleDeadlineLike } from '../boardStrength/strengthScorer';
@@ -31,12 +31,28 @@ const timers = () => {
   const fns: (() => void)[] = [];
   return { set: (fn: () => void): (() => void) => { fns.push(fn); return () => { const i = fns.indexOf(fn); if (i >= 0) fns.splice(i, 1); }; }, fire: () => { for (const f of fns.splice(0)) f(); }, count: () => fns.length };
 };
+/**
+ * A client whose clock only the test can move (R-CI-FLAKE-01). On the real clock the 10 s ready timeout of a fake worker
+ * that never says `ready` ran out while a later, slower test was still going: the job nobody was waiting for any more
+ * rejected, and that failed the whole run with every test green. Never call `createSimWorkerClient` directly here.
+ */
+const clientOf = (spawn: () => SimWorkerLike | null, opts: SimWorkerClientOptions = {}) =>
+  createSimWorkerClient(spawn, { setTimer: () => () => {}, ...opts });
 
 describe('the sim worker client', () => {
+  it('leaves nothing on the real clock in these tests (R-CI-FLAKE-01)', () => {
+    vi.useFakeTimers();
+    try {
+      const client = clientOf(() => fakeWorker().w);
+      expect(client.odds(REQ)).not.toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('creates the worker once, lazily, and resolves each job by id', async () => {
     const f = fakeWorker();
     let spawned = 0;
-    const client = createSimWorkerClient(() => { spawned++; return f.w; });
+    const client = clientOf(() => { spawned++; return f.w; });
     expect(spawned).toBe(0); // nothing until first use
     expect(client.prewarm()).toBe(true);
     const a = client.odds(REQ)!;
@@ -53,7 +69,7 @@ describe('the sim worker client', () => {
 
   it('a cancelled job tells the worker, and a late reply for it is ignored', async () => {
     const f = fakeWorker();
-    const client = createSimWorkerClient(() => f.w);
+    const client = clientOf(() => f.w);
     const job = client.odds(REQ)!;
     let settled = false;
     void job.promise.then(() => { settled = true; }, () => { settled = true; });
@@ -68,7 +84,7 @@ describe('the sim worker client', () => {
   });
 
   it('no Worker here: every call says so and nothing is created', () => {
-    const client = createSimWorkerClient(() => null);
+    const client = clientOf(() => null);
     expect(client.odds(REQ)).toBeNull();
     expect(client.prewarm()).toBe(false);
     expect(client.available()).toBe(false);
@@ -77,7 +93,7 @@ describe('the sim worker client', () => {
   it('a worker that errors rejects everything in flight and is never used again', async () => {
     const f = fakeWorker();
     let spawned = 0;
-    const client = createSimWorkerClient(() => { spawned++; return f.w; });
+    const client = clientOf(() => { spawned++; return f.w; });
     const job = client.odds(REQ)!;
     f.w.onerror?.(new Error('chunk failed to load'));
     await expect(job.promise).rejects.toThrow(/sim worker/);
@@ -89,14 +105,14 @@ describe('the sim worker client', () => {
 
   it('a worker that never answers hello is written off at the timeout; one that does is kept', async () => {
     const dead = fakeWorker(); const t1 = timers();
-    const c1 = createSimWorkerClient(() => dead.w, { setTimer: t1.set });
+    const c1 = clientOf(() => dead.w, { setTimer: t1.set });
     const job = c1.odds(REQ)!;
     t1.fire();
     await expect(job.promise).rejects.toThrow(/never became ready/);
     expect(c1.available()).toBe(false);
 
     const live = fakeWorker(); const t2 = timers();
-    const c2 = createSimWorkerClient(() => live.w, { setTimer: t2.set });
+    const c2 = clientOf(() => live.w, { setTimer: t2.set });
     c2.prewarm();
     expect(t2.count()).toBe(1);
     live.reply({ t: 'ready' });
@@ -108,7 +124,7 @@ describe('the sim worker client', () => {
     const f = fakeWorker();
     const post = f.w.postMessage;
     f.w.postMessage = (m) => { if (m.t === 'odds' && m.wave === 99) throw new Error('DataCloneError'); post(m); };
-    const client = createSimWorkerClient(() => f.w);
+    const client = clientOf(() => f.w);
     expect(client.odds({ ...REQ, wave: 99 })).toBeNull();
     expect(client.available()).toBe(true);
     expect(client.odds(REQ)).not.toBeNull();
@@ -116,7 +132,7 @@ describe('the sim worker client', () => {
 
   it('one failed job rejects that job only', async () => {
     const f = fakeWorker();
-    const client = createSimWorkerClient(() => f.w);
+    const client = clientOf(() => f.w);
     const a = client.odds(REQ)!; const b = client.odds(REQ)!;
     f.reply({ t: 'error', id: (f.sent[1] as { id: number }).id, message: 'a sim threw' });
     await expect(a.promise).rejects.toThrow(/a sim threw/);
@@ -129,7 +145,7 @@ describe('the sim worker client', () => {
 describe('runBackgroundOdds', () => {
   it('takes the result from the worker and never calls back once cancelled', async () => {
     const f = fakeWorker();
-    const client = createSimWorkerClient(() => f.w);
+    const client = clientOf(() => f.w);
     const got: CombatOdds[] = [];
     runBackgroundOdds(REQ, (o) => got.push(o), { client });
     f.reply({ t: 'odds', id: (f.sent[1] as { id: number }).id, odds: ODDS });
@@ -155,7 +171,7 @@ describe('runBackgroundOdds', () => {
 
   it('a worker that dies mid-job falls back to the page, which still answers', async () => {
     const f = fakeWorker();
-    const client = createSimWorkerClient(() => f.w);
+    const client = clientOf(() => f.w);
     const got: CombatOdds[] = [];
     runBackgroundOdds({ ...REQ, sims: 12 }, (o) => got.push(o), { client });
     f.w.onerror?.(new Error('gone'));
@@ -193,7 +209,7 @@ function handlerWorker() {
   };
 }
 function scorerOver(worker: SimWorkerLike | null) {
-  const client = createSimWorkerClient(() => worker);
+  const client = clientOf(() => worker);
   let idle: ((d?: IdleDeadlineLike) => void) | null = null;
   const counts = { idle: 0 };
   let holding = false;
@@ -286,7 +302,7 @@ describe('the sim worker on a phone', () => {
   const phone = () => {
     const made: ReturnType<typeof fakeWorker>[] = [];
     const t = timers();
-    const client = createSimWorkerClient(() => { const f = fakeWorker(); made.push(f); return f.w; }, { idleCloseMs: 3000, setTimer: t.set });
+    const client = clientOf(() => { const f = fakeWorker(); made.push(f); return f.w; }, { idleCloseMs: 3000, setTimer: t.set });
     return { made, t, client };
   };
 

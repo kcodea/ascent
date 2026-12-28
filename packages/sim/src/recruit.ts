@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { SEASON1_RUNES, SEASON1_NEUTRAL_EFFECTS, playedTallyBonus, soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { SEASON1_RUNES, SEASON1_NEUTRAL_EFFECTS, playedTallyBonus, soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, takesTargetAway, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -9497,8 +9497,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // End of Turn right before the fight, and a second mark would overwrite the first or reach combat unsettled.
     const refired = !payload.target;
     const target = payload.target
-      ?? refireTarget(ctx.state, othersOnBoard(ctx.state, self, (c) => c.uid !== ctx.state.pendingDeath?.uid));
-    if (!target) return;
+      ?? refireTarget(ctx.state, othersOnBoard(ctx.state, self, (c) => c.uid !== ctx.state.pendingDeath?.uid && !isCore(c)));
+    if (!target || isCore(target)) return;
     const tier = CARD_INDEX[target.cardId]?.tier ?? 1;
     // TWO STEPS, like Funeral on Loan (owner 2026-08-28: "graverobber is still janky - can you add the same
     // polish"). The victim is MARKED as dying and stays on the board for this action; its Echo, its departure
@@ -11160,7 +11160,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  spell multipliers from destroying twice. Records `devourFx` so the UI can fling the stats over as a projectile. */
   spellDevour: (ctx, self) => {
     const board = ctx.state.board;
-    if (!board.includes(self)) return;
+    if (!board.includes(self) || isCore(self)) return; // the Core can't be destroyed in the Shop, so it gives nothing
     const attack = Math.max(0, self.attack);
     const health = Math.max(0, self.health);
     // From hand: the two-step death every aimed destroy uses, so the Echo, the departure and any return get their beats.
@@ -11997,7 +11997,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       : str(params.heir) === 'leftmost'
         ? ctx.state.board.find((c) => c.uid !== target?.uid && (!heirTribe || isTribe(c, heirTribe)))
         : undefined);
-    if (!target || !heir || target.uid === heir.uid) return;
+    if (!target || !heir || target.uid === heir.uid || isCore(target)) return;
     if (!ctx.state.board.some((c) => c.uid === target.uid) || !ctx.state.board.some((c) => c.uid === heir.uid)) return;
     const tribe = str(params.tribe) as Tribe | '';
     if (tribe && !isTribe(target, tribe)) return;
@@ -15129,7 +15129,8 @@ export function hasEndOfTurnEffect(card: Pick<BoardCard, 'cardId'>): boolean {
  * The aimed-Shout target filters BEYOND tribe and self (the reducer, `opensBattlecryAim`, the factory's auto-pick and
  * the aim UI all ask this): `targetHasEndOfTurn` (Roomworks) needs an End of Turn effect on the target.
  */
-export function battlecryTargetAllowed(def: Pick<CardDef, 'targetHasEndOfTurn'>, target: Pick<BoardCard, 'cardId'>): boolean {
+export function battlecryTargetAllowed(def: Pick<CardDef, 'targetHasEndOfTurn' | 'targetNotCards' | 'effects'>, target: Pick<BoardCard, 'cardId'>): boolean {
+  if (def.targetNotCards?.includes(target.cardId) || (isCore(target) && takesTargetAway(def))) return false;
   if (def.targetHasEndOfTurn && !hasEndOfTurnEffect(target)) return false;
   return true;
 }

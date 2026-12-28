@@ -2968,6 +2968,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (def.gift) {
           const giftTarget = def.target ? s.board.find((c) => c.uid === action.targetUid) : undefined;
           if (def.target && !giftTarget) return state; // aimed gift with no valid friendly target → fizzle, kept
+          if (giftTarget && spellRefusesTarget(def, giftTarget)) return state; // Parting Gifts never takes the Core
           // A TARGETED Gift with `giftMulticast` is the one Gift a cast multiplier reaches (none ships today: Tower
           // Shield and Clue were the case until they became Shop spells, R-HANDSPELL-SHOPBUFF-01): Yazzus repeats it ("your targeted spells" — owner 2026-09-09; the one Yazzus for
           // every set since 2026-09-16). Nothing else does — every other multiplier still skips Gifts.
@@ -4509,7 +4510,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Devourer: eat a friendly BOARD minion and hand its stats to a random OTHER friendly. Needs a real
         // second body to receive them, so a board of one is a no-op (no charge, nothing eaten) — otherwise the
         // power would silently delete a minion for 1 Gold.
-        if (!card) return state;
+        if (!card || isCore(card)) return state;
         const others = s.board.filter((c) => c.uid !== card.uid);
         if (others.length === 0) return state;
         const rng = makeRng(s.rngCursor);

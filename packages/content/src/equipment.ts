@@ -65,6 +65,8 @@ export interface EquipmentDefinition {
    *  never a legal first aim (the shared tribe predicate, so All-types, dual-type and added types count as that type
    *  and are refused). Read by the one aim rule beside `targetTribe`. */
   targetNotTribe?: Tribe;
+  /** Cards it can never be aimed at (the Core: R-CORE-STAYS-01). */
+  targetNotCore?: boolean;
   /** THE AIM EXCLUDES GILDED MINIONS (Leash, owner 2026-12-15: "can leash target a gilded minion? it should not be able
    *  to"): a Gilded board minion is never a legal first aim. Read by the one aim rule beside `targetTribe`. */
   targetNotGolden?: boolean;
@@ -812,6 +814,7 @@ export const CULLING_KNIFE: EquipmentDefinition = {
   baseCost: 3,
   targetMode: 'friendly',
   targetNotTribe: 'beast',
+  targetNotCore: true, // the Core never leaves the board (R-CORE-STAYS-01)
   randomSecond: 'friendly',
   randomSecondTribe: 'beast',
   // The granting Umbra may be the random Beast (owner 2026-12-21: "Umbra can take them"), so the Knife always has
@@ -959,6 +962,7 @@ export const CULLING_KNIFE_S6: EquipmentDefinition = {
   baseCost: 2, // owner planner 2026-12-23 (was 3)
   targetMode: 'friendly',
   targetNotTribe: 'beast',
+  targetNotCore: true, // the Core never leaves the board (R-CORE-STAYS-01)
   aimPrompt: ['Select a non-Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
   params: { notTribe: 'beast', mult: 1, heir: 'leftmost', heirTribe: 'beast' },

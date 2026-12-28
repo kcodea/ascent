@@ -430,11 +430,21 @@ const others = (arena: EffectArena, pred?: (m: ArenaBody) => boolean): ArenaBody
  * auto-pick goes through: the arena bodies (`arena.rng()`), the combat factories (`ctx.rng`) and the Shop's
  * `refireTarget` (the run cursor). An empty pool draws nothing and returns undefined (the effect does nothing).
  */
+/** The Shard Weaver's Core, which never leaves the board or becomes another minion (R-CORE-STAYS-01). */
+const CORE_ID = 'nexuscore';
+/** Every aimed effect that destroys its target, sells it, sends it home or turns it into another minion. */
+const TAKES_TARGET_AWAY: ReadonlySet<string> = new Set([
+  'spellDevour', 'spellSellToDemon', 'spellSellToBeast', 'spellSellToShopRightmost', 'spellReturnToHand', 'spellTransformTierUp',
+  'spellDestroyTargetGetSpell', 'giftPartingGifts', 'battlecryDestroyForSpell', 'battlecryDestroyForDiscover',
+]);
+export const takesTargetAway = (def: Pick<CardDef, 'effects'>): boolean => def.effects.some((e) => TAKES_TARGET_AWAY.has(e.do));
+
 /** The ONE per-card aim refusal every cast path shares: a Gilded body for a `targetNoGolden` spell, a card the
  *  spell names in `targetNotCards` (Second Draft never takes Recaller), or, for a `targetNotOpenQuest` spell (Again!), a
  *  Quest minion whose Quest is still in progress (armed for this body, Reward not yet paid). Tribe / tier caps stay with their own checks. */
-export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetNotOpenQuest'>, t: { golden?: boolean; cardId: string; uid?: string; minionQuestOwner?: string; minionQuestDone?: boolean }): boolean {
+export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetNotOpenQuest' | 'effects'>, t: { golden?: boolean; cardId: string; uid?: string; minionQuestOwner?: string; minionQuestDone?: boolean }): boolean {
   if (def.targetNotOpenQuest && t.minionQuestOwner !== undefined && t.minionQuestOwner === t.uid && !t.minionQuestDone) return true;
+  if (t.cardId === CORE_ID && takesTargetAway(def)) return true;
   return (!!def.targetNoGolden && !!t.golden) || (!!def.targetNotCards && def.targetNotCards.includes(t.cardId));
 }
 

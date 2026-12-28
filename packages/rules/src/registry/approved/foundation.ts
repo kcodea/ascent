@@ -5196,7 +5196,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CORE-SHARDS-01',
     title: 'Shards grow with your Shop Tier, and each Awakening adds its own',
     statement:
-      'The Core is a 0/2 that gives +1 Attack to its left and +1 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 25% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 9. Each Awakening adds its own stackable Shard, offered twice as often as each of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +2/+2 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
+      'The Core is a 0/2 that gives +1 Attack to its left and +1 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 50% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 9. Each Awakening adds its own stackable Shard: from then on it is always the one in the first Shop of a turn, and half of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +2/+2 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5204,9 +5204,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'No they wouldn\'t change after being bought.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'let\'s remove the improve effect from the core\'s baseline effect. let\'s just have it be a 0/2 minion with the +1 etc' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'have bespoke shards that each awakening adds to the pool or something? Like the consume one adds a shard that buffs shop minions or something idk' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'shards definitely don\'t seem to show up too often, and i think the 2x chance to find the special ones is too low.' },
     ],
     example: 'An Ember Shard bought at Tier 1 gives the Core "Echo: give your minions +1/+1"; a second one at Tier 6 adds +10/+10 to it.',
     currentBehaviour: 'Conforms as of 2026-12-27. The Crossed Shard\'s numbers (6, 8, 12, 16) and what counts for Surge are ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-CORE-STAYS-01',
+    title: 'The Core can\'t be destroyed, sold, returned or turned into something else',
+    statement:
+      'In the Shop nothing takes the Core off your board. A spell, Shout, Equipment or hero power that destroys, sells, returns or transforms a friendly minion can\'t be aimed at it: it doesn\'t light up, the card stays in hand and nothing is paid. When the game picks the target, the Core is never picked, so its stats are never copied to another minion by a death that doesn\'t happen.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'using devour soul on the core destroyed it but actually didnt, so it copied the stats and then resummoned an exact copy in its place' },
+    ],
+    example: 'Dragging Devour Soul over a 20/26 Core lights nothing. Letting go returns the spell to your hand.',
+    currentBehaviour: 'Conforms as of 2026-12-27 (`takesTargetAway` inside `spellRefusesTarget`, one refusal for every cast path; `equipmentAimStepLegal` for Equipment).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {

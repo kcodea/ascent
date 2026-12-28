@@ -5508,7 +5508,7 @@ export function Recruit() {
     // are "not targeted by spells that pass") never takes a Golden minion as its target: no target glow, no cast.
     // Second Draft (`targetNotCards`) never takes Recaller either: the same shared refusal as the run's cast.
     const castDef = CARD_INDEX[drag.view.cardId];
-    const goldenUids = castDef && (castDef.targetNoGolden || castDef.targetNotCards)
+    const goldenUids = castDef && (castDef.targetNoGolden || castDef.targetNotCards || run.board.some((c) => spellRefusesTarget(castDef, c)))
       ? new Set([...run.board, ...run.shop].filter((c) => spellRefusesTarget(castDef, c)).map((c) => c.uid)) : null;
     const castRefuses = goldenUids ? (uid: string): boolean => goldenUids.has(uid) : undefined;
     // Move handling has TWO rates, deliberately.
@@ -12498,7 +12498,7 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
         <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
         {!questMin && hero.adventures && <StoryScrolls title={hero.title} cards={hero.cards} captions={hero.captions} adventures={hero.adventures} occasion={hero.occasion} speed={replaySpeed}
           pingKeyOf={(i) => questOfferKey(questOffer[i]!) ?? ''} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
-        {!questMin && !hero.adventures && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} occasion={hero.occasion} speed={replaySpeed}
+        {!questMin && !hero.adventures && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} refs={hero.refs} occasion={hero.occasion} speed={replaySpeed}
           pingKeyOf={(i) => questOfferKey(questOffer[i]!)} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
       </>
     );

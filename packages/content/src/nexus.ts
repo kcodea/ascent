@@ -4,7 +4,7 @@ import type { CardDef } from '@game/core';
  * THE SHARD WEAVER'S SHARDS AND AWAKENINGS (owner 2026-12-27, the questions page). A Shard is a plain spell that goes straight into the Core when
  * bought: never a Shop spell, never in hand, never copied or repeated. `token` keeps it out of every pool; her own Shop
  * roll (`sim/nexusOffer.ts`) is the only thing that offers one. A Shard's number grows with your SHOP TIER and is fixed the
- * moment it is bought. Everyone gets the first five; each Awakening adds one of its own, twice as likely as the others.
+ * moment it is bought. Everyone gets the first five; each Awakening adds one of its own, the likeliest of all once it is awake.
  */
 export interface CoreShard {
   id: string; name: string; tier: number; cost: number;
@@ -47,11 +47,11 @@ export const CORE_SHARD_CARDS: readonly CardDef[] = CORE_SHARDS.map((s) => ({
   id: s.id, name: s.name, tribe: 'neutral', tier: s.tier as CardDef['tier'], attack: 0, health: 1, keywords: [], effects: [], token: true, spell: true, cost: s.cost, text: shardCardText(s.id, 1, 0),
 }));
 
-/** Shards before the Core awakens. The first Shop of a turn always holds a Shard; every refresh has this chance. */
+/** Shards before the Core awakens. The first Shop of a turn always holds a Shard; every refresh has this chance. Once awake, the Awakening's
+ *  own Shard is always the first Shop's, and half of the ones after it (owner 2026-12-27: "the 2x chance to find the special ones is too low"). */
 export const CORE_AWAKEN_AT = 6;
-export const SHARD_CHANCE_PCT = 25;
-/** How much likelier the Awakening's own Shard is than one of the first five. */
-export const AWAKE_SHARD_WEIGHT = 2;
+export const SHARD_CHANCE_PCT = 50;
+export const AWAKE_SHARD_PCT = 50;
 /** GENESIS: the chance a bought minion leaves a Shard in the Shop. */
 export const GENESIS_SHARD_PCT = 50;
 /** SPELLBOUND: Shop spells for each gift. */

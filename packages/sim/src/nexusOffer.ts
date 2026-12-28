@@ -1,6 +1,6 @@
-/** THE SHARD WEAVER'S SHOP ROLL (owner 2026-12-27): the first Shop of every turn holds a Shard, and each refresh has a 25% chance of one. */
+/** THE SHARD WEAVER'S SHOP ROLL (owner 2026-12-27): the first Shop of every turn holds a Shard, and each refresh has a chance of one (`SHARD_CHANCE_PCT`). */
 import { makeRng } from '@game/core';
-import { AWAKE_SHARD_WEIGHT, CARD_INDEX, CORE_SHARDS, SHARD_CHANCE_PCT } from '@game/content';
+import { AWAKE_SHARD_PCT, CARD_INDEX, CORE_SHARDS, SHARD_CHANCE_PCT } from '@game/content';
 import type { RunState, ShopCard } from './state';
 
 export const isShardId = (id: string): boolean => id.startsWith('shard_');
@@ -9,13 +9,15 @@ export const shopShards = (state: Pick<RunState, 'shop'>): number => state.shop.
 const FULL_ROW = 6;
 const coreOf = (state: RunState): NonNullable<RunState['board'][number]['core']> | undefined => [...state.board, ...state.hand].find((c) => c.core)?.core;
 
-/** A Shard you can be offered: the first five at your Shop Tier, and your Awakening's own at twice the chance of each of them. */
-export function rollShardId(state: RunState): string {
+/** A Shard you can be offered: one of the first five at your Shop Tier, or your Awakening's own. `first`: the turn's first Shop, which always
+ *  holds the Awakening's own once the Core is awake. */
+export function rollShardId(state: RunState, first = false): string {
   const awake = coreOf(state)?.awake ?? [];
-  const bag = CORE_SHARDS.filter((s) => s.tier <= state.tier && (!s.awake || awake.includes(s.awake)))
-    .flatMap((s) => Array.from({ length: s.awake ? AWAKE_SHARD_WEIGHT : 1 }, () => s.id));
   const rng = makeRng(state.rngCursor);
-  const id = bag[rng.int(bag.length)]!;
+  const open = CORE_SHARDS.filter((s) => s.tier <= state.tier);
+  const own = open.filter((s) => s.awake && awake.includes(s.awake)), common = open.filter((s) => !s.awake);
+  const mine = own.length > 0 && (rng.int(100) < AWAKE_SHARD_PCT || first);
+  const id = rng.pick(mine ? own : common).id;
   state.rngCursor = rng.state();
   return id;
 }
@@ -38,7 +40,7 @@ export function rollShardOffer(state: RunState, putBack: (cardId: string) => voi
   const rng = makeRng(state.rngCursor);
   const hit = rng.int(100) < SHARD_CHANCE_PCT || first;
   state.rngCursor = rng.state();
-  if (hit) placeShard(state, rollShardId(state), putBack);
+  if (hit) placeShard(state, rollShardId(state, first), putBack);
 }
 /** A frozen Shop is the turn's first one too: it keeps its Shard, or gets one. */
 export function frozenShardOffer(state: RunState, putBack: (cardId: string) => void): void {

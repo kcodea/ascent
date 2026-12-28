@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { CoreState } from '@game/core';
 import { NOOP_COLLECTOR } from '@game/core';
 import { ALE_IDS } from '@game/core';
-import { CARD_INDEX, CORE_AWAKENINGS, CORE_SHARDS, shardNumber } from '@game/content';
+import { CARD_INDEX, CORE_AWAKENINGS, CORE_SHARDS, EQUIPMENT_INDEX, shardNumber } from '@game/content';
+import { equipmentAimStepLegal } from './equipmentAim';
 import { addShard, ANCIENT_IDS, compileCore, createRun, heroPowerText, reduce, type AncientId, type BoardCard, type RunState } from './index';
-import { applyEndOfTurn as endOfTurn, destroyMinionInShop, restoreVaultkeeper, stampVaultkeeper } from './recruit';
+import { applyEndOfTurn as endOfTurn, castSpell, destroyMinionInShop, restoreVaultkeeper, stampVaultkeeper } from './recruit';
 import { body, fight, foes, pickedRun } from './ancientProcs.testkit';
 
 const core = (over: Partial<CoreState> = {}, card: Partial<BoardCard> = {}): BoardCard => body('core', 'nexuscore', { attack: 0, health: 6, core: { pulse: 1, shards: {}, given: {}, bought: 0, awake: [], ...over }, ...card });
@@ -45,6 +46,20 @@ describe('the Core', () => {
 });
 
 describe('the Core is never lost', () => {
+  it('nothing that destroys, sells, returns or turns a minion can be aimed at it, so its stats are never copied', () => {
+    for (const id of ['devour', 'graverobbery', 'foddertreatment', 'feedalpha', 'sp_dissipate', 'seconddraft', 'strangerevision', 'gift_parting_gifts']) {
+      const s = run([bag('a')], core({}, { attack: 20, health: 26 }), [], { hand: [body('d', id, { attack: 0, health: 1 })], shop: [{ uid: 'o', cardId: 'sandbag' }] });
+      const n = reduce(s, { type: 'play', uid: 'd', targetUid: 'core' });
+      expect([stats(n, 'core'), stats(n, 'a'), n.hand.map((c) => c.uid)], id).toEqual([[20, 26], [1, 1], ['d']]);
+    }
+    const s = run([bag('a')], core({}, { attack: 20, health: 26 }), []);
+    castSpell(s, CARD_INDEX.devour!, at(s, 'core')); // cast by something else
+    expect([stats(s, 'core'), stats(s, 'a')]).toEqual([[20, 26], [1, 1]]);
+  });
+  it('the Culling Knife can\'t be aimed at it', () => {
+    const s = run([body('b', 'pack', { tribe: 'beast' })], core(), [bag('a')]);
+    expect(['core', 'a'].map((u) => equipmentAimStepLegal(s, EQUIPMENT_INDEX.culling_knife!, [], u))).toEqual([false, true]);
+  });
   it('a rune that sells or replaces your whole board leaves it, and Shop damage leaves it at 1 Health', () => {
     for (const id of ['rune_altar', 'rune_evolution']) {
       const s = { ...run([bag('a')], core({ pulse: 4 }), [body('b', 'pup')]), tier: 4, runeforgeOffer: [id] } as unknown as RunState;
@@ -66,14 +81,14 @@ describe('one Core, always', () => {
 
 describe('Shards', () => {
   const shards = (s: RunState): string[] => s.shop.filter((o) => o.cardId.startsWith('shard_')).map((o) => o.cardId);
-  it('the first Shop of a turn always holds one and a refresh does a quarter of the time; other heroes never see one', () => {
+  it('the first Shop of a turn always holds one and a refresh does half the time; other heroes never see one', () => {
     let s = { ...createRun(11, 'nexus'), embers: 900 } as RunState, hits = 0;
     for (let i = 0; i < 400; i++) {
       s = reduce({ ...s, embers: 900 }, { type: 'roll' });
       hits += shards(s).length;
       for (const id of shards(s)) expect(CORE_SHARDS.find((x) => x.id === id)).toMatchObject({ tier: 1 });
     }
-    expect(hits).toBeGreaterThan(70); expect(hits).toBeLessThan(130);
+    expect(hits).toBeGreaterThan(160); expect(hits).toBeLessThan(240);
     for (let seed = 1; seed < 20; seed++) expect(shards(reduce(fight(createRun(seed, 'nexus') as RunState).s, { type: 'resolveCombat' })), String(seed)).toHaveLength(1);
     let o = { ...createRun(11, 'indy'), embers: 900 } as RunState;
     for (let i = 0; i < 40; i++) { o = reduce({ ...o, embers: 900 }, { type: 'roll' }); expect(shards(o)).toEqual([]); }
@@ -82,12 +97,13 @@ describe('Shards', () => {
     const s = { ...(createRun(5, 'nexus') as RunState) }; s.shop = s.shop.filter((o) => !o.cardId.startsWith('shard_'));
     expect(shards(reduce(fight(reduce(s, { type: 'freeze' })).s, { type: 'resolveCombat' }))).toHaveLength(1);
   });
-  it('an Awakening adds its own Shard, twice as often as each of the others, and no other Awakening\'s; Surge waits for Tier 4', () => {
+  it('an Awakening adds its own Shard: always in the first Shop of a turn, half of the ones after it, and no other Awakening\'s; Surge waits for Tier 4', () => {
     let s = { ...run([], core({ awake: ['giant'] }), []), tier: 4 } as RunState; const n: Record<string, number> = {};
     for (let i = 0; i < 1500; i++) { s = reduce({ ...s, embers: 900 }, { type: 'roll' }); for (const id of shards(s)) n[id] = (n[id] ?? 0) + 1; }
     expect(Object.keys(n).sort()).toEqual(['shard_battle', 'shard_ember', 'shard_giant', 'shard_pulse', 'shard_stone', 'shard_surge']);
-    const each = (Object.values(n).reduce((a, k) => a + k, 0) - n.shard_giant!) / 5;
-    expect(n.shard_giant! / each).toBeGreaterThan(1.5); expect(n.shard_giant! / each).toBeLessThan(2.6);
+    const share = n.shard_giant! / Object.values(n).reduce((a, k) => a + k, 0);
+    expect(share).toBeGreaterThan(0.43); expect(share).toBeLessThan(0.57);
+    for (let i = 1; i < 12; i++) { const f = { ...s, wave: 5, nexus: { wave: 4, offered: 1 }, rngCursor: i * 7919 } as RunState; expect(shards(reduce({ ...f, embers: 900 }, { type: 'roll' }))).toEqual(['shard_giant']); }
   });
   it('goes straight into the Core for its cost, with a full hand, and is not a spell cast', () => {
     const s = run([], core(), [], { hand: Array.from({ length: 10 }, (_, i) => bag(`h${i}`)) });

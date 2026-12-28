@@ -5,8 +5,8 @@
  * with, its caption says what the pick is (an adventure: its goal, the legend and what that legend does), and hovering opens that card.
  */
 import type { ReactNode } from 'react';
-import { heroOfferOf, storyQuest, type RunState } from '@game/sim';
-import { CARD_INDEX, shardCardText, CORE_AWAKENING_INDEX, EQUIPMENT_INDEX, STORY_ADVENTURE_INDEX } from '@game/content';
+import { heroOfferOf, shardPrice, storyQuest, type RunState } from '@game/sim';
+import { CARD_INDEX, shardCardText, CORE_AWAKENING_INDEX, CORE_SHARDS, EQUIPMENT_INDEX, STORY_ADVENTURE_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { equipmentArtFor } from './art';
 import { coreAwakeningArt } from './coreFace';
@@ -14,7 +14,7 @@ import { awakeningText, rewardLine, storyGoalPlain } from './heroMinionText';
 import { liveBoardView } from './instView';
 import { MdText } from './MdText';
 
-export interface HeroOfferView { title: string; noun: string; cards: CardView[]; captions: ReactNode[]; occasion: string; /** Fable's adventures: drawn as scrolls (`StoryScrolls`). */ adventures?: string[] }
+export interface HeroOfferView { title: string; noun: string; cards: CardView[]; captions: ReactNode[]; /** Shown beside an option on hover: the Shard an Awakening adds to your Shop. */ refs?: CardView[][]; occasion: string; /** Fable's adventures: drawn as scrolls (`StoryScrolls`). */ adventures?: string[] }
 
 /** The open choice as Discover options; undefined for an ordinary quest offer. */
 export function heroOfferView(run: RunState): HeroOfferView | undefined {
@@ -22,7 +22,9 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
   const kind = ids?.[0] === undefined ? undefined : heroOfferOf(ids[0])?.kind;
   if (!ids || !kind) return undefined;
   const own = [...run.board, ...run.hand];
-  const cards: CardView[] = [], captions: ReactNode[] = [];
+  const cards: CardView[] = [], captions: ReactNode[] = [], refs: CardView[][] = [];
+  const bought = own.find((c) => c.core)?.core?.bought ?? 0;
+  const shardCard = (id: string, before: number): CardView => { const d = CARD_INDEX[id]!; return { name: d.name, cardId: id, tribe: 'neutral', attack: 0, health: 0, keywords: [], text: shardCardText(id, run.tier, before), spell: true, tier: d.tier, cost: shardPrice(run, id) }; };
   for (const offerId of ids) {
     const id = heroOfferOf(offerId)!.id;
     if (kind === 'story') {
@@ -50,11 +52,12 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       const as = { ...core, core: { ...core.core!, awake: [id, ...core.core!.awake] } };
       const view = liveBoardView(as, run);
       cards.push({ ...view, name: CORE_AWAKENING_INDEX[id]!.name, artUrl: coreAwakeningArt(id) });
+      refs.push(CORE_SHARDS.filter((d) => d.awake === id).map((d) => shardCard(d.id, bought)));
       captions.push(<><span className="ho-name">{CORE_AWAKENING_INDEX[id]!.name}</span><span className="ho-text"><MdText text={awakeningText(id, core.core!.pulse)} /></span></>);
     } else if (kind === 'shard') {
-      const shard = CARD_INDEX[id]!, text = shardCardText(id, run.tier, Math.max(0, (own.find((c) => c.core)?.core!.bought ?? 1) - 1)); // a Discovered Shard is not another purchase
-      cards.push({ name: shard.name, cardId: id, tribe: 'neutral', attack: 0, health: 0, keywords: [], text, spell: true, tier: shard.tier });
-      captions.push(<><span className="ho-name">{shard.name}</span><span className="ho-text"><MdText text={text} /></span></>);
+      const { cost: _free, ...shard } = shardCard(id, Math.max(0, bought - 1)); // a Discovered Shard is not another purchase, and costs nothing
+      cards.push(shard);
+      captions.push(<><span className="ho-name">{shard.name}</span><span className="ho-text"><MdText text={shard.text!} /></span></>);
     } else {
       const eq = EQUIPMENT_INDEX[id]!;
       cards.push({ name: eq.name, cardId: `equipment:${id}`, artUrl: equipmentArtFor(id), tribe: 'neutral', attack: 0, health: 0, keywords: [], text: eq.text, spell: true, tier: 1 });
@@ -62,5 +65,5 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
     }
   }
   const words = { story: ['Choose an Adventure', 'Adventures'], core: ['The Core Awakens', 'Awakenings'], equip: ['Discover', 'Equipment'], shard: ['Discover a Shard', 'Shards'] }[kind]!;
-  return { title: words[0]!, noun: words[1]!, cards, captions, occasion: `hero:${run.seed}:${run.wave}:${ids.join(',')}`, adventures: kind === 'story' ? ids.map((i) => heroOfferOf(i)!.id) : undefined };
+  return { title: words[0]!, noun: words[1]!, cards, captions, refs: refs.length > 0 ? refs : undefined, occasion: `hero:${run.seed}:${run.wave}:${ids.join(',')}`, adventures: kind === 'story' ? ids.map((i) => heroOfferOf(i)!.id) : undefined };
 }

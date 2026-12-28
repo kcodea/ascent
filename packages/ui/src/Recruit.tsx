@@ -130,6 +130,8 @@ import { CHOICE_ID, isPicky, pickedGrants, typeCell } from './pickyChoice/pickyP
 import { canLantern, playLantern } from './lanternCast/lanternFx';
 import { type HandCast, LANTERN_ID, lanternInShop } from './lanternCast/lanternSource';
 import { canBook, clapBook } from './bookClap/bookFx';
+import { canCoins, type CoinPay, isGoldenAle, printedGold } from './aleSigns/coinFx';
+import { holdGold } from './aleSigns/goldHold';
 import { clapAt, gainsOf, isFrontToBack, strengthOf } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
 import { clearSwaps, playSwap } from './swapPortal/portalFx';
@@ -9996,7 +9998,7 @@ export function Recruit() {
     if (drawn.size > 0) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: drawn };
     return drawn.size > 0;
   };
-  const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2]): void => {
+  const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2], fromHand = false): void => {
     fireAleWatchers(cardId);
     if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
     if (cardId === LANTERN_ID && canLantern()) return; // …and this one folds into its own flame (R-FX-LANTERN-SOULS-01)
@@ -10054,7 +10056,16 @@ export function Recruit() {
     // does (`castSparks` above). Read from the run BEFORE this action's bookkeeping cleared its one-shot
     // freebies would be wrong — this runs after the dispatch, and `spellCastCount` is the same read the
     // spark path makes at the same moment, so the two agree by construction.
-    runRecruitMomentCues(spellCastMoment(cardId, pt, recipients, def ? ownCastCount(st, def, card) : 1), ctx);
+    const casts = def ? ownCastCount(st, def, card) : 1;
+    // GOLDEN ALE (R-FX-GOLDEN-ALE-01): a coin for every Gold. From hand, Edward's x2 / x3 is in it, and the counter counts them in; under
+    // rapid input it shows the truth at once, like every withheld number.
+    let coins: CoinPay | undefined;
+    if (isGoldenAle(cardId)) {
+      const gold = printedGold(cardId) * (fromHand ? aleHandMagnitude(st, cardId) : 1), held = fromHand && canCoins() && !shopInputRapid();
+      if (held) holdGold(st.embers, gold * casts);
+      coins = { gold, held };
+    }
+    runRecruitMomentCues(spellCastMoment(cardId, pt, recipients, casts, coins), ctx);
     // (Edward Keg-hands' echo volley lived here until 2026-11-14: he made Ales cast extra times, so the deduped fan-out
     // was re-fired from his card per extra cast. He now multiplies an Ale's numbers on ONE cast (R-EDWARD-01), so there
     // is no repeat to show; his own On Watcher pulse still plays, `fireAleWatchers`.)
@@ -10187,13 +10198,13 @@ export function Recruit() {
         if (castBook(a.cardId, a.card)) return; // the book is its cast (R-FX-FRONT-TO-BACK-01)
         if (a.targetUid) {
           const target = a.targetUid;
-          if (bindingFor(a.cardId, 'spellCast')) fireSpellCastFx(a.cardId, a.at, a.card);
+          if (bindingFor(a.cardId, 'spellCast')) fireSpellCastFx(a.cardId, a.at, a.card, true);
           else castSparks(() => sparkAtUid(target, a.at.x, a.at.y), a.cardId, a.card); // spark per cast (Yazzus, aimed)
         } else {
           lassoDropRef.current = a.at; // where the card left the hand: a Lasso beam launches from here
           // A Choose One that is about to open its prompt casts nothing yet: firing the cast FX here would flash a
           // spell that has not resolved (and would fire again on the real cast).
-          if (!a.asksFirst) fireSpellCastFx(a.cardId, a.at, a.card); // authored def if bound; else the generic spark
+          if (!a.asksFirst) fireSpellCastFx(a.cardId, a.at, a.card, true); // authored def if bound; else the generic spark
         }
         return;
       }

@@ -65,6 +65,7 @@ import { isFrontToBack } from '../bookClap/bookTiming';
 import { canPick } from '../pickyChoice/pickyFx';
 import { CHOICE_ID } from '../pickyChoice/pickyPlan';
 import { LANTERN_ID } from '../lanternCast/lanternSource';
+import { type CoinPay, isGoldenAle, printedGold } from '../aleSigns/coinFx';
 
 type Point = { x: number; y: number };
 
@@ -187,15 +188,15 @@ export function sourceOnlyCastRow(spellId: string | null | undefined): FxBinding
   return fan;
 }
 
-/** Play a no-buff row (`sourceOnlyCastRow`) once at `at` (the viewport centre when null). False when the spell has
+/** Play a no-buff row (`sourceOnlyCastRow`) once at `at` (the viewport centre when null). `coins`: what a Golden Ale pays (R-FX-GOLDEN-ALE-01). False when the spell has
  *  no such row or defs cannot play. Sound through the burst gate, like every spell-cast play. */
-export function playCastAtSource(spellId: string, at: Point | null, uid: string | null = null): boolean {
+export function playCastAtSource(spellId: string, at: Point | null, uid: string | null = null, coins?: CoinPay): boolean {
   const row = sourceOnlyCastRow(spellId);
   if (!row || !canPlayDefs()) return false;
   const camera = viewportCentre();
   const p = at ?? camera;
   const sound = spellCastSoundAllowed(row.def);
-  playDef(row.def, { source: p, target: p, cursor: p, camera }, { uids: { source: uid, target: uid }, gain: row.gain, ...(sound ? {} : { muteSound: true }) });
+  playDef(row.def, { source: p, target: p, cursor: p, camera }, { uids: { source: uid, target: uid }, gain: row.gain, ...(coins && isGoldenAle(spellId) ? { coins } : {}), ...(sound ? {} : { muteSound: true }) });
   if (sound && row.sfx !== undefined) sfx[row.sfx]?.();
   return true;
 }
@@ -230,6 +231,7 @@ export function playRuneSpellCastFx(
   runeId: string,
   where: { anchors?: FxAnchors | null; uid?: string | null } = {},
   delayMs = 0,
+  mag = 1,
 ): boolean {
   const single = spellCastFxFor(spellId);
   const atSource = single ? null : sourceOnlyCastRow(spellId);
@@ -239,7 +241,7 @@ export function playRuneSpellCastFx(
     const f = playRuneCastFlourish(runeId, aim);
     if (single) afterMs(f.mote ? f.leadMs : 0, () => { playSpellCastFx(spellId, { ...where, runeId }); });
     // A no-buff row (Golden / Reinforcing Ale) plays once ON the node, released a lead after the flash like a trail.
-    else if (atSource) afterMs(runeCastTrailLeadMs(), () => { playCastAtSource(spellId, runeNodeCentre(runeId) ?? where.anchors?.source ?? null); });
+    else if (atSource) afterMs(runeCastTrailLeadMs(), () => { playCastAtSource(spellId, runeNodeCentre(runeId) ?? where.anchors?.source ?? null, null, { gold: printedGold(spellId) * mag }); });
   });
   return willPlay;
 }
@@ -252,7 +254,7 @@ function repeatGap(): number {
 /** The sim's per-action cast records (`RunState.castFx` / `EotStepFx.casts`) for one phase, each one cast. A
  *  rune's record flourishes on the rune's node and stems its effect from there (`playRuneSpellCastFx`). */
 export function playRecordedCastFx(
-  records: readonly { spellId: string; phase?: 'recruit' | 'endOfTurn'; source?: { kind: string; id?: string } }[] | undefined,
+  records: readonly { spellId: string; phase?: 'recruit' | 'endOfTurn'; source?: { kind: string; id?: string }; mag?: number }[] | undefined,
   phase?: 'recruit' | 'endOfTurn',
 ): number {
   let played = 0;
@@ -265,7 +267,7 @@ export function playRecordedCastFx(
     if (runeId) {
       const k = perRune.get(runeId) ?? 0;
       perRune.set(runeId, k + 1);
-      if (playRuneSpellCastFx(r.spellId, runeId, {}, k * gap)) played++;
+      if (playRuneSpellCastFx(r.spellId, runeId, {}, k * gap, r.mag)) played++;
     } else if (r.source?.kind === 'minion' ? playMinionSpellCastFx(r.spellId, (r.source as { uid?: string }).uid) : playSpellCastFx(r.spellId)) played++;
   }
   return played;
@@ -388,7 +390,8 @@ export function playCombatSpellCastFx(casts: readonly CombatSpellCast[], sideOf?
     }
     if (spellCastFxFor(c.spellId) === null) {
       // A no-buff row (Golden / Reinforcing Ale) plays once on the caster; everything else unbound is skipped here.
-      if (sourceOnlyCastRow(c.spellId) && playCastAtSource(c.spellId, anchorsForUnits(c.source, c.source)?.source ?? null, c.source)) played++;
+      // An enemy's coins never fly to your Gold counter (R-FX-GOLDEN-ALE-01).
+      if (sourceOnlyCastRow(c.spellId) && playCastAtSource(c.spellId, anchorsForUnits(c.source, c.source)?.source ?? null, c.source, { gold: printedGold(c.spellId), theirs: (c.side ?? sideOf?.(c.source) ?? domSideOf(c.source)) === 'enemy' })) played++;
       continue;
     }
     const side = c.side ?? sideOf?.(c.source) ?? domSideOf(c.source) ?? 'player';

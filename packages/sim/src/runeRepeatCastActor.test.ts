@@ -92,6 +92,20 @@ describe('the repeated cast records the RUNE as its actor; the player\'s own cas
     expect(next.recruitBuffFx.filter((e) => e.sourceRuneId === 'rune_hoardflame')).toHaveLength(1);
   });
 
+  it('records Edward Keg-hands\'s doubling on the rune\'s cast, so its picture shows the Gold it paid (R-FX-GOLDEN-ALE-01)', () => {
+    const cast = (board: BoardCard[]): [number, RunState] => {
+      const s = run({ setId: 'set2', board, hand: [spell('ale', 'wo_mine')], runeSharedPour: true, ownedRunes: ['rune_shared_pour'] });
+      const next = reduce(s, { type: 'play', uid: 'ale' });
+      return [next.embers - s.embers, next];
+    };
+    const record = { source: { kind: 'rune', id: 'rune_shared_pour' }, spellId: 'wo_mine', phase: 'recruit' };
+    const [plain, a] = cast([]), [doubled, b] = cast([body('e', 'dw_edward')]);
+    expect(plain).toBe(4);
+    expect(runeRecords(a, 'rune_shared_pour'), 'no multiplier: the record is as it always was').toEqual([record]);
+    expect(doubled).toBe(8);
+    expect(runeRecords(b, 'rune_shared_pour')).toEqual([{ ...record, mag: 2 }]);
+  });
+
   it('Rune of Distillation: a spell on a Shop offer echoes onto your edges AS THE RUNE (no offer -> edge hop)', () => {
     const s = run({
       board: [body('lead', 'stray'), body('tail', 'stray')], hand: [spell('sp', 'spiritfire')],

@@ -797,4 +797,27 @@ export const ECONOMY_RULES: GameRule[] = [
     contentIds: ['n3_defender', 'drummer', 'rune_corrupted_tome', 'discoverspell'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleRewardFirst.test.ts'], lastVerifiedAt: '2026-12-22' },
   },
+  {
+    id: 'R-FX-GOLDEN-ALE-01',
+    title: 'Golden Ale pays out in coins, one for each Gold, whoever casts it and in every phase',
+    statement:
+      'Golden Ale has its own cast, "The Sign Pays Out": the sign on its mug pops out of a burst of froth, spins like a flipped coin, lands, '
+      + 'and splits into one coin for each Gold gained (up to 8), which fly to your Gold counter. The counter reacts as each one lands. '
+      + 'The Gold is yours the moment the Ale is cast and nothing waits for the coins: when you cast it from your hand only the number '
+      + 'on the counter counts up with them, and it shows the true amount at once if your Gold changes in any other way. Each repeat cast plays it again. '
+      + 'With no counter to fly to, and for an enemy, the coins melt where they are. The symbols are magic that has taken a crystal hardness, never solid objects.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'i love E for gold' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on the look of the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/aleSigns/' },
+    ],
+    contentIds: ['wo_mine', 'dw_edward'],
+    example: 'You have 6 Gold and Edward Keg-hands, and cast Golden Ale. You can spend 10 Gold right away; four coins fly over and the counter goes 7, 8, 9, 10.',
+    currentBehaviour:
+      'Conforms as of 2026-12-27. Only a cast from your hand makes the number count up; from an Equipment, a rune, a minion or End of Turn it changes at once '
+      + 'and the counter only reacts. In combat the Gold is for the next Shop, so the number does not move. With reduced motion, or where the coins cannot be drawn, the earlier coin burst plays.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleSigns/coins.test.ts', 'packages/ui/src/aleSigns/coinSources.test.ts', 'packages/sim/src/edwardAleMagnitude1114.test.ts', 'packages/sim/src/runeRepeatCastActor.test.ts', 'packages/ui/src/fx/spellFxEverySource2.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
 ];

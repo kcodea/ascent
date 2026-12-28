@@ -7,6 +7,7 @@ import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
+import { type CoinPay, payCoins, printedGold } from '../aleSigns/coinFx';
 import { combatHeld } from '../combatHold';
 import { driveLayerHeads, type FxAnchors } from './anchors';
 import { unitFrameRead } from './unitFrameReads';
@@ -210,6 +211,8 @@ export interface PlayDefOptions extends FxScaleAxes {
    * so a burst of identical casts reads as several effects under ONE sound. Omitted/false = an exact no-op.
    */
   muteSound?: boolean;
+  /** Golden Ale's row only: the Gold this cast pays, one coin each (R-FX-GOLDEN-ALE-01). Absent = what is printed on it. */
+  coins?: CoinPay;
   /** Play ONLY the def's Sound layers: its picture is drawn by other code (Growth's seeds, R-GROWTH-SEEDS-01). */
   soundOnly?: boolean;
   /**
@@ -617,7 +620,17 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   if (id === 'growth-effect') return perfMonitor.measure(`fx:${id}`, () => playSeeds(anchors, opts));
   // …and WAKING RIFT (R-WAKING-RIFT-STARFALL-01): a blue star, then a gold one, drops on every minion of the caster's side.
   if (id === 'waking-rift-fx') return perfMonitor.measure(`fx:${id}`, () => playStarfall(anchors, opts));
+  // …and GOLDEN ALE (R-FX-GOLDEN-ALE-01): the sign on its mug pays out in coins that fly to the Gold counter.
+  if (id === 'coin-ale') return perfMonitor.measure(`fx:${id}`, () => playPayout(anchors, opts) ?? playDefInner(id, anchors, opts));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** Golden Ale's coins, from where it was cast. Null when they cannot be drawn: the authored def plays instead. */
+function playPayout(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const at = anchors.source ?? anchors.cursor ?? anchors.camera;
+  const cancel = at ? payCoins(at, opts.coins ?? { gold: printedGold('wo_mine') }, (opts.speed ?? 1) * (fxSlowRate() || 1)) : null;
+  if (cancel && FX_LEDGER_ON) fxOutcome('def:coin-ale', 'started');
+  return cancel;
 }
 
 /** The row a cast lands on: the enemy's when the caster stands in it, or when the cast's camera was moved onto it. */

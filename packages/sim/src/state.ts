@@ -821,7 +821,8 @@ export function recordBounceFx(s: RunState, kind: BounceKind, fromUid: string, t
 export type CastFxSource =
   | { kind: 'minion'; uid: string; cardId: string }
   | { kind: 'rune'; id: string };
-export interface CastFx { source: CastFxSource; spellId: string; phase: 'recruit' | 'endOfTurn' }
+/** `mag`: a Dwarven Ale re-cast inside the player's own hand cast carries Edward's x2 / x3 (R-EDWARD-01); absent = 1. */
+export interface CastFx { source: CastFxSource; spellId: string; phase: 'recruit' | 'endOfTurn'; mag?: number }
 
 /**
  * THE CAST-AGAIN CHANNEL (R-FX-MULTICAST-DROP-01, owner 2026-12-18): one record per EXTRA resolution of a spell the
@@ -842,8 +843,8 @@ export function recordRecastFx(s: RunState, spellId: string, targetUid: string |
 }
 
 /** Record one rune-/minion-cast spell on the per-action `castFx` channel. */
-export function recordCastFx(s: RunState, source: CastFxSource, spellId: string, phase: CastFx['phase']): void {
-  s.castFx = [...(s.castFx ?? []), { source, spellId, phase }];
+export function recordCastFx(s: RunState, source: CastFxSource, spellId: string, phase: CastFx['phase'], mag = 1): void {
+  s.castFx = [...(s.castFx ?? []), { source, spellId, phase, ...(mag > 1 ? { mag } : {}) }];
   s.castFxSeq = (s.castFxSeq ?? 0) + 1;
 }
 

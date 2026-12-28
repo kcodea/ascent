@@ -16,6 +16,7 @@ import { studyInFight } from './studyCast/studySource';
 import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
 import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
 import { clapBook, clearBooks } from './bookClap/bookFx';
+import { clearCoins } from './aleSigns/coinFx';
 import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
@@ -3022,6 +3023,7 @@ export function useCombatReplay(
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
     clearBooks(); // …and Front to Back's book
+    clearCoins(); // …and Golden Ale's coins
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
     clearPicks(); // …and Picky Dragon's cards

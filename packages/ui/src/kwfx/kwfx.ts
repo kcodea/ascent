@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { useSyncExternalStore } from 'react';
 import { isPhone } from '../deviceClass';
+import { reportEvent } from '../errorReport';
+import { AuraPictures, pictureFault } from './auraPictures';
 import manifest from './manifest.json';
 import { riseLookChanged } from './riseClock';
 
@@ -24,6 +26,8 @@ import { riseLookChanged } from './riseClock';
  *  - the device is a phone (unchanged there until the capture is checked on WebKit: its animated-image path is not
  *    Chrome's, see the devlog);
  *  - under test (nothing loads there, so the suite keeps asserting the authored markup).
+ * A moving picture that loads but does not DRAW leaves an empty box, so each is checked (`auraPictures.ts`, R-FX-AURA-SEEN-01):
+ * an aura whose picture draws nothing shows its still, by `data-aura-still` on the root (styles.css), until it draws again.
  * A change to the authored look needs `node scripts/kwfx/capture.mjs` run again: `kwfx.test.ts` fails until the
  * manifest's signature matches the sources.
  */
@@ -51,8 +55,9 @@ const LIVE_AURAS = liveList();
 /** Decided once per page: may this device show the baked auras at all? */
 export const KWFX_ENABLED: boolean = typeof window !== 'undefined' && !forcedLive() && !isPhone();
 
-/** Every picture is in memory and decodable. Until then (and forever, where one fails) the live aura renders. */
-let ready = false;
+/** What each aura can show. Until its pictures are in (and as long as its still will not load) the live aura renders. */
+let pictures: AuraPictures<HTMLImageElement> | null = null;
+const loaded = (id: AuraId): boolean => pictures !== null && pictures.of(id) !== 'live';
 const retuned = new Set<AuraId>();
 const listeners = new Set<() => void>();
 const notify = (): void => { for (const fn of listeners) fn(); };
@@ -75,7 +80,7 @@ export function auraIsLive(enabled: boolean, loaded: boolean, moved: boolean): b
 
 /** True when this aura must render its live DOM (see above). In production it flips once, when the pictures land. */
 export function useAuraLive(id: AuraId): boolean {
-  return useSyncExternalStore(id === 'rise' ? subscribeRise : subscribe, () => auraIsLive(KWFX_ENABLED, ready, retuned.has(id) || LIVE_AURAS.has(id)), () => true);
+  return useSyncExternalStore(id === 'rise' ? subscribeRise : subscribe, () => auraIsLive(KWFX_ENABLED, loaded(id), retuned.has(id) || LIVE_AURAS.has(id)), () => true);
 }
 
 type Baked = { w: number; h: number };
@@ -95,11 +100,27 @@ export const KWFX_BOX = {
   rebirthShield: box('rebirth-shield'),
 } as const;
 
-/** The pictures, held for the page's life so Blink's memory cache keeps them: a card that mounts later, or a board
- *  that swaps to its stills, paints from memory. */
-const held: HTMLImageElement[] = [];
+/** Name the auras that must show their still on the root, where styles.css reads it, and any picture that moved to a new address
+ *  (`--kwfx-<id>`). No card renders again for either. */
+function markStills(ids: readonly string[]): void {
+  for (const id of ids) {
+    const src = pictures?.source(id);
+    if (src) document.documentElement.style.setProperty(`--kwfx-${id}`, `url('${src}')`);
+  }
+  const still = (['rise', 'flurry', 'execute', 'rebirth'] as const).filter((id) => pictures?.of(id) === 'still');
+  if (still.length > 0) document.documentElement.setAttribute('data-aura-still', still.join(' ')); else document.documentElement.removeAttribute('data-aura-still');
+}
+
+/** Idle time, and never while the game is out of sight: a hidden page may put off its decodes. */
+function whenIdle(fn: () => void, ms: number): void {
+  setTimeout(() => {
+    if (document.visibilityState === 'hidden') { document.addEventListener('visibilitychange', () => whenIdle(fn, 1000), { once: true }); return; }
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 10_000 }); else fn();
+  }, ms);
+}
+
 let loading = false;
-/** Load every animated picture and every still, then flip `ready`. Called once, a moment after boot. */
+/** Load every animated picture and every still, check that they draw, then show them. Called once, a moment after boot. */
 export function loadKwfx(): void {
   if (loading || !KWFX_ENABLED || typeof Image === 'undefined') return;
   loading = true;
@@ -109,18 +130,25 @@ export function loadKwfx(): void {
   if (!dec?.isTypeSupported) return;
   // Public-folder files carry BASE_URL (itch serves from a sub-path, the desktop shell from a file root).
   const base = (import.meta.env?.BASE_URL as string | undefined) ?? '/';
-  const one = (src: string): Promise<void> => new Promise((res, rej) => {
-    const img = new Image();
-    held.push(img);
-    img.onload = () => res();
-    img.onerror = () => rej(new Error(src));
-    img.src = src;
-  });
   // An aura that stays live never shows its picture: do not fetch it.
   const ids = Object.keys(AURAS).filter((id) => !LIVE_AURAS.has(id.split('-')[0]!));
+  const all = new AuraPictures<HTMLImageElement>(ids, `${base}kwfx/`, {
+    open: (src) => new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error(src));
+      img.src = src;
+    }),
+    fault: pictureFault,
+    later: whenIdle,
+    changed: () => { markStills(ids); notify(); riseLookChanged(); },
+    report: (aura, fault, when) => {
+      if (import.meta.env?.DEV) console.warn('[kwfx] a moving aura picture does not draw; its still stands in', aura, fault);
+      reportEvent('aura_still', 'a keyword aura shows its still', { aura, fault, when });
+    },
+  });
   void dec.isTypeSupported('image/avif')
-    .then((ok) => (ok ? Promise.all(ids.flatMap((id) => [one(`${base}kwfx/${id}.avif`), one(`${base}kwfx/${id}-still.webp`)])) : Promise.reject(new Error('no AVIF decoder'))))
-    .then(() => { ready = true; notify(); riseLookChanged(); })
-    .catch((err: unknown) => { if (import.meta.env?.DEV) console.warn('[kwfx] a baked aura did not load; the live auras stay', err); });
+    .then((ok) => { if (ok) { pictures = all; return all.load(); } return undefined; })
+    .catch((err: unknown) => { if (import.meta.env?.DEV) console.warn('[kwfx] the baked auras did not load; the live auras stay', err); });
 }
 if (KWFX_ENABLED && import.meta.env?.MODE !== 'test') setTimeout(loadKwfx, 1500);

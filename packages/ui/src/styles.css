@@ -2655,18 +2655,18 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   position: absolute; left: 50%; transform: translate(-50%, -50%); pointer-events: none;
   background: center / 100% 100% no-repeat; will-change: transform;
 }
-.card.compact .kwfx-rise { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: url('/kwfx/rise.avif'); }
+.card.compact .kwfx-rise { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: var(--kwfx-rise, url('/kwfx/rise.avif')); }
 .card.compact.taunt .kwfx-rise { z-index: 2; }
 /* A Rise just given (R-FX-RISE-GIVEN-01): the look comes up under the two souls that bring it (riseReturn/riseGiven.ts), once. */
 .card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: riseborn calc(1s / var(--combat-speed, 1)) linear backwards; }
 @keyframes riseborn { 0% { opacity: 0; } 42% { opacity: 0.55; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: none; } }
-.card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue.avif'); }
-.card.compact.risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red.avif'); }
-.card.compact .kwfx-flurry { z-index: 2; background-image: url('/kwfx/flurry.avif'); }
-.card.compact .kwfx-execute { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: url('/kwfx/execute.avif'); }
-.card.compact .kwfx-rebirth { z-index: 4; top: calc(var(--ccw) * (0.5 + var(--dy, 0))); background-image: url('/kwfx/rebirth.avif'); }
-.card.compact .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield.avif'); }
+.card.compact.risetint-blue .kwfx-rise { background-image: var(--kwfx-rise-blue, url('/kwfx/rise-blue.avif')); }
+.card.compact.risetint-red .kwfx-rise { background-image: var(--kwfx-rise-red, url('/kwfx/rise-red.avif')); }
+.card.compact .kwfx-flurry { z-index: 2; background-image: var(--kwfx-flurry, url('/kwfx/flurry.avif')); }
+.card.compact .kwfx-execute { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: var(--kwfx-execute, url('/kwfx/execute.avif')); }
+.card.compact .kwfx-rebirth { z-index: 4; top: calc(var(--ccw) * (0.5 + var(--dy, 0))); background-image: var(--kwfx-rebirth, url('/kwfx/rebirth.avif')); }
+.card.compact .kwfx-rebirth.shield { background-image: var(--kwfx-rebirth-shield, url('/kwfx/rebirth-shield.avif')); }
 /* STILL while the board is covered by a full-screen choice (Discover, Runeforge, an Ancient's offer, a scouted board:
    Recruit's `body.modalup`), on a menu board that is not pointed at, and for reduced motion. The cards INSIDE the
    overlay are not under `.app .zone`, so their auras keep playing. Named subjects only, never a universal one. */
@@ -2686,6 +2686,15 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   .card.compact .kwfx-rebirth { background-image: url('/kwfx/rebirth-still.webp'); }
   .card.compact .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield-still.webp'); }
 }
+/* STILL where this device does not draw the moving picture (kwfx/auraPictures.ts, R-FX-AURA-SEEN-01): an empty box otherwise.
+   Above, `--kwfx-<id>` is set only when a picture had to be fetched again from a new address. */
+html[data-aura-still~='rise'] .card.compact .kwfx-rise { background-image: url('/kwfx/rise-still.webp'); }
+html[data-aura-still~='rise'] .card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue-still.webp'); }
+html[data-aura-still~='rise'] .card.compact.risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red-still.webp'); }
+html[data-aura-still~='flurry'] .card.compact .kwfx-flurry { background-image: url('/kwfx/flurry-still.webp'); }
+html[data-aura-still~='execute'] .card.compact .kwfx-execute { background-image: url('/kwfx/execute-still.webp'); }
+html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth { background-image: url('/kwfx/rebirth-still.webp'); }
+html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield-still.webp'); }
 /* Taunt (Tier B) — the unit is reshaped into a forged HEATER SHIELD (the T keyword: enemies must attack it
    first). Scoped to `.card.compact.taunt`; the `.taunt` class is reactive off the card's keywords, so a spell
    granting Taunt mid-combat FLIPS the card to the shield the instant the keyword lands.

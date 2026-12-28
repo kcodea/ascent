@@ -17377,6 +17377,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/kwfx/kwfx.test.ts'], lastVerifiedAt: '2026-11-19' },
   },
   {
+    id: 'R-FX-AURA-SEEN-01',
+    title: 'A keyword aura is never invisible because its moving picture will not draw',
+    statement:
+      'The game checks that each moving keyword aura picture (Rise, Flurry, Execute and Rebirth) really decodes and draws something, not only that '
+      + 'its file loaded. An aura whose moving picture does not draw shows its still picture instead. One bad answer is asked again before it counts. '
+      + 'The game looks again later, so an aura that recovers moves again and one that stops drawing is caught. The first such fault of a session is '
+      + 'reported with the aura and the reason, and nothing about the player. The check runs in idle time, one picture at a time, never in a frame of play. '
+      + 'Where the pictures draw, the auras look exactly as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-28, after a player reported no Flurry and no Rise on their board', quote: 'go ahead and work on the suulo fix thing too' },
+      { kind: 'code', ref: 'packages/ui/src/kwfx/auraPictures.ts; packages/ui/src/kwfx/kwfx.ts (loadKwfx, markStills); packages/ui/src/styles.css (data-aura-still)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-28. Before, a picture counted as ready once its file had loaded, so one that then failed to decode left an empty box.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/kwfx/auraPictures.test.ts', 'packages/ui/src/kwfx/kwfx.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-PERF-COMBAT-PREVIEW-01',
     title: 'A live combat readout re-renders only the cards that print it, and never copies the run',
     statement:

@@ -165,6 +165,7 @@ import { LanternCardStock } from './lanternCast/LanternCardStock';
 import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
 import { warmBook } from './bookClap/bookFx';
+import { warmRise } from './championAle/riseFx';
 import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
@@ -329,6 +330,7 @@ export function Game() {
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmRise(); // Champion's Ale: its arrow on the GPU, its shaders linked
     warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
     warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays

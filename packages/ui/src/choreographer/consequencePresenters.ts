@@ -41,7 +41,7 @@ export interface PresenterContext {
    *  effect: stem it from the rune's node (the spell's per-buff row, else the stock trail). Owner ruling
    *  2026-09-24: "spells cast from runes and cards should use the spell effects … they can stem from the rune".
    *  Optional: a context without it keeps the old (silent) path. */
-  runeCastGain?: (runeId: string, spellId: string | undefined, uid: string, index: number) => void;
+  runeCastGain?: (runeId: string, spellId: string | undefined, uid: string, index: number, gain: { attack: number; health: number }) => void;
   /** A gain a MINION'S cast of a spell with a per-buff row produced (a Mage-Pup's Dragonflame or Ale at End of Turn):
    *  the row plays exactly as the player's cast plays it (owner 2026-09-24: "all spell animations and sfx should be
    *  wired to play whenever a spell or minion is cast/played from any source"). Returns whether it drew; false keeps
@@ -179,7 +179,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // A RUNE'S cast of any other spell (Rune of Recurrence re-casting an Ale): the gain lands under the spell's own
     // child beat, with no body to ribbon from, so it stems from the rune's node instead of drawing nothing.
     if (c.castByRune && c.target.zone === 'board' && ctx.runeCastGain) {
-      ctx.runeCastGain(c.castByRune, c.spellId, c.target.uid, index);
+      ctx.runeCastGain(c.castByRune, c.spellId, c.target.uid, index, { attack: c.attack, health: c.health });
       return;
     }
     // A MINION'S cast of a spell with a per-buff row (Dragonflame's column, an Ale's volley from the caster).

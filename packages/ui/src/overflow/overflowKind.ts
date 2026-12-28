@@ -10,7 +10,7 @@ import { CARD_INDEX, season1ForkBase } from '@game/content';
 import { SQUATIMUS_ID } from './overflowTiming';
 
 export type PayKind = 'all' | 'pick' | 'self';
-const BY_CARD: Readonly<Record<string, PayKind>> = { [SQUATIMUS_ID]: 'all', u3_bicyclebob: 'pick', monk: 'pick', s6_u_loxley: 'pick' }; // Loxley (Season 1): picks the highest-Health minion
+const BY_CARD: Readonly<Record<string, PayKind>> = { [SQUATIMUS_ID]: 'all', u3_bicyclebob: 'pick', monk: 'pick', s6_u_loxley: 'pick' }; // Loxley (Season 1): picks the 2 highest-Health minions
 
 /** The Overflow effects that reach past the card itself. One of these is never "itself only", not even when it is the last minion
  *  standing and so the only one there was to buff. A new one has to be added here (the test walks every card). */

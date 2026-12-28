@@ -44,15 +44,17 @@ export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
     text: '**Equip Coffin Flop (2):** **Discover** an **Undead** minion.',
     goldenText: '**Equip Coffin Flop (2):** **Discover** an **Undead** minion, twice.',
   }),
-  // SQUATIMUS: the Overflow grant +3/+4 -> +3/+3 (Gilded +6/+6). Its Overflow picture follows the fork (`overflowKind`).
+  // SQUATIMUS: the Overflow grant +3/+4 -> +4/+4 (Gilded +8/+8; +3/+3 until the owner's planner 2026-12-28). Its Overflow picture follows the fork (`overflowKind`).
   fork(base('u3_squatimus'), {
-    effects: [{ on: 'summonOverflow', do: 'overflowBuffAllPermanent', params: { attack: 3, health: 3 } }],
-    text: '**Overflow:** give your minions **+3/+3** permanently.',
-    goldenText: '**Overflow:** give your minions **+6/+6** permanently.',
+    effects: [{ on: 'summonOverflow', do: 'overflowBuffAllPermanent', params: { attack: 4, health: 4 } }],
+    text: '**Overflow:** give your minions **+4/+4** permanently.',
+    goldenText: '**Overflow:** give your minions **+8/+8** permanently.',
   }),
-  // WARDEN RODRICK: renamed Keeper Rodrick. A Gilded one summons ONE Gilded Spear Warden, not two plain (owner 2026-12-24).
+  // WARDEN RODRICK: renamed Keeper Rodrick, 4/7 -> 7/3 (owner planner 2026-12-28). A Gilded one summons ONE Gilded Spear Warden, not two plain (owner 2026-12-24).
   fork(base('u3_rodrick'), {
     name: 'Keeper Rodrick',
+    attack: 7,
+    health: 3,
     effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'knit', count: 1, fixed: true, goldenTokens: true } }],
     goldenText: '**Rise. Echo:** summon a **Gilded Spear Warden**.',
   }),
@@ -98,8 +100,8 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     name: 'Gulaag',
     tribe: 'undead',
     tier: 4,
-    attack: 1,
-    health: 1,
+    attack: 4, // 1/1 -> 4/3 (owner planner 2026-12-28)
+    health: 3,
     keywords: [],
     effects: [{ on: 'onDeath', do: 'deathrattleBuffUndeadAttack', params: { amount: 2, shopTimes: 2 } }],
     text: '**Echo:** give your **Undead Aura +2 Attack.** Gives **double** in the Shop.',
@@ -126,8 +128,8 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     name: 'Gallows',
     tribe: 'undead',
     tier: 5,
-    attack: 9,
-    health: 6,
+    attack: 7, // 9/6 -> 7/4 (owner planner 2026-12-28)
+    health: 4,
     keywords: ['RL'],
     effects: [{ on: 'onAttack', do: 'rallyDamageRandomEnemy', params: { pick: 'highestHealth', goldenCount: 2 } }],
     text: "**Rally:** also deal this minion's damage to the highest-health enemy.",
@@ -150,8 +152,8 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
   },
   {
     // GIPSIE: Flo Rida's watcher with the whole board as the target (`buffAll`): another friendly Undead arriving (played
-    // or summoned, Shop or combat) gives every friendly minion +3/+4. Permanent in the Shop, for the fight in combat.
-    // Gilded: +6/+8.
+    // or summoned, Shop or combat) gives every friendly minion +4/+5 (+3/+4 until the owner's planner 2026-12-28). Permanent in
+    // the Shop, for the fight in combat. Gilded: +8/+10.
     id: 's6_u_gipsie',
     name: 'Gipsie',
     tribe: 'undead',
@@ -159,13 +161,13 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     attack: 8,
     health: 11,
     keywords: [],
-    effects: [{ on: 'onSummon', do: 'onSummonBuffTribeAll', params: { tribe: 'undead', buffAll: true, attack: 3, health: 4 } }],
-    text: 'Whenever you summon an **Undead**, give your minions **+3/+4**.',
-    goldenText: 'Whenever you summon an **Undead**, give your minions **+6/+8**.',
+    effects: [{ on: 'onSummon', do: 'onSummonBuffTribeAll', params: { tribe: 'undead', buffAll: true, attack: 4, health: 5 } }],
+    text: 'Whenever you summon an **Undead**, give your minions **+4/+5**.',
+    goldenText: 'Whenever you summon an **Undead**, give your minions **+8/+10**.',
   },
   {
-    // LOXLEY: Squatimus's Overflow body on ONE minion, your highest-Health (`pick`; itself included; a tie is the
-    // left-most), permanently in both phases. Gilded: +20/+20.
+    // LOXLEY: Squatimus's Overflow body on your 2 highest-Health minions (`pick`, `pickCount`; one until the owner's planner
+    // 2026-12-28; itself included; a tie is the left-most), permanently in both phases. Gilded: +20/+20.
     id: 's6_u_loxley',
     name: 'Loxley',
     tribe: 'undead',
@@ -173,9 +175,9 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     attack: 1,
     health: 1,
     keywords: [],
-    effects: [{ on: 'summonOverflow', do: 'overflowBuffAllPermanent', params: { attack: 10, health: 10, pick: 'highestHealth' } }],
-    text: '**Overflow:** give your highest-health minion **+10/+10** permanently.',
-    goldenText: '**Overflow:** give your highest-health minion **+20/+20** permanently.',
+    effects: [{ on: 'summonOverflow', do: 'overflowBuffAllPermanent', params: { attack: 10, health: 10, pick: 'highestHealth', pickCount: 2 } }],
+    text: '**Overflow:** give your **2** highest-health minions **+10/+10** permanently.',
+    goldenText: '**Overflow:** give your **2** highest-health minions **+20/+20** permanently.',
   },
   {
     // MORT: Echo, summon 2 Skeletons (both phases), 1 more for every 2 Morts that died this game, in any fight or Shop

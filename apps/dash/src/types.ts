@@ -63,7 +63,10 @@ export interface TribeRow {
 
 /** public/game-data.json, written at build time by scripts/sync-game.mts from the game's own data and art. */
 export interface GameData {
+  /** What is live: a set's id, or a season's places joined ("set7,set8,set9"). */
   setId: string;
+  /** The live set or season by name. */
+  setName?: string;
   activeTribes: string[];
   activeHeroes: string[];
   heroes: Record<string, { name: string; art: string | null; archived: boolean }>;

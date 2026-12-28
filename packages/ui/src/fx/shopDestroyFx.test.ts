@@ -15,7 +15,7 @@ import { DESTROY_BEAT } from '../choreographer/destroyBeat';
 afterEach(() => resetShopDestroyFxForTest());
 
 describe('planShopDestroys', () => {
-  it('a plain death pops with smoke; an Echo body pops under its skull (no smoke); a Rising body fades', () => {
+  it('a plain death pops with smoke; an Echo body stands for its skull to draw it in (no smoke); a Rising body fades', () => {
     const plan = planShopDestroys([
       { kind: 'death', uid: 'plain' },
       { kind: 'death', uid: 'echoer' }, { kind: 'echo', uid: 'echoer' },
@@ -23,7 +23,7 @@ describe('planShopDestroys', () => {
     ]);
     expect(plan).toEqual([
       { uid: 'plain', variant: 'pop', smoke: true },
-      { uid: 'echoer', variant: 'pop', smoke: false },
+      { uid: 'echoer', variant: 'pull', smoke: false },
       { uid: 'riser', variant: 'fade', smoke: false },
     ]);
   });

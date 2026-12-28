@@ -182,6 +182,6 @@ describe('ONCE per rune cast, with the rune as source, in every phase', () => {
 
   it('the End-of-Turn authoritative presenter routes a rune source through the flourish', () => {
     const recruit = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../Recruit.tsx'), 'utf8');
-    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id);");
+    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, gave);");
   });
 });

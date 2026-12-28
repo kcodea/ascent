@@ -1,4 +1,5 @@
 /** The picture of a card that is about to go through a portal: the one `cardCut.ts` paints, with its Attack and Health on. */
+import { EDGE_COLOR, getMilestoneFrameConfig, ledgePx, outlinePx } from '../milestoneFrameConfig';
 import { cardCentre, frameBox, paintCard } from '../shardStream/cardCut';
 import { CARD_W, PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
 
@@ -13,7 +14,7 @@ export function paintWhole(card: Element): HTMLCanvasElement | null {
     const disc = b.querySelector<HTMLImageElement>('.msframe'), plate = b.querySelector('.plate'), value = b.querySelector('.value');
     // The milestone frame is only the ring: its colour is the tint behind it (`.mstint`).
     const tint = b.querySelector('.mstint');
-    if (disc && disc.complete && disc.naturalWidth > 0) { g.fillStyle = tint ? getComputedStyle(tint).backgroundColor : '#000'; g.beginPath(); g.arc(x, y, rad * 0.86, 0, Math.PI * 2); g.fill(); const q = disc.getBoundingClientRect(); g.drawImage(disc, X(q.left), Y(q.top), q.width * k, q.height * k); }
+    if (disc && disc.complete && disc.naturalWidth > 0) { const t = (tint ?? disc).getBoundingClientRect(); g.fillStyle = tint ? getComputedStyle(tint).backgroundColor : '#000'; g.beginPath(); g.arc(X(t.left + t.width / 2), Y(t.top + t.height / 2), tint ? (t.width / 2) * k : rad * 0.86, 0, Math.PI * 2); g.fill(); const q = disc.getBoundingClientRect(); g.drawImage(disc, X(q.left), Y(q.top), q.width * k, q.height * k); }
     else if (plate) {
       const st = getComputedStyle(plate);
       for (const [q, fill] of [[1.07, '#9c6f24'], [1, st.borderTopColor], [0.88, st.backgroundColor]] as const) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, rad * q, 0, Math.PI * 2); g.fill(); }
@@ -22,7 +23,18 @@ export function paintWhole(card: Element): HTMLCanvasElement | null {
     // `font-size` is in the card's own px: the box it stands in says how big that is drawn.
     const st = getComputedStyle(value), grown = r.width / ((b as HTMLElement).offsetWidth || r.width);
     g.font = `${st.fontWeight} ${parseFloat(st.fontSize) * grown * k}px ${st.fontFamily}`;
-    g.fillStyle = st.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (document.documentElement.hasAttribute('data-msnum-edge') && b.getAttribute('data-milestone') !== '0') { // the number's edge, as the badge draws it
+      const { numDropOpacity, numOutlineOpacity } = getMilestoneFrameConfig(), before = g.globalAlpha;
+      g.strokeStyle = g.fillStyle = EDGE_COLOR; g.lineJoin = 'round'; g.lineWidth = 2 * outlinePx() * grown * k;
+      for (const [dy, pct] of [[ledgePx(), numDropOpacity], [0, numOutlineOpacity]] as const) {
+        g.globalAlpha = before * pct / 100;
+        const at = [value.textContent ?? '', x, y + rad * 0.05 + dy * grown * k] as const;
+        if (outlinePx() > 0) g.strokeText(...at); else g.fillText(...at); // no outline: the edge is a plain copy of the digits
+      }
+      g.globalAlpha = before;
+    }
+    g.fillStyle = st.color;
     g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowOffsetY = 2; g.shadowBlur = 2;
     g.fillText(value.textContent ?? '', x, y + rad * 0.05);
     g.shadowColor = 'transparent'; g.shadowOffsetY = g.shadowBlur = 0;

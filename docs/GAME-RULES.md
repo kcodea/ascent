@@ -113,8 +113,8 @@ medal + division — see *Ranked ladder* below).
     *"how do we fix these discrepancies? this is bad for us"*, *"build the re-score into ship ascent"*). Until then a
     stored score was never recomputed, so after a balance change a recorded game kept the strength it had under the old
     rules while its boards fought under the new ones: measured 2026-12-01, a Gorun recording rated 64 with the Blade
-    Mastery it was recorded under and 37 with the one released that day. Now Ship Ascent, after the release is
-    published, fights every live recorded board again with the shipped rules whenever a combat file differs from the
+    Mastery it was recorded under and 37 with the one released that day. Now a job of its own after each
+    Ship Ascent (`npm run ship:rescore`) fights every live recorded board again with the shipped rules whenever a combat file differs from the
     previous release, and writes the scores that moved to `supabase/backfill/rescore-v<version>.sql`. That covers both
     scores a board holds: its strength score (Run Strength) and its **round score** (R-LOBBY-23, the Mid Game and Final
     Board Strength the medal limits read). An owner applies that file (`npm run db:apply`); in the same transaction
@@ -423,7 +423,8 @@ The Practice screen offers two modes side by side in two equal halves, **Sandbox
 Mode** on the right, each with a **Select** button and a short description, then **Start** (R-GODMODE-08).
 **Sandbox Mode** is the Practice game that already existed (its options are described under *Unverified / confirm*
 below) and is selected every time the Practice screen opens; its options (heroes, health, time, opponent rank,
-tribes) are greyed out and can't be changed while God Mode is selected.
+tribes) are greyed out and can't be changed while God Mode is selected. The **location** can be picked in both modes, and
+they share one pick (R-SEASON-03).
 
 **Opponent Rank** (owner 2026-10-13, R-PRACTICE-RANK-01: *"add an option to select what rank the snapshots they face
 are in ... exactly what is already in place with what snapshots a bronze vs silver vs gold player can face"*, then
@@ -450,7 +451,8 @@ ignores it.
 A learning playground: all the Gold, no clock, and any card or rune on demand.
 
 - **Fixed setup.** God Mode ignores the Sandbox options and always plays with every hero, Unlimited health, every
-  tribe and no timer; the player's Sandbox settings are left as they were (R-GODMODE-08).
+  tribe and no timer; the player's Sandbox settings are left as they were (R-GODMODE-08). The location is the one
+  pick it has: any live one (R-SEASON-03).
 - **Gold and clock.** It starts with 999 Gold. Everything costs Gold as normal, but whenever the Gold drops below
   900 it tops back up to 999. The shop never has a clock: no timer, no Gold Fuse (R-GODMODE-03).
 - **The God Mode panel** shows only in the shop, never during a fight (R-GODMODE-06). It can be dragged by its

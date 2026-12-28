@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { CARD_INDEX, QUEST_INDEX, RUNE_INDEX, SETS, poolFor, type SetId } from '@game/content';
 import { inRunTribes } from '@game/core';
+import { godPracticeConfig } from './godMode';
 import { liveSetFor } from './runTribes';
-import { createRun, runTribesForSeed, type RunState } from './state';
+import { createRun, DEFAULT_PRACTICE_CONFIG, runTribesForSeed, type RunState } from './state';
 import { poolOf } from './cardPool';
 import { playableHeroes, powerDiscoverPool } from './heroes';
 import { generateQuestOffer } from './quests';
@@ -65,6 +66,9 @@ describe('the place roll (R-SEASON-02)', () => {
     goLive();
     expect(practicePlaceChoices().map((p) => p.name)).toEqual(['Cascades', 'The Sunken Archive', 'The Emberforge']);
     expect(practiceSetOf({ setId: 'set9' })).toBe('set9');
+    // God Mode keeps a live pick and drops any other (R-SEASON-03, owner 2026-12-28).
+    expect(godPracticeConfig({ ...DEFAULT_PRACTICE_CONFIG, setId: 'set9' }).setId).toBe('set9');
+    expect(godPracticeConfig({ ...DEFAULT_PRACTICE_CONFIG, setId: 'set3' }).setId).toBeUndefined();
     expect(practiceSetOptions().filter((o) => o.name.startsWith('Cascades')).map((o) => o.name)).toEqual(['Cascades', 'Cascades (Season 1)']);
     const run = createLobbyRun(3, 'warden', {}, 'practice', { health: 'normal', setId: 'set9' } as never);
     try { expect(run.setId).toBe('set9'); expect(run.practiceConfig?.setId, 'a live place is an ordinary Practice game').toBeUndefined(); } finally { resetLobbyDrivers(run.lobby!.seats); }

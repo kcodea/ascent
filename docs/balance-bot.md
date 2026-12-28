@@ -216,7 +216,7 @@ economy profile tiers at its target (economy: 2 → 3 at wave 4; tempo: at wave 
 generalist's competence scenarios (spend, triple, forge, determinism, no leaked handles, no leaked prior) pass
 for the strategist too.
 
-**Benchmark** (`strategy/benchmark.test.ts`, `npm run balance:strategist-bench`): mixed set-2 lobbies, four
+**Benchmark** (`packages/tools/src/balance/strategist-bench.test.ts`, `npm run balance:strategist-bench`): mixed set-2 lobbies, four
 strategist + four generalist seats alternating by seat and seed, smoke budget, placement compared per LOBBY
 (paired advantage = generalist − strategist mean placement, 95% interval). The gate is "not worse beyond
 noise" (the interval reaches 0). Measured 2026-09-15 on the final build, seeds 100–119: strategist mean

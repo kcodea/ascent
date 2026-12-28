@@ -43,6 +43,10 @@ describe('the app:// handler', () => {
     expect((await h({ url: 'app://ascent/homescreen.webp' })).headers.get('cache-control')).toBe('public, max-age=86400');
   });
 
+  it('names a moving aura picture as what it is (an unnamed type leaves the browser to guess)', () => {
+    expect(ap.MIME['.avif']).toBe('image/avif');
+  });
+
   it('never reads synchronously: the main process does not wait for the disk', async () => {
     const sync = vi.spyOn(fs, 'readFileSync');
     const exists = vi.spyOn(fs, 'existsSync');

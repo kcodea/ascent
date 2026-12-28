@@ -14,9 +14,11 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { primaryCheckout } from './lib/devEnv.mjs';
 import { WRITER_KEY_ENV, parseEnvText, writerKeySql } from '../apps/desktop/ship/shipLib.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The primary checkout's .env, also when run from a second worktree: one key per computer.
+const ROOT = primaryCheckout(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const file = path.join(ROOT, '.env');
 const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
 let key = parseEnvText(text)[WRITER_KEY_ENV];

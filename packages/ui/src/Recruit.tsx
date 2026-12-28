@@ -9,6 +9,7 @@ import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 const NO_HAND_PREVIEWS: CardView[] = [];
 import { targetPromptFor } from './targetPrompt';
 import { CARD_INDEX, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
+import { useBadgeOrder } from './badgeOrder';
 import { runBackgroundOdds } from './simWorker/backgroundOdds';
 import { prewarmSimWorker } from './simWorker/client';
 import { compileTimeline } from './choreographer/compileTimeline';
@@ -11409,6 +11410,7 @@ const TavernRow = memo(function TavernRow({
   };
   // SKINS (2026-09-28): the enemy row is the FOE's, so it paints with their recorded skins (or default art when
   // "Show opponent skins" is off); the shop offers below stay in your own scope.
+  useBadgeOrder(rowRef);
   useHelpfulRefreshFx(helpful, rowRef); // Smart Refreshes: the magic over a helpful Refresh
   // Its warble: the row as it was drawn, for a moment. A changed offer is keyed apart while it shows its old card, so
   // the real one arrives as a new card: its numbers never roll from the other minion's, and it neither drops nor pops in.
@@ -11565,9 +11567,11 @@ const WarbandRow = memo(function WarbandRow({
     // Playing a new card from hand: open a half-slot gap each side at the insertion point.
     return i < gapIndex ? -0.5 : 0.5;
   };
+  const minionRow = useRef<HTMLDivElement>(null);
+  useBadgeOrder(minionRow);
   return (
       <div className={`zone${dropok ? ' dropok' : ''}`} data-zone="warband" style={destroyPopMs ? ({ '--pop-delay': `${destroyPopMs}ms` } as CSSProperties) : undefined}>
-        <div className="row warband">
+        <div className="row warband" ref={minionRow}>
           {replay ? (
             replay.visibleFrame.player.map((u) => (
               <Unit

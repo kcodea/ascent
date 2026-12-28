@@ -2137,8 +2137,8 @@ body.hpb-glow-preview .heropowerbtn .hpb-glow, .heropowerbtn:not(:disabled).tt-o
    The tuned px is authored at the owner's ~0.745 desktop scale, so `* --scale / 0.745` keeps desktop identical
    while the gap shrinks WITH the cards on a phone (raw px left 22px gaps between ~0.3-scale cards → the 7th
    warband minion fell off the board). */
-.zone[data-zone='tavern'] .row { --row-gap: calc(var(--z-shop-gap, 14px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
-.row.warband { --row-gap: calc(var(--z-wb-gap, 14px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
+.zone[data-zone='tavern'] .row { --row-gap: calc(var(--z-shop-gap, 17px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
+.row.warband { --row-gap: calc(var(--z-wb-gap, 17px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }
 /* Hand: a fixed fan pinned to the bottom edge, its lower half tucked behind the
    Embers/Hero/Resolve status bar; a hovered card pops up over the bar to read in full.
    The whole zone is a wide (mostly invisible) drop band so buying still works when empty. */
@@ -2658,18 +2658,18 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
   position: absolute; left: 50%; transform: translate(-50%, -50%); pointer-events: none;
   background: center / 100% 100% no-repeat; will-change: transform;
 }
-.card.compact .kwfx-rise { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: url('/kwfx/rise.avif'); }
+.card.compact .kwfx-rise { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: var(--kwfx-rise, url('/kwfx/rise.avif')); }
 .card.compact.taunt .kwfx-rise { z-index: 2; }
 /* A Rise just given (R-FX-RISE-GIVEN-01): the look comes up under the two souls that bring it (riseReturn/riseGiven.ts), once. */
 .card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: riseborn calc(1s / var(--combat-speed, 1)) linear backwards; }
 @keyframes riseborn { 0% { opacity: 0; } 42% { opacity: 0.55; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .card.compact.riseborn .kwfx-rise, .card.compact.riseborn .riselive { animation: none; } }
-.card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue.avif'); }
-.card.compact.risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red.avif'); }
-.card.compact .kwfx-flurry { z-index: 2; background-image: url('/kwfx/flurry.avif'); }
-.card.compact .kwfx-execute { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: url('/kwfx/execute.avif'); }
-.card.compact .kwfx-rebirth { z-index: 4; top: calc(var(--ccw) * (0.5 + var(--dy, 0))); background-image: url('/kwfx/rebirth.avif'); }
-.card.compact .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield.avif'); }
+.card.compact.risetint-blue .kwfx-rise { background-image: var(--kwfx-rise-blue, url('/kwfx/rise-blue.avif')); }
+.card.compact.risetint-red .kwfx-rise { background-image: var(--kwfx-rise-red, url('/kwfx/rise-red.avif')); }
+.card.compact .kwfx-flurry { z-index: 2; background-image: var(--kwfx-flurry, url('/kwfx/flurry.avif')); }
+.card.compact .kwfx-execute { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: var(--kwfx-execute, url('/kwfx/execute.avif')); }
+.card.compact .kwfx-rebirth { z-index: 4; top: calc(var(--ccw) * (0.5 + var(--dy, 0))); background-image: var(--kwfx-rebirth, url('/kwfx/rebirth.avif')); }
+.card.compact .kwfx-rebirth.shield { background-image: var(--kwfx-rebirth-shield, url('/kwfx/rebirth-shield.avif')); }
 /* STILL while the board is covered by a full-screen choice (Discover, Runeforge, an Ancient's offer, a scouted board:
    Recruit's `body.modalup`), on a menu board that is not pointed at, and for reduced motion. The cards INSIDE the
    overlay are not under `.app .zone`, so their auras keep playing. Named subjects only, never a universal one. */
@@ -2689,6 +2689,15 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   .card.compact .kwfx-rebirth { background-image: url('/kwfx/rebirth-still.webp'); }
   .card.compact .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield-still.webp'); }
 }
+/* STILL where this device does not draw the moving picture (kwfx/auraPictures.ts, R-FX-AURA-SEEN-01): an empty box otherwise.
+   Above, `--kwfx-<id>` is set only when a picture had to be fetched again from a new address. */
+html[data-aura-still~='rise'] .card.compact .kwfx-rise { background-image: url('/kwfx/rise-still.webp'); }
+html[data-aura-still~='rise'] .card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue-still.webp'); }
+html[data-aura-still~='rise'] .card.compact.risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red-still.webp'); }
+html[data-aura-still~='flurry'] .card.compact .kwfx-flurry { background-image: url('/kwfx/flurry-still.webp'); }
+html[data-aura-still~='execute'] .card.compact .kwfx-execute { background-image: url('/kwfx/execute-still.webp'); }
+html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth { background-image: url('/kwfx/rebirth-still.webp'); }
+html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield-still.webp'); }
 /* Taunt (Tier B) — the unit is reshaped into a forged HEATER SHIELD (the T keyword: enemies must attack it
    first). Scoped to `.card.compact.taunt`; the `.taunt` class is reactive off the card's keywords, so a spell
    granting Taunt mid-combat FLIPS the card to the shield the instant the keyword lands.
@@ -2807,7 +2816,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    the tribe ring) plus gold arrows floating up around it, so it shouts "buy me to combine". */
 /* Triple-ready: tribe ring + 3d edge stay static on the card; only the gold halo breathes, via an
    opacity-only ::before (was an animated box-shadow → per-frame repaint). */
-.card.tripready { z-index: 5; box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(255, 178, 40, 0.62), 0 3px 0 var(--shadow); }
+.card.tripready { z-index: calc(5 + var(--bz, 0)); box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(255, 178, 40, 0.62), 0 3px 0 var(--shadow); }
 .card.tripready::before { content: ''; position: absolute; inset: 0; border-radius: var(--arch-radius); pointer-events: none; box-shadow: 0 0 40px 12px rgba(255, 198, 80, 1); animation: kwglow 1.15s ease-in-out infinite; will-change: opacity; }
 
 .triparrows { position: absolute; inset: 0; pointer-events: none; z-index: 26; overflow: visible; }
@@ -2828,7 +2837,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    short of a Gild on. The own-triple hint above, tinted the Duos pass teal: the same static ring + an opacity-only
    breathing ::before on a Shop card, the plate's own hover-glow layer recoloured (a static drop-shadow, set once) on a
    plated hand card, and the same rising arrows in teal. Only opacity / transform animate (the kwglow rule). */
-.card.matetrip:not(.plated) { z-index: 5; box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(64, 214, 236, 0.62), 0 3px 0 var(--shadow); }
+.card.matetrip:not(.plated) { z-index: calc(5 + var(--bz, 0)); box-shadow: 0 0 0 4px var(--c), 0 0 20px 4px rgba(64, 214, 236, 0.62), 0 3px 0 var(--shadow); }
 .card.matetrip:not(.plated)::before { content: ''; position: absolute; inset: 0; border-radius: var(--arch-radius); pointer-events: none; box-shadow: 0 0 40px 12px rgba(96, 226, 244, 1); animation: kwglow 1.15s ease-in-out infinite; will-change: opacity; }
 .card.plated.matetrip .plateglow:not(.bothglow) {
   filter: drop-shadow(0 0 2px #bff6ff) drop-shadow(0 0 4px rgba(64, 214, 236, 0.95)) drop-shadow(0 0 12px rgba(64, 214, 236, 0.9));
@@ -3007,6 +3016,10 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    Plate and value are SIBLINGS, never nested — that's what makes "one without the other" possible. */
 .atk, .hp { position: absolute; bottom: -12px; z-index: 6; flex: none; width: 60px; height: 60px; display: grid; place-items: center; }
 .atk { left: -8px; } .hp { right: -8px; }
+/* The whole badge, moved from the Milestone Badges panel (atkX / atkY / hpX / hpY). Percent of the badge's own box, so it
+   scales with the card. On `translate`, which nothing else on a badge uses: the pops and flights write `transform`. */
+.card .badge.atk { translate: var(--ms-atk-x, 0%) var(--ms-atk-y, 0%); }
+.card .badge.hp { translate: var(--ms-hp-x, 0%) var(--ms-hp-y, 0%); }
 .badge > .plate { position: absolute; inset: 0; border-radius: 16px; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
 .atk > .plate { background: var(--atk); } .hp > .plate { background: var(--hpc); }
 .badge > .value { position: relative; font-family: var(--font-ui); font-weight: 800; font-size: calc(30px * var(--sv-fit, 1)); color: #fff; }
@@ -3034,34 +3047,38 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    A tiered frame ART DISC the badge sits in once a stat crosses a value tier, driven by `data-milestone`
    (0..6 = tierOf(value); see choreo/statMilestones.ts). Tier 0 (below 0) shows NO frame and keeps the flat
    `.plate`; tiers 1..6 render `<img.msframe>` (public/frames/milestone-{atk,hp}-{1..6}.webp) and hide the plate.
-   The lineup: plain silver (≥0), silver dagger (≥50), gold (≥150), pink (≥500), blue (≥2000), crystal (≥5000).
+   The lineup (Runeforged, 2026-12-27): plain silver ring (≥0), silver (≥50), gold (≥150), magenta (≥500), indigo
+   (≥2000), crystal (≥5000). The SAME ring in all twelve pictures (R-MEDALLION-RING-01).
    The number (`.value`) stays put — the frame disc is sized/offset AROUND it, so the frame grows without moving
    the digit. Attack = sword motif, Health = heart motif; both escalate and OVERFLOW the badge box (the
    sword/heart extend past the disc), which is why `.atk`/`.hp` keep `overflow: visible`.
    Pure STATIC paint — no looping animation. The value roll and one-shot `useBadgePop` are untouched.
    NOTE: `data-milestone`/`--msf-*` are MILESTONE tiers — DISTINCT from the unit's shop tier (`--tier-N`).
    The frame art overflows the 60px badge; the `--msf-scale`/`--msf-dx`/`--msf-dy` knobs per tier seat each
-   frame's disc on the number (art discs sit slightly right-of/below their image centre, hence the default dy). */
+   frame's disc on the number. The ring is the exact centre of each picture, which is 96px at card size (1.6x). */
 .badge:not([data-milestone='0']) > .plate { display: none; }   /* framed tiers: the art disc replaces the plate */
 .badge > .msframe {
   position: absolute;
   left: 50%; top: 50%;
   width: calc(60px * var(--msf-scale, 1));
   height: auto;
-  transform: translate(-50%, -50%) translate(var(--msf-dx, -0.5px), var(--msf-dy, 3px));
+  transform: translate(-50%, -50%) translate(var(--msf-dx, -1px), var(--msf-dy, -1px));
   pointer-events: none;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
+/* THE HIGHER MILESTONE IS ON TOP (R-MEDALLION-ORDER-01): `badgeOrder.ts` lifts a card whose badge must cover its neighbour's.
+   Kept above the state rules (attacking, struck, targeted), which still win. */
+:where(.row) > .card[data-bz] { z-index: calc(5 + var(--bz, 0)); }
+:where(.app.combat) .unit[data-bz] { z-index: calc(1 + var(--bz, 0)); }
 /* Per-tier frame size — set on the .badge so BOTH the frame img and the tint disc (its children) inherit it.
    Values come from the 🏅 Milestone Badges tuner (milestoneFrameConfig.ts); the literals are the shipped
-   fallback if a config var is ever absent. Ornate high tiers have a smaller disc-to-image ratio, so they scale
-   up to keep the disc — and thus the number — a constant on-screen size. */
-.badge[data-milestone='1'] { --msf-scale: var(--ms-scale-1, 1); --ms-glow: var(--ms-glow-1, #c9d3e0); }
-.badge[data-milestone='2'] { --msf-scale: var(--ms-scale-2, 1); --ms-glow: var(--ms-glow-2, #c9d3e0); }
-.badge[data-milestone='3'] { --msf-scale: var(--ms-scale-3, 1); --ms-glow: var(--ms-glow-3, #ffd54a); }
-.badge[data-milestone='4'] { --msf-scale: var(--ms-scale-4, 1); --ms-glow: var(--ms-glow-4, #ff5edb); }
-.badge[data-milestone='5'] { --msf-scale: var(--ms-scale-5, 1); --ms-glow: var(--ms-glow-5, #4fd1ff); }
-.badge[data-milestone='6'] { --msf-scale: var(--ms-scale-6, 1); --ms-glow: var(--ms-glow-6, #ffffff); } /* crystal */
+   fallback if a config var is ever absent. Every picture holds the same ring at the same size, so they share one scale. */
+.badge[data-milestone='1'] { --msf-scale: var(--ms-scale-1, 1.6); --ms-glow: var(--ms-glow-1, #c9d3e0); }
+.badge[data-milestone='2'] { --msf-scale: var(--ms-scale-2, 1.6); --ms-glow: var(--ms-glow-2, #c9d3e0); }
+.badge[data-milestone='3'] { --msf-scale: var(--ms-scale-3, 1.6); --ms-glow: var(--ms-glow-3, #ffd54a); }
+.badge[data-milestone='4'] { --msf-scale: var(--ms-scale-4, 1.6); --ms-glow: var(--ms-glow-4, #ff5edb); }
+.badge[data-milestone='5'] { --msf-scale: var(--ms-scale-5, 1.6); --ms-glow: var(--ms-glow-5, #4fd1ff); }
+.badge[data-milestone='6'] { --msf-scale: var(--ms-scale-6, 1.6); --ms-glow: var(--ms-glow-6, #ffffff); } /* crystal */
 /* Per-tier × per-stat tint + BUFFED number colour (owner ask 2026-09-19): each tier's disc and its buffed digit
    have their own Attack / Health colour. Set on the badge so the .mstint and .value children inherit them. */
 .badge.atk[data-milestone='1'] { --mstint-cur: var(--ms-tint-atk-1, #ffa200); --ms-numup-cur: var(--ms-numup-atk-1, #6ffe5d); }
@@ -3082,9 +3099,9 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .badge > .msglow {
   position: absolute;
   left: 50%; top: 50%;
-  width: calc(60px * var(--msf-scale, 1) * var(--msglow-frac, 0.95));
+  width: calc(60px * var(--msf-scale, 1) * var(--msglow-frac, 0.6));
   aspect-ratio: 1;
-  transform: translate(-50%, -50%) translate(var(--msf-dx, -0.5px), var(--msf-dy, 3px));
+  transform: translate(-50%, -50%) translate(var(--msf-dx, -1px), var(--msf-dy, -1px));
   border-radius: 50%;
   pointer-events: none;
   background: var(--ms-glow, #c9d3e0);
@@ -3104,9 +3121,9 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .badge > .mstint {
   position: absolute;
   left: 50%; top: 50%;
-  width: calc(60px * var(--msf-scale, 1) * var(--mstint-frac, 0.66));
+  width: calc(60px * var(--msf-scale, 1) * var(--mstint-frac, 0.45));
   aspect-ratio: 1;
-  transform: translate(-50%, -50%) translate(var(--mstint-dx, -1.5px), var(--mstint-dy, -0.5px));
+  transform: translate(-50%, -50%) translate(var(--mstint-dx, -1px), var(--mstint-dy, -1px));
   border-radius: 50%;
   pointer-events: none;
   opacity: var(--mstint-opacity, 1);
@@ -3130,7 +3147,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .mscoin .badge > .msframe { filter: none; }
 .mscoin-edge, .mscoin-hot {
   position: absolute; left: 50%; top: 50%; width: calc(60px * var(--msf-scale, 1)); aspect-ratio: 1;
-  transform: translate(-50%, -50%) translate(var(--msf-dx, -0.5px), var(--msf-dy, 3px)) translateZ(var(--z, 0px));
+  transform: translate(-50%, -50%) translate(var(--msf-dx, -1px), var(--msf-dy, -1px)) translateZ(var(--z, 0px));
 }
 .mscoin-edge { -webkit-mask: var(--art) center / 100% 100% no-repeat; mask: var(--art) center / 100% 100% no-repeat; background: color-mix(in srgb, var(--ms-metal-hi) calc(var(--lit) * 1%), var(--ms-metal-lo)); }
 .mscoin-spin.flat .mscoin-edge { display: none; }
@@ -3138,7 +3155,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 /* White hot: the frame itself, whitened once. No picture mask here: each new mask picture cost a 70 ms GPU stall on
    the lock-in (measured 2026-12-18), and the glint is simply clipped to the round face. */
 .mscoin-hot { filter: brightness(0) invert(1); opacity: 0; will-change: opacity; }
-.mscoin-shine { position: absolute; inset: 4px; border-radius: 50%; overflow: hidden; }
+.mscoin-shine { position: absolute; inset: 5px 7px 7px 5px; border-radius: 50%; overflow: hidden; }
 .mscoin-glint { position: absolute; inset: 0; opacity: 0; will-change: transform, opacity; background: linear-gradient(115deg, transparent 40%, rgba(255, 252, 240, 0.9) 49%, rgba(255, 252, 240, 0.9) 51%, transparent 60%); }
 .mscoin-shade { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; background: radial-gradient(closest-side, rgba(10, 6, 14, 0.85), rgba(10, 6, 14, 0.45) 55%, transparent); opacity: 0; will-change: transform, opacity; }
 .mscoin-part { opacity: 0; will-change: transform, opacity; }
@@ -3167,6 +3184,13 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    Higher specificity than the neutral rule above, so the state colour wins when the badge has .up / .down. */
 .badge.up:not([data-milestone='0']) > .value { color: var(--ms-numup-cur, #6ffe5d); }  /* buffed: per-tier × per-stat */
 .badge.down:not([data-milestone='0']) > .value { color: var(--msnum-down, #ff5a4f); } /* below base / floor */
+/* THE NUMBER'S EDGE (R-MEDALLION-NUMBER-EDGE-01): a thin dark outline with a hard lower ledge. The outline is the round ring
+   every label uses (R-OUTLINE-ROUND-01); the ledge is the lower half of the same ring, one step down. Static paint.
+   ON/OFF is one value: `numEdge` in milestoneFrameConfig.ts (off = the plain soft shadow above). */
+html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
+  --ol-r: var(--ms-edge, 1.1px); --ol-c: var(--ms-edge-c, #0b0910); --ol-ring: var(--ol-r) 0 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), 0 var(--ol-r) 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * -1) 0 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), 0 calc(var(--ol-r) * -1) 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c);
+  text-shadow: var(--ol-ring), var(--ol-r) var(--ms-ledge, 1.5px) 0 var(--ms-ledge-c, #0b0910), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071 + var(--ms-ledge, 1.5px)) 0 var(--ms-ledge-c, #0b0910), 0 calc(var(--ol-r) + var(--ms-ledge, 1.5px)) 0 var(--ms-ledge-c, #0b0910), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071 + var(--ms-ledge, 1.5px)) 0 var(--ms-ledge-c, #0b0910), calc(var(--ol-r) * -1) var(--ms-ledge, 1.5px) 0 var(--ms-ledge-c, #0b0910), 0 1px 2.5px #000;
+}
 /* MILESTONE TUNER PREVIEW — the 🏅 Milestone Badges panel renders the real badge markup for all ten tiers so it
    tracks the CSS vars live. The badges are normally absolute at a card's corners; here they lay out in rows, so
    their positioning is neutralised and the row leaves generous room for the frame overflow (sword/heart). */
@@ -9797,11 +9821,11 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
    sized FROM ITS CARD: one ratio for the disc (`--pill`, 0.62 of the arch width, close to how the 60px pill sat on
    Recent Games' 110px cards) and its number (26/60 of the disc, the tuned in-play ratio), for every milestone tier and the flat plate
    alike. Only the size changes; the tier art, tint and colours are the in-play ones. Static paint, no animation. */
-.cv2-tile .card { --pill: calc(var(--ccw) * 0.62); }
+.cv2-tile .card { --pill: calc(var(--ccw) * 0.62); --ms-edge: calc(var(--pill) * var(--ms-edge-n, 1.1) / 60); --ms-ledge: calc(var(--pill) * var(--ms-ledge-n, 1.5) / 60); }
 .cv2-tile .card .atk, .cv2-tile .card .hp { width: calc(var(--ccw) * 0.29); height: calc(var(--ccw) * 0.29); }
 .cv2-tile .card .badge > .msframe { width: calc(var(--pill) * var(--msf-scale, 1)); }
-.cv2-tile .card .badge > .msglow { width: calc(var(--pill) * var(--msf-scale, 1) * var(--msglow-frac, 0.95)); }
-.cv2-tile .card .badge > .mstint { width: calc(var(--pill) * var(--msf-scale, 1) * var(--mstint-frac, 0.66)); }
+.cv2-tile .card .badge > .msglow { width: calc(var(--pill) * var(--msf-scale, 1) * var(--msglow-frac, 0.6)); }
+.cv2-tile .card .badge > .mstint { width: calc(var(--pill) * var(--msf-scale, 1) * var(--mstint-frac, 0.45)); }
 .cv2-tile .card .badge > .value, .cv2-tile .card .badge:not([data-milestone='0']) > .value { font-size: calc(var(--pill) * 0.4333 * var(--sv-fit, 1)); }
 /* A hovered tile lifts above its neighbours so the card's own hover popups aren't clipped by the next tile. */
 .cv2-tile:hover { z-index: 3; }
@@ -15683,6 +15707,8 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .mp-practice .pohint { font-size: 14px; font-weight: 600; color: rgba(255, 246, 228, 0.66); }
 .mp-practice .poseg-btn { font-size: 15px; padding: 9px 16px; }
 .mp-practice .poseg-btn.on, .mp-practice .poseg-btn.on:hover { color: var(--ui-title); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7); background: var(--ui-sheen), var(--ui-hover-plate); box-shadow: var(--ui-bevel), inset 0 0 0 1px color-mix(in srgb, var(--ui-title) 45%, transparent); }
+.mp-practice .pogodplace { padding-bottom: 14px; }
+.mp-practice .pogodplace .porow { grid-template-columns: 1fr; gap: 10px; padding: 0; }
 .mp-practice .pogod { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 28px; padding: 6px 0; }
 .mp-practice .pogod-item { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.24); }
 .mp-practice .pogod-t { font-family: var(--font-ui); font-weight: 900; font-size: 18px; color: #fff; }

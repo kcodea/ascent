@@ -4312,4 +4312,22 @@ export const RUNES_RULES: GameRule[] = [
     contentIds: ["rune_bounty_board", "n2_stopwatch"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-12-27" },
   },
+  {
+    id: 'R-RUNE-MIGHT-REAL-CAST-01',
+    title: 'Rune of Might answers every spell, and its Might of Aeon is a spell you cast',
+    statement:
+      'Rune of Might: "Whenever you cast a spell, cast Might of Aeon." A Ruby is a spell, so every Ruby cast in the Shop phase or at End of '
+      + 'Turn wakes it, whoever casts it, once per cast (a bounce is not a cast). The Might of Aeon it casts is a full cast: Cavern Fiend and '
+      + 'everything else that counts spells counts it. Nothing cast while that Might of Aeon resolves wakes the rune again, so it never loops.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-28 (Rune of Might, Cavern Fiend and Small Print on one board)', quote: 'it is not triggering a count of cavern fiend ... also it is not triggering off of rubies, even though the rune says spell and not shop spell.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (runeMightOnCast); packages/sim/src/reducer.ts (hand Ruby branch)' },
+    ],
+    contentIds: ['rune_might', 'k_gemgorge', 'dm_smallprint'],
+    currentBehaviour: 'Conforms from 2026-12-28 in the Shop phase and at End of Turn. Before it the cast gave its stats but nothing counted it, and Rubies never woke the rune. Spells cast in combat do not wake it yet (cross-phase audit 2026-12-25, waiting on the owner).',
+    example: 'With Rune of Might, one Ruby on a minion is 2 of the 3 casts Cavern Fiend needs.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeMightRealCast.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

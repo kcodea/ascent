@@ -197,17 +197,22 @@ export function phoneZipProblem(assets, phoneText) {
 
 /** Parse ship's argv. Patch unless --minor / --major; anything unknown is an error, never silently ignored. */
 export function parseArgs(argv) {
-  const out = { bump: 'patch', dry: false, resume: false, rescore: true, keepArt: false, error: null };
-  for (const a of argv) {
+  const out = { bump: 'patch', dry: false, resume: false, rescore: true, keepArt: false, green: false, commit: null, error: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
     if (a === '--dry-run') out.dry = true;
     else if (a === '--resume') out.resume = true;
     else if (a === '--no-rescore') out.rescore = false;
     else if (a === '--keep-launcher-art') out.keepArt = true;
+    else if (a === '--green') out.green = true;
+    else if (a === '--commit') { out.commit = argv[++i] ?? ''; if (!/^[0-9a-f]{7,40}$/.test(out.commit)) { out.error = '--commit needs a commit id'; break; } }
     else if (a === '--minor') { if (out.bump === 'major') out.error = 'use only one of --minor / --major'; else out.bump = 'minor'; }
     else if (a === '--major') { if (out.bump === 'minor') out.error = 'use only one of --minor / --major'; else out.bump = 'major'; }
     else { out.error = `unknown argument "${a}"`; break; }
   }
   if (out.resume && out.bump !== 'patch') out.error = out.error ?? '--resume continues the saved plan; --minor / --major do not apply';
+  if (out.green && out.commit) out.error = out.error ?? 'use only one of --green / --commit';
+  if (out.resume && (out.green || out.commit)) out.error = out.error ?? '--resume continues the saved plan; --green / --commit do not apply';
   return out;
 }
 
@@ -230,7 +235,7 @@ export function installEnv(env, existingFile) {
   return { ...env, FFMPEG_BIN: existingFile };
 }
 
-export const USAGE = 'usage: npm run ship -- [--minor | --major] [--dry-run] [--resume] [--no-rescore] [--keep-launcher-art]';
+export const USAGE = 'usage: npm run ship -- [--minor | --major] [--green | --commit <id>] [--dry-run] [--resume] [--no-rescore] [--keep-launcher-art]';
 
 // ── THE LAUNCHER'S UPDATE PICTURES (owner 2026-12-09: "whenever we ship ascent, this should be baked in going
 //    forward"; R-LAUNCHER-11) ─────────────────────────────────────────────────────────────────────────────────
@@ -337,6 +342,15 @@ export function rescorePlan({ enabled, prevTag, changed }) {
   if (!hits.length) return { run: false, why: `no file that can change a fight differs from ${prevTag}` };
   const shown = hits.slice(0, 3).join(', ');
   return { run: true, why: `${hits.length} combat file${hits.length === 1 ? '' : 's'} changed since ${prevTag} (${shown}${hits.length > 3 ? ', ...' : ''})` };
+}
+
+/**
+ * The re-score still owed once `plan` is out (`.claude/ship-rescore.json`), or null. One an earlier release left undone is
+ * carried on to this commit even when this release changed no combat, or that release's boards would keep old scores.
+ */
+export function owedRescore(before, decision, { version, sha }) {
+  if (decision.run) return { version, sha, why: decision.why };
+  return before ? { version, sha, why: `still owed from v${before.version}: ${before.why}` } : null;
 }
 
 /** Where a ship writes its re-score, relative to the repository root. Under supabase/ so `npm run db:apply` takes it. */

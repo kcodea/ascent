@@ -11,6 +11,8 @@
  *                   with full breadcrumbs.
  *  - `cloud_moved`  not an error: the "Your game moved" screen opened (R-SESSION-SAVE-MOVED-01), so a false one shows
  *                   up in the same table with what the device knew (`reportEvent`)
+ *  - `aura_still`   not an error: a keyword aura's moving picture does not draw here, so its still stands in
+ *                 (R-FX-AURA-SEEN-01).
  *  - from the desktop shell (apps/desktop/crashReports.cjs), written to a file by the MAIN process and handed over on the
  *    next session: `renderer-gone` (crash, OOM, killed), `child-gone` (GPU / utility process), `renderer-hang`,
  *    `main-exception`, `main-rejection`.
@@ -57,7 +59,7 @@ const MAX_STACK_LINES = 15;
 const MAX_COMPONENT_STACK = 1500;
 
 export type ErrorKind =
-  | 'error' | 'rejection' | 'render' | 'crash-session' | 'cloud_moved'
+  | 'error' | 'rejection' | 'render' | 'crash-session' | 'cloud_moved' | 'aura_still'
   | 'renderer-gone' | 'child-gone' | 'renderer-hang' | 'main-exception' | 'main-rejection'
   /** The desktop shell's main process did not run for 2 s or more (the window froze): crashReports.cjs createStallMeter. */
   | 'main-stall';
@@ -191,7 +193,7 @@ export function gate(
 // ── records ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface CaptureInput {
-  kind: 'error' | 'rejection' | 'render' | 'cloud_moved';
+  kind: 'error' | 'rejection' | 'render' | 'cloud_moved' | 'aura_still';
   error: unknown;
   /** window `error` only: where it was thrown (redacted; a URL loses its query). */
   source?: string; line?: number; col?: number;
@@ -598,8 +600,8 @@ export function reportError(kind: CaptureInput['kind'], error: unknown, componen
   try { reporter?.capture({ kind, error, componentStack }); } catch { /* best-effort */ }
 }
 
-/** Report a notable EVENT that is not an error (`cloud_moved`), through the same table, limits and redaction. Never throws. */
-export function reportEvent(kind: 'cloud_moved', message: string, detail: Detail = {}): void {
+/** Report a notable EVENT that is not an error (`cloud_moved`, `aura_still`), through the same table, limits and redaction. Never throws. */
+export function reportEvent(kind: 'cloud_moved' | 'aura_still', message: string, detail: Detail = {}): void {
   try { reporter?.capture({ kind, error: { name: kind, message, stack: '' }, detail }); } catch { /* best-effort */ }
 }
 

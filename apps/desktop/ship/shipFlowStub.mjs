@@ -26,6 +26,10 @@ const assets = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', '
 function gh(a) {
   const cmd = a.join(' ');
   if (cmd === 'auth status') return '';
+  if (cmd.startsWith('api') && cmd.includes('/check-runs') && S.commits) {
+    const c = S.commits[/commits\/([0-9a-f]+)/.exec(cmd)[1]];
+    return JSON.stringify({ check_runs: c ? [{ id: 1, name: 'verify', status: 'completed', conclusion: c }] : [] });
+  }
   if (cmd.startsWith('api') && cmd.includes('/check-runs')) return JSON.stringify({ check_runs: verify() === 'waiting' ? [] : [{ id: 1, name: 'verify', status: 'completed', conclusion: verify() === 'green' ? 'success' : 'failure' }] });
   if (cmd.startsWith('api') && cmd.includes('/actions/runs/')) return JSON.stringify(clock - buildStart < S.buildTakes ? { status: 'in_progress', conclusion: null } : { status: 'completed', conclusion: S.build });
   if (cmd.startsWith('release list')) return JSON.stringify([{ tagName: 'v0.2.0', isDraft: false, publishedAt: '2026-01-01T00:00:00Z' }]);
@@ -39,6 +43,7 @@ function gh(a) {
 function shell(cmd) {
   if (cmd.startsWith('git ')) return null;
   if (cmd.startsWith('npm ci')) return '';
+  if (cmd.startsWith('npm run strength -- rescore')) { log('rescore'); if (S.rescoreFails) throw new Error('stopped'); return ''; }
   if (cmd.includes('server-plan.ts')) return `server-plan: ${JSON.stringify({ workerUrl: WORKER, contentRevision: 'abcd1234', workerLive: S.workerLive, hubUrl: HUB, hubCurrent: S.hubCurrent })}\n`;
   if (cmd.startsWith('npm run hub:deploy')) { log('hub'); return `hub: unchanged ${HUB} 0f0f\n`; }
   if (cmd.startsWith('npm run versus:cf:deploy')) { log('worker'); return `${WORKER}\n`; }

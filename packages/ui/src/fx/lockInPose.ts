@@ -21,8 +21,8 @@ const TURN_END = 195;
 /** When the new medallion's parts appear. */
 export const PARTS_MS = 150;
 
-/** The medallion ring's radius on the card, px. */
-export const RING_R = 25;
+/** The medallion ring's outer radius on the card, px: the same ring in every version. */
+export const RING_R = 24;
 
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const seg = (t: number, a: number, b: number): number => clamp((t - a) / (b - a));
@@ -30,15 +30,15 @@ const easeIn = (x: number): number => x * x * x;
 const easeOut = (x: number): number => 1 - Math.pow(1 - x, 3);
 
 /** The directions each medallion's parts leave the ring in (radians, 0 = right, down is positive): the blade and the hilt
- *  of a sword; a heart's two lobes and its point. The Tier 6 art has crossed swords, and a crown on the heart. */
-const SWORD = [-0.79, 2.36] as const;
-const SWORDS = [-0.79, -2.36, 2.36, 0.79] as const;
-const HEART = [-2.5, -0.64, 1.57] as const;
-const HEART_6 = [-2.6, -0.54, -1.57, 1.57] as const;
+ *  of a sword; a heart's two lobes and its point. One sword at 50 and 150, a crossed pair from 500 up. The swords lean 49 degrees. */
+const LEAN = (41 * Math.PI) / 180;
+const SWORD = [-LEAN, Math.PI - LEAN] as const;
+const SWORDS = [-LEAN, LEAN - Math.PI, Math.PI - LEAN, LEAN] as const;
+const HEART = [-2.45, -0.69, Math.PI / 2] as const;
 export function partAngles(stat: StatKind, tier: number): readonly number[] {
   if (tier < 2) return []; // plain silver has no parts
-  if (stat === 'attack') return tier >= 6 ? SWORDS : SWORD;
-  return tier >= 6 ? HEART_6 : HEART;
+  if (stat === 'attack') return tier >= 4 ? SWORDS : SWORD;
+  return HEART;
 }
 
 export interface LockInLift {

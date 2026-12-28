@@ -5671,7 +5671,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'then Start. Sandbox Mode is selected every time the Practice screen opens. Sandbox Mode\'s options (heroes, '
       + 'health, time, tribes) are greyed out and cannot be changed while God Mode is selected. God Mode ignores them '
       + 'and always plays with every hero, Unlimited health, every tribe and no timer, leaving the player\'s Sandbox '
-      + 'Mode settings as they were.',
+      + 'Mode settings as they were. The location is the one pick both modes have (R-SEASON-03).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -17377,6 +17377,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/kwfx/kwfx.test.ts'], lastVerifiedAt: '2026-11-19' },
   },
   {
+    id: 'R-FX-AURA-SEEN-01',
+    title: 'A keyword aura is never invisible because its moving picture will not draw',
+    statement:
+      'The game checks that each moving keyword aura picture (Rise, Flurry, Execute and Rebirth) really decodes and draws something, not only that '
+      + 'its file loaded. An aura whose moving picture does not draw shows its still picture instead. One bad answer is asked again before it counts. '
+      + 'The game looks again later, so an aura that recovers moves again and one that stops drawing is caught. The first such fault of a session is '
+      + 'reported with the aura and the reason, and nothing about the player. The check runs in idle time, one picture at a time, never in a frame of play. '
+      + 'Where the pictures draw, the auras look exactly as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-28, after a player reported no Flurry and no Rise on their board', quote: 'go ahead and work on the suulo fix thing too' },
+      { kind: 'code', ref: 'packages/ui/src/kwfx/auraPictures.ts; packages/ui/src/kwfx/kwfx.ts (loadKwfx, markStills); packages/ui/src/styles.css (data-aura-still)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-28. Before, a picture counted as ready once its file had loaded, so one that then failed to decode left an empty box.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/kwfx/auraPictures.test.ts', 'packages/ui/src/kwfx/kwfx.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-PERF-COMBAT-PREVIEW-01',
     title: 'A live combat readout re-renders only the cards that print it, and never copies the run',
     statement:
@@ -20044,14 +20062,15 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'recomputed. Measured that day on the live pool: a Gorun recording from 2026-11-28 had a Run Strength of 64 with the Blade Mastery it '
       + 'was recorded under and 37 with the one released on 2026-12-01, and the game still showed and matched on the old number. '
       + 'PARTIAL in three ways. (1) Ship writes the changed scores to supabase/backfill/rescore-v<version>.sql and an OWNER applies it '
-      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) Ship re-scores only when a file under '
+      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) A re-score is owed only when a file under '
       + 'packages/core/src or packages/content/src, or one of the listed sim files, differs from the previous release; --no-rescore skips it. '
       + '(3) Only the live window is re-scored: a run outside it keeps its old score, which matters only if the window is widened (run '
       + 'npm run strength -- backfill then). A game uploaded by a copy that has not updated yet is scored with the older rules until the next '
       + 're-score. Since 2026-12-03 the re-score also covers the round scores, and the file rates the pool itself '
       + '(pool_strength_refresh + histograms inside its transaction): its first version ended with pool_refresh_dirty(), which an '
-      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL; the step itself '
-      + 'has not been run in a real ship.',
+      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL. '
+      + 'Since 2026-12-28 it is a job of its own (npm run ship:rescore, scripts/ship-rescore.mjs): ship says it is owed and is done, and one '
+      + 'left undone is carried on to the next release.',
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
@@ -22974,6 +22993,73 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-MEDALLION-RING-01',
+    title: 'Attack and Health medallions are one set: the same ring at every milestone, swords behind Attack and a heart behind Health',
+    statement:
+      'Every Attack and Health medallion is built on the same thin ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
+      + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
+      + 'and new medallion art never changes the number\'s size or colour, or where the badge sits on the card. The parts that fly in when a milestone is reached are the ones in the picture.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the ring thickness (then sent 4 px, swords 77%, hearts 80%)', quote: 'the thickness of the new frame bordres may be too thick. can we make identical versions that are thinner?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the badges\' place', quote: 'why does the positioning of the badges look different from whree they typically are? can we fix that?' },
+      { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-27 (feat/runeforged-medallions). The badges sit exactly where they did before the new art. The swords and hearts reach further out, so on a full desktop board of big minions '
+      + 'one can touch the next minion\'s number. Phones keep the step in the owner asked for on 2026-10-24.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-NUMBER-EDGE-01',
+    title: 'The numbers on the Attack and Health medallions have a thin dark outline with a hard lower edge, on one switch',
+    statement:
+      'The number on an Attack or Health medallion has a thin dark outline all the way round and a hard edge under it, on every medallion and on every screen, also while the medallion flies. '
+      + 'It never changes the number\'s size, colour or place. One switch turns it off, and off is exactly the look from before it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, picking from six number treatments', quote: 'i like stroke with a hard lower ledge. lets build that into the game. i may not love it when testing so lets make it easy to toggle back to as it is now if i dont like it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, with a screenshot of the sliders at 51 / 38 / 63 / 38', quote: 'i like these settings for the numbers though' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (data-msnum-edge); packages/ui/src/milestoneFrameConfig.ts (numEdge)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), at the values the owner dialled in: thickness 51, outline opacity 38, edge drop 63, edge opacity 38. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-ORDER-01',
+    title: 'Where two milestone badges touch, the higher milestone is drawn on top',
+    statement:
+      'When the Attack or Health medallion of one minion overlaps the medallion of the minion beside it, the one at the higher milestone is always on top: crystal over indigo, magenta, gold, steel, then plain. '
+      + 'It holds in the Shop and in combat, on both sides, and follows the medallion on screen as it changes. A minion that is attacking, being hit or being aimed at still comes out above the row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27', quote: 'any badge milestone tier that is higher than another should have priority viewing over lesser versions' },
+      { kind: 'code', ref: 'packages/ui/src/badgeOrder.ts; packages/ui/src/styles.css (data-bz); packages/ui/src/Recruit.tsx (both rows of minions)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions). At the same milestone the minion further right is on top, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/badgeOrder.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-ROW-CARD-GAP-01',
+    title: 'Cards in the Shop, the warband and both sides of a fight stand 17 px apart',
+    statement: 'Neighbouring cards have the same gap in the Shop row and the warband row, 17 px at 1920 x 1080, and a fight uses the same two rows, so your minions and the opponent\'s are spaced exactly like the Shop.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'lets change the warband and shop row card gap from 14px to 17px' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'does this also affect the combat opponent boards? i want to make sure it does' },
+      { kind: 'code', ref: 'packages/ui/src/layoutConfig.ts (shopGap, wbGap); packages/ui/src/styles.css (--row-gap)' },
+    ],
+    currentBehaviour: 'From 2026-12-28 (feat/runeforged-medallions). The gap scales with the board. Zoomed phones keep their own tighter share of it (--gap-tighten).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-MOBILE-PLAYING-01',
     title: 'Dragging a card never swipes a phone player out of the game',
     statement: 'Everywhere in the phone app, a swipe up from the bottom edge goes to the game and only a second swipe leaves the app, where the phone allows that. While a game is on screen, the screen does not dim or lock; in every menu, hero select included, it does as usual.',
@@ -23331,7 +23417,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1\'s three locations share it.',
     contentIds: ['s6_u_mort'],
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-SEASON-01',
@@ -23364,16 +23450,17 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-SEASON-03',
     title: 'Practice lets the player choose the location',
-    statement: 'With several locations live, Practice shows a Locations row with the live ones, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
+    statement: 'With several locations live, Practice shows a Locations row with the live ones, in Sandbox Mode and in God Mode, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Roll 1/3 when you press Play, before hero select, and save it on the game. Practice lets you choose. yes' },
-      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf)' },
+      { kind: 'owner-chat', ref: 'Kevin on Discord, 2026-12-24, answering a player who could pick a location in Sandbox but not in God Mode (screenshot sent in the Claude Code session 2026-12-28)', quote: 'Got it ok that\x27s an oversight, we can fix that' },
+      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf); packages/sim/src/godMode.ts (godPracticeConfig keeps a live pick)' },
     ],
-    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location. God Mode has no row and plays the first live location.',
+    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location in Sandbox Mode; God Mode lists the live ones only. The two modes share one pick.',
     example: 'A Practice pick of The Sunken Archive is dropped while only Cascades is live.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/ui/src/PracticeOptionsSet.test.tsx', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-SEASON-04',
@@ -23493,20 +23580,36 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-CI-NIGHTLY-01',
+    title: 'A red nightly or weekly run means a real finding',
+    statement:
+      'The scheduled checks (Doc Bot nightly, the nightly slow tests, the weekly retro) really run what they are there to run, and finish inside their time limit. A red one means the game or a check needs attention, never that the check could not start, ran out of time, or still expects a card\'s old numbers. A red one is fixed, not left red.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread 2026-12-28', quote: 'so we mighti as well work on fixing the flaky test and red nightlies' },
+      { kind: 'code', ref: 'packages/tools/src/retro-reinject.lib.ts (renderRetroVitestConfig); packages/tools/src/balance/strategistBenchPool.ts (runMixedBenchmarkPooled); packages/sim/src/docbot/interactionSweep.ts (echoSummonsPerDeath); packages/sim/src/docbot/entryPaths.ts (CAST_NOISE)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-28. The wording is the builder\'s reading of the owner\'s ask. Before: the weekly retro crashed while loading its test config from 2026-09-24 and measured nothing, the strategist benchmark played six lobbies in a row and outgrew its 45 minutes, and the interaction sweep wanted a flat 2 Skeletons from each Mort death. Once the retro ran again it found one real gap: Doc Bot\'s check that a hand-only spell does something had stopped noticing spells that do nothing, and it notices them again. No test holds the time limit itself: a run that goes over is cancelled and shows red.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/retro-reinject.test.ts', 'packages/tools/src/balance/strategistBenchPool.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts', 'packages/sim/src/docbot/entryPaths.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-CI-LAUNCHER-PICTURES-01',
     title: 'A change made only of launcher pictures does not run the game tests',
     statement:
-      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change only counts as passed when the version before it passed all the tests, so a release still always rests on a tested game.',
+      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change takes the test result of the version before it, and waits for it when it is not in yet, so it can merge at any time and a release still always rests on a tested game.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'do not run tests on the launcher images' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: set up the rule that lets picture-only launcher changes skip the game tests?)', quote: 'Set up the rule' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit; pictures merging at any time was part of that step)', quote: 'All three, in order' },
       { kind: 'code', ref: 'scripts/ci-launcher-only.mjs (isLauncherFile, pictureProblems, decide); .github/workflows/ci.yml (jobs changes, verify); .github/workflows/phone-budgets.yml (paths)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
-    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
+      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. Since 2026-12-28, when the version before is still being tested, the picture change waits for that result; before, it ran everything a second time. When the version before failed, it still runs everything.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-PROG-PACK-46',
@@ -23866,5 +23969,22 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms in code from 2026-12-28, once `npm run versus:key` has been run on the shipping computer. Without it each new server gets its own key and the ship '
       + 'pauses for its line, as before. The friends hub keeps its own separate key.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-COMMIT-01',
+    title: 'A ship can leave the newest changes out, and never goes back past a release',
+    statement:
+      'A ship takes the newest version of the game on main. When that one failed its tests, or is still being tested, an owner can have an '
+      + 'earlier one shipped instead: the newest that passed, or one they name. It is always newer than the last release, it needs its own '
+      + 'green tests like any other, and the ship says which merged changes it leaves out.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/ship.mjs (pickCommit); apps/desktop/ship/shipLib.mjs (parseArgs)' },
+    ],
+    example: 'Ten changes are merged and the tenth breaks a test. Shipping the newest that passed releases the other nine and names the tenth as left out.',
+    currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

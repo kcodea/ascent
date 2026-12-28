@@ -117,7 +117,8 @@ parallel PRs stop queueing behind GitHub's concurrent-job cap:
   workflow by hand from the Actions tab on your branch.
 - **Launcher pictures skip the build and the game tests** (R-CI-LAUNCHER-PICTURES-01): a change made only of the files
   `npm run launcher:art` writes, plus its spec, gets a green `verify` in about a minute (job `changes`,
-  `scripts/ci-launcher-only.mjs`). On `main` that needs a green `verify` on the commit before; otherwise everything runs.
+  `scripts/ci-launcher-only.mjs`). On `main` it takes the result of the commit before: while that one is still being tested, `verify`
+  waits for it, so pictures can merge at any time. If that commit failed, everything runs.
 - **Concurrency:** a new push to a PR cancels that PR's in-flight run. Runs on `main`, nightly and dispatch are
   never cancelled. Adding an unrelated label starts a separate run that does not cancel the real one.
 - **A slow case gets its own file** (R-CI-SPEED-01): vitest runs files side by side but one file's tests in turn. The heavy groups are

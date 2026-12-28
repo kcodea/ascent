@@ -63,6 +63,9 @@ export function PracticePanel() {
   const devSet = import.meta.env.DEV && !practiceSetOptions().find((o) => o.id === setId)?.live;
   const setOptions = useMemo(() => (import.meta.env.DEV ? practiceSetOptions() : practicePlaceChoices()).map((o) => ({ value: o.id as SetId, label: o.name })), []);
   useEffect(() => { warmRankedGate({ fx: false }); }, []); // START closes the gate: its art and cues are ready first
+  // God Mode keeps one pick of its own, the location: the live places only (R-SEASON-03, owner 2026-12-28).
+  const godPlaces = useMemo(() => practicePlaceChoices().map((o) => ({ value: o.id, label: o.name })), []);
+  const pickPlace = (v: SetId): void => { sfx.tick(); setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) }); };
   const tribes: { value: PracticeTribe | null; label: string }[] = [
     { value: null, label: 'Normal' },
     ...practiceTribeOptions(setId).map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) })),
@@ -77,6 +80,11 @@ export function PracticePanel() {
           tabs={[{ id: 'sandbox', label: <PracticeTypeLabel art="mode-sandbox" name="Sandbox" /> }, { id: 'god', label: <PracticeTypeLabel art="mode-godmode" name="God Mode" /> }]} />
         <span className="pho-hint">{god ? 'A fixed setup with every tool unlocked.' : 'Set the game up your way.'}</span>
       </div>
+      {god && godPlaces.length > 0 && (
+        <div className="pho-rows">
+          <OptRow label="Locations" multi isOn={(v) => v === playerPracticeSetOf(cfg)} options={godPlaces} hint="Where this game is played." onPick={pickPlace} />
+        </div>
+      )}
       {god ? (
         <div className="pho-god" aria-label="What God Mode gives you">
           {GOD_FEATURES.map(([t, x]) => <div key={t} className="pho-godrow"><span>{t}</span><span>{x}</span></div>)}
@@ -88,7 +96,7 @@ export function PracticePanel() {
             // three-a-row grid the Tribes row has, with the one pick lit. A player sees it once several places are live (R-SEASON-03).
             <OptRow label="Locations" multi isOn={(v) => v === setId} options={setOptions}
               hint={devSet ? 'Dev builds only. Your opponents are bots playing here.' : 'Where this game is played.'}
-              onPick={(v) => { sfx.tick(); setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) }); }} />
+              onPick={pickPlace} />
           )}
           <OptRow label="Heroes" value={cfg.heroes ?? 'beginner'} options={HERO_MODES} onPick={pick('heroes')}
             hint={(cfg.heroes ?? 'beginner') === 'beginner' ? 'Pick from three starter heroes: Indy, Warden and Keshi.' : 'Pick from every hero.'} />

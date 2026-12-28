@@ -33,11 +33,11 @@ export const FABLE_TIMES: Readonly<Record<Legend, { swap: number; land: number; 
   avenger: { swap: 500, land: 860, end: 1650 }, inventor: { swap: 230, land: 880, end: 1450 }, warlord: { swap: 680, land: 960, end: 1550 },
   gembaron: { swap: 330, land: 840, end: 1450 }, innkeeper: { swap: 520, land: 1040, end: 1600 }, worldeater: { swap: 560, land: 1090, end: 1650 },
 };
-/** `hit`: the page is his, and the numbers go up. */
-export const PAGE = { hit: 330, end: 900 } as const;
+/** `land`: the page is in his hand. `hit`: its light is in both numbers, and they go up. */
+export const PAGE = { land: 300, hit: 430, end: 950 } as const;
 
 export interface PropOpts { h?: number; rot?: number; flip?: boolean; flash?: number; alpha?: number; lift?: number; tint?: number; /** Turns round this point of the picture (0..1). */ ax?: number; ay?: number }
-export type Prop = 'claw' | 'crown' | 'hand' | 'moon' | 'coin' | 'wing' | 'feather' | 'armhammer' | 'armwrench' | 'armsaw' | 'wolf1' | 'wolf2' | 'pick' | 'foam' | 'jawtop' | 'jawbottom' | 'page';
+export type Prop = 'claw' | 'crown' | 'hand' | 'moon' | 'coin' | 'wing' | 'feather' | 'armhammer' | 'wolf1' | 'wolf2' | 'pick' | 'foam' | 'jawtop' | 'jawbottom' | 'page';
 export interface Move { x?: number; y?: number; rot?: number; sx?: number; sy?: number; flash?: number; alpha?: number; dark?: number; wash?: number; amount?: number }
 /** The four sheets of light, bottom to top, and the pictures between them. `prop` layers: 0 behind the card, 1 on it, 2 over the light. */
 export interface Sheets {
@@ -120,9 +120,9 @@ function slash(b: FireBuf, x0: number, y0: number, x1: number, y1: number, w: nu
 }
 /** A thin bright strand through `f`. */
 const line = new Float32Array(4 * 33);
-function thread(b: FireBuf, n: number, f: (v: number, i: number) => readonly [number, number], w: number, al: number, sd: number, ph: number): void {
+function thread(b: FireBuf, n: number, f: (v: number, i: number) => readonly [number, number], w: number, al: number, sd: number, ph: number, heat = 1): void {
   for (let i = 0; i < n; i++) { const v = i / (n - 1), [x, y] = f(v, i), o = i * 4; line[o] = x; line[o + 1] = y; line[o + 2] = w; line[o + 3] = v; }
-  b.ribbon(K.THREAD, line, n, 1, al, 0.45, ink + (sd % RAMP_STEP), 1.2, ph);
+  b.ribbon(K.THREAD, line, n, heat, al, 0.45, ink + (sd % RAMP_STEP), 1.2, ph);
 }
 
 interface Scene { draw: (t: number) => void; pose: (t: number, p: Pose) => void }
@@ -144,7 +144,7 @@ const dragonslayer: Scene = {
       const u = eOut(seg(t, RAKE.open - 30, RAKE.open + 330));
       RIPS.forEach((p, i) => {
         const s = i - 2, far = Math.abs(s) || 0.55, gone = seg(t, RAKE.open + 60 + 24 * far, RAKE.open + 340);
-        S.poly('old', p, { x: (s || 0.5) * 25 * u + (b < 0 ? s * 0.9 * seg(t, RAKE.to, RAKE.open) : 0), y: (i % 2 ? -1 : 1) * 14 * u + 34 * gone * gone, rot: (s || -0.6) * 0.17 * u, sx: 1 - 0.45 * u, flash: 0.55 * bell(t, RAKE.to - 60, RAKE.to, RAKE.open + 40) + 0.8 * bell(b, 40, 200, 420), alpha: 1 - gone });
+        S.poly('old', p, { x: (s || 0.5) * 25 * u + (b < 0 ? s * 0.9 * seg(t, RAKE.to, RAKE.open) : 0), y: (i % 2 ? -1 : 1) * 14 * u + 34 * gone * gone, rot: (s || -0.6) * 0.17 * u, sx: 1 - 0.45 * u, flash: 0.22 * bell(t, RAKE.to - 60, RAKE.to, RAKE.open + 40) + 0.35 * bell(b, 40, 200, 420), alpha: 1 - gone });
       });
     }
     // the four cuts burn from the top down as the talons pass, then flare out
@@ -185,7 +185,7 @@ const king: Scene = {
     // his golden second self stands up out of the card, a size bigger, and meets the crown
     const g = 1 + 0.27 * up * (1 - dn), gy = -17 * up * (1 - dn);
     if (up > 0 && b < 120) {
-      S.poly('new', OVAL, { y: gy, sx: g, sy: g, wash: WASH.gold, amount: 0.92, flash: 0.12 + 0.5 * bell(t, CROWN.meet - 40, CROWN.meet + 20, CROWN.meet + 160) + 0.4 * dn, alpha: 0.94 * sst(0, 0.35, up) * (1 - sst(0, 120, b)) });
+      S.poly('new', OVAL, { y: gy, sx: g, sy: g, wash: WASH.gold, amount: 0.92, flash: 0.2 * bell(t, CROWN.meet - 40, CROWN.meet + 20, CROWN.meet + 160) + 0.35 * dn, alpha: sst(0, 0.35, up) * (1 - sst(0, 120, b)) });
       q(S.under, K.GLOW, 0, gy, 98 * g, 112 * g, 0, 0.55, 0.9 * up, 0.4);
     }
     // the crown
@@ -208,7 +208,7 @@ const undying: Scene = {
   draw(t) {
     use('teal');
     const b = t - DIE.slam, dead = sst(20, DIE.down, t);
-    if (b < 50) S.poly('old', OVAL, { wash: WASH.ash, amount: dead, dark: 0.62 * dead, flash: 0.25 * bell(t, DIE.out - 60, DIE.out, DIE.out + 120) });
+    if (b < 50) S.poly('old', OVAL, { wash: WASH.ash, amount: dead, dark: 0.62 * dead });
     // he goes out: the last light leaves his hand
     use('gold'); hand(t, 200); use('teal');
     motes(S.over, t - 90, 13, 44, 12, 14, 26, 420, 0, 46);
@@ -254,7 +254,7 @@ const archmage: Scene = {
     if (t > MOON.meet - 10 && t < MOON.away + 30) {
       const z = lerp(52, 176, full);
       q(S.under, K.GLOW, 0, 0, z * 0.95 + 20, z * 0.95 + 24, 0, 0.6, 0.95 * Math.max(full, 0.3), 0.4);
-      S.prop(2, 'moon', 0, 0, z, { flash: 0.75 * bell(t, MOON.meet - 10, MOON.meet + 30, MOON.meet + 130) + 0.35 * bell(t, MOON.full, MOON.full + 40, MOON.away), lift: 20, rot: 0.3 + t * 0.0006, alpha: 1 - sst(MOON.away - 10, MOON.away + 30, t) });
+      S.prop(2, 'moon', 0, 0, z, { flash: 0.35 * bell(t, MOON.meet - 10, MOON.meet + 30, MOON.meet + 130) + 0.35 * bell(t, MOON.full, MOON.full + 40, MOON.away), lift: 20, rot: 0.3 + t * 0.0006, alpha: 1 - sst(MOON.away - 10, MOON.away + 30, t) });
     }
     spray(S.top, t - MOON.meet, 0, 0, 22, 24, 92, 340, 1);
     for (let k = 0; k < 12; k++) { const g = bell(t, MOON.away + 20 + k * 26, MOON.away + 110 + k * 26, MOON.away + 330 + k * 26), an = R(k, 91) * TAU; q(S.over, K.STAR, Math.cos(an) * (50 + 30 * R(k, 92)), Math.sin(an) * (66 + 30 * R(k, 92)), 13 * g, 13 * g, k, 1, g, 0.4, k); }
@@ -304,13 +304,15 @@ const bard: Scene = {
     if (t > 180) BANDS.forEach((p, i) => {
       // each strip of the painting shakes with the strings beside it, then the chord throws it clear
       const near = Math.max(0, t - plucked(Math.max(0, i - 1))), sh = Math.sin(near * 0.16) * 7 * Math.exp(-near * 0.006) * (t > plucked(Math.max(0, i - 1)) ? 1 : 0), go = eOut(seg(t, CHORD.all, CHORD.all + 260)), side = i % 2 ? 1 : -1;
-      S.poly('old', p, { x: sh + side * 74 * go, alpha: 1 - sst(CHORD.all + 20, CHORD.all + 210, t), flash: 0.5 * bell(near, 1, 30, 150) + 0.75 * go, wash: WASH.gold, amount: go });
+      S.poly('old', p, { x: sh + side * 74 * go, alpha: 1 - sst(CHORD.all + 20, CHORD.all + 210, t), flash: 0.16 * bell(near, 1, 30, 150) + 0.25 * go, wash: WASH.gold, amount: go });
     });
     STRING.forEach((d, i) => {
       const on = eOut(seg(t, CHORD.on + i * 24, CHORD.on + 150 + i * 24)), k = t - plucked(i), am = k > 0 ? 13 * Math.exp(-k * 0.0048) : 0, off = 1 - sst(CHORD.all + 130, CHORD.all + 400, t), L = 78;
       if (on <= 0 || off <= 0) return;
       const f = (v: number): readonly [number, number] => { const x = lerp(-L, lerp(-L, L, on), v), u = (x + L) / (2 * L); return [x, d - x * 0.1 + Math.sin(u * Math.PI) * am * Math.sin(k * 0.085) + Math.sin(u * TAU * 1.5) * am * 0.3 * Math.sin(k * 0.13)]; };
-      thread(S.over, 25, f, 7 + 5 * Math.min(1, am / 8), off * (0.75 + 0.25 * Math.min(1, am / 6)), i * 3, t * 0.004);
+      const lit = Math.min(1, am / 8);
+      thread(S.over, 25, f, 17 + 9 * lit, 0.8 * off, i * 3 + 1, t * 0.003, 0.62);
+      thread(S.over, 25, f, 8 + 6 * lit, off, i * 3, t * 0.004);
       if (k > 0 && k < 200) { const g = 1 - k / 200; q(S.over, K.GLOW, 0, d, 40, 15, -0.1, 0.9, g, 0.5); q(S.top, K.STAR, 20 - i * 10, d, 34 * g, 34 * g, k * 0.004, 1, g, 0.35, i); spray(S.top, k, 20 - i * 10, d, 7, i * 5 + 11, 40, 240, 0.9); }
       if (on < 1) q(S.over, K.GLOW, f(1)[0], f(1)[1], 12, 12, 0, 1, 1, 0.35);
     });
@@ -368,22 +370,18 @@ const inventor: Scene = {
     const inn = (a: number): number => back(seg(t, a, a + 150), 1.7), out = seg(t, 780, 900) ** 2;
     let kick = 0;
     for (const h of BLOWS) kick += bell(t, h - 10, h + 14, h + 120);
-    // his arms come out from behind the card
-    const saw = inn(40) * (1 - out), wr = inn(80) * (1 - out);
-    if (saw > 0) S.prop(0, 'armsaw', -44, lerp(-20, -96, saw) + 9 * Math.sin(t * 0.045) * bell(t, 150, 230, 320), 32, { h: 122, rot: 2.75, lift: 8 });
-    if (wr > 0) S.prop(0, 'armwrench', lerp(-10, -84, wr), lerp(20, 32, wr), 96, { rot: -1.25 + 0.55 * Math.sin(t * 0.019) * bell(t, 180, 460, 720), lift: 10, flip: true });
     if (t > 170) PLATES.forEach((p, i) => {
       const k = t - BLOWS[i]!, [cx, cy] = PLATE_AT[i]!, u = eOut(seg(k, 0, 420)), dx = i === 0 ? -1 : 1, dy = i === 1 ? -0.7 : 0.55;
       let j = 0;
       for (const h of BLOWS) if (t > h && k < 0) j += Math.sin((t - h) * 0.12) * Math.exp(-(t - h) * 0.014);
-      if (k < 420) S.poly('old', p, { x: dx * 62 * u + j * 2.4, y: dy * 40 * u + 30 * u * u, rot: (dx * 0.9 + cy * 0.004 + cx * 0) * u + j * 0.02, sx: 1 - 0.3 * u, sy: 1 - 0.3 * u, flash: 0.7 * bell(k, 0, 24, 190), alpha: 1 - sst(150, 400, k) });
+      if (k < 420) S.poly('old', p, { x: dx * 62 * u + j * 2.4, y: dy * 40 * u + 30 * u * u, rot: (dx * 0.9 + cy * 0.004 + cx * 0) * u + j * 0.02, sx: 1 - 0.3 * u, sy: 1 - 0.3 * u, flash: 0.3 * bell(k, 0, 24, 190), alpha: 1 - sst(150, 400, k) });
     });
     // the hammer: up, down, three times, the last one the biggest
     const ham = inn(110) * (1 - out);
     if (ham > 0) {
       let r = 0.42, X = 0, Y = 0, w = 0;
       BLOWS.forEach((h, i) => { const prev = i ? BLOWS[i - 1]! : 120, up = sst(prev + 40, h - 62, t), dn = seg(t, h - 62, h) ** 2.4, off = sst(h + 40, h + 110, t) * (i < 2 ? 1 : 0.6), v = up * (1 - off); if (v > 0) { r = lerp(0.42 + 0.3 * v * (1 + 0.4 * i), -0.42, dn * (t < h + 40 ? 1 : 1 - off)); } const on = sst(prev + 30, h - 40, t); X = lerp(X, TARGET[i]![0], on); Y = lerp(Y, TARGET[i]![1], on); w += dn * (1 - off); });
-      S.prop(2, 'armhammer', lerp(60, 82, ham) + X * 0.55 - 8 * w, lerp(30, 34, ham) + Y * 0.6, 128 * (0.5 + 0.5 * ham), { rot: r, ax: 0.88, ay: 0.86, lift: 34 * (1 - Math.min(1, w)) + 4, alpha: Math.min(1, ham * 1.6) });
+      S.prop(2, 'armhammer', lerp(70, 105, ham) + X, lerp(40, 52, ham) + Y, 128 * (0.5 + 0.5 * ham), { rot: r, ax: 0.88, ay: 0.86, lift: 34 * (1 - Math.min(1, w)) + 4, alpha: Math.min(1, ham * 1.6) });
     }
     BLOWS.forEach((h, i) => {
       const k = t - h, [x, y] = TARGET[i]!, z = 1 + 0.35 * i;
@@ -419,7 +417,7 @@ const warlord: Scene = {
       }
       if (k > 0) { const f = Math.exp(-k * 0.011); q(S.over, K.GLOW, -8, 0, 62 * big, 70 * big, 0, 0.75, 0.8 * f, 0.5); q(S.over, K.STAR, -8, 0, 62 * big, 62 * big, i, 1, f, 0.35, i + 2); spray(S.top, k, -10, 0, 14 + 8 * i, i * 9 + 3, 78 * big, 340, 1, 0, 0, 2.2); }
     });
-    if (t > 240 && t < HOWL + 20) S.poly('old', OVAL, { wash: WASH.gold, amount: 0.3 * sst(320, 400, t) + 0.3 * sst(450, 520, t) + 0.4 * sst(600, 680, t), flash: 0.4 * bell(t, 325, 345, 450) + 0.45 * bell(t, 455, 475, 600) + 0.95 * sst(640, 690, t) });
+    if (t > 240 && t < HOWL + 20) S.poly('old', OVAL, { wash: WASH.gold, amount: 0.3 * sst(320, 400, t) + 0.3 * sst(450, 520, t) + 0.4 * sst(600, 680, t), flash: 0.2 * bell(t, 325, 345, 450) + 0.22 * bell(t, 455, 475, 600) + 0.62 * sst(640, 690, t) });
     // he throws his head back: the howl goes out
     for (let k = 0; k < 3; k++) { const p = seg(t, HOWL + 40 + k * 85, HOWL + 480 + k * 85); if (p > 0 && p < 1) q(S.under, K.SHOCK, 0, 0, 62 + 96 * eOut(p), 78 + 92 * eOut(p), 0, 0.72, (0.95 - 0.2 * k) * (1 - p) ** 1.3, 0.4, k + 1, 0.05, 0.12, 0.3); }
     const b = t - HOWL; if (b > 0) { q(S.under, K.GLOW, 0, 0, 124, 140, 0, 0.55, Math.exp(-b * 0.0045), 0.4); motes(S.over, b, 0, 0, 22, 61, 82, 800, 1, 26); spray(S.over, b, 0, 0, 24, 65, 70, 440, 1, 1); }
@@ -447,7 +445,7 @@ const gembaron: Scene = {
       const [cx, cy] = GEM_AT[i]!, wait = 50 + Math.hypot(cx - 13, cy - 44) * 1.5, on = back(seg(t, wait, wait + 110), 1.8), L = 420 + 260 * R(i, 7), v = clamp(b / L);
       if (on <= 0 || v >= 1) return;
       const a = Math.atan2(cy - 4, cx + 6), far = eOut(v) * (58 + 78 * R(i, 8));
-      S.poly('skin', p, { x: b > 0 ? Math.cos(a) * far : 0, y: b > 0 ? Math.sin(a) * far + 62 * v * v : (t > STRIKE.hit ? (R(i, 9) - 0.5) * 3 : 0), rot: b > 0 ? (R(i, 10) - 0.5) * 5 * v : 0, sx: on * (1 - 0.35 * v), sy: on * (1 - 0.35 * v), flash: 0.75 * bell(t, wait, wait + 70, wait + 220) + 0.5 * bell(t, STRIKE.hit - 6, STRIKE.hit + 16, STRIKE.burst + 60) + (b > 0 ? 0.5 * Math.max(0, Math.sin(b * 0.03 + i * 2)) * (1 - v) : 0), alpha: 1 - sst(0.62, 1, v) });
+      S.poly('skin', p, { x: b > 0 ? Math.cos(a) * far : 0, y: b > 0 ? Math.sin(a) * far + 62 * v * v : (t > STRIKE.hit ? (R(i, 9) - 0.5) * 3 : 0), rot: b > 0 ? (R(i, 10) - 0.5) * 5 * v : 0, sx: on * (1 - 0.35 * v), sy: on * (1 - 0.35 * v), flash: 0.28 * bell(t, wait, wait + 60, wait + 180) + 0.2 * bell(t, STRIKE.hit - 6, STRIKE.hit + 16, STRIKE.burst + 60) + (b > 0 ? 0.3 * Math.max(0, Math.sin(b * 0.03 + i * 2)) * (1 - v) : 0), alpha: 1 - sst(0.62, 1, v) });
       if (b < 0 && on < 1) q(S.over, K.GLOW, cx, cy, 16, 16, 0, 0.8, 0.8 * (1 - on), 0.4, i);
     });
     // light in the cracks, from where the point went in
@@ -481,7 +479,7 @@ const innkeeper: Scene = {
       for (let k = 0; k < 22; k++) { const p = (t / (520 + 380 * R(k, 1)) + R(k, 2)) % 1, by = lerp(74, y, p), bx = (R(k, 3) - 0.5) * 92 + Math.sin(p * 9 + k) * 3; if (by > y + 4 && (bx / FACE.x) ** 2 + (by / FACE.y) ** 2 < 0.9) q(S.over, K.GLOW, bx, by, 2.2 + 2.4 * R(k, 4), 2.2 + 2.4 * R(k, 4), 0, 0.9, 0.75, 0.3, k); }
       q(S.over, K.GLOW, 0, y + 7, half + 12, 9, tilt, 0.85, 0.7, 0.45);
       // the head of foam rides on it, and runs over the rim when he is full
-      const ov = sst(POUR.full - 90, POUR.full + 20, t) * (1 - sst(POUR.gulp1, POUR.gulp1 + 90, t)), w = Math.max(24, half * 2 + 12) + 34 * ov;
+      const ov = sst(POUR.full - 90, POUR.full + 20, t) * (1 - sst(POUR.gulp1, POUR.gulp1 + 90, t)), w = Math.max(76, half * 2 + 14) + 30 * ov;
       S.prop(1, 'foam', 0, y - 2 + 6 * ov, w, { h: Math.min(46, w * 0.44) * (1 + 0.18 * ov), rot: tilt * 2, lift: 4 + 6 * ov, alpha: sst(70, 150, t) });
       if (ov > 0) for (let k = 0; k < 10; k++) { const p = clamp((t - POUR.full + 60 - k * 14) / 380), a = -Math.PI / 2 + (k - 4.5) * 0.33; if (p > 0 && p < 1) q(S.over, K.GLOW, Math.cos(a) * (58 + 34 * eOut(p)), Math.sin(a) * (74 + 24 * eOut(p)) + 72 * p * p, 5 * (1 - p * 0.5), 6 * (1 - p * 0.5), 0, 0.98, 0.95 * (1 - p), 0.05, k); }
     }
@@ -526,8 +524,8 @@ const worldeater: Scene = {
 const page: Scene = {
   draw(t) {
     use('gold');
-    const b = t - PAGE.hit, u = seg(t, 0, PAGE.hit), d = eIO(u), sw = Math.sin(u * Math.PI * 2) * (1 - u), burn = sst(0, 230, b);
-    q(S.over, K.GLOW, 13, 44, 26, 24, 0, 0.7, 0.75 * sst(120, PAGE.hit, t) * (1 - sst(0, 260, b)), 0.5);
+    const b = t - PAGE.land, u = seg(t, 0, PAGE.land), d = eIO(u), sw = Math.sin(u * Math.PI * 2) * (1 - u), burn = sst(0, 130, b);
+    q(S.over, K.GLOW, 13, 44, 26, 24, 0, 0.7, 0.75 * sst(120, PAGE.land, t) * (1 - sst(0, 260, b)), 0.5);
     if (burn < 1) {
       const x = lerp(46, 6, d) + 26 * sw, y = lerp(-104, 14, d), z = lerp(50, 60, d) * (1 - 0.1 * sst(0, 60, b)) * (1 - 0.35 * burn);
       S.prop(2, 'page', x, y, z * (0.72 + 0.28 * Math.abs(Math.cos(u * 5.2))), { h: z * 1.345, rot: 0.5 * sw + 0.08 * (1 - d), lift: 34 * (1 - d), alpha: sst(0, 0.18, u) * (1 - burn), flash: 0.95 * sst(-10, 130, b) });
@@ -537,11 +535,11 @@ const page: Scene = {
       const f = Math.exp(-b * 0.0068);
       q(S.under, K.GLOW, 0, 0, 100, 116, 0, 0.52, 0.85 * f, 0.4); q(S.over, K.STAR, 8, 28, 56 + 24 * eOut(b / 200), 56 + 24 * eOut(b / 200), 0.3, 1, 0.9 * Math.exp(-b * 0.011), 0.35, 9);
       // its light runs down into his two numbers
-      for (const s of [-1, 1]) { const v = eIO(seg(b, 10, 170)), hx = s * 44, x = lerp(6, hx, v), y = lerp(16, 50, v) - 16 * Math.sin(v * Math.PI); if (v > 0 && v < 1) { q(S.top, K.GLOW, x, y, 12, 12, 0, 1, 1, 0.35); for (let k = 1; k < 7; k++) { const w = Math.max(0, v - k * 0.07); q(S.top, K.GLOW, lerp(6, hx, w), lerp(16, 50, w) - 16 * Math.sin(w * Math.PI), 9 - k, 9 - k, 0, 0.8, 0.6 * (1 - k / 7), 0.4, k); } } const g = bell(b, 150, 190, 430); q(S.top, K.STAR, hx, 50, 34 * g, 34 * g, 0.3, 1, 0.8 * g, 0.35, s + 4); spray(S.top, b - 160, hx, 50, 7, 5 + s, 28, 260, 0.8); }
+      for (const s of [-1, 1]) { const v = eIO(seg(b, 0, PAGE.hit - PAGE.land)), hx = s * 44, x = lerp(6, hx, v), y = lerp(16, 50, v) - 16 * Math.sin(v * Math.PI); if (v > 0 && v < 1) { q(S.top, K.GLOW, x, y, 12, 12, 0, 1, 1, 0.35); for (let k = 1; k < 7; k++) { const w = Math.max(0, v - k * 0.07); q(S.top, K.GLOW, lerp(6, hx, w), lerp(16, 50, w) - 16 * Math.sin(w * Math.PI), 9 - k, 9 - k, 0, 0.8, 0.6 * (1 - k / 7), 0.4, k); } } const g = bell(b, 100, 150, 380); q(S.top, K.STAR, hx, 50, 34 * g, 34 * g, 0.3, 1, 0.8 * g, 0.35, s + 4); spray(S.top, b - 130, hx, 50, 7, 5 + s, 28, 260, 0.8); }
       motes(S.over, b, 6, 14, 14, 9, 52, 480, 0, 22);
     }
   },
-  pose(t, p) { const b = t - PAGE.hit; p.s = b < 0 ? 1 : 1 - 0.055 * Math.exp(-b * 0.02) + 0.05 * Math.sin(Math.PI * seg(b, 40, 240)); p.y = b < 0 ? 0 : 3 * Math.exp(-b * 0.02); },
+  pose(t, p) { const b = t - PAGE.land; p.s = b < 0 ? 1 : 1 - 0.055 * Math.exp(-b * 0.02) + 0.05 * Math.sin(Math.PI * seg(b, 40, 240)); p.y = b < 0 ? 0 : 3 * Math.exp(-b * 0.02); },
 };
 
 const SCENES: Readonly<Record<FableScene, Scene>> = { dragonslayer, king, undying, archmage, merchantprince, bard, avenger, inventor, warlord, gembaron, innkeeper, worldeater, page };

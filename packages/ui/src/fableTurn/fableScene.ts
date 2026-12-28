@@ -8,7 +8,7 @@ import { type FireBuf, FireLayer } from '../felFire/fireMesh';
 import { linkShader } from '../fx/shaderPool';
 import type { Renderer } from 'pixi.js';
 import { FACE, type Poly } from './fableCut';
-import { FABLE_FUEL, type Move, type Prop, type PropOpts, type Sheets } from './fableDraw';
+import { FABLE_FUEL, type Move, type Pose, type Prop, type PropOpts, type Sheets } from './fableDraw';
 
 const VERT = /* glsl */ `#version 300 es
 precision highp float;
@@ -22,9 +22,9 @@ precision highp float;
 in vec2 uv; in vec4 fx; flat in float wash; uniform sampler2D uTexture; out vec4 finalColor;
 void main() {
   vec4 t = texture(uTexture, uv); vec3 c = t.a > 0. ? t.rgb / t.a : vec3(0.); float l = dot(c, vec3(.3, .55, .15)); int w = int(wash + .5);
-  vec3 g = w == 1 ? mix(mix(vec3(.45, .17, .01), vec3(1., .66, .14), smoothstep(.02, .42, l)), vec3(1., .97, .78), smoothstep(.40, .85, l)) : w == 2 ? mix(vec3(.02, .035, .16), vec3(.16, .30, .74), smoothstep(.1, .9, l)) : vec3(l) * vec3(.80, .92, .92);
+  vec3 g = w == 1 ? mix(mix(vec3(.30, .08, .0), vec3(.98, .56, .06), smoothstep(.03, .50, l)), vec3(1., .93, .60), smoothstep(.50, .95, l)) : w == 2 ? mix(vec3(.02, .035, .16), vec3(.16, .30, .74), smoothstep(.1, .9, l)) : vec3(l) * vec3(.80, .92, .92);
   if (w > 0) c = mix(c, g, fx.w);
-  c = mix(c * (1. - fx.z), vec3(1., .97, .86), clamp(fx.x, 0., 1.));
+  c = mix(c * (1. - fx.z), vec3(1., .92, .66), clamp(fx.x, 0., 1.));
   float a = t.a * fx.y; finalColor = vec4(c * a, a);
 }`;
 
@@ -97,6 +97,8 @@ export class FableStage {
   private readonly back = new FireLayer(FABLE_FUEL);
   private readonly over = new FireLayer(FABLE_FUEL);
   private readonly top = new FireLayer(FABLE_FUEL);
+  /** The pieces move with the card, so they stay in its frame. */
+  private readonly held = new Container();
   private readonly pieces = { new: new PieceMesh(), skin: new PieceMesh(), old: new PieceMesh() };
   private readonly props = [0, 1, 2].map(() => Array.from({ length: SPRITES }, () => { const s = { shadow: new Sprite(), body: new Sprite(), flash: new Sprite() }; s.flash.blendMode = 'add'; for (const x of [s.shadow, s.body, s.flash]) x.visible = false; return s; }));
   private readonly n = [0, 0, 0];
@@ -104,7 +106,8 @@ export class FableStage {
   constructor(tex: (id: Prop) => Texture | undefined) {
     const boxes = this.props.map((l) => { const b = new Container(); for (const s of l) b.addChild(s.shadow, s.body, s.flash); return b; });
     this.behind.addChild(this.under.mesh, boxes[0]!);
-    this.front.addChild(this.back.mesh, this.pieces.new.mesh, this.pieces.skin.mesh, this.pieces.old.mesh, boxes[1]!, this.over.mesh, boxes[2]!, this.top.mesh);
+    this.held.addChild(this.pieces.old.mesh, this.pieces.new.mesh, this.pieces.skin.mesh);
+    this.front.addChild(this.back.mesh, this.held, boxes[1]!, this.over.mesh, boxes[2]!, this.top.mesh);
     const buf = (l: FireLayer): FireBuf => l.buf;
     this.sheets = {
       under: buf(this.under), back: buf(this.back), over: buf(this.over), top: buf(this.top),
@@ -127,7 +130,8 @@ export class FableStage {
   /** The two paintings of this play, and its skin. */
   paint(old: Texture, next: Texture, skin?: Texture): void { this.pieces.old.paint(old); this.pieces.new.paint(next); if (skin) this.pieces.skin.paint(skin); }
   begin(): void { this.n.fill(0); for (const l of [this.under, this.back, this.over, this.top]) l.buf.reset(); for (const p of Object.values(this.pieces)) p.reset(); }
-  commit(): void {
+  commit(p: Pose): void {
+    this.held.position.set(p.x, p.y); this.held.rotation = p.rot; this.held.scale.set(p.s * p.sx, p.s);
     this.props.forEach((l, k) => { for (let i = this.n[k]!; i < SPRITES; i++) { const s = l[i]!; s.shadow.visible = s.body.visible = s.flash.visible = false; } });
     for (const l of [this.under, this.back, this.over, this.top]) l.commit();
     for (const p of Object.values(this.pieces)) p.commit();

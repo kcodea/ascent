@@ -59,6 +59,11 @@ describe('R-FX-BOARD-LOOKS-01: the board and Gold effects as Mike picked them', 
     expect(src('moveFx/moveFx.ts')).toContain('z: look.low ? LENS_LOW_Z : LENS_Z');
     expect(src('moveFx/moveFx.ts')).toContain('const LENS_LOW_Z = 1;');
   });
+  it('Thaw: small shards and a light mist that stays near its card', () => {
+    const { steps } = LOOKS['freeze-break'] as Look, of = (m: string) => steps.find((s) => s.move === m)!.p;
+    expect(of('fly').s).toBe(0.75);
+    expect([of('mistring').far, of('mistring').al]).toEqual([1.61, 0.8]);
+  });
   it('Smart Refresh swaps the cards on the frame the first thread lands', () => {
     expect(LOOKS['smart-refresh'].steps.find((s) => s.move === 'ripple')!.at).toBe(SMART_HIT);
   });

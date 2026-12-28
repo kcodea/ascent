@@ -22,7 +22,8 @@ export const LOOKS = {
     ['punch', 0], ['hot', 0, { amt: 0.9 }], ['ring', 0, { far: 24, w: 0.012, trail: 0.12, ms: 430 }], ['mistring', 30, { far: 21, from: 1, thick: 0.17, ms: 1150 }],
     ['fog', 20], ['fly', 40, { n: 170, far: 1900, s: 3.4, ms: 1250 }],
   ], { el: { find: '.frzwrap', rx: 0.424, ry: 0.414, w: 132, light: '.frz-base' } }, { pace: 1.25, size: 0.75, strength: 0.4 }),
-  'freeze-break': look('ice', [90, 108], [['shiver', 0, { ms: 140, amt: 3 }], ['hot', 0, { amt: 0.7 }], ['fly', 0, { n: 80, far: 140, from: 1.1, swirl: 0.4, s: 1.5, ms: 950 }], ['mistring', 40, { far: 2.3, thick: 0.18, ms: 950 }]]),
+  // Shards half the size, mist 30% smaller and 20% fainter than drawn (Mike, playing it, 2026-12-28).
+  'freeze-break': look('ice', [90, 108], [['shiver', 0, { ms: 140, amt: 3 }], ['hot', 0, { amt: 0.7 }], ['fly', 0, { n: 80, far: 140, from: 1.1, swirl: 0.4, s: 0.75, ms: 950 }], ['mistring', 40, { far: 1.61, thick: 0.18, al: 0.8, ms: 950 }]]),
   'final-countdown-tick': look('fire', [60, 24], [
     ['rim', 0, { turns: 1, len: 2, ms: 560, r: 1.12, w: 23 }], ['close', 100, { far: 1.8, ms: 380 }], ['punch', 460, { amt: 0.08 }], ['hot', 460, { amt: 0.55, ms: 340 }], ['motes', 460, { n: 10 }],
   ], { el: { find: '.statcell.time', rx: 0.46, ry: 0.46, w: 130, pose: '.sc-v' }, front: true }),
@@ -31,7 +32,7 @@ export const LOOKS = {
   coins: look('gold', [90, 108], [
     ['punch', 0, { amt: 0.06 }], ['halo', 0, { far: 1.2 }], ['mistring', 0, { far: 1.6, thick: 0.24, ms: 760, heat: 0.66 }], ['mistring', 90, { far: 1.95, thick: 0.18, ms: 760, heat: 0.55, al: 0.7 }], ['discs', 40, { n: 9, far: 0.95, s: 1.1, over: 1 }],
   ]),
-  sell: look('gold', [90, 108], [['hot', 0, { amt: 1, ms: 420 }], ['leave', 120, { to: 0.72, ms: 260 }], ['discs', 150, { n: 14, far: 1.45, s: 1.05, ms: 820 }], ['motes', 150, { n: 20, far: 110 }]], { front: true }, { pace: 1 / 0.6 }), // 40% shorter than drawn (Mike, playing it, 2026-12-28)
+  sell: look('gold', [90, 108], [['hot', 0, { amt: 1, ms: 420 }], ['leave', 120, { to: 0.72, ms: 260 }], ['discs', 150, { n: 14, far: 0.94, s: 0.68, ms: 820 }], ['motes', 150, { n: 20, far: 72, s: 0.65 }]], { front: true }, { pace: 1 / 0.6 }), // 40% shorter than drawn, and the coins 35% smaller and nearer (Mike, playing it, 2026-12-28)
   // 70% smaller than drawn (Mike, playing it, 2026-12-28). Everything in it follows this size.
   'click-puff': look('sand', [7.8, 7.8], [['mist', 0, { n: 7, s: 90, far: 0.9, ms: 520 }], ['ring', 0, { from: 0.3, far: 1.7, w: 0.06, al: 0.4, ms: 340 }]]),
   'cursor-swap-burst': look('blue', [26, 26], [['core', 0, { s: 2 }], ['streaks', 0, { n: 12, far: 1.6, s: 1.8 }], ['ring', 0, { from: 0.4, far: 2, w: 0.05 }]], { front: true }),

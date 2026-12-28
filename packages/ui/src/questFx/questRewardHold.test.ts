@@ -35,7 +35,8 @@ function paidInShop(cardId: string, golden = false, handFull = false): { before:
   settleMinionQuests(s, { shop: true, tripleReward: (st) => { st.hand.push({ uid: `b${st.uidSeq++}`, cardId: 'discoverspell', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }); } });
   return { before, after: s };
 }
-const rewardCard = (kind: string): string => Object.values(CARD_INDEX).find((c) => c.quest?.reward.kind === kind)!.id;
+/** A Discover of ONE tribe pays nothing at a location without that tribe (seed 7's has no Dwarves), so the Discover is Time Capsule's: any minion. */
+const rewardCard = (kind: string): string => (kind === 'discover' ? 'n2_timecapsule' : Object.values(CARD_INDEX).find((c) => c.quest?.reward.kind === kind)!.id);
 
 describe('the reward waits for the Quest (owner 2026-11-30)', () => {
   it('the reward moment is the END of the Quest complete beat, and nothing of the Quest complete is drawn after it', () => {

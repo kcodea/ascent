@@ -50323,12 +50323,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set6"
     ],
-    "tier": 6,
+    "tier": 5,
     "tribes": [
       "neutral"
     ],
     "tags": [
-      "tier:6"
+      "tier:5"
     ],
     "triggers": [
       {
@@ -50424,12 +50424,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set6"
     ],
-    "tier": 5,
+    "tier": 6,
     "tribes": [
       "neutral"
     ],
     "tags": [
-      "tier:5",
+      "tier:6",
       "universal-tribe"
     ],
     "triggers": [

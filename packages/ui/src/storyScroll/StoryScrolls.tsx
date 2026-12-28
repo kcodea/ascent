@@ -1,9 +1,12 @@
 /**
  * FABLE'S ADVENTURES, AS SCROLLS (owner 2026-12-27: "Make a bespoke animation and look for them so they look kinda like scrolls and then keep the
- * mouseover for the minion"). Three painted scrolls fall in rolled up, each held by its adventure's own wax seal; the seal flares, the scroll unrolls
- * and the ink comes up. Pick one and it burns away into light that streams into Fable (R-FX-STORY-SCROLL-01).
+ * mouseover for the minion"; 2026-12-28: "It looks way off compared to other effects and animations of similar type. Keep the overall concept but
+ * improve and clarify it"). Three painted scrolls, in the navy and antique gold of the game's own frames, arrive in place rolled shut under one wax
+ * seal; the seal breaks into light and each opens from its middle, up and down at once. Pick one and it burns away into light that streams into
+ * Fable (R-FX-STORY-SCROLL-01).
  *
- * PERF: painted pictures and compositor-only moves (transform, opacity). The paper is uncovered by two opposite moves, never by a changing height.
+ * PERF: painted pictures and compositor-only moves (transform, opacity). The sheet is uncovered by opposite moves of nested windows, never by a
+ * changing height.
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { STORY_ADVENTURE_INDEX } from '@game/content';
@@ -20,15 +23,13 @@ import { stageHost } from '../stage';
 import { touchUi } from '../touchUi';
 import { leftAt } from './scrollEnergyDraw';
 import { playScrollEnergy, warmScrollEnergy } from './scrollEnergyFx';
-import { DROP, fallAt, openAt, PICK, STEP } from './scrollTimes';
+import { arriveAt, DROP, openAt, PICK, STEP } from './scrollTimes';
 import { openMix, pickMix } from './storyScrollMix';
 import rodTop from './art/rod_top.webp';
 import rodBottom from './art/rod_bottom.webp';
 import paper from './art/paper.webp';
+import seal from './art/seal.webp';
 import './storyScroll.css';
-
-const SEALS = import.meta.glob('./art/seal_*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const sealArt = (adventure: string): string | undefined => SEALS[`./art/seal_${adventure}.webp`];
 
 const FRAMES = 40;
 type At = (t: number) => Keyframe;
@@ -39,23 +40,28 @@ function run(el: Element | null, at: At, from: number, to: number, wait: number,
   return (el as HTMLElement).animate(frames, { duration: (to - from) / speed, delay: (wait + from) / speed, easing: 'linear', fill });
 }
 const pct = (v: number): string => `0 ${(v * 100).toFixed(3)}%`;
-/** The paper `open` (0 to 1) uncovered: the window goes up, the sheet inside it stays, the lower rod hangs on the window's edge. */
-function unroll(scroll: Element, open: (t: number) => number, from: number, to: number, wait: number, speed: number, fill: FillMode): (Animation | null)[] {
+/** How much of the sheet is covered, 0 to 1 of its height: from the top, from the bottom. */
+type Cover = (t: number) => readonly [top: number, bottom: number];
+/** The outer window covers the top and the inner one the bottom; the sheet inside them stays still, and each rod rides its own edge. */
+function cover(scroll: Element, at: Cover, from: number, to: number, wait: number, speed: number, fill: FillMode): (Animation | null)[] {
+  const move = (sel: string, y: (top: number, bottom: number) => number): Animation | null => run(scroll.querySelector(sel), (t) => ({ translate: pct(y(...at(t))) }), from, to, wait, speed, fill);
+  return [move('.sc-win', (a) => a), move('.sc-win2', (a, b) => -a - b), move('.sc-sheet', (_, b) => b), move('.sc-high', (a) => a), move('.sc-low', (_, b) => -b)];
+}
+/** Open by `o` (0 to 1), from the middle. */
+const middle = (o: number): readonly [number, number] => [(1 - o) / 2, (1 - o) / 2];
+/** The seal swells and breaks into light, and the light stays in the gap while the scroll opens. */
+function unseal(scroll: Element, wait: number, speed: number): (Animation | null)[] {
+  const go = (sel: string, frames: Keyframe[], at: number, ms: number): Animation | null => {
+    const el = scroll.querySelector<HTMLElement>(sel);
+    return typeof el?.animate === 'function' ? el.animate(frames, { duration: ms / speed, delay: (wait + at) / speed, easing: 'ease-out', fill: 'backwards' }) : null;
+  };
   return [
-    run(scroll.querySelector('.sc-win'), (t) => ({ translate: pct(open(t) - 1) }), from, to, wait, speed, fill),
-    run(scroll.querySelector('.sc-sheet'), (t) => ({ translate: pct(1 - open(t)) }), from, to, wait, speed, fill),
-    run(scroll.querySelector('.sc-low'), (t) => ({ translate: pct(open(t) - 1) }), from, to, wait, speed, fill),
-    // the rolled paper on the lower rod is thicker while there is still some on it
-    run(scroll.querySelector('.sc-rod-bottom'), (t) => ({ scale: `1 ${(1 + 0.22 * (1 - open(t))).toFixed(4)}` }), from, to, wait, speed, fill),
+    run(scroll.querySelector('.sc-seal'), (t) => ({ opacity: Math.min(1, t / 150) * (1 - Math.max(0, (t - DROP.seal - 40) / (DROP.open - DROP.seal - 20)) ** 1.6), scale: `${1 + 0.34 * Math.max(0, (t - DROP.seal) / (DROP.open + 20 - DROP.seal)) ** 2}` }), 0, DROP.open + 20, wait, speed, 'backwards'),
+    go('.sc-burst', [{ opacity: 0, scale: '0.5' }, { opacity: 1, scale: '1', offset: 0.2 }, { opacity: 0, scale: '1.35' }], DROP.seal, 520),
+    go('.sc-spill', [{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 0 }], DROP.open - 30, 460),
+    go('.dce-sheen-band', [{ transform: 'translate3d(-160%, 0, 0) skewX(-16deg)' }, { transform: 'translate3d(330%, 0, 0) skewX(-16deg)' }], DROP.opened - 60, 620),
   ];
 }
-const flare = (scroll: Element, wait: number, speed: number): (Animation | null)[] => {
-  const o: KeyframeAnimationOptions = { duration: 300 / speed, delay: wait / speed, easing: 'ease-out' };
-  return [
-    (scroll.querySelector('.sc-seal') as HTMLElement | null)?.animate([{ scale: '1' }, { scale: '0.88', offset: 0.22 }, { scale: '1.16', offset: 0.55 }, { scale: '1' }], o) ?? null,
-    (scroll.querySelector('.sc-glow') as HTMLElement | null)?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { ...o, duration: 520 / speed }) ?? null,
-  ];
-};
 /** A puff of gold where a scroll lands. Read once, at that moment. */
 function puff(el: Element | null): void {
   if (!el?.isConnected || !canPlayDefs()) return;
@@ -76,7 +82,7 @@ export function warmStoryScrolls(): void {
   if (warmed || typeof Image === 'undefined') return;
   warmed = true;
   const legends = useGame.getState().run.story?.offers.map((o) => artFor(STORY_ADVENTURE_INDEX[o.adventure]?.legend) ?? paper) ?? [];
-  for (const src of [rodTop, rodBottom, paper, ...Object.values(SEALS), ...legends]) { const i = new Image(); i.src = src; void i.decode?.().catch(() => undefined); }
+  for (const src of [rodTop, rodBottom, paper, seal, ...legends]) { const i = new Image(); i.src = src; void i.decode?.().catch(() => undefined); }
   sfx.warmStoryScroll();
   warmScrollEnergy();
 }
@@ -93,10 +99,10 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
     const scrolls = [...el.querySelectorAll('.story-scroll')];
     scrolls.forEach((s, i) => {
       const w = i * STEP;
-      all.push(run(s.querySelector('.sc-fall'), (t) => { const f = fallAt(t); return { translate: `0 calc(${f.y.toFixed(3)} * var(--sc-roll))`, rotate: `${((i - 1 || 0.5) * f.rot).toFixed(3)}deg` }; }, 0, 700, w, speed, 'backwards'));
-      all.push(...unroll(s, openAt, 0, DROP.end, w, speed, 'backwards'), ...flare(s, w + DROP.seal, speed));
-      [...s.querySelectorAll('.sc-ink')].forEach((k, n) => all.push((k as HTMLElement).animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 260 / speed, delay: (w + DROP.open + 130 + n * 95) / speed, easing: 'ease-out', fill: 'backwards' })));
-      timers.push(setTimeout(() => puff(s.querySelector('.sc-rod-top')), (w + DROP.land) / speed));
+      all.push(run(s.querySelector('.sc-fall'), (t) => { const f = arriveAt(t); return { opacity: f.al, translate: `0 calc(${f.y.toFixed(3)} * var(--u))`, scale: f.s.toFixed(4) }; }, 0, DROP.rest, w, speed, 'backwards'));
+      all.push(...cover(s, (t) => middle(openAt(t)), 0, DROP.end, w, speed, 'backwards'), ...unseal(s, w, speed));
+      [...s.querySelectorAll('.sc-ink')].forEach((k, n) => all.push((k as HTMLElement).animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 260 / speed, delay: (w + DROP.ink + n * 110) / speed, easing: 'ease-out', fill: 'backwards' })));
+      timers.push(setTimeout(() => puff(s.querySelector('.sc-seal')), (w + DROP.land) / speed));
     });
     const sound: SfxHandle | null = sfx.storyScroll(openMix(scrolls.length), speed);
     const done = (): void => { opening.current = null; played.add(occasion); if (played.size > 40) played.delete(played.values().next().value as string); };
@@ -124,23 +130,23 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
             <div className="disc-slot story-scroll" data-pick-sfx key={adventures[i]} data-ping={pingKeyOf(i)} role="button" tabIndex={0} aria-label={card.name}
               onClick={() => pick(i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swallow.current = false; pick(i); } }}>
               <div className="sc-fall">
-                <div className="sc-win"><div className="sc-sheet">
+                <div className="sc-win"><div className="sc-win2"><div className="sc-sheet">
                   <img className="sc-paper" src={paper} alt="" draggable={false} />
-                  {/* the end of the tale: who Fable becomes, painted into the foot of the scroll (owner pick 2026-12-27) */}
-                  <div className="sc-ink sc-scene"><img src={artFor(card.cardId)} alt="" draggable={false} decoding="sync" /></div>
+                  {/* who Fable becomes, painted into the foot of the scroll (owner pick 2026-12-27) */}
+                  <div className="sc-scene"><img src={artFor(card.cardId)} alt="" draggable={false} decoding="sync" /></div>
                   <div className="sc-body">
                     {/* never seen: the painting's hover, which opens the minion's full card */}
                     <div className="sc-legend"><Card card={card} mine suppressPop /></div>
                     {captions[i]}
                     {touchUi().small && <OfferEye card={card} />}
                   </div>
-                </div></div>
-                <img className="sc-rod-top" src={rodTop} alt="" draggable={false} />
-                <div className="sc-low">
-                  <img className="sc-rod-bottom" src={rodBottom} alt="" draggable={false} />
-                  <span className="sc-glow" aria-hidden="true" />
-                  <img className="sc-seal" src={sealArt(adventures[i]!)} alt="" draggable={false} />
-                </div>
+                  <span className="dce-sheen" aria-hidden="true"><span className="dce-sheen-band" /></span>
+                </div></div></div>
+                <span className="sc-spill" aria-hidden="true" />
+                <div className="sc-high"><img className="sc-rod-top" src={rodTop} alt="" draggable={false} /></div>
+                <div className="sc-low"><img className="sc-rod-bottom" src={rodBottom} alt="" draggable={false} /></div>
+                <span className="sc-burst" aria-hidden="true" />
+                <img className="sc-seal" src={seal} alt="" draggable={false} />
               </div>
             </div>
           ))}
@@ -150,6 +156,16 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
   );
 }
 
+/** The mouse is still where the scroll was, over the Shop: nothing under it opens a hover card on top of Fable until it moves. */
+function stayStill(ms: number): void {
+  const el = document.createElement('div'), off = (): void => el.remove();
+  let x = NaN, y = NaN;
+  el.className = 'sc-still';
+  el.addEventListener('pointermove', (e) => { if (Number.isNaN(x)) { x = e.clientX; y = e.clientY; } else if (Math.hypot(e.clientX - x, e.clientY - y) > 12) off(); });
+  el.addEventListener('pointerdown', off);
+  stageHost().appendChild(el);
+  setTimeout(off, ms);
+}
 /** The pick itself has already happened; a copy of the three scrolls plays it out over the board. */
 function sendOff(from: HTMLElement, chosen: number, speed: number): void {
   if (prefersReducedMotion()) return;
@@ -168,17 +184,18 @@ function sendOff(from: HTMLElement, chosen: number, speed: number): void {
   const shut = (t: number): number => { const u = Math.min(1, t / PICK.rolled); return 1 - u * u * (3 - 2 * u); };
   [...ghost.querySelectorAll('.story-scroll')].forEach((s, i) => {
     if (i !== chosen) {
-      unroll(s, shut, 0, PICK.rolled, 0, speed, 'both');
-      (s.querySelector('.sc-fall') as HTMLElement).animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `0 40px` }], { duration: 220 / speed, delay: 170 / speed, fill: 'both', easing: 'ease-in' });
+      cover(s, (t) => middle(shut(t)), 0, PICK.rolled, 0, speed, 'both');
+      (s.querySelector('.sc-fall') as HTMLElement).animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 14px' }], { duration: 220 / speed, delay: 170 / speed, fill: 'both', easing: 'ease-in' });
       return;
     }
     (s as HTMLElement).style.zIndex = '2';
     const paperBox = s.querySelector('.sc-win')!.getBoundingClientRect();
     // the seal and the lower rod go first, then the edge climbs, and the top rod is last
-    fade(s.querySelector('.sc-low'), 170, PICK.burn - 60); fade(s.querySelector('.sc-rod-top'), 130, PICK.burnt - 90);
-    unroll(s, leftAt, 0, PICK.burnt, 0, speed, 'both');
+    fade(s.querySelector('.sc-low'), 170, PICK.burn - 60); fade(s.querySelector('.sc-high'), 130, PICK.burnt - 90);
+    cover(s, (t) => [0, 1 - leftAt(t)], 0, PICK.burnt, 0, speed, 'both');
     playScrollEnergy(paperBox, fable, speed);
   });
+  if (!touchUi().on) stayStill(PICK.end / speed);
   sfx.storyScroll(pickMix(), speed);
   // he swells as the light goes in, and settles
   setTimeout(() => moveCard(fable, [{ scale: '1' }, { scale: '1.07', offset: 0.55 }, { scale: '1.12', offset: 0.68 }, { scale: '0.98', offset: 0.86 }, { scale: '1' }], 800, speed), (PICK.land - 500) / speed);

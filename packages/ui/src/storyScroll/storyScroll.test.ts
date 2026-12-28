@@ -6,13 +6,13 @@ import { fableText, storyGoalPlain } from '../heroMinionText';
 import { relatedCardIds } from '../cardRefs';
 import { FireBuf } from '../felFire/fireMesh';
 import { drawScrollEnergy, leftAt } from './scrollEnergyDraw';
-import { DROP, fallAt, openAt, PICK } from './scrollTimes';
+import { arriveAt, DROP, openAt, PICK } from './scrollTimes';
 import { openMix, pickMix } from './storyScrollMix';
 
 /** R-FX-STORY-SCROLL-01 */
 describe("Fable's adventure scrolls", () => {
-  it('every adventure has its own wax seal', () => {
-    for (const a of STORY_ADVENTURES) expect(existsSync(fileURLToPath(new URL(`./art/seal_${a.id}.webp`, import.meta.url))), a.id).toBe(true);
+  it('every adventure has the painting of the minion it ends in', () => {
+    for (const a of STORY_ADVENTURES) expect(existsSync(fileURLToPath(new URL(`../art/minions/${a.legend}.webp`, import.meta.url))), a.id).toBe(true);
   });
   it("Fable's own card says how he grows, the goal and the reward, and nothing else", () => {
     for (const g of STORY_GOALS) expect(storyGoalPlain(g.goal(7)), g.id).toMatch(/^[a-z*][^.]{6,45}$/);
@@ -40,9 +40,9 @@ describe("Fable's adventure scrolls", () => {
     for (let t = 0; t <= DROP.end; t += 10) expect(openAt(t)).toBeLessThanOrEqual(1);
     expect(openAt(DROP.opened)).toBeCloseTo(1, 6); expect(openAt(DROP.end)).toBeCloseTo(1, 6);
   });
-  it('it falls from above the screen and comes to rest', () => {
-    expect(fallAt(0).y).toBeLessThan(-5); expect(Math.abs(fallAt(DROP.land).y)).toBeLessThan(0.01);
-    expect(Math.abs(fallAt(700).y)).toBeLessThan(0.005);
+  it('it arrives in place, never across the title or its neighbour, and comes to rest before the seal breaks open', () => {
+    for (let t = 0; t <= DROP.end; t += 10) { const a = arriveAt(t); expect(Math.abs(a.y)).toBeLessThanOrEqual(34); expect(a.s).toBeLessThanOrEqual(1.13); }
+    expect(arriveAt(DROP.open)).toEqual({ al: 1, y: expect.closeTo(0, 6), s: expect.closeTo(1, 6) }); expect(DROP.rest).toBeLessThan(DROP.open);
   });
   it('one landing sound for each scroll, and the pick lands with Fable', () => {
     expect(openMix(3).filter((c) => c[1] === 'cardlanding')).toHaveLength(3);

@@ -38,10 +38,13 @@ export function heroOfferView(run: RunState): HeroOfferView | undefined {
       });
       captions.push(
         <>
-          <span className="ho-name sc-ink">{a.name}</span>
-          <span className="ho-quest sc-ink"><span><MdText text={rewardLine(storyGoalPlain(storyQuest(offer).goal))} /></span></span>
+          <span className="ho-goal sc-ink">
+            <span className="ho-tag">Quest</span>
+            <span className="ho-quest"><span><MdText text={rewardLine(storyGoalPlain(storyQuest(offer).goal))} /></span></span>
+          </span>
           <span className="ho-end sc-ink">
-            <span className="ho-become">Become the {legend.name}</span>
+            <span className="ho-tag">Fable becomes</span>
+            <span className="ho-name">{legend.name}</span>
             <span className="ho-does"><MdText text={legend.text ?? ''} /></span>
           </span>
         </>,

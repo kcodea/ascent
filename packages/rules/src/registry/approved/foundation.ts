@@ -23694,4 +23694,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     contentIds: ['dm_felspikes'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
   },
+  {
+    id: 'R-FX-BLOODY-ALE-01',
+    title: 'Bloody Ale raises the mug\'s sword over each minion it buffs, and the Attack goes up as it slams down',
+    statement:
+      'Every cast of Bloody Ale (your hand, a minion, a rune, Equipment, End of Turn, a fight), on either side and in replays, plays one animation. Froth pops and red ale runs from where it was cast '
+      + 'to each minion that cast really buffed, never to one it did not. The sword painted on the mug appears small over that minion\'s card, point up, and rises toward you as the card lifts with it. '
+      + 'Then the two slam down together, the card goes white hot and cools through red, and its Attack changes once, on that hit. The sword is a white blade in a vivid red glow that never turns pink; '
+      + 'its groove, the ring round its middle diamond and the gaps at its guard are open, so the minion shows through them. It is light that has gone hard, never a solid object. '
+      + 'The sword is the only thing drawn over the art, and only until the hit; nothing covers an Attack or Health number, the rings stay close to the card, and the board is never darkened. '
+      + 'A doubled number (Edward Keg-hands) is still one cast. Every extra cast plays over the one before, and a card always ends at its own size. A card that is picked up, sold or killed is let go '
+      + 'at once. It adds no time to a fight, blocks no input, and keeps the cast sound the Ale already had. An Ale that buffs nobody lands on nobody.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, approving concept P', quote: 'aewsome - lower the size of the sword by 10% and lets build it' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the sword', quote: 'i dont like the dark elements on the inside of the sword. make those dark areas transparent intside' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the symbols', quote: 'almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/bloodyAle/; packages/ui/src/aleSigns/signMesh.ts; Recruit.tsx (fireOne, spellOnTarget, fireSpellCastFx); useCombatReplay.ts (combatSwords)' },
+    ],
+    example: 'With Edward Keg-hands on the board, a Bloody Ale from hand raises one sword over each of three minions, and each Attack goes up by 6 at once.',
+    currentBehaviour: 'Conforms from 2026-12-27. Under rapid Shop input the number lands at once (R-PERF-APM-01). When it can not be drawn (reduced motion, a Skip, no canvas) the Ale\'s earlier plain look stands in.',
+    contentIds: ['wo_attack'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bloodyAle/sword.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
 ];

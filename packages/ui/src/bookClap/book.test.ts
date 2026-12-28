@@ -83,7 +83,7 @@ describe('End of Turn', () => {
     for (const by of [{ castByUid: 'm' }, { castByRune: 'rune_recurrence' }]) {
       const spellOnTarget = vi.fn(() => true), statGain = vi.fn(), runeCastGain = vi.fn(), castFanOutGain = vi.fn();
       CONSEQUENCE_PRESENTERS.statsChanged({ ...event(by), ctx: { spellOnTarget, statGain, runeCastGain, castFanOutGain } } as never);
-      expect(spellOnTarget).toHaveBeenCalledWith('s6_fronttoback', 'a', { attack: 4, health: 4 });
+      expect(spellOnTarget).toHaveBeenCalledWith('s6_fronttoback', 'a', { attack: 4, health: 4 }, expect.anything());
       expect(statGain).not.toHaveBeenCalled(); expect(runeCastGain).not.toHaveBeenCalled(); expect(castFanOutGain).not.toHaveBeenCalled();
     }
   });

@@ -421,7 +421,7 @@ export function holdSpent(at: { x: number; y: number }): LookEnd | null {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, still: { k: r.height / (2 * SPENT[1]), el, half: SPENT, light: '.cardplate', pivot: at } };
 }
 /** The option of a Choose One the player picked, to turn to light in the same way. Its look comes from the dialog it stands in, so the copy keeps
- *  every box it was in, emptied (`display: contents`), and is then laid exactly over the original. Taken before the pick closes the dialog. */
+ *  every box it was in, emptied (`display: contents`), and is then laid exactly over the original. Taken before the pick has closed the dialog. */
 export function holdChosen(card: Element | null): LookEnd | null {
   const was = card?.querySelector<HTMLImageElement>('.cardplate'), r = was?.getBoundingClientRect(), host = typeof document === 'undefined' ? null : stageHost();
   if (!card || !was || !r || !(r.height > 0) || !host) return null;

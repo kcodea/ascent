@@ -12611,11 +12611,12 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
                           });
                         }
                         // A SPELL's option turns to light when picking it casts the spell (R-FX-CHOICE-CAST-01); one that still needs an aim only closes.
-                        const spent = c.spell && !co.targetUid && bindingFor(c.id, 'spellCast')?.def === 'spell-sparks'
-                          ? holdChosen(document.querySelector(`.disc-slot[data-ping="${CSS.escape(chooseKey(c.id, i) ?? '')}"] .card`)) : null;
+                        const option = document.querySelector(`.disc-slot[data-ping="${CSS.escape(chooseKey(c.id, i) ?? '')}"] .card`);
                         const before = useGame.getState().run;
                         dispatch({ type: 'chooseOne', index: i });
                         const cast = castByChoice(before, useGame.getState().run);
+                        // The dialog is still on screen until this handler ends, so the copy is taken only when it is needed.
+                        const spent = cast && bindingFor(c.id, 'spellCast')?.def === 'spell-sparks' ? holdChosen(option) : null;
                         if (cast) presentAction({ kind: 'cast', ...cast, at: spent ? { x: spent.x, y: spent.y } : { x: window.innerWidth / 2, y: window.innerHeight / 2 }, chosen: { spent } });
                       }}
                     />

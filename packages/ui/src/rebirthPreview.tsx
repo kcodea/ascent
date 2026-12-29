@@ -1,13 +1,13 @@
 import { createRoot, type Root } from 'react-dom/client';
 import { CARD_INDEX } from '@game/content';
 import { Card, type CardView } from './Card';
-import { reformRebirth } from './choreo/channels/aura';
+import { REBIRTH } from './rebirthReturn/rebirthDraw';
+import { burnRebirth, gatherRebirth, landRebirth } from './rebirthReturn/rebirthFx';
 import { rectToStage, stageHost, stageViewport } from './stage';
 
 /**
  * DEV preview rig for the 🔥 Rebirth tuner: a sample Rebirth card floated beside the tuner panel (the idle crown
- * can be judged without a Rebirth minion in play), and a replay of the full trigger (the flame burst + the
- * `rebirthing` re-form) on it. Mounted with its own React root in a fixed host; toggled off by the same button.
+ * can be judged without a Rebirth minion in play), and its whole death and return on it. Mounted with its own React root in a fixed host; toggled off by the same button.
  * Layout is read once per click, never per frame.
  */
 const SAMPLE_ID = 'dw_exgalloper';
@@ -40,28 +40,11 @@ export function toggleRebirthPreview(panelEl: HTMLElement | null): void {
   root.render(<div className="unit rbpreview-unit"><Card card={sampleView()} uid="rbpreview" /></div>);
 }
 
-/** Play the full rebirth trigger: on the preview card when shown, else the first Rebirth card on screen, else the
- *  screen centre (burst only). */
-export function playRebirthPreview(): void {
+/** The whole death and return on the preview card, at a fight's own pace. */
+export function playRebirthPreview(panelEl: HTMLElement | null = null): void {
+  if (!host) toggleRebirthPreview(panelEl);
   const unit = host?.querySelector<HTMLElement>('.unit') ?? null;
-  const el = unit?.querySelector('.card') ?? document.querySelector('.card.rebirthcard');
-  const r = el?.getBoundingClientRect();
-  const rect = r && r.width > 0
-    ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }
-    : { cx: window.innerWidth / 2, cy: window.innerHeight / 2, w: 180, h: 240 };
-  if (unit) {
-    // Restart the one-shot re-form: drop the classes, force one style flush, re-add.
-    unit.classList.remove('reborn', 'rebirthing');
-    void unit.offsetWidth;
-    unit.classList.add('reborn', 'rebirthing');
-    window.setTimeout(() => unit.classList.remove('reborn', 'rebirthing'), 1200);
-  }
-  reformRebirth(rect, el?.getAttribute('data-uid') ?? null);
-}
-
-/** The burst alone over the screen centre; `count` > 1 plays a row of them at once (the mass-rebirth check). */
-export function playRebirthBurstCentre(count = 1): void {
-  const cw = 170, gap = 18, y = window.innerHeight / 2;
-  const x0 = window.innerWidth / 2 - ((count - 1) * (cw + gap)) / 2;
-  for (let i = 0; i < count; i++) reformRebirth({ cx: x0 + i * (cw + gap), cy: y, w: cw, h: cw / 0.752 }, null);
+  if (!unit || !burnRebirth('rbpreview', unit, { returns: true, back: { attack: 6, health: 6 }, up: 1 })) return;
+  window.setTimeout(() => gatherRebirth('rbpreview', REBIRTH.gather), 460);
+  window.setTimeout(() => landRebirth(host?.querySelector<HTMLElement>('.unit') ?? null, { died: 'rbpreview' }), 460 + REBIRTH.gather);
 }

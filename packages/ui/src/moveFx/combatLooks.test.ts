@@ -37,8 +37,8 @@ describe('R-FX-COMBAT-LOOKS-01: the fight\'s and the minions\' effects as Mike p
   it('a Shout and a trigger play on the medallion', () => {
     for (const id of ['shout-icon-effect', 'medallion'] as const) expect((LOOKS[id] as Look).part?.find, id).toBe('.cgem');
   });
-  it('a keyword gained, a Rebirth and a buff are in the color of the tribe', () => {
-    for (const id of ['keyword-gain', 'rebirth-flame'] as const) expect((LOOKS[id] as Look).tribe, id).toBe(true);
+  it('a keyword gained and a buff are in the color of the tribe', () => {
+    expect((LOOKS['keyword-gain'] as Look).tribe).toBe(true);
     for (const [id, l] of ribbons) expect(l.c, id).toBe(tribeColour(id.slice('tendril-trail-'.length)));
     expect(ribbons).toHaveLength(9);
     expect(new Set(Object.values(TRIBE_COLOUR)).size).toBe(Object.keys(TRIBE_COLOUR).length);

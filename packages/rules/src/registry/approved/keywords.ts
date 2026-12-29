@@ -244,28 +244,32 @@ export const KEYWORDS_RULES: GameRule[] = [
   },
   {
     id: 'R-REBIRTH-FX-01',
-    title: 'Rebirth reads at a glance (a flame crown on the card) and its return is a visible burst in the color of its tribe, in combat AND the Shop',
+    title: 'Rebirth reads at a glance (a flame crown on the card), and it burns away and comes back in one white of its own, in combat AND the Shop',
     statement:
       'Every card with Rebirth wears soft blue-white fire ON its frame (over the art, under the stats) on every surface '
-      + '(shop, board, hand, combat), distinct from Rise (aqua dome) and Ward (glass shell). When a minion rebirths, the '
-      + 'rebirth-flame burst plays ONCE per return at the start of its beat, sized from the card (never from the '
-      + 'still-expanding slot, which made it near-invisible), in the color of the minion\'s tribe: embers gather, and the body comes out of the light; like a '
-      + 'Rise, the body dies soft and is fully back before the next beat plays. A Shop return plays the same burst, '
-      + "not Rise's re-form. Presentation only: the idle look is pre-blurred images animating transform/opacity alone.",
+      + '(shop, board, hand, combat), distinct from Rise (aqua dome) and Ward (glass shell). When it dies, its whole '
+      + 'card burns in to one white ember, its Attack and Health with it. The ember waits in its place for as long as the return takes. In the last 340 ms before the '
+      + 'return, at normal speed, the ember beats, white fire runs up both sides of the place, and the card grows back between the two streams with the numbers it returns with. They meet at the top and it is '
+      + 'whole on the first frame of the return, with one strike of white light from under it. It is the same white on every minion: no tribe, side or phase changes it. It adds no time before the return, '
+      + 'and it has settled before the next beat plays. With no room to come back, the ember goes out. The Shop plays the same thing. A minion with both Rebirth and Rise burns first, as Rebirth goes first. '
+      + 'Presentation only: the idle look is pre-blurred images animating transform/opacity alone.',
     domain: 'keywords',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (Rebirth look v2)', quote: 'improve rebirth effect? its not noticeable and ugly' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (PR #1745 review)', quote: 'it should be on top of the card, not behind it. also, it needs the same combat beat style as rise, so it rises before the next beat occurs.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the effects page, where the return in the tribe\'s color was picked', quote: 'ok they are all done' },
-      { kind: 'code', ref: 'packages/ui/src/moveFx/combatLooks.ts (rebirth-flame); packages/ui/src/Card.tsx RebirthCrown; packages/ui/src/rebirthCrown.ts; packages/ui/src/choreo/score.ts rebirthFx; packages/ui/src/choreo/channels/aura.ts reformRebirth; packages/ui/src/fx/rebirthPillar.ts; packages/sim/src/recruit.ts rebirthReturn (`rebirth: true` on the shop cue)' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, after round 4 of the concepts, ending the tribe color', quote: 'make rebirth not color agnostic - it should be its own keyword effect like rise/etc have.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, picking Burns Back with the two white streams', quote: 'do A, but add in the animation from C in white without the number s staying' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, on the round 5 page', quote: 'looks good - build it' },
+      { kind: 'code', ref: 'packages/ui/src/rebirthReturn/ (rebirthDraw, rebirthBody, rebirthFx, rebirthNumbers, rebirthSound); packages/ui/src/Card.tsx RebirthCrown; packages/ui/src/rebirthCrown.ts; packages/ui/src/choreo/score.ts rebirthFx; packages/ui/src/choreo/channels/aura.ts reformRebirth; packages/sim/src/recruit.ts rebirthReturn (`rebirth: true` on the shop cue)' },
     ],
     contentIds: ['dw_exgalloper'],
-    currentBehaviour: "Conforms (2026-09-26): soft fire over the card (a veil on the art, a glow and crown on the frame); the burst has its own start-of-beat cue and sizes off the card height; the body burns away and re-forms with Rise's beat treatment, and the return's read-lead now finds its death even when the killer's own reaction beat sits between them (the 1v1 'instant attack' report); the Shop cue carries `rebirth: true`. From 2026-12-28 the return is in the tribe's color and has no pillar; the blue fire that burns the dying body away is unchanged.",
+    currentBehaviour: "Conforms (2026-09-26): soft fire over the card (a veil on the art, a glow and crown on the frame); the return's read-lead now finds its death even when the killer's own reaction beat sits between them (the 1v1 'instant attack' report); the Shop cue carries `rebirth: true`. From 2026-12-29 the death and return are one white effect (rebirthReturn/), which replaced the tribe-colored rebirth-flame and the blue fire that burned the body. The crown a living minion wears is still blue-white. Its sound was not heard by the owner in the game before the build.",
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/ui/src/rebirthLook.test.tsx', 'packages/ui/src/choreo/score.test.ts', 'packages/sim/src/set3RunesTrancheC.test.ts'],
-      lastVerifiedAt: '2026-12-28',
+      refs: ['packages/ui/src/rebirthReturn/rebirthReturn.test.ts', 'packages/ui/src/rebirthLook.test.tsx', 'packages/ui/src/choreo/score.test.ts', 'packages/sim/src/set3RunesTrancheC.test.ts'],
+      lastVerifiedAt: '2026-12-29',
     },
   },
   {

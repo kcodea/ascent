@@ -3,27 +3,22 @@
  * REBIRTH look v2 (owner 2026-09-26: "improve rebirth effect? its not noticeable and ugly").
  *  · IDLE: every card with Rebirth (`RB`) carries `.rebirthcard` and the flame crown (`.rebirth-crown`, the
  *    pre-rendered frames of `rebirthCrown.ts`); nothing else does.
- *  · TRIGGER: a `reborn { rebirth: true }` event tags the unit `rebirthing` (the re-form out of the fire), and
- *    `reformRebirth` plays the `rebirth-flame` look ONCE per call, on the returning card.
+ *  · Its death and return are `rebirthReturn/` (R-REBIRTH-FX-01), tested there; here, the beat they play on.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
-vi.mock('./fx/playDef', () => ({ playDef: vi.fn(() => null) }));
+import { afterEach, describe, expect, it } from 'vitest';
 import type { CombatEvent } from '@game/core';
-import { playDef } from './fx/playDef';
 import { Card, type CardView } from './Card';
 import { mount } from './renderedText.mount';
-import { CROWN_FRAMES, VEIL_BLEED, crownSvg, crownTongues, pillarSvg, veilSvg } from './rebirthCrown';
+import { CROWN_FRAMES, VEIL_BLEED, crownSvg, crownTongues, veilSvg } from './rebirthCrown';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getRebirthConfig } from './rebirthConfig';
-import { reformRebirth } from './choreo/channels/aura';
 import { animFor, deathConsequenceLead, rebirthSettleLead, REBIRTH_FORM_MS } from './useCombatReplay';
 import { holdMs } from './choreo/clock';
 import { compileMoments, type Moment } from './choreo/compile';
 import { replayBeats, replayOrder } from './choreo/replayOrder';
 
-const playDefMock = vi.mocked(playDef);
-afterEach(() => { playDefMock.mockClear(); document.body.innerHTML = ''; });
+afterEach(() => { document.body.innerHTML = ''; });
 
 const view = (keywords: CardView['keywords']): CardView => ({
   name: 'Exgalloper', cardId: 'dw_exgalloper', tribe: 'beast', attack: 6, health: 6, keywords, text: '**Rebirth.**', tier: 5,
@@ -73,7 +68,6 @@ describe('Rebirth idle look', () => {
     // Flame height scales every tongue.
     const a = crownTongues(1, 1), b = crownTongues(1, 1.4);
     expect(b[0]!.l / a[0]!.l).toBeCloseTo(1.4, 5);
-    expect(pillarSvg(c)).toContain('#778899');
     // The shield variant is its own silhouette; every frame pre-blurs its edges (no live CSS blur).
     expect(crownSvg(0, c, 1, 'shield')).not.toBe(crownSvg(0, c, 1, 'oval'));
     for (const f of frames) expect(f).toContain('feGaussianBlur');
@@ -91,20 +85,6 @@ describe('Rebirth trigger', () => {
   it('a stripped keyword keeps the flinch; a hit is the plain `struck` (its tumble is the clatter, R-HIT-CLATTER-01)', () => {
     expect(animFor({ type: 'keywordLost', target: 'a', keyword: 'T' } as CombatEvent)).toEqual({ a: 'struck stripped' });
     expect(animFor({ type: 'dmg', target: 'a', amount: 3, remainingHp: 1 } as CombatEvent)).toEqual({ a: 'struck' });
-  });
-
-  it('reformRebirth plays rebirth-flame ONCE, on the returning card itself, and nothing else beside it', () => {
-    document.body.innerHTML = '<div class="unit" id="host"><div class="card" data-uid="r9"></div></div>';
-    reformRebirth({ cx: 100, cy: 200, w: 0, h: 240 }, 'r9');
-    expect(playDefMock).toHaveBeenCalledTimes(1);
-    const [id, anchors, opts] = playDefMock.mock.calls[0]!;
-    expect(id).toBe('rebirth-flame');
-    expect(anchors).toEqual({ target: { x: 100, y: 200 } });
-    expect(opts?.uids).toEqual({ source: null, target: 'r9' });
-    // Its size and its colour are the card's own (its tribe's), so no caller names either.
-    expect(opts?.scale).toBeUndefined();
-    expect(opts?.recolor).toBeUndefined();
-    expect(document.getElementById('host')!.children).toHaveLength(1);
   });
 });
 

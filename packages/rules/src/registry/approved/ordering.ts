@@ -1372,7 +1372,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'two souls stay, circling close together in the empty place: they move with the row, lean toward each minion as it appears, and the pieces form again in the same last 380 ms. When it cannot '
       + 'come back, because the board is full, the souls drift off and nothing at all is left there by 900 ms, before the first summon takes the place. An Echo that summons nothing leaves the plain return as it was. All of it lies under the cards, so no other minion and no number is '
       + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients (as do the two souls that bring that Rise), and scales with combat speed. It sounds like the game\'s own '
-      + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth keeps its own flame.',
+      + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth has its own return (R-REBIRTH-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [

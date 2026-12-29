@@ -6301,58 +6301,9 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    neighbours jumped ~65px) and slid them back out. It reappears in place; the card's own pop carries the return. */
 .unit.reborn { z-index: 14; }
 .unit.reborn .card { width: var(--unit-w, var(--cw)); animation: risepop 0.7s ease forwards; }
-/* REBIRTH — THE DEATH → RETURN (owner 2026-09-26: the first return "is pretty terrible when it dies and comes back";
-   the reference is Rise's return, kept clean and tasteful). All one-shot, transform/opacity only, every duration
-   divided by --combat-speed like the beat holds:
-     1. BURN-UP (the death beat, `dying rising rbburn`, set by the replay when a Rebirth return follows): the body
-        lifts and fades while a soft sheaf of blue flame rises through where it was and a few embers hover in the
-        empty slot (the REBIRTH BURN nodes below) through the return's read-lead (`REBORN_LEAD`);
-     2. RE-FORM (the reborn beat, `reborn rebirthing`): light in the colour of its tribe is drawn in, opens, and the body
-        steps out of it (the `rebirth-flame` look, moveFx/combatLooks.ts, moves the card; the keyframes here only keep it
-        hidden until then, for a play that cannot be drawn). The next beat waits for it (`rebirthSettleLead`).
-     3. The idle aura is gone: the returned body has spent its Rebirth. */
-.unit.dying.rising.rbburn .card { animation: rbburn calc(0.34s / var(--combat-speed, 1)) ease-in forwards; }
-.unit.dying.rising.rbburn.returning .card { animation: rbburn calc(0.34s / var(--combat-speed, 1)) ease-in calc(0.3s / var(--combat-speed, 1)) both; }
-@keyframes rbburn {
-  0%   { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-7%) scale(0.96, 1.02); }
-}
-/* REBIRTH BURN — fixed-position nodes at the dying body's slot (fx/rebirthPillar.ts spawnRebirthBurn, fired with
-   the death's aura burst): a soft sheaf of blue flame rising through where the body was, and embers hovering in
-   the empty slot through the return's read-lead. z 100: over the board (z1), under the Pixi layer (z110). */
-.rbburn-flame, .rbburn-embers { position: fixed; z-index: 100; pointer-events: none; opacity: 0; will-change: transform, opacity; }
-.rbburn-flame {
-  width: calc(var(--cw) * 1.0); height: calc(var(--cw) * 1.55); translate: -50% -100%;
-  background: var(--rb-pillar) center bottom / 100% 100% no-repeat; transform-origin: 50% 100%;
-  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 18%); mask-image: linear-gradient(to top, transparent 0, #000 18%);
-  animation: rbburnflame calc(0.85s / var(--combat-speed, 1)) ease-out both;
-}
-.rbburn-embers {
-  width: calc(var(--cw) * 0.95); height: calc(var(--cw) * 1.33); translate: -50% -50%;
-  background: var(--rb-embers) center / 100% 100% no-repeat;
-  animation: rbembers calc(1.5s / var(--combat-speed, 1)) ease-out calc(0.2s / var(--combat-speed, 1)) both;
-}
-@keyframes rbburnflame {
-  0%   { opacity: 0; transform: scale(0.7, 0.3); }
-  25%  { opacity: 0.95; transform: scale(0.95, 0.9); }
-  100% { opacity: 0; transform: translateY(-22%) scale(0.85, 1.15); }
-}
-@keyframes rbembers {
-  0%   { opacity: 0; transform: translateY(6%); }
-  25%  { opacity: 0.95; }
-  75%  { opacity: 0.75; }
-  100% { opacity: 0; transform: translateY(-10%); }
-}
-/* 0.9s = useCombatReplay's REBIRTH_FORM_MS. */
-.unit.reborn.rebirthing .card { animation: rebirthform calc(0.9s / var(--combat-speed, 1)) cubic-bezier(0.25, 0.6, 0.3, 1) both; }
-@keyframes rebirthform {
-  0%, 37%   { opacity: 0; }
-  53%, 100% { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .unit.reborn.rebirthing .card, .unit.dying.rising.rbburn .card { animation: none; }
-  .rbburn-flame, .rbburn-embers { display: none; }
-}
+/* REBIRTH's death and return are drawn (rebirthReturn/, R-REBIRTH-FX-01): the body dies as a Rise does (`dying rising`), and is whole on
+   the frame its return starts, so none of the Rise's own pop plays. */
+.unit.reborn.rebirthing .card { animation: none; }
 /* The tinted Rise returns (Ancients x Lord of the Risen) pop in their own colour: one-shot, like `risepop`. */
 .unit.reborn.risetint-blue .card { animation-name: risepopblue; }
 .unit.reborn.risetint-red .card { animation-name: risepopred; }
@@ -6385,7 +6336,9 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
   60%, 100% { transform: scale(1); filter: none; }
 }
 /* While its pieces are drawn, the fallen card is not; the Shop's new body waits for its landing. */
-.unit.dying[data-riseout] .card, .shopdestroy-ghost[data-riseout], [data-risewait] { visibility: hidden !important; }
+.unit.dying[data-riseout] .card, .rbpreview-unit[data-riseout] .card, .shopdestroy-ghost[data-riseout], [data-risewait] { visibility: hidden !important; }
+/* A burning Rebirth's crown and veil go out with the card's own fade, never in one frame. */
+[data-rebirthout] :is(.rebirth-crown, .rebirth-veil, .kwfx-rebirth) { visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) { .unit.reborn .card { animation: none; } }
 
 /* Divine Shield gain + break are now the Pixi shield bubble's form-in / break burst (pixiFx) — the old

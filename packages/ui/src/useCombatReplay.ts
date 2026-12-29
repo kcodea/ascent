@@ -110,6 +110,8 @@ import { isPickAt, PICK, picksIn, typeCell } from './pickyChoice/pickyPlan';
 import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
 import { echoNumberMs } from './echoSkull/echoTiming';
 import { riseAhead } from './riseReturn/riseAhead';
+import { REBIRTH } from './rebirthReturn/rebirthDraw';
+import { gatherRebirth } from './rebirthReturn/rebirthFx';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
 import { clearSummons, isSummonDrawn, playSummons, summonReadMs } from './drawnSummon/summonFx';
 import { RISE } from './riseReturn/riseDraw';
@@ -1026,10 +1028,10 @@ export function entranceToken(cls: string): string | null {
   if (c.includes('reborn')) return cls.slice(cls.indexOf('reborn'));
   return null;
 }
-/** How long an entrance plays (ms): a summon is speed-true (0.34s), a Rise pop is 0.7s, a Rebirth re-form 0.9s. */
+/** How long an entrance plays (ms): a summon is speed-true (0.34s), a Rise pop is 0.7s, a Rebirth's squeeze 0.42s. */
 export function entranceMs(tok: string, spd: number): number {
   if (tok.startsWith('summoned')) return 340 / spd;
-  if (tok.includes('rebirthing')) return 900 / spd;
+  if (tok.includes('rebirthing')) return REBIRTH_FORM_MS / spd;
   return 700;
 }
 /** The tokens a dead RISE body summons that it later returns BESIDE: its `reborn` re-slots it right of `after`, so
@@ -1443,7 +1445,7 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'shieldUp': return { [e.target]: 'shieldgain' };
     case 'poison': return { [e.target]: 'poisoned' };
     case 'venomLost': return { [e.target]: 'venomspent' };
-    // A REBIRTH re-forms out of its phoenix flame (`rebirthing`, styles.css) on top of the shared re-entry.
+    // A REBIRTH is whole as its beat starts (`rebirthReturn/`): `rebirthing` drops the Rise's own pop.
     case 'reborn': return { [e.target]: e.rebirth ? 'reborn rebirthing' : e.tint ? `reborn risetint-${e.tint}` : 'reborn' };
     case 'buff': return { [e.target]: 'buffed' };
     case 'improve': return { [e.target]: 'buffed' };
@@ -1817,12 +1819,11 @@ export function deathConsequenceLead(
 
 /** How long a REBIRTH return keeps the stage before the next beat (ms at 1× speed, ADDED to the base hold). Owner
  *  2026-09-26: "it needs the same combat beat style as rise, so it rises before the next beat occurs". The body
- *  re-forms out of its pillar of fire over `REBIRTH_FORM_MS` (styles.css `rebirthform`, scaled by combat speed like
- *  the hold), and the next swing must not start while it is still rising: base hold (~360ms before an attack) +
- *  this ≈ 1.06s, clear of the 0.9s re-form. The death → return side already matches Rise exactly: a rebirth's death
+ *  is whole as this beat starts (R-REBIRTH-FX-01) and its landing squeeze settles over `REBIRTH_FORM_MS`: the next swing
+ *  waits for that, base hold (~360ms before an attack) + this = 0.56s. The death → return side already matches Rise exactly: a rebirth's death
  *  carries `rise: true`, so it fades soft in place (`dying rising`) and `REBORN_LEAD` holds its return. */
-export const REBIRTH_FORM_MS = 900;
-export const REBIRTH_SETTLE_LEAD = 700;
+export const REBIRTH_FORM_MS = 420;
+export const REBIRTH_SETTLE_LEAD = 200;
 export function rebirthSettleLead(shown: Moment | undefined, events: CombatEvent[]): number {
   if (!shown) return 0;
   for (let i = shown.start; i < shown.end; i++) {
@@ -4131,12 +4132,15 @@ export function useCombatReplay(
     }
     // A RISE GATHERS (R-FX-RISE-RETURN-01): the pieces of a body whose return is the next beat are drawn back in through the end of this
     // wait, and it is whole as that beat starts. The wait is as long as it always was.
-    const rising: string[] = [];
-    for (let i = next.start; i < next.end; i++) { const e = events[i]; if (e?.type === 'reborn' && !e.rebirth) rising.push(e.target); }
+    // A REBIRTH's white streams (R-REBIRTH-FX-01) run up in the end of the same wait.
+    const rising: string[] = [], rebirths: string[] = [];
+    for (let i = next.start; i < next.end; i++) { const e = events[i]; if (e?.type === 'reborn') (e.rebirth ? rebirths : rising).push(e.target); }
+    const streamMs = REBIRTH.gather / combatSpeedRef.current;
+    const streams = rebirths.length === 0 ? null : window.setTimeout(() => { for (const uid of rebirths) gatherRebirth(uid, Math.min(d, streamMs)); }, Math.max(0, d - streamMs));
     const gatherMs = RISE.gather / combatSpeedRef.current;
     const gather = rising.length === 0 ? null : window.setTimeout(() => { for (const uid of rising) gatherRise(uid, Math.min(d, gatherMs)); }, Math.max(0, d - gatherMs));
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); if (gather !== null) window.clearTimeout(gather); if (heart !== null) window.clearTimeout(heart); if (axe !== null) window.clearTimeout(axe); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
+    return () => { window.clearTimeout(id); if (gather !== null) window.clearTimeout(gather); if (streams !== null) window.clearTimeout(streams); if (heart !== null) window.clearTimeout(heart); if (axe !== null) window.clearTimeout(axe); if (wrapCue !== null) window.clearTimeout(wrapCue); if (drawing !== null) window.clearTimeout(drawing); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
@@ -4620,8 +4624,8 @@ export function useCombatReplay(
       // …or when Mirror Sheen throws its glass: that IS the break (R-MIRROR-TENDRIL-FX-01).
       onShieldBreak: (uid, i) => { if (i !== undefined && (contactWardIdxRef.current.delete(i) || thrownWard(i))) return; breakShieldAura(rectOf(uid), uid); },
       onWardDowngrade: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return; crackResilientWard(rectOf(uid), uid); },
-      // Rise re-forms in aqua; REBIRTH bursts into its phoenix flame (owner 2026-09-25) — one call per event.
-      onReborn: (uid, rebirth, tint) => (rebirth ? reformRebirth(rebornRects.get(uid) ?? rectOf(uid), uid) : reformReborn(findEl(uid) as HTMLElement | null, uid, { rect: rebornRects.get(uid) ?? rectOf(uid), tint, speed: combatSpeedRef.current })),
+      // A Rise lands in its own colour, a REBIRTH in white: one call per event.
+      onReborn: (uid, rebirth, tint) => (rebirth ? reformRebirth(findEl(uid) as HTMLElement | null, uid, { rect: rebornRects.get(uid) ?? rectOf(uid), speed: combatSpeedRef.current }) : reformReborn(findEl(uid) as HTMLElement | null, uid, { rect: rebornRects.get(uid) ?? rectOf(uid), tint, speed: combatSpeedRef.current })),
       // An Execute no swing has played at its contact: a Bleed, a sourced effect, a parked swing (R-FX-EXECUTE-THROUGH-01).
       onExecuteFx: (uids) => {
         const kills = executeKillsIn(events, beat.start, beat.end).filter((k) => uids.includes(k.victim) && !contactExecuteIdxRef.current.delete(k.i));
@@ -6027,10 +6031,7 @@ export function useCombatReplay(
           // two keywords share Rise's beat style (owner 2026-09-26). The keyword check stays for older logs.
           const ev = events[i];
           if ((ev?.type === 'death' && ev.rise) || u?.keywords.includes('R')) {
-            // A REBIRTH (its return is a `reborn { rebirth }` later in the log) BURNS UP in blue flame instead of the
-            // plain soft fade (`rbburn`, styles.css).
-            const burn = events.some((x, j) => j > i && x.type === 'reborn' && x.rebirth && x.target === uid) ? ' rbburn' : '';
-            anims[uid] = (uid === impactAtk ? 'dying rising returning' : 'dying rising') + burn;
+            anims[uid] = uid === impactAtk ? 'dying rising returning' : 'dying rising';
           } else if (CARD_INDEX[cardIds.get(uid) ?? '']?.effects?.some(isEchoEffect)) {
             // Deathrattle: fade the card IN PLACE (no bounce) under the skull burst. A Deathrattle ATTACKER
             // that died mid-lunge also gets `returning` — the fade DELAYS while GSAP pulls it home, so the

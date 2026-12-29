@@ -6,7 +6,7 @@ import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../ra
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded, gildEnchantGain } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
-import { SEASON1_NEUTRAL_EFFECTS, playedTallyBonus } from './season1Neutral'; // Season 1 Symphony
+import { SEASON1_NEUTRAL_EFFECTS } from './season1Neutral'; // Season 1 Symphony
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from './season1Spells'; // Season 1 spells (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
@@ -2254,6 +2254,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ctx.grantRandomSpell(num(params.count, 1) * mul(self), self.side, self.uid);
   },
   battlecryGainRandomMinion: (ctx, self, params) => {
+    if (params.filter === 'orchestral') { // Chamber's End of Turn fired in combat: the same pool as its Shop half
+      const pool = ctx.poolCards(self.side).filter((c) => c.orchestral && isLegalRandomCard(c, combatTierCeiling(ctx.tierFor(self.side))));
+      for (let i = 0; i < num(params.count, 1) * mul(self) && pool.length > 0; i++) ctx.grantToHand(ctx.rng.pick(pool).id, self.side, self.uid);
+      return;
+    }
     // `tier` > 0 pins the pick to that exact tier (Recruiter / the tier-7 finder), else ≤ the tavern tier.
     ctx.grantRandomMinion(num(params.count, 1) * mul(self), str(params.tribe) || undefined, self.side, undefined, self.uid, num(params.tier) || undefined);
   },
@@ -5967,13 +5972,10 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     SEASON1_NEUTRAL_EFFECTS.scGainAdjacentStats(combatArena(ctx, self));
   },
 
-  /** Symphony (Season 1), a combat Shout replay: combat-only, at the run's current improvement. */
+  /** Symphony (Season 1), a combat Shout replay: the stats are combat-only, the improvement stays with the run. */
   shoutBuffDifferentTypes: (ctx, self, params) => {
-    if (self.dead) return;
-    const key = str(params.playedTally);
-    const run = key ? ctx.cardBuffOf?.(key, self.side) : undefined;
-    const bonus = playedTallyBonus(params, run ? { [key]: run } : undefined);
-    SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(combatArena(ctx, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
+    // No dead check: a Shout that triggers as Symphony dies still pays, like Conductor's.
+    SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(combatArena(ctx, self), params);
   },
 
   // ── SEASON 1 BEASTS (owner planner 2026-12-21, set 6): combat halves of `SEASON1_BEAST_EFFECTS` ──

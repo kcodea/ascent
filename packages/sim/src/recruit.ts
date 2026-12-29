@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { SEASON1_RUNES, SEASON1_NEUTRAL_EFFECTS, playedTallyBonus, soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { SEASON1_RUNES, SEASON1_NEUTRAL_EFFECTS, soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -54,7 +54,7 @@ import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: R
 import { returnToPool, rollShop, shopRollsMade, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
 import { runeStacksOf } from './runeDup';
 import * as cascadesDD from './cascadesDemonsDragons'; // Cascades, Demons + Dragons (2026-11-29)
-import { armoredHideOnShopDamaged, beastAttackRunesShop, fatedOnShopSpell, graveTitheOnShopRise, insatiabilityExtras, minionSoldEvery, s1RuneHeld, season1SocReplays, secondWindOnShopRise, symphonyOnPlayed, tradeInOnSale, warmUpRallyGold } from './season1Runes'; // Season 1 runes (2026-12-21)
+import { armoredHideOnShopDamaged, beastAttackRunesShop, fatedOnShopSpell, graveTitheOnShopRise, insatiabilityExtras, minionSoldEvery, s1RuneHeld, season1SocReplays, secondWindOnShopRise, tradeInOnSale, warmUpRallyGold } from './season1Runes'; // Season 1 runes (2026-12-21)
 import { wasterShopGain } from './season1Undead'; // Season 1 Undead (2026-12-21)
 import { defiantWingsShop, openTreasuryOnBuy, spellFedScalesOnCast, whisperCastShop } from './dragonRunesBasic';
 import { discoverOptionCount, goldenHandshakeOnGild, piggyBankTick, shieldWallShop } from './set2RunesBasicNeutral';
@@ -911,7 +911,7 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   // SUBJECT 1: claim the mirror's grant (only this exact call is one), then gate every other gain on a Subject 1.
   const subjectGrant = SUBJECT_GRANT === card;
   if (subjectGrant) SUBJECT_GRANT = null;
-  if ((attack > 0 || health > 0) && !subjectGrant && source !== 'Gild' && isSubjectCard(card) && !(VAULT && subjectsEngravedHome(VAULT).has(card.uid))) {
+  if ((attack > 0 || health > 0) && !subjectGrant && source !== 'Gild' && source !== 'Golden Touch' && isSubjectCard(card) && !(VAULT && subjectsEngravedHome(VAULT).has(card.uid))) {
     attack = Math.min(0, attack);
     health = Math.min(0, health);
     if (attack === 0 && health === 0) return { attack: 0, health: 0 };
@@ -7602,6 +7602,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       (c) =>
         (tier > 0 ? c.tier === tier : c.tier <= ctx.state.tier) &&
         (filter !== 'shout' || hasBattlecry(c)) &&
+        (filter !== 'orchestral' || !!c.orchestral) && // Chamber (Season 1)
         (tribe
           ? defIsTribe(c, tribe as Tribe, ctx.state)
           : inRunTribes(c, ctx.state.tribes)),
@@ -9587,11 +9588,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     RECRUIT_FACTORIES.battlecryGainRandomMinion!(ctx, self, { tier: num(params.tier, 1), count: num(params.count, 1) }, payload);
   },
 
-  /** Symphony (Season 1): 3 random friendly minions of different types, at the run's current improvement. */
-  shoutBuffDifferentTypes: (ctx, self, params) => {
-    const bonus = playedTallyBonus(params, ctx.state.cardBuffs);
-    SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(shopArena(ctx.state, self), { ...params, bonusAttack: bonus.attack, bonusHealth: bonus.health });
-  },
+  /** Symphony and Phil (Season 1): their grant at the run's Orchestral improvement, then they raise it. */
+  shoutBuffDifferentTypes: (ctx, self, params) => SEASON1_NEUTRAL_EFFECTS.shoutBuffDifferentTypes(shopArena(ctx.state, self), params),
+  sellBuffAllImprove: (ctx, self, params) => SEASON1_NEUTRAL_EFFECTS.sellBuffAllImprove(shopArena(ctx.state, self), params),
 
   /** Deathrattle: buff the carry (+atk/+hp) — "random" friend out of combat. */
   deathrattleBuffRandom: (ctx, self, params) => {
@@ -15460,6 +15459,8 @@ export function offerBuyStats(state: RunState, offer: ShopCard): { attack: numbe
   // Veinstorm's Rubies need no line here: they are REAL per-offer buffs, already inside `offer.atk/hp`.
   let attack = def.attack + cb.attack + undeadBuyBonus(state, def) + (offer.atk ?? 0) + staffA;
   let health = def.health + cb.health + (offer.hp ?? 0) + staffH + buyHealthAura(state, def);
+  // SUBJECT 1 takes no gain aimed at it, so no Shop buff survives the buy: only its own run enchant is in its body.
+  if (def.effects.some((e) => e.do === 'adjacentGainsOnly')) { attack = def.attack + cb.attack; health = def.health + cb.health; }
   if (offer.golden) { const own = gildEnchantGain(def, cb); attack += def.attack + own.attack; health += def.health + own.health; } // Golden Touch: doubles BASE only (run/offer buffs single), like a gild
   return { attack, health };
 }
@@ -19432,7 +19433,6 @@ export function playCard(state: RunState, played: BoardCard): void {
       fires(() => fn(ctx, played, effect.params ?? {}, { minion: played }), (run, n) => captureShoutFx(ctx.state, played, n, run));
     });
   }
-  symphonyOnPlayed(state, played); // Season 1's Symphony, the same rule
   conductorOnPlayed(state, played); // after its own Shout: a Conductor grants the CURRENT value, then improves them all
   // each Battlecry fire (incl. Drakko repeats) procs Battlecry-triggered watchers (Karwind)
   if (hasBattlecry) fires(() => fireBattlecryTriggered(state, played));

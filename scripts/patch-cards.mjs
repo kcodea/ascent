@@ -47,11 +47,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function diff(before, after) {
   const out = [];
   for (const [key, now] of after) {
-    const old = before.get(key);
+    const old = before.get(key) ?? before.get(key.replace(':s6_', ':')); // a card's first season copy is that card, changed
     if (!old) { if (now.live) out.push({ now }); continue; }
     if (!now.live && !old.live) continue;
     const was = {};
-    for (const f of new Set([...Object.keys(old), ...Object.keys(now)])) if (f !== 'live' && !same(old[f], now[f])) was[f] = old[f] ?? null;
+    for (const f of new Set([...Object.keys(old), ...Object.keys(now)])) if (f !== 'live' && f !== 'id' && !same(old[f], now[f])) was[f] = old[f] ?? null;
     if (Object.keys(was).length) out.push({ now, was });
   }
   return out;

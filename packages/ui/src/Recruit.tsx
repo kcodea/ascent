@@ -396,7 +396,7 @@ import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMomen
 import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
 import { ancientOfLabel, pickedAncientOf } from './fx/ancientTendrils';
-import { triggerFxFor } from './choreo/stockTriggerFx';
+import { lightsShopRally, STOCK_TRIGGER_DEFS, triggerFxFor } from './choreo/stockTriggerFx';
 import { QUICK_SALE_ID } from './sellMedallion';
 import { buffSourceDelayMs, buffSourceRanks, oneBitePerTarget, playBuffSourceWatcher } from './choreo/buffWatcher';
 import { cascade, scheduleLands, waves as asWaves } from './fx/land';
@@ -9460,6 +9460,11 @@ export function Recruit() {
         setEotProcUids(uid && !eotFxBound ? new Set([uid]) : new Set());
         setEotPulseUids(uid && beat.mode === 'ownBeat' && !eotFxBound ? new Set([uid]) : new Set());
         if (beat.mode === 'ownBeat') sfx.triggerPulse(); else sfx.triggerGlow();
+        // A Rally set off in the Shop lights its minion's medallion, as every Rally in a fight does (R-FX-RALLY-MEDALLION-01).
+        if (uid && canPlayDefs() && lightsShopRally(beat, runRef.current.board.find((c) => c.uid === uid)?.keywords, timeline.beats)) {
+          const at = restingOf(uid);
+          if (at) playDef(STOCK_TRIGGER_DEFS.rally, { source: at, target: at }, { uids: { source: uid, target: uid } });
+        }
         if (uid) {
           const card = run.board.find((c) => c.uid === uid);
           if (card) setEotAnimTick((prev) => ({ ...(prev ?? {}), [uid]: (card.eotTick ?? 0) + 1 }));

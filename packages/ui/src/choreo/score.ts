@@ -30,7 +30,7 @@ import { anchorsForUnits } from '../fx/combatAnchors';
 import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDamageFxClaimed } from './cardFx';
 import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
 import { gasketBodies, gasketLand, thrownLand } from '../felFire/felFireFx';
-import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
+import { cardHasEcho, isRallyMedallion, triggerFxFor } from './stockTriggerFx';
 import { extraWardGainsIn, isOwnWard, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
 import { spellCastsIn, type CombatSpellCast } from './channels/castPreview';
@@ -891,7 +891,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           const fire = (): void => {
             const rallyAnchors = anchorsForUnits(r.source, r.target);
             // At the fight's speed, like the waits around it: at 1x the signal would still be up when a faster volley leaves.
-            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain, speed });
+            // The medallion is the RALLIER's, lit by its pulse: never a second one on the ally whose effect it set off.
+            if (rallyAnchors && !isRallyMedallion(r.binding.def)) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain, speed });
             // Released whether or not the def could anchor. The hold is a PRESENTATION debt: if the effect
             // can't play there is nothing left to deliver the unit, and leaving it withheld to time out would
             // hide a live minion for the sake of an effect that never happened.

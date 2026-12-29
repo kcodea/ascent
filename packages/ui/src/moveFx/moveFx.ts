@@ -16,7 +16,7 @@ import { K, Pen } from '../tribeBuff/tribeMesh';
 import { type Faces, facesIn } from './faces';
 import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
-import { type Ctx, type Light, type Move, MOVES, type Pose, type Spot } from './moves';
+import { type Ctx, type Light, type Move, MOVES, type Place, type Pose, type Spot } from './moves';
 import { type Colour, colourAt, cssAt, MOVE_FUEL } from './moveMesh';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
@@ -65,30 +65,41 @@ export interface LookCall {
 /** One thing a look plays on. */
 interface Thing { spot: Spot; /** Where it lies on its card and how big it is, as shares of the card's width. */ on: { x: number; y: number; w: number } | null; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean; faces: Faces | null; /** When its card left the board. */ gone?: number }
 
-/** Where a card has been lately, for what stays behind when it moves. */
-class Trail {
-  private readonly xy = new Float32Array(PLACES * 2);
+/** Where a card has been lately, for what stays behind when it moves. A place once written never changes, so what was left there lies still. */
+export class Trail {
+  private readonly xyk = new Float64Array(PLACES * 3);
   private n = 0;
-  private last = -Infinity;
-  private x = 0; private y = 0;
-  private readonly out = { x: 0, y: 0 };
-  add(t: number, x: number, y: number): void {
-    this.x = x; this.y = y;
+  /** The time of the newest place kept, and the card this frame. */
+  private last = 0; private t = 0;
+  private readonly now: Place = { x: 0, y: 0, k: 1 };
+  private readonly out: Place = { x: 0, y: 0, k: 1 };
+  add(t: number, x: number, y: number, k: number): void {
+    const { now, xyk } = this, from = this.t, over = t - from;
     if (this.n === 0) this.last = t - STEP;
-    while (this.last + STEP <= t) { this.last += STEP; const o = (this.n++ % PLACES) * 2; this.xy[o] = x; this.xy[o + 1] = y; }
+    while (this.last + STEP <= t) { // a slow frame is filled in along the way the card went
+      this.last += STEP;
+      const o = (this.n % PLACES) * 3, f = this.n === 0 || over <= 0 ? 1 : (this.last - from) / over;
+      this.n += 1;
+      xyk[o] = now.x + (x - now.x) * f; xyk[o + 1] = now.y + (y - now.y) * f; xyk[o + 2] = now.k + (k - now.k) * f;
+    }
+    this.t = t; now.x = x; now.y = y; now.k = k;
   }
   /** It was put somewhere else (its card was not to be seen meanwhile): nothing trails across. */
   forget(): void { this.n = 0; }
-  since(ms: number): { x: number; y: number } {
-    const { out, xy } = this, back = Math.min(ms / STEP, Math.min(this.n, PLACES) - 1.001);
-    out.x = out.y = 0;
-    if (back <= 0) return out;
-    const i = this.n - 1 - Math.floor(back), a = (i % PLACES) * 2, b = ((i - 1) % PLACES) * 2, f = back % 1;
-    out.x = this.x - (xy[a]! + (xy[b]! - xy[a]!) * f); out.y = this.y - (xy[a + 1]! + (xy[b + 1]! - xy[a + 1]!) * f);
+  was(ms: number): Place | null {
+    if (this.n === 0) return null;
+    const { out, xyk, now } = this, back = (this.last - this.t + ms) / STEP; // places before the newest one
+    if (back <= 0) { // since the newest place
+      const o = ((this.n - 1) % PLACES) * 3, gap = this.t - this.last, f = gap > 0 ? 1 - ms / gap : 1;
+      out.x = xyk[o]! + (now.x - xyk[o]!) * f; out.y = xyk[o + 1]! + (now.y - xyk[o + 1]!) * f; out.k = xyk[o + 2]! + (now.k - xyk[o + 2]!) * f;
+      return out;
+    }
+    const oldest = Math.min(this.n, PLACES) - 1, i = Math.min(Math.floor(back), oldest), f = i === oldest ? 0 : back - i;
+    const a = ((this.n - 1 - i) % PLACES) * 3, b = f === 0 ? a : ((this.n - 2 - i) % PLACES) * 3;
+    out.x = xyk[a]! + (xyk[b]! - xyk[a]!) * f; out.y = xyk[a + 1]! + (xyk[b + 1]! - xyk[a + 1]!) * f; out.k = xyk[a + 2]! + (xyk[b + 2]! - xyk[a + 2]!) * f;
     return out;
   }
 }
-const STILL = { x: 0, y: 0 };
 
 /** How big the board is drawn next to the sketch's (1920 x 1080). */
 const boardScale = (): number => Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -255,7 +266,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   let frame = 0, ti = 0, away = false, held = false;
   const trails = look.lasts ? T.map(() => new Trail()) : null;
   const X: Ctx = {
-    play: plays++ % 997, lite: LITE_ART, since: (ms) => trails?.[ti]?.since(ms) ?? STILL,
+    play: plays++ % 997, lite: LITE_ART, was: (ms) => trails?.[ti]?.was(ms) ?? null,
     bend: (name, at, rx, ry, _w, h, dome) => {
       if (LITE_ART) return;
       const k = `${ti}:${name}`;
@@ -341,7 +352,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
         if (f.gone && uids[i]) { // the row was drawn again under it (a swapped offer): go on with the card that took its place
           const el = document.querySelector(unitSelector(uids[i]!)), next = el && el !== f.card ? CardFollow.of(el) : null;
           if (!look.lasts) uids[i] = null; // once
-          if (next) { trails?.[i]!.forget(); g.follow = next; f = next.update(); }
+          if (next) { g.follow = next; f = next.update(); }
         }
         if (f.gone) {
           if (look.lasts) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; } // it waits for its card to be drawn again
@@ -349,7 +360,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
         } else {
           if (g.on) { const o = onCard(g.on, f.now.x, f.now.y, f.w * f.now.s); g.spot.x = o.x; g.spot.y = o.y; g.spot.k = o.k * scale; }
           else { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
-          trails?.[i]!.add(t, g.spot.x, g.spot.y);
+          trails?.[i]!.add(t, g.spot.x, g.spot.y, g.spot.k);
         }
       }
       // Its card left: what is on it fades, and what is already on its way still arrives. The rope is on it.

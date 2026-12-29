@@ -11,6 +11,7 @@ import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
 import { buildClipIndex, clipsOfDef, prewarmList } from './clipIndex';
 import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
+import { FORGE_CLIPS } from './phonePrewarm';
 import { createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, phoneDecodeRate, phoneMono, phoneMonoView } from './phoneAudio';
 
 const prewarmSpy = vi.hoisted(() => vi.fn(() => 0));
@@ -188,7 +189,8 @@ describe('clip index (the shipped defs + bindings)', () => {
     // the most UNIQUE clip audio: picked greedily by what each adds over the clips already counted (R-FX-SELL-01's
     // shared `sell` clip on 15 cards is one clip, not fifteen).
     // Every card with clips of its own: the bound ones and the ones whose coded effect names clips (CARD_FX_CLIPS).
-    const perCard = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(CARD_FX_CLIPS)])].map((id) => new Set(idx.forCard(id)));
+    // Not the Runeforge's own row: it plays in the Shop, never in a fight, and is decoded only while a forge is on offer.
+    const perCard = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(CARD_FX_CLIPS)])].filter((id) => id !== FORGE_CLIPS).map((id) => new Set(idx.forCard(id)));
     const counted = new Set<string>();
     let cards = 0;
     for (let k = 0; k < 31; k++) {

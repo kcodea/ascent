@@ -28,7 +28,7 @@ export interface PrewarmStoreState {
   /** The title or a menu is up: the next match has not started. */
   showTitle?: boolean;
   showOpponentSkins?: boolean;
-  run: Pick<RunState, 'heroId' | 'board' | 'hand' | 'shop' | 'lastCombat'> & Partial<Pick<RunState, 'cosmetics' | 'lobby' | 'ownedRunes'>>
+  run: Pick<RunState, 'heroId' | 'board' | 'hand' | 'shop' | 'lastCombat'> & Partial<Pick<RunState, 'cosmetics' | 'lobby' | 'ownedRunes' | 'runeforgeOffer'>>
     & { spell?: { cardId: string } | null; discover?: readonly string[] };
 }
 
@@ -66,6 +66,10 @@ export function combatCardIds(c: CombatResult | undefined | null): string[] {
   return [...out];
 }
 
+/** The Runeforge's own row in `CARD_FX_CLIPS` (R-RUNEFORGE-BREAK-01): not a card, a scene in the Shop, decoded once
+ *  a forge is on offer and never for a fight. */
+export const FORGE_CLIPS = 'runeforge';
+
 /** The scene to prewarm for this state: most urgent first (the board, the hand, an open Discover's offer, the Shop,
  *  the fight). A Discover pick can be played the moment it lands in the hand, so its offer is warmed while it is
  *  open (R-AUDIO-MEMORY-02). */
@@ -78,6 +82,7 @@ export function sceneOf(st: PrewarmStoreState): PrewarmScene {
   for (const c of r.shop ?? []) ids.push(c.cardId);
   if (r.spell) ids.push(r.spell.cardId);
   for (const id of r.ownedRunes ?? []) ids.push(id); // the clips of an effect a rune plays (`CARD_FX_CLIPS` by rune id)
+  if (r.runeforgeOffer) ids.unshift(FORGE_CLIPS); // first: it opens as soon as the curtain is up
   ids.push(...combatCardIds(r.lastCombat));
   return { heroChoices: st.heroChoices, heroId: r.heroId || null, cardIds: ids, attackStyles: attackStylesOf(st),
     underWay: !st.showTitle && !st.heroChoices && !!r.heroId && !!r.lastCombat };
@@ -90,7 +95,7 @@ export const PREWARM_SETTLE_MS = LITE_ART ? 400 : 150;
 
 let last: {
   heroChoices: unknown; heroId: unknown; board: unknown; hand: unknown; shop: unknown; combat: unknown; discover: unknown;
-  runes: unknown; cosmetics: unknown; lobby: unknown; showOpp: unknown; title: unknown;
+  runes: unknown; forge: unknown; cosmetics: unknown; lobby: unknown; showOpp: unknown; title: unknown;
 } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let latest: PrewarmStoreState | null = null;
@@ -100,10 +105,10 @@ export function syncPhoneSfxPrewarm(st: PrewarmStoreState): void {
   const r = st.run;
   if (last && last.heroChoices === st.heroChoices && last.heroId === r.heroId && last.board === r.board
     && last.hand === r.hand && last.shop === r.shop && last.combat === r.lastCombat && last.discover === r.discover
-    && last.runes === r.ownedRunes && last.cosmetics === r.cosmetics && last.lobby === r.lobby && last.showOpp === st.showOpponentSkins && last.title === st.showTitle) return;
+    && last.runes === r.ownedRunes && last.forge === r.runeforgeOffer && last.cosmetics === r.cosmetics && last.lobby === r.lobby && last.showOpp === st.showOpponentSkins && last.title === st.showTitle) return;
   last = {
     heroChoices: st.heroChoices, heroId: r.heroId, board: r.board, hand: r.hand, shop: r.shop, combat: r.lastCombat, discover: r.discover,
-    runes: r.ownedRunes, cosmetics: r.cosmetics, lobby: r.lobby, showOpp: st.showOpponentSkins, title: st.showTitle,
+    runes: r.ownedRunes, forge: r.runeforgeOffer, cosmetics: r.cosmetics, lobby: r.lobby, showOpp: st.showOpponentSkins, title: st.showTitle,
   };
   latest = st;
   if (timer !== null) return;

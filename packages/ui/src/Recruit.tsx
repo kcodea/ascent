@@ -3390,7 +3390,7 @@ export function Recruit() {
   // its row, then (next layout pass, so it is laid out) the trails fly into it and the triple sound plays. `actionSfx`
   // stays silent for a `resolveCombat` triple, so this is its one sound. Leaving the Shop first drops it unplayed.
   const gildOfferCovering = shopOfferCovering({
-    runeforge: !!run.runeforgeOffer, forgeMin, runeLockIn: !!lockIn,
+    runeforge: !!run.runeforgeOffer, forgeMin, runeLockIn: !!lockIn || forgeBusy,
     discover: !!run.discover, discoverMin,
     quest: !!run.questOffer, questMin,
     power: !!run.powerOffer, powerMin,
@@ -6332,7 +6332,8 @@ export function Recruit() {
       // The clock starts once the return wipe has come to rest (nothing is playable under the curtain). It does NOT
       // wait for the Start of Turn beats: the Shop is playable while they play (owner 2026-09-27: "maybe just start
       // the clock as normal though since you can play right away"; R-SOT-TIMER-01).
-      transitionPlaying: wipe !== 'idle',
+      // Nor does it run while the board rebuilds after a rune is taken: nothing is playable there either (R-RUNEFORGE-BREAK-01).
+      transitionPlaying: wipe !== 'idle' || forgeBusy,
       settingsOpen,
       clockWaiting: goldClockWaits, // a Gold Fuse turn (any lobby / Practice / Gauntlet) before its Gold is spent: no clock yet
     })) return;
@@ -6375,7 +6376,7 @@ export function Recruit() {
     // charge-build sound all read this running/held state, so they stop and start with the clock, never on their own.
     id = window.setTimeout(tick, turnClock.startSecond(tickMs(), performance.now()));
     return () => { window.clearTimeout(id); turnClock.hold(performance.now()); };
-  }, [run.phase, run.discover, run.questOffer, run.powerOffer, run.runeforgeOffer, run.chooseOne, run.ancients?.offer, heroSelecting, overlayOpen, settingsOpen, introPlaying, run.wave, replaySpeed, wipe, sotPlaying, goldClockWaits, run.scoutedNextOpponent?.length]);
+  }, [run.phase, run.discover, run.questOffer, run.powerOffer, run.runeforgeOffer, run.chooseOne, run.ancients?.offer, heroSelecting, overlayOpen, settingsOpen, introPlaying, run.wave, replaySpeed, wipe, forgeBusy, sotPlaying, goldClockWaits, run.scoutedNextOpponent?.length]);
 
   // Detect a self-buff (a minion's own stats jump in the recruit phase) and fire its self-buff cue. The
   // readout itself is the badge's own job now — see the cut below.

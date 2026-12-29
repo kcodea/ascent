@@ -1,3 +1,5 @@
+import type { Colour } from '../moveFx/moveMesh';
+import { colourOf } from '../moveFx/runeColour';
 import type { Face } from './scene';
 
 /**
@@ -12,28 +14,23 @@ const px = (v: string): number => Number.parseFloat(v) || 0;
 type C2 = CanvasRenderingContext2D;
 const canvas = (w: number, h: number): [HTMLCanvasElement, C2] => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return [c, c.getContext('2d')!]; };
 
-const COLOURS = new Map<string, readonly number[]>();
-/** The rune's own light, read off its painting: the strongest hue in it, as the scene's HDR colour. */
-export function runeLight(id: string, img: HTMLImageElement | null): readonly number[] {
-  const known = COLOURS.get(id);
-  if (known) return known;
-  const fallback = [1.6, 0.95, 0.3];
-  if (!img?.naturalWidth) return fallback;
-  let d: Uint8ClampedArray;
-  try { const [, g] = canvas(32, 32); g.drawImage(img, 0, 0, 32, 32); d = g.getImageData(0, 0, 32, 32).data; } catch { return fallback; }
-  const bins = Array.from({ length: 18 }, () => [0, 0, 0, 0]);
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i]! / 255, g = d[i + 1]! / 255, b = d[i + 2]! / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo;
-    const x = (i / 4) % 32 - 15.5, y = Math.floor(i / 128) - 15.5;
-    if (c < 0.12 || x * x + y * y > 150) continue; // grey, or the stone round the rune
-    const h = hi === r ? ((g - b) / c + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4, q = bins[Math.floor(h * 3) % 18]!, w = c * hi;
-    q[0]! += w; q[1]! += r * w; q[2]! += g * w; q[3]! += b * w;
+/** The scene's HDR light for each of the game's rune colours (moveFx/runeColour.ts). */
+const LIGHT: Readonly<Partial<Record<Colour, string>>> = { fire: 'ff7a30', gold: 'ffc447', green: '5fe06a', teal: '35d8b8', blue: '4aa8ff', purple: 'b06aff', pink: 'ff5ab4', silver: 'cfd8e8' };
+const lights = new Map<string, readonly number[]>();
+/** The rune's own light, off its painting. */
+function runeLight(id: string, img: ImageBitmap | null): readonly number[] {
+  const seen = lights.get(id);
+  if (seen) return seen;
+  let c: Colour = 'gold';
+  if (img) {
+    const small = document.createElement('canvas');
+    small.width = small.height = 24;
+    const g = small.getContext('2d', { willReadFrequently: true })!; // reading a GPU canvas back stalls the page for 60 ms
+    g.drawImage(img, 0, 0, 24, 24);
+    c = colourOf(g.getImageData(0, 0, 24, 24).data);
   }
-  const best = bins.reduce((a, b) => (b[0]! > a[0]! ? b : a));
-  if (!(best[0]! > 0)) return fallback;
-  const raw = [best[1]! / best[0]!, best[2]! / best[0]!, best[3]! / best[0]!], hi = Math.max(...raw), lo = Math.min(...raw);
-  const out = raw.map((v) => Math.pow(((v - lo * 0.75) / Math.max(0.01, hi - lo * 0.75)) * 0.72 + 0.04, 1.3) * 2.4);
-  COLOURS.set(id, out);
+  const hex = LIGHT[c] ?? LIGHT.gold!, out = [0, 2, 4].map((k) => Math.pow(parseInt(hex.slice(k, k + 2), 16) / 255, 1.3) * 2.4);
+  if (img) lights.set(id, out);
   return out;
 }
 
@@ -58,14 +55,20 @@ function words(g: C2, el: Element, ox: number, oy: number, k: number): void {
   }
 }
 
+/** The card's painting, decoded and sized off the main thread. Undefined while the page is still loading it, null when it has none. */
+export async function artOf(el: HTMLElement): Promise<ImageBitmap | null | undefined> {
+  const img = el.querySelector<HTMLImageElement>('.rh-art');
+  if (!img) return null;
+  if (!(img.complete && img.naturalWidth)) return undefined;
+  const n = Math.min(img.naturalWidth, img.naturalHeight), k = Math.min(1, 512 / n);
+  return createImageBitmap(img, { resizeWidth: Math.round(img.naturalWidth * k), resizeHeight: Math.round(img.naturalHeight * k), resizeQuality: 'high' });
+}
 export interface Painted { face: Omit<Face, 'key' | 'art'>; card: HTMLCanvasElement; round: HTMLCanvasElement | null }
 /**
  * Paint `el` (a laid-out `.runecard`). `unit` = scene units per CSS px of the card on screen, `res` = picture px per CSS px of the
- * card's own layout. Null while its art is still loading.
+ * card's own layout. `art` = its painting (`artOf`). Null when the card is not laid out.
  */
-export function paintCard(el: HTMLElement, id: string, unit: number, res: number, can: boolean): Painted | null {
-  const art = el.querySelector<HTMLImageElement>('.rh-art');
-  if (art && !(art.complete && art.naturalWidth)) return null;
+export function paintCard(el: HTMLElement, id: string, unit: number, res: number, can: boolean, art: ImageBitmap | null): Painted | null {
   const box = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   if (!w || !h || !box.width) return null;
   const k = box.width / w, st = css(el), hero = el.querySelector<HTMLElement>('.runecard-hero'), aw = hero?.offsetWidth ?? w, ah = hero?.offsetHeight ?? w;
@@ -79,7 +82,7 @@ export function paintCard(el: HTMLElement, id: string, unit: number, res: number
   { const a = g.createLinearGradient(0, ah, 0, h); a.addColorStop(0, 'rgba(0,0,0,0)'); a.addColorStop(1, bot); g.fillStyle = a; g.fillRect(0, ah, w, h - ah); }
   if (el.classList.contains('runecard-epic')) { g.fillStyle = 'rgba(106,58,168,0.12)'; g.fillRect(0, 0, w, h); }
   if (art) {
-    const x0 = (w - aw) / 2, iw = art.naturalWidth, ih = art.naturalHeight;
+    const x0 = (w - aw) / 2, iw = art.width, ih = art.height;
     const cover = (q: C2, x: number, y: number, dw: number, dh: number): void => { const s = Math.max(dw / iw, dh / ih), sw = dw / s, sh = dh / s; q.drawImage(art, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, dw, dh); };
     const faded = (stops: readonly (readonly [number, number])[], draw: (q: C2) => void): void => {
       const [f, q] = canvas(aw * res, ah * res);

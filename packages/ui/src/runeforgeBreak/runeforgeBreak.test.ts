@@ -1,0 +1,75 @@
+/** R-RUNEFORGE-BREAK-01: the breaking Runeforge's clocks, its table and what stays on screen when. (The drawing itself needs WebGL 2.) */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { cutTable, mend, fall, type Pose } from './pieces';
+import { nothingToDraw, rowsAway, wordsAlpha, type SceneState } from './scene';
+import { breakSupported, forgeStage } from './stage';
+import { BOARD_BACK_MS, OPEN_END, PICK_END, READY_MS, realOf, warp } from './timing';
+
+const state = (o: Partial<SceneState>): SceneState => ({ epic: false, T: 0, o: 1e6, r: 1e9, p: -1, k: 0, kb: false, ka: 1e9, sel: 0, h: [], m: [0, 0], now: [], old: [], px: [], py: 0, slot: [0, 0], slotR: 27, cam: [0, 0, 1], ...o });
+const pose = (): Pose => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, b: 0, v: 0, since: 0, p: table[0]! });
+const table = cutTable();
+
+describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
+  it('its clock never runs backwards and undoes itself', () => {
+    for (const ph of ['open', 'pick', 'hide', 'show', 'reroll'] as const) {
+      let last = -1;
+      for (let t = 0; t < 4500; t += 7) { const v = warp(ph, t); expect(v).toBeGreaterThanOrEqual(last); last = v; }
+    }
+    for (const at of [300, 1400, OPEN_END]) expect(warp('open', realOf('open', at))).toBeCloseTo(at, 3);
+  });
+  it('the runes can be taken within three seconds, and the board is playable again within three of the pick', () => {
+    expect(READY_MS).toBeLessThan(3000);
+    expect(BOARD_BACK_MS).toBeLessThan(3000);
+  });
+  it('is cut the same way every time, and every stone ends exactly where it began', () => {
+    const again = cutTable();
+    expect(again.length).toBe(table.length);
+    for (const [i, p] of table.entries()) {
+      expect(again[i]!.x).toBe(p.x);
+      if (p.crumb) continue;
+      const q = pose();
+      mend(p, 1, q);
+      expect([q.x, q.y, q.z, q.rx, q.ry, q.rz]).toEqual([p.x, p.y, 0, 0, 0, 0]);
+    }
+  });
+  it('a stone never jumps on its way home', () => {
+    for (const p of table.filter((x) => !x.crumb)) {
+      const a = pose(), b = pose();
+      let seen = false;
+      for (let u = 0; u < 1.02; u += 0.002) {
+        mend(p, u, b);
+        if (seen && b.z > -1400 && a.z > -1400) expect(Math.abs(b.z - a.z)).toBeLessThan(40);
+        seen = b.z > -9000; Object.assign(a, b);
+      }
+    }
+  });
+  it('holds until it breaks', () => { for (const p of table) expect(fall(p, 0, pose())).toBe(false); });
+  it('the minions are gone while the board is open and back at the end of a peek and a pick', () => {
+    expect(rowsAway(state({ o: 0 }))).toBe(0);
+    expect(rowsAway(state({ o: 700 }))).toBe(1);
+    expect(rowsAway(state({ k: 0.5 }))).toBe(1);
+    expect(rowsAway(state({ k: 1 }))).toBe(0);
+    expect(rowsAway(state({ p: 1000 }))).toBe(1);
+    expect(rowsAway(state({ p: PICK_END }))).toBe(0);
+  });
+  it('a settled peek is the bare board, and the words are only there with the runes', () => {
+    expect(nothingToDraw(state({ k: 1, ka: 900 }))).toBe(true);
+    expect(nothingToDraw(state({ k: 1, ka: 100 }))).toBe(false);
+    expect(nothingToDraw(state({}))).toBe(false);
+    expect(nothingToDraw(state({ p: PICK_END }))).toBe(true);
+    expect([wordsAlpha(state({})), wordsAlpha(state({ k: 1 })), wordsAlpha(state({ p: 200 }))]).toEqual([1, 0, 0]);
+  });
+  it('without WebGL 2 the plain forge stays, and nothing is held', async () => {
+    expect(breakSupported()).toBe(false);
+    expect(await forgeStage.prepare()).toBe(false);
+    expect(forgeStage.pick(0, { target: () => null, onSlam: () => {} })).toBe(false);
+    expect(forgeStage.busy).toBe(false);
+  });
+  it('ships its three pictures small, and nothing on the page loops', () => {
+    const dir = join(__dirname, '../../../../apps/web/public/runeforge');
+    for (const f of ['edge', 'shaft-basic', 'shaft-epic']) { expect(existsSync(join(dir, `${f}.webp`)), f).toBe(true); expect(statSync(join(dir, `${f}.webp`)).size).toBeLessThan(80_000); }
+    expect(readFileSync(join(__dirname, 'runeforgeBreak.css'), 'utf8')).not.toContain('infinite');
+  });
+});

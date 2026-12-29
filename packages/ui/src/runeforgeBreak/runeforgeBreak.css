@@ -5,31 +5,32 @@
 .rfb-canvas.rfb-fade { opacity: 0; transition: opacity 0.15s ease-out; }
 .rfb-shield { position: fixed; inset: 0; z-index: 161; }
 /* the clock and your Gold stay lit over the dimmed table, through the whole scene */
-body.rfbreak .app { z-index: auto; }
+body.rfbreak .app, body.rfbreak .shopbar { z-index: auto; }
 body.rfbreak .statcell.time { position: relative; z-index: 160; }
 body.rfbreak .goldpill { z-index: 160; }
 /* a minion row sliding under the rim: over the scene, cut off at the hole's edge */
 .zone.rfb-row { z-index: 160; clip-path: var(--rfb-clip); pointer-events: none; }
 .zone.rfb-row.rfb-out { visibility: hidden; }
 
-.discover-ov.forge-ov.rfb, html[data-touch-ui][data-touch-small] .discover-ov.forge-ov.rfb { background: none; scale: none; transform: none; animation: none; }
-.discover-ov.forge-ov.rfb::before, .forge-ov.rfb .forge-panel.forge-panel::before { display: none; }
+/* `!important`: this one layout replaces the plain panel's, whose desktop, touch and phone rules are each placed by hand. */
+.forge-ov.rfb { background: none !important; scale: none !important; transform: none !important; animation: none !important; }
+.forge-ov.rfb::before, .forge-ov.rfb .forge-panel::before { display: none !important; }
 .forge-ov.rfb .rf-stage, .forge-ov.rfb .rfe-shade, .forge-ov.rfb .rfe-fx, .forge-ov.rfb .forge-gold { display: none; }
-.forge-ov.rfb .forge-panel.forge-panel.forge-panel { position: static; translate: none; transform: none; scale: none; padding: 0; animation: none; }
+.forge-ov.rfb .forge-panel { position: static !important; translate: none !important; transform: none !important; scale: none !important; padding: 0; animation: none; }
 .forge-ov.rfb.rfb-away { visibility: hidden; pointer-events: none; }
 
 /* the cards: laid out here, drawn by the scene */
-.forge-ov.rfb .disc-cards.forge-cards.forge-cards.forge-cards { position: absolute; left: var(--rfb-cards-x); top: var(--rfb-cards-y); margin: 0; transform: translate(-50%, -50%) scale(var(--rfb-card, 1)); flex-wrap: nowrap; animation: none; }
+.forge-ov.rfb .forge-cards { position: absolute !important; left: var(--rfb-cards-x); top: var(--rfb-cards-y); margin: 0 !important; transform: translate(-50%, -50%) scale(var(--rfb-card, 1)) !important; flex-wrap: nowrap; animation: none !important; }
 .forge-ov.rfb .rfe-slot { opacity: 0; }
-.forge-ov.rfb .runecard, .forge-ov.rfb .runecard:is(:hover, :focus-visible):not(:disabled) { transform: none; transition: none; }
+.forge-ov.rfb .runecard { transform: none !important; transition: none; }
 
 /* the name on the table under the board, and one line beneath it: no plate, no gems */
-.forge-ov.rfb .forge-banner.forge-banner {
-  position: absolute; left: var(--rfb-title-x); top: var(--rfb-title-y); inset: auto; left: var(--rfb-title-x); top: var(--rfb-title-y); translate: none; margin: 0; padding: 0;
-  transform: translate(-50%, calc(-28px * var(--rfb-k))); display: flex; gap: calc(14px * var(--rfb-k)); border: 0; background: none; box-shadow: none; width: max-content;
+.forge-ov.rfb .forge-banner {
+  position: absolute !important; inset: var(--rfb-title-y) auto auto var(--rfb-title-x) !important; translate: none !important; scale: none !important; margin: 0 !important; padding: 0 !important;
+  transform: translate(-50%, calc(-28px * var(--rfb-k))) !important; display: flex; gap: calc(14px * var(--rfb-k)); border: 0 !important; background: none !important; box-shadow: none !important; width: max-content;
 }
 .forge-ov.rfb .forge-banner .disp {
-  position: relative; font-size: calc(57px * var(--rfb-k)); line-height: 1; letter-spacing: 0; white-space: nowrap; text-shadow: none; color: transparent;
+  position: relative; font-size: calc(57px * var(--rfb-k)) !important; line-height: 1; letter-spacing: 0; white-space: nowrap; text-shadow: none; color: transparent;
   background: linear-gradient(180deg, #fff6da 8%, #ffdf98 46%, #e2ab55 64%, #a8742c 96%) text; -webkit-background-clip: text; background-clip: text;
   filter: drop-shadow(0 2px 5px rgba(10, 5, 14, 0.8));
 }
@@ -37,17 +38,18 @@ body.rfbreak .goldpill { z-index: 160; }
   content: ''; position: absolute; top: calc(29px * var(--rfb-k)); width: calc(118px * var(--rfb-k)); height: calc(2.5px * var(--rfb-k)); border: 0; box-shadow: none; transform: none;
   background: linear-gradient(270deg, #ffe9b4, #d9a550 45%, rgba(168, 116, 44, 0));
 }
-.forge-ov.rfb .forge-banner.forge-banner::before { left: auto; right: calc(100% + 18px * var(--rfb-k)); }
-.forge-ov.rfb .forge-banner.forge-banner::after { right: auto; left: calc(100% + 18px * var(--rfb-k)); transform: scaleX(-1); }
-.forge-ov.rfb .rf-subtitle { font-size: calc(14px * var(--rfb-k)); letter-spacing: 0.2em; color: #e6dbf2; text-shadow: 0 1px 5px rgba(8, 5, 14, 0.95); white-space: nowrap; }
+.forge-ov.rfb .forge-banner::before { left: auto; right: calc(100% + 18px * var(--rfb-k)); }
+.forge-ov.rfb .forge-banner::after { right: auto; left: calc(100% + 18px * var(--rfb-k)); transform: scaleX(-1); }
+.forge-ov.rfb .rf-subtitle { font-size: calc(14px * var(--rfb-k)) !important; letter-spacing: 0.2em; color: #e6dbf2; text-shadow: 0 1px 5px rgba(8, 5, 14, 0.95); white-space: nowrap; }
 
-/* the pills, either side of the clock */
-.forge-ov.rfb .forge-actions.forge-actions { position: absolute; left: var(--rfb-reroll-x); top: var(--rfb-reroll-y); margin: 0; transform: translate(-50%, -50%); }
-.forge-ov.rfb .forge-reroll.forge-reroll { zoom: 1; scale: none; font-size: calc(18px * var(--rfb-k)); padding: calc(9px * var(--rfb-k)) calc(24px * var(--rfb-k)); border-radius: 99px; white-space: nowrap; }
-.disc-toggle.forge-toggle.rfb-toggle.rfb-toggle.rfb-toggle.rfb-toggle.rfb-toggle {
-  left: var(--rfb-look-x, 50%); top: var(--rfb-look-y, 7%); translate: none; scale: none; transform: translate(-50%, -50%); animation: none; white-space: nowrap;
-  font-size: calc(18px * var(--rfb-k, 1.2)); padding: calc(9px * var(--rfb-k, 1.2)) calc(24px * var(--rfb-k, 1.2)); border-radius: 99px;
+/* the pills, either side of the clock; finger sized on a phone */
+.forge-ov.rfb .forge-actions { position: absolute; left: var(--rfb-reroll-x); top: var(--rfb-reroll-y); margin: 0 !important; transform: translate(-50%, -50%); }
+.disc-toggle.rfb-toggle { left: var(--rfb-look-x, 50%) !important; top: var(--rfb-look-y, 7%) !important; translate: none !important; scale: none !important; transform: translate(-50%, -50%) !important; animation: none; }
+.forge-ov.rfb .forge-reroll, .disc-toggle.rfb-toggle {
+  --_p: calc(var(--rfb-k, 1.2) * var(--rfb-pill, 1)); zoom: 1 !important; font-size: calc(18px * var(--_p)) !important; padding: calc(9px * var(--_p)) calc(24px * var(--_p)) !important; border-radius: 99px; white-space: nowrap;
 }
+.forge-ov.rfb .forge-reroll { scale: none !important; }
+html[data-touch-small] :is(.forge-ov.rfb, .rfb-toggle) { --rfb-pill: 1.45; }
 .disc-toggle.rfb-toggle svg, .forge-ov.rfb .forge-reroll svg { display: none; }
 
 /* they come up once the runes have landed, and go as you pick or look away */
@@ -55,6 +57,6 @@ body.rfbreak .goldpill { z-index: 160; }
 .forge-ov.rfb .forge-actions, .disc-toggle.rfb-toggle { pointer-events: none; }
 body.rfb-words .forge-ov.rfb .forge-banner, body.rfb-words .forge-ov.rfb .forge-actions, body.rfb-up .disc-toggle.rfb-toggle { opacity: 1; }
 body.rfb-words .forge-ov.rfb .forge-actions, body.rfb-up .disc-toggle.rfb-toggle { pointer-events: auto; }
-.rfb-ghost.rfb-ghost { visibility: visible; pointer-events: none; animation: none; }
-.rfb-ghost.disc-toggle.rfb-toggle, .rfb-ghost .forge-banner.forge-banner, .rfb-ghost .forge-actions.forge-actions { animation: rfbgo 0.16s ease-out both; }
+.rfb-ghost { visibility: visible; pointer-events: none !important; }
+.rfb-ghost.rfb-toggle.disc-toggle, .rfb-ghost.rfb .forge-banner, .rfb-ghost.rfb .forge-actions { animation: rfbgo 0.16s ease-out both; }
 @keyframes rfbgo { from { opacity: 1; } to { opacity: 0; } }

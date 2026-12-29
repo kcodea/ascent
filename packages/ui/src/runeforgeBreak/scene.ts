@@ -339,9 +339,9 @@ export class BreakScene {
     G.edge('light', mul(P.h, 0.9), rg * 0.9); G.edge('light', [0.12, 0.8, 1.7], clamp(bl + sl));
     if (u > 0 && u < 1.001) this.crystals(G, s.T, (s.p >= 0 ? 1 - sst(RF1, RF1 + 620, s.p) : 1) * sst(0, 0.14, u) * (s.k > 0 && s.p < 0 ? (s.kb ? 1 - sst(0.80, 1, s.k) : 1 - sst(60, 720, ka)) : 1));
     if (up) this.burst(G, o - BRK, P);
+    this.corona(G, s.slot[0], s.slot[1], s.slotR, sst(60, 420, o) * (1 - sst(0.1, 0.8, s.k)) * (s.p < SLAM ? 1 : Math.exp(-(s.p - SLAM) * 0.007) * (1 - sst(SLAM + 500, SLAM + 800, s.p))), s.epic ? VIO : GOLD, s.T, 1);
     if (s.k < 1 && s.p < 1300 && (!up || o > THR)) this.runes(G, s, S);
     this.mine(G, s, t);
-    this.corona(G, s.slot[0], s.slot[1], s.slotR, sst(60, 420, o) * (1 - sst(0.1, 0.8, s.k)) * (s.p < SLAM ? 1 : Math.exp(-(s.p - SLAM) * 0.007) * (1 - sst(SLAM + 500, SLAM + 800, s.p))), s.epic ? VIO : GOLD, s.T, 1);
     this.seal(G, s);
   }
   private crystals(G: BreakGL, T: number, al: number): void {

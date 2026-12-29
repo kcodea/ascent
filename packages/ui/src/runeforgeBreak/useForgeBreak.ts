@@ -12,7 +12,7 @@ export function useForgeBreak(): boolean {
 }
 /** A rune was just taken and the board is still rebuilding: anything the rune opens (a Discover) waits for the minions. */
 export function useForgeBusy(): boolean {
-  return useSyncExternalStore(forgeStage.subscribe, () => forgeStage.phase === 'picking', () => false);
+  return useSyncExternalStore(forgeStage.subscribe, () => forgeStage.busy, () => false);
 }
 let leaving = 0;
 /** Load the scene as soon as there is an offer, let it go when there is none, and leave with the turn or the screen. */

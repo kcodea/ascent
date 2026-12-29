@@ -2,7 +2,7 @@ import { loseContextSoon } from '../locationReveal/glRelease';
 import { canRun, PHONE_SCENE } from '../locationReveal/rippleSupport';
 import { playFxSound, type FxSoundHandle } from '../sfx';
 import { rectToStage, stageHost, toStage } from '../stage';
-import { paintCard } from './cardPaint';
+import { artOf, paintCard } from './cardPaint';
 import { BreakGL } from './gl';
 import { clamp } from './math';
 import { BreakScene, nothingToDraw, rowSlide, rowsAway, wordsAlpha, type SceneState } from './scene';
@@ -31,6 +31,8 @@ const GAIN = 0.85;
 const ART = { x: -258.34, y: -137.51, w: 2116.68 };
 /** Scene places the page's own pieces are laid out on. */
 const SPOT = { cards: [805, 392], cardW: 214, pitch: 236, title: [806, 684], reroll: [584, 64], look: [1031, 64] } as const;
+/** ...and on a phone, whose pills are bigger and whose cards stand a little higher, clear of the Gold. */
+const SMALL_SPOT = { cards: [805, 384], reroll: [520, 66], look: [1095, 66] } as const;
 const SLOT_R = 0.3525;
 
 let failed = false;
@@ -56,6 +58,8 @@ const base = (): SceneState => ({ epic: false, T: 0, o: -1e6, r: 1e9, p: -1, k: 
 class Stage {
   private subs = new Set<() => void>();
   phase: BreakPhase = 'idle';
+  /** A rune was taken and the minions are not back yet. */
+  busy = false;
   private G: BreakGL | null = null;
   private scene: BreakScene | null = null;
   private loading: Promise<boolean> | null = null;
@@ -80,12 +84,13 @@ class Stage {
   private rowsAt = 0;
   private sounds: FxSoundHandle[] = [];
   private dropT = 0;
+  private lateT = 0;
   private words = false;
   private epoch = 0;
 
   subscribe = (f: () => void): (() => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
   /** For React: changes only when what React shows must change. */
-  snapshot = (): string => `${this.phase}|${failed ? 1 : 0}`;
+  snapshot = (): string => `${this.phase}|${failed ? 1 : 0}|${this.busy ? 1 : 0}`;
   private tell(phase: BreakPhase): void { if (phase !== this.phase) { this.phase = phase; } for (const f of [...this.subs]) f(); }
 
   /** Build the renderer and load the pictures, ahead of the forge (safe to call often). */
@@ -117,11 +122,15 @@ class Stage {
     let step = Math.max(0, ROWS.filter((n) => n >= need).length - 1), ms = 0;
     for (;;) {
       this.fit(ROWS[step]!);
-      for (const o of [900, 1500, 900]) {
+      // A graphics card asleep at its slow clock answers late, so the best of several draws is the honest number.
+      ms = 1e9;
+      for (let n = 0; n < 6 && (n < 3 || ms > STEP_MS); n++) {
         await frame(); if (gone()) return false;
-        const t = performance.now(), s = base();
-        s.o = o; this.scene.draw(G, s); G.end(0); G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, new Uint8Array(4));
-        ms = performance.now() - t;
+        for (let i = 0; i < 3; i++) {
+          const t = performance.now(), s = base();
+          s.o = i ? 900 : 1500; this.scene.draw(G, s); G.end(0); G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, new Uint8Array(4));
+          if (i) ms = Math.min(ms, performance.now() - t);
+        }
       }
       if (ms <= STEP_MS || step >= ROWS.length - 1) break;
       step++;
@@ -157,11 +166,12 @@ class Stage {
       const put = (e: HTMLElement | null, name: string, v: readonly [number, number]): void => { const [l, t] = at(v[0], v[1]); e?.style.setProperty(`--rfb-${name}-x`, `${l.toFixed(2)}px`); e?.style.setProperty(`--rfb-${name}-y`, `${t.toFixed(2)}px`); };
       const toggle = document.querySelector<HTMLElement>('.rfb-toggle');
       for (const e of [root, toggle]) e?.style.setProperty('--rfb-k', toStage(k).toFixed(4));
-      put(root, 'cards', SPOT.cards); put(root, 'title', SPOT.title); put(root, 'reroll', SPOT.reroll); put(toggle, 'look', SPOT.look);
+      const small = document.documentElement.hasAttribute('data-touch-small'), spot = small ? { ...SPOT, ...SMALL_SPOT } : SPOT;
+      put(root, 'cards', spot.cards); put(root, 'title', SPOT.title); put(root, 'reroll', spot.reroll); put(toggle, 'look', spot.look);
       if (row && card?.offsetWidth) {
-        const cw = card.offsetWidth, ch = card.offsetHeight, small = document.documentElement.hasAttribute('data-touch-small');
+        const cw = card.offsetWidth, ch = card.offsetHeight;
         // on a phone the cards grow past the hole: their words must read
-        const want = small ? Math.min((window.innerHeight * 0.62) / ch, (window.innerWidth * 0.94) / (n * cw * 1.06)) : Math.min((SPOT.cardW * k) / cw, (380 * k) / ch), pitch = small ? cw * 1.06 : (cw * SPOT.pitch) / SPOT.cardW;
+        const want = small ? Math.min((window.innerHeight * 0.6) / ch, (window.innerWidth * 0.8) / (n * cw * 1.06)) : Math.min((SPOT.cardW * k) / cw, (380 * k) / ch), pitch = small ? cw * 1.06 : (cw * SPOT.pitch) / SPOT.cardW;
         row.style.setProperty('--rfb-card', toStage(want).toFixed(4)); row.style.gap = `${(pitch - cw).toFixed(2)}px`;
       }
       const slots = [...root.querySelectorAll<HTMLElement>('.rfe-slot .runecard')];
@@ -255,26 +265,38 @@ class Stage {
   repaint(offer: readonly string[]): void { this.offer = offer; this.flip = false; this.toPaint = offer.map((_, i) => i); }
   /** New runes: they flip over once their faces are ready. */
   reroll(offer: readonly string[]): void {
-    this.s.old = this.s.now; this.s.now = [...this.s.old]; this.gen++; this.offer = offer; this.s.h = offer.map((_, i) => this.s.h[i] ?? 0);
+    this.upload = []; this.s.old = this.s.now; this.s.now = [...this.s.old]; this.gen++; this.offer = offer; this.s.h = offer.map((_, i) => this.s.h[i] ?? 0);
     this.toPaint = offer.map((_, i) => i); this.flip = true; this.real.r = -1;
     if (this.raf) this.measure();
   }
+  private arts = new Map<string, ImageBitmap | null>();
+  private waiting = false;
+  private upload: (() => void)[] = [];
+  /** One small step of painting a frame: a card is decoded off the thread, painted, then sent up in two goes. */
   private paintOne(): void {
-    const i = this.toPaint[0], G = this.G, root = this.root;
-    if (i === undefined || !G || !root?.isConnected) return;
+    const send = this.upload.shift(), G = this.G, root = this.root;
+    if (send) { send(); return; }
+    const i = this.toPaint[0];
+    if (i === undefined || this.waiting || !G || !root?.isConnected) return;
     const el = root.querySelector<HTMLElement>(`.rfe-slot[data-rfe-index="${i}"] .runecard`), id = this.offer[i];
     if (!el || !id) { this.toPaint.shift(); return; }
-    const k = this.map.k, box = el.getBoundingClientRect(), res = Math.min(3, ((box.width / (el.offsetWidth || 1)) * this.G!.canvas.height * 1.25) / window.innerHeight);
-    const out = paintCard(el, id, 1 / k, res, !el.classList.contains('cantafford'));
-    if (!out) { this.toPaint.push(this.toPaint.shift()!); return; } // its art is still coming
+    const pic = this.arts.get(id), epoch = this.epoch;
+    if (pic === undefined) {
+      this.waiting = true;
+      void artOf(el).catch(() => null).then((a) => { this.waiting = false; if (epoch !== this.epoch) { a?.close(); return; } if (a !== undefined) this.arts.set(id, a); });
+      return;
+    }
+    const k = this.map.k, box = el.getBoundingClientRect(), res = Math.min(2.5, ((box.width / (el.offsetWidth || 1)) * G.canvas.height * 1.15) / window.innerHeight);
+    const out = paintCard(el, id, 1 / k, res, !el.classList.contains('cantafford'), pic);
+    if (!out) return;
     this.toPaint.shift();
     const key = `card${this.gen}:${i}`, art = `art${this.gen}:${i}`;
-    G.picture(key, out.card, true);
-    if (out.round) G.picture(art, out.round, true);
-    this.s.now[i] = { ...out.face, key, art };
-    if (!this.toPaint.length) {
-      if (this.flip) { this.flip = false; this.real.r = 0; this.sound('reroll'); }
-    }
+    this.upload.push(() => G.picture(key, out.card, true));
+    if (out.round) this.upload.push(() => G.picture(art, out.round!, true));
+    this.upload.push(() => {
+      this.s.now[i] = { ...out.face, key, art };
+      if (!this.toPaint.length && this.flip) { this.flip = false; this.real.r = 0; this.sound('reroll'); }
+    });
   }
   /** Look at the board (true) or come back to the runes. */
   look(away: boolean): void {
@@ -295,9 +317,10 @@ class Stage {
     this.ghost();
     if (this.real.o < realOf('open', OPEN_END)) this.real.o = realOf('open', OPEN_END);
     this.s.sel = i; this.real.p = 0; this.real.r = -1; this.s.r = 1e9; this.hover = -1; this.pickInfo = info; this.aimed = false;
-    this.toPaint = [];
+    this.toPaint = []; this.upload = [];
     this.cover(true);
     this.sound('pick');
+    this.busy = true;
     this.tell('picking');
     return true;
   }
@@ -324,11 +347,13 @@ class Stage {
   private end(fade = false): void {
     this.epoch++; window.clearTimeout(this.dropT); cancelAnimationFrame(this.raf); this.raf = 0;
     window.removeEventListener('resize', this.onResize);
-    this.slide(0); this.rows = []; this.rowsAt = 0; this.cover(false); this.say(false); this.hush(180);
+    this.slide(0); this.rows = []; this.rowsAt = 0; this.cover(false); this.say(false); window.clearTimeout(this.lateT); this.hush(180);
     document.body.classList.remove('rfbreak'); document.body.style.transform = ''; document.body.style.willChange = '';
     const cv = this.canvas, gl = this.G?.gl;
-    this.canvas = null; this.G = null; this.scene = null; this.loading = null; this.pickInfo = null; this.root = null; this.heard = null; this.toPaint = []; this.dir = 0;
-    this.phase = 'idle';
+    this.canvas = null; this.G = null; this.scene = null; this.loading = null; this.pickInfo = null; this.root = null; this.heard = null; this.toPaint = []; this.upload = []; this.waiting = false; this.dir = 0;
+    for (const a of this.arts.values()) a?.close();
+    this.arts.clear();
+    this.phase = 'idle'; this.busy = false;
     const gone = (): void => { cv?.remove(); loseContextSoon(gl); };
     if (fade && cv?.isConnected) { cv.classList.add('rfb-fade'); window.setTimeout(gone, 170); } else gone();
   }
@@ -345,8 +370,12 @@ class Stage {
   private sound(k: keyof typeof SOUND): void {
     this.hush(1100);
     if (this.speed > 1.5) return; // a fast replay: the clips would trail the picture
-    const h = playFxSound(SOUND[k], { bus: 'ui', gain: GAIN });
-    if (h) this.sounds.push(h);
+    window.clearTimeout(this.lateT);
+    const t0 = performance.now(), go = (): void => { // a clip still being decoded comes in late, at the right place
+      const late = performance.now() - t0, h = playFxSound(SOUND[k], { bus: 'ui', gain: GAIN, ...(late > 8 ? { startOffsetMs: late, fadeInMs: 40 } : {}) });
+      if (h) this.sounds.push(h); else if (late < 700) this.lateT = window.setTimeout(go, 40);
+    };
+    go();
   }
 
   private tick = (now: number): void => {
@@ -355,7 +384,7 @@ class Stage {
     this.last = now;
     if (!G || !scene) return;
     s.T += dt; real.o += dt; s.o = warp('open', real.o);
-    if (this.toPaint.length) this.paintOne();
+    if (this.toPaint.length || this.upload.length) this.paintOne();
     if (real.r >= 0) { real.r += dt; s.r = warp('reroll', real.r); if (s.r > 1100) { real.r = -1; s.r = 1e9; for (const f of s.old) if (f) { G.drop(f.key); G.drop(f.art); } s.old = []; } }
     if (real.p >= 0) {
       if (!this.aimed && real.p > 0) { // the buy has gone through: aim at the badge itself (measured with the camera still)
@@ -375,12 +404,12 @@ class Stage {
     const e = 1 - Math.exp(-dt * 0.014), live = this.ready();
     for (let i = 0; i < s.h.length; i++) s.h[i] = s.h[i]! + ((live && this.hover === i ? 1 : 0) - s.h[i]!) * e;
     s.m[0] += (this.mouse[0] - s.m[0]) * e; s.m[1] += (this.mouse[1] - s.m[1]) * e;
-    if (this.phase === 'opening' && real.o >= READY_MS && !this.toPaint.length) this.tell('choosing');
+    if (this.phase === 'opening' && real.o >= READY_MS && this.s.now.length >= this.offer.length && !this.toPaint.length && !this.upload.length) this.tell('choosing');
     const held = this.phase === 'choosing' && real.k === 0 && this.dir === 0 && (real.r < 0 || real.r >= REROLL_READY_MS) && !this.flip;
     if (this.phase !== 'picking' && !(real.k >= 1 && !this.dir)) this.cover(!held);
     this.say(s.p < 0 && wordsAlpha(s) > 0.02 && this.dir !== 1, s.p < 0 && s.o >= 1760);
     if (this.pickInfo && s.p >= 690) { const f = this.pickInfo; this.pickInfo = null; f.onSlam(); }
-    if (s.p >= 0 && real.p >= BOARD_BACK_MS) this.cover(false);
+    if (this.busy && real.p >= BOARD_BACK_MS) { this.busy = false; this.cover(false); this.tell('picking'); }
     this.slide(rowsAway(s));
     const none = nothingToDraw(s);
     this.canvas!.style.visibility = none ? 'hidden' : '';
@@ -398,3 +427,4 @@ class Stage {
   }
 }
 export const forgeStage = new Stage();
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __runeforge?: Stage }).__runeforge = forgeStage;

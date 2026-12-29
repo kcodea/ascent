@@ -1,0 +1,16 @@
+# The Runeforge breaks through the board
+
+Concept round 11 ("Breakthrough"), approved by the owner on 2026-12-28, in the game (R-RUNEFORGE-BREAK-01). Code: `packages/ui/src/runeforgeBreak/`.
+
+- **One canvas over the live board.** `gl.ts` is a small WebGL 2 renderer (half-float, 4x MSAA, two blooms) whose last pass keeps alpha. It is solid only inside the
+  board's rim (`edge.webp`), so everything outside is the real page, dimmed and lit by added light. `stage.ts` lines the scene up by reading where the board's own
+  picture sits, so any window or phone zoom works with one set of scene coordinates.
+- **The camera moves the page.** The knocks and the break are a transform on `<body>`, so the board and the hole in it can never part.
+- **The rune cards are painted copies.** The real `RuneCard`s stay in the page at opacity 0 for the press, hover, focus and screen reader. `cardPaint.ts` reads every
+  word's place off the laid-out card, so live text and prices are always what the card says.
+- **The buy is not delayed.** It goes through on the press as before. The stage outlives the dialog, holds any offer the rune opens and the Shop timer until the
+  minions are back, and leaves at once if the turn ends.
+- **Lesson: never read back a GPU canvas.** One 32 px `getImageData` for a rune's colour cost 60 ms. A small `willReadFrequently` canvas costs 0.1 ms. Card pictures are
+  decoded off the thread and painted and uploaded a step a frame.
+- **Lesson: time a warm GPU.** The first draws after idle ran 5x slower and picked half the resolution. The check now takes the best of several.
+- **Fallback.** Reduced motion, no WebGL 2, a lost context or a frame over 14 ms at the fewest rows: the plain forge and lock-in (`runeforgeEntrance/`) as before.

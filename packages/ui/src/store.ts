@@ -7,7 +7,7 @@ import { getDef } from './fx/fxDefs';
 import { create } from 'zustand';
 import { loadFpsCap, saveFpsCap } from './fpsCap';
 import { CARD_INDEX, activeSet, gauntletStage, type SetId } from '@game/content';
-import { type CombatOdds, HEROES, playableHeroes, practiceHeroChoiceIds, rollHeroReroll, applyHeroReroll, type HeroReroll, runTribesForSeed, OPPONENT_POOL, OPPONENT_POOL_DATA, registerOpponents, createRun, deserialize, initialProfile, resolveServerRank, adoptServerRank, legacyRatingChangeOf, type RankResult, type RankedProfile, isPlayerAction, missingCardIds, parseQaScenario, reconstructRunTelemetry, recordTelemetryAction, ancientTelemetryOf, offerTelemetryOf, emptyTelemetryLog, lobbyRunTelemetry, currentRegime, rankAtStartForTelemetry, telemetrySourceOf, setIdOf, type TelemetryLog, beginDerive, observeAction, finishDerive, progressionFactsOf, type DeriveState, reduce, reduceWithPresentation, serialize, snapshotBoard, type Action, type BoardSnapshot, type PlayerProfile, type RatingChange, type Replay, type RunMode, type RunState, combatFrameOf, eotRecordOf, type EotRecord, deltaShopFrameOf, shopFrameOf, runRecord, type DragPath, type ReplayFrame, type ReplayV2, type ReplayStream, type ShopView, appendInspectEvent, type InspectEvent, type InspectSnapshot, createLobbyRun, DEFAULT_HERO_ID, enableAncients, ancientsSetSupported, ancientSnapshotOf, createTutorialRun, createCourseRun, type TutorialCourse, type PracticeConfig, type BotLevel, DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, normalizePracticeTribes, practiceRunTribes, practiceSetOf, isPracticeDevSetRun, warmLobbySeat, prepareActionWithPresentation, type PreparedPresentationAction, resetLobbyDrivers, lobbySeatRuns, lobbyHybridRecordings, runKeyOfRun, parseLobbySeatRecordings, restoreLobbySeatRecordings, lobbyStandIns, type LobbySeatRecordings, fightRowsOf, opponentFightKeys, type LobbyStrength, type FightRow, buildMatchDetails, type MatchDetails, lobbyPoolTelemetryOf, lobbyIsUnrated, createGauntletRun, gauntletOutcome, makeGodModeRun, godPracticeConfig, GOD_MODE_MAX_ROUNDS, GOD_MODE_GOLD, createLobbyTable, lobbyTableHeroes, rankedHeroOffer, freeRankedHeroes, type RunLobby, trialById, UNRANKED_OPEN, lobbyIsUnranked, recordsBoards, lobbyQueueOf } from '@game/sim';
+import { type CombatOdds, HEROES, playableHeroes, practiceHeroChoiceIds, rollHeroReroll, applyHeroReroll, type HeroReroll, runTribesForSeed, OPPONENT_POOL, OPPONENT_POOL_DATA, registerOpponents, createRun, deserialize, initialProfile, resolveServerRank, adoptServerRank, legacyRatingChangeOf, type RankResult, type RankedProfile, isPlayerAction, missingCardIds, parseQaScenario, reconstructRunTelemetry, recordTelemetryAction, ancientTelemetryOf, offerTelemetryOf, emptyTelemetryLog, lobbyRunTelemetry, currentRegime, rankAtStartForTelemetry, telemetrySourceOf, setIdOf, type TelemetryLog, beginDerive, observeAction, finishDerive, progressionFactsOf, type DeriveState, reduce, reduceWithPresentation, serialize, snapshotBoard, type Action, type BoardSnapshot, type PlayerProfile, type RatingChange, type Replay, type RunMode, type RunState, combatFrameOf, eotRecordOf, type EotRecord, deltaShopFrameOf, shopFrameOf, runRecord, type DragPath, type ReplayFrame, type ReplayV2, type ReplayStream, type ShopView, appendInspectEvent, type InspectEvent, type InspectSnapshot, createLobbyRun, DEFAULT_HERO_ID, enableAncients, ancientsSetSupported, ancientSnapshotOf, createTutorialRun, createCourseRun, type TutorialCourse, type PracticeConfig, type BotLevel, DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, normalizePracticeTribes, practiceRunTribes, practiceSetOf, isPracticeDevSetRun, warmLobbySeatStep, prepareActionWithPresentation, type PreparedPresentationAction, resetLobbyDrivers, lobbySeatRuns, lobbyHybridRecordings, runKeyOfRun, parseLobbySeatRecordings, restoreLobbySeatRecordings, lobbyStandIns, type LobbySeatRecordings, fightRowsOf, opponentFightKeys, type LobbyStrength, type FightRow, buildMatchDetails, type MatchDetails, lobbyPoolTelemetryOf, lobbyIsUnrated, createGauntletRun, gauntletOutcome, makeGodModeRun, godPracticeConfig, GOD_MODE_MAX_ROUNDS, GOD_MODE_GOLD, createLobbyTable, lobbyTableHeroes, rankedHeroOffer, freeRankedHeroes, type RunLobby, trialById, UNRANKED_OPEN, lobbyIsUnranked, recordsBoards, lobbyQueueOf } from '@game/sim';
 import type { PresentationBatch } from '@game/core';
 import { combatTimelineFrom } from './choreographer/combatTimeline';
 import type { RuneLockInCard } from './RuneLockIn';
@@ -1753,6 +1753,11 @@ function resumeLobbySeats(run: RunState): void {
   });
 }
 
+/** How long one slice of a seat's build works before it gives the frame back (ms), and the longest a slice waits on a
+ *  busy page. The action that crosses the line still finishes, so a slice can run a few ms over. */
+const SEAT_SLICE_MS = 1.5;
+const SEAT_SLICE_TIMEOUT_MS = 250;
+
 /**
  * Build the lobby's opponent drivers during the OPENING SHOP PHASE, one seat per idle slice.
  *
@@ -1761,6 +1766,9 @@ function resumeLobbySeats(run: RunState): void {
  * moment the player is willing to lose. The opening shop phase is: the run is on screen and interactive, the
  * work has ~30s of slack, and `warmLobbySeat` is idempotent — so a seat the player reaches first simply finds
  * its driver already built.
+ *
+ * A seat is built a few ms at a time (R-PERF-SEAT-SLICES-01): in one piece it was a 50-100 ms block, 12 or more
+ * dropped frames at 240 Hz, seven times over.
  *
  * Best-effort by design. Every seat this misses is built on demand exactly as before.
  */
@@ -1771,15 +1779,18 @@ function warmLobbyDrivers(run: RunState): void {
   const idle = (cb: () => void): void => {
     // `requestIdleCallback` yields to anything the player is doing; the timeout stops a busy shop phase from
     // starving it into round 1. Safari <16.4 has no rIC — a macrotask is a fine substitute here.
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => cb(), { timeout: 2000 });
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => cb(), { timeout: SEAT_SLICE_TIMEOUT_MS });
     else setTimeout(cb, 0);
   };
   const step = (): void => {
-    const i = queue.shift();
+    const i = queue[0];
     if (i === undefined) return;
+    const until = performance.now() + SEAT_SLICE_MS;
+    let done = true;
     // Labelled (desktop jank pass 2026-10-18): a generated seat's build is one ~100 ms block, and unlabelled it showed
     // in the perf monitor as an anonymous long task in the first shop, blamed on whatever input came last.
-    try { perfMonitor.measure('lobby:warm-seat', () => warmLobbySeat(lobby, i)); } catch { /* a seat that won't build is built on demand later, or skipped */ }
+    try { done = perfMonitor.measure('lobby:warm-seat', () => warmLobbySeatStep(lobby, i, () => performance.now() < until)); } catch { /* a seat that won't build is built on demand later, or skipped */ }
+    if (done) queue.shift();
     idle(step);
   };
   idle(step);

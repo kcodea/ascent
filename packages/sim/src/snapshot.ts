@@ -661,6 +661,15 @@ const BOOTSTRAP_HEROES = HEROES.map((h) => h.id); // vary the hero per seed → 
  * for a fraction of a full recording's cost.
  */
 export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, maxBoards = Infinity, setId?: SetId, ancients?: boolean): BoardSnapshot[] {
+  const steps = autoplaySteps(seed, heroId, opts, maxBoards, setId, ancients);
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+
+/** `autoplayRun`, pausing after every action, so a caller can spread one recording over many short slices
+ *  (R-PERF-SEAT-SLICES-01). The boards are the same however it is cut: all the state is the run it holds. */
+export function* autoplaySteps(seed: number, heroId?: string, opts?: BotOptions, maxBoards = Infinity, setId?: SetId, ancients?: boolean): Generator<void, BoardSnapshot[], void> {
   // `setId` (Practice's DEV set picker, 2026-10-26): record on that card set. Absent = `createRun`'s default.
   // ANCIENTS (R-ANCIENTS-RELEASE-02): a generated seat plays the same game as the player, so its run reads the release
   // switch at creation like every player run (`releaseAncients`). `ancients` overrides it (tests, tools).
@@ -684,6 +693,7 @@ export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, ma
     return true;
   };
   while (s.phase !== 'gameover' && s.phase !== 'victory' && snaps.length < maxBoards && steps++ < 5000) {
+    yield;
     if (s.questOffer) { if (step({ type: 'buyQuest', index: 0 })) continue; break; } // quest shop → buy to open the turn
     // The Runeforge (universal on turns 6/9 since Set 2 went live) blocks every non-forge action while open —
     // before this branch existed, recordings silently ended at wave 5. It BUYS the first offered rune it can

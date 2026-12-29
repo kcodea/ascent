@@ -185,7 +185,8 @@ export const SECTION_TYPES = Object.keys(SECTIONS);
 
 /* -- Pages -------------------------------------------------------------------------------------------------------- */
 
-const shell = ({ title, description, path, live, body, nav = '' }) => `<!doctype html>
+/** `picture` is the update whose card a pasted link shows: `public/share/<slug>.jpg`, made by `share-card.mjs`. */
+const shell = ({ title, description, path, live, body, picture, nav = '' }) => `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -198,7 +199,10 @@ const shell = ({ title, description, path, live, body, nav = '' }) => `<!doctype
     <meta property="og:site_name" content="ASCENT" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
-    <meta property="og:image" content="${ORIGIN}/share.jpg?v=2" />
+    <meta property="og:image" content="${ORIGIN}/share/${picture.slug}.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escapeHtml(`${picture.name}: ${picture.cast.map((c) => c.name).join(', ')}`)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0d1220" />
     <link rel="icon" type="image/png" href="/icon-192.png" />
@@ -245,11 +249,11 @@ ${u.sections.map((s) => {
   }).join('\n')}
     </main>`;
   const nav = `<ul class="bar__links" role="list">${u.sections.filter((s) => s.nav).map((s) => `<li><a href="#${s.id}">${escapeHtml(s.nav)}</a></li>`).join('')}</ul>`;
-  return shell({ title: `${u.name} | ASCENT patch notes`, description: u.share, path: `/patch-notes/${u.slug}`, live: u.live, body, nav });
+  return shell({ title: `${u.name} | ASCENT patch notes`, description: u.share, path: `/patch-notes/${u.slug}`, live: u.live, body, picture: u, nav });
 }
 
 export function renderIndex(updates) {
   const body = `    <main class="shelf"><h1>Patch notes</h1><p>Every major update to ASCENT. The full list of changes is in the game, under Patch Notes.</p>
       <ul role="list">${updates.map((u, i) => `<li><a class="shelf__item" href="/patch-notes/${u.slug}" data-scene>${scenery(u.scene, i === 0)}<span class="shelf__text">${lockup(u, 'h2')}<span class="shelf__date">${escapeHtml(u.date)}</span><span>${escapeHtml(u.summary)}</span></span></a></li>`).join('')}</ul></main>`;
-  return shell({ title: 'Patch notes | ASCENT', description: 'Every major update to ASCENT, a free card-based auto-battler.', path: '/patch-notes', live: updates.some((u) => u.live), body });
+  return shell({ title: 'Patch notes | ASCENT', description: 'Every major update to ASCENT, a free card-based auto-battler.', path: '/patch-notes', live: updates.some((u) => u.live), body, picture: updates[0] });
 }

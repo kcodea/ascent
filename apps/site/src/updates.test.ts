@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -43,6 +43,11 @@ describe('update pages', () => {
         }
       });
 
+      it('a pasted link shows the update\'s own picture, light enough for a chat app to load', () => {
+        expect(html).toContain(`property="og:image" content="https://projectascent.app/share/${u.slug}.jpg"`);
+        expect(statSync(resolve(SITE, `public/share/${u.slug}.jpg`)).size).toBeLessThan(200 * 1024);
+      });
+
       it('reads the way the game does: no dashes for commas, no native tooltips, no retired words', () => {
         const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
         expect(text).not.toMatch(/[—–]|--/);
@@ -56,6 +61,7 @@ describe('update pages', () => {
   it('the index lists them all', () => {
     const html = renderIndex(all);
     for (const u of all) expect(html).toContain(`href="/patch-notes/${u.slug}"`);
+    expect(html, 'the newest update is its picture').toContain(`/share/${all[0].slug}.jpg"`);
   });
 });
 

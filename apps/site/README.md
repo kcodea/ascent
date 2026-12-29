@@ -53,7 +53,9 @@ showing the support address.
    `list`. `scene` puts a painted location above a section, `tone` gives it its colour (`tone-*` in `src/styles/patch.css`).
 3. Art goes in `src/artManifest.json` under `patch/`. Balance numbers are never typed: `changes` and `cards` name the game's
    own files in `packages/ui/src/patch-notes/cards`.
-4. Set `live` to `true` for the production deploy that goes with the release. To announce it earlier, keep a `soon` line, which
+4. Make the picture a pasted link shows, `public/share/<name>.jpg`, with the site running:
+   `node apps/site/scripts/share-card.mjs <its address> <name>`. It photographs the cover, so do it again if the title or cast changes.
+5. Set `live` to `true` for the production deploy that goes with the release. To announce it earlier, keep a `soon` line, which
    the cover shows; take it out (and set `date` and `tag`) at the release. `src/updates.test.ts` checks the page.
 
 ## Before the first production deploy

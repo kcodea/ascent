@@ -94,6 +94,15 @@ describe('Doc Bot — derivation pairs', () => {
     }
   });
 
+  it('PAIR: a Subject 1 in a buffed Shop shows what buying it pays, plain and gilded (found 2026-12-29)', () => {
+    for (const golden of [false, true]) {
+      const offer: ShopCard = { uid: 'offer', cardId: 's6_n_subject1', golden, atk: 3, hp: 4 };
+      const s: RunState = { ...createRun(1), embers: 99, board: [], hand: [], shop: [offer], tavernBuyBonus: { atk: 2, hp: 2 }, cardBuffs: { s6_n_subject1: { attack: 2, health: 2 } } };
+      const shown = offerBuyStats(s, offer), got = reduce(s, { type: 'buy', uid: 'offer' }).hand[0]!;
+      expect([shown.attack, shown.health]).toEqual([got.attack, got.health]);
+    }
+  });
+
   it('PAIR: snapshotBoard.beastsPlayed ↔ the shared Beast predicate — a served Pack Leader matches the live one', () => {
     const allTypes = Object.values(CARD_INDEX).find((c) => c?.universalTribe && !c.spell)!;
     const beast = Object.values(CARD_INDEX).find((c) => c && !c.spell && !c.token && defIsTribe(c, 'beast'))!;

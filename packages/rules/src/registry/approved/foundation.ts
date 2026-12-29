@@ -23391,9 +23391,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (Season 1 rulings)', quote: 'if he is engraved he keeps any combat stats as normal' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts addBuff (the Shop gate and mirror); packages/core/src/combat/simulate.ts ctx.buff' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-21. Season 1\'s three locations share it.',
+    currentBehaviour: 'Conforms since 2026-12-21. Season 1\'s three locations share it. Since 2026-12-29 its offer in a buffed Shop shows the stats you get; before, it promised the Shop buffs it then refused, and a Gilded one bought from the Shop lost its doubled base.',
     contentIds: ['s6_n_subject1'],
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-21' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts', 'packages/sim/src/docbot/derivations.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
   {
     id: 'R-S6-UNDEAD-RUNES-01',

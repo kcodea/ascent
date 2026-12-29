@@ -1,4 +1,4 @@
-import { enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { enchantMul, grimKillBonus, deathTallySummon, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -472,7 +472,7 @@ export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefine
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
   if (flags.matriarch && cardId === 'b2_runebloom') return '{{Triggers twice (Matriarch).}}';
   if (flags.earthquaking && season1ForkBase(cardId) === 'd2_scalechanter') return '{{Triggers twice (Earthquaking).}}';
-  if (flags.symphony && cardId === 'n2_conductor') return '{{Triggers twice (Symphony).}}';
+  if (flags.symphony && season1ForkBase(cardId) === 'n2_conductor') return '{{Triggers twice (Symphony).}}';
   if (flags.brokerage && cardId === 'k_rubybroker') return '{{No per-turn limit (Brokerage).}}';
   if (flags.livingTreasure && cardId === 'gemheart-shard') return '{{Rebirth (Living Treasure).}}';
   // (Facetwright's "gives both effects" note used to live here. It is now the general (Both) rendering below,
@@ -1416,37 +1416,16 @@ export function squirlScoutText(cardId: string, golden: boolean, squirlScoutBuff
  * Null when neither moved (the printed text is accurate).
  */
 // `_reps` (Rune of Mastery) used to rewrite the printed step; since 2026-12-05 the text names no step (R-CONDUCTOR-PER-PLAYED-01).
+// Season 1 (R-S6-ORCHESTRAL-01): every Orchestral minion reads the same improvement, whichever of the three grants it makes.
+const IMPROVING_GRANTS: readonly string[] = ['battlecryConductorAdjacent', 'shoutBuffDifferentTypes', 'sellBuffAllImprove'];
 export function conductorText(cardId: string, golden: boolean, improvement: number, _reps = 1): string | null {
-  if (cardId !== 'n2_conductor' || improvement <= 0) return null;
+  if (improvement <= 0) return null;
   const def = CARD_INDEX[cardId];
-  if (!def) return null;
-  const params = (def.effects.find((e) => e.do === 'battlecryConductorAdjacent')?.params ?? {}) as { attack?: number; health?: number };
+  const params = def?.effects.find((e) => IMPROVING_GRANTS.includes(e.do))?.params as { attack?: number; health?: number } | undefined;
+  if (!def || !params) return null;
   const g = golden ? 2 : 1;
-  const a = (Number(params.attack ?? 3) + improvement) * g;
-  const h = (Number(params.health ?? 3) + improvement) * g;
-  const src = golden ? (def.goldenText ?? def.text) : def.text;
-  let i = 0;
-  return src.replace(/\+\d+\/\+\d+/g, (m) => {
-    const k = i++;
-    if (k === 0) return improvement > 0 ? `{{+${a}/+${h}}}` : m;
-    return m;
-  });
-}
-
-/**
- * SYMPHONY (Season 1): "give 3 minions of different types +2/+2. Improves for every Symphony played this game." Prints the
- * grant its Shout makes RIGHT NOW in place of the printed one, on both chains, off the run's `playedTally`
- * (`playedTallyBonus`, the effect's own read; Gilded doubles the total). Null until one has been played.
- */
-export function playedTallyText(cardId: string, golden: boolean, cardBuffs: Readonly<Record<string, { attack: number; health: number }>> | undefined): string | null {
-  const def = CARD_INDEX[cardId];
-  const p = def?.effects.find((e) => e.do === 'shoutBuffDifferentTypes')?.params as { attack?: number; health?: number } | undefined;
-  if (!def || !p) return null;
-  const bonus = playedTallyBonus(p as Record<string, unknown>, cardBuffs);
-  if (bonus.attack <= 0 && bonus.health <= 0) return null;
-  const g = golden ? 2 : 1;
-  const src = golden ? (def.goldenText ?? def.text) : def.text;
-  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${(Number(p.attack ?? 0) + bonus.attack) * g}/+${(Number(p.health ?? 0) + bonus.health) * g}}}`);
+  const live = `{{+${(Number(params.attack ?? 0) + improvement) * g}/+${(Number(params.health ?? 0) + improvement) * g}}}`;
+  return (golden ? (def.goldenText ?? def.text) : def.text).replace(/\+\d+\/\+\d+/, live);
 }
 
 export function soulsmanText(cardId: string, goldGained: number): string | null {

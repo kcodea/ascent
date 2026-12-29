@@ -5,6 +5,7 @@ import { RuneCard, runeAccentTribe } from '../RuneCard';
 import { LITE_ART } from '../phoneArt';
 import { forgeKey } from '../pings/pingKeys';
 import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entrance';
+import { forgeStage } from '../runeforgeBreak/stage';
 import './runeforgeEntrance.css';
 import './runeforgeLook.css';
 
@@ -105,20 +106,46 @@ export interface RuneforgeDialogProps {
   speed?: number;
   /** Extra class on the overlay (the sandbox preview's stacking). */
   className?: string;
+  /** The forge breaks through the board (`runeforgeBreak/`, R-RUNEFORGE-BREAK-01): this dialog then only holds the words, the
+   *  pills and the unseen cards that take the press. Off: the plain panel and its falling tablets. */
+  breaking?: boolean;
+  /** `breaking` only: the player is looking at the board. */
+  away?: boolean;
   /** LIVE PINGS (R-PING-08): each offer carries its ping key (the live forge; the sandbox preview omits it). */
   pingable?: boolean;
 }
 
-export function RuneforgeDialog({ offer, epic, embers, discounts, rerollSpent, duplicating, onBuy, onReroll, occasion, speed, className, pingable }: RuneforgeDialogProps): JSX.Element {
+export function RuneforgeDialog({ offer, epic, embers, discounts, rerollSpent, duplicating, onBuy, onReroll, occasion, speed, className, pingable, breaking = false, away = false }: RuneforgeDialogProps): JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<EntranceHandle | null>(null);
   const shownRef = useRef<string | null>(null);
   const offerSig = offer.join('|');
 
+  // THE BREAK: the scene opens with the dialog, flips its cards on a re-roll and repaints them when what they say changes.
+  const staged = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!breaking || !root) return;
+    const key = occasion !== undefined ? `${occasion}|${epic ? 'E' : 'B'}|${offerSig}` : null;
+    forgeStage.open(root, offer, { epic, speed, seen: !shouldPlay(key), away });
+    staged.current = offerSig;
+    if (key !== null) remember(key, { done: true, tornAt: 0 });
+    return () => { staged.current = null; forgeStage.close(root); };
+  }, [breaking]);
+  const says = `${embers}|${discounts?.join() ?? ''}|${duplicating}`;
+  useLayoutEffect(() => {
+    if (!breaking || staged.current === null) return;
+    if (staged.current === offerSig) { forgeStage.repaint(offer); return; }
+    staged.current = offerSig;
+    if (occasion !== undefined) remember(`${occasion}|${epic ? 'E' : 'B'}|${offerSig}`, { done: true, tornAt: 0 });
+    forgeStage.reroll(offer);
+  }, [breaking, offerSig, says]);
+  useLayoutEffect(() => { if (breaking) forgeStage.look(away); }, [breaking, away]);
+
   // Layout effect: every animation is scheduled before the first paint of the new tablets.
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || breaking) return;
     // A re-roll is the offer CHANGING under a mounted overlay. The same offer again is StrictMode's dev re-run
     // of this effect (mount, clean up, mount), which must replay the whole opening, not the re-roll variant.
     const first = shownRef.current === null || shownRef.current === offerSig;
@@ -140,12 +167,12 @@ export function RuneforgeDialog({ offer, epic, embers, discounts, rerollSpent, d
       if (handleRef.current === h) handleRef.current = null;
     };
     // `epic`/`occasion`/`speed` are fixed for one opening; the OFFER is what re-runs it (a re-roll).
-  }, [offerSig]);
+  }, [offerSig, breaking]);
 
   return (
     <div
       ref={rootRef}
-      className={`discover-ov forge-ov rfe${epic ? ' forge-epic rfe-epic' : ''}${className ? ` ${className}` : ''}`}
+      className={`discover-ov forge-ov rfe${epic ? ' forge-epic rfe-epic' : ''}${breaking ? ` rfb${away ? ' rfb-away' : ''}` : ''}${className ? ` ${className}` : ''}`}
       role="dialog"
       aria-label={epic ? 'The Epic Runeforge' : 'The Runeforge'}
       // ANY press while the entrance plays settles it. A press on a tablet still in the air lands here (falling

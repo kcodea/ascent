@@ -7,7 +7,7 @@ import { wipeAspect, wipeCoverEllipse } from '../wipeGeometry';
 import { getAncientsConfig, subscribeAncientsConfig } from './ancientsConfig';
 import { panelTimeline } from './panelClock';
 import { AncientPanels } from './AncientPanels';
-import { awakeningEntry, getAwakenStage, isWatchScreenRun, prefersReducedMotion, setAwakenStage, useAwakenStage, useGateDemo, useRingSettledSeq } from './ancientsFx';
+import { awakeningEntry, getAwakenStage, isWatchScreenRun, prefersReducedMotion, setAwakenStage, useAwakenStage, setAwakenCanvas, useGateDemo, useRingSettledSeq } from './ancientsFx';
 import { duckForAwakening, playCue, playOmenRise, warmAncientCues } from './ancientsSound';
 import { pickTimeline, warmPickBurst } from './ancientPickSlam';
 import { ancientEruptionBlast, ancientLandDust } from './ancientsSmoke';
@@ -16,6 +16,9 @@ import { crumbTick } from '../crashLog';
 import { LITE_ART } from '../phoneArt';
 import { stageHost, toStage, yToStage, xToStage } from '../stage';
 import { awakeningWaits } from './awakeningLeadsForge';
+import { awakeningState, dropAwakening, playAwakening, stopAwakening, warmAwakening } from './awakening/awakeningStage';
+import { AWAKEN_TIMES, powerSwell, rgbOf, shakeAt, vivid, wobble } from './awakening/show';
+import { playScore } from './awakening/awakeningSound';
 
 /**
  * THE AWAKENING (owner 2026-09-25: "ominous exciting when the hero power erupts. it should be a moment that the player
@@ -29,13 +32,18 @@ import { awakeningWaits } from './awakeningLeadsForge';
  *             (`AncientPanels`, owner 2026-11-18): each Ancient's background slides in as a tall slanted panel, the
  *             Ancient follows and slams, the offered three rattle with lit, pulsing edges and the other three fall
  *             away. The gate's `title` beat is the moment all six are in; it shows no title.
- *   REVEAL    the three settle onto their cards on the select screen, "An Ancient Awakens" pops in (silently: its sting was removed, owner 2026-11-19) and
+ *   REVEAL    the three settle onto their cards on the select screen, "Choose an Ancient" pops in (silently: its sting was removed, owner 2026-11-19) and
  *             the offer runs its OWN emergence (`AncientOffer`: one Ancient at a time out of a flash of its colour,
  *             `cardReveal` each).
  *   SETTLED   drifting motes behind the cards and a quiet hum under the (still ducked) music (`ambientHum`).
  *   PICK      the backdrop FADES off (owner 2026-09-27) while the chosen card collapses into the triple's trail and
  *             slams into the hero power (`ancientPickSlam.ts`: collapse, recoloured `gild-trail`, hit-stop,
  *             `pickSeal`, ring, shake) and the crack reveal plays from `AncientSplit`. The duck lets go on the impact.
+ *
+ * On a PC the OMEN, ERUPTION and `title` beats and the choice's picture are THE AWAKENING (`awakening/`, owner 2026-12-29,
+ * R-ANCIENT-AWAKENING-01): rune rings lock round the hero power, the outer one flies open onto six dark outlines, their
+ * eyes light, then the light comes up, and the offered three take a third of the screen each. One canvas over the live
+ * Shop, on the same beats, with its own score. The six panels above are what plays when that canvas cannot be built.
  *
  * The earlier CURTAIN (a bloom of colour out of the hero power with its art as a medallion, a per-hero bloom style and
  * a held title card) was deleted on 2026-11-19 by owner order ("delete the curtain and its dials").
@@ -50,6 +58,8 @@ import { awakeningWaits } from './awakeningLeadsForge';
  */
 /** A fallback offer before any sequence has started (a tuner demo brings its own random three, `ancientsFx.ts`). */
 const DEMO_OFFER: readonly AncientId[] = ['death', 'fortune', 'war'];
+/** How long an awakening waits for its canvas when it opens before the canvas is ready. */
+const CANVAS_WAIT_MS = 1500;
 type Phase = 'idle' | 'omen' | 'eruption' | 'title' | 'reveal' | 'settled' | 'closing';
 interface Geo { x: number; y: number; r: number; hp: number; pal: readonly number[] }
 /** `Geo` is SCREEN px (it feeds `wipeFx`, a Pixi layer); the DOM layer (--gx/--gy, halo, ring, embers) takes this
@@ -114,6 +124,11 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   const omenRef = useRef<HTMLDivElement | null>(null);
   const flashRef = useRef<HTMLDivElement | null>(null);
   const timers = useRef<number[]>([]);
+  // THE AWAKENING CANVAS: is this sequence playing on it, and its score's stop.
+  const [canvas, setCanvas] = useState<{ seq: number; from: number } | null>(null);
+  const gateRef = useRef<HTMLDivElement | null>(null);
+  const score = useRef<((fadeMs?: number) => void) | null>(null);
+  const endCanvas = (): void => { score.current?.(200); score.current = null; stopAwakening(); setCanvas(null); setAwakenCanvas(null); };
   const seqRef = useRef(0);
   const closingRef = useRef(false); // the pick's close has begun (see `close`)
   const rumble = useRef<{ stop: (ms?: number) => void } | null>(null);
@@ -126,6 +141,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   useEffect(() => { wipeFx.warm(); warmAncientCues(); }, []);
   useEffect(() => () => {
     clearTimers(); rumble.current?.stop(200); hum.current?.stop(200); duckForAwakening(false); retireHpFx();
+    score.current?.(200); score.current = null; dropAwakening(); setAwakenCanvas(null);
     // The shared beat bus outlives this gate: a sequence cut off by the unmount (leaving a watch screen mid-choice,
     // leaving a game) must not hand its beat (the offer's own `settled` included) to the next screen, whose first offer
     // has the same seq, nor hold that screen's Runeforge (`awakeningHoldsForge`) (R-SPECTATE-ANCIENT-01).
@@ -147,8 +163,8 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
     go('reveal', seq);
   }, [go]);
 
-  /** Start the sequence for offer `seq` (< 0: a tuner demo). `fromReveal` jumps straight to the Ancients. */
-  const start = useCallback((seq: number, fromReveal = false, asHero?: string, demoOffer?: readonly AncientId[]) => {
+  /** Play the sequence for offer `seq` (< 0: a tuner demo). `fromReveal` jumps straight to the Ancients. */
+  const play = useCallback((seq: number, fromReveal = false, asHero?: string, demoOffer?: readonly AncientId[]) => {
     const c = getAncientsConfig();
     const { x, y, w } = hpBox();
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -163,7 +179,8 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
     setPanels(seq > 0 && offerRef.current?.length ? [...offerRef.current] : demoOffer?.length ? demoOffer : DEMO_OFFER);
     duckForAwakening(true);
     if (fromReveal || prefersReducedMotion()) {
-      if (prefersReducedMotion() && !fromReveal) { playCue('eruptionBoom'); }
+      if (prefersReducedMotion()) { if (!fromReveal) playCue('eruptionBoom'); }
+      else if (awakeningState() === 'ready') { setCanvas({ seq, from: AWAKEN_TIMES.pick }); setAwakenCanvas(seq); }
       toReveal(seq);
       return;
     }
@@ -172,6 +189,17 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
     // nothing. Warmed at the settled offer it hitched the last slam's dust; not warmed it hitched the pick (measured
     // 2026-09-27, headless Chrome).
     if (!LITE_ART) warmPickBurst();
+    if (!LITE_ART && awakeningState() === 'ready') {
+      setCanvas({ seq, from: 0 });
+      setAwakenCanvas(seq);
+      score.current = playScore();
+      go('omen', seq);
+      const at = (ms: number, fn: () => void): void => { timers.current.push(window.setTimeout(fn, ms)); };
+      at(AWAKEN_TIMES.burst, () => go('eruption', seq));
+      at(AWAKEN_TIMES.stand, () => go('title', seq));
+      at(AWAKEN_TIMES.pick, () => toReveal(seq));
+      return;
+    }
     go('omen', seq);
     rumble.current = playOmenRise(c.omenMs);
     if (!LITE_ART) wipeFx.charge(x, y, c.omenMs, pal);
@@ -187,12 +215,49 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
       if (burst) hpFx.current.push(burst);
     }, c.omenMs));
     if (LITE_ART) { timers.current.push(window.setTimeout(() => { toReveal(seq); }, c.omenMs + PHONE_ERUPTION_MS)); return; }
-    // The panels' own clock (`panelTimeline`). They carry no title: "An Ancient Awakens" (and its sting) arrive with
+    // The panels' own clock (`panelTimeline`). They carry no title: "Choose an Ancient" (and its sting) arrive with
     // the select screen (owner 2026-11-18). The `title` beat is the moment all six are in.
     const tl = panelTimeline(c);
     timers.current.push(window.setTimeout(() => go('title', seq), c.omenMs + tl.allIn));
     timers.current.push(window.setTimeout(() => { toReveal(seq); }, c.omenMs + tl.revealAt));
   }, [go, toReveal]);
+
+  /** Start the sequence, holding a moment for the canvas when it is still being built. */
+  const start = useCallback((seq: number, fromReveal = false, asHero?: string, demoOffer?: readonly AncientId[]) => {
+    const run = (): void => play(seq, fromReveal, asHero, demoOffer);
+    if (fromReveal || LITE_ART || prefersReducedMotion() || awakeningState() === 'ready') { run(); return; }
+    seqRef.current = seq;
+    let begun = false;
+    const once = (): void => { if (begun || seqRef.current !== seq) return; begun = true; run(); };
+    const built = warmAwakening();
+    if (awakeningState() === 'failed') { once(); return; } // no WebGL 2: the older panels, at once
+    void built.then(once);
+    timers.current.push(window.setTimeout(once, CANVAS_WAIT_MS));
+  }, [play]);
+  // Built ahead of the moment: once the meter is half full, or the choice is already here.
+  const warmNow = offerOpen || (!!anc && anc.points * 2 >= anc.cost);
+  useEffect(() => { if (warmNow && run.phase === 'recruit' && !LITE_ART && !prefersReducedMotion()) void warmAwakening(); }, [warmNow, run.phase]);
+
+  // THE CANVAS plays while its sequence does. The hero power swells on each lock and the board art kicks with the
+  // camera: transform only, baked once (`.boardbg` leaves, never `.app`; see gateLayout.test.ts).
+  useLayoutEffect(() => {
+    const host = gateRef.current;
+    if (!canvas || !geo || !host) return;
+    playAwakening({ host, offer: panels, hp: { x: geo.x, y: geo.y, w: geo.hp }, main: vivid(theme.titleGlow), light: rgbOf(theme.seamColor), from: canvas.from,
+      onLost: () => { score.current?.(200); score.current = null; setCanvas(null); setAwakenCanvas(null); } });
+    if (canvas.from > 0) return;
+    const N = 90, D = AWAKEN_TIMES.burst + 600, at = (f: number): number => (f / N) * D;
+    const swell: Keyframe[] = [], kick: Keyframe[] = [];
+    for (let f = 0; f <= N; f++) {
+      const t = at(f), k = f === N ? 0 : shakeAt(t);
+      swell.push({ scale: (t > AWAKEN_TIMES.burst ? 1 : powerSwell(t)).toFixed(4) });
+      kick.push({ translate: `${(wobble(t, 1) * k).toFixed(2)}px ${(wobble(t, 2) * k).toFixed(2)}px` });
+    }
+    const power = document.querySelector<HTMLElement>('.statusbar .heropanel .heropowerbtn');
+    const moves = [power?.animate?.(swell, { duration: D }), ...Array.from(document.querySelectorAll<HTMLElement>('.boardbg'), (el) => el.animate?.(kick, { duration: D }))];
+    return () => { for (const m of moves) m?.cancel(); };
+    // `geo`, `panels` and `theme` are pinned with the sequence, in the same update as `canvas`.
+  }, [canvas]);
 
   // While the awakening is up, the page is in its modal layering (`.app`'s stacking context dissolved, as every Discover
   // does, so the offer sorts above this layer) and the Shop row steps back. Also covers a tuner demo (no run offer).
@@ -200,9 +265,10 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   useEffect(() => {
     document.body.classList.toggle('ancgate', phase !== 'idle');
     document.body.classList.toggle('ancclosing', phase === 'closing');
+    document.body.classList.toggle('ancawaken', phase !== 'idle' && !!canvas);
     if (phase === 'closing') document.body.style.setProperty('--anc-pick-fade', `${pickTimeline().fade}ms`);
-    return () => { document.body.classList.remove('ancgate'); document.body.classList.remove('ancclosing'); };
-  }, [phase]);
+    return () => { document.body.classList.remove('ancgate'); document.body.classList.remove('ancclosing'); document.body.classList.remove('ancawaken'); };
+  }, [phase, canvas]);
 
   // No click-to-skip (owner 2026-09-26: "remove the click to skip in the animation, that is not necessary"): the
   // cinematic always plays through. Clicks during it are swallowed so nothing underneath reacts.
@@ -239,12 +305,14 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
     retireHpFx();
     rumble.current?.stop(300); rumble.current = null;
     hum.current?.stop(300); hum.current = null;
+    score.current?.(300); score.current = null;
     setPhase('closing');
     setAwakenStage('closing', seqRef.current);
     const t = pickTimeline();
     timers.current.push(window.setTimeout(() => duckForAwakening(false), t.contact));
     timers.current.push(window.setTimeout(() => {
       closingRef.current = false;
+      endCanvas(); dropAwakening(); // the pictures go back until the next one
       setPhase('idle'); setGeo(null); setAwakenStage('idle', 0);
     }, t.end));
   }, []);
@@ -258,7 +326,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   // Never over a fight or a curtain.
   useEffect(() => {
     if (run.phase !== 'recruit' && phase !== 'idle') {
-      clearTimers(); rumble.current?.stop(150); hum.current?.stop(150); duckForAwakening(false); retireHpFx();
+      clearTimers(); rumble.current?.stop(150); hum.current?.stop(150); duckForAwakening(false); retireHpFx(); endCanvas();
       closingRef.current = false;
       setPhase('idle'); setGeo(null); setAwakenStage('idle', 0);
     }
@@ -277,7 +345,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   useLayoutEffect(() => {
     const c = getAncientsConfig();
     const reduced = prefersReducedMotion();
-    if (!geo) return;
+    if (!geo || canvas) return;
     const bg = bgRef.current;
     if (phase === 'omen') {
       const om = omenRef.current;
@@ -332,26 +400,26 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
       bg?.getAnimations().forEach((a) => a.cancel());
       bg?.animate([{ opacity: reduced ? 1 : Number(getComputedStyle(bg).opacity) || 1 }, { opacity: 0 }], { duration: pickTimeline(c, reduced).fade, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
     }
-  }, [phase, geo]);
+  }, [phase, geo, canvas]);
 
   // Ember starts, fixed per awakening (not per render, so nothing jumps between beats).
   const embers = useMemo(() => { const g = geo && stageGeo(geo); return g ? Array.from({ length: N_EMBERS }, () => ({ left: g.x + rnd(-g.hp * 0.45, g.hp * 0.45), top: g.y + rnd(-g.hp * 0.2, g.hp * 0.35) })) : []; }, [geo]);
   if (!geo || phase === 'idle') return null;
   const sg = stageGeo(geo); // DOM writes below are stage px; `geo` stays screen px for wipeFx
   const reduced = prefersReducedMotion();
-  const centreOn = !reduced && !LITE_ART && (phase === 'eruption' || phase === 'title' || phase === 'reveal');
+  const centreOn = !reduced && !LITE_ART && !canvas && (phase === 'eruption' || phase === 'title' || phase === 'reveal');
   const ring = sg.hp * 0.95;
   return createPortal(
-    <div className="anc-gate" aria-hidden="true" style={{
+    <div ref={gateRef} className="anc-gate" aria-hidden="true" style={{
       '--gx': `${sg.x}px`, '--gy': `${sg.y}px`,
       '--anc-cin': theme.curtainInner, '--anc-cout': theme.curtainOuter, '--anc-seam': theme.seamColor, '--anc-tglow': theme.titleGlow, '--anc-tint': theme.backdropTint,
     } as CSSProperties}>
       {/* The Discover view's backdrop: what the awakening ends on, under the offer. */}
-      {phase !== 'omen' && (
+      {phase !== 'omen' && !canvas && (
         <div ref={bgRef} className="anc-gate-bg" style={reduced ? { opacity: 0 } : undefined} />
       )}
       {/* OMEN: darkening edges, glyphs flickering around the hero power, embers drifting up from it. */}
-      {(phase === 'omen' || phase === 'eruption') && !reduced && (
+      {(phase === 'omen' || phase === 'eruption') && !reduced && !canvas && (
         <div ref={omenRef} className="anc-omen">
           <div className="anc-omen-vignette" style={{ transformOrigin: `${sg.x}px ${sg.y}px` }} />
           <div className="anc-omen-halo" style={{ left: sg.x, top: sg.y, width: sg.hp * 3.4, height: sg.hp * 3.4 }} />
@@ -369,7 +437,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
         </div>
       )}
       {/* ERUPTION: the flash from the hero power. */}
-      {phase === 'eruption' && !reduced && (
+      {phase === 'eruption' && !reduced && !canvas && (
         <>
           <div ref={flashRef} className="anc-erupt-flash" style={{ left: sg.x, top: sg.y }} />
         </>

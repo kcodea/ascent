@@ -69,6 +69,7 @@ export function playHatSend(card: BoardCard, run: RunState | null | undefined): 
   outer.style.transformOrigin = '50% 100%';
   const ctx = document.createElement('div');
   ctx.className = 'dragcard duoslob-dragctx';
+  ctx.setAttribute('data-copy', '');
   ctx.style.width = `${w}px`;
   ctx.style.height = `${h}px`;
   outer.appendChild(ctx);

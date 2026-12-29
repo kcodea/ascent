@@ -35,6 +35,7 @@ import { recolorDef } from './recolorDef';
 import { holdStat, revealStat } from './statHold';
 import { rapidPlay } from './rapidPlay';
 import { PHONE_GPU } from '../phoneDiag';
+import { LIVE_DRAG } from '../liveDrag';
 import { whenLinksDrained } from './backgroundLink';
 import { FX_LEDGER_ON, fxNote, fxOutcome, fxRequest, rendererContextLost } from '../fxLedger';
 
@@ -367,7 +368,7 @@ export function liveSourcePoint(uid: string | null | undefined): { x: number; y:
   if (!read) return null;
   // The `.card[data-uid]` IS the element `unitSelector` matches, and `.dragsrc` rides that same class list
   // while this card is the drag origin (Card.tsx). Its slot copy is parked/dimmed then, so follow the clone.
-  const src = read.el.classList.contains('dragsrc') ? unitFrameRead('.dragcard .card', frame) : read;
+  const src = read.el.classList.contains('dragsrc') ? unitFrameRead(`${LIVE_DRAG} .card`, frame) : read;
   const r = src?.rect;
   if (!r || !(r.width > 0) || !(r.height > 0)) return null;
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };

@@ -29,6 +29,7 @@ import { playPlateDissolve } from '../plateDissolve';
 import { stageHost, toStage, xToStage, yToStage } from '../stage';
 import { getDuosPassConfig } from './duosPassConfig';
 import { speakHatLine } from './hatLines';
+import { LIVE_DRAG } from '../liveDrag';
 import { speakGratitude } from './gratitudeVoice';
 
 interface Box { left: number; top: number; width: number; height: number }
@@ -129,6 +130,7 @@ function fadeCopy(face: HTMLElement, box: Box, zoom: number, ms: number, to: num
   outer.style.height = `${box.height}px`;
   const ctx = document.createElement('div');
   ctx.className = 'dragcard duoslob-dragctx';
+  ctx.setAttribute('data-copy', '');
   ctx.style.width = `${box.width / zoom}px`;
   ctx.style.height = `${box.height / zoom}px`;
   if (zoom !== 1) ctx.style.zoom = String(zoom);
@@ -343,7 +345,7 @@ const nowMs = (): number => (typeof performance !== 'undefined' ? performance.no
  *  layout read. `pointer` and `size` (stage px) stand in when no drag card is up (a targeted spell's aim). */
 export function noteCastRelease(uid: string, opts: { pointer: Pt; size: { w: number; h: number }; leaves: boolean }, now = nowMs()): void {
   if (typeof document === 'undefined') return;
-  const dc = document.querySelector<HTMLElement>('.dragcard');
+  const dc = document.querySelector<HTMLElement>(LIVE_DRAG);
   const dr = dc?.getBoundingClientRect();
   const zoom = parseFloat(dc?.style.zoom || '1') || 1;
   const live = !!dc && !!dr && dr.width > 0;

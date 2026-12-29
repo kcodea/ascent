@@ -104,6 +104,7 @@ import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
+import { LIVE_DRAG } from './liveDrag';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
 import { QuestCard } from './QuestCard';
 import { RuneforgeDialog } from './runeforgeEntrance/RuneforgeDialog';
@@ -288,7 +289,7 @@ import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
 import { playPlateDissolve } from './plateDissolve';
-import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
+import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, gripOf, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
 import { releaseVelocity } from './freeFallMotion';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
 import { playPlateCoalesce } from './plateCoalesce';
@@ -707,7 +708,7 @@ const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: Hel
 /** The held card as `armFall` wants it (freeFall.ts): one layout read, before the drag's body class comes off. */
 function heldMinionOf(sel: string, v: { vx: number; vy: number }): HeldMinion | null {
   const el = document.querySelector<HTMLElement>(sel);
-  return el ? { el, width: el.offsetWidth, frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
+  return el ? { el, width: el.offsetWidth, grip: gripOf(el), frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
 }
 
 type DragSource = 'shop' | 'hand' | 'board';
@@ -5740,7 +5741,7 @@ export function Recruit() {
           // The pass (R-DUOS-PASS-05, owner 2026-10-26): the card dissolves where it is and streams into the portrait.
           // It starts EXACTLY on the floating drag card: its centre, its visual size (layout size times its lift zoom)
           // and its plate. One layout read, at the release.
-          const dc = document.querySelector<HTMLElement>('.dragcard');
+          const dc = document.querySelector<HTMLElement>(LIVE_DRAG);
           const dr = dc?.getBoundingClientRect();
           const zoom = parseFloat(dc?.style.zoom || '1') || 1;
           const from = dc && dr && dr.width > 0
@@ -5808,7 +5809,7 @@ export function Recruit() {
       // synchronously inside this handler (~31 ms on a heavy board). Nothing between here and the old read moves
       // the drag card, so it is the same box; the restyle now lands in the next frame's own style pass.
       const placeBox = (handMinionDrop || boardReorderDrop || shopReorderDrop) && flipZoneSel
-        ? document.querySelector<HTMLElement>('.dragcard')?.getBoundingClientRect()
+        ? document.querySelector<HTMLElement>(LIVE_DRAG)?.getBoundingClientRect()
         : undefined;
       // ...AND THE TWO RECTS THE DROP'S OWN PRESENTATION READS (R-PERF-APM-03): the played card's plate (its dissolve)
       // and the Gold pill (a sale's coins). `applyDrop` used to read them AFTER the class came off below, which forced
@@ -5817,12 +5818,12 @@ export function Recruit() {
       // snapshot above already paid for.
       dropRectsRef.current = {
         // Any hand minion, not only one released over the warband zone: a play needs the play line, not the zone.
-        plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null : undefined,
+        plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>(`${LIVE_DRAG} .cardplate`)?.getBoundingClientRect() ?? null : undefined,
         gold: sellDrop ? document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect() ?? null : undefined,
         sold: sellDrop ? holdSold() : null,
         // A spell let go over the table with no effect of its own: its card turns to light if it is cast (R-FX-SPELL-LOOKS-01).
         spent: d.source === 'hand' && d.view.spell && e.clientY < spellFloorRef.current && bindingFor(d.view.cardId, 'spellCast')?.def === 'spell-sparks' ? holdSpent({ x: e.clientX, y: e.clientY }) : null,
-        held: handMinionDrop ? heldMinionOf('.dragcard .card', releaseVelocity(pointerTrailRef.current, performance.now())) : null,
+        held: handMinionDrop ? heldMinionOf(`${LIVE_DRAG} .card`, releaseVelocity(pointerTrailRef.current, performance.now())) : null,
       };
       document.body.classList.remove('dragging'); // cursor reverts on release
       hideDragCursorVeil();
@@ -10640,7 +10641,7 @@ export function Recruit() {
       const to = prevWarbandGapRef.current >= 0 ? prevWarbandGapRef.current : warbandIndexAt(cx);
       // The plate is measured on the LIVE drag card (`applyDrop` runs before `setDrag(null)`, so it is still mounted).
       // (read with the drop's row snapshot, before the drag's body class came off: `dropRectsRef`, R-PERF-APM-03)
-      const plate = dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null;
+      const plate = dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>(`${LIVE_DRAG} .cardplate`)?.getBoundingClientRect() ?? null;
       noteDuosRelease(d, x, y, false);
       if (dropRectsRef.current.held) armFall(d.uid, dropRectsRef.current.held); // BEFORE the play: its sounds and effects wait for the landing
       playWithSummonDelay({ type: 'play', uid: d.uid, toIndex: to });

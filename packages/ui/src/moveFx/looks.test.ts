@@ -56,7 +56,7 @@ describe('R-FX-BOARD-LOOKS-01: the board and Gold effects as Mike picked them', 
     const l = LOOKS.refresh as Look;
     expect(l.steps.filter((s) => s.move === 'ripple').map((s) => s.p.n)).toEqual([1]);
     expect(l.low).toBe(true);
-    expect(src('moveFx/moveFx.ts')).toContain('z: look.low ? LENS_LOW_Z : LENS_Z');
+    expect(src('moveFx/moveFx.ts')).toContain('look.low ? LENS_LOW_Z : LENS_Z');
     expect(src('moveFx/moveFx.ts')).toContain('const LENS_LOW_Z = 1;');
   });
   it('Thaw: small shards and a light mist that stays near its card', () => {

@@ -107,7 +107,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // IMMUNE WHILE ATTACKING (owner 2026-10-18): the shield's formation motes, its deflect sparks and its outward
   // shimmer, fired by literal id from the lunge's wind-up / contact / settle anchors.
   'immune-shield-deflect': ['choreo/channels/immuneShield.ts'],
-  'immune-shield-dissipate': ['choreo/channels/immuneShield.ts'],
   'immune-shield-form': ['choreo/channels/immuneShield.ts'],
   // (`choreo/channels/duosHandoff.ts`: each body of a Duos tag-in or fly-in lands in it.)
   'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'hitClatter/playMoment.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
@@ -138,7 +137,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'rebirth-flame': ['choreo/channels/aura.ts'],
   // A RESILIENT Ward's first hit: its orange layer bursts off the plain Ward (R-FX-WARD-SNAP-01, 2026-12-22).
   'resilient-ward-burst': ['choreo/channels/aura.ts'],
-  'rune-buff-unit': ['Recruit.tsx', 'useCombatReplay.ts'],
+  'rune-buff-unit': ['buffFxRender.ts'],
   // THE RUNE CAST FLOURISH (2026-09-24, owner: "a bit of flair … a 'magic' element to it? nothing crazy"): the glyph
   // flash on a casting rune's node, and the mote it sends to where a single-play spell effect lands. Every rune
   // cast in every phase reaches these through `fx/spellCastFx.ts` (`playRuneSpellCastFx`).
@@ -149,7 +148,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'rune-slot-break': ['QuestBadges.tsx'],
   // THE DISCOVER ENTRANCE (2026-09-25): the golden dust under each arriving Discover / Choose One option, and the glints
   // over its face.
-  'discover-arrive': ['discoverEntrance/entrance.ts'],
   // THE LOBBY REVEAL (2026-10-31): the sweep's glints over each line-up portrait, and the lock-in's sparkle pop.
   'discover-glint': ['discoverEntrance/entrance.ts', 'lobbyReveal/LobbyReveal.tsx'],
   // THE RUNEFORGE ENTRANCE (2026-09-24): the dust puff under each landing rune tablet, the embers off the forge
@@ -227,7 +225,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // NINE since 2026-09-21: `playCardMechanic` — ONE `playDef(binding.def, …)` shared by the `startOfCombatFx`
   // and `avengeFx` scan channels (the By-card binder's "On Start of Combat" / "On Avenge" cues), resolving
   // `bindingFor(cardId, 'startOfCombat'|'avenge')` per acting card. One helper, one play, both channels.
-  'choreo/score.ts': 10,
+  'choreo/score.ts': 11, // + `keywordFx` (R-FX-COMBAT-LOOKS-01: a keyword gained or lost inside another moment, its kind's binding)
+
   // The shop's binding path, the recruit-phase twin of score.ts's. Six `playDef(binding.def, …)`: the
   // per-card cascade (`fireLand`), the shop-gem volley's single spanning play (`runShopRubiedSpan`), the
   // shop-wide buff aura's single camera-anchored play (`runShopBuffAllFire`), the `spellCast` cast-FX
@@ -238,6 +237,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // moment cue: the combat score can only anchor to board units, so a rune badge is unreachable from it (see
   // `runeTriggerFx.ts`'s header) and this resolves its binding directly instead.
   'runeTriggerFx.ts': 1,
+  // `questNodeFx.ts`: a quest completing, or its reward going off, on its own node: the def its binding names (R-FX-RUNE-LOOKS-01).
+  'questNodeFx.ts': 1,
   // The death handler's projectile-Echo launch — one `playDef(echoBinding.def, …)` firing Fel Spikes' spike
   // volley from the dying body a beat before its damage lands (a `launchOnDeath` binding). Not a moment cue:
   // it deliberately fires OFF the damage beat, so it resolves its binding directly here (see `echoWaves`).

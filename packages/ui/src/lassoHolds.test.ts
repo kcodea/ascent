@@ -97,11 +97,11 @@ describe('lasso holds — the escape hatches (a stranded card is the failure mod
 });
 
 describe('lasso holds — the cascade clock', () => {
-  it('stages the steals ~300 ms apart, each landing 200 ms after its own launch', () => {
+  it('stages the steals ~300 ms apart, each landing LASSO_CONTACT_MS after its own launch', () => {
     expect(lassoBeamSchedule(3)).toEqual([
-      { launchAt: 0, contactAt: 200 },
-      { launchAt: 300, contactAt: 500 },
-      { launchAt: 600, contactAt: 800 },
+      { launchAt: 0, contactAt: LASSO_CONTACT_MS },
+      { launchAt: 300, contactAt: 300 + LASSO_CONTACT_MS },
+      { launchAt: 600, contactAt: 600 + LASSO_CONTACT_MS },
     ]);
   });
 
@@ -114,8 +114,8 @@ describe('lasso holds — the cascade clock', () => {
 
   it('five casts read as one rapid sequence, not five separate waits', () => {
     expect(lassoBeamSchedule(5)[4]!.launchAt).toBe(1200); // the owner asked for ~1.5 s end to end
-    expect(lassoCascadeMs(5)).toBe(1900);
+    expect(lassoCascadeMs(5)).toBe(1200 + LASSO_CONTACT_MS + 300);
     expect(lassoCascadeMs(0)).toBe(0);
-    expect(lassoCascadeMs(1)).toBe(700);
+    expect(lassoCascadeMs(1)).toBe(LASSO_CONTACT_MS + 300);
   });
 });

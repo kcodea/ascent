@@ -21,18 +21,15 @@ function z(selector: string): number {
 describe('the tier medallion is in front, the tribe gems are behind (R-TIER-BADGE-LAYER-01)', () => {
   const frame = Math.max(z('.card.compact.taunt .tframe'), z('.card.compact.stdframe .cframe'));
   const ward = z('.card.compact.dscard .wardglass');
-  const immune = z('.card.compact .immshield');
   const ice = z('[data-zone="tavern"].frozen .card::after');
   const medallion = z('.card.compact img.tierbadge.tiershield');
 
-  it('the gems (the frame) sit behind the Ward shell, the Immune shield and the ice', () => {
+  it('the gems (the frame) sit behind the Ward shell and the ice', () => {
     expect(frame).toBeLessThan(ward);
-    expect(frame).toBeLessThan(immune);
     expect(frame).toBeLessThan(ice);
   });
-  it('the medallion sits in front of the Ward shell and the Immune shield', () => {
+  it('the medallion sits in front of the Ward shell', () => {
     expect(medallion).toBeGreaterThan(ward);
-    expect(medallion).toBeGreaterThan(immune);
   });
   it('on a frozen shop card the medallion, and its text fallback, sit in front of the ice', () => {
     expect(z('[data-zone="tavern"].frozen .card .tierbadge')).toBeGreaterThan(ice);

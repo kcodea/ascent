@@ -3,10 +3,13 @@ import { canPlayDefs, playDef } from '../fx/playDef';
 import { getDef } from '../fx/fxDefs';
 import { gildArrivalMs } from '../gildTrailSources';
 import { stageHost, toStage, yToStage, xToStage } from '../stage';
-import { ancientColor, getAncientsConfig, type AncientsFullConfig } from './ancientsConfig';
+import { ANCIENTS_DEFAULTS, ancientColor, getAncientsConfig, type AncientsFullConfig } from './ancientsConfig';
 import { notePickRelease, prefersReducedMotion } from './ancientsFx';
-import { ancientPickBurst, ancientTrailPalette, warmRevealFx } from './ancientsSmoke';
+import { ancientTrailPalette, warmRevealFx } from './ancientsSmoke';
 import { playCue } from './ancientsSound';
+import { fxSlowRate } from '../replay/replayRate';
+import { playLook } from '../moveFx/moveFx';
+import { ANCIENT_COLOUR } from '../moveFx/runeColour';
 
 /**
  * THE PICK → COLLAPSE → TRIPLE TRAIL → SLAM (owner 2026-09-27: "after selection, i dont want the black circle to go
@@ -24,7 +27,7 @@ import { playCue } from './ancientsSound';
  *   contact     The trail lands (the def's own arrival, × `trailTime`): the triple's landing burst, the seal cue
  *               (`pickSeal`, the triple's impact clip), a light bloom on the hero power, and the power SQUASHES in and
  *               holds: the hit-stop (`hitStopMs`). The music's duck lets go here.
- *   release     The power springs back (a small overshoot), a crisp ring (`ancient-pick-impact`), a trauma shake +
+ *   release     The power springs back (a small overshoot), the Ancient's own light landing (`ancient-pick-land`), a trauma shake +
  *               punch-zoom on the board art (`.boardbg`, never `.app`), and the split's crack opens (`AncientSplit`).
  *
  * Perf: every rect is read ONCE, at the click. DOM motion is WAAPI transform / opacity (and the individual `translate`
@@ -75,7 +78,7 @@ export function playPickSlam(card: HTMLElement, id: AncientId): PickTimeline {
 
   if (reduced || !hp) {
     anim(card, [{ opacity: 1 }, { opacity: 0 }], { duration: t.contact, easing: 'ease-out', fill: 'forwards' });
-    window.setTimeout(() => { impactContact(hp, c, true); impactRelease(hp, color, c, true); }, t.contact);
+    window.setTimeout(() => { impactContact(hp, c, true); impactRelease(hp, id, c, true); }, t.contact);
     return t;
   }
 
@@ -127,7 +130,7 @@ export function playPickSlam(card: HTMLElement, id: AncientId): PickTimeline {
 
   window.setTimeout(() => launchTrail(core, hp, color, c), t.launch);
   window.setTimeout(() => impactContact(hp, c, false), t.contact);
-  window.setTimeout(() => impactRelease(hp, color, c, false), t.release);
+  window.setTimeout(() => impactRelease(hp, id, c, false), t.release);
   return t;
 }
 
@@ -147,7 +150,7 @@ export function playPickImpactNow(id: AncientId): void {
   const reduced = prefersReducedMotion();
   const hp = hpBox();
   impactContact(hp, c, reduced);
-  impactRelease(hp, ancientColor(id), c, reduced);
+  impactRelease(hp, id, c, reduced);
 }
 
 /** CONTACT: the seal cue, the light bloom, and the hero power squashing in (held through the hit-stop). */
@@ -182,10 +185,10 @@ function impactContact(hp: HpBox | null, c: AncientsFullConfig, reduced: boolean
   a.oncancel = () => el.remove();
 }
 
-/** RELEASE: the crisp ring and the board's shake + punch-zoom. */
-function impactRelease(hp: HpBox | null, color: string, c: AncientsFullConfig, reduced: boolean): void {
+/** RELEASE: the Ancient's own landing light (R-FX-RUNE-LOOKS-01) and the board's shake + punch-zoom. */
+function impactRelease(hp: HpBox | null, id: AncientId, c: AncientsFullConfig, reduced: boolean): void {
   if (!hp) return;
-  ancientPickBurst(color, { x: hp.x, y: hp.y }, reduced ? c.burstScale * 0.7 : c.burstScale, reduced ? 0.6 : 1);
+  if (c.burstScale > 0) playLook('ancient-pick-land', { to: [hp], colour: ANCIENT_COLOUR[id], scale: c.burstScale / ANCIENTS_DEFAULTS.burstScale, intensity: reduced ? 0.6 : 1, speed: fxSlowRate() || 1 });
   if (!reduced) boardShake(hp, c);
 }
 
@@ -231,7 +234,6 @@ export function warmPickBurst(): void {
   if (!canPlayDefs()) return;
   // Far off screen: even at alpha ~0 the trail's bloom filter left a visible dot on the hero power (pass W1).
   const at = { x: -4000, y: -4000 };
-  ancientPickBurst('#ffffff', at, 1, 1, 0.001); // not 0: a fully transparent container may be skipped, not drawn
-  playDef('gild-trail', { source: at, target: at, camera: at }, { alpha: 0.001, muteSound: true, intensity: 0.1 });
+  playDef('gild-trail', { source: at, target: at, camera: at }, { alpha: 0.001, /* not 0: a fully transparent container may be skipped, not drawn */ muteSound: true, intensity: 0.1 });
   warmRevealFx(); // and the reveal's spark + burst
 }

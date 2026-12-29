@@ -7,18 +7,19 @@
  */
 import { gsap } from 'gsap';
 import { canPlayDefs, playDef } from '../fx/playDef';
-import { POINTS_PER_DIVISION, rankLabel } from './types';
+import { medalColour, RANK_DOWN_AT, RANK_UP_AT } from '../moveFx/handLooks';
+import { medalOf, POINTS_PER_DIVISION, rankLabel } from './types';
 import type { RankStep } from './rankSequence';
 
-/** When the owner's `rank-up` def lands its burst (its shard layer's `at`): the ring collapses onto the crest
- *  for this long, then the NEW crest appears at the hit — never before. */
-export const RANK_UP_HIT_MS = 280;
-/** The def's full length — the transition beat stretches to cover it so the burst is not cut off. */
+/** When the `rank-up` effect bursts (`moveFx/handLooks.ts`, 2026-12-28): the light builds behind the crest for this long, then the NEW
+ *  crest appears at the hit — never before. */
+export const RANK_UP_HIT_MS = RANK_UP_AT;
+/** The transition beat: the burst is over by its end, and the last of the light fades under the landing bar. */
 export const RANK_UP_FX_MS = 900;
-/** When the owner's `down-rank` def (2026-09-21) lets its shards fall (its burst layer's `at`; the shockwave
- *  precedes it at 60 ms and the sound layer starts at 0): the OLD crest holds until then, then drops out. */
-export const RANK_DOWN_HIT_MS = 90;
-/** The def's full length — the down transition beat covers it so the falling shards are not cut off. */
+/** When the `down-rank` effect's ripple passes, at the bottom of the crest's dip: the OLD crest tilts until then, then drops out. (The
+ *  sound is the `down-rank` def's own layer.) */
+export const RANK_DOWN_HIT_MS = RANK_DOWN_AT;
+/** The down transition beat covers the tilt, the ripple and the sound. */
 export const RANK_DOWN_FX_MS = 900;
 
 export interface RankTimelineTargets {
@@ -113,14 +114,14 @@ export function buildRankTimeline(steps: readonly RankStep[], t: RankTimelineTar
           if (t.points) t.points.textContent = pointsLabel(landing, landingUncapped);
         };
         if (step.direction === 'up') {
-          // A PROMOTION (division or medal) is the owner-authored `rank-up` FX (2026-09-20): the OLD crest HOLDS
-          // while the ring collapses onto it (0 → 280 ms), then at the HIT the burst fires, the crest swaps to the
-          // new division / medal, the label + bar snap to the new division and the clang plays. The beat is the
-          // def's full length so the shards are not cut off; the plain fade-and-replace is the no-canvas fallback.
+          // A PROMOTION (division or medal) is the `rank-up` effect, in the colour of the medal it lands on: the OLD crest
+          // HOLDS while the light builds behind it (0 → 340 ms), then at the HIT the burst fires, the crest swaps to the
+          // new division / medal, the label + bar snap to the new division and the clang plays. The beat
+          // outlasts the burst; the plain fade-and-replace is the no-canvas fallback.
           const fxPlayed = { v: false };
           tl.call(() => {
             const at = crestCentre(t.crestOld);
-            if (at && canPlayDefs()) fxPlayed.v = !!playDef('rank-up', { source: at, target: at, cursor: at });
+            if (at && canPlayDefs()) fxPlayed.v = !!playDef('rank-up', { source: at, target: at, cursor: at }, { lookColour: medalColour(medalOf(step.to)) });
           }, undefined, '>');
           tl.to([...el(t.track), ...el(t.points)], { opacity: 0.25, duration: sec(RANK_UP_HIT_MS), ease: 'power1.in' }, '<');
           tl.call(() => {
@@ -135,12 +136,10 @@ export function buildRankTimeline(steps: readonly RankStep[], t: RankTimelineTar
           tl.to([...el(t.label), ...el(t.track), ...el(t.points)], { opacity: 1, duration: 0.24, ease: 'power1.out' }, '<');
           tl.to({}, { duration: Math.max(0, sec(step.ms) - sec(RANK_UP_HIT_MS) - 0.24) }, '>'); // let the burst finish
         } else {
-          // A DEMOTION (division or medal — every `direction: 'down'` transition) is the owner-authored `down-rank`
-          // FX (2026-09-21): the OLD crest HOLDS while the shockwave leaves it (0 → 90 ms), then at the HIT the
-          // shards fall, the old crest drops away, the crest swaps to the new division / medal and the label + bar
+          // A DEMOTION (division or medal — every `direction: 'down'` transition) is the `down-rank` effect:
+          // the OLD crest tilts and dips (0 → 220 ms), then at the HIT a faint ripple passes, the old crest drops away, the crest swaps to the new division / medal and the label + bar
           // snap to it. The def's own `sound` layer IS the sound — there is no demotion cue, and `cues.hit` is the
-          // promotion clang, so nothing is fired from here. The beat is the def's full length so the fall is not
-          // cut off. With no canvas (`playDef` declines) the same hold → drop → replace plays without particles —
+          // promotion clang, so nothing is fired from here. With no canvas (`playDef` declines) the same hold → drop → replace plays without particles —
           // that is the plain fade-and-replace fallback. The play sits inside a `.call()`, so a skip
           // (`progress(1, true)`) never starts it and stays silent.
           tl.call(() => {
@@ -154,7 +153,7 @@ export function buildRankTimeline(steps: readonly RankStep[], t: RankTimelineTar
           tl.to(el(t.crestOld), { opacity: 0, scale: 0.86, y: 22, duration: 0.18, ease: 'power2.in' }, '<');
           tl.fromTo(el(t.crestNew), { opacity: 0, scale: 0.92, y: -6 }, { opacity: 1, scale: 1, y: 0, duration: 0.24, ease: 'power2.out' }, '<');
           tl.to([...el(t.label), ...el(t.track), ...el(t.points)], { opacity: 1, duration: 0.24, ease: 'power1.out' }, '<');
-          tl.to({}, { duration: Math.max(0, sec(step.ms) - sec(RANK_DOWN_HIT_MS) - 0.24) }, '>'); // let the shards fall
+          tl.to({}, { duration: Math.max(0, sec(step.ms) - sec(RANK_DOWN_HIT_MS) - 0.24) }, '>'); // let the ripple and the sound finish
         }
         break;
       }

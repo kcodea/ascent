@@ -56,7 +56,7 @@ afterEach(() => {
 describe('the Discover entrance', () => {
   it('the defaults are brief: three cards are in and settled in about half a second, all done under 0.9 s', () => {
     const t = beats();
-    expect(t.cards[2]!.arriveAt).toBeLessThanOrEqual(500);
+    expect(t.cards[2]!.arriveAt).toBeLessThanOrEqual(550); // each fades in inside its own outline, 90 ms apart (R-FX-RUNE-LOOKS-01)
     expect(t.cards[2]!.settledAt).toBeLessThanOrEqual(700);
     expect(t.endAt).toBeLessThan(900);
     // Left to right.

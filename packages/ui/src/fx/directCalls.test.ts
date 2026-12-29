@@ -154,7 +154,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
     // `choreo/channels/impact.ts` (2026-09-24) is likewise a RESOLVER: the melee hit's `attackHitMilestoneN` row.
     // `shopStrike/strikeFx.ts` (2026-12-26) too: the dealer's `damage` row, the one a fight plays, via bindingFor.
     // `fx/wardGivenLaunch.ts` (2026-11-04) too: the giver's `wardGiven` row and the `shieldGain` row, via bindingFor.
-    expect(Object.keys(DYNAMIC_CALL_SITES).sort()).toEqual(['EquipFxTuner.tsx', 'Recruit.tsx', 'buffFxRender.ts', 'choreo/buffWatcher.ts', 'choreo/channels/impact.ts', 'choreo/channels/wardFlights.ts', 'choreo/recruitCues.ts', 'choreo/score.ts', 'equipBeamCascade.ts', 'fx/keywordBeam.ts', 'fx/spellCastFx.ts', 'fx/statMilestone.ts', 'fx/wardGivenLaunch.ts', 'runeTriggerFx.ts', 'shopStrike/strikeFx.ts', 'useCombatReplay.ts']);
+    expect(Object.keys(DYNAMIC_CALL_SITES).sort()).toEqual(['EquipFxTuner.tsx', 'Recruit.tsx', 'buffFxRender.ts', 'choreo/buffWatcher.ts', 'choreo/channels/impact.ts', 'choreo/channels/wardFlights.ts', 'choreo/recruitCues.ts', 'choreo/score.ts', 'equipBeamCascade.ts', 'fx/keywordBeam.ts', 'fx/spellCastFx.ts', 'fx/statMilestone.ts', 'fx/wardGivenLaunch.ts', 'questNodeFx.ts', 'runeTriggerFx.ts', 'shopStrike/strikeFx.ts', 'useCombatReplay.ts']);
   });
 
   // The seven migrated effects the library used to call inert, plus `ruby-gem-apply` — authored in the
@@ -188,9 +188,8 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'damage-burst', 'death-dissolve',
       // 'dice-land' joined on 2026-09-17: the landing burst of the shared 3D die (`DiceRoll.tsx`), fired at the anchor.
       'dice-land',
-      // 'discover-arrive' / 'discover-glint' joined on 2026-09-25: the Discover entrance (`discoverEntrance/entrance.ts`),
-      // the golden dust under each arriving option and the glints over its face.
-      'discover-arrive', 'discover-glint',
+      // 'discover-glint' joined on 2026-09-25: the Discover entrance (`discoverEntrance/entrance.ts`), glints over each option's face.
+      'discover-glint',
       // 'down-rank' joined on 2026-09-21: the owner-authored demotion hit on the post-game rank screen (`rank/rankTimeline.ts`),
       // the down twin of `rank-up` — fired for both demotion kinds (division and medal).
       'down-rank',
@@ -222,7 +221,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'hand-buff', 'hero-power-spark', 'hero-power-target',
       // 'immune-shield-*' joined on 2026-10-18: the immune-while-attacking shield's formation, deflect and dissipate
       // plays, fired from the lunge's wind-up / contact / settle anchors (`choreo/channels/immuneShield.ts`).
-      'immune-shield-deflect', 'immune-shield-dissipate', 'immune-shield-form',
+      'immune-shield-deflect', 'immune-shield-form',
       'impact-dust', 'landing-dust',
       // 'lasso' joined on 2026-09-22: the owner-authored Shop-steal rope, fired from `Recruit.tsx` for all four
       // steal sources (the Lasso spell, Rope Wrangler, Whiplass-o, Rune of Lassoing).

@@ -10,7 +10,7 @@ import { CARD_W, PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
 import { frameShape } from '../shopStir/frameShape';
 import { frameSrc } from '../tribeBuff/frameShape';
 import type { Light } from './moves';
-import { type Colour, cssAt } from './moveMesh';
+import { type Colour, cssAt, cssNumber } from './moveMesh';
 
 const WIDEST = 320;
 const KEEP = 12;
@@ -37,6 +37,7 @@ export interface LightOn { set(l: Light, x: number, y: number, k: number, a: num
 
 /** Light over a picture on the page. `img` keeps its place; the light lies exactly over it. */
 export function lightPicture(img: HTMLImageElement, colour: Colour): LightOn | null {
+  const st = getComputedStyle(img), as = [['border-radius', st.borderRadius], ['transform', st.transform], ['transform-origin', st.transformOrigin]].map(([k, v]) => (v && v !== 'none' ? `${k}:${v};` : '')).join('');
   const layers = ['#ffffff', cssAt(colour, 0.62)].map((c) => {
     const flat = flatOf(img, c);
     if (!flat) return null;
@@ -45,7 +46,7 @@ export function lightPicture(img: HTMLImageElement, colour: Colour): LightOn | n
     copy.getContext('2d')?.drawImage(flat, 0, 0);
     copy.setAttribute('aria-hidden', 'true');
     // Its place comes from the picture's own layout box, so nothing here is measured.
-    copy.style.cssText = `position:absolute;left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${img.offsetWidth}px;height:${img.offsetHeight}px;object-fit:contain;pointer-events:none;opacity:0;z-index:4;will-change:opacity;`;
+    copy.style.cssText = `position:absolute;left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${img.offsetWidth}px;height:${img.offsetHeight}px;object-fit:contain;pointer-events:none;opacity:0;z-index:4;will-change:opacity;${as}`;
     return copy;
   });
   const [white, tint] = layers;
@@ -59,6 +60,13 @@ export function lightPicture(img: HTMLImageElement, colour: Colour): LightOn | n
     },
     end() { white.remove(); tint.remove(); },
   };
+}
+
+/** One light over every picture a thing is made of (an Ancient's half of the hero power is a second one). */
+export function lightPictures(imgs: Iterable<HTMLImageElement>, colour: Colour): LightOn | null {
+  const on = [...imgs].flatMap((img) => lightPicture(img, colour) ?? []);
+  if (on.length < 2) return on[0] ?? null;
+  return { set: (...a) => { for (const l of on) l.set(...a); }, end: () => { for (const l of on) l.end(); } };
 }
 
 const outlines = new Map<string, Texture>();
@@ -78,7 +86,6 @@ function outlineOf(card: Element): Texture | null {
   try { (pixiFx.renderer as unknown as { texture?: { initSource?: (s: unknown) => void } } | null)?.texture?.initSource?.(t.source); } catch { /* the first draw sends it */ }
   return t;
 }
-const num = (css: string): number => css.slice(4, -1).split(',').reduce((n, v) => n * 256 + Number(v), 0);
 
 /** Light over a card, drawn into `box` (screen px). */
 export function lightCard(card: Element, colour: Colour, add: (s: Sprite) => void): LightOn | null {
@@ -93,7 +100,7 @@ export function lightCard(card: Element, colour: Colour, add: (s: Sprite) => voi
       if (!s.visible) return;
       s.position.set(x + PIC_X * k, y + PIC_Y * k);
       s.width = PIC_W * k; s.height = PIC_H * k;
-      s.alpha = l.a * a; s.tint = num(cssAt(colour, l.heat));
+      s.alpha = l.a * a; s.tint = cssNumber(colour, l.heat);
     },
     end() { s.destroy(); },
   };

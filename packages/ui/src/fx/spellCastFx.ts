@@ -429,7 +429,7 @@ export function playRuneCastBuffFx(o: { runeId: string; spellId?: string; target
   if (spellCastFanOutFor(o.spellId)) return false; // a fan-out spell whose defs cannot play yet: nothing to draw
   if (!node) return false;
   afterMs(lead, () => {
-    fireBuffFx({ source: node, target: o.target, cardId: o.spellId ?? '', tribe: 'neutral', sourceless: false, uids: { source: null, target: o.targetUid } });
+    fireBuffFx({ source: node, target: o.target, cardId: o.spellId ?? '', tribe: 'neutral', sourceless: false, uids: { source: null, target: o.targetUid }, rune: o.runeId });
   });
   return true;
 }
@@ -453,7 +453,7 @@ export function playCastFanOutBuffFx(o: { spellId?: string; from: Point | null; 
   afterMs(o.delayMs ?? 0, () => {
     const sound = spellCastSoundAllowed(fan.def);
     playDef(fan.def, { source: from, target: o.target, cursor: from, camera }, {
-      uids: { source: null, target: o.targetUid }, index: o.index ?? 0, gain: fan.gain, ...(sound ? {} : { muteSound: true }),
+      uids: { source: null, target: o.targetUid }, index: o.index ?? 0, gain: fan.gain, ...(fan.fanOut === 'buffedOn' && o.from ? { origin: o.from } : {}), ...(sound ? {} : { muteSound: true }),
     });
     if (sound && fan.sfx !== undefined) sfx[fan.sfx]?.();
   });

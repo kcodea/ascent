@@ -1,6 +1,7 @@
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { playTailedClip } from '../sfx';
 import { toStage } from '../stage';
+import { playLook } from '../moveFx/moveFx';
 import { touchUi } from '../touchUi';
 import {
   CUE_CATEGORY, cueSetting, entranceTimeline, flyKeyframes, getDiscoverEntranceConfig, startOffset,
@@ -13,9 +14,9 @@ import {
  *
  * ── Perf contract ─────────────────────────────────────────────────────────────────────────────────────────────
  *  · Every DOM animation is WAAPI on transform / opacity, scheduled up front with delays: no per-frame JS.
- *  · Layout is read ONCE per play, before anything moves (each card's resting rect: the dust / glint anchors and
+ *  · Layout is read ONCE per play, before anything moves (each card's resting rect: the outline / glint anchors and
  *    the fan's start offsets). Nothing reads layout while the sequence runs.
- *  · The dust and glints are Pixi defs on the above-modal canvas (`discover-arrive`, `discover-glint`), one-shot and
+ *  · The outlines and glints are Pixi on the above-modal canvas (`discover`, `discover-glint`), one-shot and
  *    self-retiring. The shimmer is a pre-rendered gradient band whose transform alone moves.
  *  · `fill: 'backwards'` only: when an animation ends its effect ends with it, so nothing holds a compositor layer
  *    (or a transform) after the entrance and a settled card is exactly the card it was before this existed.
@@ -28,7 +29,7 @@ import {
  * that up for a keyboard or programmatic pick.
  *
  * ── The clock ─────────────────────────────────────────────────────────────────────────────────────────────────
- * Beats (arrivals, dust, sound) are released on the lead animation's `ready`, minus how long ago it really started,
+ * Beats (arrivals, outlines, sound) are released on the lead animation's `ready`, minus how long ago it really started,
  * never from the layout effect that scheduled them: a long first frame (cold art decode, a dev StrictMode commit)
  * would otherwise run every sound ahead of the visuals (the Runeforge's "sounds early and continuously" bug).
  */
@@ -36,7 +37,7 @@ import {
 export interface EntranceOptions {
   /** Compress every beat (a replay at 2x plays its Discover at 2x). */
   speed?: number;
-  /** prefers-reduced-motion: one plain fade, no flight, dust, shimmer or whoosh. */
+  /** prefers-reduced-motion: one plain fade, no flight, outline, shimmer or whoosh. */
   reduced?: boolean;
   /** Play the OPEN cue (the Discover's). A Choose One has no open cue of its own. Default true. */
   openCue?: boolean;
@@ -47,7 +48,7 @@ export interface EntranceOptions {
 }
 
 export interface EntranceHandle {
-  /** Jump straight to the settled state: every card at rest and clickable, no further dust or sound. */
+  /** Jump straight to the settled state: every card at rest and clickable, no further light or sound. */
   skip(): void;
   /** Tear down (unmount): as `skip`, and the in-flight FX are retired too. Sounds already playing ring out. */
   cancel(): void;
@@ -67,7 +68,7 @@ function anim(el: Element | null, frames: Keyframe[], opts: KeyframeAnimationOpt
   into.push((el as HTMLElement).animate(frames, opts));
 }
 
-/** The width the two defs are authored against (a Discover card at 1080p). The dust scales with the real card. */
+/** The width the glint def is authored against (a Discover card at 1080p). It scales with the real card. */
 const AUTHORED_CARD_W = 230;
 
 interface Rect { cx: number; cy: number; bottom: number; w: number }
@@ -140,6 +141,9 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   } else {
     const first = t.cards[0];
     if (first) at(Math.max(t.openAt, first.startAt + Math.round(cueSetting(c, 'whoosh').offsetMs * k)), () => cue('whoosh', -1));
+    // THE OUTLINES, one play for the whole row (R-FX-RUNE-LOOKS-01). Each card fades in inside its own.
+    const to = rects.flatMap((r, i) => (r ? [{ x: r.cx, y: r.cy, card: slots[i]!.querySelector('.card') }] : []));
+    if (first && c.outline > 0 && to.length > 0) at(first.startAt, () => { const stop = playLook('discover', { to, intensity: c.outline, speed: 1 / k }); if (stop) fx.push(stop); });
     let lastArriveSfx = Number.NEGATIVE_INFINITY;
     const shimmer = Math.round(Math.max(0, c.shimmerMs) * k);
     slots.forEach((el, i) => {
@@ -159,20 +163,12 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
         ], { duration: shimmer, delay: b.arriveAt, easing: 'cubic-bezier(0.37, 0, 0.63, 1)', fill: 'backwards' }, animations);
       }
 
-      // THE ARRIVAL: clickable, dust, glints, the settle cue.
+      // THE ARRIVAL: clickable, glints, the settle cue.
       at(b.arriveAt, () => {
         arrive(i);
         if (!r || !fxOk()) return;
-        const scale = Math.max(0.4, r.w / AUTHORED_CARD_W);
-        if (c.dustCount > 0) {
-          const p = { x: r.cx, y: r.bottom - 8 };
-          const stop = playDef('discover-arrive', { source: p, target: p, cursor: p }, {
-            intensity: c.dustCount, scale: scale * Math.max(0.05, c.dustSize), time: Math.max(0.1, c.dustLife),
-            alpha: Math.max(0, Math.min(1, c.dustOpacity)),
-          });
-          if (stop) fx.push(stop);
-        }
         if (c.glints > 0) {
+          const scale = Math.max(0.4, r.w / AUTHORED_CARD_W);
           const p = { x: r.cx, y: r.cy };
           const stop = playDef('discover-glint', { source: p, target: p, cursor: p }, { intensity: c.glints, scale });
           if (stop) fx.push(stop);

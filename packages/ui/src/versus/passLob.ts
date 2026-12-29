@@ -5,31 +5,29 @@
  * portrait and plays a simple little effect over the portrait". No card flips anywhere.
  *
  *  - SENDING (`playDrop`): where you let go, the card fades as its plate dissolves into arcane dust (the game's own
- *    `plateDissolve`, the look a played card's plate already has), and a teal Pixi STREAM leaves it and arcs into your
- *    teammate's bottom-right portrait (`duos-pass-send`: a ribbon with a little poof where it leaves, then a burst
- *    and a ripple over the portrait as it lands). The portrait pops as it catches it. One of your coins follows the
+ *    `plateDissolve`, the look a played card's plate already has), and a clear Pixi STREAM leaves it and arcs into your
+ *    teammate's bottom-right portrait (`duos-pass-send`, `moveFx/handLooks.ts`: a ring opens where it leaves,
+ *    and one closes on the portrait as it lands). The portrait pops as it catches it. One of your coins follows the
  *    card in from your Gold (the pass's 1 Gold).
  *  - RECEIVING (`playArrival`): the reverse. A stream leaves your teammate's portrait (`duos-pass-arrive`, the portrait
  *    pops as it lets go) and arcs over to the card's slot in your hand, and the card COALESCES there (the game's own
  *    `plateCoalesce`, the look a generated card already has) as the stream pours in. The hand opens the slot as the
  *    card is added (its usual make-room glide), and the card is held invisible until it forms.
  *
- * PERFORMANCE: the stream is one Pixi def play per pass (GPU, one-shot, budgeted like every def), pre-warmed when the
- * teammate portrait first mounts (`prewarmPassFx`: both defs once, invisible), so the first pass links no shader. The
+ * PERFORMANCE: the stream is one play of the approved effects' player per pass, whose shaders are linked at boot. The
  * card's fade is one transform / opacity animation on one cloned node; the coin likewise. Every rect is read once at
  * launch (the arrival re-reads its slot once more, at the coalesce, in case the hand moved). Nothing loops; every node
  * and timer is gone when the pass has landed.
  *
- * Every number and colour is the dev tuner's (`duosPassConfig.ts`, ✈ Duos Pass), read at each launch.
+ * Every timing is the dev tuner's (`duosPassConfig.ts`, ✈ Duos Pass), read at each launch.
  */
 import { sfx } from '../sfx';
 import { canPlayDefs, playDef } from '../fx/playDef';
-import { getDef } from '../fx/fxDefs';
-import { gildArrivalMs } from '../gildTrailSources';
+import { PASS_LANDS } from '../moveFx/handLooks';
 import { playPlateCoalesce } from '../plateCoalesce';
 import { playPlateDissolve } from '../plateDissolve';
 import { stageHost, toStage, xToStage, yToStage } from '../stage';
-import { getDuosPassConfig, streamPalette } from './duosPassConfig';
+import { getDuosPassConfig } from './duosPassConfig';
 import { speakHatLine } from './hatLines';
 import { speakGratitude } from './gratitudeVoice';
 
@@ -99,9 +97,6 @@ export function catchFrames(peak: number, samples = 24): Keyframe[] {
   return out;
 }
 
-/** When a pass def's stream lands (ms of the def's own clock): its landing layers, else the end of its travel. */
-export const streamLandsAt = (id: 'duos-pass-send' | 'duos-pass-arrive'): number => gildArrivalMs(getDef(id), 0) || 400;
-
 // ── The portrait ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The portrait that catches (or lets go of) a pass: a soft one-shot pop (transform only). */
@@ -119,18 +114,6 @@ export function mateDoor(): HTMLElement | null {
 
 const centreOf = (r: Box): Pt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const camera = (): Pt => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-
-/** Both pass defs played once, invisible and silent, the first time the teammate portrait mounts: the stream's
- *  ribbon, bursts, ripple and filters link on that throwaway play, never on the first real pass. */
-let warmed = false;
-export function prewarmPassFx(): void {
-  if (warmed || typeof window === 'undefined' || !canPlayDefs()) return;
-  warmed = true;
-  const at = { x: -400, y: -400 };
-  const opts = { alpha: 0.001, muteSound: true, intensity: 0.1, recolor: streamPalette(), recolorGlow: true };
-  playDef('duos-pass-send', { source: at, target: { x: -200, y: -400 }, camera: at }, opts);
-  playDef('duos-pass-arrive', { source: at, target: { x: -200, y: -400 }, camera: at }, opts);
-}
 
 // ── SENDING ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -195,9 +178,9 @@ export function playDrop(opts: {
     window.setTimeout(() => {
       // Its own SEND cue (`sfx.duosPassSend`, below) replaces the def's two sound layers, which are the Gild trail's
       // (the def began as a copy of it): a pass used to sound like a sale followed by a Gild.
-      const retire = playDef('duos-pass-send', { source, target, camera: camera() }, { recolor: streamPalette(c), recolorGlow: true, speed: c.sendSpeed, onDone: land, muteSound: true });
+      const retire = playDef('duos-pass-send', { source, target, camera: camera() }, { speed: c.sendSpeed, onDone: land, muteSound: true });
       if (!retire) { land(); return; }
-      window.setTimeout(land, streamLandsAt('duos-pass-send') / Math.max(0.05, c.sendSpeed));
+      window.setTimeout(land, PASS_LANDS / Math.max(0.05, c.sendSpeed));
     }, c.streamDelay);
   } else {
     window.setTimeout(land, c.sendFadeMs);
@@ -569,11 +552,11 @@ export function playEmerge(opts: { from: Box; target: HTMLElement; onLand?: () =
   };
   if (!canPlayDefs()) { sfx.duosPassReceive(0); form(); return; }
   const r = plateBox(card);
-  const formAt = Math.max(0, streamLandsAt('duos-pass-arrive') / Math.max(0.05, c.recvSpeed) - c.coalesceLead);
+  const formAt = Math.max(0, PASS_LANDS / Math.max(0.05, c.recvSpeed) - c.coalesceLead);
   // THE RECEIVE CUE: a lower whoosh in and a chime down into the hand, landing as the card forms.
   // Distinct from the send; the def's own (Gild) sound layers are muted for the same reason as the send's.
   sfx.duosPassReceive(formAt);
-  const retire = playDef('duos-pass-arrive', { source: centreOf(opts.from), target: centreOf(r), camera: camera() }, { recolor: streamPalette(c), recolorGlow: true, speed: c.recvSpeed, onDone: form, muteSound: true });
+  const retire = playDef('duos-pass-arrive', { source: centreOf(opts.from), target: centreOf(r), camera: camera() }, { speed: c.recvSpeed, onDone: form, muteSound: true });
   if (!retire) { form(); return; }
   window.setTimeout(form, formAt);
 }

@@ -229,6 +229,8 @@ export interface RecruitMoment {
   /** spellCast only: how many times the spell resolved. The point burst plays once per cast, so a multicast
    *  reads as several procs rather than one (owner ask 2026-09-01). Absent = once. */
   casts?: number;
+  /** spellCast only: the minion the player aimed it at. The point stays the release point; an effect that rides a card rides this one. */
+  aim?: string;
   /** spellCast of a Golden Ale only: the Gold EACH cast pays (R-FX-GOLDEN-ALE-01). */
   coins?: CoinPay;
   /** `shopBuffAll` only: how much the run-wide shop channel rose. Carried for a future def that wants to

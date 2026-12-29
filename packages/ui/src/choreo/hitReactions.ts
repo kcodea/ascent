@@ -58,7 +58,7 @@ export function isReactionTailEvent(e: CombatEvent): boolean {
 export const HIT_REACTION_LEAD_MS = 200;
 
 /** Base-speed (1x) minimum the LAST tick of a reaction chain stays on screen before the next beat (the next pass, the
- *  parked swing's strike, the next attack): the tendril's flight (`tendril-trail-<tribe>`, 210 ms) plus enough of the
+ *  parked swing's strike, the next attack): the tendril's flight (`tendril-trail-<tribe>`, 330 ms) plus enough of the
  *  badge roll that the new numbers are visibly landing before anything else moves. A one-tick chain holds exactly this. */
 export const HIT_REACTION_READ_MS = 640;
 

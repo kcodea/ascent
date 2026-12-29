@@ -8881,13 +8881,12 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-HANDBUFF-01',
-    title: 'A hand card carries one live hand-buff cue at a time, and a chain of them shares one particle budget',
+    title: 'A hand card carries one live hand-buff cue at a time',
     statement:
       'The hand-buff cue (the pop on a hand card that just got stronger) plays at most once at a time per card. A second '
       + 'buff on the same card within 300 ms is the same moment and plays nothing new; a later one restarts the card\x27s '
-      + 'cue instead of stacking a second copy. Every live hand-buff play together stays inside one particle budget (300): '
-      + 'a single buff, or up to three cards at once, plays exactly as authored; a wider fan shares the budget evenly, and '
-      + 'a chain of fans thins and shortens the later plays. The gild trail is held the same way (one live trail per gilded '
+      + 'cue instead of stacking a second copy. The cue is a drawn light, not particles, so every card of a wide fan gets all '
+      + 'of it. The gild trail is held the same way (one live trail per gilded '
       + 'card and copy, a 1,100 particle budget that one gild never reaches). While two or more whole cards pop at once, '
       + 'each popping card is put on its own GPU layer (will-change: transform) for its pop and given back its own value '
       + 'after, so the browser does not re-draw every popping card every frame; a lone pop is left exactly as it was.',
@@ -8896,10 +8895,10 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-22 (perf report, 240 Hz, relayed by the coordinator)', quote: 'when a cave cutter is played with both effects active it nukes performance' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-22, approving the one-live-cue-per-card + shared budget plan', quote: 'yeah do it' },
-      { kind: 'code', ref: 'packages/ui/src/handBuffFx.ts (dedupeKey, HAND_BUFF_COALESCE_MS, fan intensity); packages/ui/src/fx/primitives/react.ts (PROMOTE_AT); packages/ui/src/fx/fxBudget.ts (admit: per-key dedupe, per-def live budget, defLifeScale); packages/ui/src/fx/fxBudgetConfig.ts (DEF_PARTICLE_BUDGETS); packages/ui/src/fx/fanBudget.ts; packages/ui/src/gildTrail.ts' },
+      { kind: 'code', ref: 'packages/ui/src/handBuffFx.ts (dedupeKey, HAND_BUFF_COALESCE_MS); packages/ui/src/fx/playDef.ts (keyedLooks); packages/ui/src/fx/primitives/react.ts (PROMOTE_AT); packages/ui/src/fx/fxBudget.ts (admit: per-key dedupe, per-def live budget, defLifeScale); packages/ui/src/fx/fxBudgetConfig.ts (DEF_PARTICLE_BUDGETS); packages/ui/src/fx/fanBudget.ts; packages/ui/src/gildTrail.ts' },
     ],
     example: 'Cave Cutter with the Unbroken Vein rune on a hand of eight Rubies (prod bench, median of 6): the Ruby-power watcher and the shop hand diff both popped every Ruby, up to 12 hand-buff plays and 1,152 particles live, and every popping card was re-rasterised every frame (1.5 s of GPU raster in a 5 s window). Now the hand-buff total stays at or under 300, raster is 0.6 s, and frames over 6.25 ms fall from 104 to 40.',
-    currentBehaviour: 'Conforms from 2026-10-22 (perf/hand-buff-pileup). Before, every fire stacked a new 96-particle play on the card, bounded only by the 1,500 shop-wide cap.',
+    currentBehaviour: 'Conforms from 2026-10-22 (perf/hand-buff-pileup). Before, every fire stacked a new 96-particle play on the card, bounded only by the 1,500 shop-wide cap. Since 2026-12-28 the cue is the approved drawn effect (R-FX-HAND-LOOKS-01), which spawns no particles, so its fan share is gone.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/fxBudget.test.ts', 'packages/ui/src/handBuffFx.test.tsx', 'packages/ui/src/fx/reactPopLayer.test.ts'], lastVerifiedAt: '2026-10-22' },
   },
   {
@@ -10035,7 +10034,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-DUOS-PASS-02',
     title: 'Versus Duos: a passed card streams out of the teammate portrait and coalesces in your hand',
     statement:
-      'When a teammate\x27s pass lands in your hand, a teal magic stream leaves their portrait (bottom right) and arcs over to the card\x27s '
+      'When a teammate\x27s pass lands in your hand, a clear ring opens on their portrait and a pearl stream leaves their portrait (bottom right) and arcs over to the card\x27s '
       + 'slot in your hand, and the card COALESCES there (the game\x27s own generated-card coalesce) as the stream pours in. The card never '
       + 'flips and never shows before it forms; the hand opens its slot as the card is added. The game\x27s generic "card generated" coalesce '
       + 'stands down for that card (the pass plays its own, timed to the stream). One-shot.',
@@ -10044,10 +10043,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-25 (pass polish)', quote: 'the pass animation is solid but can be improved, can you make the passed card get larger as it gets closer to hand?' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (pass, stream + coalesce)', quote: 'can you make it look more like magic/pixi stream and then a coalesce in hand? the flipping around just doesn\x27t look great when it comes in.' },
-      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/fx/defs/duos-pass-arrive.json; packages/ui/src/plateCoalesce.ts' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/moveFx/handLooks.ts (duos-pass-arrive); packages/ui/src/plateCoalesce.ts' },
     ],
-    currentBehaviour: 'Changed 2026-10-26 (feat/duos-pass-9). Until then (fix/duos-pass-polish, 2026-10-25) a face-down card rose out of the portrait, grew as it arced over and flipped face up in the hand.',
-    example: 'Bob passes Ann a Taunt: on Ann\x27s screen a teal stream leaves Bob\x27s portrait, arcs over to her hand and the Taunt coalesces in its slot as the stream lands.',
+    currentBehaviour: 'Changed 2026-10-26 (feat/duos-pass-9). Until then (fix/duos-pass-polish, 2026-10-25) a face-down card rose out of the portrait, grew as it arced over and flipped face up in the hand. The stream was teal until 2026-12-28.',
+    example: 'Bob passes Ann a Taunt: on Ann\x27s screen a pearl stream leaves Bob\x27s portrait, arcs over to her hand and the Taunt coalesces in its slot as the stream lands.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/duosMateDock.test.tsx'], lastVerifiedAt: '2026-10-26' },
   },
   {
@@ -10055,19 +10055,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Versus Duos: a sent card dissolves into a stream that enters the teammate portrait, with a small effect there',
     statement:
       'When a hand card is released over the teammate portrait and passes, it dissolves where it was (the game\x27s own plate dissolve, the card '
-      + 'fading with it) and a teal Pixi stream rises off it and arcs into the teammate\x27s bottom-right portrait, which plays a small burst '
-      + 'and ripple and pops as the stream lands. One coin follows it in from the Gold (the pass\x27s 1 Gold). No card flips anywhere in the '
-      + 'pass, on either screen. The stream is one-shot GPU FX, pre-warmed when the portrait first shows, and its timings, speed and colours '
-      + 'are the dev tuner\x27s (✈ Duos Pass); its shape is the committed `duos-pass-send` / `duos-pass-arrive` defs.',
+      + 'fading with it) and a pearl stream rises off it and arcs into the teammate\x27s bottom-right portrait, where a blue ring '
+      + 'closes and which pops as the stream lands. One coin follows it in from the Gold (the pass\x27s 1 Gold). No card flips anywhere in the '
+      + 'pass, on either screen. The stream is one-shot GPU FX, and its timings and speed '
+      + 'are the dev tuner\x27s (✈ Duos Pass); its shape and colours are the `duos-pass-send` / `duos-pass-arrive` looks.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (pass, stream + coalesce)', quote: 'when a card is dropped into the teammates portrait to pass, have it coalesce and turn into a stream that enters the hero portrait and plays a simple little effect over the portrait' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-25 (pass smoothness)', quote: 'the pass animation isn\x27t great. it looks okay but it\x27s just not smooth enough. it\x27s a 3/10 and we need a 9/10 here.' },
-      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playDrop, prewarmPassFx); packages/ui/src/versus/duosPassConfig.ts; packages/ui/src/versus/DuosPassTuner.tsx; packages/ui/src/fx/defs/duos-pass-send.json' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playDrop); packages/ui/src/versus/duosPassConfig.ts; packages/ui/src/versus/DuosPassTuner.tsx; packages/ui/src/moveFx/handLooks.ts (duos-pass-send)' },
     ],
-    currentBehaviour: 'Built 2026-10-26 (feat/duos-pass-9). Before, the card hopped, flipped face down and shrank into the portrait.',
-    example: 'Ann lets go of a Taunt over Bob\x27s portrait: the Taunt dissolves into arcane dust, a teal stream lifts off it and curls into Bob\x27s portrait, which flashes and pops; one coin drops in after it.',
+    currentBehaviour: 'Built 2026-10-26 (feat/duos-pass-9). Before, the card hopped, flipped face down and shrank into the portrait. The stream was teal, with a burst on the portrait, until 2026-12-28.',
+    example: 'Ann lets go of a Taunt over Bob\x27s portrait: the Taunt dissolves into arcane dust, a pearl stream lifts off it and arcs into Bob\x27s portrait, where a blue ring closes as it pops; one coin drops in after it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/duosMateDock.test.tsx', 'packages/ui/src/fx/directCalls.test.ts'], lastVerifiedAt: '2026-10-26' },
   },
   {

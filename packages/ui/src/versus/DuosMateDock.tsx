@@ -36,14 +36,13 @@ import { parseCosmeticSnapshot } from '@game/progression';
 import { duosMateOf, type VersusGroupSeat } from '@game/sim';
 import { FoePortraitDisc } from '../FoePortraitDisc';
 import { frameIdOf, usePortraitFrame } from '../portraitFrame/PortraitFrame';
-import { ensureDefsReady, playDef } from '../fx/playDef';
+import { playDef } from '../fx/playDef';
 import { useDragSlice } from '../dragStore';
 import { useGame } from '../store';
 import { heroPortrait } from '../skins/skinArt';
 import { opponentSkins } from '../skins/skins';
 import { stageHost, toStage } from '../stage';
 import { useDuosPassNote } from './duosPassUi';
-import { prewarmPassFx } from './passLob';
 import { enterTeammateView, exitTeammateView } from './teammateView';
 import { useVersus } from './versusStore';
 import { useLocalMate } from './localMate';
@@ -434,8 +433,6 @@ export const DuosMateDock = memo(function DuosMateDock({ watching, inCombat = fa
     const railPoll = window.setInterval(watchRail, 2000); // a rail that mounts later (cheap: one query, no layout read)
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); ro?.disconnect(); window.clearInterval(railPoll); };
   }, [heroSelect]);
-  // The pass stream's FX, pre-warmed (both defs once, invisible) so the first pass links no shader on its frames.
-  useEffect(() => { if (!heroSelect) void ensureDefsReady().then(() => prewarmPassFx()); }, [heroSelect]);
   if (!face) return null;
   const refusal = passOver === 'no' ? passReason : null;
   const shownNote = refusal ?? (note && !inCombat ? note.slice(note.indexOf('|') + 1) : null);

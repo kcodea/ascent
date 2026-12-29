@@ -5,9 +5,11 @@ import { pixiFx } from '../pixiFx';
 import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
-import { isLook, type LookId } from '../moveFx/looks';
-import { nearestColour } from '../moveFx/moveMesh';
-import { playLook } from '../moveFx/moveFx';
+import { isLook, type Look, type LookId, LOOKS } from '../moveFx/looks';
+import { tribeColour } from '../moveFx/combatLooks';
+import { type Colour, nearestColour } from '../moveFx/moveMesh';
+import { gearEnds } from '../moveFx/gearFx';
+import { type LookEnd, MAX_SPEED, playLook, travels } from '../moveFx/moveFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { type CoinPay, payCoins, printedGold } from '../aleSigns/coinFx';
@@ -117,6 +119,14 @@ export interface PlayDefOptions extends FxScaleAxes {
    * large `time` on a long def can push a play past `player.ts`'s `FIRE_TIMEOUT_MS` (10s of SIMULATED time)
    * or this module's `PLAY_TIMEOUT_MS` (15s of wall clock), which force-retire it. Nothing in the library is
    * within an order of magnitude of that. */
+  /** The colour set one of the board's own effects plays in (`moveFx/`). Only those read it. */
+  colour?: Colour;
+  /** It starts this many ms late, on the effects' own clock. Only the board's own effects read it. */
+  wait?: number;
+  /** One that can stand still stands until this says so (`moveFx`'s `rest`). Only the board's own effects read it. */
+  until?: () => boolean;
+  /** The giver, when its card is already gone: a copy of it (`LookEnd.still`). Only the board's own effects read it. */
+  giver?: LookEnd;
   /** Called EXACTLY once when the effect retires — whether it played out naturally or was cancelled — and
    *  after teardown has finished, so the callback sees a fully cleaned-up world. */
   onDone?: () => void;
@@ -130,6 +140,13 @@ export interface PlayDefOptions extends FxScaleAxes {
    * for a real moment.
    */
   uids?: { source?: string | null; target?: string | null };
+  /** Every minion an untargeted Equipment lands on, by uid (`equipReach`). Read by the effects that run to each of them. */
+  reach?: readonly string[];
+  /**
+   * Who sent it, for an effect that lands ON its target yet still comes from somewhere (`buffedOn`: Runebind's thread, R-FX-SPELL-LOOKS-01).
+   * There `source` is the target's own place. Only the move-made looks read it; every other effect ignores it.
+   */
+  origin?: { x: number; y: number; uid?: string | null };
   /**
    * Which recipient this copy is, when a moment plays the def on several units. Drives `FxLayer.stagger` —
    * see that field. Omitted = 0, so a single-target fire is unaffected.
@@ -198,6 +215,10 @@ export interface PlayDefOptions extends FxScaleAxes {
    * exact no-op — the def object is not even copied.
    */
   recolor?: readonly number[];
+  /** One of `moveFx/`'s approved effects in the colour of what plays it (a medal, a rune), by name. A def ignores it. */
+  lookColour?: Colour;
+  /** One of `moveFx/`'s effects that LAST (`Look.lasts`, played with `loop`): draws nothing while this is true. A def has `follow` for it. */
+  hidden?: () => boolean;
   /** With `recolor`: also tint each recoloured layer's GLOW FILTER (`glow_color`) to the palette's core stop, so an
    *  authored glow does not keep its old colour round the new one (see `recolorDef`). Off = exact old behaviour. */
   recolorGlow?: boolean;
@@ -626,21 +647,47 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   // …and GOLDEN ALE (R-FX-GOLDEN-ALE-01): the sign on its mug pays out in coins that fly to the Gold counter.
   if (id === 'coin-ale') return perfMonitor.measure(`fx:${id}`, () => playPayout(anchors, opts) ?? playDefInner(id, anchors, opts));
   // …and THE BOARD'S OWN EFFECTS (R-FX-BOARD-LOOKS-01): the Shop's buttons, Gold, the clock and the pointer.
-  if (isLook(id) && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => playBoardLook(id, anchors, opts) ?? playDefInner(id, anchors, opts));
+  if (isLook(id) && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => (sameMoment(id, opts) ? null : playBoardLook(id, anchors, opts) ?? playDefInner(id, anchors, opts)));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** The look that plays under each `dedupeKey`. A new fire within `coalesceMs` is the same moment and plays nothing; a later one takes its place. */
+const keyedLooks = new Map<string, { at: number; cancel: () => void }>();
+function sameMoment(id: LookId, opts: PlayDefOptions): boolean {
+  const had = opts.dedupeKey === undefined ? undefined : keyedLooks.get(`${id}|${opts.dedupeKey}`);
+  if (!had) return false;
+  if (performance.now() - had.at < (opts.coalesceMs ?? 0)) return true;
+  had.cancel();
+  return false;
 }
 
 /** One of the board's own effects, at the place asked for, or on that minion and wherever it goes. Null when it cannot be drawn. */
 function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
-  const at = anchors.target ?? anchors.source ?? anchors.cursor;
+  const look: Look = LOOKS[id], src = anchors.source;
+  const at = look.self ? src ?? anchors.target ?? anchors.cursor : anchors.target ?? src ?? anchors.cursor;
   if (!at || typeof document === 'undefined') return null;
-  const uid = opts.uids?.target;
+  const card = (uid: string | null | undefined): Element | null => (uid ? document.querySelector(unitSelector(uid)) : null);
+  // A moment with one end names the unit at that end only.
+  const uid = look.self ? opts.uids?.source : opts.uids?.target ?? (src && src.x === at.x && src.y === at.y ? opts.uids?.source : null);
+  // Who sends it, for a look that travels or moves its giver. A giver standing where it lands sends nothing.
+  const by = opts.origin ?? (src ? { ...src, uid: opts.uids?.source } : null);
+  const from = by && travels(id) && Math.hypot(by.x - at.x, by.y - at.y) > 4 ? { x: by.x, y: by.y, card: card(by.uid) } : undefined;
+  // A Skip races the effects' clock: the look keeps up with it, cards included. Too fast to see: nothing is drawn, the old effect neither. One that lasts outlives a Skip and keeps its own time.
+  const speed = (opts.speed ?? 1) * (fxSlowRate() || 1) * (opts.realTime || look.lasts ? 1 : pixiFx.getTimeScale());
+  if (speed > MAX_SPEED && pixiFx.renderer !== null) { opts.onDone?.(); return () => {}; }
+  const gear = gearEnds(id, anchors.source, opts.reach);
+  if (gear?.to?.length === 0) { opts.onDone?.(); return () => undefined; } // an Equipment that landed on nobody
+  const on = card(uid);
+  const tribe = look.tribe ? tribeColour((on?.matches('.card') ? on : on?.querySelector('.card'))?.getAttribute('data-tribe') ?? undefined) : undefined;
+  const key = opts.dedupeKey === undefined ? null : `${id}|${opts.dedupeKey}`;
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: uid ? document.querySelector(unitSelector(uid)) : null }],
-    speed: (opts.speed ?? 1) * (fxSlowRate() || 1), scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone,
-    ...(opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
+    to: [{ x: at.x, y: at.y, card: on }], from: from && opts.giver ? opts.giver : from, ...gear, ...(opts.until ? { until: opts.until } : {}),
+    speed, scale: opts.scale, intensity: opts.intensity, hidden: opts.hidden, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
+    onEnd: () => { if (key) keyedLooks.delete(key); opts.onDone?.(); },
+    ...(opts.colour ?? opts.lookColour ? { colour: opts.colour ?? opts.lookColour } : tribe ? { colour: tribe } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });
   if (!cancel) return null;
+  if (key) keyedLooks.set(key, { at: performance.now(), cancel });
   // The authored def's own Sound layers, as they were.
   if (!opts.muteSound && getDef(id)?.layers.some((l) => l.primitive === 'sound')) playDefInner(id, anchors, { ...opts, onDone: undefined, soundOnly: true });
   if (FX_LEDGER_ON) fxOutcome(`def:${id}`, 'started');

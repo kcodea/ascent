@@ -2529,7 +2529,7 @@ export const RUNES_RULES: GameRule[] = [
     ],
     contentIds: ['rune_wild_hunt', 'rune_grim_toast', 'rune_soul_furnace', 'rune_zoo', 'rune_overflow', 'rune_crowded_crypt'],
     cardText: 'When a **Beast** attacks, give it **+2 Attack** and improve this by **2** permanently.',
-    currentBehaviour: 'Conforms as of 2026-10-16. Before, the flag to badge map read only the Basic rune list, so 54 Epic runes (the Wild Hunt among them) never bounced in combat, and the foe\'s rune badges had no pulse at all.',
+    currentBehaviour: 'Conforms as of 2026-10-16. Before, the flag to badge map read only the Basic rune list, so 54 Epic runes (the Wild Hunt among them) never bounced in combat, and the foe\'s rune badges had no pulse at all. From 2026-12-28 the bounce of the player\'s own badge is part of its effect (R-FX-RUNE-LOOKS-01); the foe\'s keeps its pulse.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/ui/src/choreo/runeCombatFlash.test.ts', 'packages/core/src/combat/set3RuneDesignT1.test.ts', 'packages/core/src/combat/set3RuneDesignT4.test.ts', 'packages/sim/src/beastBatchAug12.test.ts'],
@@ -3115,7 +3115,7 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/useRuneArrivalFx.ts (playedArrivals, the returned cue); packages/ui/src/QuestBadges.tsx; packages/ui/src/Recruit.tsx cueRuneArrival' },
     ],
     contentIds: ['rune_ninefold_commerce'],
-    currentBehaviour: "Conforms as of 2026-11-02. Before, the store kept the last cue after it played and the badge row's \"already played\" memory died with each mount, so every teammate-view swap (the StatusBar is keyed on the run) replayed the last bought rune's arrival.",
+    currentBehaviour: "Conforms as of 2026-11-02. Before, the store kept the last cue after it played and the badge row's \"already played\" memory died with each mount, so every teammate-view swap (the StatusBar is keyed on the run) replayed the last bought rune's arrival. The picture is R-FX-RUNE-LOOKS-01's from 2026-12-28.",
     example: 'Buy Ninefold Commerce, watch it arrive, then swap to your teammate and back five times: the arrival played once.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeArrivalReplay.test.tsx'], lastVerifiedAt: '2026-11-02' },
   },
@@ -3636,8 +3636,8 @@ export const RUNES_RULES: GameRule[] = [
   },
   {
     id: 'R-RUNE-TRAIL-01',
-    title: 'A rune that buffs one of your units draws the gold trail from the rune to that unit, in every phase',
-    statement: 'When a rune the player owns buffs a unit, the gold rune-buff-trail effect travels from the node of that rune (its rack badge, or the hero-power slot when the rune lives there) to the unit: on a Shop action, at End of Turn and in combat. The same effect is the generic buff trail for a tribeless buffer. A spell with its own cast effect still replaces the trail, and an enemy rune, whose node is not on screen, keeps the sparkle alone. Trails that fire in the same moment sound once.',
+    title: 'A rune that buffs one of your units draws its trail from the rune to that unit, in every phase',
+    statement: 'When a rune the player owns buffs a unit, the rune-buff-trail effect, in the rune\'s own colour, travels from the node of that rune (its rack badge, or the hero-power slot when the rune lives there) to the unit: on a Shop action, at End of Turn and in combat. The same effect, in gold, is the generic buff trail for a tribeless buffer. A spell with its own cast effect still replaces the trail, and an enemy rune, whose node is not on screen, keeps the sparkle alone. Trails that fire in the same moment sound once.',
     domain: 'runes',
     status: 'approved',
     evidence: [
@@ -3645,10 +3645,11 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'yes add the trail in combat too' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'its not playing the trail on seasoned ledger or kindlig' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'the sound shouldnt stack' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the effects page, a rune buffing a minion: the trail takes the general colour of the rune (R-FX-RUNE-LOOKS-01)', quote: 'ok they are all done' },
       { kind: 'code', ref: 'packages/ui/src/buffFxRender.ts playRuneBuffTrail (the one call site + the sound gate); packages/ui/src/fx/runeBuffLabel.ts (which rune a buff label or a grown buff row names); packages/ui/src/Recruit.tsx (Shop action: runeBuffFxSeq effect; End of Turn: questTendril); packages/ui/src/useCombatReplay.ts (combat, beside rune-buff-unit)' },
     ],
     contentIds: ['rune_seasoned_ledger', 'rune_kindling'],
-    currentBehaviour: 'Conforms as of 2026-11-13. Before: a rune buff on a Shop action and in combat drew only the rune-buff-unit sparkle (Seasoned Ledger and Kindling showed no trail), and End of Turn drew a procedural gold tendril tuned outside the workbench. PARTIAL pin: the tests pin the rune lookup, the sound gate and the call sites by source text; nothing renders the trail in a browser.',
+    currentBehaviour: 'Conforms as of 2026-11-13; in the rune\'s own colour from 2026-12-28, and the unit lights up as the trail reaches it. Before: a rune buff on a Shop action and in combat drew only the rune-buff-unit sparkle (Seasoned Ledger and Kindling showed no trail), and End of Turn drew a procedural gold tendril tuned outside the workbench. PARTIAL pin: the tests pin the rune lookup, the sound gate and the call sites by source text; nothing renders the trail in a browser.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/runeBuffLabel.test.ts', 'packages/ui/src/buffFxRender.test.ts'], lastVerifiedAt: '2026-11-13' },
   },
   {

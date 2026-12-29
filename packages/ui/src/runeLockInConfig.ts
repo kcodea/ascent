@@ -83,10 +83,6 @@ export interface RuneLockInConfig {
    * be, or a dial that lengthened the hold would silently drag the arrival with it.
    */
   arriveDelayMs: number;
-  /** How long the badge art takes to pop in. */
-  arrivePopMs: number;
-  /** How far past full size the pop overshoots. 1 = no overshoot. */
-  arrivePopScale: number;
   /** The implosion's volume, as a multiple of the clip's normal level. 0 silences it. */
   arriveSfxVolume: number;
   /** ms relative to the implosion FIRING — negative leads the visual, positive trails it. */
@@ -135,8 +131,6 @@ const DEFAULTS: RuneLockInConfig = {
   // Starting points, not baked values — the owner tunes these against the playback and they get re-baked, the
   // same way the ceremony's own numbers were on 2026-08-29.
   arriveDelayMs: 0,
-  arrivePopMs: 360,
-  arrivePopScale: 1.18,
   arriveSfxVolume: 0.6,
   arriveSfxDelayMs: 0,
 };
@@ -164,8 +158,6 @@ const RANGES: Record<keyof RuneLockInConfig, [number, number, number]> = {
   sfxDelayMs: [-400, 800, 10],
 
   arriveDelayMs: [0, 1200, 10],
-  arrivePopMs: [80, 1200, 10],
-  arrivePopScale: [1, 2, 0.02],
   arriveSfxVolume: [0, 2, 0.05],
   arriveSfxDelayMs: [-400, 800, 10],
 };
@@ -213,7 +205,7 @@ const TIME_KEYS: (keyof RuneLockInConfig)[] = [
   'lockAtMs', 'holdMs', 'fadeMs', 'clampMs', 'flashMs', 'sfxDelayMs',
   // The arrival stretches with everything else — a 6x playback that snapped the pop at full speed would be
   // showing a different animation from the one being judged.
-  'arriveDelayMs', 'arrivePopMs', 'arriveSfxDelayMs',
+  'arriveDelayMs', 'arriveSfxDelayMs',
 ];
 export const stretchLockIn = (t: RuneLockInConfig, factor: number): RuneLockInConfig => {
   const out = { ...t };
@@ -244,8 +236,6 @@ const SPECS: Record<keyof RuneLockInConfig, [string, string | undefined, string,
 
   sfxVolume: ['Clang volume', '×', 'Multiple of the clip’s normal level. Rides on top of the UI bus, so 0 silences just this one.', 'Sound'],
   arriveDelayMs: ['Arrival delay', 'ms', 'Wait after the ceremony ENDS before the rune’s badge implodes and its art pops in. Measured from the end, not the click, so lengthening the hold does not drag it.', 'The arrival'],
-  arrivePopMs: ['Art pop', 'ms', 'How long the badge art takes to appear. It is held back for the whole ceremony, so this is the first time the rune is seen in the tray.', 'The arrival'],
-  arrivePopScale: ['Pop overshoot', '×', 'How far past full size the art punches before settling. 1 = no overshoot.', 'The arrival'],
   arriveSfxVolume: ['Implosion volume', '×', 'Multiple of the clip’s normal level. Its own fader in the mixer too (Rune arrival).', 'The arrival'],
   arriveSfxDelayMs: ['Implosion timing', 'ms', 'Relative to the implosion FIRING — negative leads the visual, positive trails it. Audio clock, so it cannot drift.', 'The arrival'],
 

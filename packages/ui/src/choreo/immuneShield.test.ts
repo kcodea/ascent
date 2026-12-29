@@ -49,13 +49,15 @@ describe('R-IMMUNE-SHIELD-01: the immune shield rides one swing', () => {
     tl.time(0.01);
     expect(hasImmuneShield(a)).toBe(true);
     expect(ids()).toEqual(['immune-shield-form']);
-    expect(a.querySelector('.card > .immshield.up')).not.toBeNull(); // mounted ON the card, so it rides the lunge
+    const [, , opts] = vi.mocked(playDef).mock.calls[0]!;
+    expect(opts?.uids?.target).toBe('a'); // it plays ON the card, so it rides the lunge
+    expect(opts?.until?.()).toBe(false);
     tl.time(getLungeConfig().windupDur + 0.05); // mid-strike: still up, travelling with the card
     expect(hasImmuneShield(a)).toBe(true);
     tl.progress(1);
     expect(hasImmuneShield(a)).toBe(false);
     expect(ids()).toContain('immune-shield-deflect'); // the 3-Attack counterblow sparked off it
-    expect(ids()[ids().length - 1]).toBe('immune-shield-dissipate');
+    expect(opts?.until?.()).toBe(true); // let go, so the dome opens and is gone
   });
 
   it('an UNflagged swing (spent charges, or no immunity) shows no shield at all', () => {
@@ -65,7 +67,6 @@ describe('R-IMMUNE-SHIELD-01: the immune shield rides one swing', () => {
     tl.time(0.01);
     expect(hasImmuneShield(a)).toBe(false);
     tl.progress(1);
-    expect(a.querySelector('.immshield')).toBeNull();
     expect(ids().some((id) => id.startsWith('immune-shield'))).toBe(false);
   });
 
@@ -75,7 +76,7 @@ describe('R-IMMUNE-SHIELD-01: the immune shield rides one swing', () => {
     const tl = runAttackExchangeCues(moment(true), a, unit('b', 0), 0, -300, { combatSpeed: 1, advance: () => {}, immune: true })!;
     tl.progress(1);
     expect(ids()).not.toContain('immune-shield-deflect');
-    expect(ids().filter((id) => id.startsWith('immune-shield'))).toEqual(['immune-shield-form', 'immune-shield-dissipate']);
+    expect(ids().filter((id) => id.startsWith('immune-shield'))).toEqual(['immune-shield-form']);
   });
 
   it('works for an ENEMY attacker swinging down the board the same way (symmetric)', () => {

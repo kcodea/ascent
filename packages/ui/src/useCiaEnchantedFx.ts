@@ -11,7 +11,8 @@ import { playDef } from './fx/playDef';
  * We own the loop's teardown — a looping player never retires on its own — so we stop it the instant the card
  * un-enchants (its uid leaves the list) or the shop unmounts (combat, title, a new run). Each `follow` tick
  * re-reads the card's `.card.enchanted[data-uid]` rect: bounded to the handful of Enchanted offers, it is the
- * same per-frame layout read the retired foil used. Returning `null` (card mid-drag = `.dragsrc`, or briefly
+ * same per-frame layout read the retired foil used. (Since 2026-12-28 the effect is hearts drawn by `moveFx/`, which follows the card by its
+ * uid, also while it is dragged; `follow` serves the authored def, the fallback.) Returning `null` (card mid-drag = `.dragsrc`, or briefly
  * out of the DOM) hides the effect for that frame without ending the loop. (Follow-up, owner ask: seamless-loop
  * controls in the FX workbench.)
  */
@@ -51,7 +52,7 @@ export function useCiaEnchantedFx(enchantedUids: readonly string[]): void {
       const at = (): { x: number; y: number } | null => (overlayCoversShop() ? null : pos());
       const start = pos();
       if (!start) continue; // card not mounted yet — a later enchant tick picks it up
-      const dispose = playDef('cia-hp', { source: start, target: start, cursor: start }, { loop: true, follow: at });
+      const dispose = playDef('cia-hp', { source: start, target: start, cursor: start }, { loop: true, follow: at, hidden: overlayCoversShop, uids: { target: uid } });
       if (dispose) active.current.set(uid, dispose);
     }
   }, [key]);

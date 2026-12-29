@@ -25,11 +25,12 @@ describe('runeIdForBuffLabel: a combat rune buff resolves to the rune whose node
 
   it('the combat replay draws the trail from the PLAYER rune node, beside the sparkle', () => {
     const replay = readFileSync(fileURLToPath(new URL('../useCombatReplay.ts', import.meta.url)), 'utf8');
-    const at = replay.indexOf("playDef('rune-buff-unit'");
-    const block = replay.slice(at, at + 900);
+    const at = replay.indexOf('const rune = runeIdForBuffLabel(e.source)');
+    const block = replay.slice(at, at + 1000);
     expect(block).toContain("unitSides.get(e.target) === 'player'");
-    expect(block).toContain('runeNodeCentre(runeIdForBuffLabel(e.source))');
+    expect(block).toContain('runeNodeCentre(rune)');
     expect(block).toContain('playRuneBuffTrail(node,');
+    expect(block).toContain('playRuneBuffUnit(e.target,');
   });
 });
 

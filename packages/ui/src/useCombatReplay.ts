@@ -3,6 +3,7 @@ import { rosslerHealLengthMs } from './rosslerHeal/rosslerHealConfig';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { castFxTravels, clearWaitingCastFx, playCastFanOutBuffFx, playGenericCastSound, releaseCastFx, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
+import { TRAIL_HIT } from './moveFx/runeLooks';
 import { perfMonitor } from './perfMonitor';
 import { toScreen, toStage } from './stage';
 import gsap from 'gsap';
@@ -59,6 +60,7 @@ import { badgeGiver, clearGrins, grin, grinAlone } from './impGrin/grinFx';
 import { GRIN, grinStep } from './impGrin/grinDraw';
 import { clearBreaths } from './dragonBreath/breathFx';
 import { BREATH } from './dragonBreath/breathDraw';
+import { SPELL_HIT } from './moveFx/spellLooks';
 import { clearSeeds } from './growthSeeds/seedFx';
 import { SEED, isGrowth } from './growthSeeds/seedDraw';
 import { clearStars } from './riftStars/starFx';
@@ -149,7 +151,8 @@ import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
 import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
-import { fireBuffFx, playRuneBuffTrail, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
+import { BLADE_HIT } from './moveFx/combatLooks';
+import { fireBuffFx, playRuneBuffTrail, playRuneBuffUnit, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
 import { cardFxScale } from './fx/cardScale';
@@ -218,8 +221,13 @@ function notifyPresented(e: CombatEvent): void {
  *  cast is absorbed into the wind-up is that its numbers should reconcile while the attacker is still held
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
+/** Who cast it, for a spell's effect that lands on its target yet comes from the caster (Runebind, R-FX-SPELL-LOOKS-01). */
+const castOrigin = (uid: string | null, find: (uid: string) => Element | null): { origin?: { x: number; y: number; uid: string } } => {
+  const r = uid ? find(uid)?.getBoundingClientRect() : undefined;
+  return uid && r ? { origin: { x: r.left + r.width / 2, y: r.top + r.height / 2, uid } } : {};
+};
 /** When a spell's own per-buff effect delivers the number: Dragonflame's waits for its breath (R-DRAGONFLAME-BREATH-01). */
-const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : isGrowth(spellId) ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : AUTHORED_BUFF_ROLL_MS);
+const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : isGrowth(spellId) ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : SPELL_HIT[spellId ?? ''] ?? AUTHORED_BUFF_ROLL_MS);
 /** Waking Rift's number starts rolling a little before its first star lands and climbs through the second (R-WAKING-RIFT-STARFALL-01). */
 const STAR_ROLL_MS = STAR.land - 30;
 /** Growth's number starts rolling a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
@@ -3432,7 +3440,7 @@ export function useCombatReplay(
       const authored = heroGrant ? null : authoredBuffDefFor(c.spellId);
       if (authored !== null) {
         playDef(authored, { source: tc, target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-          { uids: { source: c.target, target: c.target } });
+          { uids: { source: c.target, target: c.target }, ...castOrigin(cardIds.has(c.source) && c.source !== c.target ? c.source : null, findEl) });
         // The tendril's flight time is what normally releases the withheld stats; with no tendril, the roll
         // rides the def's own arrival instead. Kept SHORT on purpose — the number should reconcile while the
         // attacker is still held in its pre-strike pose, which is the whole point of absorbing the cast.
@@ -3447,7 +3455,7 @@ export function useCombatReplay(
       const casterRect = casterEl?.getBoundingClientRect();
       const casterAt = casterRect ? { x: casterRect.left + casterRect.width / 2, y: casterRect.top + casterRect.height / 2 } : null;
       if (!heroGrant && playCastFanOutBuffFx({ spellId: c.spellId, from: casterAt, target: tc, targetUid: c.target })) {
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       // A SPELL WITH ITS OWN CAST EFFECT REPLACES THE TENDRIL (owner ruling 2026-09-24: "the growth and waking rift
@@ -3538,9 +3546,9 @@ export function useCombatReplay(
       };
       if (labelFx) {
         playDef(labelFx.def, { source: heroPowerFrom(), target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-          { uids: { source: c.target, target: c.target } });
+          { uids: { source: null, target: c.target } });
         if (labelFx.heroId) sfx.heroPower(labelFx.heroId);
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, labelFx.def === 'gorun-hp' ? BLADE_HIT : AUTHORED_BUFF_ROLL_MS);
         continue;
       }
       // A HERO POWER with no authored def (Emissary's United Front — owner ask 2026-09-15): the GENERIC buff
@@ -3780,7 +3788,7 @@ export function useCombatReplay(
       }
       // …and a per-buff spell row (an Ale) that rolled its own caster plays on it too (see `fireBuffCasts`).
       if (playCastFanOutBuffFx({ spellId: s.spellId, from: null, target: { x: cx, y: cy }, targetUid: s.uid })) {
-        if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        if (unitOf(s.uid)) scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       // …and the Undead that raised its own Aura (Deathswarmer's Shout set off in a fight) gets its blades with the rest.
@@ -4355,20 +4363,18 @@ export function useCombatReplay(
     // of the tendril grouping (which keys on a living source). Both sides — an enemy's rune buff sparkles on
     // its own minion, which is correct.
     if (canPlayDefs()) {
-      const rbCamera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (!e || e.type !== 'buff' || !isRuneBuffSource(e.source) || overflowOf(e)?.rune) continue; // its Overflow wave is what shows it
         const a = anchorOf(e.target);
         if (!a) continue;
-        playDef('rune-buff-unit', { target: { x: a.cx, y: a.cy }, camera: rbCamera }, { uids: { target: e.target } });
-        // THE TRAIL (owner 2026-11-13: "yes add the trail in combat too"): the gold `rune-buff-trail` from the rune's
+        const rune = runeIdForBuffLabel(e.source);
+        // THE TRAIL (owner 2026-11-13: "yes add the trail in combat too"): `rune-buff-trail`, in the rune's colour, from the rune's
         // own node to the unit, as in the Shop. Only the PLAYER's runes have a node on screen (the rack, or the
         // hero-power slot), so an enemy's rune buff and a label that names no rune keep the sparkle alone.
-        if (unitSides.get(e.target) === 'player') {
-          const node = runeNodeCentre(runeIdForBuffLabel(e.source));
-          if (node) playRuneBuffTrail(node, { x: a.cx, y: a.cy }, { uids: { source: null, target: e.target } });
-        }
+        const node = unitSides.get(e.target) === 'player' ? runeNodeCentre(rune) : null;
+        if (node) playRuneBuffTrail(node, { x: a.cx, y: a.cy }, { uids: { source: null, target: e.target }, rune });
+        playRuneBuffUnit(e.target, { x: a.cx, y: a.cy }, rune, node ? TRAIL_HIT : 0);
       }
     }
     // SHOP BUFFS EARNED IN THE FIGHT (R-SHOP-STIR-02): the word Shop above the minion that gave it, wherever it stands, and

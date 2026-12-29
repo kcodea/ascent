@@ -297,15 +297,7 @@ describe('the stylesheet follows the measured frame', () => {
       const ovalVars = body('.card.compact.stdframe');
       for (const v of ['--sh', '--dy', '--frameY']) expect(decl(ward, v), v).toBe(decl(ovalVars, v));
     });
-    it('the Immune shield is seated on the NEW shield body (gems included)', () => {
-      // owner 2026-12-02: "Use the new taunt [frame] under ward and immune. And resilient ward."
-      const imm = body('.card.compact.taunt .immshield');
-      expect(imm).toContain(`top: calc(var(--ccw) * (0.5 + ${m.bodyCy} * var(--sh, 1)) + 3px);`);
-      expect(imm).toContain(`width: calc(var(--ccw) * ${m.bodyW} * 1.0473 * var(--sh, 1) * 1.13);`);
-      expect(imm).toContain(`height: calc(var(--ccw) * ${m.bodyH} * 1.0404 * var(--sh, 1) * 1.05);`);
-      // nothing in the stylesheet still carries the old shield's numbers
-      expect(css).not.toMatch(/1\.527 \* var\(--sh/);
-    });
+    it('nothing in the stylesheet still carries the old shield\'s numbers', () => { expect(css).not.toMatch(/1\.527 \* var\(--sh/); });
     it('is built with an outline and a shadow per metal', () => {
       for (const f of ['outline.webp', 'shadow-silver.webp', 'shadow-gilded.webp']) expect(existsSync(join(root, 'apps/web/public/frames/taunt', f)), f).toBe(true);
     });

@@ -1,6 +1,7 @@
 import type { TunerControl, TunerSpec, TunerUnit } from '../tunerSchema';
 import type { TailOpts } from '../audio/tailFade';
 import { clipNames } from '../sfx';
+import { OFFER_GAP, OFFER_IN } from '../moveFx/runeLooks';
 
 /**
  * THE DISCOVER ENTRANCE — its tunable numbers (owner ask 2026-09-25: *"improve our discover card animation. i want
@@ -13,9 +14,10 @@ import { clipNames } from '../sfx';
  *
  * The sequence, per Discover (and Choose One) opening:
  *
- *   the overlay's scrim fades up (its own 200 ms CSS fade)  →  the open cue  →  the option cards float in, left to
- *   right, a soft whoosh under them  →  each card arrives with a tiny settle, a puff of golden dust and a few glints,
- *   and is CLICKABLE from that moment  →  a light shimmer crosses each card  →  one sparkle for the set  →  done.
+ *   the overlay's scrim fades up (its own 200 ms CSS fade)  →  the open cue  →  a soft whoosh,
+ *   and blue light draws the edge of each option card, left to right  →  each card fades in, in its place, inside its
+ *   outline (R-FX-RUNE-LOOKS-01, 2026-12-28; it used to float up with dust and a shimmer), and is CLICKABLE as it
+ *   arrives  →  one sparkle for the set  →  done.
  */
 export interface DiscoverEntranceConfig {
   // ── Timing ──
@@ -38,15 +40,9 @@ export interface DiscoverEntranceConfig {
   tiltDeg: number;
   /** How far past its resting place a card drifts before it settles back, in px. 0 = no settle. */
   settlePx: number;
-  // ── Dust + glints (Pixi, on the above-modal canvas) ──
-  /** Golden dust per arrival, as a multiplier on the authored puff (`discover-arrive`). 0 = no dust. */
-  dustCount: number;
-  /** Dust size and spread, as a multiplier. */
-  dustSize: number;
-  /** How opaque the dust is (0..1). */
-  dustOpacity: number;
-  /** How long the dust hangs, as a multiplier. */
-  dustLife: number;
+  // ── Outline + glints (Pixi, on the above-modal canvas) ──
+  /** How strong the light is that draws each card's outline (`discover`, `moveFx/runeLooks.ts`). 0 = none. */
+  outline: number;
   /** The glints (small star sparkles over each arriving card), as a multiplier on `discover-glint`. 0 = none. */
   glints: number;
   // ── Shimmer (a light band crossing each card once it arrives; transform only) ──
@@ -128,19 +124,16 @@ export const SOFT_SWISH_CLIP = 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-3
 export const DCE_DEFAULTS: DiscoverEntranceConfig = {
   openDelayMs: 0,
   startDelayMs: 40,
-  staggerMs: 70,
-  flyMs: 400,
+  staggerMs: OFFER_GAP,
+  flyMs: OFFER_IN + 300,
   direction: 'rise',
-  distance: 70,
-  startScale: 0.9,
-  tiltDeg: 1.5,
-  settlePx: 4,
-  dustCount: 1,
-  dustSize: 1,
-  dustOpacity: 0.7,
-  dustLife: 1,
-  glints: 1,
-  shimmerMs: 360,
+  distance: 0,
+  startScale: 1,
+  tiltDeg: 0,
+  settlePx: 0,
+  outline: 1,
+  glints: 0,
+  shimmerMs: 0,
   shimmerOpacity: 0.55,
   sfxOpenClip: 'discover',
   sfxOpenGain: 1,
@@ -196,10 +189,7 @@ export const DCE_RANGES: Record<NumKey, [number, number, number]> = {
   startScale: [0.5, 1.1, 0.01],
   tiltDeg: [0, 12, 0.25],
   settlePx: [0, 30, 0.5],
-  dustCount: [0, 4, 0.05],
-  dustSize: [0.2, 3, 0.05],
-  dustOpacity: [0, 1, 0.01],
-  dustLife: [0.3, 3, 0.05],
+  outline: [0, 2, 0.05],
   glints: [0, 4, 0.05],
   shimmerMs: [0, 1200, 10],
   shimmerOpacity: [0, 1, 0.01],
@@ -288,15 +278,17 @@ applyDiscoverLook(cfg);
 
 // ─── the sequence (pure) ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Where on its flight a card ARRIVES (reaches its overshoot, the dust puffs, it becomes clickable), as a fraction. */
+/** Where on its flight a card ARRIVES (at its resting place, it becomes clickable), as a fraction. */
 export const ARRIVE_AT = 0.7;
+/** …and where it starts to show: its outline is drawn first. */
+const SHOW_AT = 0.35;
 /** The reduced-motion fade. */
 export const REDUCED_FADE_MS = 180;
 
 /** One card's beats, in ms from the overlay appearing. */
 export interface CardBeats {
   startAt: number;
-  /** Arrived: dust, glints, the arrive cue. CLICKABLE from here. */
+  /** Arrived: glints, the arrive cue. CLICKABLE from here. */
   arriveAt: number;
   /** Fully at rest. */
   settledAt: number;
@@ -375,7 +367,7 @@ export function flyKeyframes(c: DiscoverEntranceConfig, from: { x: number; y: nu
   const r = (v: number): number => Math.round(v * 100) / 100;
   return [
     { offset: 0, opacity: 0, transform: `translate(${r(from.x)}px, ${r(from.y)}px) scale(${s0}) rotate(${tilt}deg)`, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-    { offset: ARRIVE_AT * 0.5, opacity: 1 },
+    { offset: SHOW_AT, opacity: 0 },
     { offset: ARRIVE_AT, opacity: 1, transform: `translate(${r(ox)}px, ${r(oy)}px) scale(1) rotate(0deg)`, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },
     { offset: 1, opacity: 1, transform: 'translate(0px, 0px) scale(1) rotate(0deg)' },
   ];
@@ -424,11 +416,8 @@ const SPECS: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
   startScale: ['Start scale', '×', 'How big a card is when it starts (it grows to full size as it arrives).', 'Motion'],
   tiltDeg: ['Tilt', '°', 'A slight starting tilt that straightens as it arrives (alternates per card). 0 = none.', 'Motion'],
   settlePx: ['Settle', 'px', 'How far past its resting place a card drifts before settling back. 0 = no settle.', 'Motion'],
-  dustCount: ['Dust count', '×', 'Golden dust per arrival, as a multiplier on the authored puff. 0 = no dust.', 'Dust + glints'],
-  dustSize: ['Dust size', '×', 'Dust particle size and spread.', 'Dust + glints'],
-  dustOpacity: ['Dust opacity', 'opacity', 'How opaque the dust is.', 'Dust + glints'],
-  dustLife: ['Dust lifetime', '×', 'How long the dust hangs.', 'Dust + glints'],
-  glints: ['Glints', '×', 'Small star sparkles over each arriving card. 0 = none.', 'Dust + glints'],
+  outline: ['Outline', '×', 'The blue light that draws each card\'s edge. 0 = none. It is timed for a stagger of 90 ms.', 'Outline + glints'],
+  glints: ['Glints', '×', 'Small star sparkles over each arriving card. 0 = none.', 'Outline + glints'],
   shimmerMs: ['Shimmer', 'ms', 'How long the light band takes to cross a card once it arrives. 0 = no shimmer.', 'Shimmer'],
   shimmerOpacity: ['Shimmer brightness', 'opacity', 'How bright the band is.', 'Shimmer'],
   sfxOpenGain: ['open: gain', undefined, 'Volume of the Discover open cue (on top of its mixer fader).', 'Sound: open'],

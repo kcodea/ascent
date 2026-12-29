@@ -1395,6 +1395,11 @@
         "def": "sell"
       }
     },
+    "s6_n_phil": {
+      "sell": {
+        "def": "sell"
+      }
+    },
     "n2_spellmaiden": {
       "sell": {
         "def": "sell"

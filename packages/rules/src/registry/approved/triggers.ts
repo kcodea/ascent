@@ -2354,9 +2354,27 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21', quote: 'it improves +2/+2, like other improve effects do, it imprOves by the same amount.' },
       { kind: 'code', ref: 'packages/core/src/effects/season1Neutral.ts; packages/sim/src/season1Runes.ts symphonyOnPlayed; packages/ui/src/cardText.ts playedTallyText' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-21. The timing follows Conductor (R-CONDUCTOR-PER-PLAYED-01).',
+    currentBehaviour: 'Replaced on 2026-12-29 by R-S6-ORCHESTRAL-01: Symphony shares one improvement with Conductor and Phil, and every trigger raises it. Its grant, the different types and the Gilded doubling still conform.',
     contentIds: ['s6_n_symphony'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1RuneRules.test.ts'], lastVerifiedAt: '2026-12-21' },
+  },
+  {
+    id: 'R-S6-ORCHESTRAL-01',
+    title: 'Orchestral minions (Season 1) share one improvement, and every "Improve your Orchestral minions" raises it',
+    statement:
+      'Orchestral is a group of neutral minions, not a tribe: Conductor, Symphony and Phil. What each one gives is its printed amount plus one improvement they all share for the whole game, in the Shop, in hand, on the board and in combat. '
+      + 'A card that says "Improve your Orchestral minions" pays its own effect first, then raises that improvement by the amount it prints: Conductor and Symphony +2/+2, Phil +1/+1. It does so every time the effect triggers, not only when the card is played. A Shout triggered in combat gives combat stats, but the improvement stays. '
+      + 'Gilded doubles what the card gives and what it improves by. Each card prints what it gives right now. Chamber hands out a random Orchestral minion at End of Turn (Gilded 2) and is not one itself. In card text the word Orchestral is white fading to light violet with a small purple glow.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29 (planner text for all four cards)', quote: 'orchestra stuff looks good. i committed live, branch and build' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (an improve with no number)', quote: 'it improves +2/+2, like other improve effects do, it imprOves by the same amount.' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts improveOrchestral + battlecryConductorAdjacent; packages/core/src/effects/season1Neutral.ts; packages/content/src/cards/set6/neutral.ts; packages/ui/src/cardText.ts conductorText' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-29. Assumed from the text and older rulings, not asked: every trigger improves (the wording left "for every Conductor played"), the amount is the improving card\'s own, and Gilded doubles it. The Conductor of the older sets keeps R-CONDUCTOR-PER-PLAYED-01.',
+    contentIds: ['s6_n2_conductor', 's6_n_symphony', 's6_n_phil', 's6_n_chamber'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/orchestral.test.ts', 'packages/ui/src/season1RunesText.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-GAIN-CARD-EOT-02',

@@ -692,7 +692,8 @@ export const EffectFactoryIdSchema = z.enum([
   'corePulse', 'rallyBuffAll', 'scGiveStatsToAdjacent', 'coreResonant', 'coreFollowsAttacks', // Nexus's Core
   'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
   'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
-  'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, improving per copy played
+  'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, then improves every Orchestral minion
+  'sellBuffAllImprove',                   // Phil (Season 1): Sell, your minions +1/+1, then improves every Orchestral minion
   'copyLeftAtCombat',                     // Wick (Season 1): passive marker, each fight it is a copy of the minion to its left
   'scGainAdjacentStats',                  // N-Gin 1 (Season 1): Start of Combat, gain the stats of adjacent minions
   'minionSoldOfTierGetMinion',            // Recycler (Season 1): Sell a Tier 2 minion, get a random Tier 1 minion
@@ -770,6 +771,7 @@ export const CardDefSchema = z.object({
   text: z.string(),
   goldenText: z.string().optional(),
   universalTribe: z.boolean().optional(),
+  orchestral: z.boolean().optional(), // Season 1: shares the Orchestral improvement
   attackImmuneAlways: z.boolean().optional(),
   splashAdjacent: z.boolean().optional(),
   vanguardGolem: z.boolean().optional(),

@@ -2,18 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX, RUNE_INDEX } from '@game/content';
 import type { RunState } from '@game/sim';
-import { stepProgress, playedTallyText, runeRewrittenText } from './cardText';
+import { stepProgress, conductorText, runeRewrittenText } from './cardText';
 import { liveRuneText } from './runeText';
 import { runeCombatTally, runeTally } from './runeTally';
 import { artFor, equipmentArtFor, runeArt } from './art';
 
-const TALLY = 's6_n_symphony_played';
 describe('Season 1 runes, what the player reads', () => {
   it('Symphony prints what its Shout gives now, Gilded doubled', () => {
-    expect(playedTallyText('s6_n_symphony', false, undefined)).toBeNull();
-    expect(playedTallyText('s6_n_symphony', false, { [TALLY]: { attack: 4, health: 4 } })).toBe('**Shout:** give **3** minions of different types {{+6/+6}}. Improves for every Symphony played this game.');
-    expect(playedTallyText('s6_n_symphony', true, { [TALLY]: { attack: 4, health: 4 } })).toContain('{{+12/+12}}');
-    expect(playedTallyText('n2_conductor', false, { [TALLY]: { attack: 4, health: 4 } })).toBeNull();
+    expect(conductorText('s6_n_symphony', false, 0)).toBeNull();
+    expect(conductorText('s6_n_symphony', false, 4)).toBe('**Orchestral.** **Shout:** give **3** minions of different types **{{+6/+6}}**. Improve your **Orchestral** minions.');
+    expect(conductorText('s6_n_symphony', true, 4)).toContain('{{+12/+12}}');
   });
   it('Golden Handshake prints the next Gild', () => {
     const id = 's6_rune_golden_handshake';

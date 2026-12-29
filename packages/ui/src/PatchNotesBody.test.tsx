@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { mount, type Mounted } from './renderedText.mount';
 import { PATCH_NOTES, type PatchCategory, type PatchNote } from './patchNotes';
+import { detailsLeft } from './patchCards';
 import { sfx } from './sfx';
 import { PATCH_TAB_STORAGE_KEY, PatchNotesBody, notesForTab } from './PatchNotesBody';
 
@@ -124,7 +125,7 @@ describe('PatchNotes tabs', () => {
     expect(container.querySelector('.pnsublist')).toBeNull();
     const detailedBtn = [...container.querySelectorAll('.pntoggle-btn')].find((b) => b.textContent === 'Detailed');
     pointerDown(detailedBtn);
-    const balanceWithDetails = PATCH_NOTES.flatMap((n) => n.changes).filter((c) => c.category === 'Balance' && (c.details?.length ?? 0) > 0).length;
+    const balanceWithDetails = PATCH_NOTES.flatMap((n) => n.changes).filter((c) => c.category === 'Balance' && detailsLeft(c).length > 0).length;
     expect(container.querySelectorAll('.pnsublist').length).toBe(balanceWithDetails);
     click(tabs(container)[1]);
     const systemsWithDetails = PATCH_NOTES.flatMap((n) => n.changes).filter((c) => c.category === 'Systems' && (c.details?.length ?? 0) > 0).length;

@@ -195,6 +195,13 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/multicast-shimmer',
     'fx/reveal-shimmer',
   ],
+  runeforge: [
+    'fx/runeforge-break-back',
+    'fx/runeforge-break-open',
+    'fx/runeforge-break-peek',
+    'fx/runeforge-break-pick',
+    'fx/runeforge-break-reroll',
+  ],
   s6_u_gallows: [
     'fx/gallows-axe-throw',
   ],

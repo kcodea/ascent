@@ -20,6 +20,8 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../../sfx';
 import { PATCH_CATEGORY_ORDER, type PatchCategory, type PatchChange, type PatchNote } from '../../patchNotes';
 import { PATCH_TAB_LABEL, notesForTab } from '../../PatchNotesBody';
+import { PatchCardRows, PatchFilterBar } from '../../PatchCardRows';
+import { cardsIn, detailsLeft, inFilter, type PatchFilter } from '../../patchCards';
 import { PhChip, PhEmpty, PhPage, PhSearch, PhSegmented, PhTabs } from '../kit';
 import './phPatchNotes.css';
 
@@ -69,8 +71,8 @@ export interface PatchEntry { key: string; note: PatchNote; items: PatchChange[]
 /** The tab's patches, narrowed to the changes whose summary or details mention every word of `query` (any order, any
  *  case). An empty query keeps everything. A change whose match is only in its details shows them even in Summary.
  *  Exported for the test. */
-export function patchEntries(tab: PatchCategory, query: string, notes?: PatchNote[]): PatchEntry[] {
-  const hit = (c: PatchChange): boolean => matchesWords(`${c.text} ${(c.details ?? []).join(' ')}`, query);
+export function patchEntries(tab: PatchCategory, query: string, notes?: PatchNote[], filter: PatchFilter = 'all'): PatchEntry[] {
+  const hit = (c: PatchChange): boolean => inFilter(filter, c) && matchesWords(`${c.text} ${(c.details ?? []).join(' ')} ${(c.cards ?? []).map((k) => k.now.n).join(' ')}`, query);
   const out: PatchEntry[] = [];
   notesForTab(tab, notes).forEach(({ note, items }, i) => {
     const kept = items.filter(hit);
@@ -85,8 +87,10 @@ export function PhPatchNotes() {
   const [tab, setTab] = useState<PatchCategory>(readTab);
   const [detailed, setDetailed] = useState(false);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<PatchFilter>('all');
+  const only: PatchFilter = tab === 'Balance' ? filter : 'all';
   const q = useDeferredValue(search.trim());
-  const entries = useMemo(() => patchEntries(tab, q), [tab, q]);
+  const entries = useMemo(() => patchEntries(tab, q, undefined, only), [tab, q, only]);
   const total = useMemo(() => entries.reduce((n, e) => n + e.items.length, 0), [entries]);
   const [active, setActive] = useState<string | null>(null);
   const feedRef = useRef<HTMLDivElement>(null);
@@ -141,6 +145,7 @@ export function PhPatchNotes() {
         </>
       }
     >
+      {tab === 'Balance' && <PatchFilterBar value={filter} onPick={setFilter} />}
       {entries.length === 0 ? (
         <PhEmpty title={q ? 'No changes match' : 'Nothing here yet'} sub={q ? `Nothing on this tab mentions "${q}".` : undefined} />
       ) : (
@@ -178,9 +183,10 @@ export function PhPatchNotes() {
                   {e.items.map((c, j) => (
                     <li key={j}>
                       <span className="phpn-text">{c.text}</span>
-                      {(detailed || (q !== '' && !matchesWords(c.text, q))) && c.details && c.details.length > 0 && (
-                        <ul className="phpn-sub">{c.details.map((d, k) => <li key={k}>{d}</li>)}</ul>
+                      {(detailed || (q !== '' && !matchesWords(c.text, q))) && detailsLeft(c).length > 0 && (
+                        <ul className="phpn-sub">{detailsLeft(c).map((d, k) => <li key={k}>{d}</li>)}</ul>
                       )}
+                      {c.cards && <PatchCardRows cards={cardsIn(only, c.cards)} detailed={detailed} />}
                     </li>
                   ))}
                 </ul>

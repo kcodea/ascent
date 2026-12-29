@@ -52,7 +52,7 @@ const EQ_TAG_H = 26;
 const EQ_TAG_LIFT = 6;
 
 /** The union of a card's painted parts in stage px, or null when nothing has a box (jsdom has no layout). */
-function paintedBox(host: Element): { l: number; t: number; r: number; b: number } | null {
+export function paintedBox(host: Element): { l: number; t: number; r: number; b: number } | null {
   let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
   for (const el of host.querySelectorAll(PAINTED)) {
     const x = rectToStage(el.getBoundingClientRect());
@@ -63,7 +63,7 @@ function paintedBox(host: Element): { l: number; t: number; r: number; b: number
 }
 
 /** The painted parts of a plated card, whose union is what the player sees (the plate and frame overhang `.card`). */
-const PAINTED = '.card, .cardplate, img.cframe:not(.cshadow), .plate-tribe, .drawer';
+const PAINTED = '.card, .runecard, .cardplate, img.cframe:not(.cshadow), .plate-tribe, .drawer';
 
 export interface PreviewBox { w: number; h: number }
 

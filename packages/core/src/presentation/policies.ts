@@ -567,6 +567,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellDiscoverShopSpell:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellBuffPerDragonPlayed:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:shoutBuffDifferentTypes:onPlay': { policy: 'ownBeat', family: 'shout' }, // Symphony (Season 1)
+  'factory:sellBuffAllImprove:onSell': { policy: 'ownBeat', family: 'economy' }, // Phil (Season 1)
   'factory:copyLeftAtCombat:passive': { policy: 'passive', family: 'passive' }, // Wick (Season 1): copied before the boards are built (wick.ts), never a beat
   'factory:scGainAdjacentStats:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // N-Gin 1 (Season 1)
   'factory:minionSoldOfTierGetMinion:minionSold': { policy: 'ownBeat', family: 'economy' }, // Recycler (Season 1)

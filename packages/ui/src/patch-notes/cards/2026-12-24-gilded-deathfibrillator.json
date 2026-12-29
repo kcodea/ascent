@@ -1,0 +1,4 @@
+[
+  {"now":{"k":"minion","id":"s6_u3_ems","n":"EMS","t":"undead","tier":3,"a":4,"h":7,"kw":[],"x":"**Equip Deathfibrillator (2):** give a target **Undead** **Rise**, then destroy it.","g":"**Equip Deathfibrillator (1):** give a target **Undead** **Rise**, then destroy it. Can be used **twice** per turn."},"was":{"g":null}},
+  {"now":{"k":"equipment","id":"s6_deathfibrillator","n":"Deathfibrillator","cost":2,"x":"Give a target **Undead** **Rise**, then destroy it.","g":"Give a target **Undead** **Rise**, then destroy it. Can be used **twice** per turn."},"was":{"g":null}}
+]

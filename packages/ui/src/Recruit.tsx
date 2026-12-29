@@ -305,6 +305,7 @@ import { equipReach } from './moveFx/gearFx';
 import { SHOCK_HIT } from './moveFx/gearLooks';
 import { AncientOfferOverlay } from './ancients/AncientOffer';
 import { awakeningWaits, useAwakeningHoldsForge } from './ancients/awakeningLeadsForge';
+import { pickInScene, useForgeBreak, useForgeBusy, useForgeStage } from './runeforgeBreak/useForgeBreak';
 import { playGildTrail } from './gildTrail';
 import { commitSlidePlan } from './rowSlides';
 import { resolveGildSources, snapshotGildCandidates, type GildSnap, type Pt } from './gildTrailSources';
@@ -3279,7 +3280,9 @@ export function Recruit() {
   const introHold = useGoodLuckIntroActive();
   // …and for the minion whose play opened them to land (R-PLAY-FREE-FALL-01).
   const fallHold = useFallHold(!!run.discover || !!run.chooseOne);
-  const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold || fallHold);
+  // …and for the board to rebuild after a rune is taken (R-RUNEFORGE-BREAK-01): what the rune opens comes up over the minions.
+  const forgeBusy = useForgeBusy();
+  const overlaysHeld = !inCombat && (wipe !== 'idle' || sotPlaying || introHold || fallHold || forgeBusy);
   // A DISCOVER WAITS FOR THE DEATH IT FOLLOWS (owner 2026-09-18: Cage Breaker's Shout destroys a minion and opens a
   // Discover in the SAME commit, and the overlay used to land on top of the body before it had even begun to die).
   // Presentation only — the reducer's order is untouched (`run.discover` is set at once; the pending death settles on
@@ -3399,7 +3402,7 @@ export function Recruit() {
   // its row, then (next layout pass, so it is laid out) the trails fly into it and the triple sound plays. `actionSfx`
   // stays silent for a `resolveCombat` triple, so this is its one sound. Leaving the Shop first drops it unplayed.
   const gildOfferCovering = shopOfferCovering({
-    runeforge: !!run.runeforgeOffer, forgeMin, runeLockIn: !!lockIn,
+    runeforge: !!run.runeforgeOffer, forgeMin, runeLockIn: !!lockIn || forgeBusy,
     discover: !!run.discover, discoverMin,
     quest: !!run.questOffer, questMin,
     power: !!run.powerOffer, powerMin,
@@ -6347,7 +6350,8 @@ export function Recruit() {
       // The clock starts once the return wipe has come to rest (nothing is playable under the curtain). It does NOT
       // wait for the Start of Turn beats: the Shop is playable while they play (owner 2026-09-27: "maybe just start
       // the clock as normal though since you can play right away"; R-SOT-TIMER-01).
-      transitionPlaying: wipe !== 'idle',
+      // Nor does it run while the board rebuilds after a rune is taken: nothing is playable there either (R-RUNEFORGE-BREAK-01).
+      transitionPlaying: wipe !== 'idle' || forgeBusy,
       settingsOpen,
       clockWaiting: goldClockWaits, // a Gold Fuse turn (any lobby / Practice / Gauntlet) before its Gold is spent: no clock yet
     })) return;
@@ -6390,7 +6394,7 @@ export function Recruit() {
     // charge-build sound all read this running/held state, so they stop and start with the clock, never on their own.
     id = window.setTimeout(tick, turnClock.startSecond(tickMs(), performance.now()));
     return () => { window.clearTimeout(id); turnClock.hold(performance.now()); };
-  }, [run.phase, run.discover, run.questOffer, run.powerOffer, run.runeforgeOffer, run.chooseOne, run.ancients?.offer, heroSelecting, overlayOpen, settingsOpen, introPlaying, run.wave, replaySpeed, wipe, sotPlaying, goldClockWaits, run.scoutedNextOpponent?.length]);
+  }, [run.phase, run.discover, run.questOffer, run.powerOffer, run.runeforgeOffer, run.chooseOne, run.ancients?.offer, heroSelecting, overlayOpen, settingsOpen, introPlaying, run.wave, replaySpeed, wipe, forgeBusy, sotPlaying, goldClockWaits, run.scoutedNextOpponent?.length]);
 
   // Detect a self-buff (a minion's own stats jump in the recruit phase) and fire its self-buff cue. The
   // readout itself is the badge's own job now — see the cut below.
@@ -12817,6 +12821,9 @@ export const RuneforgeOverlay = memo(function RuneforgeOverlay({ overlaysHeld, r
   runeLockInCue: RuneLockInCard[] | null; cueRuneArrival: (cards: RuneLockInCard[] | null, phase: 'pending' | 'arrived') => void;
   startRuneLockIn: (el: HTMLElement | null, chosenIndex: number) => void; dispatch: (a: Action) => void;
 }) {
+  // THE BREAK (R-RUNEFORGE-BREAK-01): the forge comes up through the board itself. Off (reduced motion, no WebGL 2): the plain panel.
+  const breaking = useForgeBreak();
+  useForgeStage(!!run.runeforgeOffer, run.phase === 'recruit');
   // A replay plays its forge entrance at the replay's speed (live play has no session: 1).
   const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
   return (
@@ -12826,11 +12833,11 @@ export const RuneforgeOverlay = memo(function RuneforgeOverlay({ overlaysHeld, r
           normal runeset; a quest can open the higher-power EPIC forge (`runeforgeEpic`) — same UI, Epic label. */}
       {!overlaysHeld && run.runeforgeOffer && (
         <button
-          className="disc-toggle forge-toggle"
+          className={`disc-toggle forge-toggle${breaking ? ' rfb-toggle' : ''}`}
           onClick={() => setForgeMin((m) => !m)}
           aria-description={forgeMin ? 'Return to the Runeforge' : 'Inspect the board, then return to the forge'}
         >
-          {forgeMin
+          {forgeMin && breaking ? 'Back to the runes' : forgeMin
             ? <><Icon name="up" /> Return to the {run.runeforgeEpic ? 'Epic Runeforge' : 'Runeforge'} · {run.runeforgeOffer.length} runes</>
             : <><Icon name="eye" /> Inspect the board</>}
         </button>
@@ -12855,7 +12862,7 @@ export const RuneforgeOverlay = memo(function RuneforgeOverlay({ overlaysHeld, r
           onDone={() => { cueRuneArrival(runeLockInCue, 'arrived'); useGame.setState({ runeLockInCue: null }); }}
         />
       )}
-      {!overlaysHeld && run.runeforgeOffer && !forgeMin && (
+      {!overlaysHeld && run.runeforgeOffer && (!forgeMin || breaking) && (
         // The forge panel + its ENTRANCE (owner ask 2026-09-24: the tablets drop in with dust, the forge ignites).
         // Shared with the entrance tuner's sandbox, so the preview is the real row. See `RuneforgeDialog`.
         <RuneforgeDialog
@@ -12867,7 +12874,10 @@ export const RuneforgeOverlay = memo(function RuneforgeOverlay({ overlaysHeld, r
           duplicating={!!run.runeDuplication && !!run.runeforgeEpic}
           occasion={`${run.seed}:${run.wave}`}
           speed={replaySpeed}
+          breaking={breaking} away={forgeMin}
           onBuy={(i, el) => {
+            const id = run.runeforgeOffer?.[i];
+            if (breaking && id && pickInScene(i, id, () => dispatch({ type: 'buyRune', index: i }))) return;
             // CAPTURE BEFORE DISPATCH. The buy clears `runeforgeOffer`, so this overlay unmounts on the same
             // frame — after that there is nothing on screen to measure. The ceremony re-renders clones at these
             // exact rects, which is why the handover is invisible.

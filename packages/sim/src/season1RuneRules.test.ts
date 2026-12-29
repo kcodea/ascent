@@ -287,7 +287,6 @@ describe('new runes', () => {
 });
 
 describe('Symphony, Apples, Bulwark', () => {
-  const TALLY = 's6_n_symphony_played';
   it('is a drawable Tier 3 Neutral 3/3', () => {
     expect(CARD_INDEX['s6_n_symphony']).toMatchObject({ name: 'Symphony', tribe: 'neutral', tier: 3, attack: 3, health: 3 });
     expect(() => CardDefSchema.parse(CARD_INDEX['s6_n_symphony'])).not.toThrow();
@@ -301,10 +300,10 @@ describe('Symphony, Apples, Bulwark', () => {
     s = act(s, { type: 'play', uid: 's1', toIndex: 5 });
     expect(['b1', 'b2'].filter((u) => gain(s, u, 'Symphony')[0] === 2)).toHaveLength(1);
     expect([gain(s, 'u', 'Symphony'), gain(s, 'd', 'Symphony'), gain(s, 'p', 'Symphony')]).toEqual([[2, 2], [2, 2], [0, 0]]);
-    expect(s.cardBuffs?.[TALLY]).toEqual({ attack: 2, health: 2 });
+    expect(s.conductorBuff).toBe(2);
     s = act(s, { type: 'play', uid: 's2', toIndex: 6 });
     expect(total(s)).toBe(6 + 3 * 8);
-    expect(s.cardBuffs?.[TALLY]).toEqual({ attack: 4, health: 4 });
+    expect(s.conductorBuff, 'Gilded improves by double').toBe(6);
   });
   it('Apples: this Shop +2/+3, or 2 minions +1/+2', () => {
     const a = CARD_INDEX['s6_apples']!;

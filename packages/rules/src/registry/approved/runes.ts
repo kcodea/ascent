@@ -677,6 +677,32 @@ export const RUNES_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-RUNEFORGE-BREAK-01',
+    title: 'The Runeforge breaks up through the board, and picking a rune puts the board back together',
+    statement:
+      'The Runeforge and the Epic Runeforge open on the live board: it cracks from below, breaks, and the runes rise out of the light and cool. '
+      + 'The minions slide away under the rim first. There is no skip. Taking a rune buys it at once; its card turns into one mote of light in the rune\'s own colour, which flies into the rune\'s slot, '
+      + 'and the rune\'s badge shows its picture on that hit. The hit wakes the two crystals on the rim, the stones float back level and settle, and the minions return. '
+      + 'Inspect the board rebuilds the board with nothing over it and Back to the runes breaks it again; both are free and can be repeated. A re-roll flips the cards over in place. '
+      + 'Nothing the rune opens (a Discover) shows, and in a game with its own clock the Shop timer does not run, until the minions are back. A shared Versus or Duos clock keeps running. '
+      + 'Everything fades; nothing is swapped on one frame. The minions stand over the scene for as long as any of it shows, so they never blink out and back as it opens, closes or peeks. '
+      + 'A re-roll starts to turn on the press, and a new rune is never seen before its card has turned. With reduced motion, or on a machine that cannot draw it in time, the plain forge opens instead with the same choices.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on concept round 11 (Breakthrough)', quote: 'okay build it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, playing the build', quote: 'minions come back after selection bit then flash back in at the tail end of the animation. they also flash quickly at the beginning' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on the pick', quote: 'turn the circle into a mote when it condenses instead of it being the rune art that sits and flies over' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on the rebuild', quote: 'can you make them slightly more like magical platform style float/dropping a bit instead of wobbling around so much and smooth out the transitions on the end a bit' },
+      { kind: 'code', ref: 'packages/ui/src/runeforgeBreak/ (scene.ts, stage.ts, timing.ts, useForgeBreak.ts); packages/ui/src/Recruit.tsx (RuneforgeOverlay, forgeBusy); packages/ui/src/replay/replayPlayer.ts' },
+    ],
+    contentIds: [],
+    currentBehaviour:
+      'From 2026-12-29 (feat/runeforge-breakthrough). The Shop timer waiting for the minions is Claude\'s reading of the owner\'s rule that the clock waits while the forge is open. '
+      + 'R-RUNE-18 still describes the plain forge. The sounds are the owner\'s own mix, one clip a moment, the same for both forges.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeBreak/runeforgeBreak.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
     id: 'R-RUNE-19',
     title: 'Action is the REPEAT form: 3 random friendly minions +2/+2, once, then once more per card played, each its own tick',
     statement:

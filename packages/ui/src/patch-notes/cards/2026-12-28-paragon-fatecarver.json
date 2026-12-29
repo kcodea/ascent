@@ -1,0 +1,4 @@
+[
+  {"now":{"k":"minion","id":"s6_n2_paragon","n":"Paragon","t":"neutral","all":true,"tier":6,"a":8,"h":8,"kw":[],"x":"Whenever you trigger a **Rally**, give a friendly minion of each type **+2/+2** permanently and improve this.","g":"Whenever you trigger a **Rally**, give a friendly minion of each type **+4/+4** permanently and improve this."},"was":{"tier":5,"a":6,"h":6}},
+  {"now":{"k":"minion","id":"s6_n2_fatecarver","n":"Fatecarver","t":"neutral","tier":5,"a":7,"h":6,"kw":[],"x":"When you cast a **Shop spell**, give a friendly minion of each type **+4/+4**. Improves with **Spell Power**.","g":"When you cast a **Shop spell**, give a friendly minion of each type **+8/+8**. Improves with **Spell Power**."},"was":{"tier":6,"a":8,"h":9}}
+]

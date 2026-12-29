@@ -1,5 +1,6 @@
 import { CoreShards } from './CoreShards';
 import { useCoreFace } from './coreFace';
+import { markChanged } from './patchTextDiff';
 import { isResilientHeld, isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
@@ -291,7 +292,8 @@ const TRIBE_ICON: Record<Tribe, string> = {
  *  `**…**`. Every rich rules-text surface (card body, rune text, Choose One options) goes through this, so the
  *  vocabulary is consistent everywhere — not just on card bodies (`renameTerms` is idempotent, so a caller that
  *  already renamed is harmless). */
-const mdBoldRaw = (s: string): string => renameTerms(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const mdBoldRaw = (s: string): string => renameTerms(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/<b>(Orchestral\.?)<\/b>/g, '<b class="orch">$1</b>'); // the Orchestral group wears its own glow (`.orch`, owner 2026-12-29)
 /** …then colour every remaining tribe / mechanic term (`colourTerms`, owner ask 2026-09-18) so a term the author
  *  left un-bolded still takes the tribe colour. Surfaces that also process the `{{…}}`/`((…))`/`[[…]]`/`<<…>>`
  *  markers (the card body) use `rulesHtml` instead, which runs the term pass LAST — after the markers — so a
@@ -399,6 +401,8 @@ export interface CardView {
   health: number;
   keywords: Keyword[];
   text: string;
+  /** Patch Notes: the rules text before the change. The words that differ print bold (R-PATCHNOTES-CARDS-01). */
+  textBefore?: string;
   /** Explicit golden text (overrides the numeric doubler when shown golden). */
   goldenText?: string;
   /** "X/N toward next step" pill for step-based scalers (Guel, Monk, Spirit Pup, …). Absent = no counter. */
@@ -951,7 +955,7 @@ export const Card = memo(function Card({
   // re-ran the full pipeline — renameTerms' 23 regexes + the bold/marker passes — AND handed React a fresh
   // string, forcing a dangerouslySetInnerHTML re-parse. That cost fired on all ~22 on-screen cards at once
   // whenever a shared prop flipped (drag start/end, hero arm), inside the same frame as the drag's FLIP.
-  const rulesHtmlMemo = useMemo(() => rulesHtml(shownText), [shownText]);
+  const rulesHtmlMemo = useMemo(() => (card.textBefore === undefined ? rulesHtml(shownText) : markChanged(rulesHtml(shownText), rulesHtml(card.textBefore))), [shownText, card.textBefore]);
   // The card's primary mechanic glyph for the medallion — the first mechanic the card itself has (see
   // mechIcon.ts). `null` → a blank badge. Never the tribe.
   // Printed + GRANTED triggers (R-MEDAL-GRANTED-01), memoized on exactly what the resolver reads.

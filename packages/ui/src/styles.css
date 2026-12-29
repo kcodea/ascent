@@ -3704,6 +3704,8 @@ html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
 /* Bold keywords/numbers take the card's TRIBE colour so they pop off the pure-white body text (owner
    2026-07-25). `--c` is the primary tribe hue the card already sets inline. */
 .card.compact.showtext .drawer .desc b { color: var(--c); }
+/* ORCHESTRAL (owner pick 2026-12-29): white fading to light violet, with a small tight purple glow. Static, sized in em. */
+b.orch, .desc b.orch, .card.compact.showtext .drawer .desc b.orch { background: linear-gradient(180deg, #fff 35%, #d2a6ff 85%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 0.09em rgba(160, 64, 255, 0.8)) drop-shadow(0 0 0.22em rgba(138, 43, 255, 0.8)); }
 /* A stat buff inside a green LIVE value is tagged `b.buffnum` (for spells, below). Everywhere else it must keep the
    live value's own green, weight and (Dragon) halo, not the bold-term tribe colour. Sits BEFORE the spell rule, which
    has the same specificity and so wins on a spell. */

@@ -305,7 +305,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // 347 -> 349 on 2026-12-25: Pip (its Quest is rolled per copy, so the def's text names no effect) and Tobin's Tagalong.
 // 349 -> 365 on 2026-12-27: The Shard Weaver, the Core and her Shards that give something to the Core or one side of it, and Fable's
 // legends (nexusCore.test.ts, story.test.ts).
-const UNRESOLVED_CAP = 365;
+// 365 -> 366 (owner 2026-12-29, R-S6-ORCHESTRAL-01): the Orchestral minions, "Improve your Orchestral minions"
+// (packages/sim/src/orchestral.test.ts).
+const UNRESOLVED_CAP = 366;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

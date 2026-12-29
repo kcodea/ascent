@@ -1,0 +1,39 @@
+/* --phu is the menu shell's own unit, so a phone gets these at its size. Patch Notes: the changed cards under a note, and the old and new card on hover (PatchCardRows.tsx). */
+.pnfilters { display: flex; flex-wrap: wrap; gap: calc(6 * var(--phu, 1px)); width: min(900px, calc(100% - 60px)); box-sizing: border-box; margin: 0 auto; padding: calc(12 * var(--phu, 1px)) 0 0; }
+.pnfilter { font-family: var(--font-ui); font-weight: 700; font-size: var(--ph-t2, 13px); padding: calc(5 * var(--phu, 1px)) calc(14 * var(--phu, 1px)); border-radius: 999px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(196, 160, 92, 0.28); color: rgba(236, 220, 178, 0.72); transition: color 120ms ease, border-color 120ms ease; }
+.pnfilter:hover { color: #f4eee2; }
+.pnfilter.on { color: var(--ui-title, #f1d48a); border-color: rgba(230, 200, 130, 0.8); }
+.pnfilter:focus-visible, .pncard:focus-visible { outline: calc(2 * var(--phu, 1px)) solid rgba(230, 200, 130, 0.95); outline-offset: calc(2 * var(--phu, 1px)); }
+.pncards { margin: calc(8 * var(--phu, 1px)) 0 calc(6 * var(--phu, 1px)); padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(2 * var(--phu, 1px)); }
+.pncard { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(2 * var(--phu, 1px)) calc(16 * var(--phu, 1px)); padding: calc(6 * var(--phu, 1px)) calc(12 * var(--phu, 1px)); border-radius: calc(8 * var(--phu, 1px)); font-family: var(--font-ui); font-size: var(--ph-t2, 14px); line-height: 1.45; color: rgba(244, 238, 226, 0.78); }
+.pncard.on { background: rgba(230, 200, 130, 0.1); }
+.pncard-name { font-weight: 800; font-size: var(--ph-t-read, 15px); color: var(--ui-title, #f1d48a); }
+.pncard.can .pncard-name { text-decoration: underline dotted rgba(230, 200, 130, 0.5); text-underline-offset: calc(4 * var(--phu, 1px)); }
+.pncard-newtag { font-weight: 800; font-size: calc(12 * var(--phu, 1px)); color: #7fe39a; }
+.pncard-val { font-weight: 600; white-space: nowrap; }
+.pncard-val i { font-style: normal; opacity: 0.6; }
+.pncard-val b { font-weight: 800; color: #fff; }
+.pncard-val b[data-turn='up'] { color: #6fe08d; }
+.pncard-val b[data-turn='down'] { color: #ff7b72; }
+.pncard-text { flex-basis: 100%; display: flex; flex-direction: column; gap: calc(2 * var(--phu, 1px)); }
+.pncard-text > span { display: grid; grid-template-columns: auto 1fr; gap: calc(10 * var(--phu, 1px)); }
+.pncard-text > span.new:only-child { display: block; }
+.pncard-text em { font-style: normal; font-weight: 700; min-width: calc(32 * var(--phu, 1px)); color: rgba(236, 220, 178, 0.6); }
+/* the words themselves carry no colour here: only the changed ones stand out */
+.pncard-text b, .pncard-text [class] { color: inherit; font-weight: inherit; text-shadow: none; }
+.pncard-text .new { color: rgba(244, 238, 226, 0.92); }
+.pncard-text .pnnew, .pncard-text .pnnew * { color: #fff; font-weight: 900; }
+.pnsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.pnpair { position: fixed; z-index: 700; display: flex; align-items: flex-start; gap: calc(116px * var(--k)); pointer-events: none; animation: pnpairin 0.12s ease-out both; }
+.pnpair.runes { gap: calc(28px * var(--k)); }
+@keyframes pnpairin { from { opacity: 0; } }
+.pnpair-card { zoom: var(--k); position: relative; flex: 0 0 auto; }
+.pnpair-tag { position: absolute; left: 50%; bottom: calc(100% + 62px); z-index: 8; transform: translateX(-50%); padding: 3px 16px; border-radius: 999px; font-family: var(--font-ui); font-weight: 800; font-size: 14px; color: rgba(236, 220, 178, 0.85); background: #101a30; border: 1px solid rgba(196, 160, 92, 0.6); }
+.pnpair.runes .pnpair-tag { bottom: calc(100% + 26px); }
+.pnpair-tag.new { color: #fff; border-color: #f1d48a; }
+.pnpair .pnnew, .pnpair .pnnew * { font-weight: 900; color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.pnpair [data-tier='up'] .tierbadge, .pnpair [data-cost='up'] :is(.cost, .runecard-cost) { filter: drop-shadow(0 0 3px #4be37a) drop-shadow(0 0 7px #4be37a); }
+.pnpair [data-tier='down'] .tierbadge, .pnpair [data-cost='down'] :is(.cost, .runecard-cost) { filter: drop-shadow(0 0 3px #ff4d42) drop-shadow(0 0 7px #ff4d42); }
+.pnpair .badge:is(.up, .down) > .value { color: #7dff8f; text-shadow: 0 0 2px #04230b, 0 0 3px #04230b, 0 2px 3px #04230b, 0 0 5px #04230b; }
+.pnpair .badge.down > .value { color: #ff8a80; text-shadow: 0 0 2px #3a0303, 0 0 3px #3a0303, 0 2px 3px #3a0303, 0 0 5px #3a0303; }

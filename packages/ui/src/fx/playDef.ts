@@ -36,6 +36,7 @@ import { holdStat, revealStat } from './statHold';
 import { rapidPlay } from './rapidPlay';
 import { PHONE_GPU } from '../phoneDiag';
 import { LIVE_DRAG } from '../liveDrag';
+import { whenLinksDrained } from './backgroundLink';
 import { FX_LEDGER_ON, fxNote, fxOutcome, fxRequest, rendererContextLost } from '../fxLedger';
 
 /**
@@ -532,7 +533,7 @@ function settlePrewarmWaiters(): void {
 export function whenFxPrewarmed(): Promise<void> {
   return new Promise<void>((resolve) => {
     const check = (): void => {
-      if (pixiFx.rendererFor('over') && prewarmsRunning === 0) resolve();
+      if (pixiFx.rendererFor('over') && prewarmsRunning === 0) void whenLinksDrained().then(resolve);
       else prewarmWaiters.push(check);
     };
     void ensureDefsReady().then(() => {

@@ -2404,4 +2404,24 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Every other effect on a card still goes along with a drag.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-FX-SALE-GIVER-01',
+    title: 'A minion that buffs others when you Sell is shown as the giver',
+    statement:
+      'When a sale makes a minion on your board buff other minions, each of them is shown receiving it from that minion, with its own buff effect. '
+      + 'The effect for a minion that buffs itself plays only on a minion that raised its own stats. '
+      + 'Sailsey buffs herself along with your other Dwarves, so all of it is one Dwarf tribe effect and she plays no self-buff effect. With no other Dwarf there, she does.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it seems like the buff itself effect is going off when selling a unit with sailsey with other dwarves on the board' },
+      { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it shoudl be the tribe buff animation, the shine one' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeGift.ts sharesTribeGift' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
+    ],
+    contentIds: ['s6_dw3_salezarsails', 'dw3_hankpepe'],
+    currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Other minions that buff their tribe and themselves still add the self-buff effect on themselves.',
+    example: 'You Sell a minion with Sailsey and three other Dwarves on the board. The Dwarf shine runs from Sailsey to the three, and none of the four plays the self-buff effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

@@ -28,7 +28,7 @@ import {
   shopFrameOf, deltaShopFrameOf, combatFrameOf, snapshotBoard, hashRunState,
   type Action, type RunState, type ShopCard, type ReplayFrame, type ShopView, type BoardSnapshot,
 } from '@game/sim';
-import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
+import { assertMoved, nextAction } from './perfBot';
 
 validateCards();
 
@@ -40,36 +40,6 @@ const arg = (name: string, dflt: number): number => {
 const SEEDS = arg('seeds', 12); // try this many seeds, report the longest game (late waves are the point)
 const PROBE_ITERS = arg('probe', 300);
 const SAVE_ITERS = arg('saves', 7);
-
-// ── The greedy bot (same shape as perf.ts) ──────────────────────────────────────────────────────────────────────
-const stat = (c: { attack: number; health: number }): number => c.attack + c.health;
-const offerValue = (o: ShopCard): number => {
-  const d = CARD_INDEX[o.cardId];
-  return (d ? d.attack + d.health + d.tier * 2 : 0) + (o.atk ?? 0) + (o.hp ?? 0);
-};
-const bestOffer = (s: RunState): ShopCard | undefined => [...s.shop].sort((a, b) => offerValue(b) - offerValue(a))[0];
-
-/** The next action the bot would take (never applied here; the caller dispatches it so it can be timed). */
-function nextAction(s: RunState, tried: Set<string>): Action {
-  if (s.questOffer) return { type: 'buyQuest', index: 0 };
-  if (s.discover) return { type: 'discover', index: 0 };
-  if (s.chooseOne) return { type: 'chooseOne', index: 0 };
-  if (s.pendingTarget) return pendingAimAnswer(s)!;
-  if (s.runeforgeOffer) return tried.has('buyRune') ? { type: 'skipRuneforge' } : { type: 'buyRune', index: 0 };
-  if (s.phase === 'combat') return tried.has('settleCombat') ? { type: 'resolveCombat' } : { type: 'settleCombat' };
-  const cands: Action[] = [];
-  if (s.board.length < CONFIG.boardMax && s.hand.length > 0) {
-    cands.push({ type: 'play', uid: [...s.hand].sort((a, b) => stat(b) - stat(a))[0]!.uid });
-  }
-  if (s.tier < CONFIG.maxTier && s.embers >= s.upgradeCost && (s.upgradeCost <= 3 || s.board.length >= 4)) cands.push({ type: 'upgrade' });
-  if (s.embers >= CONFIG.minionCost && s.board.length + s.hand.length < CONFIG.boardMax) {
-    const o = bestOffer(s);
-    if (o) cands.push({ type: 'buy', uid: o.uid });
-  }
-  if (s.heroReady && s.board.length > 0) cands.push({ type: 'heroPower', uid: [...s.board].sort((a, b) => stat(b) - stat(a))[0]!.uid });
-  for (const a of cands) if (!tried.has(JSON.stringify(a))) return a;
-  return { type: 'faceOmen' };
-}
 
 // ── Per-wave accumulators ───────────────────────────────────────────────────────────────────────────────────────
 interface Agg { n: number; total: number; max: number }
@@ -158,6 +128,7 @@ function playLobby(seed: number, heroId: string): WaveRow[] {
     if (action.type === 'faceOmen') add(row.faceOmen, ms);
     else if (action.type === 'settleCombat' || action.type === 'resolveCombat') add(row.resolve, ms);
     else add(row.reduce, ms);
+    assertMoved(before, next, action, tried);
     if (next === before) { tried.add(action.type === 'settleCombat' || action.type === 'buyRune' ? action.type : JSON.stringify(action)); continue; }
     if (action.type === 'settleCombat') tried.add('settleCombat');
 

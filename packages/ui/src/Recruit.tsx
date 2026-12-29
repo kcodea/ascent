@@ -135,6 +135,7 @@ import { canLantern, playLantern } from './lanternCast/lanternFx';
 import { type HandCast, LANTERN_ID, lanternInShop } from './lanternCast/lanternSource';
 import { canBook, clapBook } from './bookClap/bookFx';
 import { canCoins, type CoinPay, isGoldenAle, printedGold } from './aleSigns/coinFx';
+import { playGoldFountain } from './goldFountain/fountainFx';
 import { holdGold } from './aleSigns/goldHold';
 import { clapAt, gainsOf, isFrontToBack, strengthOf } from './bookClap/bookTiming';
 import { canFist, claimCard, clearFists, expectCard, oweCards, slam } from './aleFist/fistFx';
@@ -345,7 +346,7 @@ import { lightEdge } from './shopStir/edgeLight';
 import { boardArt } from './shopStir/fightFx';
 import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
-import { tribeGift } from './tribeBuff/tribeGift';
+import { sharesTribeGift, tribeGift } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
 import { shopFuse } from './flashoverFuse/fuseFx';
 import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
@@ -2334,6 +2335,7 @@ export function Recruit() {
     const goldEl = document.querySelector('.goldpill');
     if (!goldEl) return;
     const gr = goldEl.getBoundingClientRect();
+    if (playGoldFountain(gr, 1)) return;
     const g = { x: gr.left + gr.width / 2, y: gr.top + gr.height / 2 };
     playDef('coin', { source: g, target: g, cursor: g });
   }, [run.ancients?.bookGoldFxSeq]);
@@ -6492,7 +6494,7 @@ export function Recruit() {
     if (burstable.length > 0 && canPlayDefs()) {
       for (const uid of burstable) {
         const cardId = runRef.current.board.find((c) => c.uid === uid)?.cardId;
-        if (!cardId) continue;
+        if (!cardId || sharesTribeGift(uid, cardId, run.recruitBuffFx)) continue; // Sailsey: her own gain is in her tribe effect
         runRecruitMomentCues(selfBuffMoment(uid, cardId), {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {
@@ -10457,11 +10459,12 @@ export function Recruit() {
         setSellFloats((f) => [...f.filter((s) => soldAt - s.at < SELL_FLOAT_MS), { id, x: a.at.x, y: a.at.y, amount: a.amount, at: soldAt }]);
         window.clearTimeout(sellSweepRef.current);
         sellSweepRef.current = window.setTimeout(() => setSellFloats((f) => (f.length > 0 ? [] : f)), SELL_FLOAT_MS);
-        // Sprinkle gold coins out of the GOLD PILL: the authored `coin` def, fed the pill's centre as every anchor.
+        // The coins leap out of the GOLD PILL and fall (R-FX-GOLD-FOUNTAIN-01); where that cannot be drawn, the plain `coin` def, fed the
+        // pill's centre as every anchor.
         // The player's own drop read the pill's box before the drag ended (`dropRectsRef`, no second layout); a
         // spectator's replayed sale measures it here.
         const gr = dropRectsRef.current.gold !== undefined ? dropRectsRef.current.gold : document.querySelector('.goldpill')?.getBoundingClientRect() ?? null;
-        if (gr) {
+        if (gr && !playGoldFountain(gr, a.amount)) {
           const g = { x: gr.left + gr.width / 2, y: gr.top + gr.height / 2 };
           playDef('coin', { source: g, target: g, cursor: g });
         }

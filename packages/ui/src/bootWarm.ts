@@ -13,6 +13,9 @@
  * and warming underneath a full-opacity splash, and the fade starts on a warm page. Phones and iPads (`LITE_ART`)
  * keep their short gate and build these on demand as before (their memory budget is the tighter constraint).
  *
+ * The links themselves run in the background where the browser can do that (`fx/backgroundLink.ts`, R-PERF-FX-LINK-01),
+ * so whatever outlasts the cap no longer stalls the title.
+ *
  * The one lazy CHUNK a game still evaluated mid-game rides along (desktop jank pass 2026-10-20): the board-strength
  * reference (`strengthReference.v1`, ~0.65 MB of boards), first imported when the scorer rates a board after a combat,
  * was a 20-35 ms task in the shop. Imported here, the module is cached and the scorer's own import resolves at once.

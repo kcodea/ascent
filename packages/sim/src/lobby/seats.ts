@@ -1,7 +1,7 @@
 import type { BoardMinion } from '@game/core';
 import { CARD_INDEX, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
-import { autoplayRun, snapshotBoard } from '../snapshot';
+import { autoplayRun, autoplaySteps, snapshotBoard } from '../snapshot';
 import { createRun, type RunState } from '../state';
 import { releaseAncients } from '../ancientsRelease';
 import { reduce } from '../reducer';
@@ -150,13 +150,39 @@ function recordingFor(seed: number, heroId?: string, setId?: SetId): BoardSnapsh
   const key = recordingKey(seed, heroId, setId);
   const hit = RECORDINGS.get(key);
   if (hit) return hit;
-  const snaps = autoplayRun(seed, heroId, undefined, Infinity, setId);
+  // Part built ahead of time (`buildRecording`): finish that one rather than start over.
+  buildRecording(seed, heroId, setId, () => true);
+  return RECORDINGS.get(key)!;
+}
+
+/** Recordings being built a slice at a time, by recording key. */
+const BUILDING = new Map<string, ReturnType<typeof autoplaySteps>>();
+
+/**
+ * Build a recording for as long as `more()` says yes, and return whether it is finished. Called again, it carries on
+ * where it stopped. A full recording is 50 to 100 ms of actions, each a few ms at most, so the page can spread it over
+ * idle slices (R-PERF-SEAT-SLICES-01). At least one action runs per call. The result is `autoplayRun`'s, exactly.
+ */
+export function buildRecording(seed: number, heroId: string | undefined, setId: SetId | undefined, more: () => boolean): boolean {
+  const key = recordingKey(seed, heroId, setId);
+  if (RECORDINGS.has(key)) { BUILDING.delete(key); return true; } // built, or restored from a save meanwhile
+  let steps = BUILDING.get(key);
+  if (!steps) BUILDING.set(key, (steps = autoplaySteps(seed, heroId, undefined, Infinity, setId)));
+  let r: ReturnType<typeof steps.next>;
+  try {
+    do r = steps.next(); while (!r.done && more());
+  } catch (e) {
+    BUILDING.delete(key); // a generator that threw is spent: the next ask starts over and reports the same error
+    throw e;
+  }
+  if (!r.done) return false;
+  BUILDING.delete(key);
   if (RECORDINGS.size >= RECORDING_CAP) {
     const oldest = RECORDINGS.keys().next().value;
     if (oldest !== undefined) RECORDINGS.delete(oldest);
   }
-  RECORDINGS.set(key, snaps);
-  return snaps;
+  RECORDINGS.set(key, r.value);
+  return true;
 }
 
 /**
@@ -325,6 +351,7 @@ export function hybridSeat(seed: number, heroId?: string, label?: string, policy
     // the live probe seated it anyway, so the seat fielded no board all game. The probe replays only up to the
     // first board (an exact prefix of the real recording) so it stays cheap. The live-bot check is kept so seat
     // selection doesn't change for heroes it already rejects (Disco Dan).
+    build: (more) => buildRecording(seed, heroId, setId, more),
     canFieldBoard: () => !!(live().prepare(1) ?? live().finalBoard?.()) && recordingFieldsBoard(seed, heroId, setId),
     settle: (o) => recorded.settle(o),
   };

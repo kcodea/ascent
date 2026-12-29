@@ -263,6 +263,7 @@ import { HandMeter } from './HandMeter'; // the hand-room strip under the board 
 import { coreOf, handCap, shardPrice } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
+import { useBuyoutRefresh } from './buyoutRefreshFx';
 import { useShopDeal } from './useShopDeal';
 import { useRefreshWarble } from './refreshWarble';
 import { warbles } from './refreshWarbleSwitch';
@@ -1757,10 +1758,11 @@ export function Recruit() {
   const screenId = screenIdOf(run);
   const swapped = useScreenSwapped(screenId);
   const dispatch = useGame((s) => s.dispatch);
-  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button deals; every other shop change is instant.
+  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button and Harlan's Buyout deal; every other shop change is instant.
   /** A dealt offer LANDED (useShopDeal's landing tick): its dust. Set below, beside `puffInShop`. */
   const dealLandRef = useRef<(uid: string) => void>(() => undefined);
   const { dealOrder, shopRowRef, finishDeal, dealRefresh } = useShopDeal(dealLandRef);
+  const buyoutMagic = useBuyoutRefresh(dealRefresh, shopRowRef); // Harlan's Buyout deals the new Shop in, as Refresh does
   // A teammate-view swap (Duos) is not a refresh: both runs count uids from the same start, so drop a running deal
   // before paint rather than let it land on their cards.
   useLayoutEffect(() => { finishDeal(); }, [screenId, finishDeal]);
@@ -10356,7 +10358,7 @@ export function Recruit() {
     });
   };
   // A helpful Refresh (Smart Refreshes) lands in sparks instead of dust: the dust would fill the Shop's particle budget and thin them.
-  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh)) puffInShop(uid, getShopDealConfig().landDust); };
+  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh) && !buyoutMagic.current) puffInShop(uid, getShopDealConfig().landDust); };
 
   // Dispatch a `play` and, if it summoned token(s) (new board minions other than the played card), hold
   // their mount-pop ~0.2s so the trigger pulse reads first and the token appears right after. Runs
@@ -10668,7 +10670,7 @@ export function Recruit() {
   }, [replay.done, inCombat]);
   const onFreeze = useCallback((): void => dispatch({ type: 'freeze' }), [dispatch]);
   // The roll goes through `dealRefresh`: it snapshots the old offers, rolls, and deals the new ones right to left.
-  const onRefresh = useCallback((): void => dealRefresh(() => dispatch({ type: 'roll' })), [dispatch, dealRefresh]);
+  const onRefresh = useCallback((): void => { buyoutMagic.current = false; dealRefresh(() => dispatch({ type: 'roll' })); }, [dispatch, dealRefresh, buyoutMagic]);
   const onUpgrade = useCallback((): void => dispatch({ type: 'upgrade' }), [dispatch]);
   // The held-open consumed slots as a Set — memoized so an unchanged `heldConsume` keeps the row's prop stable.
   const heldUids = useMemo(() => {

@@ -55,6 +55,7 @@ import { useEquipLook } from './equipLookConfig';
 import { EquipNamePlate } from './EquipNamePlate';
 import { SellWindowReadout } from './SellWindowReadout';
 import { goldClockOf } from './goldClock';
+import { fireHeroPower } from './buyoutRefreshFx';
 import { sfx } from './sfx';
 import { onPressCue } from './pressCue';
 import { useWatchedName } from './versus/spectate';
@@ -1232,7 +1233,7 @@ export function StatusBar() {
                 // it too, so this just stops the panel opening on a click that could not do anything.
                 if (power.kind === 'commission') { if (!commissionLocked) { setPickerSlot(0); setPickingCommission(true); } }
                 else if (power.kind === 'firstOrLast') { setPickerSlot(0); setPickingFlash(true); }
-                else if (power.untargeted) dispatch({ type: 'heroPower' });
+                else if (power.untargeted) fireHeroPower(power.kind, e.currentTarget, () => dispatch({ type: 'heroPower' }));
                 else armHero();
               }}
             >
@@ -1521,7 +1522,7 @@ export function StatusBar() {
                   // fired bare would reach the reducer with no `commission` chosen and no-op.
                   if (p2.kind === 'commission') { if (!commissionLocked) { setPickerSlot(1); setPickingCommission(true); } }
                   else if (p2.kind === 'firstOrLast') { setPickerSlot(1); setPickingFlash(true); }
-                  else if (p2.untargeted) dispatch({ type: 'heroPower', slot: 1 });
+                  else if (p2.untargeted) fireHeroPower(p2.kind, e.currentTarget, () => dispatch({ type: 'heroPower', slot: 1 }));
                   else armHero(1); // targeted: arm slot 1 — Recruit fires { slot: heroArmedSlot } on the pick
                 }}
               >

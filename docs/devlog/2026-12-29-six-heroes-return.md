@@ -9,6 +9,12 @@ Owner, 2026-12-29: "made changes - bake these then build the heroes that have 6/
 - `takeOfferToHand` (recruit.ts) is the one way Harlan takes a Shop card: Buyout and his Time Ancient share it. Neither is a buy.
 - New combat mods: `ancientSocEcho`, `ancientSocLeftmost`, `ancientWardAvenge`. New hand lock: `lockedUntilEpicRune` (Guardian x Genesis).
 
+## Buyout looks like a Refresh
+
+Owner: "Make sure Harlan's hero power shows a normal shop refresh animation too", and for his Bonds Ancient "copy the helpful refreshes
+animation but fire it from his hero power". The button is in the StatusBar and the row in Recruit, so `buyoutRefreshFx.ts` joins them: the
+power fires inside `dealRefresh`, and `sendThreads` takes a source element.
+
 ## Progression
 
 Four heroes join `ACHIEVEMENT_HEROES` (50 heroes, +24 achievements, +3,800 XP). Title names are placeholders for the owner:

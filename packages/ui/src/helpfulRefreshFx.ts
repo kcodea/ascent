@@ -20,12 +20,12 @@ export const HR_HIT_MS = 400;
 export const HR_LAUNCH_MS = HR_HIT_MS - SMART_HIT;
 
 /** Send them into these cards of the row (all of it when none are named), nearest the button first. `land` is told that order as the
- *  first one arrives. Returns a cancel that stops what has not started and clears what is on screen. */
-export function sendThreads(row: HTMLElement, only: readonly string[] | null, land?: (order: readonly string[]) => void): () => void {
+ *  first one arrives. They leave `source` (Harlan's hero power button, buyoutRefreshFx.ts), else the Refresh button. Returns a cancel that stops what has not started and clears what is on screen. */
+export function sendThreads(row: HTMLElement, only: readonly string[] | null, land?: (order: readonly string[]) => void, source?: Element): () => void {
   let stop: (() => void) | null = null, order: string[] = [];
   const launch = setTimeout(() => {
     const cards = [...row.querySelectorAll<HTMLElement>(':scope > .card[data-uid]')].filter((c) => !only || only.includes(c.dataset.uid!));
-    const r = document.querySelector('.rfbwrap')?.getBoundingClientRect(), from = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    const r = (source ?? document.querySelector('.rfbwrap'))?.getBoundingClientRect(), from = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
     const far = new Map(cards.map((c) => { const b = c.getBoundingClientRect(); return [c, Math.abs(b.left + b.width / 2 - (from?.x ?? 0))] as const; }));
     cards.sort((a, b) => far.get(a)! - far.get(b)!);
     order = cards.map((c) => c.dataset.uid!);

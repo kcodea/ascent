@@ -5913,4 +5913,22 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-29.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnarchived1229.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-FX-BUYOUT-REFRESH-01',
+    title: 'Buyout deals the new Shop in as a Refresh does; with the Ancient of Bonds the helpful threads leave the hero power',
+    statement:
+      'Harlan\'s Buyout is a Shop refresh, so it plays the normal Refresh animation: the old offers fade and the new ones drop in right to left, '
+      + 'with the same landings. With the Ancient of Bonds, when the new Shop is filled with your most common type, the helpful Refresh animation plays too, '
+      + 'but its threads leave Harlan\'s hero power button, not the Refresh button. With no type to fill it with, only the normal animation plays. '
+      + 'It is presentation only and never blocks a click.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, project thread, 2026-12-29', quote: 'Make sure Harlan’s hero power shows a normal shop refresh animation too' },
+      { kind: 'owner-chat', ref: 'Owner, project thread, 2026-12-29', quote: 'For the ancient that his refresh shows all of your type, copy the helpful refreshes animation but fire it from his hero power' },
+      { kind: 'code', ref: 'packages/ui/src/buyoutRefreshFx.ts; packages/ui/src/helpfulRefreshFx.ts sendThreads' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-29. A Mimic or other hero using Buyout gets the normal animation too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/buyoutRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

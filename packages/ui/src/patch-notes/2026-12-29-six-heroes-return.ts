@@ -10,6 +10,7 @@ export default patchNote({
     'Fibbsy is offered only where Kobolds are active, and Tiff only where Dragons are.',
     'Runesmith and Guardian Ancients grow with every rune you own.',
     'Harlan Ancients make Buyout cheaper or turn the cards you take into stats.',
+    'Buyout now deals the new Shop in as a Refresh does.',
     'Fibbsy, Tiff, Harlan and Odelle each have achievements and titles to earn.',
   ],
 });

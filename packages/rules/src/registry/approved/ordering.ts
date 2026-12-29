@@ -1056,7 +1056,7 @@ export const ORDERING_RULES: GameRule[] = [
       "The medallion's trigger pulse (the glow flash and expanding ring, in every colour: gold, Rally yellow, Watcher "
       + "light blue, crit red, and the progress glow) is not drawn anywhere in the game. When a minion's trigger fires it "
       + "shows the effect that trigger has (the card's own, or the stock effect for that kind of trigger) and nothing on "
-      + "the medallion otherwise. A card's own effect outranks the stock one. A trigger effect that plays on its own card "
+      + "the medallion otherwise. A card's own effect outranks the stock one, except on a Rally, which shows both (R-FX-RALLY-MEDALLION-01). A trigger effect that plays on its own card "
       + "in combat rides that card, and the part of it the effect is anchored to, for as long as it plays. The trigger's "
       + "sound is unchanged. An Avenge is the exception: it has an effect of its own, the fist and then the frame "
       + "(R-FX-AVENGE-FIST-01), not the stock one.",
@@ -2348,5 +2348,24 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-28 (claude/project-thread-fmk3j7). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, when each one lands, that what flies is drawn in front, the tribe colors, and which keywords show inside another moment. '
       + 'The picture on screen is not pinned by a test. Most tribes\' buffs have an effect of their own, so the ribbon is seen for Kobolds, Celestials and a giver that is not in the row. A minion with no tribe is in sand.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/combatLooks.test.ts', 'packages/ui/src/choreo/keywordFired.test.ts', 'packages/ui/src/choreo/immuneShield.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-RALLY-MEDALLION-01',
+    title: 'Every Rally lights the medallion of the minion that rallies, beside any effect of its own',
+    statement:
+      'Each time a minion\'s Rally goes off, in a fight or in the Shop, the medallion effect plays on that minion, once for each Rally. '
+      + 'A Rally with an effect of its own (Chorus Drake\'s notes, Gasket, Echohorn) plays it as well, never instead. '
+      + 'A minion that was given Rally lights up like one that is printed with it. The medallion is always the rallying minion\'s, not that of the ally whose effect it sets off.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'i dont see the rally medallion going off on chorus drake. that effect should go off for all rally units, even if they have a bespoke effect unique to them' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (firePulse); packages/ui/src/choreo/stockTriggerFx.ts (isRallyMedallion, lightsShopRally); packages/ui/src/choreo/score.ts (the rallyFx cue); packages/ui/src/Recruit.tsx (the End of Turn beat)' },
+    ],
+    contentIds: ['d2_chorus', 'dm_gasket', 'b2_echohorn', 'deathsayer', 'b2_sunmane'],
+    currentBehaviour:
+      'From 2026-12-29 (claude/project-thread-fmk3j7). PARTIAL. Before, a card with its own Rally effect showed that instead, a given Rally showed nothing, and Deathsayer lit the ally. '
+      + 'The tests pin that the pulse in a fight plays the medallion without asking what the card has bound, and which Shop beats light it. The picture on screen was checked in a real fight and is not pinned.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/stockTriggerFx.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
 ];

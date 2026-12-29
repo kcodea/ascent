@@ -5066,7 +5066,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Edge Fire is the one effect for every spell buff, whatever raised it and in every phase',
     statement:
       'When your Spell Power rises, Edge Fire plays: two blades of fire race round what raised it, meet under it and run '
-      + 'round the edge of each held spell that got stronger, and that spell\'s new value stands on it. It is the same for a minion, '
+      + 'round the edge of each held spell that got stronger, and that spell\'s new value stands on it, in numbers with a thin outline that leave the card\'s picture in view. It is the same for a minion, '
       + 'a rune, the hero\'s power and an Equipment, in the Shop, at End of Turn and in combat, and it plays once per gain. It '
       + 'starts on the thing that raised it: the minion\'s card, the rune\'s badge, the power or the Equipment slot. A held spell '
       + 'the gain does not change is left alone (R-HANDFX-01). A Shout waits for its minion to land (R-PLAY-FREE-FALL-01).',
@@ -5074,14 +5074,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'Edge fire is great. This should be our generic spell buff for any spell buff minions and runes as well.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'can we reduce the size of the stroke on the spell buff amount numbers? and reduce their size a bit too?' },
       { kind: 'fix-pr', ref: 'feat/spell-power-edge-fire: packages/ui/src/spellEdge/spellBuffFx.ts (fireSpellBuff, the one entry), sim spellPowerBy, core grantSpellPower(rune)' },
     ],
     example: 'Drunk Daniel at End of Turn with a Growth and a Lasso in hand: fire races round Daniel, then round Growth, and +2/+2 stands on Growth. Lasso does not react.',
     currentBehaviour:
       'Conforms as of 2026-12-23. Before, arrows rose over the minion and the spells sparked on their own, and a rune\'s gain '
       + 'in combat (Spell Tempering, Appraisal) showed nothing. With reduced motion the gain floats over its source and the '
-      + 'spells pop as before. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-23' },
+      + 'spells pop as before. The numbers are 15% smaller, with a little over half the outline, from 2026-12-29. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-QUICK-STUDY-01',
@@ -16453,17 +16454,19 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RUBY-FX-01',
-    title: 'A Ruby cast plays no generic spell burst',
+    title: 'A Ruby plays no generic spell burst and no self-buff ring',
     statement:
-      'Casting any Ruby on a minion in the shop plays only the Ruby\x27s own gem landing, never the generic shop spell-cast burst on its target.',
+      'Casting any Ruby on a minion in the shop plays only the Ruby\x27s own gem landing, never the generic shop spell-cast burst on its target. Stats from a Ruby are not the minion buffing itself, so the gold self-buff ring does not play for them; it does when the minion also gives itself stats (Rosey).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-10', quote: 'the spell burst effect from targeting a unit with a shop spell is casting on playing ruby spells, can we remove it for all ruby target spells' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-29, project chat, with a screenshot; then "yes" to removing the ring from Ruby casts and keeping it for minions that buff themselves', quote: 'why does this gold ring play around a unit when a ruby is cast on them?' },
+      { kind: 'code', ref: 'packages/ui/src/rubyGain.ts (onlyRubies), read by the self-buff cue in packages/ui/src/Recruit.tsx' },
       { kind: 'fix-pr', ref: 'fx/ruby-gem-sound: packages/ui/src/Recruit.tsx (cast presenter returns early for a ruby card)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 (fx/ruby-gem-sound). Before, every Ruby also played spell-sparks on its target, on top of its gem landing.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rubyNoCastBurst.test.ts'], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: 'Conforms from 2026-11-10 (fx/ruby-gem-sound). Before, every Ruby also played spell-sparks on its target, on top of its gem landing. The self-buff ring is gone from 2026-12-29: a Ruby has no buff record, so the board diff took its stats for the minion\'s own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rubyNoCastBurst.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-RUBY-BUFF-01',

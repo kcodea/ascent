@@ -7,6 +7,7 @@ vi.mock('../handBuffFx', async (real) => ({ ...(await real<typeof import('../han
 vi.mock('../spellPowerFxConfig', async (real) => ({ ...(await real<typeof import('../spellPowerFxConfig')>()), floatSpellPowerNumber: hand.float }));
 
 import { fireSpellBuff } from './spellBuffFx';
+import { OUTLINE } from './spellEdgeNumber';
 import { spellBuffSourceEl } from './spellEdgeSource';
 import { grantsIn, movedBy, spellValue } from './spellEdgeValue';
 
@@ -27,6 +28,10 @@ describe('the number that stands on a spell', () => {
   it('falls back to the gain when the text has no number to show', () => {
     expect(spellValue('lasso', 'Steal a minion.', { attack: 2, health: 1 })).toEqual({ attack: 2, health: 1 });
   });
+});
+
+describe('how the number looks', () => {
+  it('its outline is thin: the stroke is under a sixth of its size', () => { expect(OUTLINE).toBeLessThan(1 / 6); });
 });
 
 describe('where it starts', () => {

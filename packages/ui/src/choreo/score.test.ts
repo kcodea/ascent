@@ -189,7 +189,7 @@ describe('score', () => {
     runMomentCues(moment('reborn', c.events), c);
     vi.advanceTimersByTime(460);
     expect(c.onReborn).toHaveBeenCalledTimes(2);
-    expect(c.onReborn).toHaveBeenCalledWith('a', true); // Rebirth → the phoenix flame
+    expect(c.onReborn).toHaveBeenCalledWith('a', true); // Rebirth → its own landing
     expect(c.onReborn).toHaveBeenCalledWith('b', false); // Rise → the aqua re-form
     vi.useRealTimers();
   });

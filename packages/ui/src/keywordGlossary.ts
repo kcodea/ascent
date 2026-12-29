@@ -144,6 +144,8 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   // Wording is the owner's verbatim (2026-09-18).
   { id: 'amplified', name: 'Amplified', aliases: ['Amplify', 'Amplifies'], section: 'build', icon: 'gear', def: 'An Amplified Equipment will trigger its effect twice for no additional gold.' },
   { id: 'gilded', name: 'Gilded', aliases: ['Golden', 'Gild', 'Gilding'], section: 'build', icon: 'crown', inert: true, def: 'A single minion formed from 3 copies of itself that gains increased effects and combines all stats.' },
+  // ORCHESTRAL (Season 1, R-S6-ORCHESTRAL-01): a group of neutral minions, not a tribe.
+  { id: 'orchestral', name: 'Orchestral', aliases: [], section: 'build', icon: 'sound', def: 'A group of musicians. Improving them raises what each one gives for the rest of the game.' },
 
   // ── Spells & tokens ────────────────────────────────────────────────────────────────────────────────────────
   { id: 'shopspell', name: 'Shop spell', aliases: ['Shop spells', 'Shop Spell', 'Shop Spells'], section: 'tokens', icon: 'mana', def: 'A spell offered from the shop. Cannot be sold.' },

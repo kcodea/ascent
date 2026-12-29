@@ -469,6 +469,13 @@ describe('modal-choice stagers', () => {
 // ── active-conditional ───────────────────────────────────────────────────────────────────────────────────
 
 describe('active-conditional stagers', () => {
+  it('The Storyteller (tagalong) and Nexus (feedCore) are passive: the button is a full no-op', () => {
+    for (const hero of ['tobin', 'nexus']) {
+      const s = { ...at(hero, { embers: 10 }), questOffer: undefined };
+      expect(reduce(s, { type: 'heroPower' } as Act)).toBe(s);
+    }
+  });
+
   it('Priestess (passaria): on a Duos seat the minion leaves for 2 Gold; with no teammate a full no-op', () => {
     const s = at('priestess', { embers: 10, board: [m('p1', 'pup')], duos: { outbox: [], received: [], refused: [] } });
     const after = reduce(s, { type: 'heroPower', uid: 'p1' } as Act);

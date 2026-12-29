@@ -20,7 +20,7 @@ import type { CardView } from './Card';
 const SCALAR_KEYS = [
   'name', 'cardId', 'tribe', 'tribe2', 'universalTribe', 'attack', 'health', 'text', 'goldenText',
   'stepEphemeral', 'cost', 'costChanged', 'castMult', 'golden', 'tier', 'spell', 'ruby', 'target', 'refPick',
-  'baseAttack', 'baseHealth', 'floorAttack', 'floorHealth', 'chosenOption', 'chooseBothKey', 'artUrl', 'skinArt', 'starform', 'riseTint', 'heroPowerOf', 'onLoanKey', 'whisperKey', 'whisperGilded',
+  'baseAttack', 'baseHealth', 'floorAttack', 'floorHealth', 'chosenOption', 'chooseBothKey', 'artUrl', 'skinArt', 'starform', 'riseTint', 'heroPowerOf', 'becomes', 'textBefore', 'onLoanKey', 'whisperKey', 'whisperGilded',
   // Reference-compared on purpose: grantedTriggers.ts hands out ONE shared frozen array per shape.
   'grantedTriggers',
 ] as const satisfies readonly (keyof CardView)[];
@@ -28,7 +28,7 @@ const SCALAR_KEYS = [
 /** Compile-time exhaustiveness: any `CardView` key not covered here (scalar or an explicit non-scalar below)
  *  leaves `_MissingKey` non-never, and the `_exhaustive` assignment fails to compile — the guard Codex asked
  *  for, so a new displayed field can't silently slip past the comparison and cause a stale card. */
-type _MissingKey = Exclude<keyof CardView, (typeof SCALAR_KEYS)[number] | 'keywords' | 'buffs' | 'stepProgress'>;
+type _MissingKey = Exclude<keyof CardView, (typeof SCALAR_KEYS)[number] | 'keywords' | 'buffs' | 'stepProgress' | 'core' | 'sideBoxes'>;
 const _exhaustive: [_MissingKey] extends [never] ? true : ['CardView field not covered by cardViewEqual:', _MissingKey] = true;
 void _exhaustive;
 
@@ -60,7 +60,9 @@ function stepEqual(a: CardView['stepProgress'], b: CardView['stepProgress']): bo
 export function cardViewEqual(a: CardView, b: CardView): boolean {
   if (a === b) return true;
   for (const k of SCALAR_KEYS) if (a[k] !== b[k]) return false;
-  return keywordsEqual(a.keywords, b.keywords) && buffsEqual(a.buffs, b.buffs) && stepEqual(a.stepProgress, b.stepProgress);
+  return keywordsEqual(a.keywords, b.keywords) && buffsEqual(a.buffs, b.buffs) && stepEqual(a.stepProgress, b.stepProgress)
+    && a.sideBoxes === b.sideBoxes
+    && (a.core === b.core || JSON.stringify(a.core) === JSON.stringify(b.core)); // Nexus's Core only: undefined on every other card
 }
 
 /**

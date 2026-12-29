@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { detectCardKeywords, type DetectableCard } from './detectCardKeywords';
 import { Icon } from './Icon';
+import type { CoreState } from '@game/core';
+import { MdText } from './MdText';
 import { mechMedallionSrc } from './mechMedallion';
 import type { Mechanic } from './mechanics';
 
@@ -14,7 +16,10 @@ import type { Mechanic } from './mechanics';
  * that term is HOISTED to the top of the column and its title wears the same medallion icon the gem shows, so the
  * keyword on the unit's gem reads first and is unmistakably the one pictured (owner ask 2026-09-22).
  */
-export function KeywordDefs({ card, mech }: { card: DetectableCard; mech?: Mechanic | null }): JSX.Element | null {
+/** One extra box: a title and its words, with a picture beside the title when `art` is set. */
+export interface SideBox { id: string; name: string; text: string; art?: string }
+
+export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: CoreState; sideBoxes?: readonly SideBox[] }; mech?: Mechanic | null }): JSX.Element | null {
   const defs = useMemo(() => {
     const list = detectCardKeywords(card);
     if (!mech) return list;
@@ -22,10 +27,18 @@ export function KeywordDefs({ card, mech }: { card: DetectableCard; mech?: Mecha
     if (i <= 0) return list; // absent, or already first — nothing to reorder
     return [list[i]!, ...list.slice(0, i), ...list.slice(i + 1)];
   }, [card.keywords, card.text, mech?.id]);
-  if (defs.length === 0) return null;
+  const extra: readonly SideBox[] = card.sideBoxes ?? [];
+  if (card.core) return null; // THE CORE has no window beside it (owner 2026-12-29): its sockets say what it was given
+  if (defs.length === 0 && extra.length === 0) return null;
   const medSrc = mech ? mechMedallionSrc(mech.id) : null;
   return (
     <div className="kwdefs" aria-label="Keyword definitions">
+      {extra.map((r) => (
+        <div className="kwbox kwbox-quest" key={r.id}>
+          <div className="kwbox-name">{r.art && <span className="kwbox-ico"><img decoding="sync" src={r.art} alt="" /></span>}{r.name}</div>
+          <div className="kwbox-def"><MdText text={r.text} /></div>
+        </div>
+      ))}
       {defs.map((d) => {
         const isMech = !!mech && d.mechanic === mech.id;
         return (

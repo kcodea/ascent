@@ -687,9 +687,13 @@ export const EffectFactoryIdSchema = z.enum([
   'tribeAttackGainAlsoHealth',            // Waster (Season 1): passive marker, your Undead gain Health when they gain Attack
   'avengeGrantTribeMinionHeld',           // Husk (Season 1): Avenge (4), get a random Undead minion (remembered for its Echo)
   'deathrattleSummonHeldFromHand',        // Husk (Season 1): Echo, summon the minion its Avenge got, from hand
+  'spellCastGainImproving', 'avengeReturnStrongest', 'onSummonGiveOwnStats', 'startOfTurnDiscover', // Fable's legends
+  'startOfTurnEquipment', 'firstPlayCopy', 'spellCastRubySelf', 'onConsumeGainStatsToo', // Fable's legends
+  'corePulse', 'rallyBuffAll', 'scGiveStatsToAdjacent', 'coreResonant', 'coreFollowsAttacks', // Nexus's Core
   'avengeGainWard',                       // Black Ice (Season 1): Avenge (5), gain Ward
   'tauntWhileWarded',                     // Black Ice (Season 1): passive marker, this has Taunt while Warded
-  'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, improving per copy played
+  'shoutBuffDifferentTypes',              // Symphony (Season 1): Shout, 3 minions of different types +2/+2, then improves every Orchestral minion
+  'sellBuffAllImprove',                   // Phil (Season 1): Sell, your minions +1/+1, then improves every Orchestral minion
   'copyLeftAtCombat',                     // Wick (Season 1): passive marker, each fight it is a copy of the minion to its left
   'scGainAdjacentStats',                  // N-Gin 1 (Season 1): Start of Combat, gain the stats of adjacent minions
   'minionSoldOfTierGetMinion',            // Recycler (Season 1): Sell a Tier 2 minion, get a random Tier 1 minion
@@ -767,6 +771,7 @@ export const CardDefSchema = z.object({
   text: z.string(),
   goldenText: z.string().optional(),
   universalTribe: z.boolean().optional(),
+  orchestral: z.boolean().optional(), // Season 1: shares the Orchestral improvement
   attackImmuneAlways: z.boolean().optional(),
   splashAdjacent: z.boolean().optional(),
   vanguardGolem: z.boolean().optional(),
@@ -1273,7 +1278,9 @@ export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('summon'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
-  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment', 'gainCard']), count: questCount }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment', 'gainCard', 'cast', 'refresh', 'attack', 'friendDeath', 'playTypes', 'haveAttack', 'buyInTurn', 'playGilded', 'shopTier', 'buyMinion', 'playShout', 'playEcho', 'echo', 'enemyDeath', 'unspent', 'fullBoard', 'haveHealth', 'teamAttack', 'sameType']), count: questCount }).strict(),
+  z.object({ kind: z.literal('playEither'), count: questCount, tribes: z.tuple([TribeSchema, TribeSchema]) }).strict(),
+  z.object({ kind: z.literal('playTier'), count: questCount, minTier: z.number().int().min(1).max(7) }).strict(),
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
@@ -1281,9 +1288,11 @@ export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('evolve'), into: z.string() }).strict(),
   z.object({ kind: z.literal('shopBuff'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),
+  z.object({ kind: z.literal('gold'), amount: questCount }).strict(), // Pip
+  z.object({ kind: z.literal('discoverSpell') }).strict(), // Pip
   z.object({ kind: z.literal('boardBuffImprove'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative(), improve: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('randomMinion'), filter: z.literal('shout'), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('summon'), cardId: z.string(), count: questCount.optional() }).strict(), // Chelsea Grin (Season 1)
 ]);
-export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema }).strict();
+export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema, countsWhenDead: z.literal(true).optional() }).strict();

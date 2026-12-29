@@ -46,10 +46,16 @@ export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
     text: 'Your **Rallies** and **Start of Combats** trigger an additional time.',
     goldenText: 'Your **Rallies** and **Start of Combats** trigger **2** additional times.',
   }),
+  // ORCHESTRAL (owner planner 2026-12-29, R-S6-ORCHESTRAL-01): Conductor, Symphony and Phil share ONE run-wide improvement
+  // (`conductorBuff`). "Improve your Orchestral minions" raises what each of them gives by the amount printed on the card
+  // that says it (`improve`), every time it triggers, in the Shop and in combat. Gilded doubles both halves.
+  fork(base('n2_conductor'), {
+    orchestral: true,
+    effects: [{ on: 'onPlay', do: 'battlecryConductorAdjacent', params: { attack: 2, health: 2, improve: 2 } }],
+    text: '**Orchestral.** **Shout:** give adjacent minions **+2/+2**. Improve your **Orchestral** minions.',
+    goldenText: '**Orchestral.** **Shout:** give adjacent minions **+4/+4**. Improve your **Orchestral** minions.',
+  }),
 ];
-
-/** Symphony's run-wide improvement: a `cardBuffs` key that is no card id (Grim's tally shape). */
-export const S6_SYMPHONY_TALLY = 's6_n_symphony_played';
 
 export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
   {
@@ -87,10 +93,7 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     goldenText: '**Taunt.** When this minion takes damage, deal it to **2** random enemies. **(Once per combat)**',
   },
   {
-    // SYMPHONY (owner planner 2026-12-21, planner n_mxy3a34414z4h). 3 random friendly minions of different types. "Improves for
-    // every Symphony played this game": by the same +2/+2 (owner: "like other improve effects do, it improves by the same
-    // amount"), once per copy PLAYED from hand, after its own Shout, the Conductor rule (R-CONDUCTOR-PER-PLAYED-01), so a
-    // Shout re-fire never grows it. Gilded doubles the whole grant. Live value: `playedTallyText` (cardText.ts).
+    // SYMPHONY (planner n_mxy3a34414z4h, Orchestral since 2026-12-29). 3 random friendly minions of different types.
     id: 's6_n_symphony',
     name: 'Symphony',
     tribe: 'neutral',
@@ -98,9 +101,10 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     attack: 3,
     health: 3,
     keywords: [],
-    effects: [{ on: 'onPlay', do: 'shoutBuffDifferentTypes', params: { count: 3, attack: 2, health: 2, step: 2, playedTally: S6_SYMPHONY_TALLY } }],
-    text: '**Shout:** give **3** minions of different types **+2/+2**. Improves for every Symphony played this game.',
-    goldenText: '**Shout:** give **3** minions of different types **+4/+4**. Improves for every Symphony played this game.',
+    orchestral: true,
+    effects: [{ on: 'onPlay', do: 'shoutBuffDifferentTypes', params: { count: 3, attack: 2, health: 2, improve: 2 } }],
+    text: '**Orchestral.** **Shout:** give **3** minions of different types **+2/+2**. Improve your **Orchestral** minions.',
+    goldenText: '**Orchestral.** **Shout:** give **3** minions of different types **+4/+4**. Improve your **Orchestral** minions.',
   },
   // ── RUNE REWARDS (owner planner 2026-12-22): `token`, so only their own rune (and a rare helpful Refresh) hands one over. ──
   {
@@ -146,5 +150,32 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     effects: [{ on: 'startOfCombat', do: 'scGainAdjacentStats' }],
     text: '**Start of Combat:** gain the stats of adjacent minions.',
     goldenText: '**Start of Combat:** gain **double** the stats of adjacent minions.',
+  },
+  {
+    // PHIL (planner n_my8t6tour2jhl, 2026-12-29).
+    id: 's6_n_phil',
+    name: 'Phil',
+    tribe: 'neutral',
+    tier: 2,
+    attack: 4,
+    health: 2,
+    keywords: [],
+    orchestral: true,
+    effects: [{ on: 'onSell', do: 'sellBuffAllImprove', params: { attack: 1, health: 1, improve: 1 } }],
+    text: '**Orchestral.** **Sell:** give your minions **+1/+1** and improve your **Orchestral** minions.',
+    goldenText: '**Orchestral.** **Sell:** give your minions **+2/+2** and improve your **Orchestral** minions.',
+  },
+  {
+    // CHAMBER (planner n_my8szg8mawsmj, 2026-12-29). Not Orchestral itself: it only hands them out.
+    id: 's6_n_chamber',
+    name: 'Chamber',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 5,
+    health: 7,
+    keywords: [],
+    effects: [{ on: 'endOfTurn', do: 'battlecryGainRandomMinion', params: { filter: 'orchestral', count: 1 } }],
+    text: '**End of Turn:** get a random **Orchestral** minion.',
+    goldenText: '**End of Turn:** get **2** random **Orchestral** minions.',
   },
 ];

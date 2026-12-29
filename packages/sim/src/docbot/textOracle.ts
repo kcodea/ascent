@@ -324,8 +324,10 @@ export function runEotLane(def: CardDef, printed: PrintedBuff, golden: boolean):
     uid: 'oracleEot', cardId: def.id, tribe: def.tribe,
     attack: def.attack * mult, health: def.health * mult,
     keywords: [...def.keywords], golden,
+    ...(ORACLE_ARM[def.id]?.minion ?? {}),
   } as BoardCard;
-  const s = shopBase([subj, ...shoutRow()]);
+  const row = shoutRow();
+  const s = shopBase(subj.core ? [row[0]!, subj, ...row.slice(1)] : [subj, ...row]); // the Core acts on both its sides
   const before = { ...s, board: s.board.map((c) => ({ ...c })) } as RunState;
   const chanBefore = channelSnap(s);
   applyEndOfTurn(s);
@@ -418,6 +420,10 @@ export interface OracleExcuse {
  *  the card graduates from excused to covered. `why` must say what state is staged and why that equals the
  *  printed number. */
 export const ORACLE_ARM: Readonly<Record<string, { minion?: Partial<BoardMinion>; why: string }>> = {
+  nexuscore: {
+    minion: { core: { pulse: 2, shards: {}, given: {}, bought: 0, awake: [] } },
+    why: 'the Core gives nothing without its own record (`BoardCard.core`), which a run always has: this is the one it starts with',
+  },
   packleader: {
     minion: { summonBonus: 3 },
     why: 'scTribeBuffImproving params are attack:0/step:0 — the whole rate is the countTribeSummon accrual (+3 per Beast played); summonBonus=3 stages "one Beast played", which is the printed +3/+3',

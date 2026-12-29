@@ -1,3 +1,6 @@
+import { CoreShards } from './CoreShards';
+import { useCoreFace } from './coreFace';
+import { markChanged } from './patchTextDiff';
 import { isResilientHeld, isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
@@ -14,8 +17,8 @@ import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { createPortal } from 'react-dom';
 import { QUEST_FX } from './questFx/questFxConfig';
 import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from 'react';
-import { damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
-import { CARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
+import { type CoreState, damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
+import { CARD_INDEX, CORE_SHARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
 import { bindingFor } from './choreo/bindings';
 import type { StepProgress } from './cardText';
 import { formatStat, statFit } from './formatStat';
@@ -150,7 +153,7 @@ import { renameTerms } from './terms';
 import { getRebirthConfig } from './rebirthConfig';
 import { CROWN_FRAMES } from './rebirthCrown';
 import { colourTerms } from './termColour';
-import { KeywordDefs } from './KeywordDefs';
+import { KeywordDefs, type SideBox } from './KeywordDefs';
 import { refPopupLeft } from './refPreviewPlacement';
 import { offBook, offBookClass, useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { detectCardKeywords } from './detectCardKeywords';
@@ -289,7 +292,8 @@ const TRIBE_ICON: Record<Tribe, string> = {
  *  `**…**`. Every rich rules-text surface (card body, rune text, Choose One options) goes through this, so the
  *  vocabulary is consistent everywhere — not just on card bodies (`renameTerms` is idempotent, so a caller that
  *  already renamed is harmless). */
-const mdBoldRaw = (s: string): string => renameTerms(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const mdBoldRaw = (s: string): string => renameTerms(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/<b>(Orchestral\.?)<\/b>/g, '<b class="orch">$1</b>'); // the Orchestral group wears its own glow (`.orch`, owner 2026-12-29)
 /** …then colour every remaining tribe / mechanic term (`colourTerms`, owner ask 2026-09-18) so a term the author
  *  left un-bolded still takes the tribe colour. Surfaces that also process the `{{…}}`/`((…))`/`[[…]]`/`<<…>>`
  *  markers (the card body) use `rulesHtml` instead, which runs the term pass LAST — after the markers — so a
@@ -344,6 +348,12 @@ const doubleNums = (s: string): string =>
   s.split(/(\{\{.*?\}\})/).map((seg) => (seg.startsWith('{{') ? seg : doubleNumsRaw(seg))).join('');
 
 export interface CardView {
+  /** Boxes shown beside the hovered card, above its keyword boxes (Fable's three Quests on an adventure offer). */
+  sideBoxes?: readonly SideBox[];
+  /** THE CORE (Nexus): its record, for the Shard boxes beside the hovered card. */
+  core?: CoreState;
+  /** FABLE: the legend this copy's adventure makes him (its hover and Inspect show that card). */
+  becomes?: string;
   /** ANCIENTS × Lord of the Risen: this card's Rise wears a tinted look (War's RED Undying Rise, Death's regained
    *  BLUE Rise). Only read while the card has Rise (`R`); absent = the ordinary aqua-green Rise. */
   riseTint?: RiseTint;
@@ -391,6 +401,8 @@ export interface CardView {
   health: number;
   keywords: Keyword[];
   text: string;
+  /** Patch Notes: the rules text before the change. The words that differ print bold (R-PATCHNOTES-CARDS-01). */
+  textBefore?: string;
   /** Explicit golden text (overrides the numeric doubler when shown golden). */
   goldenText?: string;
   /** "X/N toward next step" pill for step-based scalers (Guel, Monk, Spirit Pup, …). Absent = no counter. */
@@ -575,7 +587,7 @@ const TierAura = memo(function TierAura({ tier, golden, tstyle }: { tier: number
 });
 
 export const Card = memo(function Card({
-  card,
+  card: given,
   uid,
   onClick,
   highlight,
@@ -727,6 +739,7 @@ export const Card = memo(function Card({
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
   autoRoll?: boolean;
 }) {
+  const card = useCoreFace(given, uid, !!onBoard); // Nexus's Core wears its Awakening; every other card passes through
   const boardTiersOn = useBoardTierBadgesOn(); // Settings: tier medallions on board minions (R-TIER-BADGE-BOARD-02)
   const tierStyle = useTierBadgeStyle(); // Settings: which medallion art draws the tier (R-TIER-BADGE-STYLE-01)
   const frameStyle = useMinionFrameStyle(); // Settings: the thin ring or the Classic oval (R-MINION-FRAME-STYLE-01)
@@ -942,7 +955,7 @@ export const Card = memo(function Card({
   // re-ran the full pipeline — renameTerms' 23 regexes + the bold/marker passes — AND handed React a fresh
   // string, forcing a dangerouslySetInnerHTML re-parse. That cost fired on all ~22 on-screen cards at once
   // whenever a shared prop flipped (drag start/end, hero arm), inside the same frame as the drag's FLIP.
-  const rulesHtmlMemo = useMemo(() => rulesHtml(shownText), [shownText]);
+  const rulesHtmlMemo = useMemo(() => (card.textBefore === undefined ? rulesHtml(shownText) : markChanged(rulesHtml(shownText), rulesHtml(card.textBefore))), [shownText, card.textBefore]);
   // The card's primary mechanic glyph for the medallion — the first mechanic the card itself has (see
   // mechIcon.ts). `null` → a blank badge. Never the tribe.
   // Printed + GRANTED triggers (R-MEDAL-GRANTED-01), memoized on exactly what the resolver reads.
@@ -996,8 +1009,8 @@ export const Card = memo(function Card({
       // zoomed like the cards. Fold it into the width estimate so the flip/clamp keeps the WHOLE cluster on
       // screen: without it a card + referenced card + defs runs off the right edge and laps the hovered tile
       // and the right-side UI. 0 when the card references no keyword defs.
-      const nDefs = detectCardKeywords(card).length;
-      const defsW = nDefs > 0 ? gap + Math.min(144, vp.w * 0.25) * zoom : 0;
+      const nDefs = detectCardKeywords(card).length + (card.sideBoxes ? 1 : 0);
+      const defsW = nDefs > 0 && !card.core ? gap + Math.min(144, vp.w * 0.25) * zoom : 0; // the Core has no column
       const tipW = cardW * n + (n - 1) * gap + defsW; // cards laid left→right, plus the defs column
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else
       // CENTRED — never slammed against the left edge, which is what "shoved off to the left side of the
@@ -1086,7 +1099,7 @@ export const Card = memo(function Card({
   // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
   const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
   const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper || isHandSpell ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
-  const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : 'Shop Spell';
+  const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : CORE_SHARD_INDEX[card.cardId] ? 'Shard' : 'Shop Spell'; // a Shard is never a Shop spell
   const useSpellFrame = spellLike && pframeOk;
   const spellFrameSrc = whisperLook ? WHISPER_SPELL_FRAME_SRC : SPELL_FRAME_SRC;
   const useStdFrame = !spellLike && !isTaunt && sframeOk;
@@ -1115,7 +1128,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${card.core ? ' corecard' : ''}${card.cardId === 'pip' ? ' fablecard' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -1234,6 +1247,11 @@ export const Card = memo(function Card({
             </div>
           )}
         </>
+      )}
+      {/* NEXUS: the Core's Shards, set into its bottom edge on the table. Never on the hover or inspect card (owner
+          2026-12-27). On a socket, only that Shard's own tip shows. */}
+      {card.core && !usePlate && (
+        <CoreShards core={card.core} low={!!liveStep && !!card.core.awake[0]} off={dragging} onTip={(on) => { if (on) hideRefTip(); }} />
       )}
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a
           `label` override for cadence cards ("2 Turns" until Money Maker fires). Keyed on the shown value so each

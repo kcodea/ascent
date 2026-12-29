@@ -8,7 +8,7 @@ import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 /** No mid-fight hand previews (a stable empty list: the hand row is memoized). */
 const NO_HAND_PREVIEWS: CardView[] = [];
 import { targetPromptFor } from './targetPrompt';
-import { CARD_INDEX, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
 import { useBadgeOrder } from './badgeOrder';
 import { runBackgroundOdds } from './simWorker/backgroundOdds';
 import { prewarmSimWorker } from './simWorker/client';
@@ -27,6 +27,8 @@ import { playedFlurryGrants } from './choreo/channels/flurryGiven';
 import { keywordBeamUnits } from './fx/keywordBeamUnits';
 import { unitSelector } from './fx/combatAnchors';
 import { playWardGained } from './fx/wardGivenLaunch';
+import { shardsInCore } from './coreFace';
+import { SHARD as CORE_SHARD } from './coreShard/coreShardDraw';
 import { givesItselfWard } from './choreo/channels/wardGiven';
 import { WARD_STAGGER_MS } from './fx/wardSnapClock';
 import { KEYWORD_BEAM_GAP_MS, KEYWORD_BEAM_SOUND_MAX, launchKeywordBeam, type BeamKeyword, holdKeywordLook, isBeamKeyword } from './fx/keywordBeam';
@@ -37,8 +39,8 @@ import { shippedBeatConfig } from './choreographer/beatConfig';
 import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
-import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
-import { ALE_IDS, enchantMul, gildEnchantGain, spellRefusesTarget } from '@game/core';
+import type { ConsequenceEvent, Keyword, MinionQuestDef, PresentationBatch, Tribe } from '@game/core';
+import { ALE_IDS, enchantMul, gildEnchantGain, minionQuestDefOf, spellRefusesTarget } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
@@ -117,7 +119,7 @@ import { captureRuneLockIn } from './runeLockInCapture';
 import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
 import { provideRefViewBuilders } from './refViews';
-import { instView, liveCardText, playsAsSpell, tribeFace, type LiveTextParams, type SellTextState } from './instView';
+import { instView, liveCardText, playsAsSpell, rolledFormOf, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
 import { clearAllHandBuffs, diffHandBuffs, fireHandBuff, fireHandBuffOnHandRubies, spellScalesWithSpellPower } from './handBuffFx';
@@ -257,7 +259,7 @@ import { CombatRoundLabel, combatRound } from './CombatRoundLabel';
 import { FreezeButton } from './FreezeButton';
 import { SummaryGem } from './SummaryGem';
 import { HandMeter } from './HandMeter'; // the hand-room strip under the board frame (owner 2026-12-02)
-import { handCap } from '@game/sim';
+import { coreOf, handCap, shardPrice } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
 import { useShopDeal } from './useShopDeal';
@@ -352,6 +354,8 @@ import { giftLandMs, isWraithGift, ownGains, playShopWraiths, wraithGain, wraith
 import { clearShopWhips, holdShopWhips, isWhipRecord, playShopWhips, whipGain } from './spinWhip/whipShop';
 import { isWhipGiver, WHIP_CLOCK } from './spinWhip/whipTiming';
 import { clearWraiths } from './overflow/overflowFx';
+import { REBIRTH } from './rebirthReturn/rebirthDraw';
+import { burnRebirth, gatherRebirth } from './rebirthReturn/rebirthFx';
 import { breakRise, clearRiseReturns, gatherRise } from './riseReturn/riseFx';
 import { clearSummons, isSummonDrawn, playSummons } from './drawnSummon/summonFx';
 import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
@@ -395,6 +399,10 @@ import { anchorsForUnits, combatAnchorsFromRects } from './fx/combatAnchors';
 import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } from './choreo/channels/rubyLanded';
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
+import { heroOfferView } from './heroOfferView';
+import { StoryScrolls, warmStoryScrolls } from './storyScroll/StoryScrolls';
+import { useCoreSettled } from './coreShard/coreShardFx';
+import { playOutOfCore } from './coreShard/coreCard';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
@@ -575,6 +583,8 @@ gsap.registerPlugin(Flip);
 const KEYWORD_FLASH = { flashSize: 110, flashMs: 260, flashAlpha: 0.6, colorGlow: '#9fd8ff', blend: 'screen' as const };
 /** The reborn re-form's offset after the death, matching combat's `auraReform` cue (score.ts `withReform`, 460ms). */
 const RISE_REFORM_MS = 460;
+/** …and a Rebirth's, which burns down and grows back in white (R-REBIRTH-FX-01): its whole play from the hit to the landing. */
+const REBIRTH_REFORM_MS = 760;
 /** The shop death-dissolve cue's authored length (`fx/defs/death-dissolve.json` `duration`) — how long a Discover that
  *  follows a shop destroy waits for the body to finish leaving before it opens (owner 2026-09-18, Cage Breaker). */
 const DEATH_DISSOLVE_MS = 600;
@@ -1276,6 +1286,9 @@ export function conjuredView(cardId: string, run: RunState): CardView | null { /
 provideRefViewBuilders({ conjuredView, tokenRefView });
 
 interface ShopViewOpts {
+  /** THE SHARD WEAVER: Shards bought so far, for the Surge Shard's number, and what a Shard costs now. */
+  shardsBought?: number;
+  shardsFree?: boolean;
   /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies (`RunState.tribeUnionPlays`), so an offer prints its improved gain. */
   tribeUnionPlays?: Record<string, number>;
   /** Rune of Drakko: the run's type overrides (`RunState.cardTribes`), so a Shop offer's tribe line reads them too. */
@@ -1422,6 +1435,7 @@ export function liveOptsFromRun(run: RunState): ShopViewOpts { // exported for t
     cardTribes: run.cardTribes, // Rune of Drakko: the tribe line reads the run's type overrides
     tribeUnionPlays: run.tribeUnionPlays ?? {}, // Vaultkeeper: the run-wide improve tally (owner 2026-10-20); {} = "the player's, none yet", never the copy's own
     cardBuffs: run.cardBuffs, undeadBuyAtk: run.undeadBuyAtk, deathrattlesTriggered: run.deathrattlesTriggered,
+    shardsBought: run.nexus ? coreOf(run)?.core!.bought ?? 0 : undefined, shardsFree: !!run.nexus && shardPrice(run, 'shard_stone') === 0,
     spellsCast: run.spellsCast, spellsThisTurn: run.spellsThisTurn, soulsmanGold: run.soulsmanGold,
     impAura: run.impBuff, rubyCasts: run.rubyCasts, fodderConsumed: run.fodderConsumedThisTurn,
     // The …Live readers fold the combat replay's display-only previews, so a Quil/Sporebat/Mammoth casting
@@ -1512,7 +1526,7 @@ function offerChoosesBoth(cardId: string, golden: boolean, o: ShopViewOpts): boo
 /** Build the LiveTextParams for a shop/Discover OFFER (no per-instance accruals — it isn't owned yet). */
 function offerLiveTextParams(golden: boolean, o: ShopViewOpts, cardId?: string): LiveTextParams {
   return {
-    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes,
+    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes, shardsBought: o.shardsBought,
     spellBonus: o.spellBonus ?? 0, spellBonusH: o.spellBonusH ?? o.spellBonus ?? 0, frontToBackBonus: o.frontToBackBonus ?? 0,
     spellsThisTurn: o.spellsThisTurn ?? 0, spellsCast: o.spellsCast ?? 0, deathrattlesTriggered: o.deathrattlesTriggered ?? 0,
     clingEnchant: o.cardBuffs?.cling, fodderConsumed: o.fodderConsumed,
@@ -1585,7 +1599,8 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     // matching the reducer's buy path (`spellCostReduction`). When it's actually cheaper than the printed
     // cost, flag `costChanged` so the coin renders on a green "discount" box (Lazarus on board → green price).
     const base = c.cost ?? 0;
-    const cost = Math.max(0, base - (opts.spellCostMod ?? 0));
+    // A Shard is not a Shop spell: no spell discount reaches it, only the Shard Weaver's Ancient of Fortune (`shardPrice`).
+    const cost = CORE_SHARD_INDEX[c.id] ? (opts.shardsFree ? 0 : base) : Math.max(0, base - (opts.spellCostMod ?? 0));
     return {
       name: c.name, cardId: c.id, tribe: c.tribe, attack: 0, health: 0,
       // A shop SPELL renders from `spellDisplayText`, not `liveCardText` — so the (Both) rendering has to be
@@ -1925,6 +1940,7 @@ export function Recruit() {
   // Last weld seq the stat-diff watcher has seen — lets it suppress the generic buff cues for the minions a
   // FRESH weld just landed on (the weld has its own ring + wiggle), without touching any other buff.
   const weldStatSeqRef = useSwapRef<number | undefined>(undefined, swapped);
+  const coreBurstRef = useSwapRef(shardsInCore(run.board), swapped); // Shards in the Core the last time the self-buff burst looked
   // A one-shot spark burst at a screen point, fired when a spell is cast.
   const [spark, setSpark] = useSwapState<{ x: number; y: number; key: number } | null>(null, swapped);
   const sparkKeyRef = useRef(0);
@@ -2250,7 +2266,7 @@ export function Recruit() {
     const srcRanks = buffSourceRanks(moments.flatMap((m) => (m.kind === 'minionBuffed' && m.sourceCardId ? [{ sourceCardId: m.sourceCardId, sourceUid: m.sourceUid }] : [])));
     // One bite per Beast however many buffers hit it; every buffer still plays its watcher (oneBitePerTarget).
     // A Quest's "Give minions in the Shop +A/+H" reward: its Shop-wide aura waits for the Quest beat (owner 2026-11-30).
-    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff';
+    const questAura = (m: (typeof moments)[number]): boolean => m.kind === 'shopBuffAll' && !!m.sourceCardId && (CARD_INDEX[m.sourceCardId]?.quest?.reward.kind === 'shopBuff');
     const late: number[] = [];
     for (const m of moments) {
       if (!questAura(m)) continue;
@@ -2503,6 +2519,7 @@ export function Recruit() {
   // effect below for what's deliberately excluded (buys, gilds, Refrain bounces).
   const prevHandUidsRef = useSwapRef<Set<string> | null>(null, swapped);
   prevHandUidsRef.current ??= new Set(run.hand.map((c) => c.uid));
+  const prevCoreCardsRef = useSwapRef<number | null>(null, swapped); // Frothing and Spellbound Shards the Core held
   // `minionPlayed` cue state — its OWN board/hand snapshots (NOT the coalesce watcher's `prevHandUidsRef`,
   // which a layout effect advances mid-commit before this effect reads it). A minion played from hand is new
   // to the board this frame AND was in the hand last frame; tokens and Triple-merges never pass through hand.
@@ -3291,8 +3308,8 @@ export function Recruit() {
     if (!postDeathHold) return;
     // The death has committed: let the dissolve (and a Rise's re-form) play out, then open.
     const cfg = getShopDeathFxConfig();
-    const rose = (shopDeathFxRef.current ?? []).some((f) => f.kind === 'rise');
-    const ms = Math.max(0, cfg.deathDelayMs) + DEATH_DISSOLVE_MS + (rose ? RISE_REFORM_MS : 0);
+    const rose = (shopDeathFxRef.current ?? []).filter((f) => f.kind === 'rise');
+    const ms = Math.max(0, cfg.deathDelayMs) + DEATH_DISSOLVE_MS + (rose.some((f) => f.rebirth) ? REBIRTH_REFORM_MS : rose.length > 0 ? RISE_REFORM_MS : 0);
     // Releasing the hold mounts the overlay, whose entrance plays the open cue (see `discoverEntrance/`).
     const t = window.setTimeout(() => setPostDeathHold(false), ms);
     return () => window.clearTimeout(t);
@@ -4605,6 +4622,9 @@ export function Recruit() {
       gildSnapRef.current = snapshotGildCandidates(onScreen, (cardId) => gildNeedOf(run, cardId), measureGildCentre);
     }
 
+    const core = run.board.find((c) => c.core), held = (core?.core?.shards.shard_frothing ?? 0) + (core?.core?.shards.shard_spellbound ?? 0);
+    let given = prevCoreCardsRef.current === null || run.phase !== 'recruit' ? 0 : held - prevCoreCardsRef.current; // cards new Shards gave
+    prevCoreCardsRef.current = held;
     if (!fresh.length) return;
     /* Deliberately NOT gated on `run.phase`. END-OF-TURN grants (Money Maker, Crypt Scribe, Steward of
        Spells, the Chaos token) land while the phase has ALREADY flipped to combat — see the sibling comment
@@ -4626,11 +4646,14 @@ export function Recruit() {
         picking.set(card.uid, () => { playPicks([{ key, cell: typeCell(from.cardId), from: document.querySelector(`[data-zone="warband"] .row .card[data-uid="${from.uid}"]`) }], null); });
       }
     }
+    // THE CORE GAVE IT: a Frothing or Spellbound Shard's card comes up out of the Core once the Shard is in (R-FX-CORE-GIFTS-01).
+    const coreEl = given > 0 && !shopInputRapid() ? document.querySelector(`[data-zone="warband"] .card[data-uid="${core!.uid}"]`) : null;
     for (const c of fresh) {
       // VERSUS DUOS (R-DUOS-PASS-05): a teammate's pass enters by its own flight out of their portrait.
       if (isPassArrival(c.uid)) continue;
       const card = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${c.uid}"]`);
       if (!card) continue;
+      if (coreEl && given > 0 && CARD_INDEX[c.cardId]?.spell && playOutOfCore(card, coreEl, fresh.indexOf(c))) { given -= 1; continue; }
       const pick = picking.get(c.uid);
       if (pick && expectPick(`shop:${c.uid}`, card)) { pick(); continue; }
       // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has formed, and it draws on a 2D
@@ -5013,14 +5036,14 @@ export function Recruit() {
     const m = new Map<string, CardView[]>();
     // The hover popup's referenced spells print through the one live chain (R-TEXT-SURFACES-01).
     const refLive: ShopViewOpts = { ...liveOptsFromRun(run), cardBuffs: cardBuffsLive };
-    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean; boardFirstSpellId?: string }): void => {
+    const add = (uid: string, cardId: string, owner?: { buffs?: { source: string; attack: number; health: number }[]; golden?: boolean; boardFirstSpellId?: string; minionQuestRolled?: MinionQuestDef }): void => {
       // The manual map first (Fodder/Imp cards whose references aren't effect params — e.g. Feed *consumes*
       // Fodder), then every card the effects actually name (summoned tokens, granted/transformed cards) so ANY
       // card that mentions another in its text surfaces it. De-duped, manual order wins.
       // The manual map + every effect-named card + the derived Ruby rule — ONE rule, shared with the Compendium
       // (`cardRefs.ts`), so a card previews the same things in the shop and in the book.
       // Then the spell it would cast or copy right now, when it remembers one (R-TEXT-NEXT-SPELL-01).
-      const refs = [...new Set([...relatedCardIds(cardId), ...nextSpellIdsForCard(run, cardId, owner?.boardFirstSpellId)])];
+      const refs = [...new Set([...relatedCardIds(cardId, rolledFormOf(owner?.minionQuestRolled)), ...nextSpellIdsForCard(run, cardId, owner?.boardFirstSpellId)])];
       const spellLive = { a: spellBonus, h: spellBonusH, ftb: ftbBonus, ftbH: ftbBonusH, goldSpent: countedGoldSpentThisTurn(run), goldPouchValue: run.goldPouchValue, tier: run.tier, growthBonus: run.growthBonus, anySpellsThisTurn: anySpellsCastThisTurn(run), spellsCast: run.spellsCast, rubyCasts: run.rubyCasts, whisperImprove: run.whisperImprove, carnivalCoin: carnivalCoinLive(run) };
       // `cardBuffsLive`, NOT `run.cardBuffs` — the raw map holds only the PERMANENT enchants, so a Fodder
       // token previewed here printed 3/3 while the shop card next to it showed 6/6, dropping Heckbinder's
@@ -5128,7 +5151,7 @@ export function Recruit() {
       // A QUEST EVOLVE whose swap has not played yet: the card it WAS, Quest paid, until the evolve's swap beat.
       const heldFrom = questEvolveHold.get(m0.uid);
       const heldDef = heldFrom && heldFrom !== m0.cardId ? CARD_INDEX[heldFrom] : undefined;
-      const paidGoal = !heldDef && eotQuestPaid.has(m0.uid) ? CARD_INDEX[m0.cardId]?.quest?.goal.count : undefined;
+      const paidGoal = !heldDef && eotQuestPaid.has(m0.uid) ? minionQuestDefOf(CARD_INDEX[m0.cardId], m0)?.goal.count : undefined;
       // ...and the keywords that evolve added wait for its landing (its old keywords stay as they were).
       const kwHeld = questEvolveKw.get(m0.uid);
       const m1: BoardCard = kwHeld ? { ...m0, keywords: m0.keywords.filter((k) => !kwHeld.includes(k)) } : m0;
@@ -5559,7 +5582,7 @@ export function Recruit() {
     // are "not targeted by spells that pass") never takes a Golden minion as its target: no target glow, no cast.
     // Second Draft (`targetNotCards`) never takes Recaller either: the same shared refusal as the run's cast.
     const castDef = CARD_INDEX[drag.view.cardId];
-    const goldenUids = castDef && (castDef.targetNoGolden || castDef.targetNotCards)
+    const goldenUids = castDef && (castDef.targetNoGolden || castDef.targetNotCards || run.board.some((c) => spellRefusesTarget(castDef, c)))
       ? new Set([...run.board, ...run.shop].filter((c) => spellRefusesTarget(castDef, c)).map((c) => c.uid)) : null;
     const castRefuses = goldenUids ? (uid: string): boolean => goldenUids.has(uid) : undefined;
     // Move handling has TWO rates, deliberately.
@@ -6453,7 +6476,10 @@ export function Recruit() {
     );
     // …and a Ruby is not a self-buff: its gem is its whole effect (R-RUBY-FX-01).
     const rubied = (u: string): boolean => { const p = prev.get(u), c = next.get(u); return !!p && !!c && onlyRubies(p, c); };
-    const burstable = newly.filter((u) => !rubied(u) && !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u));
+    // A Shard's crystal is the whole cue for what it gives the Core (R-FX-CORE-SHARD-01): no burst at the purchase.
+    const inCore = shardsInCore(run.board), fedCore = inCore > coreBurstRef.current ? run.board.find((c) => c.core)?.uid : undefined;
+    coreBurstRef.current = inCore;
+    const burstable = newly.filter((u) => !rubied(u) && !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u) && u !== fedCore);
     // The pulse channel = shop SELF-buffs (a minion buffing itself — Ashscribe): `captureBuffFx` skips them (no
     // source→target pair for a tendril) so they land here rather than in `recruitBuffFx`. Played through the
     // bound self-buff def for the minion's card, via the SAME recruit cue runner rubyLanded/minionBuffed use.
@@ -6495,6 +6521,8 @@ export function Recruit() {
   // `'DS'` in its def and came with it (no blast); Orin's def has no `'DS'` and its Shout added it (blast).
   // A layout effect, so the card's own Ward is held before the first paint that would show it whole.
   const prevWardRef = useSwapRef<Map<string, boolean> | null>(null, swapped);
+  // A keyword from a SHARD has no beam of its own: the crystal brings it, so it waits for the landing (R-FX-CORE-SHARD-01).
+  const coreHeldRef = useSwapRef(shardsInCore(run.board), swapped);
   useLayoutEffect(() => {
     if (inCombat) { prevWardRef.current = null; return; }
     const prev = prevWardRef.current;
@@ -6511,9 +6539,9 @@ export function Recruit() {
         if (had === undefined && (CARD_INDEX[c.cardId]?.keywords.includes('DS') ?? false)) continue;
         // GIVEN BY A SPELL OR A HERO POWER (R-FX-KEYWORD-ORIGIN-01): an EXISTING minion's Ward travels from the
         // pointer, the hero portrait or the hero power slot, and its dome and blast wait for the landing.
-        const wardFrom = had === false ? keywordOriginPoint(shopKeywordOrigin()) : null;
+        const wardFrom = had === false && !(c.core && shardsInCore(run.board) > coreHeldRef.current) ? keywordOriginPoint(shopKeywordOrigin()) : null;
         if (wardFrom && launchKeywordBeam('DS', wardFrom, c.uid, { launchAt: wardBeams * KEYWORD_BEAM_GAP_MS, sound: wardBeams < KEYWORD_BEAM_SOUND_MAX })) { wardBeams++; continue; }
-        const index = formed++, lead = fallLeadMs(), own = givesItselfWard(c.cardId); // its own Ward forms the calm way (R-FX-WARD-OWN-01)
+        const index = formed++, lead = c.core && shardsInCore(run.board) > coreHeldRef.current ? CORE_SHARD.land : fallLeadMs(), own = givesItselfWard(c.cardId); // its own Ward forms the calm way (R-FX-WARD-OWN-01)
         if (lead <= 0) { playWardGained(c.uid, c.cardId, { index, own }); continue; }
         // Given by a minion that is still falling (R-PLAY-FREE-FALL-01): the shell forms once it is down.
         holdKeywordLook('DS', c.uid, lead + 50);
@@ -6589,7 +6617,11 @@ export function Recruit() {
       const byEquipment = shopKeywordOrigin()?.kind === 'equipment';
       const has = (c: (typeof beamUnits)[number], kw: BeamKeyword): boolean => c.keywords.includes(kw) && (byEquipment || !c.promised?.includes(kw));
       let k = 0;
+      const fed = shardsInCore(run.board) > coreHeldRef.current ? run.board.find((c) => c.core)?.uid : undefined;
+      // A Shard's gift of a keyword (Resonant) leaves the Core once the Shard is in it (R-FX-CORE-GIFTS-01).
+      const from = fed === undefined ? at : (): { x: number; y: number } | null => { const r = document.querySelector(unitSelector(fed))?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
       for (const c of beamUnits) {
+        if (c.uid === fed) continue;
         const gains: BeamKeyword[] = [];
         if (prev!.get(c.uid) === false && has(c, 'R') && !claimed.has(c.uid)) gains.push('R');
         if (prevV!.get(c.uid) === false && has(c, 'V')) gains.push('V');
@@ -6597,7 +6629,7 @@ export function Recruit() {
         if (prevCR!.get(c.uid) === false && has(c, 'CR')) gains.push('CR');
         if (prevT!.get(c.uid) === false && has(c, 'T')) gains.push('T');
         if (prevRW?.get(c.uid) === false && has(c, 'RW') && prevWardRef.current?.get(c.uid)) gains.push('RW'); // a plain Ward made Resilient (Warden x War)
-        for (const kw of gains) { launchKeywordBeam(kw, at, c.uid, { launchAt: k * KEYWORD_BEAM_GAP_MS, sound: k < KEYWORD_BEAM_SOUND_MAX }); k++; }
+        for (const kw of gains) { launchKeywordBeam(kw, from, c.uid, { launchAt: (fed === undefined ? 0 : CORE_SHARD.land) + k * KEYWORD_BEAM_GAP_MS, sound: k < KEYWORD_BEAM_SOUND_MAX }); k++; }
       }
     }
     prevRiseRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('R')]));
@@ -6606,6 +6638,7 @@ export function Recruit() {
     prevCritRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('CR')]));
     prevTauntRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('T')]));
     prevResilientRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('RW')]));
+    coreHeldRef.current = shardsInCore(run.board);
   }, [run.board, run.shop, inCombat]);
 
   // A MINION ARRIVING FROM ANY SOURCE (owner 2026-09-24: "all spell animations and sfx should be wired to play whenever
@@ -6827,6 +6860,7 @@ export function Recruit() {
         uids: { source: ev.sourceUid, target: ev.targetUid },
         // A `trigger`-origin Ancient grant: still leaves the minion, plays the Ancient's own tendril (R-FX-ANCIENT-TENDRIL-02).
         ancient: ev.ancient,
+        core: ev.core?.gift,
         gain: Math.max(0, ev.attack) + Math.max(0, ev.health),
         ...(isHornFx(ev) ? { shout: { fires: ev.shoutFires!, gain: ev.attack + ev.health } } : {}),
       });
@@ -7020,7 +7054,7 @@ export function Recruit() {
       if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + linkAt(e));
       if (hornWave && !grinAt.has(e.targetUid) && isHornFx(e)) { grinAt.set(e.targetUid, HORN.hit + linkAt(e)); horned.add(e.targetUid); }
       if (wraithWave && !grinAt.has(e.targetUid) && isWraithGift(e)) grinAt.set(e.targetUid, giftLandMs(e, boardPlaces(run, e)) + linkAt(e));
-      if (hornWave && !grinAt.has(e.targetUid) && tribeGift(e)) { const look = tribeGift(e)!; grinAt.set(e.targetUid, tribeHitAt(look, TRIBE_CARD_W) + linkAt(e)); horned.add(e.targetUid); }
+      if (hornWave && !grinAt.has(e.targetUid) && tribeGift(e)) { const look = tribeGift(e)!; grinAt.set(e.targetUid, tribeHitAt(look, TRIBE_CARD_W) + linkAt(e) + (e.core?.shard ? CORE_SHARD.land : 0)); horned.add(e.targetUid); }
       if (wrapWave && !grinAt.has(e.targetUid) && links.some((l) => l.wrap && l.buffs.includes(e))) grinAt.set(e.targetUid, linkAt(e));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a spell whose own effect flies to the minion: the number waits for it (R-FX-SPELL-LOOKS-01).
@@ -7054,7 +7088,7 @@ export function Recruit() {
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
     for (const uid of horned) { // a chain (Dawnclaw's Echo) can set the horn off more than once: each link brings its own part
       const given = links.map((l) => ({ at: l.buffAtMs, gain: l.buffs.reduce((n, e) => n + (e.targetUid === uid && (isHornFx(e) || tribeGift(e)) ? e.attack + e.health : 0), 0) })).filter((l) => l.gain > 0);
-      expectHorns(uid, given.map((l) => l.gain), lead + (given[given.length - 1]?.at ?? 0) + HORN.end);
+      expectHorns(uid, given.map((l) => l.gain), lead + (given[given.length - 1]?.at ?? 0) + HORN.end); // (a Shard's gains are one replay: it splits them itself)
     }
     for (const [uid, g] of gains) {
       const startAt = lead + (grinAt.get(uid) ?? 0);
@@ -7157,7 +7191,10 @@ export function Recruit() {
     // The destroy beat this action reserved (0 when it destroyed nothing): the whole wave waits for it.
     const destroyLead = shopDestroyBeatRemainingMs();
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
-    const rest = chain || echoPlan ? events.filter((e) => !chain?.claimed.has(e) && !echoPlan?.buffAt.has(e)) : events;
+    const unlinked = chain || echoPlan ? events.filter((e) => !chain?.claimed.has(e) && !echoPlan?.buffAt.has(e)) : events;
+    // …and what a bought Shard sets off waits until it is in the Core (R-FX-CORE-GIFTS-01).
+    const fromShard = unlinked.filter((e) => e.core?.shard), rest = fromShard.length ? unlinked.filter((e) => !e.core?.shard) : unlinked;
+    if (fromShard.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(fromShard), CORE_SHARD.land));
     // …and what each of Sylus's repeats gave plays with that repeat (R-SYLUS-ECHO-AGAIN-01).
     if (echoPlan) {
       const at = new Map<number, RunState['recruitBuffFx']>();
@@ -7432,7 +7469,8 @@ export function Recruit() {
     const beatAt = (i: number): number | null => beats.filter((b) => b.stir[0] <= i && i < b.stir[1]).sort((a, b) => (a.stir[1] - a.stir[0]) - (b.stir[1] - b.stir[0]))[0]?.at ?? null;
     const cues = planStirs(all, beatAt).filter((c) => !sotOwned.has(c.rec));
     // The minion this play drops lands first, whoever gives the buff (R-PLAY-FREE-FALL-01); a fallen giver or a rune also waits for the skulls.
-    const waits = (r: StirRecord): number => (r.kind === 'rune' || r.kind === 'heroPower' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
+    // What a Shard gives the Shop leaves the Core once the Shard is in it (R-FX-CORE-SHARD-01).
+    const waits = (r: StirRecord): number => (CORE_SHARD_INDEX[r.cardId] ? CORE_SHARD.land : r.kind === 'rune' || r.kind === 'heroPower' || (r.sourceUid && !run.board.some((b) => b.uid === r.sourceUid)) ? lead : fallLeadMs());
     playShopStirs(cues.map((c) => (beatAt(all.indexOf(c.rec)) === null ? { ...c, at: c.at + waits(c.rec) } : c)));
   }, [run.shopStirFxSeq]);
   useEffect(() => clearStirs, [screenId]);
@@ -11068,7 +11106,7 @@ export function Recruit() {
 
       <ScoutOverlay overlaysHeld={overlaysHeld} scouted={run.scoutedNextOpponent} dispatch={dispatch} />
 
-      <QuestOverlay overlaysHeld={overlaysHeld} questOffer={run.questOffer} questMin={questMin} setQuestMin={setQuestMin} dispatch={dispatch} />
+      <QuestOverlay overlaysHeld={overlaysHeld} questOffer={run.questOffer} questMin={questMin} setQuestMin={setQuestMin} dispatch={dispatch} heroRun={run.story || run.nexus ? run : undefined} />
 
       <PowerOverlay overlaysHeld={overlaysHeld} run={run} occasion={powerOccasion(run)} powerMin={powerMin} setPowerMin={setPowerMin} dispatch={dispatch} burstRef={discoverBurstRef} />
 
@@ -11845,7 +11883,8 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
     // 2026-08-28) — so for those we go straight to the last-known centre and never consult the live DOM,
     // where the uid is either absent or, after a Rise, a DIFFERENT body standing in its place.
     const dying = new Set(cues.filter((f) => f.kind === 'death').map((f) => f.uid));
-    const rises = pairShopRises(cues);
+    const rises = pairShopRises(cues), rebirths = pairShopRises(cues, true);
+    const fellAs = (risen: string): string => [...rises, ...rebirths].find(([, r]) => r === risen)?.[0] ?? risen;
     // Hold the row for the NEXT commit's slide. Set here rather than in the FLIP effect because only
     // this one knows a death happened; the FLIP effect sees an ordinary board change.
     if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs, slotOpenMs, strikes ? strikes.landedAt + (strikes.struckAt.size > 0 ? STRIKE.fallen : STRIKE.read) : 0);
@@ -11892,12 +11931,22 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
           const breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs));
           window.setTimeout(() => {
             const ghost = shopDestroyGhostOf(died);
-            if (!ahead.returns && !ghost?.querySelector('.reborncard') && !ghost?.matches('.reborncard')) return; // a Rebirth with no room
+            if (!ahead.returns && (ghost?.querySelector('.rebirthcard') || ghost?.matches('.rebirthcard'))) { burnRebirth(died, ghost, { returns: false }); return; } // a Rebirth with no room
             // One that cannot return goes at twice the pace: what took its place is there in a third of a second.
             if (!breakRise(died, ghost, { ahead, speed: ahead.returns ? 1 : 2 })) return;
             sfx.rebornShatter();
             if (risen !== undefined) gatherRise(died, lands - breaks, findEl(risen));
           }, breaks);
+        }
+        // A REBIRTH (R-REBIRTH-FX-01), the same way: its copy burns down, and white streams run up where the new body stands.
+        for (const [died, risen] of rebirths) {
+          const starts = ghostDelay.get(died), body = findEl(risen);
+          if (starts === undefined || !body) continue;
+          const lands = Math.max(0, cfg.deathDelayMs + REBIRTH_REFORM_MS) + lateBy(died), breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs)), gathers = Math.max(breaks, lands - REBIRTH.gather);
+          body.setAttribute('data-risewait', '');
+          window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60);
+          window.setTimeout(() => { burnRebirth(died, shopDestroyGhostOf(died), { returns: true, to: body }); }, breaks);
+          window.setTimeout(() => gatherRebirth(died, lands - gathers, findEl(risen)), gathers);
         }
       }
     }
@@ -11913,8 +11962,8 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
         if (fx.kind === 'echo') { if (dying.has(fx.uid)) hurryShopDamage(fx.uid); pixiFx.deathrattle(at.x, at.y, at.w, null, 1, { card: () => (dying.has(fx.uid) ? shopDestroyGhostOf(fx.uid) : findEl(fx.uid)), lives: !dying.has(fx.uid) && live !== null }); return; }
         // A RISEN body has returned (owner 2026-09-09): combat's reborn re-form on the new card, one beat after the
         // death it followed. `base` was read from the live, freshly-mounted element above.
-        // A REBIRTH return plays its phoenix flame instead (cross-phase: the same burst combat plays).
-        if (fx.kind === 'rise') { const r = { cx: at.x, cy: at.y, w: base.w, h: base.w * 1.4 }; if (fx.rebirth) reformRebirth(r, fx.uid); else { const body = findEl(fx.uid); body?.removeAttribute('data-risewait'); reformReborn(body as HTMLElement | null, [...rises].find(([, risen]) => risen === fx.uid)?.[0] ?? fx.uid); } return; }
+        // A REBIRTH return lands in its own white (cross-phase: the same one combat plays).
+        if (fx.kind === 'rise') { const body = findEl(fx.uid) as HTMLElement | null; body?.removeAttribute('data-risewait'); (fx.rebirth ? reformRebirth : reformReborn)(body, fellAs(fx.uid)); return; }
         // A body that will Rise dies IN FULL first (dissolve here, its Echo skull on its own cue) — the return is
         // the `rise` cue above, not a bloom in place (owner 2026-09-09: "just as if it had happened in combat").
         if (!canPlayDefs()) return;
@@ -11928,7 +11977,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
       if (fx.kind === 'echo' && preFiredEchoRef.current.delete(fx.uid)) continue; // the lead already played it
       if (fx.kind === 'echo' && !cfg.echoEnabled) continue;
       if (fx.kind === 'death' && !cfg.deathEnabled) continue;
-      const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + RISE_REFORM_MS : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : fx.kind === 'echo' ? lateBy(fx.uid) : lateBy([...rises].find(([, risen]) => risen === fx.uid)?.[0] ?? fx.uid));
+      const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + (fx.rebirth ? REBIRTH_REFORM_MS : RISE_REFORM_MS) : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : fx.kind === 'echo' ? lateBy(fx.uid) : lateBy(fellAs(fx.uid)));
       if (fx.kind === 'echo') (isGrim(fx.cardId) ? noteEchoSkull : noteEchoBurst)(fx.uid, Math.max(0, delay)); // his mask rises out of it (and what overflowed leaps after it)
       if (delay > 0) window.setTimeout(fire, delay); else fire();
     }
@@ -12682,9 +12731,30 @@ const ScoutOverlay = memo(function ScoutOverlay({ overlaysHeld, scouted, dispatc
 });
 
 /** The Quest Shop overlay + its minimize toggle. */
-const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, questMin, setQuestMin, dispatch }: {
+const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, questMin, setQuestMin, dispatch, heroRun }: {
   overlaysHeld: boolean; questOffer: RunState['questOffer']; questMin: boolean; setQuestMin: React.Dispatch<React.SetStateAction<boolean>>; dispatch: (a: Action) => void;
+  /** The Storyteller's and Nexus's choices ride the same offer (`heroOffers.ts`); only those two heroes pass their run. */
+  heroRun?: RunState;
 }) {
+  const hero = useMemo(() => (heroRun ? heroOfferView(heroRun) : undefined), [heroRun]);
+  const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
+  const scrolls = hero?.adventures !== undefined;
+  useEffect(() => { if (scrolls) warmStoryScrolls(); }, [scrolls]); // while the curtain is still up
+  // An Awakening, and the Twin Shard's Discover, open once the Shard that asked for them is in the Core.
+  const settled = useCoreSettled(hero && /^(core|shard):/.test(questOffer?.[0] ?? '') ? hero.occasion : null);
+  // A hero's choice IS the Discover screen (owner 2026-12-26): its dialog, entrance, title and Peek button.
+  if (hero && questOffer) {
+    if (overlaysHeld || !settled) return null;
+    return (
+      <>
+        <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
+        {!questMin && hero.adventures && <StoryScrolls title={hero.title} cards={hero.cards} captions={hero.captions} adventures={hero.adventures} occasion={hero.occasion} speed={replaySpeed}
+          pingKeyOf={(i) => questOfferKey(questOffer[i]!) ?? ''} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
+        {!questMin && !hero.adventures && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} refs={hero.refs} occasion={hero.occasion} speed={replaySpeed}
+          pingKeyOf={(i) => questOfferKey(questOffer[i]!)} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
+      </>
+    );
+  }
   return (
     <>
       {/* Quest overlay — mirrors the Discover flow: a blurred modal that can be MINIMIZED to inspect the shop

@@ -1,0 +1,5 @@
+[
+  {"now":{"k":"minion","id":"dw_vaultlord","n":"Vault Lord","t":"dwarf","tier":5,"a":4,"h":8,"kw":["T","DS","RW"],"x":"**Taunt. Resilient Ward.** When this is attacked, give the enemy's **Attack** to adjacent minions.","g":"**Taunt. Resilient Ward.** When this is attacked, give **double** the enemy's **Attack** to adjacent minions."},"was":{"kw":["T","DS"],"x":"**Taunt. Ward.** Every **10 Gold** spent, gain **+5/+5**.","g":"**Taunt. Ward.** Every **10 Gold** spent, gain **+10/+10**."}},
+  {"now":{"k":"minion","id":"b2_kong","n":"Kong","t":"beast","tier":6,"a":7,"h":9,"kw":["W","C","RL"],"x":"**Flurry. Cleave. Rally:** give your **Beasts +8/+8**.","g":"**Flurry. Cleave. Rally:** give your **Beasts +16/+16**."},"was":{"x":"**Flurry. Cleave. Rally:** give your right-most **Beast** **+8/+8**.","g":"**Flurry. Cleave. Rally:** give your right-most **Beast** **+16/+16**."}},
+  {"now":{"k":"minion","id":"dm_pitlord","n":"Pit Lord","t":"demon","tier":5,"a":5,"h":7,"kw":["RC"],"x":"**Ricochet.**","g":"**Ricochet.**"},"was":{"h":6}}
+]

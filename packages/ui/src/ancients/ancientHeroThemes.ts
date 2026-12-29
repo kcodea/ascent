@@ -90,6 +90,8 @@ const COLOURS = {
   mimic: { curtainInner: '#6a6e74', curtainOuter: '#0b0b0c', seamColor: '#f3f6f8', titleGlow: '#d8e0e8', backdropTint: '#0a0a0a' },
   voidhero: { curtainInner: '#3a1a6a', curtainOuter: '#030006', seamColor: '#eadcff', titleGlow: '#b88cff', backdropTint: '#09060e' },
   aster: { curtainInner: '#3a5e8e', curtainOuter: '#070b10', seamColor: '#fbfcff', titleGlow: '#f2f6ff', backdropTint: '#080a0d' },
+  nexus: { curtainInner: '#0f7a52', curtainOuter: '#04100b', seamColor: '#e8fff2', titleGlow: '#c98a3a', backdropTint: '#050d0a' }, // her art: emerald crystal in bronze bands
+  tobin: { curtainInner: '#2a4fa8', curtainOuter: '#050914', seamColor: '#fff0d2', titleGlow: '#ff9a3c', backdropTint: '#07090f' }, // his art: deep blue steel and the blazing orange world inside him (owner pick 2026-12-25)
   rossler: { curtainInner: '#a8761c', curtainOuter: '#120a03', seamColor: '#fff4d6', titleGlow: '#ffd36a', backdropTint: '#0e0a06' }, // his art: gold light and crimson cloth (2026-12-03)
 } satisfies Record<string, AncientHeroTheme>;
 
@@ -158,6 +160,8 @@ const LABELS: Record<ThemedHero, string> = {
   voidhero: 'Void',
   aster: 'Aster, the Guide',
   rossler: 'Rossler',
+  tobin: 'The Storyteller',
+  nexus: 'The Shard Weaver',
 };
 
 export const THEMED_HEROES = Object.keys(COLOURS) as ThemedHero[];

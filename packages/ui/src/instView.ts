@@ -1,11 +1,11 @@
-import { type CardDef, damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { type CoreState, type CardDef, type MinionQuestDef, damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { CARD_INDEX, CORE_SHARD_INDEX, shardCardText } from '@game/content';
 import { ancientClearanceSellValue, sellValueOf, spiritsPlayedThisTurn, playedThisTurnFor, anySpellsCastThisTurn, CONFIG, chooseBothActive, dominantBoardTribe, hasTier7Access, rubyStatBonus, runeStacksOf, spellAttackBonus, spellDisplayText, spellHealthBonus, type BoardCard, type RunState, grimToastFold, unityAuraFold, defIsTribe, runTallyFor, conductorBuffLive } from '@game/sim';
 import { UNDEAD_AURA_ROW, bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
 import type { CardView } from './Card';
 import { grantedEchoSummonsOfBoard, grantedTriggersOfBoard } from './grantedTriggers';
 import {
-  abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, grimKillText, deathTallySummonText, playedTallyText, chefRaagText, clingProgressText,
+  abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, grimKillText, deathTallySummonText, chefRaagText, clingProgressText,
   cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, questBuffImproveText, firstShopSpellDiscountText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, herzogText, hunterText, vaultkeeperText, warColtText, equipRepeatPerPlayedText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
   archivistText, ashenHeirText, chooseBothText, attackGrantImproveText, castSpellPerGoldText, copyCastSpellText, runeModifiedNote, runeRewrittenText, type RuneTextFlags, improvingSummonText, perCardPlayedText, rougeRogueText, perGoldSpentText, rallySpreadText, shopBuffImproveText, shoutGainImprovingText, spellPowerEchoText, spellThresholdText, ritualistText, sergeantText, soulsmanText, squirlScoutText, conductorText, perPlayedTargetText, stepProgress, sporebatText, stewardText, thundeerText, summonBuffText, summonEscalatingText, summonFlatZooText, summonImproveText, sellImproveText, rubyCastGainText, summitTierText, summonScalingText, shootingStarText, shopSpellRallyText, echoTallyText,
   ancientWandererText, musterTrooperText, spellImproveGrantText, shopSpellGrowthText, deathGainText,
@@ -33,6 +33,8 @@ export interface LiveTextParams {
   /** Runes that change a specific card's printed RULE — surfaced as a green note on that card. */
   runeFlags?: RuneTextFlags;
   spellBonus: number; spellBonusH: number; frontToBackBonus: number; frontToBackBonusH?: number; growthBonus?: number; juggler?: boolean; carnivalCoin?: { gold: number; attack: number; health: number };
+  /** NEXUS: the Core's Pulse, for a Shard's own numbers. */
+  shardsBought?: number;
   spellsThisTurn: number; spellsCast: number; deathrattlesTriggered: number;
   /** Grim's live total counts its OWN Echo on top of `deathrattlesTriggered` (the tally is bumped before an Echo
    *  fires). False only for an ENEMY combat body, whose snapshot tally is frozen and never bumped mid-fight. */
@@ -57,7 +59,7 @@ export interface LiveTextParams {
    *  `enemyScalers` doesn't carry it, so an enemy Raag falls back to its printed text. */
   impAura?: { attack: number; health: number };
   /** QUEST (minion keyword): this copy's counter, paid mark and rolled type (`minionQuestText`). */
-  minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe;
+  minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef; core?: CoreState;
   spellProgress?: number; spiritTally?: number; revelerX?: number; revelerExtra?: { attack: number; health: number }; spiritDiscount?: number; spiritsPlayed?: number; ascendProgress?: number; summonBonus?: number; overflowBonus?: number; hpGrantBonus?: number; eotTick?: number; eotBonus?: number; sellBonus?: number; soldProgress?: number; tier7Access?: boolean;
   /** Card ids you've played this recruit turn — Pack Leader / Spirit Worgen show their live per-play scaling. In
    *  COMBAT an enemy passes a pre-counted NUMBER instead (its snapshot doesn't carry the played ids). */
@@ -208,9 +210,10 @@ export const clearanceSellNote = (gold: number): string => `[[Sells for ${gold} 
 export const LINKED_TAG = '((Linked))';
 
 export function liveCardText(cardId: string, p: LiveTextParams): { text: string; goldenText: string | undefined } {
+  if (CORE_SHARD_INDEX[cardId]) return { text: shardCardText(cardId, p.tier, p.shardsBought ?? 0), goldenText: undefined };
   const core = liveCardTextCore(cardId, p);
   // QUEST (minion keyword): the live counter (or "complete") on BOTH variants, on every surface this chain feeds.
-  const r = CARD_INDEX[cardId]?.quest
+  const r = CARD_INDEX[cardId]?.quest || p.core
     ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p) : undefined }
     : core;
   if (!p.keywords?.some((k) => k === 'R' || k === 'CR' || k === 'EG')) return r;
@@ -275,7 +278,6 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             engraveTallyText(c.id, p.permaGain) ?? // combat-only: null in the shop (no permaGain)
             watcherText(c.id, p.golden, p.spellBonus, p.spellBonusH) ?? // Watcher: live Lantern buff +x/+y (base + spell power, both stats)
             spellPowerEchoText(c.id, p.golden, p.spellBonus, p.spellBonusH) ?? // Grim: its Echo grant with the live spell power folded in
-            playedTallyText(c.id, p.golden, p.cardBuffs) ?? // Season 1 Symphony: its Shout's grant with every Symphony played folded in
             deathTallySummonText(c.id, p.golden, p.cardBuffs) ?? // Season 1 Mort: the Skeletons its Echo summons right now
             grimKillText(c.id, p.golden, p.cardBuffs) ?? // Season 1 Grim: its Echo grant with the run's Grim-kill tally folded in
             abhorrentHorrorText(c.id, p.fodderConsumed, p.golden) ??
@@ -399,6 +401,9 @@ export function clearanceSellGoldOf(inst: BoardCard, s: SellTextState | undefine
   return sellValueOf(inst, s);
 }
 
+/** The form a ROLLED Evolve Quest leads to (Fable's legend). */
+export const rolledFormOf = (q?: MinionQuestDef): string | undefined => (q?.reward.kind === 'evolve' ? q.reward.into : undefined);
+
 /** Does this card play as a SPELL from the hand (a cast, not a minion landing)? The Triple Reward (`discoverspell`) is
  *  data-flagged as a minion-shaped token but plays and shows as a spell. One rule for the hand view and the watch screen. */
 export const playsAsSpell = (def: { id: string; spell?: boolean } | undefined): boolean => !!def && (def.spell === true || def.id === 'discoverspell');
@@ -443,7 +448,7 @@ export function instView(
     undeadBuyAtk: live?.undeadBuyAtk ?? 0, soulsmanGold: live?.soulsmanGold ?? 0, nextSpellBonus: live?.nextSpellBonus, cardBuffs: live?.cardBuffs, impAura: live?.impAura,
     goldSpent: live?.goldSpent ?? 0, goldSpentRun: live?.goldSpentRun ?? 0, goldPouchValue: live?.goldPouchValue ?? 0,
     spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, ascendProgress: inst.ascendProgress, summonBonus: inst.summonBonus,
-    minionQuestProgress: inst.minionQuestProgress, minionQuestDone: inst.minionQuestDone, minionQuestTribe: inst.minionQuestTribe, // QUEST (minion keyword)
+    minionQuestProgress: inst.minionQuestProgress, minionQuestDone: inst.minionQuestDone, minionQuestTribe: inst.minionQuestTribe, minionQuestRolled: inst.minionQuestRolled, core: inst.core, // QUEST (minion keyword)
     overflowBonus: inst.overflowBonus,
     hpGrantBonus: inst.hpGrantBonus, eotTick: eotTickShown, eotBonus: inst.eotBonus, sellBonus: inst.sellBonus, soldProgress: inst.soldProgress,
     playedThisTurn: live?.playedThisTurn, cardTribes: live?.cardTribes, squirlScoutBuff: live?.squirlScoutBuff, conductorBuff: live?.conductorBuff, onBoard: live?.onBoard, inHand: live?.inHand, aleMag: live?.aleMag, alesThisTurn: live?.alesThisTurn, unusedEquipment: live?.unusedEquipment, questBuffImprove: live?.questBuffImprove, shopSpellsBought: live?.shopSpellsBought,
@@ -519,6 +524,8 @@ export function instView(
     keywords: shownKeywords, text: shownText + tempTags + linkTag,
     goldenText: goldenText !== undefined && linkTag ? goldenText + linkTag : goldenText,
     golden: inst.golden,
+    ...(inst.core ? { core: inst.core } : {}),
+    becomes: rolledFormOf(inst.minionQuestRolled),
     tier: c.tier, spell, ruby: c.ruby, target: c.target,
     // Rubies show the ×N badge too (owner 2026-07-24) — this gate dropped it for anything not flagged `spell`,
     // and a Ruby carries `ruby: true` WITHOUT `spell: true`, so a multi-cast Ruby showed no badge at all.
@@ -534,13 +541,14 @@ export function instView(
     stepProgress: live?.onBoard
       ? ((): ReturnType<typeof stepProgress> => {
           const sp = stepProgress(inst.cardId, {
+            core: inst.core,
             spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, summonBonus: inst.summonBonus, // spiritTally: Festival Keeper / Aspect (owner 2026-09-11)
             ascendProgress: inst.ascendProgress, eotTick: eotTickShown ?? 0, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
             shoutTick: inst.shoutTick, soldProgress: inst.soldProgress, grimoireCharged: live?.grimoireCharged,
             orbitTick: inst.orbitTick, // CELESTIAL Orbit (N) — the shop-phase cadence counter
             // QUEST (minion keyword): the tally, only for the copy that owns its Quest (`minionQuestOwner`). A golden
             // waiting in hand or a copy that never armed has none.
-            minionQuestProgress: inst.minionQuestOwner === inst.uid ? (inst.minionQuestProgress ?? 0) : undefined, minionQuestDone: inst.minionQuestDone,
+            minionQuestProgress: inst.minionQuestOwner === inst.uid ? (inst.minionQuestProgress ?? 0) : undefined, minionQuestDone: inst.minionQuestDone, minionQuestRolled: inst.minionQuestRolled,
             // PUMMEL (Han Gover, Goldvein): the LIFETIME damage meter, read straight off the run card — the shop
             // prints progress toward the NEXT payout (`total mod X`: 47 → 7/40), the same value the next fight
             // seeds from (carry-over ruling 2026-09-21).
@@ -558,7 +566,7 @@ export function instView(
           // 0/40), and it advertises the threshold the next fight counts toward (owner 2026-09-19).
           // A QUEST tally shows from 0/N too: the goal is the whole card, and 0/6 is how you see it has started counting.
           // TURN PIPS show from the first turn: the whole wait is the point (R-TEXT-TURN-PIPS-01).
-          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest || !!sp?.turns;
+          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest || !!sp?.turns || !!inst.core;
           if (!sp || !(sp.current > 0 || showsZero)) return null;
           // GOLD PLATE: the Gold in hand lets the plate show it is within reach (R-TEXT-GOLD-PLATE-01).
           return sp.gold && live?.goldHeld !== undefined ? { ...sp, goldHeld: live.goldHeld } : sp;

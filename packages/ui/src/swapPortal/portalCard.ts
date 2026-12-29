@@ -1,20 +1,22 @@
-/** The picture of a card that is about to go through a portal: the one `cardCut.ts` paints, with its Attack and Health on. */
+/** A card's whole picture: the one `cardCut.ts` paints, with its Attack and Health on. `box` measures a card that is not standing square
+ *  (`levelBox`); `badges` picks which numbers go on it. */
 import { EDGE_COLOR, getMilestoneFrameConfig, ledgePx, outlinePx } from '../milestoneFrameConfig';
-import { cardCentre, frameBox, paintCard } from '../shardStream/cardCut';
+import { cardCentre, frameBox, paintCard, type Box } from '../shardStream/cardCut';
 import { CARD_W, PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
 
-export function paintWhole(card: Element): HTMLCanvasElement | null {
-  const c = paintCard(card), f = c && frameBox(card), g = c?.getContext('2d');
+export function paintWhole(card: Element, o: { box?: Box; badges?: string } = {}): HTMLCanvasElement | null {
+  const box = o.box ?? ((el: Element): DOMRect => el.getBoundingClientRect());
+  const c = paintCard(card, false, box), f = c && frameBox(card, box), g = c?.getContext('2d');
   if (!c || !f || !g) return null;
   const px = c.width / PIC_W, k = (CARD_W / f.w) * px, mid = cardCentre(f);
   const X = (x: number): number => c.width / 2 + (x - mid.x) * k - PIC_X * px, Y = (y: number): number => c.height / 2 + (y - mid.y) * k - PIC_Y * (c.height / PIC_H);
-  for (const b of card.querySelectorAll('.badge.atk, .badge.hp')) {
-    const r = b.getBoundingClientRect(), x = X(r.left + r.width / 2), y = Y(r.top + r.height / 2), rad = (r.width / 2) * k;
+  for (const b of card.querySelectorAll(o.badges ?? '.badge.atk, .badge.hp')) {
+    const r = box(b), x = X(r.left + r.width / 2), y = Y(r.top + r.height / 2), rad = (r.width / 2) * k;
     if (rad <= 0) continue;
     const disc = b.querySelector<HTMLImageElement>('.msframe'), plate = b.querySelector('.plate'), value = b.querySelector('.value');
     // The milestone frame is only the ring: its colour is the tint behind it (`.mstint`).
     const tint = b.querySelector('.mstint');
-    if (disc && disc.complete && disc.naturalWidth > 0) { const t = (tint ?? disc).getBoundingClientRect(); g.fillStyle = tint ? getComputedStyle(tint).backgroundColor : '#000'; g.beginPath(); g.arc(X(t.left + t.width / 2), Y(t.top + t.height / 2), tint ? (t.width / 2) * k : rad * 0.86, 0, Math.PI * 2); g.fill(); const q = disc.getBoundingClientRect(); g.drawImage(disc, X(q.left), Y(q.top), q.width * k, q.height * k); }
+    if (disc && disc.complete && disc.naturalWidth > 0) { const t = box(tint ?? disc); g.fillStyle = tint ? getComputedStyle(tint).backgroundColor : '#000'; g.beginPath(); g.arc(X(t.left + t.width / 2), Y(t.top + t.height / 2), tint ? (t.width / 2) * k : rad * 0.86, 0, Math.PI * 2); g.fill(); const q = box(disc); g.drawImage(disc, X(q.left), Y(q.top), q.width * k, q.height * k); }
     else if (plate) {
       const st = getComputedStyle(plate);
       for (const [q, fill] of [[1.07, '#9c6f24'], [1, st.borderTopColor], [0.88, st.backgroundColor]] as const) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, rad * q, 0, Math.PI * 2); g.fill(); }

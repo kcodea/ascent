@@ -370,6 +370,7 @@ function cleanBoard(s: RunState): BoardMinion[] {
     ...(c.hpGrantBonus ? { hpGrantBonus: c.hpGrantBonus } : {}),
     ...(c.ascendProgress ? { ascendProgress: c.ascendProgress } : {}),
     ...minionQuestCombatFields(c), // QUEST (minion keyword): a served copy keeps counting from its real progress (or stays paid)
+    ...(c.core ? { core: c.core } : {}), // NEXUS: the Core's Pulse, Shards and Awakenings, so a served Core works and reads right
     ...(c.spellProgress ? { spellProgress: c.spellProgress } : {}), // Archmagus Guel: on-board spell tally
     ...(c.spiritTally ? { spiritTally: c.spiritTally } : {}), // Set 3 Spirits: Forest Colossus's Spirits-since-played (SoC reads it)
     // Vaultkeeper: its improve is a RUN-WIDE tally (`tribeUnionPlays`), not a per-copy one, so a served copy carries

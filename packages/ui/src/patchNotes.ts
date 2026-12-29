@@ -27,6 +27,7 @@
  */
 import type { PatchNoteFile } from './patchNoteFile';
 import { PATCH_NOTE_MODULES } from './patchNoteFiles';
+import { cardsOfNote, type PatchCardChange } from './patchCards';
 
 /** THE TWO BUCKETS (owner ask 2026-09-21, replacing the seven per-kind tags):
  *  - `Balance` — anything that reflects a card, spell, hero or rune change or addition, AND every ranked-ladder
@@ -47,6 +48,8 @@ export interface PatchChange {
   /** Optional granular breakdown, revealed by the title-screen "Detailed" toggle. Player-facing + spoiler-light,
    *  one specific per bullet (exact numbers, the individual cards/heroes touched, the sub-parts of the change). */
   details?: string[];
+  /** The cards it changed, old and new (`npm run patch:cards`). They take the place of the `details` that name them. */
+  cards?: PatchCardChange[];
 }
 
 export interface PatchNote {
@@ -12610,14 +12613,14 @@ const ARCHIVE: PatchNote[] = [
  *  order), a date with no block gets a new one, and the result stays newest first. Pure, for the tests. */
 export function mergePatchNotes(archive: readonly PatchNote[], files: Readonly<Record<string, { default: PatchNoteFile }>>): PatchNote[] {
   const out = archive.map((n) => ({ ...n, changes: [...n.changes] }));
-  const byDate = new Map<string, PatchNoteFile[]>();
+  const byDate = new Map<string, (PatchNoteFile & { cards?: PatchCardChange[] })[]>();
   for (const [path, mod] of Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const f = mod.default;
     if (!f || typeof f.date !== 'string') throw new Error(`patch note file ${path} has no default patchNote(...) export`);
-    byDate.set(f.date, [...(byDate.get(f.date) ?? []), f]);
+    byDate.set(f.date, [...(byDate.get(f.date) ?? []), { ...f, cards: cardsOfNote(path) }]);
   }
   for (const [date, notes] of byDate) {
-    const changes = notes.map(({ category, text, details }) => ({ category, text, ...(details?.length ? { details } : {}) }));
+    const changes = notes.map(({ category, text, details, cards }) => ({ category, text, ...(details?.length ? { details } : {}), ...(cards?.length ? { cards } : {}) }));
     const block = out.find((n) => n.date === date && !n.label);
     if (block) block.changes.unshift(...changes);
     else out.push({ date, changes });

@@ -1,0 +1,56 @@
+/* FABLE'S ADVENTURE SCROLLS (`StoryScrolls.tsx`): painted rods, paper and seals; everything here is static, the moves are in the component. */
+.story-ov .disc-cards { gap: calc(26 * var(--u)); align-items: flex-start; margin-top: calc(4 * var(--u)); }
+/* --sc-roll: a rod picture's height. The sheet starts 0.7 of it down, and the lower rod overlaps the sheet by a quarter of it. */
+.story-scroll { --sc-w: calc(500 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.187); --sc-h: calc(618 * var(--u)); --sc-end: calc(470 * var(--u)); position: relative; display: block; width: var(--sc-w); height: calc(var(--sc-h) + var(--sc-roll) * 1.45); border-radius: 0; user-select: none; transition: transform 0.16s ease-out; }
+.story-scroll::before { content: ''; position: absolute; inset: calc(var(--sc-roll) * 0.6) 11%; box-shadow: 0 0 calc(64 * var(--u)) calc(16 * var(--u)) rgba(255, 190, 84, 0.62); opacity: 0; transition: opacity 0.18s ease-out; }
+.story-scroll:hover, .story-scroll:focus-visible { transform: scale(1.025); outline: none; }
+.story-scroll:hover::before, .story-scroll:focus-visible::before { opacity: 1; }
+.sc-fall { position: absolute; inset: 0; }
+.sc-win, .sc-high, .sc-low, .sc-spill { position: absolute; top: calc(var(--sc-roll) * 0.7); height: var(--sc-h); }
+.sc-win { left: 9.8%; right: 9.8%; overflow: hidden; }
+.sc-win2 { position: absolute; inset: 0; overflow: hidden; }
+.sc-sheet { position: absolute; inset: 0; }
+.sc-sheet > .dce-sheen { border-radius: 0; opacity: 0.55; }
+.sc-paper { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.sc-high, .sc-low { left: 0; right: 0; pointer-events: none; }
+.sc-rod-top, .sc-rod-bottom { position: absolute; left: 0; width: 100%; height: var(--sc-roll); max-width: none; filter: drop-shadow(0 calc(5 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, 0.55)); }
+.sc-rod-top { top: calc(var(--sc-roll) * -0.7); }
+.sc-rod-bottom { top: calc(100% - var(--sc-roll) * 0.25); }
+/* the seal, its light, and the light in the gap: only while a scroll opens */
+.sc-seal, .sc-burst, .sc-spill { opacity: 0; pointer-events: none; }
+.sc-seal, .sc-burst { position: absolute; left: 50%; top: calc(var(--sc-roll) * 0.7 + var(--sc-h) / 2); max-width: none; }
+.sc-seal { width: calc(118 * var(--u)); height: calc(120 * var(--u)); margin: calc(-60 * var(--u)) 0 0 calc(-59 * var(--u)); }
+.sc-burst { width: calc(560 * var(--u)); height: calc(330 * var(--u)); margin: calc(-165 * var(--u)) 0 0 calc(-280 * var(--u)); background: radial-gradient(closest-side, rgba(255, 246, 214, 1) 0%, rgba(255, 208, 110, 0.72) 22%, rgba(255, 170, 60, 0.24) 56%, rgba(255, 150, 40, 0) 100%); }
+.sc-spill { left: 9.8%; right: 9.8%; background: radial-gradient(ellipse 62% 40% at 50% 50%, rgba(255, 226, 160, 0.62) 0%, rgba(255, 190, 90, 0.34) 45%, rgba(255, 170, 60, 0) 100%); }
+.sc-body { position: absolute; inset: calc(24 * var(--u)) 8.5% calc(24 * var(--u)); display: flex; flex-direction: column; font-family: var(--font-ui); text-align: center; color: #fff; }
+.sc-legend { position: absolute; left: 0; right: 0; bottom: calc(-16 * var(--u)); height: calc(var(--sc-end) * 0.96); opacity: 0; }
+.sc-legend > .card { width: 100% !important; height: 100% !important; }
+.ho-goal, .ho-end { position: relative; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+.ho-tag { font-size: calc(19 * var(--u)); line-height: 1; font-weight: 800; letter-spacing: 0.16em; margin-right: -0.16em; text-transform: uppercase; color: #e9c46f; }
+.ho-end .ho-tag { color: #8fe870; }
+.ho-quest { display: grid; place-content: center; min-height: calc(82 * var(--u)); margin-top: calc(5 * var(--u)); font-size: calc(35 * var(--u)); line-height: 1.08; font-weight: 800; text-wrap: balance; }
+.ho-quest b, .ho-does b { color: inherit; font-weight: 900; }
+.ho-end { margin-top: auto; }
+.story-scroll .ho-name { margin-top: calc(5 * var(--u)); font-size: calc(32 * var(--u)); line-height: 1.05; white-space: nowrap; text-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) #120a05; }
+.ho-does { min-height: 4.8em; margin-top: calc(7 * var(--u)); font-size: calc(22 * var(--u)); line-height: 1.2; font-weight: 700; color: #f1ead9; text-wrap: balance; text-shadow: 0 calc(1 * var(--u)) calc(4 * var(--u)) #120a05; }
+.sc-scene { position: absolute; left: 3.6%; right: 3.6%; bottom: 0; height: var(--sc-end); overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 13%); mask: linear-gradient(transparent, #000 13%); }
+.sc-scene img { width: 100%; height: 78%; max-width: none; object-fit: cover; object-position: 50% 12%; }
+.sc-scene::after { content: ''; position: absolute; inset: 34% 0 0; background: linear-gradient(transparent, rgba(38, 26, 17, 0.88) 42%, #2a1d13 62%); }
+.disc-toggle.disc-peek.sc-peek { top: 92.5%; }
+/* A PHONE, held sideways (owner 2026-12-27: "so it works for mobile too"): all three fit side by side, with larger words on a taller sheet. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.655); translate: 0 calc(var(--lvh, 100dvh) * -0.012); }
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.54); } /* a 16:9 phone */
+html[data-touch-ui][data-touch-small] .story-ov .disc-panel { margin-inline: calc(-700 * var(--u)); } /* wider than the screen before it is scaled: it still centres */
+html[data-touch-ui][data-touch-small] .story-ov .disc-cards { gap: calc(4 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll { --sc-w: calc(620 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.15); --sc-h: calc(612 * var(--u)); --sc-end: calc(450 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll .sc-body { inset: calc(18 * var(--u)) 6% calc(30 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll .ho-tag { font-size: calc(23 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll .ho-quest { min-height: calc(98 * var(--u)); font-size: calc(43 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll .ho-name { font-size: calc(40 * var(--u)); }
+html[data-touch-ui][data-touch-small] .story-scroll .ho-does { font-size: calc(29 * var(--u)); }
+html[data-touch-ui][data-touch-small] .sc-body .disc-eye { width: 13%; left: auto; right: -2%; top: auto; bottom: calc(var(--sc-end) * 0.44); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek.sc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 1.6; top: 91.5%; }
+/* the copy that plays the pick out */
+.discover-ov.sc-ghost { pointer-events: none; background: none; animation: none; }
+.sc-still { position: absolute; inset: 0; z-index: 400; }
+.sc-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(18, 11, 6, 0.66), rgba(10, 6, 3, 0.86)); }

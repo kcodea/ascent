@@ -166,7 +166,7 @@ function show(c: Struck): void {
   c.hidden = false;
   c.el.removeAttribute('data-cut');
 }
-const DEATHS = new Set(['dyingpop', 'dyingfade', 'rbburn']);
+const DEATHS = new Set(['dyingpop', 'dyingfade']);
 /** How far a dying card's own death animation has got: that animation is the clock, so the halves go exactly when it would. */
 function dying(c: Struck, t: number, dt: number): void {
   if (!c.el.isConnected) { c.gone = Math.min(1, (c.gone ?? 0) + dt / 160); return; }

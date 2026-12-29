@@ -80,7 +80,7 @@ export const echoSkullsLive = (): number => live.size;
 const LEAVING = ['data-cut', 'data-blown', 'data-executed', 'data-riseout'];
 export function goesIn(card: Element): boolean {
   const unit = card.closest('.unit') ?? card;
-  return !LEAVING.some((a) => unit.hasAttribute(a)) && unit.getAttribute('data-leaves') !== 'fade' && !unit.classList.contains('rising') && !unit.classList.contains('rbburn');
+  return !LEAVING.some((a) => unit.hasAttribute(a)) && unit.getAttribute('data-leaves') !== 'fade' && !unit.classList.contains('rising');
 }
 /** Hold the real card's look on the FX clock, over whatever its class is doing to it. */
 const wear = (el: Element, opacity: number): Animation | null =>

@@ -644,7 +644,7 @@ import { activePowers, getHero, hasPower, wieldedPowerId, type HeroPower } from 
 import { queueTeamEffect } from './duosPass'; // Cindy: what a pairing gives the teammate rides the pass channel
 import type { CombatResult } from '@game/core';
 import { replayBattlecry, bladeMasteryGrantOf, hoardWhelpStatsOf } from './recruit'; // Combat Prowess replays the Ancients' Start of Combat (R-PROWESS-ANCIENT-SOC-01)
-import { castSpell, exactBoardCopy, stampXeroxBond, addBuff, addOfferBuff, aegisGrantOf, captureBuffFx, destroyMinionInShop, fireShopEchoOf, grantMinionToHandOrBoard, improveReps, instanceEffects, makeContext, queueDiscover, dominantBoardTribe, fireSummonBuffs, fireSummonOverflow, gainGold, hasDeathrattle } from './recruit';
+import { castSpell, exactBoardCopy, exactBoardCopyFields, stampXeroxBond, addBuff, addOfferBuff, aegisGrantOf, captureBuffFx, destroyMinionInShop, fireShopEchoOf, grantMinionToHandOrBoard, improveReps, instanceEffects, makeContext, queueDiscover, dominantBoardTribe, fireSummonBuffs, fireSummonOverflow, gainGold, hasDeathrattle } from './recruit';
 import { CONFIG, INDY_GILD_RECHARGE_GOLD, hasTier7Access, maxTierFor } from './config';
 import { conjureToHand, gildMinion, markGilded } from './recruit'; // Braum's Gilded payout (Investment's own conjure + gild)
 import { COMMISSION_DELAY, COMMISSION_TEXT, hasBattlecry, syncRunTribes } from './recruit'; // the 2026-10-09 batch
@@ -1290,7 +1290,24 @@ export type AncientEffect =
   | { do: 'hoardBuffsDragons' }
   | { do: 'hoardFirstGetsWhelp' }
   | { do: 'socTriggerHoard' }
-  | { do: 'hoardStep'; amount: number };
+  | { do: 'hoardStep'; amount: number }
+  // TOBIN (Tagalong; owner 2026-12-25): each Ancient is a Quest of the hero's own. One counter (`AncientsState.heroQuest`),
+  // counted from the pick; `repeat` starts it over after it pays, else it pays once for the run.
+  // NEXUS: the rule itself lives in `nexusCore.ts` and in the Core's compiled effects; `ancientCoreIs` answers which one is on.
+  | { do: 'core'; kind: 'death' | 'fortune' | 'war' | 'time' | 'bonds' | 'genesis' }
+  | { do: 'heroQuest'; goal: HeroQuestGoal; count: number; reward: HeroQuestReward; repeat?: boolean };
+
+/** What a hero Quest counts: cards bought, Shop spells cast, attacks your minions make, minions bought, different minion
+ *  types among the minions you play, minions played. */
+export type HeroQuestGoal = 'buyCards' | 'castShopSpells' | 'attacks' | 'buyMinions' | 'playTypes' | 'sellMinions' | 'summonMinions';
+/** What it pays. The first, second and fifth are standing effects read off `heroQuest.done`; the rest are Discovers. */
+export type HeroQuestReward =
+  | { kind: 'firstEchoExtra'; extra: number }
+  | { kind: 'shopSpellDiscount'; gold: number }
+  | { kind: 'discover'; tier: number; count: number; setStats?: { attack: number; health: number } }
+  | { kind: 'discoverGildedTopType' }
+  | { kind: 'discoverExactBoardCopy' }
+  | { kind: 'allTypes' };
 
 export interface AncientPairing {
   /** The Ancient's text for this hero, as shown on the offer and the preview (the owner's words). */
@@ -1347,6 +1364,72 @@ export const ANCIENT_NOT_WRITTEN = 'Not written yet.';
 
 /** The pairing registry: hero id → Ancient → pairing. Indy is the MVP hero (owner ruling 5). */
 export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientPairing>>> = {
+  // THE STORYTELLER (owner 2026-12-26): "Quests on their own", none of them about Fable. Each pays once.
+  tobin: {
+    death: {
+      offerText: '**Quest:** buy **9** cards. **Reward:** your first **Echo** each turn triggers **2** additional times.',
+      powerText: '{base} Buy **9** cards (**{hq}**): your first **Echo** each turn triggers **2** additional times.',
+      effects: [{ do: 'heroQuest', goal: 'buyCards', count: 9, reward: { kind: 'firstEchoExtra', extra: 2 } }],
+    },
+    fortune: {
+      offerText: '**Quest:** **Sell** **9** minions. **Reward:** Shop spells cost **1 Gold** less this game.',
+      powerText: '{base} **Sell** **9** minions (**{hq}**): Shop spells cost **1 Gold** less this game.',
+      effects: [{ do: 'heroQuest', goal: 'sellMinions', count: 9, reward: { kind: 'shopSpellDiscount', gold: 1 } }],
+    },
+    war: {
+      offerText: '**Quest:** attack **13** times with your minions. **Reward:** **Discover** a Tier 7 minion and set its stats to **100/100**.',
+      powerText: '{base} Attack **13** times with your minions (**{hq}**): **Discover** a Tier 7 minion and set its stats to **100/100**.',
+      effects: [{ do: 'heroQuest', goal: 'attacks', count: 13, reward: { kind: 'discover', tier: 7, count: 1, setStats: { attack: 100, health: 100 } } }],
+    },
+    genesis: {
+      offerText: '**Quest:** summon **13** minions. **Reward:** **Discover** a Gilded minion of your most common type.',
+      powerText: '{base} Summon **13** minions (**{hq}**): **Discover** a Gilded minion of your most common type.',
+      effects: [{ do: 'heroQuest', goal: 'summonMinions', count: 13, reward: { kind: 'discoverGildedTopType' } }],
+    },
+    time: {
+      offerText: '**Quest:** buy **6** minions. **Reward:** **Discover** an exact copy of a minion you control.',
+      powerText: '{base} Buy **6** minions (**{hq}**): **Discover** an exact copy of a minion you control.',
+      effects: [{ do: 'heroQuest', goal: 'buyMinions', count: 6, reward: { kind: 'discoverExactBoardCopy' } }],
+    },
+    bonds: {
+      offerText: '**Quest:** play minions of **5** different types. **Reward:** your minions count as every type.',
+      powerText: '{base} Play minions of **{hqNeed}** different types (**{hq}**): your minions count as every type.',
+      effects: [{ do: 'heroQuest', goal: 'playTypes', count: 5, reward: { kind: 'allTypes' } }],
+    },
+  },
+  // THE SHARD WEAVER (owner 2026-12-27, the questions page).
+  nexus: {
+    death: {
+      offerText: 'The Core gains **Rebirth**.',
+      powerText: '{base} The Core gains **Rebirth**.',
+      effects: [{ do: 'core', kind: 'death' }],
+    },
+    fortune: {
+      offerText: '**Shards** cost **0 Gold**.',
+      powerText: '{base} **Shards** cost **0 Gold**.',
+      effects: [{ do: 'core', kind: 'fortune' }],
+    },
+    war: {
+      offerText: 'The Core gains **Ward**. When a minion next to the Core attacks, the Core attacks too.',
+      powerText: '{base} The Core gains **Ward**. When a minion next to the Core attacks, the Core attacks too.',
+      effects: [{ do: 'core', kind: 'war' }],
+    },
+    time: {
+      offerText: 'Buying a **Shard** triggers the Core\'s **End of Turn**.',
+      powerText: '{base} Buying a **Shard** triggers the Core\'s **End of Turn**.',
+      effects: [{ do: 'core', kind: 'time' }],
+    },
+    bonds: {
+      offerText: 'The Core\'s **End of Turn** gives all your minions its full Attack and Health.',
+      powerText: '{base} The Core\'s **End of Turn** gives all your minions its full Attack and Health.',
+      effects: [{ do: 'core', kind: 'bonds' }],
+    },
+    genesis: {
+      offerText: 'When you buy a minion, there is a **50%** chance to add a **Shard** to the Shop.',
+      powerText: '{base} When you buy a minion, there is a **50%** chance to add a **Shard** to the Shop.',
+      effects: [{ do: 'core', kind: 'genesis' }],
+    },
+  },
   indy: {
     death: {
       // Rebirth, not Rise (owner 2026-09-25: "change indy's ancient of death to give it rebirth instead of rise. it
@@ -3532,6 +3615,8 @@ export interface AncientsState {
    *  Archive's own payout, and consumed by the pick (`ancientOnDiscoverPick`). 'triple' = a Triple Reward, 'crown' =
    *  a Triple Reward from Keshi's Crown, 'archive' = an Archive payout, 'discoDeath' / 'discoGenesis' = Disco Dan × Death's / Genesis' Discover. */
   discoverTag?: AncientDiscoverTag;
+  /** TOBIN: the hero Quest's count since the pick, the types already played (Bonds), and whether it has paid for good. */
+  heroQuest?: { n: number; types?: Tribe[]; done?: true };
   /** KESHI × WAR: the keyword each option of the OPEN Crown Triple Reward will gain, rolled as the offer opens (seeded),
    *  so the Discover shows it and the pick gets exactly that one (`ids` = the offer it was rolled for; null = no keyword
    *  left to give). Cleared with the pick. */
@@ -3853,6 +3938,10 @@ function effectOf<K extends AncientEffect['do']>(state: RunState, kind: K): Extr
 
 /** Live combat values the Ancient power text folds in (undefined outside a fight being replayed). */
 export interface AncientPowerLive {
+  /** Your minions' attacks so far in the fight on screen (TOBIN × WAR's count). */
+  attacks?: number;
+  /** The fight's latest `shopSpellTally` count, this turn's Shop casts included (TOBIN × FORTUNE's count). */
+  shopSpellTally?: number;
   /** ALBUS × WAR: friendly damage LANDED so far in the fight on screen (the replay's `dmg` events whose dealer is a
    *  player body, Heavy Hand folded), added to the carried-in tally so the Pummel readout ticks with each hit. */
   friendlyDamage?: number;
@@ -3917,6 +4006,93 @@ function eotRepeatsOf(state: RunState): number {
 }
 
 /** The resolved hero-power text, or undefined when no pairing is active (the caller keeps its base text). */
+// ── Tobin (Tagalong): a hero Quest ───────────────────────────────────────────────────────────
+/** The Quest as it stands: how many are done and how many it needs. Bonds never asks for more types than the game has.
+ *  `combat` = the fight on screen so far, so War's attacks and Fortune's Shop spells tick live. */
+export function ancientHeroQuest(state: RunState, combat: AncientPowerLive = {}): { have: number; need: number; done: boolean } | undefined {
+  const a = live(state);
+  const e = effectOf(state, 'heroQuest');
+  if (!a || !e) return undefined;
+  const need = e.goal === 'playTypes' ? Math.max(1, Math.min(e.count, state.tribes.filter((t) => t !== 'neutral').length)) : e.count;
+  const done = !!a.heroQuest?.done;
+  const have = done ? need : Math.min(need, (a.heroQuest?.n ?? 0) + (e.goal === 'attacks' ? combat.attacks ?? 0 : e.goal === 'castShopSpells' ? combatShopSpells(state, combat.shopSpellTally) : 0));
+  return { have, need, done };
+}
+
+/** Shop spells cast in a fight: the fight's running tally starts from this turn's Shop casts (`shopSpellTally`). */
+const combatShopSpells = (state: RunState, tally: number | undefined): number => Math.max(0, (tally ?? 0) - (state.shopSpellsThisTurn ?? 0));
+
+/** The standing reward `kind`, once its Quest is complete. */
+function heroQuestReward<K extends HeroQuestReward['kind']>(state: RunState, kind: K): Extract<HeroQuestReward, { kind: K }> | undefined {
+  const r = live(state)?.heroQuest?.done ? effectOf(state, 'heroQuest')?.reward : undefined;
+  return r?.kind === kind ? r as Extract<HeroQuestReward, { kind: K }> : undefined;
+}
+
+/** FORTUNE: Gold off every Shop spell (`spellCostReduction`). */
+export function ancientShopSpellDiscount(state: RunState): number {
+  return heroQuestReward(state, 'shopSpellDiscount')?.gold ?? 0;
+}
+
+/** NEXUS: is this Ancient of hers on? */
+export const ancientCoreIs = (state: RunState, kind: Extract<AncientEffect, { do: 'core' }>['kind']): boolean => !!live(state) && effectOf(state, 'core')?.kind === kind;
+
+/** Count `n` of `goal`. Pays the reward each time the count is met; past the goal a `repeat` Quest keeps the remainder. */
+function countHeroQuest(state: RunState, goal: HeroQuestGoal, n: number): void {
+  const a = live(state);
+  const e = effectOf(state, 'heroQuest');
+  if (!a || !e || e.goal !== goal || n <= 0 || a.heroQuest?.done) return;
+  const q = (a.heroQuest ??= { n: 0 });
+  q.n += n;
+  const need = ancientHeroQuest(state)!.need;
+  while (q.n >= need && !q.done) {
+    if (e.repeat) q.n -= need; else q.done = true;
+    procAncient(state);
+    payHeroQuest(state, e.reward);
+  }
+}
+
+function payHeroQuest(state: RunState, r: HeroQuestReward): void {
+  if (r.kind === 'discover') {
+    for (let i = 0; i < r.count; i++) queueDiscover(state, { kind: 'minion', tier: r.tier, exactTier: r.tier, ...(r.setStats ? { setStats: r.setStats } : {}) });
+  } else if (r.kind === 'discoverGildedTopType') {
+    const tribe = dominantBoardTribe(state);
+    queueDiscover(state, { kind: 'minion', tier: state.tier, golden: true, ...(tribe ? { tribe } : {}) });
+  } else if (r.kind === 'discoverExactBoardCopy') {
+    const ids = [...new Set(state.board.map((c) => c.cardId))];
+    if (ids.length > 0) queueDiscover(state, { kind: 'pool', ids, ancientTag: 'boardCopy' });
+  } else if (r.kind === 'allTypes') markHeroQuestAllTypes(state);
+}
+
+/** BONDS, paid: every minion on your board and in your hand counts as every type (`allTypes` bodies in combat too). Idempotent. */
+function markHeroQuestAllTypes(state: RunState): void {
+  if (!heroQuestReward(state, 'allTypes')) return;
+  for (const c of [...state.board, ...state.hand]) if (!c.allTribes && CARD_INDEX[c.cardId]?.spell !== true && !CARD_INDEX[c.cardId]?.ruby) c.allTribes = true;
+}
+
+/** BONDS: the played minion adds each of its types not seen yet; an every-type minion adds one the Quest still misses. */
+function countHeroQuestTypes(state: RunState, played: BoardCard): void {
+  const a = live(state);
+  if (!a || effectOf(state, 'heroQuest')?.goal !== 'playTypes' || a.heroQuest?.done) return;
+  const q = (a.heroQuest ??= { n: 0 });
+  const seen = (q.types ??= []);
+  const missing = state.tribes.filter((t) => t !== 'neutral' && !seen.includes(t) && isTribe(played, t));
+  const every = CARD_INDEX[played.cardId]?.universalTribe || played.allTribes;
+  const add = every ? missing.slice(0, 1) : missing;
+  seen.push(...add);
+  countHeroQuest(state, 'playTypes', add.length);
+}
+
+/** TIME's Discover: the option becomes an exact copy of that minion on your board (stats, buffs, keywords, Gilded), the
+ *  strongest one when you hold several of it. The minion left before the pick: a plain copy. */
+function shapeBoardCopy(state: RunState, taken: BoardCard): void {
+  const twins = state.board.filter((c) => c.cardId === taken.cardId);
+  if (twins.length === 0) return;
+  const src = twins.reduce((x, y) => (y.attack + y.health > x.attack + x.health ? y : x));
+  const { uid } = taken;
+  for (const k of Object.keys(taken)) delete (taken as unknown as Record<string, unknown>)[k];
+  Object.assign(taken, exactBoardCopyFields(src), { uid });
+}
+
 export function ancientPowerText(state: RunState, base: string, combat: AncientPowerLive = {}, template?: string): string | undefined {
   const p = activeAncientPairing(state);
   if (!p) return undefined;
@@ -3954,6 +4130,8 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   const eotX = eotRepeatsOf(state);
   const pairGold = (effectOf(state, 'pairsGoldNextTurn')?.gold ?? 0) * pairs * eotX;
   text = capLeftText(state, text, combat);
+  const hq = ancientHeroQuest(state, combat); // TOBIN: the Quest's live count
+  if (hq) text = text.replace('{hqNeed}', String(hq.need)).replace('{hq}', hq.done ? 'complete' : `${hq.have}/${hq.need}`);
   text = text.replace('{xDeathLeft}', String(xDeathLeft)).replace('{pairs}', String(pairs)).replace('{pairGold}', String(pairGold))
     .replace('{charges}', String(ancientCopyUsesLeft(state))).replace('{bond}', xeroxBondText(state))
     .replace('{xUsedNow}', live(state)?.xeroxUsedWave === state.wave && ancientCopyUsesLeft(state) > 0 ? ' Used this turn.' : '');
@@ -4174,6 +4352,7 @@ export function ancientPummelTally(state: RunState, friendlyDamage = 0): { now: 
 export type AncientCounter =
   | { id: 'avenge'; kind: 'tally'; have: number; need: number }
   | { id: 'pummel'; kind: 'xy'; now: number; of: number }
+  | { id: 'heroQuest'; kind: 'xy'; now: number; of: number }
   | { id: 'pummelLeft' | 'capLeft'; kind: 'uses'; left: number; max: number; per: 'combat' | 'turn' };
 
 /**
@@ -4206,6 +4385,8 @@ export function ancientCounters(state: RunState, combat: AncientPowerLive = {}):
   if (av) out.push({ id: 'avenge', kind: 'tally', have: av.have, need: av.need });
   const pm = ancientPummelTally(state, combat.friendlyDamage ?? 0);
   if (pm) out.push({ id: 'pummel', kind: 'xy', now: pm.now, of: pm.every });
+  const hq = ancientHeroQuest(state, combat);
+  if (hq && !hq.done) out.push({ id: 'heroQuest', kind: 'xy', now: hq.have, of: hq.need });
   const caps = ancientCapCounts(state, combat);
   // A per-combat Pummel cap of ONE reads off the x/y already (it pays once); only a bigger budget earns its own counter.
   if (caps.pummelMax > 1) out.push({ id: 'pummelLeft', kind: 'uses', left: caps.pummelLeft, max: caps.pummelMax, per: 'combat' });
@@ -4270,6 +4451,7 @@ export function ancientAfterPowerGild(state: RunState, card: BoardCard): void {
 export function ancientOnSale(state: RunState, sold: BoardCard): void {
   ancientClearanceSale(state, sold);
   xeroxBreakIfEnd(state, sold.uid); // XEROX × BONDS: selling either end breaks the bond
+  countHeroQuest(state, 'sellMinions', 1); // TOBIN × FORTUNE
   const e = effectOf(state, 'sellGildedGetsPlainCopy');
   if (!e || !sold.golden) return;
   const def = CARD_INDEX[sold.cardId];
@@ -4372,8 +4554,14 @@ export function procAncient(state: RunState, times = 1): void {
   a.procs = (a.procs ?? 0) + times;
 }
 
+/** THE STORYTELLER × DEATH: "your first Echo each turn triggers 2 additional times." 0 once this turn's first Echo has fired in the Shop. */
+export const ancientFirstEchoExtra = (state: RunState): number => (state.storyEchoWave === state.wave ? 0 : heroQuestReward(state, 'firstEchoExtra')?.extra ?? 0);
+
 export function ancientCombatMods(state: RunState): Partial<QuestCombatMods> {
   const out: Partial<QuestCombatMods> = {};
+  const fe = ancientFirstEchoExtra(state); // TOBIN × DEATH, paid, and no Echo in the Shop this turn
+  if (fe > 0) out.ancientFirstEcho = { extra: fe };
+  if (heroQuestReward(state, 'allTypes')) out.ancientAllTypes = true; // TOBIN × BONDS, paid: bodies summoned mid-fight too
   const war = effectOf(state, 'friendlyDeathBuffsGilded');
   if (war) out.ancientWar = { attack: war.attack, health: war.health, label: ANCIENTS.war.name };
   if (effectOf(state, 'socGildRightmost')) out.ancientTimeGild = { label: ANCIENTS.time.name };
@@ -4604,6 +4792,13 @@ export function ancientAfterCombat(state: RunState, result: CombatResult): void 
   if (effectOf(state, 'pummelClearanceStack')) {
     const got = (result.events ?? []).filter((e) => e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_CLEARANCE_STACK_FLAG).length;
     if (got > 0) a.clearanceStacks = (a.clearanceStacks ?? 0) + got;
+  }
+  countHeroQuest(state, 'attacks', result.playerQuestTally?.attack ?? 0); // TOBIN × WAR
+  countHeroQuest(state, 'summonMinions', result.playerSummonsMade ?? 0); // TOBIN × GENESIS
+  if (effectOf(state, 'heroQuest')?.goal === 'castShopSpells') { // TOBIN × FORTUNE: casts in the fight count too (R-PHASE-01)
+    let tally: number | undefined;
+    for (const e of result.events ?? []) if (e.type === 'shopSpellTally' && e.side === 'player') tally = e.count;
+    countHeroQuest(state, 'castShopSpells', combatShopSpells(state, tally));
   }
   batch5AfterCombat(state, a, result); // RAYSE / CASSEN / GILDMASTER: the running Avenge counts + the fight's pulses
   batch6AfterCombat(state, a, result); // KESHI × DEATH: the running Avenge count + the fight's Crown advances
@@ -4855,6 +5050,7 @@ export function ancientOnEmpowerPick(state: RunState, def: CardDef, offer?: Shop
 /** BONDS, Shop: a minion was PLAYED from hand. Every OTHER board minion of the same tier parity (odd / even) gains
  *  +a/+h, permanently, in real time. The played minion is not included. */
 export function ancientOnPlay(state: RunState, played: BoardCard): void {
+  countHeroQuestTypes(state, played); // TOBIN × BONDS
   bramOnPlay(state, played); // BRAUM: War's Gilded-play count, Bonds' grant
   gildmasterOnPlay(state, played); // GILDMASTER × BONDS: a Gilded play buffs your Gilded minions, repeated per gild
   repeteOnPlay(state, played); // RE-PETE × WAR: a duplicate play buffs your other minions
@@ -5452,6 +5648,7 @@ export function robinSpoilsThisTurn(state: Pick<RunState, 'ancientsEnabled' | 'a
 /** ROBIN × DEATH, Shop half: a friendly minion was summoned (`fire`'s `onSummon`: a play from hand, a token summon). It
  *  gains +a/+h for every Spoils count this turn, permanently. */
 export function ancientOnShopSummon(state: RunState, minion: BoardCard): void {
+  countHeroQuest(state, 'summonMinions', 1); // TOBIN × GENESIS
   // RAYSE × FORTUNE: +attack per Gold spent this turn, permanently (a Shop summon).
   const rf = live(state) ? effectOf(state, 'summonGainPerGoldSpent') : undefined;
   const spent = countedGoldSpentThisTurn(state); // counted Gold (Big Spender)
@@ -5642,6 +5839,8 @@ function repeteOnPlay(state: RunState, played: BoardCard): void {
 export function ancientOnBuy(state: RunState, cardId: string, starform: boolean, body: BoardCard | undefined, from: AncientBuyFrom = {}): void {
   const a = live(state);
   if (!a) return;
+  countHeroQuest(state, 'buyCards', 1); // TOBIN × DEATH: every buy, spells included
+  { const d = CARD_INDEX[cardId]; if (d && !starform && !d.spell && !d.ruby) countHeroQuest(state, 'buyMinions', 1); } // TOBIN × TIME
   batchCOnBuy(state, a, cardId, from); // MEMBRANCE × GENESIS / BONDS
   const rd = effectOf(state, 'buysDiscoverLocked');
   if (rd) {
@@ -6657,6 +6856,7 @@ function brackusBondsGraft(attack: number, health: number): EffectDef {
 export function ancientSyncPass1(state: RunState): void {
   const a = live(state);
   if (!a?.picked) return;
+  markHeroQuestAllTypes(state); // TOBIN × BONDS, paid: every arrival on the board and in hand
   if (effectOf(state, 'drakkoAllTypes')) {
     for (const c of [...state.board, ...state.hand]) if (c.cardId === DRAKKO_CARD_ID && !c.allTribes) c.allTribes = true;
   }
@@ -7092,6 +7292,7 @@ export function ancientShapeDiscoverPick(state: RunState, tag: AncientDiscoverTa
   // it gives its Triple Reward like every Gilded play. A preview gilds the card only (no gild is counted).
   if (tag === 'archive' && effectOf(state, 'archiveEchoGilded') && def && hasDeathrattle(def) && !taken.golden) gildMinion(taken, commit ? state : undefined, state);
   if (tag === 'discoDeath' && effectOf(state, 'pickDiscoverEchoLocked')) kw('R');
+  if (tag === 'boardCopy') shapeBoardCopy(state, taken); // TOBIN × TIME
   if (tag === 'soulkeeper') soulkeeperOnTaken(state, taken); // UNDERDWELLER × DEATH / WAR (shapes the card only)
 }
 
@@ -8534,6 +8735,7 @@ export function ancientGildedPlayExtraRewards(state: RunState, fire = false): nu
 export function ancientNoteShopSpell(state: RunState): void {
   const a = live(state);
   if (a) a.shopSpellsCast = (a.shopSpellsCast ?? 0) + 1;
+  countHeroQuest(state, 'castShopSpells', 1); // TOBIN × FORTUNE
 }
 
 /** MIMIC × WAR: the +X/+X the End-of-Turn grant gives right now (+1/+1 per `every` Shop spells cast this game). */

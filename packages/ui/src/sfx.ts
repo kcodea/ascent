@@ -34,6 +34,7 @@ import { LITE_ART } from './phoneArt';
 import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMonoView } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
+import { REBIRTH_BACK, REBIRTH_BURN } from './rebirthReturn/rebirthSound';
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
@@ -60,6 +61,8 @@ import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
 import { PICKY_MIX } from './pickyChoice/pickyMix';
 import { LANTERN_CLIPS } from './lanternCast/lanternMix';
+import { CORE_CLIPS } from './coreShard/coreShardMix';
+import { SCROLL_CLIPS } from './storyScroll/storyScrollMix';
 import { BOOK_CLIPS } from './bookClap/bookMix';
 import { PORTAL_MIX } from './swapPortal/portalMix';
 import { GIFT_BOOM, GIFT_FUSE } from './jensenGift/giftMix';
@@ -181,6 +184,7 @@ let wardWhooshN = 0;
 let lastRebornShatter = 0;
 let lastRebornSummon = 0;
 let lastRiseSlam = -1e9;
+let lastRebirthBurn = -1e9, lastRebirthBack = -1e9;
 let lastExecuteGain = -1e9;
 /** Timestamp (ms) of the last Deathrattle skull-burst sound — dedupes simultaneous shatters on a beat. */
 let lastSkullBurst = 0;
@@ -2336,6 +2340,13 @@ export const sfx = {
   warmLanternCast: (): void => { if (!LITE_ART) for (const c of LANTERN_CLIPS) loadSample(c); },
   /** Lantern of Souls sets the souls free (R-FX-LANTERN-SOULS-01). `lead`: ms until the picture's own zero. */
   lanternCast: (lead: number, mix: readonly CutCue[], speed = 1): SfxHandle | null => playCut(mix, lead, speed),
+  warmStoryScroll: (): void => { for (const c of SCROLL_CLIPS) loadSample(c); },
+  /** Fable's adventure scrolls open, or the picked one flies to Fable (R-FX-STORY-SCROLL-01). */
+  storyScroll: (mix: readonly CutCue[], speed: number): SfxHandle | null => playCut(mix, 0, speed),
+  /** The first Core on screen: its clips, decoded before the first Shard. */
+  warmCoreShard: (): void => { for (const c of CORE_CLIPS) loadSample(c); },
+  /** A Shard goes into Nexus's Core, or it awakens (R-FX-CORE-SHARD-01). `lead`: ms until the picture's own zero. */
+  coreShard: (lead: number, mix: readonly CutCue[]): SfxHandle | null => playCut(mix, lead, 1),
   /** Front to Back's sounds decoded ahead (R-FX-FRONT-TO-BACK-01). A phone decodes them as they are first needed. */
   warmBookClap: (): void => { if (!LITE_ART) for (const c of BOOK_CLIPS) loadSample(c); },
   /** The book opens and claps shut, `lead` ms (at 1x) from now. */
@@ -2499,11 +2510,9 @@ export const sfx = {
     }
     at('fx/stars-boom', 0.47, 0.6, 1);
   },
-  /** REBIRTH's phoenix flame (owner 2026-09-25): reuses the Dragonflame whoosh at the 🔥 tuner's gain + offset. */
   /** WICKED GRIN (R-IMP-GRIN-01): just a snicker, as the face comes up (owner 2026-12-18: "can you make one thats just a
    *  snicker", then "snicker 3 is good"). Made for this, not a reused clip. One for each burst of grins (`grinFx.ts`). */
   impSnicker: () => { playSample('fx/imp-snicker', 'cardEffect', 0.11, ({ gain }) => { gain.gain.value *= 0.7; }); },
-  rebirthFlame: (vol = 0.6, delayMs = 0) => { playSample('cards/sp_dragonflame.effect', 'cardEffect', Math.max(0, delayMs) / 1000, (n) => { n.gain.gain.value *= Math.max(0, vol); }); },
   // A hero is CHOSEN in Hero Select — drop `audio/heroes/<heroId>.mp3` and it plays, LAYERED over the generic
   // pulse. Silent (no fallback) if the hero has no clip.
   heroSelect: (heroId: string) => { playSample(`heroes/${heroId}`, 'heroLine'); },
@@ -3002,6 +3011,21 @@ export const sfx = {
   },
   executeKill: (leadMs: number, speed = 1): SfxHandle | null => playCut(EXECUTE_KILL_MIX, leadMs, speed),
   warmExecute: (): void => { if (!LITE_ART) for (const c of [...EXECUTE_GAIN_MIX, ...EXECUTE_KILL_MIX]) loadSample(c[1]); },
+  /** REBIRTH (R-REBIRTH-FX-01, `rebirthReturn/rebirthSound.ts`): it catches fire as it dies, and its return, landing `leadMs` (at 1x) from now.
+   *  Several at once ring once. */
+  rebirthBurn: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastRebirthBurn < 120) return null;
+    lastRebirthBurn = now;
+    return playCut(REBIRTH_BURN, 0, speed);
+  },
+  rebirthBack: (leadMs: number, speed = 1): SfxHandle | null => {
+    const lands = (typeof performance !== 'undefined' ? performance.now() : 0) + leadMs / speed;
+    if (Math.abs(lands - lastRebirthBack) < 120) return null;
+    lastRebirthBack = lands;
+    return playCut(REBIRTH_BACK, leadMs, speed);
+  },
+  warmRebirth: (): void => { if (!LITE_ART) for (const c of [...REBIRTH_BURN, ...REBIRTH_BACK]) loadSample(c[1]); },
   warmRiseSlam: (): void => { if (!LITE_ART) for (const c of RISE_SLAM) loadSample(c[1]); },
   /** The two souls that bring a Rise, as they leave and as they land. `index`: which of several at once. */
   riseGiven: (part: 'leave' | 'land', index: number, speed: number): void => {

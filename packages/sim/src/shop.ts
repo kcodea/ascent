@@ -8,6 +8,7 @@ import type { RunState, ShopCard } from './state';
 import { addOfferBuff, defIsTribe, rightmostShopMinion, stampVeinstormRubies } from './recruit';
 import { buffStarform, starformOf, starformRefreshLand, withStarformPinned } from './starform';
 import { mixSeed } from './runTribes';
+import { rollShardOffer, shopShards } from './nexusOffer';
 
 /** END OF QUARTER (Set 2 Basic rune, owner design 2026-11-13): every card in the Shop has a 30% chance to cost 1 less. */
 export const END_OF_QUARTER_CHANCE = 0.3;
@@ -430,6 +431,7 @@ function rollShopRow(state: RunState, slots: number): void {
     if (extra) stampNewShopOffers(state, [extra], { onRefresh: true });
   }
   state.rngCursor = rng.state();
+  rollShardOffer(state, (id) => returnToPool(state, id)); // NEXUS (nothing for any other hero)
 }
 
 /**
@@ -574,7 +576,7 @@ export function topUpTavern(state: RunState, opts: { slotGain?: { attack: number
   const added: ShopCard[] = [];
   const spellsOwed = rowSpellsOwed(state, state.shop); // SCROLL DRAKE: a frozen row tops up its spell too
   const madness = shopMadness(state); // SHOP MADNESS: a frozen row tops up to 6 minions, whatever the Tier
-  while (madness ? shopMinionCount(state) < SHOP_MADNESS_MINIONS : state.shop.length < slots - spellsOwed) {
+  while (madness ? shopMinionCount(state) < SHOP_MADNESS_MINIONS : state.shop.length - shopShards(state) < slots - spellsOwed) {
     const id = drawOfferId(rng, availableOffers(state), state.pool);
     if (!id) break;
     state.pool[id] -= 1;

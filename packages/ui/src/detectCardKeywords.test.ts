@@ -132,7 +132,8 @@ describe('Bounce pill (owner 2026-12-02, R-RUBY-01)', () => {
 });
 
 describe('Evolve pill (owner 2026-12-03, R-EVOLVE-TEXT-01; Evolve is not a Quest since 2026-12-19, R-EVOLVE-NOT-QUEST-01)', () => {
-  const EVOLVERS = Object.values(CARD_INDEX).filter((c) => c.quest?.reward.kind === 'evolve');
+  // Fable ('pip') is not one of them: his goal and his legend are picked on turn 1, so his card names neither (owner 2026-12-27).
+  const EVOLVERS = Object.values(CARD_INDEX).filter((c) => c.quest?.reward.kind === 'evolve' && c.id !== 'pip');
   it('every Evolve minion says "When <goal>, Evolve into <Name>." (never "Quest"), raises the pill, and previews the evolved card', () => {
     expect(EVOLVERS.length).toBeGreaterThanOrEqual(8);
     for (const c of EVOLVERS) {

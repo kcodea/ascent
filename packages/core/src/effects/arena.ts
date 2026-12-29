@@ -430,11 +430,20 @@ const others = (arena: EffectArena, pred?: (m: ArenaBody) => boolean): ArenaBody
  * auto-pick goes through: the arena bodies (`arena.rng()`), the combat factories (`ctx.rng`) and the Shop's
  * `refireTarget` (the run cursor). An empty pool draws nothing and returns undefined (the effect does nothing).
  */
+/** The Shard Weaver's Core: it can be sold and destroyed, but never returned to hand or turned into another minion (R-CORE-STAYS-01). */
+const CORE_ID = 'nexuscore';
+/** Every aimed effect that sends its target home or turns it into another minion. */
+const TAKES_TARGET_AWAY: ReadonlySet<string> = new Set([
+  'spellReturnToHand', 'spellTransformTierUp',
+]);
+export const takesTargetAway = (def: Pick<CardDef, 'effects'>): boolean => def.effects.some((e) => TAKES_TARGET_AWAY.has(e.do));
+
 /** The ONE per-card aim refusal every cast path shares: a Gilded body for a `targetNoGolden` spell, a card the
  *  spell names in `targetNotCards` (Second Draft never takes Recaller), or, for a `targetNotOpenQuest` spell (Again!), a
  *  Quest minion whose Quest is still in progress (armed for this body, Reward not yet paid). Tribe / tier caps stay with their own checks. */
-export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetNotOpenQuest'>, t: { golden?: boolean; cardId: string; uid?: string; minionQuestOwner?: string; minionQuestDone?: boolean }): boolean {
+export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetNotOpenQuest' | 'effects'>, t: { golden?: boolean; cardId: string; uid?: string; minionQuestOwner?: string; minionQuestDone?: boolean }): boolean {
   if (def.targetNotOpenQuest && t.minionQuestOwner !== undefined && t.minionQuestOwner === t.uid && !t.minionQuestDone) return true;
+  if (t.cardId === CORE_ID && takesTargetAway(def)) return true;
   return (!!def.targetNoGolden && !!t.golden) || (!!def.targetNotCards && def.targetNotCards.includes(t.cardId));
 }
 
@@ -495,6 +504,13 @@ export function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): A
     out.add(f);
   }
   return pool.filter((f) => out.has(f));
+}
+
+/** ORCHESTRAL (R-S6-ORCHESTRAL-01): raise the side's run-wide improvement, which every Orchestral minion adds to its grant, by
+ *  the `improve` of the card that says so: doubled when Gilded, x Rune of Mastery. No `improve` = nothing. */
+export function improveOrchestral(arena: EffectArena, params: Record<string, unknown>): void {
+  const step = (typeof params.improve === 'number' ? params.improve : 0) * (arena.self.golden ? 2 : 1) * arena.improveReps();
+  if (step > 0) arena.growConductor(step);
 }
 
 export const ARENA_EFFECTS = {
@@ -1645,7 +1661,8 @@ export const ARENA_EFFECTS = {
     const a = ((typeof params.attack === 'number' ? params.attack : 3) + n) * g;
     const h = ((typeof params.health === 'number' ? params.health : 3) + n) * g;
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
-    // No step here any more (owner balance 2026-12-05, R-CONDUCTOR-PER-PLAYED-01): the improvement grows when a
+    improveOrchestral(arena, params); // Season 1's Conductor (`improve`): every trigger improves (R-S6-ORCHESTRAL-01)
+    // The base card has no `improve`: no step here any more (owner balance 2026-12-05, R-CONDUCTOR-PER-PLAYED-01): the improvement grows when a
     // Conductor is PLAYED (`conductorOnPlayed` in the Shop's play path), never on a Shout trigger, so a re-fire
     // (Moira, Ryme, Dawnclaw, a hero power, a combat re-fire) pays the current grant and leaves it as it is.
   },

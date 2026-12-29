@@ -183,8 +183,7 @@ export function applyFloatSpeed(combatSpeed: number): void {
    and every float var onto <html> each frame, and any write to a root custom property restyles the WHOLE
    document (~1,000 elements, ~19 ms a frame: a long fight sat at 30-40 fps). The ramp now only records the live
    speed here, and the few things that animate at that speed stamp it on THEMSELVES when they start: each float
-   anchor and death float (useCombatReplay spawns), a `.unit` entering a death / rebirth animation (Unit.tsx) and
-   the Rebirth DOM nodes (fx/rebirthPillar.ts). :root keeps the base values. A ramp-off fight stamps exactly the
+   anchor and death float (useCombatReplay spawns) and a `.unit` entering a death / rebirth animation (Unit.tsx). :root keeps the base values. A ramp-off fight stamps exactly the
    root values, so nothing changes there; a ramped one starts each animation at the same speed it did before. */
 let live = 1;
 

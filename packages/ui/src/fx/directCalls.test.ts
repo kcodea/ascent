@@ -230,8 +230,6 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'lobby-knockout',
       // 'rank-up' joined on 2026-09-20: the owner-authored promotion hit on the post-game rank screen (`rank/rankTimeline.ts`).
       'rank-up',
-      // 'rebirth-flame' joined on 2026-09-25: the Rebirth keyword's one-shot flame on a real rebirth (`choreo/channels/aura.ts`).
-      'rebirth-flame',
       // 'resilient-ward-burst' replaced 'resilient-ward-shatter' on 2026-12-22: a Resilient Ward's first hit, fired from `choreo/channels/aura.ts`.
       'resilient-ward-burst',
       'ruby-bounce', 'ruby-buff', 'ruby-buff-attack', 'ruby-buff-health', 'ruby-gem-apply', // 'ruby-buff' joined 2026-11-10: rides the Ruby power number (replaced pixiFx.rubyPower)

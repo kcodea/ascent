@@ -1,4 +1,4 @@
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, STORY_ADVENTURES } from '@game/content';
 
 /**
  * QUEST (minion keyword) PRESENTATION: the two moments and how they chain (owner direction 2026-11-29, polish pass 2).
@@ -111,6 +111,8 @@ function evolveIndex(): Map<string, string> {
     const r = def.quest?.reward;
     if (r?.kind === 'evolve' && !evolveFrom.has(r.into)) evolveFrom.set(r.into, def.id);
   }
+  // Fable's Quests are rolled, not printed: his nine legends all come from him.
+  for (const a of STORY_ADVENTURES) evolveFrom.set(a.legend, 'pip');
   return evolveFrom;
 }
 

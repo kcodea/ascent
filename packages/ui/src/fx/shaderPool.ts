@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import type { Renderer, Shader } from 'pixi.js';
+import { PHONE_GPU } from '../phoneDiag';
+import { linkInBackground } from './backgroundLink';
 
 /**
  * A tiny keyed pool of `Shader` objects, for the two MESH primitives (`ribbon`, `shockwave`).
@@ -86,7 +88,8 @@ function isDestroyed(shader: Shader): boolean {
 }
 
 /**
- * Force a shader's GL compile+link NOW rather than at first draw.
+ * Pay a shader's GL compile+link ahead of its first draw: in the background where the browser can (`backgroundLink.ts`),
+ * else right now.
  *
  * `renderer.shader.bind(shader, true)` is what does it: `skipSync = true` resolves only the program
  * (`_getProgramData` → `generateProgram`, the expensive part) and touches no uniforms or bind groups. The
@@ -99,6 +102,8 @@ function isDestroyed(shader: Shader): boolean {
 export function linkShader(renderer: Renderer | null, shader: Shader): void {
   if (!renderer) return;
   try {
+    // In the background where the browser can (R-PERF-FX-LINK-01). Phones keep the plain link.
+    if (!PHONE_GPU && linkInBackground(renderer, shader.glProgram)) return;
     (renderer as unknown as { shader: { bind(s: Shader, skipSync: boolean): void } }).shader.bind(shader, true);
   } catch (e) {
     // Non-fatal: the first real fire links instead, exactly as it did before pre-warming existed.

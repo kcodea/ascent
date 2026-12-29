@@ -244,8 +244,12 @@ html:has(.patch) { overflow-x: clip; }
 
 /* -- The Runeforge -- */
 .forge__clip { position: relative; width: 100%; margin: var(--s5) auto 0; padding: 7px; background: var(--ivory); clip-path: polygon(0 1.6%, 99% 0, 100% 98.6%, 0.8% 100%); }
-.forge__clip > * { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--night-deep); }
-.forge__clip > :is(img:not([hidden]), video[data-playing]) { display: block; }
+/* The still is the clip's first frame and the clip fades in over it, so nothing jumps when it starts. */
+.forge__clip > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--night-deep); }
+/* Beats the site-wide [hidden] rule: the still holds the frame's height, and stays seen until the clip is fully in. */
+.forge__clip > img[hidden] { display: block !important; visibility: hidden; transition: visibility 0s 0.7s; }
+.forge__clip > video { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); object-fit: cover; border-radius: 0; opacity: 0; transition: opacity 0.6s ease-out; }
+.forge__clip > video[data-playing] { opacity: 1; }
 .forge__lead { margin-top: var(--s6); font: 800 clamp(1.4rem, 1rem + 1.4vw, 2rem) / 1.2 var(--font-title); color: var(--ivory); text-align: center; }
 .forge__runes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 36px); width: 100%; margin: var(--s5) auto 0; text-align: center; }
 .forge__runes img { width: 62%; margin-inline: auto; border-radius: 50%; box-shadow: 0 0 0 4px var(--ivory), 0 22px 34px -8px var(--black); }
@@ -373,6 +377,7 @@ html:has(.patch) { overflow-x: clip; }
   .player p { font-size: 1rem; line-height: 1.45; }
   .sec--scene { margin-top: -34svh; padding-top: 4svh; background: linear-gradient(transparent, var(--ground) 36svh); }
   .forge__clip { width: auto; margin-inline: calc(var(--gutter) * -1); padding: 5px 0; clip-path: polygon(0 1.4%, 100% 0, 100% 98.6%, 0 100%); }
+  .forge__clip > video { inset: 5px 0; width: 100%; height: calc(100% - 10px); }
   .forge__runes { grid-template-columns: minmax(0, 1fr); gap: var(--s4); text-align: left; }
   .forge__runes li { display: grid; grid-template-columns: 5.75rem 1fr; gap: var(--s4); align-items: center; }
   .forge__runes img { width: 100%; }

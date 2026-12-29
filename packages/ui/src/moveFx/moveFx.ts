@@ -17,6 +17,7 @@ import { type Faces, facesIn } from './faces';
 import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
 import { type Ctx, type Light, type Move, MOVES, type Place, type Pose, type Spot } from './moves';
+import { LIVE_DRAG } from '../liveDrag';
 import { type Colour, colourAt, cssAt, MOVE_FUEL } from './moveMesh';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
@@ -392,11 +393,12 @@ const DOME = { profile: 'dome', refraction: 0.16, curve: 2 } as const;
 
 /** The card sold, as it looked in the hand of the player, for the light and the coins to play on. Taken before the sale. */
 export function holdSold(): LookEnd | null {
-  const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.dragcard'), card = drag?.querySelector('.card');
+  const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(LIVE_DRAG), card = drag?.querySelector('.card');
   const f = card ? frameBox(card) : null;
   if (!drag || !f) return null;
   const el = drag.cloneNode(true) as HTMLElement;
   for (const n of [el, ...el.querySelectorAll('[data-uid]')]) n.removeAttribute('data-uid');
+  el.setAttribute('data-copy', ''); // never the card in the hand of the player (LIVE_DRAG)
   el.setAttribute('aria-hidden', 'true');
   el.style.zIndex = '109'; // right under the effects canvas, so its light lies on it
   return { ...cardCentre(f), still: { k: f.w / SKETCH_CARD, el } };

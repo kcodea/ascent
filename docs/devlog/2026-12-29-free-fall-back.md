@@ -14,3 +14,6 @@ Mike asked for the drop he made (R-PLAY-FREE-FALL-01, off since 2026-12-23) in h
   - The third play inside a second drops with no hang in 120 ms, however far off it was. A far one now takes up to 220 ms.
 - **The fast drop is switched off** (Mike: "can we remove the "fast drop" functionality for now? just toggle it off?"). `FAST_DROP_ON` in `freeFall.ts` is
   `false`: the third play inside a second hangs and falls like any other, and what it does waits for its landing.
+- **The random far drop** (Mike: "it would just randomly glitch it seemed"; his clip showed it). A sold minion leaves a copy of itself on screen for a
+  moment while it turns to light (`holdSold`), in the class `.dragcard`. A minion played in that time was measured on the copy, so it fell from where
+  the other one was sold. Copies now carry `data-copy`, and everything that reads the held card uses `LIVE_DRAG` (R-DRAG-LIVE-01).

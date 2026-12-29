@@ -13,6 +13,7 @@
 import { moveOn } from './cardMoves';
 import { cardCentre, frameBox, levelBox } from './shardStream/cardCut';
 import { followSlot } from './slotFollow';
+import { LIVE_DRAG } from './liveDrag';
 import { toScreen, xToScreen, yToScreen } from './stage';
 
 // ───────────────────────────────────────────── what one element adds ─────────────────────────────────────────────
@@ -206,7 +207,7 @@ export class CardFollow {
   private place(): number { let n = 0; for (let e = this.unit.previousElementSibling; e; e = e.previousElementSibling) n++; return n; }
   /** It is in the player's hand: its slot is empty and the copy under the pointer is the card. Without one it stays where it was. */
   private dragged(): void {
-    if (!this.drag?.isConnected) this.drag = document.querySelector<HTMLElement>('.dragcard');
+    if (!this.drag?.isConnected) this.drag = document.querySelector<HTMLElement>(LIVE_DRAG);
     const el = this.drag, { now } = this;
     this.moving = true;
     if (!el) return;

@@ -31,7 +31,7 @@ describe('a drop reads layout before the drag class comes off (Recruit.tsx sourc
   it('reads the plate and the Gold pill into dropRectsRef BEFORE the class comes off', () => {
     const before = RECRUIT.slice(up, classOff);
     expect(before.includes('dropRectsRef.current = {'), 'the pre-read sits before the class removal').toBe(true);
-    expect(before.includes("document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect()")).toBe(true);
+    expect(before.includes("document.querySelector<HTMLElement>(`${LIVE_DRAG} .cardplate`)?.getBoundingClientRect()")).toBe(true);
     // ...for ANY hand minion: a play only needs the play line, so the pre-read must not wait for the warband zone.
     expect(before.includes("plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ?")).toBe(true);
     expect(before.includes("document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect()")).toBe(true);
@@ -46,7 +46,7 @@ describe('a drop reads layout before the drag class comes off (Recruit.tsx sourc
 
   it('the sale and the play take their rect from the pre-read, and only measure when there is none (a spectator)', () => {
     expect(RECRUIT.includes("dropRectsRef.current.gold !== undefined ? dropRectsRef.current.gold : document.querySelector('.goldpill')?.getBoundingClientRect() ?? null")).toBe(true);
-    expect(RECRUIT.includes("dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null")).toBe(true);
+    expect(RECRUIT.includes("dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>(`${LIVE_DRAG} .cardplate`)?.getBoundingClientRect() ?? null")).toBe(true);
     // ...and the pre-read is spent once the drop has resolved, so it can never serve a later action.
     const after = RECRUIT.slice(apply, apply + 400);
     expect(after.includes('dropRectsRef.current = NO_DROP_RECTS;')).toBe(true);

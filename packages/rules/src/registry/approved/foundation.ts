@@ -24225,4 +24225,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-DRAG-LIVE-01',
+    title: 'What a drop does starts from the card just let go, never from a copy of an earlier one',
+    statement:
+      'When a card is let go, its fall, slide and effects start from where that card is. An effect may leave a copy of an earlier card on '
+      + 'screen (a sold minion turning to light, a passed card in flight); such a copy is never taken for the card in the hand of the player.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'the cards suddenly drop from really far away' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with a clip of it)', quote: 'it wasnt just from flicking hard, it would just randomly glitch it seemed' },
+      { kind: 'code', ref: 'packages/ui/src/liveDrag.ts (LIVE_DRAG); packages/ui/src/moveFx/moveFx.ts (holdSold); PR 3415' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-29. Before, a minion played within about a second of a sale fell from where the other one was sold, because the '
+      + 'sold copy was found first.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/liveDrag.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

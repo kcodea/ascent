@@ -31,7 +31,7 @@ import { PANEL_LAND, PANEL_PULSE, PANEL_SLIDE_EASE, PANEL_MASK_Y, panelBackWidth
  * LAYERED PORTRAITS (owner 2026-11-19): an Ancient with `art/ancients/panels/<id>_{back,figure,front}` is drawn from
  * three sheets instead of the flat painting: the place rides the background, the cut-out Ancient is the figure, loose
  * magic comes in last and overshoots; a slow push-in then moves the three by different amounts (`panelDepth`).
- * No title here: "An Ancient Awakens" pops in with the select screen (`AncientOffer`'s banner).
+ * No title here: "Choose an Ancient" pops in with the select screen (`AncientOffer`'s banner).
  * Everything is a one-shot WAAPI transform / opacity (plus the three's one-shot clip onto their cards); the sparks are
  * Pixi on the wipe's canvas. Only this layer's own host ever shakes (never the game tree, `gateLayout.test.ts`).
  * ON A PHONE (R-ANCIENT-PHONE-MEMORY-01, owner 2026-12-17: "the game suddenly blips and returns to the main menu ... when the

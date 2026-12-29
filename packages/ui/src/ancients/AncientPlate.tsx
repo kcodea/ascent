@@ -5,7 +5,7 @@ import { sfx } from '../sfx';
 import { AncientPreview, useAncientCycler, type PreviewAnchor } from './AncientPreview';
 import { getAncientsConfig } from './ancientsConfig';
 import { markRingSettled, peekPickRelease, prefersReducedMotion, tickAllowed } from './ancientsFx';
-import { plateArt } from './plateArt';
+import { RIM, RIM_FLASH, plateArt } from './plateArt';
 import { sameAncientRun, useAncCfg } from './AncientMeter';
 import { rectToStage } from '../stage';
 import './ancientPlate.css';
@@ -178,8 +178,8 @@ export const AncientPlate = memo(function AncientPlate({ run, borrowed = false }
     <div className="anc-plate" data-state={state} data-hand={handSeat(run)} data-leave={exit === 'leave' || undefined}
       style={{ '--anc-fill-ms': `${sweep ? cfg.fillMs : 0}ms`, '--anc-flash-ms': `${cfg.flashMs}ms`, '--anc-leave-ms': `${LEAVE_MS}ms` } as CSSProperties}>
       <div className="anc-plate-seat">
-        <span className="anc-rim" aria-hidden="true" />
-        {flashKey > 0 && !picked && <span key={flashKey} className="anc-rim flash" aria-hidden="true" />}
+        <span className="anc-rim" style={RIM} aria-hidden="true" />
+        {flashKey > 0 && !picked && <span key={flashKey} className="anc-rim flash" style={RIM_FLASH} aria-hidden="true" />}
         <img className="anc-plate-back" src={plateArt('back')} alt="" decoding="sync" draggable={false} />
         <span className="anc-well" aria-hidden="true">
           <img className="anc-liquid" src={plateArt('liquid-gold')} alt="" decoding="sync" draggable={false} style={{ transform: `translateX(${x})` }} />

@@ -63,16 +63,14 @@
 @keyframes ancplatepop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
 /* THE SOCKET'S RIM: a soft ring of light on the bronze round the hero power (the button covers its middle). Warm when one
-   point is missing, bright at full. Static paint; only its opacity changes. */
+   point is missing, bright at full. A picture (plateArt.ts `RIM`), never a gradient: R-ANCIENT-FIRST-DRAW-01; only its opacity changes. */
 .anc-rim {
-  --_rc: #ffb23c;
   position: absolute; left: calc(-100 * var(--pu)); top: calc(-100 * var(--pu)); width: calc(200 * var(--pu)); height: calc(200 * var(--pu));
-  border-radius: 50%; opacity: 0; transition: opacity 0.4s ease;
-  background: radial-gradient(circle closest-side, transparent 58%, color-mix(in srgb, var(--_rc) 37%, transparent) 62%, var(--_rc) 70%, var(--_rc) 73%, color-mix(in srgb, var(--_rc) 37%, transparent) 81%, color-mix(in srgb, var(--_rc) 8%, transparent) 90%, transparent 97%);
+  opacity: 0; transition: opacity 0.4s ease; background: center / 100% 100% no-repeat;
 }
 .anc-plate[data-state='near'] .anc-rim { opacity: 0.3; }
 .anc-plate[data-state='full'] .anc-rim { opacity: 0.6; }
-.anc-plate .anc-rim.flash { --_rc: #fff0bd; opacity: 0; animation: ancplateflash var(--anc-flash-ms, 480ms) cubic-bezier(0.2, 0.8, 0.3, 1); }
+.anc-plate .anc-rim.flash { opacity: 0; animation: ancplateflash var(--anc-flash-ms, 480ms) cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes ancplateflash { 0% { opacity: 0; transform: scale(0.97); } 30% { opacity: 1; transform: scale(1.01); } 100% { opacity: 0; transform: scale(1.05); } }
 
 /* THE PICK: it slips up under the rail and fades, once, then unmounts. */

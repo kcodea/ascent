@@ -1,13 +1,14 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import { ANCIENTS, ancientOfferCardIds, ancientOfferText, ancientPairingHeroId, type Action, type AncientId, type RunState } from '@game/sim';
-import { Card, type CardView } from '../Card';
+import { Card, mdBold, type CardView } from '../Card';
 import { useFitRefPopup, type RefPopupPos } from '../useFitRefPopup';
 import { OfferBanner } from '../discoverEntrance/OfferBanner';
 import { DiscoverPeekToggle } from '../discoverEntrance/DiscoverPeekToggle';
 import { AncientCard } from './AncientCard';
-import { playAwakenDemo, prefersReducedMotion, setAwakenStage, useAwakenStage, useGateDemo } from './ancientsFx';
+import { playAwakenDemo, prefersReducedMotion, setAwakenStage, useAwakenCanvas, useAwakenStage, useGateDemo } from './ancientsFx';
 import { pickTimeline, playPickSlam } from './ancientPickSlam';
+import { lineArt } from './plateArt';
 import { ancientColor, getAncientsConfig, revealStyleOf } from './ancientsConfig';
 import { playCue } from './ancientsSound';
 import { ancientRevealBurst, ancientRevealSpark } from './ancientsSmoke';
@@ -16,21 +17,26 @@ import { fxSlowRate } from '../replay/replayRate';
 import { playLook } from '../moveFx/moveFx';
 import { ANCIENT_COLOUR } from '../moveFx/runeColour';
 import { OFFER_HIT } from '../moveFx/runeLooks';
-import { rectToStage, stageHost, toStage } from '../stage';
+import { rectToStage, stageHost } from '../stage';
 import '../discoverEntrance/discoverEntrance.css';
 import './ancients.css';
 import { ancientKey } from '../pings/pingKeys';
+import { focusInAwakening, pickInAwakening } from './awakening/awakeningStage';
+import { AWAKEN_TIMES, castOrder } from './awakening/show';
 
 /**
  * THE ANCIENTS' REVEAL: its own emergence, not the standard Discover entrance (owner 2026-09-25: "make the discover
  * animation unique to the ancients in timing, sound and appearance"). Mounted by the awakening (`AncientGate`) on its
  * `reveal` beat, over the Discover view's backdrop:
- *   · the banner ("An Ancient Awakens") pops in;
+ *   · the banner ("Choose an Ancient") pops in;
  *   · each Ancient REVEALS OUT OF ITS LIGHT (owner 2026-09-27: "if they revealed out of the spark"; the approved effect
  *     since 2026-12-28, R-FX-RUNE-LOOKS-01): wisps of its colour are drawn in, its picture settles into them, white hot,
  *     and lands with a soft well of light. The middle first, then the sides left → right. The older `seam` and `bloom`
  *     styles are still on the ✦ tuner (`revealStyle`);
- *   · the name, then the effect, after the card; "Choose one" once all are present; a slow transform-only idle float.
+ *   · the name, then the effect, after the card; a slow transform-only idle float.
+ * ON THE AWAKENING CANVAS (R-ANCIENT-AWAKENING-01) the three stand as THRONES instead: the pictures are the canvas's, and
+ * this lays the title, each name and effect, and one button per third of the screen over them. Same buttons, clicks,
+ * preview, peek and pick.
  * A card takes its click only once every Ancient is present. WAAPI transform / opacity (and the seam style's one-shot
  * clip), scheduled up front; Pixi one-shots. Reduced motion: a plain fade, sounds kept.
  */
@@ -55,6 +61,7 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
   const realOffer = run.ancientsEnabled ? run.ancients?.offer : undefined;
   const offerSeq = run.ancients?.offerSeq ?? 0;
   const stage = useAwakenStage();
+  const canvasSeq = useAwakenCanvas();
   const demo = stage.seq < 0;
   const inReveal = (stage.stage === 'reveal' || stage.stage === 'settled') && (demo || stage.seq === offerSeq);
   // THE PICK (owner 2026-09-27): the reveal stays up while the awakening CLOSES, so the chosen card can fly into the
@@ -91,12 +98,14 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
   const refsOf = (id: AncientId): CardView[] => (cardView
     ? ancientOfferCardIds(pairingHero, id).map((c) => cardView(c, run)).filter((v): v is CardView => v !== null)
     : []);
-  const reveal = <Reveal key={`${stage.seq}`} gated={inReveal || closing} closing={closing} offer={offer} heroId={pairingHero} seq={demo ? stage.seq : offerSeq} refsOf={refsOf}
+  const thrones = canvasSeq === stage.seq;
+  const reveal = <Reveal key={`${stage.seq}:${thrones}`} thrones={thrones} gated={inReveal || closing} closing={closing} offer={offer} heroId={pairingHero} seq={demo ? stage.seq : offerSeq} refsOf={refsOf}
     onPick={(id, el) => {
       // The slam measures the card where it was clicked, before anything re-renders; the awakening then closes
       // (the backdrop fades) in the same render as the pick lands in the run.
       playCue('pickClick');
       playPickSlam(el as HTMLElement, id);
+      if (thrones) pickInAwakening(id, pickTimeline().fade);
       if (inReveal) setAwakenStage('closing', stage.seq);
       if (demo) playAwakenDemo(id, pickTimeline().end + 3000); // a demo's hero power splits too, run untouched
       else dispatch({ type: 'pickAncient', id });
@@ -112,7 +121,10 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
   );
 });
 
-function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated: boolean; closing: boolean; offer: AncientId[]; heroId: string; seq: number; onPick: (id: AncientId, el: Element) => void; refsOf: (id: AncientId) => CardView[] }): JSX.Element {
+function Reveal({ thrones, gated, closing, offer: given, heroId, seq, onPick, refsOf }: { thrones: boolean; gated: boolean; closing: boolean; offer: AncientId[]; heroId: string; seq: number; onPick: (id: AncientId, el: Element) => void; refsOf: (id: AncientId) => CardView[] }): JSX.Element {
+  // The canvas keeps the six in their own order, so the words and the buttons over it must stand in that order too
+  // (R-ANCIENT-TARGET-01): the run offers its three in any order.
+  const offer = thrones ? castOrder(given) : given;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const anims = useRef<Animation[]>([]);
   const timers = useRef<number[]>([]);
@@ -151,11 +163,19 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
     const root = rootRef.current;
     if (!closing || !root) return;
     const { fade } = pickTimeline();
-    const going = [root.querySelector('.disc-ornate'), ...Array.from(root.querySelectorAll('.anc-card')).filter((el) => el !== picked.current)];
+    const going = [root.querySelector('.disc-ornate, .anc-title'), ...Array.from(root.querySelectorAll('.anc-card')).filter((el) => el !== picked.current)];
     for (const el of going) {
       if (el && typeof (el as HTMLElement).animate === 'function') (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
     }
   }, [closing]);
+
+  // THE THRONES' HIGHLIGHT: the canvas lights the Ancient under the pointer and darkens the others. A pointer that was already
+  // resting there when the choice opened sends no enter event, so ask once as each one lands.
+  useEffect(() => {
+    if (!thrones || picked.current) return;
+    const i = Array.from(rootRef.current?.querySelectorAll('.anc-card') ?? []).findIndex((el) => el.matches(':hover'));
+    if (i >= 0 && landed[i]) focusInAwakening(offer[i]!);
+  }, [thrones, landed, offer.join()]);
 
   // Once per reveal (the component is keyed by the awakening's seq).
   useLayoutEffect(() => {
@@ -171,7 +191,22 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
     const land = (i: number): void => setLanded((l) => l.map((v, k) => (k === i ? true : v)));
     const finish = (total: number): void => { at(total, () => { setSettled(true); setAwakenStage('settled', seq); }); };
 
-    // THE TITLE: "An Ancient Awakens" pops in with the select screen (owner 2026-11-18: "have it pop in once the ancient
+    // THE THRONES: the words arrive on the canvas's own clock (its choice began with this beat).
+    if (thrones) {
+      const t0 = AWAKEN_TIMES.text - AWAKEN_TIMES.pick, slots = Array.from(root.querySelectorAll('.anc-slot'));
+      anim(root.querySelector('.anc-title'), [
+        { opacity: 0, transform: 'scale(0.7)' }, { opacity: 1, transform: 'scale(1.04)', offset: 0.7 }, { opacity: 1, transform: 'scale(1)' },
+      ], { duration: 340, delay: t0 - 160, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' });
+      slots.forEach((slot, i) => {
+        anim(slot.querySelector('.anc-throne-words'), [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 320, delay: t0 + i * 90, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' });
+        at(t0 + i * 90 + 200, () => land(i));
+      });
+      finish(AWAKEN_TIMES.done - AWAKEN_TIMES.pick);
+      return () => { for (const t of timers.current) window.clearTimeout(t); for (const a of anims.current) a.cancel(); anims.current = []; };
+    }
+
+    // THE TITLE: "Choose an Ancient" pops in with the select screen (owner 2026-11-18: "have it pop in once the ancient
     // select moment occurs"). The panels carry no title of their own.
     const banner = root.querySelector<HTMLElement>('.disc-ornate');
     if (banner) {
@@ -326,33 +361,44 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated:
   }, []);
 
   return (
-    <div ref={rootRef} className={`discover-ov dce disc-look anc-offer rs-${style}${gated ? ' gated' : ''}${settled ? ' settled' : ''}${closing ? ' closing' : ''}`} role="dialog" aria-label="An Ancient Awakens"
+    <div ref={rootRef} className={`discover-ov dce disc-look anc-offer rs-${style}${thrones ? ' thrones' : ''}${gated ? ' gated' : ''}${settled ? ' settled' : ''}${closing ? ' closing' : ''}`} role="dialog" aria-label="Choose an Ancient"
       style={idleVars()}
       onPointerDownCapture={(e) => {
         // No click-to-skip (owner 2026-09-26): a click during the emergence is swallowed and the reveal plays through.
         if (!settled) { e.stopPropagation(); e.preventDefault(); }
       }}>
       <div className="disc-panel">
-        <OfferBanner title="An Ancient Awakens" />
+        {thrones
+          ? <div className="anc-title" role="heading" aria-level={2}>Choose an Ancient</div>
+          : <OfferBanner title="Choose an Ancient" />}
         <div className="disc-cards anc-cards">
           {offer.map((id, i) => (
-            <div className="disc-slot anc-slot" key={id} style={{ '--anc-c': ancientColor(id) } as CSSProperties} data-ping={ancientKey(id, i)}>
+            <div className="disc-slot anc-slot" key={id} style={{ '--anc-c': ancientColor(id) } as CSSProperties} data-ping={ancientKey(id, given.indexOf(id))}>
               <button type="button" className="anc-card" disabled={!landed[i]}
                 aria-label={`${ANCIENTS[id].name}: ${ancientOfferText(heroId, id).replace(/\*\*/g, '')}`}
-                onMouseEnter={(e) => { if (landed[i]) showRefs(e.currentTarget, id); }}
-                onMouseLeave={hideRefs}
+                onMouseEnter={(e) => { if (landed[i]) { showRefs(e.currentTarget, id); if (thrones) focusInAwakening(id); } }}
+                onMouseLeave={() => { hideRefs(); if (thrones) focusInAwakening(null); }}
+                onFocus={(e) => { if (thrones && e.currentTarget.matches(':focus-visible')) focusInAwakening(id); }}
+                onBlur={() => { if (thrones) focusInAwakening(null); }}
                 onClick={(e) => { if (landed[i] && !closing && !picked.current) { picked.current = e.currentTarget; hideRefs(); onPick(id, e.currentTarget); } }}>
-                <AncientCard id={id} heroId={heroId} />
+                {thrones ? (
+                  <>
+                    <span className="anc-art-frame" aria-hidden="true" />{/* where the picked one gathers to a point: its face */}
+                    <span className="anc-throne-words">
+                      <span className="anc-cardx-name">{ANCIENTS[id].name}</span>
+                      <span className="anc-cardx-rulebar" style={lineArt(id)} aria-hidden="true" />
+                      <span className="anc-cardx-rule"><span dangerouslySetInnerHTML={{ __html: mdBold(ancientOfferText(heroId, id)) }} /></span>
+                    </span>
+                  </>
+                ) : <AncientCard id={id} heroId={heroId} />}
                 {/* The overexposure: inside the card, so it rides the card's own motion. */}
-                <span className="anc-land-flash" aria-hidden="true" />
+                {!thrones && <span className="anc-land-flash" aria-hidden="true" />}
               </button>
-              <span className="anc-spark" aria-hidden="true" />
+              {!thrones && <span className="anc-spark" aria-hidden="true" />}
               {style === 'seam' && <span className="anc-seam" aria-hidden="true" />}
             </div>
           ))}
         </div>
-        {/* THE INVITATION: once every Ancient is present, a quiet line says the choice is open. */}
-        <div className={`anc-choose${settled && !closing ? ' in' : ''}`} aria-hidden="true">Choose one</div>
       </div>
       {tip && !closing && createPortal(
         <div className="cardref questref anc-ref offbook" ref={popRef} style={{ left: tip.left, top: tip.top } as CSSProperties}>

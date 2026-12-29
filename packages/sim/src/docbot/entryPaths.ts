@@ -103,6 +103,7 @@ export const ENTRY_SITES: Readonly<Record<string, EntrySiteEntry>> = {
   'reducer.ts#seedAdoptedPower#hand': { kind: 'hero-grant', why: 'an adopted hero power seeding its starting cards (Symbiotic Attachment and kin)' },
   // ── recruit.ts ──
   'recruit.ts#pushTaughtPup#hand': { kind: 'hand-mint', why: 'Mage Pup: the taught spell copy' },
+  'recruit.ts#takeOfferToHand#hand': { kind: 'hero-grant', why: "Harlan: Buyout takes each Shop card, and Harlan x Time takes the highest tier minion at End of Turn. Not a buy, so no buy trigger" },
   'recruit.ts#gainGold#hand': { kind: 'rune-grant', why: 'Golden Splinter, paid out inside the Gold-gain chokepoint: a golden tier-mate to hand' },
   'recruit.ts#grantMinionToHandOrBoard#hand': { kind: 'hand-mint', why: 'the shared minion grant (quest / rune / effect rewards): hand, then board, then overflow' },
   'recruit.ts#grantMinionToHandOrBoard#board': { kind: 'token-summon', why: 'the shared minion grant falling through to the board when the hand is full' },

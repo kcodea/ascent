@@ -264,6 +264,7 @@ import { HandMeter } from './HandMeter'; // the hand-room strip under the board 
 import { coreOf, handCap, shardPrice } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
+import { useBuyoutRefresh } from './buyoutRefreshFx';
 import { useShopDeal } from './useShopDeal';
 import { useRefreshWarble } from './refreshWarble';
 import { warbles } from './refreshWarbleSwitch';
@@ -1759,10 +1760,11 @@ export function Recruit() {
   const screenId = screenIdOf(run);
   const swapped = useScreenSwapped(screenId);
   const dispatch = useGame((s) => s.dispatch);
-  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button deals; every other shop change is instant.
+  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button and Harlan's Buyout deal; every other shop change is instant.
   /** A dealt offer LANDED (useShopDeal's landing tick): its dust. Set below, beside `puffInShop`. */
   const dealLandRef = useRef<(uid: string) => void>(() => undefined);
   const { dealOrder, shopRowRef, finishDeal, dealRefresh } = useShopDeal(dealLandRef);
+  const buyoutMagic = useBuyoutRefresh(dealRefresh, shopRowRef); // Harlan's Buyout deals the new Shop in, as Refresh does
   // A teammate-view swap (Duos) is not a refresh: both runs count uids from the same start, so drop a running deal
   // before paint rather than let it land on their cards.
   useLayoutEffect(() => { finishDeal(); }, [screenId, finishDeal]);
@@ -5398,6 +5400,7 @@ export function Recruit() {
         if (hc?.lockedUntilTier && liveRun.tier < hc.lockedUntilTier) return;
         // Brackus's Summit pick: same guard on the GOLD meter (the reducer also rejects it, this stops the drag).
         if (hc?.lockedUntilGoldSpent && countedGoldSpent(liveRun) < hc.lockedUntilGoldSpent) return;
+        if (hc?.lockedUntilEpicRune) return; // Guardian × Ancient of Genesis
       }
       // When the timer's up you can still REORDER your board, but not play / buy / sell — so allow a board
       // drag through, block hand + shop drags.
@@ -10367,7 +10370,7 @@ export function Recruit() {
     });
   };
   // A helpful Refresh (Smart Refreshes) lands in sparks instead of dust: the dust would fill the Shop's particle budget and thin them.
-  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh)) puffInShop(uid, getShopDealConfig().landDust); };
+  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh) && !buyoutMagic.current) puffInShop(uid, getShopDealConfig().landDust); };
 
   // Dispatch a `play` and, if it summoned token(s) (new board minions other than the played card), hold
   // their mount-pop ~0.2s so the trigger pulse reads first and the token appears right after. Runs
@@ -10679,7 +10682,7 @@ export function Recruit() {
   }, [replay.done, inCombat]);
   const onFreeze = useCallback((): void => dispatch({ type: 'freeze' }), [dispatch]);
   // The roll goes through `dealRefresh`: it snapshots the old offers, rolls, and deals the new ones right to left.
-  const onRefresh = useCallback((): void => dealRefresh(() => dispatch({ type: 'roll' })), [dispatch, dealRefresh]);
+  const onRefresh = useCallback((): void => { buyoutMagic.current = false; dealRefresh(() => dispatch({ type: 'roll' })); }, [dispatch, dealRefresh, buyoutMagic]);
   const onUpgrade = useCallback((): void => dispatch({ type: 'upgrade' }), [dispatch]);
   // The held-open consumed slots as a Set — memoized so an unchanged `heldConsume` keeps the row's prop stable.
   const heldUids = useMemo(() => {
@@ -11769,7 +11772,7 @@ const HandRow = memo(function HandRow({
             // still LOOKING playable (owner 2026-07-24). It now wears the same greyed padlock treatment as
             // Disco Dan's tier lock and Brackus's gold lock.
             const waveLocked = !!m.lockedUntilWave && wave < m.lockedUntilWave;
-            const locked = tierLocked || goldLocked || waveLocked;
+            const locked = tierLocked || goldLocked || waveLocked || !!m.lockedUntilEpicRune;
             const lockLabel = tierLocked
               ? `Tier ${m.lockedUntilTier}`
               : goldLocked
@@ -11777,7 +11780,9 @@ const HandRow = memo(function HandRow({
                 : waveLocked
                   // Turns left (Soren x Genesis locks a copy for 3 turns): the last locked turn reads "Next turn".
                   ? m.lockedUntilWave! - wave > 1 ? `${m.lockedUntilWave! - wave} turns` : 'Next turn'
-                  : undefined;
+                  : m.lockedUntilEpicRune
+                    ? 'Epic rune' // Guardian × Ancient of Genesis
+                    : undefined;
             return (
               <Card
                 key={m.uid}

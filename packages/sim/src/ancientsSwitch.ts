@@ -16,13 +16,12 @@
 /** THE RELEASE SWITCH. `true` turns Ancients on for every NEW run (owner 2026-11-17 "okay turn on ancients"). */
 export const ANCIENTS_LIVE: boolean = true;
 
-/** Heroes with no (or not all six) Ancient pairings written. Archived while the switch is on. Only Runesmith and
- *  Guardian (runeguard) matter today: every other id here is also `wip`-archived. Listed in full so the lean gate
+/** Heroes with no (or not all six) Ancient pairings written. Archived while the switch is on. Since 2026-12-29
+ *  (Runesmith and Guardian got theirs) every id here is also `wip`-archived. Listed in full so the lean gate
  *  equals the real one exactly. */
 export const HEROES_WITHOUT_ANCIENTS: ReadonlySet<string> = new Set([
-  'runesmith', 'runeguard',
-  'aevor', 'aster', 'chaos', 'chronoshero', 'coran', 'devourer', 'djinn', 'fi', 'fibbsy', 'harlan', 'jenkins', 'odelle',
-  'rohan', 'sable', 'tiff', 'voidhero',
+  'aevor', 'aster', 'chaos', 'chronoshero', 'coran', 'devourer', 'djinn', 'fi', 'jenkins',
+  'rohan', 'sable', 'voidhero',
 ]);
 
 /** The lean archive gate: the switch is on and the hero has no pairings. */

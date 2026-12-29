@@ -27,7 +27,7 @@ import { ancientHeroAvengeShopDeath, ancientDrakkoEotShoutLive, ancientRayseEotR
 import { ancientEotShoutCount, ancientLuckySeatNeed, ancientCommissionSecond } from './ancients'; // ancient pass 1
 import { procAncient as procAncientG1 } from './ancients'; // ancient trigger procs, group 1 (R-FX-ANCIENT-PROC-01)
 import { procAncient as procAncientG2 } from './ancients'; // ancient trigger procs, group 2 (R-FX-ANCIENT-PROC-01)
-import { ancientUnitedFrontShape, ancientUnitedFrontAtEot, ancientBatchBEotLive, ancientRunBatchBEot } from './ancients'; // the 2026-11-10 batch B
+import { ancientBuyoutStart, ancientTamerStart, ancientUnitedFrontShape, ancientUnitedFrontAtEot, ancientBatchBEotLive, ancientRunBatchBEot } from './ancients'; // the 2026-11-10 batch B
 import { ancientSocShopReplays } from './ancients'; // every Ancient Start of Combat under Combat Prowess (R-PROWESS-ANCIENT-SOC-01)
 import { ancientShopSpellDiscount, ancientNoteShopSpell, ancientPass2EotLabel, ancientPass2EotLive, ancientRunPass2Eot, ancientTargetedSpellMult, ancientTargetedCastMult } from './ancients'; // ancient pass 2
 import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R-FX-ANCIENT-TENDRIL-01 / R-FX-ANCIENT-ORIGIN-01
@@ -1505,11 +1505,11 @@ export function conjuredStats(
   };
 }
 
-/** Tiff's Dragon Tamer cost: 5 Gold, dropping 1 per Dragon/spell bought since the last use (floor 0 —
+/** Tiff's Dragon Tamer cost: 5 Gold (Ancient of Fortune: 2), dropping 1 per Dragon/spell bought since the last use (floor 0 —
  *  the `tiffDiscount` bank, reset when the power fires). Shared by the reducer's charge, the StatusBar's
  *  live cost coin, and canHero's affordability gate so the three never drift. */
 export function dragonTamerCostOf(state: RunState): number {
-  return Math.max(0, 5 - (state.tiffDiscount ?? 0));
+  return Math.max(0, ancientTamerStart(state) - (state.tiffDiscount ?? 0));
 }
 
 /**
@@ -1937,7 +1937,7 @@ function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive):
  *  the UI's cost coin reads it, so the price shown is the price paid. */
 export function buyoutCostOf(state: RunState): number {
   const base = state.harlanResetWave ?? 1; // runs open on wave 1
-  return Math.max(0, 11 - Math.max(0, state.wave - base));
+  return Math.max(0, ancientBuyoutStart(state) - Math.max(0, state.wave - base));
 }
 
 /** Rascal (All In): 1 Gold plus 2 for every TURN elapsed since the last use. The mirror image of the two cost
@@ -14868,6 +14868,21 @@ export function restoreHeldOffer(state: RunState, offer: ShopCard): BoardCard {
   return restored;
 }
 
+/** Harlan's take: put the Shop offer into hand for free, as Buyout does (Buyout, and Harlan × Time's End of Turn). A displaced
+ *  (held) body comes back WHOLE: its own ledger, progression and what it accrued in the row. The caller owns the hand cap and
+ *  taking the offer out of the row. */
+export function takeOfferToHand(state: RunState, offer: ShopCard): BoardCard | undefined {
+  const def = CARD_INDEX[offer.cardId];
+  if (!def) return undefined;
+  const body: BoardCard = offer.held ? restoreHeldOffer(state, offer) : {
+    uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe,
+    ...conjuredStats(state, def, cardBuff(state, def.id)),
+    keywords: [...def.keywords], golden: offer.golden ?? false,
+  };
+  state.hand.push(body);
+  return body;
+}
+
 /**
  * The run-wide SHOP stat channels a minion leaving the Shop for your board carries: the tribe auras (Tribe Bond),
  * the permanent "every minion you buy" bonus (Staff of Guel, Demon Horse's Rally, one line per source) and the
@@ -17355,7 +17370,7 @@ function applyEndOfTurnBody(state: RunState): void {
     // Drakko × Time, and (ancient pass 1) the Auctioneer × Bonds: the beat names the Ancient actually picked.
     if (effect === 'ancientDrakkoEotShout') return { source: beatSource('hero', state.heroId, ANCIENTS[state.ancients?.picked ?? 'time']?.name ?? ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
     if (effect === 'ancientRayseEotRise') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
-    if (effect === 'ancientBatchBEot') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
+    if (effect === 'ancientBatchBEot') return { source: beatSource('hero', state.heroId, ANCIENTS[state.ancients?.picked ?? 'time']?.name ?? ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
     if (effect === 'ancientPass2Eot') return { source: beatSource('hero', state.heroId, ancientPass2EotLabel(state)), trigger: 'endOfTurn', policy: 'ownBeat' };
     const owner = recurringEotOwner(effect);
     const label = RECURRING_EOT_LABEL[effect] ?? 'End of Turn';
@@ -17801,6 +17816,7 @@ export function handCardLocked(state: RunState, card: BoardCard): boolean {
   if (card.lockedUntilTier && state.tier < card.lockedUntilTier) return true;
   if (card.lockedUntilGoldSpent && countedGoldSpent(state) < card.lockedUntilGoldSpent) return true;
   if (card.lockedUntilWave && state.wave < card.lockedUntilWave) return true;
+  if (card.lockedUntilEpicRune) return true; // Guardian × Genesis (cleared once an Epic rune is owned)
   return false;
 }
 

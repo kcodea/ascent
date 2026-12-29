@@ -132,6 +132,7 @@ function boardCardExemplar(): Required<BoardCard> {
     closedCasket: true,
     lockedUntilTier: 4,
     lockedUntilGoldSpent: 70,
+    lockedUntilEpicRune: true,
     lockedUntilWave: 5,
     extraCasts: 1,
     castMult: 2,

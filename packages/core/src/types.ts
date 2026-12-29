@@ -2717,7 +2717,7 @@ export interface QuestCombatMods {
    *  on ONE running count of friendly deaths across the Shop and combat (`tick` carried in, the Xerox Death shape). Each
    *  fire sends a plain copy of a random one of `ids` (the minions bought LAST turn) to hand through `grantToHand`; none
    *  bought: nothing (the count still moves). Rune of Fury fires it again. Either side; rides a snapshot (`questMods`). */
-  ancientGorrAvenge?: { every: number; tick: number; ids: string[]; label: string; /** ANCIENT PASS 1 (owner 2026-11-16): Emerald Warden × Death pays at most `limit` fires this fight, each pulsing a `questTrigger` of `flag`. */ limit?: number; flag?: string; /** CARRY-OVER (owner 2026-11-19, R-ANCIENT-CARRYOVER-01): Gildmaster × Death reads "When N friendly minions die", not an Avenge. The Braum × Death counter: `tick` carried in counts, and Rune of Fury does not repeat it. */ carry?: true };
+  ancientGorrAvenge?: { every: number; tick: number; ids: string[]; label: string; /** ANCIENT PASS 1 (owner 2026-11-16): Emerald Warden × Death pays at most `limit` fires this fight, each pulsing a `questTrigger` of `flag`. */ limit?: number; flag?: string; /** FIBBSY × Death (owner 2026-12-29): each fire gives this many Rubies (`grantRubies`, live Ruby strength) instead of a card from `ids`. */ rubies?: number; /** CARRY-OVER (owner 2026-11-19, R-ANCIENT-CARRYOVER-01): Gildmaster × Death reads "When N friendly minions die", not an Avenge. The Braum × Death counter: `tick` carried in counts, and Rune of Fury does not repeat it. */ carry?: true };
   /** ANCIENT OF WAR × Gorr (owner 2026-10-02): "pummel (200): get a copy of a minion in your warband." A HERO-level Pummel
    *  on the same landed-hit tally as Albus' `ancientPummel` (`dealt` = the LIFETIME tally carried in, Heavy Hand's share),
    *  but REPEATING: every multiple of `every` crossed sends a plain copy of a random LIVING friendly minion to hand
@@ -2808,12 +2808,20 @@ export interface QuestCombatMods {
   /** ANCIENT OF FORTUNE × Gorun: "Every 5 attacks, gain 1 Gold next turn." `tick` = the running count of friendly
    *  attacks carried in; every `every`th attack banks `gold` for the next Shop (`bonusGold`) and pulses a `questTrigger`
    *  of `flag`. The count comes home as `CombatCarryBacks.ancientAttackGoldTick`. */
-  ancientAttackGold?: { every: number; tick: number; gold: number; flag: string; label: string };
+  ancientAttackGold?: { every: number; tick: number; gold: number; flag: string; label: string; /** Fibbsy × War (owner 2026-12-29): the payout is a permanent Ruby cast on the attacker instead of Gold. */ ruby?: true };
   /** ANCIENT OF WAR × Gorun: "Blade Mastery also gives the same Health." Read at Blade Mastery's own grant. */
   ancientBladeHealth?: true;
   /** ANCIENT OF GENESIS × Gorun: "Start of Combat: your two left-most minions gain Ward and Flurry." The first `count`
    *  living minions, for that combat. */
   ancientSocWardFlurry?: { count: number; label: string };
+  /** ANCIENT OF DEATH × Runesmith (owner 2026-12-29): Start of Combat, trigger your left-most Echo `reps` times. */
+  ancientSocEcho?: { reps: number; label: string };
+  /** ANCIENT OF WAR × Guardian (owner 2026-12-29): Start of Combat, your left-most minion gains Taunt and this grant (already
+   *  multiplied by the runes owned). */
+  ancientSocLeftmost?: { attack: number; health: number; label: string };
+  /** ANCIENT OF DEATH × Guardian (owner 2026-12-29): a hero Avenge (`every`), per combat; each fire (Rune of Fury repeats) gives
+   *  a random living friendly minion without Ward a Ward. */
+  ancientWardAvenge?: { every: number; label: string };
   /** ANCIENT OF TIME × Gorun: "Start of Combat: each of your minions gains Blade Mastery once." Every living friendly
    *  minion gains the CURRENT Blade Mastery grant; it does not count as an attack. Needs `bladeMastery` on the side. */
   ancientSocBlade?: { label: string };

@@ -10,6 +10,7 @@ import { runTribesForSeed } from '../state';
 import { uniqueAutoHeroIndex, versusDisjointHeroOffers, versusHeroShuffle, versusRerollCandidatesFree } from './heroOffers';
 import { versusHeroOffer } from './run';
 import { withAncientsLive } from '../ancientsRelease';
+import { HEROES_WITHOUT_ANCIENTS } from '../ancientsSwitch';
 
 const seatsFor = (base: number, n: number) => Array.from({ length: n }, (_, i) => ({ heroSeed: (base * 2654435761 + i * 40503) >>> 1, runSeed: (base * 97 + i * 1013) >>> 0 }));
 
@@ -50,17 +51,15 @@ describe('versusDisjointHeroOffers', () => {
   // byte; switch on = the v5 deal, which never contains an unpaired hero.
   it('pins versusHeroOffer: switch OFF reads the v4 deal (old matches), switch ON (v5) drops the unpaired heroes', () => {
     withAncientsLive(false, () => {
-      // Re-pinned 2026-12-29: The Storyteller and The Shard Weaver joined. Re-pinned 2026-12-05: Cindara rejoined. Re-pinned 2026-12-03: Rossler joined the solo roster, so every seeded deal moved (the room deals; old v4 rooms keep their own bundle).
-      expect(versusHeroOffer(123456, 987654, 'set2')).toEqual(['hunch', 'indy', 'darah']);
-      expect(versusHeroOffer(2147483000, 77, 'set2')).toEqual(['tobin', 'albus', 'xerox']);
+      // Re-pinned 2026-12-29: Fibbsy, Tiff, Harlan and Odelle rejoined, after The Storyteller and The Shard Weaver joined. Re-pinned 2026-12-05: Cindara rejoined. Re-pinned 2026-12-03: Rossler joined the solo roster, so every seeded deal moved (the room deals; old v4 rooms keep their own bundle).
+      expect(versusHeroOffer(123456, 987654, 'set2')).toEqual(['odelle', 'indy', 'drakko']);
+      expect(versusHeroOffer(2147483000, 77, 'set2')).toEqual(['robin', 'soren', 'hermithank']);
     });
     const on = versusHeroOffer(2147483000, 77, 'set2');
-    expect(on).not.toContain('runeguard');
     expect(on).toEqual(withAncientsLive(true, () => versusHeroOffer(2147483000, 77, 'set2'))); // the shipped switch is ON
     for (let base = 1; base <= 300; base++) {
       for (const o of versusDisjointHeroOffers(seatsFor(base, 4), 'set2')) {
-        expect(o).not.toContain('runesmith');
-        expect(o).not.toContain('runeguard');
+        for (const id of HEROES_WITHOUT_ANCIENTS) expect(o).not.toContain(id);
       }
     }
   });

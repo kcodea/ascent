@@ -47,11 +47,11 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   whelpSummonGold: ['shop', 'combat'],
   wardBreakGold: ['combat'], wardBreaksGetCopy: ['combat'], riseGold: ['combat'], undyingRegainsRise: ['combat'],
   undyingReturnsDoubleAndAttacks: ['combat'], summonsSummonExtra: ['combat'], summonBuffsOthers: ['combat'],
-  firstSummonsAttack: ['combat'], attacksGold: ['combat'], flashSecondKill: ['combat'], minionsRallyGold: ['combat'],
+  firstSummonsAttack: ['combat'], attacksGold: ['combat'], attacksCastRuby: ['combat'], flashSecondKill: ['combat'], minionsRallyGold: ['combat'],
   reclaimBondsAdjacent: ['combat'], reclaimEchoExtra: ['combat'], reclaimGainImproves: ['combat'], reclaimSummonsTwice: ['combat'],
   pummelClearanceStack: ['combat'], pummelCopyWarband: ['combat'], pummelEnemyCopy: ['combat'], pummelGrantsCards: ['combat'],
   pummelPowerUse: ['combat'], pummelSwapCharge: ['combat'], autoReclaimLeftmostEcho: ['combat'],
-  socBladeMastery: ['combat'], socBuffPerGildedPlayed: ['combat'], socBuffPerShout: ['combat'], socBuffTribePerBought: ['combat'],
+  socBladeMastery: ['combat'], socBuffPerGildedPlayed: ['combat'], socBuffPerShout: ['combat'], socBuffTribePerBought: ['combat'], socBuffTribePerPlayed: ['combat'],
   socCopyTier7: ['combat'], socCopyTopHealth: ['combat'], socGildRightmost: ['combat'], socRallyPerGoldSpent: ['combat'],
   socTriggerEdgeShouts: ['combat'], socTripleNeutrals: ['combat'], socWardFlurry: ['combat'], socWardPerGilded: ['combat'],
   // ── Shop events ──
@@ -59,7 +59,7 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   clearanceSaleGivesStats: ['shop'], coinCastImproves: ['shop'], contrabandBuyFreeRefresh: ['shop'], contrabandKeyword: ['shop'],
   copyOfControlledBuffImproves: ['shop'], discoverImprovesSpells: ['shop'], duplicatePlayBuffsOthers: ['shop'],
   enchantedBuyBuffImproves: ['shop'], firstBuyExtraCopy: ['shop'], firstTargetedSpellsTwice: ['shop'], fourPeatPassive: ['shop'],
-  giftsCastOnAdjacent: ['shop'], gildAlsoTripleReward: ['shop'], gildedPlayBuffsGilded: ['shop'], gildedPlayExtraRewards: ['shop'],
+  giftsCastOnAdjacent: ['shop'], rubiesCastOnAdjacent: ['shop'], tribePlayBuffsOthers: ['shop'], gildAlsoTripleReward: ['shop'], gildedPlayBuffsGilded: ['shop'], gildedPlayExtraRewards: ['shop'],
   goldSpentDiscoverTier7: ['shop'], luckySeatCopyPurchased: ['shop'], memoryFirstBuyCopy: ['shop'], playParityBuff: ['shop'],
   refreshUpgradeDiscount: ['shop'], refreshesCastSpell: ['shop'], saleBuffsLeftmost: ['shop'], saleDiscountsTribe: ['shop'],
   sellGildedGetsPlainCopy: ['shop'], sellsGetCopy: ['shop'], sellsGrantFreeRefresh: ['shop'], shopShoutGold: ['shop'],
@@ -68,10 +68,10 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   commissionBuffsBoard: ['shop'], commissionFreeRefreshes: ['shop'], commissionGrantsTierMinion: ['shop'], commissionPaysTwice: ['shop'],
   // ── Start of Turn (the Ancient's own beat) ──
   sotBuffPerCombatSummon: ['sot'], sotCopyLastCombatDeath: ['sot'], sotCopyLastFoe: ['sot'], sotCopyToHand: ['sot'],
-  sotDiscoverTierAbove: ['sot'], sotGainGold: ['sot'], sotGetCard: ['sot'], sotGildRandom: ['sot'], sotCastSpell: ['sot'],
+  sotDiscoverTierAbove: ['sot'], sotDiscoverTribeOfTier: ['sot'], sotGainGold: ['sot'], sotGetCard: ['sot'], sotGildRandom: ['sot'], sotCastSpell: ['sot'],
   discoverTier7InTurns: ['sot'], investmentDiscoverTierCopies: ['sot'], greatPresenceGrantsCard: ['sot'],
   // ── End of Turn (the Ancient's own virtual entry beat) ──
-  eotBuffPerEnchantedBuy: ['eot'], eotBuffPerTribeBuy: ['eot'], eotCastSpell: ['eot'], eotCoinsImprove: ['eot'], eotMaxGold: ['eot'],
+  eotBuffPerEnchantedBuy: ['eot'], eotBuffPerTribeBuy: ['eot'], eotCastSpell: ['eot'], eotCoinsImprove: ['eot'], eotMaxGold: ['eot'], eotRubyEachMinion: ['eot'],
   eotRandomShopSpells: ['eot'], eotRefreshTopTribeFreeze: ['eot'], eotTierMinion: ['eot'], eotTriggerLeftmostShout: ['eot'],
   eotUnitedFrontPerShopSpells: ['eot'], eotUpgradeDiscount: ['eot'], eotVinesImproves: ['eot'], pairsGoldNextTurn: ['eot'],
   unitedFrontAtEndOfTurn: ['eot'],
@@ -82,6 +82,13 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   // ── Rossler (owner 2026-12-03) ──
   foeDeathGivesAttack: ['combat'], firstBuyTierSpell: ['shop'], socLeftmostImmune: ['combat'], eotCopyTopHealthShop: ['eot'],
   socDestroyLowestGiveStats: ['combat'],
+  // ── Runesmith, Guardian, Harlan, Odelle (owner 2026-12-29) ──
+  socTriggerLeftmostEcho: ['combat'], socBuffPerRune: ['combat'], socBuffLeftmostPerRune: ['combat'],
+  avengeGiveWard: ['shop', 'combat'], avengeBuyoutDiscount: ['shop', 'combat'],
+  thirdRuneDiscoverGilded: ['shop'], playBuffsTypePerRune: ['shop'], buyoutBuffsPerCard: ['shop'], buyoutCopiesTopTier: ['shop'], buyoutTopTribeShop: ['shop'],
+  exhibitionMiddleEcho: ['shop'], exhibitionGold: ['shop'], exhibitionMiddleWard: ['shop'], exhibitionFirstNewType: ['shop'], exhibitionHitsAll: ['shop'],
+  sotShopSpellPerRune: ['sot'], sotFreeRefreshPerRune: ['sot'],
+  eotGoldPerRune: ['eot'], eotBannersPerRune: ['eot'], eotTakeTopTierOffer: ['eot'], eotExhibition: ['eot'],
   // ── Tobin (owner 2026-12-25): the Quest completing ──
   heroQuest: ['shop'],
 };

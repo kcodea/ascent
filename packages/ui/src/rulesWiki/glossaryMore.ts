@@ -409,6 +409,15 @@ export const ENTRIES: readonly WikiEntry[] = [
     covers: [{ keyword: 'aura', fp: 'aea39d26' }, { rule: 'R-AURA-02', fp: '5884cd85' }],
   },
   {
+    id: 'orchestral-meaning',
+    topic: 'glossary',
+    q: 'What does Orchestral mean?',
+    a: "**Orchestral** is a group of musicians: **Conductor**, **Symphony** and **Phil**. It is not a tribe. \"Improve your **Orchestral** minions\" raises what each one gives, every time it happens, for the rest of the game. They share it: the ones on your board, in your hand and any you find later all count. **Chamber** is not Orchestral, but it gets you one.",
+    aliases: ['orchestral', 'conductor', 'symphony', 'phil', 'chamber', 'musicians'],
+    seeAlso: ['improve'],
+    covers: [{ keyword: 'orchestral', fp: 'dfb27021' }],
+  },
+  {
     id: 'card-tier-meaning',
     topic: 'glossary',
     q: 'What is a card\'s tier?',

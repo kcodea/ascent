@@ -371,6 +371,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   n2_fatecarver: { minionPlayed: { def: 'sfx-vo-n2-fatecarver', gain: 0.3 }, death: { def: 'sfx-vo-n2-fatecarver-death', gain: 0.3 } },
   n2_deepchef: { minionPlayed: { def: 'sfx-vo-n2-deepchef', gain: 0.3 }, death: { def: 'sfx-vo-n2-deepchef-death', gain: 0.3 } },
   n2_salesman: { sell: { def: 'sell' }, minionPlayed: { def: 'sfx-vo-n2-salesman', gain: 0.3 }, death: { def: 'sfx-vo-n2-salesman-death', gain: 0.3 } },
+  s6_n_phil: { sell: { def: 'sell' } }, // Phil wears the Sell medallion (Season 1, 2026-12-29)
   n2_spellmaiden: { sell: { def: 'sell' } }, // the Sell medallion's effect (R-FX-SELL-01, 2026-11-23)
   n2_stopwatch_done: { sell: { def: 'sell' } }, // Stopwatch's reward form wears the Sell medallion (Cascades, 2026-11-29)
   n2_ninefold: { minionPlayed: { def: 'sfx-vo-n2-ninefold', gain: 0.3 }, death: { def: 'sfx-vo-n2-ninefold-death', gain: 0.3 } },

@@ -293,6 +293,7 @@ import { playPlateCoalesce } from './plateCoalesce';
    rune badge — to the offer it takes, and the card only leaves the Shop (and only reaches the hand) when the
    rope gets there. The hold state machine and its escape hatches live in `lassoHolds.ts`, pinned by a test. */
 import { SPELL_HIT } from './moveFx/spellLooks';
+import { nextHandSlot } from './handSlot';
 import { foldLassoHolds, lassoBeamSchedule, lassoCascadeMs, useLassoCascade, LASSO_CONTACT_MS, LASSO_STAGGER_MS, type LassoCascadeHandlers, type LassoSteal } from './lassoHolds';
 import { foldShopRefills, pendingRefillSlots } from './choreographer/shopRefillRow';
 import type { ProjectedShopRefill } from './choreographer/projection';
@@ -2602,9 +2603,6 @@ export function Recruit() {
   });
   const lassoHolds = lassoCascade.holds;
   const trackLassoBeatTimer = lassoCascade.trackBeatTimer;
-  /** Where the player let a SPELL go, stashed beside the dispatch that plays it (the `buyPendingRef` /
-   *  `placePendingRef` pattern). A Lasso cast throws its beam from that point; cleared once read. */
-  const lassoDropRef = useSwapRef<{ x: number; y: number } | null>(null, swapped);
   const pointerRef = useRef({ x: 0, y: 0 });
   // The last ~150 ms of pointer motion (a small ring, newest last) — the THROW's direction is the flick the mouse
   // made just before the card was released (owner ask 2026-09-17), read by `flickOf` at roll start.
@@ -8432,7 +8430,7 @@ export function Recruit() {
      its own launch — and the card only leaves the Shop (and only appears in hand) when ITS beam lands. Keyed
      on `run.lassoFxSeq`, the sim's per-action channel.
 
-     THREE ORIGINS, one def. A hand-cast Lasso leaves the point the card was dropped on; Rope Wrangler's casts
+     THREE ORIGINS, one def. A hand-cast Lasso leaves the next open hand slot; Rope Wrangler's casts
      leave Rope Wrangler's medallion; Whiplass-o leaves the Equipment slot; Rune of Lassoing leaves the rune
      badge. Each is resolved to a screen point ONCE, at the start of its own beat — never per frame.
 
@@ -8444,9 +8442,8 @@ export function Recruit() {
      What lives HERE is only what has to touch the DOM: where each beam comes from and what plays when it
      lands. Both are handed to the cascade through `lassoHandlersRef`. */
   /** Throw ONE lasso: origin → the stolen offer's card. Every caller (the action cascade below, both
-   *  End-of-Turn paths) goes through here, so the three sources can never drift apart. `drop` is the spell's
-   *  release point when there is one. Each end is measured ONCE, here, at the start of this beat. */
-  const fireLassoBeam = useCallback((ev: NonNullable<RunState['lassoFx']>[number], index: number, drop: { x: number; y: number } | null): void => {
+   *  End-of-Turn paths) goes through here, so the three sources can never drift apart. Each end is measured ONCE, here, at the start of this beat. */
+  const fireLassoBeam = useCallback((ev: NonNullable<RunState['lassoFx']>[number], index: number): void => {
     if (!canPlayDefs()) return;
     const centre = (el: Element | null | undefined): { x: number; y: number } | null => {
       const r = el?.getBoundingClientRect();
@@ -8481,9 +8478,8 @@ export function Recruit() {
         ?? centre(document.querySelector('.questbadges .runebadge'))
         ?? centre(document.querySelector('.questbadges'));
     } else {
-      // THE SPELL: where the player let the card go. The hand row's centre is the fallback so a cast that
-      // never came from a drag still launches from where the card lived, never the screen's top-left corner.
-      from = drop ?? centre(document.querySelector('.row.hand'));
+      // THE SPELL: out of the next open hand slot, where the stolen card arrives, wherever the card was let go (owner 2026-12-29).
+      from = nextHandSlot(runRef.current.hand, ev.handUid);
     }
     const snap = shopRectsRef.current.cur.get(ev.offer.uid) ?? shopRectsRef.current.prev.get(ev.offer.uid);
     const to = centre(document.querySelector(`[data-zone="tavern"] .card[data-uid="${ev.offer.uid}"]`))
@@ -8503,12 +8499,8 @@ export function Recruit() {
   }, []);
   /* The cascade's three hooks into the screen, handed over by plain assignment DURING render — the component
      body runs top to bottom before any effect, so what `useLassoCascade` reads is always this render's. */
-  const lassoBatchDropRef = useSwapRef<{ x: number; y: number } | null>(null, swapped);
   lassoHandlersRef.current = {
-    // One release point, one cast: the spell's drop point is snapshotted (and cleared) as the batch opens, so
-    // every beam in it leaves where the card was let go and the next action starts clean.
-    onBatch: () => { lassoBatchDropRef.current = lassoDropRef.current; lassoDropRef.current = null; },
-    onLaunch: (ev, i) => fireLassoBeam(ev, i, lassoBatchDropRef.current),
+    onLaunch: fireLassoBeam,
     onContact: (ev) => coalesceHandUid(ev.handUid),
   };
 
@@ -9201,7 +9193,7 @@ export function Recruit() {
           // Tracked so an UNMOUNT drops them (they outlive the beat they were scheduled on). Deliberately not
           // on the phase-change hatch: these beams play across the flip to combat by design, and the beat has
           // already reserved room for the whole cascade (`lassoCascadeMs`).
-          trackLassoBeatTimer(window.setTimeout(() => fireLassoBeam(steal, index, null), delay));
+          trackLassoBeatTimer(window.setTimeout(() => fireLassoBeam(steal, index), delay));
           trackLassoBeatTimer(window.setTimeout(() => {
             setEotConsumedUids((s2) => new Set([...s2, steal.offer.uid]));
             lassoPendingHandUids.delete(steal.handUid);
@@ -9886,7 +9878,7 @@ export function Recruit() {
         steals.forEach((ev, k) => {
           const { launchAt, contactAt } = stealSchedule[k]!;
           // Tracked for the unmount hatch — see the note on the authoritative path above.
-          trackLassoBeatTimer(window.setTimeout(() => fireLassoBeam(ev, k, null), launchAt));
+          trackLassoBeatTimer(window.setTimeout(() => fireLassoBeam(ev, k), launchAt));
           trackLassoBeatTimer(window.setTimeout(() => {
             setEotConsumedUids((s2) => new Set([...s2, ev.offer.uid]));
             setEotGrants((g) => [...g, ev.offer.cardId]);
@@ -10397,7 +10389,6 @@ export function Recruit() {
           if (bindingFor(a.cardId, 'spellCast')) fireSpellCastFx(a.cardId, a.at, a.card, true, target);
           else castSparks(() => sparkAtUid(target, a.at.x, a.at.y), a.cardId, a.card); // spark per cast (Yazzus, aimed)
         } else {
-          lassoDropRef.current = a.at; // where the card left the hand: a Lasso beam launches from here
           // A Choose One that is about to open its prompt casts nothing yet: firing the cast FX here would flash a
           // spell that has not resolved (and would fire again on the real cast).
           if (!a.asksFirst) fireSpellCastFx(a.cardId, a.at, a.card, true); // authored def if bound; else the generic spark
@@ -10561,7 +10552,6 @@ export function Recruit() {
         return true;
       }
       if (up) {
-        lassoDropRef.current = { x, y }; // where the card left the hand — a Lasso beam launches from here
         const castCard = run.hand.find((c) => c.uid === d.uid); // the instance, before the cast removes it
         noteDuosRelease(d, x, y, true);
         dispatch({ type: 'play', uid: d.uid });

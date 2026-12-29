@@ -850,4 +850,43 @@ export const ECONOMY_RULES: GameRule[] = [
       + 'and the counter only reacts. In combat the Gold is for the next Shop, so the number does not move. With reduced motion, or where the coins cannot be drawn, the earlier coin burst plays.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleSigns/coins.test.ts', 'packages/ui/src/aleSigns/coinSources.test.ts', 'packages/sim/src/edwardAleMagnitude1114.test.ts', 'packages/sim/src/runeRepeatCastActor.test.ts', 'packages/ui/src/fx/spellFxEverySource2.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
+  {
+    id: 'R-FX-GOLD-FOUNTAIN-01',
+    title: 'Gold from a sale leaps out of the Gold counter as coins that fall with gravity',
+    statement:
+      'When you sell a minion, coins leap up from behind the Gold counter, tumble, and rain down in front of it past the bottom of the screen, '
+      + 'while the counter dips and springs. A sale that pays more throws more coins. Falling coins stay clear of the number. '
+      + 'The Gold is yours at once and nothing waits for the coins. The same burst plays when the counter itself pays out in any other way.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'i want to replace the coin burst effect from the gold counter in the bottom right. can you cook up 8 different ideas of varying types? some coins should fall with gravity' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29, his pick and dials off the sketch page', quote: 'Gold counter: A (Fountain), Counter gold, coin size 100%, how many 110%, height 80%, gravity 120%, speed 100%' },
+      { kind: 'code', ref: 'packages/ui/src/goldFountain/' },
+    ],
+    example: 'You sell a minion for 1 Gold: 17 coins leap out of the counter and fall off the bottom of the screen in a little over a second. Three quick sales overlap.',
+    currentBehaviour:
+      'Conforms as of 2026-12-29 for your sales, a watched player\'s sales, and Hunch\'s max Gold with the Ancient of Fortune. With reduced motion, or where the coins cannot be '
+      + 'drawn, the earlier coin burst plays. The Versus room, where a card is sold out of its seat with no counter, keeps the earlier burst.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldFountain/fountain.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-GOLD-COUNTER-COIN-01',
+    title: 'The Gold counter is a plain gold coin with the number on it',
+    statement:
+      'The Gold counter is a painted gold coin seen face on: a raised rim and a plain middle, with no star and no pips, so the number has it to itself. '
+      + 'The number is stamped into the gold: dark along its upper left edges, a lighter floor, and a bright lip on the far side. '
+      + 'When it jumps it grows from its middle and stays in its socket, on every screen shape.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Ascent project chat, 2026-12-29', quote: 'i want to replace the yellow gold coin circle itself.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29, of four versions (3 is the plain coin)', quote: 'i like 3. can we remove the small pips around the inner edge though?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'how can we make the number look a bit more etched / stamped into the coin?' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css' },
+    ],
+    example: 'With 12 Gold the counter reads 12 on a smooth gold face inside a bright rim.',
+    currentBehaviour: 'Conforms as of 2026-12-29. Before, the counter was a flat see-through yellow circle, and on a phone a Golden Ale coin landing on it knocked it out of its place while it jumped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldFountain/fountain.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

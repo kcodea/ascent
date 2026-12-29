@@ -294,6 +294,7 @@ import { playPlateCoalesce } from './plateCoalesce';
    rope gets there. The hold state machine and its escape hatches live in `lassoHolds.ts`, pinned by a test. */
 import { SPELL_HIT } from './moveFx/spellLooks';
 import { nextHandSlot } from './handSlot';
+import { onlyRubies, rubyStats, type Stats } from './rubyGain';
 import { foldLassoHolds, lassoBeamSchedule, lassoCascadeMs, useLassoCascade, LASSO_CONTACT_MS, LASSO_STAGGER_MS, type LassoCascadeHandlers, type LassoSteal } from './lassoHolds';
 import { foldShopRefills, pendingRefillSlots } from './choreographer/shopRefillRow';
 import type { ProjectedShopRefill } from './choreographer/projection';
@@ -3480,7 +3481,7 @@ export function Recruit() {
   }, []); // the Runeforge overlay is minimized (inspect the board behind it)
   // Per-card stat snapshot (attack + health) for the recruit-phase buff flash (declared up here so the
   // combat→recruit transition can re-sync it and avoid a spurious flash on the way back in).
-  const prevStatsRef = useSwapRef<Map<string, { a: number; h: number }>>(new Map(), swapped);
+  const prevStatsRef = useSwapRef<Map<string, Stats>>(new Map(), swapped);
   const prevPhaseRef = useSwapRef(run.phase, swapped);
   // Gold floats at the spot a minion was sold (the actual sell value) — fixed-screen, auto-cleared.
   const [sellFloats, setSellFloats] = useSwapState<{ id: number; x: number; y: number; amount: number; at: number }[]>([], swapped);
@@ -4505,8 +4506,8 @@ export function Recruit() {
   useLayoutEffect(() => {
     if (prevPhaseRef.current === 'combat' && run.phase === 'recruit') {
       prevPhaseRef.current = run.phase;
-      const snap = new Map<string, { a: number; h: number }>();
-      for (const c of [...run.board, ...run.hand]) snap.set(c.uid, { a: c.attack, h: c.health });
+      const snap = new Map<string, Stats>();
+      for (const c of [...run.board, ...run.hand]) snap.set(c.uid, { a: c.attack, h: c.health, r: rubyStats(c) });
       prevStatsRef.current = snap;
       // The gold `cardarrive` flash used to fire here for everything that appeared across the combat.
       // Retired 2026-07-22: the coalesce is the arrival announcement now, and a combat-granted card was
@@ -6376,7 +6377,7 @@ export function Recruit() {
   // readout itself is the badge's own job now — see the cut below.
   useEffect(() => {
     const prev = prevStatsRef.current;
-    const next = new Map<string, { a: number; h: number }>();
+    const next = new Map<string, Stats>();
     const newly: string[] = [];
     // A fresh Fodder eat this action: the EATERS' reaction is choreographed to the consume tendril's
     // ARRIVAL (the wiggle + delayed float) — suppress the instant stat-diff flash/float for them, or the
@@ -6390,7 +6391,7 @@ export function Recruit() {
     // Only WHICH cards gained is needed now, not by how much: the exact delta used to feed the +X/+X float,
     // and the badge carries that itself since the float was cut (see below).
     for (const c of [...run.board, ...run.hand]) {
-      const cur = { a: c.attack, h: c.health };
+      const cur = { a: c.attack, h: c.health, r: rubyStats(c) };
       next.set(c.uid, cur);
       const p = prev.get(c.uid);
       if (!inCombat && p && cur.a + cur.h > p.a + p.h && !eatUids.has(c.uid)) newly.push(c.uid);
@@ -6400,7 +6401,7 @@ export function Recruit() {
     for (const o of run.shop) {
       const base = CARD_INDEX[o.cardId];
       if (!base) continue;
-      const cur = { a: base.attack + (o.atk ?? 0), h: base.health + (o.hp ?? 0) };
+      const cur = { a: base.attack + (o.atk ?? 0), h: base.health + (o.hp ?? 0), r: rubyStats(o) };
       next.set(o.uid, cur);
       const p = prev.get(o.uid);
       if (!inCombat && p && cur.a + cur.h > p.a + p.h) newly.push(o.uid);
@@ -6444,7 +6445,9 @@ export function Recruit() {
         .filter((f) => f.kind === 'use' && f.targetUid && EQUIPMENT_INDEX[f.equipmentId ?? '']?.useFxTargetsBuffed)
         .map((f) => f.targetUid!),
     );
-    const burstable = newly.filter((u) => !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u));
+    // …and a Ruby is not a self-buff: its gem is its whole effect (R-RUBY-FX-01).
+    const rubied = (u: string): boolean => { const p = prev.get(u), c = next.get(u); return !!p && !!c && onlyRubies(p, c); };
+    const burstable = newly.filter((u) => !rubied(u) && !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u));
     // The pulse channel = shop SELF-buffs (a minion buffing itself — Ashscribe): `captureBuffFx` skips them (no
     // source→target pair for a tendril) so they land here rather than in `recruitBuffFx`. Played through the
     // bound self-buff def for the minion's card, via the SAME recruit cue runner rubyLanded/minionBuffed use.
@@ -10508,6 +10511,13 @@ export function Recruit() {
     // spell hits the minion under the cursor; an untargeted spell just resolves once it's above the line.
     if (d.source === 'hand' && (d.view.spell || d.view.ruby)) {
       const up = y < spellFloorRef.current;
+      // A REFUSED cast (Mend at 5 Armor or more, Growth on an empty board) hands back the same run: nothing was cast, so
+      // nothing plays and the card goes home, like a drop on a bad target (R-FX-SPELL-REFUSED-01).
+      const cast = (targetUid?: string): boolean => {
+        const before = useGame.getState().run;
+        dispatch({ type: 'play', uid: d.uid, ...(targetUid ? { targetUid } : {}) });
+        return useGame.getState().run !== before;
+      };
       // CHOOSE ONE ASKS FIRST (owner ruling 2026-08-28: "drag the spell up, then choose one, then target a
       // minion to buff"). A targeted Choose One is therefore dragged up like an UNTARGETED spell — the drop
       // needs no target at all; the prompt opens, and the aim picker takes over once a branch is chosen. Only
@@ -10537,7 +10547,7 @@ export function Recruit() {
           const r = el?.getBoundingClientRect();
           const fromX = r ? r.left + r.width / 2 : x;
           const fromY = r ? r.top + r.height / 2 : y;
-          dispatch({ type: 'play', uid: d.uid, targetUid });
+          if (!cast(targetUid)) return false;
           const fx = useGame.getState().run.devourFx;
           if (fx) {
             sparkKeyRef.current += 1;
@@ -10547,14 +10557,14 @@ export function Recruit() {
         }
         const castCard = run.hand.find((c) => c.uid === d.uid); // the instance, before the cast removes it
         noteDuosRelease(d, x, y, true);
-        dispatch({ type: 'play', uid: d.uid, targetUid });
+        if (!cast(targetUid)) return false;
         presentAction({ kind: 'cast', cardId: d.view.cardId, at: { x, y }, ...(castCard ? { card: castCard } : {}), targetUid });
         return true;
       }
       if (up) {
         const castCard = run.hand.find((c) => c.uid === d.uid); // the instance, before the cast removes it
         noteDuosRelease(d, x, y, true);
-        dispatch({ type: 'play', uid: d.uid });
+        if (!cast()) return false;
         // A Choose One that is about to open its prompt casts nothing yet (`asksFirst`, see the presenter).
         presentAction({ kind: 'cast', cardId: d.view.cardId, at: { x, y }, ...(castCard ? { card: castCard } : {}), asksFirst });
         return true;

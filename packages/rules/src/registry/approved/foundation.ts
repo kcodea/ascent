@@ -16454,17 +16454,19 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RUBY-FX-01',
-    title: 'A Ruby cast plays no generic spell burst',
+    title: 'A Ruby plays no generic spell burst and no self-buff ring',
     statement:
-      'Casting any Ruby on a minion in the shop plays only the Ruby\x27s own gem landing, never the generic shop spell-cast burst on its target.',
+      'Casting any Ruby on a minion in the shop plays only the Ruby\x27s own gem landing, never the generic shop spell-cast burst on its target. Stats from a Ruby are not the minion buffing itself, so the gold self-buff ring does not play for them; it does when the minion also gives itself stats (Rosey).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-10', quote: 'the spell burst effect from targeting a unit with a shop spell is casting on playing ruby spells, can we remove it for all ruby target spells' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-29, project chat, with a screenshot; then "yes" to removing the ring from Ruby casts and keeping it for minions that buff themselves', quote: 'why does this gold ring play around a unit when a ruby is cast on them?' },
+      { kind: 'code', ref: 'packages/ui/src/rubyGain.ts (onlyRubies), read by the self-buff cue in packages/ui/src/Recruit.tsx' },
       { kind: 'fix-pr', ref: 'fx/ruby-gem-sound: packages/ui/src/Recruit.tsx (cast presenter returns early for a ruby card)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 (fx/ruby-gem-sound). Before, every Ruby also played spell-sparks on its target, on top of its gem landing.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rubyNoCastBurst.test.ts'], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: 'Conforms from 2026-11-10 (fx/ruby-gem-sound). Before, every Ruby also played spell-sparks on its target, on top of its gem landing. The self-buff ring is gone from 2026-12-29: a Ruby has no buff record, so the board diff took its stats for the minion\'s own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rubyNoCastBurst.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-RUBY-BUFF-01',

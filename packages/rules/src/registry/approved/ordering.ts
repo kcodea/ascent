@@ -2351,4 +2351,19 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The picture on screen is not pinned by a test. Most tribes\' buffs have an effect of their own, so the ribbon is seen for Kobolds, Celestials and a giver that is not in the row. A minion with no tribe is in sand.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/combatLooks.test.ts', 'packages/ui/src/choreo/keywordFired.test.ts', 'packages/ui/src/choreo/immuneShield.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-FX-SPELL-REFUSED-01',
+    title: 'A spell that is refused plays no cast effect',
+    statement:
+      'When the game refuses a cast because the spell could do nothing (Mend at 5 Armor or more, a buff with no minion to land on) or its target is not allowed, nothing was cast: no cast effect plays, aimed or not, no Gold is spent, and the card returns to the hand. Only the refusal sound plays.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'the non target spell cast effect triggers even if a spell cast is denied. for example, casting Mend when over 5 armor denies it from being cast. the spell cast effect shouldnt occur then' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx applyDrop (`cast`: the run is unchanged after a refused play); packages/sim/src/spellFizzle.ts (which casts are refused)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-29 (claude/project-thread-psoru7): a hand cast is presented only when the play changed the run. Before, every drop above the spell line was presented. The test pins that a refused Mend leaves the run untouched and that each hand cast in Recruit.tsx asks first; the drag itself was checked by hand in the real game.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refusedCast.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

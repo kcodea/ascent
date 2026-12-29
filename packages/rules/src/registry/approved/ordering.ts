@@ -2403,4 +2403,21 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Every other effect on a card still goes along with a drag.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-FX-SALE-GIVER-01',
+    title: 'A minion that buffs others when you Sell is shown as the giver',
+    statement:
+      'When a sale makes a minion on your board buff other minions, each of them is shown receiving it from that minion, with its own buff effect. '
+      + 'The effect for a minion that buffs itself plays only on a minion that raised its own stats.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it seems like the buff itself effect is going off when selling a unit with sailsey with other dwarves on the board' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
+    ],
+    contentIds: ['s6_dw3_salezarsails', 'dw3_hankpepe'],
+    currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Sailsey still plays it on herself: her text buffs your Dwarves, and she is one.',
+    example: 'You Sell a minion with Sailsey and three other Dwarves on the board. The buff travels from Sailsey to the three, and only Sailsey plays the self-buff effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

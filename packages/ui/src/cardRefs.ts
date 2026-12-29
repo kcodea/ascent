@@ -21,7 +21,9 @@ export const CARD_REFERENCES: Record<string, string[]> = {
  *  (owner 2026-11-30 on Lapidary: "this should only show the special ruby not both"). */
 export const SPECIAL_ONLY_RUBY_PREVIEW: ReadonlySet<string> = new Set(['k_lapidary']);
 
-export function relatedCardIds(cardId: string): string[] {
+export function relatedCardIds(cardId: string, becomes?: string): string[] {
+  // FABLE's form is rolled, so only the copy knows it: his own legend, or nothing before the adventure is picked.
+  if (cardId === 'pip') return becomes ? [becomes] : [];
   const def = CARD_INDEX[cardId];
   // "Special Ruby" is never the plain one (R-RUBY-SPECIAL-01): it previews one of its own (`relatedPickOneIds`).
   const mentionsRuby = !!def && !def.ruby && !SPECIAL_ONLY_RUBY_PREVIEW.has(cardId) && /\bRub(y|ies)\b/i.test(`${def.text} ${def.goldenText ?? ''}`.replace(/\bSpecial Rub(y|ies)\b/g, ''));

@@ -76,6 +76,16 @@ describe('R-ROOMWORKS-02 — Dawnclaw into Roomworks resolves on the beat', () =
     expect(eotFires(none.events)).toEqual([]);
     expect(none.deferred).toEqual([]);
   });
+  it('the two hero minions pay in the fight too: Fable +1/+1, the Core left Attack and right Health', () => {
+    const gains = (r: ReturnType<typeof fight>, id: string) => fromSource(r.events, r.uidOf(id)).map((e) => [e.target, e.attack, e.health]);
+    const f = fight([card('p', 'pip'), claw(), card('r', 'd2_roomworks')]);
+    expect(gains(f, 'pip')).toEqual([[f.uidOf('pip'), 1, 1]]);
+    const core = { pulse: 3, shards: {}, given: {}, bought: 0, awake: [] };
+    const c = fight([card('s', 'sandbag'), card('k', 'nexuscore', { core }), claw(), card('r', 'd2_roomworks')]);
+    expect(gains(c, 'nexuscore')).toEqual([[c.uidOf('sandbag'), 3, 0], [c.uidOf('d2_roomworks'), 0, 3]]);
+    const b = fight([card('s', 'sandbag'), card('k', 'nexuscore', { core: { ...core, everyMinion: true } }), claw(), card('r', 'd2_roomworks')]);
+    expect(gains(b, 'nexuscore'), 'Bonds: all of it, to all').toEqual(['sandbag', 'nexuscore', 'd2_roomworks'].map((id) => [b.uidOf(id), 3, 3]));
+  });
   it('a dead End of Turn minion is not a target', () => {
     const r = fight([card('b', 'dw_brewer', { health: 1, keywords: ['T'] }), claw('dc', { keywords: [], health: 200 }), card('r', 'd2_roomworks')]);
     expect(toHand(r.events)).toBe(0);

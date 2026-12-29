@@ -2,16 +2,18 @@
 import type { CardDef, Tribe } from '@game/core';
 import { runeOfferedIn, type SetId } from '@game/content';
 
-export type QuickTab = Tribe | 'spells' | 'runes';
+export type QuickTab = Tribe | 'shards' | 'spells' | 'runes';
 
 /** Its tabs, top to bottom: this game's tribes as the location hangs them (`sheet`: it has a parchment), any tribe it has no
- *  parchment for, then Neutral, Spells and Runes. */
-export function quickTabs(tribes: readonly Tribe[], posters: readonly Tribe[] | null): { id: QuickTab; sheet: boolean }[] {
+ *  parchment for, then Neutral, Spells and Runes. `shards`: Nexus is
+ *  being played, so her Shards come first of those. */
+export function quickTabs(tribes: readonly Tribe[], posters: readonly Tribe[] | null, shards = false): { id: QuickTab; sheet: boolean }[] {
   const hung = (posters ?? []).filter((t) => tribes.includes(t));
   const rest = tribes.filter((t) => !hung.includes(t) && t !== 'neutral');
   return [
     ...hung.map((id) => ({ id: id as QuickTab, sheet: true })),
     ...rest.map((id) => ({ id: id as QuickTab, sheet: false })),
+    ...(shards ? [{ id: 'shards' as const, sheet: false }] : []),
     { id: 'neutral', sheet: false }, { id: 'spells', sheet: false }, { id: 'runes', sheet: false },
   ];
 }

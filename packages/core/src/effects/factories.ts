@@ -7,6 +7,7 @@ import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
 import { canBeGilded, gildEnchantGain } from '../gild'; // the one Gild guard (`noGild`)
 import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_NEUTRAL_EFFECTS } from './season1Neutral'; // Season 1 Symphony
+import { HERO_MINION_EFFECTS } from './heroMinionEffects'; // Fable's legends, Nexus's Core
 import { SEASON1_BEAST_EFFECTS, grimKillBonus } from './season1Beasts'; // Season 1 Beasts (set 6)
 import { SEASON1_SPELL_EFFECTS } from './season1Spells'; // Season 1 spells (set 6)
 import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
@@ -981,6 +982,19 @@ const COMBAT_END_OF_TURN: Readonly<Record<string, (ctx: CombatContext, self: Min
     const ids = Array.isArray(params.cards) ? (params.cards as string[]).filter((id) => !!ctx.getCard(id)) : [];
     if (ids.length === 0) return;
     for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(ctx.rng.pick(ids), self.side, self.uid);
+  },
+  /** FABLE, until he Evolves. */
+  endOfTurnBuff: (ctx, self, params) => ctx.buff(self, num(params.attack) * mul(self), num(params.health) * mul(self), self.uid),
+  /** THE CORE: Attack to every minion on its left, Health to every one on its right (BONDS: both, to all). `corePulse` in the Shop. */
+  corePulse: (ctx, self) => {
+    const core = self.core;
+    if (!core) return;
+    const row = [...ctx.living(self.side)];
+    const at = row.indexOf(self);
+    row.forEach((m, i) => {
+      if (core.everyMinion) ctx.buff(m, core.pulse, core.pulse, self.uid);
+      else if (i !== at) ctx.buff(m, i < at ? core.pulse : 0, i > at ? core.pulse : 0, self.uid);
+    });
   },
   endOfTurnGetRandomSpells: (ctx, self, params) => { ctx.grantRandomSpell(num(params.count, 2) * mul(self), self.side, self.uid); },
   endOfTurnGetRubies: (ctx, self, params) => {
@@ -1998,6 +2012,40 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if ((payload as MinionPayload).minion !== self) return;
     for (const uid of huskHeldOf(self)) ctx.summonCopyFromHand(self.side, uid, self.uid, false);
   },
+  // ── FABLE'S LEGENDS (The Storyteller) and THE CORE (Nexus), owner 2026-12-26 ──
+  spellCastGainImproving: (ctx, self, params, payload) => {
+    if (!self.dead && (payload as { side: Side }).side === self.side) HERO_MINION_EFFECTS.spellCastGainImproving(combatArena(ctx, self), params);
+  },
+  rallyBuffAll: (ctx, self, params, payload) => {
+    if (self.dead || (payload as MinionPayload).minion !== self) return; // Rally: this minion's own attack only
+    HERO_MINION_EFFECTS.rallyBuffAll(combatArena(ctx, self), params);
+  },
+  scGiveStatsToAdjacent: (ctx, self) => {
+    if (!self.dead) HERO_MINION_EFFECTS.scGiveStatsToAdjacent(combatArena(ctx, self));
+  },
+  /** Avenger: the highest-Attack friendly minion that died this combat returns at its full stats and attacks at once.
+   *  Gilded brings back two. Never itself, and never the same body twice (a returned one that dies again counts anew). */
+  avengeReturnStrongest: (ctx, self, params, payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    if (self.dead || side !== self.side) return;
+    const x = Math.max(1, num(params.count, 4));
+    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
+    if (seen <= 0 || seen % x !== 0) return;
+    ctx.returnStrongestDead?.(self.side, mul(self), self);
+  },
+  /** Warlord: "When you summon a minion in combat, give it the stats of this minion." Gilded x2. */
+  onSummonGiveOwnStats: (ctx, self, _params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
+    ctx.buff(minion, Math.max(0, self.attack) * mul(self), Math.max(0, self.maxHealth) * mul(self), self.uid);
+  },
+  spellCastRubySelf: (ctx, self, _params, payload) => {
+    const { side } = payload as { side: Side };
+    if (!self.dead && side === self.side) HERO_MINION_EFFECTS.spellCastRubySelf(combatArena(ctx, self));
+  },
+  // Passive markers: the attack / death resolvers (simulate.ts) and the run loop (sim/story.ts, sim/core.ts) read them.
+  coreResonant: () => {},
+  coreFollowsAttacks: () => {},
   /** Black Ice — Avenge (N): gain a Ward (the `shieldUp` path, so the sim's Ward-Taunt sync hears it). Already Warded:
    *  nothing. A Gilded body has the same rule (a Ward cannot stack). */
   avengeGainWard: (ctx, self, params, payload) => {

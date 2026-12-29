@@ -1,4 +1,5 @@
-import { enchantMul, grimKillBonus, deathTallySummon, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { awakeningCount, coreText, fableText } from './heroMinionText';
+import { enchantMul, grimKillBonus, deathTallySummon, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe, type CoreState, minionQuestDefOf, type MinionQuestDef } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
@@ -382,7 +383,7 @@ export function transformProgressText(cardId: string, spellProgress: number): st
 }
 
 /** QUEST (minion keyword): the per-copy state the live text reads. Board / hand cards and combat units both carry it. */
-export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe }
+export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe; minionQuestRolled?: MinionQuestDef; core?: CoreState; golden?: boolean }
 export const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t === 'dwarf' ? 'Dwarves' : `${t.charAt(0).toUpperCase()}${t.slice(1)}s`);
 /** The words an `ownType` Quest prints until its copy has rolled a type (then they become that type, "Beasts"). */
 export const MINION_QUEST_OWN_TYPE = 'minions of its type';
@@ -396,6 +397,10 @@ export const MINION_QUEST_OWN_TYPE = 'minions of its type';
  * and prints that form's own text). Returns `text` untouched for a card with no Quest.
  */
 export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState): string {
+  if (p.core) return coreText(p.core); // NEXUS: the Core
+  // FABLE: his adventure's Quest, and what he becomes.
+  const story = p.minionQuestRolled && fableText(p.minionQuestRolled, (id) => CARD_INDEX[id]?.name ?? id, p.golden);
+  if (story) return story;
   const q = CARD_INDEX[cardId]?.quest;
   if (!q) return text;
   const at = text.indexOf('**Quest:**');
@@ -842,14 +847,14 @@ export function runescaleText(cardId: string, golden: boolean, spellProgress: nu
 }
 
 /**
- * PETAH (owner 2026-12-10, R-PETAH-IMPROVE-01): its spell-cast grant grows by `stepAttack`/`stepHealth` for every
+ * PETAH (owner 2026-12-10, R-PETAH-IMPROVE-01) and Fable's DRAGONSLAYER: the spell-cast grant grows by `stepAttack`/`stepHealth` for every
  * `improveEvery` Shop spells cast while THIS instance was on the board (`spellProgress`). Print the grant it gives
  * right now (green) in place of the first "+A/+B"; the improve clause's own "+A/+B" stays. Null until it has improved.
  * The countdown to the next step is the step counter under the card (`stepProgress`).
  */
 export function spellImproveGrantText(cardId: string, golden: boolean, spellProgress: number): string | null {
   const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  const eff = def?.effects.find((e) => (e.do === 'onSpellCastBuffRandomTribe' || e.do === 'spellCastGainImproving') && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
   if (!def || !eff) return null;
   const p = eff.params as { attack?: number; health?: number; improveEvery?: number; stepAttack?: number; stepHealth?: number };
   const steps = Math.floor(Math.max(0, spellProgress) / Math.max(1, Number(p.improveEvery ?? 3)));
@@ -1629,12 +1634,16 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
+  p: { core?: CoreState; spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestRolled?: MinionQuestDef; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
   const n = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
   const cyc = (v: number, total: number): StepProgress => ({ current: v <= 0 ? 0 : ((v - 1) % total) + 1, total });
+
+  // THE CORE: its Shard sockets are the count to the Awakening (`CoreShards.tsx`); after it, an Awakening that counts something has a counter
+  // like any other minion (owner 2026-12-29).
+  if (p.core) return awakeningCount(p.core);
 
   // QUEST (minion keyword, owner ask 2026-11-29: "quest minions need their tallies below them like avenge and other
   // counters"): the Quest's own counter, current / goal, on every surface that shows a step counter. Only for a copy
@@ -1643,8 +1652,9 @@ export function stepProgress(
   // A paid Quest draws none either: it reports `done`, which `Card.tsx` uses only to play the done flare once as the
   // tally leaves. Counts up once and clamps at the goal, like Tara's ascend. First, so a Quest minion's tally is never hidden behind another meter; a copy
   // with no tally falls through to whatever other counter the card has.
-  if (def.quest && p.minionQuestProgress !== undefined) {
-    const total = Math.max(1, def.quest.goal.count);
+  const mq = minionQuestDefOf(def, p);
+  if (mq && p.minionQuestProgress !== undefined) {
+    const total = Math.max(1, mq.goal.count);
     if (p.minionQuestDone) return { current: total, total, quest: true, done: true };
     return { current: Math.min(Math.max(0, p.minionQuestProgress), total), total, quest: true };
   }
@@ -1665,7 +1675,7 @@ export function stepProgress(
 
   if (def.effects.some((e) => e.do === 'spellCastBuffOthers')) return cyc(p.spellProgress ?? 0, 4); // Guel
   // Petah (owner 2026-12-10): Shop spells toward the next improve of its grant.
-  const improving = def.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  const improving = def.effects.find((e) => (e.do === 'onSpellCastBuffRandomTribe' || e.do === 'spellCastGainImproving') && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
   if (improving) return cyc(p.spellProgress ?? 0, Math.max(1, n((improving.params as { improveEvery?: number }).improveEvery, 3)));
   // PUMMEL (X) — the DAMAGE meter ("Pummel (40): Get a Dwarven Ale. (Once per combat)" — Han Gover; "Pummel (6):
   // Gain 3 Gold next turn. (Once per combat)" — Goldvein): the running per-instance tally toward X. Tracker, not a

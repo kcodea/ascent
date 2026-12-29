@@ -20,7 +20,7 @@
 import { simulate, makeRng, type BoardMinion } from '@game/core';
 import { CARD_INDEX, validateCards } from '@game/content';
 import { createRun, reduce, CONFIG, HEROES, type RunState, type ShopCard } from '@game/sim';
-import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
+import { playRun } from './perfBot';
 
 validateCards();
 
@@ -95,55 +95,6 @@ const reduceBench = bench('reduce · dispatch w/ populated lastCombat (freeze)',
 }, { budgetMs: 0.5, note: `lastCombat: ${reduceState.lastCombat?.events.length ?? 0} events (shared by ref, not cloned)` });
 
 // ── 3. full greedy bot runs (combat + economy, end to end; odds probe UI-deferred since 2026-08-01) ──
-// A trimmed copy of the player-curve greedy bot — enough to drive a complete run deterministically.
-const stat = (c: { attack: number; health: number }): number => c.attack + c.health;
-const offerValue = (o: ShopCard): number => {
-  const d = CARD_INDEX[o.cardId];
-  return (d ? d.attack + d.health + d.tier * 2 : 0) + (o.atk ?? 0) + (o.hp ?? 0);
-};
-const bestOffer = (s: RunState): ShopCard | undefined => [...s.shop].sort((a, b) => offerValue(b) - offerValue(a))[0];
-
-function recruitStep(s: RunState): RunState {
-  let n: RunState;
-  if (s.board.length < CONFIG.boardMax && s.hand.length > 0) {
-    const best = [...s.hand].sort((a, b) => stat(b) - stat(a))[0]!;
-    n = reduce(s, { type: 'play', uid: best.uid });
-    if (n !== s) return n;
-  }
-  if (s.tier < CONFIG.maxTier && s.embers >= s.upgradeCost && (s.upgradeCost <= 3 || s.board.length >= 4)) {
-    n = reduce(s, { type: 'upgrade' });
-    if (n !== s) return n;
-  }
-  if (s.embers >= CONFIG.minionCost && s.board.length + s.hand.length < CONFIG.boardMax) {
-    const o = bestOffer(s);
-    if (o) {
-      n = reduce(s, { type: 'buy', uid: o.uid });
-      if (n !== s) return n;
-    }
-  }
-  if (s.heroReady && s.board.length > 0) {
-    const best = [...s.board].sort((a, b) => stat(b) - stat(a))[0]!;
-    n = reduce(s, { type: 'heroPower', uid: best.uid });
-    if (n !== s) return n;
-  }
-  return reduce(s, { type: 'faceOmen' });
-}
-
-function playRun(seed: number, heroId: string): { waves: number; dispatches: number } {
-  let s = createRun(seed, heroId);
-  let steps = 0;
-  let dispatches = 0;
-  while (s.phase !== 'gameover' && s.phase !== 'victory' && steps++ < 20000) {
-    dispatches++;
-    if (s.questOffer) { s = reduce(s, { type: 'buyQuest', index: 0 }); continue; }
-    if (s.discover) { s = reduce(s, { type: 'discover', index: 0 }); continue; }
-    if (s.chooseOne) { s = reduce(s, { type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { s = reduce(s, pendingAimAnswer(s)!); continue; }
-    if (s.phase === 'combat') { s = reduce(s, { type: 'resolveCombat' }); continue; }
-    s = recruitStep(s);
-  }
-  return { waves: s.wave, dispatches };
-}
 const heroes = HEROES.map((h) => h.id);
 const RUN_ITERS = 24; // each wave fires faceOmen (the odds sims are DEFERRED to UI idle time since 2026-08-01), so a run is thousands of simulate() calls
 const runBench = bench('full run · greedy bot, end to end', RUN_ITERS, (i) => {

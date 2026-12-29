@@ -26,7 +26,7 @@ import path from 'node:path';
 import { CARD_INDEX } from '@game/content';
 import type { CombatEvent } from '@game/core';
 import { fireBuffFx, tribeLookFor } from '../buffFxRender';
-import { CODE_FX_CLIPS } from '../audio/codeClips';
+import { CARD_FX_CLIPS, CODE_FX_CLIPS } from '../audio/codeClips';
 import { bindingFor } from '../choreo/bindings';
 import { sourceBuffDefFor } from '../choreo/bindings';
 import { groupBuffCasts } from '../choreo/channels/buffCast';
@@ -38,9 +38,9 @@ import { askTribe, clearTribeBuffs, FULL, MAX_OVER, MAX_PICTURES, MOST, type Tri
 import type { Node, Row } from './tribeKit';
 import { MOST_NUMBERS, noLight, Pen } from './tribeMesh';
 import { PILE_MAX, SAME_MS, TRIBE_MIX, tribeLevel } from './tribeMix';
-import { CARD_LOOK, lookOf, TRIAL_LOOK, TRIBE_LATEST_MS, TRIBE_LOOK, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
+import { CARD_LOOK, CORE_LOOK, TRIBE_SETS, lookOf, TRIAL_LOOK, TRIBE_LATEST_MS, TRIBE_LOOK, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
 
-const LOOKS: TribeLook[] = ['dwarf', 'demon', 'spirit', 'mech', 'neutral', 'paragon', 'uncoil', 'softBreath', 'packRun', 'greenLights', 'soulDive'];
+const LOOKS: TribeLook[] = ['dwarf', 'demon', 'spirit', 'mech', 'neutral', 'paragon', 'uncoil', 'softBreath', 'packRun', 'greenLights', 'soulDive', 'coreWave', 'coreRally', 'coreEcho', 'coreGlass', 'coreMirror', 'coreGiant'];
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
 const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) { tick(16); vi.advanceTimersByTime(16); } };
 
@@ -122,6 +122,16 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
     expect(tribeLookFor('b2_armadiyo', { fight: true, arrived: true })).toBeNull();
     expect(tribeLookFor('b2_beev', { fight: true, arrived: true })).toBe('packRun');
   });
+  it('the Core plays the look of the power that gave it, in the Shop and in a fight (R-FX-CORE-GIFTS-01)', () => {
+    expect(Object.entries(CORE_LOOK).map(([core]) => tribeLookFor('nexuscore', { core: core as never }))).toEqual(['coreWave', 'coreRally', 'coreEcho', 'coreGlass', 'coreMirror', 'coreGiant']);
+    expect(tribeLookFor('nexuscore', { fight: true })).toBe('coreWave');
+    const buff = (key: string, target: string): CombatEvent => ({ type: 'buff', source: 'core', target, attack: 3, health: 3, srcCard: 'nexuscore', key }) as CombatEvent;
+    const events = [buff('factory:deathrattleBuffAll:onDeath', 'a'), buff('factory:rallyBuffAll:onAttack', 'a'), buff('factory:scGiveStatsToAdjacent:startOfCombat', 'a'), buff('factory:corePulse:endOfTurn', 'a')];
+    expect(groupBuffCasts({ start: 0, end: events.length } as Moment, events).map((c) => c.core), 'two gifts at once stay two').toEqual(['echo', 'rally', 'giant', undefined]);
+  });
+  it('End of Turn is amber to the left and red to the right', () => {
+    expect([-1, 1].map((d) => TRIBE_SETS[TRIBE_ART.coreWave.side!(d)])).toEqual(['gold', 'crimson']);
+  });
   it('a minion with an effect of its own keeps it, and so does an Ancient\'s grant', () => {
     for (const id of ['dw_thane', 'dm_radrachel']) expect(tribeLookFor(id)).toBeNull();
     expect(tribeLookFor('dm_ruinouslord')).toBe('demon');
@@ -152,7 +162,7 @@ describe('the picture', () => {
     expect(drawn(look, r, tribeEndAt(look, last) + 1).n, 'only a last speck or two, long faded').toBeLessThan(5);
   });
   it.each(LOOKS)('%s: draws for a giver in the middle, at an end, with one ally, and on the enemy side', (look) => {
-    for (const r of [row(5, 2, look), row(4, 3, look), row(2, 0, look), row(5, 2, look, 1)]) expect(drawn(look, r, 200).n).toBeGreaterThan(0);
+    for (const r of [row(5, 2, look), row(4, 3, look), row(2, 0, look), row(5, 2, look, 1)]) expect(drawn(look, r, 200).n + over(look, r, 200)).toBeGreaterThan(0);
   });
   it.each(LOOKS)('%s: an ally is unlit until it is reached, and home at the end', (look) => {
     const art = TRIBE_ART[look], lit = noLight();
@@ -251,7 +261,7 @@ describe('the sound', () => {
       expect(at + (from === 'hit' ? tribeHitAt(look, 0) : 0), `${look} ${clip}`).toBeGreaterThanOrEqual(-250);
       if (!clip.startsWith('fx/')) continue;
       expect(fs.readdirSync(dir).some((f) => f.replace(/\.\w+$/, '') === clip.slice(3)), clip).toBe(true);
-      expect(CODE_FX_CLIPS as readonly string[]).toContain(clip);
+      expect([...CODE_FX_CLIPS, ...(look.startsWith('core') ? CARD_FX_CLIPS.nexuscore! : [])]).toContain(clip); // the Core's are its own
     }
   });
   it('never stacks: two at once are heard once, and a pile is softened and capped', () => {

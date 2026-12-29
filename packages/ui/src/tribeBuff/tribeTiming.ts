@@ -7,9 +7,11 @@
  */
 import { CARD_INDEX } from '@game/content';
 import type { Tribe } from '@game/core';
+import { CORE_ID, type CoreGift } from '@game/sim';
 import { isWhipGiver } from '../spinWhip/whipTiming';
 
-export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge' | 'soulDive';
+export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge' | 'soulDive'
+  | 'coreWave' | 'coreRally' | 'coreEcho' | 'coreGlass' | 'coreMirror' | 'coreGiant';
 
 // ── WHO PLAYS WHAT: the one place that decides it ──
 /** What every minion of a tribe plays. A tribe that is not here keeps the ribbon.
@@ -21,12 +23,15 @@ export const TRIBE_LOOK: Readonly<Partial<Record<Tribe, TribeLook>>> = {
 export const CARD_LOOK: Readonly<Record<string, TribeLook>> = {
   b2_armadiyo: 'greenLights',
 };
+/** What The Shard Weaver's Core plays, by which of its powers gave it (R-FX-CORE-GIFTS-01). */
+export const CORE_LOOK: Readonly<Record<CoreGift, TribeLook>> = { wave: 'coreWave', rally: 'coreRally', echo: 'coreEcho', glass: 'coreGlass', mirror: 'coreMirror', giant: 'coreGiant' };
 /** DEV ONLY (Dev menu, "Tribe buff looks"): what a tribe plays instead while it is being tried out. Always empty in a player build. */
 export const TRIAL_LOOK: Partial<Record<Tribe, TribeLook>> = {};
 
 /** The look a minion's buff plays, or null (its tribe keeps the ribbon, or the giver is not a minion). A minion printed as EVERY type is
  *  a Paragon; one an effect turned into every type (Anomaly Reactor, Rune of Unity) keeps its own tribe's look. */
-export function lookOf(cardId: string | null | undefined): TribeLook | null {
+export function lookOf(cardId: string | null | undefined, core?: CoreGift): TribeLook | null {
+  if (cardId === CORE_ID) return CORE_LOOK[core ?? 'wave'];
   const def = cardId ? CARD_INDEX[cardId] : undefined;
   if (!def || def.spell || def.ruby || isWhipGiver(def.id)) return null; // Spinetail's buff is his Spin Whip (R-SPINETAIL-WHIP-01)
   if (def.universalTribe) return 'paragon';
@@ -50,6 +55,12 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   greenLights: [230, 0],
   emerge: [130, 0.12], // no minion's: a helpful Refresh (`refreshWarble.ts`)
   soulDive: [390, 0.13],
+  coreWave: [80, 0.74],
+  coreRally: [250, 0.28],
+  coreEcho: [560, 0],
+  coreGlass: [530, 0],
+  coreMirror: [560, 0],
+  coreGiant: [380, 0],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -68,11 +79,18 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   greenLights: 620,
   emerge: 560,
   soulDive: 700,
+  coreWave: 780,
+  coreRally: 780,
+  coreEcho: 780,
+  coreGlass: 780,
+  coreMirror: 780,
+  coreGiant: 680,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 
-/** The colours an ally is lit in by an all-types giver: its own tribe's. `blood` is no tribe's: damage to your own minions (`redRake/`). */
-export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial', 'blood'] as const;
+/** The colours an ally is lit in by an all-types giver: its own tribe's. `blood` is no tribe's: damage to your own minions (`redRake/`). The last three are
+ *  the Core's (`looks/core.ts`). */
+export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial', 'blood', 'crimson', 'sapphire', 'silver'] as const;
 export const BLOOD_SET = TRIBE_SETS.indexOf('blood');
 export const setOf = (tribe: Tribe): number => Math.max(0, tribe === 'dwarf' ? 0 : TRIBE_SETS.indexOf(tribe));
 

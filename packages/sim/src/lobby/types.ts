@@ -77,6 +77,9 @@ export interface SeatDriver {
    *  seven times, synchronously, on the hero-select → game transition. A driver that can answer more cheaply
    *  says so here; the lobby falls back to the board request for those that can't. */
   canFieldBoard?(): boolean;
+  /** Do part of this driver's expensive build while `more()` says yes; true once it is finished. Only a generated
+   *  recording has one (R-PERF-SEAT-SLICES-01). Skipping it changes nothing but when the work is paid. */
+  build?(more: () => boolean): boolean;
   /** Told what happened. A recording ignores it; a live run settles and plays its next shop. */
   settle(outcome: SeatRoundOutcome): void;
 }

@@ -258,7 +258,7 @@ describe('the tuner is registered and the CSS respects the scaled stage', () => 
 
   it('the frame CSS uses no raw vw / vh, no viewport @media, no looping animation and no plain cursor', () => {
     const css = read('styles.css');
-    const block = css.slice(css.indexOf('HERO PORTRAIT FRAMES (dev tuner 2026-09-29'));
+    const block = css.slice(css.indexOf('HERO PORTRAIT FRAMES (dev tuner 2026-09-29'), css.indexOf("THE CORE'S EFFECTS (R-FX-CORE-GIFTS-01)"));
     expect(block.length).toBeGreaterThan(100);
     const body = block.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(body).not.toMatch(/(?<![\w-])-?[\d.]+[dsl]?v[wh]\b/);

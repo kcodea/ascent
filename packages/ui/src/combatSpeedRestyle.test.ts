@@ -87,7 +87,6 @@ describe('source contracts', () => {
     expect(src('Recruit.tsx')).toContain('className="deathfloat" style={{ ...f.sv,');
     expect(src('Unit.tsx')).toContain("'--combat-speed': String(liveCombatSpeed())");
     expect(src('Unit.tsx')).toContain('const speedTimed = isSpeedTimedAnim(animCls);');
-    expect(src('fx/rebirthPillar.ts').match(/'--combat-speed', String\(liveCombatSpeed\(\)\)/g)?.length).toBe(1);
   });
 
   it('the hand-glide seed reads every position before it writes any style', () => {

@@ -25,6 +25,8 @@
   --ui-muted: #c6b8d8;
   --ui-title: #ffd98a;
   --ui-hl: #ffb561;
+  --ui-reward: #8fe08a;      /* what a goal pays: the reward line, always green */
+  --ui-done: #2f8f4e;        /* the tick on a finished goal */
   --ui-chip-bg: #140d24;
   --ui-chip-edge: #6b5330;
   --ui-chip-text: #f4ecdb;

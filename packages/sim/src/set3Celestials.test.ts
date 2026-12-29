@@ -81,7 +81,9 @@ describe('the roster', () => {
       'Wooly', 'Vicious', 'Overseer', 'Malphas', 'Prospector', 'Ruby Mender', 'Scrapper', 'Gem Carver', 'Tunneller Rik',
       'Gemling', 'Cave Cutter', 'Portsmith', 'Delvey', 'Cavern Fiend', 'Ember Whelp', 'Riverback', 'Flutterbutter',
       'Warpath', 'Grimoire', 'Captain Flamus', 'Coinfire', 'Anvilshade', 'Uron', 'Zyff'];
-    for (const r of renamed) expect(names.filter((n) => n === r), r).toHaveLength(1);
+    // `World Eater` is Fable's legend too (owner 2026-12-26). The archived Orbit card of that name is in no pool, so nobody can meet both.
+    expect(CARD_INDEX['fable_worldeater']!.name).toBe('World Eater');
+    for (const r of renamed) if (r !== 'World Eater') expect(names.filter((n) => n === r), r).toHaveLength(1);
   });
   it('Yazzus is Tier 7 4/8 — the one card for every set (owner 2026-09-16; T7 since 2026-09-11, "as he is in set 2")', () => {
     const d = CARD_INDEX['yazzus']!;

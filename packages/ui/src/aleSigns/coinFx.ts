@@ -16,6 +16,7 @@ import { pixiFx } from '../pixiFx';
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
 import { toScreen } from '../stage';
 import { COIN_FUEL, COIN_RAMP, type CoinCast, coinEnd, coinHits, coinsFor, coinWorth, counterKick, drawCoins } from './coinDraw';
+import { goldCounter, jumpCounter } from './counterJump';
 import { dropGoldHold, landGold } from './goldHold';
 import { loadSigns, SignMesh, signsReady } from './signMesh';
 
@@ -58,27 +59,10 @@ function build(): Scene {
 export const canCoins = (speed = 1): boolean => signsReady() && canSpellEdge(speed);
 
 const KICK_MS = 520;
-let kick: Animation | null = null, seat = { s: 1, w: 0, h: 0 };
-/** The counter jumps as a coin lands. It hangs from its corner, so it is moved as well as scaled to grow from its middle. Its glass blur
- *  is off while it moves: animated for the first time it stalled one frame for 90 ms, and under 92% gold nobody can see it. */
-function jump(el: HTMLElement, rate: number): void {
-  try {
-    if (!kick) { const m = new DOMMatrixReadOnly(getComputedStyle(el).transform); seat = { s: Math.hypot(m.a, m.b) || 1, w: el.offsetWidth / 2, h: el.offsetHeight / 2 }; }
-    const { s, w, h } = seat;
-    const frames = Array.from({ length: 27 }, (_, i): Keyframe => { const k = i === 26 ? 1 : counterKick((KICK_MS * i) / 26), d = s * (k - 1); return { transform: `translate(${(d * w).toFixed(2)}px, ${(d * h).toFixed(2)}px) scale(${(s * k).toFixed(4)})` }; });
-    const glass = (v: string): void => { el.style.setProperty('backdrop-filter', v); el.style.setProperty('-webkit-backdrop-filter', v); };
-    kick?.cancel();
-    glass('none');
-    const a = el.animate(frames, { duration: KICK_MS / rate, easing: 'linear' });
-    kick = a;
-    a.onfinish = () => { if (kick === a) { kick = null; glass(''); } };
-  } catch { /* no Web Animations: the light still lands */ }
-}
 
-const counter = (): HTMLElement | null => document.querySelector<HTMLElement>('.goldpill');
 /** The counter's middle and half width on screen, or null when it cannot be seen. */
 function counterAt(): { x: number; y: number; r: number } | null {
-  const r = counter()?.getBoundingClientRect();
+  const r = goldCounter()?.getBoundingClientRect();
   if (!r || r.width === 0) return null;
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
   return x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight ? null : { x, y, r: r.width / 2 };
@@ -104,7 +88,7 @@ function step(dt: number): void {
     const t = (clock - k.from) * k.rate;
     let hit = false;
     while (k.landed < k.hits.length && t >= k.hits[k.landed]!) { if (k.held) landGold(k.worth[k.landed]!); k.landed += 1; hit = true; }
-    if (hit) { const el = counter(); if (el) jump(el, k.rate); }
+    if (hit) { const el = goldCounter(); if (el) jumpCounter(el, counterKick, KICK_MS, k.rate); }
     drawCoins(signs, under, t, k.c, LITE_ART);
   }
   if (live.length === 0) { close(); return; }

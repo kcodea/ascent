@@ -139,8 +139,8 @@ const BASE: Cue[] = [
   // cast is absorbed into the caster's wind-up. Unlike the preview it plays on EVERY cast. See `fx/spellCastFx.ts`.
   { ch: 'spellCastFx', at: 'start', offset: 0 },
 ];
-// `rebirthFx` — a REBIRTH (`reborn { rebirth: true }`) plays its phoenix burst at the beat's START (owner 2026-09-26:
-// "its not noticeable"): the unit's `rebirthing` re-form (styles.css) rises OUT of the flame, so the two must start
+// `rebirthFx` — a REBIRTH (`reborn { rebirth: true }`) lands at the beat's START (owner 2026-09-26:
+// "its not noticeable"): the white streams meet as the beat starts and the body is whole (rebirthReturn/), so the two must start
 // together. A Rise lands at the start too (`auraReform`, R-FX-RISE-RETURN-01); it skips rebirth events so nothing plays twice.
 const withReform = (): Cue[] => [...BASE, { ch: 'auraReform', at: 'start', offset: 0 }, { ch: 'rebirthFx', at: 'start', offset: 0 }];
 /** Every kind runs sfx + float + auraBurst + auraBreak + executeFx + fxDef at start (all adapters no-op for
@@ -674,7 +674,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     else if (cue.ch === 'auraReform') at(cue, () => {  // Rise: the aqua re-form glow (a Rebirth plays on `rebirthFx`)
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'reborn' && !e.rebirth) { if (e.tint) ctx.onReborn(e.target, false, e.tint); else ctx.onReborn(e.target, false); } }
     });
-    else if (cue.ch === 'rebirthFx') at(cue, () => {  // Rebirth: the phoenix burst, once per rebirth event
+    else if (cue.ch === 'rebirthFx') at(cue, () => {  // Rebirth: its landing, once per rebirth event
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'reborn' && e.rebirth) ctx.onReborn(e.target, true); }
     });
     else if (cue.ch === 'buffCast') at(cue, () => {

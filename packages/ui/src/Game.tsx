@@ -26,6 +26,7 @@ import { warmGallowsAxe } from './gallowsAxe/axeFx';
 import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
+import { warmRebirthReturn } from './rebirthReturn/rebirthFx';
 import { warmRiseReturn } from './riseReturn/riseFx';
 import { warmSummons } from './drawnSummon/summonFx';
 import { warmExecute } from './executeFx/executeFx';
@@ -135,6 +136,8 @@ const SandboxDevPanels = import.meta.env.DEV
  *  `import.meta.env.DEV &&`: the JSX folded away in a production build, but the modules (every tuner, the rules
  *  registry the Rulebook triage reads, the Balance Report) have top-level side effects, so Rollup kept them in the
  *  player chunk anyway. As `lazy()` behind the same ternary the dynamic import itself is dropped from production. */
+const CoreDev = import.meta.env.DEV ? lazy(() => import('./CoreDev').then((m) => ({ default: m.CoreDev }))) : null;
+const FableDev = import.meta.env.DEV ? lazy(() => import('./FableDev').then((m) => ({ default: m.FableDev }))) : null;
 const DevMenu = import.meta.env.DEV ? lazy(() => import('./DevMenu').then((m) => ({ default: m.DevMenu }))) : null;
 const EditorOverlay = import.meta.env.DEV ? lazy(() => import('./uiEditor/EditorOverlay').then((m) => ({ default: m.EditorOverlay }))) : null;
 const BugScenarioPanel = import.meta.env.DEV ? lazy(() => import('./bug-report/BugScenarioPanel').then((m) => ({ default: m.BugScenarioPanel }))) : null;
@@ -171,6 +174,7 @@ import { warmAvenge } from './avengeFist/avengeFx';
 import { warmBook } from './bookClap/bookFx';
 import { warmSwords } from './bloodyAle/swordFx';
 import { warmCoins } from './aleSigns/coinFx';
+import { warmFountain } from './goldFountain/fountainFx';
 import { warmRise } from './championAle/riseFx';
 import { warmShields } from './aleShield/shieldFx';
 import { warmFist } from './aleFist/fistFx';
@@ -339,6 +343,7 @@ export function Game() {
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
     warmCoins(); // Golden Ale: its sign on the GPU and its shaders linked before the first one
+    warmFountain(); // a sale's coins: their picture on the GPU before the first sale
     warmRise(); // Champion's Ale: its arrow on the GPU, its shaders linked
     warmAvenge(); // an Avenge going off: the fist on the GPU, its shaders linked and one surface built before the first one
     warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one
@@ -371,6 +376,7 @@ export function Game() {
     warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
     warmSummons(); // a minion summoned: its layer built and its shaders linked before the first one
     warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one
+    warmRebirthReturn(); // …and a Rebirth's
     warmExecute(); // …and Execute, given and spent
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same
@@ -871,6 +877,8 @@ export function Game() {
       {EditorOverlay && <Suspense fallback={null}><EditorOverlay /></Suspense>}
       {/* Scene Builder control panel — mounts alongside the live sandbox run (its own title-launched mode). While
           the Stage Builder (Gauntlet authoring) is open, its board canvas + panel take the Scene Builder's place. */}
+      {FableDev && !liveReplay && <Suspense fallback={null}><FableDev /></Suspense>}
+      {CoreDev && !liveReplay && <Suspense fallback={null}><CoreDev /></Suspense>}
       {SandboxDevPanels && sandbox && !godMode && !liveReplay && <Suspense fallback={null}><SandboxDevPanels /></Suspense>}
       {/* Bug-scenario report side panel (PR 4) — mounts with a loaded scenario. Independent of `sandbox`:
           a content-mismatch load is READ-ONLY (the run is never entered), but its evidence still shows. */}

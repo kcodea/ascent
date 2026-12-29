@@ -1372,7 +1372,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'two souls stay, circling close together in the empty place: they move with the row, lean toward each minion as it appears, and the pieces form again in the same last 380 ms. When it cannot '
       + 'come back, because the board is full, the souls drift off and nothing at all is left there by 900 ms, before the first summon takes the place. An Echo that summons nothing leaves the plain return as it was. All of it lies under the cards, so no other minion and no number is '
       + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients (as do the two souls that bring that Rise), and scales with combat speed. It sounds like the game\'s own '
-      + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth keeps its own flame.',
+      + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth has its own return (R-REBIRTH-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -1991,6 +1991,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, asked whether Contract Butcher should have the mist or keep its own burst', quote: 'Switch Butcher' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about the old burst Market Tormentor still played on itself', quote: 'yes market tormentor should get the new single target effect' },
       { kind: 'owner-chat', ref: "Claude Code session, 2026-12-23, with a screenshot of Rune of the Merchant's Chorus", quote: 'this isnt triggering the new shop buff animations mike built, fix that' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the Hungry Shard, whose mist now leaves the Core once the Shard is in it', quote: 'the animation you\'re using is the OLD animation. use the one that contract butcher uses.' },
       { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir, captureRuneStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
     ],
     contentIds: ['dm_butcher', 'dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],
@@ -2402,5 +2403,25 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
       + 'Every other effect on a card still goes along with a drag.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-SALE-GIVER-01',
+    title: 'A minion that buffs others when you Sell is shown as the giver',
+    statement:
+      'When a sale makes a minion on your board buff other minions, each of them is shown receiving it from that minion, with its own buff effect. '
+      + 'The effect for a minion that buffs itself plays only on a minion that raised its own stats. '
+      + 'Sailsey buffs herself along with your other Dwarves, so all of it is one Dwarf tribe effect and she plays no self-buff effect. With no other Dwarf there, she does.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it seems like the buff itself effect is going off when selling a unit with sailsey with other dwarves on the board' },
+      { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it shoudl be the tribe buff animation, the shine one' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeGift.ts sharesTribeGift' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
+    ],
+    contentIds: ['s6_dw3_salezarsails', 'dw3_hankpepe'],
+    currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Other minions that buff their tribe and themselves still add the self-buff effect on themselves.',
+    example: 'You Sell a minion with Sailsey and three other Dwarves on the board. The Dwarf shine runs from Sailsey to the three, and none of the four plays the self-buff effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
 ];

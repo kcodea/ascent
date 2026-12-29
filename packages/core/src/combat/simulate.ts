@@ -43,7 +43,7 @@ import { pickAutoTarget, randomClaimOrder, woundActive } from '../effects/arena'
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { ATTACK_TO_HEALTH_EFFECT, WARD_TAUNT_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster, Black Ice)
-import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
+import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, minionQuestDefOf, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
@@ -86,6 +86,7 @@ export const ANCIENT_CAP_SPENT_FLAG = 'ancientCapSpent';
  *  aliased in the sim's `ANCIENT_PROC_ALIAS_FLAGS` instead of pulsing this one too. */
 export const ANCIENT_PROC_FLAG = 'ancientProc';
 
+const NO_CORES: [] = [];
 export const RALLY_WATCHER_EFFECTS = new Set<string>(['onRallyBuffOnePerTribe', 'onRallyProcLeftmostEcho', 'onRallyPlayRubiesTribe']);
 const ITERATION_GUARD = 300;
 /** BODY GUARD (2026-10-28): the most bodies one side's board array may ever hold in one fight (the dead stay in it). A
@@ -1325,6 +1326,7 @@ export function simulate(
   // These "first each combat" one-shots are now PER SIDE (a served enemy runs its own quest/rune doublers):
   // `firstEchoDone`/`firstRallyDone`/`firstSlaughterDone` gate the "first Echo/Rally/Slaughter each combat fires
   // extra" bonuses; `pitDone` gates Pit Without End's once-per-fight summon.
+  const resonantEcho = new Map<Minion, number>(); // NEXUS: see `noteResonantEcho`
   const firstEchoDone: Record<Side, boolean> = sideReset(() => ({ player: false, enemy: false }));
   // ANCIENT OF DEATH × Soren: the uid of the body Reclaim is destroying at this moment (read by `playerEchoExtras`).
   let reclaimEchoUid: string | undefined;
@@ -1529,7 +1531,7 @@ export function simulate(
   const minionQuestLive = new Set<Minion>();
   const minionQuestTracked: Minion[] = [];
   function armMinionQuest(m: Minion): void {
-    const q = cards[m.cardId]?.quest;
+    const q = minionQuestDefOf(cards[m.cardId], m);
     if (m.minionQuestProgress === undefined || m.minionQuestDone || !q) return;
     // Already full coming in (it filled at End of Turn, after the Shop closed): nothing left to count. Its reward is
     // due at the next Shop; an `evolve` the run has not applied yet happens here, before the first attack.
@@ -1546,7 +1548,7 @@ export function simulate(
     if (minionQuestLive.size === 0 || n <= 0) return;
     for (const m of boards[side]) {
       if (!minionQuestLive.has(m) || (only && m !== only)) continue;
-      const q = cards[m.cardId]?.quest;
+      const q = minionQuestDefOf(cards[m.cardId], m);
       if (!q || q.goal.kind !== kind) continue;
       const want = minionQuestTribe(q.goal, m.minionQuestTribe);
       if (subject && want !== undefined && (want === false || !isTribeOf(subject, want, cards))) continue;
@@ -1559,6 +1561,14 @@ export function simulate(
       if (q.reward.kind === 'evolve') queueAscension(m, q.reward.into);
     }
   }
+  /** A body died (a Rise or Rebirth death too). Its own Quest stops counting for this fight, except Fable's (owner
+   *  2026-12-26: his fight goals count for the whole fight). Then the death itself counts for its side's goals. */
+  function endMinionQuest(m: Minion): void {
+    if (minionQuestLive.size === 0) return;
+    if (!minionQuestDefOf(cards[m.cardId], m)?.countsWhenDead) minionQuestLive.delete(m);
+    tickMinionQuests(m.side, 'friendDeath', 1);
+    tickMinionQuests(m.side === 'player' ? 'enemy' : 'player', 'enemyDeath', 1);
+  }
   // QUEST (minion keyword), "get N Rubies" (R-MINIONQUEST-RUBIES-01, owner 2026-12-03: "That is our standard is real
   // time updating"): a Ruby won mid-fight counts on its own signal, the `onGetRuby` every combat Ruby path raises right
   // after its `toHand` (Rikk's Rally, Gemline's Avenge, a re-fired "get N Rubies" Shout, a random Ruby, a Gem Sage's
@@ -1569,6 +1579,7 @@ export function simulate(
   const bumpDeathrattles = (n: number, side: Side): void => {
     if (n <= 0) return;
     deathrattlesFired[side] += n;
+    tickMinionQuests(side, 'echo', n); // QUEST (minion keyword): "trigger N Echoes" (Fable)
     for (let i = 0; i < n; i++) questEventsFor[side].push({ step: stepN, kind: 'deathrattle', tribes: [] });
     if (duosMeters[side].length > 0) tickDuosMeters(side, 'echo', n);
     checkPendingQuests(side);
@@ -1661,6 +1672,8 @@ export function simulate(
     ...(m.minionQuestProgress !== undefined ? { minionQuestProgress: m.minionQuestProgress } : {}),
     ...(m.minionQuestDone ? { minionQuestDone: true } : {}),
     ...(m.minionQuestTribe ? { minionQuestTribe: m.minionQuestTribe } : {}),
+    ...(m.minionQuestRolled ? { minionQuestRolled: m.minionQuestRolled } : {}),
+    ...(m.core ? { core: m.core } : {}), // Nexus's Core: its Pulse and Shards, for the live text
     spellProgress: m.spellProgress, // Guel: the live combat text reads his on-board spell tally
     spiritTally: m.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it; Keeper / Aspect print it
     damageDealt: m.damageDealt, // Pummel (Han Gover, Goldvein): the seeded lifetime damage tally (the replay counts this fight's hits on top)
@@ -2654,6 +2667,7 @@ export function simulate(
       spellTotals[side] += 1; // count the cast first (the triggering spell is included, like recruit-phase Guel)
       combatSpells[side] += 1; // carried back → permanently bumps the run's spellsCast
       tickMinionQuests(side, 'spellCombat', 1); // QUEST (minion keyword): "cast N spells in combat"
+      tickMinionQuests(side, 'cast', 1); // …and Fable's "cast N spells", which counts in both phases
       emit({ type: 'spellcast', side, count: spellTotals[side] }); // the replay's live-counter beat
       // Rune of Enchantment (balance 9/23: "When you cast a Shop Spell in combat, give your minions +6/+8" — the
       // rune is COMBAT-ONLY now; the +2/+3 shop half was retired). Temporary like any combat buff.
@@ -2828,6 +2842,18 @@ export function simulate(
     grantSpellCastExtra: (side, n) => { spellCastExtra[side] += n; },
     lastSpellCastFor: (side) => (side === 'player' ? playerState : enemyState).lastSpellCastId,
     rememberedSpellsFor: (side) => (side === 'player' ? playerState : enemyState).rememberedSpellIds ?? [],
+    returnStrongestDead: (side, count, by) => {
+      for (let i = 0; i < count; i++) {
+        let best: (typeof fallen)[Side][number] | undefined;
+        for (const rec of fallen[side]) {
+          if (rec.uid === by.uid || resummonedUids.has(rec.uid) || !cards[rec.cardId]) continue;
+          if (!best || rec.attack > best.attack) best = rec; // the first to die wins a tie
+        }
+        if (!best || occupied(side) >= 7) return;
+        resummonedUids.add(best.uid);
+        summonMinion(side, cards[best.cardId]!, by.uid, undefined, best.golden, true, { attack: best.attack, health: best.maxHealth, maxHealth: best.maxHealth });
+      }
+    },
     resummonDeadBeasts: (side, count, excludeUid) => {
       // Earliest-first, skipping the caller's own corpse ("other Beasts") and anything already brought back,
       // so a second Colossus Echo doesn't re-raise the same three. `summonMinion` is the shared placement
@@ -3998,16 +4024,23 @@ export function simulate(
         + beastExtraGain[minion.side].ritual // a mid-fight Elderhorn re-fire counts from now on
       : 0;
     const mods = modsFor(minion.side); // per-side: a served enemy's Funeral Engine / Grave Contract doublers apply too
-    const first = mods.echoFirstEachCombat ?? 0;
+    const runeFirst = mods.echoFirstEachCombat ?? 0;
+    const ancientFirst = mods.ancientFirstEcho?.extra ?? 0; // TOBIN × DEATH
     let firstEchoBonus = 0;
-    if (first > 0 && !firstEchoDone[minion.side]) { fireTrigger('runeCatacomb', minion.side); firstEchoBonus = first; firstEchoDone[minion.side] = true; }
+    if (runeFirst + ancientFirst > 0 && !firstEchoDone[minion.side]) {
+      if (runeFirst > 0) fireTrigger('runeCatacomb', minion.side);
+      if (ancientFirst > 0) ancientProc(minion.side); // R-FX-ANCIENT-PROC-01
+      firstEchoBonus = runeFirst + ancientFirst;
+      firstEchoDone[minion.side] = true;
+    }
     // The SAME fold the recruit-side Echo path uses (`fireRecruitDeathrattles`) — one definition of the
     // Echo-multiplier set across both phases (owner principle 2026-08-20).
     // ANCIENT OF DEATH × Soren: the Echo Reclaim's Start-of-Combat destroy triggers fires `echoExtra` more times. Scoped to
     // the one body Reclaim is destroying right now (`reclaimEchoUid`), so no other death is touched.
     const reclaimExtra = reclaimEchoUid !== undefined && reclaimEchoUid === minion.uid ? mods.ancientReclaim?.echoExtra ?? 0 : 0;
     if (reclaimExtra > 0) ancientProc(minion.side); // SOREN × DEATH fires: the Reclaimed Echo fires extra (R-FX-ANCIENT-PROC-01)
-    return foldEchoExtraFires({ reaperExtras, beastRitualExtra, echoExtraAlways: mods.echoExtraAlways ?? 0, firstEchoBonus }) + reclaimExtra;
+    return foldEchoExtraFires({ reaperExtras, beastRitualExtra, echoExtraAlways: mods.echoExtraAlways ?? 0, firstEchoBonus }) + reclaimExtra
+      + takeResonantEcho(minion); // NEXUS: the minions next to a Resonant Core
   }
 
   /** The Sylus behind each extra fire `playerEchoExtras` just counted (the same bodies it reads). Presentation only. */
@@ -4037,6 +4070,7 @@ export function simulate(
   // The CARD-DATA Rally multipliers on the rallier's side (Uron, Elderhorn for a Beast, from `triggerMultiplier`) plus
   // the legacy Elderhorn Hunt run mode. One definition for the natural swing AND a forced Rally (`fireFreeRally`).
   function rallyCardExtras(attacker: Minion): number {
+    const resonant = coresBeside(attacker, 'coreResonant').length; // NEXUS: the minions next to a Resonant Core
     const huntExtra = isTribeOf(attacker, 'beast', cards)
       ? (stateOf(attacker.side).beastHuntExtra ?? 0)
         + beastExtraGain[attacker.side].hunt // a mid-fight Elderhorn re-fire counts from now on
@@ -4044,7 +4078,7 @@ export function simulate(
     const ralliers = boards[attacker.side].filter((m) => !m.dead && m.health > 0);
     const cardExtra = extraTriggerFires('rally', ralliers, (id) => cards[id], (t) => isTribeOf(attacker, t, cards));
     if (cardExtra > 0) logEpicFire({ log: emit }, extraTriggerContributors('rally', ralliers, (id) => cards[id], (t) => isTribeOf(attacker, t, cards))); // R-FX-EPIC-FIRE-01
-    return cardExtra + huntExtra;
+    return cardExtra + huntExtra + resonant;
   }
 
   // A Rally WATCHER on ANOTHER minion (Paragon's `onRallyBuffOnePerTribe`) scales with the number of Rally
@@ -4071,6 +4105,7 @@ export function simulate(
    *  `ownAlreadyFired`, so the bus carrying the killer never reaches the dying body's own handler. A forced
    *  Echo (Echoing Coop, Bone Throne) legitimately has no killer and passes none. */
   function fireOwnDeathrattles(minion: Minion, killer?: Minion): void {
+    noteResonantEcho(minion);
     const fireOnce = (): void => {
       for (const effect of minion.effects) {
         if (!isEchoEffect(effect)) continue;
@@ -4446,7 +4481,7 @@ export function simulate(
       const slot = arr.indexOf(minion);
       const body = { attack: minion.attack, maxHealth: Math.max(1, minion.maxHealth), keywords: [...minion.keywords] };
       minion.dead = true;
-      minionQuestLive.delete(minion); // QUEST: a death ends its tracking for this fight, a return included
+      endMinionQuest(minion); // QUEST: a death ends its tracking for this fight, a return included
       minion.health = 0;
       emit({ type: 'death', target: minion.uid, side: minion.side, rise: true });
       nextStep();
@@ -4534,7 +4569,7 @@ export function simulate(
       const before = new Set(arr.map((m) => m.uid));
       const slot = arr.indexOf(minion);
       minion.dead = true;
-      minionQuestLive.delete(minion); // QUEST: a death ends its tracking for this fight, a return included
+      endMinionQuest(minion); // QUEST: a death ends its tracking for this fight, a return included
       minion.health = 0;
       emit({ type: 'death', target: minion.uid, side: minion.side, rise: true });
       nextStep(); // the rattle's effects are a separate resolution from the death itself
@@ -4743,7 +4778,8 @@ export function simulate(
       return;
     }
     minion.dead = true;
-    minionQuestLive.delete(minion); // QUEST: a death ends its tracking for this fight
+    noteResonantEcho(minion);
+    endMinionQuest(minion); // QUEST: a death ends its tracking for this fight
     minion.health = 0;
     emit({ type: 'death', target: minion.uid, side: minion.side });
     // RUNE OF THE FINAL GATE's graveyard: every Undead that really dies, printed body, in death order.
@@ -4842,6 +4878,34 @@ export function simulate(
   // Crucible) stay true-death only: a returning body is not in the grave and its board is not empty.
 
   /** The death listeners that read the dying body. `returning` = this is a Rise / Rebirth death. */
+  /** NEXUS'S CORE: every living Core with the marker `mark` that stands next to `m` (`m` may have just died), with the
+   *  living minion on the Core's OTHER side. Dead bodies between them are stepped over, as every "adjacent" read does. */
+  function coresBeside(m: Minion, mark: 'coreResonant' | 'coreFollowsAttacks'): [Minion, Minion | undefined][] {
+    const row = boards[m.side];
+    let out: [Minion, Minion | undefined][] | undefined;
+    for (let i = 0; i < row.length; i++) {
+      const core = row[i]!;
+      if (!core.core || core === m || core.dead || core.health <= 0 || !core.effects.some((e) => e.do === mark)) continue;
+      const step = (d: 1 | -1): Minion | undefined => {
+        for (let k = i + d; k >= 0 && k < row.length; k += d) { const b = row[k]!; if (b === m || (!b.dead && b.health > 0)) return b; }
+        return undefined;
+      };
+      const l = step(-1), r = step(1);
+      if (l === m) (out ??= []).push([core, r]);
+      else if (r === m) (out ??= []).push([core, l]);
+    }
+    return out ?? NO_CORES;
+  }
+
+  /** RESONANT CORE: who stood beside it is read BEFORE the Echo's first fire. Its own summons land between the two, so a
+   *  read at the extra fires found the summons next to the Core and never the body. Taken once, by `playerEchoExtras`. */
+  function noteResonantEcho(m: Minion): void { resonantEcho.set(m, coresBeside(m, 'coreResonant').length); }
+  function takeResonantEcho(m: Minion): number {
+    const n = resonantEcho.get(m);
+    resonantEcho.delete(m);
+    return n ?? coresBeside(m, 'coreResonant').length;
+  }
+
   function deathWatchers(minion: Minion, returning: boolean): void {
     // ANCIENTS, batch C. WAR × Underdweller: the body as it died (true deaths only: a Rise / Rebirth body came back).
     // TIME × Underdweller: the first true death on the other side. DEATH × Gorun: the dying minion's Attack goes to a
@@ -4975,6 +5039,7 @@ export function simulate(
         for (let k = 0; k < flagCopiesOf(minion.side, 'runeBackbeat'); k++) fireFreeRally(lead, minion.side);
       }
     }
+    if (!returning) fallen[minion.side].push({ uid: minion.uid, cardId: minion.cardId, golden: minion.golden, attack: minion.attack, maxHealth: Math.max(1, minion.maxHealth) });
     // Only a body that STAYS dead enters the Colossus graveyard: a Rise / Rebirth body is back on the board, and
     // resurrecting it would copy a living minion (the Final Gate graveyard follows the same rule).
     if (!returning && (minion.tribe === 'beast' || minion.tribe2 === 'beast' || (!!minion.universalTribe || !!cards[minion.cardId]?.universalTribe))
@@ -5242,6 +5307,8 @@ export function simulate(
   // next time the board has room — i.e. after a friend dies — never mid-summon-cascade. So its own
   // tokens win the immediate scramble and the original returns later. `anchor` is the dead body it
   // was killed from, so the copy comes back in (or next to) its original slot.
+  /** Every body that really died this fight, in order (Fable's Avenger). */
+  const fallen: Record<Side, { uid: string; cardId: string; golden?: boolean; attack: number; maxHealth: number }[]> = sideReset(() => ({ player: [], enemy: [] }));
   const deadBeasts: Record<Side, { uid: string; cardId: string; golden?: boolean; attack?: number; maxHealth?: number }[]> = sideReset(() => ({ player: [], enemy: [] }));
   // Rune of the Old Pack: the FIRST Beast resummoned each combat returns at full stats (per side, once).
   const oldPackUsed: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 })); // full-stat returns paid (one per Old Pack copy)
@@ -5370,6 +5437,8 @@ export function simulate(
       ...(minion.minionQuestProgress !== undefined ? { minionQuestProgress: minion.minionQuestProgress } : {}),
       ...(minion.minionQuestDone ? { minionQuestDone: true } : {}),
       ...(minion.minionQuestTribe ? { minionQuestTribe: minion.minionQuestTribe } : {}),
+      ...(minion.minionQuestRolled ? { minionQuestRolled: minion.minionQuestRolled } : {}),
+      ...(minion.core ? { core: minion.core } : {}),
       spiritTally: minion.spiritTally,
       damageDealt: minion.damageDealt,
       soldProgress: minion.soldProgress,
@@ -6073,6 +6142,9 @@ export function simulate(
         bumpRally(extras, attacker.side, attacker);
       }
       bumpQuestTally('attack', attacker, attacker.side); // "Attack N times with Beasts" quest
+      tickMinionQuests(attacker.side, 'attack', 1); // Fable's "attack N times with your minions"
+      // NEXUS x WAR: a minion next to the Core attacks, so the Core attacks too, once this swing has settled.
+      for (const [core] of coresBeside(attacker, 'coreFollowsAttacks')) pendingAttackOnSummon.push({ minion: core });
       // RUNE OF COMBATATIVE RUBIES (owner 2026-09-25): a RUNNING meter over friendly attacks, carried in from the run
       // (`runeCombatativeTick`); every 3rd casts a PERMANENT Ruby on 2 random friendly Kobolds, per copy held. Ticked
       // beside the quest tally's `attack` count, which is what settle advances the run's meter by, so the two agree.
@@ -8010,9 +8082,10 @@ export function simulate(
    *  withdrawn (a printed All-types body keeps its own). A body that newly counts as Undead takes the whole Undead
    *  Aura once, as the Shop fold shows it (`foldedAuraOf`); an Aura already given is not taken back mid-fight. */
   function syncUnityCombat(side: Side, opening = false): void {
-    if (!modsFor(side).runeUnity) return;
+    const always = !!modsFor(side).ancientAllTypes; // TOBIN × BONDS: no full house needed, and never withdrawn
+    if (!modsFor(side).runeUnity && !always) return;
     const granted = unityGranted[side];
-    if (unityHolds(side)) {
+    if (always || unityHolds(side)) {
       let fresh = false;
       const shown: { uid: string; attack: number; health: number }[] = [];
       for (const m of boards[side]) {
@@ -8034,7 +8107,7 @@ export function simulate(
           if (da !== 0 || dh !== 0) shown.push({ uid: m.uid, attack: da, health: dh });
         }
       }
-      if (fresh) fireTrigger('runeUnity', side);
+      if (fresh && modsFor(side).runeUnity) fireTrigger('runeUnity', side);
       // REAL-TIME STATS (R-REALTIME-STATS-01, owner 2026-10-14): the Undead Aura a body takes on joining the full house
       // moves its badges on this beat. It used to land silently (no event), so the replay showed the old stats until a
       // later hit or buff re-based them. The opening pass is in the `initial` snapshot already. Presentation only: a

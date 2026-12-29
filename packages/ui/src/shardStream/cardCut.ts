@@ -13,7 +13,7 @@ const TEX_W = 390, TEX_H = 465, PX = TEX_W / PIC_W;
 /** Where a card's frame is on screen: its centre and width. From its frame picture, or (none) its square art box grown to the
  *  frame's size (measured: 1.235 times as wide, its centre 4% of that higher). */
 export interface FrameBox { x: number; y: number; w: number }
-type Box = (el: Element) => { left: number; top: number; width: number; height: number };
+export type Box = (el: Element) => { left: number; top: number; width: number; height: number };
 const drawnBox: Box = (el) => el.getBoundingClientRect();
 /** The same boxes for a card lying `tilt` radians over (a wind-up), as they are on the card itself: each one turned back round
  *  the card's middle. A turned box only reports the upright box round it, which is wider than the thing in it. */

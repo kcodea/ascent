@@ -38,6 +38,10 @@ import type { LobbyRules } from './lobby/types';
 import { accumulateContribution, tallyCombat } from './contribution';
 import { rollShop, topUpTavern, returnToPool, takeFromPool, rollCiaEnchants, tierSlots, stampNewShopOffers, refillShopMadness, shopMadness, SHOP_MADNESS_BUFF, rollEndOfQuarter, quarterCutOf } from './shop';
 import { generateQuestOffer, questOfferPlan } from './quests';
+import { heroOfferOf, openNextHeroOffer } from './heroOffers';
+import { devFableQuest, pickEquipment, pickStory } from './story';
+import { buyShard, coreOf, coreOnBuyMinion, coreOnGold, devCoreAwaken, isCore, pickAwakening, shardPrice, syncCore, takeShard } from './nexusCore';
+import { frozenShardOffer, isShardId } from './nexusOffer';
 import { DEFAULT_HERO_ID, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
 import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
@@ -50,7 +54,7 @@ import {
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
 import { captureRuneStir } from './shopStir';
-import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, runeMightOnCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, impRuneSince, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireHandArrivals, withEotHandArrivals, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, dragonTargetExtraCasts, stampDragonTargetCasts, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber } from './recruit';
+import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, runeMightOnCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, impRuneSince, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireHandArrivals, withEotHandArrivals, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber, targetExtraCasts, stampTargetCasts } from './recruit';
 import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, recordRecastFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR, heldRuneId, runeFxAnchor, spellPowerBy } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
@@ -137,6 +141,7 @@ function spendGold(s: RunState, amount: number): void {
     }
   }
   applyGoldSpent(s, amount);
+  coreOnGold(s, amount); // NEXUS: the Frothing Core
   tickMinionQuests(s, 'goldSpent', amount); // QUEST (minion keyword): "spend N Gold", counted Gold like every spend meter
   ancientOnGoldSpent(s, amount); // ANCIENTS × Brackus: Fortune's 50 Gold Discover, Genesis' Gild (a no-op unless picked)
   advanceQuestsBy(s, (o) => o.event === 'spendGold', amount); // Coin Hoard: "Spend N Gold" (counted, Big Spender included)
@@ -1568,6 +1573,10 @@ function settleBuyTallies(state: RunState, next: RunState, offer: ShopCard | und
   const bdef = offer ? CARD_INDEX[offer.cardId] : undefined;
   const isShout = !!bdef && hasBattlecry(bdef);
   advanceQuests(next, (o) => o.event === 'buy' && (!o.tribe || defIsTribe(bdef, o.tribe, state)) && (o.filter !== 'shout' || isShout));
+  if (bdef && !bdef.spell && !bdef.ruby) {
+    tickMinionQuests(next, 'buyMinion', 1); // QUEST (minion keyword): "buy N minions" (Fable)
+    coreOnBuyMinion(next); // THE SHARD WEAVER × GENESIS: a Shard in the Shop
+  }
   // Korok / Banksly: "when you buy N cards" (the buy-count sibling of the Gold meter); Derenor counts minions only
   applyCardsBought(next, 1, !!bdef && !bdef.spell && !bdef.ruby);
   next.cardsBoughtThisTurn = (next.cardsBoughtThisTurn ?? 0) + 1; // set 2: Frenzied Excavator's SoC scaler
@@ -2005,6 +2014,7 @@ function settleAction(state: RunState, action: Action, next: RunState): RunState
     const handBeforeQuests = next.hand.length;
     settleMinionQuests(next, { shop: next.phase === 'recruit', tripleReward: grantGoldenDiscover });
     syncMinionQuests(next);
+    syncCore(next, state); // NEXUS
     if (next.phase === 'recruit' && next.hand.length > handBeforeQuests) checkTriples(next); // a granted card can be a third copy
     arrivalTripleSweep(state, next); // a SUMMONED body can be one too (R-TRIPLE-SUMMON-01)
   }
@@ -2321,7 +2331,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
   const settlesDeath = action.type === 'resolveShopDeath' && !!state.pendingDeath;
   // THE AWAKENING LEADS THE RUNEFORGE (R-ANCIENT-ORDER-01): the Ancient pick is answerable through the open forge.
   const ancientLeadsForge = action.type === 'pickAncient' && ancientLeadsRuneforge(state);
-  if (modalOpen(state) && !combatTransition && !settlesDeath && !ancientLeadsForge && action.type !== 'discover' && action.type !== 'chooseOne' && action.type !== 'cancelChoice' && action.type !== 'battlecryTarget' && action.type !== 'buyQuest' && action.type !== 'pickPower' && action.type !== 'buyRune' && action.type !== 'skipRuneforge' && action.type !== 'rerollRuneforge' && action.type !== 'devGrant' && action.type !== 'closeScout' && !endTurnEscapesAim && !clockEndsAim) {
+  if (modalOpen(state) && !combatTransition && !settlesDeath && !ancientLeadsForge && action.type !== 'discover' && action.type !== 'chooseOne' && action.type !== 'cancelChoice' && action.type !== 'battlecryTarget' && action.type !== 'buyQuest' && action.type !== 'pickPower' && action.type !== 'buyRune' && action.type !== 'skipRuneforge' && action.type !== 'rerollRuneforge' && action.type !== 'devGrant' && action.type !== 'devFableQuest' && action.type !== 'closeScout' && !endTurnEscapesAim && !clockEndsAim) {
     return state;
   }
 
@@ -2457,6 +2467,17 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       if (!card) return state;
       // A spell offer sitting in the minion row (Spell Cart's spell shop) buys into the hand at its OWN cost,
       // exactly like the right-hand spell slot — no minion creation / triple.
+      // NEXUS: a Shard goes straight into the Core. It is not a Shop spell and never a card in hand, so no spell hook,
+      // discount or hand limit touches it.
+      if (isShardId(card.id)) {
+        const price = shardPrice(s, card.id);
+        if (s.embers < price || !coreOf(s)) return state;
+        spendGold(s, price);
+        s.shop.splice(i, 1);
+        if (offer.shardFor) topUpTavern(s); // it had taken a minion's place
+        buyShard(s, card.id);
+        return s;
+      }
       if (card.spell) {
         const rowSpellFree = (s.nextCardFree ?? 0) > 0; // Rune of Festival Wages (see the spell-slot buy above)
         const sCost = rowSpellFree ? 0 : Math.max(0, (card.cost ?? 0) - spellCostReduction(s, card) - ancientEnchantedSpellCut(s, offer) - (offer.cartCut ? 1 : 0) - quarterCutOf(offer)); // pass the def — see the spell-slot buy above
@@ -2725,9 +2746,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // below so the next cast of either kind is single.
         // Shared with the UI's ×N badge (`rubyCastCount`), so the number shown and the number resolved can't drift.
         // SUULOMADES (Season 1): a Ruby is a targeted spell; cast on a Dragon it casts an additional time per copy.
-        const rubyDragonExtra = dragonTargetExtraCasts(s, { board: boardTarget, offer });
+        const rubyDragonExtra = targetExtraCasts(s, { board: boardTarget, offer });
         const casts = rubyCastCount(s) + rubyDragonExtra;
-        if (boardTarget || offer) stampDragonTargetCasts(s, rubyDragonExtra);
+        if (boardTarget || offer) stampTargetCasts(s, rubyDragonExtra, { board: boardTarget, offer });
         spendNextSpellCharge(s, false); // Comet / Nimbus "next spell" charge spent on this Ruby (never a Royal Edict charge: a Ruby is not a Shop spell) (folded into `casts`, owner 2026-09-18)
         ancientNoteTargetedCast(s); // ANCIENT OF BONDS × Hunch: a Ruby is a targeted spell, it spends one of the turn's doubles
         noteDoubleTapCast(s); // Double Tap: a Ruby is a targeted spell, it spends one of the turn's 3 (folded into `casts`)
@@ -2922,8 +2943,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
             procRuneId(s, 'rune_opened_vault');
           }
           // SUULOMADES (Season 1): an aimed multicast Whisper on a board Dragon (the Yazzus reach) casts once more per copy.
-          const whisperDragonExtra = def.giftMulticast && whisperTarget ? dragonTargetExtraCasts(s, { board: whisperTarget }) : 0;
-          stampDragonTargetCasts(s, whisperDragonExtra);
+          const whisperDragonExtra = def.giftMulticast && whisperTarget ? targetExtraCasts(s, { board: whisperTarget }) : 0;
+          stampTargetCasts(s, whisperDragonExtra, { board: whisperTarget });
           const whisperCasts = giftCastCount(s, def, !!whisperTarget) + vaultExtra + whisperDragonExtra;
           s.hand.splice(i, 1);
           s.playedThisTurn = [...(s.playedThisTurn ?? []), card.cardId];
@@ -2949,12 +2970,13 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (def.gift) {
           const giftTarget = def.target ? s.board.find((c) => c.uid === action.targetUid) : undefined;
           if (def.target && !giftTarget) return state; // aimed gift with no valid friendly target → fizzle, kept
+          if (giftTarget && spellRefusesTarget(def, giftTarget)) return state;
           // A TARGETED Gift with `giftMulticast` is the one Gift a cast multiplier reaches (none ships today: Tower
           // Shield and Clue were the case until they became Shop spells, R-HANDSPELL-SHOPBUFF-01): Yazzus repeats it ("your targeted spells" — owner 2026-09-09; the one Yazzus for
           // every set since 2026-09-16). Nothing else does — every other multiplier still skips Gifts.
           // SUULOMADES (Season 1): an aimed multicast Gift on a Dragon (the Yazzus reach) casts once more per copy.
-          const giftDragonExtra = def.giftMulticast && giftTarget ? dragonTargetExtraCasts(s, { board: giftTarget }) : 0;
-          stampDragonTargetCasts(s, giftDragonExtra);
+          const giftDragonExtra = def.giftMulticast && giftTarget ? targetExtraCasts(s, { board: giftTarget }) : 0;
+          stampTargetCasts(s, giftDragonExtra, { board: giftTarget });
           const giftCasts = giftCastCount(s, def, !!giftTarget) + giftDragonExtra;
           // ANCIENT OF BONDS × Kindness (a no-op unless picked): "Gifts you cast on a minion also cast on an adjacent
           // minion." The neighbour is chosen BEFORE the cast (a Gift may remove its target: Parting Gifts) and takes
@@ -3030,7 +3052,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           // that repeat casts should use the rune-cast visual"). Gameplay-identical to a plain `casts` loop.
           const runeRepeats = runeExtraCasts(s, def, card);
           // SUULOMADES (Season 1): a targeted spell cast on a DRAGON casts an additional time per copy (x2 Gilded).
-          const dragonExtra = def.singleCast ? 0 : dragonTargetExtraCasts(s, { board: boardTarget, offer });
+          const dragonExtra = def.singleCast ? 0 : targetExtraCasts(s, { board: boardTarget, offer });
           const handCasts = casts + dragonExtra;
           if (boardTarget || offer) {
             // THE SPELL LEAVES THE HAND BEFORE IT RESOLVES (player report 2026-12-15, R-SPELL-FREES-SLOT-01): a spell cast as
@@ -3039,7 +3061,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           }
           // THE FROM-HAND GATE (owner ruling 2026-09-24): the player's play runs under `withHandCast`, the one scope in
           // which a cast multiplier applies and spends its charge. Distillation's echo below is the RUNE's cast: outside it.
-          if (boardTarget || offer) stampDragonTargetCasts(s, dragonExtra);
+          if (boardTarget || offer) stampTargetCasts(s, dragonExtra, { board: boardTarget, offer });
           if (boardTarget) withHandCast(def.id, () => castWithRuneRepeats(handCasts, runeRepeats, () => castSpell(s, def, boardTarget), () => recordRecastFx(s, def.id, boardTarget.uid, 'recruit')));
           else if (offer) {
             withHandCast(def.id, () => castWithRuneRepeats(handCasts, runeRepeats, () => castSpellOnOffer(s, def, offer), () => recordRecastFx(s, def.id, offer.uid, 'recruit')));
@@ -3580,6 +3602,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // Refreshing Rubies (Set 3 Kobold rune, owner 2026-10-22): the `refresh` threshold ticks on the player's press only
       // (a free one included), the same meter Indy and Rosey read.
       advanceRuneThresholds(s, 'refresh', 1);
+      tickMinionQuests(s, 'refresh', 1); // QUEST (minion keyword): "Refresh the Shop N times" (Fable)
       // Rune of Open Enrollment: after a refresh, add ONE extra offer of your most common type per copy held
       // (owner 2026-08-27, unique-engine doubling).
       if (s.runeOpenEnrollment) { procRune(s, 'runeOpenEnrollment'); for (let k = 0; k < runeStacksOf(s, 'rune_open_enrollment'); k++) appendDominantTypeOffer(s); }
@@ -3637,6 +3660,14 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       const offer = s.questOffer;
       if (!offer) return state; // no quest shop open
       const questId = offer[action.index];
+      const heroPick = questId == null ? undefined : heroOfferOf(questId); // the two hero minions' offers share this channel
+      if (heroPick) {
+        s.questOffer = undefined;
+        const took = heroPick.kind === 'story' ? pickStory(s, heroPick.id) : heroPick.kind === 'core' ? pickAwakening(s, heroPick.id) : heroPick.kind === 'shard' ? takeShard(s, heroPick.id) : pickEquipment(s, heroPick.id);
+        if (!took) return state;
+        openNextStartOfTurnModal(s);
+        return s;
+      }
       if (questId == null || !QUEST_INDEX[questId]) return state; // invalid pick
       (s.activeQuests ??= []).push({ questId, progress: 0, completed: false });
       // A quest that IS the hero's power takes the power slot: its art replaces the button art, its objective
@@ -3931,6 +3962,10 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       return s;
     }
 
+    case 'devFableQuest': // DEV builds only: the pass after every action pays what this fills, exactly like a real Quest
+      return s.phase === 'recruit' && devFableQuest(s, action.adventure) ? s : state;
+    case 'devCoreAwaken': // DEV builds only: the Core's Awakening without buying six Shards first
+      return s.phase === 'recruit' && !modalOpen(s) && devCoreAwaken(s, action.awakening) ? s : state;
     case 'devOpenRuneforge': {
       // DEV Scene Builder only (owner ask 2026-10-07): open the Runeforge without playing to its turn, so the forge
       // look can be iterated on. It rolls through the SAME openers a real run uses: Epic is the turn-8 Epic forge
@@ -4571,7 +4606,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         || power.kind === 'questChronos' || power.kind === 'lesserQuest' || power.kind === 'runeforge'
         || power.kind === 'pathfinder' || power.kind === 'epicRuneforge' || power.kind === 'recurringGoldcrafter'
         || power.kind === 'vanguard' || power.kind === 'luckySeat' || power.kind === 'exhibition'
-        || power.kind === 'startingReflector' || power.kind === 'magicHat'
+        || power.kind === 'startingReflector' || power.kind === 'magicHat' || power.kind === 'tagalong' || power.kind === 'feedCore'
         // `heroQuest` (Fi / Coran) joined this list on 2026-08-28 with the quest archive. It was always a
         // start-of-run passive and always belonged here; the omission was masked because both heroes opened
         // the run holding a quest modal, and `modalOpen` refused the click before it could reach this chain.
@@ -4996,8 +5031,8 @@ function resolveChooseOneSpell(
   // The aim was answered but the target has gone (sold) since — fizzle the cast, still consume the spell.
   if (targetUid && !target && !offer) { s.hand.splice(hi, 1); return s; }
   // SUULOMADES (Season 1): an aimed Choose One spell cast on a DRAGON casts an additional time per copy (x2 Gilded).
-  const dragonExtra = def.singleCast ? 0 : dragonTargetExtraCasts(s, { board: target, offer });
-  stampDragonTargetCasts(s, dragonExtra);
+  const dragonExtra = def.singleCast ? 0 : targetExtraCasts(s, { board: target, offer });
+  stampTargetCasts(s, dragonExtra, { board: target, offer });
   const casts = spellCasts(s, def, card) + dragonExtra;
   // (BOTH) — Rune of Facetwright's "they give both effects": resolve EVERY branch instead of the picked one.
   const both = chooseBothActive(s, card, def);
@@ -5483,6 +5518,8 @@ function endRecruitTurn(s: RunState): void {
   }
   advanceQuestsBy(s, (o) => o.event === 'endOfTurn', s.lastEotFires ?? 0); // Parliament of Flame: "Trigger N End-of-Turn effects"
   fireHandArrivals(s, handBefore); // whatever no step above fired for: still before the fight is built (R-GAIN-CARD-EOT-02)
+  if (s.embers > 0) tickMinionQuests(s, 'unspent', 1); // QUEST (minion keyword), Fable: the turn ends with Gold left / with a full board
+  if (s.board.length >= CONFIG.boardMax) tickMinionQuests(s, 'fullBoard', 1);
   piggyBankCarry(s); // Piggy Bank (Set 2 batch): the Gold left now opens next turn (no cap)
 }
 
@@ -5529,6 +5566,7 @@ export function playerBoardMinions(board: readonly BoardCard[]): BoardMinion[] {
     overflowBonus: b.overflowBonus, // Flowing Monk: flat grant bonus from the triple combine
     hpGrantBonus: b.hpGrantBonus ?? 0, // Sergeant: seed the Deathrattle HP-grant accrual into combat
     ascendProgress: b.ascendProgress ?? 0, // Tara: seed the prior ascend tally so the live tracker shows the total
+    ...(b.core ? { core: b.core } : {}), // NEXUS: the Core's Pulse and Shards, for its live text
     ...minionQuestCombatFields(b), // QUEST (minion keyword): the counter (while it counts), the paid mark, the rolled type
     spellProgress: b.spellProgress, // Guel: seed his on-board spell tally so the live combat text scales (not stuck at base)
     spiritTally: b.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it; Festival Keeper / Aspect print it
@@ -6909,6 +6947,7 @@ function advanceCombat(s: RunState): void {
     // lands the slot enchants once the frozen row is refilled (owner ruling 2026-11-30, R-SHOP-FREEZE-SLOT-01).
     topUpTavern(s, { slotGain: s.lastCombat?.playerRightmostSlotBuff });
     injectPendingTavern(s, true); // defer the eat — a Runeforge / queued modal may be about to open (see holdFodderConsume)
+    frozenShardOffer(s, (id) => returnToPool(s, id)); // THE SHARD WEAVER: the turn's first Shop always holds a Shard
     s.frozen = false;
   } else {
     refreshTavern(s, true);
@@ -7237,6 +7276,7 @@ function advanceCombat(s: RunState): void {
     if (s.frozen) {
       topUpTavern(s, { slotGain: s.lastCombat?.playerRightmostSlotBuff }); // same slot-enchant rule as above
       injectPendingTavern(s, true); // defer the eat until the quest offer closes (openNextStartOfTurnModal)
+      frozenShardOffer(s, (id) => returnToPool(s, id)); // same rule as above
       s.frozen = false;
     } else {
       refreshTavern(s, true);
@@ -7819,6 +7859,7 @@ function openNextStartOfTurnModal(s: RunState): void {
   // (buyRune / skipRuneforge drain back through here).
   if (pendingEpicForges(s) > 0 && !s.pendingForgeDeferred) { s.pendingEpicRuneforge = pendingEpicForges(s) - 1; openEpicRuneforge(s); return; }
   if (s.pendingBasicForge && !s.pendingBasicForge.deferred) { const g = s.pendingBasicForge.gold ?? 0; s.pendingBasicForge = undefined; openScheduledBasicRuneforge(s, g); return; }
+  if (openNextHeroOffer(s)) return;
   if (s.discoverQueue?.length) { openDiscover(s, s.discoverQueue.shift()!); return; } // then any queued start-of-turn Discovers
   // Every start-of-turn modal has cleared — the recruit phase is now interactive, so run any DEFERRED Fodder eat
   // (held at turn setup so the player saw the Fodder in the shop behind the quest/Runeforge overlay first).
@@ -8882,6 +8923,7 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       if (pool.length > 0) {
         const rng = makeRng(s.rngCursor);
         s.board = s.board.map((c) => {
+          if (isCore(c)) return c; // NEXUS: the Core is never replaced
           const pick = pool[rng.int(pool.length)]!;
           return { uid: c.uid, cardId: pick.id, tribe: pick.tribe, attack: pick.attack, health: pick.health, keywords: [...pick.keywords], golden: false };
         });

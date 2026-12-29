@@ -27,7 +27,7 @@ export interface ShowInput {
 /** The pick: which throne, and ms since the click. */
 /** The choice (owner 2026-12-29): how much the paintings ripple; how far the ones not pointed at darken and lose colour; how
  *  much light comes up behind the one that is. */
-const CHOICE_LOOK = { ripple: 0.3, wave: 0.35, dark: 0.55, grey: 0.6, back: 1.6, rays: 0.9, rim: 0.9 };
+const CHOICE_LOOK = { ripple: 0.3, wave: 0.35, dark: 0.55, grey: 0.6, back: 1.6, rays: 0.9, rim: 0.9, floor: 0.6 };
 export interface ShowPick { slot: number; ms: number; fadeMs: number }
 
 /** The owner's dials (2026-12-29). */
@@ -339,6 +339,8 @@ export function drawAwakening(e: Engine, st: ShowInput, t: number, pick: ShowPic
     drawRealm(e, st, rl, t);
     motes(e, rl, t, seg(w, WIPE * 0.6, WIPE));
     if (p > 900) e.q(15, 960, 843, e.hw, 257, 0, [0.012, 0.012, 0.02], 0.9 * seg(p, 900, 1350), 0);
+    // the floor light of the one pointed at (as CSS its first draw held a frame: R-ANCIENT-FIRST-DRAW-01)
+    if (p > 900) st.focus?.forEach((f, slot) => { const s = rl.s[st.offer[slot]!]!; if (f > 0.004) e.q(0, s.cx, 1080, e.hw / st.offer.length, 640, 0, CAST[st.offer[slot]!]!.rgb, CHOICE_LOOK.floor * f * (pick ? 1 - seg(pick.ms, 0, 200) : 1)); });
     if (w < OPEN) {
       const r = ringR(st, e, w);
       e.hole(st.x, st.y, r, mixc(st.main, st.light, 0.5), 0.55 * (1 - seg(w, 700, OPEN) * 0.6));

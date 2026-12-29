@@ -425,12 +425,6 @@ body.ancpeek.ancgate:not(.ancclosing) [data-zone="tavern"] { opacity: 1; }
 .anc-offer.thrones .anc-slot:last-child .anc-card::after { clip-path: polygon(calc(2 * var(--lean)) 0, 100% 0, 100% 100%, 0 100%); }
 .anc-offer.thrones.closing .anc-card::after { pointer-events: none; }
 .anc-offer.thrones.settled:not(.closing) .anc-cards:has(.anc-card:hover) .anc-card:not(:hover) { opacity: 1; }
-/* The hovered throne: a wash of its colour rising from the floor (static paint, opacity only). */
-.anc-offer.thrones .anc-card::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
-  background: radial-gradient(ellipse 50% 62% at 50% 100%, color-mix(in srgb, var(--anc-c) 46%, transparent), color-mix(in srgb, var(--anc-c) 12%, transparent) 55%, transparent 96%);
-}
-.anc-offer.thrones .anc-card:not(:disabled):hover::before, .anc-offer.thrones .anc-card:focus-visible::before { opacity: 1; }
 .anc-offer.thrones .anc-card:focus-visible { outline-offset: calc(-10 * var(--u)); }
 .anc-offer.thrones .anc-art-frame { position: absolute; left: 50%; top: 38%; width: calc(250 * var(--u)); height: calc(250 * var(--u)); margin: calc(-125 * var(--u)); border: 0; border-radius: 50%; background: none; box-shadow: none; }
 .anc-offer.thrones .anc-art-frame::before, .anc-offer.thrones .anc-art-frame::after { display: none; }

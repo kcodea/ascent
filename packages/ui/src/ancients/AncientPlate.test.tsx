@@ -140,6 +140,7 @@ describe('it is cast into the board, and cheap', () => {
     for (const id of ANCIENT_IDS) expect(lineArt(id)?.backgroundImage, id).toContain(plateArt(`line-${id}`));
     expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toContain('gradient(');
     const offer = readFileSync(resolve(__dirname, 'ancients.css'), 'utf8');
+    for (const [rule] of offer.matchAll(/\.thrones [^{]*\{[^}]*\}/g)) expect(rule).not.toContain('gradient(');
     for (const [rule] of offer.matchAll(/\.anc-cardx-rulebar \{[^}]*\}/g)) expect(rule).not.toContain('gradient(');
   });
   it('reads the board art’s own geometry, formula for formula', () => {

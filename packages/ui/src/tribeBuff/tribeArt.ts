@@ -8,6 +8,10 @@ export interface TribeArt {
   /** The colour set of the giver and (all but Paragon) of every ally. */
   set: number;
   draw: (e: Pen, t: number, X: Row) => void;
+  /** The colour set of an ally on this side of the giver (-1 left, 1 right), when the two sides differ. */
+  side?: (d: number) => number;
+  /** The giver's face turns to glass and shows who stands beside it (`coreGlass.ts`): both of them, or the one the gain came from. */
+  glass?: 'shard' | 'copy';
   /** Light that goes OVER the cards. It lies on the numbers too, so it is cut out round every Attack and Health of the row. */
   over?: (e: Pen, t: number, X: Row) => void;
   /** Its light passes through the card like a ripple in water, and the card's own picture bends with it. */

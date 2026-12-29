@@ -600,6 +600,8 @@ export interface ActiveQuest {
  *  `deathrattle` source streaming from the slot it fell from) or sourceless (`spell` — no body to leave from).
  *  Pure display metadata: consumes no RNG and does not affect stats, so determinism / golden sims are
  *  unaffected. Mirrors the `fodderEaten` pattern. */
+/** Which of the Core's powers gave a gain: its End of Turn, its Rally, its Echo, a Mirror Shard, the Mirror Core's copy, or its Giant Start of Combat. */
+export type CoreGift = 'wave' | 'rally' | 'echo' | 'glass' | 'mirror' | 'giant';
 export interface BuffFxEvent {
   sourceUid?: string;       // kind:'minion' → tendril from this board minion; kind:'deathrattle' → from the fallen body's last slot; absent → sourceless
   targetUid: string;
@@ -653,6 +655,9 @@ export interface BuffFxEvent {
    *  Rally, a damage-all). The number says which volley of this action it belongs to, so each volley is thrown once. Always beside
    *  `damage`. Absent on a self-damaging Beast's hit, which its own +Health follows. */
   strike?: number;
+  /** The Shard Weaver's Core gave it (R-FX-CORE-GIFTS-01), with which of its powers. `shard`: a bought Shard set it off, so it is shown once
+   *  that Shard is in the Core. Display only. Absent for every other buff. */
+  core?: { gift: CoreGift; shard?: true };
 }
 
 /** One card a Ruby landed on this action, and HOW MANY landed on it. The count is the information: a gilded

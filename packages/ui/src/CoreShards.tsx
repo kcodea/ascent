@@ -1,50 +1,26 @@
 /**
- * THE SHARDS SET INTO THE CORE (owner 2026-12-27: "I liked the way we were adding shards onto the core itself at the
- * bottom ... with mouse over so it keeps the text itself cleaner"). A row of round sockets along the Core's bottom edge.
- * Before it awakens there are six, one for each Shard still to come, so the row is also the count toward the Awakening.
- * After that it is one socket for each kind, with a number when it holds more than one. Hovering a socket reads that
- * Shard with today's numbers; the card's own text only has the Core's own line and its Awakening.
+ * THE SHARDS SET INTO THE CORE (owner 2026-12-27: "I liked the way we were adding shards onto the core itself at the bottom"). A row of round
+ * sockets along the Core's bottom edge. Before it awakens there are six, one for each Shard still to come, so the row is also the count toward
+ * the Awakening. After that it is one socket for each kind, with a number when it holds more than one. They are only a count: what the Shards do
+ * is on the panel beside the hovered Core (owner 2026-12-28: they "dont need to be on a mouseover").
  */
-import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { CoreState } from '@game/core';
 import { CORE_AWAKEN_AT } from '@game/content';
 import { artFor } from './art';
 import { coreSockets } from './heroMinionText';
-import { MdText } from './MdText';
-import { rectToStage, stageHost, stageViewport } from './stage';
 
-const TIP_W = 200; // stage px, the width of `.shardtip`
-
-export function CoreShards({ core, onTip }: { core: CoreState; onTip?: (open: boolean, card: HTMLElement | null) => void }): JSX.Element {
-  const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
+export function CoreShards({ core }: { core: CoreState }): JSX.Element {
   const { held, empty, total } = coreSockets(core);
-  const waiting = core.awake.length === 0;
-  const shown = tip && held.find((r) => r.id === tip.id);
-  const label = waiting ? `${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT} Shards to the Awakening` : `${total} Shards`;
+  const label = core.awake.length === 0 ? `${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT} Shards to the Awakening` : `${total} Shards`;
   return (
     <span className={`coreshards${held.length > 6 ? ' many' : ''}`} role="group" aria-label={label}>
       {held.map((r) => (
-        <span
-          key={r.key} className="cshard" aria-label={r.name}
-          onMouseEnter={(e) => {
-            const b = rectToStage(e.currentTarget.getBoundingClientRect());
-            setTip({ id: r.id, x: Math.max(TIP_W / 2 + 8, Math.min(stageViewport().w - TIP_W / 2 - 8, b.left + b.width / 2)), y: b.top + b.height });
-            onTip?.(true, e.currentTarget.closest<HTMLElement>('.card'));
-          }}
-          onMouseLeave={(e) => { setTip(null); onTip?.(false, e.currentTarget.closest<HTMLElement>('.card')); }}
-        >
+        <span key={r.key} className="cshard" aria-label={r.name}>
           <img decoding="sync" src={artFor(r.id)} alt="" draggable={false} />
           {r.badge > 0 && <b>{r.badge}</b>}
         </span>
       ))}
       {Array.from({ length: empty }, (_, i) => <span key={`e${i}`} className="cshard empty" aria-hidden="true" />)}
-      {tip && shown && createPortal(
-        <div className="shardtip kwbox kwbox-shard" role="tooltip" style={{ left: tip.x, top: tip.y }}>
-          <div className="kwbox-name">{shown.name}{shown.count > 1 ? ` x${shown.count}` : ''}</div>
-          <div className="kwbox-def"><MdText text={shown.text} /></div>
-        </div>, stageHost(),
-      )}
     </span>
   );
 }

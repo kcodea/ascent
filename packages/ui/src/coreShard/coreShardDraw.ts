@@ -299,5 +299,3 @@ export function wakePose(t: number, n: number): { s: number; y: number } {
   const b = t - WAKE.slam;
   return { s: 1 + 0.13 * Math.exp(-b * 0.0085) * Math.cos(b * 0.016) * (1 - sst(700, 1000, b)), y: 0 };
 }
-/** The rows' small shake: `a` px, at the slam and (less) as a Shard hits its socket. */
-export const wakeShake = (b: number, a = 7): Pt => { const k = a * Math.exp(-b * 0.013) * (1 - sst(240, 320, b)); return { x: Math.sin(b * 0.16) * k * 0.6, y: Math.cos(b * 0.13) * k }; };

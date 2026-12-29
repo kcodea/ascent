@@ -175,7 +175,7 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   anubis: ['fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/heal-puff-e', 'fx/heal-puff-f'],
   watcher: ['fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/heal-puff-e', 'fx/heal-puff-f'],
   u3_hierophant: ['fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/heal-puff-e', 'fx/heal-puff-f'],
-  nexuscore: ['fx/evolve-charge-b', 'fx/evolve-land-b', 'fx/evolve-reveal-b', 'fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/glass-pop', 'fx/heavy-rock-impact', 'fx/metal-woosh', 'fx/multicast-shimmer', 'fx/reaping-orb', 'fx/reveal-shimmer', 'fx/rr-zap', 'fx/sonic-thump', 'fx/taunt-whoosh'], // its Shards and its Awakening (R-FX-CORE-SHARD-01)
+  nexuscore: ['fx/evolve-charge', 'fx/evolve-charge-b', 'fx/evolve-land-b', 'fx/evolve-reveal-b', 'fx/evolve-whoosh', 'fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/glass-pop', 'fx/heavy-rock-impact', 'fx/metal-woosh', 'fx/multicast-shimmer', 'fx/reaping-orb', 'fx/reveal-shimmer', 'fx/rr-zap', 'fx/rune-buff-trail-impact', 'fx/sonic-thump', 'fx/sonic-whoomp', 'fx/taunt-whoosh'], // its Shards and its Awakening (R-FX-CORE-SHARD-01)
   displacement: ['fx/evolve-land-b', 'fx/evolve-whoosh-b', 'fx/horizon-collapse', 'fx/horizon-open'], // its portals (R-FX-SWAP-PORTAL-01)
   quickstudy: [
     'fx/flurry-whoosh',

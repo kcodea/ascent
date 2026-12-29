@@ -4,7 +4,7 @@
  * all read them.
  */
 import type { CoreState, MinionQuestDef, MinionQuestGoal } from '@game/core';
-import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARD_INDEX, CORE_SHARDS, SPELLBOUND_EVERY, STORY_ADVENTURES } from '@game/content';
+import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX, CORE_SHARDS, SPELLBOUND_EVERY, STORY_ADVENTURES } from '@game/content';
 import { minionQuestPlural } from './cardText';
 
 const s = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
@@ -87,25 +87,24 @@ function shardLine(id: string, core: CoreState): string {
     default: return `The Core has **+${g}/+${g}**.`; // Stone, Surge, Giant
   }
 }
-export interface CoreSheetRow { id: string; title: string; text: string; /** The Shards behind it. */ gems: { id: string; name: string; count: number }[]; wake?: boolean }
-/** THE CORE'S SHEET: what it does now, one row for each moment, same moments added together, with the Shards behind each. `keywords` are the ones it
- *  really has (Shatter can take Taunt off). */
+/** One row. `gain`: its numbers, as stat coins (`split`: Attack to the left, Health to the right). `pips`: how many of how many. */
+export interface CoreSheetRow { id: string; title: string; text: string; wake?: boolean; mech?: 'endTurn' | 'rally' | 'echo'; gain?: { n: number; split?: true }; pips?: readonly [number, number] }
+/** THE CORE'S SHEET: what it does now, one row for each moment, same moments added together. `keywords` are the ones it really has (Shatter can
+ *  take Taunt off). */
 export function coreSheet(core: CoreState, keywords: readonly string[]): CoreSheetRow[] {
-  const p = core.pulse;
-  const gems = (...ids: string[]): CoreSheetRow['gems'] => ids.filter((id) => (core.shards[`shard_${id}`] ?? 0) > 0).map((id) => ({ id: `shard_${id}`, name: CORE_SHARD_INDEX[`shard_${id}`]!.name, count: core.shards[`shard_${id}`]! }));
-  const after = (id: string): string => shardLine(`shard_${id}`, core).replace(/^\*\*\w+:\*\* /, '');
+  const p = core.pulse, given = (id: string): number => core.given?.[`shard_${id}`] ?? 0;
   const rows: CoreSheetRow[] = [];
-  const total = Object.values(core.shards).reduce((a, k) => a + k, 0);
-  for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p, core), gems: [], wake: true });
-  if (core.awake.length === 0) rows.push({ id: 'wait', title: 'Awakening', text: `**${Math.min(total, CORE_AWAKEN_AT)} of ${CORE_AWAKEN_AT}** Shards.`, gems: [], wake: true });
-  rows.push({ id: 'end', title: 'End of Turn', text: `**${core.everyMinion ? `+${p}/+${p}** to all your minions` : `+${p}** Attack to the left, **+${p}** Health to the right`}.`, gems: gems('pulse') });
-  if (gems('battle').length > 0) rows.push({ id: 'rally', title: 'Rally', text: cap(after('battle')), gems: gems('battle') });
-  if (gems('ember').length > 0) rows.push({ id: 'echo', title: 'Echo', text: cap(after('ember')), gems: gems('ember') });
+  const total = Math.min(CORE_AWAKEN_AT, Object.values(core.shards).reduce((a, k) => a + k, 0)), left = CORE_AWAKEN_AT - total;
+  for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p, core), wake: true });
+  if (core.awake.length === 0) rows.push({ id: 'wait', title: 'Awakening', text: left > 0 ? `**${left}** more ${s(left, 'Shard')}.` : 'Ready.', wake: true, pips: [total, CORE_AWAKEN_AT] });
+  rows.push({ id: 'end', title: 'End of Turn', text: '', mech: 'endTurn', gain: core.everyMinion ? { n: p } : { n: p, split: true } });
+  if (given('battle') > 0) rows.push({ id: 'rally', title: 'Rally', text: '', mech: 'rally', gain: { n: given('battle') } });
+  if (given('ember') > 0) rows.push({ id: 'echo', title: 'Echo', text: '', mech: 'echo', gain: { n: given('ember') } });
   // An Awakening's own Shard: what it has paid out.
-  for (const d of CORE_SHARDS) if (d.awake && d.id !== 'shard_giant' && (core.shards[d.id] ?? 0) > 0) rows.push({ id: d.id, title: d.name, text: shardLine(d.id, core), gems: gems(d.id.slice(6)) });
+  for (const d of CORE_SHARDS) if (d.awake && d.id !== 'shard_giant' && (core.shards[d.id] ?? 0) > 0) rows.push({ id: d.id, title: d.name, text: shardLine(d.id, core) });
   const has = [['T', 'Taunt'], ['DS', 'Ward'], ['R', 'Rise'], ['RB', 'Rebirth'], ['W', 'Flurry']].filter(([k]) => keywords.includes(k!)).map(([, w]) => `**${w}**`);
-  const body = gems('stone', 'surge', 'giant'), stats = body.reduce((a, g) => a + (core.given?.[g.id] ?? 0), 0);
-  if (has.length > 0 || body.length > 0) rows.push({ id: 'body', title: 'Always', text: [...(stats > 0 ? [`**+${stats}/+${stats}**`] : []), ...has].join(', ') + '.', gems: body });
+  const stats = given('stone') + given('surge') + given('giant');
+  if (has.length > 0 || stats > 0) rows.push({ id: 'body', title: 'From Shards', text: [...(stats > 0 ? [`**+${stats}/+${stats}**`] : []), ...has].join(', ') + '.' });
   return rows;
 }
 /** One row per Shard kind held, with today's numbers. */

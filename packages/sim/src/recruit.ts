@@ -34,7 +34,7 @@ import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
 import { firstEchoThisTurn, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
-import { coreMirrorOf, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
+import { coreMirrorOf, coreOnBoard, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
 import { magicHatView } from './magicHat';
@@ -51,7 +51,7 @@ import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeilin
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
 import { captureRuneStir, captureShopStir } from './shopStir';
-import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CoreGift, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, shopRollsMade, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -989,6 +989,9 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   if (VAULT && !CORE_MIRRORING && (attack > 0 || health > 0) && source !== 'Gild' && VAULT.board.includes(card)) {
     const other = coreMirrorOf(VAULT, card);
     if (other) {
+      // The copy is its own picture, from the glass (R-FX-CORE-GIFTS-01); a capture round it leaves that share alone. At End of Turn the beat shows it.
+      const core = coreOnBoard(VAULT);
+      if (core && endOfTurnDepth === 0) VAULT.recruitBuffFx.push({ sourceUid: core.uid, targetUid: other.uid, attack: Math.max(0, attack), health: Math.max(0, health), sourceCardId: core.cardId, sourceTribe: core.tribe, kind: 'minion', core: { gift: 'mirror' } });
       CORE_MIRRORING = true;
       try { addBuff(other, 'Mirror Core', Math.max(0, attack), Math.max(0, health), count); } finally { CORE_MIRRORING = false; }
     }
@@ -1203,6 +1206,8 @@ export function captureBuffFx(
     if (source && kind !== 'spell' && equipmentCastDepth === 0) captureShopStir(state, { kind: 'minion', sourceUid: source.uid, cardId: source.cardId }, run);
     else run();
   } finally { CAPTURE_DEPTH -= 1; }
+  const coreGift = source && isCore(source) ? CORE_GIFT ?? { gift: 'wave' as const } : undefined;
+  if (coreGift) CORE_GIFT = undefined;
   // A minion that CAST a spell in this capture (Mage-Pup's taught Growth, a shop Rally's "cast Growth"): its buffs
   // carry the spell, so the UI can let that spell's own effect replace the tendril (owner ruling 2026-09-24).
   const castSpellId = kind === 'minion' || kind === 'deathrattle' ? spellCastBySince(state, castStart, source?.uid) : cardCastSpellId;
@@ -1216,7 +1221,7 @@ export function captureBuffFx(
   const heroShare = new Map<string, { a: number; h: number }>();
   for (let i = fxStart; i < state.recruitBuffFx.length; i++) {
     const r = state.recruitBuffFx[i]!;
-    if (!r.fromHeroPower && !r.fromRune && !r.strike) { innerTargets.add(r.targetUid); continue; }
+    if (!r.fromHeroPower && !r.fromRune && !r.strike && r.core?.gift !== 'mirror') { innerTargets.add(r.targetUid); continue; }
     const t = heroShare.get(r.targetUid) ?? { a: 0, h: 0 };
     if (r.strike) { t.h -= r.damage ?? 0; heroShare.set(r.targetUid, t); continue; } // a hit claims nothing: what this capture gave is measured without it
     t.a += r.attack; t.h += r.health;
@@ -1264,8 +1269,18 @@ export function captureBuffFx(
       ...(castSpellId && castRuneId && kind === 'spell' ? { sourceRuneId: castRuneId } : {}),
       ...(castSpellId && castByUid && kind === 'spell' ? { castByUid } : {}),
       ...(ancientOf.has(c.uid) ? { ancient: ancientOf.get(c.uid)! } : {}),
+      ...(coreGift ? { core: coreGift } : {}),
     });
   }
+}
+
+/** The Core's power that is paying out right now, told to the capture round it (R-FX-CORE-GIFTS-01). */
+let CORE_GIFT: BuffFxEvent['core'];
+/** What the Core gives in `run`, recorded as its own gift. `shard`: a bought Shard set it off. Display only. */
+export function captureCoreGift(state: RunState, core: BoardCard, gift: CoreGift, run: () => void, shard = false): void {
+  const from = state.recruitBuffFx.length;
+  captureBuffFx(state, core, 'minion', () => { run(); CORE_GIFT = { gift, ...(shard ? { shard: true as const } : {}) }; });
+  if (shard) for (const r of state.recruitBuffFx.slice(from)) if (r.core) r.core.shard = true; // the Mirror Core's copies of it wait too
 }
 
 /** Capture `fires` fires of a SHOUT effect and mark what they gave with that count: the board only shows the sum, and every Shout
@@ -9582,6 +9597,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   // ── ARENA-MIGRATED (Step 2): one body in arena.ts serves both phases.
   deathrattleBuffAll: (ctx, self, params) => {
     ARENA_EFFECTS.deathrattleBuffAll(shopArena(ctx.state, self), params);
+    if (isCore(self)) CORE_GIFT = { gift: 'echo' };
   },
 
   /** Deathrattle: buff all friends of `tribe` (+atk/+hp) — Grim / Mushy. A LIVING self is a member too:
@@ -9624,8 +9640,12 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   rallyBuffAll: (ctx, self, params, payload) => {
     if ((payload as { minion?: BoardCard }).minion !== self) return;
     HERO_MINION_EFFECTS.rallyBuffAll(shopArena(ctx.state, self), params);
+    if (isCore(self)) CORE_GIFT = { gift: 'rally' };
   },
-  scGiveStatsToAdjacent: (ctx, self) => { HERO_MINION_EFFECTS.scGiveStatsToAdjacent(shopArena(ctx.state, self)); },
+  scGiveStatsToAdjacent: (ctx, self) => {
+    HERO_MINION_EFFECTS.scGiveStatsToAdjacent(shopArena(ctx.state, self));
+    if (isCore(self)) CORE_GIFT = { gift: 'giant' };
+  },
   startOfTurnDiscover: (ctx, self, params) => {
     const tier = num(params.tier, 6);
     for (let i = 0; i < gold(self); i++) queueDiscover(ctx.state, { kind: 'minion', tier, exactTier: tier });

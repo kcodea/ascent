@@ -17,19 +17,20 @@ import { useGame } from './store';
 const core = (o: Partial<CoreState> = {}): CoreState => ({ pulse: 3, shards: {}, given: {}, bought: 0, awake: [], ...o });
 
 describe('the Core sheet', () => {
-  it('adds the same moments together and names the Shards behind them', () => {
+  it('adds the same moments together, with the numbers of all their Shards', () => {
     const rows = coreSheet(core({ shards: { shard_ember: 2, shard_stone: 1, shard_giant: 2 }, given: { shard_ember: 12, shard_stone: 3, shard_giant: 20 } }), []);
-    expect(rows.map((r) => r.title)).toEqual(['Awakening', 'End of Turn', 'Echo', 'Always']);
-    expect(rows[2]).toMatchObject({ text: 'Give your minions **+12/+12**.', gems: [{ id: 'shard_ember', count: 2 }] });
-    expect(rows[3]).toMatchObject({ text: '**+23/+23**.', gems: [{ id: 'shard_stone', count: 1 }, { id: 'shard_giant', count: 2 }] });
-    expect(rows[0]!.text).toBe('**5 of 6** Shards.');
+    expect(rows.map((r) => r.title)).toEqual(['Awakening', 'End of Turn', 'Echo', 'From Shards']);
+    expect(rows[1]!.gain).toEqual({ n: 3, split: true });
+    expect(rows[2]!.gain).toEqual({ n: 12 });
+    expect(rows[3]!.text).toBe('**+23/+23**.');
+    expect(rows[0]).toMatchObject({ text: '**1** more Shard.', pips: [5, 6] });
   });
-  it('every Shard shows somewhere on it, and every Awakening leads it', () => {
+  it('an Awakening leads it, and its own Shard has a row', () => {
     for (const a of CORE_AWAKENINGS) { // a run only ever meets the first five and its own Awakening's
       const mine = CORE_SHARDS.filter((x) => !x.awake || x.awake === a.id).map((x) => x.id);
       const rows = coreSheet(core({ shards: Object.fromEntries(mine.map((id) => [id, 1])), given: Object.fromEntries(mine.map((id) => [id, 4])), awake: [a.id] }), ['T', 'DS', 'RB']);
       expect(rows[0]).toMatchObject({ title: a.name, wake: true });
-      expect(new Set(rows.flatMap((r) => r.gems.map((g) => g.id)))).toEqual(new Set(mine));
+      if (a.id !== 'giant') expect(rows.map((r) => r.id)).toContain(`shard_${a.id}`);
       expect(rows.length).toBeLessThanOrEqual(6);
       expect(JSON.stringify(rows)).not.toMatch(/—|--|undefined|NaN|\{P\}/);
     }

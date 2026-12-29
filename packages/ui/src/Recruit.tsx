@@ -376,6 +376,7 @@ import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { heroOfferView } from './heroOfferView';
 import { StoryScrolls, warmStoryScrolls } from './storyScroll/StoryScrolls';
 import { useCoreSettled } from './coreShard/coreShardFx';
+import { playOutOfCore } from './coreShard/coreCard';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril, spellCastFxFor } from './choreo/bindings';
@@ -2463,6 +2464,7 @@ export function Recruit() {
   // effect below for what's deliberately excluded (buys, gilds, Refrain bounces).
   const prevHandUidsRef = useSwapRef<Set<string> | null>(null, swapped);
   prevHandUidsRef.current ??= new Set(run.hand.map((c) => c.uid));
+  const prevCoreCardsRef = useSwapRef<number | null>(null, swapped); // Frothing and Spellbound Shards the Core held
   // `minionPlayed` cue state — its OWN board/hand snapshots (NOT the coalesce watcher's `prevHandUidsRef`,
   // which a layout effect advances mid-commit before this effect reads it). A minion played from hand is new
   // to the board this frame AND was in the hand last frame; tokens and Triple-merges never pass through hand.
@@ -4558,6 +4560,9 @@ export function Recruit() {
       gildSnapRef.current = snapshotGildCandidates(onScreen, (cardId) => gildNeedOf(run, cardId), measureGildCentre);
     }
 
+    const core = run.board.find((c) => c.core), held = (core?.core?.shards.shard_frothing ?? 0) + (core?.core?.shards.shard_spellbound ?? 0);
+    let given = prevCoreCardsRef.current === null || run.phase !== 'recruit' ? 0 : held - prevCoreCardsRef.current; // cards new Shards gave
+    prevCoreCardsRef.current = held;
     if (!fresh.length) return;
     /* Deliberately NOT gated on `run.phase`. END-OF-TURN grants (Money Maker, Crypt Scribe, Steward of
        Spells, the Chaos token) land while the phase has ALREADY flipped to combat — see the sibling comment
@@ -4579,11 +4584,14 @@ export function Recruit() {
         picking.set(card.uid, () => { playPicks([{ key, cell: typeCell(from.cardId), from: document.querySelector(`[data-zone="warband"] .row .card[data-uid="${from.uid}"]`) }], null); });
       }
     }
+    // THE CORE GAVE IT: a Frothing or Spellbound Shard's card comes up out of the Core once the Shard is in (R-FX-CORE-GIFTS-01).
+    const coreEl = given > 0 && !shopInputRapid() ? document.querySelector(`[data-zone="warband"] .card[data-uid="${core!.uid}"]`) : null;
     for (const c of fresh) {
       // VERSUS DUOS (R-DUOS-PASS-05): a teammate's pass enters by its own flight out of their portrait.
       if (isPassArrival(c.uid)) continue;
       const card = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${c.uid}"]`);
       if (!card) continue;
+      if (coreEl && given > 0 && CARD_INDEX[c.cardId]?.spell && playOutOfCore(card, coreEl, fresh.indexOf(c))) { given -= 1; continue; }
       const pick = picking.get(c.uid);
       if (pick && expectPick(`shop:${c.uid}`, card)) { pick(); continue; }
       // RAPID INPUT (R-PERF-APM-01): the materialise hides the card until it has formed, and it draws on a 2D
@@ -6537,6 +6545,8 @@ export function Recruit() {
       const has = (c: (typeof beamUnits)[number], kw: BeamKeyword): boolean => c.keywords.includes(kw) && (byEquipment || !c.promised?.includes(kw));
       let k = 0;
       const fed = shardsInCore(run.board) > coreHeldRef.current ? run.board.find((c) => c.core)?.uid : undefined;
+      // A Shard's gift of a keyword (Resonant) leaves the Core once the Shard is in it (R-FX-CORE-GIFTS-01).
+      const from = fed === undefined ? at : (): { x: number; y: number } | null => { const r = document.querySelector(unitSelector(fed))?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
       for (const c of beamUnits) {
         if (c.uid === fed) continue;
         const gains: BeamKeyword[] = [];
@@ -6546,7 +6556,7 @@ export function Recruit() {
         if (prevCR!.get(c.uid) === false && has(c, 'CR')) gains.push('CR');
         if (prevT!.get(c.uid) === false && has(c, 'T')) gains.push('T');
         if (prevRW?.get(c.uid) === false && has(c, 'RW') && prevWardRef.current?.get(c.uid)) gains.push('RW'); // a plain Ward made Resilient (Warden x War)
-        for (const kw of gains) { launchKeywordBeam(kw, at, c.uid, { launchAt: k * KEYWORD_BEAM_GAP_MS, sound: k < KEYWORD_BEAM_SOUND_MAX }); k++; }
+        for (const kw of gains) { launchKeywordBeam(kw, from, c.uid, { launchAt: (fed === undefined ? 0 : CORE_SHARD.land) + k * KEYWORD_BEAM_GAP_MS, sound: k < KEYWORD_BEAM_SOUND_MAX }); k++; }
       }
     }
     prevRiseRef.current = new Map(beamUnits.map((c) => [c.uid, c.keywords.includes('R')]));
@@ -6746,6 +6756,7 @@ export function Recruit() {
         uids: { source: ev.sourceUid, target: ev.targetUid },
         // A `trigger`-origin Ancient grant: still leaves the minion, plays the Ancient's own tendril (R-FX-ANCIENT-TENDRIL-02).
         ancient: ev.ancient,
+        core: ev.core?.gift,
         gain: Math.max(0, ev.attack) + Math.max(0, ev.health),
         ...(isHornFx(ev) ? { shout: { fires: ev.shoutFires!, gain: ev.attack + ev.health } } : {}),
       });
@@ -6938,7 +6949,7 @@ export function Recruit() {
       if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + linkAt(e));
       if (hornWave && !grinAt.has(e.targetUid) && isHornFx(e)) { grinAt.set(e.targetUid, HORN.hit + linkAt(e)); horned.add(e.targetUid); }
       if (wraithWave && !grinAt.has(e.targetUid) && isWraithGift(e)) grinAt.set(e.targetUid, giftLandMs(e, boardPlaces(run, e)) + linkAt(e));
-      if (hornWave && !grinAt.has(e.targetUid) && tribeGift(e)) { const look = tribeGift(e)!; grinAt.set(e.targetUid, tribeHitAt(look, TRIBE_CARD_W) + linkAt(e)); horned.add(e.targetUid); }
+      if (hornWave && !grinAt.has(e.targetUid) && tribeGift(e)) { const look = tribeGift(e)!; grinAt.set(e.targetUid, tribeHitAt(look, TRIBE_CARD_W) + linkAt(e) + (e.core?.shard ? CORE_SHARD.land : 0)); horned.add(e.targetUid); }
       if (wrapWave && !grinAt.has(e.targetUid) && links.some((l) => l.wrap && l.buffs.includes(e))) grinAt.set(e.targetUid, linkAt(e));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
@@ -6959,7 +6970,7 @@ export function Recruit() {
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
     for (const uid of horned) { // a chain (Dawnclaw's Echo) can set the horn off more than once: each link brings its own part
       const given = links.map((l) => ({ at: l.buffAtMs, gain: l.buffs.reduce((n, e) => n + (e.targetUid === uid && (isHornFx(e) || tribeGift(e)) ? e.attack + e.health : 0), 0) })).filter((l) => l.gain > 0);
-      expectHorns(uid, given.map((l) => l.gain), lead + (given[given.length - 1]?.at ?? 0) + HORN.end);
+      expectHorns(uid, given.map((l) => l.gain), lead + (given[given.length - 1]?.at ?? 0) + HORN.end); // (a Shard's gains are one replay: it splits them itself)
     }
     for (const [uid, g] of gains) {
       const startAt = lead + (grinAt.get(uid) ?? 0);
@@ -7062,7 +7073,10 @@ export function Recruit() {
     // The destroy beat this action reserved (0 when it destroyed nothing): the whole wave waits for it.
     const destroyLead = shopDestroyBeatRemainingMs();
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
-    const rest = chain || echoPlan ? events.filter((e) => !chain?.claimed.has(e) && !echoPlan?.buffAt.has(e)) : events;
+    const unlinked = chain || echoPlan ? events.filter((e) => !chain?.claimed.has(e) && !echoPlan?.buffAt.has(e)) : events;
+    // …and what a bought Shard sets off waits until it is in the Core (R-FX-CORE-GIFTS-01).
+    const fromShard = unlinked.filter((e) => e.core?.shard), rest = fromShard.length ? unlinked.filter((e) => !e.core?.shard) : unlinked;
+    if (fromShard.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(fromShard), CORE_SHARD.land));
     // …and what each of Sylus's repeats gave plays with that repeat (R-SYLUS-ECHO-AGAIN-01).
     if (echoPlan) {
       const at = new Map<number, RunState['recruitBuffFx']>();

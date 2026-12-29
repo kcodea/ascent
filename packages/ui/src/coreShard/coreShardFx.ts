@@ -13,8 +13,9 @@ import { FireStage, moveCard } from '../felFire/fireStage';
 import { pixiFx } from '../pixiFx';
 import { sfx, type SfxHandle } from '../sfx';
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
-import { toScreen, toStage } from '../stage';
-import { CORE_FUEL, type CoreAt, drawShard, drawWake, PAIR_GAP, type Pt, type Row, SHARD, shardPose, type Sheets, WAKE, wakePose, wakeShake } from './coreShardDraw';
+import { toStage } from '../stage';
+import { CORE_FUEL, type CoreAt, drawShard, drawWake, PAIR_GAP, type Pt, type Row, SHARD, shardPose, type Sheets, WAKE, wakePose } from './coreShardDraw';
+import { GROW, grown, LEARN, type Learned, makeRoom, playLearned } from './coreCard';
 import { shardMix, wakeMix } from './coreShardMix';
 
 const UNIT = 134, POOL_MAX = 3, GEMS = 6;
@@ -121,35 +122,34 @@ function socketsOf(card: Element, n: number): Pt[] {
   const step = now[1] ? now[1].x - now[0]!.x : card.getBoundingClientRect().width * 0.235, x = (now[0]!.x + now[now.length - 1]!.x) / 2 - (step * (n - 1)) / 2;
   return Array.from({ length: n }, (_, i) => ({ x: x + step * i, y: now[0]!.y }));
 }
-function shakeRows(a: number): void {
-  const k = toScreen(1) || 1, shake = Array.from({ length: 24 }, (_, i): Keyframe => { const p = i === 23 ? { x: 0, y: 0 } : wakeShake((320 * i) / 23, a); return { translate: `${(p.x / k).toFixed(2)}px ${(p.y / k).toFixed(2)}px` }; });
-  for (const row of document.querySelectorAll(".zone[data-zone='tavern'] .row, .zone[data-zone='warband'] .row")) moveCard(row, shake, 320, 1);
-}
 const POP = Array.from({ length: 32 }, (_, i): Keyframe => { const b = i * 14; return { scale: i === 31 ? '1' : (1 + 0.55 * Math.exp(-b * 0.01) * Math.cos(b * 0.018)).toFixed(4) }; });
 /** One Shard for `playShards`: its socket in the row of `n` it makes, and whether it fills the row (then every socket feeds the Core). */
-export interface ShardIn { id: string; at: number; n: number; fills: boolean }
+export interface ShardIn { id: string; at: number; n: number; fills: boolean; /** What the Core does more of now: shown over it. */ learned?: Learned }
 /** These Shards go into the Core on `card`. `onSet(i)`: that one is in its socket. Returns when the last has filled the Core (ms from now), or
  *  null when it cannot be drawn. */
 export function playShards(card: Element, ins: readonly ShardIn[], onSet: (i: number) => void): number | null {
   const btn = heroPower(), r = btn?.getBoundingClientRect(), hero = r && r.width > 0 ? middle(r) : null, from: Pt = { x: 0, y: 0 };
-  let last: number | null = null;
-  ins.forEach(({ id, at, n, fills }, i) => {
+  let last: number | null = null, shown = 380;
+  ins.forEach(({ id, at, n, fills, learned }, i) => {
     const wait = i * PAIR_GAP, spots = socketsOf(card, n), own = spots[Math.min(at, spots.length - 1)];
     let row: Row | null = null;
-    if (!start(card, SHARD.end, wait, shardPose, (o, t, c, scale) => {
+    const giant = id === 'shard_giant' && i === ins.length - 1, pose: Pose = giant ? (t) => (t < SHARD.land ? shardPose(t) : { s: grown(t - SHARD.land), y: 0 }) : shardPose;
+    if (!start(card, giant ? SHARD.land + GROW.ms : SHARD.end, wait, pose, (o, t, c, scale) => {
       // the sockets ride the card: kept from its middle, measured once
       row ??= ((): Row => { const to = (p: Pt | undefined): Pt => (p ? { x: (p.x / scale - c.x) / c.s, y: (p.y / scale - c.y) / c.s } : { x: 0, y: 112 }); return { to: to(own), feed: fills ? spots.map(to) : [] }; })();
       if (hero) { from.x = hero.x / scale; from.y = hero.y / scale; }
       drawShard(o, t, id, hero ? from : null, c, row);
     }, shardMix(id))) return;
     setTimeout(() => {
-      onSet(i); shakeRows(3);
+      onSet(i);
       moveCard(card.querySelectorAll('.coreshards > .cshard')[at] ?? null, POP, 434, 1);
     }, wait + SHARD.set);
+    if (giant) setTimeout(() => makeRoom(card, card.getBoundingClientRect().width), wait + SHARD.land);
+    if (learned) { playLearned(card, learned, wait); shown = LEARN.ms; }
     last = wait + SHARD.land;
   });
   if (last !== null) {
-    hold(last + 380);
+    hold(last + shown);
     moveCard(btn, [{ scale: '1' }, { scale: '1.1', offset: 0.23 }, { scale: '0.985', offset: 0.6 }, { scale: '1' }], 420, 1);
   }
   return last;
@@ -159,7 +159,6 @@ export function playAwakening(card: Element, fed: readonly string[], to: string)
   const six = fed.slice(0, 6);
   if (!start(card, WAKE.end, 0, (t) => wakePose(t, six.length), (o, t, c) => drawWake(o, t, six, to, c), wakeMix(six.length))) return null;
   hold(WAKE.slam + 700);
-  setTimeout(() => shakeRows(7), WAKE.slam);
   return WAKE.slam;
 }
 /** End every play now: a reset, the hard stop. */

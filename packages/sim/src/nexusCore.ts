@@ -9,7 +9,7 @@
 import { ALE_IDS, isEchoEffect, makeRng, type CardDef, type CoreState, type EffectDef } from '@game/core';
 import { CARD_INDEX, CORE_AWAKENINGS, CORE_AWAKENING_INDEX, CORE_AWAKEN_AT, CORE_SHARDS, CORE_SHARD_INDEX, GENESIS_SHARD_PCT, shardNumber, SPELLBOUND_EVERY, surgeNumber } from '@game/content';
 import { captureShopStir } from './shopStir';
-import { addBuff, applyRunShopBuff, canRallyInShop, conjureToHand, consumeShopMinion, improveRubies, instanceEffects, mintRubies } from './recruit';
+import { addBuff, applyRunShopBuff, canRallyInShop, captureCoreGift, conjureToHand, consumeShopMinion, improveRubies, instanceEffects, mintRubies } from './recruit';
 import { runSpells } from './spellPool';
 import { ancientCoreIs } from './ancients';
 import { heroOfferOf, queueHeroOffer } from './heroOffers';
@@ -75,7 +75,13 @@ export function addShard(state: RunState, id: string, times = 1): boolean {
   const card = coreOf(state);
   const def = CORE_SHARD_INDEX[id];
   if (!card || !def) return false;
-  const core = whole(card.core!);
+  whole(card.core!);
+  if (id === 'shard_mirror' && state.board.includes(card) && times > 0) captureCoreGift(state, card, 'glass', () => setShards(state, card, id, def.name, times), true);
+  else setShards(state, card, id, def.name, times);
+  return true;
+}
+function setShards(state: RunState, card: BoardCard, id: string, name: string, times: number): void {
+  const core = card.core!;
   const n = id === 'shard_surge' ? surgeNumber(core.bought) : shardNumber(id, state.tier);
   for (let i = 0; i < times; i++) {
     core.shards[id] = (core.shards[id] ?? 0) + 1;
@@ -83,19 +89,18 @@ export function addShard(state: RunState, id: string, times = 1): boolean {
     const at = state.board.indexOf(card);
     const left = at > 0 ? state.board[at - 1] : undefined, right = at >= 0 ? state.board[at + 1] : undefined;
     switch (id) {
-      case 'shard_stone': case 'shard_surge': case 'shard_giant': addBuff(card, def.name, n, n); break;
+      case 'shard_stone': case 'shard_surge': case 'shard_giant': addBuff(card, name, n, n); break;
       case 'shard_pulse': core.pulse += n; break;
-      case 'shard_mirror': for (const c of [left, right]) if (c) addBuff(c, def.name, n, n); break;
+      case 'shard_mirror': for (const c of [left, right]) if (c) addBuff(c, name, n, n); break;
       case 'shard_frothing': getAle(state); break;
       case 'shard_spellbound': conjureToHand(state, runSpells(state).filter((c) => c.tier <= state.tier), 1); break;
-      case 'shard_hungry': captureShopStir(state, { kind: 'minion', sourceUid: card.uid, cardId: id }, () => applyRunShopBuff(state, n, n, def.name, id)); break; // the purple mist leaves the Core (R-SHOP-STIR-01)
+      case 'shard_hungry': captureShopStir(state, { kind: 'minion', sourceUid: card.uid, cardId: id }, () => applyRunShopBuff(state, n, n, name, id)); break; // the purple mist leaves the Core (R-SHOP-STIR-01)
       case 'shard_tampered': improveRubies(state, n, n); break;
       case 'shard_twin': discoverShard(state); break;
       case 'shard_resonant': giveResonance(state); break;
     }
     compileCore(state, card);
   }
-  return true;
 }
 /** A Shard's price: free with the Ancient of Fortune. */
 export const shardPrice = (state: RunState, id: string): number => (ancientCoreIs(state, 'fortune') ? 0 : CORE_SHARD_INDEX[id]?.cost ?? 0);
@@ -105,7 +110,7 @@ export function buyShard(state: RunState, id: string): boolean {
   if (!card) return false;
   whole(card.core!).bought += 1;
   const took = addShard(state, id, card.core!.awake.includes('twin') ? 2 : 1);
-  if (took && ancientCoreIs(state, 'time') && state.board.includes(card)) corePulse(state, card);
+  if (took && ancientCoreIs(state, 'time') && state.board.includes(card)) captureCoreGift(state, card, 'wave', () => corePulse(state, card), true);
   return took;
 }
 
@@ -137,7 +142,7 @@ export function corePulse(state: RunState, card: BoardCard): void {
   for (const c of state.board.slice(0, at)) addBuff(c, 'The Core', p, 0);
   for (const c of state.board.slice(at + 1)) addBuff(c, 'The Core', 0, p);
 }
-const pulseAll = (state: RunState, source: string, core: BoardCard): void => { const p = pulseOf(core); for (const c of state.board) addBuff(c, source, p, p); };
+const pulseAll = (state: RunState, source: string, core: BoardCard): void => { const p = pulseOf(core); captureCoreGift(state, core, 'wave', () => { for (const c of state.board) addBuff(c, source, p, p); }); };
 
 /** TAMPERED: a minion played to the Core's left buffs your minions, to its right gets a Ruby. */
 export function coreOnPlay(state: RunState, played: BoardCard): void {
@@ -175,7 +180,7 @@ export function coreOnGold(state: RunState, amount: number): void {
 /** FROTHING: casting an Ale triggers the Core's End of Turn. SPELLBOUND: every 2nd Shop spell, across turns, gives your minions the Pulse. */
 export function coreOnSpell(state: RunState, spell: CardDef, shopSpell: boolean): void {
   const froth = ALE_IDS.includes(spell.id) ? coreAwake(state, 'frothing') : undefined;
-  if (froth) corePulse(state, froth);
+  if (froth) captureCoreGift(state, froth, 'wave', () => corePulse(state, froth));
   const bound = shopSpell ? coreAwake(state, 'spellbound') : undefined;
   if (!bound) return;
   bound.core!.cast = ((bound.core!.cast ?? 0) + 1) % SPELLBOUND_EVERY;

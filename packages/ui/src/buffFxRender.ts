@@ -5,7 +5,7 @@ import tendrilTrailSpirit from './fx/defs/tendril-trail-spirit.json';
 import { DESCEND_PRESETS, descendPreset } from './descendPresets';
 import { getBuffFxConfig, tunedDescend } from './buffFxConfig';
 import { sfx } from './sfx';
-import type { AncientId } from '@game/sim';
+import type { AncientId, CoreGift } from '@game/sim';
 import { ancientTendrilDef, ancientTendrilLandingMs } from './fx/ancientTendrils';
 import { shopSourceBuffDefFor } from './choreo/bindings';
 import { getDef } from './fx/fxDefs';
@@ -122,9 +122,9 @@ export function defImpactMs(defId: string): number {
 const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
 /** The tribe effect this giver's buff plays (R-TRIBE-BUFF-01), or null: it has one of its own, it is an Ancient's grant, its tribe
  *  keeps the ribbon, or it is not a minion. `fight`: a card's own effect may be the Shop's only (Broodfire). */
-export function tribeLookFor(cardId: string, o: { ancient?: AncientId; shout?: unknown; fight?: unknown; arrived?: boolean } = {}): TribeLook | null {
+export function tribeLookFor(cardId: string, o: { ancient?: AncientId; core?: CoreGift; shout?: unknown; fight?: unknown; arrived?: boolean } = {}): TribeLook | null {
   if (o.ancient || OWN_EFFECT.has(forkBaseId(cardId)) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
-  const look = buffLookOf(cardId, !o.fight);
+  const look = buffLookOf(cardId, !o.fight, o.core);
   return look === 'greenLights' && o.arrived ? null : look; // a Beast summoned after Armadiyo's Echo: his lights are long gone, it keeps the ribbon
 }
 
@@ -151,6 +151,8 @@ export function fireBuffFx(o: {
   link?: true;
   /** In a fight: the playback speed, whose side it is, and the two minions at their slots (R-TRIBE-BUFF-01). */
   fight?: { speed: number; enemy: boolean; from: TribeEnd; to: TribeEnd };
+  /** Which of the Core's powers gave it (R-FX-CORE-GIFTS-01). */
+  core?: CoreGift;
   /** The target had only just been summoned (`BuffCast.arrived`). */
   arrived?: boolean;
 }): number {

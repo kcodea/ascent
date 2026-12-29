@@ -10,6 +10,7 @@ import { CORE_AWAKEN_AT, CORE_AWAKENING_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { questArt } from './art';
 import { coreSockets } from './heroMinionText';
+import type { Learned } from './coreShard/coreCard';
 import { playAwakening, playShards, type ShardIn, warmCoreShards } from './coreShard/coreShardFx';
 
 export const coreAwakeningArt = (id: string): string | undefined => questArt(`core_${id}`);
@@ -32,15 +33,23 @@ export function coreFed(core: CoreState): string[] {
   return [...held.map(([id]) => id), ...held.flatMap(([id, n]) => Array.from({ length: n - 1 }, () => id))].slice(0, 6);
 }
 
-/** The Core after each of these Shards, and the socket each one goes in. */
-export function shardSteps(was: CoreState, ids: readonly string[]): { cores: CoreState[]; ins: ShardIn[] } {
+/** What a Pulse, Battle or Ember Shard taught the Core, with the number it is at now. */
+export function learnedFrom(id: string, now: CoreState): Learned | undefined {
+  const n = now.given?.[id] ?? 0, both = `+${n}/+${n}`;
+  if (id === 'shard_pulse') return { mech: 'endTurn', name: 'End of Turn', gain: now.everyMinion ? `+${now.pulse}/+${now.pulse}` : `+${now.pulse}` };
+  return id === 'shard_battle' ? { mech: 'rally', name: 'Rally', gain: both } : id === 'shard_ember' ? { mech: 'echo', name: 'Echo', gain: both } : undefined;
+}
+/** The Core after each of these Shards, and the socket each one goes in. `now`: the Core with all of them in, for what the last of each taught it. */
+export function shardSteps(was: CoreState, ids: readonly string[], now?: CoreState): { cores: CoreState[]; ins: ShardIn[] } {
   const cores: CoreState[] = [], ins: ShardIn[] = [];
   let core = was;
-  for (const id of ids) {
+  for (const [i, id] of ids.entries()) {
     core = { ...core, shards: { ...core.shards, [id]: (core.shards[id] ?? 0) + 1 } };
     const { held, empty, single } = coreSockets(core);
     cores.push(core);
     ins.push({ id, at: held.map((r) => r.id).lastIndexOf(id), n: held.length + empty, fills: single && empty === 0 && held.length === CORE_AWAKEN_AT });
+    const learned = now && i === ids.lastIndexOf(id) ? learnedFrom(id, now) : undefined;
+    if (learned) ins[i]!.learned = learned;
   }
   return { cores, ins };
 }
@@ -60,7 +69,7 @@ export function useCoreFace(given: CardView, uid: string | undefined, onBoard: b
     const el = document.querySelector<HTMLElement>(`[data-zone="warband"] .card[data-uid="${uid}"]`);
     // The face it keeps until the scene is in. Its sockets fill one by one before that, as each Shard lands (`onSet`).
     const old = { ...was };
-    const steps = 'shards' in change ? shardSteps(was.core!, change.shards) : null;
+    const steps = 'shards' in change ? shardSteps(was.core!, change.shards, given.core) : null;
     const land = el === null ? null : steps === null ? playAwakening(el, coreFed(given.core!), (change as { awake: string }).awake)
       : playShards(el, steps.ins, (i) => { old.core = steps.cores[i]!; flushSync(() => again((n) => n + 1)); /* on screen now: its socket pops next */ });
     if (land !== null) {

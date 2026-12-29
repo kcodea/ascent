@@ -266,6 +266,36 @@ describe('Awakenings', () => {
   });
 });
 
+describe('what the Shop is told to show (R-FX-CORE-GIFTS-01)', () => {
+  const told = (s: RunState): string[] => s.recruitBuffFx.filter((r) => r.sourceCardId === 'nexuscore').map((r) => `${r.core?.gift}${r.core?.shard ? ' shard' : ''} ${r.targetUid} ${r.attack}/${r.health}`);
+  const woke = (id: string, shards: Record<string, number> = {}): BoardCard => core({ awake: [id], shards, given: shards });
+  it('a Mirror Shard is one gift to both neighbours, shown once it is in; the Mirror Core\'s copies are their own', () => {
+    const plain = buy(run([bag('a')], core(), [bag('b')], { tier: 1 }), 'shard_mirror'), n = shardNumber('shard_mirror', 1);
+    expect(told(plain)).toEqual([`glass shard a ${n}/${n}`, `glass shard b ${n}/${n}`]);
+    const both = told(buy(run([bag('a')], woke('mirror'), [bag('b')], { tier: 1 }), 'shard_mirror'));
+    expect(both.filter((r) => r.startsWith('mirror shard')).length).toBe(2);
+    expect(both.filter((r) => r.startsWith('glass shard')).length).toBe(2);
+  });
+  it('a gain beside the Mirror Core is told once from its giver and once from the glass, never at End of Turn', () => {
+    const s = run([bag('a')], woke('mirror'), [bag('b')], { hand: [body('g', 'growth', {})] });
+    const after = reduce(s, { type: 'play', uid: 'g', targetUid: 'a' }); // Growth: +1/+1 to every minion, so each side gains and is copied once
+    expect([stats(after, 'a'), stats(after, 'b')]).toEqual([[3, 3], [3, 3]]);
+    expect(told(after).sort()).toEqual(['mirror a 1/1', 'mirror b 1/1']);
+    expect(after.recruitBuffFx.filter((r) => r.sourceCardId !== 'nexuscore' && r.targetUid === 'a').map((r) => r.attack)).toEqual([1]);
+    const eot = run([bag('a')], woke('mirror'), [bag('b')]);
+    applyEndOfTurn(eot);
+    expect(told(eot).some((r) => r.startsWith('mirror'))).toBe(false);
+  });
+  it('Time waits for the Shard; its Echo says so when the Core is destroyed', () => {
+    const s = { ...pickedRun('nexus', 'time'), phase: 'recruit', embers: 20, hand: [], shop: [], tier: 1 } as unknown as RunState;
+    const c = core(); s.board = [bag('a'), c, bag('b')]; compileCore(s, c);
+    expect(told(buy(s, 'shard_stone'))).toEqual(['wave shard a 1/0', 'wave shard b 0/1']);
+    const dead = run([bag('a')], core({ shards: { shard_ember: 1 }, given: { shard_ember: 4 } }), [bag('b')]);
+    const prev = stampVaultkeeper(dead); try { destroyMinionInShop({ state: dead, collector: NOOP_COLLECTOR } as never, at(dead, 'core')); } finally { restoreVaultkeeper(prev); }
+    expect(told(dead)).toEqual(['echo a 4/4', 'echo b 4/4']);
+  });
+});
+
 describe('in the Shop too', () => {
   it('Resonant repeats the Echo of a destroyed neighbour', () => {
     const go = (awake: string[], uid: string): RunState => {

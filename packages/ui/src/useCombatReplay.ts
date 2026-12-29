@@ -3563,7 +3563,7 @@ export function useCombatReplay(
         steppedStrikes.set(c.target, strikes);
         continue;
       }
-      const look = sourceless ? null : tribeLookFor(cardId, { ancient, fight: true, arrived: c.arrived });
+      const look = sourceless ? null : tribeLookFor(cardId, { ancient, fight: true, arrived: c.arrived, core: c.core });
       const strikeMs = fireBuffFx({
         source: sc,
         target: tc,
@@ -3573,6 +3573,7 @@ export function useCombatReplay(
         ...(intensity < 1 ? { intensity } : {}),
         ancient,
         arrived: c.arrived,
+        core: c.core,
         ...(look ? { fight: tribeEnds(c.source, c.target) } : {}),
       });
       const gifts = giftStrikes.get(c.target) ?? [];
@@ -3648,7 +3649,7 @@ export function useCombatReplay(
     const lookOfCast = (c: BuffCast): TribeLook | null => {
       const giver = cardIds.get(c.source);
       if (!giver || c.spellId || grins(c) || isSoulBuff(c, cardIds) || sourceBuffDefFor(giver) !== null) return null;
-      return tribeLookFor(giver, { ancient: ancientOfLabel(c.label, undefined), fight: true, arrived: c.arrived });
+      return tribeLookFor(giver, { ancient: ancientOfLabel(c.label, undefined), fight: true, arrived: c.arrived, core: c.core });
     };
     const always = (c: BuffCast): boolean => grins(c) || lookOfCast(c) !== null;
     const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !always(x)).length), strideMs);

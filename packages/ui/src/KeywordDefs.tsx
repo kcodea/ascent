@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { type CSSProperties, useMemo } from 'react';
 import { detectCardKeywords, type DetectableCard } from './detectCardKeywords';
 import { Icon } from './Icon';
 import type { CoreState } from '@game/core';
-import { artFor } from './art';
+import { publicArt } from './phoneArt';
 import { coreSheet } from './heroMinionText';
 import { MdText } from './MdText';
 import { mechMedallionSrc } from './mechMedallion';
@@ -21,6 +21,35 @@ import type { Mechanic } from './mechanics';
 /** One extra box: a title and its words, with a picture beside the title when `art` is set. */
 export interface SideBox { id: string; name: string; text: string; art?: string }
 
+const PLATE = { '--plate': `url("${publicArt('frames/cardplate-standard.webp')}")` } as CSSProperties;
+/** The Core's own panel, on the plate the cards are made of (owner 2026-12-28): the Awakening on top, then each thing it gives with its numbers. */
+function CoreSheet({ core, keywords }: { core: CoreState; keywords: readonly string[] }): JSX.Element {
+  const coin = (kind: 'a' | 'h', n: number): JSX.Element => <span className={`cs-coin ${kind}`}>+{n}</span>;
+  return (
+    <div className="kwdefs coresheet" aria-label="What the Core does" style={PLATE}>
+      <div className="cs-in">
+        {coreSheet(core, keywords).map((r) => (r.wake ? (
+          <div className="cs-wake" key={r.id}>
+            <span className="cs-title">{r.title}</span>
+            {r.pips && <span className="cs-pips" aria-hidden="true">{Array.from({ length: r.pips[1] }, (_, i) => <u key={i} className={i < r.pips![0] ? 'on' : ''} />)}</span>}
+            <span className="cs-text"><MdText text={r.text} /></span>
+          </div>
+        ) : r.gain ? (
+          <div className="cs-row" key={r.id}>
+            <img className="cs-med" decoding="sync" src={mechMedallionSrc(r.mech!) ?? ''} alt="" />
+            <span className="cs-title">{r.title}</span>
+            <span className="cs-gain" aria-label={r.gain.split ? `+${r.gain.n} Attack to the left, +${r.gain.n} Health to the right` : `+${r.gain.n}/+${r.gain.n} to all your minions`}>
+              {r.gain.split && <i className="l" />}{coin('a', r.gain.n)}{coin('h', r.gain.n)}{r.gain.split && <i className="r" />}
+            </span>
+          </div>
+        ) : (
+          <div className="cs-row words" key={r.id}><span className="cs-title">{r.title}</span><span className="cs-text"><MdText text={r.text} /></span></div>
+        )))}
+      </div>
+    </div>
+  );
+}
+
 export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: CoreState; sideBoxes?: readonly SideBox[] }; mech?: Mechanic | null }): JSX.Element | null {
   const defs = useMemo(() => {
     const list = detectCardKeywords(card);
@@ -32,21 +61,7 @@ export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: Co
   const extra: readonly SideBox[] = card.sideBoxes ?? [];
   // THE CORE (Nexus, owner 2026-12-27): one sheet of what it does now, in place of the glossary.
   if (card.core) {
-    return (
-      <div className="kwdefs coresheet" aria-label="What the Core does">
-        <div className="kwbox">
-          {coreSheet(card.core, card.keywords).map((r) => (
-            <div className={`cs-row${r.wake ? ' wake' : ''}`} key={r.id}>
-              <div className="cs-head">
-                <span>{r.title}</span>
-                {r.gems.map((g) => <span className="cs-gem" key={g.id} aria-label={`${g.name}${g.count > 1 ? ` x${g.count}` : ''}`}><img decoding="sync" src={artFor(g.id)} alt="" />{g.count > 1 && <b>{g.count}</b>}</span>)}
-              </div>
-              <div className="cs-text"><MdText text={r.text} /></div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <CoreSheet core={card.core} keywords={card.keywords} />;
   }
   if (defs.length === 0 && extra.length === 0) return null;
   const medSrc = mech ? mechMedallionSrc(mech.id) : null;

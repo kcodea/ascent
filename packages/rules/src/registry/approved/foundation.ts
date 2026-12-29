@@ -5297,6 +5297,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
+    id: 'R-FX-CORE-GIFTS-01',
+    title: 'What the Core gives has its own effects, one for each of its powers, in every phase',
+    statement:
+      'Each power of The Shard Weaver\'s Core has its own effect, once for the whole row, and every number waits for the light that brings it. End of Turn, and anything that sets it off: amber light rolls to every minion on its left (Attack) and red to every one on its right (Health). '
+      + 'Rally: blue energy to every ally, inside the pull back of its attack. Echo: one green light for each ally, no fire. A Mirror Shard: the Core turns to silver glass showing its two neighbours. The Mirror Core\'s copy: the glass shows the minion that gained, and the other one gains after it. '
+      + 'Giant: it hands its size to its neighbours. What a bought Shard sets off waits until that Shard is in the Core. Pulse, Battle and Ember Shards show the sign and the new number over the Core; a card from a Shard comes out of the Core; a keyword from a Shard leaves the Core. '
+      + 'Nothing the Core does shakes or darkens the table.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on round 3 of "The Core at work"', quote: 'Core looks a lot better for sure' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, the go-ahead to build it', quote: 'Sweet improve the animations now' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the Giant Shard', quote: 'this is bad, and no screen shaking please' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/tribeBuff/looks/core.ts, tribeBuff/coreGlass.ts, coreShard/coreCard.ts' },
+    ],
+    example: 'Your turn ends: amber light rolls left from the Core and each Attack goes up as it passes, red light rolls right and each Health goes up.',
+    currentBehaviour:
+      'Conforms as of 2026-12-28. The sounds are the first mix of each concept. At End of Turn a gain the Mirror Core copies is part of the giver\'s own beat, with no glass.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts', 'packages/ui/src/coreShard/coreShard.test.ts', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-HERO-STORY-LOG-01',
     title: 'The Storyteller\'s hero power shows the Quest, and Fable\'s card says only the Quest and its reward',
     statement:

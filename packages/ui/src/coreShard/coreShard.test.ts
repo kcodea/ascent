@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CoreState } from '@game/core';
 import { CORE_AWAKENINGS, CORE_SHARDS } from '@game/content';
-import { coreChange, coreFed, shardSteps } from '../coreFace';
+import { GROW, grown } from './coreCard';
+import { coreChange, coreFed, learnedFrom, shardSteps } from '../coreFace';
 import { FireBuf, RAMP_STEP } from '../felFire/fireMesh';
 import { CORE_FUEL, drawShard, drawWake, SHARD, shardPose, type Sheets, WAKE, wakePose } from './coreShardDraw';
 import { CORE_CLIPS, shardMix, wakeMix } from './coreShardMix';
@@ -36,6 +37,23 @@ describe('what the Core plays', () => {
   it('the Shards you fed it come back: one of each first, at most six', () => {
     expect(coreFed(core({ shard_pulse: 4, shard_surge: 2 }))).toEqual(['shard_pulse', 'shard_surge', 'shard_pulse', 'shard_pulse', 'shard_pulse', 'shard_surge']);
     expect(coreFed(core(Object.fromEntries(CORE_SHARDS.map((s) => [s.id, 1]))))).toHaveLength(6);
+  });
+});
+
+describe('what it shows once it is in (R-FX-CORE-GIFTS-01)', () => {
+  it('Pulse, Battle and Ember name what the Core does more of, at its new number, once for a pair', () => {
+    const now = { ...core({ shard_ember: 2 }), given: { shard_ember: 8 } }, { ins } = shardSteps(core({}), ['shard_ember', 'shard_ember'], now);
+    expect(ins.map((x) => x.learned)).toEqual([undefined, { mech: 'echo', name: 'Echo', gain: '+8/+8' }]);
+    expect(learnedFrom('shard_pulse', { ...now, pulse: 9 })!.gain).toBe('+9');
+    expect(learnedFrom('shard_stone', now)).toBeUndefined();
+  });
+  it('a Giant Shard grows the Core and brings it home', () => {
+    expect(Math.max(...Array.from({ length: 60 }, (_, i) => grown(i * 20)))).toBeGreaterThan(1.25);
+    expect([grown(0), grown(GROW.ms)]).toEqual([1, 1]);
+  });
+  it('nothing in the Core\'s scenes shakes the table (owner: "no screen shaking please")', () => {
+    const src = import.meta.glob(['./*.ts', '!./*.test.ts', '../tribeBuff/looks/core.ts'], { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+    for (const [f, text] of Object.entries(src)) expect(text, f).not.toMatch(/shake\w*\(/i);
   });
 });
 

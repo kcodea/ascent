@@ -875,14 +875,14 @@ export const ECONOMY_RULES: GameRule[] = [
     title: 'The Gold counter is a plain gold coin with the number on it',
     statement:
       'The Gold counter is a painted gold coin seen face on: a raised rim and a plain middle, with no star and no pips, so the number has it to itself. '
-      + 'The number is stamped into the gold: dark along its upper left edges, a lighter floor, and a bright lip on the far side. '
+      + 'The number is plain dark text, not etched or stamped. '
       + 'When it jumps it grows from its middle and stays in its socket, on every screen shape.',
     domain: 'economy',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Ascent project chat, 2026-12-29', quote: 'i want to replace the yellow gold coin circle itself.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29, of four versions (3 is the plain coin)', quote: 'i like 3. can we remove the small pips around the inner edge though?' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'how can we make the number look a bit more etched / stamped into the coin?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'looks terrible. lets keep the "Now" for the  number' },
       { kind: 'code', ref: 'packages/ui/src/styles.css' },
     ],
     example: 'With 12 Gold the counter reads 12 on a smooth gold face inside a bright rim.',

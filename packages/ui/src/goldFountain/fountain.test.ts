@@ -56,9 +56,10 @@ describe('the Gold counter', () => {
     expect(rule).not.toContain('backdrop-filter');
     expect(rule).toMatch(/[^-]border: 0;/);
   });
-  it('has its number stamped into it: a dark edge, a lighter floor, a bright lip', () => {
+  it('keeps its number plain and dark, not etched', () => {
     const rule = /^\.goldpill-v \{[^}]*\}/m.exec(src('styles.css'))![0];
-    for (const part of ['background-clip: text', 'text-shadow:', '#7d4708', '#fff3bd']) expect(rule).toContain(part);
+    expect(rule).toContain('color: #2e1d05');
+    expect(rule).not.toContain('background-clip');
   });
   it('jumps from its middle and keeps its own shift, on a phone too', () => {
     const j = src('aleSigns/counterJump.ts');

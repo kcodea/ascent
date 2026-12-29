@@ -11,5 +11,4 @@ Mike picked "Fountain" from eight moving sketches, with his own dials, and then 
 - The painted counter is solid, so its backdrop blur is gone.
 - The old `coin` def stays: the Versus room uses it, and it stands in under reduced motion.
 
-The number is stamped in: transparent text over a dark clipped background, with two static text shadows (the lighter floor, then the bright lip).
-A `drop-shadow` filter was tried for the lip and lost its offset under the counter's scale. The Versus room sale still plays the old `coin` def.
+A number stamped into the coin was tried and Michael rejected it: it stays plain dark text. The Versus room sale still plays the old `coin` def.

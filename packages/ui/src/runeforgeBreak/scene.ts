@@ -26,7 +26,7 @@ export interface SceneState {
   /** This frame's camera, read back by the caller: x, y, zoom. */
   cam: [number, number, number];
 }
-const BRK = 690, THR = 1080, RT4 = 440, LAG = [0, 110, 150, 40] as const, SLAM = 690, RF0 = 760, RF1 = 1700, MN = [70, 340] as const;
+const BRK = 690, THR = 1080, RT4 = 440, LAG = [0, 110, 150, 40] as const, SLAM = 690, RF0 = 760, RF1 = 1700, MN = [70, 340] as const, GLIDE = 320;
 const up_ = (i: number): number => THR + LAG[i % 4]!;
 const BLU: V3 = [0.10, 0.72, 1.75];
 interface Look { h: V3; w: V3; l: V3; hot: V3 }
@@ -50,6 +50,17 @@ export const rowSlide = (u: number): number => eIn(u) * 0.55 + eIO(u) * 0.45;
 export const wordsAlpha = (s: SceneState): number => sst(1760, 2020, s.o) * (s.p < 0 ? 1 : 1 - sst(0, 160, s.p)) * (1 - seg(s.k, 0, 0.35));
 /** Is anything of the scene on screen? (A settled peek is the plain board.) */
 export const nothingToDraw = (s: SceneState): boolean => (s.p < 0 && s.k >= 1 && !s.kb && s.ka >= 800) || s.p >= RF1 + 780;
+
+/** The slow float of a standing rune (scene px, and its lean in radians): it runs on into the pick and dies away, never stops dead. */
+const bobOf = (T: number, i: number): number => 3.2 * Math.sin(T * 0.00145 + i * 1.5), leanOf = (T: number, i: number): number => 0.010 * Math.sin(T * 0.0011 + i * 2);
+/** The rune you take, gliding from exactly where and how it stood under the pointer to the middle: no jump on the press. */
+export function takenPose(s: SceneState): { x: number; y: number; k: number; hit: number; rx: number; ry: number; rz: number } {
+  const p = s.p, i = s.sel, x0 = s.px[i] ?? CX, hv = s.h[i] ?? 0, g = sst(0, GLIDE, p), hit = Math.exp(-p * 0.013) * sst(0, 34, p), way = (805 - x0) / 500;
+  return {
+    x: L(x0, 805, g), y: L(s.py + bobOf(s.T, i) - 4 * hv, 392, g), k: L(1 + 0.058 * hv, 1.20, g) + 0.11 * hit, hit,
+    ry: clamp((s.m[0] - x0) / 110, -1, 1) * hv * 0.11 - 0.16 * way * bell(g), rx: -clamp((s.m[1] - s.py) / 180, -1, 1) * hv * 0.08, rz: leanOf(s.T, i) * (1 - hv) * (1 - g) + 0.030 * way * bell(g),
+  };
+}
 
 interface Ctx { P: Look; t: number; op: number; bst: number; set: number; rol: number; lava: number }
 
@@ -181,13 +192,13 @@ export class BreakScene {
 
   /** The runes you did not take tip over and drop into the white-hot pool. */
   private plunge(G: BreakGL, s: SceneState, i: number, r: Face, P: Look): void {
-    const t0 = 10 + 26 * Math.abs(i - s.sel), u = seg(s.p, t0, t0 + 500), b = s.p - t0 - 500, aw = Math.sign(i - s.sel), x0 = s.px[i]!, sd = x0 < CX ? -1 : 1, ex = CX + sd * (118 + 34 * (i % 2)), ey = CY + 4;
+    const t0 = 10 + 26 * Math.abs(i - s.sel), u = seg(s.p, t0, t0 + 500), b = s.p - t0 - 500, aw = Math.sign(i - s.sel), x0 = s.px[i]!, still = 1 - sst(0, 240, s.p), sd = x0 < CX ? -1 : 1, ex = CX + sd * (118 + 34 * (i % 2)), ey = CY + 4;
     if (b < 0) {
       const rise = bell(clamp(u / 0.36)) * (1 - sst(0.3, 0.5, u)), g = Math.pow(clamp((u - 0.10) / 0.90), 2.3), f = L(1 + 0.05 * rise, 0.115, g);
-      const X = L(x0 + aw * 26 * bell(seg(s.p, t0, t0 + 260)), ex, Math.pow(g, 0.8)), Y = L(s.py - 12 * rise, ey, Math.pow(g, 0.9)), h = sst(0.45, 0.95, g);
+      const X = L(x0 + aw * 26 * bell(seg(s.p, t0, t0 + 260)), ex, Math.pow(g, 0.8)), Y = L(s.py - 12 * rise + bobOf(s.T, i) * still, ey, Math.pow(g, 0.9)), h = sst(0.45, 0.95, g);
       if (g < 0.25) this.shadow(G, X, Y + 13, r.w * f, r.h * f, 0.72 * (1 - g * 4), 34);
       if (h > 0) G.q(K.GLOW, X, Y, 170 * f + 20, 250 * f + 20, 0, P.w, 0.55 * h);
-      this.plate(G, r, X, Y, f, { rz: sd * g + aw * 0.10 * bell(seg(s.p, t0, t0 + 300)), rx: -0.95 * Math.sin(Math.PI * 0.62 * g), ry: sd * 0.45 * g, dim: 1 - 0.35 * sst(0.05, 0.3, g), rim: 0.9 * g, rimc: P.h, flash: 2.2 * h });
+      this.plate(G, r, X, Y, f, { rz: sd * g + aw * 0.10 * bell(seg(s.p, t0, t0 + 300)) + leanOf(s.T, i) * still, rx: -0.95 * Math.sin(Math.PI * 0.62 * g), ry: sd * 0.45 * g, dim: (1 - 0.35 * sst(0.05, 0.3, g)) * (1 - 0.20 * Math.max(0, ...s.h)), rim: 0.9 * g, rimc: P.h, flash: 2.2 * h });
     } else if (b < 520) {
       const e = b / 520;
       G.q(K.GLOW, ex, ey, L(70, 150, eOut(e)), L(34, 66, eOut(e)), 0, P.w, Math.pow(1 - e, 2));
@@ -217,7 +228,7 @@ export class BreakScene {
       if (e <= 0.004 || x0 === undefined) continue;
       const rb = s.r < 9e8 ? s.r - 55 * i : -1, rq = seg(rb, 0, 440), hop = rb >= 0 ? bell(rq) : 0, fl = rb >= 0 && rq < 1 ? (rq < 0.5 ? (eIn(rq * 2) * Math.PI) / 2 : (-(1 - eOut(rq * 2 - 1)) * Math.PI) / 2) : 0;
       const r = (s.r < 9e8 && rq < 0.5 ? s.old[i] : undefined) ?? s.now[i]!;
-      const hv = s.h[i] ?? 0, sd = x0 < CX ? 1 : -1, c01 = clamp(e), f = L(0.20, 1, e) * (1 + 0.058 * hv + 0.07 * hop), bob = 3.2 * Math.sin(t * 1.45 + i * 1.5) * sst(0.95, 1, q) * (1 - s.k);
+      const hv = s.h[i] ?? 0, sd = x0 < CX ? 1 : -1, c01 = clamp(e), f = L(0.20, 1, e) * (1 + 0.058 * hv + 0.07 * hop), bob = bobOf(s.T, i) * sst(0.95, 1, q) * (1 - s.k);
       const X = L(CX + (x0 - CX) * 0.25, x0, e), Y = L(CY, s.py, c01) + bob - 4 * hv - 12 * hop, a = sst(0.01, 0.16, e), mx = clamp((s.m[0] - x0) / 110, -1, 1) * hv, my = clamp((s.m[1] - s.py) / 180, -1, 1) * hv;
       this.own(G, s, i, r, X, Y, t);
       if (s.p >= 0) { G.q(K.GLOW, X, Y, 165 * f, 240 * f, 0, r.rgb, 0.22 * hv * (1 - sst(0, 220, s.p))); this.plunge(G, s, i, r, P); continue; }
@@ -236,7 +247,7 @@ export class BreakScene {
         }
       }
       this.plate(G, r, X, Y, f, {
-        alpha: a, dim: L(0.6, 1, c01) * (1 - 0.20 * (HV - hv)), ry: mx * 0.11 + fl + 0.5 * (1 - c01) * sd, rx: -my * 0.08 + 0.10 * wob, rz: 0.075 * wob * sd + 0.010 * Math.sin(t * 1.1 + i * 2) * (1 - hv),
+        alpha: a, dim: L(0.6, 1, c01) * (1 - 0.20 * (HV - hv)), ry: mx * 0.11 + fl + 0.5 * (1 - c01) * sd, rx: -my * 0.08 + 0.10 * wob, rz: 0.075 * wob * sd + leanOf(s.T, i) * (1 - hv),
         sheen: hv > 0.03 && hv < 0.97 ? -0.3 + 1.7 * hv : -9, rim: 0.5 * hv + 0.9 * hop, rimc: hop > 0 ? P.h : r.rgb, flash: 0.16 * hop + 2.1 * hw, ...(kc < 1 ? { frt: [kc, 1] as const } : {}), frc: P.hot,
       });
     }
@@ -246,22 +257,22 @@ export class BreakScene {
     if (dk > 0) { G.q(K.SHADOW, x, y, 96 * k, 96 * k, 0, mul(c, 0.05), 0.80 * a * dk, { add: 0, p: 70 }); G.q(K.GLOW, x, y, 150 * k, 150 * k, 0, mul(c, 0.8), 0.75 * a * dk, { add: 0.1 }); }
     G.q(K.GLOW, x, y, 190 * k, 190 * k, 0, c, 0.42 * a); G.q(K.GLOW, x, y, 92 * k, 92 * k, 0, mul(c, 1.35, 0.1), 0.95 * a); G.q(K.GLOW, x, y, 44 * k, 44 * k, 0, [1.9, 1.95, 1.9], 1.25 * a);
   }
-  /** The rune you take: the press IS the hit, it snaps to the middle and turns to light from its edges in, until one mote is left, thrown at once. */
+  /** The rune you take: the press IS the hit, it glides to the middle as it turns to light from its edges in, until one mote is left, thrown at once. */
   private mine(G: BreakGL, s: SceneState, t: number): void {
     const p = s.p, r = s.now[s.sel];
     if (p < 0 || p >= SLAM || !r) return;
-    const B0 = 95, B1 = 400, TH = 375, c0 = eOut(seg(p, 0, 165)), hit = Math.exp(-p * 0.013) * sst(-12, 30, p), x0 = s.px[s.sel] ?? CX, cx = L(x0, 805, c0), cy = L(s.py, 392, c0), k = L(1, 1.20, c0) + 0.13 * hit;
+    const B0 = 95, B1 = 400, TH = 375, { x: cx, y: cy, k, hit, rx, ry, rz } = takenPose(s), x0 = s.px[s.sel] ?? CX, hv = s.h[s.sel] ?? 0, on = sst(0, 40, p);
     const e = eIO(seg(p, B0, B1)) * 0.35 + seg(p, B0, B1) * 0.65, sh = 1 - 0.62 * eIn(seg(p, 215, B1)), off = r.h * (0.5 - r.rcy);
     const u = Math.pow(seg(p, TH, SLAM), 1.75), wu = eIO(seg(p, 270, TH)), bx = cx + 16 * wu, by = cy - off * k - 26 * wu, mk = sst(0.50, 0.9, e) * L(1, 0.58, sst(0.86, 1, e)) * (p > B1 ? L(1, 1.06, sst(B1, B1 + 60, p)) : 1);
     this.own(G, s, s.sel, r, cx, s.py, t);
-    if (p < 420) { this.ring(G, p, 380, x0, s.py, 95, 330, r.rgb, 1.15, 0.055); G.q(K.GLOW, x0, s.py, 210, 280, 0, r.rgb, 0.8 * Math.exp(-p * 0.016)); }
+    if (p < 420) { this.ring(G, p, 380, x0, s.py, 95, 330, r.rgb, 1.15, 0.055); G.q(K.GLOW, x0, s.py, 210, 280, 0, r.rgb, 0.8 * Math.exp(-p * 0.016) * sst(0, 30, p)); }
     const near = sst(0.1, 0.9, e);
     G.q(K.GLOW, L(cx, bx, near), L(cy, by, near), L(180 + 150 * hit, 150, near), L(255 + 150 * hit, 150, near), 0, r.rgb, (0.95 * hit + 0.26 * sst(0, 150, p) + 0.42 * near) * (1 - u));
     if (e < 1) {
       const f = sst(0.55, 0, e);
-      if (f > 0) this.shadow(G, cx, cy + 18, r.w * k, r.h * k, 0.7 * c0 * f, 46);
+      if (f > 0) this.shadow(G, cx, cy + L(13 + 9 * hv, 18, on), r.w * k, r.h * k, 0.72 * f, L(34, 46, on));
       // the plate shrinks about the middle of the rune, never about its own middle
-      G.card(r.key, bx, by + off * k * sh, r.w * k * sh, r.h * k * sh, { alpha: sst(1, 0.86, e), rim: (0.6 + 0.4 * hit) * sst(0.25, 0, e), rimc: r.rgb, flash: 0.24 * hit, frt: [e, 4], frc: mul(r.rgb, 1.25, 0.22), mg: r.mg, rcy: r.rcy });
+      G.card(r.key, bx, by + off * k * sh, r.w * k * sh, r.h * k * sh, { alpha: sst(1, 0.86, e), rx, ry, rz, rim: L(0.5 * hv, 0.6 + 0.4 * hit, on) * sst(0.25, 0, e), rimc: r.rgb, flash: 0.24 * hit, frt: [e, 4], frc: mul(r.rgb, 1.25, 0.22), mg: r.mg, rcy: r.rcy });
     }
     if (mk > 0) {
       const [X, Y] = u > 0 ? this.fly(s, u, bx, by, 30) : [bx, by];

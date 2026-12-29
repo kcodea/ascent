@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cutTable, mend, fall, type Pose } from './pieces';
-import { nothingToDraw, rowsAway, turnBy, wordsAlpha, type SceneState } from './scene';
+import { nothingToDraw, rowsAway, takenPose, turnBy, wordsAlpha, type SceneState } from './scene';
 import { breakSupported, forgeStage } from './stage';
 import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PICK_END, READY_MS, realOf, warp } from './timing';
 
@@ -69,6 +69,16 @@ describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
     // they already stand still while the last of the scene fades: it must not be over them then
     const s = state({ p: PICK_END - 200 });
     expect([rowsAway(s), nothingToDraw(s)]).toEqual([0, false]);
+  });
+  it('the rune you take leaves from exactly where it stood, and no frame of its way is a leap', () => {
+    const at = (p: number, sel: number): ReturnType<typeof takenPose> => takenPose(state({ p, sel, h: [1, 1, 1, 1], px: [300, 640, 980, 1320], py: 380, m: [350, 420] }));
+    for (const sel of [0, 1, 2, 3]) {
+      const a = at(0, sel), x0 = [300, 640, 980, 1320][sel]!;
+      expect(a.x).toBe(x0); expect(a.k).toBeCloseTo(1.058, 5); expect(Math.abs(a.y - 376)).toBeLessThan(3.3);
+      let last = a;
+      for (let ms = 1000 / 60; ms < 700; ms += 1000 / 60) { const b = at(warp('pick', ms), sel); expect(Math.abs(b.x - last.x)).toBeLessThan(Math.abs(805 - x0) * 0.062); expect(Math.abs(b.k - last.k)).toBeLessThan(0.05); last = b; }
+      expect(last.x).toBe(805);
+    }
   });
   it('a re-rolled rune shows its new face only past the middle of its turn', () => {
     for (let i = 0; i < 5; i++) { const at = turnBy(i) - 55 * i; expect(at).toBeGreaterThan(180); expect(at).toBeLessThan(220); }

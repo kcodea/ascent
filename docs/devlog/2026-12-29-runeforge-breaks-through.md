@@ -18,3 +18,11 @@ Concept round 11 ("Breakthrough"), approved by the owner on 2026-12-28, in the g
   frames of the opening, the last 300 ms of a pick and a peek). They now stay above the canvas until it draws nothing. Record every frame and look for places that change
   and change back; a check of still moments missed this.
 - **Re-roll.** The turn starts on the press, and the clock waits just short of edge on if a new face is still being painted. The old build waited face up, which read as a flash.
+
+## The pick no longer jumps (2026-12-29)
+
+Owner: "the runes seem to almost teleport after the selection for a frame or two". The frame after the press dropped the hover
+size, lift, lean and float of the rune, and the move to the middle covered most of its way in two or three frames. The pick now
+starts from the exact pose under the pointer (`takenPose`), glides to the middle over 320 scene ms, and the other runes keep
+their float and dimness as they start to fall. The buy's long frame can no longer make the pick skip ahead (`paced`, 24 ms a
+frame, caught up while the rune travels). Slam time and sounds are unchanged.

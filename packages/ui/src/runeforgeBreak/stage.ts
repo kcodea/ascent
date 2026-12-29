@@ -23,6 +23,8 @@ export interface PickInfo { target: () => { x: number; y: number } | null; onSla
 const ROWS: readonly number[] = PHONE_SCENE ? [640, 540, 450] : [1440, 1260, 1080, 900, 720];
 /** Longest one heavy frame may take before the canvas gets fewer rows, and before the machine gets the plain forge (ms). */
 const STEP_MS = 3.2, SLOW_MS = 14;
+/** The most a pick moves on in one frame (ms at full speed). */
+const PICK_STEP_MS = 24;
 /** How long the dialog waits for the scene to load before the plain forge opens instead. */
 const LOAD_MS = 2500;
 const SOUND = { open: 'fx/runeforge-break-open', pick: 'fx/runeforge-break-pick', peek: 'fx/runeforge-break-peek', back: 'fx/runeforge-break-back', reroll: 'fx/runeforge-break-reroll' } as const;
@@ -81,6 +83,8 @@ class Stage {
   private aimed = false;
   private rows: { zone: HTMLElement; top: boolean }[] = [];
   private lifted = false;
+  /** Pick time not played yet (ms), see `paced`. */
+  private owed = 0;
   private rowsAt = 0;
   private sounds: FxSoundHandle[] = [];
   private dropT = 0;
@@ -332,7 +336,7 @@ class Stage {
     if (this.real.k > 0) { this.real.k = 0; this.s.k = 0; this.dir = 0; }
     this.ghost();
     if (this.real.o < realOf('open', OPEN_END)) this.real.o = realOf('open', OPEN_END);
-    this.s.sel = i; this.real.p = 0; this.real.r = -1; this.s.r = 1e9; this.hover = -1; this.pickInfo = info; this.aimed = false;
+    this.s.sel = i; this.real.p = 0; this.owed = 0; this.real.r = -1; this.s.r = 1e9; this.hover = -1; this.pickInfo = info; this.aimed = false;
     this.toPaint = []; this.upload = [];
     this.cover(true);
     this.sound('pick');
@@ -394,6 +398,13 @@ class Stage {
     go();
   }
 
+  /** The buy makes one long frame just after the press. The pick's clock does not leap over it: it takes a frame's worth, and catches up with
+   *  its sound a little at a time while the rune is on its way. */
+  private paced(dt: number): number {
+    const take = Math.min(dt, PICK_STEP_MS * this.speed), back = Math.min(this.owed, take * 0.25);
+    this.owed += dt - take - back;
+    return take + back;
+  }
   private tick = (now: number): void => {
     this.raf = requestAnimationFrame(this.tick);
     const dt = clamp(now - this.last, 0, 100) * this.speed, { s, real, G, scene } = this;
@@ -408,7 +419,7 @@ class Stage {
         const at = this.pickInfo?.target();
         if (at) s.slot = [(at.x - this.map.x) / this.map.k, (at.y - this.map.y) / this.map.k];
       }
-      real.p += dt; s.p = warp('pick', real.p);
+      real.p += this.paced(dt); s.p = warp('pick', real.p);
     }
     if (this.dir) {
       real.k = clamp(real.k + (this.dir * dt) / (this.dir > 0 ? PEEK_MS : RETURN_MS));

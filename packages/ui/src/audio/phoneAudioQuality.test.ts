@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CARD_INDEX, duosPoolFor, liveSets } from '@game/content';
+import { forkBaseId } from '@game/core';
 import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
 import { buildClipIndex, clipsOfDef, prewarmList } from './clipIndex';
@@ -180,17 +182,21 @@ describe('clip index (the shipped defs + bindings)', () => {
     expect(idx.code).not.toContain('fx/combo-heavy');
   });
 
-  it('a busy game\'s working set fits the phone LRU with room to spare', () => {
+  it.each(liveSets().map((d) => d.id))('a busy game\'s working set fits the phone LRU with room to spare: %s', (place) => {
     const idx = realIndex();
-    // The worst case: the 31 cards with the most clip audio (7 board + 10 hand + 7 Shop + 7 foes), the biggest hero,
-    // the heroes on offer, the shared code clips, and the hero-attack clips of the TWO LARGEST attack styles (a fight
+    // The worst case: the 31 cards with the most clip audio (7 board + 10 hand + 7 Shop + 7 foes), the two biggest
+    // heroes (the offer is gone once a run begins: `sceneOf` never holds it beside cards), the shared code clips, and the hero-attack clips of the TWO LARGEST attack styles (a fight
     // plays at most two: yours and your opponent's; R-AUDIO-PREWARM-ATTACKS-01). Never the whole roster.
     // A clip is cached ONCE by name, however many cards play it (clipLru), so the worst case is the 31 cards that add
     // the most UNIQUE clip audio: picked greedily by what each adds over the clips already counted (R-FX-SELL-01's
     // shared `sell` clip on 15 cards is one clip, not fifteen).
     // Every card with clips of its own: the bound ones and the ones whose coded effect names clips (CARD_FX_CLIPS).
     // Not the Runeforge's own row: it plays in the Shop, never in a fight, and is decoded only while a forge is on offer.
-    const perCard = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(CARD_FX_CLIPS)])].filter((id) => id !== FORGE_CLIPS).map((id) => new Set(idx.forCard(id)));
+    // A game is in ONE place, so its cards are that place's (the Duos cards of its types with them) plus every token
+    // (rewards and the two hero minions are tokens). Counting all places at once priced a table no game can have (2026-12-29).
+    const own = [...new Set([...Object.keys(rawBindings.cards), ...Object.keys(CARD_FX_CLIPS)])].filter((id) => id !== FORGE_CLIPS);
+    const here = new Set(duosPoolFor(place).all.flatMap((c) => [c.id, forkBaseId(c.id)]));
+    const perCard = own.filter((id) => here.has(id) || CARD_INDEX[id]?.token).map((id) => new Set(idx.forCard(id)));
     const counted = new Set<string>();
     let cards = 0;
     for (let k = 0; k < 31; k++) {
@@ -201,7 +207,7 @@ describe('clip index (the shipped defs + bindings)', () => {
       cards += bestAdd;
     }
     const heroes = [...new Set(bankNames().filter((n) => n.startsWith('heroes/')).map((n) => n.slice(7).split('.')[0]!))]
-      .map((h) => idx.forHero(h).reduce((s, c) => s + phoneBytes(c), 0)).sort((a, b) => b - a).slice(0, 4).reduce((s, x) => s + x, 0);
+      .map((h) => idx.forHero(h).reduce((s, c) => s + phoneBytes(c), 0)).sort((a, b) => b - a).slice(0, 2).reduce((s, x) => s + x, 0);
     const shared = new Set(idx.code);
     // The two styles' clips are cached once by name too: a clip both styles play, or one a counted card plays, is one clip.
     const styles = Object.keys(ATTACK_FX_CLIPS).map((style) => idx.forAttack(style).filter((c) => !shared.has(c) && !counted.has(c)));

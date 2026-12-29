@@ -8,3 +8,4 @@ Owner, 2026-12-29: "yes live", to the question of whether the two heroes ship vi
 - The seeded Versus deals moved, as they do for every new hero. Rooms store their deal, so running matches are unaffected.
 - The first drafts of Fable's animations (`fableTurn/`) are gone. The approved ones for his legends come in their own change.
 - Replaces PR 3362, the version of 2026-12-25 (Tobin Tallow and Pip).
+- The phone sound budget test now prices one location at a time and two heroes, as a real game does, and five shared clips lost only the silence at their ends.

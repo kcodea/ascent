@@ -12,8 +12,7 @@ import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { sfx, type SfxHandle } from '../sfx';
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
-import { toStage } from '../stage';
-import { BOOK_FUEL, bookEnd, bookPic, type BookPic, CLAP_KICK_MS, clapScale, clapShake, drawBook, drawHeld, heldScale, UNIT } from './bookDraw';
+import { BOOK_FUEL, bookEnd, bookPic, type BookPic, CLAP_KICK_MS, clapScale, drawBook, drawHeld, heldScale, UNIT } from './bookDraw';
 import { bookMix } from './bookMix';
 import { CLAP_AGAIN, clapAt, HELD_AFTER, HELD_MS, type Strength, strengthOf, strengthOfAll } from './bookTiming';
 import { loadPages, PageMesh, pagesReady } from './pageMesh';
@@ -21,7 +20,6 @@ import { loadPages, PageMesh, pagesReady } from './pageMesh';
 const POOL_MAX = 3;
 /** More than this at once and a new one only lands its number. */
 const LIVE_MAX = 4;
-const SHAKE_MS = 320;
 const ORIGIN = { x: 0, y: 0 };
 
 /** Can it be drawn now? No (a Skip, reduced motion, no canvas, no pages): the spell's plain look stands in. */
@@ -51,11 +49,6 @@ const kicks: Keyframe[][] = [];
 const kickFrames = (s: Strength): Keyframe[] => (kicks[s] ??= Array.from({ length: 47 }, (_, i) => ({ scale: i === 46 ? '1' : clapScale((CLAP_KICK_MS * i) / 46, s).toFixed(4) })));
 let nudge: Keyframe[] | null = null;
 const heldFrames = (): Keyframe[] => (nudge ??= Array.from({ length: 41 }, (_, i) => ({ scale: i === 40 ? '1' : heldScale((400 * i) / 40).toFixed(4) })));
-/** The table's small shake, worn by the two rows (the compositor runs it alone). */
-function shakeRows(s: Strength, scale: number, speed: number): void {
-  const n = 32, frames = Array.from({ length: n + 1 }, (_, i): Keyframe => { const p = clapShake((SHAKE_MS * i) / n, s); return { translate: `${toStage(p.x * scale).toFixed(2)}px ${toStage(p.y * scale).toFixed(2)}px` }; });
-  for (const row of document.querySelectorAll(".zone[data-zone='tavern'] .row, .zone[data-zone='warband'] .row")) moveCard(row, frames, SHAKE_MS, speed);
-}
 
 /** Your copies, measured once as they light up: where the number is on each. */
 function lightHeld(play: Play): HeldLit[] {
@@ -94,7 +87,6 @@ function open(follow: CardFollow, s: Strength, o: BookOpts, speed: number): Play
       const p = pic.power[play.hit]!;
       play.hit += 1;
       if (!follow.gone) follow.own(moveCard(follow.card, kickFrames(p), CLAP_KICK_MS, speed));
-      shakeRows(p, scale, speed);
     }
     const a = stage.over.buf, b = stage.under.buf;
     a.reset(); b.reset(); pages.buf.reset();

@@ -1,3 +1,4 @@
+import { PICK_FLASH, coreArt } from './plateArt';
 import type { AncientId } from '@game/sim';
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { getDef } from '../fx/fxDefs';
@@ -120,6 +121,7 @@ export function playPickSlam(card: HTMLElement, id: AncientId): PickTimeline {
     const glow = document.createElement('span');
     glow.className = 'anc-collapse-core';
     glow.setAttribute('aria-hidden', 'true');
+    Object.assign(glow.style, coreArt(id));
     frame.appendChild(glow);
     anim(glow, [
       { opacity: 0, transform: 'scale(1.6)' },
@@ -173,7 +175,7 @@ function impactContact(hp: HpBox | null, c: AncientsFullConfig, reduced: boolean
   const el = document.createElement('div');
   el.className = 'anc-impact-flash';
   el.setAttribute('aria-hidden', 'true');
-  Object.assign(el.style, { left: `${xToStage(hp.x)}px`, top: `${yToStage(hp.y)}px`, width: `${d}px`, height: `${d}px` });
+  Object.assign(el.style, PICK_FLASH, { left: `${xToStage(hp.x)}px`, top: `${yToStage(hp.y)}px`, width: `${d}px`, height: `${d}px` });
   stageHost().appendChild(el);
   const a = anim(el, [
     // Born at full size: a halo round the power the moment the trail hits it.

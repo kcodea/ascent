@@ -24039,7 +24039,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Nothing in the Ancient scenes holds a frame the first time it is drawn',
     statement:
       'The Ancient plate and the choice of an Ancient never freeze the game the first time a browser shows them. '
-      + 'The light round the hero power when the Ancient is one point away, the thin line under each Ancient\'s name and the six names are finished pictures, loaded ahead of time, and the light at the feet of the one pointed at belongs to the scene\'s own canvas. None of them is a blend the browser has to build on the spot.',
+      + 'The light round the hero power when the Ancient is one point away, the thin line under each Ancient\'s name, the two flashes of a pick and the six names are finished pictures, loaded ahead of time, and the light at the feet of the one pointed at belongs to the scene\'s own canvas. None of them is a blend the browser has to build on the spot.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

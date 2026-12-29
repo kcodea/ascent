@@ -313,22 +313,21 @@ body.anc-covered .app { visibility: hidden !important; content-visibility: hidde
 .anc-card:disabled { opacity: 1; }
 
 /* THE PICK's impact flash (`ancientPickSlam.ts`): a light bloom on the hero power at the slam's contact frame. Static
-   paint (a radial gradient in the Ancient-agnostic warm white, screen-blended); only its opacity + transform animate,
+   paint (a soft round picture in the Ancient-agnostic warm white, screen-blended); only its opacity + transform animate,
    once, then the node is removed. Over the status bar (z 40) and the fading gate (z 105), under the Pixi FX (z 110). */
 .anc-impact-flash {
   position: fixed; z-index: 108; pointer-events: none; border-radius: 50%; opacity: 0;
   transform: translate(-50%, -50%); mix-blend-mode: screen;
-  background: radial-gradient(closest-side, rgba(255, 250, 236, 0.95) 0%, rgba(255, 232, 186, 0.55) 38%, rgba(255, 214, 150, 0) 100%);
+  background: center / 100% 100% no-repeat; /* its picture: plateArt.ts `PICK_FLASH` (R-ANCIENT-FIRST-DRAW-01) */
 }
 
 /* THE PICK's collapse core (`ancientPickSlam.ts`): light gathering to the centre of the chosen Ancient's art as it
-   pinches into the triple trail. Static gradient in the Ancient's colour; only opacity + transform animate, once. */
+   pinches into the triple trail. Static picture in the Ancient's colour; only opacity + transform animate, once. */
 .anc-collapse-core {
   position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
   /* At full opacity it FLOODS the frame (white-hot centre into the Ancient's colour to the edge), so the art is gone
      into light before it gets small. */
-  background: radial-gradient(closest-side, #fff 0%, color-mix(in srgb, var(--anc-c, #e6b45a) 40%, #fff) 30%,
-    var(--anc-c, #e6b45a) 72%, color-mix(in srgb, var(--anc-c, #e6b45a) 70%, #000) 100%);
+  background: center / 100% 100% no-repeat; /* its picture: plateArt.ts `coreArt` */
 }
 
 /* ── THE REVEAL PASS (2026-09-27) ── */

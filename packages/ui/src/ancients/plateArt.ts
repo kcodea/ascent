@@ -6,5 +6,8 @@ const FILES = import.meta.glob('../art/ancients/plate/*.webp', { eager: true, qu
 export const plateArt = (name: string): string | undefined => FILES[`../art/ancients/plate/${name}.webp`];
 const paint = (name: string): { backgroundImage: string } | undefined => { const u = plateArt(name); return u ? { backgroundImage: `url("${u}")` } : undefined; };
 export const RIM = paint('rim'), RIM_FLASH = paint('rim-flash');
+/** The pick's two flashes (`ancientPickSlam.ts`): the core the chosen one gathers into, and the bloom on the hero power. */
+export const coreArt = (id: string): { backgroundImage: string } | undefined => paint(`core-${id}`);
+export const PICK_FLASH = paint('pick-flash');
 /** The line under an Ancient's name, in its colour. */
 export const lineArt = (id: string): { backgroundImage: string } | undefined => paint(`line-${id}`);

@@ -8,7 +8,7 @@ import { mount, type Mounted } from '../renderedText.mount';
 import { useGame } from '../store';
 import { sameAncientRun } from './AncientMeter';
 import { AncientPlate, liquidX, plateRule } from './AncientPlate';
-import { lineArt, plateArt } from './plateArt';
+import { PICK_FLASH, coreArt, lineArt, plateArt } from './plateArt';
 
 /** THE ANCIENT PLATE (R-ANCIENT-PLATE-01, owner 2026-12-22: "I like the ancient plate the most. Build that"). */
 let m: Mounted | null = null;
@@ -141,6 +141,9 @@ describe('it is cast into the board, and cheap', () => {
     expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toContain('gradient(');
     const offer = readFileSync(resolve(__dirname, 'ancients.css'), 'utf8');
     for (const [rule] of offer.matchAll(/\.thrones [^{]*\{[^}]*\}/g)) expect(rule).not.toContain('gradient(');
+    for (const id of ANCIENT_IDS) expect(coreArt(id)?.backgroundImage, id).toContain(plateArt(`core-${id}`));
+    expect(PICK_FLASH?.backgroundImage).toContain(plateArt('pick-flash'));
+    for (const [rule] of offer.matchAll(/\.anc-(?:impact-flash|collapse-core) \{[^}]*\}/g)) expect(rule).not.toContain('gradient(');
     for (const [rule] of offer.matchAll(/\.anc-cardx-rulebar \{[^}]*\}/g)) expect(rule).not.toContain('gradient(');
   });
   it('reads the board art’s own geometry, formula for formula', () => {

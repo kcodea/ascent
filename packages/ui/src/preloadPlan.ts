@@ -124,6 +124,7 @@ const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob('./championAle/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Champion's Ale's arrow (championAle/riseFx.ts)
   ...(import.meta.glob('./bookClap/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Front to Back's pages (bookClap/bookFx.ts)
   ...(import.meta.glob('./aleSigns/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Ales' crystal signs (aleSigns/signMesh.ts)
+  ...(import.meta.glob('./goldFountain/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Gold counter's coin and the coins a sale throws (goldFountain/fountainFx.ts)
   ...(import.meta.glob('./aleFist/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Reinforcing Ale's gauntlet (aleFist/fistFx.ts)
   ...(import.meta.glob('./pickyChoice/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Picky Dragon's type cards (pickyChoice/typeCard.ts)
   ...(import.meta.glob('./swapPortal/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the swap's portal rings (swapPortal/portalMesh.ts)

@@ -203,7 +203,7 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // the activation resolves (owner ask), so the same `eq.useFxId` is fired from a second site. Both are the
   // same data-resolved id; both go away together when the moment moves into `recruitCues.ts`.
   'choreo/buffWatcher.ts': 1, // a buffer's own On Watcher def, on itself as it buffs (2026-11-09, R-FX-BUFF-WATCHER-01)
-  'Recruit.tsx': 6, // + the sold card's On Sell def (2026-11-09, R-FX-SELL-01);+ Drakko's Shout watcher (2026-11-04, its bound `watcher` def);+ Keg-hands' Ale watcher (2026-11-04, its bound `watcher` def);+ the Set 4 shop HIT record (2026-10-13): the dealer's bound `damage` def, resolved via bindingFor
+  'Recruit.tsx': 7, // + a Shop Rally's medallion (2026-12-29, STOCK_TRIGGER_DEFS.rally);+ the sold card's On Sell def (2026-11-09, R-FX-SELL-01);+ Drakko's Shout watcher (2026-11-04, its bound `watcher` def);+ Keg-hands' Ale watcher (2026-11-04, its bound `watcher` def);+ the Set 4 shop HIT record (2026-10-13): the dealer's bound `damage` def, resolved via bindingFor
   // A THIRD site for the same data-resolved id since 2026-09-22 (owner ruling "spiritbinder one beam per fire"):
   // the beam cascade plays `playDef(beam.fxId, …)` once PER FIRE for an Equipment flagged `useFxTargetsBuffed`,
   // where `beam.fxId` is that Equipment's own `useFxId` (Spiritbinder's `spiritbinder`). Same debt, same fix —
@@ -264,7 +264,7 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // NINE since 2026-11-13: `scheduleRuneSpikes` — one `playDef(v.def, …)` throwing a RUNE's own hits (Pitchforks, Imp
   // Legion, Hellfire, Wildfire → `fel-spike`), resolved through `bindingFor(runeId, 'damage')` and launched
   // a beat before the hits like the death-launch line above (R-RUNE-SPIKE-FX-01). Data-resolved, not a literal.
-  'useCombatReplay.ts': 9, // + Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
+  'useCombatReplay.ts': 10, // + the Rally medallion (2026-12-29, STOCK_TRIGGER_DEFS.rally);+ Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
   // PER-TRIBE BUFF RIBBON (2026-09-09). One `playDef(`tendril-trail-${tribe}`, …)` in `fireBuffFx`: the buffer's
   // TRIBE picks its ribbon variant, so the id is data-resolved (from the tribe) rather than a literal — the
   // same shape as a binding, keyed on the source's tribe instead of a `bindings.json` row. The generic

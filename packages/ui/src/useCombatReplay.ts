@@ -176,7 +176,7 @@ import { getDef } from './fx/fxDefs';
 import { WATCHER_PULSE_DEF_ID, watcherPixiReady } from './fx/watcherPulse';
 import { watcherPulseUids } from './choreo/channels/watcherPulse';
 import { triggerPulseScan } from './choreo/channels/triggerPulse';
-import { triggerFxFor } from './choreo/stockTriggerFx';
+import { isRallyMedallion, STOCK_TRIGGER_DEFS, triggerFxFor } from './choreo/stockTriggerFx';
 import { combatBuffDeltas, combatDamageDeltas, driveRoll, driveRollSegment } from './fx/combatBuffRoll';
 import { HOLD_GRACE_MS, heldFor, holdStat, quietStats, releaseStat, replaceHold, settleAllStats } from './fx/statHold';
 import { onCombatHardStop } from './combatHardStop';
@@ -2574,9 +2574,12 @@ export function useCombatReplay(
   const cardIdsRef = useRef<Map<string, string>>(new Map());
   const firePulse = useCallback((uid: string): void => {
     sfx.triggerPulse();
-    // A Rally with an effect of its own (the card's On Rally slot, else the stock one) shows that effect INSTEAD of
-    // the yellow medallion pulse (R-FX-TRIGGER-STOCK-01). The sound above stays.
-    if (canPlayDefs() && triggerFxFor(cardIdsRef.current.get(uid) ?? null, 'rally')) return;
+    // EVERY Rally lights the rallier's medallion, beside whatever effect the card has of its own (R-FX-RALLY-MEDALLION-01).
+    if (canPlayDefs()) {
+      const a = anchorsForUnits(uid, uid);
+      if (a) playDef(STOCK_TRIGGER_DEFS.rally, a, { uids: { source: uid, target: uid }, trackUnits: true, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 });
+      return;
+    }
     const n = ++rallyNonceRef.current;
     setRallyPulse((prev) => new Map(prev).set(uid, n));
     // Cleared only if THIS fire is still the current one — a later proc's nonce must not be cancelled by an
@@ -5357,6 +5360,7 @@ export function useCombatReplay(
         const launchSun = sunPlan ? (): void => {
           const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
           flareSunArc(atkUid);
+          if (rallies && sunOnly) firePulse(atkUid); // with no wind-up pause there is no Rally pulse, so the medallion rides the launch
           if (sunSwing) {
             playSolarWave({
               swing: sunSwing, waves: sunWaves, speed,
@@ -5423,7 +5427,7 @@ export function useCombatReplay(
               // `also` rides along (Gasket's Rally sound is its own def), like every other binding's extra defs.
               // `trackUnits`: the rallier is leaning back in its wind-up as this plays, so the effect rides the card
               // (and its medallion) instead of sitting on the slot it left.
-              if (a) for (const id of bindingPlayedIds(ownRally)) playDef(id, a, { uids: { source: atkUid, target: atkUid }, gain: ownRally.gain, trackUnits: true });
+              if (a) for (const id of bindingPlayedIds(ownRally)) if (!isRallyMedallion(id)) playDef(id, a, { uids: { source: atkUid, target: atkUid }, gain: ownRally.gain, trackUnits: true });
             }
           } : undefined,
           // How many procs this swing carries — the wind-up stretches to fit their pulse→sparkle pairs.

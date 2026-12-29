@@ -32,7 +32,8 @@ export const HAND_LOOKS = {
   ]),
   // ── these two last ──
   'funeral-on-loan': look('smoke', [90, 108], [['veil', 0, { reach: 1.05, cap: 1.2, n: 14, s: 44, drift: 0.3, heat: 0.36 }], ['mistloop', 0]], { lasts: true }),
-  'cia-hp': look('pink', [90, 108], [
+  // Red hearts with a gold outline and a red glow (Mike 2026-12-28).
+  'cia-hp': look('blood', [90, 108], [
     ['hold', 0, { r: 1, al: 0.6, beats: 6, w: 20, over: 1 }], ['ringof', 0, { n: 10, turns: 0.5, r: 1.02, s: 0.95, over: 1 }], ['ringof', 0, { n: 2, turns: 2, s: 1.6, r: 1.02, over: 1 }], ['drift', 0, { n: 14, far: 44, s: 0.9, over: 1 }],
   ], { lasts: true }),
 } satisfies Record<string, Look>;

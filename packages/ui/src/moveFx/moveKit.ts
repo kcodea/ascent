@@ -14,13 +14,14 @@ export interface Pose { s: number; x: number; y: number; r: number; a: number }
 export interface Light { a: number; heat: number }
 /** Bend what is behind: a clear ring (`dome` false) or a clear bubble, `w` px wide, by `h` px (a bubble: share of its size). */
 export type Bend = (key: string, c: Spot, rx: number, ry: number, w: number, h: number, dome: boolean) => void;
+export interface Place { x: number; y: number; k: number }
 export interface Ctx {
   bend: Bend;
   /** Goes up with each play, so two in a row differ. */
   play: number;
   lite: boolean;
-  /** How far the thing has moved in the last `ms` (screen px). Only an effect that lasts remembers it; else nothing. */
-  since(ms: number): { x: number; y: number };
+  /** Where the thing was `ms` ago (screen px) and how big it was drawn. Only an effect that lasts remembers it; else null. The same object each time. */
+  was(ms: number): Place | null;
 }
 
 interface Base { ms: number; d: Dials; /** It keeps its last state after it ends. */ hold?: true; /** It stands in its first state until it begins (an arrival). */ early?: true; /** It starts again every `ms`, without a seam. */ loops?: true }

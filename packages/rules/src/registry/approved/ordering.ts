@@ -1056,7 +1056,7 @@ export const ORDERING_RULES: GameRule[] = [
       "The medallion's trigger pulse (the glow flash and expanding ring, in every colour: gold, Rally yellow, Watcher "
       + "light blue, crit red, and the progress glow) is not drawn anywhere in the game. When a minion's trigger fires it "
       + "shows the effect that trigger has (the card's own, or the stock effect for that kind of trigger) and nothing on "
-      + "the medallion otherwise. A card's own effect outranks the stock one. A trigger effect that plays on its own card "
+      + "the medallion otherwise. A card's own effect outranks the stock one, except on a Rally, which shows both (R-FX-RALLY-MEDALLION-01). A trigger effect that plays on its own card "
       + "in combat rides that card, and the part of it the effect is anchored to, for as long as it plays. The trigger's "
       + "sound is unchanged. An Avenge is the exception: it has an effect of its own, the fist and then the frame "
       + "(R-FX-AVENGE-FIST-01), not the stock one.",
@@ -2318,16 +2318,17 @@ export const ORDERING_RULES: GameRule[] = [
       'A card in hand that got stronger: light runs once round its edge and is absorbed. A Duos pass: a clear ring opens where it leaves and one closes where it lands. '
       + 'A player knocked out: the gold outline leaves the portrait and drifts off. Rank up: light builds behind the old medal, then it bursts and the new one is there, all in the colour of the rank reached. '
       + 'Rank down: the medal tilts, settles lower and a faint ripple passes. The Auctioneer\'s power: a band of light crosses the minion and its outline lights up. '
-      + 'An Enchanted offer (Lucky Seat) wears hearts and a soft pink ring, and a card on loan lies under smoke, for as long as that state holds and no longer. '
-      + 'Those two sit in front of the card and go wherever it goes, also in the player\'s hand while it is dragged; hearts already in the air trail behind. They never fade, restart or jump while the state holds, and nothing of them shows through a full screen.',
+      + 'An Enchanted offer (Lucky Seat) wears red hearts with a gold outline and a red glow, in a soft red ring, and a card on loan lies under smoke, for as long as that state holds and no longer. '
+      + 'Those two sit in front of the card and go wherever it goes, also in the player\'s hand while it is dragged; a heart that has slipped off stays exactly where it was left, and the moving card never drags it along. They never fade, restart or jump while the state holds, and nothing of them shows through a full screen.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
-      { kind: 'code', ref: 'packages/ui/src/moveFx/handLooks.ts, handMoves.ts, faces.ts (a medal between the light behind it and in front), moveFx.ts (Look.lasts, Trail, the lift during a drag); packages/ui/src/rank/rankTimeline.ts; packages/ui/src/useCiaEnchantedFx.ts; packages/ui/src/useOnLoanFx.ts' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on the hearts of Lucky Seat (Ayse)', quote: "ayse's effect has issues as the trailing hearts slightly drag with movement, but they should be left in their place. also the colors are off, it should be a red heart with gold outline and a red glow" },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/handLooks.ts, handMoves.ts, moveMesh.ts (the heart), faces.ts (a medal between the light behind it and in front), moveFx.ts (Look.lasts, Trail, the lift during a drag); packages/ui/src/rank/rankTimeline.ts; packages/ui/src/useCiaEnchantedFx.ts; packages/ui/src/useOnLoanFx.ts' },
     ],
     currentBehaviour:
-      'From 2026-12-28 (claude/project-thread-4k12qm). PARTIAL. The tests pin what each one is made of, the lengths, that whatever moves returns to rest, that a lasting effect is built only of moves that repeat without a seam, the colour of each rank, and that the medal changes on the burst. '
+      'From 2026-12-28 (claude/project-thread-4k12qm). PARTIAL. The tests pin what each one is made of, the lengths, that whatever moves returns to rest, that a lasting effect is built only of moves that repeat without a seam, the colour of each rank, that the medal changes on the burst, and that a heart left by a moving card does not move (until 2026-12-28 it followed the card by 30% of its way). '
       + 'The picture on screen, the drag and the speed are not pinned by a test. Under reduced motion nothing moves for them. A phone gets them without the clear ripples. At most one card on loan smokes at a time.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/handLooks.test.ts', 'packages/ui/src/rank/rankTimeline.test.ts', 'packages/ui/src/enchantedUnderOverlays.test.ts', 'packages/ui/src/onLoanMark.test.tsx'], lastVerifiedAt: '2026-12-28' },
   },
@@ -2365,5 +2366,24 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour:
       'From 2026-12-29 (claude/project-thread-psoru7): a hand cast is presented only when the play changed the run. Before, every drop above the spell line was presented. The test pins that a refused Mend leaves the run untouched and that each hand cast in Recruit.tsx asks first; the drag itself was checked by hand in the real game.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/refusedCast.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-FX-RALLY-MEDALLION-01',
+    title: 'Every Rally lights the medallion of the minion that rallies, beside any effect of its own',
+    statement:
+      'Each time a minion\'s Rally goes off, in a fight or in the Shop, the medallion effect plays on that minion, once for each Rally. '
+      + 'A Rally with an effect of its own (Chorus Drake\'s notes, Gasket, Echohorn) plays it as well, never instead. '
+      + 'A minion that was given Rally lights up like one that is printed with it. The medallion is always the rallying minion\'s, not that of the ally whose effect it sets off.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'i dont see the rally medallion going off on chorus drake. that effect should go off for all rally units, even if they have a bespoke effect unique to them' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (firePulse); packages/ui/src/choreo/stockTriggerFx.ts (isRallyMedallion, lightsShopRally); packages/ui/src/choreo/score.ts (the rallyFx cue); packages/ui/src/Recruit.tsx (the End of Turn beat)' },
+    ],
+    contentIds: ['d2_chorus', 'dm_gasket', 'b2_echohorn', 'deathsayer', 'b2_sunmane'],
+    currentBehaviour:
+      'From 2026-12-29 (claude/project-thread-fmk3j7). PARTIAL. Before, a card with its own Rally effect showed that instead, a given Rally showed nothing, and Deathsayer lit the ally. '
+      + 'The tests pin that the pulse in a fight plays the medallion without asking what the card has bound, and which Shop beats light it. The picture on screen was checked in a real fight and is not pinned.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/stockTriggerFx.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
 ];

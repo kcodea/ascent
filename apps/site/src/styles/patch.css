@@ -43,9 +43,11 @@ html:has(.patch) { overflow-x: clip; }
 
 /* -- A painted scene in four layers -- */
 .scene { position: relative; overflow: hidden; background: var(--night-deep); }
-.scene__art { position: absolute; inset: -4% -3% 0; }
-.layer { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 100%; transform-origin: 50% 100%; }
-.band { height: min(88svh, 56vw); min-height: 460px; margin-top: -5vw; z-index: 1; clip-path: polygon(0 2.6vw, 9% 0.6vw, 17% 3vw, 31% 1.2vw, 44% 4vw, 52% 1.9vw, 66% 3.5vw, 78% 0.4vw, 88% 2.8vw, 100% 1vw, 100% 100%, 0 100%); }
+.scene__art { position: absolute; inset: -4% calc(-1% - 56px) 0; }
+/* A layer reaches past its scene, above and below, by as far as it can slide, or its own edge would show inside the cut-out. */
+.layer { --bleed: calc(30px + max(var(--shift) * 30svh, var(--shift) * -105svh)); position: absolute; left: 0; bottom: calc(var(--under, 0px) * -1); width: 100%; height: calc(100% + var(--bleed) + var(--under, 0px)); max-width: none; object-fit: cover; object-position: 50% 100%; transform-origin: 50% 100%; }
+.band { height: min(88svh, 56vw); min-height: max(460px, 46svh); margin-top: -5vw; z-index: 1; clip-path: polygon(0 2.6vw, 9% 0.6vw, 17% 3vw, 31% 1.2vw, 44% 4vw, 52% 1.9vw, 66% 3.5vw, 78% 0.4vw, 88% 2.8vw, 100% 1vw, 100% 100%, 0 100%); }
+.band .layer { --under: calc(20px + max(var(--shift), 0) * 38svh); }
 .band::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--night-deep) 96%); }
 
 /* A section that starts inside the painting above it. */
@@ -75,12 +77,12 @@ html:has(.patch) { overflow-x: clip; }
 .cover .scene__art::after, .shelf__item .scene__art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--night-deep) 62%, transparent), color-mix(in srgb, var(--night-deep) 45%, transparent) 40%, var(--night-deep) 92%); }
 .cover__in { position: relative; display: flex; flex-direction: column; align-items: center; padding: clamp(96px, 14svh, 150px) var(--gutter) calc(var(--s7) + 4vw); text-align: center; }
 .cover__title { position: relative; z-index: 2; }
-.lockup { display: block; font: 900 min(15.5vw, 25svh, 14rem) / 0.82 var(--font-title); letter-spacing: -0.035em; text-transform: uppercase; transform: rotate(-6deg); }
+.lockup { display: block; font: 900 min(15.5vw, 25svh, 14rem) / 0.86 var(--font-title); letter-spacing: -0.02em; text-transform: uppercase; transform: rotate(-6deg); }
 .lockup__line { position: relative; display: block; width: max-content; }
 .lockup__line + .lockup__line { margin-left: 0.62em; font-size: 0.76em; line-height: 0.92; }
 /* Behind the painted face: an ivory cut-out edge standing on a dark block. */
-.lockup__line::before { content: attr(data-text); position: absolute; inset: 0; color: var(--ivory); -webkit-text-stroke: 0.075em var(--ivory); paint-order: stroke fill; text-shadow: 0.02em 0.02em 0 var(--night-deep), 0.04em 0.045em 0 var(--night-deep), 0.06em 0.07em 0 var(--night-deep), 0.08em 0.095em 0 var(--night-deep), 0.1em 0.12em 0 var(--night-deep); }
-.lockup__face { position: relative; color: transparent; background-position: 50% 42%; background-size: cover; -webkit-background-clip: text; background-clip: text; }
+.lockup__line::before { content: attr(data-text); position: absolute; inset: 0; color: var(--night-deep); -webkit-text-stroke: 0.13em var(--night-deep); paint-order: stroke fill; text-shadow: 0 0.05em 0 var(--night-deep), 0 0.1em 0 var(--night-deep), 0 0.1em 0.28em var(--night-deep); }
+.lockup__face { position: relative; color: transparent; background: linear-gradient(176deg, var(--white) 22%, color-mix(in srgb, var(--tone) 45%, var(--white)) 48%, var(--tone) 82%); -webkit-background-clip: text; background-clip: text; }
 .cover__tag { position: absolute; right: -2%; bottom: -0.9em; font-size: clamp(1rem, 0.7rem + 1.5vw, 1.8rem); transform: rotate(-6deg); }
 .cast { display: grid; grid-template-columns: 1.45fr 1.45fr repeat(6, 1fr); gap: clamp(6px, 0.8vw, 12px); width: min(1120px, 100%); margin-top: clamp(3rem, 6svh, 5rem); }
 .cast a { position: relative; display: block; height: clamp(190px, 38svh, 380px); padding: 5px; color: var(--ivory); background: var(--ivory); clip-path: polygon(0 3%, 97% 0, 100% 98%, 4% 100%); transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
@@ -100,7 +102,7 @@ html:has(.patch) { overflow-x: clip; }
 .spot__title h2 { font-size: clamp(2.7rem, 1.2rem + 6.4vw, 6.6rem); text-shadow: 0 4px 0 var(--night-deep), 0 0 40px var(--night-deep); }
 .spot__kicker { color: var(--ivory); text-shadow: 0 0 18px var(--night-deep); }
 .spot__art { position: relative; z-index: 1; grid-row: 2 / span 2; padding: 9px; background: var(--ivory); clip-path: polygon(1% 2%, 62% 0, 100% 1.5%, 98.5% 60%, 100% 99%, 34% 100%, 0 98%, 1.4% 40%); }
-.spot__window { overflow: clip; clip-path: polygon(1% 2%, 62% 0, 100% 1.5%, 98.5% 60%, 100% 99%, 34% 100%, 0 98%, 1.4% 40%); }
+.spot__window { display: flow-root; overflow: clip; clip-path: polygon(1% 2%, 62% 0, 100% 1.5%, 98.5% 60%, 100% 99%, 34% 100%, 0 98%, 1.4% 40%); }
 .spot__window img { width: 100%; margin-block: -8% -5%; }
 .spot__text { z-index: 1; display: grid; gap: var(--s3); font-size: var(--fs-lede); }
 .spot__quote { font: 700 clamp(1.3rem, 1rem + 1.1vw, 1.85rem) / 1.3 var(--font-title); color: var(--tone); }
@@ -153,12 +155,14 @@ html:has(.patch) { overflow-x: clip; }
 .hero { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); gap: var(--s5) clamp(28px, 5vw, 76px); align-items: center; }
 .hero--flip { grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); }
 .hero--flip .hero__art { order: 2; }
-.hero__sky { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
-.hero__sky img { position: absolute; top: 2%; right: -12%; width: min(1100px, 92vw); max-width: none; opacity: 0.3; -webkit-mask-image: radial-gradient(closest-side, var(--black) 25%, transparent 97%); mask-image: radial-gradient(closest-side, var(--black) 25%, transparent 97%); }
-.hero--flip .hero__sky img { right: auto; left: -12%; }
+.sky { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.hero .sky img { position: absolute; top: 2%; right: -12%; width: min(1100px, 92vw); max-width: none; opacity: 0.3; -webkit-mask-image: radial-gradient(closest-side, var(--black) 25%, transparent 97%); mask-image: radial-gradient(closest-side, var(--black) 25%, transparent 97%); }
+.hero--flip .sky img { right: auto; left: -12%; }
+/* It fades out before the section's own cut edges, so no scrap of it is sliced off by them. */
+.sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--ground) 5vw, transparent calc(5vw + 150px), transparent calc(100% - 5vw - 150px), var(--ground) calc(100% - 5vw)); }
 .hero__art { position: relative; padding: 9px; background: var(--ivory); transform: rotate(-1.4deg); clip-path: polygon(1% 2%, 62% 0, 100% 1.5%, 98.5% 60%, 100% 99%, 34% 100%, 0 98%, 1.4% 40%); }
 .hero--flip .hero__art { transform: rotate(1.4deg); }
-.hero__window { overflow: clip; clip-path: inherit; }
+.hero__window { display: flow-root; overflow: clip; clip-path: inherit; }
 .hero__window img { width: 100%; margin-block: -6%; }
 .hero__body { position: relative; z-index: 2; }
 .hero h2 { margin-left: -0.75em; font-size: clamp(3.4rem, 1.2rem + 7.4vw, 7.4rem); font-weight: 900; line-height: 0.95; letter-spacing: -0.025em; white-space: nowrap; color: var(--ivory); text-shadow: 0 5px 0 var(--night-deep), 0 0 40px var(--night-deep); }
@@ -296,6 +300,13 @@ html:has(.patch) { overflow-x: clip; }
 @media (max-width: 1000px) and (min-width: 761px) {
   .picker__tiles { grid-template-columns: repeat(6, minmax(0, 118px)); }
 }
+@media (max-width: 1000px) and (min-width: 761px) {
+  .cast span { font-size: 0.72rem; padding-inline: 0; }
+  .hero h2 { margin-left: -0.5em; }
+}
+@media (min-width: 761px) and (max-aspect-ratio: 1) {
+  .band .layer { --under: calc(20px + max(var(--shift) * 38svh, var(--shift) * -48svh)); }
+}
 @media (max-width: 1000px) {
   .bar__links { display: none; }
   .bar__all { margin-left: auto; border: 0; }
@@ -303,7 +314,6 @@ html:has(.patch) { overflow-x: clip; }
 }
 @media (max-width: 760px) {
   .lockup { font-size: 21vw; letter-spacing: -0.01em; }
-  .lockup__line::before { -webkit-text-stroke-width: 0.055em; }
   .cast { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .cast li { grid-column: span 2; }
   .cast .is-wide { grid-column: span 3; }
@@ -322,7 +332,7 @@ html:has(.patch) { overflow-x: clip; }
   .hero, .hero--flip { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
   .hero--flip .hero__art { order: 0; }
   .hero__art { margin-inline: -4px; }
-  .hero__sky img, .hero--flip .hero__sky img { top: 34%; right: auto; left: -40%; width: 180vw; }
+  .sky img, .hero--flip .sky img { top: 34%; right: auto; left: -40%; width: 180vw; }
   .hero h2, .hero--flip h2 { margin: -0.62em 0 0; font-size: 19vw; }
   .power { grid-template-columns: 104px 1fr; gap: var(--s3); }
   .hero__ancients { margin-top: var(--s5); }

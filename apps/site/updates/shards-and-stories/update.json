@@ -6,11 +6,11 @@
   "title": [
     {
       "text": "Shards",
-      "fill": "/art/patch/hero-nexus.webp"
+      "tone": "shard"
     },
     {
       "text": "& Stories",
-      "fill": "/art/patch/hero-tobin.webp"
+      "tone": "story"
     }
   ],
   "tag": "Major update",

@@ -51,7 +51,7 @@ const hint = (mouse, touch) => `<p class="hint"><span class="on-hover">${mouse}<
 
 const band = (s) => (s.scene ? `<div class="scene band" data-scene>${scenery(s.scene)}</div>\n` : '');
 /** Big faint paintings drifting behind a section that has no scene of its own. */
-const drift = (s) => (s.drift ?? []).map((src, i) => img(src, SQ, { cls: `drift drift--${i}`, attrs: `aria-hidden="true" ${move([0.5, -0.35][i % 2], 24, 1.15)}` })).join('');
+const drift = (s) => (s.drift ? `<div class="sky" aria-hidden="true">${s.drift.map((src, i) => img(src, SQ, { cls: `drift drift--${i}`, attrs: move([0.5, -0.35][i % 2], 24, 1.15) })).join('')}</div>` : '');
 /** What one or two Ancients make of a hero. */
 const ancients = (list) => (list ? `<ul class="boons" role="list">${list.map((a) => `<li class="boon boon--${a.ancient}">${img(`/art/patch/ancient-${a.ancient}.webp`, [360, 360])}<div><h4>Ancient of ${cap(a.ancient)}</h4><p>${rich(a.text)}</p></div></li>`).join('')}</ul>` : '');
 
@@ -134,9 +134,9 @@ ${hint('Point at one to see what it does.', 'Tap one to see what it does.')}
   /** One full scene for each hero: the painting, the hero power as a button you can press, and what happens when you do. */
   heroes: (s) => `${band(s)}${open(s, 'heroes sec--scene')}${heading(s)}</section>
 ${s.items.map((h, i) => `${open(h, `hero${i % 2 ? ' hero--flip' : ''}`, 'data-scene')}
-<div class="hero__sky" aria-hidden="true">${img(h.power.art, [640, 640], { attrs: move(0.3, 20, 1.2) })}</div>
+<div class="sky" aria-hidden="true">${img(h.power.art, [640, 640], { attrs: move(0.3, 20, 1.2) })}</div>
 <div class="hero__art"><div class="hero__window">${img(h.art, SQ, { alt: h.name, attrs: move(0.08, 0, 1.08) })}</div></div>
-<div class="hero__body"><h2 ${move(-0.05)}>${escapeHtml(h.name)}</h2><p class="hero__quote">${escapeHtml(h.quote)}</p>
+<div class="hero__body"><h2>${escapeHtml(h.name)}</h2><p class="hero__quote">${escapeHtml(h.quote)}</p>
 <div class="moment moment--${h.moment.kind}" data-moment>
 <div class="power"><button type="button" class="power__btn" data-cast aria-label="Play ${escapeHtml(h.power.name)}">${img(h.power.art, [640, 640])}</button>${h.power.cost ? `<span class="power__cost" aria-hidden="true">${h.power.cost}</span>` : ''}<div><h3>${escapeHtml(h.power.name)}</h3><p>${rich(h.power.text)}</p>${h.note ? `<p class="power__note">${escapeHtml(h.note)}</p>` : ''}</div></div>
 <div class="moment__stage">${[h.moment.pieces, h.moment.next].filter(Boolean).map((row, r) => `<ul class="moment__row moment__row--${h.moment.next && !r ? 'old' : 'new'} is-${h.moment.shape}" role="list" style="--n:${row.length}"${h.moment.next && !r ? ' aria-hidden="true"' : ''}>${row.map((p, j) => `<li style="--i:${j}">${img(p.art, [280, 280])}<b>${escapeHtml(p.name)}</b>${p.sub ? `<span>${escapeHtml(p.sub)}</span>` : ''}${h.moment.kind === 'trio' ? '<em>+1/+1</em>' : ''}</li>`).join('')}</ul>`).join('')}</div>
@@ -228,7 +228,7 @@ ${body}
 </html>
 `;
 
-const lockup = (u, tag) => `<${tag} class="lockup">${u.title.map((l) => `<span class="lockup__line" data-text="${escapeHtml(l.text)}"><span class="lockup__face" style="background-image:url('${l.fill}')">${escapeHtml(l.text)}</span></span>`).join(' ')}</${tag}>`;
+const lockup = (u, tag) => `<${tag} class="lockup">${u.title.map((l) => `<span class="lockup__line tone-${l.tone}" data-text="${escapeHtml(l.text)}"><span class="lockup__face">${escapeHtml(l.text)}</span></span>`).join(' ')}</${tag}>`;
 
 export function renderUpdate(u) {
   const body = `    <header class="scene cover" data-scene>${scenery(u.scene, true)}

@@ -130,6 +130,15 @@ describe('Shards & Stories says what the game says', () => {
   });
 });
 
+describe('painted scenes', () => {
+  const css = read('apps/site/src/styles/patch.css');
+  it('a layer has room to slide without showing its own edge, and a framed painting cannot push out over its frame', () => {
+    expect(css).toMatch(/\.layer \{[^}]*--bleed:[^}]*height: calc\(100% \+ var\(--bleed\) \+ var\(--under, 0px\)\)/);
+    expect(css).toMatch(/\.band \.layer \{ --under:/);
+    for (const frame of ['spot', 'hero']) expect(css).toContain(`.${frame}__window { display: flow-root;`);
+  });
+});
+
 describe('text and numbers', () => {
   it('escapes before it marks up', () => {
     expect(rich('<i> **a** ==b==')).toBe('&lt;i&gt; <b>a</b> <span class="flagged">b</span>');

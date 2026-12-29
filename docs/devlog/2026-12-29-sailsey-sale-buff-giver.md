@@ -8,3 +8,6 @@ minion's own `onSell` does. It is older than the effects overhaul; the new self-
 
 A sweep of every minion through sales, Refreshes, buys, plays and a spell cast found two cards with the gap: Sailsey and Hank Pepe.
 Rule: R-FX-SALE-GIVER-01.
+
+Michael then: "it shoudl be the tribe buff animation, the shine one". Her own gain is now part of that one Dwarf effect
+(`sharesTribeGift`), so she no longer adds the self-buff rings. Only Sailsey changed; other givers that raise themselves too still add them.

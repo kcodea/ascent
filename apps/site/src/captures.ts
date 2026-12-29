@@ -21,6 +21,8 @@ export const CLIPS: ReadonlySet<string> = new Set<string>([
   'ancient-select',
   'career-chart',
   'pack-opening',
+  // On the Shards & Stories page (updates/), not the home page, so it is no home page slot.
+  'runeforge-break',
 ]);
 
 let clips: ReadonlySet<string> = CLIPS;

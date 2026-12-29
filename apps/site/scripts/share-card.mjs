@@ -23,9 +23,10 @@ const UPDATE = `
   .cover__in { padding: 34px 0 0 !important; }
   .cover__title { z-index: 3 !important; transform: none !important; }
   .lockup { font-size: 218px !important; }
-  .cast { width: 1240px !important; margin: -34px -20px 0 !important; gap: 8px !important; }
+  .cast { grid-template-columns: 1.45fr 1.45fr repeat(6, 1fr) !important; width: 1240px !important; margin: -34px -20px 0 !important; gap: 8px !important; }
+  .cast li { grid-column: auto !important; }
   .cast a { height: 330px !important; padding: 6px !important; }
-  .cast img { object-position: 50% 12%; }`;
+  .cast img { object-position: 50% 12% !important; }`;
 const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public', update ? `share/${update}.jpg` : 'share.jpg');
 mkdirSync(path.dirname(out), { recursive: true });
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });

@@ -18,8 +18,8 @@ The site deploys to the Cloudflare Pages project `ascent-site`. This is separate
 desktop app.
 
 - `npm run site:preview` builds the site and makes a preview deploy (branch `preview`). It may be run freely.
-- `npm run site:deploy` is the production deploy. Run it only after Mike has explicitly said go for that deploy. The
-  script refuses unless you also pass `--owner-approved`, which is only for after he has said so:
+- `npm run site:deploy` is the production deploy. Run it only after an owner (Mike or Kevin, either one) has explicitly said go for that deploy. The
+  script refuses unless you also pass `--owner-approved`, which is only for after that:
   `npm run site:deploy -- --owner-approved`.
 - Add `--dry-run` to either one (for example `npm run site:preview -- --dry-run`) to print the wrangler command it
   would run. It does not build, does not need credentials, and does not deploy.
@@ -49,7 +49,7 @@ showing the support address.
    `npm run site:preview`, never in a production build.
 2. `sections` is the page from top to bottom. `type` picks the layout (`scripts/updates.mjs` describes each one):
    `spotlight` (one hero or big thing), `core` (a pinned scene that plays as you scroll), `picker` (point at or tap a tile to
-   see its card), `heroes` (one scene each, with the hero power as a button that plays it), `cards`, `tiers` (a Shop Tier slider over numbers that grow), `roster` (minions joining and leaving), `forge`, `changes` (balance, before and after), `tiles` and
+   see its card), `heroes` (one scene each, with the hero power as a button that plays it), `cards`, `tiers` (a Shop Tier slider over numbers that grow), `roster` (minions joining and leaving), `forge` (a recorded clip from `public/captures`, then the runes), `changes` (balance, before and after), `tiles` and
    `list`. `scene` puts a painted location above a section, `tone` gives it its colour (`tone-*` in `src/styles/patch.css`).
 3. Art goes in `src/artManifest.json` under `patch/`. Balance numbers are never typed: `changes` and `cards` name the game's
    own files in `packages/ui/src/patch-notes/cards`.
@@ -69,7 +69,7 @@ None of these are done yet. Tick every one before the first `site:deploy`:
 - [ ] Cloudflare Web Analytics is switched on (the one toggle on the Pages project).
 - [ ] The Pages project `ascent-site` exists with `main` as its production branch (create it with
       `--production-branch main`). Without that, `site:deploy` only makes another preview.
-- [ ] Mike has explicitly said go for this production deploy.
+- [x] An owner has explicitly said go for this production deploy.
 
 ## Captures
 

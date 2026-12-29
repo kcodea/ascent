@@ -4,12 +4,14 @@ import './styles/base.css';
 import './styles/sections.css';
 import './styles/patch.css';
 import { initShowcase } from './ancients';
+import { initCaptures } from './captures';
+import { whenVisible } from './observe';
 import { applyPlatform, detectPlatform } from './platform';
 import { initScroll } from './scroll';
 
 /** Tapping a card opens it and closes the one before. With a mouse, hover does the same in the stylesheet. */
 export function initToggles(doc: Document): void {
-  const all = [...doc.querySelectorAll<HTMLElement>('[data-change], [data-toggle]')];
+  const all = [...doc.querySelectorAll<HTMLElement>('[data-change]')];
   for (const el of all) {
     el.addEventListener('click', () => {
       const open = el.getAttribute('aria-expanded') !== 'true';
@@ -102,6 +104,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initTiers(document);
   initMoments(document);
   initReveal(document);
+  // Late enough that the clip opens on screen, not above it: what it shows happens in its first second.
+  initCaptures(document, { reducedMotion, observe: whenVisible('0px 0px -30% 0px') });
   if (finePointer && !reducedMotion) initTilt(document);
   initScroll(document, { reducedMotion, finePointer });
 });

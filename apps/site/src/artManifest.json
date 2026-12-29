@@ -489,7 +489,6 @@
     "width": 300,
     "format": "webp"
   },
-  "patch/shaft.webp": "apps/web/public/runeforge/shaft-basic.webp",
   "patch/hero-fibbsy.webp": {
     "src": "packages/ui/src/art/heroes/fibbsy.webp",
     "width": 640,

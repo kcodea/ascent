@@ -34,8 +34,11 @@ Never do feature work as two live sessions in the same folder.
 - **Never `git worktree remove` / `prune` a tree you didn't create.** Remove only your own, when you're done.
   The one exception is `npm run worktrees:prune` (owner 2026-10-26: ~465 finished agent worktrees, each a full
   checkout plus its own node_modules, had piled up). It removes only provably finished trees: clean, nothing
-  unpushed, PR merged/closed (or branch gone), no open PR, not serving 5173, and idle 24h+. Dry run by default;
-  `-- --apply` deletes. Remove your own tree with `npm run task:done -- <branch>` when its PR merges.
+  unpushed, PR merged/closed or already in `main`, no open PR, not serving 5173, and idle 24h+. It keeps a tree that holds
+  files git ignores (`.env`, `.local/`), another worktree, or a running program, and it never deletes a local branch. Dry run
+  by default; `-- --apply` deletes. **`npm run task` runs it in the background every time a new task starts** (owner
+  2026-12-29: 212 copies, about 270 GB, had piled up because it only ran by hand; log: `.claude/worktree-prune.log`). If you
+  made your tree with `git worktree add`, run `npm run worktrees:prune -- --apply` yourself. Remove your own tree with `npm run task:done -- <branch>` when its PR merges.
 
 ## 2. Commit + push early — origin is the only durable copy
 

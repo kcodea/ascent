@@ -24222,4 +24222,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-CI-WORKTREE-01',
+    title: 'Finished copies of the game are cleared by themselves, and only finished ones',
+    statement:
+      'Every task gets its own full copy of the game, so starting a new task clears the copies whose work is finished. A copy is finished '
+      + 'only when its work is merged or closed or already in main, it has no unsaved edits and nobody used it in the last day. A copy with '
+      + 'files git ignores, another copy stored inside it, or a program running from it always stays. Branches are never deleted by the cleanup.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-29', quote: 'look at the local storage - we have had issues with saving branches which saves basically the full game hundreds of times locally. can you look into that for me' },
+      { kind: 'owner-chat', ref: 'Kevin, project chat 2026-12-29 (asked: delete the 106 finished copies, keep their branches, and open a pull request that clears finished copies whenever a new task starts?)', quote: 'yes' },
+      { kind: 'code', ref: 'scripts/worktree-prune-rules.mjs (keepReason); scripts/worktree.mjs (pruneInBackground, prune)' },
+    ],
+    example: 'A pull request was merged two days ago and its copy has nothing unsaved. The next `npm run task` removes the copy and keeps the branch. A copy holding a `.env` file stays.',
+    currentBehaviour:
+      'PARTIAL from 2026-12-29. `npm run task` clears finished copies in the background. A copy made by hand with `git worktree add` starts no '
+      + 'cleanup, but the next `npm run task` clears it once it is finished.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/worktreePrune.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

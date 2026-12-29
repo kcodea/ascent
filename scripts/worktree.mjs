@@ -19,6 +19,8 @@
 //   npm run task:done -- <branch>          remove that worktree + delete its local branch (after the PR merges).
 //   npm run worktrees:prune [-- --apply]   list (or with --apply, remove) every FINISHED worktree: clean, pushed,
 //                                          PR merged/closed, idle 24h+ (--min-age-hours=N). Dry run by default.
+//                                          Keeps every local branch. `task` runs it with --apply in the background
+//                                          each time a new task starts (`--no-prune` to skip).
 //
 // PORT 5173 FOLLOWS THE WORKING BRANCH (owner ask 2026-09-14). `new` and `serve` write the tree's path to
 // `.claude/active-worktree` in the PRIMARY checkout and bounce whatever is listening on 5173; `npm run
@@ -30,9 +32,10 @@
 // sibling — Windows leaves hollow husks when siblings are torn down).
 // -----------------------------------------------------------------------------
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { holdsAnother, inUse, keepReason } from './worktree-prune-rules.mjs';
 
 const cap = (args, opts = {}) => execFileSync('git', args, { encoding: 'utf8', ...opts }).trim();
 const git = (args, opts = {}) => execFileSync('git', args, { stdio: 'inherit', ...opts });
@@ -82,6 +85,24 @@ function serveFrom(path, branch) {
   }, 2500); // NOT unref'd: this timer is what keeps the script alive long enough to check
 }
 
+/** Clear finished worktrees while the new task gets going (owner 2026-12-29: 212 copies, about 270 GB, had piled up
+ *  because this only ran by hand). One tree at a time, detached; the result goes to `.claude/worktree-prune.log`. */
+function pruneInBackground() {
+  const log = join(PRIMARY, '.claude', 'worktree-prune.log');
+  const out = openSync(log, 'w');
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'prune', '--apply'], { cwd: PRIMARY, detached: true, stdio: ['ignore', out, out], windowsHide: true });
+  child.unref();
+  console.log(`→ clearing finished worktrees in the background (${log})`);
+}
+
+/** Every running program's command line. Throws when it cannot tell, so the caller deletes nothing. */
+function commandLines() {
+  const out = process.platform === 'win32'
+    ? execFileSync('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }'], { encoding: 'utf8', maxBuffer: 64e6, windowsHide: true })
+    : execFileSync('ps', ['-axo', 'args='], { encoding: 'utf8', maxBuffer: 64e6 });
+  return out.split(/\r?\n/).filter(Boolean);
+}
+
 /** `feat/x` → { branch:'feat/x', slug:'feat-x' }; a bare `x` → `feat/x`. */
 function norm(name) {
   if (!name) die('need a branch name, e.g. `npm run task -- fix/foo`');
@@ -115,6 +136,7 @@ if (sub === 'new') {
     execFileSync('npm', ['install'], { stdio: 'inherit', cwd: path, shell: process.platform === 'win32' });
     ok('deps installed');
   }
+  if (!flags.has('--no-prune')) pruneInBackground();
   if (!flags.has('--no-serve')) serveFrom(path, branch); // the new task IS the working branch — 5173 follows it (after install, so vite has deps)
   console.log(`
 Next:
@@ -150,10 +172,8 @@ if (sub === 'done') {
 }
 
 /* PRUNE (owner 2026-10-26: every agent worktree kept a full checkout + node_modules forever, ~465 of them).
- * Removes worktrees that are provably finished: clean (no tracked changes, no untracked files), nothing unpushed
- * (HEAD is on some origin branch), the branch's PR is merged/closed or the branch is gone from origin, no open PR,
- * not the 5173 target, and idle for --min-age-hours (default 24) so a live session's tree is never touched.
- * Dry run by default; `--apply` deletes. Everything it removes is recoverable from origin. */
+ * Removes worktrees that are provably finished; the rules are `keepReason` in worktree-prune-rules.mjs. Each tree is
+ * checked again right before it goes. Local branches always stay. Dry run by default; `--apply` deletes. */
 if (sub === 'prune') {
   const apply = flags.has('--apply');
   const ageArg = rest.find((a) => a.startsWith('--min-age-hours='));
@@ -161,53 +181,57 @@ if (sub === 'prune') {
   console.log('→ fetching origin …');
   git(['fetch', 'origin', '--prune', '--quiet']);
   git(['worktree', 'prune']);
-  let prs = null;
+  let prs;
   try {
-    prs = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'all', '--limit', '3000', '--json', 'headRefName,state'], { encoding: 'utf8' }));
-  } catch { console.log('(gh unavailable: judging by the remote branch only)'); }
-  const prState = new Map();
-  for (const p of prs ?? []) if (p.state === 'OPEN' || !prState.has(p.headRefName)) prState.set(p.headRefName, p.state);
-  const pointer = existsSync(POINTER) ? resolve(readFileSync(POINTER, 'utf8').trim()) : null;
-  const trees = cap(['worktree', 'list', '--porcelain']).split(/\r?\n\r?\n/).map((blk) => ({
+    prs = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'all', '--limit', '10000', '--json', 'headRefName,headRefOid,state'], { encoding: 'utf8', maxBuffer: 64e6 }));
+  } catch { die('could not read the pull requests from GitHub (gh), so nothing can be proven finished. Nothing was removed.'); }
+  const listTrees = () => cap(['worktree', 'list', '--porcelain']).split(/\r?\n\r?\n/).map((blk) => ({
     path: (blk.match(/^worktree (.+)$/m) ?? [])[1],
     branch: ((blk.match(/^branch refs\/heads\/(.+)$/m) ?? [])[1]) ?? null,
-  })).filter((t) => t.path && resolve(t.path) !== PRIMARY);
-  const remove = []; const keep = [];
-  for (const t of trees) {
-    const why = (() => {
-      if (!existsSync(t.path)) return null; // registration only; `git worktree prune` cleared it
-      if (pointer && resolve(t.path) === pointer) return 'serves 5173';
-      const at = (args) => cap(['-C', t.path, ...args]);
-      // Age first, from HEAD's reflog (commits, checkouts, rebases) — NOT the index, which `git status` itself rewrites.
-      const gitDir = resolve(t.path, at(['rev-parse', '--git-dir']));
-      const touched = Math.max(...['HEAD', 'logs/HEAD', 'ORIG_HEAD', 'FETCH_HEAD'].map((f) => { try { return statSync(join(gitDir, f)).mtimeMs; } catch { return 0; } }));
-      if (Date.now() - touched < minAgeMs) return 'active recently';
-      if (at(['status', '--porcelain'])) return 'uncommitted or untracked changes';
-      const head = at(['rev-parse', 'HEAD']);
-      if (!cap(['branch', '-r', '--contains', head])) return 'commits not on origin';
-      if (t.branch) {
-        const st = prState.get(t.branch);
-        if (st === 'OPEN') return 'open PR';
-        const onOrigin = (() => { try { cap(['show-ref', '--verify', '--quiet', `refs/remotes/origin/${t.branch}`]); return true; } catch { return false; } })();
-        if (!st && onOrigin) return 'no PR yet';
+    locked: /^locked/m.test(blk),
+  })).filter((t) => t.path);
+  const yes = (args) => { try { cap(args); return true; } catch { return false; } };
+  /** Why this tree stays, or '' when it may go. Reads everything afresh. */
+  const judge = (t, trees, running) => {
+    const at = (args) => cap(['--no-optional-locks', '-C', t.path, ...args], { maxBuffer: 64e6 });
+    const pointer = existsSync(POINTER) ? resolve(readFileSync(POINTER, 'utf8').trim()) : null;
+    const gitDir = resolve(t.path, at(['rev-parse', '--git-dir']));
+    // Age from HEAD's reflog (commits, checkouts, rebases), NOT the index, which `git status` itself rewrites.
+    const touched = Math.max(...['HEAD', 'logs/HEAD', 'ORIG_HEAD', 'FETCH_HEAD'].map((f) => { try { return statSync(join(gitDir, f)).mtimeMs; } catch { return 0; } }));
+    const head = at(['rev-parse', 'HEAD']);
+    return keepReason({
+      servesDevPort: pointer === resolve(t.path),
+      locked: t.locked,
+      idleMs: Date.now() - touched,
+      minAgeMs,
+      holdsAnother: holdsAnother(t.path, trees.map((o) => o.path)),
+      inUse: inUse(t.path, running),
+      statusLines: at(['status', '--porcelain', '--ignored']).split(/\r?\n/),
+      head,
+      inMain: yes(['merge-base', '--is-ancestor', head, 'origin/main']),
+      onOrigin: Boolean(cap(['branch', '-r', '--contains', head])),
+      prs: prs.filter((p) => p.headRefName === t.branch || p.headRefOid === head),
+    });
+  };
+  let removed = 0; let kept = 0;
+  const running = commandLines();
+  for (const t of listTrees()) {
+    if (resolve(t.path) === PRIMARY || !existsSync(t.path)) continue;
+    const label = `${t.path}${t.branch ? `  [${t.branch}]` : ''}`;
+    try {
+      let why = judge(t, listTrees(), running);
+      if (!why && apply) why = judge(t, listTrees(), commandLines()); // again, right before it goes
+      if (why) { kept++; console.log(`  keep    ${t.path}  (${why})`); continue; }
+      if (apply) {
+        try { cap(['worktree', 'remove', '--force', t.path], { stdio: ['ignore', 'pipe', 'pipe'] }); }
+        catch { rmSync(t.path, { recursive: true, force: true }); cap(['worktree', 'prune']); } // Windows: long paths
       }
-      return '';
-    })();
-    if (why === null) continue;
-    (why ? keep : remove).push({ ...t, why });
+      removed++;
+      console.log(`  ${apply ? 'removed' : 'would remove'}  ${label}`);
+    } catch (e) { kept++; console.log(`  ✗ ${t.path}: ${e.message}`); }
   }
-  for (const k of keep) console.log(`  keep    ${k.path}  (${k.why})`);
-  for (const r of remove) console.log(`  ${apply ? 'remove' : 'would remove'}  ${r.path}${r.branch ? `  [${r.branch}]` : ''}`);
-  console.log(`\n${remove.length} finished worktree(s) ${apply ? 'to remove' : 'would be removed'}, ${keep.length} kept.`);
-  if (!apply) { console.log('Dry run. Re-run with --apply to delete them.'); process.exit(0); }
-  let done = 0;
-  for (const r of remove) {
-    try { cap(['worktree', 'remove', '--force', r.path]); }
-    catch { try { rmSync(r.path, { recursive: true, force: true }); cap(['worktree', 'prune']); } catch (e) { console.log(`  ✗ ${r.path}: ${e.message}`); continue; } }
-    if (r.branch && branchExists(r.branch)) { try { cap(['branch', '-D', r.branch]); } catch { /* checked out elsewhere */ } }
-    done++;
-  }
-  ok(`removed ${done} worktree(s)`);
+  console.log(`\n${removed} finished worktree(s) ${apply ? 'removed' : 'would be removed'}, ${kept} kept.`);
+  if (!apply) console.log('Dry run. Re-run with --apply to delete them.');
   process.exit(0);
 }
 

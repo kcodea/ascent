@@ -8,6 +8,8 @@ const PI = Math.PI;
 /** The rope is this many pieces, drawn as strips of `STRIP`. */
 const ROPE = 150, STRIP = 50;
 export const SPELL_MOVES = {
+  /** The card draws in to a share of its size and stays there. */
+  tuck: { kind: 'pose', hold: true, ms: 200, d: { to: 0.5 }, f(P, b, p) { P.s *= lerp(1, p.to!, eIO(clamp(b / p.ms!))); } },
   /** A twisted rope thrown from the giver: it goes round the target `turns` times, snaps tight at `tight` and runs out from `let` on. */
   rope: { kind: 'run', ms: 1250, d: { w: 9, turns: 1.6, reach: 430, tight: 520, let: 800, wave: 26, heat: 0.62, al: 1, over: 1 }, f(e, b, S, T, p) {
     const dx = T.x - S.x, dy = T.y - S.y, l = Math.hypot(dx, dy) || 1, pull = eOut(clamp((b - p.tight!) / 130)), r = lerp(1.32, 1.03, pull);

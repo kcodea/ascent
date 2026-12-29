@@ -11,6 +11,7 @@
  * (`versus/spectate.ts`) both call it, with the same description of the moment. Nothing here decides gameplay.
  */
 import type { BoardCard } from '@game/sim';
+import type { LookEnd } from './moveFx/moveFx';
 
 /** The cast's own card (its per-card cast multipliers), as `spellCasts` reads it. */
 export type CastCard = Pick<BoardCard, 'extraCasts' | 'castMult'> & { uid?: string };
@@ -25,7 +26,7 @@ export type PresentedAction =
   /** AFTER the commit: the played minion lands (the plate dissolves from `plate`, its screen rect; the landing dust). */
   | { kind: 'played'; uid: string; plate?: { left: number; top: number; width: number; height: number } | null }
   /** AFTER the commit: a spell was cast (`card` is the hand instance, read before the cast removed it). */
-  | { kind: 'cast'; cardId: string; at: ScreenPoint; card?: CastCard; targetUid?: string; asksFirst?: boolean }
+  | { kind: 'cast'; cardId: string; at: ScreenPoint; card?: CastCard; targetUid?: string; asksFirst?: boolean; /** Cast by a Choose One pick with no aim after it; `spent` is a copy of the option picked (the player's own screen). */ chosen?: { spent?: LookEnd | null } }
   /** AFTER the commit: a board minion moved slot. */
   | { kind: 'repositioned'; uid: string }
   /** AFTER the commit: a shop offer moved slot in the tavern row (the same landing dust). */

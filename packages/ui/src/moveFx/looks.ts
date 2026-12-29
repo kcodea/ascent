@@ -20,8 +20,10 @@ export const LOOKS = {
     ['grow', 0, { amt: 0.42, at: 610, ms: 860 }, 'top'], ['warm', 0, { ms: 760, amt: 0.85 }, 'top'], ['build', 0, { ms: 620 }, 'top'], ['punch', 610, { amt: 0.1 }],
     ['fly', 610, { shape: FLY.spark, n: 46, far: 215, from: 1.4, s: 1.3, ms: 820 }], ['fly', 610, { shape: FLY.mote, n: 24, far: 150, from: 1.35, ms: 900 }], ['ripple', 620, { far: 2.4, n: 2 }],
   ], { el: { find: '.tvbwrap', rx: 0.413, ry: 0.38, w: 150, top: { find: '.tvb-arrow', x: -1 / 330, y: -4.5 / 330 } } }, { pace: 1.3 }), // 30% faster than drawn (Mike, playing it, 2026-12-28)
-  refresh: look('pearl', [112, 32], [['dip', 0, { amt: 0.05, ms: 260 }], ['ripple', 0, { from: 0.85, far: 2.3, n: 1, ms: 700 }], ['hot', 0, { amt: 0.35, ms: 260 }]],
-    { low: true, el: { find: '.rfbwrap', rx: 0.475, ry: 0.32, w: 236, light: '.rfb-art' } }), // one smooth ripple, never over the UI (Mike, playing it, 2026-12-28)
+  // A soft bar of light sweeps across the button and spills off its far end as motes ("lets make B, light wash at 145% speed the new refresh
+  // animation", with motes that "last a bit longer and travel a bit more" than drawn; Mike, 2026-12-29). No clear ripple.
+  refresh: look('refresh', [118, 36], [['dip', 0, { amt: 0.05, ms: 260 }], ['pillwash', 0, { over: 1 }], ['pillglow', 200, { al: 0.4, far: 10 }], ['pilldust', 270, { side: 1, n: 16, far: 50, ms: 760, over: 1 }]],
+    { el: { find: '.rfbwrap', rx: 0.502, ry: 0.356, w: 236, light: '.rfb-art' } }, { pace: 1.45 }),
   'end-turn': look('blue', [60, 64], [['dip', 0, { amt: 0.05 }], ['core', 40, { s: 1.3 }], ['aura', 120, { far: 0.65 }], ['ripple', 100, { far: 1.6, n: 1 }]],
     { el: { find: '.etbwrap', rx: 0.43, ry: 0.42, w: 140, pose: '.etb-gembox' } }),
   'freeze-blast': look('ice', [56, 60], [

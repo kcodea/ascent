@@ -290,7 +290,8 @@ const TRIBE_ICON: Record<Tribe, string> = {
  *  `**…**`. Every rich rules-text surface (card body, rune text, Choose One options) goes through this, so the
  *  vocabulary is consistent everywhere — not just on card bodies (`renameTerms` is idempotent, so a caller that
  *  already renamed is harmless). */
-const mdBoldRaw = (s: string): string => renameTerms(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const mdBoldRaw = (s: string): string => renameTerms(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/<b>(Orchestral\.?)<\/b>/g, '<b class="orch">$1</b>'); // the Orchestral group wears its own glow (`.orch`, owner 2026-12-29)
 /** …then colour every remaining tribe / mechanic term (`colourTerms`, owner ask 2026-09-18) so a term the author
  *  left un-bolded still takes the tribe colour. Surfaces that also process the `{{…}}`/`((…))`/`[[…]]`/`<<…>>`
  *  markers (the card body) use `rulesHtml` instead, which runs the term pass LAST — after the markers — so a

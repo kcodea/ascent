@@ -7,9 +7,9 @@ import { CARD_INDEX, EPIC_RUNES, QUEST_DEFS, RUNES, SETS, activeSet, forkedCardI
  * own five tribes. - and make sure runes/spells only show up if those tribes are in".
  */
 const PLACES = {
-  set7: { name: 'Cascades', tribes: ['beast', 'demon', 'dragon', 'dwarf', 'kobold'], minions: 202 },
-  set8: { name: 'The Sunken Archive', tribes: ['beast', 'demon', 'dragon', 'kobold', 'undead'], minions: 200 },
-  set9: { name: 'The Emberforge', tribes: ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], minions: 200 },
+  set7: { name: 'Cascades', tribes: ['beast', 'demon', 'dragon', 'dwarf', 'kobold'], minions: 204 },
+  set8: { name: 'The Sunken Archive', tribes: ['beast', 'demon', 'dragon', 'kobold', 'undead'], minions: 202 },
+  set9: { name: 'The Emberforge', tribes: ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], minions: 202 },
 } as const;
 const IDS = Object.keys(PLACES) as (keyof typeof PLACES)[];
 const EVERY = ['beast', 'demon', 'dragon', 'dwarf', 'kobold', 'undead', 'mech', 'spirit', 'celestial'] as const;

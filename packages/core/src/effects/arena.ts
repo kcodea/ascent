@@ -497,6 +497,13 @@ export function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): A
   return pool.filter((f) => out.has(f));
 }
 
+/** ORCHESTRAL (R-S6-ORCHESTRAL-01): raise the side's run-wide improvement, which every Orchestral minion adds to its grant, by
+ *  the `improve` of the card that says so: doubled when Gilded, x Rune of Mastery. No `improve` = nothing. */
+export function improveOrchestral(arena: EffectArena, params: Record<string, unknown>): void {
+  const step = (typeof params.improve === 'number' ? params.improve : 0) * (arena.self.golden ? 2 : 1) * arena.improveReps();
+  if (step > 0) arena.growConductor(step);
+}
+
 export const ARENA_EFFECTS = {
   /** Lastlight — Echo: give `count` friendly minions Ward (golden doubles). Distinct targets, drawn one
    *  `rng.int` per grant from a shrinking board-ordered pool — the EXACT draw pattern of both legacy halves
@@ -1645,7 +1652,8 @@ export const ARENA_EFFECTS = {
     const a = ((typeof params.attack === 'number' ? params.attack : 3) + n) * g;
     const h = ((typeof params.health === 'number' ? params.health : 3) + n) * g;
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
-    // No step here any more (owner balance 2026-12-05, R-CONDUCTOR-PER-PLAYED-01): the improvement grows when a
+    improveOrchestral(arena, params); // Season 1's Conductor (`improve`): every trigger improves (R-S6-ORCHESTRAL-01)
+    // The base card has no `improve`: no step here any more (owner balance 2026-12-05, R-CONDUCTOR-PER-PLAYED-01): the improvement grows when a
     // Conductor is PLAYED (`conductorOnPlayed` in the Shop's play path), never on a Shout trigger, so a re-fire
     // (Moira, Ryme, Dawnclaw, a hero power, a combat re-fire) pays the current grant and leaves it as it is.
   },

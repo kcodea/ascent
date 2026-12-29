@@ -1,6 +1,6 @@
-import { CARD_INDEX, season1ForkBase } from '@game/content';
+import { season1ForkBase } from '@game/content';
 import { SEASON1_RUNES, isCardOrFork, isShopPoolSpell, makeRng, SPEAR_WARDEN_ID, type CardDef, type Keyword } from '@game/core';
-import { addBuff, captureBuffFx, improveReps, isTribe, onePerTribeTargets, shopArenaFor, type SocRuneReplay } from './recruit';
+import { addBuff, captureBuffFx, isTribe, onePerTribeTargets, shopArenaFor, type SocRuneReplay } from './recruit';
 import { runeStacksOf } from './runeDup';
 import { poolOf } from './cardPool';
 import { procRuneId, type BoardCard, type RunState } from './state';
@@ -114,16 +114,6 @@ export function beastAttackRunesShop(state: RunState, rallier: BoardCard): void 
       arena.tick(() => arena.woundAll([rallier], ag.damage, ag.health, () => addBuff(rallier, 'Aggressive', ag.attack, 0)));
     }
   }
-}
-
-/** SYMPHONY (the card): "Improves for every Symphony played this game", by the same amount it gives. Raised once per copy
- *  PLAYED from hand (plain or Gilded), after its own Shout, by `step` (x Rune of Mastery): the Conductor rule. */
-export function symphonyOnPlayed(state: RunState, played: BoardCard): void {
-  const p = CARD_INDEX[played.cardId]?.effects.find((e) => e.do === 'shoutBuffDifferentTypes')?.params as { step?: number; playedTally?: string } | undefined;
-  if (!p?.playedTally) return;
-  const step = Number(p.step ?? 0) * improveReps(state);
-  const cur = state.cardBuffs?.[p.playedTally] ?? { attack: 0, health: 0 };
-  state.cardBuffs = { ...(state.cardBuffs ?? {}), [p.playedTally]: { attack: cur.attack + step, health: cur.health + step } };
 }
 
 const give = (c: BoardCard, ...kws: Keyword[]): void => { for (const k of kws) if (!c.keywords.includes(k)) c.keywords = [...c.keywords, k]; };

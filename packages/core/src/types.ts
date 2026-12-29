@@ -1210,7 +1210,8 @@ export type EffectFactoryId =
   | 'deathrattleSummonHeldFromHand' // Husk (Season 1 Undead): Echo, summon a copy of each minion its Avenge got this fight, from hand (combat; the Spirit hand-summon path)
   | 'avengeGainWard' // Black Ice (Season 1 Undead, Revenant's evolve): Avenge (`count`), gain a Ward (combat; the `shieldUp` path)
   | 'tauntWhileWarded' // Black Ice: passive marker read by the combat sim on every Ward change (`shield` / `shieldUp` / a granted Ward): while Warded this has Taunt, and the Taunt it gave goes when the Ward breaks
-  | 'shoutBuffDifferentTypes' // Symphony (Season 1): Shout, `count` random friendly minions of different types +attack/+health, plus the run's `playedTally` (`step` per copy played); golden x2. Both phases
+  | 'shoutBuffDifferentTypes' // Symphony (Season 1): Shout, `count` random friendly minions of different types +attack/+health plus the run's Orchestral improvement, then improves it by `improve`; golden x2. Both phases
+  | 'sellBuffAllImprove' // Phil (Season 1): Sell, your minions +attack/+health plus the run's Orchestral improvement, then improves it by `improve`; golden x2
   | 'copyLeftAtCombat' // Wick (Season 1 rune reward, owner planner 2026-12-22): passive marker. Each fight opens with it as an exact combat-only copy of the minion to its left (`core/combat/wick.ts`); golden x2 stats
   | 'scGainAdjacentStats' // N-Gin 1 (Season 1 rune reward): Start of Combat, gain the Attack and Health of adjacent minions (x2 golden). Both phases
   | 'minionSoldOfTierGetMinion' // Recycler (Season 1 rune reward): `minionSold`, a sold minion of printed Tier `soldTier` gets you `count` random Tier `tier` minions (x2 golden). Shop only
@@ -1387,6 +1388,9 @@ export interface CardDef {
   /** Counts as EVERY non-neutral tribe simultaneously: receives all tribe buffs and can Magnetize onto
    *  any non-neutral minion (Chaos Attachment). Absent = normal tribe matching. */
   universalTribe?: boolean;
+  /** ORCHESTRAL (Season 1, R-S6-ORCHESTRAL-01): one of the neutral musicians that share one run-wide improvement
+   *  (`conductorBuff`). A group, not a tribe: only text that names Orchestral minions reads it. */
+  orchestral?: boolean;
   /** An "Imp" — the target of imp-buff effects (Fodder Feeder, Imp King, Brood Matron, Ritualist, Bane).
    *  Currently the 1/1 Imp token only. Run-wide imp buffs accrue into `RunState.impBuff` and apply to these
    *  in combat (imps are combat-summoned tokens); combat imp buffs target these directly. */

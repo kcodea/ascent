@@ -16473,27 +16473,25 @@ body.playline-preview .playline-guides { display: block; }
 
 .hero-offer .questcard-art { object-position: center 12%; height: 62%; border-radius: calc(13 * var(--u)) calc(13 * var(--u)) 0 0; }
 
-/* THE CORE'S PANEL (KeywordDefs `CoreSheet`), on the card plate itself: the Awakening, then a row for each thing it gives. */
-.kwdefs.coresheet { width: 300px; max-width: 300px; max-height: none; overflow: visible; box-sizing: border-box; border-style: solid; border-color: transparent; border-width: 90px 0 137px; border-image: var(--plate) 240 0 364 0 fill / 90px 0 137px; color: #f3e9d4; font-family: var(--font-ui); font-weight: 600; font-size: 14px; line-height: 1.3; }
-.cs-in { margin: -48px 44px -62px; }
-.cs-wake { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 9px; text-align: center; }
-.cs-title { white-space: nowrap; font-family: Fraunces, var(--font-display, serif); font-weight: 700; font-size: 15px; line-height: 1.2; color: #f1e3c6; }
-.cs-wake .cs-title { white-space: normal; font-size: 17px; }
-.cs-row { display: flex; align-items: center; gap: 8px; min-height: 40px; border-top: 1px solid rgba(185, 131, 46, 0.4); }
-.cs-row.words { display: block; padding: 6px 0; }
-.cs-row.words .cs-title { display: block; }
-.cs-med { flex: none; width: 25px; height: 25px; }
-.cs-gain { display: flex; align-items: center; gap: 3px; margin-left: auto; }
-.cs-coin { display: grid; place-items: center; box-sizing: border-box; min-width: 30px; height: 31px; padding: 0 4px; border: 2px solid #c9ced6; border-radius: 16px; color: #fff; font-weight: 800; font-size: 13px; text-shadow: 0 1px 2px #000; }
-.cs-coin.a { background: #d98a02; }
-.cs-coin.h { background: #c40a0a; }
-.cs-gain i { border: 5px solid transparent; }
-.cs-gain i.l { border-right-color: #f1e3c6; border-left: 0; }
-.cs-gain i.r { border-left-color: #f1e3c6; border-right: 0; }
-.cs-pips { display: flex; gap: 7px; }
-.cs-pips u { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid #79e6ae; background: #0a2419; }
+/* THE CORE'S PANEL (KeywordDefs `CoreSheet`), in the keyword boxes' own skin (tooltips.css): the Awakening, then a row for each thing it gives.
+   Sizes are em of the box's text, so they follow the tooltip dials and the hover's zoom. */
+.kwdefs.coresheet { width: 226px; max-width: 226px; max-height: none; overflow: visible; }
+.cs-head { justify-content: space-between; gap: 0.6em; }
+.cs-left { flex: none; font: 800 0.8em/1.2 var(--font-ui); color: var(--atip-hl); white-space: nowrap; }
+.kwbox.cs-gives { padding-top: 0; padding-bottom: 0; }
+.cs-row { display: grid; grid-template-columns: 1.9em 1fr auto; align-items: center; column-gap: 0.6em; padding: 0.5em 0; }
+.cs-row + .cs-row, .cs-kws { border-top: 1px solid var(--atip-divider); }
+.cs-ico { display: block; width: 1.9em; height: 1.9em; object-fit: contain; }
+.cs-ico.gem { border-radius: 50%; object-fit: cover; }
+.cs-what { min-width: 0; display: flex; flex-direction: column; gap: 0.1em; }
+.cs-what b { font: 800 1em/1.2 var(--atip-title-font); color: var(--atip-title); text-shadow: var(--atip-kw-name-shadow); }
+.cs-what small { font: 600 0.76em/1.25 var(--atip-font); color: var(--atip-muted); }
+.cs-big { font: 800 1.35em/1 var(--font-ui); color: var(--atip-hl); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cs-kws { display: flex; flex-wrap: wrap; gap: 0.35em; padding: 0.55em 0; }
+.cs-kws span { padding: 0.12em 0.6em; border: 1px solid var(--atip-pill-line); border-radius: 99px; font: 800 0.8em/1.35 var(--font-ui); color: var(--atip-pill-text); }
+.cs-pips { display: flex; justify-content: space-between; padding: 0.55em 0.3em 0.35em; }
+.cs-pips u { width: 0.72em; height: 0.72em; transform: rotate(45deg); border: 1px solid #79e6ae; background: #0a2419; }
 .cs-pips u.on { background: #6ff0ac; }
-.cs-text b, .cs-text strong { color: #fff; }
 
 /* THE CORE'S EFFECTS (R-FX-CORE-GIFTS-01). One-shot, compositor-only: the Mirror Core's glass (coreGlass.ts), what it just learned (coreCard.ts). */
 .coreglass { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; will-change: opacity; background: #59666f; }

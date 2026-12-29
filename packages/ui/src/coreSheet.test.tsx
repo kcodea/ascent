@@ -18,30 +18,27 @@ const core = (o: Partial<CoreState> = {}): CoreState => ({ pulse: 3, shards: {},
 
 describe('the Core sheet', () => {
   it('adds the same moments together, with the numbers of all their Shards', () => {
-    const rows = coreSheet(core({ shards: { shard_ember: 2, shard_stone: 1, shard_giant: 2 }, given: { shard_ember: 12, shard_stone: 3, shard_giant: 20 } }), []);
-    expect(rows.map((r) => r.title)).toEqual(['Awakening', 'End of Turn', 'Echo', 'From Shards']);
-    expect(rows[1]!.gain).toEqual({ n: 3, split: true });
-    expect(rows[2]!.gain).toEqual({ n: 12 });
-    expect(rows[3]!.text).toBe('**+23/+23**.');
-    expect(rows[0]).toMatchObject({ text: '**1** more Shard.', pips: [5, 6] });
+    const { wake, rows } = coreSheet(core({ shards: { shard_ember: 2, shard_stone: 1, shard_giant: 2 }, given: { shard_ember: 12, shard_stone: 3, shard_giant: 20 } }), []);
+    expect(rows.map((r) => [r.title, r.big])).toEqual([['End of Turn', '+3'], ['Echo', '+12/+12'], ['Its own stats', '+23/+23']]);
+    expect(wake).toEqual([{ id: 'wait', title: 'Awakening', text: '', left: '1 more Shard', pips: [5, 6] }]);
   });
   it('an Awakening leads it, and its own Shard has a row', () => {
     for (const a of CORE_AWAKENINGS) { // a run only ever meets the first five and its own Awakening's
       const mine = CORE_SHARDS.filter((x) => !x.awake || x.awake === a.id).map((x) => x.id);
-      const rows = coreSheet(core({ shards: Object.fromEntries(mine.map((id) => [id, 1])), given: Object.fromEntries(mine.map((id) => [id, 4])), awake: [a.id] }), ['T', 'DS', 'RB']);
-      expect(rows[0]).toMatchObject({ title: a.name, wake: true });
-      if (a.id !== 'giant') expect(rows.map((r) => r.id)).toContain(`shard_${a.id}`);
-      expect(rows.length).toBeLessThanOrEqual(6);
-      expect(JSON.stringify(rows)).not.toMatch(/—|--|undefined|NaN|\{P\}/);
+      const sheet = coreSheet(core({ shards: Object.fromEntries(mine.map((id) => [id, 1])), given: Object.fromEntries(mine.map((id) => [id, 4])), awake: [a.id] }), ['T', 'DS', 'RB']);
+      expect(sheet.wake).toHaveLength(1); expect(sheet.wake[0]!.title).toBe(a.name);
+      if (a.id !== 'giant') expect(sheet.rows.map((r) => r.id)).toContain(`shard_${a.id}`);
+      expect(sheet.rows.length).toBeLessThanOrEqual(5);
+      expect(JSON.stringify(sheet)).not.toMatch(/—|--|undefined|NaN|\{P\}/);
     }
   });
   it('prints only the keywords it still has, the Ancient that changes its line, and how far off an Awakening is', () => {
-    expect(coreSheet(core(), ['DS', 'RB']).at(-1)!.text).toBe('**Ward**, **Rebirth**.');
+    expect(coreSheet(core(), ['DS', 'RB']).keywords).toEqual(['Ward', 'Rebirth']);
     expect(coreText(core())).toBe('**End of Turn:** minions to the left get **+3** Attack, to the right **+3** Health.');
     expect(coreText(core({ everyMinion: true }))).toBe('**End of Turn:** give your minions **+3/+3**.');
-    const wake = (id: string, over: Partial<CoreState> = {}): string => coreSheet(core({ awake: [id], ...over }), [])[0]!.text;
-    expect(wake('spellbound')).toContain('(**2** to go.)'); expect(wake('spellbound', { cast: 1 })).toContain('(**1** to go.)');
-    expect(wake('hungry', { sold: 2 })).toContain('(**1** to go.)'); expect(wake('frothing', { spent: 4 })).toContain('(**6 Gold** to go.)');
+    const left = (id: string, over: Partial<CoreState> = {}): string => coreSheet(core({ awake: [id], ...over }), []).wake[0]!.left;
+    expect([left('spellbound'), left('spellbound', { cast: 1 })]).toEqual(['2 more spells', '1 more spell']);
+    expect([left('hungry', { sold: 2 }), left('frothing', { spent: 4 }), left('mirror')]).toEqual(['1 more to sell', '6 Gold to go', '']);
   });
 });
 

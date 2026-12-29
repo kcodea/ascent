@@ -1,9 +1,9 @@
-import { type CSSProperties, useMemo } from 'react';
+import { useMemo } from 'react';
 import { detectCardKeywords, type DetectableCard } from './detectCardKeywords';
 import { Icon } from './Icon';
 import type { CoreState } from '@game/core';
-import { publicArt } from './phoneArt';
 import { coreSheet } from './heroMinionText';
+import { artFor } from './art';
 import { MdText } from './MdText';
 import { mechMedallionSrc } from './mechMedallion';
 import type { Mechanic } from './mechanics';
@@ -21,30 +21,27 @@ import type { Mechanic } from './mechanics';
 /** One extra box: a title and its words, with a picture beside the title when `art` is set. */
 export interface SideBox { id: string; name: string; text: string; art?: string }
 
-const PLATE = { '--plate': `url("${publicArt('frames/cardplate-standard.webp')}")` } as CSSProperties;
-/** The Core's own panel, on the plate the cards are made of (owner 2026-12-28): the Awakening on top, then each thing it gives with its numbers. */
+/** The Core's own panel, in the same boxes as every keyword (owner 2026-12-28): the Awakening on top, then each thing it gives, its number on the right. */
 function CoreSheet({ core, keywords }: { core: CoreState; keywords: readonly string[] }): JSX.Element {
-  const coin = (kind: 'a' | 'h', n: number): JSX.Element => <span className={`cs-coin ${kind}`}>+{n}</span>;
+  const { wake, rows, keywords: has } = coreSheet(core, keywords);
   return (
-    <div className="kwdefs coresheet" aria-label="What the Core does" style={PLATE}>
-      <div className="cs-in">
-        {coreSheet(core, keywords).map((r) => (r.wake ? (
-          <div className="cs-wake" key={r.id}>
-            <span className="cs-title">{r.title}</span>
-            {r.pips && <span className="cs-pips" aria-hidden="true">{Array.from({ length: r.pips[1] }, (_, i) => <u key={i} className={i < r.pips![0] ? 'on' : ''} />)}</span>}
-            <span className="cs-text"><MdText text={r.text} /></span>
-          </div>
-        ) : r.gain ? (
+    <div className="kwdefs coresheet" aria-label="What the Core does">
+      {wake.map((w) => (
+        <div className="kwbox" key={w.id}>
+          <div className="kwbox-name cs-head"><span>{w.title}</span>{w.left && <span className="cs-left">{w.left}</span>}</div>
+          {w.text && <div className="kwbox-def"><MdText text={w.text} /></div>}
+          {w.pips && <div className="cs-pips" aria-hidden="true">{Array.from({ length: w.pips[1] }, (_, i) => <u key={i} className={i < w.pips![0] ? 'on' : ''} />)}</div>}
+        </div>
+      ))}
+      <div className="kwbox cs-gives">
+        {rows.map((r) => (
           <div className="cs-row" key={r.id}>
-            <img className="cs-med" decoding="sync" src={mechMedallionSrc(r.mech!) ?? ''} alt="" />
-            <span className="cs-title">{r.title}</span>
-            <span className="cs-gain" aria-label={r.gain.split ? `+${r.gain.n} Attack to the left, +${r.gain.n} Health to the right` : `+${r.gain.n}/+${r.gain.n} to all your minions`}>
-              {r.gain.split && <i className="l" />}{coin('a', r.gain.n)}{coin('h', r.gain.n)}{r.gain.split && <i className="r" />}
-            </span>
+            <img className={r.art ? 'cs-ico gem' : 'cs-ico'} decoding="sync" src={(r.art ? artFor(r.art) : mechMedallionSrc(r.mech!)) ?? ''} alt="" />
+            <span className="cs-what"><b>{r.title}</b><small>{r.sub}</small></span>
+            <strong className="cs-big">{r.big}</strong>
           </div>
-        ) : (
-          <div className="cs-row words" key={r.id}><span className="cs-title">{r.title}</span><span className="cs-text"><MdText text={r.text} /></span></div>
-        )))}
+        ))}
+        {has.length > 0 && <div className="cs-kws">{has.map((w) => <span key={w}>{w}</span>)}</div>}
       </div>
     </div>
   );

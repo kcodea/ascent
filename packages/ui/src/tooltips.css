@@ -231,10 +231,10 @@
 
 /* THE STORYTELLER'S ADVENTURE (StoryLog.tsx, R-HERO-STORY-LOG-01): three Quests, a number or a tick beside each. */
 .storylog { display: flex; flex-direction: column; gap: 0.35em; margin-top: 0.5em; }
-.sl-mark { flex: none; display: grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: 50%; background: #2f8f4e; color: #fff; font-weight: 800; line-height: 1; }
+.sl-mark { flex: none; display: grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: 50%; background: var(--ui-done); color: #fff; font-weight: 800; line-height: 1; }
 .sl-goal { display: flex; justify-content: space-between; align-items: baseline; gap: 0.9em; }
 .sl-count { color: var(--atip-title); font-weight: 800; font-variant-numeric: tabular-nums; }
-.herotip .sl-pay, .herotip .sl-pay b:not(.herotip-head > b):not(.herotip > b) { color: #8fe08a; }
+.herotip .sl-pay, .herotip .sl-pay b:not(.herotip-head > b):not(.herotip > b) { color: var(--ui-reward); }
 .storylog.done .sl-goal > span:first-child { opacity: 0.68; }
 
 /* THE ANCIENT BAR (AncientTipBar.tsx, owner 2026-12-22, R-ANCIENT-PLATE-02): the tip's last strip until an Ancient is

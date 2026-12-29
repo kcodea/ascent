@@ -5181,14 +5181,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'The Core prints one line, its upgrades are one sheet beside it, and its Shards are in the Compendium',
     statement:
       'The Core\'s card prints only its End of Turn. Hovering or inspecting it opens one sheet in place of the glossary: its Awakening (or '
-      + 'how many Shards are left to it), then one row for each moment it acts, equal moments added together, today\'s numbers, and the Shards '
-      + 'behind the row with their counts. The round Shard sockets are on the Core on the table only, never on its hover or inspect card. Keywords are the ones it has now: a spell can take its Ward or Rebirth off, and it stays '
+      + 'how many Shards are left to it), then one row for each moment it acts, equal moments added together, its number big on the right and who gets it under the name'
+      + '. It wears the same navy boxes as the keyword definitions. The round Shard sockets are on the Core on the table only, never on its hover or inspect card. Keywords are the ones it has now: a spell can take its Ward or Rebirth off, and it stays '
       + 'off. An Awakening that counts something says how much is left. While The Shard Weaver is being played the Compendium has a Shards section with all of them.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: "the core's text is a lot, and we need to figure out a way to make it easier to see its upgrades and whatnot. also, we need to show the shards in the compendium when shard weaver is being played" },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, same message', quote: 'shatter isnt removing taunt here.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the stone panel', quote: 'this panel on the right looks absolutely abysmal' },
     ],
     example: 'Two Ember Shards bought at Shop Tiers 3 and 5: one Echo row, "Give your minions +12/+12", with the Shard and its count.',
     currentBehaviour: 'Conforms as of 2026-12-27. The sheet\'s layout is ours, not yet confirmed by the owner.',

@@ -57,11 +57,14 @@ export function fableText(q: MinionQuestDef, legendName: (id: string) => string,
 }
 export const rewardLine = (t: string): string => `${cap(t)}.`;
 
-/** An Awakening's words at this Pulse. With the Core itself, the ones that count something say how far off the next one is. */
-export function awakeningText(id: string, pulse: number, core?: CoreState): string {
-  const text = (CORE_AWAKENING_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse));
-  const left = !core ? 0 : id === 'spellbound' ? SPELLBOUND_EVERY - (core.cast ?? 0) : id === 'hungry' ? 3 - (core.sold ?? 0) : id === 'frothing' ? 10 - (core.spent ?? 0) : 0;
-  return left > 0 ? `${text} (**${left}${id === 'frothing' ? ' Gold' : ''}** to go.)` : text;
+/** An Awakening's words at this Pulse. */
+export function awakeningText(id: string, pulse: number): string {
+  return (CORE_AWAKENING_INDEX[id]?.text ?? '').replace(/\{P\}/g, String(pulse));
+}
+/** The ones that count something: how far off the next one is ('' for the others). */
+export function awakeningLeft(id: string, core: CoreState): string {
+  const n = id === 'spellbound' ? SPELLBOUND_EVERY - (core.cast ?? 0) : id === 'hungry' ? 3 - (core.sold ?? 0) : id === 'frothing' ? 10 - (core.spent ?? 0) : 0;
+  return n <= 0 ? '' : id === 'frothing' ? `${n} Gold to go` : id === 'hungry' ? `${n} more to sell` : `${n} more ${s(n, 'spell')}`;
 }
 
 /** The Core's card: its own line only. Everything it has been given is on the sheet beside it (`coreSheet`, owner 2026-12-27: "the core's text is a lot"). */
@@ -87,25 +90,43 @@ function shardLine(id: string, core: CoreState): string {
     default: return `The Core has **+${g}/+${g}**.`; // Stone, Surge, Giant
   }
 }
-/** One row. `gain`: its numbers, as stat coins (`split`: Attack to the left, Health to the right). `pips`: how many of how many. */
-export interface CoreSheetRow { id: string; title: string; text: string; wake?: boolean; mech?: 'endTurn' | 'rally' | 'echo'; gain?: { n: number; split?: true }; pips?: readonly [number, number] }
+/** One row of the Core's panel: what it is, a small line under it, and the number itself. `art`: the Shard it came from. */
+export interface CoreSheetRow { id: string; title: string; sub: string; big: string; mech?: 'endTurn' | 'rally' | 'echo'; art?: string }
+export interface CoreSheet {
+  /** The Awakening on top: its words, and how far off its next one is. Before one, how many Shards are set (`pips`). */
+  wake: { id: string; title: string; text: string; left: string; pips?: readonly [number, number] }[];
+  rows: CoreSheetRow[];
+  keywords: string[];
+}
+/** What an Awakening's own Shard has paid out: the line under its name, and the number. */
+function paidOut(id: string, core: CoreState): { sub: string; big: string } {
+  const n = core.shards[id] ?? 0, g = core.given?.[id] ?? 0, each = `+${g}/+${g}`;
+  switch (id) {
+    case 'shard_mirror': return { sub: 'Given to the minions next to it', big: each };
+    case 'shard_frothing': return { sub: `Dwarven ${s(n, 'Ale')} so far`, big: `${n}` };
+    case 'shard_spellbound': return { sub: `Shop ${s(n, 'spell')} so far`, big: `${n}` };
+    case 'shard_hungry': return { sub: 'On minions in the Shop', big: each };
+    case 'shard_tampered': return { sub: 'More from your Rubies', big: each };
+    case 'shard_twin': return { sub: `${s(n, 'Shard')} Discovered`, big: `${n}` };
+    default: return { sub: 'Rise or Flurry given', big: `${n}` }; // Resonant
+  }
+}
 /** THE CORE'S SHEET: what it does now, one row for each moment, same moments added together. `keywords` are the ones it really has (Shatter can
  *  take Taunt off). */
-export function coreSheet(core: CoreState, keywords: readonly string[]): CoreSheetRow[] {
-  const p = core.pulse, given = (id: string): number => core.given?.[`shard_${id}`] ?? 0;
-  const rows: CoreSheetRow[] = [];
+export function coreSheet(core: CoreState, keywords: readonly string[]): CoreSheet {
+  const p = core.pulse, given = (id: string): number => core.given?.[`shard_${id}`] ?? 0, both = (n: number): string => `+${n}/+${n}`;
   const total = Math.min(CORE_AWAKEN_AT, Object.values(core.shards).reduce((a, k) => a + k, 0)), left = CORE_AWAKEN_AT - total;
-  for (const id of core.awake) rows.push({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p, core), wake: true });
-  if (core.awake.length === 0) rows.push({ id: 'wait', title: 'Awakening', text: left > 0 ? `**${left}** more ${s(left, 'Shard')}.` : 'Ready.', wake: true, pips: [total, CORE_AWAKEN_AT] });
-  rows.push({ id: 'end', title: 'End of Turn', text: '', mech: 'endTurn', gain: core.everyMinion ? { n: p } : { n: p, split: true } });
-  if (given('battle') > 0) rows.push({ id: 'rally', title: 'Rally', text: '', mech: 'rally', gain: { n: given('battle') } });
-  if (given('ember') > 0) rows.push({ id: 'echo', title: 'Echo', text: '', mech: 'echo', gain: { n: given('ember') } });
-  // An Awakening's own Shard: what it has paid out.
-  for (const d of CORE_SHARDS) if (d.awake && d.id !== 'shard_giant' && (core.shards[d.id] ?? 0) > 0) rows.push({ id: d.id, title: d.name, text: shardLine(d.id, core) });
-  const has = [['T', 'Taunt'], ['DS', 'Ward'], ['R', 'Rise'], ['RB', 'Rebirth'], ['W', 'Flurry']].filter(([k]) => keywords.includes(k!)).map(([, w]) => `**${w}**`);
+  const wake: CoreSheet['wake'] = core.awake.map((id) => ({ id, title: CORE_AWAKENING_INDEX[id]?.name ?? '', text: awakeningText(id, p), left: awakeningLeft(id, core) }));
+  if (core.awake.length === 0) wake.push({ id: 'wait', title: 'Awakening', text: '', left: left > 0 ? `${left} more ${s(left, 'Shard')}` : 'Ready', pips: [total, CORE_AWAKEN_AT] });
+  const all = 'To all your minions';
+  const rows: CoreSheetRow[] = [core.everyMinion ? { id: 'end', title: 'End of Turn', sub: all, big: both(p), mech: 'endTurn' }
+    : { id: 'end', title: 'End of Turn', sub: 'Attack to the left, Health to the right', big: `+${p}`, mech: 'endTurn' }];
+  if (given('battle') > 0) rows.push({ id: 'rally', title: 'Rally', sub: all, big: both(given('battle')), mech: 'rally' });
+  if (given('ember') > 0) rows.push({ id: 'echo', title: 'Echo', sub: all, big: both(given('ember')), mech: 'echo' });
+  for (const d of CORE_SHARDS) if (d.awake && d.id !== 'shard_giant' && (core.shards[d.id] ?? 0) > 0) rows.push({ id: d.id, title: d.name, ...paidOut(d.id, core), art: d.id });
   const stats = given('stone') + given('surge') + given('giant');
-  if (has.length > 0 || stats > 0) rows.push({ id: 'body', title: 'From Shards', text: [...(stats > 0 ? [`**+${stats}/+${stats}**`] : []), ...has].join(', ') + '.' });
-  return rows;
+  if (stats > 0) rows.push({ id: 'body', title: 'Its own stats', sub: 'From Shards', big: both(stats), art: given('giant') > 0 ? 'shard_giant' : given('stone') > 0 ? 'shard_stone' : 'shard_surge' });
+  return { wake, rows, keywords: [['T', 'Taunt'], ['DS', 'Ward'], ['R', 'Rise'], ['RB', 'Rebirth'], ['W', 'Flurry']].filter(([k]) => keywords.includes(k!)).map(([, w]) => w!) };
 }
 /** One row per Shard kind held, with today's numbers. */
 /** The row of sockets under the Core: before it awakens one for each Shard and one for each still to come, then one for each kind with its count. */

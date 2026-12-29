@@ -22,7 +22,7 @@ import '../discoverEntrance/discoverEntrance.css';
 import './ancients.css';
 import { ancientKey } from '../pings/pingKeys';
 import { focusInAwakening, pickInAwakening } from './awakening/awakeningStage';
-import { AWAKEN_TIMES } from './awakening/show';
+import { AWAKEN_TIMES, castOrder } from './awakening/show';
 
 /**
  * THE ANCIENTS' REVEAL: its own emergence, not the standard Discover entrance (owner 2026-09-25: "make the discover
@@ -105,7 +105,7 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
       // (the backdrop fades) in the same render as the pick lands in the run.
       playCue('pickClick');
       playPickSlam(el as HTMLElement, id);
-      if (thrones) pickInAwakening(offer.indexOf(id), pickTimeline().fade);
+      if (thrones) pickInAwakening(id, pickTimeline().fade);
       if (inReveal) setAwakenStage('closing', stage.seq);
       if (demo) playAwakenDemo(id, pickTimeline().end + 3000); // a demo's hero power splits too, run untouched
       else dispatch({ type: 'pickAncient', id });
@@ -121,7 +121,10 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
   );
 });
 
-function Reveal({ thrones, gated, closing, offer, heroId, seq, onPick, refsOf }: { thrones: boolean; gated: boolean; closing: boolean; offer: AncientId[]; heroId: string; seq: number; onPick: (id: AncientId, el: Element) => void; refsOf: (id: AncientId) => CardView[] }): JSX.Element {
+function Reveal({ thrones, gated, closing, offer: given, heroId, seq, onPick, refsOf }: { thrones: boolean; gated: boolean; closing: boolean; offer: AncientId[]; heroId: string; seq: number; onPick: (id: AncientId, el: Element) => void; refsOf: (id: AncientId) => CardView[] }): JSX.Element {
+  // The canvas keeps the six in their own order, so the words and the buttons over it must stand in that order too
+  // (R-ANCIENT-TARGET-01): the run offers its three in any order.
+  const offer = thrones ? castOrder(given) : given;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const anims = useRef<Animation[]>([]);
   const timers = useRef<number[]>([]);
@@ -171,8 +174,8 @@ function Reveal({ thrones, gated, closing, offer, heroId, seq, onPick, refsOf }:
   useEffect(() => {
     if (!thrones || picked.current) return;
     const i = Array.from(rootRef.current?.querySelectorAll('.anc-card') ?? []).findIndex((el) => el.matches(':hover'));
-    if (i >= 0 && landed[i]) focusInAwakening(i);
-  }, [thrones, landed]);
+    if (i >= 0 && landed[i]) focusInAwakening(offer[i]!);
+  }, [thrones, landed, offer.join()]);
 
   // Once per reveal (the component is keyed by the awakening's seq).
   useLayoutEffect(() => {
@@ -370,12 +373,12 @@ function Reveal({ thrones, gated, closing, offer, heroId, seq, onPick, refsOf }:
           : <OfferBanner title="Choose an Ancient" />}
         <div className="disc-cards anc-cards">
           {offer.map((id, i) => (
-            <div className="disc-slot anc-slot" key={id} style={{ '--anc-c': ancientColor(id) } as CSSProperties} data-ping={ancientKey(id, i)}>
+            <div className="disc-slot anc-slot" key={id} style={{ '--anc-c': ancientColor(id) } as CSSProperties} data-ping={ancientKey(id, given.indexOf(id))}>
               <button type="button" className="anc-card" disabled={!landed[i]}
                 aria-label={`${ANCIENTS[id].name}: ${ancientOfferText(heroId, id).replace(/\*\*/g, '')}`}
-                onMouseEnter={(e) => { if (landed[i]) { showRefs(e.currentTarget, id); if (thrones) focusInAwakening(i); } }}
+                onMouseEnter={(e) => { if (landed[i]) { showRefs(e.currentTarget, id); if (thrones) focusInAwakening(id); } }}
                 onMouseLeave={() => { hideRefs(); if (thrones) focusInAwakening(null); }}
-                onFocus={(e) => { if (thrones && e.currentTarget.matches(':focus-visible')) focusInAwakening(i); }}
+                onFocus={(e) => { if (thrones && e.currentTarget.matches(':focus-visible')) focusInAwakening(id); }}
                 onBlur={() => { if (thrones) focusInAwakening(null); }}
                 onClick={(e) => { if (landed[i] && !closing && !picked.current) { picked.current = e.currentTarget; hideRefs(); onPick(id, e.currentTarget); } }}>
                 {thrones ? (

@@ -4,7 +4,7 @@ import { crumbTick } from '../../crashLog';
 import { LITE_ART } from '../../phoneArt';
 import { Engine, type Rgb } from './engine';
 import { NAME_ART, NAME_HALF, type NameWord } from './names';
-import { AWAKEN_TIMES, CAST, drawAwakening, type ShowInput, type ShowPick, type SheetSet } from './show';
+import { AWAKEN_TIMES, CAST, castOrder, drawAwakening, type ShowInput, type ShowPick, type SheetSet } from './show';
 import { warmScore } from './awakeningSound';
 
 /**
@@ -20,7 +20,7 @@ let state: State = 'cold';
 let built: Built | null = null;
 let engine: Engine | null = null;
 let job = 0;
-let live: { input: Omit<ShowInput, 'x' | 'y' | 'k'>; hp: { x: number; y: number; w: number }; t0: number; pick: { slot: number; at: number; fadeMs: number } | null; raf: number; focus: number | null; onLost: () => void } | null = null;
+let live: { input: Omit<ShowInput, 'x' | 'y' | 'k'>; hp: { x: number; y: number; w: number }; t0: number; pick: { slot: number; at: number; fadeMs: number } | null; raf: number; ids: readonly AncientId[]; focus: number | null; onLost: () => void } | null = null;
 /** The hero power's width on the 1080-tall screen this was tuned on. */
 const TUNED_HP = 132;
 
@@ -109,9 +109,9 @@ export interface PlayOptions { host: HTMLElement; offer: readonly AncientId[]; h
 export function playAwakening(o: PlayOptions): void {
   if (!built) return;
   stopAwakening();
-  const { e, sheets, names } = built, cv = e.cv;
+  const { e, sheets, names } = built, cv = e.cv, ids = castOrder(o.offer);
   o.host.appendChild(cv);
-  const me = live = { input: { sheets, names, offer: o.offer.map((id) => CAST.findIndex((m) => m.id === id)), main: o.main, light: o.light }, hp: o.hp, t0: performance.now() - (o.from ?? 0), pick: null as { slot: number; at: number; fadeMs: number } | null, raf: 0, focus: null as number | null, onLost: o.onLost }, ease = o.offer.map(() => 0);
+  const me = live = { input: { sheets, names, offer: ids.map((id) => CAST.findIndex((m) => m.id === id)), main: o.main, light: o.light }, hp: o.hp, t0: performance.now() - (o.from ?? 0), pick: null as { slot: number; at: number; fadeMs: number } | null, raf: 0, ids, focus: null as number | null, onLost: o.onLost }, ease = ids.map(() => 0);
   let box = { left: 0, top: 0, width: 0, height: 0 };
   const fit = (): void => {
     const r = cv.getBoundingClientRect();
@@ -143,10 +143,10 @@ export function playAwakening(o: PlayOptions): void {
 
 /** How quickly the light follows the pointer. */
 const FOCUS_MS = 90;
-/** The pointer (or keyboard) is on the Ancient in `slot`, or on none: its backlight comes up and the others darken. */
-export function focusInAwakening(slot: number | null): void { if (live && !live.pick) live.focus = slot; }
-/** The player chose the Ancient in `slot`: it floods with light and the world fades back to the Shop. */
-export function pickInAwakening(slot: number, fadeMs: number): void { if (live && !live.pick) { live.focus = slot; live.pick = { slot, at: performance.now(), fadeMs }; } }
+/** The pointer (or keyboard) is on this Ancient, or on none: its backlight comes up and the others darken. */
+export function focusInAwakening(id: AncientId | null): void { if (live && !live.pick) live.focus = id && live.ids.indexOf(id); }
+/** The player chose this Ancient: it floods with light and the world fades back to the Shop. */
+export function pickInAwakening(id: AncientId, fadeMs: number): void { if (live && !live.pick) { const slot = live.focus = live.ids.indexOf(id); live.pick = { slot, at: performance.now(), fadeMs }; } }
 
 export function stopAwakening(): void {
   if (!live) return;

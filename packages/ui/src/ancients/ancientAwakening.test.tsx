@@ -24,7 +24,7 @@ vi.mock('./awakening/awakeningStage', () => ({
 }));
 vi.mock('./awakening/awakeningSound', async (orig) => ({ ...(await orig<typeof import('./awakening/awakeningSound')>()), playScore: h.score, warmScore: () => {} }));
 
-import { ANCIENT_IDS, createRun, enableAncients, type Action, type RunState } from '@game/sim';
+import { ANCIENTS, createRun, enableAncients, type Action, type AncientId, type RunState } from '@game/sim';
 import { mount, type Mounted } from '../renderedText.mount';
 import { AncientGate } from './AncientGate';
 import { AncientOfferOverlay } from './AncientOffer';
@@ -33,9 +33,11 @@ import { AWAKEN_SCORE } from './awakening/awakeningSound';
 import { AWAKEN_TIMES, CAST, LOCKS } from './awakening/show';
 import { FS_FX } from './awakening/shaders';
 
+/** Out of order on purpose: the run offers its three in any order (`ancientOfferFor`). */
+const OFFER: AncientId[] = ['bonds', 'death', 'war'], STANDING: AncientId[] = ['death', 'war', 'bonds'];
 const offerRun = (): RunState => {
   const r = enableAncients({ ...createRun(7, 'indy'), phase: 'recruit' } as RunState);
-  return { ...r, ancients: { ...r.ancients!, points: r.ancients!.cost, offer: ANCIENT_IDS.slice(0, 3), offerSeq: 1, awakenedWave: 1 } } as RunState;
+  return { ...r, ancients: { ...r.ancients!, points: r.ancients!.cost, offer: OFFER, offerSeq: 1, awakenedWave: 1 } } as RunState;
 };
 const count = (sel: string): number => document.querySelectorAll(sel).length;
 const tick = (ms: number): void => { act(() => { vi.advanceTimersByTime(ms); }); };
@@ -55,7 +57,7 @@ afterEach(() => { m?.unmount(); m = null; vi.useRealTimers(); document.body.clas
 it('plays on the canvas from the first lock to the choice, with the score, and none of the older panels', () => {
   open();
   expect(h.play).toHaveBeenCalledTimes(1);
-  expect((h.play.mock.calls[0]![0] as Played).offer).toEqual(ANCIENT_IDS.slice(0, 3));
+  expect((h.play.mock.calls[0]![0] as Played).offer).toEqual(OFFER);
   expect(h.score).toHaveBeenCalledTimes(1);
   expect(document.body.classList.contains('ancawaken')).toBe(true);
   expect([count('.anc-pn'), count('.anc-offer .anc-card')]).toEqual([0, 0]);
@@ -75,10 +77,17 @@ it('takes a pick only once the three stand, hands it to the canvas and the run, 
   tick(AWAKEN_TIMES.done - AWAKEN_TIMES.pick + 1500);
   expect(getAwakenStage().stage).toBe('settled');
   act(() => { card().click(); });
-  expect(dispatch).toHaveBeenCalledWith({ type: 'pickAncient', id: ANCIENT_IDS[1] });
-  expect(h.pick).toHaveBeenCalledWith(1, expect.any(Number));
+  expect(dispatch).toHaveBeenCalledWith({ type: 'pickAncient', id: STANDING[1] });
+  expect(h.pick).toHaveBeenCalledWith(STANDING[1], expect.any(Number));
   tick(2000);
   expect(h.drop).toHaveBeenCalled();
+});
+
+it('the words and buttons stand in the order the canvas draws, whatever order the run offers (R-ANCIENT-TARGET-01)', () => {
+  open();
+  tick(AWAKEN_TIMES.pick + 10);
+  expect(Array.from(document.querySelectorAll('.anc-offer .anc-cardx-name')).map((n) => n.textContent)).toEqual(STANDING.map((id) => ANCIENTS[id].name));
+  expect(CAST.map((c) => c.id).filter((id) => OFFER.includes(id))).toEqual(STANDING);
 });
 
 it('the Ancient under the pointer is the lit one; leaving it lights them all again', () => {
@@ -87,7 +96,7 @@ it('the Ancient under the pointer is the lit one; leaving it lights them all aga
   tick(AWAKEN_TIMES.done - AWAKEN_TIMES.pick + 1500);
   const card = document.querySelectorAll<HTMLElement>('.anc-offer .anc-card')[2]!;
   act(() => { card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
-  expect(h.focus).toHaveBeenLastCalledWith(2);
+  expect(h.focus).toHaveBeenLastCalledWith(STANDING[2]);
   act(() => { card.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })); });
   expect(h.focus).toHaveBeenLastCalledWith(null);
 });

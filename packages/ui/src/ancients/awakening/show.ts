@@ -14,7 +14,8 @@ export interface SheetSet { back: WebGLTexture; figure: WebGLTexture; front: Web
 export interface ShowInput {
   sheets: Readonly<Record<AncientId, SheetSet>>;
   names: Readonly<Record<AncientId, NameWord>>;
-  /** Slots of the offered Ancients in `CAST` order, left to right. */
+  /** The offered Ancients as places in `CAST`, in `castOrder`: they step forward where they stand, so left to right they keep
+   *  the order of the six, whatever order the run offers them in. */
   offer: readonly number[];
   /** The hero power, in world units, and its size against the one this was tuned on. */
   x: number; y: number; k: number;
@@ -77,6 +78,8 @@ export const CAST: readonly Member[] = [
   member('time', '#8f7bff', 0.52, [[479, 411], [589, 422]], 444),
   member('bonds', '#d65cff', 0.555, [[468, 422], [597, 435]], 966),
 ];
+/** The offered three as they stand on the canvas, left to right. */
+export const castOrder = (ids: readonly AncientId[]): AncientId[] => CAST.map((m) => m.id).filter((id) => ids.includes(id));
 const rank = (i: number): number => Math.min(i, 5 - i);
 
 interface Strip {

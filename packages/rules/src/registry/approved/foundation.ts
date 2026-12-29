@@ -24050,4 +24050,19 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms in code from 2026-12-29. PARTIAL: the test holds the pictures in place, but the frame times themselves can only be measured on a real graphics card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-ANCIENT-TARGET-01',
+    title: 'What the mouse is on is the Ancient it lights, describes and picks',
+    statement:
+      'While choosing an Ancient, the picture, the name and words, the light and the click under the pointer all belong to the same Ancient, whatever order the game offers them in, '
+      + 'and each one answers to exactly the panel the player sees, slanted edges included.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-29 (trying the new choice)', quote: 'the select was all weird with the ancients. i couldnt accurately target each ancient with my mouse' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/show.ts (castOrder); AncientOffer.tsx (Reveal); awakeningStage.ts; ancients.css (.anc-offer.thrones .anc-card::after)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-29. The order is held by a test; the slanted edges were checked in a browser at four window sizes, not by a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

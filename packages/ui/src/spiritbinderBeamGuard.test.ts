@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { GEAR_LOOKS, SPIRIT_HIT } from './moveFx/gearLooks';
 
 /**
  * REGRESSION PIN — Spiritbinder's beam must be the ONLY cue the body it lands on gets, and it must land
@@ -13,9 +14,8 @@ import { describe, expect, it } from 'vitest';
  *     buffed arrives in the self-buff board diff with no FX target to suppress it — and plays a burst ON TOP
  *     of the beam unless `burstable` filters it out. One press, two cues, which the 2026-08-11 ruling forbids.
  *     Dropping the `!beamedNow.has(u)` term brings that straight back.
- *  2. The badge is held to CONTACT. `EQUIP_BUFF_LAND_MS` is the beam layer's `travelMs`, so the roll opens as
- *     the strand arrives; the shockwave layer's earlier `at` put the numbers 110ms ahead of it (review
- *     2026-09-22).
+ *  2. The badge is held to CONTACT. `EQUIP_BUFF_LAND_MS` is when the look's smoke reaches the card, so
+ *     the roll opens as it arrives, not ahead of it (review 2026-09-22).
  *
  * And the third, from the sim side of the same feature: no board Spirit means NO beam. The slot fallback in
  * that effect would otherwise fire the owner's def from the button to the button.
@@ -32,9 +32,6 @@ const SRC = readFileSync(new URL('./Recruit.tsx', import.meta.url), 'utf8');
 const CASCADE = readFileSync(new URL('./equipBeamCascade.ts', import.meta.url), 'utf8');
 const BINDINGS = JSON.parse(readFileSync(new URL('./choreo/bindings.json', import.meta.url), 'utf8')) as {
   kinds?: Record<string, { def?: string }>;
-};
-const DEF = JSON.parse(readFileSync(new URL('./fx/defs/spiritbinder.json', import.meta.url), 'utf8')) as {
-  layers: { primitive: string; at?: number; params?: Record<string, unknown> }[];
 };
 
 /** The self-buff board-diff effect body: from the FX-target set it builds to the filter it feeds. */
@@ -108,16 +105,15 @@ describe('Spiritbinder beam guard', () => {
     expect(body).toContain('cue.targetUid && !cascaded ? findEl(cue.targetUid)');
   });
 
-  it('opens the badge roll at the beam contact the def actually authors', () => {
-    const beam = DEF.layers.find((l) => l.primitive === 'beam');
-    expect(beam, 'spiritbinder.json must still carry a beam layer').toBeTruthy();
-    const travelMs = Number(beam?.params?.travelMs);
+  it('opens the badge roll at the beam contact the look actually has', () => {
+    const lands = GEAR_LOOKS.spiritbinder.steps.find((s) => s.move === 'hot')!.at;
+    expect(lands).toBe(SPIRIT_HIT);
     const m = /export const EQUIP_BUFF_LAND_MS = (\d+);/.exec(CASCADE);
     expect(m, 'EQUIP_BUFF_LAND_MS must still exist in equipBeamCascade.ts').toBeTruthy();
     expect(
       Number(m![1]),
-      `the hold opens at EQUIP_BUFF_LAND_MS but the beam arrives at travelMs (${travelMs}ms). If the def was retuned, re-sync the constant so the numbers still move on contact.`,
-    ).toBe(travelMs);
+      `the hold opens at EQUIP_BUFF_LAND_MS but the beam arrives at ${lands}ms. If the look was retuned, re-sync the constant so the numbers still move on contact.`,
+    ).toBe(lands);
   });
 
   it('holds the beamed body with the gain the cue carried, not a re-derived one', () => {

@@ -297,6 +297,8 @@ import { foldLassoHolds, lassoBeamSchedule, lassoCascadeMs, useLassoCascade, LAS
 import { foldShopRefills, pendingRefillSlots } from './choreographer/shopRefillRow';
 import type { ProjectedShopRefill } from './choreographer/projection';
 import { useEquipBeamCascade, type EquipBeamAnchors } from './equipBeamCascade';
+import { equipReach } from './moveFx/gearFx';
+import { SHOCK_HIT } from './moveFx/gearLooks';
 import { AncientOfferOverlay } from './ancients/AncientOffer';
 import { awakeningWaits, useAwakeningHoldsForge } from './ancients/awakeningLeadsForge';
 import { playGildTrail } from './gildTrail';
@@ -3520,7 +3522,9 @@ export function Recruit() {
     if (!pendingDeathUid || versusPaused) return;
     const cfg = getShopDeathFxConfig();
     // A Rise on its way to it lands first (the Open Grave, R-RUNE-KEYWORD-GIVEN-01).
-    const ms = Math.max(Math.max(0, cfg.landingMs) + fallLeadMs(), isRiseHeld(pendingDeathUid) ? RISE_GIVEN.fly + 60 : 0); // the beat it rests on the board starts when it is ON the board
+    const ms = Math.max(Math.max(0, cfg.landingMs) + fallLeadMs(), isRiseHeld(pendingDeathUid) ? RISE_GIVEN.fly + 60 : 0,
+      // Deathfibrillator's line reaches it first (R-FX-GEAR-LOOKS-01).
+      runRef.current.equipFx?.some((f) => f.kind === 'use' && f.targetUid === pendingDeathUid) ? getEquipFxConfig().useDelayMs + SHOCK_HIT : 0); // the beat it rests on the board starts when it is ON the board
     // THE ECHO LEAD (owner 2026-08-28: "trigger slightly earlier"). A negative `echoDelayMs` fires the skull
     // BEFORE the destruction, while the body is still on the board — so the departure lands INTO the burst
     // instead of following it. This is the only place a lead can happen: once the death commits, the moment
@@ -3646,7 +3650,7 @@ export function Recruit() {
           // Fixed POINTS for the geometry, so the def outlives the aimed body (it may die on the next beat) —
           // but the uids travel too, so a `react` layer added to a use def later animates the card it landed on
           // instead of nobody. The Equipment slot is HUD chrome and has no uid of its own.
-          const stop = playDef(eq.useFxId!, { source: from, target: to, cursor: to }, { uids: { source: null, target: cue.targetUid ?? null } });
+          const stop = playDef(eq.useFxId!, { source: from, target: to, cursor: to }, { uids: { source: null, target: cue.targetUid ?? null }, reach: equipReach(eq.id, run) });
           if (stop) useDefStopsRef.current.push(stop);
         };
         // The delayed fire lives with the def, not the cue effect's timer list (which the next action clears).

@@ -4,6 +4,7 @@
  * part of the thing that moves by itself (the Upgrade button's arrow). Last, a colour of the step's own. `over: 1`: in front of the thing.
  */
 import { type Look, look } from './look';
+import { GEAR_LOOKS } from './gearLooks';
 import { FLY, RIB } from './moveKit';
 import { RUNE_LOOKS } from './runeLooks';
 import { POWER_LOOKS } from './powerLooks';
@@ -46,6 +47,7 @@ export const LOOKS = {
   ...RUNE_LOOKS,
   ...POWER_LOOKS,
   ...SPELL_LOOKS,
+  ...GEAR_LOOKS,
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
 export const isLook = (id: string): id is LookId => Object.hasOwn(LOOKS, id);

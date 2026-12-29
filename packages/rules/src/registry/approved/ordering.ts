@@ -2289,4 +2289,23 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The picture on screen is not pinned by a test. A rune is gold until its picture has loaded, and an enemy rune has no node on screen, so its buff only lights the minion.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/runeLooks.test.ts', 'packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/fx/runeBuffLabel.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-FX-GEAR-LOOKS-01',
+    title: 'Each Equipment plays the effect the owner picked, from its button to exactly the minions it changes',
+    statement:
+      'An Equipment used on a minion sends its effect from the Equipment button to that minion. One that needs no aim sends it to every minion it changes and to no other: Blast Pump to your whole board, Dual Rubetta\'s to your left-most and right-most Kobold, Stellar Lens to the Shop\'s minions. '
+      + 'One that gives something else plays on its own button. Prismatic Pick plays over the Choose One window it opens. What lands on a minion is drawn in front of it, and the minion moves a little. '
+      + 'A number that waits for the effect moves when the effect arrives, and a minion the Equipment destroys stands until it is hit. If it is gone sooner, the effect finishes where it stood.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-09-12, where an Equipment effect starts', quote: 'equipment can always be a starting point of an effect' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/gearLooks.ts (what each one is); gearFx.ts (where it goes); packages/ui/src/fx/playDef.ts (playBoardLook); packages/ui/src/Recruit.tsx' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-nlp3dq). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, drawing in front, who each untargeted one reaches and the two arrival times. The picture on screen is not pinned by a test. '
+      + 'Bloodpot, Titan Hammer, Blast Pump, Dual Rubetta\'s and Stellar Lens still change the numbers at once, before the effect arrives.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/gearLooks.test.ts', 'packages/ui/src/spiritbinderBeamGuard.test.ts', 'packages/ui/src/equipBeamCascade.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

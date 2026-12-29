@@ -33,7 +33,7 @@ const PLACE_SIZE: [number, number] = [24, 24];
 const GONE_MS = 220;
 
 /** One end of a play. A card (`card`), or a place on the screen (px), or a button found under that place. */
-export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement } }
+export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
 export interface LookCall {
   to: readonly LookEnd[];
   /** Who sends it, for a look that travels. */
@@ -68,14 +68,15 @@ function under(find: string, x: number, y: number): { el: HTMLElement; r: DOMRec
 
 function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps: readonly Step[], addSprite: Parameters<typeof lightCard>[2]): Thing {
   const lit = (on: Step['on']): boolean => steps.some((s) => s.on === on && MOVES[s.move].kind === 'light');
+  const glow = steps.find((s) => s.on !== 'top' && s.c && MOVES[s.move].kind === 'light')?.c ?? colour; // the light's own colour, where it has one
   const me = steps[0]?.on === 'S' ? 'S' : 'T';
-  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: boardScale() * scale }, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false };
+  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: (end.k ?? boardScale()) * scale }, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false };
   const L = look.el, hit = L && !end.card && !end.still ? under(L.find, end.x, end.y) : null;
   if (L && hit) {
     const { el, r } = hit, k = r.width / L.w;
     thing.spot = { x: r.left + r.width / 2, y: r.top + r.height / 2, rx: L.rx * L.w, ry: (L.ry * r.height) / k, k: k * scale };
     thing.pose = L.pose ? [...el.querySelectorAll<HTMLElement>(L.pose)] : [el];
-    if (lit(me) && L.light !== undefined) thing.light = lightPictures(L.light === '' ? [el as HTMLImageElement] : el.querySelectorAll<HTMLImageElement>(L.light), colour);
+    if (lit(me) && L.light !== undefined) thing.light = lightPictures(L.light === '' ? [el as HTMLImageElement] : el.querySelectorAll<HTMLImageElement>(L.light), glow);
     if (L.top) {
       thing.topEl = el.querySelector<HTMLElement>(L.top.find);
       thing.top = { ...thing.spot, x: thing.spot.x + L.top.x * r.width, y: thing.spot.y + L.top.y * r.width };
@@ -93,7 +94,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
       thing.follow = f;
       thing.spot = { x: f.x0, y: f.y0, rx: look.size[0], ry: look.size[1], k: (f.w / SKETCH_CARD) * scale, nums: f.card.querySelector('.badge.atk') !== null };
       thing.pose = [f.card];
-      if (lit(me)) thing.light = lightCard(f.card, colour, addSprite);
+      if (lit(me)) thing.light = lightCard(f.card, glow, addSprite);
     }
   }
   thing.soft = lit(me) && !thing.light;
@@ -107,6 +108,8 @@ function aimed(steps: readonly Step[], S: Spot | undefined, T: Spot): readonly S
   return steps.map((s) => (s.move === 'knock' ? { ...s, p: { ...s.p, ux: (T.x - S.x) / l, uy: (T.y - S.y) / l } } : s));
 }
 
+/** The moves that turn a thing. */
+const TURNS: readonly string[] = ['lean', 'crank', 'hop'];
 const pose: Pose = { s: 1, x: 0, y: 0, r: 0, a: 1 };
 const light: Light = { a: 0, heat: 1 };
 /** A spot where its thing stands now. */
@@ -140,7 +143,7 @@ function poseKeys(el: HTMLElement, steps: readonly Step[], on: Step['on'], end: 
   const at = (st.translate && st.translate !== 'none' ? st.translate : '0px 0px').split(' '), tx = parseFloat(at[0]!) || 0, ty = parseFloat(at[1] ?? '0') || 0;
   const rest = parseFloat(st.scale) || 1, percent = at.some((v) => v.includes('%'));
   const fades = steps.some((s) => s.on === on && (s.move === 'leave' || s.move === 'come'));
-  const turn = parseFloat(st.rotate) || 0, turns = steps.some((s) => s.on === on && s.move === 'lean');
+  const turn = parseFloat(st.rotate) || 0, turns = steps.some((s) => s.on === on && TURNS.includes(s.move));
   const n = Math.max(2, Math.ceil(end / KEY_MS));
   return Array.from({ length: n + 1 }, (_, j) => {
     const p = poseAt(steps, on, (end * j) / n, i), key: Keyframe = { scale: (p.s * rest).toFixed(4) };
@@ -153,6 +156,8 @@ function poseKeys(el: HTMLElement, steps: readonly Step[], on: Step['on'], end: 
 }
 
 const pool: FireStage[] = [];
+/** The same for the canvas above a window. Its own: a surface stays with the canvas it was first drawn on. */
+const poolAbove: FireStage[] = [];
 interface Play { id: LookId; key: unknown; end: () => void }
 const live = new Set<Play>();
 export const looksLive = (): number => live.size;
@@ -166,9 +171,9 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const look: Look = LOOKS[id], colour = c.colour ?? look.c, scale = c.scale ?? 1, bright = c.intensity ?? 1;
   const steps = bright === 1 ? look.steps : look.steps.map((s) => (s.p.al === undefined ? s : { ...s, p: { ...s.p, al: s.p.al * bright } }));
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
-  const stage = pool.pop() ?? new FireStage(MOVE_FUEL);
+  const spare = look.above ? poolAbove : pool, stage = spare.pop() ?? new FireStage(MOVE_FUEL);
   const front = look.front || look.above || c.front, wait = Math.max(0, c.wait ?? 0);
-  stage.mount(1, look.above);
+  stage.mount(1, look.above ? 'above' : 'over');
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, 0); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
   const S = c.from ? thingOf({ ...look, el: look.from ?? LOOKS.refresh.el, size: c.from.card ? look.size : PLACE_SIZE }, c.from, 1, colour, mine, addSprite) : null;
@@ -228,7 +233,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
       for (const l of lenses.values()) l?.close();
       for (const g of S ? [...T, S] : T) { g.light?.end(); g.topLight?.end(); }
       stage.unmount();
-      if (pool.length < POOL_MAX) pool.push(stage); else stage.destroy();
+      if (spare.length < POOL_MAX) spare.push(stage); else stage.destroy();
       c.onEnd?.();
     },
   };
@@ -269,7 +274,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
         else { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
       }
       // Its card left: what is on it fades, and what is already on its way still arrives. The rope is on it.
-      const left = g.gone === undefined ? 1 : Math.max(0, 1 - (t - g.gone) / (GONE_MS * rate));
+      const left = g.gone === undefined || look.stays ? 1 : Math.max(0, 1 - (t - g.gone) / (GONE_MS * rate));
       const set = left === 1 ? mySteps[i]! : mySteps[i]!.map((s) => (MOVES[s.move].kind === 'run' && s.move !== 'rope' ? s : { ...s, p: { ...s.p, al: (s.p.al ?? 1) * left } }));
       if (S) {
         const to = posed(g.spot, poseAt(set, 'T', t, i));
@@ -325,6 +330,7 @@ export function warmLooks(): void {
   setTimeout(stage, 0);
   if (!LITE_ART) setTimeout(() => { lensFilter(RING); lensFilter(DOME); }, 0);
   pixiFx.onRendererReady((renderer, slot) => {
+    if (slot === 'above') { setTimeout(() => { if (poolAbove.length === 0) poolAbove.push(new FireStage(MOVE_FUEL)); poolAbove[0]!.over.link(renderer); }, 0); return; }
     setTimeout(() => { (slot === 'under' ? stage().under : stage().over).link(renderer); }, 0);
   });
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearLooks); });

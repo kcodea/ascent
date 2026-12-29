@@ -7,6 +7,7 @@ import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
 import { isLook, type Look, type LookId, LOOKS } from '../moveFx/looks';
 import { type Colour, nearestColour } from '../moveFx/moveMesh';
+import { gearEnds } from '../moveFx/gearFx';
 import { MAX_SPEED, playLook } from '../moveFx/moveFx';
 import { MOVES } from '../moveFx/moves';
 import { sfx } from '../sfx';
@@ -135,6 +136,8 @@ export interface PlayDefOptions extends FxScaleAxes {
    * for a real moment.
    */
   uids?: { source?: string | null; target?: string | null };
+  /** Every minion an untargeted Equipment lands on, by uid (`equipReach`). Read by the effects that run to each of them. */
+  reach?: readonly string[];
   /**
    * Who sent it, for an effect that lands ON its target yet still comes from somewhere (`buffedOn`: Runebind's thread, R-FX-SPELL-LOOKS-01).
    * There `source` is the target's own place. Only the move-made looks read it; every other effect ignores it.
@@ -654,8 +657,10 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   // A Skip races the effects' clock: the look keeps up with it, cards included. Too fast to see: nothing is drawn, the old effect neither.
   const speed = (opts.speed ?? 1) * (fxSlowRate() || 1) * (opts.realTime ? 1 : pixiFx.getTimeScale());
   if (speed > MAX_SPEED && pixiFx.renderer !== null) { opts.onDone?.(); return () => {}; }
+  const gear = gearEnds(id, anchors.source, opts.reach);
+  if (gear?.to?.length === 0) { opts.onDone?.(); return () => undefined; } // an Equipment that landed on nobody
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: card(uid) }], from,
+    to: [{ x: at.x, y: at.y, card: card(uid) }], from, ...gear,
     speed, scale: opts.scale, intensity: opts.intensity, onEnd: opts.onDone, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
     ...(opts.colour ? { colour: opts.colour } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });

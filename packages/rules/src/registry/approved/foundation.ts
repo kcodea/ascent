@@ -23796,7 +23796,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'is let go. The play counts at the moment of release; what the player sees and hears of it (landing dust, sounds, '
       + 'Shout, buffs, summons, destroys, Discover) starts when it touches down. While it is in the air it cannot be hovered or picked up, and it can '
       + 'be the moment it lands. It never holds the player up: other cards can be played while it falls, and under rapid input the drop is '
-      + 'shorter, with no hang and no plate effect. A fall that is cut short lands at once and loses nothing. Minions moved on '
+      + 'shorter, with no hang and no plate effect. It falls in front of every other minion on the board. A fall that is cut short lands at once and loses nothing. Minions moved on '
       + 'the board, spells, Rubies and Magnetic merges do not fall.',
     domain: 'foundation',
     status: 'approved',
@@ -23806,13 +23806,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, the final settings)', quote: 'these settings are amazing. lets build into the game' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, tuned again in the game: hang 180, fall 120, height 4%, tilt 29, pull 135%)', quote: 'here are the free fall values. lets open a pr' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-23 (turned off for now)', quote: 'okay let\'s revert the animation' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, to try again in the test build with the signed-off numbers)', quote: 'make sure it has exactly the settings i had saved for it' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Turned off from 2026-12-23 on the owner\'s word, and to be judged again later. For now a minion slides into its slot in '
-      + 'about 0.12 s and everything it does starts at once. The statement above holds whenever the drop is switched back on '
-      + '(FREE_FALL_ON in freeFall.ts).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
+      'Conforms from 2026-12-29, with the numbers signed off on 2026-12-23. Turned off between those dates: a minion slid into its '
+      + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). Under reduced motion it still slides.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-CI-NIGHTLY-01',

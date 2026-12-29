@@ -48,7 +48,7 @@ export const SPEC: TunerSpec<FallConfig> = {
   defaults: shown(FREE_FALL),
   controls,
   buttonsSticky: true,
-  actions: [{ label: 'Drop on / off', hint: 'The drop is off in the game for now. This turns it on or off until you reload.', run: () => { setFreeFallOn(!freeFallOn()); } }, { label: 'Drop it again', hint: 'Repeats your last drop from the same spot, with the same throw. Play a minion first.', run: () => { replayLastFall(); } }],
+  actions: [{ label: 'Drop on / off', hint: 'This turns the drop off or on until you reload, to compare it with the old slide.', run: () => { setFreeFallOn(!freeFallOn()); } }, { label: 'Drop it again', hint: 'Repeats your last drop from the same spot, with the same throw. Play a minion first.', run: () => { replayLastFall(); } }],
 };
 
 export function FreeFallTuner(): JSX.Element {

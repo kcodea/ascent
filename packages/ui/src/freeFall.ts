@@ -77,10 +77,9 @@ function plateShell(card: HTMLElement): HTMLElement {
   return shell;
 }
 
-/** THE DROP IS OFF for now (owner 2026-12-23: "let's revert the animation"). Off, `armFall` refuses every play, so a minion slides
- *  into its slot and all it does starts at once, as before the drop. Set this to `true` to bring it back; the Free Fall tuner can
- *  turn it on for one session. */
-const FREE_FALL_ON = false;
+/** THE DROP'S SWITCH. Off from 2026-12-23 (Kevin), back on from 2026-12-29 (Mike). Off, `armFall` refuses every play, so a minion
+ *  slides into its slot and all it does starts at once, as before the drop. The Free Fall tuner can flip it for one session. */
+const FREE_FALL_ON = true;
 let fallOn = FREE_FALL_ON;
 export const freeFallOn = (): boolean => fallOn;
 export function setFreeFallOn(on: boolean): void { fallOn = on; if (on) warmCoalesceDrift(); }

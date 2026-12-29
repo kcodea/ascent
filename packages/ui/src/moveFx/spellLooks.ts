@@ -15,7 +15,8 @@ export const SPELL_HIT: Readonly<Record<string, number>> = { greatpot: 340, w4_r
 export const SPELL_LOOKS = {
   // It plays on the one who casts, whoever the spell is for.
   'spell-cast': look('purple', CARD, [['core', 0, { s: 1.4 }], ['dip', 0, { amt: 0.04 }], ['mistring', 60, { far: 1.5, ms: 680 }]], { self: true }),
-  'spell-sparks': look('blue', CARD, [['ripple', 0, { far: 1.65 }], ['hot', 0, { amt: 0.4 }], ['fly', 30, { shape: FLY.mote, n: 46, far: 110, s: 1.1, ms: 820, over: 1 }], ['aura', 60, { al: 0.6 }]]),
+  // A spell with no target plays it where the card was let go, at half size (Mike, 2026-12-29). On a minion it is as big as the minion.
+  'spell-sparks': look('blue', CARD, [['ripple', 0, { far: 1.65 }], ['hot', 0, { amt: 0.4 }], ['fly', 30, { shape: FLY.mote, n: 46, far: 110, s: 1.1, ms: 820, over: 1 }], ['aura', 60, { al: 0.6 }]], { bare: 0.5 }),
   'spell-bounce': look('blue', CARD, [['ring', 0, { far: 1.25, al: 0.7 }, 'S'], ['run', 0, { over: 1 }], ['ring', 330, { far: 1.4 }], ['hot', 330]]),
   'spell-progress': look('blue', CARD, [['core', 0, { ms: 260, s: 1.1 }], ['dip', 0, { amt: 0.03, ms: 220 }], ['rim', 20, { turns: 0.35, len: 1.3, ms: 340, w: 24 }]], {}, { pace: 1 / 1.2, size: 1.2, strength: 1.4 }),
   greatpot: look('green', CARD, [

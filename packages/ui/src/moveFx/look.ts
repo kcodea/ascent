@@ -14,6 +14,8 @@ export interface Look {
   stagger?: number;
   /** Without a thing: half its size in px, at the board's own size. */
   size: [number, number];
+  /** How big it plays where there is no card under it (1 = a card's size): a spell let go over the table. */
+  bare?: number;
   /** On a card, it plays on this part of it, wherever the card goes. `half`: half its size, and `w` its width, in the sketch. */
   part?: { find: string; half: number; w: number; light: string };
   /** Played in the colour of the tribe of the minion it plays on. */
@@ -46,7 +48,7 @@ interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'from' | 'front' | 'self' | 'lasts' | 'fromSize' | 'above' | 'stays' | 'low'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'from' | 'front' | 'self' | 'lasts' | 'fromSize' | 'above' | 'stays' | 'low' | 'bare'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

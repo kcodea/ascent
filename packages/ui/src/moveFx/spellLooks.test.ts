@@ -24,6 +24,10 @@ describe('R-FX-SPELL-LOOKS-01: the spell and Ruby effects as Mike picked them', 
       e.moves.forEach(([, , set], i) => { if (set?.ms) expect(l.steps[i]!.p.ms, `${e.id} ${i}`).toBe(set.ms); });
     }
   });
+  it('a spell with no target plays at half size where it was let go', () => {
+    expect(all.filter(([, l]) => l.bare !== undefined).map(([id, l]) => [id, l.bare])).toEqual([['spell-sparks', 0.5]]);
+    expect(src('moveFx/moveFx.ts')).toContain('(end.k ?? boardScale()) * scale * (look.bare ?? 1)'); // the bare place only: a card has its own size
+  });
   it('whatever moves is back at rest at the end, and its light is out', () => {
     for (const [id, l] of all) for (const on of ['S', 'T'] as const) {
       const p = poseAt(l.steps, on, l.ms, 0);

@@ -108,7 +108,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
   const lit = (on: Step['on']): boolean => steps.some((s) => s.on === on && MOVES[s.move].kind === 'light');
   const glow = steps.find((s) => s.on !== 'top' && s.c && MOVES[s.move].kind === 'light')?.c ?? colour; // the light's own colour, where it has one
   const me = steps[0]?.on === 'S' ? 'S' : 'T';
-  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: (end.k ?? boardScale()) * scale }, on: null, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false, faces: null };
+  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: (end.k ?? boardScale()) * scale * (look.bare ?? 1) }, on: null, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false, faces: null };
   const L = look.el, hit = L && !end.card && !end.still ? under(L.find, end.x, end.y) : null;
   if (L && hit) {
     const { el, r } = hit, k = r.width / L.w;

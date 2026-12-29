@@ -2035,7 +2035,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'through a lunge and its return, a knock-back, a close-up, a slide of the row, a lift under the pointer, a reorder and a drag in the Shop, with its lean and its size. It holds for the giver and for every minion it reaches, on both sides. '
       + 'A ribbon, tendril, trail or wisp between two cards keeps an end on each while either moves, and a pop-up over a card stays over it. '
       + 'What belongs to the board stays put, such as the light on the Shop\'s side of the board and Squatimus\'s waves along the row. '
-      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
+      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. An effect the owner wants left in its slot is the exception for a drag (R-FX-PICKED-UP-01). Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -2252,22 +2252,24 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-SPELL-LOOKS-01',
     title: 'Spells and Rubies play the effects the owner picked: they leave the caster, land in front of the minion, and numbers rise as they land',
     statement:
-      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a ring of light and motes on the minion it was aimed at; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
-      + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight and tugs it away: the card leaves the Shop at the tug, never before. '
+      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a ring of light and motes on the minion it was aimed at, as big as that minion, and a spell with no target plays it at half that size where the card was let go; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
+      + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight, and the card dissolves in a flash without being pulled: it leaves the Shop when it is gone, never before. A Lasso cast from hand is thrown from the next open hand slot, wherever the card was let go; any other Lasso from the thing that cast it. '
       + 'Bloodbinder\'s Bleed is a ruby lance to each marked enemy, Paymaster Pimm throws coins, and an Ale fizzes on the Dwarf that made it. '
-      + 'What crosses the board starts at its caster (where the spell was let go, for a spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
+      + 'What crosses the board starts at its caster (where the spell was let go, for any other spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
       + 'A minion\'s new Attack and Health show when the effect reaches it. When a card leaves the board while an effect plays on it, the effect fades out.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-22 (the lasso beam)', quote: 'Make sure that the beam hits the target before the card is stolen from shop and granted to hand.' },
-      { kind: 'code', ref: 'packages/ui/src/moveFx/spellLooks.ts and spellMoves.ts (the effects, SPELL_HIT, LASSO_HIT); packages/ui/src/moveFx/moveFx.ts (the player); packages/ui/src/fx/playDef.ts and spellCastFx.ts (origin); packages/ui/src/lassoHolds.ts (LASSO_CONTACT_MS)' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'the spell cast effect needs to be 50% of its current size. the one on spells like refreshing texts and gold pouch' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (Lasso)', quote: 'lasso when casted with the mouse should always be casted from the next open hand slot. lets remove the card  pull movement from the effect and intead have it disolve in a flash' },
+      { kind: 'code', ref: 'packages/ui/src/handSlot.ts (the open slot); packages/ui/src/moveFx/spellLooks.ts and spellMoves.ts (the effects, SPELL_HIT, LASSO_HIT); packages/ui/src/moveFx/moveFx.ts (the player); packages/ui/src/fx/playDef.ts and spellCastFx.ts (origin); packages/ui/src/lassoHolds.ts (LASSO_CONTACT_MS)' },
     ],
     currentBehaviour:
-      'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card is held until the tug. '
-      + 'The picture on screen and the speed are not pinned by a test. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-28' },
+      'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card stands still and is held until it has dissolved (2026-12-29; before, the rope pulled it from 2026-12-28). '
+      + 'The picture on screen and the speed are not pinned by a test. The half size (`Look.bare`) is from 2026-12-29. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-RUNE-LOOKS-01',
@@ -2351,6 +2353,21 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/combatLooks.test.ts', 'packages/ui/src/choreo/keywordFired.test.ts', 'packages/ui/src/choreo/immuneShield.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
+    id: 'R-FX-SPELL-REFUSED-01',
+    title: 'A spell that is refused plays no cast effect',
+    statement:
+      'When the game refuses a cast because the spell could do nothing (Mend at 5 Armor or more, a buff with no minion to land on) or its target is not allowed, nothing was cast: no cast effect plays, aimed or not, no Gold is spent, and the card returns to the hand. Only the refusal sound plays.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'the non target spell cast effect triggers even if a spell cast is denied. for example, casting Mend when over 5 armor denies it from being cast. the spell cast effect shouldnt occur then' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx applyDrop (`cast`: the run is unchanged after a refused play); packages/sim/src/spellFizzle.ts (which casts are refused)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-29 (claude/project-thread-psoru7): a hand cast is presented only when the play changed the run. Before, every drop above the spell line was presented. The test pins that a refused Mend leaves the run untouched and that each hand cast in Recruit.tsx asks first; the drag itself was checked by hand in the real game.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refusedCast.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
     id: 'R-FX-RALLY-MEDALLION-01',
     title: 'Every Rally lights the medallion of the minion that rallies, beside any effect of its own',
     statement:
@@ -2368,5 +2385,22 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-29 (claude/project-thread-fmk3j7). PARTIAL. Before, a card with its own Rally effect showed that instead, a given Rally showed nothing, and Deathsayer lit the ally. '
       + 'The tests pin that the pulse in a fight plays the medallion without asking what the card has bound, and which Shop beats light it. The picture on screen was checked in a real fight and is not pinned.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/stockTriggerFx.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-FX-PICKED-UP-01',
+    title: 'An effect the owner wants in place stays in the slot when its card is picked up or sold',
+    statement:
+      'Some short effects on a card belong to the spot where they went off. When the player picks that card up, to sell it or to move it, such an effect plays to its end where the card was and never travels with the pointer. '
+      + 'Until then it goes with its card like every other (R-FX-CARD-FOLLOW-01), so it still lies on a card the board itself is sliding. Paymaster Pimm\'s coins are the first of them, wherever they are used. The owner names each one.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing the build with the new effects', quote: "for paymaster pim's effect, the effect follows the card, can we have it play in place instead? so if i go to sell the unit right away, it doesnt drag along with him?" },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/look.ts (Look.put), moveFx.ts (the player lets go of a picked up card), spellLooks.ts (coin-shout)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
+      + 'Every other effect on a card still goes along with a drag.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

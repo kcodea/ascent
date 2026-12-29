@@ -983,6 +983,19 @@ const COMBAT_END_OF_TURN: Readonly<Record<string, (ctx: CombatContext, self: Min
     if (ids.length === 0) return;
     for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(ctx.rng.pick(ids), self.side, self.uid);
   },
+  /** FABLE, until he Evolves. */
+  endOfTurnBuff: (ctx, self, params) => ctx.buff(self, num(params.attack) * mul(self), num(params.health) * mul(self), self.uid),
+  /** THE CORE: Attack to every minion on its left, Health to every one on its right (BONDS: both, to all). `corePulse` in the Shop. */
+  corePulse: (ctx, self) => {
+    const core = self.core;
+    if (!core) return;
+    const row = [...ctx.living(self.side)];
+    const at = row.indexOf(self);
+    row.forEach((m, i) => {
+      if (core.everyMinion) ctx.buff(m, core.pulse, core.pulse, self.uid);
+      else if (i !== at) ctx.buff(m, i < at ? core.pulse : 0, i > at ? core.pulse : 0, self.uid);
+    });
+  },
   endOfTurnGetRandomSpells: (ctx, self, params) => { ctx.grantRandomSpell(num(params.count, 2) * mul(self), self.side, self.uid); },
   endOfTurnGetRubies: (ctx, self, params) => {
     const count = num(params.count, 1) * mul(self);

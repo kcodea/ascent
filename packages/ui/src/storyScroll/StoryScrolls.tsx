@@ -122,7 +122,7 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
               onClick={() => pick(i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swallow.current = false; pick(i); } }}>
               <div className="sc-fall">
                 <div className="sc-win"><div className="sc-win2"><div className="sc-sheet">
-                  <img className="sc-paper" src={paper} alt="" draggable={false} />
+                  <img className="sc-paper" src={paper} alt="" draggable={false} decoding="sync" />
                   {/* who Fable becomes, painted into the foot of the scroll (owner pick 2026-12-27) */}
                   <div className="sc-scene"><img src={artFor(card.cardId)} alt="" draggable={false} decoding="sync" /></div>
                   <div className="sc-body">
@@ -134,10 +134,10 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
                   <span className="dce-sheen" aria-hidden="true"><span className="dce-sheen-band" /></span>
                 </div></div></div>
                 <span className="sc-spill" aria-hidden="true" />
-                <div className="sc-high"><img className="sc-rod-top" src={rodTop} alt="" draggable={false} /></div>
-                <div className="sc-low"><img className="sc-rod-bottom" src={rodBottom} alt="" draggable={false} /></div>
+                <div className="sc-high"><img className="sc-rod-top" src={rodTop} alt="" draggable={false} decoding="sync" /></div>
+                <div className="sc-low"><img className="sc-rod-bottom" src={rodBottom} alt="" draggable={false} decoding="sync" /></div>
                 <span className="sc-burst" aria-hidden="true" />
-                <img className="sc-seal" src={seal} alt="" draggable={false} />
+                <img className="sc-seal" src={seal} alt="" draggable={false} decoding="sync" />
               </div>
             </div>
           ))}

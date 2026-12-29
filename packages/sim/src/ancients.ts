@@ -1372,8 +1372,8 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'heroQuest', goal: 'buyCards', count: 9, reward: { kind: 'firstEchoExtra', extra: 2 } }],
     },
     fortune: {
-      offerText: '**Quest:** sell **9** minions. **Reward:** Shop spells cost **1 Gold** less this game.',
-      powerText: '{base} Sell **9** minions (**{hq}**): Shop spells cost **1 Gold** less this game.',
+      offerText: '**Quest:** **Sell** **9** minions. **Reward:** Shop spells cost **1 Gold** less this game.',
+      powerText: '{base} **Sell** **9** minions (**{hq}**): Shop spells cost **1 Gold** less this game.',
       effects: [{ do: 'heroQuest', goal: 'sellMinions', count: 9, reward: { kind: 'shopSpellDiscount', gold: 1 } }],
     },
     war: {

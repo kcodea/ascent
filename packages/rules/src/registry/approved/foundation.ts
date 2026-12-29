@@ -5234,15 +5234,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CORE-PULSE-01',
     title: "The Core's End of Turn reaches every minion on its side of the board",
     statement:
-      'At End of Turn every minion to the left of the Core gains Attack and every minion to the right gains Health, all the way to the ends of the board, not only the two beside it. The Core gains nothing itself. Moving the Core to one end gives the whole board the same stat. Anything else that triggers its End of Turn (Time, an Ale with the Frothing Core) does the same.',
+      'At End of Turn every minion to the left of the Core gains Attack and every minion to the right gains Health, all the way to the ends of the board, not only the two beside it. The Core gains nothing itself. Moving the Core to one end gives the whole board the same stat. Anything else that triggers its End of Turn (Time, an Ale with the Frothing Core, a Shout such as Roomworks fired again in a fight) does the same; in a fight the stats last for that fight.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'the end of turn should it every minion on board. left side gets attack, right side gets health. core can be moved anyways if they want to buff all minions with attack or health etc.' },
     ],
     example: 'A Core that gives +4 with three minions on its left and two on its right: +4 Attack for each of the three, +4 Health for each of the two.',
-    currentBehaviour: 'Conforms as of 2026-12-28 (`corePulse` in sim/nexusCore.ts). Bonds still gives all your minions both stats.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
+    currentBehaviour: 'Conforms as of 2026-12-29 (`corePulse` in sim/nexusCore.ts, and in core/effects/factories.ts COMBAT_END_OF_TURN for a fight). Bonds still gives all your minions both stats.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts', 'packages/sim/src/combatEndOfTurn.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-CORE-STAYS-01',

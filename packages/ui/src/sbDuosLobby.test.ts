@@ -23,6 +23,8 @@ const withFoe = (run: RunState, stats: [number, number][]): RunState => {
 };
 const answerChoices = (run: RunState): RunState => {
   let r = run;
+  if (r.powerOffer) r = reduce(r, { type: 'pickPower', index: 0 }); // Mimic
+  if (r.questOffer) r = reduce(r, { type: 'buyQuest', index: 0 }); // a turn 1 choice (the Storyteller's adventure)
   for (let i = 0; i < 6 && r.discover; i++) r = reduce(r, { type: 'discoverPick', index: 0 } as never);
   return r;
 };

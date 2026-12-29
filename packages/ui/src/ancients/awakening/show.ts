@@ -108,10 +108,10 @@ function runeRing(e: Engine, x: number, y: number, r: number, n: number, turn: n
     e.q(3, x + Math.cos(an) * m, y + Math.sin(an) * m, gs * (2 - ap), gs * (2 - ap), an + Math.PI / 2, col, a * ap, 1, (i * 5 + (o.seed ?? 0)) % 16, o.glow ?? 1);
   }
 }
-/** THE RINGS' LOOK (owner 2026-12-29: "whispy and aura esque" instead of hard, runic lines; the spin and the timing stay). */
+/** THE RINGS' LOOK (owner 2026-12-29: "whispy and aura esque" instead of hard, runic lines; the spin and the timing stay. He picked silk). */
 export type RingStyle = 'smoke' | 'silk' | 'tendrils' | 'aura' | 'runes';
 const RING_KIND: Record<RingStyle, number> = { smoke: 16, silk: 17, tendrils: 18, aura: 19, runes: 0 };
-export const RING_STYLE = 'smoke' as RingStyle;
+export const RING_STYLE = 'silk' as RingStyle;
 const WISPY = RING_KIND[RING_STYLE];
 /** A ring of smoke and light. `tight`: 0 loose, 1 locked. `lean`: one layer less, for a passing puff. */
 function wispRing(e: Engine, x: number, y: number, r: number, turn: number, prog: number, c: Rgb, a: number, o: { hot?: number; seed?: number; tight?: number; lean?: boolean } = {}): void {

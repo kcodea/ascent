@@ -1,3 +1,4 @@
+import { loseContextSoon } from '../../locationReveal/glRelease';
 import { FS_ART, FS_DOWN, FS_FX, FS_HOLE, FS_POST, FS_UP, VS_ART, VS_FULL, VS_FX } from './shaders';
 
 /** The awakening's drawing engine: layered pictures with live light, additive effects, bloom and a camera pass, on one
@@ -126,7 +127,7 @@ export class Engine {
   /** Gives every picture and buffer back at once (the canvas is thrown away with it). */
   dispose(): void {
     this.freeTargets();
-    this.g.getExtension('WEBGL_lose_context')?.loseContext();
+    loseContextSoon(this.g); // the caller has taken the canvas off the page (R-START-FLASH-01)
   }
 
   private use(id: ProgramId, o: Record<string, Uniform>): Program {

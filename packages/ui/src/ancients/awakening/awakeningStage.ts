@@ -50,6 +50,7 @@ export async function warmAwakening(): Promise<boolean> {
     warmScore();
     const gone = (): boolean => me !== job;
     await loadVoices();
+    void document.fonts?.load?.('700 78px "Cinzel Decorative"', 'Choose an Ancient'); // the title and the words, laid over the canvas
     const sheets = {} as Record<AncientId, SheetSet>, names = {} as Record<AncientId, NameWord>;
     const load = async (url: string): Promise<WebGLTexture> => {
       const img = new Image();
@@ -78,7 +79,7 @@ export async function warmAwakening(): Promise<boolean> {
     // A thumbnail of each part, unseen: the driver finishes its shaders and takes the pictures now, not on the burst.
     e.size(160, 90);
     const input: ShowInput = { sheets, names, offer: [0, 1, 2], x: 348, y: 712, k: 1, main: [1, 0.7, 0.2], light: [1, 0.9, 0.7] };
-    for (const t of [1000, AWAKEN_TIMES.burst + 300, AWAKEN_TIMES.stand]) { await idle(); if (gone()) return false; drawAwakening(e, input, t); }
+    for (const t of [1000, AWAKEN_TIMES.burst + 300, AWAKEN_TIMES.stand, AWAKEN_TIMES.pick + 700, AWAKEN_TIMES.done]) { await idle(); if (gone()) return false; drawAwakening(e, input, t); }
     state = 'ready';
     return true;
   } catch (err) {

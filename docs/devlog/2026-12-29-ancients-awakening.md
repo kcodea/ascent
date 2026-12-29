@@ -4,6 +4,7 @@
 original lettering on the descriptions, title "Choose an Ancient" in white with a tight dark shadow and no stroke. Look dials are in `LOOK`
 (`awakening/show.ts`); his sound mix is `AWAKEN_SCORE` (`awakening/awakeningSound.ts`).
 
+- **Rings.** He asked for wispy over runic (same spin and timing) and picked silk. `RING_STYLE` (`show.ts`) still holds smoke, tendrils, aura and the runes.
 - **Shape.** `drawAwakening(e, input, t, pick)` is a pure function of time on a transparent WebGL 2 canvas (`awakening/`). The Shop stays live
   underneath, so it dims and shakes but is not bent. `AncientGate` keeps its beats (omen, eruption, title, reveal), so the Runeforge gate, spectating and
   the pick are untouched. `AncientOffer` in `thrones` mode lays only words and buttons over the canvas.

@@ -49,4 +49,6 @@ export const READY_MS = realOf('open', OPEN_END) - 250;
 export const REROLL_READY_MS = realOf('reroll', REROLL_END) - 200;
 /** The minions start back onto the board at this moment after the pick: from here the board takes presses again. */
 export const BOARD_BACK_MS = realOf('pick', 1720);
+/** …and stand in their places at this one: an offer the rune opened, and the Shop clock, wait for it. */
+export const MINIONS_BACK_MS = realOf('pick', 2170);
 export const progress = (t: number, ms: number): number => clamp(t / ms);

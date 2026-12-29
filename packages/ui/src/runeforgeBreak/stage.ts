@@ -7,7 +7,7 @@ import { BreakGL } from './gl';
 import { clamp } from './math';
 import { BreakScene, nothingToDraw, rowSlide, rowsAway, wordsAlpha, type SceneState } from './scene';
 import { H, W } from './shaders';
-import { BOARD_BACK_MS, OPEN_END, PEEK_MS, PICK_END, READY_MS, REROLL_READY_MS, RETURN_MS, realOf, warp } from './timing';
+import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PEEK_MS, PICK_END, READY_MS, REROLL_READY_MS, RETURN_MS, realOf, warp } from './timing';
 
 /**
  * THE BREAKING RUNEFORGE, ON THE LIVE BOARD. Owns the canvas, the clocks and the few live elements that move with the scene (the two
@@ -409,7 +409,8 @@ class Stage {
     if (this.phase !== 'picking' && !(real.k >= 1 && !this.dir)) this.cover(!held);
     this.say(s.p < 0 && wordsAlpha(s) > 0.02 && this.dir !== 1, s.p < 0 && s.o >= 1760);
     if (this.pickInfo && s.p >= 690) { const f = this.pickInfo; this.pickInfo = null; f.onSlam(); }
-    if (this.busy && real.p >= BOARD_BACK_MS) { this.busy = false; this.cover(false); this.tell('picking'); }
+    if (this.busy && real.p >= BOARD_BACK_MS) this.cover(false);
+    if (this.busy && real.p >= MINIONS_BACK_MS) { this.busy = false; this.tell('picking'); }
     this.slide(rowsAway(s));
     const none = nothingToDraw(s);
     this.canvas!.style.visibility = none ? 'hidden' : '';

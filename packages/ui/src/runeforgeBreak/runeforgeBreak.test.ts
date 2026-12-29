@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { cutTable, mend, fall, type Pose } from './pieces';
 import { nothingToDraw, rowsAway, wordsAlpha, type SceneState } from './scene';
 import { breakSupported, forgeStage } from './stage';
-import { BOARD_BACK_MS, OPEN_END, PICK_END, READY_MS, realOf, warp } from './timing';
+import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PICK_END, READY_MS, realOf, warp } from './timing';
 
 const state = (o: Partial<SceneState>): SceneState => ({ epic: false, T: 0, o: 1e6, r: 1e9, p: -1, k: 0, kb: false, ka: 1e9, sel: 0, h: [], m: [0, 0], now: [], old: [], px: [], py: 0, slot: [0, 0], slotR: 27, cam: [0, 0, 1], ...o });
 const pose = (): Pose => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, b: 0, v: 0, since: 0, p: table[0]! });
@@ -22,6 +22,7 @@ describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
   it('the runes can be taken within three seconds, and the board is playable again within three of the pick', () => {
     expect(READY_MS).toBeLessThan(3000);
     expect(BOARD_BACK_MS).toBeLessThan(3000);
+    expect(rowsAway(state({ p: warp('pick', MINIONS_BACK_MS) }))).toBeCloseTo(0, 5); // what waits for the minions waits until they stand
   });
   it('is cut the same way every time, and every stone ends exactly where it began', () => {
     const again = cutTable();

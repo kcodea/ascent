@@ -24277,4 +24277,37 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-29 for npm run perf and npm run perf:late.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfBot.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-LOCATION-17',
+    title: 'What stands in a location moves with the ground at its foot',
+    statement:
+      "In a location's parallax, everything that stands on something has the depth of what it stands on, where it touches it: a boat moves with the water under its hull, steps with the "
+      + 'waterline they go down to, a building with the wall it is joined to. A floor or a lake that runs toward the viewer comes nearer as it does; it is never one flat backdrop that '
+      + 'things slide across. Nothing in the painting is lost at rest.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'we need to fix the sunken archive parallax effect. it looks TERRIBLE' },
+      { kind: 'code', ref: 'scripts/locations/layers.py (sunken_specs, lakebed, between); packages/ui/src/locationReveal/locations.ts (LocationDef.lake); revealShaders.ts fsScene (LK); apps/web/public/locations/sunkenarchive/' },
+    ],
+    currentBehaviour:
+      'Fixed 2026-12-29 for The Sunken Archive. Before: its lake was flat at depth 0 while the rotunda, boat, reeds and altar moved at 0.06 to 0.25, the rotunda slid against its own gallery, and the '
+      + 'rock at the bottom right was cut off in a straight line. The altar (0.25) stands on water at about 0.23. Other locations were not re-measured.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-LOCATION-18',
+    title: "Nothing behind hero select's blur is sharper than the blur",
+    statement: "Hero select's background is out of focus as a whole. Water, light and every other movement in it is as soft as the picture: no fine line, streak or hard edge shows through, and water never draws over what stands in front of it.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29 (screenshot of The Sunken Archive)', quote: 'there are also some water effects that are showing throught he blur while on the hero select screen' },
+      { kind: 'code', ref: 'packages/ui/src/locationReveal/revealShaders.ts (swell, rippleSoft, wetSoft); placeGl.ts; scripts/locations/watermap.py (`covered`)' },
+    ],
+    currentBehaviour:
+      "Fixed 2026-12-29 in every location's hero select. Before: the blurred water used the reveal's perspective ripples, which squeeze to hairlines at the far left and right of a wide lake. Water is kept off "
+      + 'nearer pieces only where the map says so (The Sunken Archive); the motes keep their own small soft edge.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

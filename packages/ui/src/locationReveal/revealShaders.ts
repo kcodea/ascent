@@ -45,19 +45,23 @@ vec3 barrier(vec3 c, vec3 bl, vec2 q, float s, float e, vec2 deep, float lit){
 
 /** THE WATER (water.webp: r = falling, g = a flat surface, b = across the stream), in the painting's own space. A fall's streaks
  *  run down between its two edges; a surface ripples in perspective, finer and closer together the farther it is. */
-export const water = String.raw`uniform sampler2D WT; uniform vec3 FG; // FG: a forge's heart (x, y) and whether its water is lava (z)
-vec2 surf(vec2 q){ float y = max(q.y - .60, 0.) + .06; return vec2((q.x - .6) * A / y, log(y)); }
+export const water = String.raw`uniform sampler2D WT; uniform vec3 FG; uniform float LK; // FG: a forge's heart (x, y) and whether its water is lava (z). LK: a lake from edge to edge (LocationDef.lake)
+// (across a lake the rows keep nearly level: true perspective fans them out from the middle, into slanted hairlines at its two sides)
+vec2 surf(vec2 q){ float y = max(q.y - .60, 0.) + .06; return vec2((q.x - .6) * A / (LK > 0. ? .20 + .6 * y : y), log(y)); }
 vec2 ripple(vec2 q, float g, float t){ if (g < .01) return vec2(0.); vec2 p = surf(q); return g * max(q.y - .56, .03) * vec2((n2(p * vec2(4., 20.) + vec2(t * .5, t * .9)) - .5) * .0075, (n2(p * vec2(5., 26.) + vec2(9. - t * .4, t * .7)) - .5) * .0040); }
 vec3 wet(vec3 c, vec2 q, vec3 w, float t, float k){
   t *= mix(1., .30, FG.z); vec3 glint = mix(vec3(.80, .94, 1.), vec3(1., .60, .16), FG.z);
   if (w.r > .01) { float run = n2(vec2(w.b * 4.2 + 3., q.y * 15. - t * 5.2)) * .5 + n2(vec2(w.b * 9. + 17., q.y * 34. - t * 12.5)) * .5; c += (c * (run - .47) * 1.15 + glint * smoothstep(.66, .92, run) * .16) * w.r * k; }
   if (w.g > .01) { vec2 p = surf(q); float a = n2(p * vec2(4., 22.) + vec2(t * .55, t * 1.0)), b = n2(p * vec2(7., 38.) + vec2(-t * .7 + 5., t * 1.3)); float m = a * .55 + b * .45; c += c * ((m - .48) * .55 + smoothstep(.60, .80, m) * .55) * w.g * k; }
   return c; }
-/* The same water seen out of focus (hero select's blurred ground): broad and slow, with no streak or glint finer than the blur. */
+/* The same water seen out of focus (hero select's blurred ground): broad and slow, with no streak or glint finer than the blur. Its swell is
+   made in level rows of its own, never surf: squeezed by perspective that drew sharp hairlines over the blur at the lake's sides. */
+float swell(vec2 q, vec2 d){ return n2(vec2((q.x - .6) * A * 3.2, log(max(q.y - .56, 0.) + .16) * 5.) + d); }
+vec2 rippleSoft(vec2 q, float g, float t){ return g * max(q.y - .56, .03) * vec2((swell(q, vec2(t * .3, t * .5)) - .5) * .0090, (swell(q + 9., vec2(-t * .25, t * .45)) - .5) * .0048); }
 vec3 wetSoft(vec3 c, vec2 q, vec3 w, float t, float k){
   t *= mix(1., .35, FG.z);
   float run = n2(vec2(w.b * 1.6 + 3., q.y * 5. - t * 1.9)) * .6 + n2(vec2(w.b * 2.6 + 17., q.y * 9. - t * 3.4)) * .4; c += c * (run - .5) * .85 * w.r * k;
-  if (w.g > .01) { vec2 p = surf(q); float m = n2(p * vec2(2., 7.) + vec2(t * .35, t * .6)) * .6 + n2(p * vec2(3.2, 11.) + vec2(5. - t * .4, t * .8)) * .4; c += c * (m - .5) * .5 * w.g * k; }
+  if (w.g > .01) { float m = swell(q, vec2(t * .22, t * .42)) * .6 + swell(q * 1.45 + 3., vec2(-t * .26, t * .55)) * .4; c += c * (m - .5) * .5 * w.g * k; }
   return c; }`;
 
 
@@ -149,7 +153,8 @@ void main(){
   q = row(rel, k); float en = EN > .5 ? smoothstep(.04, .9, texture(DT, q).b) : 0., ring = lt > 0. ? exp(-lt * 1.5) : 0.; q = wind(q, .8, gust, dir); if (en > .01) q += drift(q, s, en, ring) - pan * .012 * en * en;
   ow = own(q); if (NK > .5) q = weave(q, ow, s);
   vec4 t = lay(L1, q, 0.); c = haze(c, uv, .04, k, .16); vec3 c1 = wet(t.rgb, q, texture(WT, q).rgb, s, wk); c1 = alive(runelit(c1, q, s, after), q, ow, vec3(0.), s, after); if (en > .01) c1 = barrier(c1, textureLod(L1, q, 5.5).rgb, q, s, en * wk, pan * .16, ring); c = mix(c, c1, t.a);
-  q = wind(at(rel, DEP.z, k), 1., gust, dir); t = lay(L2, q, near_ * .55); c = haze(c, uv, .11, k, .11); c = mix(c, runelit(wet(t.rgb, q, texture(WT, q).rgb, s, wk), q, s, after), t.a);
+  // what stands in a lake is dry: its water is the ground's
+  q = wind(at(rel, LK > 0. ? LK : DEP.z, k), 1., gust, dir); t = lay(L2, q, near_ * .55); c = haze(c, uv, .11, k, .11); c = mix(c, runelit(wet(t.rgb, q, texture(WT, q).rgb, s, LK > 0. ? 0. : wk), q, s, after), t.a);
   q = wind(at(rel, DEP.w, k), 1.2, gust, dir); ow = own(q); if (NK > .5) q = weave(q, ow, s); t = lay(L3, q, near_); c = haze(c, uv, .20, k, .07); c = mix(c, alive(runelit(t.rgb, q, s, after), q, ow, vec3(0.), s, after), t.a);
   c *= 1. - .16 * smoothstep(0., 3., dof);
   float wash = lt > 0. ? smoothstep(0., .15, lt) : 0., rich = lt > 0. ? exp(-lt * 1.9) : 0., g = dot(c, vec3(.30, .59, .11));

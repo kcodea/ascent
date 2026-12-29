@@ -27,7 +27,7 @@ for it (`versusHeroSelectMs`), so **a Worker deploy is part of shipping a change
 
 Season 1 is played at three places, each its own set (`SEASON_PLACES` in `locations.ts`): Cascades (`set7`, the same place as
 Season 0's `set5`), The Sunken Archive (`set8`) and The Emberforge (`set9`). The two new ones are cut the Cascades' way: rigid
-pieces on three depths, a ground that never bends, the owner's own background behind them.
+pieces on three depths, the owner's own background behind them. The Emberforge's ground never bends; The Sunken Archive's is a lake (below).
 
 | Place | Its own idea | Parchments | Sounds |
 |---|---|---|---|
@@ -35,6 +35,10 @@ pieces on three depths, a ground that never bends, the owner's own background be
 | The Emberforge | `forge`: every fire swells, and the swell runs out from the anvil; lava for water | The Outskirts', Undead from The Underbelly | ride, ambience and announcer line, approved 2026-12-22 |
 
 Cascades still has no ride or ambience of its own.
+
+**A lake from edge to edge (`LocationDef.lake`, R-LOCATION-17).** A flat backdrop at depth 0 suits cloud and sky. Where things STAND in the ground, the ground needs their depth or every foot slides:
+The Sunken Archive was refused for it ("it looks TERRIBLE", 2026-12-29). `lake` makes the ground read the depth map (`lakebed()` in `layers.py`: linear down the water, constant across each upright
+thing, easing only over cliffs) and is itself the middle piece's depth. A foot in water fades out over its own strip of water. `watermap.py` marks what covers the lake (`covered`; run it AFTER `layers.py`).
 
 ## A location that is not finished (Cascades)
 

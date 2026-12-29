@@ -433,6 +433,8 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
             D = (gaussian_filter(lum * clean, 34) + .02 * q) / (gaussian_filter((B @ np.array([.30, .59, .11])) * clean, 34) + .02 * q)      # in this picture's own light
             F = F * (1 - z) + np.clip(B * np.clip(D, .42, 1.1)[..., None], 0, 1) * z
         ck = gaussian_filter(clean.astype(float), .8)[..., None]
+        if sp.get('own'):                  # blades a few pixels wide: their own painted colour to the edge (the fill of a thing that thin is noise, an orange dotted line)
+            ck = np.maximum(ck, (raster(sp['own'], 2) * (near < .03))[..., None])
         done.append((li, np.clip(I * ck + F * (1 - ck), 0, 1), a))
         near = np.maximum(near, a)
         print(tag, li, 'matted', int(unk.sum()), 'px', flush=True)
@@ -470,6 +472,9 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
             M = M * k_ + soft_ * (1 - k_)
         z = raster(specs['fill'], 14)[..., None]
         under = under * (1 - z) + M * z
+    if specs.get('skirt'):             # right beside a piece the painting goes on under it, easing into the background: no line of another light round it at rest
+        k_ = np.exp(-(distance_transform_edt(~fr) / specs['skirt']) ** 2)[..., None]
+        under = under * (1 - k_) + mirror(I, fr, 60) * k_
     bout = np.clip(I * w0 + under * (1 - w0), 0, 1)
     out = PUB + folder + '/'
     os.makedirs(out, exist_ok=True)
@@ -492,14 +497,18 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
     # The camera positions the reveal REALLY reaches (revealGl.ts `pan` / `push`): the landing, and the end of the rest. 'a' used to be a
     # third of the landing's slide, so what a nearer piece uncovers there was never looked at (the Cascades' slab, 2026-12-11).
     for nm, (px, py, k) in {'a': (-.285, -.155, -.28), 'b': (.28, .06, .25)}.items():
-        c = warp(bout, depth * (0 if specs.get('planes') else 1), px, py, k)
+        c = warp(bout, depth * (0 if specs.get('planes') and not specs.get('lake') else 1), px, py, k)
         for li in (1, 2, 3):
             C, A = out_layers[li]
-            c = over(c, C, A, specs['planes'] if specs.get('planes') and li == 1 else DEP[li] * .25, px, py, k)
+            c = over(c, C, A, specs['planes'] if specs.get('planes') and li == 1 else specs['planes'](0)[li - 1] if specs.get('lake') else DEP[li] * .25, px, py, k)
         Image.fromarray(np.uint8(np.clip(c, 0, 1) * 255)).save(PREV + f'move-{tag}-{nm}.png')
     master.resize((1886, 800), Image.LANCZOS).save(out + 'flat.webp', quality=86)
     master.resize((960, 407), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.4)).point(lambda v: int(v * .84)).save(out + 'blur.webp', quality=88)
-    if specs.get('planes'):            # hero select's lean reads the same planes
+    if specs.get('lake'):              # the ground's own depth; hero select's lean finds each piece's well inside it, where the reveal never looks
+        for li in (1, 2, 3):
+            m = gaussian_filter(binary_erosion(out_layers[li][1] > .5, iterations=round(.045 * W), border_value=1).astype(float), .014 * W)
+            depth = depth * (1 - m) + specs['planes'](0)[li - 1] * 4 * m
+    elif specs.get('planes'):          # hero select's lean reads the same planes
         x = np.repeat(np.linspace(0, 1, W)[None, :], H, 0)
         depth = np.zeros((H, W))
         for li in (1, 2, 3):
@@ -1086,15 +1095,36 @@ def cascades():
 
 
 PLANE1_FORGE = .04   # the anvil: its foot is the ground's, so it may lean only a little
-PLANE1 = .06    # how deep the far middle piece of the two newest places stands (`LocationDef.row.depth`)
+PLANE1 = .05    # how deep the Archive's rotunda stands (`LocationDef.row.depth`): the water at its steps
+LAKE2 = .165    # how deep its boat, post and reeds stand (`LocationDef.lake`): the water at their feet
+
+
+def between(marks):
+    """a depth map from a few certain areas (outline, value or rows of values): each keeps its own, and the ground between them eases from one to the next.
+    Whatever is upright belongs inside one area, so it never leans."""
+    h, w = 210, 495
+    v, k = np.zeros((h, w)), np.zeros((h, w), bool)
+    for q, val in marks:
+        im = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(im).polygon([(x * w, y * h) for x, y in q], fill=255)
+        m = np.asarray(im) > 0
+        v = np.where(m, val(np.linspace(0, 1, h)[:, None]) if callable(val) else val, v)
+        k |= m
+    out = v[distance_transform_edt(~k, return_indices=True)[1][0], distance_transform_edt(~k, return_indices=True)[1][1]]
+    for s in (40, 20, 10, 5, 2.5, 1.2):
+        for _ in range(60):
+            out = np.where(k, v, gaussian_filter(out, s, mode='nearest'))
+    out = gaussian_filter(out, 1.5, mode='nearest')
+    return np.asarray(Image.fromarray(out.astype(np.float32)).resize((W, H), Image.BICUBIC), float)
 
 
 def sunken_specs():
-    """THE SUNKEN ARCHIVE's pieces (owner 2026-12-22: "parallax them"). Rigid pieces, and a ground that never bends:
-     ground  the canyon, its aqueducts, the long gallery on the left, the lake and the stepping stones.
+    """THE SUNKEN ARCHIVE's pieces (owner 2026-12-22: "parallax them"). Rigid pieces, standing in a lake
+    that comes toward you (rebuilt 2026-12-29, owner: "it looks TERRIBLE": the lake was a flat backdrop and everything slid across it):
+     ground  the canyon, its aqueducts, the long gallery on the left, the lake, the stepping stones and the rock at the bottom right (`lakebed`).
      1 (far middle) the broken rotunda with its steps, down to the waterline.
-     2 (middle) the reed boat, its rope, the mooring post and the rock it stands on; the palms and rocks at the right edge.
-     3 (near) the leaning column with its rope, the great open book on its altar with its ink, the reeds and the rocks; the palm frond; the awning on its pole."""
+     2 (middle) the reed boat, its rope, the mooring post; the reeds beside the altar; the palms and rocks at the right edge.
+     3 (near) the leaning column with its rope, the great open book on its altar with its ink and the rocks; the palm frond; the awning on its pole."""
     c1 = view(0.0, 0.0, 0.32, 0.62, 1500, 1246)
     c2 = view(0.0, 0.45, 0.34, 1.0, 1500, 1040)
     d = view(0.33, 0.0, 0.74, 0.64, 1500, 1003)
@@ -1103,11 +1133,12 @@ def sunken_specs():
     rotunda = d([(80, 948), (82, 775), (155, 772), (110, 760), (108, 400), (112, 350), (150, 345), (158, 300), (170, 260), (210, 190), (260, 130), (310, 90), (400, 45), (440, 28), (480, 38), (560, 25), (620, 20), (690, 30),
                  (735, 55), (755, 90), (750, 100), (720, 112), (695, 115), (690, 150), (740, 180), (790, 185), (800, 210), (850, 205), (880, 225), (930, 215), (940, 200), (920, 180), (930, 150), (905, 130), (890, 100),
                  (912, 68), (1000, 110), (1060, 160), (1110, 210), (1150, 270), (1200, 290), (1215, 340), (1222, 380), (1255, 400), (1250, 430), (1310, 455), (1315, 480), (1368, 500), (1380, 530), (1388, 700), (1388, 795),
-                 (1326, 795), (1330, 945), (1180, 942), (780, 945), (600, 940), (300, 945)])
+                 (1326, 795), (1330, 972), (1180, 972), (780, 972), (600, 972), (300, 972), (80, 972)])
+    shore = d([(40, 949), (300, 949), (600, 946), (780, 951), (1180, 949), (1380, 949), (1380, 1010), (40, 1010)])   # the steps go down into water that moves with them: no edge there
     boat = b([(160, 580), (158, 540), (175, 450), (178, 400), (235, 398), (265, 450), (340, 465), (400, 455), (470, 450), (520, 375), (670, 365), (720, 357), (830, 378), (835, 400), (862, 410), (850, 450), (965, 455),
               (975, 462), (1010, 430), (1050, 350), (1055, 300), (1030, 250), (1003, 215), (1015, 178), (1050, 155), (1100, 148), (1190, 170), (1212, 200), (1170, 260), (1160, 300), (1165, 350), (1180, 450), (1185, 500),
-              (1182, 590), (1200, 605), (1222, 605), (1218, 480), (1240, 470), (1400, 465), (1443, 485), (1445, 605), (1465, 640), (1445, 670), (1445, 720), (1500, 690), (1560, 680), (1560, 1180), (670, 1180), (700, 1060),
-              (720, 920), (745, 890), (860, 870), (950, 865), (960, 840), (972, 790), (900, 797), (750, 797), (612, 812), (590, 810), (590, 780), (440, 750), (330, 742), (240, 690), (180, 698), (172, 640)])
+              (1182, 590), (1200, 605), (1222, 605), (1218, 480), (1240, 470), (1400, 465), (1443, 485), (1445, 605), (1465, 640), (1445, 670), (1443, 846), (1330, 850), (1222, 856), (1220, 700), (1200, 668), (1185, 655),
+              (1160, 648), (1172, 600), (1168, 660), (1165, 750), (1100, 810), (1010, 832), (985, 845), (900, 845), (750, 845), (590, 842), (440, 805), (330, 780), (220, 735), (165, 735), (172, 640)])
     boat_hole = b([(1008, 792), (1110, 742), (1160, 700), (1185, 650), (1200, 668), (1235, 690), (1180, 780), (1100, 835), (1000, 850), (988, 840)])
     q = view(0.87, 0.2, 1.0, 0.7, 1000, 1648)
     palms = q([(590, 600), (710, 598), (738, 690), (770, 800), (800, 890), (862, 1045), (930, 1020), (1060, 1000), (1060, 1565), (1000, 1565), (810, 1550), (830, 1512), (660, 1502), (500, 1480), (478, 1400), (540, 1330),
@@ -1118,15 +1149,16 @@ def sunken_specs():
         [(465, 1112), (490, 955), (612, 895), (720, 908), (775, 930), (800, 890), (850, 830), (930, 800), (950, 1012), (862, 1042), (842, 1020), (800, 960), (760, 960), (770, 1078), (690, 1105), (652, 1205), (610, 1130), (560, 1195), (535, 1100)],
         [(880, 330), (905, 200), (1000, 145), (1060, 130), (1060, 490), (965, 420)]]]
     v = view(0.18, 0.48, 0.34, 0.84, 1000, 964)
+    # the clump only: the short blades on its right are the lake's own (they stand where they are, and a cut that thin is all edge)
     reeds = v([(205, 430), (150, 360), (100, 318), (180, 318), (150, 285), (50, 205), (60, 190), (110, 190), (190, 262), (196, 135), (230, 135), (292, 240), (330, 300), (385, 318), (398, 212), (428, 212), (458, 330), (475, 290), (474, 200), (534, 115), (560, 185),
-               (520, 300), (530, 400), (600, 285), (650, 318), (590, 400), (660, 390), (740, 345), (820, 350), (840, 415), (740, 448), (690, 520), (780, 512), (850, 535), (912, 622), (888, 630), (800, 560), (760, 590), (775, 640), (795, 632), (822, 700), (880, 712), (842, 832),
-               (765, 834), (740, 850), (690, 858), (500, 860), (500, 752), (425, 745), (412, 700), (385, 632)])
+               (520, 300), (530, 400), (600, 285), (620, 292), (590, 400), (640, 395), (680, 355), (820, 350), (840, 415), (740, 448), (728, 470), (690, 520), (780, 512), (850, 535), (912, 622), (888, 630), (800, 560), (740, 560), (655, 640), (615, 715), (590, 790), (575, 870),
+               (500, 880), (500, 752), (425, 745), (412, 700), (385, 632)])
+    foot = v([(480, 846), (640, 846), (640, 960), (480, 960)])
+    hull = b([(100, 668), (165, 698), (250, 705), (330, 752), (440, 772), (590, 802), (612, 806), (750, 798), (900, 798), (985, 794), (1090, 772), (1160, 712), (1200, 700), (1200, 1000), (100, 1000)])
     near = (c1([(800, -60), (850, 30), (882, 100), (840, 190), (800, 270), (780, 340), (725, 357), (665, 550), (674, 640), (650, 700), (635, 740), (632, 880), (612, 907), (590, 880), (585, 780), (530, 920), (515, 1030), (497, 1080)])
             + c2([(500, 180), (558, 238), (565, 200), (620, 158), (750, 128), (765, 110), (712, 80), (668, 92), (720, 45), (780, 20), (940, -5), (942, 8), (830, 30), (775, 70), (802, 120), (782, 162), (700, 197), (620, 217),
-                  (602, 243), (650, 227), (792, 250), (850, 310), (905, 362), (900, 300), (870, 285), (960, 272), (920, 257), (835, 203), (880, 198), (925, 245), (965, 232), (935, 155), (992, 200), (1002, 270), (1080, 320),
-                  (1082, 210), (1115, 280), (1132, 255), (1170, 143), (1187, 190), (1150, 270), (1145, 420), (1225, 262), (1200, 330), (1165, 450), (1250, 380), (1256, 340), (1365, 306), (1382, 347), (1300, 372),
-                  (1230, 462), (1330, 425), (1400, 435), (1430, 492), (1330, 452), (1230, 520), (1330, 500), (1210, 547), (1280, 500), (1325, 560), (1305, 658), (1200, 662), (1146, 666), (1120, 682), (1100, 690), (1100, 730),
-                  (1080, 880), (1117, 890), (1122, 955), (1075, 967), (1080, 1120), (-200, 1120)])
+                  (602, 243), (650, 227), (792, 250), (905, 372), (1000, 450), (1062, 503), (1076, 533), (1068, 555), (1088, 582), (1146, 592), (1150, 616), (1146, 655),
+                  (1122, 682), (1102, 692), (1094, 722), (1084, 745), (1082, 872), (1118, 888), (1126, 945), (1112, 962), (1062, 968), (1080, 1020), (1084, 1120), (-200, 1120)])
             + c1([(-100, 850), (0, 830), (40, 770), (33, 720), (38, 670), (100, 620), (113, 550), (150, 480), (190, 380), (238, 290), (263, 210), (233, 150), (258, 60), (270, -60)]))
     frond = c1([(870, -60), (910, 60), (950, 82), (990, 60), (1000, 122), (1060, 110), (1038, 162), (1100, 150), (1058, 212), (1120, 200), (1098, 302), (1140, 280), (1158, 387), (1180, 320), (1200, 330), (1200, 260), (1237, 282),
                 (1230, 200), (1210, 130), (1250, 140), (1290, 190), (1322, 238), (1326, 200), (1300, 80), (1200, -60)])
@@ -1135,16 +1167,25 @@ def sunken_specs():
                 (900, 625), (936, 640), (975, 737), (1000, 640), (1090, 625), (1160, 670), (1215, 752), (1298, 768), (1305, 825), (1330, 790), (1350, 900), (1400, 1080), (1402, 1150), (1440, 1200), (1480, 1520), (1500, 1600),
                 (1560, 1700), (1560, 1200), (1500, 1040), (1440, 830), (1402, 700), (1500, 655), (1560, 640), (1560, -60)])
     skies = [r(q) for q in [[(310, -60), (400, 30), (495, 58), (490, -60)], [(570, 30), (592, 110), (640, 118), (705, 108)], [(750, -20), (812, 40), (920, 10), (960, -60), (740, -60)]]]
-    bv = view(0.71, 0.5, 1.0, 0.98, 1000, 709)
-    hull_shadow = bv([(84, 420), (100, 520), (112, 620), (260, 630), (420, 610), (480, 580), (610, 575), (730, 565), (790, 490), (775, 420)])
     return {
-        1: dict(groups=[([rotunda], None, 6)]),
-        2: dict(groups=[([boat, hull_shadow], [boat_hole], 6), ([palms], None, 6)], key=[(z, blade) for z in crowns], fade=[bv([(20, 555), (430, 575), (840, 540), (860, 800), (0, 800)])], soft=20),
-        3: dict(groups=[([near], [reeds], 6), ([frond], None, 6), ([awning], skies, 6)], key=[(reeds, blade)]),
-        # under the hull the owner's background is the ground, whole: the boat carries its own shadow, faded into the water
-        'clean': [view(0.71, 0.5, 1.0, 0.98, 1000, 709)([(50, 390), (810, 380), (810, 730), (420, 740), (50, 700)])],
-        'snap': True, 'faded': True, 'lean': True, 'apart': 7, 'tone': .06, 'planes': lambda x: [PLANE1, .130, .250],
+        1: dict(groups=[([rotunda], None, 6)], fade=[shore], soft=3),
+        2: dict(groups=[([boat], [boat_hole], 6), ([palms], None, 6)], key=[(z, blade) for z in crowns + [reeds]],
+                fade=[hull, foot], soft=5, own=crowns + [reeds]),
+        3: dict(groups=[([near], None, 6), ([frond], None, 6), ([awning], skies, 6)]),
+        'snap': True, 'faded': True, 'lean': True, 'apart': 7, 'tone': .06, 'planes': lambda x: [PLANE1, LAKE2, .250], 'lake': True, 'skirt': 26,
     }
+
+
+def lakebed():
+    """THE ARCHIVE's ground: the lake comes toward you from the far shore to the frame's edge, and every wall that stands at the water has the depth
+    of the water at its foot, so no foot slides and nothing upright leans. Behind them the canyon falls away to the sky."""
+    return between([
+        ([(0, .612), (1, .612), (1, 1.01), (0, 1.01)], lambda y: .036 + .5 * (y - .575)),
+        ([(0, 0), (.25, 0), (.30, .18), (.375, .22), (.375, .60), (0, .60)], PLANE1),                          # the gallery, up to its rim
+        ([(.375, .46), (.70, .46), (.70, .60), (.375, .60)], PLANE1), ([(.69, .39), (.776, .39), (.776, .59), (.69, .59)], PLANE1),   # under the steps; the quay and its palms
+        ([(.80, .43), (1, .30), (1, .575), (.80, .575)], .030),                                               # the far arches and the right hand gallery
+        ([(.71, .19), (.90, .19), (.90, .33), (.77, .35), (.71, .30)], .006), ([(.64, -.01), (1, -.01), (1, .10), (.75, .17), (.64, .17)], 0.),   # the aqueducts, the sky
+        ([(.44, -.01), (.64, -.01), (.62, .16), (.46, .10)], 0.)]) * 4                                          # the cliff behind the dome
 
 
 def ember_specs():
@@ -1201,7 +1242,7 @@ def sunken():
         [(815, 384), (826, 374), (848, 368), (846, 360), (858, 366), (854, 376), (836, 384), (832, 394), (818, 394)],
         [(950, 372), (968, 358), (1010, 346), (1030, 332), (1022, 318), (1000, 304), (1000, 290), (1018, 278), (1052, 268), (1054, 276), (1026, 286), (1016, 300), (1040, 314), (1050, 332), (1038, 352), (1000, 364), (974, 374), (968, 394), (956, 394)],
         [(1108, 384), (1122, 376), (1138, 372), (1132, 362), (1112, 356), (1128, 354), (1148, 362), (1150, 378), (1130, 386), (1122, 398), (1110, 398)]]], 3.4)
-    make('a', 'sunkenarchive', 'Sunken.jpg', sunken_specs(), np.zeros((H, W)), wind, ink, 'The Sunken Archive/parallax/SunkenArchiveBG.jpg', align=True)
+    make('a', 'sunkenarchive', 'Sunken.jpg', sunken_specs(), lakebed(), wind, ink, 'The Sunken Archive/parallax/SunkenArchiveBG.jpg', align=True)
 
 
 def ember():

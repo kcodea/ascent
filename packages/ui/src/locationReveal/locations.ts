@@ -47,6 +47,9 @@ export interface LocationDef {
   /** RIGID PIECES (the Rune Barriers): the first piece is a plane receding across the picture, its depth linear in x (`depth` at `vp`,
    *  `slope` a painting's width), and the ground behind never bends. Absent = the ground bends by the depth map. */
   row?: { depth: number; slope: number };
+  /** A LAKE FROM EDGE TO EDGE (the Sunken Archive): its floor comes toward you as the depth map says (data.webp's red), so what stands in the
+   *  water moves with the water at its foot. The value is the middle piece's depth: the water's own, where that piece stands. */
+  lake?: number;
   /** What hovers in its sky: x, y, half width, half height (up to four). */
   floats?: readonly (readonly number[])[];
   /** A barrier of light (data.webp's blue): the heart of each, its pulses run out from (up to four). */
@@ -280,17 +283,18 @@ export const SUNKEN_ARCHIVE: LocationDef = {
   posters: ['beast', 'demon', 'dragon', 'kobold', 'undead'],
   parchments: 'outskirts',
   parchmentFrom: { undead: 'underbelly' },
-  row: { depth: 0.06, slope: 0 },
+  row: { depth: 0.05, slope: 0 },
+  lake: 0.165,
   ink: true,
   line: 'The Sunken Archive.',
   mix: { ride: 0.8, ambience: 1.8, line: 0.82 }, // measured (loudness.mjs): ride -11.1, ambience -31.7 (its drips peak at 0.53, so no more), line -13.8 LUFS
   lights: [
-    [0.5541, 0.1062, 3, 0, ...GOLD], [0.5355, 0.075, 1.4, 0, ...GOLD], [0.5673, 0.175, 1.2, 0.06, ...GOLD], [0.7794, 0.15, 2.4, 0, ...GOLD], [0.7635, 0.2375, 1.4, 0, ...GOLD], [0.8218, 0.1625, 1.2, 0, ...GOLD], [0.7211, 0.0875, 0.9, 0, ...GOLD],
-    [0.5567, 0.3375, 0.6, 0.06, ...GOLD], [0.5318, 0.3725, 0.7, 0.06, ...GOLD], [0.5546, 0.4125, 0.8, 0.06, ...GOLD], [0.5101, 0.4725, 1, 0.06, ...GOLD], [0.606, 0.465, 0.6, 0.06, ...GOLD], [0.5912, 0.4975, 0.6, 0.06, ...GOLD], [0.4496, 0.4575, 0.5, 0.06, ...GOLD], [0.438, 0.4875, 0.5, 0.06, ...GOLD],
-    [0.5408, 0.395, 0.6, 0.06, ...INKBLUE], [0.5461, 0.4275, 0.6, 0.06, ...INKBLUE],
-    [0.3457, 0.405, 0.5, 0, ...GOLD], [0.3722, 0.4125, 0.5, 0, ...GOLD], [0.3287, 0.4525, 0.6, 0, ...GOLD], [0.3436, 0.5, 0.6, 0, ...GOLD],
+    [0.5541, 0.1062, 3, 0, ...GOLD], [0.5355, 0.075, 1.4, 0, ...GOLD], [0.5673, 0.175, 1.2, 0.05, ...GOLD], [0.7794, 0.15, 2.4, 0, ...GOLD], [0.7635, 0.2375, 1.4, 0.006, ...GOLD], [0.8218, 0.1625, 1.2, 0.002, ...GOLD], [0.7211, 0.0875, 0.9, 0, ...GOLD],
+    [0.5567, 0.3375, 0.6, 0.05, ...GOLD], [0.5318, 0.3725, 0.7, 0.05, ...GOLD], [0.5546, 0.4125, 0.8, 0.05, ...GOLD], [0.5101, 0.4725, 1, 0.05, ...GOLD], [0.606, 0.465, 0.6, 0.05, ...GOLD], [0.5912, 0.4975, 0.6, 0.05, ...GOLD], [0.4496, 0.4575, 0.5, 0.05, ...GOLD], [0.438, 0.4875, 0.5, 0.05, ...GOLD],
+    [0.5408, 0.395, 0.6, 0.05, ...INKBLUE], [0.5461, 0.4275, 0.6, 0.05, ...INKBLUE],
+    [0.3457, 0.405, 0.5, 0.05, ...GOLD], [0.3722, 0.4125, 0.5, 0.049, ...GOLD], [0.3287, 0.4525, 0.6, 0.05, ...GOLD], [0.3436, 0.5, 0.6, 0.05, ...GOLD],
     [0.2131, 0.4475, 0.7, 0.25, ...GOLD], [0.1792, 0.5, 0.9, 0.25, ...GOLD], [0.1315, 0.5575, 1, 0.25, ...GOLD], [0.1357, 0.59, 1.3, 0.25, ...GOLD], [0.1591, 0.515, 0.7, 0.25, ...INKBLUE],
-    [0.6283, 0.89, 0.7, 0, ...SEAGLASS], [0.5514, 0.8187, 1, 0, ...SEAGLASS], [0.5912, 0.84, 0.8, 0, ...SEAGLASS], [0.6522, 0.8625, 0.8, 0, ...SEAGLASS], [0.6946, 0.8812, 0.7, 0, ...SEAGLASS], [0.7211, 0.925, 0.6, 0, ...SEAGLASS], [0.3287, 0.9062, 0.9, 0, ...SEAGLASS], [0.3712, 0.9125, 0.7, 0, ...SEAGLASS], [0.456, 0.9625, 0.7, 0, ...SEAGLASS], [0.4136, 0.9812, 0.8, 0, ...SEAGLASS], [0.3261, 0.7725, 0.5, 0, ...SEAGLASS], [0.3659, 0.675, 0.6, 0, ...GOLD], [0.4109, 0.6875, 0.6, 0, ...GOLD], [0.684, 0.6625, 0.6, 0, ...GOLD],
+    [0.6283, 0.89, 0.7, 0.193, ...SEAGLASS], [0.5514, 0.8187, 1, 0.158, ...SEAGLASS], [0.5912, 0.84, 0.8, 0.169, ...SEAGLASS], [0.6522, 0.8625, 0.8, 0.18, ...SEAGLASS], [0.6946, 0.8812, 0.7, 0.19, ...SEAGLASS], [0.7211, 0.925, 0.6, 0.212, ...SEAGLASS], [0.3287, 0.9062, 0.9, 0.202, ...SEAGLASS], [0.3712, 0.9125, 0.7, 0.206, ...SEAGLASS], [0.456, 0.9625, 0.7, 0.23, ...SEAGLASS], [0.4136, 0.9812, 0.8, 0.24, ...SEAGLASS], [0.3261, 0.7725, 0.5, 0.135, ...SEAGLASS], [0.3659, 0.675, 0.6, 0.086, ...GOLD], [0.4109, 0.6875, 0.6, 0.092, ...GOLD], [0.684, 0.6625, 0.6, 0.079, ...GOLD],
   ],
 };
 

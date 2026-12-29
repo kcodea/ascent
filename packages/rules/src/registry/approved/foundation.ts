@@ -5279,7 +5279,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'When The Shard Weaver gets a Shard, its crystal rises out of the hero power and lands in its own socket under the Core, and its power climbs up through the Core. The Shard that fills the row takes all six sockets with it. Each Shard has its '
       + 'own colours and its own last touch. The socket fills as the crystal lands; the Core shows its new numbers and any keyword when the power reaches it, never before, and no line of light is drawn round it, so a Taunt shield never reads as two outlines. When the Core awakens, up to '
       + 'six of the Shards you fed it come back out, hang round it and slam in together, and the Core changes to its Awakening at the slam. '
-      + 'The Awakening choice opens after the Shard that earned it is in. The rules never wait for either scene.',
+      + 'The Awakening choice opens after the Shard that earned it is in. Every Shard has its own cut-out crystal, so none ever flies as light alone. The rules never wait for either scene.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5290,7 +5290,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'You buy an Ember Shard: a burning crystal leaves the hero power, lands in its socket, and the Core fills with fire.',
     currentBehaviour:
-      'Conforms as of 2026-12-27. The sounds are the "Crystal" mixes; the owner has not named them. '
+      'Conforms as of 2026-12-28 (until then the seven newer Shards flew with no crystal). The sounds are the "Crystal" mixes; the owner has not named them. '
       + 'With reduced motion the Core simply changes. More than four Shards in one step (a restored run) also just appear.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-27' },
   },

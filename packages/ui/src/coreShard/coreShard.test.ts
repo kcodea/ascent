@@ -10,6 +10,10 @@ const core = (shards: Record<string, number>, awake: string[] = []): CoreState =
 
 /** R-FX-CORE-SHARD-01 */
 describe('what the Core plays', () => {
+  it('every Shard has a cut-out crystal to fly with, and no retired one is still loaded', () => {
+    const gems = Object.keys(import.meta.glob('./gems/*.webp')).map((f) => f.slice(7, -5)).sort();
+    expect(gems).toEqual(CORE_SHARDS.map((x) => x.id).sort());
+  });
   it('a new Shard, two at once, an Awakening', () => {
     expect(coreChange(core({}), core({ shard_ember: 1 }))).toEqual({ shards: ['shard_ember'] });
     expect(coreChange(core({ shard_pulse: 1 }), core({ shard_pulse: 3 }))).toEqual({ shards: ['shard_pulse', 'shard_pulse'] });

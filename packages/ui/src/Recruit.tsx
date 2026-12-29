@@ -265,7 +265,8 @@ import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } 
 import { useShopDeal } from './useShopDeal';
 import { useRefreshWarble } from './refreshWarble';
 import { warbles } from './refreshWarbleSwitch';
-import { holdSold, holdSpent, type LookEnd, playSold } from './moveFx/moveFx';
+import { castByChoice } from './choiceCast';
+import { holdChosen, holdSold, holdSpent, type LookEnd, playSold } from './moveFx/moveFx';
 import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
@@ -6208,7 +6209,13 @@ export function Recruit() {
     const pick = (e: PointerEvent): void => perfMonitor.measure('input:pointerdown', () => {
       if (e.button !== 0 || timeUp) return;
       const target = minionAt(e.clientX, e.clientY);
-      if (target) { dispatch({ type: 'battlecryTarget', targetUid: target.uid }); return; }
+      if (target) {
+        const before = useGame.getState().run;
+        dispatch({ type: 'battlecryTarget', targetUid: target.uid });
+        const cast = castByChoice(before, useGame.getState().run); // a Choose One spell is cast here, not when it was dropped (R-FX-CHOICE-CAST-01)
+        if (cast) presentAction({ kind: 'cast', ...cast, at: { x: e.clientX, y: e.clientY }, targetUid: target.uid });
+        return;
+      }
       // CLICK AWAY = CANCEL (owner rulings 2026-08-28 and 2026-11-03, R-TARGET-CANCEL-01): nothing has been played, so
       // the card simply returns to hand untouched. A tap on empty space is this same pointerdown. Only a committed aim
       // from an older save ignores the click: its body is on the board, so there is nothing clean to back out to.
@@ -10209,7 +10216,7 @@ export function Recruit() {
     gave.forEach((g, i) => { slam(at, g.uids.filter((u) => held.has(u)).map(shopKey), { delayMs: i > 0 ? recastLandMs(i, true) : 0 }); });
     return true;
   };
-  const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2], fromHand = false, aim?: string): void => {
+  const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2], fromHand = false, aim?: string, chosen?: { spent?: LookEnd | null }): void => {
     fireAleWatchers(cardId);
     if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
     if (cardId === LANTERN_ID && canLantern()) return; // …and this one folds into its own flame (R-FX-LANTERN-SOULS-01)
@@ -10227,7 +10234,8 @@ export function Recruit() {
     // A HERO POWER's grant the cast set off (`fromHeroPower`, Hunch × Bonds) is not the cast's own: it plays its tendril.
     const spellHits = st.recruitBuffFx.filter((e) => e.kind === 'spell' && !e.sourceRuneId && !e.castByUid && !e.fromHeroPower && !e.fromRune && !e.overflow?.rune);
     const targets = Array.from(new Set(spellHits.map((e) => e.targetUid)));
-    if (targets.length > 0) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: new Set(targets) };
+    // A picked option turns to light in the middle of the screen: its buffs keep their own effect on the minions.
+    if (targets.length > 0 && !chosen) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: new Set(targets) };
     // `count` is how many BUFFS landed on that body this action, not just that it was hit — a multicast spell
     // buffs the same minion once per resolution, so the count IS the cast count for a `buffedOn` def (owner
     // 2026-09-01). The ale volley ignores counts and fires once per distinct uid, exactly as before.
@@ -10300,7 +10308,8 @@ export function Recruit() {
       if (held) holdGold(st.embers, gold * casts);
       coins = { gold, held };
     }
-    runRecruitMomentCues({ ...spellCastMoment(cardId, pt, recipients, casts, coins), ...(aim ? { aim } : fromHand && dropRectsRef.current.spent ? { spent: dropRectsRef.current.spent } : {}) }, ctx);
+    const spent = chosen ? chosen.spent : fromHand ? dropRectsRef.current.spent : null;
+    runRecruitMomentCues({ ...spellCastMoment(cardId, pt, recipients, casts, coins), ...(aim ? { aim } : spent ? { spent } : {}) }, ctx);
     // (Edward Keg-hands' echo volley lived here until 2026-11-14: he made Ales cast extra times, so the deduped fan-out
     // was re-fired from his card per extra cast. He now multiplies an Ale's numbers on ONE cast (R-EDWARD-01), so there
     // is no repeat to show; his own On Watcher pulse still plays, `fireAleWatchers`.)
@@ -10433,7 +10442,7 @@ export function Recruit() {
         handCastRef.current = { cardId: a.cardId, at: a.at, when: performance.now() };
         if (a.cardId === 'displacement' && canSpellEdge()) return; // the portals are its cast (R-FX-SWAP-PORTAL-01)
         // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
-        if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
+        if (!a.chosen?.spent && !spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (castBook(a.cardId, a.card)) return; // the book is its cast (R-FX-FRONT-TO-BACK-01)
         if (a.cardId === ALE_ID && castFist(a.at, (useGame.getState().run.aleRecruitFx ?? []).filter((r) => r.source.kind === 'hand'))) return; // …and the fist (R-FX-REINFORCING-ALE-01)
         if (a.targetUid) {
@@ -10443,7 +10452,7 @@ export function Recruit() {
         } else {
           // A Choose One that is about to open its prompt casts nothing yet: firing the cast FX here would flash a
           // spell that has not resolved (and would fire again on the real cast).
-          if (!a.asksFirst) fireSpellCastFx(a.cardId, a.at, a.card, true); // authored def if bound; else the generic spark
+          if (!a.asksFirst) fireSpellCastFx(a.cardId, a.at, a.card, true, undefined, a.chosen); // authored def if bound; else the generic spark
         }
         return;
       }
@@ -12598,7 +12607,13 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
                             measure: (u) => { const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`); return el ? restingCenterOf(el) : null; },
                           });
                         }
+                        // A SPELL's option turns to light when picking it casts the spell (R-FX-CHOICE-CAST-01); one that still needs an aim only closes.
+                        const spent = c.spell && !co.targetUid && bindingFor(c.id, 'spellCast')?.def === 'spell-sparks'
+                          ? holdChosen(document.querySelector(`.disc-slot[data-ping="${CSS.escape(chooseKey(c.id, i) ?? '')}"] .card`)) : null;
+                        const before = useGame.getState().run;
                         dispatch({ type: 'chooseOne', index: i });
+                        const cast = castByChoice(before, useGame.getState().run);
+                        if (cast) presentAction({ kind: 'cast', ...cast, at: spent ? { x: spent.x, y: spent.y } : { x: window.innerWidth / 2, y: window.innerHeight / 2 }, chosen: { spent } });
                       }}
                     />
                     <OfferSheen />

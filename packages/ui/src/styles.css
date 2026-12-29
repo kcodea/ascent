@@ -10689,9 +10689,10 @@ body.dragging .rfbwrap { pointer-events: none; } /* a card dragged across it dro
 }
 .rfbwrap:hover:not(:disabled) .rfb-glow,
 body.rfb-glow-preview .rfb-glow, .rfbwrap.tt-on:not(:disabled) .rfb-glow {  /* the tuner's "glow always on" — one pointer can't hover AND drag a slider */
-  animation: rfbbreath var(--rfb-glow-pulse, 2s) ease-in-out infinite;
+  animation: rfbglowin 0.25s ease-out, rfbbreath var(--rfb-glow-pulse, 2s) ease-in-out 0.25s infinite; /* it comes up softly: snapping on after the cooldown read as a blink */
   opacity: var(--rfb-glow-alpha, 1);
 }
+@keyframes rfbglowin { from { opacity: 0; } }
 /* The Refresh COOLDOWN (R-REFRESH-COOLDOWN-02): no glow at all while the button cannot roll, the hover glow included.
    `!important` because it must beat the hover, touch (.tt-on) and tuner-preview rules above, whatever their weight. */
 .rfbwrap.cooling .rfb-glow { animation: none !important; opacity: 0 !important; }

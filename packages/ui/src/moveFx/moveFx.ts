@@ -41,7 +41,7 @@ const RISE_MS = 300;
 const STEP = 16, PLACES = 96;
 
 /** One end of a play. A card (`card`), or a place on the screen (px), or a button found under that place. */
-export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement; /** Half its size in the sketch, when it is not a card on the board. */ half?: [number, number]; /** The pictures of it that light up (without: its frame's outline). */ light?: string; /** It shrinks toward this place, and what is drawn on it goes with it. */ pivot?: { x: number; y: number } }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
+export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement; /** Half its size in the sketch, when it is not a card on the board. */ half?: [number, number]; /** The pictures of it that light up (without: its frame's outline). */ light?: string; /** `tuck` draws it in this much further: it starts bigger than a held card. */ less?: number; /** It shrinks toward this place, and what is drawn on it goes with it. */ pivot?: { x: number; y: number } }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
 export interface LookCall {
   to: readonly LookEnd[];
   /** Who sends it, for a look that travels. */
@@ -170,6 +170,11 @@ function aimed(steps: readonly Step[], S: Spot | undefined, T: Spot): readonly S
   return steps.map((s) => (s.move === 'knock' ? { ...s, p: { ...s.p, ux: (T.x - S.x) / l, uy: (T.y - S.y) / l } } : s));
 }
 
+/** A copy that starts bigger than a held card is drawn in further, so it ends as small. */
+function smaller(steps: readonly Step[], less = 1): readonly Step[] {
+  return less === 1 ? steps : steps.map((s) => (s.move === 'tuck' ? { ...s, p: { ...s.p, to: s.p.to! * less } } : s));
+}
+
 /** The moves that turn a thing. */
 const TURNS: readonly string[] = ['lean', 'crank', 'hop'];
 const pose: Pose = { s: 1, x: 0, y: 0, r: 0, a: 1 };
@@ -246,7 +251,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, stage.overBox.children.length - 1); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
   const S = c.from ? thingOf({ ...look, el: look.fromSize ? undefined : look.from ?? LOOKS.refresh.el, size: look.fromSize ?? (c.from.card ? look.size : PLACE_SIZE) }, c.from, 1, colour, mine, addSprite) : null;
-  const mySteps = T.map((g) => aimed(theirs, S?.spot, g.spot));
+  const mySteps = T.map((g, i) => smaller(aimed(theirs, S?.spot, g.spot), c.to[i]!.still?.less));
   const end = look.lasts ? Infinity : look.ms + (T.length - 1) * Math.max(0, ...steps.map((s) => s.gap));
   const rate = (speed * look.pace) / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
 
@@ -411,12 +416,45 @@ export function holdSold(): LookEnd | null {
 export function holdSpent(at: { x: number; y: number }): LookEnd | null {
   const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.dragcard'), plate = drag?.querySelector<HTMLImageElement>('.cardplate'), r = plate?.getBoundingClientRect();
   if (!drag || !plate || !r || !(r.height > 0)) return null;
-  warmLight(plate, LOOKS['spell-light'].c); // the copy's own picture may not be loaded yet
   const el = copyHeld(drag);
+  dress(el, plate);
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, still: { k: r.height / (2 * SPENT[1]), el, half: SPENT, light: '.cardplate', pivot: at } };
+}
+/** The option of a Choose One the player picked, to turn to light in the same way. Its look comes from the dialog it stands in, so the copy keeps
+ *  every box it was in, emptied (`display: contents`), and is then laid exactly over the original. Taken before the pick closes the dialog. */
+export function holdChosen(card: Element | null): LookEnd | null {
+  const was = card?.querySelector<HTMLImageElement>('.cardplate'), r = was?.getBoundingClientRect(), host = typeof document === 'undefined' ? null : stageHost();
+  if (!card || !was || !r || !(r.height > 0) || !host) return null;
+  const el = document.createElement('div'), lay = document.createElement('div'), at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = `position:fixed;left:0;top:0;z-index:109;pointer-events:none;transform-origin:${xToStage(at.x)}px ${yToStage(at.y)}px`;
+  lay.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;width:${(card as HTMLElement).offsetWidth}px`;
+  let copy = card.cloneNode(true) as HTMLElement;
+  copy.style.animation = copy.style.transition = 'none';
+  copy.style.margin = '0';
+  for (let p = card.parentElement; p && p !== host && p !== document.body; p = p.parentElement) {
+    const box = p.cloneNode(false) as HTMLElement;
+    box.style.setProperty('display', 'contents', 'important');
+    box.removeAttribute('id');
+    box.append(copy);
+    copy = box;
+  }
+  for (const n of [copy, ...copy.querySelectorAll('*')]) for (const a of ['data-uid', 'data-ping', 'data-pick-sfx', 'role', 'tabindex']) n.removeAttribute(a);
+  lay.append(copy);
+  el.append(lay);
+  dress(el, was);
+  host.append(el);
+  const now = el.querySelector('.cardplate')?.getBoundingClientRect(), k = now && now.width > 0 ? r.width / now.width : 0;
+  if (now && k > 0) lay.style.transform = `translate(${xToStage(r.left) - k * xToStage(now.left)}px, ${yToStage(r.top) - k * yToStage(now.top)}px) scale(${k})`;
+  el.remove();
+  return k > 0 ? { ...at, still: { k: r.height / (2 * SPENT[1]), el, half: SPENT, light: '.cardplate', less: Math.min(1, (2 * SPENT[1] * boardScale()) / r.height), pivot: at } } : null;
+}
+/** What a spell card's copy needs before its light: nothing standing on it, and the light's picture painted (the copy's own may not be loaded yet). */
+function dress(el: HTMLElement, plate: HTMLImageElement): void {
+  warmLight(plate, LOOKS['spell-light'].c);
   el.querySelector('.plate-tribe')?.remove(); // its words would stand on the light
   const badge = el.querySelector<HTMLElement>('.tierbadge');
   if (badge) badge.style.zIndex = '3'; // under the light, like the rest of the card
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, still: { k: r.height / (2 * SPENT[1]), el, half: SPENT, light: '.cardplate', pivot: at } };
 }
 /** Put the copy where the card was and start `play` in the next frame, once the page is laid out again: reading it now would do that work twice.
  *  `play` gets what to call when it is over, and says whether it plays. */

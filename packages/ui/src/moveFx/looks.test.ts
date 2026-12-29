@@ -53,13 +53,15 @@ describe('R-FX-BOARD-LOOKS-01: the board and Gold effects as Mike picked them', 
     const { steps, pace } = LOOKS['shop-tier-up'] as Look;
     expect(steps.find((s) => s.move === 'fly')!.at / pace).toBeLessThan(500);
   });
-  it('Refresh bends nothing: light runs round the rim, and its glow and dust come as the two lines meet', () => {
+  it('Refresh bends nothing: a bar of light crosses the button, and its motes leave the far end as it gets there', () => {
     const l = LOOKS.refresh as Look, of = (m: string) => l.steps.find((s) => s.move === m)!;
-    expect(l.steps.map((s) => s.move)).toEqual(['dip', 'hot', 'pillrun', 'pillglow', 'pilldust']);
+    expect(l.steps.map((s) => s.move)).toEqual(['dip', 'pillwash', 'pillglow', 'pilldust']);
     expect(l.c).toBe('refresh');
-    const run = of('pillrun');
-    expect(run.p.n! * run.p.turns!).toBe(1); // each line stops where the other began
-    for (const m of ['pillglow', 'pilldust']) { expect(of(m).at).toBeGreaterThan(run.at + run.p.ms! / 2); expect(of(m).at).toBeLessThan(run.at + run.p.ms!); }
+    const wash = of('pillwash'), dust = of('pilldust');
+    for (const s of [of('pillglow'), dust]) { expect(s.at).toBeGreaterThan(wash.at + wash.p.ms! / 2); expect(s.at).toBeLessThan(wash.at + wash.p.ms!); }
+    expect(dust.p.side).toBe(1);
+    expect(dust.p.ms).toBeGreaterThan(460); // longer and further than the idea he picked (460 and 34)
+    expect(dust.p.far).toBeGreaterThan(34);
     expect(l.pace).toBe(1.45); // Mike's own dial
   });
   it('the light on the Refresh rim follows its long rounded shape', () => {

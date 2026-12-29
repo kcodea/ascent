@@ -20,7 +20,7 @@ import { useDuosViewingClass } from './duosViewing';
  * the End Turn diamond and the Tavern stone, and tuned live from the 🔄 dev tuner (`refreshConfig.ts`).
  *
  * Layers, cheapest-first (see styles.css "REFRESH CRYSTAL"):
- *   - `.rfb-art` (z1) — the crystal itself. A press squashes it, lights it, and runs light round its rim (R-FX-BOARD-LOOKS-01).
+ *   - `.rfb-art` (z1) — the crystal itself. A press squashes it, lights it, and sweeps a bar of light across it (R-FX-BOARD-LOOKS-01).
  *   - `.rfb-glow` (z0, behind) — the hover halo. A stacked BOX-SHADOW on a rounded span so it paints
  *     outside the element and never clips square the way a filter drop-shadow would. Per
  *     `docs/performance.md` the breathing animates OPACITY only — the shadow itself is static.

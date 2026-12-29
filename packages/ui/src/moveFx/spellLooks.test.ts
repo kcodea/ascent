@@ -17,13 +17,23 @@ describe('R-FX-SPELL-LOOKS-01: the spell and Ruby effects as Mike picked them', 
   it('all eleven are here, each with the approved colour, moves and times', () => {
     expect(all.map(([id]) => id).filter((id) => id !== 'spell-light').sort()).toEqual(mine.map((e) => e.id).sort()); // `spell-light` came later (its own tests below)
     for (const e of mine) {
-      if (e.id === 'lasso') continue; // changed since (its own test below)
+      if (e.id === 'lasso' || e.id === 'spell-sparks') continue; // changed since (their own tests below)
       const l = SPELL_LOOKS[e.id as keyof typeof SPELL_LOOKS] as Look;
       expect(l.c, e.id).toBe(e.colour);
       // The ale's rim is silk: `band` is the page's `rim` drawn that way.
       expect(l.steps.map((s) => [s.move === 'band' ? 'rim' : s.move, s.at]), e.id).toEqual(e.moves.map(([m, at]) => [m, at]));
       e.moves.forEach(([, , set], i) => { if (set?.ms) expect(l.steps[i]!.p.ms, `${e.id} ${i}`).toBe(set.ms); });
     }
+  });
+  it('a spell aimed at a minion: a flash, sparks and a soft glow at the size, strength and speed Mike set, and nothing is bent', () => {
+    const l = SPELL_LOOKS['spell-sparks'] as Look;
+    expect(l.c).toBe('blue');
+    expect(l.steps.map((s) => s.move)).toEqual(['core', 'fly', 'aura']);
+    for (const m of ['fly', 'aura'] as const) expect(l.steps.find((s) => s.move === m)!.p.over ?? 0, m).toBe(0); // never over its Attack or Health
+    expect([l.size[0] / 90, l.size[1] / 108]).toEqual([0.775, 0.775]); // 155% of half a card, where there is no card under it
+    expect(l.steps.map((s) => s.p.al! / (s.move === 'aura' ? 0.8 : 1)).every((v) => Math.abs(v - 0.7) < 1e-6)).toBe(true);
+    expect(l.pace).toBe(1.3);
+    expect(l.ms / l.pace).toBeLessThanOrEqual(700);
   });
   it('a spell with no target: its card shrinks, turns to light and is gone, and nothing is bent', () => {
     const l = SPELL_LOOKS['spell-light'] as Look, { steps } = l;

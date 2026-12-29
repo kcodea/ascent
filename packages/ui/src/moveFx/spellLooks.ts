@@ -25,8 +25,12 @@ export const SPELL_LOOKS = {
     ['fly', 175, { shape: FLY.mote, n: 34, far: 62, from: 0.72, s: 0.95, ms: 640, over: 1 }], ['fly', 175, { shape: FLY.mote, n: 18, far: 80, from: 0.2, s: 0.9, ms: 680, over: 1 }],
     ['mistring', 180, { from: 0.8, far: 1.2, thick: 0.17, ms: 520, al: 0.8 }], ['core', 170, { s: 1.1, ms: 300, al: 0.75, over: 1 }],
   ], { bare: 0.84 }, { pace: 1.3 }), // his own dials: size 145%, speed 130%
-  // On the minion a spell was aimed at.
-  'spell-sparks': look('blue', CARD, [['ripple', 0, { far: 1.65 }], ['hot', 0, { amt: 0.4 }], ['fly', 30, { shape: FLY.mote, n: 46, far: 110, s: 1.1, ms: 820, over: 1 }], ['aura', 60, { al: 0.6 }]]),
+  // On the minion a spell was aimed at: a small flash, then sparks and a soft glow ("lets make C the new target spell effect instead of the bubble
+  // effect", Mike, 2026-12-29; his own dials: size 155% of half a card, strength 70%, speed 130%). The sparks
+  // leave from under the card, so none crosses its Attack or Health. No clear ripple.
+  'spell-sparks': look('blue', [CARD[0] * 0.775, CARD[1] * 0.775], [
+    ['core', 0, { s: 1.5, ms: 340, over: 1 }], ['fly', 20, { shape: FLY.mote, n: 46, far: 120, from: 0.75, s: 1.25, ms: 820 }], ['aura', 40, { al: 0.8 }],
+  ], {}, { pace: 1.3, strength: 0.7 }),
   'spell-bounce': look('blue', CARD, [['ring', 0, { far: 1.25, al: 0.7 }, 'S'], ['run', 0, { over: 1 }], ['ring', 330, { far: 1.4 }], ['hot', 330]]),
   'spell-progress': look('blue', CARD, [['core', 0, { ms: 260, s: 1.1 }], ['dip', 0, { amt: 0.03, ms: 220 }], ['rim', 20, { turns: 0.35, len: 1.3, ms: 340, w: 24 }]], {}, { pace: 1 / 1.2, size: 1.2, strength: 1.4 }),
   greatpot: look('green', CARD, [

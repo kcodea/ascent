@@ -14,8 +14,8 @@ All seven are done: 1. Board and Gold: `board` (R-FX-BOARD-LOOKS-01). 2. `power`
 
 Removed after they shipped, so in `approved.json` but not in the game: `discover` (owner 2026-12-28, "we dont need it"). Do not build it again.
 
-Changed since (owner 2026-12-29, no clear ripple): `refresh` is light round the button's rim, then glow and dust (`pillMoves.ts`); a spell cast with no target plays
-`spell-light`, the card itself turning to light. `spell-sparks` is only for a spell aimed at a minion.
+Changed since (owner 2026-12-29, no clear ripple): `refresh` is a bar of light across the button, then motes off its end (`pillMoves.ts`); a spell cast with no target plays
+`spell-light`, the card itself turning to light. `spell-sparks` is only for a spell aimed at a minion, and is now a flash, sparks and a glow. Choose One spells play one of the two when the pick or the aim casts them (`choiceCast.ts`).
 
 ## How to build one
 

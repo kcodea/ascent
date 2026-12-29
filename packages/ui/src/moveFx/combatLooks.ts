@@ -63,9 +63,6 @@ export const COMBAT_LOOKS = {
   'immune-shield-form': { ...look('pearl', CARD, [['bubble', 0, { far: 1.14, ms: 900, pop: 0.85, amt: 0.7, over }]]), rest: 760 },
   'immune-shield-deflect': look('pearl', CARD, [['ripple', 0, { far: 1.2, n: 1, amt: 0.6, over }]]),
   // ── a body that comes, or goes ──
-  'rebirth-flame': { ...look('sand', CARD, [
-    ['gatherin', 0, { n: 28, far: 110, ms: 460 }], ['core', 320, { s: 1.8 }], ['come', 340, { from: 0.7, ms: 260 }], ['aura', 420, { far: 0.6 }], ['hot', 360],
-  ]), tribe: true },
   'starform-create': look('star', CARD, [['gatherin', 0, { n: 30, far: 130, ms: 520 }], ['orbit', 0, { n: 4, far: 1.8, ms: 560 }], ['come', 380, { from: 0.8 }], ['aura', 440, { far: 0.5 }]]),
   'starform-pull': look('star', CARD, [['leave', 0, { to: 0.15, ms: 240 }, 'S'], ['orb', 180, { s: 1.4, over }], ['close', 360, { far: 1.5, ms: 180 }], ['core', 530, { s: 1.6 }], ['aura', 540]]),
   // ── the buff ribbon, one for each tribe ──

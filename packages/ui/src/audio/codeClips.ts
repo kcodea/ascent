@@ -122,6 +122,8 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   dm_hungerling: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_tormentor: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
+  dw_exgalloper: ['fx/ancient-slam', 'fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/sonic-thump'], // its Rebirth (R-REBIRTH-FX-01)
+  rune_rebirth: ['fx/ancient-slam', 'fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/sonic-thump'],
   dw_aleus: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   fronttoback: ['fx/evolve-land-b', 'fx/heal-puff-e', 'fx/multicast-shimmer', 'fx/pack-card-flip', 'fx/pack-cards'],
   s6_fronttoback: ['fx/evolve-land-b', 'fx/heal-puff-e', 'fx/multicast-shimmer', 'fx/pack-card-flip', 'fx/pack-cards'],

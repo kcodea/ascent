@@ -4,9 +4,7 @@ import type { RiseAhead } from '../../riseReturn/riseAhead';
 import { breakRise, landRise } from '../../riseReturn/riseFx';
 import { wardLost } from '../../fx/wardSnapLive';
 import { sfx } from '../../sfx';
-import { getRebirthConfig } from '../../rebirthConfig';
-import { liveCombatSpeed } from '../../floatConfig';
-import { spawnRebirthBurn } from '../../fx/rebirthPillar';
+import { burnRebirth, landRebirth } from '../../rebirthReturn/rebirthFx';
 
 /**
  * Aura channel (choreographer phase 3c) — the single owner of every combat aura burst/break/re-form FX+sfx
@@ -17,7 +15,8 @@ import { spawnRebirthBurn } from '../../fx/rebirthPillar';
  */
 
 /** A unit DIES while still carrying auras → each explodes in place at the passed `rect`: the Ward bursts
- *  (owner-authored `ward-break-burst`) and a Rise body comes apart in mist (`riseReturn/`, R-FX-RISE-RETURN-01). Both are read off the
+ *  (owner-authored `ward-break-burst`) and a Rise body comes apart in mist (`riseReturn/`, R-FX-RISE-RETURN-01), or burns away in white
+ *  when it has Rebirth, which always goes first (`rebirthReturn/`, R-REBIRTH-FX-01). All are read off the
  *  dying unit's card markers (`.dscard` / `.reborncard`); a unit can carry both. `ahead`: what the log says comes next (`riseAhead.ts`). */
 export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: number; h: number } | null = null, speed = 1, ahead?: RiseAhead): void {
   if (!rect || typeof document === 'undefined') return;
@@ -25,14 +24,14 @@ export function burstDeathAuras(uid: string, rect: { cx: number; cy: number; w: 
   if (!card) return;
   wardLost(uid); // a Ward still on its way here never lands
   if (card.classList.contains('dscard')) { playDef('ward-break-burst', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid } }); sfx.wardBreak(); }
-  if (card.classList.contains('reborncard')) {
+  const unit = card.closest<HTMLElement>('.unit') ?? card, rest = { x: rect.cx, y: rect.cy };
+  if (card.classList.contains('rebirthcard')) burnRebirth(uid, unit, { speed, rest, back: ahead?.back ?? null, returns: ahead?.returns === true, up: rect.cy < window.innerHeight / 2 ? -1 : 1 });
+  else if (card.classList.contains('reborncard')) {
     // Ancients × Lord of the Risen: a tinted Rise (War red, Death's regained blue) releases its spirit in its own colour.
     const tint: RiseTint | undefined = card.classList.contains('risetint-red') ? 'red' : card.classList.contains('risetint-blue') ? 'blue' : undefined;
-    breakRise(uid, card.closest<HTMLElement>('.unit') ?? card, { tint, speed, rest: { x: rect.cx, y: rect.cy }, ahead });
+    breakRise(uid, unit, { tint, speed, rest, ahead });
     sfx.rebornShatter();
   }
-  // A REBIRTH body burns away in blue flame, embers hovering in its slot until it returns (owner 2026-09-26).
-  if (card.classList.contains('rebirthcard')) spawnRebirthBurn(rect);
 }
 
 /** A Ward was consumed → play `ward-break-burst` now + its sound (R-FX-WARD-SNAP-01), at the unit's
@@ -62,19 +61,8 @@ export function reformReborn(unit: HTMLElement | null, died: string, o: { rect?:
   sfx.rebornSummon();
 }
 
-/** A unit REBIRTHS (the `RB` keyword's full-body return, `reborn { rebirth: true }`): light in the colour of its tribe is drawn in,
- *  opens, and the body steps out of it (`rebirth-flame`, R-FX-COMBAT-LOOKS-01), and the flame whoosh follows `soundOffset` ms later
- *  (gap-gated, so a mass rebirth rings once). It plays on the returning unit's own card (`uid`), or at `rect` when there is none.
- *  Fired at the beat START by the `rebirthFx` cue. */
-export function reformRebirth(rect: { cx: number; cy: number; w: number; h: number } | null, uid: string | null): void {
-  const c = getRebirthConfig();
-  if (rect) playDef('rebirth-flame', { target: { x: rect.cx, y: rect.cy } }, { uids: { source: null, target: uid }, speed: liveCombatSpeed() });
-  if (c.soundGain > 0 && rebirthSoundAllowed()) sfx.rebirthFlame(c.soundGain, c.soundOffset);
-}
-let lastRebirthSoundAt = 0;
-function rebirthSoundAllowed(): boolean {
-  const now = typeof performance !== 'undefined' ? performance.now() : 0;
-  if (now - lastRebirthSoundAt < 120) return false;
-  lastRebirthSoundAt = now;
-  return true;
+/** A unit is back from its Rebirth (`reborn { rebirth: true }`): the white streams have just met over it (R-REBIRTH-FX-01). Fired at the
+ *  beat START by the `rebirthFx` cue. `unit` and `died` as above. */
+export function reformRebirth(unit: HTMLElement | null, died: string, o: { rect?: { cx: number; cy: number } | null; speed?: number } = {}): void {
+  landRebirth(unit, { died, speed: o.speed, rest: o.rect ? { x: o.rect.cx, y: o.rect.cy } : null });
 }

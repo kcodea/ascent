@@ -2035,7 +2035,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'through a lunge and its return, a knock-back, a close-up, a slide of the row, a lift under the pointer, a reorder and a drag in the Shop, with its lean and its size. It holds for the giver and for every minion it reaches, on both sides. '
       + 'A ribbon, tendril, trail or wisp between two cards keeps an end on each while either moves, and a pop-up over a card stays over it. '
       + 'What belongs to the board stays put, such as the light on the Shop\'s side of the board and Squatimus\'s waves along the row. '
-      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
+      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. An effect the owner wants left in its slot is the exception for a drag (R-FX-PICKED-UP-01). Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -2348,5 +2348,22 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-28 (claude/project-thread-fmk3j7). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, when each one lands, that what flies is drawn in front, the tribe colors, and which keywords show inside another moment. '
       + 'The picture on screen is not pinned by a test. Most tribes\' buffs have an effect of their own, so the ribbon is seen for Kobolds, Celestials and a giver that is not in the row. A minion with no tribe is in sand.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/combatLooks.test.ts', 'packages/ui/src/choreo/keywordFired.test.ts', 'packages/ui/src/choreo/immuneShield.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-PICKED-UP-01',
+    title: 'An effect the owner wants in place stays in the slot when its card is picked up or sold',
+    statement:
+      'Some short effects on a card belong to the spot where they went off. When the player picks that card up, to sell it or to move it, such an effect plays to its end where the card was and never travels with the pointer. '
+      + 'Until then it goes with its card like every other (R-FX-CARD-FOLLOW-01), so it still lies on a card the board itself is sliding. Paymaster Pimm\'s coins are the first of them, wherever they are used. The owner names each one.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing the build with the new effects', quote: "for paymaster pim's effect, the effect follows the card, can we have it play in place instead? so if i go to sell the unit right away, it doesnt drag along with him?" },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/look.ts (Look.put), moveFx.ts (the player lets go of a picked up card), spellLooks.ts (coin-shout)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
+      + 'Every other effect on a card still goes along with a drag.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

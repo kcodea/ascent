@@ -27,7 +27,7 @@ export const SPELL_LOOKS = {
     ['dip', 0, { amt: 0.07 }, 'S'], ['rope', 0, { turns: 2.4, wave: 38, reach: 520, tight: 610, let: 900, ms: 1400, w: 10 }], ['mistring', 630, { far: 1.5, ms: 600, al: 0.8 }], ['ring', 630, { far: 1.65, w: 0.035, al: 0.5 }],
     ['hot', 630, { amt: 0.45 }], ['knock', 635, { amt: -48, ms: 520 }], ['lean', 635, { amt: -0.05 }],
   ]),
-  'coin-shout': look('gold', CARD, [['punch', 0], ['hot', 0, { amt: 0.7 }], ['discs', 0, { n: 11, far: 0.8, over: 1 }], ['ring', 0, { far: 1.4 }]]),
+  'coin-shout': look('gold', CARD, [['punch', 0], ['hot', 0, { amt: 0.7 }], ['discs', 0, { n: 11, far: 0.8, over: 1 }], ['ring', 0, { far: 1.4 }]], { put: true, stays: true }), // it stays in the slot when he is picked up or sold (Mike, playing it, 2026-12-28)
   'ruby-lance': look('ruby', CARD, [
     ['dip', 0, {}, 'S'], ['run', 80, { path: PATH.line, kind: RIB.silk, w: 20, ms: 230, len: 0.7, over: 1 }], ['hot', 300], ['ring', 300, { far: 1.6 }], ['streaks', 300, { n: 18, far: 0.6, over: 1 }], ['knock', 300],
   ]),

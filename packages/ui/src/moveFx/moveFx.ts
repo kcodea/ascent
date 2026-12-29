@@ -332,6 +332,10 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     for (let i = 0; i < T.length; i++) {
       const g = T[i]!;
       ti = i;
+      if (look.put && g.follow?.card.classList.contains('dragsrc')) { // picked up: the effect plays on where the card was, and the light that was on the card is over
+        g.follow = null;
+        g.light?.end(); g.light = null; g.soft = false;
+      }
       if (g.follow) {
         let f = g.follow.update();
         if (f.gone && uids[i]) { // the row was drawn again under it (a swapped offer): go on with the card that took its place

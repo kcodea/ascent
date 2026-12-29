@@ -35,6 +35,8 @@ export interface Look {
   low?: true;
   /** It plays to its end where a card was, once that card has left. */
   stays?: true;
+  /** It moves with its card on the board, but a card that is picked up leaves it behind: it plays on in the slot. */
+  put?: true;
   /** How fast its clock runs (a step's times are the sketch's own ms). */
   pace: number;
   /** How long it lasts in all on that clock, for one target. */
@@ -46,7 +48,7 @@ interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'from' | 'front' | 'self' | 'lasts' | 'fromSize' | 'above' | 'stays' | 'low'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'from' | 'front' | 'self' | 'lasts' | 'fromSize' | 'above' | 'stays' | 'low' | 'put'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

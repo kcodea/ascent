@@ -41,6 +41,8 @@
   Cache-Control: public, max-age=86400
 /kwfx/*
   Cache-Control: public, max-age=86400
+/runeforge/*
+  Cache-Control: public, max-age=86400
 /fx/*
   Cache-Control: public, max-age=86400
 /collection/*

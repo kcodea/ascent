@@ -8,5 +8,7 @@ Mike asked for the drop he made (R-PLAY-FREE-FALL-01, off since 2026-12-23) in h
 - **One fix.** Since R-MEDALLION-ORDER-01 a card can be lifted to layers 5 to 11 for its medallion, over a falling card's 4. A minion fell
   behind neighbours with big stats. The falling card is now on 14 and its shadow and plate on 13 until it
   lands (`data-down` puts them back on 3), or the shadow would fade out over the minion.
-- **A flick fell from too high.** Picking a card up eases it down from its hover size over 360 ms (`.dragshrink`). A flick lets go before that
-  ends, so the drop started up to 1.37 times too big and swelled to twice board size. The shrink now finishes during the hang (`grip`).
+- **No big flicks** (Mike: "we need this removed completely"). Three things made a flick drop "from really far away", all fixed in `freeFallMotion.ts`:
+  - It was let go before its 360 ms pick-up shrink (`.dragshrink`) ended, so it was up to 1.37 times too big. It is back at the held size in 60 ms (`grip`).
+  - The throw carried it on, up to 170 px further from the slot. The throw now only helps it toward the slot.
+  - The third play inside a second drops with no hang in 120 ms, however far off it was. A far one now takes up to 220 ms.

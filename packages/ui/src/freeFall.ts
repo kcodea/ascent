@@ -194,11 +194,12 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   const seat = rectToStage(card.getBoundingClientRect()), seatFrame = rectToStage(minionFrameRect(card));
   if (!row || seat.width <= 0) { land(uid); return true; }
   const rowBox = rectToStage(row.getBoundingClientRect());
-  const heldFrame = rectToStage(f.held.frame), landMs = fallLandMs(f.rapid), W = seat.width, scale = heldFrame.width / seatFrame.width;
+  const heldFrame = rectToStage(f.held.frame), W = seat.width, scale = heldFrame.width / seatFrame.width;
   const mid = (r: ScreenRect): { x: number; y: number } => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   const a = mid(heldFrame), b = mid(seatFrame), s = mid(seat);
   // Frame centre to frame centre. The frame is not dead centre in the card, so its own offset scales with it.
   const x0 = a.x - s.x - (b.x - s.x) * scale, y0 = a.y - s.y - (b.y - s.y) * scale;
+  const landMs = fallLandMs(f.rapid, (Math.hypot(x0, y0) * REF_W) / W);
   const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid, grip: f.held.grip ?? 1 });
   const F = getFallConfig(), rate = F.speed;
   const paced = (a: Animation): Animation => { if (rate !== 1) a.playbackRate = rate; return a; };

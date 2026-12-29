@@ -77,6 +77,11 @@ const PERSPECTIVE = 520;
 /** A throw's coast: its time constant (ms) and the furthest it can carry, px at `REF_W`. */
 const COAST_MS = 110;
 const COAST_MAX = 170;
+/** A FLICK IS NEVER A BIG DROP (R-PLAY-FREE-FALL-01, owner 2026-12-29: "we need this removed completely"). How soon after release a
+ *  card still big from being picked up is back at its held size, ms. */
+const GRIP_MS = 60;
+/** A quick drop from more than this far off its slot (px at `REF_W`) takes longer, up to `FAR_MS` more, so it is never a jump. */
+const FAR_FROM = 120, FAR_TO = 320, FAR_MS = 100;
 
 export interface FallInput {
   /** The held minion's centre from its slot's centre, layout px. */
@@ -88,7 +93,7 @@ export interface FallInput {
   /** The board card's width, layout px. */
   cardW: number;
   /** How much bigger than its settled held size it was let go: a flicked card is still easing down from the hover pop
-   *  (`.dragshrink`). 1 = settled. It finishes easing while it hangs, so a flick never falls from higher than a slow drop. */
+   *  (`.dragshrink`). 1 = settled. It is back at the held size within `GRIP_MS`, so a flick never falls from higher than a slow drop. */
   grip?: number;
   /** Rapid input: the short form. */
   rapid?: boolean;
@@ -110,23 +115,25 @@ const clamp = (u: number): number => (u < 0 ? 0 : u > 1 ? 1 : u);
 const smooth = (u: number): number => { const c = clamp(u); return c * c * (3 - 2 * c); };
 const easeOut = (u: number): number => 1 - Math.pow(1 - clamp(u), 3);
 
-/** Release to touchdown, ms. */
-export function fallLandMs(rapid = false): number {
-  return rapid ? cfg.rapidMs : cfg.hangMs + cfg.fallMs;
+/** Release to touchdown, ms. `far` = how far from its slot it was let go, px at `REF_W`: only a quick drop minds. */
+export function fallLandMs(rapid = false, far = 0): number {
+  return rapid ? cfg.rapidMs + FAR_MS * clamp((far - FAR_FROM) / (FAR_TO - FAR_FROM)) : cfg.hangMs + cfg.fallMs;
 }
 
 /** The whole motion of one drop, as a function of ms since release. */
 export function fallMotion(p: FallInput): (t: number) => FallPose {
-  const F = cfg, k = p.cardW / REF_W, land = fallLandMs(p.rapid), hang = p.rapid ? 0 : F.hangMs;
+  const F = cfg, k = p.cardW / REF_W, land = fallLandMs(p.rapid, Math.hypot(p.x, p.y) / k), hang = p.rapid ? 0 : F.hangMs;
   const cap = COAST_MAX * k;
   // THE THROW: it leaves at the hand's own speed and eases to a stop; a hard flick tops out at `cap`.
   const reach = Math.hypot(p.vx, p.vy) * COAST_MS * F.throw;
   const held = reach > 0 ? (cap * Math.tanh(reach / cap)) / reach : 0;
   const throwX = p.vx * COAST_MS * F.throw * held, throwY = p.vy * COAST_MS * F.throw * held;
+  // It only ever carries it TOWARD the slot, never away from it or sideways past it: a flick lands from where it was let go.
+  const goX = throwX * p.x < 0 ? Math.sign(throwX) * Math.min(Math.abs(throwX), Math.abs(p.x)) : 0, goY = throwY * p.y < 0 ? throwY : 0;
   const coast = (t: number): number => 1 - Math.exp(-Math.max(0, t) / (COAST_MS * (held || 1)));
   // THE PULL: what is left of the way to the slot while it hangs.
   const left = (t: number): number => Math.pow(1 - smooth(t / land), F.pull);
-  const wayX = (t: number): number => (p.x + throwX * coast(t)) * left(t);
+  const wayX = (t: number): number => (p.x + goX * coast(t)) * left(t);
   // THE BRAKE: only for a card let go BELOW its slot and thrown up past it (y down, so past is negative).
   const past = F.brakePast * k, room = (6 + 160 * Math.pow(1 - F.brake, 1.5)) * k;
   const brake = (y: number): number => {
@@ -135,14 +142,14 @@ export function fallMotion(p: FallInput): (t: number) => FallPose {
   };
   const roll = Math.max(-1, Math.min(1, -p.x / (160 * k))) || 0.35;
   const tiltAt = hang * F.tiltStart;
-  const grip = Math.max(1, p.grip ?? 1), gripMs = hang || land;
-  const ease = (t: number): number => 1 - (1 - 1 / grip) * easeOut(t / gripMs);
+  const grip = Math.max(1, p.grip ?? 1);
+  const ease = (t: number): number => 1 - (1 - 1 / grip) * easeOut(t / GRIP_MS);
   return (at) => {
     const t = Math.max(0, at);
     const u = clamp((t - hang) / (land - hang)), z = 1 - u * u;
     const rise = hang > 0 ? easeOut(t / hang) : clamp(t / 30);
     const top = p.scale * ease(t) * (1 + (p.rapid ? 0 : F.height) * rise), scale = 1 / (1 - (1 - 1 / top) * z);
-    const hx = wayX(t), hy = brake((p.y + throwY * coast(t)) * left(t));
+    const hx = wayX(t), hy = brake((p.y + goY * coast(t)) * left(t));
     const across = 1 - Math.pow(u, 1.55);
     // The side lift follows how fast it really moves sideways, and is level again by touchdown.
     const from = Math.max(0, t - 8), speed = (wayX(t + 8) - wayX(from)) / (t + 8 - from) / k;
@@ -152,7 +159,7 @@ export function fallMotion(p: FallInput): (t: number) => FallPose {
     const hit = t > land ? F.press * Math.sin(Math.PI * clamp((t - land) / F.pressMs)) : 0;
     return {
       x: hx * across, y: hy * across, scale: scale * (1 - hit),
-      rx: -lift - (throwY / cap) * 16 * lean, ry, rz: lift * 0.4 * roll, z,
+      rx: -lift - (goY / cap) * 16 * lean, ry, rz: lift * 0.4 * roll, z,
       driftX: hx - p.x, driftY: hy - p.y, ease: ease(t),
     };
   };

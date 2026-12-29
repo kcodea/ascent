@@ -19,7 +19,7 @@ describe('the motion', () => {
   });
   it('starts exactly where it was let go, and lands flat, at board size, on its slot', () => {
     for (const o of [{}, { x: 500, y: 120, vx: 2, vy: -3 }, { x: -700, rapid: true }]) {
-      const at = fallMotion(drop(o)), a = at(0), b = at(fallLandMs(o.rapid));
+      const at = fallMotion(drop(o)), a = at(0), b = at(fallLandMs(o.rapid, Math.hypot(drop(o).x, drop(o).y)));
       expect(a.x).toBeCloseTo(drop(o).x, 3); expect(a.y).toBeCloseTo(drop(o).y, 3); expect(a.scale).toBeCloseTo(1.39, 3);
       for (const v of [b.x, b.y, b.rx, b.ry, b.rz, b.z]) expect(Math.abs(v)).toBeLessThan(1e-6);
       expect(b.scale).toBeCloseTo(1, 6);
@@ -39,25 +39,39 @@ describe('the motion', () => {
     expect(Math.abs(fallMotion(drop())(150).ry)).toBeLessThan(1e-6);
     expect(Math.abs(fallMotion(drop({ x: 400 }))(FREE_FALL.hangMs * FREE_FALL.tiltStart).rx)).toBeLessThan(1e-6);
   });
-  it('keeps the hand\'s speed, but a hard flick cannot carry it off', () => {
-    const still = fallMotion(drop())(90).x, thrown = fallMotion(drop({ vx: 1 }))(90).x, flung = fallMotion(drop({ vx: 60 }));
-    expect(thrown).toBeGreaterThan(still + 20);
-    for (const t of sampleTimes(LAND)) expect(flung(t).x).toBeLessThan(171);
+  it('keeps the hand\'s speed toward the slot, and never carries a flick away from it or sideways past it', () => {
+    const still = fallMotion(drop({ x: 150 }))(90).x, thrown = fallMotion(drop({ x: 150, vx: -1 }))(90).x;
+    expect(thrown).toBeLessThan(still - 20);
+    for (const rapid of [false, true]) for (const [x, y] of [[150, -200], [-150, -20], [0, -300], [40, 120]] as const) for (const [vx, vy] of [[60, -60], [-60, -60], [3, -5], [-3, 4]] as const) {
+      const at = fallMotion(drop({ x, y, vx, vy, rapid })), end = fallLandMs(rapid, Math.hypot(x, y));
+      for (const t of sampleTimes(end)) {
+        const p = at(t);
+        expect(Math.abs(p.x)).toBeLessThanOrEqual(Math.abs(x) + 1e-6);
+        expect(x * p.x).toBeGreaterThanOrEqual(-1e-6);
+        if (y < 0) expect(p.y).toBeGreaterThanOrEqual(y - 1e-6);
+      }
+    }
   });
-  it('brakes past the slot only when it was let go below it', () => {
-    const top = (y: number): number => Math.min(...sampleTimes(LAND, 5).map((t) => fallMotion(drop({ y, vy: -6 }))(t).y));
-    expect(top(20)).toBeGreaterThan(-FREE_FALL.brakePast - 21);
-    expect(top(-1)).toBeLessThan(-40);
+  it('brakes when it is thrown up past its slot from below', () => {
+    const top = Math.min(...sampleTimes(LAND, 5).map((t) => fallMotion(drop({ y: 20, vy: -6 }))(t).y));
+    expect(top).toBeLessThan(0);
+    expect(top).toBeGreaterThan(-FREE_FALL.brakePast - 21);
+  });
+  it('a quick drop from far off takes a little longer, and a near one keeps its own length', () => {
+    expect(fallLandMs(true)).toBe(FREE_FALL.rapidMs);
+    expect(fallLandMs(true, 100)).toBe(FREE_FALL.rapidMs);
+    expect(fallLandMs(true, 900)).toBe(FREE_FALL.rapidMs + 100);
+    expect(fallLandMs(false, 900)).toBe(LAND);
   });
   it('a flicked card, still big from being picked up, ends its hang at the size of a slowly dropped one', () => {
     const grip = 1.3, slow = fallMotion(drop()), flick = fallMotion(drop({ scale: 1.39 * grip, grip }));
     expect(flick(0).scale).toBeCloseTo(1.39 * grip, 6); // no jump at the release
     for (const t of sampleTimes(LAND)) {
       expect(flick(t).scale).toBeLessThanOrEqual(1.39 * grip + 1e-6);
-      if (t >= FREE_FALL.hangMs) expect(flick(t).scale).toBeCloseTo(slow(t).scale, 6);
+      if (t >= 60) expect(flick(t).scale).toBeCloseTo(slow(t).scale, 6);
     }
     expect(flick(FREE_FALL.hangMs).ease).toBeCloseTo(1 / grip, 6);
-    expect(fallMotion(drop({ scale: 1.39 * grip, grip, rapid: true }))(FREE_FALL.rapidMs).scale).toBeCloseTo(1, 6);
+    expect(fallMotion(drop({ scale: 1.39 * grip, grip, rapid: true }))(fallLandMs(true, 200)).scale).toBeCloseTo(1, 6);
   });
   it('reads the throw off the last 100 ms: a hand that stopped throws nothing', () => {
     expect(releaseVelocity([{ x: 0, y: 0, t: 0 }, { x: 90, y: 0, t: 60 }], 90).vx).toBeCloseTo(1, 5);

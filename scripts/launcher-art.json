@@ -1,19 +1,10 @@
 {
   "label": "2026-12-29",
   "patchNotes": {
-    "note": "2026-12-28-spell-effects",
-    "layout": "panels",
-    "panels": [
-      {
-        "art": "packages/ui/src/art/minions/dw_pimm.webp"
-      },
-      {
-        "art": "packages/ui/src/art/spells/lasso.webp"
-      },
-      {
-        "art": "packages/ui/src/art/spells/greatpot.webp"
-      }
-    ]
+    "note": "2026-12-29-over-70-new-effects",
+    "layout": "image",
+    "image": "apps/web/public/launcher/2026-12-29-patch-notes.webp",
+    "focus": "50% 50%"
   },
   "cosmetics": {
     "note": "2026-12-23-holiday-pack-new",

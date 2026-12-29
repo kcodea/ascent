@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { bindingFor } from './choreo/bindings';
 import { canPlayDefs } from './fx/playDef';
+import { pickedAncientOf } from './fx/ancientTendrils';
+import { ANCIENT_COLOUR } from './moveFx/runeColour';
 import { bookBurst, playRuneBurstDef } from './runeTriggerFx';
+import { useGame } from './store';
 
 /**
  * ANCIENT TRIGGER PROCS (owner 2026-11-17, R-FX-ANCIENT-PROC-01, verbatim: "can you do a quick pass at ancients that fire
@@ -51,7 +54,8 @@ export function playAncientProcBurst(): boolean {
   const fire = (): void => {
     const at = buttonCentre();
     if (!at) return;
-    playRuneBurstDef(binding.def, at, 0); // the rune badges' own play (one `playDef` site for both)
+    const id = pickedAncientOf(useGame.getState().run);
+    playRuneBurstDef(binding.def, at, 0, id ? ANCIENT_COLOUR[id] : 'gold'); // the rune badges' own play (one `playDef` site for both)
   };
   if (delay === 0) requestAnimationFrame(fire);
   else setTimeout(fire, delay);

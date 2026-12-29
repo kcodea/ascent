@@ -2,88 +2,39 @@
  * SMART REFRESHES (Season 1 rune): the magic that says a Refresh was a helpful one (R-S6-SMART-REFRESH-FX-01).
  *
  * Owner 2026-12-22: "I don't want a text box saying the refresh result. It should just have a magic animation when it
- * occurs that shows it was a helpful refresh". No words: light and sparks burst from the rune's badge, which stays still, as the new row deals in, throws a
- * streak of light at the Shop, and the streak races along the row: every card it passes pops, flashes and throws sparks.
+ * occurs that shows it was a helpful refresh". No words. The picture is `smart-refresh` in `moveFx/looks.ts` (R-FX-BOARD-LOOKS-01):
+ * threads from the Refresh button into the cards. `refreshWarble.ts` swaps the cards as they land.
  *
- * Presentation only, and it never blocks a click. One batched read of the row as the comet launches, none per frame.
+ * Presentation only, and it never blocks a click.
  */
 import { useEffect, useRef, type RefObject } from 'react';
 import type { HelpfulRefreshState } from '@game/sim';
-import { cardFxScale } from './fx/cardScale';
-import { canPlayDefs, playDef } from './fx/playDef';
-import { centreOf, nodeOf } from './fx/runeCastFlourish';
+import { SMART_HIT } from './moveFx/looks';
+import { playLook } from './moveFx/moveFx';
 import { warbles } from './refreshWarbleSwitch';
 import { sfx } from './sfx';
 
-export const HR_RUNE_ID = 's6_rune_smart_refreshes';
-/** When the streak leaves the badge: it crosses the row right behind the last card's landing. The owner wants it FAST. */
-export const HR_LAUNCH_MS = 290;
-/** Badge to the row's near end, then along the row. */
-export const HR_FLIGHT_MS = 110;
-export const HR_SWEEP_MS = 170;
-/** The comet's and the wave's authored flight; `speed` rescales a play to its leg above. */
-export const HR_COMET_AUTHORED_MS = 400;
+/** When the first thread reaches its card: right behind the last card's landing. The owner wants it FAST. */
+export const HR_HIT_MS = 400;
+/** When the threads leave the button. */
+export const HR_LAUNCH_MS = HR_HIT_MS - SMART_HIT;
 
-/** The Shop's particle budget is tight as the streak crosses, and would retire each glow for the next. A play
- *  with an `onDone` is never trimmed (`fxBudget.ts`); the wave and the glows are a handful of particles each. */
-export const keepPlay = (): void => undefined;
-
-type Point = { x: number; y: number };
-export interface TouchedCard { uid: string; at: Point; scale: number; delayMs: number }
-
-/** The row's cards in sweep order, each with the moment the comet crosses it. Starts at the end nearer the badge. */
-export function planSweep(cards: readonly { uid: string; x: number; y: number; w: number }[], from: Point): { cards: TouchedCard[]; a: Point; b: Point; w: number } | null {
-  if (cards.length === 0) return null;
-  const l = [...cards].sort((p, q) => p.x - q.x);
-  if (Math.abs(from.x - l[0]!.x) > Math.abs(from.x - l[l.length - 1]!.x)) l.reverse();
-  const first = l[0]!, last = l[l.length - 1]!;
-  const dir = last.x >= first.x ? 1 : -1;
-  const a = { x: first.x - dir * first.w * 0.6, y: first.y };
-  const b = { x: last.x + dir * last.w * 0.6, y: last.y };
-  const span = Math.max(1, Math.abs(b.x - a.x));
-  return { a, b, w: first.w, cards: l.map((c) => ({ uid: c.uid, at: { x: c.x, y: c.y }, scale: cardFxScale(c.w), delayMs: Math.round((Math.abs(c.x - a.x) / span) * HR_SWEEP_MS) })) };
-}
-
-/** Where each card RESTS: its layout box in the row, not its rect, which is still mid-flight while the deal runs. */
-export function readRow(row: HTMLElement): { uid: string; x: number; y: number; w: number }[] {
-  const r = row.getBoundingClientRect();
-  const k = row.offsetWidth > 0 ? r.width / row.offsetWidth : 1; // the stage's scale
-  return [...row.querySelectorAll<HTMLElement>(':scope > .card[data-uid]')].map((el) => ({
-    uid: el.dataset.uid!,
-    x: r.left + (el.offsetLeft + el.offsetWidth / 2) * k,
-    y: r.top + (el.offsetTop + el.offsetHeight / 2) * k,
-    w: el.offsetWidth * k,
-  })).filter((c) => c.w > 0);
-}
-
-/** Play it over `row`. Returns a cancel that stops what has not started and clears what is on screen. */
-export function playHelpfulRefresh(row: HTMLElement): () => void {
-  const timers: ReturnType<typeof setTimeout>[] = [];
-  const stops: (() => void)[] = [];
-  const play = (stop: (() => void) | null): void => { if (stop) stops.push(stop); };
-  const later = (ms: number, fn: () => void): void => { timers.push(setTimeout(fn, ms)); };
-  const badge = nodeOf(HR_RUNE_ID);
-  if (canPlayDefs()) {
-    const camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    const node = centreOf(badge);
-    if (node) play(playDef('smart-refresh-wake', { source: node, target: node, cursor: node, camera }));
-    later(HR_LAUNCH_MS, () => {
-      const plan = planSweep(readRow(row), node ?? { x: 0, y: 0 });
-      if (!plan) return;
-      const scale = plan.cards[0]!.scale;
-      sfx.helpfulRefresh();
-      const lead = node ? HR_FLIGHT_MS : 0;
-      if (node) play(playDef('smart-refresh-comet', { source: node, target: plan.a, cursor: node, camera }, { scale, speed: HR_COMET_AUTHORED_MS / HR_FLIGHT_MS }));
-      later(lead, () => { play(playDef('smart-refresh-sweep', { source: plan.a, target: plan.b, cursor: plan.a, camera }, { scale, speed: HR_COMET_AUTHORED_MS / HR_SWEEP_MS, onDone: keepPlay })); });
-      for (const c of plan.cards) later(lead + c.delayMs, () => {
-        // A card bought in the meantime has left its slot: nothing to touch there.
-        if (!row.querySelector(`:scope > .card[data-uid="${CSS.escape(c.uid)}"]`)) return;
-        play(playDef('smart-refresh-glow', { source: c.at, target: c.at, cursor: c.at, camera }, { scale: c.scale, onDone: keepPlay, uids: { source: c.uid, target: c.uid } }));
-        play(playDef('smart-refresh-touch', { source: c.at, target: c.at, cursor: c.at, camera }, { scale: c.scale, uids: { source: c.uid, target: c.uid } }));
-      });
-    });
-  }
-  return () => { timers.forEach(clearTimeout); stops.forEach((s) => s()); };
+/** Send them into these cards of the row (all of it when none are named), nearest the button first. `land` is told that order as the
+ *  first one arrives. Returns a cancel that stops what has not started and clears what is on screen. */
+export function sendThreads(row: HTMLElement, only: readonly string[] | null, land?: (order: readonly string[]) => void): () => void {
+  let stop: (() => void) | null = null, order: string[] = [];
+  const launch = setTimeout(() => {
+    const cards = [...row.querySelectorAll<HTMLElement>(':scope > .card[data-uid]')].filter((c) => !only || only.includes(c.dataset.uid!));
+    const r = document.querySelector('.rfbwrap')?.getBoundingClientRect(), from = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    const far = new Map(cards.map((c) => { const b = c.getBoundingClientRect(); return [c, Math.abs(b.left + b.width / 2 - (from?.x ?? 0))] as const; }));
+    cards.sort((a, b) => far.get(a)! - far.get(b)!);
+    order = cards.map((c) => c.dataset.uid!);
+    if (cards.length === 0) return;
+    sfx.helpfulRefresh();
+    if (from) stop = playLook('smart-refresh', { from, to: cards.map((card) => ({ x: 0, y: 0, card })) });
+  }, HR_LAUNCH_MS);
+  const hit = setTimeout(() => { if (order.length) sfx.helpfulRefreshLand(); land?.(order); }, HR_HIT_MS); // one sound for the whole row
+  return () => { clearTimeout(launch); clearTimeout(hit); stop?.(); };
 }
 
 /** The row on the table came from a helpful Refresh (an ordinary one counts a miss). */
@@ -96,12 +47,14 @@ export function useHelpfulRefreshFx(state: HelpfulRefreshState | undefined, rowR
   const live = useRef(state);
   live.current = state;
   const cancel = useRef<(() => void) | null>(null);
+  const held = !!state;
+  useEffect(() => { if (held) sfx.warmHelpfulRefresh(); }, [held]); // decoded before the first helpful one
   useEffect(() => {
     const isNew = n > seen.current;
     seen.current = n;
     if (!isNew || !rowRef.current || warbles(live.current)) return; // the warble plays this one itself
     cancel.current?.();
-    cancel.current = playHelpfulRefresh(rowRef.current);
+    cancel.current = sendThreads(rowRef.current, null);
   }, [n, rowRef]);
   useEffect(() => () => cancel.current?.(), []);
 }

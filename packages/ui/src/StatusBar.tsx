@@ -61,6 +61,8 @@ import { useWatchedName } from './versus/spectate';
 import { useDuosCombat } from './versus/duosCombat';
 import { duosMateRunNow } from './versus/duosMateRun';
 import { canPlayDefs, playDef } from './fx/playDef';
+import { AMPLIFIED_MS, EQUIP_CLICK_MS } from './moveFx/powerLooks';
+import { middleOf, untilClick } from './moveFx/powerPlays';
 import { useAmplifiedReleaseFx } from './useAmplifiedSlotFx';
 import { DiceRoll } from './DiceRoll';
 import { diceSeed, type DieFace } from './diceRollTimeline';
@@ -433,7 +435,8 @@ export function StatusBar() {
     if (!cfg.sheenOn) return;
     // Both offsets are relative to the SLOT BURST — the moment the icon lands — so a negative dial reads as
     // "before the burst" rather than clamping against the cue.
-    const burst = getEquipFxConfig().slotDelayMs;
+    const granted = run.equipFx?.some((c) => c.kind !== 'use' && c.equipmentId === shownEquipId); // else swapped on the rail: no burst
+    const burst = getEquipFxConfig().slotDelayMs + (granted ? EQUIP_CLICK_MS : 0);
     const at = Math.max(0, burst + cfg.sheenDelayMs);
     const rev = cfg.sheenDir === 1;
     const t = window.setTimeout(() => { setSheen((p) => ({ seq: p.seq + 1, rev })); }, at);
@@ -502,17 +505,29 @@ export function StatusBar() {
    * only a change while mounted counts. Returning from combat would otherwise puff every time.
    */
   const equipEmptyRef = useRef(equipUses);
+  const equipPressAt = useRef(-Infinity);
+  const wasAmplified = useRef(false);
+  const equipCoolTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     const was = equipEmptyRef.current;
     equipEmptyRef.current = equipUses;
+    const amplified = wasAmplified.current;
+    wasAmplified.current = equipAmplified > 0;
     if (!hasEquip || equipUses !== 0 || was === 0) return;
     if (!canPlayDefs()) return;
-    const el = document.querySelector<HTMLElement>('.statusbar .equipslot .heropowerbtn');
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    playDef('equipment-used-up', { source: at, target: at, cursor: at });
-  }, [equipUses, hasEquip]);
+    const play = (): void => {
+      const el = document.querySelector<HTMLElement>('.statusbar .equipslot:not(.leaving) .heropowerbtn');
+      if (!el) return;
+      const at = middleOf(el);
+      playDef('equipment-used-up', { source: at, target: at, cursor: at });
+    };
+    // Right after a press the click of that press comes first, and it cools from there. An Amplified use lets both its rings go first.
+    const wait = Math.max(amplified ? AMPLIFIED_MS : 0, untilClick(equipPressAt.current, performance.now()));
+    if (wait === 0) { play(); return; }
+    window.clearTimeout(equipCoolTimer.current); // in a ref: a render in between must not cancel it
+    equipCoolTimer.current = window.setTimeout(play, wait);
+  }, [equipUses, hasEquip, equipAmplified]);
+  useEffect(() => () => window.clearTimeout(equipCoolTimer.current), []);
 
   // ANCIENT OF GENESIS × HUNCH (2026-09-30): every 5th spell recharges Rounded Spellbook at 1 Gold. The button plays
   // the authored `hero-power-spark` (the press flourish) plus the pulse cue, one per bump of the sim's presentation
@@ -1500,6 +1515,8 @@ export function StatusBar() {
                   e.stopPropagation();
                   if (passive2 || !ready2 || armed2) return;
                   sfx.pulse();
+                  const c = middleOf(e.currentTarget);
+                  playDef('hero-power-spark', { source: c, target: c });
                   // The choice-powers open their pickers exactly as the main button does — a slot-1 Commission
                   // fired bare would reach the reducer with no `commission` chosen and no-op.
                   if (p2.kind === 'commission') { if (!commissionLocked) { setPickerSlot(1); setPickingCommission(true); } }
@@ -1608,9 +1625,12 @@ export function StatusBar() {
                   e.stopPropagation();
                   if (!equipReady || equipArmed || shopHeld) return;
                   sfx.pulse();
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-                  playDef('hero-power-spark', { source: c, target: c });
+                  equipPressAt.current = performance.now();
+                  // An Amplified one that fires on the press plays its own two rings instead (`useAmplifiedReleaseFx`).
+                  if (equipAmplified === 0 || selectedEquipDef.targetMode !== 'none') {
+                    const c = middleOf(e.currentTarget);
+                    playDef('equipment-spark', { source: c, target: c, cursor: c });
+                  }
                   // Untargeted Equipment fires immediately; a targeting one ARMS and waits for a pick — and
                   // because activation is atomic, nothing has been spent until that pick happens.
                   if (selectedEquipDef.targetMode === 'none') dispatch({ type: 'activateEquipment' });

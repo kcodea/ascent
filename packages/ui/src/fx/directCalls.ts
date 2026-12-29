@@ -72,7 +72,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'death-dissolve': ['Recruit.tsx', 'useCombatReplay.ts'],
   // Bloodpot's USE def, called literally only by the tuner's test fire — the real play resolves it from the
   // Equipment's own `useFxId` (see the dynamic-site note below).
-  'equipment-spark': ['EquipFxTuner.tsx', 'Recruit.tsx'],
+  'equipment-spark': ['EquipFxTuner.tsx', 'Recruit.tsx', 'StatusBar.tsx'],
   // The slot running out of uses. Fired from StatusBar because the allowance is what it is about, and the
   // slot is where the allowance is shown — there is no board unit to hang it on.
   'equipment-used-up': ['StatusBar.tsx'],
@@ -83,7 +83,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // THE GOLD FUSE BREAK (owner ask 2026-11-01, R-TIMER-FUSE-02): a gold ring and sparks where the fuse bar snaps as
   // the shop clock lights; fired once per break from `useGoldFuseBreak`.
   'gold-fuse-break': ['goldFuseBreak.ts'],
-  'freeze-break': ['FreezeButton.tsx'],
   // The Versus room's VS slam (R-VERSUS-ROOM-ENTER-01): the entrance and the face-off beat, under the VS mark.
   // + the Duos hand-off (R-DUOS-HANDOFF-BEAT-01): the same slam, in the team's colour, under the last body of a tag-in.
   'ground-slam': ['hitClatter/playMoment.ts', 'versus/VersusRoom.tsx'],
@@ -103,12 +102,11 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // the old crest drops — fired by the post-game rank timeline at every demotion beat (division and medal).
   'down-rank': ['rank/rankTimeline.ts'],
   'hero-power-spark': ['StatusBar.tsx', 'lobbyReveal/LobbyReveal.tsx', 'pings/PingLayer.tsx'],
-  'hero-power-target': ['Recruit.tsx'],
-  'impact-dust': ['EndTurnButton.tsx', 'RefreshButton.tsx', 'choreo/channels/impact.ts'],
+  'hero-power-target': ['moveFx/powerPlays.ts'],
+  'impact-dust': ['choreo/channels/impact.ts'],
   // IMMUNE WHILE ATTACKING (owner 2026-10-18): the shield's formation motes, its deflect sparks and its outward
   // shimmer, fired by literal id from the lunge's wind-up / contact / settle anchors.
   'immune-shield-deflect': ['choreo/channels/immuneShield.ts'],
-  'immune-shield-dissipate': ['choreo/channels/immuneShield.ts'],
   'immune-shield-form': ['choreo/channels/immuneShield.ts'],
   // (`choreo/channels/duosHandoff.ts`: each body of a Duos tag-in or fly-in lands in it.)
   'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'hitClatter/playMoment.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
@@ -139,7 +137,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'rebirth-flame': ['choreo/channels/aura.ts'],
   // A RESILIENT Ward's first hit: its orange layer bursts off the plain Ward (R-FX-WARD-SNAP-01, 2026-12-22).
   'resilient-ward-burst': ['choreo/channels/aura.ts'],
-  'rune-buff-unit': ['Recruit.tsx', 'useCombatReplay.ts'],
+  'rune-buff-unit': ['buffFxRender.ts'],
   // THE RUNE CAST FLOURISH (2026-09-24, owner: "a bit of flair … a 'magic' element to it? nothing crazy"): the glyph
   // flash on a casting rune's node, and the mote it sends to where a single-play spell effect lands. Every rune
   // cast in every phase reaches these through `fx/spellCastFx.ts` (`playRuneSpellCastFx`).
@@ -148,17 +146,8 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The implosion on a rune's BADGE as the lock-in ceremony hands it over (owner ask 2026-08-31).
   'rune-select-implosion': ['useRuneArrivalFx.ts', 'versus/mateReadySlam.ts'],
   'rune-slot-break': ['QuestBadges.tsx'],
-  // SMART REFRESHES (2026-12-22): the rune wakes, a comet flies to the Shop, a wave of light crosses the row.
-  'smart-refresh-comet': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
-  'smart-refresh-glow': ['helpfulRefreshFx.ts'],
-  'smart-refresh-sweep': ['helpfulRefreshFx.ts'],
-  'smart-refresh-touch': ['helpfulRefreshFx.ts'],
-  'smart-refresh-wake': ['helpfulRefreshFx.ts', 'refreshWarble.ts'],
-  // THE DISCOVER ENTRANCE (2026-09-25): the golden dust under each arriving Discover / Choose One option, and the glints
-  // over its face.
-  'discover-arrive': ['discoverEntrance/entrance.ts', 'storyScroll/StoryScrolls.tsx'],
   // THE LOBBY REVEAL (2026-10-31): the sweep's glints over each line-up portrait, and the lock-in's sparkle pop.
-  'discover-glint': ['discoverEntrance/entrance.ts', 'lobbyReveal/LobbyReveal.tsx', 'storyScroll/StoryScrolls.tsx'],
+  'discover-glint': ['discoverEntrance/entrance.ts', 'lobbyReveal/LobbyReveal.tsx'],
   // THE RUNEFORGE ENTRANCE (2026-09-24): the dust puff under each landing rune tablet, the embers off the forge
   // floor as it opens, and the Epic forge's flare as its last tablet lands.
   'runeforge-embers': ['runeforgeEntrance/entrance.ts'],
@@ -212,7 +201,7 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // the activation resolves (owner ask), so the same `eq.useFxId` is fired from a second site. Both are the
   // same data-resolved id; both go away together when the moment moves into `recruitCues.ts`.
   'choreo/buffWatcher.ts': 1, // a buffer's own On Watcher def, on itself as it buffs (2026-11-09, R-FX-BUFF-WATCHER-01)
-  'Recruit.tsx': 6, // + the sold card's On Sell def (2026-11-09, R-FX-SELL-01);+ Drakko's Shout watcher (2026-11-04, its bound `watcher` def);+ Keg-hands' Ale watcher (2026-11-04, its bound `watcher` def);+ the Set 4 shop HIT record (2026-10-13): the dealer's bound `damage` def, resolved via bindingFor
+  'Recruit.tsx': 7, // + a Shop Rally's medallion (2026-12-29, STOCK_TRIGGER_DEFS.rally);+ the sold card's On Sell def (2026-11-09, R-FX-SELL-01);+ Drakko's Shout watcher (2026-11-04, its bound `watcher` def);+ Keg-hands' Ale watcher (2026-11-04, its bound `watcher` def);+ the Set 4 shop HIT record (2026-10-13): the dealer's bound `damage` def, resolved via bindingFor
   // A THIRD site for the same data-resolved id since 2026-09-22 (owner ruling "spiritbinder one beam per fire"):
   // the beam cascade plays `playDef(beam.fxId, …)` once PER FIRE for an Equipment flagged `useFxTargetsBuffed`,
   // where `beam.fxId` is that Equipment's own `useFxId` (Spiritbinder's `spiritbinder`). Same debt, same fix —
@@ -234,7 +223,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // NINE since 2026-09-21: `playCardMechanic` — ONE `playDef(binding.def, …)` shared by the `startOfCombatFx`
   // and `avengeFx` scan channels (the By-card binder's "On Start of Combat" / "On Avenge" cues), resolving
   // `bindingFor(cardId, 'startOfCombat'|'avenge')` per acting card. One helper, one play, both channels.
-  'choreo/score.ts': 10,
+  'choreo/score.ts': 11, // + `keywordFx` (R-FX-COMBAT-LOOKS-01: a keyword gained or lost inside another moment, its kind's binding)
+
   // The shop's binding path, the recruit-phase twin of score.ts's. Six `playDef(binding.def, …)`: the
   // per-card cascade (`fireLand`), the shop-gem volley's single spanning play (`runShopRubiedSpan`), the
   // shop-wide buff aura's single camera-anchored play (`runShopBuffAllFire`), the `spellCast` cast-FX
@@ -245,6 +235,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // moment cue: the combat score can only anchor to board units, so a rune badge is unreachable from it (see
   // `runeTriggerFx.ts`'s header) and this resolves its binding directly instead.
   'runeTriggerFx.ts': 1,
+  // `questNodeFx.ts`: a quest completing, or its reward going off, on its own node: the def its binding names (R-FX-RUNE-LOOKS-01).
+  'questNodeFx.ts': 1,
   // The death handler's projectile-Echo launch — one `playDef(echoBinding.def, …)` firing Fel Spikes' spike
   // volley from the dying body a beat before its damage lands (a `launchOnDeath` binding). Not a moment cue:
   // it deliberately fires OFF the damage beat, so it resolves its binding directly here (see `echoWaves`).
@@ -270,7 +262,7 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // NINE since 2026-11-13: `scheduleRuneSpikes` — one `playDef(v.def, …)` throwing a RUNE's own hits (Pitchforks, Imp
   // Legion, Hellfire, Wildfire → `fel-spike`), resolved through `bindingFor(runeId, 'damage')` and launched
   // a beat before the hits like the death-launch line above (R-RUNE-SPIKE-FX-01). Data-resolved, not a literal.
-  'useCombatReplay.ts': 9, // + Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
+  'useCombatReplay.ts': 10, // + the Rally medallion (2026-12-29, STOCK_TRIGGER_DEFS.rally);+ Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
   // PER-TRIBE BUFF RIBBON (2026-09-09). One `playDef(`tendril-trail-${tribe}`, …)` in `fireBuffFx`: the buffer's
   // TRIBE picks its ribbon variant, so the id is data-resolved (from the tribe) rather than a literal — the
   // same shape as a binding, keyed on the source's tribe instead of a `bindings.json` row. The generic

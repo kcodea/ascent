@@ -133,7 +133,8 @@ export function PracticeOptions() {
   useEffect(() => { warmRankedGate({ fx: false }); }, []); // its art and cues are ready before Start
   const goTo = useGame((s) => s.goTo);
   // GOD MODE (owner sketch 2026-10-08): God Mode ignores the Sandbox options (it always plays every hero, Unlimited
-  // health, every tribe, no timer), so they are greyed out and inert until Sandbox Mode is selected.
+  // health, every tribe, no timer), so they are greyed out and inert until Sandbox Mode is selected. The LOCATION is the
+  // one pick it keeps (R-SEASON-03, owner 2026-12-28), so God Mode has its own Locations row, of the live places only.
   const god = cfg.godMode === true;
   // DEV SET PICKER (owner 2026-10-26): the set this game is created on. A set other than the live one plays against
   // generated bots on that set (recorded player runs belong to their own set), so the Opponent Rank row has no say.
@@ -142,6 +143,8 @@ export function PracticeOptions() {
   const devSet = import.meta.env.DEV && !practiceSetOptions().find((o) => o.id === setId)?.live;
   const tribeOptions = tribeOptionsFor(setId);
   const setOptions = useMemo(setOptionsNow, []);
+  const godPlaces = useMemo(() => practicePlaceChoices().map((o) => ({ value: o.id, label: o.name })), []);
+  const pickPlace = (v: SetId): void => setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) });
 
   // Back to the mode picker (the crumb), the way the Learn / Gauntlet / Versus views lead back. ONE store write
   // (`goTo('modes')` closes the setup, raises the title flag and lands on the home together): two separate writes
@@ -162,6 +165,11 @@ export function PracticeOptions() {
           text="999 Gold and no timer. Put any card in your shop, take any rune, and choose which round your opponent comes from. Nothing is saved." />
       </div>
       <div className="popanel">
+        {god && godPlaces.length > 0 && (
+          <div className="pogodplace">
+            <Segmented label="Locations" hint="Where this game is played." value={playerPracticeSetOf(cfg)} options={godPlaces} onPick={pickPlace} />
+          </div>
+        )}
         {god && (
           <div className="pogod" aria-label="What God Mode gives you">
             {GOD_FEATURES.map((f) => (
@@ -178,7 +186,7 @@ export function PracticeOptions() {
               hint={devSet ? 'Dev only. Your opponents are bots playing here.' : 'Where this game is played.'}
               value={setId}
               options={setOptions}
-              onPick={(v) => setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) })}
+              onPick={pickPlace}
               disabled={god}
             />
           )}

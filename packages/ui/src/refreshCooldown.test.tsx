@@ -4,7 +4,7 @@
  * be abused to use gold VERY fast"; then, after playing it: "lets reduce to 400ms").
  *
  * The Refresh button rolls at most once every 400 ms. A press inside the cooldown is dropped whole: no roll, and no
- * press effect either (the shine never mounts). It is not queued, and it does not restart the cooldown.
+ * press effect either. It is not queued, and it does not restart the cooldown.
  *
  * R-REFRESH-COOLDOWN-02 (owner 2026-12-09: "currently there is a glow around it, i want this to be removed whenever the
  * shop refresh cooldown is active, signalling that it cant be clicked for the moment. this includes the hover glow").
@@ -18,6 +18,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, type Mounted } from './renderedText.mount';
 import { RefreshButton } from './RefreshButton';
 import { REFRESH_COOLDOWN_MS, refreshReady } from './refreshCooldown';
+import { playLook } from './moveFx/moveFx';
+
+vi.mock('./moveFx/moveFx', () => ({ playLook: vi.fn(), warmLight: vi.fn() }));
 
 let ui: Mounted | null = null;
 let clock = 0;
@@ -67,13 +70,13 @@ describe('R-REFRESH-COOLDOWN-01: the shop refreshes at most once every 400 ms', 
     vi.useFakeTimers();
     try {
       at(0);
+      vi.mocked(playLook).mockClear();
       mountButton(vi.fn());
       press();
-      expect(ui!.container.querySelector('.rfb-shine')).not.toBeNull();
-      act(() => { vi.advanceTimersByTime(5000); }); // the first shine has unmounted
-      expect(ui!.container.querySelector('.rfb-shine')).toBeNull();
-      at(300); press(); // the clock the cooldown reads has only moved 300 ms
-      expect(ui!.container.querySelector('.rfb-shine')).toBeNull();
+      expect(playLook).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(playLook).mock.calls[0]![0]).toBe('refresh');
+      at(300); press();
+      expect(playLook).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }

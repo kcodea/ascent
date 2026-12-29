@@ -748,6 +748,36 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts', 'packages/sim/src/season1Dwarves.test.ts', 'packages/sim/src/season1Demons.test.ts', 'packages/sim/src/set2Dwarves.test.ts', 'packages/sim/src/gangplankAnyCard.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-BALANCE-1228-01',
+    title: 'The 2026-12-28 Season 1 Undead pass',
+    statement: 'Bicycle Bob\'s Overflow gives a random other Undead +2/+2 permanently and improves by +2/+2 for every Undead played this turn (Gilded doubles both), in every set that sells it. In Season 1: Squatimus\'s Overflow gives your minions +4/+4 (Gilded +8/+8). '
+      + 'Loxley\'s Overflow gives your 2 highest-health minions +10/+10 (Gilded +20/+20): two different minions, both chosen before either gains, itself included, a tie to the left-most; alone it pays itself once. Gipsie gives your minions +4/+5 (Gilded +8/+10). '
+      + 'Gulaag is a 4/3, Keeper Rodrick a 7/3 and Gallows a 7/4.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'look at the location planner - ive committed changes.' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/undead.ts, set3/undead.ts; packages/core/src/effects/arena.ts overflowBuffAllPermanent (pickCount)' },
+    ],
+    contentIds: ['s6_u3_rodrick', 's6_u3_squatimus', 's6_u_gallows', 's6_u_gipsie', 's6_u_gulaag', 's6_u_loxley', 'u3_bicyclebob'],
+    currentBehaviour: 'Conforms since 2026-12-28. The planner carries no Gilded text, so Gilded numbers follow the new base. The base Squatimus (+3/+4) and Warden Rodrick (4/7) of older sets are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/sim/src/set3Undead.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-BALANCE-1228-02',
+    title: 'Season 1 Paragon and Fatecarver trade tiers',
+    statement: 'In Season 1, Paragon is a Tier 6 8/8 and Fatecarver is a Tier 5 7/6. Their effects are unchanged.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'i have made balance changes for season 1 commit these cahanges' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/neutral.ts' },
+    ],
+    contentIds: ['s6_n2_paragon', 's6_n2_fatecarver'],
+    currentBehaviour: 'Conforms since 2026-12-28. The base cards of older sets are unchanged (Paragon Tier 5 6/6, Fatecarver Tier 6 8/9).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Neutrals.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-BALANCE-1223-02',
     title: 'The second 2026-12-23 Season 1 balance pass',
     statement: 'Fine Dining is a 3/2 and Knocked a 2/2. Small Print is a 2/5, Gem Gambler a 2/1, Harry a 4/1, Pluck a 3/5 and Pupu a 3/4. Jargus is Tier 4. Soul Broker is Tier 3 and Summons costs 1 Gold. In Season 1, Culling Knife costs 2 Gold. '
@@ -796,5 +826,28 @@ export const ECONOMY_RULES: GameRule[] = [
     example: 'You hold 4 cards and Corrupted Tome, with Drakko on the board, and play a Gilded Defender. You get 2 Triple Rewards, then Tower Shields until your hand is full.',
     contentIds: ['n3_defender', 'drummer', 'rune_corrupted_tome', 'discoverspell'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/tripleRewardFirst.test.ts'], lastVerifiedAt: '2026-12-22' },
+  },
+  {
+    id: 'R-FX-GOLDEN-ALE-01',
+    title: 'Golden Ale pays out in coins, one for each Gold, whoever casts it and in every phase',
+    statement:
+      'Golden Ale has its own cast, "The Sign Pays Out": the sign on its mug pops out of a burst of froth, spins like a flipped coin, lands, '
+      + 'and splits into one coin for each Gold gained (up to 8), which fly to your Gold counter. The counter reacts as each one lands. '
+      + 'The Gold is yours the moment the Ale is cast and nothing waits for the coins: when you cast it from your hand only the number '
+      + 'on the counter counts up with them, and it shows the true amount at once if your Gold changes in any other way. Each repeat cast plays it again. '
+      + 'With no counter to fly to, and for an enemy, the coins melt where they are. The symbols are magic that has taken a crystal hardness, never solid objects.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'i love E for gold' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on the look of the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/aleSigns/' },
+    ],
+    contentIds: ['wo_mine', 'dw_edward'],
+    example: 'You have 6 Gold and Edward Keg-hands, and cast Golden Ale. You can spend 10 Gold right away; four coins fly over and the counter goes 7, 8, 9, 10.',
+    currentBehaviour:
+      'Conforms as of 2026-12-27. Only a cast from your hand makes the number count up; from an Equipment, a rune, a minion or End of Turn it changes at once '
+      + 'and the counter only reacts. In combat the Gold is for the next Shop, so the number does not move. With reduced motion, or where the coins cannot be drawn, the earlier coin burst plays.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleSigns/coins.test.ts', 'packages/ui/src/aleSigns/coinSources.test.ts', 'packages/sim/src/edwardAleMagnitude1114.test.ts', 'packages/sim/src/runeRepeatCastActor.test.ts', 'packages/ui/src/fx/spellFxEverySource2.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
 ];

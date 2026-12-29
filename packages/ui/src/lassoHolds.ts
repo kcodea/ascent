@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import type { RunState } from '@game/sim';
+import { LASSO_HIT } from './moveFx/spellLooks';
 import { useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
 
 /**
@@ -9,7 +10,7 @@ import { useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
  * The rule: the reducer already resolved the theft. The offer is out of `run.shop` and its copy is in
  * `run.hand` before a single frame of the beam has drawn. Presentation may DELAY what the player sees; it may
  * never change what resolved. So the hold puts the offer back in the row it was rendered in, keeps the arrival
- * out of the fan, and lets both go at contact — 200 ms in, the beam's own `travelMs`.
+ * out of the fan, and lets both go at contact, when the card is gone in its flash (`LASSO_CONTACT_MS`).
  *
  * The failure mode this guards against is a card stranded invisible: held out of the hand, with the timer that
  * would have released it cancelled by a phase change, a second cascade or an unmount. Three answers, and the
@@ -107,9 +108,9 @@ export function foldLassoHolds<T extends { uid: string }>(shop: readonly T[], ho
 /** One steal to the next — "overlap slightly, about 300 ms apart" (owner 2026-09-22), so five casts read as a
  *  rapid sequence rather than one at a time. */
 export const LASSO_STAGGER_MS = 300;
-/** The beam's `travelMs` in `fx/defs/lasso.json`: the instant the rope reaches the card, and therefore the
+/** The rope is tight and the card has dissolved in a flash (`LASSO_HIT`, R-FX-SPELL-LOOKS-01), and therefore the
  *  instant the offer may leave the Shop and the copy may enter the hand. */
-export const LASSO_CONTACT_MS = 200;
+export const LASSO_CONTACT_MS = LASSO_HIT;
 
 /** When each steal in a cascade launches and lands. Presentation clock only — the reducer already resolved. */
 export function lassoBeamSchedule(count: number): { launchAt: number; contactAt: number }[] {
@@ -120,16 +121,14 @@ export function lassoBeamSchedule(count: number): { launchAt: number; contactAt:
 }
 
 /** How long a whole cascade needs on screen — what an End-of-Turn beat carrying steals must RESERVE, since
- *  counting beats is not the same as giving them room. 700 ms covers the visible half of the def past contact. */
+ *  counting beats is not the same as giving them room. 300 ms past contact covers the last of the flash. */
 export function lassoCascadeMs(count: number): number {
-  return count <= 0 ? 0 : (count - 1) * LASSO_STAGGER_MS + 700;
+  return count <= 0 ? 0 : (count - 1) * LASSO_STAGGER_MS + LASSO_CONTACT_MS + 300;
 }
 
 /** What the screen does with each steal. Held in a ref so the wiring can be declared at the top of `Recruit`,
  *  where the holds are rendered, while the beam code stays down beside the other FX watchers. */
 export interface LassoCascadeHandlers {
-  /** Once per action, BEFORE anything is scheduled — Recruit snapshots the spell's drop point here. */
-  onBatch?: () => void;
   /** LAUNCH: throw one beam, origin → the stolen offer. */
   onLaunch: (ev: LassoSteal, index: number) => void;
   /** CONTACT: the rope has the card. Its hold has already been released when this runs. */
@@ -204,7 +203,6 @@ export function useLassoCascade(opts: LassoCascadeOpts): LassoCascade {
     prevSeq.current = seq; // advance FIRST — exactly once per action (the #947 lesson)
     for (const t of timersRef.current.splice(0)) window.clearTimeout(t); // the PREVIOUS cascade's clock
     const o = latest.current;
-    o.handlers.current.onBatch?.(); // one release point, one cast — read and cleared even with nothing to play
     const batch = o.phase === 'recruit' ? o.events : [];
     if (batch.length === 0) return;
     const schedule = lassoBeamSchedule(batch.length);

@@ -2689,7 +2689,7 @@
       "primitive": "sound",
       "name": "hit sound",
       "anchor": "target",
-      "at": 320,
+      "at": 190,
       "params": {
         "clip": "fx/ancient-tendril-bonds-hit",
         "gain": 1,

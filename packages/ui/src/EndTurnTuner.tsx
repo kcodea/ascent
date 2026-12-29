@@ -59,14 +59,6 @@ const SPECS: Record<keyof EndTurnConfig, [string, TunerUnit | undefined, string,
   boltAlpha:        ['Opacity', 'opacity', 'Arc opacity.', 'Edge lightning'],
   boltColor:        ['Colour', undefined, 'Colour of the lightning arcs.', 'Edge lightning'],
 
-  strikeBolts:      ['Arc burst', undefined, 'How many arcs burst out the instant the button is hit.', 'Strike'],
-  strikeFlash:      ['Gem flash', 'ms', 'Duration of the white-hot gem flash. 0 disables it.', 'Strike'],
-  strikeDustCount:  ['Dust amount', '×', 'Size of the dirt and smoke billow, relative to the combat impact dust. 0 disables it.', 'Strike'],
-  strikeDustSize:   ['Dust size', '×', 'Size of each puff.', 'Strike'],
-  strikeDustLife:   ['Dust lifetime', '×', 'How long the billow hangs.', 'Strike'],
-  strikeRings:      ['Ripple rings', undefined, 'How many ripple rings the strike throws. 0 disables them.', 'Strike'],
-  strikeRingRadius: ['Ripple size', '×', 'How far a ripple expands.', 'Strike'],
-  strikeRingLife:   ['Ripple lifetime', '×', 'How long a ripple takes to expand and fade.', 'Strike'],
 
   pressedVariant:   ['Cracked gem art', undefined, 'Which pressed art the button uses once the turn is ended — the cracked gem, or the plainer dulled one.', 'Pressed art'],
 };
@@ -82,8 +74,6 @@ const ORDER: (keyof EndTurnConfig)[] = [
   'glowBlur', 'glowStrength', 'glowColor',
   'sheenCycle', 'sheenAlpha',
   'boltRate', 'boltScale', 'boltMag', 'boltWidth', 'boltLife', 'boltAlpha', 'boltColor',
-  'strikeBolts', 'strikeFlash', 'strikeDustCount', 'strikeDustSize', 'strikeDustLife',
-  'strikeRings', 'strikeRingRadius', 'strikeRingLife',
   'pressedVariant',
 ];
 

@@ -12,9 +12,8 @@ import { markAuraRetuned } from './kwfx/kwfx';
  *    cross-faded by opacity and breathed by scale), a faint ring of light (a static gradient whose opacity
  *    breathes: the `kwglow` pattern) and embers rising off the flames (transform/opacity only). CSS only: no
  *    Pixi, no live filter, no per-frame paint;
- *  · TRIGGER, on a real rebirth in combat: the one-shot `rebirth-flame` Pixi def at the slot (recoloured to the
- *    tuner's colours, sized by `burstScale`, stretched by `burstTime`), the unit re-forming out of the fire
- *    (`.unit.rebirthing`, one-shot transform/opacity), and a flame whoosh `soundOffset` ms later.
+ *  · TRIGGER, on a real rebirth: the `rebirth-flame` look in the colour of its tribe (moveFx/combatLooks.ts) and a flame
+ *    whoosh `soundOffset` ms later.
  * Reflected onto :root as `--rb-*` vars (CSS reads them live). Dev-persisted; production uses the defaults.
  */
 export interface RebirthConfig {
@@ -42,10 +41,6 @@ export interface RebirthConfig {
   colorA: string;
   /** White-hot core colour. */
   colorCore: string;
-  /** The rebirth burst's size (×). */
-  burstScale: number;
-  /** The rebirth burst's duration (×): stretches the flame column's life. */
-  burstTime: number;
   /** The flame whoosh's gain (0 mutes). */
   soundGain: number;
   /** The whoosh's delay after the burst starts (ms). */
@@ -65,8 +60,6 @@ const DEFAULTS: RebirthConfig = {
   colorB: '#2a5cff',
   colorA: '#6fdcff',
   colorCore: '#f4fdff',
-  burstScale: 1,
-  burstTime: 1,
   soundGain: 0.7,
   soundOffset: 0,
 };
@@ -85,8 +78,6 @@ export const REBIRTH_RANGES: Record<Exclude<keyof RebirthConfig, ColorKey>, [num
   emberCount: [0, 12, 1],
   emberAlpha: [0, 1, 0.01],
   emberSize: [2, 12, 0.5],
-  burstScale: [0.3, 2.5, 0.05],
-  burstTime: [0.5, 2, 0.05],
   soundGain: [0, 1, 0.01],
   soundOffset: [0, 600, 10],
 };
@@ -113,22 +104,6 @@ let cfg: RebirthConfig = (() => {
 
 export function getRebirthConfig(): RebirthConfig { return cfg; }
 
-/** `#rrggbb` → 0xRRGGBB (a Pixi palette stop). Anything else → null. */
-export function hexToNum(hex: string): number | null {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
-  return m ? parseInt(m[1]!, 16) : null;
-}
-/** The 4-stop rim→core palette the `rebirth-flame` def is recoloured with (deep, mid, hot, core). */
-export function rebirthPalette(c: RebirthConfig = cfg): number[] | undefined {
-  const d = hexToNum(c.colorB), h = hexToNum(c.colorA), w = hexToNum(c.colorCore);
-  if (d === null || h === null || w === null) return undefined;
-  const mix = (a: number, b: number): number => {
-    const ch = (s: number): number => Math.round((((a >> s) & 255) + ((b >> s) & 255)) / 2) << s;
-    return ch(16) | ch(8) | ch(0);
-  };
-  return [d, mix(d, h), h, w];
-}
-
 let lastCrownKey = '';
 export function applyRebirthVars(): void {
   if (typeof document === 'undefined') return;
@@ -143,7 +118,6 @@ export function applyRebirthVars(): void {
   r.setProperty('--rb-a', cfg.colorA);
   r.setProperty('--rb-b', cfg.colorB);
   r.setProperty('--rb-core', cfg.colorCore);
-  r.setProperty('--rb-burst-dur', `${(1.05 * cfg.burstTime).toFixed(3)}s`);
   // The crown frames are only re-rendered when something they bake in (colours, flame length) changed.
   const crownKey = `${cfg.colorB}|${cfg.colorA}|${cfg.colorCore}|${cfg.crownSize}`;
   if (crownKey !== lastCrownKey) {

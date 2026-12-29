@@ -3,6 +3,7 @@ import { useCoreFace } from './coreFace';
 import { isResilientHeld, isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
+import { avengeIsFist } from './avengeFist/avengeFx';
 import { GoldPlate } from './GoldPlate';
 import { HitMarks, QuestPlate, StepDiamonds } from './StepCounters';
 import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
@@ -937,6 +938,8 @@ export const Card = memo(function Card({
     // as a bound Shout replacing the stock medallion pulse. (Only the meter cards: every other step counter
     // keeps this cue. And only while a binding resolves, so unbinding the def restores the stock burst.)
     if (damageMeterOf(CARD_INDEX[card.cardId]) && bindingFor(card.cardId, 'pummelTrigger')) return;
+    // An AVENGE plays its fist on the medallion (R-FX-AVENGE-FIST-01): that is its effect, so the plate only shows its strokes.
+    if (CARD_INDEX[card.cardId]?.effects.some((e) => e.on === 'avenge') && avengeIsFist(card.cardId)) return;
     if (!el) return;
     const r = el.getBoundingClientRect();
     if (!r.width && !r.height) return;             // not laid out (hidden/unmounted) — nothing to fire from
@@ -1262,7 +1265,7 @@ export const Card = memo(function Card({
       {/* AVENGE TALLY (R-TEXT-AVENGE-TALLY-01): a stable key, so the tally itself animates each new mark as it lands. */}
       {liveStep?.avenge && !liveStep.turns && (
         <span key="avt" ref={stepCounterRef} className="stepcounter cseat">
-          <AvengeTally have={liveStep.current} need={liveStep.total} name={card.name} />
+          <AvengeTally have={liveStep.current} need={liveStep.total} uid={uid} name={card.name} />
         </span>
       )}
       {/* GOLD PLATE (R-TEXT-GOLD-PLATE-01): a Gold spend meter fills a plate and counts the Gold left DOWN. A stable key, so the fill slides. */}

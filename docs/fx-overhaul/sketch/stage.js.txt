@@ -1,0 +1,147 @@
+// Draws every panel: a small scene (the real art on the real board) with either the game's effect or an idea on it.
+// One hidden WebGL canvas renders each panel in turn and copies it into that panel's own canvas.
+'use strict';
+const { Container, Sprite, Texture, Filter, GlProgram, UniformGroup, Pen } = Fx;
+const W = 640, H = 400, TEX = {}, WHITE = {};
+async function loadPictures(names, tick) {
+  let n = 0;
+  await Promise.all(names.map(async (k) => {
+    const blob = await (await fetch('img/' + k + '.webp')).blob(), im = new Image(); im.src = URL.createObjectURL(blob); await im.decode();
+    TEX[k] = Texture.from(im);
+    if (!['table', 'wide', 'rail', 'full'].includes(k)) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); WHITE[k] = Texture.from(c); }
+    tick(++n / names.length);
+  }));
+}
+// Light bending through clear rings (A.type 0) and a clear bubble (1). Up to 14 at once.
+const BENDS = 14;
+const bendProgram = GlProgram.from({ name: 'bend', vertex: `in vec2 aPosition; out vec2 vUV; out vec2 vPos; uniform vec4 uInputSize; uniform vec4 uOutputFrame; uniform vec4 uOutputTexture;
+void main(){ vec2 p = aPosition * uOutputFrame.zw + uOutputFrame.xy; vPos = p; p.x = p.x * (2. / uOutputTexture.x) - 1.; p.y = p.y * (2. * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z; gl_Position = vec4(p, 0., 1.); vUV = aPosition * (uOutputFrame.zw * uInputSize.zw); }`,
+fragment: `precision highp float; in vec2 vUV; in vec2 vPos; out vec4 finalColor; uniform sampler2D uTexture; uniform highp vec4 uInputSize; uniform vec4 uInputClamp; uniform vec4 uA[${BENDS}]; uniform vec4 uB[${BENDS}];
+void main(){ vec2 o = vec2(0.); for (int i = 0; i < ${BENDS}; i++) { if (uB[i].y == 0.) break; vec2 d = vPos - uA[i].xy, e = d / uA[i].zw; float l = length(e), m = (uA[i].z + uA[i].w) * .5; if (uB[i].z > .5) { if (l < 1.) o -= d * uB[i].y * (1. - l * l) ; } else { float q = (l - 1.) * m / uB[i].x; o += normalize(d + .001) * uB[i].y * q * exp(-q * q) * 2.; } }
+  vec2 s = uInputSize.zw; vec4 g = texture(uTexture, clamp(vUV + o * s, uInputClamp.xy, uInputClamp.zw)); finalColor = vec4(texture(uTexture, clamp(vUV + o * .8 * s, uInputClamp.xy, uInputClamp.zw)).r, g.g, texture(uTexture, clamp(vUV + o * 1.22 * s, uInputClamp.xy, uInputClamp.zw)).b, g.a); }` });
+let renderer;
+async function startRenderer() {
+  renderer = new Fx.WebGLRenderer(); await renderer.init({ width: W, height: H, resolution: 1, antialias: true, backgroundAlpha: 0, clearBeforeRender: true, preserveDrawingBuffer: true });
+}
+
+// ── the scenes: w = how much of the board is in view; S = where it comes from; T = where it lands ──
+const CARD = (img, x, y, k = 0.8) => ({ img, x, y, k, rx: 90, ry: 108, iw: 220 });
+const BTN = { upgrade: [62, 62, 150], freeze: [56, 60, 132], end: [60, 64, 140], refresh: [112, 32, 236], power: [62, 66, 140], rune: [50, 50, 106], rune2: [50, 50, 106], quest: [50, 50, 106], war: [92, 92, 186], hero: [62, 62, 126], coin: [24, 24, 48], rank_gold: [82, 82, 180], rank_silver: [82, 82, 180], greatpot: [58, 58, 116], w4_runebind: [58, 58, 116], lasso: [58, 58, 116] };
+const THING = (img, x, y, k = 1) => { const [rx, ry, iw] = BTN[img] ?? [60, 66, 136]; return { img, x, y, k, rx, ry, iw }; };
+BTN.die = [40, 40, 84]; BTN.power_gorun = BTN.power; BTN.eq_blast_pump = BTN.eq_titan_hammer = [60, 66, 136];
+for (const a of ['war', 'death', 'genesis', 'fortune', 'time', 'bonds']) BTN['anc_' + a] = BTN.war;
+for (const a of ['bronze', 'platinum', 'diamond', 'ascendant']) BTN['rank_' + a] = BTN.rank_gold;
+for (const a of ['red', 'gold', 'green', 'teal', 'blue', 'purple', 'pink']) BTN['rune_' + a] = BTN.rune;
+for (const a of ['shout', 'startCombat', 'endTurn', 'rally']) BTN['med_' + a] = [27, 27, 62];
+const SPOT = (x, y, r = 34, ry = r) => ({ x, y, k: 1, rx: r, ry });
+const SCENES = {
+  solo: (a = 'wolf') => ({ w: 520, bg: 'table', T: [CARD(a, 260, 162, 0.95)] }),
+  pair: (a = 'wolf', b = 'elk') => ({ w: 620, bg: 'table', S: CARD(a, 150, 194), T: [CARD(b, 470, 194)] }),
+  row: (a = 'wolf', b = 'elk', c = 'banana', d = 'armadillo') => ({ w: 800, bg: 'table', S: CARD(a, 130, 250), T: [CARD(b, 310, 250), CARD(c, 490, 250), CARD(d, 670, 250)] }),
+  board: (a = 'wolf', b = 'elk', c = 'banana', d = 'armadillo', f = 'drum') => ({ w: 1000, bg: 'wide', wide: true, S: SPOT(500, 330, 40), T: [CARD(a, 220, 312, 0.7), CARD(b, 360, 312, 0.7), CARD(c, 500, 312, 0.7), CARD(d, 640, 312, 0.7), CARD(f, 780, 312, 0.7)], gap: 30 }),
+  thing: (a, w = 420, bg = 'rail') => ({ w, bg, T: [THING(a, w / 2, w * 0.3125)] }),
+  cast: (sp = 'greatpot', a = 'wolf') => ({ w: 620, bg: 'table', S: THING(sp, 150, 194), T: [CARD(a, 460, 194)] }),
+  gear: (g, a = 'wolf', b = 'elk') => ({ w: 760, bg: 'table', S: THING(g, 110, 238), T: [CARD(a, 350, 238), CARD(b, 560, 238)] }),
+  to: (g, h, w = 620) => ({ w, bg: 'table', S: THING(g, 140, w * 0.3125), T: [THING(h, w - 150, w * 0.3125)] }),
+  tocard: (g, a = 'wolf') => ({ w: 620, bg: 'table', S: THING(g, 140, 194), T: [CARD(a, 460, 194)] }),
+  upgrade: (w = 420) => ({ w, bg: 'rail', T: [THING('upgrade', w / 2, w * 0.3125)], top: { img: 'uparrow', x: w / 2 - 0.5, y: w * 0.3125 - 2, k: 1, rx: 24, ry: 36, iw: 49.1 } }),
+  full: () => ({ w: 1728, bg: 'full', T: [THING('freeze', 872, 272)], S: SPOT(872, 272), row: 1 }),
+  touch: () => ({ w: 380, bg: 'table', T: [SPOT(190, 119, 26)] }),
+  fight: (a = 'wolf', b = 'jumbo') => ({ w: 760, bg: 'table', S: CARD(a, 380, 372, 0.85), T: [CARD(b, 380, 150, 0.85)] }),
+  shoprow: () => ({ w: 800, bg: 'rail', S: THING('refresh', 400, 86, 0.9), T: [CARD('elk', 200, 318, 0.72), CARD('banana', 400, 318, 0.72), CARD('spirit', 600, 318, 0.72)] }),
+  medal: (a, m, w = 440) => { const c = CARD(a, w / 2, w * 0.3125 - 26, 0.9); return { w, bg: 'table', mid: true, S: c, T: [THING(m, c.x, c.y + 107)] }; },
+  three: (a = 'elk', b = 'ember', c = 'mech') => ({ w: 760, bg: 'table', T: [CARD(a, 160, 238), CARD(b, 380, 238), CARD(c, 600, 238)], gap: 90 }),
+};
+
+/** The Refresh button's shard blast is hand-drawn in the game, not a workbench effect. Redrawn here from its own numbers. */
+class Blast {
+  constructor(box, c) { this.g = new Container(); this.c = c; box.addChild(this.g); this.t = 0; for (let i = 0; i < 33; i++) { const s = new Sprite(Texture.WHITE); s.anchor.set(0.5); s.tint = 0xbeadff; s.blendMode = 'add'; this.g.addChild(s); } this.g.visible = false; }
+  start() { this.t = 0; this.g.visible = true; }
+  stop() { this.g.visible = false; }
+  update(dt) { this.t += dt; this.g.children.forEach((s, i) => { const a = (i / 33) * TAU + (R(i, 1) - 0.5) * 3.2, v = 600 * (0.55 + 0.9 * R(i, 2)), life = 880 * (0.7 + 0.6 * R(i, 3)), u = this.t / life, k = Math.log(0.12), d = (v * (Math.exp((k * this.t) / 1000) - 1)) / k; s.visible = u < 1; const z0 = lerp(0.6 * (0.6 + 0.8 * R(i, 4)), 0.05, u); s.width = 26 * z0; s.height = (i & 1 ? 10 : 5) * z0; s.position.set(this.c.x + Math.cos(a) * d, this.c.y + Math.sin(a) * d); s.rotation = a + (R(i, 5) - 0.5) * 12 * (this.t / 1000); s.alpha = 1 - u; }); }
+  destroy() { this.g.destroy({ children: true }); }
+}
+
+class Panel {
+  /** job: { scene, now } or { scene, idea, tune }. */
+  constructor(canvas, job) { this.c2 = canvas.getContext('2d'); this.cv = canvas; this.job = job; this.root = null; }
+  build() {
+    const j = this.job, s = j.scene; this.sc = s; this.z = W / s.w; this.h = H / this.z;
+    const root = this.root = new Container(), world = this.world = new Container(), back = this.back = new Container(); root.addChild(world); world.addChild(back); world.scale.set(this.z);
+    const bg = new Sprite(TEX[s.bg]); bg.width = s.w; bg.height = this.h; back.addChild(bg);
+    this.nodes = [...(s.S ? [s.S] : []), ...s.T, ...(s.top ? [s.top] : []), ...(s.extra ?? [])]; this.S = s.S ?? s.T[0];
+    this.under = new Container(); this.cards = new Container(); this.over = new Container(); back.addChild(this.under, this.cards, this.over);
+    this.sprites = this.nodes.map((n) => { if (!n.img) return null; const a = new Sprite(TEX[n.img]), l = new Sprite(WHITE[n.img]); for (const q of [a, l]) { q.anchor.set(0.5); this.cards.addChild(q); q.b0 = (n.iw * n.k) / q.texture.width; q.position.set(n.x, n.y); q.scale.set(q.b0); } l.visible = false; return [a, l]; });
+    if (j.now) this.buildNow(); else {
+      this.u = new Fx.FireLayer(FUEL, 1400); this.o = new Fx.FireLayer(FUEL, 700); this.under.addChild(this.u.mesh); this.over.addChild(this.o.mesh); if (s.mid) this.cards.addChildAt(this.under, 2); this.pu = new Pen(); this.pu.buf = this.u.buf; this.po = new Pen(); this.po.buf = this.o.buf; this.bends = [];
+    }
+  }
+  buildNow() {
+    const s = this.sc;
+    this.players = (this.job.now ?? []).map((q) => {
+      if (q.blast) return { p: new Blast(this.over, s.T[0]), at: 0, on: false, blast: true };
+      const src = Fx.getDef(q.id); if (!src) { console.error('no effect ' + q.id); return null; }
+      let def = { id: src.id, duration: src.duration, ease: src.ease, layers: src.layers.filter((l) => !l.muted && l.primitive !== 'sound') };
+      def = Fx.scaleDef(def, { scale: q.scale, intensity: q.intensity, time: q.time }); if (q.recolor) def = Fx.recolorDef(def, q.recolor.map((h) => parseInt(h.slice(1), 16)), {});
+      const box = new Container(); ((q.slot ?? src.slot) === 'under' ? this.under : this.over).addChild(box);
+      const p = Fx.createPlayer(def, { container: box, renderer }, { loop: false }); p.setSeed(src.seed ?? 7); if (q.speed) p.setSpeed(q.speed);
+      const T = s.T[q.t ?? 0], S = q.s != null ? s.T[q.s] : this.S;
+      return { p, def, at: q.at ?? 0, on: false, a: { source: s.mid ? T : S, target: T, cursor: q.cursor === 'S' ? S : T, camera: { x: s.w / 2, y: this.h / 2 } } };
+    }).filter(Boolean);
+  }
+  length() { const j = this.job; return j.now ? Math.max(j.ms ?? 900, ...j.now.map((q) => (q.at ?? 0) + (q.blast ? 900 : (Fx.getDef(q.id)?.duration ?? 900) * (q.time ?? 1) / (q.speed ?? 1)))) : lengthOf(j.idea.f, j.scene.T.length, this.gap()) / (j.tune?.pace ?? 1); }
+  gap() { return this.job.scene.gap ?? 60; }
+  /** Draw the moment `t` (ms). dt: how far time moved since the last draw; negative or large: jump. */
+  draw(t, dt) {
+    if (!this.root) this.build();
+    if (this.job.now) this.drawNow(t, dt); else this.drawIdea(t);
+    const fine = this.cv.width > W ? 2 : 1; if (renderer.resolution !== fine) renderer.resize(W, H, fine);
+    renderer.render({ container: this.root, clear: true });
+    this.c2.drawImage(renderer.canvas, 0, 0, this.cv.width, this.cv.height);
+  }
+  drawNow(t, dt) {
+    for (const q of this.players) {
+      const u = t - q.at, heads = () => Fx.driveLayerHeads(q.p, q.def.layers, q.a, clamp(q.p.timeMs() / q.def.duration), null, { timeMs: q.p.timeMs(), durationMs: q.def.duration });
+      if (dt < 0 || dt > 120) { if (q.on) q.p.stop(); q.on = false; }
+      if (u < 0) continue;
+      if (!q.on) { q.on = true; if (q.blast) { q.p.start(); q.p.update(u); continue; } q.p.fireOnce(); heads(); for (let k = 0; k + 16 < u; k += 16) { q.p.update(16); heads(); } q.p.update(u % 16); heads(); }
+      else { q.p.update(dt); if (!q.blast) heads(); }
+    }
+  }
+  drawIdea(raw) {
+    const j = this.job, tu = j.tune ?? {}, t = raw * (tu.pace ?? 1), zz = this.z, X = { play: j.play ?? this.play ?? 0, style: j.style, bend: (c, rx, ry, w, h, type) => { if (h > 0.004 || h < -0.004) this.bends.push(c.x * zz, c.y * zz, rx * zz, ry * zz, w * zz || 1, type ? h : h * zz, type, 0); } };
+    this.u.buf.reset(); this.o.buf.reset(); this.bends.length = 0;
+    const P = this.nodes.map(() => ({ x: 0, y: 0, s: 1, r: 0, a: 1, g: 0 })), L = this.nodes.map(() => ({ a: 0, heat: 1, set: 0 })), n0 = this.sc.S ? 1 : 0;
+    const view = { w: this.sc.w, h: this.h };
+    const passes = [[], []]; // how things move first, so light goes with them
+    for (const m of j.idea.f) passes[MOVES[m[0]].pose ? 0 : 1].push(m);
+    for (const pass of passes) for (const [name, t0, o = {}] of pass) {
+      const m = MOVES[name], set = setOf(tu.colour || o.c || j.idea.c), p = { al: 1, ...m.d, ms: m.ms, ...o, set }; p.al *= tu.strength ?? 1;
+      if (tu.size && tu.size !== 1) { if (p.far != null) p.far = [MOVES.motes, MOVES.fly, MOVES.drift].includes(m) ? p.far * tu.size : 1 + (p.far - 1) * tu.size; if (p.w != null && m !== MOVES.ring && m !== MOVES.close) p.w *= Math.sqrt(tu.size); if (p.s != null) p.s *= Math.sqrt(tu.size); }
+      const e = o.over || m.over ? this.po : this.pu; e.set = set;
+      if (m.wide) { const b = t - t0; if (b >= 0 && b < p.ms) m.f(e, b, view, p); continue; }
+      const who = o.on === 'S' ? [this.S] : o.on === 'top' ? [this.sc.top] : this.sc.T;
+      who.forEach((c, i) => {
+        const b = t - t0 - i * (o.gap ?? this.gap()) * (o.on === 'S' ? 0 : 1), k = this.nodes.indexOf(c);
+        if (b < 0 && !m.early) return; if (b >= p.ms && !m.hold) return;
+        if (m.pose) return m.f(P[k], b, p, i); if (m.light) return m.f(L[k], b, p, i);
+        const q = P[k], live = q.s !== 1 || q.x || q.y ? { ...c, x: c.x + q.x, y: c.y + q.y, k: c.k * (0.5 + 0.5 * q.s) } : c;
+        if (m.travel) m.f(e, b, this.S, live, p, i, X); else m.f(e, b, live, p, i, X);
+      });
+    }
+    this.u.commit(); this.o.commit();
+    this.sprites.forEach((s, k) => { if (!s) return; const q = P[k], c = this.nodes[k], l = L[k]; for (const a of s) { a.position.set(c.x + q.x, c.y + q.y); a.scale.set(a.b0 * q.s); a.rotation = q.r; }
+      if (q.g && !s[2] && TEX[c.img + '_off']) { const o = new Sprite(TEX[c.img + '_off']); o.anchor.set(0.5); o.b0 = (c.iw * c.k) / o.texture.width; this.cards.addChildAt(o, this.cards.getChildIndex(s[1])); o.position.copyFrom(s[0].position); o.scale.copyFrom(s[0].scale); s.push(o); } if (s[2]) s[2].alpha = q.g * q.a;
+      s[0].alpha = q.a; s[1].visible = l.a > 0.01; if (s[1].visible) { s[1].alpha = Math.min(1, l.a) * q.a; s[1].tint = shade(SETS[l.set], l.heat); } });
+    void n0;
+    if (this.bends.length) {
+      if (!this.filter) { this.uni = new UniformGroup({ uA: { value: new Float32Array(BENDS * 4), type: 'vec4<f32>', size: BENDS }, uB: { value: new Float32Array(BENDS * 4), type: 'vec4<f32>', size: BENDS } }); this.filter = new Filter({ glProgram: bendProgram, resources: { bends: this.uni }, padding: 0 }); this.root.filterArea = null; this.back.filterArea = new Fx.Rectangle(0, 0, this.sc.w, this.h); }
+      const A = this.uni.uniforms.uA, B = this.uni.uniforms.uB; A.fill(0); B.fill(0);
+      for (let i = 0; i < Math.min(BENDS, this.bends.length / 8); i++) { A.set(this.bends.slice(i * 8, i * 8 + 4), i * 4); B.set(this.bends.slice(i * 8 + 4, i * 8 + 8), i * 4); }
+      this.uni.update(); this.back.filters = [this.filter];
+    } else if (this.back.filters?.length) this.back.filters = [];
+  }
+  drop() { if (!this.root) return; this.players?.forEach((q) => q.p.destroy()); this.players = null; this.back.filters = []; this.filter?.destroy(false); this.filter = null; this.u?.destroy(); this.o?.destroy(); this.u = this.o = null; this.root.destroy({ children: true }); this.root = null; }
+}
+const RGB = Object.fromEntries(SETS.map((k) => [k, COLOURS[k].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)))]));
+function shade(name, h) { const x = clamp(h) * 4, i = Math.min(3, x | 0), f = x - i, a = RGB[name][i], b = RGB[name][i + 1]; return (Math.round(lerp(a[0], b[0], f)) << 16) | (Math.round(lerp(a[1], b[1], f)) << 8) | Math.round(lerp(a[2], b[2], f)); }

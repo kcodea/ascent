@@ -786,7 +786,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'Rope Wrangler Lasso and no `spellCast` watcher or per-cast rune heard these casts (only Goldilox, via a narrow '
       + 'hook). The shop `castRepeat` path already counted through `noteSpellCast` but skipped Spellweaving. Combat '
       + 'minion casts were audited and already funnel through `castInCombat` (ctx.castSpell + spellResolved). '
-      + 'Might\x27s own Might of Aeon cast deliberately stays a bare `applyCastEffects` behind its recursion guard.',
+      + 'Rune of Might\x27s own cast is a full cast since 2026-12-28 (R-RUNE-MIGHT-REAL-CAST-01).',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/sim/src/minionCastsFullPath.test.ts', 'packages/sim/src/spellFxEverySource.test.ts', 'packages/sim/src/goldilox.test.ts', 'packages/sim/src/castMultipliersFromHand.test.ts'],

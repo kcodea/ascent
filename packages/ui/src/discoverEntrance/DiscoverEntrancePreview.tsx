@@ -38,7 +38,7 @@ export function DiscoverEntrancePreview(): JSX.Element | null {
   const [play, setPlay] = useState(0);
   const [open, setOpen] = useState(false);
   const burstRef = useRef<HTMLDivElement>(null);
-  // From the TITLE there is no FX canvas, so the dust and glints would silently not play. Mount one while open.
+  // From the TITLE there is no FX canvas, so the glints would silently not play. Mount one while open.
   const needsFxLayer = useGame((s) => isPreRun(s) && s.heroChoices === null);
 
   useEffect(() => {

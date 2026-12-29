@@ -15,7 +15,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { act, useRef } from 'react';
 import type { RunState } from '@game/sim';
 import { mount } from './renderedText.mount';
-import { useLassoCascade, type LassoCascadeHandlers, type LassoSteal } from './lassoHolds';
+import { LASSO_CONTACT_MS, useLassoCascade, type LassoCascadeHandlers, type LassoSteal } from './lassoHolds';
 
 const steal = (offerUid: string, index: number, handUid: string): LassoSteal =>
   ({ offer: { uid: offerUid, cardId: 'stray' }, index, handUid, origin: 'spell' }) as LassoSteal;
@@ -65,7 +65,7 @@ describe('useLassoCascade — the hold survives a SECOND steal in the same recru
     act(() => { m.render(view(1, [steal('b', 1, 'h1')], ['a', 'c'], ['h1'])); });
     expect(textOf(m.container, 'shop'), 'the stolen offer is still on screen').toContain('b');
     expect(textOf(m.container, 'hand'), 'its copy is held out of the fan').toBe('');
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(LASSO_CONTACT_MS); });
     expect(textOf(m.container, 'shop')).toBe('a,c');
     expect(textOf(m.container, 'hand')).toBe('h1');
 
@@ -73,7 +73,7 @@ describe('useLassoCascade — the hold survives a SECOND steal in the same recru
     act(() => { m.render(view(2, [steal('c', 1, 'h2')], ['a'], ['h1', 'h2'])); });
     expect(textOf(m.container, 'shop'), 'the SECOND steal holds its card too').toContain('c');
     expect(textOf(m.container, 'hand'), 'and holds its copy out of the fan').toBe('h1');
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(LASSO_CONTACT_MS); });
     expect(textOf(m.container, 'shop')).toBe('a');
     expect(textOf(m.container, 'hand')).toBe('h1,h2');
 
@@ -82,7 +82,7 @@ describe('useLassoCascade — the hold survives a SECOND steal in the same recru
     expect(textOf(m.container, 'shop')).toContain('a');
     expect(textOf(m.container, 'hand')).toBe('h1,h2');
 
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(LASSO_CONTACT_MS); });
     expect(launches, 'one beam per steal, in order').toEqual(['b', 'c', 'a']);
     m.unmount();
   });
@@ -96,7 +96,7 @@ describe('useLassoCascade — the hold survives a SECOND steal in the same recru
     act(() => { vi.advanceTimersByTime(80); m.render(view(2, [steal('c', 1, 'h2')], ['a'], ['h1', 'h2'])); });
     expect(textOf(m.container, 'shop'), 'only the new steal is held').toBe('a,c');
     expect(textOf(m.container, 'hand'), 'the interrupted arrival is let go, never left invisible').toBe('h1');
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(LASSO_CONTACT_MS); });
     expect(textOf(m.container, 'hand')).toBe('h1,h2');
     m.unmount();
   });

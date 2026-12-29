@@ -25,7 +25,6 @@ vi.mock('./fx/playDef', () => ({
 import { diffHandBuffs, fireHandBuff, HAND_BUFF_COALESCE_MS, HAND_BUFF_DEF_ID, HAND_BUFF_GAP_MS, clearAllHandBuffs } from './handBuffFx';
 import { handBuffUidsIn } from './useCombatReplay';
 import { unitSelector } from './fx/combatAnchors';
-import { fanIntensity, FAN_PARTICLE_BUDGETS } from './fx/fanBudget';
 
 /** A mounted hand card carrying the `data-uid` hook the cue binds to, inside the hand zone. */
 function stubHandCard(uid: string, x: number): HTMLElement {
@@ -187,14 +186,17 @@ describe('the Spiritbinder hand recipient keeps the generic pop', () => {
   });
 });
 
-describe('the hand-buff fan share (R-PERF-HANDBUFF-01)', () => {
-  const PER_PLAY = 96; // hand-buff.json: 67 + 29
-  it('one to three cards play as authored; a full hand shares the budget evenly', () => {
-    const budget = FAN_PARTICLE_BUDGETS['hand-buff'];
-    expect(fanIntensity(budget, PER_PLAY, 1)).toBe(1);
-    expect(fanIntensity(budget, PER_PLAY, 3)).toBe(1);
-    const k = fanIntensity(budget, PER_PLAY, 10);
-    expect(k).toBeLessThan(1);
-    expect(k * PER_PLAY * 10).toBeCloseTo(budget!, 6);
+describe('a full hand (R-PERF-HANDBUFF-01)', () => {
+  it('every card gets the whole effect: it is a drawn light, not particles, so nothing is shared out', () => {
+    plays.length = 0;
+    vi.useFakeTimers();
+    try {
+      const uids = Array.from({ length: 10 }, (_, i) => `f${i}`);
+      uids.forEach((u, i) => stubHandCard(u, 100 * i));
+      fireHandBuff(uids);
+      vi.runAllTimers();
+      expect(plays.map((p) => p.id)).toEqual(uids.map(() => 'hand-buff'));
+      for (const p of plays) expect((p.opts as { intensity?: number }).intensity).toBeUndefined();
+    } finally { vi.useRealTimers(); }
   });
 });

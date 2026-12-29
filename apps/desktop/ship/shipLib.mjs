@@ -2,6 +2,7 @@
  * Pure helpers for `npm run ship` (scripts/ship.mjs): versioning, release notes, resume state. No I/O here, so
  * shipLib.test.ts covers them without touching GitHub or Cloudflare.
  */
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 // The pack.json shape check the app itself uses (apps/desktop/packs.cjs is CommonJS and pure).
@@ -99,6 +100,10 @@ export function resumeState(saved, _now) {
   }
   // The release this ship is compared with for the pool re-score. Absent in a state saved by an older ship: unknown.
   if (typeof saved.prevTag === 'string' && saved.prevTag) out.prevTag = saved.prevTag;
+  // The installer build already started for this ship, and whether the servers still wait for green tests.
+  if (Number.isInteger(saved.runId)) out.runId = saved.runId;
+  if (saved.serversPending === true) out.serversPending = true;
+  if (Array.isArray(saved.sql) && saved.sql.length) out.sql = saved.sql; // SQL lines not shown to anyone yet
   return out;
 }
 
@@ -192,17 +197,22 @@ export function phoneZipProblem(assets, phoneText) {
 
 /** Parse ship's argv. Patch unless --minor / --major; anything unknown is an error, never silently ignored. */
 export function parseArgs(argv) {
-  const out = { bump: 'patch', dry: false, resume: false, rescore: true, keepArt: false, error: null };
-  for (const a of argv) {
+  const out = { bump: 'patch', dry: false, resume: false, rescore: true, keepArt: false, green: false, commit: null, error: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
     if (a === '--dry-run') out.dry = true;
     else if (a === '--resume') out.resume = true;
     else if (a === '--no-rescore') out.rescore = false;
     else if (a === '--keep-launcher-art') out.keepArt = true;
+    else if (a === '--green') out.green = true;
+    else if (a === '--commit') { out.commit = argv[++i] ?? ''; if (!/^[0-9a-f]{7,40}$/.test(out.commit)) { out.error = '--commit needs a commit id'; break; } }
     else if (a === '--minor') { if (out.bump === 'major') out.error = 'use only one of --minor / --major'; else out.bump = 'minor'; }
     else if (a === '--major') { if (out.bump === 'minor') out.error = 'use only one of --minor / --major'; else out.bump = 'major'; }
     else { out.error = `unknown argument "${a}"`; break; }
   }
   if (out.resume && out.bump !== 'patch') out.error = out.error ?? '--resume continues the saved plan; --minor / --major do not apply';
+  if (out.green && out.commit) out.error = out.error ?? 'use only one of --green / --commit';
+  if (out.resume && (out.green || out.commit)) out.error = out.error ?? '--resume continues the saved plan; --green / --commit do not apply';
   return out;
 }
 
@@ -225,7 +235,7 @@ export function installEnv(env, existingFile) {
   return { ...env, FFMPEG_BIN: existingFile };
 }
 
-export const USAGE = 'usage: npm run ship -- [--minor | --major] [--dry-run] [--resume] [--no-rescore] [--keep-launcher-art]';
+export const USAGE = 'usage: npm run ship -- [--minor | --major] [--green | --commit <id>] [--dry-run] [--resume] [--no-rescore] [--keep-launcher-art]';
 
 // ── THE LAUNCHER'S UPDATE PICTURES (owner 2026-12-09: "whenever we ship ascent, this should be baked in going
 //    forward"; R-LAUNCHER-11) ─────────────────────────────────────────────────────────────────────────────────
@@ -248,6 +258,51 @@ export function launcherArtProblem({ keep, prevTag, changed }) {
     + '(npm run launcher:art, see CLAUDE.md "Releasing: Ship Ascent"), merge them, wait for verify, and ship again. '
     + 'To ship with the previous pictures on purpose, pass --keep-launcher-art.';
 }
+
+// ── BUILDING WHILE THE TESTS RUN (owner 2026-12-28; R-SHIP-PARALLEL-01) ─────────────────────────────────────────
+//
+// The installer is built beside main's tests instead of after them. What players use still waits: no server they are on
+// is replaced, and nothing is published, before the tests of that exact commit are green.
+
+/** 'green' | 'red' | 'waiting' for a commit's check-runs: the NEWEST `verify` decides (a re-run replaces the first). */
+export function verifyState(checkRuns) {
+  const v = (checkRuns ?? []).filter((c) => c.name === 'verify').sort((a, b) => b.id - a.id)[0];
+  if (!v || v.status !== 'completed') return 'waiting';
+  return v.conclusion === 'success' ? 'green' : 'red';
+}
+
+/**
+ * What may start before the tests are green, from `server-plan.ts`:
+ *   'deploy'  a new Versus Worker no player can be on, beside an unchanged hub: deploy it and build now
+ *   'build'   the Worker is live, so players may be on it: build now, update it once the tests are green
+ *   'wait'    the hub changes too (a new Worker needs the new hub first), or something could not be checked: nothing early
+ */
+export function earlyStart(serverPlan) {
+  if (!serverPlan || serverPlan.hubCurrent !== true || !serverPlan.workerUrl || !serverPlan.contentRevision) return 'wait';
+  return { false: 'deploy', true: 'build' }[String(serverPlan.workerLive)] ?? 'wait';
+}
+
+/** 'passed' | 'failed' | 'running' for one GitHub Actions run ({ status, conclusion }). */
+export function runState(run) {
+  if (run?.status !== 'completed') return 'running';
+  return run.conclusion === 'success' ? 'passed' : 'failed';
+}
+
+/** The next move while the tests and the build run. 'publish' only ever comes from green tests, updated servers and a passed build. */
+export function shipGate({ verify, build, serversPending }) {
+  if (verify === 'red') return 'tests-failed';
+  if (build === 'failed') return 'build-failed';
+  if (verify === 'green' && serversPending) return 'update-servers';
+  return verify === 'green' && build === 'passed' ? 'publish' : 'wait';
+}
+
+// ── THE STANDING VERSUS KEY (R-SHIP-KEY-01) ─────────────────────────────────────────────────────────────────────
+
+/** Its name in the untracked root .env (`npm run versus:key` writes it). */
+export const WRITER_KEY_ENV = 'ASCENT_VERSUS_WRITER_KEY';
+export const writerKeyHash = (key) => createHash('sha256').update(key).digest('hex');
+/** The one line that lets the database accept a key. It holds the hash, never the key. */
+export const writerKeySql = (key) => `insert into public.versus_cf_writer_keys (key_hash, note) values ('${writerKeyHash(key)}', 'ship standing key') on conflict (key_hash) do nothing;`;
 
 // ── THE POOL RE-SCORE (owner 2026-12-01: "build the re-score into ship ascent"; R-STRENGTH-RESCORE-01) ──────────
 //
@@ -287,6 +342,15 @@ export function rescorePlan({ enabled, prevTag, changed }) {
   if (!hits.length) return { run: false, why: `no file that can change a fight differs from ${prevTag}` };
   const shown = hits.slice(0, 3).join(', ');
   return { run: true, why: `${hits.length} combat file${hits.length === 1 ? '' : 's'} changed since ${prevTag} (${shown}${hits.length > 3 ? ', ...' : ''})` };
+}
+
+/**
+ * The re-score still owed once `plan` is out (`.claude/ship-rescore.json`), or null. One an earlier release left undone is
+ * carried on to this commit even when this release changed no combat, or that release's boards would keep old scores.
+ */
+export function owedRescore(before, decision, { version, sha }) {
+  if (decision.run) return { version, sha, why: decision.why };
+  return before ? { version, sha, why: `still owed from v${before.version}: ${before.why}` } : null;
 }
 
 /** Where a ship writes its re-score, relative to the repository root. Under supabase/ so `npm run db:apply` takes it. */

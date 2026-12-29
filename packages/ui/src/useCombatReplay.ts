@@ -3,6 +3,7 @@ import { rosslerHealLengthMs } from './rosslerHeal/rosslerHealConfig';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { castFxTravels, clearWaitingCastFx, playCastFanOutBuffFx, playGenericCastSound, releaseCastFx, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
+import { TRAIL_HIT } from './moveFx/runeLooks';
 import { perfMonitor } from './perfMonitor';
 import { toScreen, toStage } from './stage';
 import gsap from 'gsap';
@@ -15,9 +16,18 @@ import { playSpellEdge } from './spellEdge/spellEdgeFx';
 import { studyInFight } from './studyCast/studySource';
 import { canLantern, clearLanterns, playLantern } from './lanternCast/lanternFx';
 import { LANTERN_ID, lanternInFight } from './lanternCast/lanternSource';
+import { avengeIsFist, avengeRings, canAvengeFist, clearAvenges, playAvenge } from './avengeFist/avengeFx';
+import { avengesIn, planAvenges } from './avengeFist/avengePlan';
 import { clapBook, clearBooks } from './bookClap/bookFx';
+import { clearCoins } from './aleSigns/coinFx';
 import { gainsOf, isFrontToBack } from './bookClap/bookTiming';
 import { heldBooks } from './bookClap/heldBooks';
+import { clearSwords, raiseSword } from './bloodyAle/swordFx';
+import { isBloodyAle, SWORD_AGAIN } from './bloodyAle/swordTiming';
+import { clearRises, riseCard } from './championAle/riseFx';
+import { castStarts, isChampionsAle, KNOCK_MS } from './championAle/riseTiming';
+import { clearShields, flyShields } from './aleShield/shieldFx';
+import { isDefensiveAle } from './aleShield/shieldTiming';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
@@ -50,6 +60,7 @@ import { badgeGiver, clearGrins, grin, grinAlone } from './impGrin/grinFx';
 import { GRIN, grinStep } from './impGrin/grinDraw';
 import { clearBreaths } from './dragonBreath/breathFx';
 import { BREATH } from './dragonBreath/breathDraw';
+import { SPELL_HIT } from './moveFx/spellLooks';
 import { clearSeeds } from './growthSeeds/seedFx';
 import { SEED, isGrowth } from './growthSeeds/seedDraw';
 import { clearStars } from './riftStars/starFx';
@@ -93,11 +104,14 @@ import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx'
 import { runCleanCutCues } from './cleanCut/cutCues';
 import { clearCleanCuts } from './cleanCut/cutFx';
 import { axeStruck, clearAxes, freeClock, throwAxes } from './gallowsAxe/axeFx';
+import { clearFists } from './aleFist/fistFx';
 import { clearPicks, playPicks } from './pickyChoice/pickyFx';
 import { isPickAt, PICK, picksIn, typeCell } from './pickyChoice/pickyPlan';
 import { AXE, axeHits, axeNumberShift, freeAxes } from './gallowsAxe/axePlan';
+import { echoNumberMs } from './echoSkull/echoTiming';
 import { riseAhead } from './riseReturn/riseAhead';
 import { clearRiseReturns, gatherRise, leanRises } from './riseReturn/riseFx';
+import { clearSummons, isSummonDrawn, playSummons, summonReadMs } from './drawnSummon/summonFx';
 import { RISE } from './riseReturn/riseDraw';
 import { aimExecute, beingExecuted, clearExecutes, executeDraws, strikeExecute, type Strike } from './executeFx/executeFx';
 import { type ExecuteKill, executeKillsIn } from './executeFx/executeKills';
@@ -137,7 +151,8 @@ import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
 import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
-import { fireBuffFx, playRuneBuffTrail, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
+import { BLADE_HIT } from './moveFx/combatLooks';
+import { fireBuffFx, playRuneBuffTrail, playRuneBuffUnit, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
 import { cardFxScale } from './fx/cardScale';
@@ -161,7 +176,7 @@ import { getDef } from './fx/fxDefs';
 import { WATCHER_PULSE_DEF_ID, watcherPixiReady } from './fx/watcherPulse';
 import { watcherPulseUids } from './choreo/channels/watcherPulse';
 import { triggerPulseScan } from './choreo/channels/triggerPulse';
-import { triggerFxFor } from './choreo/stockTriggerFx';
+import { isRallyMedallion, STOCK_TRIGGER_DEFS, triggerFxFor } from './choreo/stockTriggerFx';
 import { combatBuffDeltas, combatDamageDeltas, driveRoll, driveRollSegment } from './fx/combatBuffRoll';
 import { HOLD_GRACE_MS, heldFor, holdStat, quietStats, releaseStat, replaceHold, settleAllStats } from './fx/statHold';
 import { onCombatHardStop } from './combatHardStop';
@@ -206,8 +221,13 @@ function notifyPresented(e: CombatEvent): void {
  *  cast is absorbed into the wind-up is that its numbers should reconcile while the attacker is still held
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
+/** Who cast it, for a spell's effect that lands on its target yet comes from the caster (Runebind, R-FX-SPELL-LOOKS-01). */
+const castOrigin = (uid: string | null, find: (uid: string) => Element | null): { origin?: { x: number; y: number; uid: string } } => {
+  const r = uid ? find(uid)?.getBoundingClientRect() : undefined;
+  return uid && r ? { origin: { x: r.left + r.width / 2, y: r.top + r.height / 2, uid } } : {};
+};
 /** When a spell's own per-buff effect delivers the number: Dragonflame's waits for its breath (R-DRAGONFLAME-BREATH-01). */
-const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : isGrowth(spellId) ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : AUTHORED_BUFF_ROLL_MS);
+const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : isGrowth(spellId) ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : SPELL_HIT[spellId ?? ''] ?? AUTHORED_BUFF_ROLL_MS);
 /** Waking Rift's number starts rolling a little before its first star lands and climbs through the second (R-WAKING-RIFT-STARFALL-01). */
 const STAR_ROLL_MS = STAR.land - 30;
 /** Growth's number starts rolling a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
@@ -2316,6 +2336,29 @@ export function useCombatReplay(
     const mine = !frameRef.current?.enemy.some((u) => u.uid === target);
     return clapBook(el, gainsOf([total], casts), { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, ...(mine ? { held: heldBooks } : {}) });
   };
+  /** An Ale whose number goes up in one step, as its sword or shield lands. */
+  const isWholeAle = (spellId: string | undefined): boolean => isBloodyAle(spellId) || isDefensiveAle(spellId);
+  /** Bloody Ale's sword over a minion, one a cast (R-FX-BLOODY-ALE-01), poured by whoever cast it, from where they fell, or by a rune's node. */
+  const combatSwords = (spellId: string | undefined, caster: string, target: string, el: Element, casts = 1): number[] | null => {
+    if (!isBloodyAle(spellId)) return null;
+    const his = findEl(caster), at = his ? layoutRectOf(his) : lastRectRef.current.get(caster);
+    const node = at || frameRef.current?.enemy.some((u) => u.uid === target) ? null : runeNodeCentre(runeIdForBuffLabel(caster)); // only your own runes are on screen
+    return raiseSword(el, { from: at ? { x: at.cx, y: at.cy } : node, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, at: Array.from({ length: Math.max(1, casts) }, (_, k) => k * SWORD_AGAIN) });
+  };
+  /** Whichever cast plays on the minion itself: Front to Back's book, or Champion's Ale's arrow (R-FX-CHAMPION-ALE-01), poured by `caster`
+   *  or from where they fell. When each cast's number goes up (real ms from now), or null: neither, or it can not be drawn. */
+  const combatCast = (spellId: string | undefined, caster: string, target: string, el: Element, total: number, casts = 1): number[] | null => {
+    if (!isChampionsAle(spellId)) return combatBook(spellId, target, el, total, casts);
+    const body = caster === target ? null : findEl(caster)?.getBoundingClientRect(), was = caster === target ? undefined : lastRectRef.current.get(caster);
+    const from = body ? { x: body.left + body.width / 2, y: body.top + body.height / 2 } : was ? { x: was.cx, y: was.cy } : null;
+    return riseCard(el, { from, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, at: castStarts(casts, false) });
+  };
+  /** Defensive Ale's shield in behind a minion, one a cast (R-FX-DEFENSIVE-ALE-01), from behind whoever cast it or a rune's own node. */
+  const combatShields = (spellId: string | undefined, caster: string, el: Element, casts = 1): number[] | null => {
+    if (!isDefensiveAle(spellId)) return null;
+    const his = findEl(caster), at = his ? layoutRectOf(his) : lastRectRef.current.get(caster), node = at ? null : runeNodeCentre(caster);
+    return flyShields({ key: `fight:${caster}`, from: at ? { x: at.cx, y: at.cy } : node, body: !node, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 }, el, casts);
+  };
   const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player', lantern: string | null = null): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
@@ -2351,6 +2394,8 @@ export function useCombatReplay(
   // the proc harness's `scanProcs`) that computes a moment index for `seekTo` folds the SAME array and can't
   // silently address a different moment than the one the replay is actually showing.
   const events = useMemo(() => replayOrder(combat?.events ?? []), [combat]);
+  /** Whose Avenge goes off on which death (R-FX-AVENGE-FIST-01), read once per fight. */
+  const avengePlan = useMemo(() => (combat ? planAvenges(events, combat.initial) : []), [combat, events]);
   // Duos: the part of the log that is MY board's, for everything that draws MY hand (R-DUOS-HAND-OWN-01).
   const ownHand = useMemo(() => ownHandRange(events, combat?.duosMember), [events, combat?.duosMember]);
   // Moments are Beat-shaped (choreographer phase 1): identical grouping to the old buildBeats (equivalence-
@@ -2535,9 +2580,12 @@ export function useCombatReplay(
   const cardIdsRef = useRef<Map<string, string>>(new Map());
   const firePulse = useCallback((uid: string): void => {
     sfx.triggerPulse();
-    // A Rally with an effect of its own (the card's On Rally slot, else the stock one) shows that effect INSTEAD of
-    // the yellow medallion pulse (R-FX-TRIGGER-STOCK-01). The sound above stays.
-    if (canPlayDefs() && triggerFxFor(cardIdsRef.current.get(uid) ?? null, 'rally')) return;
+    // EVERY Rally lights the rallier's medallion, beside whatever effect the card has of its own (R-FX-RALLY-MEDALLION-01).
+    if (canPlayDefs()) {
+      const a = anchorsForUnits(uid, uid);
+      if (a) playDef(STOCK_TRIGGER_DEFS.rally, a, { uids: { source: uid, target: uid }, trackUnits: true, speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1 });
+      return;
+    }
     const n = ++rallyNonceRef.current;
     setRallyPulse((prev) => new Map(prev).set(uid, n));
     // Cleared only if THIS fire is still the current one — a later proc's nonce must not be cancelled by an
@@ -2643,7 +2691,10 @@ export function useCombatReplay(
     clearCleanCuts(); // Brakka's swings (R-BRAKKA-CUT-01)
     clearAxes(); // Gallows' thrown axes (R-GALLOWS-AXE-01)
     clearPicks(); // Picky Dragon's cards (R-PICKY-SAME-AGAIN-01)
+    clearAvenges();
+    clearFists(); // Reinforcing Ale's (R-FX-REINFORCING-ALE-01)
     clearRiseReturns();
+    clearSummons();
     clearExecutes();
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
@@ -2673,11 +2724,11 @@ export function useCombatReplay(
    * The hold is re-placed with a TTL that outlives the LAST step when the default would not — a cascade of
    * four sources ends well past `COMBAT_HOLD_TTL_MS`, and an early fail-open would snap the final number in.
    */
-  const scheduleSteppedRoll = useCallback((uid: string, steps: RevealStep[]): void => {
+  const scheduleSteppedRoll = useCallback((uid: string, steps: RevealStep[], stepMs = STEP_ROLL_MS): void => {
     if (steps.length === 0) return;
     combatHeldRef.current = combatHeldRef.current.filter((u) => u !== uid);
     const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
-    const endMs = steps[steps.length - 1]!.atMs + STEP_ROLL_MS / speed + HOLD_GRACE_MS;
+    const endMs = steps[steps.length - 1]!.atMs + stepMs / speed + HOLD_GRACE_MS;
     consequenceLedgerRef.current.note(performance.now(), endMs);
     const held = heldFor(uid); // just placed this beat, nothing revealed yet: the whole delta
     if (held && endMs > COMBAT_HOLD_TTL_MS / speed) replaceHold(uid, held, { origin: 'effect', ttlMs: endMs });
@@ -2686,7 +2737,7 @@ export function useCombatReplay(
       // separate numbers instead of the next step cutting this roll short. `step.atMs` is wall-clock, and
       // `driveRollSegment` divides by speed, so the gap is converted back into speed-1 ms here.
       const next = steps[k + 1];
-      const rollMs = next ? Math.min(STEP_ROLL_MS, Math.max(0, (next.atMs - step.atMs) * speed)) : STEP_ROLL_MS;
+      const rollMs = next ? Math.min(stepMs, Math.max(0, (next.atMs - step.atMs) * speed)) : stepMs;
       const id = ++rollRegistryIdRef.current;
       const entry: { uid: string; strikeTimer: number | null; cancelRoll: (() => void) | null } =
         { uid, strikeTimer: null, cancelRoll: null };
@@ -2700,10 +2751,10 @@ export function useCombatReplay(
     });
   }, []);
 
-  const scheduleRoll = useCallback((uid: string, ms: number): void => {
+  const scheduleRoll = useCallback((uid: string, ms: number, rollMs = COMBAT_ROLL_MS): void => {
     if (fuseOwnsRoll(uid, ms)) return; // Flashover's fuse delivers this number at its ignite (R-FX-FLASHOVER-FUSE-01)
     // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
-    consequenceLedgerRef.current.note(performance.now(), ms + COMBAT_ROLL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+    consequenceLedgerRef.current.note(performance.now(), ms + rollMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
     const id = ++rollRegistryIdRef.current;
     const entry: { uid: string; strikeTimer: number | null; cancelRoll: (() => void) | null } =
       { uid, strikeTimer: null, cancelRoll: null };
@@ -2728,7 +2779,7 @@ export function useCombatReplay(
       // `onComplete` prunes this entry the moment the roll finishes on its own (fix round 1, Finding 4) — so
       // a combat with many buffs doesn't accumulate a completed-roll entry per buff for the rest of the
       // fight. Bounded either way (cleared in full by `cancelPendingRolls`/`cancelRollForUid`), just tidier.
-      entry.cancelRoll = driveRoll(uid, COMBAT_ROLL_MS, () => combatSpeedRef.current, () => {
+      entry.cancelRoll = driveRoll(uid, rollMs, () => combatSpeedRef.current, () => {
         rollRegistryRef.current.delete(id);
       });
     }, ms);
@@ -3025,15 +3076,22 @@ export function useCombatReplay(
     clearBreaths(); // …and Dragonflame's breath
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
+    clearAvenges(); // …and every Avenge's fist (R-FX-AVENGE-FIST-01)
     clearEdges(); // …and the Undead Aura's blades
     clearLanterns(); // …and Lantern of Souls' souls
     clearBooks(); // …and Front to Back's book
+    clearSwords(); // …and Bloody Ale's swords
+    clearCoins(); // …and Golden Ale's coins
+    clearRises(); // …and Champion's Ale's arrow
+    clearShields(); // …and Defensive Ale's shields
     clearAxes(); // …and Gallows' axes
     freeAxeRef.current = null;
     clearPicks(); // …and Picky Dragon's cards
+    clearFists(); // …and Reinforcing Ale's
     pickDueRef.current = 0;
     clearSpellEdges(); // …and Edge Fire
     clearCleanCuts(); // Brakka's swings: every cut card is whole again
+    clearSummons();
     clearRiseReturns(); // …and every Rise between its death and its return
     clearExecutes(); // …and every executed card
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
@@ -3318,7 +3376,7 @@ export function useCombatReplay(
     // moment, but they all release the SAME store hold together, so only the timing of the first is needed
     // — later casts on the same target no longer aggregate atk/hp here (the store already holds the beat's
     // full delta, installed by the layout effect below).
-    const perTarget = new Map<string, number>();
+    const perTarget = new Map<string, number>(), raised = new Set<string>();
     // Cascade order for source-authored buff defs (a minion buffing several others — Standard Bearer's rally):
     // each successive beam gets the next `index`, so a def that staggers its layers fans out one-by-one instead
     // of all at once. Only the source-authored branch advances it; the generic tendril has no per-target stagger.
@@ -3334,7 +3392,7 @@ export function useCombatReplay(
     // ONE BITE PER MINION (owner 2026-11-09): two Beardsleys on one Beast -> the first to fire bites, the rest play only
     // their On Watcher effect. Only for buffers with a watcher (King Oona's bananas still play per buffer). Checked AT FIRE TIME, so "first" is the left-most buffer (the cascade order).
     const bitten = new Set<string>();
-    const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
+    const steppedStrikes = new Map<string, { gain: number; atMs: number; whole?: boolean }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     /** What the ribbon and the tribe effects bring, and which allies a tribe effect reaches (each gain then waits for its own). */
     const giftStrikes = new Map<string, { gain: number; atMs: number }[]>(), tribeGifted = new Set<string>();
@@ -3378,19 +3436,20 @@ export function useCombatReplay(
       // Decided here rather than at the moment level because an on-attack cast now resolves INSIDE the wind-up:
       // the moment belongs to the ATTACK, so the spell is no longer visible from the moment's own binding and
       // only the individual buff still knows which spell caused it.
-      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion, for either side (R-FX-FRONT-TO-BACK-01).
+      // FRONT TO BACK CLAPS ITS BOOK SHUT on the minion (R-FX-FRONT-TO-BACK-01) and CHAMPION'S ALE raises it, for either side.
       if (!heroGrant) {
-        const claps = combatBook(c.spellId, c.target, tEl, c.attack + c.health, c.count);
-        if (claps && claps.length > 1) { // each cast's own part goes up on its own clap
-          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs }))]);
+        const claps = combatCast(c.spellId, c.source, c.target, tEl, c.attack + c.health, c.count) ?? combatSwords(c.spellId, c.source, c.target, tEl, c.count) ?? combatShields(c.spellId, c.source, tEl, c.count);
+        if (claps && (claps.length > 1 || isWholeAle(c.spellId))) { // each cast's own part goes up on its own clap
+          steppedStrikes.set(c.target, [...(steppedStrikes.get(c.target) ?? []), ...claps.map((atMs) => ({ gain: Math.max(0, c.attack + c.health) / claps.length, atMs, whole: isWholeAle(c.spellId) }))]);
           continue;
         }
+        if (claps && isChampionsAle(c.spellId)) raised.add(c.target); // it changes in one knock, as the card lands
         if (claps) { perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, claps[0]! * (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1))); continue; }
       }
       const authored = heroGrant ? null : authoredBuffDefFor(c.spellId);
       if (authored !== null) {
         playDef(authored, { source: tc, target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-          { uids: { source: c.target, target: c.target } });
+          { uids: { source: c.target, target: c.target }, ...castOrigin(cardIds.has(c.source) && c.source !== c.target ? c.source : null, findEl) });
         // The tendril's flight time is what normally releases the withheld stats; with no tendril, the roll
         // rides the def's own arrival instead. Kept SHORT on purpose — the number should reconcile while the
         // attacker is still held in its pre-strike pose, which is the whole point of absorbing the cast.
@@ -3405,7 +3464,7 @@ export function useCombatReplay(
       const casterRect = casterEl?.getBoundingClientRect();
       const casterAt = casterRect ? { x: casterRect.left + casterRect.width / 2, y: casterRect.top + casterRect.height / 2 } : null;
       if (!heroGrant && playCastFanOutBuffFx({ spellId: c.spellId, from: casterAt, target: tc, targetUid: c.target })) {
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       // A SPELL WITH ITS OWN CAST EFFECT REPLACES THE TENDRIL (owner ruling 2026-09-24: "the growth and waking rift
@@ -3496,9 +3555,9 @@ export function useCombatReplay(
       };
       if (labelFx) {
         playDef(labelFx.def, { source: heroPowerFrom(), target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-          { uids: { source: c.target, target: c.target } });
+          { uids: { source: null, target: c.target } });
         if (labelFx.heroId) sfx.heroPower(labelFx.heroId);
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, labelFx.def === 'gorun-hp' ? BLADE_HIT : AUTHORED_BUFF_ROLL_MS);
         continue;
       }
       // A HERO POWER with no authored def (Emissary's United Front — owner ask 2026-09-15): the GENERIC buff
@@ -3605,7 +3664,8 @@ export function useCombatReplay(
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;
-      scheduleSteppedRoll(target, steppedRevealPlan(strikes.map((x) => x.gain), strikes.map((x) => x.atMs)));
+      // A sword's Attack (R-FX-BLOODY-ALE-01) and a shield's Health (R-FX-DEFENSIVE-ALE-01) go up in one step as they land.
+      scheduleSteppedRoll(target, steppedRevealPlan(strikes.map((x) => x.gain), strikes.map((x) => x.atMs)), strikes.every((x) => x.whole) ? 1 : undefined);
     }
     for (const [target, strikeMs] of perTarget) {
       const tgt = unitOf(target);
@@ -3619,7 +3679,7 @@ export function useCombatReplay(
       // else to author here. `scheduleRoll` is what actually starts that clock, on its own combat-lifetime
       // timer (Task 6) rather than one the next beat's cleanup can cancel — see its own comment.
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
-      scheduleRoll(target, ms);
+      scheduleRoll(target, ms, raised.has(target) ? KNOCK_MS : undefined);
     }
   }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns, tribeEnds]);
 
@@ -3721,11 +3781,11 @@ export function useCombatReplay(
       // spell's effect belongs on it — dropping the pulse without playing the def would leave the one minion
       // the spell hit hardest showing nothing at all.
       // …and so does a caster that chose itself for Front to Back: the book claps on it (R-FX-FRONT-TO-BACK-01).
-      const claps = combatBook(s.spellId, s.uid, el, s.attack + s.health, s.count);
+      const claps = combatCast(s.spellId, s.uid, s.uid, el, s.attack + s.health, s.count) ?? combatSwords(s.spellId, s.uid, s.uid, el, s.count) ?? combatShields(s.spellId, s.uid, el, s.count);
       if (claps) {
         if (!unitOf(s.uid)) continue;
-        if (claps.length > 1) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps));
-        else scheduleRoll(s.uid, claps[0]!);
+        if (claps.length > 1 || isWholeAle(s.spellId)) scheduleSteppedRoll(s.uid, steppedRevealPlan(claps.map(() => Math.max(0, s.attack + s.health) / claps.length), claps), isWholeAle(s.spellId) ? 1 : undefined);
+        else scheduleRoll(s.uid, claps[0]!, isChampionsAle(s.spellId) ? KNOCK_MS : undefined);
         continue;
       }
       const authored = authoredBuffDefFor(s.spellId);
@@ -3738,7 +3798,7 @@ export function useCombatReplay(
       }
       // …and a per-buff spell row (an Ale) that rolled its own caster plays on it too (see `fireBuffCasts`).
       if (playCastFanOutBuffFx({ spellId: s.spellId, from: null, target: { x: cx, y: cy }, targetUid: s.uid })) {
-        if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        if (unitOf(s.uid)) scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       // …and the Undead that raised its own Aura (Deathswarmer's Shout set off in a fight) gets its blades with the rest.
@@ -4183,8 +4243,9 @@ export function useCombatReplay(
     const pulseScan = triggerPulseScan(
       beat, events, cardIds,
       (cardId, on) => !!CARD_INDEX[cardId]?.effects?.some((f) => f.on === on),
-      (cardId, trigger) => canPlayDefs() && triggerFxFor(cardId, trigger) !== null,
+      (cardId, trigger) => (trigger === 'avenge' && avengeIsFist(cardId)) || (canPlayDefs() && triggerFxFor(cardId, trigger) !== null),
     );
+    const avenging = avengesIn(avengePlan, beat); // …their fists start with the deaths, in the cue effect below
     const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.payers.map((x) => x.uid))); // an Overflow card's own effect stands in for its pulse and its sound (R-SQUATIMUS-WRAITHS-01)
     for (const uid of pulseScan.pulse) if (!payers.has(uid)) trig.add(uid);
     const firedUids = new Set(pulseScan.fired);
@@ -4312,20 +4373,18 @@ export function useCombatReplay(
     // of the tendril grouping (which keys on a living source). Both sides — an enemy's rune buff sparkles on
     // its own minion, which is correct.
     if (canPlayDefs()) {
-      const rbCamera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (!e || e.type !== 'buff' || !isRuneBuffSource(e.source) || overflowOf(e)?.rune) continue; // its Overflow wave is what shows it
         const a = anchorOf(e.target);
         if (!a) continue;
-        playDef('rune-buff-unit', { target: { x: a.cx, y: a.cy }, camera: rbCamera }, { uids: { target: e.target } });
-        // THE TRAIL (owner 2026-11-13: "yes add the trail in combat too"): the gold `rune-buff-trail` from the rune's
+        const rune = runeIdForBuffLabel(e.source);
+        // THE TRAIL (owner 2026-11-13: "yes add the trail in combat too"): `rune-buff-trail`, in the rune's colour, from the rune's
         // own node to the unit, as in the Shop. Only the PLAYER's runes have a node on screen (the rack, or the
         // hero-power slot), so an enemy's rune buff and a label that names no rune keep the sparkle alone.
-        if (unitSides.get(e.target) === 'player') {
-          const node = runeNodeCentre(runeIdForBuffLabel(e.source));
-          if (node) playRuneBuffTrail(node, { x: a.cx, y: a.cy }, { uids: { source: null, target: e.target } });
-        }
+        const node = unitSides.get(e.target) === 'player' ? runeNodeCentre(rune) : null;
+        if (node) playRuneBuffTrail(node, { x: a.cx, y: a.cy }, { uids: { source: null, target: e.target }, rune });
+        playRuneBuffUnit(e.target, { x: a.cx, y: a.cy }, rune, node ? TRAIL_HIT : 0);
       }
     }
     // SHOP BUFFS EARNED IN THE FIGHT (R-SHOP-STIR-02): the word Shop above the minion that gave it, wherever it stands, and
@@ -4399,7 +4458,7 @@ export function useCombatReplay(
       }
     }
     if (firedUids.size === 0 && beatWatchers.length === 0) return;
-    if (beatWatchers.length > 0 || [...firedUids].some((uid) => !payers.has(uid))) sfx.triggerPulse(); // once per beat regardless of how many units pulse (the dedupe is built in too)
+    if (beatWatchers.length > 0 || [...firedUids].some((uid) => !payers.has(uid) && !(pulseScan.avenged.includes(uid) && (avengeRings(uid) || (avenging.has(uid) && canAvengeFist()))))) sfx.triggerPulse(); // an Avenge rings as its fist lands. Otherwise once per beat regardless of how many units pulse (the dedupe is built in too)
     // Each triggering unit also plays its OWN effect voiceline (cards/<id>.effect.mp3) — the combat half of the
     // per-card effect sound (the shop half fires from store.ts on a Battlecry). Deduped by cardId so a beat with
     // several copies of one card firing plays that clip once. Silent until the clip is recorded. Watchers are
@@ -4553,8 +4612,12 @@ export function useCombatReplay(
         // The blow that fells a Grim has gone by the time his mask comes up in its place (R-GRIM-SKULL-01), and the one that fells Jensen &
         // Fi by the time their dynamite is thrown out of it (R-JENSEN-GIFT-01).
         const fallen = (id: number): boolean => { const e = events[id]; return e?.type === 'dmg' && (grimFires.some((g) => g.uid === e.target && g.died !== undefined && g.died >= beat.start && g.died < beat.end) || gifts.some((g) => g.uid === e.target && g.died >= beat.start && g.died < beat.end)); };
+        // …and the one that fells any other minion with an Echo by the time its skull takes the card (R-FX-ECHO-SKULL-01).
+        const striker = attackerOfImpact(beats, beatIdx - 1);
+        const echoed = (id: number): string | null => { const e = events[id]; return e?.type === 'dmg' && CARD_INDEX[cardIds.get(e.target) ?? '']?.effects?.some(isEchoEffect) ? e.target : null; };
+        const numberMs = (id: number): number | null => { const sp = combatSpeedRef.current; if (fallen(id)) return Math.round((ECHO_BURST_MS + 60) / sp); const u = echoed(id); return u ? echoNumberMs(sp, u === striker) : null; };
         const axeShift = (id: number): number => { const k = axeNumberShift(events, id), e = events[id]; return k && e?.type === 'dmg' ? k * (rectOf(e.target)?.h ?? 0) : 0; };
-        const deaths = (blast ? deathsRaw.filter((s) => s.id !== blast.hit) : deathsRaw).map((d) => ({ ...d, y: d.y + axeShift(d.id), sv: fallen(d.id) ? { ...sv, '--death-float-dur': `${Math.round((ECHO_BURST_MS + 60) / combatSpeedRef.current)}ms` } : sv }));
+        const deaths = (blast ? deathsRaw.filter((s) => s.id !== blast.hit) : deathsRaw).map((d) => ({ ...d, y: d.y + axeShift(d.id), sv: numberMs(d.id) !== null ? { ...sv, '--death-float-dur': `${numberMs(d.id)}ms` } : sv }));
         setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
         const ids = new Set(deaths.map((s) => s.id));
         floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
@@ -4644,7 +4707,8 @@ export function useCombatReplay(
           const { cx, cy, w, h } = layoutRectOf(el);
           if (w < 1 || h < 1) continue; // not laid out yet → no valid spawn rect
           leanRises(cx, cy); // a place its own Echo is filling leans toward each of them (R-FX-RISE-RETURN-01)
-          // The authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
+          if (isSummonDrawn(uid)) continue; // its frame is drawn and turns to smoke instead (R-FX-SUMMON-DRAWN-01)
+          // Where that cannot be drawn: the authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
           // what the hand-written `pixiFx.dust(cx, cy, w, h)` used its w/h for).
           playDef('landing-dust', { source: { x: cx, y: cy }, target: { x: cx, y: cy } }, { scale: cardFxScale(w), uids: { source: uid, target: uid } });
           consequenceLedgerRef.current.note(performance.now(), defReadMs('landing-dust'));
@@ -4786,6 +4850,16 @@ export function useCombatReplay(
       else timers.push(window.setTimeout(() => { if (!combatHeld()) fn(); }, deathWait));
     };
     if (deathWait > 0) onDeaths(() => setDeathsPlayed(beatIdx));
+    // AN AVENGE STARTS ON THE DEATH THAT FILLS ITS TALLY (R-FX-AVENGE-FIST-01), under whatever it then does: no beat waits for it.
+    const avenging = avengesIn(avengePlan, beat);
+    if (avenging.size > 0) onDeaths(() => {
+      for (const [uid, fallen] of avenging) {
+        if (!avengeIsFist(cardIds.get(uid))) continue;
+        const spots = fallen.flatMap((f) => { const r = lastRectRef.current.get(f); return r ? [{ x: r.cx, y: r.cy }] : []; });
+        const ms = playAvenge({ uid, el: findEl(uid), fallen: spots, speed: combatSpeedRef.current });
+        if (ms > 0) consequenceLedgerRef.current.note(performance.now(), ms);
+      }
+    });
     onDeaths(() => {
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
@@ -4856,7 +4930,7 @@ export function useCombatReplay(
       const grims = echoOfDeath(grimFires, i);
       if (grims) burnGrimCard(e.target);
       // …and so does a Dawnclaw's that calls: its spirit flares up out of the burst (R-DAWNCLAW-WRAP-01).
-      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1); // rides the body as the row closes up
+      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1, grims ? undefined : { card: () => findEl(e.target), cardRate: skullRate() }); // rides the body as the row closes up
       // …and an Echo that GIVES Ward (Lastlight) launches its bound effect from this slot a breath after the skull.
       if (r) launchWardsGiven(e.target, r, beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), goldenAt(e.target));
       // …and an Echo that GIVES Rise (Mumi, Wolvie, Anubis) launches its own from this slot, one after another.
@@ -5080,7 +5154,7 @@ export function useCombatReplay(
             if (isRise) burstDeathAuras(impactAtk, rect, combatSpeedRef.current, riseAhead(events, i));                       // spirit release, at home
             const grims = echoOfDeath(grimFires, i);
             if (grims) burnGrimCard(impactAtk);
-            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1);            // bone-skull shatter — always fires
+            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)), grims || giftOfDeath(gifts, i) || callingDeaths(events).has(i) ? skullRate() : 1, grims ? undefined : { card: () => findEl(impactAtk), cardRate: skullRate() });            // bone-skull shatter — always fires
             // An Echo that gives Ward (Lastlight killed mid-attack) launches from HOME, after its skull.
             if (hasDR) launchWardsGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), !!combat?.initial.player.concat(combat.initial.enemy).find((m) => m.uid === impactAtk)?.golden);
             if (hasDR) launchRisesGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
@@ -5293,6 +5367,7 @@ export function useCombatReplay(
         const launchSun = sunPlan ? (): void => {
           const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
           flareSunArc(atkUid);
+          if (rallies && sunOnly) firePulse(atkUid); // with no wind-up pause there is no Rally pulse, so the medallion rides the launch
           if (sunSwing) {
             playSolarWave({
               swing: sunSwing, waves: sunWaves, speed,
@@ -5359,7 +5434,7 @@ export function useCombatReplay(
               // `also` rides along (Gasket's Rally sound is its own def), like every other binding's extra defs.
               // `trackUnits`: the rallier is leaning back in its wind-up as this plays, so the effect rides the card
               // (and its medallion) instead of sitting on the slot it left.
-              if (a) for (const id of bindingPlayedIds(ownRally)) playDef(id, a, { uids: { source: atkUid, target: atkUid }, gain: ownRally.gain, trackUnits: true });
+              if (a) for (const id of bindingPlayedIds(ownRally)) if (!isRallyMedallion(id)) playDef(id, a, { uids: { source: atkUid, target: atkUid }, gain: ownRally.gain, trackUnits: true });
             }
           } : undefined,
           // How many procs this swing carries — the wind-up stretches to fit their pulse→sparkle pairs.
@@ -5813,6 +5888,33 @@ export function useCombatReplay(
     const heldSeen = handHeldSeenRef.current;
     launchHandSummonFlights(flights, findEl, { speed: combatSpeedRef.current, ownSound: (f) => !heldSeen.has(f.boardUid) });
   }, [active, handOrigins, enemyHandOrigins, visibleFrame, beatIdx, turbo, findEl]);
+
+  // ── EVERY OTHER SUMMON (R-FX-SUMMON-DRAWN-01) ── a body a `summon` put on either board has its frame drawn in light the moment
+  // it is DRAWN (a withheld one, when it is let go), whichever beat carried it. One that came back (a Rise, a Rebirth), flew in with
+  // a Duos teammate or came out of a hand has its own arrival. Declared after the hand's, so those are already in flight here.
+  const summonedKeys = useMemo(() => {
+    const s = new Set<string>();
+    if (active) for (const e of events) if (e.type === 'summon') s.add(`${e.side === 'player' ? 'p' : 'e'}:${e.minion.uid}`);
+    return s;
+  }, [active, events]);
+  const summonSeenRef = useRef<{ keys: Set<string>; beat: number; events: readonly CombatEvent[] } | null>(null);
+  useLayoutEffect(() => {
+    if (!active || summonedKeys.size === 0) { summonSeenRef.current = null; return; }
+    const prev = summonSeenRef.current?.events === events ? summonSeenRef.current : null;
+    const seen = prev?.keys ?? new Set<string>(), fresh: { uid: string; cardId: string; tribe: Tribe; tribe2?: Tribe | undefined }[] = [];
+    for (const [k, row] of [['p', visibleFrame.player], ['e', visibleFrame.enemy]] as const) for (const u of row) {
+      const key = `${k}:${u.uid}`;
+      if (!summonedKeys.has(key) || seen.has(key) || isSummonHeld(u.uid)) continue;
+      seen.add(key);
+      fresh.push(u);
+    }
+    const stepped = !!prev && (beatIdx === prev.beat || beatIdx === prev.beat + 1);
+    summonSeenRef.current = { keys: seen, beat: beatIdx, events };
+    if (!stepped || turbo || fresh.length === 0) return;
+    const speed = combatSpeedRef.current;
+    const took = playSummons(fresh.filter((u) => !isHandSummonInFlight(u.uid)).map((u) => ({ uid: u.uid, el: findEl(u.uid), cardId: u.cardId, tribe: u.tribe, tribe2: u.tribe2 })), speed);
+    if (took > 0) consequenceLedgerRef.current.note(performance.now(), summonReadMs(took, speed));
+  }, [active, events, summonedKeys, visibleFrame, beatIdx, turbo, findEl]);
 
   // Enemy minions killed so far (deaths landed up to the current beat) — Cassen's Collision counter ticks
   // up live in combat off this; settleCombat banks the same total at the end.

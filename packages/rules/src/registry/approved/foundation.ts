@@ -5066,7 +5066,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Edge Fire is the one effect for every spell buff, whatever raised it and in every phase',
     statement:
       'When your Spell Power rises, Edge Fire plays: two blades of fire race round what raised it, meet under it and run '
-      + 'round the edge of each held spell that got stronger, and that spell\'s new value stands on it. It is the same for a minion, '
+      + 'round the edge of each held spell that got stronger, and that spell\'s new value stands on it, in numbers with a thin outline that leave the card\'s picture in view. It is the same for a minion, '
       + 'a rune, the hero\'s power and an Equipment, in the Shop, at End of Turn and in combat, and it plays once per gain. It '
       + 'starts on the thing that raised it: the minion\'s card, the rune\'s badge, the power or the Equipment slot. A held spell '
       + 'the gain does not change is left alone (R-HANDFX-01). A Shout waits for its minion to land (R-PLAY-FREE-FALL-01).',
@@ -5074,14 +5074,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'Edge fire is great. This should be our generic spell buff for any spell buff minions and runes as well.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'can we reduce the size of the stroke on the spell buff amount numbers? and reduce their size a bit too?' },
       { kind: 'fix-pr', ref: 'feat/spell-power-edge-fire: packages/ui/src/spellEdge/spellBuffFx.ts (fireSpellBuff, the one entry), sim spellPowerBy, core grantSpellPower(rune)' },
     ],
     example: 'Drunk Daniel at End of Turn with a Growth and a Lasso in hand: fire races round Daniel, then round Growth, and +2/+2 stands on Growth. Lasso does not react.',
     currentBehaviour:
       'Conforms as of 2026-12-23. Before, arrows rose over the minion and the spells sparked on their own, and a rune\'s gain '
       + 'in combat (Spell Tempering, Appraisal) showed nothing. With reduced motion the gain floats over its source and the '
-      + 'spells pop as before. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-23' },
+      + 'spells pop as before. The numbers are 15% smaller, with a little over half the outline, from 2026-12-29. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-QUICK-STUDY-01',
@@ -5857,7 +5858,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'then Start. Sandbox Mode is selected every time the Practice screen opens. Sandbox Mode\'s options (heroes, '
       + 'health, time, tribes) are greyed out and cannot be changed while God Mode is selected. God Mode ignores them '
       + 'and always plays with every hero, Unlimited health, every tribe and no timer, leaving the player\'s Sandbox '
-      + 'Mode settings as they were.',
+      + 'Mode settings as they were. The location is the one pick both modes have (R-SEASON-03).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -9067,13 +9068,12 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-HANDBUFF-01',
-    title: 'A hand card carries one live hand-buff cue at a time, and a chain of them shares one particle budget',
+    title: 'A hand card carries one live hand-buff cue at a time',
     statement:
       'The hand-buff cue (the pop on a hand card that just got stronger) plays at most once at a time per card. A second '
       + 'buff on the same card within 300 ms is the same moment and plays nothing new; a later one restarts the card\x27s '
-      + 'cue instead of stacking a second copy. Every live hand-buff play together stays inside one particle budget (300): '
-      + 'a single buff, or up to three cards at once, plays exactly as authored; a wider fan shares the budget evenly, and '
-      + 'a chain of fans thins and shortens the later plays. The gild trail is held the same way (one live trail per gilded '
+      + 'cue instead of stacking a second copy. The cue is a drawn light, not particles, so every card of a wide fan gets all '
+      + 'of it. The gild trail is held the same way (one live trail per gilded '
       + 'card and copy, a 1,100 particle budget that one gild never reaches). While two or more whole cards pop at once, '
       + 'each popping card is put on its own GPU layer (will-change: transform) for its pop and given back its own value '
       + 'after, so the browser does not re-draw every popping card every frame; a lone pop is left exactly as it was.',
@@ -9082,10 +9082,10 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-22 (perf report, 240 Hz, relayed by the coordinator)', quote: 'when a cave cutter is played with both effects active it nukes performance' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-22, approving the one-live-cue-per-card + shared budget plan', quote: 'yeah do it' },
-      { kind: 'code', ref: 'packages/ui/src/handBuffFx.ts (dedupeKey, HAND_BUFF_COALESCE_MS, fan intensity); packages/ui/src/fx/primitives/react.ts (PROMOTE_AT); packages/ui/src/fx/fxBudget.ts (admit: per-key dedupe, per-def live budget, defLifeScale); packages/ui/src/fx/fxBudgetConfig.ts (DEF_PARTICLE_BUDGETS); packages/ui/src/fx/fanBudget.ts; packages/ui/src/gildTrail.ts' },
+      { kind: 'code', ref: 'packages/ui/src/handBuffFx.ts (dedupeKey, HAND_BUFF_COALESCE_MS); packages/ui/src/fx/playDef.ts (keyedLooks); packages/ui/src/fx/primitives/react.ts (PROMOTE_AT); packages/ui/src/fx/fxBudget.ts (admit: per-key dedupe, per-def live budget, defLifeScale); packages/ui/src/fx/fxBudgetConfig.ts (DEF_PARTICLE_BUDGETS); packages/ui/src/fx/fanBudget.ts; packages/ui/src/gildTrail.ts' },
     ],
     example: 'Cave Cutter with the Unbroken Vein rune on a hand of eight Rubies (prod bench, median of 6): the Ruby-power watcher and the shop hand diff both popped every Ruby, up to 12 hand-buff plays and 1,152 particles live, and every popping card was re-rasterised every frame (1.5 s of GPU raster in a 5 s window). Now the hand-buff total stays at or under 300, raster is 0.6 s, and frames over 6.25 ms fall from 104 to 40.',
-    currentBehaviour: 'Conforms from 2026-10-22 (perf/hand-buff-pileup). Before, every fire stacked a new 96-particle play on the card, bounded only by the 1,500 shop-wide cap.',
+    currentBehaviour: 'Conforms from 2026-10-22 (perf/hand-buff-pileup). Before, every fire stacked a new 96-particle play on the card, bounded only by the 1,500 shop-wide cap. Since 2026-12-28 the cue is the approved drawn effect (R-FX-HAND-LOOKS-01), which spawns no particles, so its fan share is gone.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/fxBudget.test.ts', 'packages/ui/src/handBuffFx.test.tsx', 'packages/ui/src/fx/reactPopLayer.test.ts'], lastVerifiedAt: '2026-10-22' },
   },
   {
@@ -10221,7 +10221,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-DUOS-PASS-02',
     title: 'Versus Duos: a passed card streams out of the teammate portrait and coalesces in your hand',
     statement:
-      'When a teammate\x27s pass lands in your hand, a teal magic stream leaves their portrait (bottom right) and arcs over to the card\x27s '
+      'When a teammate\x27s pass lands in your hand, a clear ring opens on their portrait and a pearl stream leaves their portrait (bottom right) and arcs over to the card\x27s '
       + 'slot in your hand, and the card COALESCES there (the game\x27s own generated-card coalesce) as the stream pours in. The card never '
       + 'flips and never shows before it forms; the hand opens its slot as the card is added. The game\x27s generic "card generated" coalesce '
       + 'stands down for that card (the pass plays its own, timed to the stream). One-shot.',
@@ -10230,10 +10230,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-25 (pass polish)', quote: 'the pass animation is solid but can be improved, can you make the passed card get larger as it gets closer to hand?' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (pass, stream + coalesce)', quote: 'can you make it look more like magic/pixi stream and then a coalesce in hand? the flipping around just doesn\x27t look great when it comes in.' },
-      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/fx/defs/duos-pass-arrive.json; packages/ui/src/plateCoalesce.ts' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/moveFx/handLooks.ts (duos-pass-arrive); packages/ui/src/plateCoalesce.ts' },
     ],
-    currentBehaviour: 'Changed 2026-10-26 (feat/duos-pass-9). Until then (fix/duos-pass-polish, 2026-10-25) a face-down card rose out of the portrait, grew as it arced over and flipped face up in the hand.',
-    example: 'Bob passes Ann a Taunt: on Ann\x27s screen a teal stream leaves Bob\x27s portrait, arcs over to her hand and the Taunt coalesces in its slot as the stream lands.',
+    currentBehaviour: 'Changed 2026-10-26 (feat/duos-pass-9). Until then (fix/duos-pass-polish, 2026-10-25) a face-down card rose out of the portrait, grew as it arced over and flipped face up in the hand. The stream was teal until 2026-12-28.',
+    example: 'Bob passes Ann a Taunt: on Ann\x27s screen a pearl stream leaves Bob\x27s portrait, arcs over to her hand and the Taunt coalesces in its slot as the stream lands.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/duosMateDock.test.tsx'], lastVerifiedAt: '2026-10-26' },
   },
   {
@@ -10241,19 +10242,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Versus Duos: a sent card dissolves into a stream that enters the teammate portrait, with a small effect there',
     statement:
       'When a hand card is released over the teammate portrait and passes, it dissolves where it was (the game\x27s own plate dissolve, the card '
-      + 'fading with it) and a teal Pixi stream rises off it and arcs into the teammate\x27s bottom-right portrait, which plays a small burst '
-      + 'and ripple and pops as the stream lands. One coin follows it in from the Gold (the pass\x27s 1 Gold). No card flips anywhere in the '
-      + 'pass, on either screen. The stream is one-shot GPU FX, pre-warmed when the portrait first shows, and its timings, speed and colours '
-      + 'are the dev tuner\x27s (✈ Duos Pass); its shape is the committed `duos-pass-send` / `duos-pass-arrive` defs.',
+      + 'fading with it) and a pearl stream rises off it and arcs into the teammate\x27s bottom-right portrait, where a blue ring '
+      + 'closes and which pops as the stream lands. One coin follows it in from the Gold (the pass\x27s 1 Gold). No card flips anywhere in the '
+      + 'pass, on either screen. The stream is one-shot GPU FX, and its timings and speed '
+      + 'are the dev tuner\x27s (✈ Duos Pass); its shape and colours are the `duos-pass-send` / `duos-pass-arrive` looks.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (pass, stream + coalesce)', quote: 'when a card is dropped into the teammates portrait to pass, have it coalesce and turn into a stream that enters the hero portrait and plays a simple little effect over the portrait' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-25 (pass smoothness)', quote: 'the pass animation isn\x27t great. it looks okay but it\x27s just not smooth enough. it\x27s a 3/10 and we need a 9/10 here.' },
-      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playDrop, prewarmPassFx); packages/ui/src/versus/duosPassConfig.ts; packages/ui/src/versus/DuosPassTuner.tsx; packages/ui/src/fx/defs/duos-pass-send.json' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playDrop); packages/ui/src/versus/duosPassConfig.ts; packages/ui/src/versus/DuosPassTuner.tsx; packages/ui/src/moveFx/handLooks.ts (duos-pass-send)' },
     ],
-    currentBehaviour: 'Built 2026-10-26 (feat/duos-pass-9). Before, the card hopped, flipped face down and shrank into the portrait.',
-    example: 'Ann lets go of a Taunt over Bob\x27s portrait: the Taunt dissolves into arcane dust, a teal stream lifts off it and curls into Bob\x27s portrait, which flashes and pops; one coin drops in after it.',
+    currentBehaviour: 'Built 2026-10-26 (feat/duos-pass-9). Before, the card hopped, flipped face down and shrank into the portrait. The stream was teal, with a burst on the portrait, until 2026-12-28.',
+    example: 'Ann lets go of a Taunt over Bob\x27s portrait: the Taunt dissolves into arcane dust, a pearl stream lifts off it and arcs into Bob\x27s portrait, where a blue ring closes as it pops; one coin drops in after it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/duosMateDock.test.tsx', 'packages/ui/src/fx/directCalls.test.ts'], lastVerifiedAt: '2026-10-26' },
   },
   {
@@ -16636,17 +16638,19 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RUBY-FX-01',
-    title: 'A Ruby cast plays no generic spell burst',
+    title: 'A Ruby plays no generic spell burst and no self-buff ring',
     statement:
-      'Casting any Ruby on a minion in the shop plays only the Ruby\x27s own gem landing, never the generic shop spell-cast burst on its target.',
+      'Casting any Ruby on a minion in the shop plays only the Ruby\x27s own gem landing, never the generic shop spell-cast burst on its target. Stats from a Ruby are not the minion buffing itself, so the gold self-buff ring does not play for them; it does when the minion also gives itself stats (Rosey).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-10', quote: 'the spell burst effect from targeting a unit with a shop spell is casting on playing ruby spells, can we remove it for all ruby target spells' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-29, project chat, with a screenshot; then "yes" to removing the ring from Ruby casts and keeping it for minions that buff themselves', quote: 'why does this gold ring play around a unit when a ruby is cast on them?' },
+      { kind: 'code', ref: 'packages/ui/src/rubyGain.ts (onlyRubies), read by the self-buff cue in packages/ui/src/Recruit.tsx' },
       { kind: 'fix-pr', ref: 'fx/ruby-gem-sound: packages/ui/src/Recruit.tsx (cast presenter returns early for a ruby card)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 (fx/ruby-gem-sound). Before, every Ruby also played spell-sparks on its target, on top of its gem landing.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rubyNoCastBurst.test.ts'], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: 'Conforms from 2026-11-10 (fx/ruby-gem-sound). Before, every Ruby also played spell-sparks on its target, on top of its gem landing. The self-buff ring is gone from 2026-12-29: a Ruby has no buff record, so the board diff took its stats for the minion\'s own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rubyNoCastBurst.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-RUBY-BUFF-01',
@@ -17561,6 +17565,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and an idle shop at 37 to 64 ms a frame on an RTX 4080. Phones still render the authored aura.',
     example: 'A board of seven Rise minions used to hold 196 blended wisp and dome layers. Now it holds seven pictures, and the idle shop stays at 4.17 ms a frame.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/kwfx/kwfx.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  {
+    id: 'R-FX-AURA-SEEN-01',
+    title: 'A keyword aura is never invisible because its moving picture will not draw',
+    statement:
+      'The game checks that each moving keyword aura picture (Rise, Flurry, Execute and Rebirth) really decodes and draws something, not only that '
+      + 'its file loaded. An aura whose moving picture does not draw shows its still picture instead. One bad answer is asked again before it counts. '
+      + 'The game looks again later, so an aura that recovers moves again and one that stops drawing is caught. The first such fault of a session is '
+      + 'reported with the aura and the reason, and nothing about the player. The check runs in idle time, one picture at a time, never in a frame of play. '
+      + 'Where the pictures draw, the auras look exactly as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-28, after a player reported no Flurry and no Rise on their board', quote: 'go ahead and work on the suulo fix thing too' },
+      { kind: 'code', ref: 'packages/ui/src/kwfx/auraPictures.ts; packages/ui/src/kwfx/kwfx.ts (loadKwfx, markStills); packages/ui/src/styles.css (data-aura-still)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-28. Before, a picture counted as ready once its file had loaded, so one that then failed to decode left an empty box.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/kwfx/auraPictures.test.ts', 'packages/ui/src/kwfx/kwfx.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-PERF-COMBAT-PREVIEW-01',
@@ -20230,14 +20252,15 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'recomputed. Measured that day on the live pool: a Gorun recording from 2026-11-28 had a Run Strength of 64 with the Blade Mastery it '
       + 'was recorded under and 37 with the one released on 2026-12-01, and the game still showed and matched on the old number. '
       + 'PARTIAL in three ways. (1) Ship writes the changed scores to supabase/backfill/rescore-v<version>.sql and an OWNER applies it '
-      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) Ship re-scores only when a file under '
+      + '(npm run db:apply): until then the old scores stand, and nothing checks that it was applied. (2) A re-score is owed only when a file under '
       + 'packages/core/src or packages/content/src, or one of the listed sim files, differs from the previous release; --no-rescore skips it. '
       + '(3) Only the live window is re-scored: a run outside it keeps its old score, which matters only if the window is widened (run '
       + 'npm run strength -- backfill then). A game uploaded by a copy that has not updated yet is scored with the older rules until the next '
       + 're-score. Since 2026-12-03 the re-score also covers the round scores, and the file rates the pool itself '
       + '(pool_strength_refresh + histograms inside its transaction): its first version ended with pool_refresh_dirty(), which an '
-      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL; the step itself '
-      + 'has not been run in a real ship.',
+      + 'UPDATE of boards does not queue anything for. The tests pin the decision, the row comparison and the SQL. '
+      + 'Since 2026-12-28 it is a job of its own (npm run ship:rescore, scripts/ship-rescore.mjs): ship says it is owed and is done, and one '
+      + 'left undone is carried on to the next release.',
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
@@ -23160,6 +23183,73 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-MEDALLION-RING-01',
+    title: 'Attack and Health medallions are one set: the same ring at every milestone, swords behind Attack and a heart behind Health',
+    statement:
+      'Every Attack and Health medallion is built on the same thin ring, at the same size and in the same place, so the two badges on a minion always match. The ring changes material at each milestone '
+      + '(plain steel, steel, gold, magenta, indigo, crystal). What grows is behind the ring: one sword, then a crossed pair, for Attack; a layered heart for Health. Nothing enters the space the number stands in, '
+      + 'and new medallion art never changes the number\'s size or colour, or where the badge sits on the card. The parts that fly in when a milestone is reached are the ones in the picture.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the rings', quote: 'i love the new rings you created, with the final being made of that blue crystal. lets lock that in' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on Health', quote: 'these NEED to look good together. they should be based off the exact same rings as the attack' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the number size', quote: 'I don\'t want to stray from what we currently have set, as it feels perfect.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the ring thickness (then sent 4 px, swords 77%, hearts 80%)', quote: 'the thickness of the new frame bordres may be too thick. can we make identical versions that are thinner?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, on the badges\' place', quote: 'why does the positioning of the badges look different from whree they typically are? can we fix that?' },
+      { kind: 'code', ref: 'apps/web/public/frames/milestone-{atk,hp}-{1..6}.webp; packages/ui/src/milestoneFrameConfig.ts; packages/ui/src/fx/milestoneCoin.ts (RING_ART); packages/ui/src/fx/lockInPose.ts (partAngles)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-27 (feat/runeforged-medallions). The badges sit exactly where they did before the new art. The swords and hearts reach further out, so on a full desktop board of big minions '
+      + 'one can touch the next minion\'s number. Phones keep the step in the owner asked for on 2026-10-24.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionRing.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-NUMBER-EDGE-01',
+    title: 'The numbers on the Attack and Health medallions have a thin dark outline with a hard lower edge, on one switch',
+    statement:
+      'The number on an Attack or Health medallion has a thin dark outline all the way round and a hard edge under it, on every medallion and on every screen, also while the medallion flies. '
+      + 'It never changes the number\'s size, colour or place. One switch turns it off, and off is exactly the look from before it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, picking from six number treatments', quote: 'i like stroke with a hard lower ledge. lets build that into the game. i may not love it when testing so lets make it easy to toggle back to as it is now if i dont like it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, with a screenshot of the sliders at 51 / 38 / 63 / 38', quote: 'i like these settings for the numbers though' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (data-msnum-edge); packages/ui/src/milestoneFrameConfig.ts (numEdge)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions), at the values the owner dialled in: thickness 51, outline opacity 38, edge drop 63, edge opacity 38. The switch is "Number edge" at the top of the Milestone Badges dev panel; the shipped value is `numEdge` in milestoneFrameConfig.ts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/medallionNumberEdge.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-MEDALLION-ORDER-01',
+    title: 'Where two milestone badges touch, the higher milestone is drawn on top',
+    statement:
+      'When the Attack or Health medallion of one minion overlaps the medallion of the minion beside it, the one at the higher milestone is always on top: crystal over indigo, magenta, gold, steel, then plain. '
+      + 'It holds in the Shop and in combat, on both sides, and follows the medallion on screen as it changes. A minion that is attacking, being hit or being aimed at still comes out above the row.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27', quote: 'any badge milestone tier that is higher than another should have priority viewing over lesser versions' },
+      { kind: 'code', ref: 'packages/ui/src/badgeOrder.ts; packages/ui/src/styles.css (data-bz); packages/ui/src/Recruit.tsx (both rows of minions)' },
+    ],
+    currentBehaviour: 'From 2026-12-27 (feat/runeforged-medallions). At the same milestone the minion further right is on top, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/badgeOrder.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-ROW-CARD-GAP-01',
+    title: 'Cards in the Shop, the warband and both sides of a fight stand 17 px apart',
+    statement: 'Neighbouring cards have the same gap in the Shop row and the warband row, 17 px at 1920 x 1080, and a fight uses the same two rows, so your minions and the opponent\'s are spaced exactly like the Shop.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'lets change the warband and shop row card gap from 14px to 17px' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28', quote: 'does this also affect the combat opponent boards? i want to make sure it does' },
+      { kind: 'code', ref: 'packages/ui/src/layoutConfig.ts (shopGap, wbGap); packages/ui/src/styles.css (--row-gap)' },
+    ],
+    currentBehaviour: 'From 2026-12-28 (feat/runeforged-medallions). The gap scales with the board. Zoomed phones keep their own tighter share of it (--gap-tighten).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-MOBILE-PLAYING-01',
     title: 'Dragging a card never swipes a phone player out of the game',
     statement: 'Everywhere in the phone app, a swipe up from the bottom edge goes to the game and only a second swipe leaves the app, where the phone allows that. While a game is on screen, the screen does not dim or lock; in every menu, hero select included, it does as usual.',
@@ -23517,7 +23607,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms since 2026-12-22. That the dying Mort counts itself is the builder\'s reading. Season 1\'s three locations share it.',
     contentIds: ['s6_u_mort'],
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts', 'packages/ui/src/season1CombatLiveText.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-SEASON-01',
@@ -23550,16 +23640,17 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-SEASON-03',
     title: 'Practice lets the player choose the location',
-    statement: 'With several locations live, Practice shows a Locations row with the live ones, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
+    statement: 'With several locations live, Practice shows a Locations row with the live ones, in Sandbox Mode and in God Mode, and the game is played at the picked one. A player build never starts a game at a location that is not live.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-22', quote: 'Roll 1/3 when you press Play, before hero select, and save it on the game. Practice lets you choose. yes' },
-      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf)' },
+      { kind: 'owner-chat', ref: 'Kevin on Discord, 2026-12-24, answering a player who could pick a location in Sandbox but not in God Mode (screenshot sent in the Claude Code session 2026-12-28)', quote: 'Got it ok that\x27s an oversight, we can fix that' },
+      { kind: 'code', ref: 'packages/sim/src/practiceTribes.ts (practicePlaceChoices, playerPracticeSetOf); packages/sim/src/godMode.ts (godPracticeConfig keeps a live pick)' },
     ],
-    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location. God Mode has no row and plays the first live location.',
+    currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location in Sandbox Mode; God Mode lists the live ones only. The two modes share one pick.',
     example: 'A Practice pick of The Sunken Archive is dropped while only Cascades is live.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/ui/src/PracticeOptionsSet.test.tsx', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-SEASON-04',
@@ -23679,20 +23770,36 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-CI-NIGHTLY-01',
+    title: 'A red nightly or weekly run means a real finding',
+    statement:
+      'The scheduled checks (Doc Bot nightly, the nightly slow tests, the weekly retro) really run what they are there to run, and finish inside their time limit. A red one means the game or a check needs attention, never that the check could not start, ran out of time, or still expects a card\'s old numbers. A red one is fixed, not left red.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread 2026-12-28', quote: 'so we mighti as well work on fixing the flaky test and red nightlies' },
+      { kind: 'code', ref: 'packages/tools/src/retro-reinject.lib.ts (renderRetroVitestConfig); packages/tools/src/balance/strategistBenchPool.ts (runMixedBenchmarkPooled); packages/sim/src/docbot/interactionSweep.ts (echoSummonsPerDeath); packages/sim/src/docbot/entryPaths.ts (CAST_NOISE)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-28. The wording is the builder\'s reading of the owner\'s ask. Before: the weekly retro crashed while loading its test config from 2026-09-24 and measured nothing, the strategist benchmark played six lobbies in a row and outgrew its 45 minutes, and the interaction sweep wanted a flat 2 Skeletons from each Mort death. Once the retro ran again it found one real gap: Doc Bot\'s check that a hand-only spell does something had stopped noticing spells that do nothing, and it notices them again. No test holds the time limit itself: a run that goes over is cancelled and shows red.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/retro-reinject.test.ts', 'packages/tools/src/balance/strategistBenchPool.test.ts', 'packages/sim/src/docbot/interactionSweep.test.ts', 'packages/sim/src/docbot/entryPaths.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
     id: 'R-CI-LAUNCHER-PICTURES-01',
     title: 'A change made only of launcher pictures does not run the game tests',
     statement:
-      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change only counts as passed when the version before it passed all the tests, so a release still always rests on a tested game.',
+      'A change that touches nothing but the launcher\'s update pictures, and the two small files that wire them in, does not run the build or the game tests, before or after it merges. Any other changed file, however small, runs everything. On main such a change takes the test result of the version before it, and waits for it when it is not in yet, so it can merge at any time and a release still always rests on a tested game.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23', quote: 'do not run tests on the launcher images' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-23 (asked: set up the rule that lets picture-only launcher changes skip the game tests?)', quote: 'Set up the rule' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit; pictures merging at any time was part of that step)', quote: 'All three, in order' },
       { kind: 'code', ref: 'scripts/ci-launcher-only.mjs (isLauncherFile, pictureProblems, decide); .github/workflows/ci.yml (jobs changes, verify); .github/workflows/phone-budgets.yml (paths)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. When main\'s own run on the version before has not finished yet, the picture change runs everything.',
-    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-23' },
+      'Conforms from 2026-12-23. Before: the full run was made twice for two pictures, once on the pull request and once on main, and v0.2.39 shipped with the old pictures rather than wait. What still happens is a file comparison: the pictures exist and the generated file matches the spec. Since 2026-12-28, when the version before is still being tested, the picture change waits for that result; before, it ran everything a second time. When the version before failed, it still runs everything.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciLauncherOnly.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-PROG-PACK-46',
@@ -23879,5 +23986,195 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     contentIds: ['dm_felspikes'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
+  },
+  {
+    id: 'R-FX-BLOODY-ALE-01',
+    title: 'Bloody Ale raises the mug\'s sword over each minion it buffs, and the Attack goes up as it slams down',
+    statement:
+      'Every cast of Bloody Ale (your hand, a minion, a rune, Equipment, End of Turn, a fight), on either side and in replays, plays one animation. Froth pops and red ale runs from where it was cast '
+      + 'to each minion that cast really buffed, never to one it did not. The sword painted on the mug appears small over that minion\'s card, point up, and rises toward you as the card lifts with it. '
+      + 'Then the two slam down together, the card goes white hot and cools through red, and its Attack changes once, on that hit. The sword is a white blade in a vivid red glow that never turns pink; '
+      + 'its groove, the ring round its middle diamond and the gaps at its guard are open, so the minion shows through them. It is light that has gone hard, never a solid object. '
+      + 'The sword is the only thing drawn over the art, and only until the hit; nothing covers an Attack or Health number, the rings stay close to the card, and the board is never darkened. '
+      + 'A doubled number (Edward Keg-hands) is still one cast. Every extra cast plays over the one before, and a card always ends at its own size. Buffed cards that stand side by side rise a little less, so neither covers the other\'s numbers. A card that is picked up, sold or killed is let go '
+      + 'at once. It adds no time to a fight, blocks no input, and keeps the cast sound the Ale already had. An Ale that buffs nobody lands on nobody.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, approving concept P', quote: 'aewsome - lower the size of the sword by 10% and lets build it' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the sword', quote: 'i dont like the dark elements on the inside of the sword. make those dark areas transparent intside' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the symbols', quote: 'almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/bloodyAle/; packages/ui/src/aleSigns/signMesh.ts; Recruit.tsx (fireOne, spellOnTarget, fireSpellCastFx); useCombatReplay.ts (combatSwords)' },
+    ],
+    example: 'With Edward Keg-hands on the board, a Bloody Ale from hand raises one sword over each of three minions, and each Attack goes up by 6 at once.',
+    currentBehaviour: 'Conforms from 2026-12-27. Under rapid Shop input the number lands at once (R-PERF-APM-01). When it can not be drawn (reduced motion, a Skip, no canvas) the Ale\'s earlier plain look stands in.',
+    contentIds: ['wo_attack'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bloodyAle/sword.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-CHAMPION-ALE-01',
+    title: "Champion's Ale raises the minion on an arrow of light, and the numbers go up as it lands",
+    statement:
+      "Champion's Ale plays one animation whoever casts it (your cast, a minion, a rune, Equipment, End of Turn, a fight), on either side and in "
+      + "replays: purple ale runs from where it was cast to the minion the cast names, the arrow from the mug opens under its card pointing up, the "
+      + 'card lifts toward you and drops, and its numbers change once, as it lands. '
+      + 'The arrow is hard light, not an object: see-through, with bright edges, facets inside, a moving gleam and light drifting off it. '
+      + 'The arrow, ring and sparks stay behind the card and off its numbers; only the card itself flashes white. The board is never darkened. '
+      + 'Every extra cast plays again over the one before it, and the card always ends at its own size. A card that is picked up, sold or killed '
+      + 'is let go at once. It adds no time to a fight, blocks no input, and keeps the cast sound the Ale already had. An Ale that hits nobody shows nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the concept page', quote: 'E for champions is amazing' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/championAle/; packages/ui/src/aleSigns/; Recruit.tsx (fireOne, riseAtEnd, fireSpellCastFx); useCombatReplay.ts (combatCast)' },
+    ],
+    example: "With Edward Keg-hands on the board a Champion's Ale from hand is still one lift, and the numbers go up by +10/+10.",
+    currentBehaviour: "Conforms from 2026-12-27. When it can not be drawn (reduced motion, a Skip, no canvas) the Ale's earlier plain look stands in. Several casts at once count their numbers up from the first landing to the last in the Shop.",
+    contentIds: ['wo_champion'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/championAle/rise.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-SUMMON-DRAWN-01',
+    title: 'A summoned minion is drawn in light, then the light turns to smoke',
+    statement:
+      'When a minion is summoned, two thin lines of light draw its frame down both sides from the top, the minion is there with its numbers within a fifth of a second, and the line turns to smoke '
+      + 'that rolls outward and thins away. The light takes the color of its type: two types share it, no type is pale gold, and a minion that counts as every type wears a soft rainbow, each type color on its own part of the oval. It plays in every phase, on both sides and from every source, except where a minion has an arrival of its own '
+      + '(out of the hand, a Rise or Rebirth coming back, a teammate flying in, a Start of Turn arrival, a gild, the player playing it). Several at once overlap and never wait for each other. '
+      + 'It adds no time to a fight, never darkens the board and never covers Attack or Health.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on "Summoning, round 2"', quote: 'For summoning, let\'s lock F.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-27, on a minion of every type; then, on the sketch\'s every-color option: "Oh, never mind. I see you did that with the every color option."', quote: 'The only issue I have is with the all type because it looks the same as dragon, which is white. Can we do something where it looks slightly more rainbow so it looks like it\'s incorporating a lot of the different colors of the various tribes? It doesn\'t have to be anything too crazy' },
+      { kind: 'code', ref: 'packages/ui/src/drawnSummon/summonFx.ts (playSummons); packages/ui/src/useCombatReplay.ts (summonedKeys); packages/ui/src/Recruit.tsx (rowSeenRef)' },
+      { kind: 'fix-pr', ref: 'https://github.com/kcodea/ascent/pull/3370' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-27. With reduced motion, a Skip or no effects canvas the older pop and landing dust play instead.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/drawnSummon/summon.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-DEFENSIVE-ALE-01',
+    title: 'Defensive Ale sends a shield in behind each minion it buffs',
+    statement:
+      'Every cast of Defensive Ale, from the hand, a minion or a rune, in the Shop, at End of Turn and in combat, on both sides, raises one crystal shield where it was cast. The shield splits '
+      + 'into one for each minion that cast really buffed (one minion: the same shield, no split; none: it rises and is gone). Each flies in BEHIND its card and locks there, and that minion\'s Health '
+      + 'goes up once, whole, at that moment. A doubled number (Edward Keg-hands) is still one cast. A repeated cast has its own shields over the last. Nothing is drawn on an Attack or a Health '
+      + 'as the shields land, the board is not darkened, and it adds no time to a fight. The symbol is light that has gone hard, see-through with bright edges, never a solid object.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-27, choosing from the moving concepts', quote: 'E for defensive' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/aleShield/ (shieldFx, shieldDraw, shieldTiming, shieldNumber); packages/ui/src/aleSigns/signMesh.ts; Recruit.tsx (pourShields); useCombatReplay.ts (combatShields)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-27. Under rapid Shop input the number lands at once (R-PERF-APM-01). With reduced motion or while skipping, the spell\'s earlier plain look plays. The froth and first shield at the pointer lie over whatever is under the pointer for a fifth of a second.',
+    contentIds: ['wo_health'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleShield/shield.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-REINFORCING-ALE-01',
+    title: 'Reinforcing Ale bangs a crystal fist on the table, and the new minion jumps up and flies to its own place in the hand',
+    statement:
+      'Reinforcing Ale has its own cast, "Fist on the Table": the blue gauntlet from its mug swings up and bangs down where it was cast, a blue '
+      + 'ring rolls out, and the minion it gives jumps up from that spot and flies to its own place in the hand. The gauntlet is magic gone '
+      + 'hard: bright edges, see-through, light drifting off it, never a solid object. The card that flies is the real new card, and it '
+      + 'replaces the arcane dust for that card only: every other card you are given still forms in the hand out of the dust. '
+      + 'The card is yours at once. If you touch it, play it or move on while it flies, it is simply in the hand, never missing and never '
+      + 'there twice. No card jumps up that you did not get. It plays for every cast, by you, a minion, a rune or an opponent, in the Shop, at End of Turn '
+      + 'and in combat. An opponent\'s card flies face down.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, choosing from the moving concepts', quote: 'love fist on the table' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on the symbols', quote: 'note the magic glow on the symbols. almost like magic that took a crystaline hardness from being absorbed into runes to harness it. i want it to still feel like magic, not like a solid object though.' },
+      { kind: 'code', ref: 'packages/ui/src/aleFist/ (fistFx.ts, handFlight.ts); packages/sim/src/recruit.ts (recordAleRecruit)' },
+    ],
+    contentIds: ['wo_reinforcement'],
+    example: 'With Edward Keg-hands on the board, one Reinforcing Ale is one fist and two minions: the second jumps up 130 ms after the first, each to its own place.',
+    currentBehaviour:
+      'Conforms as of 2026-12-27. Under rapid input the cards are simply in the hand and only the fist plays. When the card completes a triple at once, no card jumps up: '
+      + 'the gild effect starts from the fist. With reduced motion, or where the effect cannot be drawn, the plain cast plays and the card forms out of the dust. '
+      + 'Fights recorded before this change do not say which spell gave a card, so there the fist lands and the card forms out of the dust.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aleFist/fist.test.ts', 'packages/sim/src/aleRecruitFx.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-CI-SPEED-01',
+    title: 'No single test holds up a merge or a release, and a run whose tests pass is green',
+    statement:
+      'The checks before a merge and before a release run side by side, so no one test decides how long everybody waits. Slow whole-game '
+      + 'cases are kept in files of their own so they can run together, and a test over a database gives it fresh table statistics after '
+      + 'filling it. Tests run under the same settings on the build server as on a developer machine, and leave no timer or loading behind '
+      + 'that can turn a passing run red after they finish.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28', quote: 'i find that the amount of time it takes for us to ship ascent once we are ready and everything is merged is pretty long' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? first on the list: faster tests)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'vitest.config.ts (HEAVY_GROUPS, env MODE); packages/progression/src/crateOdds.db.test.ts and skins.db.test.ts (analyze); packages/ui/src/simWorker/client.test.ts (hand-fired timers)' },
+    ],
+    example: 'The crate odds test took 26 minutes of a 30 minute run on main for v0.2.44, because the test database never learned that its tables had filled up.',
+    currentBehaviour:
+      'PARTIAL from 2026-12-28. The two random failures seen most (the sim worker client, background art loading after a test) are fixed at '
+      + 'their cause, and the crate, skin, bot, scouting and self-play suites are repaired or split. The tests below pin the shared setting '
+      + 'and that every group runs in CI: nothing yet fails a run because one test grew slow.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/testModeGuard.test.ts', 'packages/tools/src/ciTestGroups.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-PARALLEL-01',
+    title: 'A ship builds while the tests run, and publishes only when both are green',
+    statement:
+      'A ship can start as soon as the last change is merged. It fixes the commit it ships, builds the installer beside the tests of that '
+      + 'commit, and publishes only when those tests and that build are both green. Until the tests are green it changes nothing a player '
+      + 'is using: only a brand new Versus server, which nobody can be on yet, may go up early. If the tests fail it stops the build and '
+      + 'publishes nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28', quote: 'id like us to dive into how we can make this process quicker, smoother, and less reliant on all the things at once' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? second on the list: a ship command that waits and builds early)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/ship.mjs (steps 2, 4, 5); apps/desktop/ship/shipLib.mjs (verifyState, earlyStart, shipGate); workers/versus/scripts/server-plan.ts' },
+    ],
+    example: 'The last pull request merges at 3:00 and Ship Ascent is said at 3:01. The installer is ready at 3:14, the tests finish at 3:17, and the release goes out then.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-28; the first real ship with it has not happened yet. A server already in use is updated right after green. When the friends hub changed, or a server '
+      + 'could not be checked, nothing starts before green. A Worker put up early stays if the tests then fail; no build talks to it.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-KEY-01',
+    title: 'A ship does not stop for a database line every time the content changes',
+    statement:
+      'Every new Versus server shipped from one computer uses the same saved key, so the database is told about it once and later ships do '
+      + 'not stop for it. The key lives only in that computer\'s private settings file and on the servers. It is never printed or committed; '
+      + 'only its fingerprint is. A key the database does not know yet always stops the ship before it publishes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with?)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/versus-key.mjs; scripts/ship.mjs (standingKey, deployBoth); workers/versus/scripts/writer-secret.mjs' },
+    ],
+    example: 'Seven of nine releases before this rule had new content, and each of those stopped until someone ran a line in Supabase.',
+    currentBehaviour:
+      'Conforms in code from 2026-12-28, once `npm run versus:key` has been run on the shipping computer. Without it each new server gets its own key and the ship '
+      + 'pauses for its line, as before. The friends hub keeps its own separate key.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-SHIP-COMMIT-01',
+    title: 'A ship can leave the newest changes out, and never goes back past a release',
+    statement:
+      'A ship takes the newest version of the game on main. When that one failed its tests, or is still being tested, an owner can have an '
+      + 'earlier one shipped instead: the newest that passed, or one they name. It is always newer than the last release, it needs its own '
+      + 'green tests like any other, and the ship says which merged changes it leaves out.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-28 (asked: which ship speedup should I start with? third on the list: shipping any green commit)', quote: 'All three, in order' },
+      { kind: 'code', ref: 'scripts/ship.mjs (pickCommit); apps/desktop/ship/shipLib.mjs (parseArgs)' },
+    ],
+    example: 'Ten changes are merged and the tenth breaks a test. Shipping the newest that passed releases the other nine and names the tenth as left out.',
+    currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

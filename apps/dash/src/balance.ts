@@ -301,7 +301,7 @@ export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set:
         ? stat(`${BAL_VIEW_LABEL[f.view]} shown`, `<span id="bal-shown">${int(items.length)}</span>`, `<span id="bal-enough">${int(items.filter((i) => evidenceOf(i) !== 'insufficient').length)}</span> with enough evidence`)
         : stat(`${BAL_VIEW_LABEL[f.view]} listed`, int(trends.length), `${int(trends.filter((r) => r.games > 0).length)} with a game in range`)}
     </div>
-    ${opts.tiers !== undefined ? section('Shop tier by round', `${esc(BAL_MODES.find(([v]) => v === b.mode)?.[1] ?? b.mode)} · ${esc(opts.set ? sets[opts.set]?.name ?? opts.set : 'all sets')}`, renderTierCurve(opts.tiers, c.chartWidth)) : ''}
     ${section('Balance', `${esc(BAL_MODES.find(([v]) => v === b.mode)?.[1] ?? b.mode)} · ${esc(opts.set ? sets[opts.set]?.name ?? opts.set : 'all sets')} · dim rows: insufficient evidence`,
-      `<div class="dk-tabs" id="bal-view" role="group" aria-label="Balance view">${BAL_VIEWS.map((v) => `<button type="button" class="dk-tab" data-v="${v}" aria-pressed="${v === f.view}">${BAL_VIEW_LABEL[v]}</button>`).join('')}</div>${body}`)}`;
+      `<div class="dk-tabs" id="bal-view" role="group" aria-label="Balance view">${BAL_VIEWS.map((v) => `<button type="button" class="dk-tab" data-v="${v}" aria-pressed="${v === f.view}">${BAL_VIEW_LABEL[v]}</button>`).join('')}</div>${body}`)}
+    ${opts.tiers !== undefined ? section('Shop tier by round', `${esc(BAL_MODES.find(([v]) => v === b.mode)?.[1] ?? b.mode)} · ${esc(opts.set ? sets[opts.set]?.name ?? opts.set : 'all sets')}`, renderTierCurve(opts.tiers, c.chartWidth)) : ''}`;
 }

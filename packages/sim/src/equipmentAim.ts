@@ -22,7 +22,7 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  *    first target only and the reducer draws the heir from `equipmentRandomSecondPool` with the run's seeded RNG. A
  *    first aim whose pool is empty is not legal (a lone Beast cannot be culled), so nothing lights and nothing is paid.
  * The body that GRANTED the Equipment is a legal aim whenever it is a viable target like any other (R-EQUIP-AIM-03,
- * owner 2026-12-15: Fetch may Treat Bag itself), except for the Leash (`neverItsGranter`, R-EQUIP-COPIES-01). Only a RANDOM second pick still skips the granter (R-TARGET-03). A
+ * owner 2026-12-15: Fetch may Treat Bag itself), except for the Leash and Disperse (`neverItsGranter`; R-EQUIP-COPIES-01, R-EQUIP-DISPERSE-01). Only a RANDOM second pick still skips the granter (R-TARGET-03). A
  * hand-bound Equipment (`needsHandRoom`, Leash) has no legal aim while the hand is full. An untargeted Equipment has nothing to aim at.
  */
 type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer' | 'questRecurringEndOfTurn' | 'runeFiveBanners' | 'runeStrangeCaravanEot' | 'runeLapidary' | 'runeCrucibleChoir'>;
@@ -47,8 +47,9 @@ export function equipmentAimStepLegal(run: AimRun, def: AimDef, sourceUids: read
   const card = run.board.find((c) => c.uid === uid);
   if (!card) return false;
   // R-EQUIP-AIM-03 (owner 2026-12-15): the body that GRANTED the Equipment is a legal aim whenever it passes the same
-  // checks as any other minion. The one exception is the Leash
-  // (`neverItsGranter`, owner 2026-12-15): a returned Houndmaster replayed would pay the Leash its charge back, forever.
+  // checks as any other minion. The exceptions (`neverItsGranter`) are the Leash
+  // (owner 2026-12-15: a returned Houndmaster replayed would pay the Leash its charge back, forever) and Disperse
+  // (owner 2026-12-27: Everything giving itself its own stats doubled it every use).
   if (def.neverItsGranter && sourceUids.includes(uid)) return false;
   if (second) return !!def.secondTarget && uid !== firstUid; // the heir: any OTHER friendly minion
   if (def.targetTribe && !isTribe(card, def.targetTribe)) return false;

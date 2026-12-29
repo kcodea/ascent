@@ -257,7 +257,7 @@ export function runAttackExchangeCues(
     onContact: ctx.holdAfterWindup === true ? () => ctx.onParkedContact?.() : () => ctx.advance(),
     onWindupStart: immune ? () => raiseImmuneShield(attacker, ctx.combatSpeed, () => lungeTl) : undefined,
     onSettle: immune ? () => dropImmuneShield(attacker) : undefined,
-    onImpact: impact ? () => { if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker); playContactImpact(defender, ldx, ldy, power, ctx.combatSpeed, liveImpactAt(), spinDeg, crit, hasFlurry, flurrySlash, ctx.execute === true, hasCleave, false, attackBadgeTier(attacker), attacker.getAttribute('data-card'), hitDamage); if (crit) ctx.onCritImpact?.(); } : undefined,
+    onImpact: impact ? () => { if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker, ctx.combatSpeed); playContactImpact(defender, ldx, ldy, power, ctx.combatSpeed, liveImpactAt(), spinDeg, crit, hasFlurry, flurrySlash, ctx.execute === true, hasCleave, false, attackBadgeTier(attacker), attacker.getAttribute('data-card'), hitDamage); if (crit) ctx.onCritImpact?.(); } : undefined,
     impactOffsetMs: impact?.offset ?? 0,
     hitStopMs: hasCleave ? getCleaveFxConfig().hitStopMs : 0,
     returnDelayMs: hasCleave ? getCleaveFxConfig().returnDelayMs : 0,

@@ -16,6 +16,7 @@ import {
   RALLY_PULSE_READ_MS, splitOwnRallyFloats, type RallyFired,
 } from './channels/rallyFired';
 import { shoutsFiredIn } from './channels/shoutFired';
+import { keywordsFiredIn } from './channels/keywordFired';
 import { pummelsFiredIn, PUMMEL_STACK_MS } from './channels/pummelFired';
 import { releaseSummons } from '../fx/summonHold';
 import { getLungeConfig } from '../lungeConfig';
@@ -29,7 +30,7 @@ import { anchorsForUnits } from '../fx/combatAnchors';
 import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDamageFxClaimed } from './cardFx';
 import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
 import { gasketBodies, gasketLand, thrownLand } from '../felFire/felFireFx';
-import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
+import { cardHasEcho, isRallyMedallion, triggerFxFor } from './stockTriggerFx';
 import { extraWardGainsIn, isOwnWard, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
 import { spellCastsIn, type CombatSpellCast } from './channels/castPreview';
@@ -50,7 +51,7 @@ import { isQuestEvolveForm } from '../questFx/questFxConfig';
  * instead by `engine.ts`'s `runAttackExchangeCues` from a `useLayoutEffect` — this file still owns the score
  * DATA for both.
  */
-export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx' | 'questCompleteFx' | 'healFx';
+export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'keywordFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx' | 'questCompleteFx' | 'healFx';
 /** When a cue fires within its moment. `start`/`contact` are used today; `landed`/`end` are reserved for
  *  phase 3c (aura bursts) and phase 4 (authoring). */
 export type Anchor = 'start' | 'contact' | 'landed' | 'end';
@@ -105,6 +106,8 @@ const BASE: Cue[] = [
   // (at a lunge's real contact), and the def carries its own 90/100ms internal `at`s, so the flash lands a hair
   // AFTER the damage number — with the hit, not before it. See `channels/pummelFired.ts`.
   { ch: 'pummelFx', at: 'start', offset: 0 },
+  // `keywordFx`: a keyword given or taken inside a moment another event leads (`channels/keywordFired.ts`).
+  { ch: 'keywordFx', at: 'start', offset: 0 },
   // `startOfCombatFx` / `avengeFx` — per-card MECHANIC cues (the By-card binder's "On Start of Combat" / "On
   // Avenge" slots). On EVERY kind for the same reason `rallyFx`/`shoutFx` are: neither mechanic is a moment
   // kind of its own — a Start-of-Combat effect's events scatter into whatever it DID (a `scCast`, a `summon`,
@@ -184,6 +187,8 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
     // A Pummel fire cannot reach a wind-up today (it follows a `dmg`, which ends the absorb), but the
     // per-event scan is free and keeps the channel's "on every kind" contract honest.
     { ch: 'pummelFx', at: 'start', offset: 0 },
+    // A Tauntbreaker's strip is absorbed into its own swing, so this is the kind it really arrives in.
+    { ch: 'keywordFx', at: 'start', offset: 0 },
     // An Avenge triggered by a friendly killed in THIS clash pays out here — its payoff can be absorbed into the
     // exchange that caused the death, so `avengeFx` rides the exchange too (its scan no-ops when nothing in the
     // moment carries the `avenge` stamp). Start-of-Combat never lands in an attack, so `startOfCombatFx` is not
@@ -705,7 +710,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // Guarded before `at()` like `rubyFx`: with no defs ready this allocates nothing.
     else if (cue.ch === 'spellCastFx') {
       if (!canPlayDefs()) continue;
-      at(cue, () => { playCombatSpellCastFx(spellCastsIn(moment, ctx.events), ctx.sideOf); });
+      at(cue, () => { playCombatSpellCastFx(spellCastsIn(moment, ctx.events), ctx.sideOf, ctx.combatSpeed); });
     }
     else if (cue.ch === 'improveSelf') at(cue, () => {
       const uids: string[] = [];
@@ -886,7 +891,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           const fire = (): void => {
             const rallyAnchors = anchorsForUnits(r.source, r.target);
             // At the fight's speed, like the waits around it: at 1x the signal would still be up when a faster volley leaves.
-            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain, speed });
+            // The medallion is the RALLIER's, lit by its pulse: never a second one on the ally whose effect it set off.
+            if (rallyAnchors && !isRallyMedallion(r.binding.def)) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain, speed });
             // Released whether or not the def could anchor. The hold is a PRESENTATION debt: if the effect
             // can't play there is nothing left to deliver the unit, and leaving it withheld to time out would
             // hide a live minion for the sake of an effect that never happened.
@@ -957,6 +963,18 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           };
           if (land.at <= 0) fire();
           else timers.push(setTimeout(fire, land.at));
+        }
+      });
+    }
+    else if (cue.ch === 'keywordFx') {
+      const fired = keywordsFiredIn(moment, ctx.events);
+      if (!fired.length) continue;
+      at(cue, () => {
+        if (!canPlayDefs()) return;
+        for (const f of fired) {
+          const binding = bindingFor(ctx.cardIds?.get(f.uid) ?? null, f.kind);
+          const a = binding && anchorsForUnits(f.uid, f.uid);
+          if (binding && a) playDef(binding.def, a, { uids: { source: f.uid, target: f.uid } });
         }
       });
     }

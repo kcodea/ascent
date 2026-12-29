@@ -520,8 +520,8 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/fx-sell: packages/ui/src/sellMedallion.ts; packages/ui/src/Recruit.tsx (sold presentation); packages/ui/src/choreo/bindings.json (sell rows)' },
     ],
     contentIds: ['d2_riverdrake', 'n2_salesman', 'quicksale'],
-    currentBehaviour: 'Conforms from 2026-11-09 (feat/fx-sell) for a sale you make by hand and for spectators. A whole-board sale (Rune Altar) plays no On Sell effect.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellMedallion.test.ts'], lastVerifiedAt: '2026-11-09' },
+    currentBehaviour: 'Conforms from 2026-11-09 (feat/fx-sell) for a sale you make by hand and for spectators. A whole-board sale (Rune Altar) plays no On Sell effect. Since 2026-12-28 the card turning to gold and the coins play on EVERY sale by hand (R-FX-BOARD-LOOKS-01); the On Sell effect adds its sound to that, so the picture never plays twice.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellMedallion.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-FX-BUFF-WATCHER-01',
@@ -1046,7 +1046,7 @@ export const ORDERING_RULES: GameRule[] = [
       + "(Priestess, Magician, Cindy) included since Ancients reached Duos (#2758; feat/ancient-procs-duos). Not covered: Cindy x "
       + "Bonds' Link mirror (a stat link on both teammates' runs; the mirrored gain itself shows). Like the rune "
       + "burst it plays on the player's own button only; a foe's Ancient pulses its marker in the log but shows no burst. "
-      + "A combat proc is its own short beat (the rune trigger's hold).",
+      + "A combat proc is its own short beat (the rune trigger's hold). From 2026-12-28 the burst is in the picked Ancient's colour (R-FX-RUNE-LOOKS-01).",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientProcs.test.ts', 'packages/ui/src/ancientProcFx.test.ts'], lastVerifiedAt: '2026-11-17' },
   },
   {
@@ -1056,9 +1056,10 @@ export const ORDERING_RULES: GameRule[] = [
       "The medallion's trigger pulse (the glow flash and expanding ring, in every colour: gold, Rally yellow, Watcher "
       + "light blue, crit red, and the progress glow) is not drawn anywhere in the game. When a minion's trigger fires it "
       + "shows the effect that trigger has (the card's own, or the stock effect for that kind of trigger) and nothing on "
-      + "the medallion otherwise. A card's own effect outranks the stock one. A trigger effect that plays on its own card "
+      + "the medallion otherwise. A card's own effect outranks the stock one, except on a Rally, which shows both (R-FX-RALLY-MEDALLION-01). A trigger effect that plays on its own card "
       + "in combat rides that card, and the part of it the effect is anchored to, for as long as it plays. The trigger's "
-      + "sound is unchanged.",
+      + "sound is unchanged. An Avenge is the exception: it has an effect of its own, the fist and then the frame "
+      + "(R-FX-AVENGE-FIST-01), not the stock one.",
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -1069,7 +1070,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'fx/trigger-pulse-replacements: packages/ui/src/choreo/stockTriggerFx.ts (STOCK_TRIGGER_DEFS, triggerFxFor); packages/ui/src/choreo/channels/triggerPulse.ts (triggerPulseScan); packages/ui/src/Card.tsx + styles.css (the .cgem pulse classes and their CSS removed); packages/ui/src/fx/playDef.ts (trackUnits); packages/ui/src/choreo/score.ts (playCardMechanic, deathFx plays the Echo slot); packages/ui/src/Recruit.tsx (the End of Turn beat)' },
     ],
     currentBehaviour: "LIVE from 2026-11-19. The pulse's CSS and the classes that drew it are deleted. Start of Combat, "
-      + "Avenge, End of Turn and Rally play the owner's 'medallion' def as their stock effect. Echo and Watcher have a stock "
+      + "End of Turn and Rally play the owner's 'medallion' def as their stock effect (Avenge did until 2026-12-27). Echo and Watcher have a stock "
       + "slot by def name (echo-stock, watcher-stock) with nothing saved, so an Echo shows nothing on its medallion and a "
       + "Watcher shows only its card-frame bloom. Also left with no medallion cue: Karwind's crit, a Rise or Rebirth "
       + "firing, a cadence card's progress tick, Start of Turn, a granted Rally or Echo, and any other combat effect with "
@@ -1105,7 +1106,8 @@ export const ORDERING_RULES: GameRule[] = [
       + "Ancient's tendrils fired within 120 ms of each other are one burst (fireBuffFx's ancientBurstIndex, per Ancient); "
       + "recipient k plays with playDef index k, so each layer's workbench Stagger delays it by Stagger x k, and the "
       + "returned landing time adds the landing layer's Stagger x k. Sound layers do not stagger, and the no-stacking "
-      + "rule still lets only the first tendril of a burst sound.",
+      + "rule still lets only the first tendril of a burst sound. From 2026-12-28 the picture, the cascade and the landing are "
+      + "R-FX-RUNE-LOOKS-01's (packages/ui/src/moveFx/runeLooks.ts); a saved def supplies only the sounds.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/ancientTendrilReadiness.test.ts'], lastVerifiedAt: '2026-11-21' },
   },
   // ── Cascades, 2026-11-29: the Quest complete and evolve moments, and "after ... attacks" ──
@@ -2034,7 +2036,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'through a lunge and its return, a knock-back, a close-up, a slide of the row, a lift under the pointer, a reorder and a drag in the Shop, with its lean and its size. It holds for the giver and for every minion it reaches, on both sides. '
       + 'A ribbon, tendril, trail or wisp between two cards keeps an end on each while either moves, and a pop-up over a card stays over it. '
       + 'What belongs to the board stays put, such as the light on the Shop\'s side of the board and Squatimus\'s waves along the row. '
-      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
+      + 'If a card leaves the board in the middle of an effect, the effect ends where the card last was. An effect the owner wants left in its slot is the exception for a drag (R-FX-PICKED-UP-01). Following never moves, holds or slows a card, and never changes when a hit lands or a number rolls.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -2183,5 +2185,223 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-26 (fix/shop-damage-fx). PARTIAL. The tests pin that every Shop hit is recorded with its source, target, amount and volley, that no other line of the Shop engine takes Health from a minion, the times of the plan, and the End of Turn order (skull, volley, hit and death, answer). '
       + 'The picture and the sounds are not pinned by a test. Known gap: Hawg and Eatah have no hit effect at End of Turn.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopStrike.test.ts', 'packages/ui/src/shopStrike/shopStrike.test.ts'], lastVerifiedAt: '2026-12-26' },
+  },
+  {
+    id: 'R-FX-AVENGE-FIST-01',
+    title: 'An Avenge going off is the fist, then the frame, starting on the death that fills its tally',
+    statement:
+      'When a minion\'s Avenge goes off, on either side, the friend\'s light runs low along the table in two twined gold threads into its Avenge medallion. The fist turns gold, swells toward the player and slams down, and its landing lights the frame up both sides; '
+      + 'where the two lights meet at the top the whole rim flares outward once. Then the tally empties and the fist is silver again (a Gilded card\'s stays gold). It starts on the death that fills the tally, for every minion whose tally that death fills, whatever the Avenge gives. '
+      + 'What the Avenge does keeps its own time and lands over the effect: no beat waits for it and no fight is longer. With no fallen friend to come from, it starts at the fist. An Avenge that goes off twice at once plays once. The trigger sound comes with the slam. '
+      + 'It moves with its card and leaves with it, never covers an Attack or Health, and never darkens the board. A card with an Avenge effect of its own keeps that instead.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-27, choosing concept M ("Fist, then Frame") on the Avenge medallion concept page', quote: 'Option M for the Avenge medallion looks perfect.' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3371' },
+      { kind: 'code', ref: 'packages/ui/src/avengeFist/* (avengePlan: who and when, avengeDraw: the picture, fistMesh, avengeFx, tallyHold); packages/ui/src/useCombatReplay.ts (avengePlan); packages/ui/src/AvengeTally.tsx; packages/ui/src/choreo/stockTriggerFx.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-27 (feat/avenge-fist-frame-fx). PARTIAL. The tests pin that every Avenge card goes off on each death that fills its tally on both sides, the counting after a rebirth or a summon, one play for several deaths, the order of the fist, the landing and the frame, and the tally waiting for the flare. '
+      + 'The picture on screen, the sound and the length of a fight are not pinned by a test. A minion\'s Avenge goes off only in a fight; the Shop\'s Avenges are heroes\' and Ancients\', which have no medallion and keep their own effects. No card has an Avenge effect of its own yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/avengeFist/avengeFist.test.ts', 'packages/ui/src/choreo/stockTriggerFx.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-BOARD-LOOKS-01',
+    title: 'The board buttons, Gold, the clock and the pointer play the effects the owner picked, light and gone in about a second',
+    statement:
+      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives and one smooth clear ripple rolls out over the table, never bending the cost, the numbers or any other UI. End Turn: light opens in the gem and one breath leaves its rim. '
+      + 'Freeze: a thin fast ring and cold mist cross the whole board and past its edges. Thaw: shards and mist leave each card. The last seconds: fire runs round the clock and closes on it. Gold fuse: a ring closes and pinches out. '
+      + 'Gold gained: coins ride a gold mist off the minion that brought it. A sale, every one made by hand: the card turns to light and is gone, and its coins fly well past it. Smart Refresh: threads in the Refresh button\'s own colour run into each changed card. '
+      + 'The table and the pointer give a soft puff and a small flash. None of them darkens the board, covers a card\'s Attack or Health, blocks a press or leaves anything behind. A button or card that moves for its effect is back exactly where it was. '
+      + 'What plays on a card goes where the card goes.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Upgrade the Shop', quote: 'lets have the up arrow grow and glow with the bubble before bursting' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Freeze the Shop', quote: 'this effect needs to be cast across the entire gameboard and beyond' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing Refresh in the test build', quote: 'just just have one smooth ripple instead of many. it also shouldnt ripple the UI effect like the cost of refreshing, etc' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3389' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/* (looks: what each one is; moves: the picture; moveFx: the player); packages/ui/src/fx/playDef.ts (playBoardLook)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-g478zb). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, the order of the sale and of the Upgrade, when Smart Refresh swaps the cards, and that the buttons play these. '
+      + 'The picture on screen and the speed are not pinned by a test. A browser that cannot bend what is behind an element, a phone and reduced motion get the effects without the clear ripples. A watched sale shows the coins without the card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-POWER-LOOKS-01',
+    title: 'The hero power and the Equipment slot play the effects the owner picked, and a used up Equipment stays in its slot',
+    statement:
+      'A hero power used: its emblem lights and gold mist rolls off all round. It lands on a minion: a gold ribbon leaves the button that was armed and runs into that minion, on its front, wherever its card goes. '
+      + 'An Equipment gained or used: heat runs round the rim first, and the click comes where it meets, with embers. The sound of gaining one is on the click. '
+      + 'Used up: the slot glows hot, cools and lets go of a few embers while its picture greys. The picture never leaves the slot, and a soft gold light runs over it the first time the player can see it with a charge again. '
+      + 'An Amplified use: the outline of the slot lifts off twice. Light round the slot has the slot\'s own square shape. An Equipment with an effect of its own sends that one alone to its target.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/powerLooks.ts, powerMoves.ts, powerPlays.ts; packages/ui/src/StatusBar.tsx; packages/ui/src/Recruit.tsx' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-sl0uk7). PARTIAL. The tests pin the lengths, that whatever moves returns to rest, the order of heat and click, the slot\'s shape, where a ribbon starts and ends, and when the returning light plays. '
+      + 'The picture on screen is not pinned by a test. The Auctioneer\'s Pulse keeps its own effect on its target. The gold mist also marks a ping and a hero locking in as a lobby opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/powerLooks.test.tsx', 'packages/ui/src/equipRail.test.tsx', 'packages/ui/src/useAmplifiedSlotFx.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-SPELL-LOOKS-01',
+    title: 'Spells and Rubies play the effects the owner picked: they leave the caster, land in front of the minion, and numbers rise as they land',
+    statement:
+      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a ring of light and motes on the minion it was aimed at, as big as that minion, and a spell with no target plays it at half that size where the card was let go; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
+      + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight, and the card dissolves in a flash without being pulled: it leaves the Shop when it is gone, never before. A Lasso cast from hand is thrown from the next open hand slot, wherever the card was let go; any other Lasso from the thing that cast it. '
+      + 'Bloodbinder\'s Bleed is a ruby lance to each marked enemy, Paymaster Pimm throws coins, and an Ale fizzes on the Dwarf that made it. '
+      + 'What crosses the board starts at its caster (where the spell was let go, for any other spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
+      + 'A minion\'s new Attack and Health show when the effect reaches it. When a card leaves the board while an effect plays on it, the effect fades out.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-22 (the lasso beam)', quote: 'Make sure that the beam hits the target before the card is stolen from shop and granted to hand.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'the spell cast effect needs to be 50% of its current size. the one on spells like refreshing texts and gold pouch' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (Lasso)', quote: 'lasso when casted with the mouse should always be casted from the next open hand slot. lets remove the card  pull movement from the effect and intead have it disolve in a flash' },
+      { kind: 'code', ref: 'packages/ui/src/handSlot.ts (the open slot); packages/ui/src/moveFx/spellLooks.ts and spellMoves.ts (the effects, SPELL_HIT, LASSO_HIT); packages/ui/src/moveFx/moveFx.ts (the player); packages/ui/src/fx/playDef.ts and spellCastFx.ts (origin); packages/ui/src/lassoHolds.ts (LASSO_CONTACT_MS)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card stands still and is held until it has dissolved (2026-12-29; before, the rope pulled it from 2026-12-28). '
+      + 'The picture on screen and the speed are not pinned by a test. The half size (`Look.bare`) is from 2026-12-29. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-FX-RUNE-LOOKS-01',
+    title: 'Runes, quests and Ancients play the effects the owner picked, each in the colour of what it comes from',
+    statement:
+      'A rune\'s effect is in the general colour of that rune: light runs round its node as it goes off, an Epic rune draws a seal round itself, its buff flies to the minion and lights it as it lands, its cast sends a bead of light, and it is drawn into its slot when bought. '
+      + 'The chains on a rune slot shake and burst off. A quest\'s rim is drawn in light as it completes, and the quest glows each time its reward goes off after that. '
+      + 'An Ancient\'s effects are in that Ancient\'s colour: it steps out of its own light on the offer, and lands on the hero power. Each Ancient\'s tendril keeps its own shape and is a little different every time, but always ends on the front of the minion it is for. '
+      + 'The Discover has no effect of its own: its cards only fade in, one after the other. '
+      + 'What reaches a minion is drawn in front of it, and its number changes as the light lands. What plays on a dialog is drawn over the dialog. Nothing darkens the board, and all of it is gone in about a second and a half.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, after the effects shipped to main: the Discover\'s blue outline comes out, confirmed on a picture of it', quote: 'the discover effect needs to be removed. we dont need it. / yes, remove that effect entirely' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/runeLooks.ts (what each one is), runeMoves.ts (the seal, the tendrils), runeColour.ts (the colours); packages/ui/src/questNodeFx.ts; packages/ui/src/buffFxRender.ts (playRuneBuffTrail, playRuneBuffUnit)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-0sdrqc). PARTIAL. The tests pin the lengths, that whatever moves returns to rest, when each lands, that what flies is drawn in front, the one that plays over a dialog, that the Discover plays none, one colour for each Ancient, how a rune\'s colour is read from its picture, that a tendril varies but never misses, and when a quest\'s two effects play. '
+      + 'The picture on screen is not pinned by a test. A rune is gold until its picture has loaded, and an enemy rune has no node on screen, so its buff only lights the minion.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/runeLooks.test.ts', 'packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/fx/runeBuffLabel.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-GEAR-LOOKS-01',
+    title: 'Each Equipment plays the effect the owner picked, from its button to exactly the minions it changes',
+    statement:
+      'An Equipment used on a minion sends its effect from the Equipment button to that minion. One that needs no aim sends it to every minion it changes and to no other: Blast Pump to your whole board, Dual Rubetta\'s to your left-most and right-most Kobold, Stellar Lens to the Shop\'s minions. '
+      + 'One that gives something else plays on its own button. Prismatic Pick plays over the Choose One window it opens. What lands on a minion is drawn in front of it, and the minion moves a little. '
+      + 'A number that waits for the effect moves when the effect arrives, and a minion the Equipment destroys stands until it is hit. If it is gone sooner, the effect finishes where it stood.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-09-12, where an Equipment effect starts', quote: 'equipment can always be a starting point of an effect' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/gearLooks.ts (what each one is); gearFx.ts (where it goes); packages/ui/src/fx/playDef.ts (playBoardLook); packages/ui/src/Recruit.tsx' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-nlp3dq). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, drawing in front, who each untargeted one reaches and the two arrival times. The picture on screen is not pinned by a test. '
+      + 'Bloodpot, Titan Hammer, Blast Pump, Dual Rubetta\'s and Stellar Lens still change the numbers at once, before the effect arrives.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/gearLooks.test.ts', 'packages/ui/src/spiritbinderBeamGuard.test.ts', 'packages/ui/src/equipBeamCascade.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-HAND-LOOKS-01',
+    title: 'The hand, rank and hero effects are the ones the owner picked, and the two that show a state last exactly as long as it does',
+    statement:
+      'A card in hand that got stronger: light runs once round its edge and is absorbed. A Duos pass: a clear ring opens where it leaves and one closes where it lands. '
+      + 'A player knocked out: the gold outline leaves the portrait and drifts off. Rank up: light builds behind the old medal, then it bursts and the new one is there, all in the colour of the rank reached. '
+      + 'Rank down: the medal tilts, settles lower and a faint ripple passes. The Auctioneer\'s power: a band of light crosses the minion and its outline lights up. '
+      + 'An Enchanted offer (Lucky Seat) wears red hearts with a gold outline and a red glow, in a soft red ring, and a card on loan lies under smoke, for as long as that state holds and no longer. '
+      + 'Those two sit in front of the card and go wherever it goes, also in the player\'s hand while it is dragged; a heart that has slipped off stays exactly where it was left, and the moving card never drags it along. They never fade, restart or jump while the state holds, and nothing of them shows through a full screen.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on the hearts of Lucky Seat (Ayse)', quote: "ayse's effect has issues as the trailing hearts slightly drag with movement, but they should be left in their place. also the colors are off, it should be a red heart with gold outline and a red glow" },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/handLooks.ts, handMoves.ts, moveMesh.ts (the heart), faces.ts (a medal between the light behind it and in front), moveFx.ts (Look.lasts, Trail, the lift during a drag); packages/ui/src/rank/rankTimeline.ts; packages/ui/src/useCiaEnchantedFx.ts; packages/ui/src/useOnLoanFx.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-4k12qm). PARTIAL. The tests pin what each one is made of, the lengths, that whatever moves returns to rest, that a lasting effect is built only of moves that repeat without a seam, the colour of each rank, that the medal changes on the burst, and that a heart left by a moving card does not move (until 2026-12-28 it followed the card by 30% of its way). '
+      + 'The picture on screen, the drag and the speed are not pinned by a test. Under reduced motion nothing moves for them. A phone gets them without the clear ripples. At most one card on loan smokes at a time.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/handLooks.test.ts', 'packages/ui/src/rank/rankTimeline.test.ts', 'packages/ui/src/enchantedUnderOverlays.test.ts', 'packages/ui/src/onLoanMark.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-COMBAT-LOOKS-01',
+    title: 'What a minion does, gains, loses and gives plays the effect the owner picked, in front of the minion',
+    statement:
+      'A Shout and every other trigger play ON the minion\'s medallion, wherever the card is at that moment. Pummel, a Watcher, Echohorn and Edward each have their own effect on the card. '
+      + 'A keyword gained and a Rebirth are in the color of the minion\'s tribe, and so is the ribbon a minion\'s buff rides on. A keyword lost shows on the minion that loses it, in the middle of a swing too. '
+      + 'Flurry given is white and Critical Strike given is a red cut; Gorun\'s Blade Mastery is a red blade thrown from the hero power. A minion that is Immune while attacking wears a clear dome until it is home again. '
+      + 'A Starform forms out of gathered light, and one that is pulled in shrinks to a bead that flies to its minion. '
+      + 'What reaches a minion is drawn in front of it, and the number or the keyword it brings shows as it lands. A minion that moves for its effect is back exactly where it was, nothing darkens the board, and all of it is gone in about a second.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/combatLooks.ts (what each one is), combatMoves.ts (the pictures); packages/ui/src/fx/playDef.ts; packages/ui/src/choreo/channels/keywordFired.ts; packages/ui/src/choreo/channels/immuneShield.ts; packages/ui/src/buffFxRender.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-fmk3j7). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, when each one lands, that what flies is drawn in front, the tribe colors, and which keywords show inside another moment. '
+      + 'The picture on screen is not pinned by a test. Most tribes\' buffs have an effect of their own, so the ribbon is seen for Kobolds, Celestials and a giver that is not in the row. A minion with no tribe is in sand.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/combatLooks.test.ts', 'packages/ui/src/choreo/keywordFired.test.ts', 'packages/ui/src/choreo/immuneShield.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-SPELL-REFUSED-01',
+    title: 'A spell that is refused plays no cast effect',
+    statement:
+      'When the game refuses a cast because the spell could do nothing (Mend at 5 Armor or more, a buff with no minion to land on) or its target is not allowed, nothing was cast: no cast effect plays, aimed or not, no Gold is spent, and the card returns to the hand. Only the refusal sound plays.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'the non target spell cast effect triggers even if a spell cast is denied. for example, casting Mend when over 5 armor denies it from being cast. the spell cast effect shouldnt occur then' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx applyDrop (`cast`: the run is unchanged after a refused play); packages/sim/src/spellFizzle.ts (which casts are refused)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-29 (claude/project-thread-psoru7): a hand cast is presented only when the play changed the run. Before, every drop above the spell line was presented. The test pins that a refused Mend leaves the run untouched and that each hand cast in Recruit.tsx asks first; the drag itself was checked by hand in the real game.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refusedCast.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-FX-RALLY-MEDALLION-01',
+    title: 'Every Rally lights the medallion of the minion that rallies, beside any effect of its own',
+    statement:
+      'Each time a minion\'s Rally goes off, in a fight or in the Shop, the medallion effect plays on that minion, once for each Rally. '
+      + 'A Rally with an effect of its own (Chorus Drake\'s notes, Gasket, Echohorn) plays it as well, never instead. '
+      + 'A minion that was given Rally lights up like one that is printed with it. The medallion is always the rallying minion\'s, not that of the ally whose effect it sets off.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'i dont see the rally medallion going off on chorus drake. that effect should go off for all rally units, even if they have a bespoke effect unique to them' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (firePulse); packages/ui/src/choreo/stockTriggerFx.ts (isRallyMedallion, lightsShopRally); packages/ui/src/choreo/score.ts (the rallyFx cue); packages/ui/src/Recruit.tsx (the End of Turn beat)' },
+    ],
+    contentIds: ['d2_chorus', 'dm_gasket', 'b2_echohorn', 'deathsayer', 'b2_sunmane'],
+    currentBehaviour:
+      'From 2026-12-29 (claude/project-thread-fmk3j7). PARTIAL. Before, a card with its own Rally effect showed that instead, a given Rally showed nothing, and Deathsayer lit the ally. '
+      + 'The tests pin that the pulse in a fight plays the medallion without asking what the card has bound, and which Shop beats light it. The picture on screen was checked in a real fight and is not pinned.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/stockTriggerFx.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-FX-PICKED-UP-01',
+    title: 'An effect the owner wants in place stays in the slot when its card is picked up or sold',
+    statement:
+      'Some short effects on a card belong to the spot where they went off. When the player picks that card up, to sell it or to move it, such an effect plays to its end where the card was and never travels with the pointer. '
+      + 'Until then it goes with its card like every other (R-FX-CARD-FOLLOW-01), so it still lies on a card the board itself is sliding. Paymaster Pimm\'s coins are the first of them, wherever they are used. The owner names each one.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing the build with the new effects', quote: "for paymaster pim's effect, the effect follows the card, can we have it play in place instead? so if i go to sell the unit right away, it doesnt drag along with him?" },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/look.ts (Look.put), moveFx.ts (the player lets go of a picked up card), spellLooks.ts (coin-shout)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
+      + 'Every other effect on a card still goes along with a drag.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

@@ -111,7 +111,7 @@ describe("Practice's dev set picker", { timeout: 120_000 }, () => {
     } finally { resetLobbyDrivers(plain.lobby!.seats); resetLobbyDrivers(live.lobby!.seats); }
   });
 
-  it('God Mode drops the pick and plays the live set', () => {
+  it('God Mode drops the pick of a place that is not live', () => {
     expect(godPracticeConfig(cfg(DEV)).setId).toBeUndefined();
   });
 });

@@ -27,7 +27,7 @@ const POOL_MAX = 3;
 /** A second gain from the same source this soon after the first is the same moment, and joins it. */
 const JOIN_MS = 80;
 /** Picture units: how far apart the hand opens (each card, and in all), and how big the numbers are. */
-const SPREAD = 36, SPREAD_ALL = 230, SPELL_NUM = 39, GAIN_NUM = 54;
+const SPREAD = 36, SPREAD_ALL = 230, SPELL_NUM = 33, GAIN_NUM = 46;
 /** Half a hand card's plate, in picture units: where a card starts to cover the one before it. */
 const PLATE = 93;
 /** Two Quick Studies this close together ring once. */
@@ -202,7 +202,7 @@ export function playSpellEdge(gain: SpellGain, o: SpellEdgeOptions): boolean {
         for (const q of live) if (q !== play) for (const old of q.spells) if (old.uid === h.uid && old.num) { give(old.num); old.num = null; old.done = true; }
         const v: Pair = spellValue(h.cardId, h.follow.card.querySelector('.desc')?.textContent ?? '', play.gain);
         const chars = [v.attack, v.health].reduce<number>((s, q) => s + (q === undefined ? 0 : String(q).length + 1), 0) + (v.attack !== undefined && v.health !== undefined ? 0.7 : 0);
-        const size = Math.max(22, Math.min(SPELL_NUM, (SPELL_NUM * (pitch - 6)) / (SPELL_NUM * 0.6 * chars + 9)));
+        const size = Math.max(19, Math.min(SPELL_NUM, (SPELL_NUM * (pitch - 6)) / (SPELL_NUM * 0.6 * chars + 9)));
         h.num = numbers.pop() ?? new EdgeNumber();
         h.num.show(v, px(size));
       }

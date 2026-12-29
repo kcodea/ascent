@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Icon } from './Icon';
+import { useShownGold } from './aleSigns/goldHold';
 
 /**
  * Standalone GOLD pill (owner ask 2026-08-11) — the Gold readout moved off the top stat strip to its own
@@ -18,11 +19,12 @@ export const GoldPill = memo(function GoldPill({ gold, nextTurnGold, afterNextGo
   wave: number;
   combat?: boolean;
 }): JSX.Element {
+  const shown = useShownGold(gold); // a Golden Ale's coins count themselves in as they land (R-FX-GOLDEN-ALE-01)
   return (
     <div className={`goldpill${combat ? ' combat' : ''}`} role="status" aria-label={combat ? `Gold left over: ${gold}` : `Gold: ${gold}`}>
       {/* A CIRCLE seated in the board's bottom-right notch — the yellow plate reads as the coin, so the main
           face shows just the number (the coin glyph stays in the hover breakdown below). */}
-      <span className="goldpill-v">{gold}</span>
+      <span className="goldpill-v">{shown}</span>
       {/* Hover: this turn's Gold + the projected START of the next two waves (cascading up, cap-aware). */}
       <div className="sbtip goldtip" role="tooltip">
         <div className="gt-now">{combat ? <>Gold · <b>{gold}</b> left over</> : <>Gold · <b>{gold}</b> this turn</>}</div>

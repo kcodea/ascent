@@ -73,7 +73,7 @@ export const LAYOUT_VARS: LayoutVarDef[] = [
   // The two rows' card size (R-ROW-CARD-SIZE-01). New keys 2026-12-18 (were `shopS` / `wbS`): the dials now size the card
   // itself, not just the row's height, so an old saved value must not carry over.
   { key: 'shopCardS', cssVar: '--z-shop-s', label: 'Card size', group: 'Shop row', min: 0.5, max: 1.6, step: 0.01, def: 0.95, fmt: 'mul' },
-  { key: 'shopGap', cssVar: '--z-shop-gap', label: 'Card gap', group: 'Shop row', min: 0, max: 80, step: 1, def: 14, fmt: 'px' },
+  { key: 'shopGap', cssVar: '--z-shop-gap', label: 'Card gap', group: 'Shop row', min: 0, max: 80, step: 1, def: 17, fmt: 'px' },
   // Offsets the shop CARDS only (the tavern zone) — not the shop buttons (a separate `.shopbar`). The enemy
   // warband renders in this same tavern zone during combat, so these also place the opponent's board.
   { key: 'shopX', cssVar: '--z-shop-x', label: 'X offset', group: 'Shop row', min: -400, max: 400, step: 1, def: 18, fmt: 'px' },
@@ -85,7 +85,7 @@ export const LAYOUT_VARS: LayoutVarDef[] = [
   { key: 'shopUiY', cssVar: '--z-shopui-y', label: 'Y offset', group: 'Shop controls', min: -400, max: 400, step: 1, def: -6, fmt: 'px' },
 
   { key: 'wbCardS', cssVar: '--z-wb-s', label: 'Card size', group: 'Warband', min: 0.5, max: 1.6, step: 0.01, def: 0.95, fmt: 'mul' },
-  { key: 'wbGap', cssVar: '--z-wb-gap', label: 'Card gap', group: 'Warband', min: 0, max: 80, step: 1, def: 14, fmt: 'px' },
+  { key: 'wbGap', cssVar: '--z-wb-gap', label: 'Card gap', group: 'Warband', min: 0, max: 80, step: 1, def: 17, fmt: 'px' },
   { key: 'wbX', cssVar: '--z-wb-x', label: 'X offset', group: 'Warband', min: -400, max: 400, step: 1, def: 19, fmt: 'px' },
   { key: 'wbY', cssVar: '--z-wb-y', label: 'Y offset', group: 'Warband', min: -400, max: 400, step: 1, def: -130, fmt: 'px' },
 

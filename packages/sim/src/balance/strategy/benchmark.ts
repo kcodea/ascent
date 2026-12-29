@@ -107,14 +107,39 @@ export function runMixedBenchmark(opts: MixedBenchmarkOptions): MixedBenchmarkRe
     strategistPerLobby.push(s.reduce((a, b) => a + b, 0) / s.length);
     generalistPerLobby.push(g.reduce((a, b) => a + b, 0) / g.length);
   }
-  const advantage = ci95(generalistPerLobby.map((g, i) => g - strategistPerLobby[i]!));
-  return {
+  return withStats({
     lobbies: opts.seeds.length, failed: failures.length, failures,
     strategistPerLobby, generalistPerLobby,
-    strategist: ci95(strategistPerLobby), generalist: ci95(generalistPerLobby), advantage,
     firsts: { strategist: firstsS, generalist: firstsG }, topHalf: { strategist: topS, generalist: topG },
     linesPlayed, records, ms: performance.now() - t0,
+  });
+}
+
+/** The interval statistics, always derived from the per-lobby placements. */
+function withStats(r: Omit<MixedBenchmarkResult, 'strategist' | 'generalist' | 'advantage'>): MixedBenchmarkResult {
+  return {
+    ...r,
+    strategist: ci95(r.strategistPerLobby), generalist: ci95(r.generalistPerLobby),
+    advantage: ci95(r.generalistPerLobby.map((g, i) => g - r.strategistPerLobby[i]!)),
   };
+}
+
+/**
+ * Pool benchmarks that ran over DISJOINT seeds into the one result a single run over all of them gives. Each lobby
+ * depends on its own seed only, so where it was played cannot change it. `parts` go in seed order; `ms` is the
+ * pool's wall clock, which only the caller knows.
+ */
+export function poolMixedBenchmarks(parts: readonly MixedBenchmarkResult[], ms: number): MixedBenchmarkResult {
+  const linesPlayed: Record<string, number> = {};
+  for (const p of parts) for (const [k, v] of Object.entries(p.linesPlayed)) linesPlayed[k] = (linesPlayed[k] ?? 0) + v;
+  const sum = (read: (p: MixedBenchmarkResult) => number): number => parts.reduce((n, p) => n + read(p), 0);
+  return withStats({
+    lobbies: sum((p) => p.lobbies), failed: sum((p) => p.failed), failures: parts.flatMap((p) => p.failures),
+    strategistPerLobby: parts.flatMap((p) => p.strategistPerLobby), generalistPerLobby: parts.flatMap((p) => p.generalistPerLobby),
+    firsts: { strategist: sum((p) => p.firsts.strategist), generalist: sum((p) => p.firsts.generalist) },
+    topHalf: { strategist: sum((p) => p.topHalf.strategist), generalist: sum((p) => p.topHalf.generalist) },
+    linesPlayed, records: parts.flatMap((p) => p.records), ms,
+  });
 }
 
 export function renderMixedBenchmark(r: MixedBenchmarkResult, label = 'strategist vs generalist'): string {

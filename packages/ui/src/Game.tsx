@@ -20,17 +20,20 @@ import { warmWhips } from './spinWhip/whipFx';
 import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmEchoSkull } from './echoSkull/echoSkullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
 import { warmGallowsAxe } from './gallowsAxe/axeFx';
 import { warmPartingGift } from './jensenGift/giftFx';
 import { warmEchoAgain } from './sylusEcho/echoFx';
 import { warmCleanCut } from './cleanCut/cutFx';
 import { warmRiseReturn } from './riseReturn/riseFx';
+import { warmSummons } from './drawnSummon/summonFx';
 import { warmExecute } from './executeFx/executeFx';
 import { warmRiseGiven } from './riseReturn/riseGivenFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
 import { warmDeepBreaths } from './hydraBreath/breathFx';
+import { warmLooks } from './moveFx/moveFx';
 import { warmRedRake } from './redRake/rakeFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
@@ -166,7 +169,13 @@ import { StudyCardStock } from './studyCast/StudyCardStock';
 import { LanternCardStock } from './lanternCast/LanternCardStock';
 import { warmPicky } from './pickyChoice/pickyFx';
 import { warmLantern } from './lanternCast/lanternFx';
+import { warmAvenge } from './avengeFist/avengeFx';
 import { warmBook } from './bookClap/bookFx';
+import { warmSwords } from './bloodyAle/swordFx';
+import { warmCoins } from './aleSigns/coinFx';
+import { warmRise } from './championAle/riseFx';
+import { warmShields } from './aleShield/shieldFx';
+import { warmFist } from './aleFist/fistFx';
 import { warmSwapPortal } from './swapPortal/portalFx';
 import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
@@ -331,7 +340,13 @@ export function Game() {
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue
     warmLantern(); // Lantern of Souls: the same surface in the Undead teal
+    warmCoins(); // Golden Ale: its sign on the GPU and its shaders linked before the first one
+    warmRise(); // Champion's Ale: its arrow on the GPU, its shaders linked
+    warmAvenge(); // an Avenge going off: the fist on the GPU, its shaders linked and one surface built before the first one
+    warmFist(); // Reinforcing Ale: its gauntlet on the GPU and its shaders linked before the first one
     warmBook(); // Front to Back: its four painted pages on the GPU, its shaders linked, its sounds decoded
+    warmSwords(); // Bloody Ale: its sword on the GPU, its three plays built and their shaders linked
+    warmShields(); // Defensive Ale: its crystal shield on the GPU and its shaders linked before the first one
     warmSwapPortal(); // a Swap: its two portals on the GPU and its shaders linked before the first one
     warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
     warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one
@@ -346,6 +361,7 @@ export function Game() {
     warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
     warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
+    warmEchoSkull(); // an Echo: its skull on the GPU, its shaders linked and one surface built before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
     warmPicky(); // Picky Dragon's pick: his type cards decoded and the shader linked before his first Rally
@@ -355,12 +371,14 @@ export function Game() {
     warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
     warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
+    warmSummons(); // a minion summoned: its layer built and its shaders linked before the first one
     warmRiseReturn(); // a Rise's death and return: one scene built and its shaders linked before the first one
     warmExecute(); // …and Execute, given and spent
     warmSecondBeat(); // Drakko's heartbeat: the same
     warmDrawingInTime(); // Chronos drawing in time: the same
     warmRedRake(); // Red Rake (damage to your own minions): its surface built, its shaders linked and its three sounds decoded
     warmDeepBreaths(); // Hydraskus's Deep Breaths: its surface built and its shader linked before his first feast
+    warmLooks(); // the board's own effects: one surface built, its shaders linked and its two lenses made before the first press
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

@@ -42,3 +42,16 @@ describe('the Shop and warband rows\' card size (R-ROW-CARD-SIZE-01)', () => {
     expect(touch).toContain('.card .cost { scale: calc(1.3 * var(--row-card-k, 1)); }');
   });
 });
+
+describe('R-ROW-CARD-GAP-01: the gap between cards', () => {
+  it('is 17 px in both rows, and a fight draws both sides in those same rows', () => {
+    const css = read('./styles.css');
+    for (const [sel, dial] of [[".zone[data-zone='tavern'] .row", '--z-shop-gap'], ['.row.warband', '--z-wb-gap']] as const) {
+      expect(LAYOUT_VARS.find((v) => v.cssVar === dial)?.def).toBe(17);
+      expect(css).toContain(`${sel} { --row-gap: calc(var(${dial}, 17px) * var(--scale) / 0.745 * var(--gap-tighten, 1)); gap: var(--row-gap); }`);
+    }
+    const tsx = read('./Recruit.tsx');
+    expect(tsx).toMatch(/data-zone="tavern">\s*<div className="row"[^>]*>\s*\{replay \? \([\s\S]{0,120}visibleFrame\.enemy/);
+    expect(tsx).toMatch(/<div className="row warband"[^>]*>\s*\{replay \? \(\s*replay\.visibleFrame\.player/);
+  });
+});

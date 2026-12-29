@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { bindingFor } from './choreo/bindings';
 import { canPlayDefs, playDef } from './fx/playDef';
 import { heroSlotRuneEl } from './heroSlotRune';
+import type { Colour } from './moveFx/moveMesh';
+import { runeColour } from './moveFx/runeColour';
 
 /**
  * The RUNE-TRIGGER flourish — a bound def fired on a rune's own badge each time that rune's effect goes off.
@@ -148,9 +150,10 @@ export function badgeCenterOf(id: string, occurrence: number): { x: number; y: n
 }
 
 /** Play a rune-trigger burst def at a HUD point: the ONE `playDef` site for every rune-style trigger flourish (a rune
- *  badge here, and an Ancient's proc on the hero-power button, `ancientProcFx.ts`, R-FX-ANCIENT-PROC-01). */
-export function playRuneBurstDef(def: string, at: { x: number; y: number }, index: number): void {
-  playDef(def, { source: at, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } }, { index });
+ *  badge here, and an Ancient's proc on the hero-power button, `ancientProcFx.ts`, R-FX-ANCIENT-PROC-01), in the colour of
+ *  whichever it is (R-FX-RUNE-LOOKS-01). */
+export function playRuneBurstDef(def: string, at: { x: number; y: number }, index: number, colour: Colour): void {
+  playDef(def, { source: at, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } }, { index, colour });
 }
 
 /**
@@ -209,7 +212,7 @@ export function useRuneTriggerFx(slots: readonly RuneSlotPulse[]): void {
           if (!binding) return; // this class of rune is unbound — nothing to play
           const at = badgeCenterOf(q.id, q.occurrence);
           if (!at) return; // badge left the DOM (rune sold, screen changed) before it could play
-          playRuneBurstDef(binding.def, at, q.index);
+          playRuneBurstDef(binding.def, at, q.index, runeColour(q.id));
         };
         if (delay === 0) fire();
         else setTimeout(fire, delay);

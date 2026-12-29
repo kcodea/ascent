@@ -1,5 +1,4 @@
-/** Which look a helpful Refresh plays: the warble (`refreshWarble.ts`, the approved one since 2026-12-22) or, with the DEV switch
- *  off, the flash with sparks it replaced. */
+/** Whether a helpful Refresh swaps the cards as its threads land (`refreshWarble.ts`) or, with the DEV switch off, only sends the threads. */
 import type { HelpfulRefreshState } from '@game/sim';
 
 const KEY = 'ascent.refreshWarble';

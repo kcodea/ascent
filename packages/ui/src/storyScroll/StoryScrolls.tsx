@@ -15,7 +15,6 @@ import { Card, type CardView } from '../Card';
 import { OfferEye } from '../discoverEntrance/DiscoverDialog';
 import { OfferBanner } from '../discoverEntrance/OfferBanner';
 import { prefersReducedMotion } from '../discoverEntrance/entrance';
-import { canPlayDefs, playDef } from '../fx/playDef';
 import { moveCard } from '../felFire/fireStage';
 import { sfx, type SfxHandle } from '../sfx';
 import { useGame } from '../store';
@@ -62,13 +61,6 @@ function unseal(scroll: Element, wait: number, speed: number): (Animation | null
     go('.dce-sheen-band', [{ transform: 'translate3d(-160%, 0, 0) skewX(-16deg)' }, { transform: 'translate3d(330%, 0, 0) skewX(-16deg)' }], DROP.opened - 60, 620),
   ];
 }
-/** A puff of gold where a scroll lands. Read once, at that moment. */
-function puff(el: Element | null): void {
-  if (!el?.isConnected || !canPlayDefs()) return;
-  const r = el.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  playDef('discover-arrive', { source: p, target: p, cursor: p }, { intensity: 0.8 });
-}
-
 /** The openings already played: a Peek and back shows the scrolls open. */
 const played = new Set<string>();
 
@@ -102,7 +94,6 @@ export function StoryScrolls({ title, cards, captions, adventures, occasion, spe
       all.push(run(s.querySelector('.sc-fall'), (t) => { const f = arriveAt(t); return { opacity: f.al, translate: `0 calc(${f.y.toFixed(3)} * var(--u))`, scale: f.s.toFixed(4) }; }, 0, DROP.rest, w, speed, 'backwards'));
       all.push(...cover(s, (t) => middle(openAt(t)), 0, DROP.end, w, speed, 'backwards'), ...unseal(s, w, speed));
       [...s.querySelectorAll('.sc-ink')].forEach((k, n) => all.push((k as HTMLElement).animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 260 / speed, delay: (w + DROP.ink + n * 110) / speed, easing: 'ease-out', fill: 'backwards' })));
-      timers.push(setTimeout(() => puff(s.querySelector('.sc-seal')), (w + DROP.land) / speed));
     });
     const sound: SfxHandle | null = sfx.storyScroll(openMix(scrolls.length), speed);
     const done = (): void => { opening.current = null; played.add(occasion); if (played.size > 40) played.delete(played.values().next().value as string); };

@@ -199,6 +199,7 @@ export class CardLightMesh {
   private readonly shader: Shader;
   private tex: Texture | null = null;
   private pic: Texture | null = null;
+  private lent = false;
   constructor() {
     for (let i = 0; i < 4; i++) {
       const u = i & 1, v = i >> 1;
@@ -215,9 +216,15 @@ export class CardLightMesh {
     this.mesh.visible = false;
   }
   link(renderer: Renderer): void { linkShader(renderer, this.shader); }
+  /** Its corners sent to the GPU now (after `link`), so the frame that first draws it does not wait for them. */
+  ready(renderer: Renderer): void {
+    const system = (renderer as unknown as { geometry?: { bind?: (g: unknown, p: unknown) => void; unbind?: () => void } }).geometry;
+    try { system?.bind?.(this.geometry, this.shader.glProgram); system?.unbind?.(); } catch { /* a lost context: the first draw sends them */ }
+  }
   /** Its outline (`paintCard(card, true)`), sent to the GPU now so the frame that first draws it does not pay. */
   setCard(outline: HTMLCanvasElement | null, renderer: Renderer | null): void {
-    const old = this.tex;
+    const old = this.lent ? null : this.tex;
+    this.lent = false;
     this.tex = outline ? Texture.from(outline, true) : null;
     this.shader.resources.uTex = (this.tex ?? Texture.WHITE).source;
     old?.destroy(true); // only once the shader has let go of it: a source destroyed while bound kills the shader's bindings
@@ -225,6 +232,8 @@ export class CardLightMesh {
     const system = (renderer as unknown as { texture?: { initSource?: (s: unknown) => void } } | null)?.texture;
     try { system?.initSource?.(this.tex.source); } catch { /* a lost context: the first draw uploads it */ }
   }
+  /** An outline that somebody else keeps, already on the GPU: never freed here. */
+  lendCard(outline: Texture): void { this.setCard(null, null); this.tex = outline; this.lent = true; this.shader.resources.uTex = outline.source; }
   /** The card as it looks (`paintCard`), for a ripple to bend. */
   setPicture(picture: HTMLCanvasElement | null, renderer: Renderer | null): void {
     const old = this.pic;

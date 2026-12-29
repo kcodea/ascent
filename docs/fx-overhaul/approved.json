@@ -1,0 +1,3958 @@
+{
+ "note": "Approved effects, frozen 2026-12-28. moves are [move, start ms, options]; the moves live in moves.js and moves2.js. tune: pace is a speed multiplier, size and strength are multipliers.",
+ "effects": [
+  {
+   "id": "shop-tier-up",
+   "name": "Upgrade the Shop",
+   "group": "board",
+   "letter": "A",
+   "idea": "Arrow grows with it",
+   "line": "The arrow swells and brightens as the bubble does. At the pop it springs back and the sparks fly.",
+   "colour": "blue",
+   "moves": [
+    [
+     "bubble",
+     0,
+     {
+      "far": 1.5,
+      "ms": 860,
+      "pop": 0.72
+     }
+    ],
+    [
+     "coil",
+     80,
+     {
+      "n": 3,
+      "from": 1.25,
+      "far": 1.65,
+      "w": 26,
+      "ms": 900,
+      "turn": 2.4
+     }
+    ],
+    [
+     "grow",
+     0,
+     {
+      "on": "top",
+      "amt": 0.42,
+      "at": 610,
+      "ms": 860
+     }
+    ],
+    [
+     "warm",
+     0,
+     {
+      "on": "top",
+      "ms": 760,
+      "amt": 0.85
+     }
+    ],
+    [
+     "build",
+     0,
+     {
+      "on": "top",
+      "ms": 620
+     }
+    ],
+    [
+     "punch",
+     610,
+     {
+      "amt": 0.1
+     }
+    ],
+    [
+     "fly",
+     610,
+     {
+      "shape": "spark",
+      "n": 46,
+      "far": 215,
+      "from": 1.4,
+      "s": 1.3,
+      "ms": 820
+     }
+    ],
+    [
+     "fly",
+     610,
+     {
+      "shape": "mote",
+      "n": 24,
+      "far": 150,
+      "from": 1.35,
+      "ms": 900
+     }
+    ],
+    [
+     "ripple",
+     620,
+     {
+      "far": 2.4,
+      "n": 2
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "refresh",
+   "name": "Refresh",
+   "group": "board",
+   "letter": "C",
+   "idea": "Clear ripple",
+   "line": "A single clear ring runs out along the board and bends the shop’s edge as it goes.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "squash",
+     0,
+     {
+      "amt": 0.07
+     }
+    ],
+    [
+     "ripple",
+     0,
+     {
+      "far": 1.9,
+      "n": 2,
+      "ms": 520
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.35,
+      "ms": 260
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "end-turn",
+   "name": "End Turn",
+   "group": "board",
+   "letter": "D",
+   "idea": "Gem breath",
+   "line": "Only the blue gem answers: it lights, breathes one soft aura out through the gold and settles.",
+   "colour": "blue",
+   "moves": [
+    [
+     "dip",
+     0,
+     {
+      "amt": 0.05
+     }
+    ],
+    [
+     "core",
+     40,
+     {
+      "s": 1.3
+     }
+    ],
+    [
+     "aura",
+     120,
+     {
+      "far": 0.65
+     }
+    ],
+    [
+     "ripple",
+     100,
+     {
+      "far": 1.6,
+      "n": 1
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "freeze-blast",
+   "name": "Freeze the Shop",
+   "group": "board",
+   "letter": "A",
+   "idea": "Across the board",
+   "line": "A thin ring crosses the whole screen in about a third of a second. A wave of cold mist rolls after it, past every edge, with shards flying in it.",
+   "colour": "ice",
+   "moves": [
+    [
+     "punch",
+     0
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.9
+     }
+    ],
+    [
+     "ring",
+     0,
+     {
+      "far": 24,
+      "w": 0.012,
+      "trail": 0.12,
+      "ms": 430
+     }
+    ],
+    [
+     "mistring",
+     30,
+     {
+      "far": 21,
+      "from": 1,
+      "thick": 0.17,
+      "ms": 1150
+     }
+    ],
+    [
+     "fog",
+     20,
+     {}
+    ],
+    [
+     "fly",
+     40,
+     {
+      "n": 170,
+      "far": 1900,
+      "s": 3.4,
+      "ms": 1250
+     }
+    ]
+   ],
+   "tune": {
+    "pace": 1.25,
+    "size": 0.75,
+    "strength": 0.4
+   }
+  },
+  {
+   "id": "freeze-break",
+   "name": "Thaw the Shop",
+   "group": "board",
+   "letter": "B",
+   "idea": "Shards to mist",
+   "line": "The shards fly, and what is left of the cold rolls off as mist.",
+   "colour": "ice",
+   "moves": [
+    [
+     "shiver",
+     0,
+     {
+      "ms": 140,
+      "amt": 3
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.7
+     }
+    ],
+    [
+     "fly",
+     0,
+     {
+      "n": 80,
+      "far": 140,
+      "from": 1.1,
+      "swirl": 0.4,
+      "s": 1.5,
+      "ms": 950
+     }
+    ],
+    [
+     "mistring",
+     40,
+     {
+      "far": 2.3,
+      "thick": 0.18,
+      "ms": 950
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "final-countdown-tick",
+   "name": "Final countdown tick",
+   "group": "board",
+   "letter": "B",
+   "idea": "Shorter and tenser",
+   "line": "Both at once and faster, so the last seconds feel like a pulse.",
+   "colour": "fire",
+   "moves": [
+    [
+     "rim",
+     0,
+     {
+      "turns": 1,
+      "len": 2,
+      "ms": 560,
+      "r": 1.12,
+      "w": 23
+     }
+    ],
+    [
+     "close",
+     100,
+     {
+      "far": 1.8,
+      "ms": 380
+     }
+    ],
+    [
+     "punch",
+     460,
+     {
+      "amt": 0.08
+     }
+    ],
+    [
+     "hot",
+     460,
+     {
+      "amt": 0.55,
+      "ms": 340
+     }
+    ],
+    [
+     "motes",
+     460,
+     {
+      "n": 10
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "gold-fuse-break",
+   "name": "Gold fuse runs out",
+   "group": "board",
+   "letter": "C",
+   "idea": "Pinched out",
+   "line": "The light closes to a point and goes out with a clear ripple.",
+   "colour": "gold",
+   "moves": [
+    [
+     "close",
+     0,
+     {
+      "far": 3,
+      "ms": 260
+     }
+    ],
+    [
+     "ripple",
+     240,
+     {
+      "far": 3,
+      "n": 2
+     }
+    ],
+    [
+     "dip",
+     200,
+     {
+      "amt": 0.2
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "coins",
+   "name": "Gold gained",
+   "group": "board",
+   "letter": "B",
+   "idea": "Thicker mist",
+   "line": "More mist and a warm glow, with the coins riding on it.",
+   "colour": "gold",
+   "moves": [
+    [
+     "punch",
+     0,
+     {
+      "amt": 0.2
+     }
+    ],
+    [
+     "halo",
+     0,
+     {
+      "far": 2.4
+     }
+    ],
+    [
+     "mistring",
+     0,
+     {
+      "far": 2.4,
+      "thick": 0.24,
+      "ms": 760,
+      "heat": 0.66
+     }
+    ],
+    [
+     "mistring",
+     90,
+     {
+      "far": 3.2,
+      "thick": 0.18,
+      "ms": 760,
+      "heat": 0.55,
+      "al": 0.7
+     }
+    ],
+    [
+     "discs",
+     40,
+     {
+      "n": 9,
+      "far": 2.5,
+      "s": 1.7
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "sell",
+   "name": "Sell a minion",
+   "group": "board",
+   "letter": "A",
+   "idea": "Further out",
+   "line": "The same sale. The coins now leave fast and travel well past the card.",
+   "colour": "gold",
+   "moves": [
+    [
+     "hot",
+     0,
+     {
+      "amt": 1,
+      "ms": 420
+     }
+    ],
+    [
+     "leave",
+     120,
+     {
+      "to": 0.72,
+      "ms": 260
+     }
+    ],
+    [
+     "discs",
+     150,
+     {
+      "n": 14,
+      "far": 1.45,
+      "s": 1.05,
+      "ms": 820
+     }
+    ],
+    [
+     "motes",
+     150,
+     {
+      "n": 20,
+      "far": 110
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "click-puff",
+   "name": "Click on the table",
+   "group": "board",
+   "letter": "A",
+   "idea": "Soft puff",
+   "line": "The same pale puff, drawn as one breath of dust.",
+   "colour": "sand",
+   "moves": [
+    [
+     "mist",
+     0,
+     {
+      "n": 7,
+      "s": 90,
+      "far": 0.9,
+      "ms": 520
+     }
+    ],
+    [
+     "ring",
+     0,
+     {
+      "from": 0.3,
+      "far": 1.7,
+      "w": 0.06,
+      "al": 0.4,
+      "ms": 340
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "cursor-swap-burst",
+   "name": "Cursor changes",
+   "group": "board",
+   "letter": "A",
+   "idea": "Swap flash",
+   "line": "Today’s burst as a white core and a handful of short streaks.",
+   "colour": "blue",
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "s": 2
+     }
+    ],
+    [
+     "streaks",
+     0,
+     {
+      "n": 12,
+      "far": 1.6,
+      "s": 1.8
+     }
+    ],
+    [
+     "ring",
+     0,
+     {
+      "from": 0.4,
+      "far": 2,
+      "w": 0.05
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "smart-refresh",
+   "name": "Smart Refresh",
+   "group": "board",
+   "letter": "B",
+   "idea": "Threads and fuller mist",
+   "line": "More mist and a soft light behind each card, so the colour shows better on the table.",
+   "colour": "refresh",
+   "moves": [
+    [
+     "dip",
+     0,
+     {
+      "on": "S",
+      "amt": 0.06
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "on": "S",
+      "amt": 0.4
+     }
+    ],
+    [
+     "run",
+     0,
+     {
+      "kind": "silk",
+      "n": 2,
+      "w": 17,
+      "gap": 60,
+      "bow": 0.14,
+      "head": 0
+     }
+    ],
+    [
+     "ripple",
+     290,
+     {
+      "gap": 60,
+      "far": 1.5,
+      "n": 1
+     }
+    ],
+    [
+     "aura",
+     290,
+     {
+      "gap": 60,
+      "far": 0.45
+     }
+    ],
+    [
+     "mistring",
+     300,
+     {
+      "gap": 60,
+      "far": 1.6,
+      "thick": 0.22,
+      "ms": 720
+     }
+    ],
+    [
+     "hot",
+     300,
+     {
+      "gap": 60,
+      "amt": 0.35
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "hero-power-spark",
+   "name": "Hero power used",
+   "group": "power",
+   "letter": "B",
+   "idea": "Magic mist",
+   "line": "The emblem lights and gold mist rolls off all four sides, like the summon effect.",
+   "colour": "gold",
+   "moves": [
+    [
+     "dip",
+     0,
+     {
+      "amt": 0.06
+     }
+    ],
+    [
+     "core",
+     0,
+     {
+      "s": 1.4
+     }
+    ],
+    [
+     "hot",
+     40,
+     {
+      "amt": 0.7
+     }
+    ],
+    [
+     "mistring",
+     60,
+     {
+      "far": 2,
+      "thick": 0.19,
+      "ms": 820
+     }
+    ],
+    [
+     "motes",
+     80,
+     {
+      "n": 14
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "hero-power-target",
+   "name": "Hero power lands on a minion",
+   "group": "power",
+   "letter": "C",
+   "idea": "Sent from the hero",
+   "line": "A gold ribbon leaves the emblem and runs into the minion.",
+   "colour": "gold",
+   "moves": [
+    [
+     "dip",
+     0,
+     {
+      "on": "S"
+     }
+    ],
+    [
+     "run",
+     0
+    ],
+    [
+     "hot",
+     330
+    ],
+    [
+     "aura",
+     330
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "equipment-spark",
+   "name": "Equipment used",
+   "group": "power",
+   "letter": "B",
+   "idea": "Heat, then click",
+   "line": "The heat runs round first and meets itself. The click goes off there, with embers thrown.",
+   "colour": "fire",
+   "moves": [
+    [
+     "rim",
+     0,
+     {
+      "n": 2,
+      "turns": 0.5,
+      "len": 1.9,
+      "w": 24,
+      "ms": 320
+     }
+    ],
+    [
+     "squash",
+     270,
+     {
+      "amt": 0.09
+     }
+    ],
+    [
+     "hot",
+     270,
+     {
+      "amt": 0.6
+     }
+    ],
+    [
+     "ripple",
+     270,
+     {
+      "far": 1.9,
+      "n": 2
+     }
+    ],
+    [
+     "fly",
+     270,
+     {
+      "shape": "mote",
+      "n": 26,
+      "far": 90,
+      "ms": 760
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "equipment-used-up",
+   "name": "Equipment used up",
+   "group": "power",
+   "letter": "C",
+   "idea": "Cooling metal",
+   "line": "The frame glows hot from the last use, cools and lets go of a few embers.",
+   "colour": "fire",
+   "moves": [
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.9,
+      "ms": 760
+     }
+    ],
+    [
+     "aura",
+     0,
+     {
+      "far": 0.3,
+      "ms": 700,
+      "al": 0.8
+     }
+    ],
+    [
+     "motes",
+     120,
+     {
+      "n": 13,
+      "far": 46,
+      "ms": 900
+     }
+    ],
+    [
+     "spent",
+     260
+    ],
+    [
+     "hot",
+     1960,
+     {
+      "c": "gold",
+      "amt": 0.4
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "amplified-release",
+   "name": "Amplified slot fires",
+   "group": "power",
+   "letter": "A",
+   "idea": "Twice",
+   "line": "The outline of the item lifts off with each ring: once in light, once clear.",
+   "colour": "blue",
+   "moves": [
+    [
+     "punch",
+     0
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.7
+     }
+    ],
+    [
+     "ring",
+     0,
+     {
+      "far": 1.7
+     }
+    ],
+    [
+     "sway",
+     0,
+     {
+      "am": 0,
+      "far": 1.35,
+      "w": 18
+     }
+    ],
+    [
+     "punch",
+     170,
+     {
+      "amt": 0.08
+     }
+    ],
+    [
+     "ripple",
+     170,
+     {
+      "far": 2.2,
+      "n": 1
+     }
+    ],
+    [
+     "sway",
+     170,
+     {
+      "am": 0,
+      "far": 1.7,
+      "w": 18,
+      "al": 0.75
+     }
+    ],
+    [
+     "core",
+     170,
+     {
+      "s": 1.4
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "hand-buff",
+   "name": "Card in hand buffed",
+   "group": "hand",
+   "letter": "C",
+   "idea": "Runs the edge",
+   "line": "Light runs round the card once and is absorbed.",
+   "colour": "gold",
+   "moves": [
+    [
+     "rim",
+     0,
+     {
+      "turns": 1,
+      "len": 2.4,
+      "w": 22
+     }
+    ],
+    [
+     "core",
+     360
+    ],
+    [
+     "halo",
+     380,
+     {
+      "far": 1.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "duos-pass",
+   "name": "Duos pass",
+   "group": "hand",
+   "letter": "B",
+   "idea": "Two becoming one",
+   "line": "A clear ring opens at one end and closes at the other.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "ripple",
+     0,
+     {
+      "on": "S",
+      "far": 1.5,
+      "n": 2
+     }
+    ],
+    [
+     "run",
+     60,
+     {
+      "kind": "pearl",
+      "w": 26,
+      "ms": 420
+     }
+    ],
+    [
+     "close",
+     180,
+     {
+      "far": 1.8,
+      "ms": 320,
+      "c": "blue"
+     }
+    ],
+    [
+     "ripple",
+     480,
+     {
+      "far": 1.4,
+      "n": 1
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "lobby-knockout",
+   "name": "A player is knocked out",
+   "group": "hand",
+   "letter": "C",
+   "idea": "Crown lifted",
+   "line": "The gold outline leaves the portrait and drifts off without it.",
+   "colour": "gold",
+   "moves": [
+    [
+     "outline",
+     0,
+     {
+      "draw": 0.1,
+      "ms": 560
+     }
+    ],
+    [
+     "sway",
+     260,
+     {
+      "from": 1.05,
+      "far": 1.8,
+      "ms": 800
+     }
+    ],
+    [
+     "leave",
+     200,
+     {
+      "to": 0.92,
+      "ms": 700
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rank-up",
+   "name": "Rank up",
+   "group": "hand",
+   "letter": "B",
+   "idea": "Sun first, then the burst",
+   "line": "The light opens and builds behind it, then the medal bursts and throws sparks.",
+   "colour": null,
+   "moves": [
+    [
+     "well",
+     0,
+     {
+      "far": 2.5,
+      "ms": 1500
+     }
+    ],
+    [
+     "motes",
+     0,
+     {
+      "inn": 1,
+      "n": 22,
+      "far": 90,
+      "ms": 380
+     }
+    ],
+    [
+     "punch",
+     340,
+     {
+      "amt": 0.15
+     }
+    ],
+    [
+     "hot",
+     340,
+     {
+      "amt": 1,
+      "ms": 600
+     }
+    ],
+    [
+     "mistring",
+     340,
+     {
+      "far": 1.6,
+      "ms": 800
+     }
+    ],
+    [
+     "fly",
+     340,
+     {
+      "shape": "spark",
+      "n": 44,
+      "far": 130,
+      "ms": 850
+     }
+    ],
+    [
+     "glint",
+     760
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "down-rank",
+   "name": "Rank down",
+   "group": "hand",
+   "letter": "C",
+   "idea": "Slips",
+   "line": "It tilts, settles lower and a faint ripple passes.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "lean",
+     0,
+     {
+      "amt": 0.1
+     }
+    ],
+    [
+     "dip",
+     0,
+     {
+      "amt": 0.1,
+      "ms": 460
+     }
+    ],
+    [
+     "ripple",
+     220,
+     {
+      "far": 1.4,
+      "n": 1,
+      "amt": 0.7
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "funeral-on-loan",
+   "name": "Funeral on Loan",
+   "group": "hand",
+   "letter": "C",
+   "idea": "Smoke from the edges",
+   "line": "Thick round the rim and thin in the middle, so the face stays clear.",
+   "colour": "smoke",
+   "moves": [
+    [
+     "veil",
+     0,
+     {
+      "reach": 1.05,
+      "cap": 1.2,
+      "n": 14,
+      "s": 44,
+      "drift": 0.3,
+      "heat": 0.36
+     }
+    ],
+    [
+     "mistloop",
+     0
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "cia-hp",
+   "name": "Cia’s enchantment",
+   "group": "hand",
+   "letter": "B",
+   "idea": "Heart lights that trail",
+   "line": "The same ring, and a few hearts slip off and trail behind when the card moves.",
+   "colour": "pink",
+   "moves": [
+    [
+     "carry",
+     0
+    ],
+    [
+     "hold",
+     0,
+     {
+      "r": 1,
+      "al": 0.6,
+      "beats": 6,
+      "w": 20,
+      "over": true
+     }
+    ],
+    [
+     "ringof",
+     0,
+     {
+      "n": 10,
+      "shape": "heart",
+      "turns": 0.5,
+      "r": 1.02,
+      "s": 0.95,
+      "over": true
+     }
+    ],
+    [
+     "ringof",
+     0,
+     {
+      "n": 2,
+      "shape": "heart",
+      "turns": 2,
+      "s": 1.6,
+      "r": 1.02,
+      "over": true
+     }
+    ],
+    [
+     "drift",
+     0,
+     {
+      "shape": "heart",
+      "n": 14,
+      "far": 44,
+      "s": 0.9,
+      "over": true
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "auctioneer-hp",
+   "name": "Auctioneer’s hero power",
+   "group": "hand",
+   "letter": "A",
+   "idea": "Gold leaf and pulse",
+   "line": "Gold light sweeps the art and stays on the rim. A soft pulse of light leaves it as the card pops.",
+   "colour": "gold",
+   "moves": [
+    [
+     "glint",
+     0,
+     {
+      "w": 60
+     }
+    ],
+    [
+     "outline",
+     160,
+     {
+      "draw": 0.15,
+      "ms": 720
+     }
+    ],
+    [
+     "core",
+     190,
+     {
+      "s": 1.3
+     }
+    ],
+    [
+     "hot",
+     190,
+     {
+      "amt": 0.5
+     }
+    ],
+    [
+     "punch",
+     190,
+     {
+      "amt": 0.08
+     }
+    ],
+    [
+     "aura",
+     200,
+     {
+      "far": 0.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "spell-cast",
+   "name": "A minion casts a spell",
+   "group": "spell",
+   "letter": "B",
+   "idea": "Violet mist",
+   "line": "The caster lights from inside and violet mist rolls off it.",
+   "colour": "purple",
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "s": 1.4
+     }
+    ],
+    [
+     "dip",
+     0,
+     {
+      "amt": 0.04
+     }
+    ],
+    [
+     "mistring",
+     60,
+     {
+      "far": 1.5,
+      "ms": 680
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "spell-sparks",
+   "name": "A spell lands",
+   "group": "spell",
+   "letter": "B",
+   "idea": "Bent light, blasts out",
+   "line": "Clear rings bend the art and motes ride out on them.",
+   "colour": "blue",
+   "moves": [
+    [
+     "ripple",
+     0,
+     {
+      "far": 1.65
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.4
+     }
+    ],
+    [
+     "fly",
+     30,
+     {
+      "shape": "mote",
+      "n": 46,
+      "far": 110,
+      "s": 1.1,
+      "ms": 820
+     }
+    ],
+    [
+     "aura",
+     60,
+     {
+      "al": 0.6
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "spell-bounce",
+   "name": "A spell bounces",
+   "group": "spell",
+   "letter": "A",
+   "idea": "Skipping ribbon",
+   "line": "The ribbon stays, in silk, with a soft ring at each end.",
+   "colour": "blue",
+   "moves": [
+    [
+     "ring",
+     0,
+     {
+      "on": "S",
+      "far": 1.25,
+      "al": 0.7
+     }
+    ],
+    [
+     "run",
+     0
+    ],
+    [
+     "ring",
+     330,
+     {
+      "far": 1.4
+     }
+    ],
+    [
+     "hot",
+     330
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "spell-progress",
+   "name": "Spell count ticks up",
+   "group": "spell",
+   "letter": "B",
+   "idea": "Both at once",
+   "line": "The blink sends the line on its way. Shorter, for when you cast a lot.",
+   "colour": "blue",
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "ms": 260,
+      "s": 1.1
+     }
+    ],
+    [
+     "dip",
+     0,
+     {
+      "amt": 0.03,
+      "ms": 220
+     }
+    ],
+    [
+     "rim",
+     20,
+     {
+      "turns": 0.35,
+      "len": 1.3,
+      "ms": 340,
+      "w": 24
+     }
+    ]
+   ],
+   "tune": {
+    "pace": 0.8333333333333334,
+    "size": 1.2,
+    "strength": 1.4
+   }
+  },
+  {
+   "id": "greatpot",
+   "name": "Greatpot",
+   "group": "spell",
+   "letter": "C",
+   "idea": "Four spirits",
+   "line": "The coloured vapours from the bottle fly over together and wind round the card.",
+   "colour": "green",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "kind": "wisp",
+      "n": 2,
+      "w": 40,
+      "c": "green"
+     }
+    ],
+    [
+     "run",
+     60,
+     {
+      "kind": "wisp",
+      "n": 2,
+      "w": 40,
+      "c": "purple",
+      "bow": 0.34
+     }
+    ],
+    [
+     "run",
+     110,
+     {
+      "kind": "wisp",
+      "n": 2,
+      "w": 40,
+      "c": "blue",
+      "bow": 0.1
+     }
+    ],
+    [
+     "coil",
+     340,
+     {
+      "n": 3,
+      "turn": 2.4
+     }
+    ],
+    [
+     "coil",
+     380,
+     {
+      "n": 3,
+      "turn": 2.4,
+      "c": "purple",
+      "from": 1.2,
+      "far": 1.45
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "runebind",
+   "name": "Runebind",
+   "group": "spell",
+   "letter": "D",
+   "idea": "Held in glass",
+   "line": "The rune’s light becomes a clear shell round the minion.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "c": "blue",
+      "kind": "thread",
+      "w": 16
+     }
+    ],
+    [
+     "bubble",
+     320,
+     {
+      "far": 1.14,
+      "ms": 700,
+      "pop": 0.8
+     }
+    ],
+    [
+     "outline",
+     340,
+     {
+      "c": "blue",
+      "ms": 700,
+      "r": 1.12
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "lasso",
+   "name": "Lasso",
+   "group": "spell",
+   "letter": "B",
+   "idea": "Two loops, harder pull",
+   "line": "A bigger throw that goes round twice, with a stronger tug toward the thrower.",
+   "colour": "gold",
+   "moves": [
+    [
+     "dip",
+     0,
+     {
+      "on": "S",
+      "amt": 0.07
+     }
+    ],
+    [
+     "rope",
+     0,
+     {
+      "turns": 2.4,
+      "wave": 38,
+      "reach": 520,
+      "tight": 610,
+      "let": 900,
+      "ms": 1400,
+      "w": 10
+     }
+    ],
+    [
+     "mistring",
+     630,
+     {
+      "far": 1.5,
+      "ms": 600,
+      "al": 0.8
+     }
+    ],
+    [
+     "ring",
+     630,
+     {
+      "far": 1.65,
+      "w": 0.035,
+      "al": 0.5
+     }
+    ],
+    [
+     "hot",
+     630,
+     {
+      "amt": 0.45
+     }
+    ],
+    [
+     "knock",
+     635,
+     {
+      "amt": -48,
+      "ms": 520
+     }
+    ],
+    [
+     "lean",
+     635,
+     {
+      "amt": -0.05
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "coin-shout",
+   "name": "Coin Shout",
+   "group": "spell",
+   "letter": "A",
+   "idea": "Payout",
+   "line": "Discs of gold light leave the rim, turning once.",
+   "colour": "gold",
+   "moves": [
+    [
+     "punch",
+     0
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.7
+     }
+    ],
+    [
+     "discs",
+     0,
+     {
+      "n": 11,
+      "far": 0.8
+     }
+    ],
+    [
+     "ring",
+     0,
+     {
+      "far": 1.4
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "ruby-lance",
+   "name": "Ruby Lance",
+   "group": "spell",
+   "letter": "A",
+   "idea": "Lance",
+   "line": "The bolt, sharper and shorter: a straight line of ruby light and a hard hit.",
+   "colour": "ruby",
+   "moves": [
+    [
+     "dip",
+     0,
+     {
+      "on": "S"
+     }
+    ],
+    [
+     "run",
+     80,
+     {
+      "style": "line",
+      "kind": "silk",
+      "w": 20,
+      "ms": 230,
+      "len": 0.7
+     }
+    ],
+    [
+     "hot",
+     300
+    ],
+    [
+     "ring",
+     300,
+     {
+      "far": 1.6
+     }
+    ],
+    [
+     "streaks",
+     300,
+     {
+      "n": 18,
+      "far": 0.6
+     }
+    ],
+    [
+     "knock",
+     300
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "ale-bubbles",
+   "name": "Ale bubbles",
+   "group": "spell",
+   "letter": "A",
+   "idea": "Pour and bubbles",
+   "line": "The warm band runs the rim. Bubbles of all sizes float up over the Dwarf and pop into droplets.",
+   "colour": "gold",
+   "moves": [
+    [
+     "rim",
+     0,
+     {
+      "turns": 1.1,
+      "len": 3.4,
+      "kind": "silk",
+      "w": 30,
+      "ms": 700
+     }
+    ],
+    [
+     "rise",
+     160
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "ruby-bounce",
+   "name": "A Ruby bounces",
+   "group": "ruby",
+   "letter": "A",
+   "idea": "Skipping ruby",
+   "line": "The ribbon in ruby silk with one ring where it lands.",
+   "colour": "ruby",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "bow": 0.32
+     }
+    ],
+    [
+     "ring",
+     330,
+     {
+      "far": 1.4
+     }
+    ],
+    [
+     "hot",
+     330
+    ],
+    [
+     "punch",
+     330,
+     {
+      "amt": 0.08
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rune-burst",
+   "name": "A rune goes off",
+   "group": "rune",
+   "letter": "A",
+   "idea": "Light, flare, breath",
+   "line": "Light runs round the medallion, it flares white hot with fine streaks, and one soft breath leaves it.",
+   "colour": null,
+   "moves": [
+    [
+     "rim",
+     0,
+     {
+      "turns": 1,
+      "len": 2.6,
+      "w": 27,
+      "ms": 340
+     }
+    ],
+    [
+     "punch",
+     270
+    ],
+    [
+     "hot",
+     270
+    ],
+    [
+     "streaks",
+     270,
+     {
+      "n": 18,
+      "far": 0.75
+     }
+    ],
+    [
+     "aura",
+     290,
+     {
+      "far": 0.65
+     }
+    ],
+    [
+     "core",
+     270
+    ],
+    [
+     "motes",
+     290,
+     {
+      "n": 12
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "epic-rune-burst",
+   "name": "An Epic rune goes off",
+   "group": "rune",
+   "letter": "B",
+   "idea": "Seal, then burst",
+   "line": "The seal closes and turns, then breaks into motes.",
+   "colour": null,
+   "moves": [
+    [
+     "seal",
+     0,
+     {
+      "r": 1.25,
+      "turn": 1.1,
+      "ms": 760
+     }
+    ],
+    [
+     "core",
+     0
+    ],
+    [
+     "punch",
+     380
+    ],
+    [
+     "hot",
+     380,
+     {
+      "amt": 0.8
+     }
+    ],
+    [
+     "mistring",
+     390,
+     {
+      "far": 1.8
+     }
+    ],
+    [
+     "fly",
+     390,
+     {
+      "shape": "mote",
+      "n": 34,
+      "far": 170,
+      "from": 1.2,
+      "s": 1.3
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rune-buff-trail",
+   "name": "A rune buffs a minion",
+   "group": "rune",
+   "letter": "B",
+   "idea": "Ember with a tail",
+   "line": "The same throw with a wisp of smoke behind the ember, and mist where it lands.",
+   "colour": null,
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "kind": "wisp",
+      "w": 28,
+      "bow": 0.24,
+      "ms": 380,
+      "head": 0,
+      "over": true
+     }
+    ],
+    [
+     "orb",
+     0,
+     {
+      "bow": 0.24,
+      "over": true,
+      "s": 1.15
+     }
+    ],
+    [
+     "core",
+     340,
+     {
+      "s": 1.2
+     }
+    ],
+    [
+     "hot",
+     350,
+     {
+      "amt": 0.7
+     }
+    ],
+    [
+     "mistring",
+     350,
+     {
+      "far": 1.4,
+      "over": true
+     }
+    ],
+    [
+     "motes",
+     350,
+     {
+      "n": 12,
+      "over": true
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rune-buff-unit",
+   "name": "Rune buff lands",
+   "group": "rune",
+   "letter": "A",
+   "idea": "Embers and a pop",
+   "line": "The crown of embers leaves the rim and the card gives a small, quick pop.",
+   "colour": null,
+   "moves": [
+    [
+     "punch",
+     0,
+     {
+      "amt": 0.09
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.6
+     }
+    ],
+    [
+     "motes",
+     0,
+     {
+      "n": 28,
+      "far": 62
+     }
+    ],
+    [
+     "aura",
+     0,
+     {
+      "far": 0.3,
+      "al": 0.6
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rune-cast",
+   "name": "A rune casts a spell",
+   "group": "rune",
+   "letter": "B",
+   "idea": "Quicker",
+   "line": "The mote leaves while the rune is still turning. Better when it casts often.",
+   "colour": null,
+   "moves": [
+    [
+     "ripple",
+     0,
+     {
+      "on": "S",
+      "far": 1.8,
+      "n": 1
+     }
+    ],
+    [
+     "rim",
+     0,
+     {
+      "on": "S",
+      "turns": 1,
+      "len": 2.2,
+      "w": 24,
+      "ms": 300
+     }
+    ],
+    [
+     "orb",
+     100,
+     {
+      "over": true,
+      "s": 1.1,
+      "ms": 320
+     }
+    ],
+    [
+     "core",
+     400
+    ],
+    [
+     "ripple",
+     410,
+     {
+      "far": 1.45,
+      "n": 1
+     }
+    ],
+    [
+     "aura",
+     410,
+     {
+      "far": 0.35,
+      "over": true
+     }
+    ],
+    [
+     "hot",
+     410,
+     {
+      "amt": 0.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rune-select-implosion",
+   "name": "You pick a rune",
+   "group": "rune",
+   "letter": "B",
+   "idea": "Set, and it wakes",
+   "line": "The same, and the rune lights from inside as the line closes.",
+   "colour": null,
+   "moves": [
+    [
+     "come",
+     0,
+     {
+      "from": 1.4,
+      "ms": 200
+     }
+    ],
+    [
+     "squash",
+     190
+    ],
+    [
+     "rim",
+     200,
+     {
+      "turns": 1,
+      "len": 3,
+      "w": 28
+     }
+    ],
+    [
+     "core",
+     480,
+     {
+      "s": 1.4
+     }
+    ],
+    [
+     "hot",
+     480,
+     {
+      "amt": 0.7
+     }
+    ],
+    [
+     "mistring",
+     490,
+     {
+      "far": 1.8
+     }
+    ],
+    [
+     "motes",
+     500,
+     {
+      "n": 14
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rune-slot-break",
+   "name": "A rune slot opens",
+   "group": "rune",
+   "letter": "B",
+   "idea": "One big burst",
+   "line": "Closer to today: one huge burst of motes and shards with the ring behind it.",
+   "colour": "gold",
+   "moves": [
+    [
+     "shiver",
+     0,
+     {
+      "ms": 160,
+      "amt": 3
+     }
+    ],
+    [
+     "ripple",
+     130,
+     {
+      "far": 2.6
+     }
+    ],
+    [
+     "ring",
+     150,
+     {
+      "far": 2.8,
+      "w": 0.06,
+      "ms": 560
+     }
+    ],
+    [
+     "hot",
+     130
+    ],
+    [
+     "punch",
+     130,
+     {
+      "amt": 0.15
+     }
+    ],
+    [
+     "fly",
+     130,
+     {
+      "shape": "mote",
+      "n": 80,
+      "far": 380,
+      "s": 1.5,
+      "ms": 1250
+     }
+    ],
+    [
+     "fly",
+     130,
+     {
+      "n": 40,
+      "far": 340,
+      "s": 1.8,
+      "ms": 1150
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "discover",
+   "name": "Discover",
+   "group": "rune",
+   "letter": "B",
+   "idea": "Dealt in light",
+   "line": "Each outline is drawn first and the card fades in inside it.",
+   "colour": "blue",
+   "moves": [
+    [
+     "outline",
+     0,
+     {
+      "draw": 0.3,
+      "ms": 760
+     }
+    ],
+    [
+     "come",
+     160,
+     {
+      "from": 1,
+      "ms": 300
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "quest-complete",
+   "name": "Quest complete",
+   "group": "rune",
+   "letter": "B",
+   "idea": "The circle closes",
+   "line": "The last part of a circle is drawn and the whole thing lights.",
+   "colour": "gold",
+   "moves": [
+    [
+     "outline",
+     0,
+     {
+      "n": 1,
+      "draw": 0.42,
+      "ms": 900,
+      "r": 1.14,
+      "w": 24
+     }
+    ],
+    [
+     "hot",
+     380
+    ],
+    [
+     "aura",
+     380,
+     {
+      "far": 0.7
+     }
+    ],
+    [
+     "punch",
+     380
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "quest-trigger",
+   "name": "Quest reward goes off",
+   "group": "rune",
+   "letter": "B",
+   "idea": "Gold blink",
+   "line": "Its centre lights and one thin aura leaves.",
+   "colour": "gold",
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "s": 1.3
+     }
+    ],
+    [
+     "aura",
+     40,
+     {
+      "far": 0.45,
+      "ms": 460
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "ancient-pick",
+   "name": "An Ancient arrives",
+   "group": "ancient",
+   "letter": "B",
+   "idea": "Called, and it lands",
+   "line": "The same arrival with weight at the end: mist rolls off the frame and motes fly.",
+   "colour": null,
+   "moves": [
+    [
+     "draw",
+     0,
+     {
+      "n": 24,
+      "far": 1.4,
+      "ms": 420
+     }
+    ],
+    [
+     "come",
+     260,
+     {
+      "from": 1.14,
+      "ms": 240
+     }
+    ],
+    [
+     "squash",
+     480,
+     {
+      "amt": 0.05
+     }
+    ],
+    [
+     "hot",
+     470
+    ],
+    [
+     "well",
+     440,
+     {
+      "far": 2.6
+     }
+    ],
+    [
+     "mistring",
+     480,
+     {
+      "far": 1.7,
+      "ms": 900
+     }
+    ],
+    [
+     "fly",
+     480,
+     {
+      "shape": "mote",
+      "n": 40,
+      "far": 130,
+      "ms": 950
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "ancient-tendril",
+   "name": "Ancient power reaches a minion",
+   "group": "ancient",
+   "letter": "B",
+   "idea": "Smoke tendril",
+   "line": "The tendril wrapped in curling smoke of light, with mist spreading over the card where it lands.",
+   "colour": null,
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "on": "S",
+      "s": 0.8
+     }
+    ],
+    [
+     "tendril",
+     0,
+     {
+      "extra": "smoke",
+      "edge": 0.6,
+      "over": true
+     }
+    ],
+    [
+     "hot",
+     190,
+     {
+      "amt": 0.45
+     }
+    ],
+    [
+     "core",
+     190
+    ],
+    [
+     "mistring",
+     200,
+     {
+      "from": 0.2,
+      "far": 1.45,
+      "ms": 760,
+      "over": true
+     }
+    ],
+    [
+     "fly",
+     200,
+     {
+      "shape": "mote",
+      "n": 20,
+      "far": 100,
+      "from": 0.1,
+      "over": true
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "pummel-trigger",
+   "name": "Pummel",
+   "group": "combat",
+   "letter": "B",
+   "idea": "One, two",
+   "line": "Two quick blows on the rim, left then right.",
+   "colour": "fire",
+   "moves": [
+    [
+     "lean",
+     0,
+     {
+      "amt": 0.09,
+      "ms": 200
+     }
+    ],
+    [
+     "core",
+     0,
+     {
+      "ms": 200
+     }
+    ],
+    [
+     "sway",
+     0,
+     {
+      "far": 1.25,
+      "ms": 360
+     }
+    ],
+    [
+     "lean",
+     150,
+     {
+      "amt": -0.11
+     }
+    ],
+    [
+     "core",
+     150,
+     {
+      "s": 1.4,
+      "ms": 260
+     }
+    ],
+    [
+     "sway",
+     150,
+     {
+      "far": 1.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "stealth-break",
+   "name": "Stealth breaks",
+   "group": "combat",
+   "letter": "C",
+   "idea": "Into focus",
+   "line": "The picture is bent and blurred by clear light, then snaps sharp.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "come",
+     0,
+     {
+      "from": 1,
+      "ms": 160
+     }
+    ],
+    [
+     "bubble",
+     0,
+     {
+      "far": 1.05,
+      "ms": 420,
+      "pop": 0.5,
+      "amt": 1.4
+     }
+    ],
+    [
+     "ripple",
+     260,
+     {
+      "far": 1.5,
+      "n": 2
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "keyword-gain",
+   "name": "Keyword gained",
+   "group": "combat",
+   "letter": "B",
+   "idea": "Gift, and a glow",
+   "line": "The same, and the card lights for a moment and gives a small bump as it takes the light.",
+   "colour": null,
+   "moves": [
+    [
+     "orbit",
+     0,
+     {
+      "n": 1,
+      "far": 1.6,
+      "turn": 4.4,
+      "s": 1.6,
+      "tail": 1.6,
+      "ms": 520
+     }
+    ],
+    [
+     "hot",
+     430,
+     {
+      "amt": 0.55
+     }
+    ],
+    [
+     "mistring",
+     440,
+     {
+      "far": 1.4,
+      "ms": 560
+     }
+    ],
+    [
+     "punch",
+     430,
+     {
+      "amt": 0.08
+     }
+    ],
+    [
+     "knock",
+     430,
+     {
+      "amt": -7,
+      "ms": 380
+     }
+    ],
+    [
+     "lean",
+     430,
+     {
+      "amt": 0.05,
+      "ms": 420
+     }
+    ]
+   ],
+   "tune": null,
+   "note": "add a little motion to the minion on impact"
+  },
+  {
+   "id": "keyword-lost",
+   "name": "Keyword lost",
+   "group": "combat",
+   "letter": "D",
+   "idea": "Slips off",
+   "line": "A single band loosens and drifts out.",
+   "colour": "silver",
+   "moves": [
+    [
+     "sway",
+     0,
+     {
+      "far": 1.4,
+      "am": 0.08,
+      "w": 20,
+      "ms": 700
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "flurry-beam",
+   "name": "Flurry given",
+   "group": "combat",
+   "letter": "B",
+   "idea": "Stronger wind",
+   "line": "Wider gusts with fine streaks in them, and the card is rocked once each way.",
+   "colour": "white",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "kind": "haze",
+      "n": 1,
+      "w": 28,
+      "bow": 0.18,
+      "head": 0,
+      "ms": 300,
+      "over": true
+     }
+    ],
+    [
+     "run",
+     20,
+     {
+      "kind": "thread",
+      "n": 3,
+      "w": 13,
+      "bow": 0.14,
+      "head": 0,
+      "ms": 300,
+      "over": true
+     }
+    ],
+    [
+     "coil",
+     260,
+     {
+      "n": 3,
+      "turn": 3.4,
+      "from": 0.6,
+      "far": 1.08,
+      "w": 24,
+      "ms": 440,
+      "over": true
+     }
+    ],
+    [
+     "run",
+     170,
+     {
+      "kind": "haze",
+      "n": 1,
+      "w": 28,
+      "bow": -0.18,
+      "head": 0,
+      "ms": 300,
+      "over": true
+     }
+    ],
+    [
+     "run",
+     190,
+     {
+      "kind": "thread",
+      "n": 3,
+      "w": 13,
+      "bow": -0.14,
+      "head": 0,
+      "ms": 300,
+      "over": true
+     }
+    ],
+    [
+     "coil",
+     430,
+     {
+      "n": 3,
+      "turn": -3.4,
+      "from": 0.6,
+      "far": 1.15,
+      "w": 24,
+      "ms": 480,
+      "over": true
+     }
+    ],
+    [
+     "lean",
+     270,
+     {
+      "amt": 0.06
+     }
+    ],
+    [
+     "lean",
+     440,
+     {
+      "amt": -0.06
+     }
+    ],
+    [
+     "ripple",
+     430,
+     {
+      "far": 1.5,
+      "n": 2
+     }
+    ],
+    [
+     "mistring",
+     440,
+     {
+      "far": 1.4,
+      "ms": 560,
+      "over": true
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "crit-beam",
+   "name": "Critical Strike given",
+   "group": "combat",
+   "letter": "B",
+   "idea": "Honed to a point",
+   "line": "The same build, ending in one cut of light straight across the card.",
+   "colour": "blood",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "w": 20,
+      "ms": 280
+     }
+    ],
+    [
+     "rim",
+     260,
+     {
+      "n": 2,
+      "turns": 1.2,
+      "len": 2,
+      "w": 30,
+      "ms": 380
+     }
+    ],
+    [
+     "fly",
+     280,
+     {
+      "shape": "spark",
+      "n": 24,
+      "far": 60,
+      "swirl": 0.8,
+      "ms": 500
+     }
+    ],
+    [
+     "slash",
+     600,
+     {
+      "a": -0.65,
+      "w": 22,
+      "len": 1.45
+     }
+    ],
+    [
+     "hot",
+     640,
+     {
+      "amt": 1
+     }
+    ],
+    [
+     "punch",
+     640,
+     {
+      "amt": 0.13
+     }
+    ],
+    [
+     "ring",
+     650,
+     {
+      "far": 1.65
+     }
+    ],
+    [
+     "fly",
+     650,
+     {
+      "shape": "spark",
+      "n": 28,
+      "far": 100,
+      "ms": 620
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "hp-grant",
+   "name": "Hero power gives Health",
+   "group": "combat",
+   "letter": "A",
+   "idea": "Soft motes",
+   "line": "The motes, with a gentle light on the card.",
+   "colour": "green",
+   "moves": [
+    [
+     "motes",
+     0,
+     {
+      "n": 16,
+      "ms": 560
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.35
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "shout-icon-effect",
+   "name": "Shout",
+   "group": "combat",
+   "letter": "B",
+   "idea": "Horn call",
+   "line": "Bands of sound open out of the mouth of the horn, the way it points.",
+   "colour": "gold",
+   "moves": [
+    [
+     "punch",
+     0,
+     {
+      "amt": 0.25
+     }
+    ],
+    [
+     "lean",
+     0,
+     {
+      "amt": 0.18
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.8
+     }
+    ],
+    [
+     "call",
+     20,
+     {
+      "dir": -0.3,
+      "open": 0.6,
+      "far": 4.6,
+      "w": 44
+     }
+    ],
+    [
+     "fly",
+     20,
+     {
+      "shape": "mote",
+      "dir": -0.3,
+      "spread": 0.5,
+      "n": 14,
+      "far": 340,
+      "s": 1.9
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "medallion",
+   "name": "Medallion trigger",
+   "group": "combat",
+   "letter": "B",
+   "idea": "Lights up",
+   "line": "Light runs round the medallion once and leaves as gold mist.",
+   "colour": "gold",
+   "moves": [
+    [
+     "rim",
+     0,
+     {
+      "turns": 1,
+      "len": 2.8,
+      "w": 46,
+      "ms": 380,
+      "r": 1.15
+     }
+    ],
+    [
+     "hot",
+     260,
+     {
+      "amt": 0.9
+     }
+    ],
+    [
+     "punch",
+     260,
+     {
+      "amt": 0.2
+     }
+    ],
+    [
+     "mistring",
+     270,
+     {
+      "far": 2.9,
+      "ms": 680
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "watcher-pulse",
+   "name": "Watcher reacts",
+   "group": "combat",
+   "letter": "B",
+   "idea": "A brighter blink",
+   "line": "The whole card lights for an instant as well, so it is easier to spot in a busy fight.",
+   "colour": "blue",
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "s": 1.6
+     }
+    ],
+    [
+     "hot",
+     0,
+     {
+      "amt": 0.5,
+      "ms": 300
+     }
+    ],
+    [
+     "mistring",
+     40,
+     {
+      "from": 0.4,
+      "far": 1.3,
+      "over": true,
+      "ms": 560
+     }
+    ],
+    [
+     "dip",
+     0,
+     {
+      "amt": 0.03
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "immune-shield",
+   "name": "Immune",
+   "group": "combat",
+   "letter": "C",
+   "idea": "Clear dome",
+   "line": "A clear bubble the art shows through. Hits ripple across it.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "bubble",
+     0,
+     {
+      "far": 1.14,
+      "ms": 900,
+      "pop": 0.85,
+      "amt": 0.7
+     }
+    ],
+    [
+     "ripple",
+     480,
+     {
+      "far": 1.2,
+      "n": 1,
+      "amt": 0.6
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "rebirth-flame",
+   "name": "Rebirth",
+   "group": "combat",
+   "letter": "A",
+   "idea": "Ember to minion",
+   "line": "Embers are drawn in, the centre catches, and the card is there.",
+   "colour": null,
+   "moves": [
+    [
+     "motes",
+     0,
+     {
+      "inn": 1,
+      "n": 28,
+      "far": 110,
+      "ms": 460
+     }
+    ],
+    [
+     "core",
+     320,
+     {
+      "s": 1.8
+     }
+    ],
+    [
+     "come",
+     340,
+     {
+      "from": 0.7,
+      "ms": 260
+     }
+    ],
+    [
+     "aura",
+     420,
+     {
+      "far": 0.6
+     }
+    ],
+    [
+     "hot",
+     360
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "starform-create",
+   "name": "Starform made",
+   "group": "combat",
+   "letter": "B",
+   "idea": "Gathered",
+   "line": "Star dust circles in and becomes the card.",
+   "colour": "star",
+   "moves": [
+    [
+     "motes",
+     0,
+     {
+      "inn": 1,
+      "n": 30,
+      "far": 130,
+      "ms": 520
+     }
+    ],
+    [
+     "orbit",
+     0,
+     {
+      "n": 4,
+      "far": 1.8,
+      "ms": 560
+     }
+    ],
+    [
+     "come",
+     380,
+     {
+      "from": 0.8
+     }
+    ],
+    [
+     "aura",
+     440,
+     {
+      "far": 0.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "starform-pull",
+   "name": "Starform absorbed",
+   "group": "combat",
+   "letter": "C",
+   "idea": "Falling in",
+   "line": "It shrinks to a point of light that drops into the minion.",
+   "colour": "star",
+   "moves": [
+    [
+     "leave",
+     0,
+     {
+      "on": "S",
+      "to": 0.15,
+      "ms": 240
+     }
+    ],
+    [
+     "orb",
+     180,
+     {
+      "s": 1.4
+     }
+    ],
+    [
+     "close",
+     360,
+     {
+      "far": 1.5,
+      "ms": 180
+     }
+    ],
+    [
+     "core",
+     530,
+     {
+      "s": 1.6
+     }
+    ],
+    [
+     "aura",
+     540
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "self-buff-burst",
+   "name": "A minion buffs itself",
+   "group": "combat",
+   "letter": "D",
+   "idea": "Glows through",
+   "line": "Light starts inside and reaches the rim.",
+   "colour": "gold",
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "s": 1.5
+     }
+    ],
+    [
+     "outline",
+     120,
+     {
+      "draw": 0.12,
+      "ms": 560
+     }
+    ],
+    [
+     "motes",
+     160,
+     {
+      "n": 9
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "tendril-trail",
+   "name": "Buff ribbon",
+   "group": "combat",
+   "letter": "B",
+   "idea": "Silk and mist",
+   "line": "The same ribbons, and each minion lets go of a little coloured mist in front.",
+   "colour": null,
+   "moves": [
+    [
+     "dip",
+     0,
+     {
+      "on": "S"
+     }
+    ],
+    [
+     "run",
+     0,
+     {
+      "over": true,
+      "w": 24
+     }
+    ],
+    [
+     "punch",
+     330,
+     {
+      "amt": 0.06
+     }
+    ],
+    [
+     "hot",
+     330,
+     {
+      "amt": 0.7
+     }
+    ],
+    [
+     "mistring",
+     330,
+     {
+      "far": 1.4,
+      "over": true,
+      "ms": 600
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "gorun-hp",
+   "name": "Gorun’s Blade Mastery",
+   "group": "combat",
+   "letter": "A",
+   "idea": "Red ribbon, sharpened",
+   "line": "Closest to today: a red streak cuts across, shards burst off the minion and are pulled back in.",
+   "colour": "blood",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "kind": "silk",
+      "w": 24,
+      "ms": 260,
+      "bow": 0.2,
+      "heat": 0.6,
+      "over": true
+     }
+    ],
+    [
+     "slash",
+     220,
+     {
+      "a": -0.5,
+      "w": 20
+     }
+    ],
+    [
+     "hot",
+     260
+    ],
+    [
+     "punch",
+     260
+    ],
+    [
+     "fly",
+     260,
+     {
+      "n": 48,
+      "far": 105,
+      "s": 1.3,
+      "back": 1,
+      "ms": 800
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "broodfire-buff",
+   "name": "Broodfire",
+   "group": "card",
+   "letter": "C",
+   "idea": "Warm scale",
+   "line": "The Dragon buff’s clear ripples, with ember light under them.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "ripple",
+     0,
+     {
+      "far": 1.55
+     }
+    ],
+    [
+     "aura",
+     60,
+     {
+      "c": "fire",
+      "far": 0.45
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "echohorn-target-sparkle",
+   "name": "Echohorn",
+   "group": "card",
+   "letter": "A",
+   "idea": "Horn call",
+   "line": "Sparkle and ring as one soft teal pulse on the chosen minion.",
+   "colour": "teal",
+   "moves": [
+    [
+     "sway",
+     0,
+     {
+      "on": "S",
+      "far": 1.3
+     }
+    ],
+    [
+     "ring",
+     200,
+     {
+      "far": 1.5
+     }
+    ],
+    [
+     "hot",
+     200,
+     {
+      "amt": 0.6
+     }
+    ],
+    [
+     "motes",
+     200,
+     {
+      "n": 14
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "keghands-watcher-pulse",
+   "name": "Keghands Edward",
+   "group": "card",
+   "letter": "D",
+   "idea": "Warm belly",
+   "line": "He glows from the middle outward.",
+   "colour": "gold",
+   "moves": [
+    [
+     "core",
+     0,
+     {
+      "s": 1.7
+     }
+    ],
+    [
+     "well",
+     60,
+     {
+      "far": 1.9,
+      "rays": 0.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "bloodpot",
+   "name": "Bloodpot",
+   "group": "gear",
+   "letter": "D",
+   "idea": "Pulse",
+   "line": "Two strong beats, like a heart.",
+   "colour": "blood",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "kind": "thread",
+      "w": 16
+     }
+    ],
+    [
+     "punch",
+     330,
+     {
+      "amt": 0.07
+     }
+    ],
+    [
+     "sway",
+     330,
+     {
+      "far": 1.25,
+      "ms": 380
+     }
+    ],
+    [
+     "punch",
+     530
+    ],
+    [
+     "sway",
+     530,
+     {
+      "far": 1.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "titan-hammer",
+   "name": "Titan Hammer",
+   "group": "gear",
+   "letter": "C",
+   "idea": "Titan’s weight",
+   "line": "The board bends under the blow, clear and silent.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "lift",
+     0,
+     {
+      "amt": 0.1,
+      "ms": 280
+     }
+    ],
+    [
+     "squash",
+     270,
+     {
+      "amt": 0.18
+     }
+    ],
+    [
+     "ripple",
+     270,
+     {
+      "far": 2.6,
+      "ms": 620
+     }
+    ],
+    [
+     "hot",
+     270,
+     {
+      "c": "gold"
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "prismatic-pick",
+   "name": "Prismatic Pick",
+   "group": "gear",
+   "letter": "B",
+   "idea": "Split light",
+   "line": "Ribbons of four colours fan out to the row.",
+   "colour": "pearl",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "c": "ruby",
+      "gap": 0,
+      "bow": 0.06,
+      "w": 14
+     }
+    ],
+    [
+     "run",
+     50,
+     {
+      "c": "blue",
+      "gap": 0,
+      "bow": 0.12,
+      "w": 14
+     }
+    ],
+    [
+     "run",
+     100,
+     {
+      "c": "green",
+      "gap": 0,
+      "bow": 0.18,
+      "w": 14
+     }
+    ],
+    [
+     "aura",
+     340,
+     {
+      "gap": 30,
+      "c": "gold"
+     }
+    ],
+    [
+     "hot",
+     340,
+     {
+      "gap": 30,
+      "amt": 0.6
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "dueling-rabettas",
+   "name": "Dual Rubetta’s",
+   "group": "gear",
+   "letter": "A",
+   "idea": "Two shots",
+   "line": "Bang, bang: a quick straight line to each, and a hard ruby hit.",
+   "colour": "ruby",
+   "moves": [
+    [
+     "shiver",
+     0,
+     {
+      "on": "S",
+      "amt": 4
+     }
+    ],
+    [
+     "run",
+     0,
+     {
+      "style": "line",
+      "w": 14,
+      "ms": 150,
+      "len": 0.8
+     }
+    ],
+    [
+     "hot",
+     140
+    ],
+    [
+     "ring",
+     140,
+     {
+      "far": 1.4
+     }
+    ],
+    [
+     "streaks",
+     140,
+     {
+      "n": 14,
+      "far": 0.4
+     }
+    ],
+    [
+     "knock",
+     140,
+     {
+      "amt": 14
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "deathfibrillator",
+   "name": "Deathfibrillator",
+   "group": "gear",
+   "letter": "C",
+   "idea": "Heartbeat line",
+   "line": "A thin line crosses flat, then spikes into the minion.",
+   "colour": "teal",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "style": "snake",
+      "kind": "thread",
+      "w": 18,
+      "len": 1,
+      "ms": 420
+     }
+    ],
+    [
+     "core",
+     400,
+     {
+      "s": 1.6
+     }
+    ],
+    [
+     "sway",
+     400,
+     {
+      "far": 1.5
+     }
+    ],
+    [
+     "punch",
+     400
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "spiritbinder",
+   "name": "Spiritbinder",
+   "group": "gear",
+   "letter": "A",
+   "idea": "Spirit beam",
+   "line": "The beam as warm orange smoke with a silk core.",
+   "colour": "orange",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "kind": "wisp",
+      "n": 2,
+      "w": 44,
+      "head": 0
+     }
+    ],
+    [
+     "run",
+     0,
+     {
+      "kind": "silk",
+      "w": 14
+     }
+    ],
+    [
+     "hot",
+     330
+    ],
+    [
+     "ring",
+     330
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "revelmaker",
+   "name": "Revelmaker",
+   "group": "gear",
+   "letter": "B",
+   "idea": "Two pops",
+   "line": "It rattles, pops once small, then again with everything.",
+   "colour": "gold",
+   "moves": [
+    [
+     "crank",
+     0,
+     {
+      "ms": 340,
+      "amt": 0.07
+     }
+    ],
+    [
+     "punch",
+     120,
+     {
+      "amt": 0.08
+     }
+    ],
+    [
+     "fly",
+     120,
+     {
+      "shape": "mote",
+      "n": 14,
+      "far": 80,
+      "c": "pink"
+     }
+    ],
+    [
+     "punch",
+     340,
+     {
+      "amt": 0.16
+     }
+    ],
+    [
+     "hot",
+     340
+    ],
+    [
+     "ring",
+     340,
+     {
+      "far": 1.8,
+      "al": 0.7
+     }
+    ],
+    [
+     "wisps",
+     340,
+     {
+      "n": 10,
+      "far": 1.1,
+      "w": 19,
+      "curl": 0.9
+     }
+    ],
+    [
+     "wisps",
+     370,
+     {
+      "n": 9,
+      "far": 1.1,
+      "w": 19,
+      "curl": -0.9,
+      "c": "pink"
+     }
+    ],
+    [
+     "wisps",
+     400,
+     {
+      "n": 9,
+      "far": 1.1,
+      "w": 19,
+      "c": "green"
+     }
+    ],
+    [
+     "fly",
+     340,
+     {
+      "shape": "mote",
+      "n": 18,
+      "far": 130,
+      "c": "blue"
+     }
+    ],
+    [
+     "fly",
+     360,
+     {
+      "shape": "mote",
+      "n": 18,
+      "far": 130
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "comet",
+   "name": "Comet",
+   "group": "gear",
+   "letter": "C",
+   "idea": "Charged",
+   "line": "Star light is drawn in and held in the frame.",
+   "colour": "ice",
+   "moves": [
+    [
+     "draw",
+     0,
+     {
+      "n": 16,
+      "far": 1.3,
+      "ms": 420
+     }
+    ],
+    [
+     "outline",
+     360,
+     {
+      "draw": 0.1,
+      "ms": 760,
+      "w": 22
+     }
+    ],
+    [
+     "core",
+     360,
+     {
+      "s": 1.5
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "stellar-lens",
+   "name": "Stellar Lens",
+   "group": "gear",
+   "letter": "B",
+   "idea": "Pulled by the stars",
+   "line": "Each card tilts toward the light, then hops, and stars scatter off its face.",
+   "colour": "star",
+   "moves": [
+    [
+     "run",
+     0,
+     {
+      "kind": "thread",
+      "w": 20,
+      "len": 1,
+      "ms": 820,
+      "bow": 0.08,
+      "gap": 30,
+      "over": true
+     }
+    ],
+    [
+     "lean",
+     200,
+     {
+      "gap": 60,
+      "amt": 0.05
+     }
+    ],
+    [
+     "hop",
+     330,
+     {
+      "gap": 60,
+      "amt": 0.15
+     }
+    ],
+    [
+     "hot",
+     340,
+     {
+      "gap": 60,
+      "amt": 0.5
+     }
+    ],
+    [
+     "core",
+     330,
+     {
+      "gap": 60,
+      "s": 1.5
+     }
+    ],
+    [
+     "fly",
+     350,
+     {
+      "gap": 60,
+      "shape": "mote",
+      "n": 16,
+      "far": 100,
+      "from": 0.15,
+      "s": 1.3,
+      "over": true
+     }
+    ]
+   ],
+   "tune": {
+    "pace": 1.1764705882352942,
+    "size": 1.6,
+    "strength": 1.2
+   }
+  },
+  {
+   "id": "spell-generator-activate",
+   "name": "Spell Generator",
+   "group": "gear",
+   "letter": "A",
+   "idea": "Spinning up",
+   "line": "The bands race round and the item shudders faster and faster, then jumps as they let go.",
+   "colour": "blue",
+   "moves": [
+    [
+     "shiver",
+     0,
+     {
+      "ms": 480,
+      "amt": -3.5
+     }
+    ],
+    [
+     "crank",
+     60,
+     {
+      "ms": 440,
+      "amt": 0.045,
+      "beats": 5
+     }
+    ],
+    [
+     "rim",
+     0,
+     {
+      "n": 3,
+      "turns": 1.6,
+      "len": 1.4,
+      "w": 22,
+      "ms": 620
+     }
+    ],
+    [
+     "punch",
+     450,
+     {
+      "amt": 0.17
+     }
+    ],
+    [
+     "core",
+     440,
+     {
+      "s": 1.6
+     }
+    ],
+    [
+     "aura",
+     460,
+     {
+      "far": 0.6
+     }
+    ],
+    [
+     "motes",
+     460,
+     {
+      "n": 14
+     }
+    ]
+   ],
+   "tune": null
+  },
+  {
+   "id": "blast-pump",
+   "name": "Blast Pump",
+   "group": "gear",
+   "letter": "A",
+   "idea": "Pumped out",
+   "colour": "ruby",
+   "moves": [
+    [
+     "orb",
+     0,
+     {
+      "bow": 0.18,
+      "gap": 25,
+      "over": true
+     }
+    ],
+    [
+     "core",
+     345,
+     {
+      "s": 1.2,
+      "gap": 25,
+      "over": true
+     }
+    ],
+    [
+     "hot",
+     350,
+     {
+      "gap": 25
+     }
+    ],
+    [
+     "punch",
+     350,
+     {
+      "gap": 25,
+      "amt": 0.13
+     }
+    ],
+    [
+     "lean",
+     350,
+     {
+      "gap": 25,
+      "amt": 0.06
+     }
+    ],
+    [
+     "fly",
+     350,
+     {
+      "n": 14,
+      "far": 90,
+      "from": 0.1,
+      "s": 1.2,
+      "gap": 25,
+      "over": true
+     }
+    ],
+    [
+     "ring",
+     350,
+     {
+      "from": 0.3,
+      "far": 1.3,
+      "w": 0.04,
+      "gap": 25,
+      "over": true
+     }
+    ]
+   ],
+   "tune": null
+  }
+ ]
+}

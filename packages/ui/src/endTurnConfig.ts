@@ -55,22 +55,6 @@ export interface EndTurnConfig {
   boltAlpha: number;
   /** Lightning — colour (hex). */
   boltColor: string;
-  /** Strike — lightning arcs burst out the instant the button is hit (masks the lit→dim art swap). */
-  strikeBolts: number;
-  /** Strike — the white-hot gem flash's duration (ms). 0 disables the flash. */
-  strikeFlash: number;
-  /** Strike — dirt/smoke billow AMOUNT (× the combat impact-dust count). 0 disables the dust. */
-  strikeDustCount: number;
-  /** Strike — dirt/smoke puff SIZE (×). */
-  strikeDustSize: number;
-  /** Strike — dirt/smoke LIFETIME (×): how long the billow hangs before settling. */
-  strikeDustLife: number;
-  /** Strike — shockwave RING COUNT (0–2). 0 disables the ripple. */
-  strikeRings: number;
-  /** Strike — shockwave ring RADIUS (× the combat pulse's base): how far the ripple expands. */
-  strikeRingRadius: number;
-  /** Strike — shockwave ring LIFETIME (×): slower = a statelier expanding wave. */
-  strikeRingLife: number;
   /** Pressed-art variant: 2 = the dim gem (end_button_pressed2), 3 = the cracked gem (end_button_pressed3).
    *  A tuner switch for A/B-ing pressed looks; reflected as `html.etb-p3` so CSS flips the art. */
   pressedVariant: number;
@@ -121,14 +105,6 @@ const DEFAULTS: EndTurnConfig = {
   boltLife: 60,
   boltAlpha: 0.93,
   boltColor: '#86eafe',
-  strikeBolts: 20,
-  strikeFlash: 450,
-  strikeDustCount: 1.95,
-  strikeDustSize: 1.6,
-  strikeDustLife: 1.35,
-  strikeRings: 1,
-  strikeRingRadius: 1.5,
-  strikeRingLife: 1.05,
   pressedVariant: 3,
   // Hover tip — owner-approved final (2026-08-17): a narrow TWO-LINE pill tucked just right of the diamond
   // and level with it. Measured in the running app, not estimated — at `tipW` 128 with 5px side padding both
@@ -165,14 +141,6 @@ export const ETB_RANGES: Record<Exclude<keyof EndTurnConfig, 'glowColor' | 'bolt
   boltAlpha: [0, 1, 0.01],
   sheenCycle: [1, 12, 0.1],
   sheenAlpha: [0, 1, 0.01],
-  strikeBolts: [0, 20, 1],
-  strikeFlash: [0, 900, 10],
-  strikeDustCount: [0, 4, 0.05],
-  strikeDustSize: [0.2, 3, 0.05],
-  strikeDustLife: [0.2, 3, 0.05],
-  strikeRings: [0, 2, 1],
-  strikeRingRadius: [0, 4, 0.05],
-  strikeRingLife: [0.2, 3, 0.05],
   pressedVariant: [2, 3, 1], // rendered as a switch row in the tuner, not a slider
   tipW: [70, 460, 1],
   tipX: [-240, 240, 1],
@@ -205,14 +173,6 @@ export const ETB_DESC: Record<keyof EndTurnConfig, string> = {
   boltColor: 'Lightning — arc colour.',
   sheenCycle: 'Sheen — seconds per glare sweep cycle (one sweep, then a rest). Lower = livelier.',
   sheenAlpha: 'Sheen — glare strength. 0 = no sweep.',
-  strikeBolts: 'Strike — how many lightning arcs burst out the instant the button is hit.',
-  strikeFlash: 'Strike — the white-hot gem flash duration (ms). 0 = no flash.',
-  strikeDustCount: 'Strike — dirt/smoke billow amount (× the combat impact dust). 0 = no dust.',
-  strikeDustSize: 'Strike — dirt/smoke puff size (×).',
-  strikeDustLife: 'Strike — dirt/smoke lifetime (×): how long the billow hangs.',
-  strikeRings: 'Strike — shockwave ring count (0–2). 0 = no ripple.',
-  strikeRingRadius: 'Strike — shockwave radius (×): how far the ripple expands.',
-  strikeRingLife: 'Strike — shockwave lifetime (×): slower = a statelier wave.',
   pressedVariant: 'Pressed art: OFF = the dim gem (pressed2), ON = the cracked gem (pressed3).',
   tipW: 'Hover tip — max width (px). Narrower wraps the label onto more (balanced) lines; wide keeps it on one.',
   tipX: 'Hover tip — horizontal nudge (px) from centred under the diamond.',
@@ -275,7 +235,6 @@ export function applyEndTurnVars(): void {
   root.setProperty('--etb-gemglow', cfg.glowStrength > 0
     ? Array(Math.round(cfg.glowStrength)).fill(one).join(' ')
     : 'none');
-  root.setProperty('--etb-flash-ms', `${Math.max(1, cfg.strikeFlash)}ms`);
   // Hover tip — plain px, NOT scaled by --u: the pill is UI chrome (like the shop buttons it borrows its
   // look from), so it should read at a constant size rather than growing with the board.
   root.setProperty('--etb-tip-w', `${cfg.tipW}px`);

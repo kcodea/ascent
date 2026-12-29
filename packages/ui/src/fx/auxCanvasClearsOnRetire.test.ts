@@ -201,12 +201,12 @@ describe('an aux FX canvas clears itself once its last play retires', () => {
       root.appendChild(s);
     }
     document.body.appendChild(root);
-    const h = runEntrance(root, { config: { ...DCE_DEFAULTS, dustCount: 1, glints: 1 }, openCue: false });
-    // Run to just after the FIRST card lands: its dust + glints are in the air, the others still flying.
+    const h = runEntrance(root, { config: { ...DCE_DEFAULTS, glints: 1 }, openCue: false });
+    // Run to just after the FIRST card lands: its glints are in the air, the others still flying.
     vi.advanceTimersByTime(h.timeline.cards[0]!.arriveAt + 1);
     frame();
-    expect(aboveFrames.at(-1)).toBe(2); // dust + glint mounted and presented
-    expect(livePlayCount()).toBe(2);
+    expect(aboveFrames.at(-1)).toBe(1); // the glints mounted and presented
+    expect(livePlayCount()).toBe(1);
 
     h.cancel(); // what the overlay's unmount runs on a pick
     frame();

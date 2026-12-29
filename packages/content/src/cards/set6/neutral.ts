@@ -16,6 +16,9 @@ export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
   // Paragon: +3/+3 to +2/+2, and the improve step follows the grant (+2/+2 a Rally). The live grant prints through
   // `summonBuffText` (base + this copy's accrual, x Gilded), keyed on the `improve` param, so the fork is covered.
   fork(base('n2_paragon'), {
+    tier: 6, // tier 5 to 6, 6/6 to 8/8 (owner planner 2026-12-28)
+    attack: 8,
+    health: 8,
     effects: [{ on: 'onAttack', do: 'onRallyBuffOnePerTribe', params: { attack: 2, health: 2, improve: 2 } }],
     text: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+2/+2** permanently and improve this.',
     goldenText: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+4/+4** permanently and improve this.',
@@ -23,6 +26,9 @@ export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
   // Fatecarver: +7/+7 to +4/+4, and it improves with Spell Power (`spellPower: true`, Grim's rule: the side's spell power is
   // added to the base per stat, then Gilded doubles the total). The live grant prints through `spellPowerEchoText`.
   fork(base('n2_fatecarver'), {
+    tier: 5, // tier 6 to 5, 8/9 to 7/6 (owner planner 2026-12-28)
+    attack: 7,
+    health: 6,
     effects: [{ on: 'spellCast', do: 'onSpellCastBuffOnePerTribe', params: { attack: 4, health: 4, spellPower: true } }],
     text: 'When you cast a **Shop spell**, give a friendly minion of each type **+4/+4**. Improves with **Spell Power**.',
     goldenText: 'When you cast a **Shop spell**, give a friendly minion of each type **+8/+8**. Improves with **Spell Power**.',
@@ -109,8 +115,8 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     universalTribe: true,
     token: true,
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 's6_disperse' } }],
-    text: "**Equip Disperse (3):** give a friendly minion this minion's stats.",
-    goldenText: "**Equip Disperse (3):** give a friendly minion **double** this minion's stats.",
+    text: "**Equip Disperse (3):** give a different friendly minion this minion's stats.",
+    goldenText: "**Equip Disperse (3):** give a different friendly minion **double** this minion's stats.",
   },
   {
     // WICK (planner n_wick000001). A passive marker: the fight swaps it for a copy before the boards are built, the

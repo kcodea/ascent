@@ -43,6 +43,8 @@ export const ON_LOAN_RETRY_FRAMES = 10;
  * Built on the same rails as `useCiaEnchantedFx` (and the retired Pixi (Both) ring), for the same reasons:
  *  - `loop: true` runs the def continuously, so THE CALLER OWNS TEARDOWN: a looping player never retires on its
  *    own. Every loop here is disposed the moment its key leaves the list, when the tab is hidden, and on unmount.
+ *  - Since 2026-12-28 the smoke is drawn by `moveFx/`, which follows the card by its uid, also while it is dragged. `follow` serves the
+ *    authored def, the fallback:
  *  - `follow` re-reads the card's rect each frame, so the smoke tracks the card as the hand fans. Returning `null`
  *    (mid-drag, or briefly out of the DOM) hides it for that frame without ending the loop. Bounded to at most
  *    `ON_LOAN_FX_CAP` elements, which is what keeps that sanctioned per-frame layout read cheap.
@@ -83,7 +85,7 @@ export function useOnLoanFx(keys: readonly string[]): void {
         };
         const start = at();
         if (!start) { unmounted = true; continue; }
-        const dispose = playDef('funeral-on-loan', { source: start, target: start, cursor: start }, { loop: true, follow: at });
+        const dispose = playDef('funeral-on-loan', { source: start, target: start, cursor: start }, { loop: true, follow: at, uids: { target: k } });
         if (dispose) map.set(k, dispose);
       }
       // Bounded: a key that never resolves is a card that left before it could be marked, and retrying it

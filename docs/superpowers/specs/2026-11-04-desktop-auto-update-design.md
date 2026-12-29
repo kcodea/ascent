@@ -68,7 +68,8 @@ land mid-lobby. Downloads are full-size (~100–200 MB) unless differential upda
 
 When a developer says **"Ship Ascent"**, Claude runs one command (proposed name `npm run ship`) that:
 
-1. Fetches `origin/main` and **refuses** unless that commit's required `verify` CI check is green.
+1. Fetches `origin/main` and **refuses** if that commit's required `verify` CI check is red. Since 2026-12-28 a check still
+   running is waited for while the installer builds; nothing is published before it is green (R-SHIP-PARALLEL-01).
 2. Picks the next version: last release tag `vX.Y.Z` → `vX.Y.(Z+1)` by default (minor/major only when asked).
    The version comes from the **git tag**, not a commit to `package.json`, so shipping never needs a PR or a push
    to `main`. *(My call.)*

@@ -84,7 +84,7 @@ describe('a rune cast plays the spell\'s own effect, stemming from the rune\'s n
     expect(replay.indexOf('castFxReplacesTendril(ev.spellId)')).toBeLessThan(replay.indexOf('playRuneCastBuffFx('));
     expect(replay.indexOf('playRuneCastBuffFx(')).toBeLessThan(replay.indexOf('fireBuffFx('));
     // The End-of-Turn authoritative `spellResolved` plays it from the rune too.
-    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id);");
+    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, gave);");
   });
 
   it('an UNBOUND spell a rune cast keeps a trail, now from the rune node (it drew nothing before)', () => {
@@ -123,7 +123,7 @@ describe('a rune cast plays the spell\'s own effect, stemming from the rune\'s n
     presentConsequence({ consequence: gain('growth'), beat, ctx, index: 0 } as never);
     expect(runeCastGain).not.toHaveBeenCalled();
     presentConsequence({ consequence: gain('spiritfire'), beat, ctx, index: 1 } as never);
-    expect(runeCastGain).toHaveBeenCalledWith('rune_recurrence', 'spiritfire', 'a', 1);
+    expect(runeCastGain).toHaveBeenCalledWith('rune_recurrence', 'spiritfire', 'a', 1, { attack: 1, health: 1 }); // the gain, for a cast that holds its number (Champion's Ale)
     expect(statGain).not.toHaveBeenCalled();
     expect(questTendril).not.toHaveBeenCalled();
   });

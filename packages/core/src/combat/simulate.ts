@@ -2573,7 +2573,7 @@ export function simulate(
       for (let i = 0; i < count && pool.length > 0; i++) {
         const pick = pool[Math.floor(draw.next() * pool.length)]!;
         const uid = recordHandGrant(side, pick.id);
-        emit({ type: 'toHand', cardId: pick.id, side, source: sourceUid, ...(uid ? { uid } : {}) }); emitGainCard(pick.id, side);
+        emit({ type: 'toHand', cardId: pick.id, side, source: sourceUid, ...(uid ? { uid } : {}), ...(ctx.castingSpellId !== undefined ? { spellId: ctx.castingSpellId } : {}) }); emitGainCard(pick.id, side);
       }
     },
     grantImpBuff: (attack, health, side) => {

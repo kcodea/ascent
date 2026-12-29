@@ -24,13 +24,15 @@
 import { getCastPreviewConfig, runeCastFlourishLook, type RuneCastFlourishLook } from '../castPreviewConfig';
 import { canPlayDefs, playDef } from './playDef';
 import { runeNodeEl } from '../heroSlotRune';
+import { runeColour } from '../moveFx/runeColour';
+import { CAST_HIT } from '../moveFx/runeLooks';
 
 type Point = { x: number; y: number };
 
 export const RUNE_CAST_FLOURISH_DEF = 'rune-cast-flourish';
 export const RUNE_CAST_MOTE_DEF = 'rune-cast-mote';
-/** The mote def's authored flight (its travel layers' `travelMs`); the tuner's `moteMs` rescales the play to it. */
-export const RUNE_CAST_MOTE_AUTHORED_MS = 280;
+/** When the bead of light lands, as approved (R-FX-RUNE-LOOKS-01); the tuner's `moteMs` rescales the play to it. */
+export const RUNE_CAST_MOTE_AUTHORED_MS = CAST_HIT;
 /** A mote shorter than this has nowhere to go (the effect lands on the node itself): skip it. */
 const MIN_MOTE_PX = 24;
 
@@ -82,24 +84,24 @@ export interface RuneCastFlourishPlay {
  */
 export function playRuneCastFlourish(runeId: string, aim: Point | null = null): RuneCastFlourishPlay {
   const el = nodeOf(runeId);
-  return playRuneCastFlourishAt(centreOf(el), el, aim);
+  return playRuneCastFlourishAt(centreOf(el), el, aim, runeId);
 }
 
 /** The flourish from an explicit node point (and its badge element, when there is one to pulse). The tuner's
  *  "Preview test" uses it with a stand-in spot when no rune is on screen. */
-export function playRuneCastFlourishAt(node: Point | null, el: Element | null, aim: Point | null = null): RuneCastFlourishPlay {
+export function playRuneCastFlourishAt(node: Point | null, el: Element | null, aim: Point | null = null, runeId: string | null = null): RuneCastFlourishPlay {
   const look = runeCastFlourishLook(getCastPreviewConfig());
   if (!node) return { node: null, leadMs: 0, mote: false };
   if (!look.on) return { node, leadMs: 0, mote: false };
   pulseRuneBadge(el, look);
   if (!canPlayDefs()) return { node, leadMs: 0, mote: false };
   const camera = typeof window === 'undefined' ? node : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-  playDef('rune-cast-flourish', { source: node, target: node, cursor: node, camera }, { scale: look.flashSize });
+  playDef('rune-cast-flourish', { source: node, target: node, cursor: node, camera }, { scale: look.flashSize, colour: runeColour(runeId) });
   const far = aim !== null && Math.hypot(aim.x - node.x, aim.y - node.y) >= MIN_MOTE_PX;
   if (!far || !aim) return { node, leadMs: look.leadMs, mote: false };
   playDef('rune-cast-mote', { source: node, target: aim, cursor: node, camera }, {
     scale: look.moteSize,
-    speed: RUNE_CAST_MOTE_AUTHORED_MS / Math.max(1, look.moteMs),
+    speed: RUNE_CAST_MOTE_AUTHORED_MS / Math.max(1, look.moteMs), colour: runeColour(runeId),
   });
   return { node, leadMs: look.moteMs, mote: true };
 }

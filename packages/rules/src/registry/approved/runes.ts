@@ -2529,7 +2529,7 @@ export const RUNES_RULES: GameRule[] = [
     ],
     contentIds: ['rune_wild_hunt', 'rune_grim_toast', 'rune_soul_furnace', 'rune_zoo', 'rune_overflow', 'rune_crowded_crypt'],
     cardText: 'When a **Beast** attacks, give it **+2 Attack** and improve this by **2** permanently.',
-    currentBehaviour: 'Conforms as of 2026-10-16. Before, the flag to badge map read only the Basic rune list, so 54 Epic runes (the Wild Hunt among them) never bounced in combat, and the foe\'s rune badges had no pulse at all.',
+    currentBehaviour: 'Conforms as of 2026-10-16. Before, the flag to badge map read only the Basic rune list, so 54 Epic runes (the Wild Hunt among them) never bounced in combat, and the foe\'s rune badges had no pulse at all. From 2026-12-28 the bounce of the player\'s own badge is part of its effect (R-FX-RUNE-LOOKS-01); the foe\'s keeps its pulse.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/ui/src/choreo/runeCombatFlash.test.ts', 'packages/core/src/combat/set3RuneDesignT1.test.ts', 'packages/core/src/combat/set3RuneDesignT4.test.ts', 'packages/sim/src/beastBatchAug12.test.ts'],
@@ -3115,7 +3115,7 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/useRuneArrivalFx.ts (playedArrivals, the returned cue); packages/ui/src/QuestBadges.tsx; packages/ui/src/Recruit.tsx cueRuneArrival' },
     ],
     contentIds: ['rune_ninefold_commerce'],
-    currentBehaviour: "Conforms as of 2026-11-02. Before, the store kept the last cue after it played and the badge row's \"already played\" memory died with each mount, so every teammate-view swap (the StatusBar is keyed on the run) replayed the last bought rune's arrival.",
+    currentBehaviour: "Conforms as of 2026-11-02. Before, the store kept the last cue after it played and the badge row's \"already played\" memory died with each mount, so every teammate-view swap (the StatusBar is keyed on the run) replayed the last bought rune's arrival. The picture is R-FX-RUNE-LOOKS-01's from 2026-12-28.",
     example: 'Buy Ninefold Commerce, watch it arrive, then swap to your teammate and back five times: the arrival played once.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeArrivalReplay.test.tsx'], lastVerifiedAt: '2026-11-02' },
   },
@@ -3636,8 +3636,8 @@ export const RUNES_RULES: GameRule[] = [
   },
   {
     id: 'R-RUNE-TRAIL-01',
-    title: 'A rune that buffs one of your units draws the gold trail from the rune to that unit, in every phase',
-    statement: 'When a rune the player owns buffs a unit, the gold rune-buff-trail effect travels from the node of that rune (its rack badge, or the hero-power slot when the rune lives there) to the unit: on a Shop action, at End of Turn and in combat. The same effect is the generic buff trail for a tribeless buffer. A spell with its own cast effect still replaces the trail, and an enemy rune, whose node is not on screen, keeps the sparkle alone. Trails that fire in the same moment sound once.',
+    title: 'A rune that buffs one of your units draws its trail from the rune to that unit, in every phase',
+    statement: 'When a rune the player owns buffs a unit, the rune-buff-trail effect, in the rune\'s own colour, travels from the node of that rune (its rack badge, or the hero-power slot when the rune lives there) to the unit: on a Shop action, at End of Turn and in combat. The same effect, in gold, is the generic buff trail for a tribeless buffer. A spell with its own cast effect still replaces the trail, and an enemy rune, whose node is not on screen, keeps the sparkle alone. Trails that fire in the same moment sound once.',
     domain: 'runes',
     status: 'approved',
     evidence: [
@@ -3645,10 +3645,11 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'yes add the trail in combat too' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'its not playing the trail on seasoned ledger or kindlig' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'the sound shouldnt stack' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the effects page, a rune buffing a minion: the trail takes the general colour of the rune (R-FX-RUNE-LOOKS-01)', quote: 'ok they are all done' },
       { kind: 'code', ref: 'packages/ui/src/buffFxRender.ts playRuneBuffTrail (the one call site + the sound gate); packages/ui/src/fx/runeBuffLabel.ts (which rune a buff label or a grown buff row names); packages/ui/src/Recruit.tsx (Shop action: runeBuffFxSeq effect; End of Turn: questTendril); packages/ui/src/useCombatReplay.ts (combat, beside rune-buff-unit)' },
     ],
     contentIds: ['rune_seasoned_ledger', 'rune_kindling'],
-    currentBehaviour: 'Conforms as of 2026-11-13. Before: a rune buff on a Shop action and in combat drew only the rune-buff-unit sparkle (Seasoned Ledger and Kindling showed no trail), and End of Turn drew a procedural gold tendril tuned outside the workbench. PARTIAL pin: the tests pin the rune lookup, the sound gate and the call sites by source text; nothing renders the trail in a browser.',
+    currentBehaviour: 'Conforms as of 2026-11-13; in the rune\'s own colour from 2026-12-28, and the unit lights up as the trail reaches it. Before: a rune buff on a Shop action and in combat drew only the rune-buff-unit sparkle (Seasoned Ledger and Kindling showed no trail), and End of Turn drew a procedural gold tendril tuned outside the workbench. PARTIAL pin: the tests pin the rune lookup, the sound gate and the call sites by source text; nothing renders the trail in a browser.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/runeBuffLabel.test.ts', 'packages/ui/src/buffFxRender.test.ts'], lastVerifiedAt: '2026-11-13' },
   },
   {
@@ -4217,8 +4218,8 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-S6-SMART-REFRESH-FX-01',
     title: 'A helpful Refresh shows magic, never words',
     statement:
-      'When Smart Refreshes makes a Refresh helpful, the rune flashes and throws sparks on its badge, which stays still in its socket, a streak of light flies to the Shop, light runs along the Shop edge, and a clear bubble rolls out through each changed card from the middle outward: the ordinary cards that were just dealt fade off and the helpful ones are there. Every card can be read throughout and it is over within 0.9 seconds. No text says what the Refresh did. '
-      + 'When no changed card is on record, a flash with sparks runs along the row instead. '
+      'When Smart Refreshes makes a Refresh helpful, threads in the Refresh button\'s own blue-violet leave that button and run into each changed card, nearest first. Where one lands a clear ring and a soft mist leave the card\'s rim, and the ordinary card that was just dealt fades off the helpful one. Every card can be read throughout and it is over within 1.1 seconds, the cards themselves within 0.9. No text says what the Refresh did. It is heard twice and no more: one sound as the threads leave the button, and one clear ding as the first card is reached, however many cards change. '
+      + 'When no changed card is on record, the same threads run into the whole row. '
       + 'It plays once per helpful Refresh, looks the same for every outcome, never plays on a restored run and never blocks a click.',
     domain: 'runes',
     status: 'approved',
@@ -4227,11 +4228,15 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the first animation', quote: 'it needs to be SO much faster and it but less blotchy/swampy, more like a flash with sparks' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second animation', quote: 'this looks great, the rune hops in place though and raises when it activates, fix that please' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22, on the second version of the warble', quote: 'Warble Refresh: keep, tweak or kill. keep' },
-      { kind: 'code', ref: 'packages/ui/src/refreshWarble.ts; packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/fx/defs/smart-refresh-*.json' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, picking the threads and mist on the effects page', quote: 'combine C and D, make the puff of color and threads the same color as the refresh button' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing it in the test build', quote: 'can we add a sound effect to the smart refresh? a sound when it triggers and when it lands on the units? just one sound, not repeated for each unit hit' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on the first landing sound', quote: 'smart refresh lets have more of a "DING" sound' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3389' },
+      { kind: 'code', ref: 'packages/ui/src/refreshWarble.ts; packages/ui/src/helpfulRefreshFx.ts; packages/ui/src/moveFx/looks.ts smart-refresh' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-22.',
+    currentBehaviour: 'Conforms since 2026-12-28 (the streak from the rune and the bubble before that). The rune\'s badge keeps its own trigger pulse.',
     contentIds: ['s6_rune_smart_refreshes'],
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshWarble.test.tsx', 'packages/ui/src/helpfulRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-22' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshWarble.test.tsx', 'packages/ui/src/helpfulRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-S6-FORK-RUNE-01',
@@ -4252,7 +4257,7 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-S6-REWARD-MINIONS-01',
     title: 'The minions only a Season 1 rune gives',
     statement:
-      'Everything: Equip Disperse (3), which gives a friendly minion this minion\'s current stats while it keeps its own. Elder Shrieker: Equip Shriek (3), which triggers every End of Turn effect you have, minions, runes and quests; with none it cannot be used and costs nothing. '
+      'Everything: Equip Disperse (3), which gives a different friendly minion this minion\'s current stats while it keeps its own. Elder Shrieker: Equip Shriek (3), which triggers every End of Turn effect you have, minions, runes and quests; with none it cannot be used and costs nothing. '
       + 'Wick: at Start of Combat it is an exact copy of the minion to its left, for that fight only; Wicks resolve left to right, and one with nothing to its left stays itself. N-Gin 1: at Start of Combat it gains the stats of both neighbours. Recycler: Sell a minion printed as Tier 2, get a random Tier 1 minion. '
       + 'Gilded: Disperse gives double, Shriek triggers twice, Wick\'s copy has double stats, N-Gin 1 gains double, Recycler gives 2. None of them is ever drawn from the Shop pool.',
     domain: 'runes',
@@ -4310,5 +4315,23 @@ export const RUNES_RULES: GameRule[] = [
     example: "With Bounty Board, three Pocket Watches that Evolve on the same sale give 9 Gold. Silverback Evolving in a fight gives 3 Gold at the start of the next Shop.",
     contentIds: ["rune_bounty_board", "n2_stopwatch"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-12-27" },
+  },
+  {
+    id: 'R-RUNE-MIGHT-REAL-CAST-01',
+    title: 'Rune of Might answers every spell, and its Might of Aeon is a spell you cast',
+    statement:
+      'Rune of Might: "Whenever you cast a spell, cast Might of Aeon." A Ruby is a spell, so every Ruby cast in the Shop phase or at End of '
+      + 'Turn wakes it, whoever casts it, once per cast (a bounce is not a cast). The Might of Aeon it casts is a full cast: Cavern Fiend and '
+      + 'everything else that counts spells counts it. Nothing cast while that Might of Aeon resolves wakes the rune again, so it never loops.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-28 (Rune of Might, Cavern Fiend and Small Print on one board)', quote: 'it is not triggering a count of cavern fiend ... also it is not triggering off of rubies, even though the rune says spell and not shop spell.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (runeMightOnCast); packages/sim/src/reducer.ts (hand Ruby branch)' },
+    ],
+    contentIds: ['rune_might', 'k_gemgorge', 'dm_smallprint'],
+    currentBehaviour: 'Conforms from 2026-12-28 in the Shop phase and at End of Turn. Before it the cast gave its stats but nothing counted it, and Rubies never woke the rune. Spells cast in combat do not wake it yet (cross-phase audit 2026-12-25, waiting on the owner).',
+    example: 'With Rune of Might, one Ruby on a minion is 2 of the 3 casts Cavern Fiend needs.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeMightRealCast.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
 ];

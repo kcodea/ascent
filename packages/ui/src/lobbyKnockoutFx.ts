@@ -4,9 +4,8 @@ import { canPlayDefs, playDef } from './fx/playDef';
  * THE KNOCKOUT on the lobby rail (owner ask 2026-10-02: "can you add a simple animation for when a player is knocked
  * out? some pixi smoke/burst as their card fades").
  *
- * A seat that falls plays ONE calm Pixi effect (`lobby-knockout`: a soft grey veil that drifts up and thins out, with a
- * handful of slow motes; calmed 2026-10-03 from a puff burst + embers the owner found "ugly and jarring"), kept to
- * its row, while the row eases into its eliminated look (`.lobbyseat.dead.ko`, a one-shot opacity animation in
+ * A seat that falls plays ONE calm Pixi effect (`lobby-knockout`, `moveFx/handLooks.ts`: the gold outline leaves the portrait and drifts
+ * off; until 2026-12-28 a soft grey veil), while the row eases into its eliminated look (`.lobbyseat.dead.ko`, a one-shot opacity animation in
  * lobbyRail.css, no swell). About 1.5s. Works in both rail looks.
  *
  * WHEN: eliminations land at the round's settle, under the combat -> shop curtain, so LobbyPanel holds the effect
@@ -43,11 +42,13 @@ export function playLobbyKnockoutOnSeat(seatId: string): boolean {
   return at ? playDef('lobby-knockout', { source: at, target: at, cursor: at }) !== null : false;
 }
 
-/** A seat row's centre, or null when the row is not on screen. A layout read. */
+/** The portrait in a seat's row: the docked slice, or the Gem rail's ring. */
+export const SEAT_FACE = '.lrv-tileart, .lobbyface';
+/** The middle of a seat's portrait (its row, without one), or null when the row is not on screen. A layout read. */
 function seatCentre(seatId: string): { x: number; y: number } | null {
   const el = document.querySelector(`.lobbyrail [data-seat="${seatId.replace(/["\\]/g, '\\$&')}"]`);
   if (!el) return null;
-  const r = el.getBoundingClientRect();
+  const r = (el.querySelector(SEAT_FACE) ?? el).getBoundingClientRect();
   if (r.width < 4 || r.height < 4) return null;
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }

@@ -4,6 +4,9 @@
  * table that makes the throwaway load its OWN packages.
  */
 import { describe, expect, it } from 'vitest';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { loadConfigFromFile } from 'vite';
 import { RETRO_CATALOG, RETRO_SUITE_EXTRA, type RetroCatalogEntry } from '@game/sim';
 import {
   DOCBOT_DIR, classifyRun, ledgerDrift, regressions, renderRetroVitestConfig, renderTable, retroAliasEntries,
@@ -138,5 +141,24 @@ describe('the alias table (the docs/concurrency.md symlink trap, defused)', () =
     const cfg = renderRetroVitestConfig(entries);
     expect(cfg).toContain("import base from './vitest.config';");
     expect(cfg).toContain('{ find: /^@game\\/sim$/, replacement: "C:/repo/.local/retro-worktree/packages/sim/src/index.ts" }');
+  });
+
+  it('LOADS on top of the repo\'s real vitest config, with the overrides in front (a config that throws measures nothing)', async () => {
+    // The repo config became a function on 2026-09-24 and every weekly run after that died here, before one test ran.
+    const repo = resolve(__dirname, '..', '..', '..');
+    mkdirSync(join(repo, '.local'), { recursive: true });
+    const dir = mkdtempSync(join(repo, '.local', 'retro-config-test-'));
+    try {
+      copyFileSync(join(repo, 'vitest.config.ts'), join(dir, 'vitest.config.ts'));
+      const file = join(dir, 'vitest.retro.config.ts');
+      writeFileSync(file, renderRetroVitestConfig([{ find: '^@game\\/sim$', replacement: '/throwaway/sim.ts' }]));
+      const loaded = await loadConfigFromFile({ command: 'serve', mode: 'test' }, file, dir, 'silent');
+      const config = loaded!.config as { resolve: { alias: { find: RegExp | string; replacement: string }[] }; test: { include: string[]; exclude: string[] } };
+      expect(config.resolve.alias[0]).toEqual({ find: /^@game\/sim$/, replacement: '/throwaway/sim.ts' });
+      expect(config.test.include).toContain('packages/**/*.test.ts');
+      expect(config.test.exclude).toContain('packages/sim/src/docbot/retroCatalog.test.ts');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

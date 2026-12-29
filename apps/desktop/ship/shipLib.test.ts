@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem, patchNoteGlobPlugin, staticPatchNoteGlob, PATCH_NOTE_GLOB_FILE, launcherArtProblem, LAUNCHER_ART_FILE } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, owedRescore, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem, patchNoteGlobPlugin, staticPatchNoteGlob, PATCH_NOTE_GLOB_FILE, launcherArtProblem, LAUNCHER_ART_FILE, verifyState, earlyStart, runState, shipGate } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -302,6 +302,13 @@ describe('the pool re-score decision', () => {
     expect(rescorePlan({ enabled: true, prevTag: resumeState(saved, new Date()).prevTag, changed: null }).run).toBe(true);
   });
 
+  it('a re-score left undone is carried on to the next release, with that release\'s commit', () => {
+    const b = { version: '0.2.2', sha: 'b' };
+    expect(owedRescore(null, { run: false, why: 'x' }, b)).toBeNull();
+    expect(owedRescore(null, { run: true, why: 'x' }, b)).toEqual({ ...b, why: 'x' });
+    expect(owedRescore({ version: '0.2.1', sha: 'a', why: 'x' }, { run: false, why: 'y' }, b)).toEqual({ ...b, why: 'still owed from v0.2.1: x' });
+  });
+
   it('the file goes under supabase/ (db:apply takes only those) and is named for the version', () => {
     expect(rescoreFile('0.2.23')).toBe('supabase/backfill/rescore-v0.2.23.sql');
     expect(() => rescoreFile('latest')).toThrow();
@@ -318,17 +325,18 @@ describe('the pool re-score decision', () => {
     expect(rescoreEnv('', null)).toEqual({});
   });
 
-  it('ship.mjs runs the re-score only after the release is published and the saved state is removed, and never fails on it', () => {
+  it('ship.mjs leaves the re-score to its own job, only after the release is published and the saved state is removed', () => {
     const ship = read('scripts/ship.mjs');
     const published = ship.indexOf("'--draft=false'");
     const stateGone = ship.indexOf('rmSync(STATE');
-    const step = ship.indexOf('npm run strength -- rescore --out');
+    const step = ship.indexOf('owedRescore(before');
     expect(published).toBeGreaterThan(-1);
     expect(stateGone).toBeGreaterThan(published);
     expect(step).toBeGreaterThan(stateGone);
     const tail = ship.slice(stateGone);
     expect(tail).not.toMatch(/\bdie\(|process\.exit\(/); // nothing after the release may fail the ship or ask for a resume
-    expect(tail).toContain('npm run db:apply --');
+    expect(tail).toContain('npm run ship:rescore');
+    expect(read('scripts/ship-rescore.mjs')).toContain('npm run db:apply --');
   });
 });
 
@@ -461,5 +469,39 @@ describe('R-SHIP-NOTES-02: a release lists the notes added since the previous re
     expect(ship).toContain('const added = plan.prevTag ? notesAddedSince(plan.prevTag, plan.sha) : null;');
     expect(ship).toContain('added ? notesFromFiles(mod.PATCH_NOTE_MODULES, added) : mod.notesSince(mod.PATCH_NOTES, sinceDate)');
     expect(ship).toContain("export { PATCH_NOTE_MODULES } from '${ui}/patchNoteFiles';");
+  });
+});
+
+describe('R-SHIP-PARALLEL-01: what may happen before the tests are green', () => {
+  it('the newest verify decides, and anything unfinished is waiting', () => {
+    const v = (id: number, status: string, conclusion: string | null) => ({ id, name: 'verify', status, conclusion });
+    expect(verifyState([])).toBe('waiting');
+    expect(verifyState([v(1, 'in_progress', null)])).toBe('waiting');
+    expect(verifyState([v(1, 'completed', 'failure'), v(2, 'completed', 'success')])).toBe('green');
+    expect(verifyState([v(2, 'completed', 'cancelled'), v(1, 'completed', 'success')])).toBe('red');
+    expect(verifyState([{ id: 9, name: 'checks', status: 'completed', conclusion: 'success' }])).toBe('waiting');
+  });
+  it('only a Worker known to be new is deployed early, and only beside an unchanged hub', () => {
+    const p = { workerUrl: 'w', contentRevision: 'r', hubCurrent: true };
+    expect(earlyStart({ ...p, workerLive: false })).toBe('deploy');
+    expect(earlyStart({ ...p, workerLive: true })).toBe('build');
+    expect(earlyStart({ ...p, workerLive: null })).toBe('wait');
+    expect(earlyStart({ ...p, workerLive: false, hubCurrent: false })).toBe('wait');
+    expect(earlyStart(null)).toBe('wait');
+  });
+  it('publish needs green tests, updated servers and a passed build, all three', () => {
+    for (const verify of ['green', 'red', 'waiting']) for (const build of ['passed', 'failed', 'running']) for (const serversPending of [true, false]) {
+      expect(shipGate({ verify, build, serversPending }) === 'publish').toBe(verify === 'green' && build === 'passed' && !serversPending);
+    }
+    expect(runState({ status: 'completed', conclusion: 'cancelled' })).toBe('failed');
+  });
+});
+
+describe('R-SHIP-COMMIT-01: which commit', () => {
+  it('--green and --commit are parsed, and never mixed with each other or with --resume', () => {
+    expect(parseArgs([])).toMatchObject({ green: false, commit: null, error: null });
+    expect(parseArgs(['--green'])).toMatchObject({ green: true, error: null });
+    expect(parseArgs(['--commit', 'abc1234', '--minor'])).toMatchObject({ commit: 'abc1234', bump: 'minor', error: null });
+    for (const bad of [['--commit'], ['--commit', '--green'], ['--commit', 'main'], ['--green', '--commit', 'abc1234'], ['--resume', '--green']]) expect(parseArgs(bad).error, bad.join(' ')).toBeTruthy();
   });
 });

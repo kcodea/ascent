@@ -8,14 +8,14 @@ import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 /**
  * DEV-only tuner for the REFRESH crystal. Mirrors the Tavern Up tuner dial-for-dial minus the gem/pip seats,
  * which do not exist on a single-piece art: placement, the label pill and cost-coin seats, the hover glow, the
- * sheen sweep, the click shine / dust / blast, and the disabled dim — all live via `--rfb-*` vars. Shipping a
+ * sheen sweep, the shine (the hero swap wears it; a press plays `refresh` in moveFx/looks.ts), and the disabled dim — all live via `--rfb-*` vars. Shipping a
  * look means pasting the JSON into DEFAULTS *and* mirroring it into the styles.css fallbacks.
  *
  * The press spin and shockwave rings were dropped in 2026-07 (owner), so those dials are absent rather than
  * sitting at 0 — worth knowing before wondering where they went.
  *
- * WHY THIS FILE IS SHAPED DIFFERENTLY from the earlier migrations: it has five colour controls spread across
- * four different groups (cost coin, hover glow, click shine, blast). The previous panels split their keys into
+ * WHY THIS FILE IS SHAPED DIFFERENTLY from the earlier migrations: it has colour controls spread across
+ * different groups (cost coin, hover glow, shine). The previous panels split their keys into
  * hand-maintained "before the colour" and "after the colour" arrays, which does not survive that. Here ONE
  * ordered list holds every key and the kind is derived from whether the key is a colour. That is the pattern
  * the remaining panels should follow.
@@ -57,22 +57,13 @@ const SPECS: Record<keyof RefreshConfig, [string, TunerUnit | undefined, string,
   sheenCycle:     ['Sweep interval', 's', 'Seconds between one sheen sweep across the crystal and the next.', 'Sheen'],
   sheenAlpha:     ['Sweep strength', 'opacity', 'How bright the sheen reads as it passes.', 'Sheen'],
 
-  shineMs:        ['Duration', 'ms', 'How long the shine flare lasts after a click.', 'Click shine'],
-  shineAlpha:     ['Opacity', 'opacity', 'Peak brightness of the flare.', 'Click shine'],
-  shineSize:      ['Spread', '×', 'How far the flare spreads from the crystal.', 'Click shine'],
-  shineBlur:      ['Softness', 'px', 'Blur radius of the flare.', 'Click shine'],
-  shineColor:     ['Colour', undefined, 'Colour of the click flare.', 'Click shine'],
+  shineMs:        ['Duration', 'ms', 'How long the shine flare lasts ', 'Shine'],
+  shineAlpha:     ['Opacity', 'opacity', 'Peak brightness of the flare.', 'Shine'],
+  shineSize:      ['Spread', '×', 'How far the flare spreads from the crystal.', 'Shine'],
+  shineBlur:      ['Softness', 'px', 'Blur radius of the flare.', 'Shine'],
+  shineColor:     ['Colour', undefined, 'Colour of the click flare.', 'Shine'],
 
-  dustCount:      ['Amount', '×', 'How much dust a click kicks up.', 'Click dust'],
-  dustSize:       ['Size', '×', 'Size of each dust puff.', 'Click dust'],
-  dustLife:       ['Lifetime', '×', 'How long the dust lingers.', 'Click dust'],
 
-  blastCount:     ['Shard count', undefined, 'How many shards a click throws. 0 disables the blast.', 'Click blast'],
-  blastSpeed:     ['Speed', 'px/s', 'How fast the shards fly outward.', 'Click blast'],
-  blastSpread:    ['Spread variance', undefined, 'How much the shard directions vary. 0 fires them in a uniform ring.', 'Click blast'],
-  blastLife:      ['Lifetime', 'ms', 'How long a shard lasts before fading.', 'Click blast'],
-  blastSize:      ['Shard size', '×', 'Size of each shard.', 'Click blast'],
-  blastColor:     ['Colour', undefined, 'Colour of the shards.', 'Click blast'],
 
   artDim:         ['Art dim when disabled', 'opacity', 'Crystal opacity while a refresh is unaffordable. 1 never dims.', 'Disabled state'],
 };
@@ -89,8 +80,6 @@ const ORDER: (keyof RefreshConfig)[] = [
   'glowW', 'glowH', 'glowRadius',
   'sheenCycle', 'sheenAlpha',
   'shineMs', 'shineAlpha', 'shineSize', 'shineBlur', 'shineColor',
-  'dustCount', 'dustSize', 'dustLife',
-  'blastCount', 'blastSpeed', 'blastSpread', 'blastLife', 'blastSize', 'blastColor',
   'artDim',
 ];
 

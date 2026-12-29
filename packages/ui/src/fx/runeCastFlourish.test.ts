@@ -87,7 +87,7 @@ describe('the flourish itself', () => {
     const f = playRuneCastFlourish('rune_x', { x: 600, y: 600 });
     expect(f.leadMs).toBe(560);
     expect(optsOf(plays('rune-cast-flourish')[0]!).scale).toBe(1.5);
-    expect(optsOf(plays('rune-cast-mote')[0]!)).toEqual({ scale: 0.6, speed: RUNE_CAST_MOTE_AUTHORED_MS / 560 });
+    expect(optsOf(plays('rune-cast-mote')[0]!)).toEqual({ scale: 0.6, speed: RUNE_CAST_MOTE_AUTHORED_MS / 560, colour: 'gold' });
     const [frames, timing] = animate.mock.calls[0]! as [Keyframe[], KeyframeAnimationOptions];
     expect(frames.some((k) => k.transform === 'scale(1.25)')).toBe(true);
     expect(timing.duration).toBe(500);
@@ -182,6 +182,6 @@ describe('ONCE per rune cast, with the rune as source, in every phase', () => {
 
   it('the End-of-Turn authoritative presenter routes a rune source through the flourish', () => {
     const recruit = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../Recruit.tsx'), 'utf8');
-    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id);");
+    expect(recruit).toContain("if (source.kind === 'rune') playRuneSpellCastFx(cardId, source.id, {}, 0, gave);");
   });
 });

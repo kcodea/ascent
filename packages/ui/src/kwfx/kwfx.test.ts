@@ -54,6 +54,13 @@ describe('baked keyword auras', () => {
     }
   });
 
+  it('every aura has a rule that shows its still where the moving picture does not draw (R-FX-AURA-SEEN-01)', () => {
+    const rules = css.split('\n').filter((l) => l.startsWith('html[data-aura-still~='));
+    for (const id of IDS) expect(rules.some((r) => r.includes(`~='${id.split('-')[0]}']`) && r.includes(`url('/kwfx/${id}-still.webp')`)), id).toBe(true);
+    expect(rules).toHaveLength(IDS.length);
+    for (const id of IDS) expect(css, id).toContain(`var(--kwfx-${id}, url('/kwfx/${id}.avif'))`); // a picture fetched again can be shown
+  });
+
   it('a baked aura is one static layer: no animation, no blend mode, no filter or mask in its rules', () => {
     const rules = css.split('}').filter((r) => /\.kwfx\b/.test(r.split('{')[0] ?? ''));
     expect(rules.length).toBeGreaterThan(10);

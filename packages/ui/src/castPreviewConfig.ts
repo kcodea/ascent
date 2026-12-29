@@ -1,3 +1,4 @@
+import { CAST_HIT } from './moveFx/runeLooks';
 import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
@@ -100,7 +101,7 @@ const DEFAULTS: CastPreviewConfig = {
   runeFlourishPulse: 0.14,
   runeFlourishPulseMs: 360,
   runeFlourishFlashSize: 1,
-  runeFlourishMoteMs: 280,
+  runeFlourishMoteMs: CAST_HIT,
   runeFlourishMoteSize: 1,
   runeFlourishLeadMs: 110,
   runeFlourishRepeatMs: 110,

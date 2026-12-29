@@ -1,7 +1,5 @@
 import { forkBaseId, type Tribe } from '@game/core';
 import { playDef } from './fx/playDef';
-import runeBuffTrail from './fx/defs/rune-buff-trail.json';
-import tendrilTrailSpirit from './fx/defs/tendril-trail-spirit.json';
 import { DESCEND_PRESETS, descendPreset } from './descendPresets';
 import { getBuffFxConfig, tunedDescend } from './buffFxConfig';
 import { sfx } from './sfx';
@@ -22,15 +20,13 @@ import { RACHEL_ID } from './rachelHorns/hornsTiming';
 import { askTribe, askTribeShop, type TribeEnd } from './tribeBuff/tribeFx';
 import { buffLookOf } from './tribeBuff/buffLook';
 import type { TribeLook } from './tribeBuff/tribeTiming';
+import { isLook, type Look, LOOKS } from './moveFx/looks';
+import { runeColour } from './moveFx/runeColour';
+import { RIBBON_HIT } from './moveFx/combatLooks';
+import { TENDRIL_HIT, TRAIL_HIT } from './moveFx/runeLooks';
 
-/**
- * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
- * roll is scheduled to land when the ribbon ARRIVES, so retuning the ribbon's `travelMs` in the workbench moves
- * the roll with it and nothing has to be kept in sync by hand. The burst layer has its own (tiny) `travelMs`,
- * hence the primitive check. 210 is the authored value at the time of writing, kept only as a safety net.
- */
-export const TENDRIL_TRAIL_TRAVEL_MS: number =
-  runeBuffTrail.layers.find((l) => l.primitive === 'ribbon')?.travelMs ?? 210;
+/** The flight time of a tribe's buff ribbon (`moveFx/combatLooks.ts`, one time for them all): the stat-badge roll lands when it ARRIVES. */
+export const TENDRIL_TRAIL_TRAVEL_MS: number = RIBBON_HIT;
 
 /**
  * THE one generic buff trail (owner 2026-11-13: *"i want to replace both with a single workbench effect"*). The gold
@@ -41,7 +37,7 @@ export const TENDRIL_TRAIL_TRAVEL_MS: number =
 export function playRuneBuffTrail(
   source: { x: number; y: number },
   target: { x: number; y: number },
-  opts: { uids?: { source?: string | null; target?: string | null }; intensity?: number } = {},
+  opts: { uids?: { source?: string | null; target?: string | null }; intensity?: number; /** The rune that sends it: the trail is its colour. */ rune?: string | null } = {},
 ): void {
   // THE SOUND DOES NOT STACK (owner 2026-11-13: "the sound shouldnt stack"): a board-wide buff fires one trail per
   // unit in the same moment, and only the first of that burst carries the def's Sound layers. Same rule and same
@@ -49,10 +45,15 @@ export function playRuneBuffTrail(
   // the gap each ring.
   const sound = runeBuffTrailSoundAllowed();
   playDef('rune-buff-trail', { source, target }, {
-    uids: opts.uids,
+    uids: opts.uids, colour: runeColour(opts.rune),
     ...(opts.intensity !== undefined && opts.intensity < 1 ? { intensity: opts.intensity } : {}),
     ...(sound ? {} : { muteSound: true }),
   });
+}
+
+/** A minion a rune buffed shines in that rune's colour (R-FX-RUNE-LOOKS-01), `wait` ms from now: with a trail on its way, as that lands. */
+export function playRuneBuffUnit(uid: string, at: { x: number; y: number }, rune: string | null | undefined, wait = 0): void {
+  playDef('rune-buff-unit', { target: at, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } }, { uids: { target: uid }, colour: runeColour(rune), wait, ...(wait > 0 ? { intensity: 0.5 } : {}) }); // the trail brings its own light
 }
 
 let runeBuffTrailSoundAt = -Infinity;
@@ -66,16 +67,9 @@ export function runeBuffTrailSoundAllowed(now: number = performance.now()): bool
 /** Tribes with a per-tribe `tendril-trail-<tribe>` variant (a palette-swap of the generic). `neutral` alone keeps
  *  the generic ribbon. `celestial` joined 2026-09-14 (owner report: Wishing Star drew the default) with a
  *  moonlit-periwinkle palette swap of the generic — a PLACEHOLDER for the owner to retune in the workbench. */
-/**
- * When the SPIRIT ribbon's landing burst goes off, read from its own def: the first TARGET-anchored layer's `at`
- * (the burst + shockwave at 210 ms), NOT the ribbon's `travelMs` (170 — the ribbon arrives before the burst) and
- * not the generic def's timing. The landing cue and the stat roll are timed to THIS (owner 2026-09-17: "it should
- * play when the burst effect goes off"). Retuning the def in the workbench moves both with it.
- */
-const SPIRIT_LANDING_MS: number = (() => {
-  const target = tendrilTrailSpirit.layers.find((l) => l.anchor === 'target' && typeof l.at === 'number');
-  return target?.at ?? tendrilTrailSpirit.layers.find((l) => l.primitive === 'ribbon')?.travelMs ?? TENDRIL_TRAIL_TRAVEL_MS;
-})();
+/** When a SPIRIT ribbon lands: its landing cue and the stat roll are timed to THIS (owner 2026-09-17: "it should play when the burst
+ *  effect goes off"). */
+const SPIRIT_LANDING_MS: number = RIBBON_HIT;
 
 /** Spirit hits fired within this many ms of each other count as ONE burst for the stagger. */
 const SPIRIT_BURST_WINDOW_MS = 120;
@@ -143,6 +137,8 @@ export function fireBuffFx(o: {
   /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): its own `ancient-tendril-<id>` def plays in place of
    *  the stock trail once one is saved (`fx/ancientTendrils.ts`). Unsaved, or absent, the stock path runs as before. */
   ancient?: AncientId;
+  /** The rune whose cast this is: its trail is that rune's colour (R-FX-RUNE-LOOKS-01). */
+  rune?: string;
   /** The source's Shout gave it, this many times (`BuffFxEvent.shoutFires`), `gain` Attack and Health in all (R-CAPTAIN-HORN-01). */
   shout?: { fires: number; gain: number };
   /** What this buff gives (Attack and Health together), in the Shop: its part of a number that several buffs bring waits for its own. */
@@ -174,7 +170,8 @@ export function fireBuffFx(o: {
       ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}),
       ...(sound ? {} : { muteSound: true }),
     });
-    return ancientTendrilLandingMs(ancientDef, TENDRIL_TRAIL_TRAVEL_MS, index);
+    // The tendril drawn is the Ancient's own look (R-FX-RUNE-LOOKS-01), so the number waits for that one.
+    return isLook(ancientDef.id) ? TENDRIL_HIT + ((LOOKS[ancientDef.id] as Look).stagger ?? 0) * index : ancientTendrilLandingMs(ancientDef, TENDRIL_TRAIL_TRAVEL_MS, index);
   }
   // THE BUFFER'S OWN EFFECT, OUTSIDE COMBAT (R-GANGPLANK-LANDHO-01). Combat plays a source card's `buffWave` def in
   // place of the tendril before it ever gets here (`fireBuffCasts`); every Shop path (a Shop action, Start of Turn,
@@ -270,7 +267,8 @@ export function fireBuffFx(o: {
   if (TENDRIL_TRIBES.has(o.tribe)) {
     playDef(`tendril-trail-${o.tribe}`, { source: o.source, target: o.target }, { uids: o.uids, ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}) });
   } else {
-    playRuneBuffTrail(o.source, o.target, { uids: o.uids, intensity: o.intensity });
+    playRuneBuffTrail(o.source, o.target, { uids: o.uids, intensity: o.intensity, rune: o.rune });
+    return TRAIL_HIT;
   }
   return TENDRIL_TRAIL_TRAVEL_MS;
 }

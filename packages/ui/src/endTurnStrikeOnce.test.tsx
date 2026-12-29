@@ -10,8 +10,8 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type Mounted } from './renderedText.mount';
 
-const dust = vi.fn();
-vi.mock('./fx/playDef', () => ({ playDef: (id: string) => { if (id === 'impact-dust') dust(); } }));
+const strike = vi.fn();
+vi.mock('./moveFx/moveFx', () => ({ playLook: (id: string) => { if (id === 'end-turn') strike(); return null; } }));
 vi.mock('./pixiFx', () => ({ pixiFx: { impactPulse: () => undefined } }));
 
 import { EndTurnButton } from './EndTurnButton';
@@ -20,7 +20,7 @@ import { emitPressCue } from './pressCue';
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
 
 let ui: Mounted | null = null;
-beforeEach(() => dust.mockClear());
+beforeEach(() => strike.mockClear());
 afterEach(() => { ui?.unmount(); ui = null; });
 const btn = (): HTMLButtonElement => ui!.container.querySelector('button.etbwrap')!;
 const el = (pressed: boolean): JSX.Element => <EndTurnButton onEndTurn={() => undefined} pressed={pressed} disabled={false} urgent={false} />;
@@ -31,7 +31,7 @@ describe('the End Turn strike plays once per End Turn', () => {
     act(() => { btn().click(); });
     ui.render(el(true));
     act(() => { emitPressCue('endTurn'); });
-    expect(dust).toHaveBeenCalledTimes(1);
+    expect(strike).toHaveBeenCalledTimes(1);
   });
 
   it('an End Turn with no click (Versus release): the cue strikes once', () => {
@@ -39,7 +39,7 @@ describe('the End Turn strike plays once per End Turn', () => {
     act(() => { emitPressCue('endTurn'); });
     ui.render(el(true));
     act(() => { emitPressCue('endTurn'); });
-    expect(dust).toHaveBeenCalledTimes(1);
+    expect(strike).toHaveBeenCalledTimes(1);
   });
 
   it('the next turn (pressed back to false) strikes again', () => {
@@ -48,7 +48,7 @@ describe('the End Turn strike plays once per End Turn', () => {
     ui.render(el(true));
     ui.render(el(false));
     act(() => { btn().click(); });
-    expect(dust).toHaveBeenCalledTimes(2);
+    expect(strike).toHaveBeenCalledTimes(2);
   });
 
   it('Versus plays the strike cue right before its automatic End Turn', () => {

@@ -309,7 +309,7 @@ const CAST_NOISE = new Set([
   'shoutsThisTurn', 'firstShoutUid', 'eldersVoiceShout', 'auraFxSeq', 'auraFx', 'lastShoutFires', 'lastShoutFiresBy', 'lastEchoFires', 'lastRallyFires', 'lastEotFires',
   'questTendrilFx', 'shoutLinkFx', 'shoutLinkFxSeq', 'shoutAgainFx', 'shoutAgainFxSeq', 'epicFireFx', 'epicFireFxSeq', 'fodderEaten', 'shopEaten', 'gainCardFiredUids', 'gainAttackFiredUids', 'equipmentSpellCasts', 'recruitBuffFx',
   'aleGranted', 'veinstormStamped', 'weldFxBaseSeq', 'karwindFlash', 'shopDeathFx', 'echoAgainFx', 'echoAgainFxSeq', 'equipFx',
-  'spellsCast', 'spellsThisTurn', 'lastSpellCastId', 'firstSpellThisTurnId', 'lastSpellThisTurnId', 'spellsCastIds', 'alesCastThisTurn',
+  'spellsCast', 'spellsThisTurn', 'lastSpellCastId', 'firstSpellThisTurnId', 'lastSpellThisTurnId', 'spellIdsThisTurn', 'spellsCastIds', 'alesCastThisTurn',
   'embers', 'goldSpent', 'goldSpentThisTurn', 'goldSpentExtra', 'goldSpentExtraThisTurn', 'playedThisTurn', 'cardsPlayedTotal', 'tribeUnionPlays', 'hand', 'nextSpellBonus',
 ]);
 

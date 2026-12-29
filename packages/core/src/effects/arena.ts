@@ -1170,12 +1170,13 @@ export const ARENA_EFFECTS = {
     const g = arena.self.golden ? 2 : 1;
     const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
     const h = (typeof params.health === 'number' ? params.health : 2) * g;
-    // `pick: 'highestHealth'` (Season 1 Loxley: "give your highest-health minion +10/+10 permanently"): only the friendly
-    // minion with the most Health right now (itself included; a tie: the left-most of the tied).
+    // `pick: 'highestHealth'` (Season 1 Loxley: "give your 2 highest-health minions +10/+10 permanently"): only the `pickCount`
+    // (default 1) friendly minions with the most Health right now, both chosen before either gains (itself included; a tie:
+    // the left-most of the tied). Fewer minions than that: each gets it once.
     if (str(params.pick) === 'highestHealth') {
-      const friends = arena.friends();
-      if (friends.length === 0) return;
-      arena.buffPermanent(friends.reduce((best, m) => (m.health > best.health ? m : best), friends[0]!), a, h);
+      const n = typeof params.pickCount === 'number' ? params.pickCount : 1;
+      const tallest = [...arena.friends()].sort((x, y) => y.health - x.health).slice(0, n);
+      for (const f of tallest) arena.buffPermanent(f, a, h);
       return;
     }
     for (const f of arena.friends()) arena.buffPermanent(f, a, h);

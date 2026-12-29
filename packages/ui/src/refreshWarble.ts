@@ -1,16 +1,13 @@
 /**
- * SMART REFRESHES, the WARBLE version (Mike's idea, 2026-12-22): "like the normal shop appears then briefly it goes
- * SD:FIEWPEWIP as everything warbles and refracts as the new minions emerge in their place".
+ * SMART REFRESHES, how a helpful one is shown (R-S6-SMART-REFRESH-FX-01, R-FX-BOARD-LOOKS-01). Mike, 2026-12-22: "like the normal shop
+ * appears then briefly it goes ... as everything warbles and refracts as the new minions emerge in their place". Since 2026-12-28 (his
+ * pick on the effects page, "Threads and fuller mist"): threads leave the Refresh button in its own blue-violet and run into each
+ * changed card, one after the other, nearest the button first. Where a thread lands a clear ring rolls out and a soft mist leaves the
+ * rim, and the ordinary card fades off the real one. Every card can be read throughout.
  *
- * ROUND 2. Round 1 bent the whole row through one strong lens (owner: "the worst thing ive ever seen ... tune this back
- * tenfold"). Mike: "reference the effects from the shop buff edge effect and the dragon tribe refraction bubble". So the light runs
- * along the Shop's rim (`shopStir/edgeLight.ts`, in pearl blue) and the Dragons' clear bubble rolls out through each card
- * (`tribeBuff/looks/emerge.ts`), from the middle card outward; the ordinary card fades off the real one as its bubble passes. Only
- * the thin rings bend anything, by at most 10 px, and every card can be read throughout.
- *
- * The approved look (owner: "keep"). The flash with sparks (`helpfulRefreshFx.ts`) still plays when no changed offers are on
- * record. The engine has already decided the row; `helpfulRefresh.was` holds the offers it changed, as they were drawn. The row
- * shows those until `RW_SWAP_MS`, then the real cards with copies of the ordinary ones over them until the bubble gets there.
+ * The engine has already decided the row; `helpfulRefresh.was` holds the offers it changed, as they were drawn. The row
+ * shows those until `RW_SWAP_MS`, then the real cards with copies of the ordinary ones over them until their thread gets there. With
+ * no changed offers on record, `helpfulRefreshFx.ts` plays the same effect on the whole row.
  *
  * It never blocks a click. The cards carry the real offers' uids the whole time, and a press anywhere takes the copies away and
  * shows the real row before anything else handles that press.
@@ -18,22 +15,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import type { HelpfulRefreshState } from '@game/sim';
-import { canPlayDefs, playDef } from './fx/playDef';
-import { centreOf, nodeOf } from './fx/runeCastFlourish';
-import { HR_COMET_AUTHORED_MS, HR_FLIGHT_MS, HR_LAUNCH_MS, HR_RUNE_ID, planSweep, readRow } from './helpfulRefreshFx';
+import { HR_HIT_MS, sendThreads } from './helpfulRefreshFx';
 import { warbles } from './refreshWarbleSwitch';
-import { sfx } from './sfx';
+import { SMART_GAP } from './moveFx/looks';
 import { snapshotOutgoing } from './shopDeal';
-import { lightEdge } from './shopStir/edgeLight';
-import { boardArt } from './shopStir/fightFx';
-import { askTribe } from './tribeBuff/tribeFx';
 
-/** After the click: the streak reaches the row, the real cards go in under their copies and the rim lights up. */
-export const RW_SWAP_MS = HR_LAUNCH_MS + HR_FLIGHT_MS;
-/** How long a copy takes to fade once its bubble starts. */
+/** After the click: the first thread reaches the row and the real cards go in under their copies. */
+export const RW_SWAP_MS = HR_HIT_MS;
+/** How long a copy takes to fade once its thread lands. */
 export const RW_FADE_MS = 120;
 /** Nothing of the old row is left by now, however wide the row. */
-export const RW_END_MS = RW_SWAP_MS + 400;
+export const RW_END_MS = RW_SWAP_MS + 490;
 
 /** Copies of the changed cards, lying over the real ones; each fades `after` ms from now. */
 function cover(row: HTMLElement, changed: readonly string[]): { fade: (uid: string, after: number) => void; remove: () => void } {
@@ -52,40 +44,15 @@ function cover(row: HTMLElement, changed: readonly string[]): { fade: (uid: stri
 }
 
 function play(row: HTMLElement, changed: readonly string[], swap: () => void): { drop: () => void; stop: () => void } {
-  const timers: ReturnType<typeof setTimeout>[] = [];
-  const stops: (() => void)[] = [];
-  const t0 = performance.now();
-  const at = (ms: number, fn: () => void): void => { timers.push(setTimeout(fn, Math.max(0, t0 + ms - performance.now()))); };
-  const camera = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-  const keepStop = (stop: (() => void) | null): void => { if (stop) stops.push(stop); };
-  const fx = canPlayDefs();
-  const node = centreOf(nodeOf(HR_RUNE_ID));
   let pressed = false, covers: ReturnType<typeof cover> | null = null;
-  if (node && fx) keepStop(playDef('smart-refresh-wake', { source: node, target: node, cursor: node, camera }));
-  at(HR_LAUNCH_MS, () => {
-    const plan = planSweep(readRow(row), node ?? { x: 0, y: 0 });
-    if (!plan) return;
-    sfx.helpfulRefresh();
-    if (node && fx) keepStop(playDef('smart-refresh-comet', { source: node, target: plan.a, cursor: node, camera }, { scale: plan.cards[0]!.scale, speed: HR_COMET_AUTHORED_MS / HR_FLIGHT_MS }));
-  });
-  at(RW_SWAP_MS, () => {
+  const threads = sendThreads(row, changed, (order) => {
     if (!pressed) covers = cover(row, changed);
     swap(); // the real row is on the page, under the copies
-    const board = boardArt(true);
-    if (board) lightEdge(board, 1, true);
-    const cards = readRow(row);
-    if (cards.length === 0) return;
-    const mid = { uid: null, el: null, x: (Math.min(...cards.map((c) => c.x)) + Math.max(...cards.map((c) => c.x))) / 2, y: cards[0]!.y };
-    for (const c of cards) {
-      if (!changed.includes(c.uid)) continue;
-      const el = row.querySelector(`:scope > .card[data-uid="${CSS.escape(c.uid)}"]`);
-      const hit = askTribe({ look: 'emerge', from: mid, to: { uid: c.uid, el, x: c.x, y: c.y }, shop: true, quiet: true });
-      covers?.fade(c.uid, hit ?? 0);
-    }
+    order.forEach((uid, i) => covers?.fade(uid, SMART_GAP * Math.min(i, 6)));
   });
   return {
     drop: () => { pressed = true; covers?.remove(); },
-    stop: () => { timers.forEach(clearTimeout); covers?.remove(); stops.forEach((s) => s()); },
+    stop: () => { threads(); covers?.remove(); },
   };
 }
 

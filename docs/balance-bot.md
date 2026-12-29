@@ -139,7 +139,7 @@ boards they **themselves fought**. Both runners now hand the pilot exactly that 
 (`nextOpponent`, `field`, `myHealth` / `myArmor` / `lossCap`): the pinned lobby from the real table (this-round
 intel for the next foe, settle intel for the rest, the pilot's own combat memory of boards it fought); the
 self-play lobby from each seat's settled state (there the next foe's intel is last round's — its board does not
-exist yet). A test (`balance/scoutContext.test.ts`) proves no context ever carries a board from a wave the pilot has
+exist yet). A test (`balance/scoutContext.test.ts` and `scoutContext.selfPlay.test.ts`) proves no context ever carries a board from a wave the pilot has
 not met. The runners also pass `seatedRecordings` — a **fairness guard, not player information** — so the pool
 panel never samples a seated recording (its future boards would be the exact boards to come).
 
@@ -216,7 +216,7 @@ economy profile tiers at its target (economy: 2 → 3 at wave 4; tempo: at wave 
 generalist's competence scenarios (spend, triple, forge, determinism, no leaked handles, no leaked prior) pass
 for the strategist too.
 
-**Benchmark** (`strategy/benchmark.test.ts`, `npm run balance:strategist-bench`): mixed set-2 lobbies, four
+**Benchmark** (`packages/tools/src/balance/strategist-bench.test.ts`, `npm run balance:strategist-bench`): mixed set-2 lobbies, four
 strategist + four generalist seats alternating by seat and seed, smoke budget, placement compared per LOBBY
 (paired advantage = generalist − strategist mean placement, 95% interval). The gate is "not worse beyond
 noise" (the interval reaches 0). Measured 2026-09-15 on the final build, seeds 100–119: strategist mean

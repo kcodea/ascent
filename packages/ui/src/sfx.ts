@@ -2439,8 +2439,12 @@ export const sfx = {
   // spell starts down, a small glass pop as it lands again. Each further extra cast pops a little higher.
   multicastDrop: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.2; gain.gain.value *= 0.5; }); },
   multicastHit: (k = 0) => { playSample('fx/glass-pop', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.3 + 0.08 * Math.min(6, Math.max(0, k)); gain.gain.value *= 0.45; }); },
-  // SMART REFRESHES (R-S6-SMART-REFRESH-FX-01): the multicast shimmer, a little lower, as the comet leaves the rune.
-  helpfulRefresh: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.05; gain.gain.value *= 0.6; }); },
+  // SMART REFRESHES (R-S6-SMART-REFRESH-FX-01): one airy whoosh as the threads leave the button, and ONE "DING" as the
+  // first card is reached, however many cards change (Mike, 2026-12-28).
+  warmHelpfulRefresh: (): void => { for (const c of ['fx/rise-wisp', 'rubyding']) loadSample(c); },
+  // Levels are what is heard (a slice near -22 dB, like the game's other effects), and they sit with the Shop's sounds.
+  helpfulRefresh: (): SfxHandle | null => playFxSound('fx/rise-wisp', { gain: 0.35, rate: 1.1, bus: 'ui' }),
+  helpfulRefreshLand: (): SfxHandle | null => playFxSound('rubyding', { gain: 3.4, rate: 0.85, bus: 'ui' }), // the clip is a very quiet recording of a clear bell
   // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the concept's round 5 mix, one clip a cue (`sunWave/wavePlan.ts`
   // `waveCues` gives each gain and rate). Sunmane's call on the launch, a soft whoosh as the ring leaves, a punch per
   // Beast it reaches.

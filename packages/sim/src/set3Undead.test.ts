@@ -368,37 +368,37 @@ describe('Noggin, Squatimus, Adeptus, Warden Rodrick, Hierophant', () => {
 
 /**
  * BICYCLE BEN (owner handoff 2026-09-18) — Tier 3 Undead 3/7 (was Tier 4 3/9 until 2026-10-22): "When a summoned minion does not fit, give a random
- * Undead +1/+1. Improves for every Undead played this turn." The grant is (1 + N)/(1 + N) for N Undead PLAYED this
+ * Undead +2/+2 (+1/+1 until 2026-12-28). Improves for every Undead played this turn." The grant is 2(1 + N)/2(1 + N) for N Undead PLAYED this
  * turn, gilded ×2; permanent in both phases; never Ben himself (R-TARGET-03). The turn's Undead count reaches combat
  * on the per-tribe `tribesPlayed` side channel (`ctx.playedThisTurnFor`).
  */
-describe('Bicycle Bob — overflow → a random OTHER Undead, +(1+N)/+(1+N) for N Undead played this turn', () => {
+describe('Bicycle Bob — overflow → a random OTHER Undead, +2(1+N)/+2(1+N) for N Undead played this turn', () => {
   const benBoard = (over: Partial<RunState> = {}, ben: Partial<BoardCard> = {}): RunState => run({
     board: [body('ben', 'u3_bicyclebob', ben), body('pup', 'u3_poochy'), body('b1', 'dw_brunni'), body('b2', 'dw_brunni'), body('c', 'dw_coinfire'), body('p', 'dw_pimm'), body('f', 'e3_frank')],
     ...over,
   });
   const benBuff = (c: BoardCard) => c.buffs?.find((b) => b.source === 'Bicycle Bob');
 
-  it('SHOP: 0 Undead played → the one other Undead gets +1/+1; the Dwarves get nothing; Ben never buffs himself', () => {
+  it('SHOP: 0 Undead played → the one other Undead gets +2/+2; the Dwarves get nothing; Ben never buffs himself', () => {
     const s = benBoard();
     fireSummonOverflow(s);
-    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 1, health: 1 });
+    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 2, health: 2 });
     for (const uid of ['ben', 'b1', 'b2', 'c', 'p', 'f']) expect(benBuff(at(s, uid)), uid).toBeUndefined();
   });
-  it('SHOP: 2 Undead played this turn → +3/+3 (the base plus one step per Undead played)', () => {
+  it('SHOP: 2 Undead played this turn → +6/+6 (the base plus one step per Undead played)', () => {
     const s = benBoard({ playedThisTurn: ['u3_noggin', 'u3_poochy', 'dw_brunni'] }); // the Dwarf does not count
     fireSummonOverflow(s);
-    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 3, health: 3 });
+    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 6, health: 6 });
   });
   it('SHOP: a played Ben counts himself — he is an Undead played this turn', () => {
     const s = benBoard({ playedThisTurn: ['u3_bicyclebob'] });
     fireSummonOverflow(s);
-    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 2, health: 2 });
+    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 4, health: 4 });
   });
-  it('SHOP: gilded doubles — 2 played → +6/+6', () => {
+  it('SHOP: gilded doubles — 2 played → +12/+12', () => {
     const s = benBoard({ playedThisTurn: ['u3_noggin', 'u3_poochy'] }, { golden: true, attack: 6, health: 18 });
     fireSummonOverflow(s);
-    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 6, health: 6 });
+    expect(benBuff(at(s, 'pup'))).toMatchObject({ attack: 12, health: 12 });
   });
   it('SHOP: Ben as the only Undead → no grant at all (never himself, R-TARGET-03)', () => {
     const s = run({ board: [body('ben', 'u3_bicyclebob'), body('b1', 'dw_brunni'), body('b2', 'dw_brunni'), body('c', 'dw_coinfire'), body('p', 'dw_pimm'), body('f', 'e3_frank'), body('k', 'k_kobe')] });
@@ -434,12 +434,12 @@ describe('Bicycle Bob — overflow → a random OTHER Undead, +(1+N)/+(1+N) for 
     const r0 = simulate(mine(), [foe(20, 25)], makeRng(7), CARD_INDEX, combatSide({ tier: 6, poolIds: pool }), combatSide({ tier: 6 }));
     const g0 = grants(r0);
     expect(g0.hits.length, 'two overflows → two grants').toBe(2);
-    for (const h of g0.hits) { expect(h.target).not.toBe(g0.ben); expect([h.attack, h.health]).toEqual([1, 1]); }
-    // The same fight with 2 Undead played this turn (the per-tribe channel): +3/+3 each, and what the pup got goes home.
+    for (const h of g0.hits) { expect(h.target).not.toBe(g0.ben); expect([h.attack, h.health]).toEqual([2, 2]); }
+    // The same fight with 2 Undead played this turn (the per-tribe channel): +6/+6 each, and what the pup got goes home.
     const r2 = simulate(mine(), [foe(20, 25)], makeRng(7), CARD_INDEX, combatSide({ tier: 6, poolIds: pool, tribesPlayed: { undead: 2 } }), combatSide({ tier: 6 }));
     const g2 = grants(r2);
     expect(g2.hits.length).toBe(2);
-    for (const h of g2.hits) { expect(h.target).not.toBe(g2.ben); expect([h.attack, h.health]).toEqual([3, 3]); }
+    for (const h of g2.hits) { expect(h.target).not.toBe(g2.ben); expect([h.attack, h.health]).toEqual([6, 6]); }
     const kept = (golden: boolean, undead: number, seed: number) => {
       const r = simulate(mine(golden), [foe(20, 25)], makeRng(seed), CARD_INDEX, combatSide({ tier: 6, poolIds: pool, tribesPlayed: { undead } }), combatSide({ tier: 6 }));
       const got = grants(r).hits.filter((h) => h.target === uidOf(r, 'u3_poochy')).reduce((n, h) => n + h.attack, 0);
@@ -452,7 +452,7 @@ describe('Bicycle Bob — overflow → a random OTHER Undead, +(1+N)/+(1+N) for 
     const rg = simulate(mine(true), [foe(20, 25)], makeRng(7), CARD_INDEX, combatSide({ tier: 6, poolIds: pool, tribesPlayed: { undead: 2 } }), combatSide({ tier: 6 }));
     const gg = grants(rg);
     expect(gg.hits.length).toBe(2);
-    for (const h of gg.hits) expect([h.attack, h.health]).toEqual([6, 6]);
+    for (const h of gg.hits) expect([h.attack, h.health]).toEqual([12, 12]);
   });
   it("the per-tribe channel: the reducer freezes the turn's Undead count on the side, and combatSide reconciles both forms", () => {
     const s = run({ board: [body('ben', 'u3_bicyclebob')], playedThisTurn: ['u3_noggin', 'n2_paragon', 'dw_brunni', 'sp3_tidebud'] }); // Paragon is all-types

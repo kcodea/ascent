@@ -603,8 +603,8 @@ export const TEXT_RULES: GameRule[] = [
     title: 'A card on loan is visibly marked "On Loan" while it waits in hand',
     statement:
       'A hand card that is destroyed when played this turn (a Funeral on Loan pick) is always told apart from a card '
-      + 'that would stay: it shows the words "On Loan" above the card (in hand and on its drag copy) and smoke rising '
-      + 'off it in hand. The marker goes away when the loan ends (the next turn) and is never worn by the body on the board.',
+      + 'that would stay: it shows the words "On Loan" above the card and smoke lying over it, both in hand and '
+      + 'while it is dragged. The marker goes away when the loan ends (the next turn) and is never worn by the body on the board.',
     domain: 'text',
     status: 'approved',
     evidence: [
@@ -615,8 +615,8 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms as of 2026-10-13: instView sets onLoanKey from the borrowed flag of a hand card (never on a board body); '
       + 'Card prints the words (plain text, dark drop shadow) and stamps the data-on-loan hook; useOnLoanFx loops the '
-      + 'owner-authored funeral-on-loan def on that hook, at most 1 at once, torn down in combat and under any overlay. '
-      + 'The smoke hides while the card is being dragged (the words stay on the drag copy).',
+      + 'owner-authored funeral-on-loan effect on that hook, at most 1 at once, torn down in combat and under any overlay. '
+      + 'Since 2026-12-28 the smoke lies over the card and goes with it while it is dragged (it used to hide).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/onLoanMark.test.tsx'], lastVerifiedAt: '2026-10-13' },
   },
   {
@@ -1166,7 +1166,7 @@ export const TEXT_RULES: GameRule[] = [
     statement:
       'An Avenge counter, a minion\'s or a hero power\'s, is a tally: one mark per friendly death the Avenge needs. Marks fill '
       + 'as deaths land (counting up), each new mark strokes in as it lands, beat by beat in a fight, the same for '
-      + 'spectators and replays. On the last mark it fires and resets. A mark that was already lit when the tally appears '
+      + 'spectators and replays. On the last mark it fires and resets; a minion\'s stays full until its Avenge effect has lit the frame (R-FX-AVENGE-FIST-01). A mark that was already lit when the tally appears '
       + '(a Skip, a remount) lands still. A hero Avenge whose count jumps straight from the next-to-last mark to empty '
       + 'flashes full for a moment first, so the fire reads. Marks group in fives (four strokes and a fifth across them), '
       + 'so Avenge (8) is a crossed five and three. A hero power\'s tally sits directly under its name pill, never over the '
@@ -1179,8 +1179,8 @@ export const TEXT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'fix up the hero power pill so it is a bit larger and cleaner/looks more in line with this aesthetic, and put the tally below the hero power name' },
       { kind: 'code', ref: 'packages/ui/src/AvengeTally.tsx; packages/ui/src/cardText.ts stepProgress (avenge); packages/ui/src/Card.tsx; packages/ui/src/StatusBar.tsx .hpsub; packages/sim/src/ancients.ts ancientAvengeTally' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). The rune rack\'s Avenge meters still print x/N text.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/AvengeTally.test.tsx'], lastVerifiedAt: '2026-12-03' },
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips); a minion\'s tally empties 670 ms after the death at 1x since 2026-12-27 (380 ms before). The rune rack\'s Avenge meters still print x/N text.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/AvengeTally.test.tsx', 'packages/ui/src/avengeFist/avengeFist.test.ts'], lastVerifiedAt: '2026-12-27' },
   },
   {
     id: 'R-TEXT-COUNTER-LOOKS-01',

@@ -8,6 +8,8 @@ import { cardPlateLookOf } from './cardPlate/cardPlateLook';
 import { publicArt } from './phoneArt';
 import { stageHost, toStage } from './stage';
 import { setHandSummonSource, type HandSummonOrigin, type HandSummonSource } from './handSummonFx';
+import { expectCard } from './aleFist/fistFx';
+import { aleKeyAt } from './aleFist/fistPlan';
 import { expectPick } from './pickyChoice/pickyFx';
 import { isPickAt, pickKey } from './pickyChoice/pickyPlan';
 import { playPlateCoalesce } from './plateCoalesce';
@@ -169,6 +171,9 @@ export const OpponentHand = memo(function OpponentHand({ events, through, summon
       // One Picky Dragon picked flies out of its type card (R-PICKY-SAME-AGAIN-01).
       const at = events.findIndex((e, i) => e.type === 'toHand' && e.side === 'enemy' && (e.uid || `g${i}`) === c.key);
       if (at >= 0 && isPickAt(events, at) && expectPick(pickKey('enemy', events[at]!.type === 'toHand' ? c.key : undefined, at), el, useGame.getState().combatSpeed)) continue;
+      // One a Reinforcing Ale gave jumps up off the table (R-FX-REINFORCING-ALE-01).
+      const ale = at >= 0 ? aleKeyAt(events, at) : undefined;
+      if (ale && expectCard(ale, el, useGame.getState().combatSpeed)) continue;
       if (n++ < COALESCE_PER_COMMIT) {
         playPlateCoalesce(el);
       } else el.classList.add('ohpop');

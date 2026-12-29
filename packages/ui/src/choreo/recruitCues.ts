@@ -262,7 +262,7 @@ function runSpellCastFire(moment: RecruitMoment, ctx: RecruitCueContext): () => 
       const sound = spellCastSoundAllowed(binding.def);
       // A Shop-targeted spell (Picnic) lands ON the Shop minion it buffed, not at the release point.
       const shop = spellCastShopTarget(src);
-      playDef(binding.def, { source: pt, target: shop?.point ?? pt, cursor: pt, camera }, { uids: { source: src, target: shop?.uid ?? src }, gain: binding.gain, ...(sound ? {} : { muteSound: true }) });
+      playDef(binding.def, { source: pt, target: shop?.point ?? pt, cursor: pt, camera }, { uids: { source: src, target: shop?.uid ?? moment.aim ?? src }, gain: binding.gain, ...(moment.coins ? { coins: moment.coins } : {}), ...(sound ? {} : { muteSound: true }) });
       if (sound && binding.sfx !== undefined) sfx[binding.sfx]?.();
     };
     fire();
@@ -320,7 +320,7 @@ function runBuffedOnFire(
           const c = ctx.measure(r.uid);
           if (!c) continue; // minion left the DOM (sold/tripled) before paint — skip it cleanly
           const sound = spellCastSoundAllowed(binding.def); // one Sound layer per wave (the 120 ms burst gap)
-          playDef(binding.def, { source: c, target: c, cursor: c, camera }, { uids: { source: src, target: r.uid }, index: wave, ...(sound ? {} : { muteSound: true }) });
+          playDef(binding.def, { source: c, target: c, cursor: c, camera }, { uids: { source: src, target: r.uid }, index: wave, ...(moment.point ? { origin: moment.point } : {}), ...(sound ? {} : { muteSound: true }) });
         }
         if (binding.sfx !== undefined) sfx[binding.sfx]?.();
       };

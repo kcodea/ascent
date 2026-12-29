@@ -2626,8 +2626,7 @@ playable hero, that placeholder was reachable in real games until this ruling.
   omen bots and Gauntlet's authored foe play no run, so they have no Ancient.
 - **Never in:** the Tutorial (its scripted course has no step for the offer, which refuses End Turn); a set without
   Ancients (only Sets 2 and 3 have them, `ancientsSetSupported`); a hero without all six pairings written
-  (`heroHasAncientPairings`): **Runesmith and Guardian today**. The owner writes their pairings; until then they get
-  no meter. The Scene Builder ignores the switch and keeps its own toggle.
+  (`heroHasAncientPairings`): only `wip`-archived heroes today. A Scene Builder run on one gets no meter. The Scene Builder ignores the switch and keeps its own toggle.
 - **An unpaired hero is ARCHIVED while the switch is on** (owner 2026-11-17, R-ANCIENTS-UNPAIRED-ARCHIVED-01: *"when
   ancients go live, any hero that does not have ancients CANNOT be offered ... should join the archived heroes list
   until re-added. (guardian + runesmith)"*). `isArchivedHero` reads true for a hero without all six pairings
@@ -2649,6 +2648,58 @@ playable hero, that placeholder was reachable in real games until this ruling.
 - **Versus Worker:** turning Ancients on is a fight-rules change with no content change, so the flip bumps
   `VERSUS_CF_PROTOCOL` to 5 (R-VERSUS-WORKER-RULES-01): a v4 client (no meter) can never share a room with a v5 one.
   `packages/ui/src/versus/ancientsReleaseProtocol.test.ts` enforces it. While off, the protocol stays 4 (4 since R-DUOS-PASS-WAITS-01).
+
+### The six heroes of 2026-12-29 and their Ancients
+
+> Owner, 2026-12-29: "bake these then build the heroes that have 6/6". Card texts below; the exact cases are in the rules named beside each hero.
+
+**Fibbsy** (R-ANCFIBBSY-01..06)
+- Death: Avenge (3): get 2 Rubies.
+- Fortune: Ruby Wealth costs 0 Gold.
+- War: Every 3 attacks by your minions, cast a Ruby on the attacker. It is permanent.
+- Genesis: Ruby Wealth gets you 1 Special Ruby and 1 Ruby instead of 2 Rubies.
+- Time: End of Turn: cast a Ruby on each of your minions.
+- Bonds: Rubies you cast on a minion also cast on a minion next to it.
+
+**Tiff** (R-ANCTIFF-01..06)
+- Death: Avenge (4): get a random Dragon.
+- Fortune: Dragon Tamer starts at 2 Gold instead of 5.
+- War: Start of Combat: give your Dragons +3/+3 for each Dragon you have played this game.
+- Genesis: Dragon Tamer also gets you a plain copy of a Dragon you did not pick. It is locked for 1 turn.
+- Time: Dragon Tamer becomes passive. Start of Turn: Discover a Dragon from your Shop tier.
+- Bonds: When you play a Dragon, give your other Dragons +2/+2.
+
+**Runesmith** (R-ANCRUNESMITH-01..06)
+- Death: Start of Combat: trigger your left-most Echo. With 3 runes, trigger it twice.
+- Fortune: End of Turn: gain 1 Gold next turn for each rune you own.
+- War: Start of Combat: give your minions +4/+4 for each rune you own.
+- Genesis: When you get your third rune, Discover a Gilded minion.
+- Time: Start of Turn: get a random Shop spell for each rune you own.
+- Bonds: When you play a minion, give your other minions of its type +1/+1 for each rune you own.
+
+**Guardian** (R-ANCGUARDIAN-01..06)
+- Death: Avenge (3): give a random friendly minion Ward.
+- Fortune: Each turn, buy 1 minion for 1 Gold for each rune you own.
+- War: Start of Combat: give your left-most minion Taunt and +10/+10 for each rune you own.
+- Genesis: Discover a Tier 7 minion. It unlocks when you buy an Epic rune.
+- Time: Start of Turn: gain 2 free Refreshes for each rune you own.
+- Bonds: End of Turn: give a minion of each type +3/+3 for each rune you own.
+
+**Harlan** (R-ANCHARLAN-01..06)
+- Death: Avenge (5): Buyout costs 1 Gold less.
+- Fortune: Buyout starts at 8 Gold instead of 11.
+- War: When you use Buyout, give your minions +2/+2 for each card you take.
+- Genesis: Buyout also gets you a plain copy of the highest tier minion it takes.
+- Time: End of Turn: take the highest tier minion in the Shop for free.
+- Bonds: After a Buyout, the new Shop is filled with your most common type.
+
+**Odelle** (R-ANCODELLE-01..06)
+- Death: If the minion you play in the middle has an Echo, trigger it.
+- Fortune: Each Exhibition also gives you 1 Gold. Up to 3 each turn.
+- War: The minion you play in the middle also gains Ward.
+- Genesis: Your first Exhibition each turn also gets you a random minion of a type you do not control.
+- Time: End of Turn: trigger Exhibition for each minion that sits between two others of three different types.
+- Bonds: Exhibition hits all your minions.
 
 ## Heroes: Tobin Tallow and Pip (owner 2026-12-25, R-HERO-TOBIN-01, R-ANCTOBIN-01)
 
@@ -2697,12 +2748,15 @@ boards, Career history, leaderboards) still resolves its name, portrait and powe
 every hero, archived ones marked "(archived)".
 
 Archived today: Fi, Coran (2026-08-28), Void (2026-09-16), and what is left of the 2026-09-24 batch: Aevor,
-Devourer, Fibbsy, Harlan, Jensen, Odelle, Sable, Tiff, Yirin. (Djinni, Chronos, Chaos and the
+Devourer, Jensen, Sable, Yirin. (Djinni, Chronos, Chaos and the
 tutorial-only Aster carry the same flag.) Re-enabled since: Runesmith and Guardian (2026-10-01), Rayse
 (2026-10-02), Pete, Foreman Flint, Emissary, Underdweller, Membrance and Gorun (2026-10-15: *"re-enable gorun,
-foreman flint, underdweller, pete, and membrance"*, *"re-enable emissary as well"*), and Cindara (2026-12-05, with
-her six Ancients: R-ANC-CINDARA-01). Foreman Flint carries the
-Dwarf tribe gate (`HeroDef.tribes`): he is offered only in a run whose tribes include Dwarves.
+foreman flint, underdweller, pete, and membrance"*, *"re-enable emissary as well"*), Cindara (2026-12-05, with
+her six Ancients: R-ANC-CINDARA-01), and Fibbsy, Harlan, Odelle and Tiff (2026-12-29, with six Ancients each; Runesmith
+and Guardian got theirs the same day, which brings them back while Ancients are on).
+
+**Heroes tied to a type** (`HeroDef.tribes`, R-HERO-TRIBE-01, owner 2026-12-29: *"tribe specific heroes and can only be
+offered in locations with those tribes active"*): Foreman Flint needs Dwarves, Tiff needs Dragons, Fibbsy needs Kobolds.
 
 ## Hero select: one re-roll (owner 2026-10-15, R-HERO-REROLL-01)
 
@@ -2750,8 +2804,7 @@ card's kicker.
 **The schedule** (`CONFIG.runeforgeEnabled`, the set-2 default):
 - **Every hero**: a Basic forge on **turn 6** and an Epic forge on **turn 9**.
 - **Runesmith** (Forgemaster): an extra Basic forge on **turn 5**, one turn ahead of the universal one.
-  (Runesmith and Guardian are ARCHIVED heroes since 2026-09-24, see *Heroes: archived*; their forges still run
-  for a stored run or a Scene Builder sandbox on them.)
+  No Ancient adds a Runeforge visit (R-ANCRUNESMITH-07, owner 2026-12-29).
 - **Guardian** (Runeguard): an extra Epic forge on **turn 8**, booked at run creation (`epicForgeWave`).
 - **The hero's forge rune belongs to the power** (owner ruling 2026-10-26, R-HERO-GRANT-RELEASE-01): the rune
   bought at Runesmith's / Guardian's own forge sits in the hero-power slot. If a NEW power later replaces the

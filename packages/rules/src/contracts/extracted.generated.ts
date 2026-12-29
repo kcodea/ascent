@@ -17834,8 +17834,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "power-kind:rubyWealth",
       "untargeted",
       "uses-per-turn:2",
-      "cost:1",
-      "wip"
+      "cost:1"
     ],
     "triggers": [
       {
@@ -18104,8 +18103,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tags": [
       "activation:active",
       "power-kind:buyout",
-      "untargeted",
-      "wip"
+      "untargeted"
     ],
     "triggers": [
       {
@@ -18638,8 +18636,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tags": [
       "activation:shop-action-trigger",
       "power-kind:exhibition",
-      "passive",
-      "wip"
+      "passive"
     ],
     "triggers": [
       {
@@ -19102,8 +19099,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "tags": [
       "activation:active",
       "power-kind:dragonTamer",
-      "untargeted",
-      "wip"
+      "untargeted"
     ],
     "triggers": [
       {

@@ -1,6 +1,6 @@
 import { foldPrefix, type PrefixFoldSpec } from './choreo/prefixFold';
 import { gatherRunBuffs, type BoardSnapshot, type BuffRow } from '@game/sim';
-import type { CombatEvent } from '@game/core';
+import { ANCIENT_ATTACK_TICK_FLAG, type CombatEvent } from '@game/core';
 
 export { gatherRunBuffs };
 export type { BuffRow };
@@ -90,7 +90,8 @@ export interface CombatPreviewFold {
   /** Player-side deaths so far this fight — Cindara's Hoard Avenge tracker. A Rise is not a death (it
    *  returns), matching `simulate`'s own avenge count on the common path. */
   friendlyDeaths: number;
-  /** Player `bladeMastery` quest triggers so far — one per buffed attack, Gorun's live grant + countdown. */
+  /** Player `bladeMastery` quest triggers so far — one per buffed attack, Gorun's live grant + countdown. Fibbsy × War's
+   *  attack ticks count here too (no run holds both powers' pairings at once). */
   bladeAttacks: number;
   /** Squirl Scout's run-wide snowball grown so far this fight (the player's `improve` events carrying `scout`). */
   scout: number;
@@ -116,7 +117,7 @@ export const COMBAT_PREVIEW_FOLD: PrefixFoldSpec<PreviewAcc, CombatPreviewFold> 
     // Quil's casts must not move your hand). `side` lives on the individual event shapes, not the union base.
     if (e.type === 'spellcast') { if (e.side === 'player') a.spellsCast++; }
     else if (e.type === 'death') { if (e.side === 'player' && !e.rise) a.friendlyDeaths++; }
-    else if (e.type === 'questTrigger') { if (e.side === 'player' && e.flag === 'bladeMastery') a.bladeAttacks++; }
+    else if (e.type === 'questTrigger') { if (e.side === 'player' && (e.flag === 'bladeMastery' || e.flag === ANCIENT_ATTACK_TICK_FLAG)) a.bladeAttacks++; }
     else if (e.type === 'improve') {
       if (e.scout && e.side !== 'enemy') a.scout += e.scout;
       if (e.conductor) { if (e.side === 'enemy') a.conductorEnemy += e.conductor; else a.conductor += e.conductor; } // Conductor (owner 2026-10-24), either side

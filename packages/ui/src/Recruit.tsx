@@ -5396,6 +5396,7 @@ export function Recruit() {
         if (hc?.lockedUntilTier && liveRun.tier < hc.lockedUntilTier) return;
         // Brackus's Summit pick: same guard on the GOLD meter (the reducer also rejects it, this stops the drag).
         if (hc?.lockedUntilGoldSpent && countedGoldSpent(liveRun) < hc.lockedUntilGoldSpent) return;
+        if (hc?.lockedUntilEpicRune) return; // Guardian × Ancient of Genesis
       }
       // When the timer's up you can still REORDER your board, but not play / buy / sell — so allow a board
       // drag through, block hand + shop drags.
@@ -11757,7 +11758,7 @@ const HandRow = memo(function HandRow({
             // still LOOKING playable (owner 2026-07-24). It now wears the same greyed padlock treatment as
             // Disco Dan's tier lock and Brackus's gold lock.
             const waveLocked = !!m.lockedUntilWave && wave < m.lockedUntilWave;
-            const locked = tierLocked || goldLocked || waveLocked;
+            const locked = tierLocked || goldLocked || waveLocked || !!m.lockedUntilEpicRune;
             const lockLabel = tierLocked
               ? `Tier ${m.lockedUntilTier}`
               : goldLocked
@@ -11765,7 +11766,9 @@ const HandRow = memo(function HandRow({
                 : waveLocked
                   // Turns left (Soren x Genesis locks a copy for 3 turns): the last locked turn reads "Next turn".
                   ? m.lockedUntilWave! - wave > 1 ? `${m.lockedUntilWave! - wave} turns` : 'Next turn'
-                  : undefined;
+                  : m.lockedUntilEpicRune
+                    ? 'Epic rune' // Guardian × Ancient of Genesis
+                    : undefined;
             return (
               <Card
                 key={m.uid}

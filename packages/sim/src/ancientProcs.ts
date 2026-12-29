@@ -13,7 +13,7 @@ import {
   ANCIENT_SUMMIT_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG,
 } from './ancients'; // group 2 aliases
 import { ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_RALLY_GOLD_FLAG } from './ancients'; // group 1 aliases
-import { ANCIENT_ALLIN_FLAG, ANCIENT_ATTACK_GOLD_FLAG, ANCIENT_CROWN_FLAG, ANCIENT_DICE_LOCK_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_REFRESH_AVENGE_FLAG } from './ancients'; // group 3 aliases
+import { ANCIENT_ALLIN_FLAG, ANCIENT_ATTACK_GOLD_FLAG, ANCIENT_ATTACK_RUBY_FLAG, ANCIENT_BUYOUT_FLAG, ANCIENT_CROWN_FLAG, ANCIENT_DICE_LOCK_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_REFRESH_AVENGE_FLAG } from './ancients'; // group 3 aliases
 /** Mimic × Death's Start-of-Combat Reclaim mark (a literal in `simulate.ts`). */
 const ANCIENT_AUTO_RECLAIM_FLAG = 'ancientAutoReclaim';
 
@@ -36,6 +36,8 @@ const ALIASES = new Set<string>([
   ANCIENT_DICE_LOCK_FLAG, // Gambler × Death: one per Avenge (4) fire (Fury repeats included)
   ANCIENT_GORUN_GIFT_FLAG, // Gorun × Death: one per Attack gift
   ANCIENT_ATTACK_GOLD_FLAG, // Gorun × Fortune: one per 5-attack Gold payout
+  ANCIENT_BUYOUT_FLAG, // Harlan × Death: one per Avenge (5) fire (Fury repeats included)
+  ANCIENT_ATTACK_RUBY_FLAG, // Fibbsy × War: one per Ruby cast on the 3rd attacker
   ANCIENT_AUTO_RECLAIM_FLAG, // Mimic × Death: one per Start-of-Combat Reclaim mark
   ANCIENT_REFRESH_AVENGE_FLAG, // Tradesman / Pete × Death: one per Avenge (3) free Refresh (Fury repeats included)
 ]);

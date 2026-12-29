@@ -8,14 +8,15 @@
  *   fall   gravity: distance fallen grows with time squared, the perspective tilt levels out, the shadow slides in
  *   land   flat, at the slot, with a small press. The dust and the sounds start on this instant (`freeFall.ts`)
  *
- * Owner-tuned 2026-12-23: first in the "Free fall drop" preview, then by feel in the game with the Free Fall tuner.
+ * Owner-tuned 2026-12-23: first in the "Free fall drop" preview, then by feel in the game with the Free Fall tuner; last on
+ * 2026-12-29 (hang 180 to 70, fall 120 to 60, throw 100% to 55%, pull 135% to 165%).
  */
 
 export const FREE_FALL = {
   /** How long it hangs after release, ms. */
-  hangMs: 180,
+  hangMs: 70,
   /** Hang to touchdown, ms. */
-  fallMs: 120,
+  fallMs: 60,
   /** How much it swells toward you as it hangs. */
   height: 0.04,
   /** How far the TOP lifts toward you, degrees (below 0 it dips away). */
@@ -27,9 +28,9 @@ export const FREE_FALL = {
   /** How far off the shadow sits while it hangs, px at `REF_W`. */
   shadow: 121,
   /** How much of the hand's speed it keeps (1 = all). */
-  throw: 1,
+  throw: 0.55,
   /** How strongly the slot draws it in while it hangs (1 = the plain pull; higher slides it closer before it drops). */
-  pull: 1.35,
+  pull: 1.65,
   /** Thrown UP from below the slot: how far past the slot it may go before it brakes, px at `REF_W`. */
   brakePast: 10,
   /** How hard it brakes past that point, 0 to 1. */
@@ -38,7 +39,7 @@ export const FREE_FALL = {
   press: 0.03,
   pressMs: 110,
   /** Under rapid input there is no hang and no Coalesce, only a quick drop this long (R-PERF-APM-01). */
-  rapidMs: 120,
+  rapidMs: 60,
   /** Playback rate: slow motion for the DEV tuner. Always ships at 1. */
   speed: 1,
 };

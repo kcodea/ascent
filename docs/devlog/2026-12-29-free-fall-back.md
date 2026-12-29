@@ -19,3 +19,5 @@ Mike asked for the drop he made (R-PLAY-FREE-FALL-01, off since 2026-12-23) in h
   the other one was sold. Copies now carry `data-copy`, and everything that reads the held card uses `LIVE_DRAG` (R-DRAG-LIVE-01).
 - **A frame at rest before the fall.** 2 of 80 logged drops on Mike's PC reported the minion in its slot for one frame, then back at the start of the fall. The likely
   cause is an animation whose start time lands a frame ahead with no backwards fill; the fall has one now. Not reproduced in the cloud (0 of 10).
+- **New numbers** (Mike, after playing it: "here are the drop speed values"): hang 180 to 70 ms, fall 120 to 60 ms, throw 100% to 55%, slot pull 135% to 165%,
+  fast play drop 120 to 60 ms (still switched off). The rest is unchanged. A drop now takes 0.13 s in all, down from 0.3 s. The preview page has them too.

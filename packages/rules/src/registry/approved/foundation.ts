@@ -23809,11 +23809,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, to try again in the test build with the signed-off numbers)', quote: 'make sure it has exactly the settings i had saved for it' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'something is janky when i flick the cards from hand. i cant recreate it in the artifact. i can send a video if helpful. but the cards suddenly drop from really far away' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'were you able to diagnose the big flicks? we need this removed completely' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with the final settings: hang 70, fall 60, throw 55%, slot pull 165%, the rest unchanged)', quote: 'here are the drop speed values' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat)', quote: 'can we remove the "fast drop" functionality for now? just toggle it off?' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-29, with the numbers signed off on 2026-12-23. Turned off between those dates: a minion slid into its '
+      'Conforms from 2026-12-29, with the numbers he sent that day. Turned off between those dates: a minion slid into its '
       + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-29' },
   },

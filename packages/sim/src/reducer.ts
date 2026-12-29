@@ -40,7 +40,7 @@ import { rollShop, topUpTavern, returnToPool, takeFromPool, rollCiaEnchants, tie
 import { generateQuestOffer, questOfferPlan } from './quests';
 import { heroOfferOf, openNextHeroOffer } from './heroOffers';
 import { devFableQuest, pickEquipment, pickStory } from './story';
-import { addShard, buyShard, coreOf, coreOnBuyMinion, coreOnGold, devCoreAwaken, isCore, pickAwakening, shardPrice, syncCore } from './nexusCore';
+import { buyShard, coreOf, coreOnBuyMinion, coreOnGold, devCoreAwaken, isCore, pickAwakening, shardPrice, syncCore, takeShard } from './nexusCore';
 import { frozenShardOffer, isShardId } from './nexusOffer';
 import { DEFAULT_HERO_ID, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
 import { buildEnemyBoard, selectThreat } from './threats';
@@ -3663,7 +3663,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       const heroPick = questId == null ? undefined : heroOfferOf(questId); // the two hero minions' offers share this channel
       if (heroPick) {
         s.questOffer = undefined;
-        const took = heroPick.kind === 'story' ? pickStory(s, heroPick.id) : heroPick.kind === 'core' ? pickAwakening(s, heroPick.id) : heroPick.kind === 'shard' ? addShard(s, heroPick.id) : pickEquipment(s, heroPick.id);
+        const took = heroPick.kind === 'story' ? pickStory(s, heroPick.id) : heroPick.kind === 'core' ? pickAwakening(s, heroPick.id) : heroPick.kind === 'shard' ? takeShard(s, heroPick.id) : pickEquipment(s, heroPick.id);
         if (!took) return state;
         openNextStartOfTurnModal(s);
         return s;

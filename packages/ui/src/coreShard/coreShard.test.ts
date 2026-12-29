@@ -4,8 +4,8 @@ import { CORE_AWAKENINGS, CORE_SHARDS } from '@game/content';
 import { GROW, grown } from './coreCard';
 import { coreChange, coreFed, learnedFrom, shardSteps } from '../coreFace';
 import { FireBuf, RAMP_STEP } from '../felFire/fireMesh';
-import { CORE_FUEL, drawShard, drawWake, SHARD, shardPose, type Sheets, WAKE, wakePose } from './coreShardDraw';
-import { CORE_CLIPS, shardMix, wakeMix } from './coreShardMix';
+import { CORE_FUEL, drawShard, drawStir, drawWake, SHARD, shardPose, type Sheets, STIR, stirPose, WAKE, wakePose } from './coreShardDraw';
+import { CORE_CLIPS, shardMix, stirMix, wakeMix } from './coreShardMix';
 
 const core = (shards: Record<string, number>, awake: string[] = []): CoreState => ({ pulse: 1, shards, given: {}, bought: 0, awake });
 
@@ -77,6 +77,18 @@ describe('the picture', () => {
     const all = [...CORE_SHARDS.map((s) => play((o, t) => drawShard(o, t, s.id, { x: 100, y: 700 }, { ...AT, taunt: s.id === 'shard_stone' }, ROW), SHARD.end)),
       ...CORE_AWAKENINGS.map((a) => play((o, t) => drawWake(o, t, coreFed(core({ shard_pulse: 6 })), a.id, AT), WAKE.end))];
     all.forEach((r, i) => { expect(r.most).toBeGreaterThan(40); expect(r.most).toBeLessThan(1400); expect(r.left).toBe(0); expect(r.high).toBeLessThan(sets * RAMP_STEP); if (i > 0 && i < CORE_SHARDS.length) expect(r.low).toBeGreaterThanOrEqual(RAMP_STEP); });
+  });
+  it('the full row stirs the Core once, briefly, and leaves nothing behind (R-FX-CORE-STIR-01)', () => {
+    const six = shardSteps(core({ shard_pulse: 4 }), ['shard_ember', 'shard_stone']).ins;
+    expect(six[0]!.row).toBeUndefined();
+    expect(six[1]!.row).toEqual(['shard_stone', 'shard_pulse', 'shard_pulse', 'shard_pulse', 'shard_pulse', 'shard_ember']);
+    const r = play((o, t) => drawStir(o, t, six[1]!.row!, AT, ROW.feed), STIR.end);
+    expect(r.most).toBeLessThan(70); expect(r.left).toBe(0);
+    expect(stirMix()).toHaveLength(1);
+    expect(STIR.open).toBeLessThan(500);
+    let was = stirPose(0).s; expect(was).toBeCloseTo(1, 3);
+    for (let t = 8; t <= STIR.end; t += 8) { const s = stirPose(t).s; expect(Math.abs(s - was), `${t}`).toBeLessThan(0.02); was = s; }
+    expect(was).toBeCloseTo(1, 3);
   });
   it('the light goes round both sides of the card', () => {
     const o = sheets(); drawShard(o, SHARD.land + 240, 'shard_pulse', null, AT, ROW);

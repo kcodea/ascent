@@ -26,6 +26,9 @@ export const CORE_FUEL: Fuel = { ramp: COLOURS.shard_pulse!, ramps: ORDER.map((k
  *  and shows its new face at `land`. WAKE: the Shards leave one by one, `slam`. */
 export const SHARD = { out: 150, over: 450, drop: 470, set: 560, climb: 630, land: 850, end: 1500 } as const;
 export const WAKE = { first: 60, step: 52, rush: 765, slam: 860, end: 1900 } as const;
+/** THE ROW IS FULL (owner 2026-12-29: "an animation for when you fill the 6 slots and it triggers the awaken, but it should be minimal"): the six
+ *  sockets light, the Core draws in, and at `beat` it lets go of one pulse. The choice opens at `open`, on the pulse. */
+export const STIR = { beat: 260, open: 430, end: 900 } as const;
 /** Two Shards added at once (the Twin Core) go in this far apart. */
 export const PAIR_GAP = 130;
 
@@ -252,6 +255,17 @@ export function drawShard(o: Sheets, t: number, id: string, from: Pt | null, c: 
   touch(c, b, id);
 }
 
+/** The row is full: `six` in socket order, their places in `feed` (from the Core's middle). */
+export function drawStir(o: Sheets, t: number, six: readonly string[], c: CoreAt, feed: readonly Pt[]): void {
+  if (t < 0 || t > STIR.end) return;
+  const lit = bell(t, 0, STIR.beat, STIR.beat + 380);
+  feed.forEach((p, i) => { sheets(o, six[i] ?? 'shard_stone'); const x = c.x + p.x * c.s, y = c.y + p.y * c.s; O.q(K.GLOW, x, y, 34, 34, 0, 0.8, 0.85 * lit, 0.4); });
+  sheets(o, 'shard_stone'); // the sockets' own gold: what it will become is not chosen yet
+  const b = t - STIR.beat, q = clamp(b / 520);
+  U.q(K.GLOW, c.x, c.y, 150 * c.s, 160 * c.s, 0, 0.5, b < 0 ? 0.7 * sst(0, STIR.beat, t) : 0.95 * Math.exp(-b * 0.006) * sst(STIR.end - STIR.beat, 380, b), 0.4);
+  if (b > 0 && q < 1) rim(U, c, 1, 12 * (1 - q) + 2, 0.85 * (1 - q) * sst(0, 0.08, q), 3, t, 46 * eOut(q));
+}
+
 const SPOT = [-140, -90, -40, 40, 90, 140].map((a) => (a * Math.PI) / 180);
 /** The Awakening. `six`: the Shards it was fed, at most six. `to`: the Awakening it becomes. */
 export function drawWake(o: Sheets, t: number, six: readonly string[], to: string, c: CoreAt): void {
@@ -289,6 +303,11 @@ export function shardPose(t: number): { s: number; y: number } {
   if (t < SHARD.land) return { s: 1 + 0.05 * eIO(seg(t, SHARD.climb, SHARD.land)), y: 0 };
   const b = t - SHARD.land, end = 1 - sst(480, 640, b);
   return { s: 1 + 0.11 * Math.exp(-b * 0.0095) * Math.cos(b * 0.017) * end, y: -hop(b, 6) * end };
+}
+export function stirPose(t: number): { s: number; y: number } {
+  if (t < STIR.beat) return { s: 1 - 0.035 * sst(0, STIR.beat, t), y: 0 };
+  const b = t - STIR.beat;
+  return { s: 1 + (0.09 * Math.sin(Math.min(Math.PI, b * 0.0125)) - 0.035 * Math.exp(-b * 0.03)) * (1 - sst(500, 640, b)), y: 0 };
 }
 export function wakePose(t: number, n: number): { s: number; y: number } {
   if (t < WAKE.slam) {

@@ -48,6 +48,7 @@ export function shardSteps(was: CoreState, ids: readonly string[], now?: CoreSta
     const { held, empty, single } = coreSockets(core);
     cores.push(core);
     ins.push({ id, at: held.map((r) => r.id).lastIndexOf(id), n: held.length + empty, fills: single && empty === 0 && held.length === CORE_AWAKEN_AT });
+    if (ins[i]!.fills) ins[i]!.row = held.map((r) => r.id);
     const learned = now && i === ids.lastIndexOf(id) ? learnedFrom(id, now) : undefined;
     if (learned) ins[i]!.learned = learned;
   }

@@ -228,6 +228,13 @@ describe('Awakenings', () => {
     applyEndOfTurn(s);
     expect([stats(s, 'a'), stats(s, 'b')]).toEqual([[4, 4], [4, 4]]);
   });
+  it('Twin Shard: one Discover, and the Shard you pick is added twice (R-CORE-TWIN-01)', () => {
+    const s = buy(woke('twin', [], []), 'shard_twin');
+    expect(at(s, 'core').core).toMatchObject({ bought: 1, shards: { shard_twin: 1 } });
+    expect(s.questOffer).toHaveLength(3); expect(s.heroOffers ?? []).toHaveLength(0);
+    const id = s.questOffer![0]!.slice(6), took = reduce(s, { type: 'buyQuest', index: 0 }), c = at(took, 'core').core!;
+    expect(c.shards).toEqual({ shard_twin: 1, [id]: 2 }); expect(c.bought).toBe(1); expect(took.questOffer).toBeUndefined();
+  });
   it('Twin: a bought Shard is added twice, and counts as one bought', () => expect(at(buy(woke('twin', [], []), 'shard_pulse'), 'core').core).toMatchObject({ pulse: 5, bought: 1, shards: { shard_pulse: 2 }, given: { shard_pulse: 2 } }));
   it('Hungry: the 3rd sale Consumes a Shop minion', () => {
     let s = woke('hungry', [bag('a'), bag('b'), bag('c')], [], { shop: [{ uid: 'o', cardId: 'pup' }] as RunState['shop'] });

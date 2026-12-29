@@ -12719,8 +12719,8 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
   const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
   const scrolls = hero?.adventures !== undefined;
   useEffect(() => { if (scrolls) warmStoryScrolls(); }, [scrolls]); // while the curtain is still up
-  // An Awakening opens once the Shard that earned it is in the Core.
-  const settled = useCoreSettled(hero && questOffer?.[0]?.startsWith('core:') ? hero.occasion : null);
+  // An Awakening, and the Twin Shard's Discover, open once the Shard that asked for them is in the Core.
+  const settled = useCoreSettled(hero && /^(core|shard):/.test(questOffer?.[0] ?? '') ? hero.occasion : null);
   // A hero's choice IS the Discover screen (owner 2026-12-26): its dialog, entrance, title and Peek button.
   if (hero && questOffer) {
     if (overlaysHeld || !settled) return null;

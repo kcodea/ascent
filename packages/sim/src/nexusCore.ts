@@ -104,12 +104,20 @@ function setShards(state: RunState, card: BoardCard, id: string, name: string, t
 }
 /** A Shard's price: free with the Ancient of Fortune. */
 export const shardPrice = (state: RunState, id: string): number => (ancientCoreIs(state, 'fortune') ? 0 : CORE_SHARD_INDEX[id]?.cost ?? 0);
-/** A bought Shard: twice with the Twin Core. TIME: then the Core's End of Turn triggers. */
+/** The Twin Core adds a bought or Discovered Shard twice. The Twin Shard itself goes in once: one Discover, and the Shard you pick is the one added
+ *  twice (owner 2026-12-29: "id rather you discover 1 shard but it applies twice"). */
+const timesOf = (core: CoreState, id: string): number => (id !== 'shard_twin' && core.awake.includes('twin') ? 2 : 1);
+/** A Discovered Shard goes in. It is not a purchase. */
+export function takeShard(state: RunState, id: string): boolean {
+  const card = coreOf(state);
+  return !!card && addShard(state, id, timesOf(card.core!, id));
+}
+/** A bought Shard. TIME: then the Core's End of Turn triggers. */
 export function buyShard(state: RunState, id: string): boolean {
   const card = coreOf(state);
   if (!card) return false;
   whole(card.core!).bought += 1;
-  const took = addShard(state, id, card.core!.awake.includes('twin') ? 2 : 1);
+  const took = addShard(state, id, timesOf(card.core!, id));
   if (took && ancientCoreIs(state, 'time') && state.board.includes(card)) captureCoreGift(state, card, 'wave', () => corePulse(state, card), true);
   return took;
 }

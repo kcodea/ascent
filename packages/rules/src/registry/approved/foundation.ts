@@ -5216,6 +5216,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
+    id: 'R-CORE-TWIN-01',
+    title: 'The Twin Shard is one Discover, and the Shard you pick is added twice',
+    statement:
+      'With the Twin Core, a Shard you buy or Discover is added to the Core twice. The Twin Shard itself goes in once: it opens one Discover, and the picked Shard is the one added twice. '
+      + 'A Discovered Shard is not a purchase. The Discover opens only once the Twin Shard is in the Core, so nothing flies behind the choice.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'you "discover" 2 shards, but they arent added twice, and the animation going on behind it is kinda funnny. id rather you discover 1 shard but it applies twice.' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/sim/src/nexusCore.ts (timesOf, takeShard); packages/ui/src/Recruit.tsx (QuestOverlay settled)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-29.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
     id: 'R-CORE-PULSE-01',
     title: "The Core's End of Turn reaches every minion on its side of the board",
     statement:
@@ -5297,6 +5312,21 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-12-28 (until then the seven newer Shards flew with no crystal). The sounds are the "Crystal" mixes; the owner has not named them. '
       + 'With reduced motion the Core simply changes. More than four Shards in one step (a restored run) also just appear.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-CORE-STIR-01',
+    title: 'The sixth Shard stirs the Core once, and the Awakening choice opens on that pulse',
+    statement:
+      'When the sixth Shard is in, the six sockets under the Core light in their own colours, the Core draws in a little and lets go of one soft gold pulse from its edge. The Awakening choice opens on the pulse, less than half a second after it starts. '
+      + 'It stays small: one light, one pulse, one sound, nothing shakes or darkens. What the last Shard taught the Core is read first.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'i think we just need an animation for when you fill the 6 slots and it triggers the awaken, but it should be minimal' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/coreShard/ (STIR, drawStir, stirPose)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-29. The owner has not seen this look or heard its sound yet. With reduced motion the choice simply opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-CORE-GIFTS-01',

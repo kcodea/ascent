@@ -14,9 +14,9 @@ import { pixiFx } from '../pixiFx';
 import { sfx, type SfxHandle } from '../sfx';
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
 import { toStage } from '../stage';
-import { CORE_FUEL, type CoreAt, drawShard, drawWake, PAIR_GAP, type Pt, type Row, SHARD, shardPose, type Sheets, WAKE, wakePose } from './coreShardDraw';
+import { CORE_FUEL, type CoreAt, drawShard, drawStir, drawWake, PAIR_GAP, type Pt, type Row, SHARD, shardPose, type Sheets, STIR, stirPose, WAKE, wakePose } from './coreShardDraw';
 import { GROW, grown, LEARN, type Learned, makeRoom, playLearned } from './coreCard';
-import { shardMix, wakeMix } from './coreShardMix';
+import { shardMix, stirMix, wakeMix } from './coreShardMix';
 
 const UNIT = 134, POOL_MAX = 3, GEMS = 6;
 const URLS = import.meta.glob('./gems/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -68,7 +68,7 @@ function hold(ms: number): void {
 export function useCoreSettled(key: string | null): boolean {
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
-    if (key === null) return undefined;
+    if (key === null) { setOpen(null); return undefined; } // the next one waits again, even with the same three choices
     const look = (): void => { if (busy === 0) setOpen(key); };
     const id = setTimeout(look, 30); // the Core's own card asks for its scene in this same commit
     heard.add(look);
@@ -124,7 +124,7 @@ function socketsOf(card: Element, n: number): Pt[] {
 }
 const POP = Array.from({ length: 32 }, (_, i): Keyframe => { const b = i * 14; return { scale: i === 31 ? '1' : (1 + 0.55 * Math.exp(-b * 0.01) * Math.cos(b * 0.018)).toFixed(4) }; });
 /** One Shard for `playShards`: its socket in the row of `n` it makes, and whether it fills the row (then every socket feeds the Core). */
-export interface ShardIn { id: string; at: number; n: number; fills: boolean; /** What the Core does more of now: shown over it. */ learned?: Learned }
+export interface ShardIn { id: string; at: number; n: number; fills: boolean; /** The row it fills, socket by socket. */ row?: readonly string[]; /** What the Core does more of now: shown over it. */ learned?: Learned }
 /** These Shards go into the Core on `card`. `onSet(i)`: that one is in its socket. Returns when the last has filled the Core (ms from now), or
  *  null when it cannot be drawn. */
 export function playShards(card: Element, ins: readonly ShardIn[], onSet: (i: number) => void): number | null {
@@ -149,6 +149,16 @@ export function playShards(card: Element, ins: readonly ShardIn[], onSet: (i: nu
     last = wait + SHARD.land;
   });
   if (last !== null) {
+    // The sixth is in: the Core stirs, and the Awakening choice opens on its pulse. It starts as the Core settles, or as what it learned fades.
+    const end = ins[ins.length - 1]!, rest = shown > 380 ? shown - 380 : 300;
+    if (end.fills) {
+      const spots = socketsOf(card, end.n);
+      let feed: Pt[] | null = null;
+      if (start(card, STIR.end, last + rest, stirPose, (o, t, c, scale) => {
+        feed ??= spots.map((p) => ({ x: (p.x / scale - c.x) / c.s, y: (p.y / scale - c.y) / c.s }));
+        drawStir(o, t, end.row ?? [], c, feed);
+      }, stirMix())) shown = rest + STIR.open;
+    }
     hold(last + shown);
     moveCard(btn, [{ scale: '1' }, { scale: '1.1', offset: 0.23 }, { scale: '0.985', offset: 0.6 }, { scale: '1' }], 420, 1);
   }

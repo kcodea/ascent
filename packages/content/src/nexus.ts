@@ -30,7 +30,7 @@ export const CORE_SHARDS: readonly CoreShard[] = [
   shard('hungry', 'Hungry', 2, 'Minions in the Shop have **+{N}/+{N}** this game.', late(2, 3, 4, 5), { awake: 'hungry' }),
   shard('tampered', 'Tampered', 2, 'Your **Rubies** give **+{N}/+{N}** more this game.', late(1, 2, 2, 2), { awake: 'tampered' }),
   shard('giant', 'Giant', 2, 'Give the Core **+{N}/+{N}**.', late(10, 15, 20, 25), { awake: 'giant' }),
-  shard('twin', 'Twin', 2, '**Discover** a **Shard**.', undefined, { awake: 'twin' }),
+  shard('twin', 'Twin', 2, '**Discover** a **Shard**. It is added twice.', undefined, { awake: 'twin' }),
   shard('resonant', 'Resonant', 2, 'Give a random friendly **Echo** minion **Rise**, or a random **Rally** minion **Flurry**.', undefined, { awake: 'resonant' }),
 ];
 export const CORE_SHARD_INDEX: Readonly<Record<string, CoreShard>> = Object.fromEntries(CORE_SHARDS.map((s) => [s.id, s]));

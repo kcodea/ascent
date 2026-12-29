@@ -120,8 +120,10 @@ describe('Shards & Stories says what the game says', () => {
     for (const it of returning) expect(new Set(it.ancients.map((a) => a.ancient)).size, it.id).toBe(2);
   });
 
-  it('goes live only once the heroes and Undead on it are in the game', () => {
-    const live = all.find((u) => u.slug === slug)!.live;
+  it('goes live only once the heroes and Undead on it are in the game, or while it says it is coming soon', () => {
+    const update = all.find((u) => u.slug === slug)!;
+    const live = update.live && !update.soon;
+    if (update.soon) expect(renderUpdate(update)).toContain(update.soon);
     const game = words('packages/sim/src/ancients.ts');
     const undead = words('packages/content/src/cards/set6/undead.ts');
     const heroes = returning.every((it) => it.ancients.every((a) => game.includes(a.text)));

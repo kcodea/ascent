@@ -1,7 +1,8 @@
 {
-  "live": false,
+  "live": true,
+  "soon": "Coming in the next update. Numbers can still change before then.",
   "order": 1,
-  "date": "Next update",
+  "date": "Coming soon",
   "name": "Shards & Stories",
   "title": [
     {
@@ -13,7 +14,7 @@
       "tone": "story"
     }
   ],
-  "tag": "Major update",
+  "tag": "Coming soon",
   "scene": "cascades",
   "summary": "Two heroes walk into the Shop. Six more walk back in.",
   "lede": "The Shard Weaver, The Storyteller, six returning heroes, a Runeforge that breaks through the board, minions who play in time, and a new night for the Undead.",

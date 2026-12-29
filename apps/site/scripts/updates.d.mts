@@ -13,6 +13,8 @@ export interface Section {
 export interface Update {
   slug: string;
   live: boolean;
+  /** Shown on the cover while the update is announced but not released. */
+  soon?: string;
   date: string;
   name: string;
   scene: string;

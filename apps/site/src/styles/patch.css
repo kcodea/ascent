@@ -94,6 +94,8 @@ html:has(.patch) { overflow-x: clip; }
 .cover__summary { margin-top: var(--s5); font: 800 clamp(1.35rem, 1rem + 1.6vw, 2.1rem) / 1.2 var(--font-title); color: var(--ivory); }
 .cover__lede { max-width: 60ch; margin-top: var(--s2); color: color-mix(in srgb, var(--text) 85%, transparent); }
 
+.cover__soon { margin-top: var(--s4); font: 800 var(--fs-lede) / 1.4 var(--font-title); color: var(--gold-hi); }
+
 /* -- Spotlight -- */
 .spot { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: clamp(28px, 5vw, 72px); align-items: start; }
 .spot--scene { margin-top: -44svh; padding-top: 8svh; background: linear-gradient(transparent, var(--ground) 42svh); clip-path: none; }

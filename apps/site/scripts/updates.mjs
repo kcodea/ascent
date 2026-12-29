@@ -235,7 +235,7 @@ export function renderUpdate(u) {
       <div class="cover__in">
         <div class="cover__title" ${move(0.14, 10)}>${lockup(u, 'h1')}<p class="flag cover__tag">${escapeHtml(u.tag)}</p></div>
         <ul class="cast" role="list">${u.cast.map((c) => `<li${c.wide ? ' class="is-wide"' : ''}><a href="#${c.to}">${img(c.art, SQ, { eager: true })}<span>${escapeHtml(c.name)}</span></a></li>`).join('')}</ul>
-        <p class="cover__summary">${escapeHtml(u.summary)}</p><p class="cover__lede">${escapeHtml(u.lede)}</p>
+        <p class="cover__summary">${escapeHtml(u.summary)}</p><p class="cover__lede">${escapeHtml(u.lede)}</p>${u.soon ? `<p class="cover__soon">${escapeHtml(u.soon)}</p>` : ''}
       </div>
     </header>
     <main>

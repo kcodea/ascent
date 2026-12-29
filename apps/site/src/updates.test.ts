@@ -143,6 +143,7 @@ describe('painted scenes', () => {
   it('a layer has room to slide without showing its own edge, and a framed painting cannot push out over its frame', () => {
     expect(css).toMatch(/\.layer \{[^}]*--bleed:[^}]*height: calc\(100% \+ var\(--bleed\) \+ var\(--under, 0px\)\)/);
     expect(css).toMatch(/\.band \.layer \{ --under:/);
+    expect(css).toMatch(/\.shelf__item \.layer \{ --bleed:[^}]*--under:/);
     for (const frame of ['spot', 'hero']) expect(css).toContain(`.${frame}__window { display: flow-root;`);
   });
 });

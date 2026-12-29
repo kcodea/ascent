@@ -30,7 +30,7 @@ html:has(.patch) { overflow-x: clip; }
 /* -- Shared pieces -- */
 .flag { display: inline-block; padding: 0.42em 0.85em; font: 900 clamp(0.95rem, 0.8rem + 0.5vw, 1.25rem) / 1 var(--font-title); text-transform: uppercase; letter-spacing: 0.03em; color: var(--night-deep); background: var(--tone); transform: rotate(-3deg); clip-path: polygon(0 9%, 98.5% 0, 100% 88%, 1.5% 100%); }
 .flag--small { font-size: var(--fs-small); }
-.flagged { display: inline-block; padding: 0 0.22em; color: var(--night-deep); background: var(--tone); transform: rotate(-2deg); clip-path: polygon(0 7%, 99% 0, 100% 93%, 1% 100%); }
+.flagged { display: inline-block; margin-bottom: -0.1em; padding: 0 0.22em 0.1em; color: var(--night-deep); background: var(--tone); transform: rotate(-2deg); clip-path: polygon(0 7%, 99% 0, 100% 93%, 1% 100%); }
 .head { text-align: center; }
 .head h2, .spot__title h2 { font-size: clamp(2.1rem, 1.1rem + 4vw, 4.2rem); font-weight: 900; line-height: 1.04; letter-spacing: -0.015em; color: var(--ivory); }
 .head__kicker, .spot__kicker { margin-bottom: 0.35em; font: 700 clamp(1.05rem, 0.9rem + 0.6vw, 1.45rem) / 1.2 var(--font-title); color: color-mix(in srgb, var(--ivory) 62%, var(--ground)); }
@@ -296,6 +296,7 @@ html:has(.patch) { overflow-x: clip; }
 .shelf h1 { font-size: var(--fs-h1); font-weight: 900; color: var(--ivory); }
 .shelf ul { display: grid; gap: var(--s5); margin-top: var(--s5); }
 .shelf__item { position: relative; display: grid; align-items: end; min-height: clamp(21.25rem, 42vw, 32.5rem); overflow: hidden; color: var(--ivory); text-decoration: none; clip-path: polygon(0 2%, 99% 0, 100% 97%, 1% 100%); }
+.shelf__item .layer { --bleed: calc(30px + max(var(--shift) * 75svh, var(--shift) * -105svh)); --under: calc(20px + max(var(--shift) * 75svh, var(--shift) * -118svh)); }
 .shelf__text { position: relative; display: grid; gap: 0.3em; padding: clamp(20px, 4vw, 3rem); }
 .shelf__item .lockup { margin-bottom: 0.25em; font-size: clamp(3rem, 9vw, 7rem); transform-origin: 0 100%; }
 .shelf__date { font: 800 1.3rem / 1.2 var(--font-title); color: var(--gold-light); }

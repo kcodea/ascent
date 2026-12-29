@@ -161,7 +161,7 @@ const LABELS: Record<ThemedHero, string> = {
   aster: 'Aster, the Guide',
   rossler: 'Rossler',
   tobin: 'The Storyteller',
-  nexus: 'Nexus',
+  nexus: 'The Shard Weaver',
 };
 
 export const THEMED_HEROES = Object.keys(COLOURS) as ThemedHero[];

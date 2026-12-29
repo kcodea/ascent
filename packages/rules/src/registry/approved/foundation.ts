@@ -19335,7 +19335,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: "owner-chat", ref: "Owner, 2026-11-25", quote: "Be very precise with our movement cuts. I see some sloppy cuts there." },
       { kind: "code", ref: "scripts/locations/layers.py (cascades_specs: the hill line behind the slab, `reach`, `pull`, `clone`; `mirror`; the `move-*` proofs); apps/web/public/locations/cascades/layer0..2.webp, data.webp; docs/locations.md; .claude/skills/ascent-locations/method.md" },
     ],
-    currentBehaviour: "Fixed 2026-12-11 for the Cascades, a developer-only location. Before: the hillside behind the slab was pale cloud and stood a slab's height over the hill line, so a pale patch the slab's shape showed beside the slab from the landing to the end of the reveal. Checked on the real renderer drawn at fixed times and on an offline copy of its layer maths at five camera positions. Not changed: the reveal's camera, the shader, any other location, and the mirrored strip at the frame's foot in the first third of a second after the landing (every location has it; the shards cover most of it).",
+    currentBehaviour: "Fixed 2026-12-11 for the Cascades, a developer-only location. Before: the hillside behind the slab was pale cloud and stood a slab's height over the hill line, so a pale patch the slab's shape showed beside the slab from the landing to the end of the reveal. Checked on the real renderer drawn at fixed times and on an offline copy of its layer maths at five camera positions. Since 2026-12-29 the slab lies in the hillside's own piece (R-LOCATION-17), so it no longer slides over it at all. Not changed on 2026-12-11: the reveal's camera, the shader, any other location, and the mirrored strip at the frame's foot in the first third of a second after the landing (every location has it; the shards cover most of it).",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-11" },
   },
   {
@@ -24361,17 +24361,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'What stands in a location moves with the ground at its foot',
     statement:
       "In a location's parallax, everything that stands on something has the depth of what it stands on, where it touches it: a boat moves with the water under its hull, steps with the "
-      + 'waterline they go down to, a building with the wall it is joined to. A floor or a lake that runs toward the viewer comes nearer as it does; it is never one flat backdrop that '
+      + 'waterline they go down to, a building with the wall it is joined to. Anything upright has one depth from its foot to its top, so it never leans or bends; only ground and water ease from one depth to another. A floor or a lake that runs toward the viewer comes nearer as it does; it is never one flat backdrop that '
       + 'things slide across. Nothing in the painting is lost at rest.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'we need to fix the sunken archive parallax effect. it looks TERRIBLE' },
-      { kind: 'code', ref: 'scripts/locations/layers.py (sunken_specs, lakebed, between); packages/ui/src/locationReveal/locations.ts (LocationDef.lake); revealShaders.ts fsScene (LK); apps/web/public/locations/sunkenarchive/' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'Amazing thank you for the parallax fix. Can you do the same review and fix on the other zones' },
+      { kind: 'code', ref: 'scripts/locations/layers.py (sunken_specs, lakebed, forgebed, grotto, courtyard, settle, between); packages/ui/src/locationReveal/locations.ts (LocationDef.lake, LocationDef.floor); revealShaders.ts fsScene (LK, PLN); apps/web/public/locations/' },
     ],
     currentBehaviour:
       'Fixed 2026-12-29 for The Sunken Archive. Before: its lake was flat at depth 0 while the rotunda, boat, reeds and altar moved at 0.06 to 0.25, the rotunda slid against its own gallery, and the '
-      + 'rock at the bottom right was cut off in a straight line. The altar (0.25) stands on water at about 0.23. Other locations were not re-measured.',
+      + 'rock at the bottom right was cut off in a straight line. The altar (0.25) stands on water at about 0.23. The other locations were reviewed the same day and fixed: The Emberforge (road and lava were flat under the crucible and pillar), '
+      + 'The Underbelly (its tower, dock legs and stone bridge bent), Cascades (the fallen slab slid over its hillside), the Scrapyard (crates by the path leaned) and Terys Gate (no depth at all). '
+      + 'The Outskirts and the Rune Barriers needed no change.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {

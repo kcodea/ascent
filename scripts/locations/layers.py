@@ -4,7 +4,8 @@
  - BEHIND: what a piece hides continues as the mirror of what is beside it (real texture), easing into a smooth fill.
  - FEET: where a piece stands on something it is faded in, and the ground under it has the piece's own depth, so nothing slides.
 python scripts/locations/layers.py [o|u|s|r|p|c|a|e] [proof-dir]      (from the repo root; see docs/locations.md)
-python scripts/locations/layers.py [o|u|s|r|p|c|a|e] [proof-dir] maps   (before there is a background: the maps the owner makes it from, into proof-dir)"""
+python scripts/locations/layers.py [o|u|s|r|p|c|a|e] [proof-dir] maps   (before there is a background: the maps the owner makes it from, into proof-dir)
+python scripts/locations/layers.py [u|s|c|e|p] [proof-dir] depth  (only the depth map, over the layers as they ship; needs no painting)"""
 import os
 import sys
 import numpy as np
@@ -22,7 +23,8 @@ S = W / 1980
 PUB = 'apps/web/public/locations/'
 ART = os.environ.get('LOCATION_ART', r'C:/Game Assets/Ascent Art/Locations/')
 MAPS = 'maps' in sys.argv
-ARGS = [a for a in sys.argv[1:] if a != 'maps']
+DEPTH = 'depth' in sys.argv
+ARGS = [a for a in sys.argv[1:] if a not in ('maps', 'depth')]
 PREV = (ARGS[1] if len(ARGS) > 1 else os.environ.get('TEMP', '.')) + '/'
 DEP = [0, .30, .52, 1.0]
 
@@ -325,6 +327,37 @@ def maps(tag, master, specs):
     print(tag, 'cut out', round(hole.mean() * 100, 1), '%', flush=True)
 
 
+def inside(depth, alphas, planes):
+    """the ground's own depth; hero select's lean finds each piece's well inside it, where the reveal never looks"""
+    for a, dep in zip(alphas, planes):
+        m = gaussian_filter(binary_erosion(a > .5, iterations=round(.045 * W), border_value=1).astype(float), .014 * W)
+        depth = depth * (1 - m) + dep * 4 * m
+    return depth
+
+
+def settle(folder, zone):
+    """a thing cut as the near piece that LIES ON the middle one goes into it, in `zone`: at the near depth it skates over what it rests on"""
+    out = PUB + folder + '/'
+    near, mid = [np.asarray(Image.open(out + f'layer{li}.webp').convert('RGBA'), float) / 255 for li in (3, 2)]
+    a = near[..., 3:] * (np.asarray(Image.fromarray(raster([zone])).resize(near.shape[1::-1]))[..., None] > .5)
+    if a.max() < .02:
+        return
+    mid = np.dstack([near[..., :3] * a + mid[..., :3] * (1 - a), a + mid[..., 3:] * (1 - a)])
+    near = np.dstack([near[..., :3], near[..., 3:] - a])
+    for li, t in ((3, near), (2, mid)):
+        Image.fromarray(np.uint8(np.clip(t, 0, 1) * 255 + .5), 'RGBA').save(out + f'layer{li}.webp', quality=92, alpha_quality=97, method=6, exact=True)
+    print(folder, 'settled', flush=True)
+
+
+def redepth(folder, depth, planes=()):
+    """only the depth map (data.webp's red), over the layers as they ship: for a ground whose depth changes and whose cut does not"""
+    out = PUB + folder + '/'
+    alphas = [np.asarray(Image.open(out + f'layer{li}.webp').split()[3].resize((W, H), Image.BICUBIC), float) / 255 for li in (1, 2, 3)] if planes else []
+    red = Image.fromarray(np.uint8(np.clip(inside(depth, alphas, planes), 0, 1) * 255)).resize((990, 420), Image.LANCZOS)
+    Image.merge('RGB', [red, *Image.open(out + 'data.webp').convert('RGB').split()[1:]]).save(out + 'data.webp', lossless=True)
+    print(folder, 'depth map redrawn', flush=True)
+
+
 def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
     """The painting itself is the ground; the owner's background shows only where a piece hides it. So nothing can be lost."""
     master = Image.open(ART + file).convert('RGB')
@@ -504,10 +537,8 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
         Image.fromarray(np.uint8(np.clip(c, 0, 1) * 255)).save(PREV + f'move-{tag}-{nm}.png')
     master.resize((1886, 800), Image.LANCZOS).save(out + 'flat.webp', quality=86)
     master.resize((960, 407), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.4)).point(lambda v: int(v * .84)).save(out + 'blur.webp', quality=88)
-    if specs.get('lake'):              # the ground's own depth; hero select's lean finds each piece's well inside it, where the reveal never looks
-        for li in (1, 2, 3):
-            m = gaussian_filter(binary_erosion(out_layers[li][1] > .5, iterations=round(.045 * W), border_value=1).astype(float), .014 * W)
-            depth = depth * (1 - m) + specs['planes'](0)[li - 1] * 4 * m
+    if specs.get('lake'):
+        depth = inside(depth, [out_layers[li][1] for li in (1, 2, 3)], specs['planes'](0))
     elif specs.get('planes'):          # hero select's lean reads the same planes
         x = np.repeat(np.linspace(0, 1, W)[None, :], H, 0)
         depth = np.zeros((H, W))
@@ -630,6 +661,24 @@ def outskirts():
     make('o', 'outskirts', 'The Outskirts/Outskirts4k.jpg', specs, gaussian_filter(d, 6 * S), wind, water)
 
 
+def grotto():
+    """THE UNDERBELLY's ground: whatever stands in the water has the depth of the water at its foot, all the way up (the tower and its stair, the stone
+    bridges, the jetties, the boats), and the water comes toward you between them. Until 2026-12-29 the depth changed half way up them, and they bent."""
+    pool = lambda y, x: .075 + .42 * (np.maximum(y, .73) - .73)
+    return between([
+        ([(0, 0), (.62, 0), (.62, .20), (.54, .33), (.47, .36), (.20, .10), (0, .10)], 0.),        # the roof and the far town
+        ([(0, .30), (.17, .30), (.18, .72), (0, .72)], .055),                                                                                  # the shop on the far left
+        ([(.54, .47), (.625, .47), (.62, .67), (.545, .67)], .034),                                                                            # seen through the great arch
+        ([(.395, .46), (.46, .46), (.52, .55), (.525, .72), (.395, .72)], .075),                                                               # its left foot
+        ([(.63, .66), (.63, .745), (.75, .745), (.75, .787), (.80, .787), (.825, .735), (.93, .735), (1, .74), (1, 0), (.735, 0), (.725, .16), (.71, .16), (.70, .30), (.66, .45)], .075),     # the tower, its dock, the stair, the right hand bridge and its rocks, the rowing boat, the market, the rope bridge
+        ([(.40, .80), (.53, .80), (.51, 1.01), (.40, 1.01)], pool), ([(0, .955), (.42, .955), (.42, 1.01), (0, 1.01)], pool),
+        ([(0, .76), (.42, .76), (.42, .945), (0, .945)], .130),                                                                                # under the near house and its boards
+        ([(.53, .685), (.568, .685), (.568, .775), (.53, .775)], .090),                                                                        # the little jetty
+        ([(.585, .755), (.73, .755), (.73, .85), (.585, .85)], .120), ([(.545, .86), (.74, .86), (.74, 1.01), (.49, 1.01), (.52, .95)], lambda y, x: .120 + .45 * (np.maximum(y, .86) - .86)),        # the boards in front
+        ([(.522, .855), (.557, .855), (.557, .95), (.522, .95)], .155),
+        ([(.765, .86), (.775, .85), (.86, .93), (.86, 1.01), (.765, 1.01)], .125), ([(.817, .745), (.828, .745), (.828, .92), (.817, .92)], .115), ([(.835, .775), (1, .775), (1, 1.01), (.86, 1.01), (.86, .90), (.835, .88)], .120), ([(.683, .757), (.73, .757), (.73, .91), (.683, .91)], .120)]) * 4
+
+
 def underbelly():
     global VP
     VP = [.605, .30]
@@ -664,16 +713,6 @@ def underbelly():
     chain2 = uc([(1066, 100), (1086, 100), (1085, 262), (1067, 262)])
     front = [[(.645, 1.03), (.647, .925), (.665, .908), (.69, .905), (.712, .917), (.716, 1.03)],
              [(.845, 1.03), (.85, .94), (.878, .92), (.905, .92), (.91, .88), (.92, .82), (.95, .81), (.955, .76), (.97, .75), (1.03, .74), (1.03, 1.03)]]
-    d = ramp(.60, .9)
-    d = np.maximum(d, soft([([(0, .30), (.12, .30), (.20, .55), (.18, .80), (0, .85)], .22), ([(.16, .20), (.24, .15), (.26, .70), (.16, .72)], .14), ([(.33, .0), (.45, .0), (.46, .50), (.38, .52)], .10), ([(.80, .20), (1, .16), (1, .74), (.80, .72)], .16), ([(.46, .40), (.62, .34), (.62, .62), (.46, .62)], .10)], 34))
-    d = put(d, [(.70, .14), (.79, .14), (.79, .66), (.70, .72)], .30, 24)
-    d = put(d, [(.76, .34), (.91, .34), (.91, .76), (.76, .76)], .17, 22)
-    d = put(d, [(.535, .44), (.64, .44), (.64, .715), (.535, .715)], .13, 10)
-    d = put(d, [(.612, .64), (.745, .64), (.745, .80), (.612, .80)], .30, 10)
-    d = put(d, [(-.02, .75), (.40, .78), (.53, .72), (.53, .86), (.48, .94), (-.02, .97)], .52, 16)
-    d = put(d, [(.755, .72), (.985, .72), (.985, 1.02), (.755, 1.02)], .52, 20)
-    d = put(d, [(.515, .70), (.58, .70), (.58, .785), (.515, .785)], .36, 9)
-    d = put(d, [(.515, .855), (.578, .80), (.582, .735), (.74, .735), (.74, 1.02), (.46, 1.02)], .66, 10)
     wind = soft([(banner, .8), ([(.24, .13), (.37, .10), (.44, .31), (.32, .28), (.25, .22)], .65), ([(.40, .37), (.46, .39), (.41, .45)], .65), ([(.45, .63), (.50, .66), (.488, .83), (.465, .76)], .8), ([(.555, .51), (.61, .54), (.58, .55)], .5), ([(0, .48), (.10, .56), (.06, .60), (0, .58)], .6), ([(.89, .62), (1, .46), (1, .60), (.94, .62)], .5), ([(.80, .10), (.93, .10), (.93, .28), (.80, .28)], .3)], 9)
     water = soft([([(.642, .475), (.658, .475), (.652, .71), (.632, .72), (.636, .60)], 1), ([(.520, .57), (.530, .57), (.538, .72), (.527, .72)], 1), ([(.438, .835), (.452, .84), (.462, .90), (.445, .905)], 1), ([(.53, .74), (.85, .70), (.84, .86), (.62, .88), (.52, .96), (.36, 1), (.40, .90)], .4)], 5)
     specs = {
@@ -684,9 +723,9 @@ def underbelly():
         3: dict(groups=[([f], None, 9) for f in front]),
         'fill': [[(.626, .43), (.672, .43), (.672, .69), (.618, .69)], [(.655, .18), (.700, .18), (.700, .285), (.655, .30)]],
     }
-    d = put(d, [(.40, .46), (.452, .46), (.46, .66), (.40, .66)], .30, 12)
-    d = put(d, [(.42, .62), (.55, .64), (.555, .74), (.42, .72)], .30, 14)
-    make('u', 'underbelly', 'TheUnderbelly/Underbelly4k.jpg', specs, gaussian_filter(d, 6 * S), wind, water)
+    if DEPTH:
+        return redepth('underbelly', grotto(), [.075, .130, .250])
+    make('u', 'underbelly', 'TheUnderbelly/Underbelly4k.jpg', specs, grotto(), wind, water)
 
 
 def wood(I, lum):
@@ -759,10 +798,13 @@ def scrapyard():
                     ([(.235, .58), (.375, .58), (.375, .84), (.235, .84)], .50, 9), ([(.355, .58), (.42, .58), (.42, .72), (.355, .72)], .30, 8), ([(.43, .62), (.485, .62), (.485, .75), (.43, .75)], .24, 9), ([(.34, .70), (.49, .70), (.49, .90), (.34, .90)], .58, 10),
                     ([(.575, .60), (.95, .60), (.95, .74), (.575, .74)], .30, 12), ([(.72, .72), (.80, .72), (.80, .88), (.72, .88)], .56, 8), ([(.775, .64), (.83, .64), (.83, .92), (.775, .92)], .52, 14), ([(.68, .86), (.78, .86), (.78, .98), (.68, .98)], .80, 7)]:
         d = put(d, q, v, b * 2.4)      # wide: the ground must never be seen to bend
+    d = put(d, [(.424, .59), (.492, .59), (.492, .735), (.424, .735)], .26, 8)      # the crates by the path: one depth down to their foot (they leaned)
     wind = soft([([(0, .20), (.19, .42), (.17, .50), (0, .30)], .7), ([(.28, .38), (.41, .38), (.41, .50), (.30, .50)], .5), ([(.695, .06), (.742, .05), (.742, .42), (.695, .43)], .9), ([(.755, .26), (.885, .24), (.88, .34), (.77, .36)], .55), ([(.62, .46), (.71, .43), (.70, .56), (.64, .56)], .5),
                  ([(.86, .55), (1, .30), (1, .58), (.90, .60)], .7), ([(.805, .13), (.85, .09), (.84, .18), (.81, .18)], .8), ([(.10, .72), (.17, .71), (.15, .82), (.10, .82)], .6), ([(.39, .86), (.46, .84), (.46, .95), (.39, .95)], .6), ([(.42, .70), (.45, .69), (.45, .76), (.41, .76)], .5),
                  ([(.12, .28), (.21, .32), (.20, .42), (.12, .38)], .45), ([(.19, .46), (.26, .48), (.25, .58), (.19, .58)], .4), ([(.22, .88), (.32, .86), (.31, 1), (.22, 1)], .7), ([(.68, .70), (.73, .69), (.73, .76), (.68, .76)], .5)], 9)
     water = soft([([(.651, .14), (.661, .14), (.661, .30), (.651, .30)], 1), ([(.417, .375), (.430, .375), (.430, .50), (.417, .50)], 1), ([(.926, .13), (.953, .13), (.95, .28), (.926, .28)], 1)], 3)
+    if DEPTH:
+        return redepth('scrapyard', gaussian_filter(d, 6 * S))
     make('s', 'scrapyard', 'Scrapyard/Scrapyard.jpg', scrap, gaussian_filter(d, 6 * S), wind, water, 'Scrapyard/parallax/ScrapyardBG.jpg', True)
 
 
@@ -881,11 +923,26 @@ def terys_specs():
     }
 
 
+def courtyard():
+    """TERYS GATE's depth, as it ships: one picture and no pieces, so nothing may move far over what is behind it. The gate and its stairs are one thing
+    that never bends; the court comes toward you from their foot; the pillars, the posts and the tree have the court's depth where they stand."""
+    court = lambda y, x: .045 + .32 * (np.maximum(y, .75) - .75)
+    return between([
+        ([(.14, .12), (.27, .10), (.27, .62), (.18, .55), (.12, .42)], .006), ([(.32, 0), (.42, 0), (.38, .16), (.32, .16)], .006), ([(.915, 0), (1, 0), (1, .40), (.92, .40)], .008),       # the sky and what floats there
+        ([(.32, .27), (.39, .24), (.40, .12), (.46, .02), (.88, .02), (.885, .36), (.80, .36), (.755, .42), (.74, .66), (.74, .74), (.41, .74), (.40, .66), (.27, .62), (.28, .36)], .045),                      # the gate, its wings and its stairs
+        ([(.42, .765), (.74, .765), (.77, .90), (.77, 1.01), (.27, 1.01), (.38, .93), (.42, .84)], court),
+        ([(.802, .455), (.866, .455), (.87, .90), (.798, .90)], .074), ([(.78, .90), (1, .90), (1, 1.01), (.78, 1.01)], .086), ([(.955, .48), (1, .48), (1, .90), (.955, .80)], .076),        # the pillars on their plinth
+        ([(.302, .69), (.372, .69), (.38, .92), (.305, .92)], .095), ([(0, .72), (.17, .72), (.17, .69), (.255, .69), (.26, .94), (.20, 1.01), (0, 1.01)], .100),                           # the crowned posts, the railing
+        ([(0, 0), (.10, 0), (.09, .10), (.05, .30), (.03, .42), (0, .42)], .075), ([(.10, 0), (.29, 0), (.29, .05), (.12, .07)], .060)]) * 4                                             # the tree
+
+
 def terys():
     """TERYS GATE (owner 2026-11-27: "use this for the returning art", renamed from the Portal of Kings): where a game's journey ends.
     Rigid pieces over the owner's background (`terys_specs`: the gate building far, the posts and urns middle, the tree, railing and
     pillars near), wind on the tree, banners and flowers only, and its own idea in the portal: the light inside it, and its ring of
     runes, pulse out from its heart (an `energy` mask in data.webp's blue)."""
+    if DEPTH:
+        return redepth('terys', courtyard())
     file = 'PortalOfKings.jpg'
     master = Image.open(ART + file).convert('RGB')
     if MAPS:
@@ -1091,16 +1148,25 @@ def cascades():
     yy, xx = np.mgrid[0:H, 0:W]
     r = np.hypot((xx / W - .552) * W / H, yy / H - .075)
     e = np.clip(sky * 2 - 1, 0, 1) * np.clip(1.25 - r / .42, 0, 1)
-    make('c', 'cascades', file, cascades_specs(), np.zeros((H, W)), wind, e, back, align=owned and os.environ.get('CASCADES_ALIGN', '1') == '1')
+    if not DEPTH:
+        make('c', 'cascades', file, cascades_specs(), np.zeros((H, W)), wind, e, back, align=owned and os.environ.get('CASCADES_ALIGN', '1') == '1')
+    # THE FALLEN SLAB LIES ON THE HILLSIDE (2026-12-29): cut as a near piece (so the slope behind it is whole), then laid into the hillside's own.
+    settle('cascades', [(.46, .70), (.68, .70), (.68, 1.01), (.46, 1.01)])
+    x, depth = np.repeat(np.linspace(0, 1, W)[None, :], H, 0), np.zeros((H, W))
+    for li, dep in zip((1, 2, 3), cascades_specs()['planes'](x)):
+        a = np.asarray(Image.open(PUB + f'cascades/layer{li}.webp').split()[3].resize((W, H), Image.BICUBIC), float) / 255
+        depth = depth * (1 - a) + dep * 4 * a
+    redepth('cascades', gaussian_filter(depth, 5 * S))
 
 
-PLANE1_FORGE = .04   # the anvil: its foot is the ground's, so it may lean only a little
+PLANE1_FORGE = .05   # how deep the anvil and its island stand (`LocationDef.row.depth`): the road at the foot of its stairs
+FLOOR2 = .19   # how deep the pillar stands (`LocationDef.floor`): the road at its foot
 PLANE1 = .05    # how deep the Archive's rotunda stands (`LocationDef.row.depth`): the water at its steps
 LAKE2 = .165    # how deep its boat, post and reeds stand (`LocationDef.lake`): the water at their feet
 
 
 def between(marks):
-    """a depth map from a few certain areas (outline, value or rows of values): each keeps its own, and the ground between them eases from one to the next.
+    """a depth map from a few certain areas (outline, value or a value of y and x; the later one wins): each keeps its own, and the ground between them eases from one to the next.
     Whatever is upright belongs inside one area, so it never leans."""
     h, w = 210, 495
     v, k = np.zeros((h, w)), np.zeros((h, w), bool)
@@ -1108,7 +1174,7 @@ def between(marks):
         im = Image.new('L', (w, h), 0)
         ImageDraw.Draw(im).polygon([(x * w, y * h) for x, y in q], fill=255)
         m = np.asarray(im) > 0
-        v = np.where(m, val(np.linspace(0, 1, h)[:, None]) if callable(val) else val, v)
+        v = np.where(m, val(np.linspace(0, 1, h)[:, None], np.linspace(0, 1, w)[None, :]) if callable(val) else val, v)
         k |= m
     out = v[distance_transform_edt(~k, return_indices=True)[1][0], distance_transform_edt(~k, return_indices=True)[1][1]]
     for s in (40, 20, 10, 5, 2.5, 1.2):
@@ -1180,7 +1246,7 @@ def lakebed():
     """THE ARCHIVE's ground: the lake comes toward you from the far shore to the frame's edge, and every wall that stands at the water has the depth
     of the water at its foot, so no foot slides and nothing upright leans. Behind them the canyon falls away to the sky."""
     return between([
-        ([(0, .612), (1, .612), (1, 1.01), (0, 1.01)], lambda y: .036 + .5 * (y - .575)),
+        ([(0, .612), (1, .612), (1, 1.01), (0, 1.01)], lambda y, x: .036 + .5 * (y - .575)),
         ([(0, 0), (.25, 0), (.30, .18), (.375, .22), (.375, .60), (0, .60)], PLANE1),                          # the gallery, up to its rim
         ([(.375, .46), (.70, .46), (.70, .60), (.375, .60)], PLANE1), ([(.69, .39), (.776, .39), (.776, .59), (.69, .59)], PLANE1),   # under the steps; the quay and its palms
         ([(.80, .43), (1, .30), (1, .575), (.80, .575)], .030),                                               # the far arches and the right hand gallery
@@ -1219,8 +1285,26 @@ def ember_specs():
         3: dict(groups=[([chain], gaps, 6), ([crucible, blocks], None, 6)]),
         # behind the chain and the pillar the owner's background is the ground, whole (its border runs under them)
         'clean': [c([(-60, -60), (630, -60), (630, 90), (645, 345), (720, 495), (660, 600), (720, 675), (-60, 800)])],
-        'snap': True, 'faded': True, 'lean': True, 'apart': 7, 'tone': .06, 'planes': lambda x: [PLANE1_FORGE, .130, .250],
+        'snap': True, 'faded': True, 'lean': True, 'apart': 7, 'tone': .06, 'planes': lambda x: [PLANE1_FORGE, FLOOR2, .250], 'lake': True,
     }
+
+
+def forgebed():
+    """THE EMBERFORGE's ground: the road and the lava come toward you from the foot of the stairs to the frame's edge (one plane), so the pillar and the
+    crucible stand on it. Every post of the causeway has one depth, its foot's; a wall has its foot's, column by column. The lava behind them eases."""
+    road = lambda y, x: .05 + .50 * (y - .65)
+    foot = lambda x0, y0, x1, y1: lambda y, x: road(np.clip(y0 + (x - x0) * (y1 - y0) / (x1 - x0), min(y0, y1), max(y0, y1)), x)
+    return between([
+        ([(0, 0), (1, 0), (1, .34), (0, .34)], 0.), ([(0, .34), (.39, .34), (.39, .50), (.33, .60), (0, .60)], .012), ([(.725, .34), (1, .34), (1, .585), (.76, .585)], .012),      # the cavern, its forges
+        ([(.42, .49), (.70, .49), (.735, .64), (.71, .64), (.68, .595), (.59, .595), (.59, .65), (.49, .65), (.49, .595), (.40, .595), (.385, .64), (.36, .64)], PLANE1_FORGE),                                                                               # the island, whole
+        ([(0, .625), (.25, .625), (.23, .645), (0, .66)], .036), ([(.76, .605), (1, .605), (1, .655), (.76, .625)], .034),                                    # the lava's far reach
+        ([(.49, .655), (.585, .655), (.60, .69), (.63, .72), (.65, .75), (.70, .79), (.725, .84), (.735, .87), (.735, 1.01), (0, 1.01), (.10, .96), (.215, .90), (.30, .835), (.355, .80), (.37, .76), (.44, .715)], road),
+        ([(.735, .845), (1.01, .845), (1.01, 1.01), (.735, 1.01)], lambda y, x: np.maximum(.25, road(y, x))),                                              # under the crucible
+        ([(.205, .745), (.215, .735), (.285, .728), (.31, .73), (.317, .81), (.24, .855), (.215, .87)], foot(.215, .87, .317, .81)),                           # the left wall, up to its post
+        ([(.350, .705), (.392, .682), (.43, .678), (.43, .715), (.352, .762)], foot(.352, .762, .43, .715)), ([(.441, .672), (.475, .658), (.475, .678), (.441, .70)], foot(.441, .70, .475, .678)),
+        ([(.60, .665), (.638, .675), (.638, .725), (.606, .70)], foot(.606, .70, .638, .725)), ([(.655, .695), (.675, .692), (.735, .72), (.738, .80), (.655, .745)], foot(.655, .745, .738, .80)),
+        ([(.281, .652), (.352, .652), (.354, .805), (.320, .812), (.281, .74)], road(.80, 0)), ([(.410, .622), (.446, .622), (.446, .712), (.425, .714), (.410, .685)], road(.71, 0)),
+        ([(.465, .62), (.485, .62), (.485, .675), (.465, .675)], road(.67, 0)), ([(.596, .618), (.622, .618), (.622, .692), (.596, .692)], road(.69, 0)), ([(.637, .625), (.677, .625), (.677, .70), (.655, .742), (.637, .735)], road(.735, 0))]) * 4
 
 
 def traced(pts):
@@ -1248,13 +1332,15 @@ def sunken():
 def ember():
     """THE EMBERFORGE. No plant and no cloth near enough to stir, so no wind. Its own idea is the forge's breath (data.webp's blue): every fire
     in it, the great forge's mouth, the anvil's heart, the crucible, swells and rolls, and the swell runs out from the anvil over the lava."""
+    if DEPTH:
+        return redepth('emberforge', forgebed(), [PLANE1_FORGE, FLOOR2, .250])
     fire = soft([(traced(q), v) for q, v in [
         ([(366, 424), (372, 350), (398, 305), (440, 284), (480, 286), (516, 310), (536, 350), (546, 424)], 1), ([(576, 402), (578, 345), (590, 332), (604, 345), (608, 402)], .9),
         ([(1480, 354), (1482, 325), (1498, 304), (1514, 303), (1526, 320), (1526, 354)], 1), ([(1450, 378), (1456, 356), (1466, 352), (1476, 378)], .8),
         ([(1584, 286), (1604, 264), (1660, 246), (1740, 233), (1800, 226), (1792, 248), (1772, 266), (1690, 276), (1640, 284), (1606, 292)], 1),
         ([(945, 420), (958, 370), (980, 325), (1000, 325), (1012, 370), (1022, 420)], 1), ([(850, 425), (880, 372), (945, 372), (945, 425)], .55), ([(1022, 425), (1040, 360), (1085, 372), (1095, 425)], .55),
         ([(792, 262), (835, 262), (880, 292), (886, 330), (872, 330), (858, 295), (825, 275)], .45), ([(1072, 340), (1078, 285), (1110, 262), (1200, 245), (1262, 205), (1258, 228), (1200, 260), (1130, 280), (1102, 310), (1106, 340)], .6)]], 6)
-    make('e', 'emberforge', 'Emberforge.jpg', ember_specs(), np.zeros((H, W)), np.zeros((H, W)), fire, 'The Emberforge/parallax/EmberforgeBG.jpg', align=True)
+    make('e', 'emberforge', 'Emberforge.jpg', ember_specs(), forgebed(), np.zeros((H, W)), fire, 'The Emberforge/parallax/EmberforgeBG.jpg', align=True)
 
 
 PLACES = {'o': outskirts, 'u': underbelly, 's': scrapyard, 'r': runebarriers, 'p': terys, 'c': cascades, 'a': sunken, 'e': ember}

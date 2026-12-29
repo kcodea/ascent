@@ -130,7 +130,7 @@ export const fsScene = String.raw`out vec4 o;
 uniform vec2 R, pan; uniform float s, push, dof, after, drain; uniform sampler2D DT, L0, L1, L2, L3;
 ${water}
 ${energy}
-uniform vec3 PLN; uniform vec4 FLT[4]; uniform float near_; const vec4 DEP = vec4(.0, .075, .130, .250);
+uniform vec4 PLN; uniform vec4 FLT[4]; uniform float near_; const vec4 DEP = vec4(.0, .075, .130, .250);
 ${vortex}
 ${runes}
 ${forge}
@@ -154,7 +154,7 @@ void main(){
   ow = own(q); if (NK > .5) q = weave(q, ow, s);
   vec4 t = lay(L1, q, 0.); c = haze(c, uv, .04, k, .16); vec3 c1 = wet(t.rgb, q, texture(WT, q).rgb, s, wk); c1 = alive(runelit(c1, q, s, after), q, ow, vec3(0.), s, after); if (en > .01) c1 = barrier(c1, textureLod(L1, q, 5.5).rgb, q, s, en * wk, pan * .16, ring); c = mix(c, c1, t.a);
   // what stands in a lake is dry: its water is the ground's
-  q = wind(at(rel, LK > 0. ? LK : DEP.z, k), 1., gust, dir); t = lay(L2, q, near_ * .55); c = haze(c, uv, .11, k, .11); c = mix(c, runelit(wet(t.rgb, q, texture(WT, q).rgb, s, LK > 0. ? 0. : wk), q, s, after), t.a);
+  q = wind(at(rel, PLN.w, k), 1., gust, dir); t = lay(L2, q, near_ * .55); c = haze(c, uv, .11, k, .11); c = mix(c, runelit(wet(t.rgb, q, texture(WT, q).rgb, s, LK > 0. ? 0. : wk), q, s, after), t.a);
   q = wind(at(rel, DEP.w, k), 1.2, gust, dir); ow = own(q); if (NK > .5) q = weave(q, ow, s); t = lay(L3, q, near_); c = haze(c, uv, .20, k, .07); c = mix(c, alive(runelit(t.rgb, q, s, after), q, ow, vec3(0.), s, after), t.a);
   c *= 1. - .16 * smoothstep(0., 3., dof);
   float wash = lt > 0. ? smoothstep(0., .15, lt) : 0., rich = lt > 0. ? exp(-lt * 1.9) : 0., g = dot(c, vec3(.30, .59, .11));

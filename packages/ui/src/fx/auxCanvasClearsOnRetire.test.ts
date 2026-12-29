@@ -201,7 +201,7 @@ describe('an aux FX canvas clears itself once its last play retires', () => {
       root.appendChild(s);
     }
     document.body.appendChild(root);
-    const h = runEntrance(root, { config: { ...DCE_DEFAULTS, outline: 0, glints: 1 }, openCue: false });
+    const h = runEntrance(root, { config: { ...DCE_DEFAULTS, glints: 1 }, openCue: false });
     // Run to just after the FIRST card lands: its glints are in the air, the others still flying.
     vi.advanceTimersByTime(h.timeline.cards[0]!.arriveAt + 1);
     frame();

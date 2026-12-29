@@ -1,7 +1,6 @@
 import type { TunerControl, TunerSpec, TunerUnit } from '../tunerSchema';
 import type { TailOpts } from '../audio/tailFade';
 import { clipNames } from '../sfx';
-import { OFFER_GAP, OFFER_IN } from '../moveFx/runeLooks';
 
 /**
  * THE DISCOVER ENTRANCE — its tunable numbers (owner ask 2026-09-25: *"improve our discover card animation. i want
@@ -15,9 +14,8 @@ import { OFFER_GAP, OFFER_IN } from '../moveFx/runeLooks';
  * The sequence, per Discover (and Choose One) opening:
  *
  *   the overlay's scrim fades up (its own 200 ms CSS fade)  →  the open cue  →  a soft whoosh,
- *   and blue light draws the edge of each option card, left to right  →  each card fades in, in its place, inside its
- *   outline (R-FX-RUNE-LOOKS-01, 2026-12-28; it used to float up with dust and a shimmer), and is CLICKABLE as it
- *   arrives  →  one sparkle for the set  →  done.
+ *   and each option card fades in, in its place, left to right (no light on them: owner 2026-12-28,
+ *   R-FX-RUNE-LOOKS-01), and is CLICKABLE as it arrives  →  one sparkle for the set  →  done.
  */
 export interface DiscoverEntranceConfig {
   // ── Timing ──
@@ -40,9 +38,7 @@ export interface DiscoverEntranceConfig {
   tiltDeg: number;
   /** How far past its resting place a card drifts before it settles back, in px. 0 = no settle. */
   settlePx: number;
-  // ── Outline + glints (Pixi, on the above-modal canvas) ──
-  /** How strong the light is that draws each card's outline (`discover`, `moveFx/runeLooks.ts`). 0 = none. */
-  outline: number;
+  // ── Glints (Pixi, on the above-modal canvas) ──
   /** The glints (small star sparkles over each arriving card), as a multiplier on `discover-glint`. 0 = none. */
   glints: number;
   // ── Shimmer (a light band crossing each card once it arrives; transform only) ──
@@ -117,21 +113,19 @@ export const SPARKLE_WHOOSH_CLIP = 'fx/djartmusic-christmas-sparkle-whoosh-1-275
 export const SOFT_SWISH_CLIP = 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3';
 
 /**
- * Shipped values. With three cards: the first card starts at 40 ms and is clickable at ~320 ms; the last starts at
- * 180 ms, is clickable at ~460 ms and settled at 580 ms; its shimmer is done by ~860 ms. The whole flight reads as
- * about half a second.
+ * Shipped values. With three cards: the first card starts to fade in at 40 ms and is clickable at ~200 ms; the last starts at
+ * 220 ms, is clickable at ~380 ms and settled at 450 ms.
  */
 export const DCE_DEFAULTS: DiscoverEntranceConfig = {
   openDelayMs: 0,
   startDelayMs: 40,
-  staggerMs: OFFER_GAP,
-  flyMs: OFFER_IN + 300,
+  staggerMs: 90,
+  flyMs: 230,
   direction: 'rise',
   distance: 0,
   startScale: 1,
   tiltDeg: 0,
   settlePx: 0,
-  outline: 1,
   glints: 0,
   shimmerMs: 0,
   shimmerOpacity: 0.55,
@@ -189,7 +183,6 @@ export const DCE_RANGES: Record<NumKey, [number, number, number]> = {
   startScale: [0.5, 1.1, 0.01],
   tiltDeg: [0, 12, 0.25],
   settlePx: [0, 30, 0.5],
-  outline: [0, 2, 0.05],
   glints: [0, 4, 0.05],
   shimmerMs: [0, 1200, 10],
   shimmerOpacity: [0, 1, 0.01],
@@ -280,8 +273,6 @@ applyDiscoverLook(cfg);
 
 /** Where on its flight a card ARRIVES (at its resting place, it becomes clickable), as a fraction. */
 export const ARRIVE_AT = 0.7;
-/** …and where it starts to show: its outline is drawn first. */
-const SHOW_AT = 0.35;
 /** The reduced-motion fade. */
 export const REDUCED_FADE_MS = 180;
 
@@ -367,7 +358,6 @@ export function flyKeyframes(c: DiscoverEntranceConfig, from: { x: number; y: nu
   const r = (v: number): number => Math.round(v * 100) / 100;
   return [
     { offset: 0, opacity: 0, transform: `translate(${r(from.x)}px, ${r(from.y)}px) scale(${s0}) rotate(${tilt}deg)`, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-    { offset: SHOW_AT, opacity: 0 },
     { offset: ARRIVE_AT, opacity: 1, transform: `translate(${r(ox)}px, ${r(oy)}px) scale(1) rotate(0deg)`, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },
     { offset: 1, opacity: 1, transform: 'translate(0px, 0px) scale(1) rotate(0deg)' },
   ];
@@ -416,8 +406,7 @@ const SPECS: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
   startScale: ['Start scale', '×', 'How big a card is when it starts (it grows to full size as it arrives).', 'Motion'],
   tiltDeg: ['Tilt', '°', 'A slight starting tilt that straightens as it arrives (alternates per card). 0 = none.', 'Motion'],
   settlePx: ['Settle', 'px', 'How far past its resting place a card drifts before settling back. 0 = no settle.', 'Motion'],
-  outline: ['Outline', '×', 'The blue light that draws each card\'s edge. 0 = none. It is timed for a stagger of 90 ms.', 'Outline + glints'],
-  glints: ['Glints', '×', 'Small star sparkles over each arriving card. 0 = none.', 'Outline + glints'],
+  glints: ['Glints', '×', 'Small star sparkles over each arriving card. 0 = none.', 'Glints'],
   shimmerMs: ['Shimmer', 'ms', 'How long the light band takes to cross a card once it arrives. 0 = no shimmer.', 'Shimmer'],
   shimmerOpacity: ['Shimmer brightness', 'opacity', 'How bright the band is.', 'Shimmer'],
   sfxOpenGain: ['open: gain', undefined, 'Volume of the Discover open cue (on top of its mixer fader).', 'Sound: open'],

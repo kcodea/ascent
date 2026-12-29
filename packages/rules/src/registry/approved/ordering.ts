@@ -2276,16 +2276,17 @@ export const ORDERING_RULES: GameRule[] = [
       'A rune\'s effect is in the general colour of that rune: light runs round its node as it goes off, an Epic rune draws a seal round itself, its buff flies to the minion and lights it as it lands, its cast sends a bead of light, and it is drawn into its slot when bought. '
       + 'The chains on a rune slot shake and burst off. A quest\'s rim is drawn in light as it completes, and the quest glows each time its reward goes off after that. '
       + 'An Ancient\'s effects are in that Ancient\'s colour: it steps out of its own light on the offer, and lands on the hero power. Each Ancient\'s tendril keeps its own shape and is a little different every time, but always ends on the front of the minion it is for. '
-      + 'The Discover\'s cards each fade in inside an outline of light. '
-      + 'What reaches a minion is drawn in front of it, and its number changes as the light lands. What plays on a dialog is drawn over the dialog. No outline crosses an Attack or a Health, nothing darkens the board, and all of it is gone in about a second and a half.',
+      + 'The Discover has no effect of its own: its cards only fade in, one after the other. '
+      + 'What reaches a minion is drawn in front of it, and its number changes as the light lands. What plays on a dialog is drawn over the dialog. Nothing darkens the board, and all of it is gone in about a second and a half.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
-      { kind: 'code', ref: 'packages/ui/src/moveFx/runeLooks.ts (what each one is), runeMoves.ts (the seal, the outline, the tendrils), runeColour.ts (the colours); packages/ui/src/questNodeFx.ts; packages/ui/src/buffFxRender.ts (playRuneBuffTrail, playRuneBuffUnit)' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, after the effects shipped to main: the Discover\'s blue outline comes out, confirmed on a picture of it', quote: 'the discover effect needs to be removed. we dont need it. / yes, remove that effect entirely' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/runeLooks.ts (what each one is), runeMoves.ts (the seal, the tendrils), runeColour.ts (the colours); packages/ui/src/questNodeFx.ts; packages/ui/src/buffFxRender.ts (playRuneBuffTrail, playRuneBuffUnit)' },
     ],
     currentBehaviour:
-      'From 2026-12-28 (claude/project-thread-0sdrqc). PARTIAL. The tests pin the lengths, that whatever moves returns to rest, when each lands, that what flies is drawn in front, the two that play over a dialog, one colour for each Ancient, how a rune\'s colour is read from its picture, that a tendril varies but never misses, that the outline leaves the numbers clear, and when a quest\'s two effects play. '
+      'From 2026-12-28 (claude/project-thread-0sdrqc). PARTIAL. The tests pin the lengths, that whatever moves returns to rest, when each lands, that what flies is drawn in front, the one that plays over a dialog, that the Discover plays none, one colour for each Ancient, how a rune\'s colour is read from its picture, that a tendril varies but never misses, and when a quest\'s two effects play. '
       + 'The picture on screen is not pinned by a test. A rune is gold until its picture has loaded, and an enemy rune has no node on screen, so its buff only lights the minion.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/runeLooks.test.ts', 'packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/fx/runeBuffLabel.test.ts'], lastVerifiedAt: '2026-12-28' },
   },

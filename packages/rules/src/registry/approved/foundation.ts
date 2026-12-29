@@ -24222,4 +24222,58 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-PERF-FX-LINK-01',
+    title: 'Preparing an effect at boot never makes the page wait for the graphics driver',
+    statement:
+      'On desktop an effect that is warmed up ahead of its first play has its GPU program built in the background. The page asks for the result '
+      + 'only once the driver says it is ready, so a warm-up never holds up a frame, on the boot splash or on the title after it. An effect '
+      + 'that plays before its program is ready builds it on the spot. Where the browser cannot build in the background, and on phones, the '
+      + 'warm-up builds it directly.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/fx/backgroundLink.ts; packages/ui/src/fx/shaderPool.ts (linkShader); packages/ui/src/fx/playDef.ts (whenFxPrewarmed waits for the queue)' },
+    ],
+    example: 'From v0.2.38 to 2026-12-29 the effects went from 33 different programs at boot to 102, and about 97 of the 234 builds landed after the title appeared.',
+    currentBehaviour: 'Conforms from 2026-12-29 for every program warmed through linkShader. PARTIAL: the few filters Pixi warms by drawing them once still build directly. Not yet measured on a real graphics card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/backgroundLink.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-PERF-SEAT-SLICES-01',
+    title: 'Generated opponents are built a few milliseconds at a time',
+    statement:
+      'A generated opponent\'s recording is built in short slices during the opening Shop, never as one block. How it is cut never changes a '
+      + 'board: the recording is the same, action for action, as one built in a single go. A round that needs an opponent who is only part '
+      + 'built finishes them on the spot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/sim/src/snapshot.ts (autoplaySteps); packages/sim/src/lobby/seats.ts (buildRecording); packages/sim/src/lobby/runLobby.ts (warmLobbySeatStep); packages/ui/src/store.ts (warmLobbyDrivers)' },
+    ],
+    example: 'Seven generated opponents used to be seven blocks of 50 to 90 ms in the first Shop, 12 or more dropped frames each at 240 Hz.',
+    currentBehaviour: 'Conforms from 2026-12-29. One action is never split, so a slice can run past its 1.5 ms budget: on a cloud machine the middle slice was 3.3 ms, 99 in 100 were under 12 ms and the longest was 24 ms.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/seatSlices.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-PERF-CHECK-ALIVE-01',
+    title: 'A speed check plays whole games, and fails when its bot gets stuck',
+    statement:
+      'The headless speed checks time real play from the first round to the last. When the bot that plays them meets a choice it cannot answer, '
+      + 'the check fails and names the hero, the seed and the round. It never goes on timing refused actions.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/tools/src/perfBot.ts (nextAction, assertMoved, playRun); packages/tools/src/perf.ts; packages/tools/src/perf-late-game.ts' },
+    ],
+    example: 'npm run perf stood in front of the Runeforge on turn 6 with every hero, and perf:late in front of the Ancient awakening on round 9, both reporting "within budget".',
+    currentBehaviour: 'Conforms from 2026-12-29 for npm run perf and npm run perf:late.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfBot.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

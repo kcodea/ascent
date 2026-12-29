@@ -412,6 +412,10 @@ npm run perf        # record the ms/op numbers
 npm run perf        # a 2×+ jump on the same machine is a real regression — investigate
 ```
 
+The bot behind both checks is `packages/tools/src/perfBot.ts`. When a new choice screen can hold End Turn, teach
+`nextAction` to answer it: until then the check stops with "the bot is stuck" and names the hero, seed and round
+(R-PERF-CHECK-ALIVE-01).
+
 Add a new archetype/scenario to `packages/tools/src/perf.ts` whenever a feature introduces a new hot path.
 
 ### `npm run perf:late` — does the logic slow down as a game gets longer?
@@ -421,8 +425,8 @@ Add a new archetype/scenario to `packages/tools/src/perf.ts` whenever a feature 
 reducer (plus a fixed `freeze` probe so waves compare on the same action), End Turn, the settle/resolve table
 step, the store's commit steps (telemetry + derive, the replay frame) and the autosave's serialize + stringify,
 next to the sizes they carry (save payload, run state, replay frames). It ends with an early-vs-late ratio per
-step (2x or more is flagged) and lists any single call over the 4.17 ms frame budget. Informational: it never
-fails the build. It cannot see React, paint, GC from the UI or localStorage's own write: for those, record a
+step (2x or more is flagged) and lists any single call over the 4.17 ms frame budget. Informational: its numbers
+never fail it, only a stuck bot does. It cannot see React, paint, GC from the UI or localStorage's own write: for those, record a
 game with the Perf HUD.
 
 First reading (2026-10-27, 22-wave game): the logic grows only gently. Autosave grew ~4x (0.2 → ~1 ms, payload

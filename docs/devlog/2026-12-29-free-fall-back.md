@@ -17,3 +17,5 @@ Mike asked for the drop he made (R-PLAY-FREE-FALL-01, off since 2026-12-23) in h
 - **The random far drop** (Mike: "it would just randomly glitch it seemed"; his clip showed it). A sold minion leaves a copy of itself on screen for a
   moment while it turns to light (`holdSold`), in the class `.dragcard`. A minion played in that time was measured on the copy, so it fell from where
   the other one was sold. Copies now carry `data-copy`, and everything that reads the held card uses `LIVE_DRAG` (R-DRAG-LIVE-01).
+- **A frame at rest before the fall.** 2 of 80 logged drops on Mike's PC reported the minion in its slot for one frame, then back at the start of the fall. The likely
+  cause is an animation whose start time lands a frame ahead with no backwards fill; the fall has one now. Not reproduced in the cloud (0 of 10).

@@ -287,7 +287,8 @@ export function startFall(uid: string, card: HTMLElement): boolean {
     }
     land(uid);
   };
-  const fall = paced(card.animate(body, { duration: landMs }));
+  // `backwards`: a browser may give the start a time a frame ahead, and without it that frame shows the minion already in its slot.
+  const fall = paced(card.animate(body, { duration: landMs, fill: 'backwards' }));
   fall.addEventListener('finish', touchdown);
   fall.addEventListener('cancel', touchdown);
   return true;

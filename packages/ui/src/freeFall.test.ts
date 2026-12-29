@@ -187,6 +187,9 @@ describe('the wiring', () => {
     expect(recruit.slice(arm, arm + 260)).toContain('playWithSummonDelay({');
     expect(recruit).toContain("const handMinionDrop = d.source === 'hand' && !d.view.spell && !d.view.ruby && zone !== 'hand'");
   });
+  it('never shows the minion in its slot for a frame before the fall starts', () => {
+    expect(src('./freeFall.ts')).toContain("card.animate(body, { duration: landMs, fill: 'backwards' })");
+  });
   it('a falling card takes no pointer and cannot be picked up', () => {
     expect(css).toMatch(/\.card\[data-falling\] \{ pointer-events: none !important;/);
     expect(recruit).toContain('if (isFalling(uid)) return;');

@@ -1,0 +1,4 @@
+[
+  {"now":{"k":"minion","id":"s6_u3_rodrick","n":"Keeper Rodrick","t":"undead","tier":5,"a":4,"h":7,"kw":["R"],"x":"**Rise. Echo:** summon a **Spear Warden**.","g":"**Rise. Echo:** summon a **Gilded Spear Warden**."},"was":{"g":"**Rise. Echo:** summon **2 Spear Wardens**."}},
+  {"now":{"k":"minion","id":"knit","n":"Spear Warden","t":"undead","tier":2,"a":4,"h":2,"kw":[],"x":"Has **+4/+2** for every **Spear Warden** that died this game.","g":"Has **+8/+4** for every **Spear Warden** that died this game."},"was":{"g":null}}
+]

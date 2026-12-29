@@ -143,6 +143,7 @@
     "release:web": "node scripts/release-web.mjs",
     "ship": "node scripts/ship.mjs",
     "ship:rescore": "node scripts/ship-rescore.mjs",
+    "patch:cards": "node scripts/patch-cards.mjs",
     "launcher:art": "node scripts/launcher-art.mjs",
     "package:itch": "npm run build:web && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-itch.ps1",
     "typecheck:web": "tsc -p apps/web/tsconfig.json --noEmit",

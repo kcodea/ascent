@@ -1,3 +1,4 @@
+import { markChanged } from './patchTextDiff';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
@@ -62,7 +63,7 @@ const NO_KEYWORDS: Keyword[] = [];
  * the effect it grants for the run. Bought for its cost on click (greyed when you can't afford it). A rune that
  * grants a minion (Pillaging → a Pillager) floats a full preview of that card on hover, like QuestCard.
  */
-export function RuneCard({ rune, affordable, onBuy, cost, duplicating, pickSfx }: {
+export function RuneCard({ rune, affordable, onBuy, cost, duplicating, pickSfx, textBefore }: {
   rune: RuneDef;
   affordable: boolean;
   /** The clicked card's own element comes back with the call so the lock-in ceremony can read its rect at
@@ -77,6 +78,8 @@ export function RuneCard({ rune, affordable, onBuy, cost, duplicating, pickSfx }
   /** This card is a real PICK (the forge), so pressing it plays the pick cue instead of the click thock (see
    *  `sfx.pickPress`). Off everywhere a RuneCard is only shown — the Compendium, a preview, the ceremony's clones. */
   pickSfx?: boolean;
+  /** Patch Notes: the text before the change; the words that differ print bold, and the text is the printed one. */
+  textBefore?: string;
 }) {
   const shownCost = cost ?? rune.cost;
   const discounted = shownCost < rune.cost;
@@ -193,7 +196,7 @@ export function RuneCard({ rune, affordable, onBuy, cost, duplicating, pickSfx }
               {RUNE_DUP_UNIQUE.has(rune.id) ? 'Does not stack' : 'Copy refunds'}
             </div>
           )}
-          <div className="runecard-txt" dangerouslySetInnerHTML={{ __html: mdBold(withImpStats(rune.id, liveRuneText(rune.id, rune.text, runeLive), impAura, false)) }} />
+          <div className="runecard-txt" dangerouslySetInnerHTML={{ __html: textBefore !== undefined ? markChanged(mdBold(rune.text), mdBold(textBefore)) : mdBold(withImpStats(rune.id, liveRuneText(rune.id, rune.text, runeLive), impAura, false)) }} />
         </div>
       </div>
       {!affordable && <div className="runecard-lock">Not enough Gold</div>}

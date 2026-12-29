@@ -33,6 +33,9 @@ staggered its targets a little (`gap()` in `stage`): write the gap you want. `mo
 
 Every move the approved effects need is written. A move that only one batch used is in that batch's own file (`spellMoves.ts`, `gearMoves.ts` and so on).
 
+**An effect that must not travel with a dragged card** (Paymaster Pimm's coins) has `put: true`: once the card is picked up it plays on in the slot. With `stays: true` it also
+plays to its end there after a sale.
+
 **An effect that lasts as long as a state** (Cia, Funeral on Loan) has `lasts: true` and is made only of moves marked `loops`, which repeat without a seam every
 `ms`. The caller ends it (`playDef(..., { loop: true, uids, hidden })`). While its card is dragged it is drawn on the canvas above, in front of the card.
 **An effect over a dialog** (the offer of Ancients) has `above: true`, and all of it is in front. **On a full screen over the board** (the post-game rank) it has

@@ -4,11 +4,18 @@
  */
 import { R } from '../felFire/fireMesh';
 import { eIn, eIO, eOut, lerp, sst, TAU } from '../tribeBuff/tribeKit';
-import { K } from '../tribeBuff/tribeMesh';
+import { K, type Pen } from '../tribeBuff/tribeMesh';
 import { at, few, grown, type Move, RIB, ribbon, z } from './moveKit';
 import { HEART, MIST, MIST_RING } from './moveMesh';
 
 const PI = Math.PI;
+/** Whether a card was moving when it let go of a heart: how far it had come in this many ms. */
+const LAID = 60;
+/** A heart in the look's colour with its gold outline, on its own soft glow. */
+const heart = (e: Pen, x: number, y: number, s: number, turn: number, heat: number, al: number, seed: number): void => {
+  e.q(K.GLOW, x, y, s * 2.3, s * 2.3, 0, 0.5, 0.55 * al, 0.8);
+  e.q(HEART, x, y, s, s, turn, heat, al, 0, seed);
+};
 export const HAND_MOVES = {
   /** A band of light that crosses its face once. */
   glint: { kind: 'draw', over: true, ms: 420, d: { w: 26, heat: 0.95, tilt: 0.45, al: 1 }, f(e, b, c, p) {
@@ -50,21 +57,22 @@ export const HAND_MOVES = {
     ribbon(e, p.kind!, p.heat!, p.al! * f, 0.2, (b / p.ms!) * 3, 2);
   } },
   /** Hearts that keep circling the rim. */
-  ringof: { kind: 'draw', loops: true, ms: 4200, d: { n: 8, r: 1.12, turns: 1, s: 1, heat: 0.75, al: 1 }, f(e, b, c, p) {
+  ringof: { kind: 'draw', loops: true, ms: 4200, d: { n: 8, r: 1.12, turns: 1, s: 1, heat: 0.62, al: 1 }, f(e, b, c, p) {
     for (let k = 0; k < p.n!; k++) {
-      const t = (b / p.ms!) * TAU, a = (k / p.n!) * TAU + t * p.turns!, tw = (0.65 + 0.35 * Math.sin(t * 4 + k * 2.4)) * p.al!, o = at(c, a, p.r!), s = 10 * z(c) * p.s!;
-      e.q(K.GLOW, o[0], o[1], s * 2, s * 2, 0, 0.5, 0.35 * tw, 1);
-      e.q(HEART, o[0], o[1], s, s, 0.18 * Math.sin(t * 3 + k), p.heat!, tw, 0.1, k);
+      const t = (b / p.ms!) * TAU, a = (k / p.n!) * TAU + t * p.turns!, tw = (0.75 + 0.25 * Math.sin(t * 4 + k * 2.4)) * p.al!, o = at(c, a, p.r!), s = 10 * z(c) * p.s!;
+      heart(e, o[0], o[1], s, 0.18 * Math.sin(t * 3 + k), p.heat!, tw, k);
     }
   } },
-  /** Hearts that keep slipping off the rim. The ones already in the air stay behind when the card moves. */
-  drift: { kind: 'draw', loops: true, ms: 4200, d: { n: 14, far: 44, s: 1, life: 1400, lag: 0.7, heat: 0.7, al: 1 }, f(e, b, c, p, _i, X) {
+  /** Hearts that keep slipping off the rim. One that has left stays where it was left: the card, moving on, never takes it along. */
+  drift: { kind: 'draw', loops: true, ms: 4200, d: { n: 14, far: 44, s: 1, life: 1400, heat: 0.62, al: 1 }, f(e, b, c, p, _i, X) {
     const rounds = Math.round(p.ms! / p.life!), L = p.ms! / rounds;
     for (let k = 0; k < p.n!; k++) {
-      const w = b / L + R(k, 31), id = Math.floor(w) % rounds, u = w - Math.floor(w), sd = 32 + id, a = R(k, sd) * TAU, o = at(c, a, 0.98), d = p.far! * z(c) * eOut(u) * (0.4 + 0.8 * R(k, sd + 1)), f = sst(0, 0.14, u) * (1 - sst(0.5, 1, u)) * p.al!, s = p.s! * z(c) * (0.7 + 0.6 * R(k, sd + 2));
-      const m = X.since(u * L), x = o[0] + Math.cos(a) * d - m.x * p.lag!, y = o[1] + Math.sin(a) * d - m.y * p.lag!;
-      e.q(HEART, x, y, 9.5 * s, 9.5 * s, 0.45 * Math.sin(u * 5 + k), p.heat!, f, 0.2, k);
-      e.q(K.GLOW, x, y, 17 * s, 17 * s, 0, 0.5, 0.3 * f, 1);
+      const w = b / L + R(k, 31), id = Math.floor(w) % rounds, u = w - Math.floor(w), sd = 32 + id, a = R(k, sd) * TAU, f = sst(0, 0.14, u) * (1 - sst(0.5, 1, u)) * p.al!;
+      // Off a card at rest it floats outward; one laid down by a card on the move lies still.
+      const before = X.was(u * L + LAID), bx = before?.x ?? c.x, by = before?.y ?? c.y, home = X.was(u * L);
+      const h = home ? { ...c, x: home.x, y: home.y, k: home.k } : c, rest = 1 - sst(1, 10, Math.hypot(h.x - bx, h.y - by));
+      const o = at(h, a, 0.98), d = p.far! * z(h) * eOut(u) * (0.4 + 0.8 * R(k, sd + 1)) * rest, s = 9.5 * p.s! * z(h) * (0.7 + 0.6 * R(k, sd + 2));
+      heart(e, o[0] + Math.cos(a) * d, o[1] + Math.sin(a) * d, s, 0.45 * Math.sin(u * 5 * rest + k), p.heat!, f, k);
     }
   } },
 } satisfies Record<string, Move>;

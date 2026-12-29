@@ -7,15 +7,16 @@ import { type Look, look } from './look';
 import { FLY, PATH, RIB } from './moveKit';
 
 const CARD: [number, number] = [90, 108];
-/** The rope is tight at 610 and tugs from 635: at this moment the card gives, and leaves the Shop for the hand (`lassoHolds.ts`). */
-export const LASSO_HIT = 760;
+/** The rope is tight at 610 and the card dissolves from 670: now it is gone, and leaves the Shop for the hand (`lassoHolds.ts`). */
+export const LASSO_HIT = 820;
 /** When a spell's own effect reaches the minion, so its number goes up then. By the spell's card id. */
 export const SPELL_HIT: Readonly<Record<string, number>> = { greatpot: 340, w4_runebind: 320 };
 
 export const SPELL_LOOKS = {
   // It plays on the one who casts, whoever the spell is for.
   'spell-cast': look('purple', CARD, [['core', 0, { s: 1.4 }], ['dip', 0, { amt: 0.04 }], ['mistring', 60, { far: 1.5, ms: 680 }]], { self: true }),
-  'spell-sparks': look('blue', CARD, [['ripple', 0, { far: 1.65 }], ['hot', 0, { amt: 0.4 }], ['fly', 30, { shape: FLY.mote, n: 46, far: 110, s: 1.1, ms: 820, over: 1 }], ['aura', 60, { al: 0.6 }]]),
+  // A spell with no target plays it where the card was let go, at half size (Mike, 2026-12-29). On a minion it is as big as the minion.
+  'spell-sparks': look('blue', CARD, [['ripple', 0, { far: 1.65 }], ['hot', 0, { amt: 0.4 }], ['fly', 30, { shape: FLY.mote, n: 46, far: 110, s: 1.1, ms: 820, over: 1 }], ['aura', 60, { al: 0.6 }]], { bare: 0.5 }),
   'spell-bounce': look('blue', CARD, [['ring', 0, { far: 1.25, al: 0.7 }, 'S'], ['run', 0, { over: 1 }], ['ring', 330, { far: 1.4 }], ['hot', 330]]),
   'spell-progress': look('blue', CARD, [['core', 0, { ms: 260, s: 1.1 }], ['dip', 0, { amt: 0.03, ms: 220 }], ['rim', 20, { turns: 0.35, len: 1.3, ms: 340, w: 24 }]], {}, { pace: 1 / 1.2, size: 1.2, strength: 1.4 }),
   greatpot: look('green', CARD, [
@@ -23,11 +24,14 @@ export const SPELL_LOOKS = {
     ['coil', 340, { n: 3, turn: 2.4 }], ['coil', 380, { n: 3, turn: 2.4, from: 1.2, far: 1.45 }, undefined, 'purple'],
   ]),
   runebind: look('pearl', CARD, [['run', 0, { kind: RIB.thread, w: 16, over: 1 }, undefined, 'blue'], ['bubble', 320, { far: 1.14, ms: 700, pop: 0.8, over: 1 }], ['outline', 340, { ms: 700, r: 1.12, over: 1 }, undefined, 'blue']]),
+  // The rope shuts, the card heats up in it and is gone in a flash; the rope burns away with it (Mike, 2026-12-29: no pull).
   lasso: look('gold', CARD, [
-    ['dip', 0, { amt: 0.07 }, 'S'], ['rope', 0, { turns: 2.4, wave: 38, reach: 520, tight: 610, let: 900, ms: 1400, w: 10 }], ['mistring', 630, { far: 1.5, ms: 600, al: 0.8 }], ['ring', 630, { far: 1.65, w: 0.035, al: 0.5 }],
-    ['hot', 630, { amt: 0.45 }], ['knock', 635, { amt: -48, ms: 520 }], ['lean', 635, { amt: -0.05 }],
-  ]),
-  'coin-shout': look('gold', CARD, [['punch', 0], ['hot', 0, { amt: 0.7 }], ['discs', 0, { n: 11, far: 0.8, over: 1 }], ['ring', 0, { far: 1.4 }]]),
+    ['dip', 0, { amt: 0.07 }, 'S'], ['rope', 0, { turns: 2.4, wave: 38, reach: 520, tight: 610, let: 680, ms: 960, w: 10 }],
+    ['warm', 520, { amt: 0.9, ms: 200, out: 40 }], ['hot', 670, { amt: 1, ms: 200 }], ['leave', 670, { to: 1.06, ms: 150 }],
+    ['core', 660, { s: 1.7, ms: 420 }], ['ring', 690, { far: 1.65, w: 0.035, al: 0.6 }], ['mistring', 690, { far: 1.5, ms: 600, al: 0.8 }],
+    ['fly', 690, { shape: FLY.mote, n: 40, far: 90, from: 0.55, s: 1.1, ms: 720, over: 1 }],
+  ], { stays: true }),
+  'coin-shout': look('gold', CARD, [['punch', 0], ['hot', 0, { amt: 0.7 }], ['discs', 0, { n: 11, far: 0.8, over: 1 }], ['ring', 0, { far: 1.4 }]], { put: true, stays: true }), // it stays in the slot when he is picked up or sold (Mike, playing it, 2026-12-28)
   'ruby-lance': look('ruby', CARD, [
     ['dip', 0, {}, 'S'], ['run', 80, { path: PATH.line, kind: RIB.silk, w: 20, ms: 230, len: 0.7, over: 1 }], ['hot', 300], ['ring', 300, { far: 1.6 }], ['streaks', 300, { n: 18, far: 0.6, over: 1 }], ['knock', 300],
   ]),

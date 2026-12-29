@@ -33,6 +33,27 @@ export type StockTriggerKind = keyof typeof STOCK_TRIGGER_DEFS;
 
 const isStockKind = (kind: BindingKind): kind is StockTriggerKind => kind in STOCK_TRIGGER_DEFS;
 
+/**
+ * THE RALLY MEDALLION PLAYS ON EVERY RALLY (R-FX-RALLY-MEDALLION-01, owner 2026-12-29: "that effect should go off for all rally
+ * units, even if they have a bespoke effect unique to them"). `useCombatReplay`'s `firePulse` plays it on the rallier in a fight and
+ * Recruit's End of Turn beat plays it in the Shop, once for each Rally. The ways that play a card's OWN effect leave this one to them.
+ */
+export const isRallyMedallion = (def: string): boolean => def === STOCK_TRIGGER_DEFS.rally;
+
+/** What the Shop's Rally check reads of an End of Turn beat (a `CompiledBeat` fits). */
+export interface RallyBeat { readonly id: string; readonly trigger?: string; readonly family?: string; readonly mode?: string; readonly startMs: number; readonly source: { readonly uid?: string } }
+
+/** Two beats on one minion this close are ONE Rally: Lasting Cadence's own beat (which lights the medallion) and the Rally inside it. */
+const ONE_RALLY_MS = 400;
+
+/** Should this Shop beat light its minion's medallion: a Rally of its own that a rune or an Echo set off (`fireShopRally`), not lit yet? */
+export function lightsShopRally(beat: RallyBeat, keywords: readonly string[] | undefined, beats: readonly RallyBeat[]): boolean {
+  if (beat.trigger !== 'onAttack' || !beat.source.uid || !keywords?.includes('RL')) return false;
+  const at = beats.indexOf(beat);
+  return !beats.some((b, i) => i < at && b.source.uid === beat.source.uid && beat.startMs - b.startMs < ONE_RALLY_MS
+    && (b.trigger === 'onAttack' || (b.family === 'endOfTurn' && b.mode === 'ownBeat')));
+}
+
 /** Does this card carry an Echo of its own (an `onDeath` effect)? The gate on the `echo` slot. */
 export function cardHasEcho(cardId: string | null | undefined): boolean {
   return !!cardId && !!CARD_INDEX[cardId]?.effects.some(isEchoEffect);

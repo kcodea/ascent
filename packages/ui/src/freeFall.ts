@@ -33,6 +33,8 @@ export interface HeldMinion {
   plate: ScreenRect | null;
   /** The held card itself: its plate and text are copied off it, so call `armFall` while it is still mounted. */
   el: HTMLElement | null;
+  /** How much bigger than its settled held size it still is (`gripOf`). */
+  grip?: number;
   /** The held card's own layout width, before its zoom. */
   width: number;
   /** The hand's velocity at release, screen px per ms. */
@@ -61,6 +63,12 @@ const tell = (): void => { for (const w of [...watchers]) w(); };
 export function minionFrameRect(card: Element): DOMRect {
   const f = card.querySelector('.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)')?.getBoundingClientRect();
   return f && f.width > 0 ? f : card.getBoundingClientRect();
+}
+
+/** How much bigger than its settled held size a dragged card is right now: 1 once its grab-shrink (`.dragshrink`) is over. */
+export function gripOf(card: Element): number {
+  const at = card.closest('.dragshrink'), m = at && /^matrix\(([\d.]+)/.exec(getComputedStyle(at).transform);
+  return m ? Math.max(1, Number(m[1])) : 1;
 }
 
 /**
@@ -191,7 +199,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   const a = mid(heldFrame), b = mid(seatFrame), s = mid(seat);
   // Frame centre to frame centre. The frame is not dead centre in the card, so its own offset scales with it.
   const x0 = a.x - s.x - (b.x - s.x) * scale, y0 = a.y - s.y - (b.y - s.y) * scale;
-  const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid });
+  const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid, grip: f.held.grip ?? 1 });
   const F = getFallConfig(), rate = F.speed;
   const paced = (a: Animation): Animation => { if (rate !== 1) a.playbackRate = rate; return a; };
   const poses = sampleTimes(landMs).map(at), end = landMs + F.pressMs;
@@ -234,7 +242,9 @@ export function startFall(uid: string, card: HTMLElement): boolean {
       // Its words and its blue "let go" glow go first, so no line of text hangs in the air.
       for (const el of f.shell.querySelectorAll<HTMLElement>('.drawer > :not(.plate-frame), .plate-tribe, .plateglow')) el.animate([{}, { opacity: 0 }], { duration: 70, easing: 'ease-in-out', fill: 'both' });
     }
-    paced(drift.animate(poses.map((q) => ({ transform: `translate(${q.driftX}px, ${q.driftY}px)` })), { duration: landMs, fill: 'both' }));
+    // It shrinks about the minion's own middle, so the two stay together.
+    drift.style.transformOrigin = `${a.x - rowBox.left}px ${a.y - rowBox.top}px`;
+    paced(drift.animate(poses.map((q) => ({ transform: `translate(${q.driftX}px, ${q.driftY}px) scale(${q.ease})` })), { duration: landMs, fill: 'both' }));
     const ride = box('fall-ride', seatL, seatT, W, seat.height);
     paced(ride.animate(body, { duration: landMs, fill: 'both' }));
     stopLight = playCoalesceDrift({

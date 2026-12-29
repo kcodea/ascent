@@ -87,6 +87,9 @@ export interface FallInput {
   vx: number; vy: number;
   /** The board card's width, layout px. */
   cardW: number;
+  /** How much bigger than its settled held size it was let go: a flicked card is still easing down from the hover pop
+   *  (`.dragshrink`). 1 = settled. It finishes easing while it hangs, so a flick never falls from higher than a slow drop. */
+  grip?: number;
   /** Rapid input: the short form. */
   rapid?: boolean;
 }
@@ -99,6 +102,8 @@ export interface FallPose {
   z: number;
   /** How far the burning plate and its light have travelled from the release point. */
   driftX: number; driftY: number;
+  /** What is left of its size at release, from 1 down to 1 / `grip`: the burning plate shrinks with its minion. */
+  ease: number;
 }
 
 const clamp = (u: number): number => (u < 0 ? 0 : u > 1 ? 1 : u);
@@ -130,11 +135,13 @@ export function fallMotion(p: FallInput): (t: number) => FallPose {
   };
   const roll = Math.max(-1, Math.min(1, -p.x / (160 * k))) || 0.35;
   const tiltAt = hang * F.tiltStart;
+  const grip = Math.max(1, p.grip ?? 1), gripMs = hang || land;
+  const ease = (t: number): number => 1 - (1 - 1 / grip) * easeOut(t / gripMs);
   return (at) => {
     const t = Math.max(0, at);
     const u = clamp((t - hang) / (land - hang)), z = 1 - u * u;
     const rise = hang > 0 ? easeOut(t / hang) : clamp(t / 30);
-    const top = p.scale * (1 + (p.rapid ? 0 : F.height) * rise), scale = 1 / (1 - (1 - 1 / top) * z);
+    const top = p.scale * ease(t) * (1 + (p.rapid ? 0 : F.height) * rise), scale = 1 / (1 - (1 - 1 / top) * z);
     const hx = wayX(t), hy = brake((p.y + throwY * coast(t)) * left(t));
     const across = 1 - Math.pow(u, 1.55);
     // The side lift follows how fast it really moves sideways, and is level again by touchdown.
@@ -146,7 +153,7 @@ export function fallMotion(p: FallInput): (t: number) => FallPose {
     return {
       x: hx * across, y: hy * across, scale: scale * (1 - hit),
       rx: -lift - (throwY / cap) * 16 * lean, ry, rz: lift * 0.4 * roll, z,
-      driftX: hx - p.x, driftY: hy - p.y,
+      driftX: hx - p.x, driftY: hy - p.y, ease: ease(t),
     };
   };
 }

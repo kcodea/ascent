@@ -286,7 +286,7 @@ import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
 import { playPlateDissolve } from './plateDissolve';
-import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
+import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, gripOf, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
 import { releaseVelocity } from './freeFallMotion';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
 import { playPlateCoalesce } from './plateCoalesce';
@@ -705,7 +705,7 @@ const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: Hel
 /** The held card as `armFall` wants it (freeFall.ts): one layout read, before the drag's body class comes off. */
 function heldMinionOf(sel: string, v: { vx: number; vy: number }): HeldMinion | null {
   const el = document.querySelector<HTMLElement>(sel);
-  return el ? { el, width: el.offsetWidth, frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
+  return el ? { el, width: el.offsetWidth, grip: gripOf(el), frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
 }
 
 type DragSource = 'shop' | 'hand' | 'board';

@@ -49,6 +49,16 @@ describe('the motion', () => {
     expect(top(20)).toBeGreaterThan(-FREE_FALL.brakePast - 21);
     expect(top(-1)).toBeLessThan(-40);
   });
+  it('a flicked card, still big from being picked up, ends its hang at the size of a slowly dropped one', () => {
+    const grip = 1.3, slow = fallMotion(drop()), flick = fallMotion(drop({ scale: 1.39 * grip, grip }));
+    expect(flick(0).scale).toBeCloseTo(1.39 * grip, 6); // no jump at the release
+    for (const t of sampleTimes(LAND)) {
+      expect(flick(t).scale).toBeLessThanOrEqual(1.39 * grip + 1e-6);
+      if (t >= FREE_FALL.hangMs) expect(flick(t).scale).toBeCloseTo(slow(t).scale, 6);
+    }
+    expect(flick(FREE_FALL.hangMs).ease).toBeCloseTo(1 / grip, 6);
+    expect(fallMotion(drop({ scale: 1.39 * grip, grip, rapid: true }))(FREE_FALL.rapidMs).scale).toBeCloseTo(1, 6);
+  });
   it('reads the throw off the last 100 ms: a hand that stopped throws nothing', () => {
     expect(releaseVelocity([{ x: 0, y: 0, t: 0 }, { x: 90, y: 0, t: 60 }], 90).vx).toBeCloseTo(1, 5);
     expect(releaseVelocity([{ x: 0, y: 0, t: 0 }, { x: 90, y: 0, t: 60 }], 400)).toEqual({ vx: 0, vy: 0 });

@@ -33,8 +33,6 @@ export interface Look {
   /** It plays on a full screen that covers the board (the canvas above it all). The pictures `face` finds in the thing are drawn again
    *  between its two layers, so its light can still open BEHIND them. `true`: over a dialog, all of it in front. */
   above?: true | { face?: string };
-  /** Its clear rings bend the table alone: they lie under every button, number, card and panel. */
-  low?: true;
   /** It plays to its end where a card was, once that card has left. */
   stays?: true;
   /** It moves with its card on the board, but a card that is picked up leaves it behind: it plays on in the slot. */
@@ -50,7 +48,7 @@ interface Tune { pace?: number; size?: number; strength?: number }
 const FAR_IN_PX: readonly MoveName[] = ['motes', 'fly'];
 const NO_WIDTH: readonly MoveName[] = ['ring', 'close'];
 
-export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'from' | 'front' | 'self' | 'lasts' | 'fromSize' | 'above' | 'stays' | 'low' | 'bare' | 'put'> = {}, tune: Tune = {}): Look {
+export function look(c: Colour, size: [number, number], raw: Raw[], more: Pick<Look, 'el' | 'from' | 'front' | 'self' | 'lasts' | 'fromSize' | 'above' | 'stays' | 'bare' | 'put'> = {}, tune: Tune = {}): Look {
   const { pace = 1, size: wide = 1, strength = 1 } = tune;
   let ms = 0;
   const steps = raw.map(([move, at, set = {}, on = undefined, own = undefined]): Step => {

@@ -18,9 +18,9 @@ const flats = new Map<string, HTMLCanvasElement>();
 
 /** An image's own shape in one flat colour. Painted once per picture and colour. */
 export function flatOf(img: HTMLImageElement, colour: string): HTMLCanvasElement | null {
-  if (!img.complete || !(img.naturalWidth > 0)) return null;
   const key = `${img.currentSrc || img.src}|${colour}`, had = flats.get(key);
-  if (had) return had;
+  if (had) return had; // also for a fresh copy of the picture, which has not loaded yet
+  if (!img.complete || !(img.naturalWidth > 0)) return null;
   const c = document.createElement('canvas'), w = Math.min(WIDEST, img.naturalWidth);
   c.width = w; c.height = Math.max(1, Math.round((w * img.naturalHeight) / img.naturalWidth));
   const g = c.getContext('2d');

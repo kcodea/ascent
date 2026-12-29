@@ -263,7 +263,7 @@ import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } 
 import { useShopDeal } from './useShopDeal';
 import { useRefreshWarble } from './refreshWarble';
 import { warbles } from './refreshWarbleSwitch';
-import { holdSold, type LookEnd, playSold } from './moveFx/moveFx';
+import { holdSold, holdSpent, type LookEnd, playSold } from './moveFx/moveFx';
 import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
@@ -5794,6 +5794,8 @@ export function Recruit() {
         plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null : undefined,
         gold: sellDrop ? document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect() ?? null : undefined,
         sold: sellDrop ? holdSold() : null,
+        // A spell let go over the table with no effect of its own: its card turns to light if it is cast (R-FX-SPELL-LOOKS-01).
+        spent: d.source === 'hand' && d.view.spell && e.clientY < spellFloorRef.current && bindingFor(d.view.cardId, 'spellCast')?.def === 'spell-sparks' ? holdSpent({ x: e.clientX, y: e.clientY }) : null,
         held: handMinionDrop ? heldMinionOf('.dragcard .card', releaseVelocity(pointerTrailRef.current, performance.now())) : null,
       };
       document.body.classList.remove('dragging'); // cursor reverts on release
@@ -10260,7 +10262,7 @@ export function Recruit() {
       if (held) holdGold(st.embers, gold * casts);
       coins = { gold, held };
     }
-    runRecruitMomentCues({ ...spellCastMoment(cardId, pt, recipients, casts, coins), ...(aim ? { aim } : {}) }, ctx);
+    runRecruitMomentCues({ ...spellCastMoment(cardId, pt, recipients, casts, coins), ...(aim ? { aim } : fromHand && dropRectsRef.current.spent ? { spent: dropRectsRef.current.spent } : {}) }, ctx);
     // (Edward Keg-hands' echo volley lived here until 2026-11-14: he made Ales cast extra times, so the deduped fan-out
     // was re-fired from his card per extra cast. He now multiplies an Ale's numbers on ONE cast (R-EDWARD-01), so there
     // is no repeat to show; his own On Watcher pulse still plays, `fireAleWatchers`.)
@@ -10351,7 +10353,7 @@ export function Recruit() {
      dust, not counted as an arrival), a spell's cast FX or sparks, a reposition's dust, a sale's Gold float and coins. */
   /** The rects the player's own drop read before the drag's body class came off (see `onUp`). `undefined` = not read
    *  for this drop (the consumer measures for itself); `null` = read, and the element was not there. */
-  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null }>(NO_DROP_RECTS);
+  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null; spent?: LookEnd | null }>(NO_DROP_RECTS);
   const presentRef = useRef<(a: PresentedAction) => void>(() => undefined);
   presentRef.current = (a: PresentedAction): void => {
     switch (a.kind) {

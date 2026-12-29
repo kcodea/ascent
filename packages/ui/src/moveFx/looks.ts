@@ -20,8 +20,9 @@ export const LOOKS = {
     ['grow', 0, { amt: 0.42, at: 610, ms: 860 }, 'top'], ['warm', 0, { ms: 760, amt: 0.85 }, 'top'], ['build', 0, { ms: 620 }, 'top'], ['punch', 610, { amt: 0.1 }],
     ['fly', 610, { shape: FLY.spark, n: 46, far: 215, from: 1.4, s: 1.3, ms: 820 }], ['fly', 610, { shape: FLY.mote, n: 24, far: 150, from: 1.35, ms: 900 }], ['ripple', 620, { far: 2.4, n: 2 }],
   ], { el: { find: '.tvbwrap', rx: 0.413, ry: 0.38, w: 150, top: { find: '.tvb-arrow', x: -1 / 330, y: -4.5 / 330 } } }, { pace: 1.3 }), // 30% faster than drawn (Mike, playing it, 2026-12-28)
-  refresh: look('pearl', [112, 32], [['dip', 0, { amt: 0.05, ms: 260 }], ['ripple', 0, { from: 0.85, far: 2.3, n: 1, ms: 700 }], ['hot', 0, { amt: 0.35, ms: 260 }]],
-    { low: true, el: { find: '.rfbwrap', rx: 0.475, ry: 0.32, w: 236, light: '.rfb-art' } }), // one smooth ripple, never over the UI (Mike, playing it, 2026-12-28)
+  // Two lines of light run round the rim, and where they meet it glows and lets go of dust ("lets combine a and C", Mike, 2026-12-29). No clear ripple.
+  refresh: look('refresh', [118, 36], [['dip', 0, { amt: 0.05, ms: 260 }], ['hot', 0, { amt: 0.35, ms: 280 }], ['pillrun', 0, { ms: 400 }], ['pillglow', 230, { far: 18, ms: 480 }], ['pilldust', 240, { ms: 560 }]],
+    { el: { find: '.rfbwrap', rx: 0.502, ry: 0.356, w: 236, light: '.rfb-art' } }, { pace: 1.45 }), // speed 145%: his own dial
   'end-turn': look('blue', [60, 64], [['dip', 0, { amt: 0.05 }], ['core', 40, { s: 1.3 }], ['aura', 120, { far: 0.65 }], ['ripple', 100, { far: 1.6, n: 1 }]],
     { el: { find: '.etbwrap', rx: 0.43, ry: 0.42, w: 140, pose: '.etb-gembox' } }),
   'freeze-blast': look('ice', [56, 60], [

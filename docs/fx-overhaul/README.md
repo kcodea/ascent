@@ -14,6 +14,9 @@ All seven are done: 1. Board and Gold: `board` (R-FX-BOARD-LOOKS-01). 2. `power`
 
 Removed after they shipped, so in `approved.json` but not in the game: `discover` (owner 2026-12-28, "we dont need it"). Do not build it again.
 
+Changed since (owner 2026-12-29, no clear ripple): `refresh` is light round the button's rim, then glow and dust (`pillMoves.ts`); a spell cast with no target plays
+`spell-light`, the card itself turning to light. `spell-sparks` is only for a spell aimed at a minion.
+
 ## How to build one
 
 The shared code is `packages/ui/src/moveFx/`:

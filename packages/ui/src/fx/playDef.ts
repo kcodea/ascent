@@ -127,6 +127,8 @@ export interface PlayDefOptions extends FxScaleAxes {
   until?: () => boolean;
   /** The giver, when its card is already gone: a copy of it (`LookEnd.still`). Only the board's own effects read it. */
   giver?: LookEnd;
+  /** The card it plays on, when that is already gone: a copy of it (`LookEnd.still`). Only the board's own effects read it. */
+  on?: LookEnd;
   /** Called EXACTLY once when the effect retires — whether it played out naturally or was cancelled — and
    *  after teardown has finished, so the callback sees a fully cleaned-up world. */
   onDone?: () => void;
@@ -681,7 +683,7 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   const tribe = look.tribe ? tribeColour((on?.matches('.card') ? on : on?.querySelector('.card'))?.getAttribute('data-tribe') ?? undefined) : undefined;
   const key = opts.dedupeKey === undefined ? null : `${id}|${opts.dedupeKey}`;
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: on }], from: from && opts.giver ? opts.giver : from, ...gear, ...(opts.until ? { until: opts.until } : {}),
+    to: [opts.on ?? { x: at.x, y: at.y, card: on }], from: from && opts.giver ? opts.giver : from, ...gear, ...(opts.until ? { until: opts.until } : {}),
     speed, scale: opts.scale, intensity: opts.intensity, hidden: opts.hidden, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
     onEnd: () => { if (key) keyedLooks.delete(key); opts.onDone?.(); },
     ...(opts.colour ?? opts.lookColour ? { colour: opts.colour ?? opts.lookColour } : tribe ? { colour: tribe } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),

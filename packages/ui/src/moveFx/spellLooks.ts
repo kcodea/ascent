@@ -7,6 +7,8 @@ import { type Look, look } from './look';
 import { FLY, PATH, RIB } from './moveKit';
 
 const CARD: [number, number] = [90, 108];
+/** Half a spell card as it is held, its whole plate. */
+export const SPENT: [number, number] = [132, 205];
 /** The rope is tight at 610 and the card dissolves from 670: now it is gone, and leaves the Shop for the hand (`lassoHolds.ts`). */
 export const LASSO_HIT = 820;
 /** When a spell's own effect reaches the minion, so its number goes up then. By the spell's card id. */
@@ -15,8 +17,16 @@ export const SPELL_HIT: Readonly<Record<string, number>> = { greatpot: 340, w4_r
 export const SPELL_LOOKS = {
   // It plays on the one who casts, whoever the spell is for.
   'spell-cast': look('purple', CARD, [['core', 0, { s: 1.4 }], ['dip', 0, { amt: 0.04 }], ['mistring', 60, { far: 1.5, ms: 680 }]], { self: true }),
-  // A spell with no target plays it where the card was let go, at half size (Mike, 2026-12-29). On a minion it is as big as the minion.
-  'spell-sparks': look('blue', CARD, [['ripple', 0, { far: 1.65 }], ['hot', 0, { amt: 0.4 }], ['fly', 30, { shape: FLY.mote, n: 46, far: 110, s: 1.1, ms: 820, over: 1 }], ['aura', 60, { al: 0.6 }]], { bare: 0.5 }),
+  // THE CARD TURNS TO LIGHT: a spell with no target (Mike, 2026-12-29). No clear ripple.
+  // It plays on a copy of the card (`holdSpent`). Without one (a repeat, a watched cast) the light opens on the bare place, as big as the
+  // shrunk card. `size` is half the whole hand card, its plate with it.
+  'spell-light': look('blue', SPENT, [
+    ['tuck', 0, { to: 0.725, ms: 200 }], ['warm', 40, { amt: 0.95, ms: 170, out: 30 }], ['hot', 170, { amt: 1, ms: 220 }], ['leave', 180, { to: 0.92, ms: 150 }],
+    ['fly', 175, { shape: FLY.mote, n: 34, far: 62, from: 0.72, s: 0.95, ms: 640, over: 1 }], ['fly', 175, { shape: FLY.mote, n: 18, far: 80, from: 0.2, s: 0.9, ms: 680, over: 1 }],
+    ['mistring', 180, { from: 0.8, far: 1.2, thick: 0.17, ms: 520, al: 0.8 }], ['core', 170, { s: 1.1, ms: 300, al: 0.75, over: 1 }],
+  ], { bare: 0.84 }, { pace: 1.3 }), // his own dials: size 145%, speed 130%
+  // On the minion a spell was aimed at.
+  'spell-sparks': look('blue', CARD, [['ripple', 0, { far: 1.65 }], ['hot', 0, { amt: 0.4 }], ['fly', 30, { shape: FLY.mote, n: 46, far: 110, s: 1.1, ms: 820, over: 1 }], ['aura', 60, { al: 0.6 }]]),
   'spell-bounce': look('blue', CARD, [['ring', 0, { far: 1.25, al: 0.7 }, 'S'], ['run', 0, { over: 1 }], ['ring', 330, { far: 1.4 }], ['hot', 330]]),
   'spell-progress': look('blue', CARD, [['core', 0, { ms: 260, s: 1.1 }], ['dip', 0, { amt: 0.03, ms: 220 }], ['rim', 20, { turns: 0.35, len: 1.3, ms: 340, w: 24 }]], {}, { pace: 1 / 1.2, size: 1.2, strength: 1.4 }),
   greatpot: look('green', CARD, [

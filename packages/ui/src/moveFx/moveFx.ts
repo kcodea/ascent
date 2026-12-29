@@ -16,6 +16,7 @@ import { K, Pen } from '../tribeBuff/tribeMesh';
 import { type Faces, facesIn } from './faces';
 import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
+import { SPENT } from './spellLooks';
 import { type Ctx, type Light, type Move, MOVES, type Place, type Pose, type Spot } from './moves';
 import { type Colour, colourAt, cssAt, MOVE_FUEL } from './moveMesh';
 
@@ -40,7 +41,7 @@ const RISE_MS = 300;
 const STEP = 16, PLACES = 96;
 
 /** One end of a play. A card (`card`), or a place on the screen (px), or a button found under that place. */
-export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
+export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement; /** Half its size in the sketch, when it is not a card on the board. */ half?: [number, number]; /** The pictures of it that light up (without: its frame's outline). */ light?: string; /** It shrinks toward this place, and what is drawn on it goes with it. */ pivot?: { x: number; y: number } }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
 export interface LookCall {
   to: readonly LookEnd[];
   /** Who sends it, for a look that travels. */
@@ -63,7 +64,7 @@ export interface LookCall {
 }
 
 /** One thing a look plays on. */
-interface Thing { spot: Spot; /** Where it lies on its card and how big it is, as shares of the card's width. */ on: { x: number; y: number; w: number } | null; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean; faces: Faces | null; /** When its card left the board. */ gone?: number }
+interface Thing { spot: Spot; /** Where it lies on its card and how big it is, as shares of the card's width. */ on: { x: number; y: number; w: number } | null; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean; faces: Faces | null; pivot?: { x: number; y: number }; /** When its card left the board. */ gone?: number }
 
 /** Where a card has been lately, for what stays behind when it moves. A place once written never changes, so what was left there lies still. */
 export class Trail {
@@ -134,10 +135,12 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
       if (lit('top') && pic) thing.topLight = lightPicture(pic, colour);
     }
   } else if (end.still) {
-    thing.spot = { x: end.x, y: end.y, rx: CARD_SIZE[0], ry: CARD_SIZE[1], k: end.still.k * scale };
+    thing.spot = { x: end.x, y: end.y, rx: (end.still.half ?? CARD_SIZE)[0], ry: (end.still.half ?? CARD_SIZE)[1], k: end.still.k * scale };
     thing.pose = [end.still.el];
+    thing.pivot = end.still.pivot;
     const card = end.still.el.querySelector('.card');
-    if (lit(me) && card) thing.light = lightCard(card, colour, addSprite);
+    if (lit(me) && end.still.light) thing.light = lightPictures(end.still.el.querySelectorAll<HTMLImageElement>(end.still.light), glow);
+    else if (lit(me) && card) thing.light = lightCard(card, colour, addSprite);
   } else if (end.card) {
     const f = CardFollow.of(end.card);
     if (f) {
@@ -272,7 +275,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
       const k = `${ti}:${name}`;
       let l = lenses.get(k);
       if (l === undefined) {
-        const o = openLens({ ...(dome ? DOME : RING), width: LENS_PX, height: LENS_PX, z: look.above ? LENS_ABOVE_Z : look.low ? LENS_LOW_Z : LENS_Z });
+        const o = openLens({ ...(dome ? DOME : RING), width: LENS_PX, height: LENS_PX, z: look.above ? LENS_ABOVE_Z : LENS_Z });
         l = o ? { ...o, seen: 0 } : null;
         lenses.set(k, l);
       }
@@ -306,7 +309,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   };
   const draw = (g: Thing, set: readonly Step[], on: Step['on'], i: number): void => {
     const p = poseAt(set, on, t, i), base = on === 'top' ? g.top ?? g.spot : g.spot;
-    const here = posed(base, p), s = p.s, a = p.a;
+    const s = p.s, a = p.a, v = g.pivot, here = v ? { ...base, x: v.x + (base.x - v.x) * s, y: v.y + (base.y - v.y) * s, k: base.k * s } : posed(base, p);
     each(set, on, 'draw', t, i, (m, b, st, n) => {
       if (m.kind !== 'draw') return;
       pen.buf = front || m.over || st.p.over ? stage.over.buf : stage.under.buf;
@@ -385,21 +388,43 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
 
 /** The lens is one round piece of glass, stretched to the shape: two filters in all, made at boot. */
 const LENS_PX = 320, LENS_Z = 190, LENS_ABOVE_Z = 465;
-/** Over the table and what is drawn on it, under the Shop's rows, the buttons, their numbers and the seats (6 and up). */
-const LENS_LOW_Z = 1;
 const RING = { profile: 'ring', refraction: 0.09, reach: 0.3, radius: 0.8 } as const;
 const DOME = { profile: 'dome', refraction: 0.16, curve: 2 } as const;
 
+/** A copy of the card in the player's hand, that nothing else moves. */
+function copyHeld(drag: HTMLElement): HTMLElement {
+  const el = drag.cloneNode(true) as HTMLElement;
+  for (const n of [el, ...el.querySelectorAll('[data-uid]')]) n.removeAttribute('data-uid');
+  el.setAttribute('aria-hidden', 'true');
+  const lift = el.querySelector<HTMLElement>('.dragshrink');
+  if (lift) lift.style.animation = 'none'; // a copy would start the card's lift out of the hand again
+  el.style.zIndex = '109'; // right under the effects canvas, so its light lies on it
+  return el;
+}
 /** The card sold, as it looked in the hand of the player, for the light and the coins to play on. Taken before the sale. */
 export function holdSold(): LookEnd | null {
   const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.dragcard'), card = drag?.querySelector('.card');
   const f = card ? frameBox(card) : null;
-  if (!drag || !f) return null;
-  const el = drag.cloneNode(true) as HTMLElement;
-  for (const n of [el, ...el.querySelectorAll('[data-uid]')]) n.removeAttribute('data-uid');
-  el.setAttribute('aria-hidden', 'true');
-  el.style.zIndex = '109'; // right under the effects canvas, so its light lies on it
-  return { ...cardCentre(f), still: { k: f.w / SKETCH_CARD, el } };
+  return drag && f ? { ...cardCentre(f), still: { k: f.w / SKETCH_CARD, el: copyHeld(drag) } } : null;
+}
+/** The spell card let go at `at` with no target, plate and all, for `spell-light` to play on. Taken before the cast. */
+export function holdSpent(at: { x: number; y: number }): LookEnd | null {
+  const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.dragcard'), plate = drag?.querySelector<HTMLImageElement>('.cardplate'), r = plate?.getBoundingClientRect();
+  if (!drag || !plate || !r || !(r.height > 0)) return null;
+  warmLight(plate, LOOKS['spell-light'].c); // the copy's own picture may not be loaded yet
+  const el = copyHeld(drag);
+  el.querySelector('.plate-tribe')?.remove(); // its words would stand on the light
+  const badge = el.querySelector<HTMLElement>('.tierbadge');
+  if (badge) badge.style.zIndex = '3'; // under the light, like the rest of the card
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, still: { k: r.height / (2 * SPENT[1]), el, half: SPENT, light: '.cardplate', pivot: at } };
+}
+/** Put the copy where the card was and start `play` in the next frame, once the page is laid out again: reading it now would do that work twice.
+ *  `play` gets what to call when it is over, and says whether it plays. */
+export function playSpent(spent: LookEnd, play: (onDone: () => void) => boolean): () => void {
+  const el = spent.still!.el;
+  stageHost().appendChild(el);
+  const frame = requestAnimationFrame(() => { if (!play(() => el.remove())) el.remove(); });
+  return () => { cancelAnimationFrame(frame); el.remove(); };
 }
 /** Sell it: the copy turns to light and is gone. Without a copy (a watched sale) the coins fly from the place alone. */
 export function playSold(sold: LookEnd | null | undefined, at: { x: number; y: number }): void {

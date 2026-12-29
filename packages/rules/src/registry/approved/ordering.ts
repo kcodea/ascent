@@ -2209,7 +2209,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-BOARD-LOOKS-01',
     title: 'The board buttons, Gold, the clock and the pointer play the effects the owner picked, light and gone in about a second',
     statement:
-      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives and one smooth clear ripple rolls out over the table, never bending the cost, the numbers or any other UI. End Turn: light opens in the gem and one breath leaves its rim. '
+      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives and lights up while two lines of light run round its rim, and where they meet the rim glows and lets go of a little dust. It bends nothing behind it. End Turn: light opens in the gem and one breath leaves its rim. '
       + 'Freeze: a thin fast ring and cold mist cross the whole board and past its edges. Thaw: shards and mist leave each card. The last seconds: fire runs round the clock and closes on it. Gold fuse: a ring closes and pinches out. '
       + 'Gold gained: coins ride a gold mist off the minion that brought it. A sale, every one made by hand: the card turns to light and is gone, and its coins fly well past it. Smart Refresh: threads in the Refresh button\'s own colour run into each changed card. '
       + 'The table and the pointer give a soft puff and a small flash. None of them darkens the board, covers a card\'s Attack or Health, blocks a press or leaves anything behind. A button or card that moves for its effect is back exactly where it was. '
@@ -2221,13 +2221,15 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Upgrade the Shop', quote: 'lets have the up arrow grow and glow with the bubble before bursting' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Freeze the Shop', quote: 'this effect needs to be cast across the entire gameboard and beyond' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing Refresh in the test build', quote: 'just just have one smooth ripple instead of many. it also shouldnt ripple the UI effect like the cost of refreshing, etc' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (the clear ripple on the no-target cast and on Refresh)', quote: 'i dont like its warping ripple effect. same with the shop refresh animation' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, picking from the Refresh ideas (A: light round the rim, C: glow and dust)', quote: 'lets combine a and C for shop refresh' },
       { kind: 'fix-pr', ref: 'kcodea/ascent#3389' },
       { kind: 'code', ref: 'packages/ui/src/moveFx/* (looks: what each one is; moves: the picture; moveFx: the player); packages/ui/src/fx/playDef.ts (playBoardLook)' },
     ],
     currentBehaviour:
-      'From 2026-12-28 (claude/project-thread-g478zb). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, the order of the sale and of the Upgrade, when Smart Refresh swaps the cards, and that the buttons play these. '
+      'From 2026-12-28 (claude/project-thread-g478zb). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, the order of the sale and of the Upgrade, when Smart Refresh swaps the cards, and that the buttons play these. Refresh changed on 2026-12-29 (before, one clear ripple); its light meets as its glow starts, at 145% speed. '
       + 'The picture on screen and the speed are not pinned by a test. A browser that cannot bend what is behind an element, a phone and reduced motion get the effects without the clear ripples. A watched sale shows the coins without the card.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-POWER-LOOKS-01',
@@ -2252,7 +2254,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-SPELL-LOOKS-01',
     title: 'Spells and Rubies play the effects the owner picked: they leave the caster, land in front of the minion, and numbers rise as they land',
     statement:
-      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a ring of light and motes on the minion it was aimed at, as big as that minion, and a spell with no target plays it at half that size where the card was let go; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
+      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a ring of light and motes on the minion it was aimed at, as big as that minion. A spell with no target and no effect of its own: the card shrinks where it was let go, turns to light and drifts off as mist and motes, and bends nothing behind it; a repeat of the cast plays the light alone. A cast that is refused, or still waits for a choice, shows nothing; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
       + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight, and the card dissolves in a flash without being pulled: it leaves the Shop when it is gone, never before. A Lasso cast from hand is thrown from the next open hand slot, wherever the card was let go; any other Lasso from the thing that cast it. '
       + 'Bloodbinder\'s Bleed is a ruby lance to each marked enemy, Paymaster Pimm throws coins, and an Ale fizzes on the Dwarf that made it. '
       + 'What crosses the board starts at its caster (where the spell was let go, for any other spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
@@ -2263,13 +2265,15 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-22 (the lasso beam)', quote: 'Make sure that the beam hits the target before the card is stolen from shop and granted to hand.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'the spell cast effect needs to be 50% of its current size. the one on spells like refreshing texts and gold pouch' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (the clear ripple on the no-target cast and on Refresh)', quote: 'i dont like its warping ripple effect. same with the shop refresh animation' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, picking from the cast ideas (D: the card turns to light); his own settings after it: size 145%, speed 130%', quote: 'i like D for spell cast but lets make it smaller' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (Lasso)', quote: 'lasso when casted with the mouse should always be casted from the next open hand slot. lets remove the card  pull movement from the effect and intead have it disolve in a flash' },
       { kind: 'code', ref: 'packages/ui/src/handSlot.ts (the open slot); packages/ui/src/moveFx/spellLooks.ts and spellMoves.ts (the effects, SPELL_HIT, LASSO_HIT); packages/ui/src/moveFx/moveFx.ts (the player); packages/ui/src/fx/playDef.ts and spellCastFx.ts (origin); packages/ui/src/lassoHolds.ts (LASSO_CONTACT_MS)' },
     ],
     currentBehaviour:
       'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card stands still and is held until it has dissolved (2026-12-29; before, the rope pulled it from 2026-12-28). '
-      + 'The picture on screen and the speed are not pinned by a test. The half size (`Look.bare`) is from 2026-12-29. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
+      + 'The picture on screen and the speed are not pinned by a test. The card turning to light (`spell-light`, `holdSpent`) is from 2026-12-29; before, a clear ripple at half size. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/moveFx/spentSpell.test.ts', 'packages/ui/src/refusedCast.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-RUNE-LOOKS-01',

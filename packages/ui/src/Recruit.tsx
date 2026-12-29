@@ -345,7 +345,7 @@ import { lightEdge } from './shopStir/edgeLight';
 import { boardArt } from './shopStir/fightFx';
 import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
-import { tribeGift } from './tribeBuff/tribeGift';
+import { sharesTribeGift, tribeGift } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
 import { shopFuse } from './flashoverFuse/fuseFx';
 import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
@@ -6493,7 +6493,7 @@ export function Recruit() {
     if (burstable.length > 0 && canPlayDefs()) {
       for (const uid of burstable) {
         const cardId = runRef.current.board.find((c) => c.uid === uid)?.cardId;
-        if (!cardId) continue;
+        if (!cardId || sharesTribeGift(uid, cardId, run.recruitBuffFx)) continue; // Sailsey: her own gain is in her tribe effect
         runRecruitMomentCues(selfBuffMoment(uid, cardId), {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {

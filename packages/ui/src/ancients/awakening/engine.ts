@@ -33,7 +33,6 @@ export class Engine {
   private n = 0;
   private main: Target | null = null;
   private mips: Target[] = [];
-  private atlas: WebGLTexture | null = null;
 
   /** Throws when the browser has no WebGL 2. Shaders start compiling here; `ready()` says when they are done. */
   constructor(readonly cv: HTMLCanvasElement) {
@@ -82,8 +81,6 @@ export class Engine {
     this.programs = done;
     return true;
   }
-
-  setAtlas(src: TexImageSource): void { this.atlas = this.tex(src, false); }
 
   tex(src: TexImageSource, premultiply = true): WebGLTexture {
     const g = this.g, t = g.createTexture()!;
@@ -203,7 +200,6 @@ export class Engine {
   private flush(): void {
     if (!this.n) return;
     const g = this.g;
-    this.bind(this.atlas);
     this.use('fx', { uT: this.t, uHw: this.hw });
     g.bindVertexArray(this.fxVao);
     g.bindBuffer(g.ARRAY_BUFFER, this.fxBuf);

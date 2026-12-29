@@ -53,16 +53,15 @@ export const VS_FX = `#version 300 es
 layout(location=0) in vec2 p;layout(location=1) in vec2 q;layout(location=2) in vec4 c;layout(location=3) in vec4 k;layout(location=4) in float ad;uniform float uHw;out vec2 u;out vec4 col;flat out vec4 par;flat out float add;
 void main(){u=q;col=c;par=k;add=ad;gl_Position=vec4((p.x-960.)/uHw,1.-p.y/540.,0,1);}`;
 /** The effect pieces, one kind per branch. Every kind fades to nothing before its square ends. 0 glow, 1 spark,
- *  2 ring, 3 rune, 4 flare, 6 beams, 7 mist, 8 torn ring, 10 line of light, 13 dark seam, 14 the Shop stepping
+ *  2 ring, 4 flare, 6 beams, 7 mist, 8 torn ring, 10 line of light, 13 dark seam, 14 the Shop stepping
  *  back, 15 the shade behind the choice's words, 16-19 the rings of the charge: smoke, silk, tendrils, aura. */
 export const FS_FX = `#version 300 es
-precision highp float;in vec2 u;in vec4 col;flat in vec4 par;flat in float add;out vec4 o;uniform sampler2D uAt;uniform float uT;
+precision highp float;in vec2 u;in vec4 col;flat in vec4 par;flat in float add;out vec4 o;uniform float uT;
 ${NOISE}
 void main(){int k=int(par.x+.5);float r=length(u),a=0.;vec3 c=col.rgb;
  if(k==0){a=pow(max(0.,1.-r),2.2);}
  else if(k==1){float x=u.x*.5+.5;a=smoothstep(0.,.55,x)*smoothstep(1.,.86,x)*exp(-u.y*u.y*9.)*smoothstep(1.,.6,abs(u.y));c=mix(c,vec3(1.),smoothstep(.6,.95,x)*.7);}
  else if(k==2){float th=par.y*.7778,d=abs(r-.7);a=(smoothstep(th,th*.35,d)+.32*exp(-d/(th*3.5)))*smoothstep(1.,.80,r);float an=fract(atan(u.y,u.x)/6.28318+.25);a*=smoothstep(par.z+.004,par.z-.004,an);float fl=abs(fract(an-par.w+.5)-.5);c+=c*3.*exp(-fl*22.)*step(0.,par.w);}
- else if(k==3){vec2 q=u*.5+.5;float i=par.y;vec4 t=texture(uAt,(vec2(mod(i,4.),floor(i/4.))+clamp(q,.02,.98))/4.);a=t.r+t.g*.55*par.z*smoothstep(1.,.86,max(abs(u.x),abs(u.y)));c=mix(c,vec3(1.),t.r*.55);}
  else if(k==4){a=exp(-abs(u.y)*par.y)*pow(max(0.,1.-abs(u.x)),2.)+.6*pow(max(0.,1.-r*3.),2.);c=mix(c,vec3(1.),pow(max(0.,1.-r*2.),2.));}
  else if(k==6){float an=atan(u.y,u.x);float n=vn(vec2(an*5.+par.y,par.z*.7))*.6+vn(vec2(an*13.+par.y*3.,par.z))*.4;a=smoothstep(.45,.95,n)*pow(max(0.,1.-r),1.4)*smoothstep(.02,.16,r);}
  else if(k==7){float n=fbm(u*vec2(par.w,1.6)+vec2(par.y+par.z*.25,par.z*.12));a=smoothstep(.34,.8,n)*smoothstep(1.,.30,length(u*vec2(.92,1.)));}

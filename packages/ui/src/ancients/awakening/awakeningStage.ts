@@ -3,8 +3,7 @@ import { ancientPanelLayers } from '../../art';
 import { crumbTick } from '../../crashLog';
 import { LITE_ART } from '../../phoneArt';
 import { Engine, type Rgb } from './engine';
-import { loadVoices, nameWord, type NameWord } from './names';
-import { runeAtlas } from './runeAtlas';
+import { NAME_ART, NAME_HALF, type NameWord } from './names';
 import { AWAKEN_TIMES, CAST, drawAwakening, type ShowInput, type ShowPick, type SheetSet } from './show';
 import { warmScore } from './awakeningSound';
 
@@ -49,7 +48,6 @@ export async function warmAwakening(): Promise<boolean> {
     });
     warmScore();
     const gone = (): boolean => me !== job;
-    await loadVoices();
     void document.fonts?.load?.('700 78px "Cinzel Decorative"', 'Choose an Ancient'); // the title and the words, laid over the canvas
     const sheets = {} as Record<AncientId, SheetSet>, names = {} as Record<AncientId, NameWord>;
     const load = async (url: string): Promise<WebGLTexture> => {
@@ -65,14 +63,13 @@ export async function warmAwakening(): Promise<boolean> {
     };
     await idle();
     if (gone()) return false;
-    e.setAtlas(runeAtlas());
     for (const { id } of CAST) {
       const l = ancientPanelLayers(id);
       if (!l?.front) throw new Error(`no layered portrait for ${id}`);
       sheets[id] = { back: await load(l.back), figure: await load(l.figure), front: await load(l.front) };
       await idle();
       if (gone()) return false;
-      names[id] = nameWord(e, id);
+      names[id] = { t: await load(NAME_ART[id]), ...NAME_HALF };
     }
     while (!e.ready()) { await new Promise((r) => window.setTimeout(r, 40)); if (gone()) return false; }
     built = { e, sheets, names };

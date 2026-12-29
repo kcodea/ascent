@@ -90,36 +90,18 @@ function realmOf(e: Engine): Realm {
 }
 
 // ── small pieces ──
-/** A carved ring: two lines with `n` runes between them, drawn as far round as `prog`. */
-function runeRing(e: Engine, x: number, y: number, r: number, n: number, turn: number, prog: number, c: Rgb, a: number, o: { band?: number; hot?: number; th?: number; seed?: number; glow?: number; sweep?: number } = {}): void {
-  if (a <= 0.003 || r < 4) return;
-  const band = o.band ?? Math.max(18, r * 0.2), th = o.th ?? 0.014, col = mul(c, o.hot ?? 1), sweep = o.sweep ?? -1;
-  const ring = (rr: number, w: number, cc: Rgb, al: number, add: number, sw: number): void => e.q(2, x, y, rr / 0.7, rr / 0.7, 0, cc, al, add, w, prog, sw);
-  ring(r + 2, th * 2.6, [0.06, 0.03, 0.02], a * 0.55, 0, -1);
-  ring(r + band + 2, th * 2, [0.06, 0.03, 0.02], a * 0.5, 0, -1);
-  ring(r + band / 2, band * 0.62 / r, [0.05, 0.025, 0.02], a * 0.42, 0, -1);
-  ring(r, th, col, a, 1, sweep);
-  ring(r + band, th * 0.7, col, a, 1, sweep);
-  const m = r + band / 2, gs = band * 0.6;
-  for (let i = 0; i < n; i++) {
-    const k = i / n, ap = clamp((prog - k) * 6);
-    if (!ap) continue;
-    const an = turn + k * Math.PI * 2 - Math.PI / 2;
-    e.q(3, x + Math.cos(an) * m, y + Math.sin(an) * m, gs * (2 - ap), gs * (2 - ap), an + Math.PI / 2, col, a * ap, 1, (i * 5 + (o.seed ?? 0)) % 16, o.glow ?? 1);
-  }
-}
 /** THE RINGS' LOOK (owner 2026-12-29: "whispy and aura esque" instead of hard, runic lines; the spin and the timing stay. He picked silk). */
-export type RingStyle = 'smoke' | 'silk' | 'tendrils' | 'aura' | 'runes';
-const RING_KIND: Record<RingStyle, number> = { smoke: 16, silk: 17, tendrils: 18, aura: 19, runes: 0 };
+export type RingStyle = 'smoke' | 'silk' | 'tendrils' | 'aura';
+const RING_KIND: Record<RingStyle, number> = { smoke: 16, silk: 17, tendrils: 18, aura: 19 };
 export const RING_STYLE = 'silk' as RingStyle;
-const WISPY = RING_KIND[RING_STYLE];
+const RING = RING_KIND[RING_STYLE];
 /** A ring of smoke and light. `tight`: 0 loose, 1 locked. `lean`: one layer less, for a passing puff. */
 function wispRing(e: Engine, x: number, y: number, r: number, turn: number, prog: number, c: Rgb, a: number, o: { hot?: number; seed?: number; tight?: number; lean?: boolean } = {}): void {
   if (a <= 0.003 || r < 4) return;
   const s = r * 1.1 / 0.6, hot = mul(c, o.hot ?? 1), sd = o.seed ?? 0, tight = o.tight ?? 0;
-  e.q(WISPY, x, y, s, s, turn, mul(c, 0.42), a * 0.55, 0, tight, prog, sd);
-  e.q(WISPY, x, y, s, s, turn, hot, a * 0.85, 1, tight, prog, sd);
-  if (!o.lean) e.q(WISPY, x, y, s * 1.05, s * 1.05, turn * 0.62 + 2.1, hot, a * 0.4, 1, tight * 0.5, prog, sd + 3.4);
+  e.q(RING, x, y, s, s, turn, mul(c, 0.42), a * 0.55, 0, tight, prog, sd);
+  e.q(RING, x, y, s, s, turn, hot, a * 0.85, 1, tight, prog, sd);
+  if (!o.lean) e.q(RING, x, y, s * 1.05, s * 1.05, turn * 0.62 + 2.1, hot, a * 0.4, 1, tight * 0.5, prog, sd + 3.4);
 }
 /** Soft motes thrown out of a lock, curling as they go. */
 function puffs(e: Engine, x: number, y: number, t: number, n: number, seed: number, c: Rgb, v: number): void {
@@ -143,15 +125,6 @@ function inWisps(e: Engine, x: number, y: number, c: number, A: Rgb): void {
     }
   }
 }
-function burstSparks(e: Engine, x: number, y: number, t: number, n: number, seed: number, c: Rgb, o: { v: number; life: number; g?: number; s: number }): void {
-  if (t < 0 || t > o.life * 1.4) return;
-  for (let i = 0; i < n; i++) {
-    const l = o.life * (0.5 + 0.9 * R(i, seed)), k = t / l;
-    if (k >= 1) continue;
-    const a = (R(i, seed + 1) - 0.5) * 6.283, v = o.v * (0.25 + R(i, seed + 2)), vv = Math.exp(-3.2 * k), d = v * (1 - vv) / 3.2 * (l / 700), gy = (o.g ?? 260) * k * k * (l / 900), s = o.s * (0.6 + R(i, seed + 3));
-    e.q(1, x + Math.cos(a) * d, y + Math.sin(a) * d + gy, (6 + 46 * vv) * s, 2.3 * s, Math.atan2(Math.sin(a) * vv * 3 + gy / 400, Math.cos(a) * vv * 3), mul(mixc(c, WHITE, R(i, seed + 4) * 0.5), 1.7), (1 - k) ** 1.2);
-  }
-}
 function flare(e: Engine, x: number, y: number, s: number, c: Rgb, a: number): void {
   e.q(4, x, y, s, s * 0.34, 0, c, a, 1, 22);
   e.q(0, x, y, s * 0.22, s * 0.22, 0, c, a * 0.7);
@@ -166,42 +139,31 @@ export function powerSwell(ms: number): number {
   const c = ms - START, pw = LOCKS.reduce<number>((s, l) => s + (c > l ? 1 : 0), 0) / 3;
   return 1 + pw * 0.1 + LOCKS.reduce<number>((s, l) => s + pulse(c, l, 40, 260) * 0.1, 0) - shutAt(c) * 0.25;
 }
-const RINGS = [[92, 8, 1, 2.6, 34], [146, 12, -1, 2.2, 44], [212, 16, 1, 1.9, 54]] as const;
+/** Radius, which way it turns, how far. */
+const RINGS = [[92, 1, 2.6], [146, -1, 2.2], [212, 1, 1.9]] as const;
 function charge(e: Engine, st: ShowInput, c: number): void {
   const { x, y, k: z, main: A, light: Lt } = st, shut = shutAt(c), hush = seg(c, 1290, 1400) * (1 - shut), pw = LOCKS.reduce<number>((s, l) => s + (c > l ? 1 : 0), 0) / 3;
   e.q(14, x, y, 3200, 3200, 0, [0, 0, 0], drainAt(c), 0, 3200);
   e.q(0, x, y, 430 * z, 430 * z, 0, A, 0.1 * seg(c, 0, 900) + 0.2 * pw + shut * 0.4);
   beams(e, x, y, (430 + pw * 260) * z, A, 0.22 * pw + 0.5 * shut, 2, c * 1.4);
-  RINGS.forEach(([r0, n, dir, spin, band], i) => {
+  RINGS.forEach(([r0, dir, spin], i) => {
     const r = r0 * z, t0 = i * 150, lock = LOCKS[i]!, w = seg(c, t0, lock), hit = pulse(c, lock, 30, 420), lit = c > lock ? 1 : 0.68;
     const turn = dir * spin * (1 - out3(w)) + (c > lock ? 0 : dir * 0.08 * Math.sin(w * 3.14));
     const rr = r * (1 + hit * 0.07 - shut * 0.86) * (1 + 0.5 * (1 - out3(seg(c, t0, t0 + 360))));
-    if (WISPY) wispRing(e, x, y, rr * 1.12, turn * 1.25 + dir * c * 0.00042, out2(seg(c, t0, t0 + 420)) * 1.08, mixc(A, Lt, 0.25 + hit * 0.6), (0.8 * lit + hit * 0.8) * (1 - hush * 0.35),
+    wispRing(e, x, y, rr * 1.12, turn * 1.25 + dir * c * 0.00042, out2(seg(c, t0, t0 + 420)) * 1.08, mixc(A, Lt, 0.25 + hit * 0.6), (0.8 * lit + hit * 0.8) * (1 - hush * 0.35),
       { hot: 0.9 + lit * 0.3 + hit * 0.9, seed: i * 5.3 + 1, tight: c > lock ? 1 - hit * 0.4 : 0 });
-    else runeRing(e, x, y, rr, n, turn, out2(seg(c, t0, t0 + 420)) * 1.08, mixc(A, Lt, 0.35 + hit * 0.6), (0.95 * lit + hit) * (1 - hush * 0.35),
-      { hot: 0.8 + lit * 0.35 + hit * 0.7, th: 3.2 / r, seed: i * 7, sweep: c > lock ? seg(c, lock, lock + 380) * 1.2 : -1, glow: 0.7 + hit, band: band * z * (1 - shut * 0.8) });
-    if (c > lock && WISPY) {
+    if (c > lock) {
       const u = seg(c, lock, lock + 620);
       puffs(e, x, y, c - lock, Math.round((14 + i * 8) * LOOK.sparks), 20 + i, Lt, 640 + i * 160);
       wispRing(e, x, y, r * (1 + 1.15 * out3(u)), turn + dir * u * 0.8, 1.1, A, (1 - u) ** 1.5 * 0.7, { seed: i * 2.7 + 9, lean: true });
-    } else if (c > lock) {
-      burstSparks(e, x, y, c - lock, Math.round((16 + i * 10) * LOOK.sparks), 20 + i, Lt, { v: 520 + i * 130, life: 460, g: 60, s: 0.8 });
-      const u = seg(c, lock, lock + 420), ro = r * (1 + 1.5 * out3(u));
-      e.q(8, x, y, ro, ro, 0, A, (1 - u) * 0.8, 1, 0.05, i * 9);
     }
   });
   // light streaming in from the table
-  if (WISPY) inWisps(e, x, y, c, A);
-  else for (let i = 0; i < 70 * LOOK.sparks; i++) {
-    const l = 380 + 420 * R(i, 11), t0 = 200 + R(i, 12) * (1250 - l * 0.8), u = (c - t0) / l;
-    if (u < 0 || u > 1 || c > 1450) continue;
-    const an = R(i, 13) * 6.283 + in2(u) * 1.1, r = (200 + 620 * R(i, 14)) * (1 - in2(u)) + 40;
-    e.q(1, x + Math.cos(an) * r, y + Math.sin(an) * r, 8 + 36 * u, 2.2, an + Math.PI - 0.35, mul(mixc(A, WHITE, 0.4), 1.5), Math.sin(u * 3.14) * 0.9);
-  }
+  inWisps(e, x, y, c, A);
   flare(e, x, y, (300 * hush + 700 * shut) * z, Lt, hush * 0.5 + shut);
   // the hero power's own rim, catching the light
   const s = 66 * z * powerSwell(c + START), k = in2(clamp(c / CHARGE));
-  e.q(2, x, y, s / 0.7, s / 0.7, 0, mul(mixc(A, WHITE, 0.5), 1.6), WISPY ? 0.15 + k * 0.35 : 0.3 + k * 0.7, 1, WISPY ? 0.1 : 0.05, 1.1, -1);
+  e.q(2, x, y, s / 0.7, s / 0.7, 0, mul(mixc(A, WHITE, 0.5), 1.6), 0.15 + k * 0.35, 1, 0.1, 1.1, -1);
   e.q(0, x, y, s * 1.3, s * 1.3, 0, mixc(A, Lt, 0.5), k * 0.55);
 }
 
@@ -233,16 +195,9 @@ function wipe(e: Engine, st: ShowInput, w: number, rl: Realm): void {
 /** The locked rings flying open, over the hole. */
 function openRing(e: Engine, st: ShowInput, w: number, r: number): void {
   const { x, y, main: A, light: Lt } = st, f = 1 - seg(w, 720, OPEN);
-  if (WISPY) {
-    wispRing(e, x, y, r * 1.02, w * 0.0011, 1.1, mixc(A, Lt, 0.4), f * 0.85, { hot: 1.15, tight: 0.4, seed: 4 });
-    [0.72, 0.48].forEach((k, j) => wispRing(e, x, y, r * k, -w * 0.0014 * (j ? -1 : 1), 1.1, A, f * (0.5 - j * 0.15), { seed: 8 + j * 3, lean: true }));
-    puffs(e, x, y, w, Math.round(70 * LOOK.sparks), 100, Lt, 2600);
-    return;
-  }
-  runeRing(e, x, y, r, 40, w * 0.0006, 1.1, mixc(A, Lt, 0.5), f, { band: 40 + r * 0.055, hot: 1.9, th: 0.0045 + 1.2 / r, glow: 1.3 });
-  [0.8, 0.62, 0.45].forEach((k, j) => runeRing(e, x, y, r * k, 26 - j * 5, -w * 0.001 * (j % 2 ? 1 : -1), 1.1, A, f * (0.42 - j * 0.1), { band: 26 + r * 0.03, th: 0.004 + 1 / r }));
-  burstSparks(e, x, y, w, Math.round(130 * LOOK.sparks), 100, Lt, { v: 2300, life: 900, s: 1.5 });
-  e.q(8, x, y, r * 1.18, r * 1.18, 0, Lt, f * 0.7, 1, 0.02, 2);
+  wispRing(e, x, y, r * 1.02, w * 0.0011, 1.1, mixc(A, Lt, 0.4), f * 0.85, { hot: 1.15, tight: 0.4, seed: 4 });
+  [0.72, 0.48].forEach((k, j) => wispRing(e, x, y, r * k, -w * 0.0014 * (j ? -1 : 1), 1.1, A, f * (0.5 - j * 0.15), { seed: 8 + j * 3, lean: true }));
+  puffs(e, x, y, w, Math.round(70 * LOOK.sparks), 100, Lt, 2600);
 }
 
 // ── the choice ──

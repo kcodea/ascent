@@ -4,7 +4,7 @@
 original lettering on the descriptions, title "Choose an Ancient" in white with a tight dark shadow and no stroke. Look dials are in `LOOK`
 (`awakening/show.ts`); his sound mix is `AWAKEN_SCORE` (`awakening/awakeningSound.ts`).
 
-- **Rings.** He asked for wispy over runic (same spin and timing) and picked silk. `RING_STYLE` (`show.ts`) still holds smoke, tendrils, aura and the runes.
+- **Rings.** He asked for wispy over runic (same spin and timing) and picked silk. `RING_STYLE` (`show.ts`) still holds smoke, tendrils and aura; the carved runes are gone.
 - **Shape.** `drawAwakening(e, input, t, pick)` is a pure function of time on a transparent WebGL 2 canvas (`awakening/`). The Shop stays live
   underneath, so it dims and shakes but is not bent. `AncientGate` keeps its beats (omen, eruption, title, reveal), so the Runeforge gate, spectating and
   the pick are untouched. `AncientOffer` in `thrones` mode lays only words and buttons over the canvas.
@@ -14,3 +14,4 @@ original lettering on the descriptions, title "Choose an Ancient" in white with 
 - **The jagged panel line** was an un-antialiased quad. Any hard-edged shape in these shaders needs an `fwidth` edge (FX kind 13).
 - **Stand-ins.** The ring's grind and the eyes' ding are the owner's own files, not in the repo yet; two game sounds stand in, marked in the score.
 - **Not measured:** speed on a real graphics card. The cloud machine draws in software.
+- **The names are pictures** (`awakening/names-art/`), not live text: a browser's first blurred glow is slow, and this is built during the Shop.

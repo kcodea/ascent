@@ -1,5 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { sfx } from './sfx';
+import { PatchCardRows, PatchFilterBar } from './PatchCardRows';
+import { cardsIn, detailsLeft, inFilter, type PatchFilter } from './patchCards';
 import { PATCH_NOTES, PATCH_CATEGORY_ORDER, type PatchCategory, type PatchChange, type PatchNote } from './patchNotes';
 
 /** The two tabs (owner ask 2026-09-23): "tabs that carry game related balance/cards/heroes etc and then a
@@ -91,7 +93,11 @@ export function PatchNotesBody({ notes = PATCH_NOTES, initialTab }: { notes?: Pa
     (e.currentTarget.parentElement?.querySelector(`#${tabDomId(next)}`) as HTMLButtonElement | null)?.focus();
   };
 
-  const entries = notesForTab(tab, notes);
+  const [filter, setFilter] = useState<PatchFilter>('all');
+  const only: PatchFilter = tab === 'Balance' ? filter : 'all';
+  const entries = notesForTab(tab, notes)
+    .map(({ note, items }) => ({ note, items: items.filter((c) => inFilter(only, c)) }))
+    .filter(({ items }) => items.length > 0);
 
   return (
     <>
@@ -126,6 +132,9 @@ export function PatchNotesBody({ notes = PATCH_NOTES, initialTab }: { notes?: Pa
           >Detailed</button>
         </div>
       </div>
+      {tab === 'Balance' && (
+        <PatchFilterBar value={filter} onPick={setFilter} />
+      )}
       <div className="lbscroll pnscroll" role="tabpanel" id={panelDomId(tab)} aria-labelledby={tabDomId(tab)}>
         <div className="pncol">
           {entries.length === 0 && <p className="pnempty">Nothing here yet.</p>}
@@ -140,11 +149,12 @@ export function PatchNotesBody({ notes = PATCH_NOTES, initialTab }: { notes?: Pa
                   <li key={j}>
                     {change.text}
                     {/* Detailed view: expand this change's granular sub-bullets, when it has any. */}
-                    {detailed && change.details && change.details.length > 0 && (
+                    {detailed && detailsLeft(change).length > 0 && (
                       <ul className="pnsublist">
-                        {change.details.map((d, k) => <li key={k}>{d}</li>)}
+                        {detailsLeft(change).map((d, k) => <li key={k}>{d}</li>)}
                       </ul>
                     )}
+                    {change.cards && <PatchCardRows cards={cardsIn(only, change.cards)} detailed={detailed} />}
                   </li>
                 ))}
               </ul>

@@ -12766,6 +12766,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchNotesPage.test.tsx', 'packages/ui/src/PatchNotesBody.test.tsx', 'packages/ui/src/MenuSidebar.test.tsx'], lastVerifiedAt: '2026-10-29' },
   },
   {
+    id: 'R-PATCHNOTES-CARDS-01',
+    title: 'Patch Notes show the old and new card side by side, from data the game writes itself',
+    statement:
+      'A Balance note lists each card it changed as a row: the name, then every changed Tier, cost, Attack, Health and Armor as old then new, green when the change is good for the player (a lower Tier or cost, a higher stat) and red when it is bad. Detailed also prints changed rules text on two lines marked Old and New, with the words that differ bold and no other colour. A mouse over a minion, spell or rune row (or a tap, or Enter) shows the old card on the left and the new card on the right as the game draws them, the changed numbers green or red and the changed words bold on the new card only. The Game tab filters by Units, Spells, Runes, Heroes and Ancients. The values come from `npm run patch:cards`, which compares two versions of the game; nobody types them, and a later change never alters an old note. A detail line that opens with the name of a card in the rows is left out. A note with no card data reads as before.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-29 (Discord thread with Mike and Suulomade, "on it")', quote: 'more context for the patch notes stuff' },
+      { kind: 'code', ref: 'scripts/patch-cards.mjs, packages/ui/src/patchCards.ts, packages/ui/src/patchTextDiff.ts, packages/ui/src/PatchCardRows.tsx, packages/ui/src/partyHome/pages/PhPatchNotes.tsx' },
+    ],
+    currentBehaviour: 'Built 2026-12-29 (feat/patch-notes-cards) with data for the Balance notes from 2026-12-23 on. Equipment and hero powers have a row but no card on hover.',
+    example: 'Keeper Rodrick went from 4/7 to 7/3. His row reads "Attack 4 to 7" with a green 7 and "Health 7 to 3" with a red 3. Pointing at it shows the 4/7 card beside the 7/3 card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchCards.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
     id: 'R-LIVE-STATUS-01',
     title: 'Live Games shows each game at the same granularity as a friend\x27s row: the mode, the step and whom they fight, place, Health + Armor and tier, from the same status shape and formatters',
     statement:

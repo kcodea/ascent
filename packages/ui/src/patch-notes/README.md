@@ -14,6 +14,12 @@ export default patchNote({
 });
 ```
 
+A **Balance** note that changes a card, rune, Equipment or hero power also needs its old and new values. Commit your change,
+then run `npm run patch:cards` and commit the file it writes in `cards/`. The screen then shows each card's row and the old
+and new card on hover. The script finds a card by its name, so name every changed card in the note (`text` or `details`); it
+lists any it could not place. Start a `details` line with the card's name when the row already says all of it: that line is
+left out. Never edit a `cards/` file by hand.
+
 `../patchNotes.ts` collects every file and merges it into its date's block. The rules for the text are in that file's
 header: plain English, spoiler-light, no em dashes, never "Oath" or "climb". Build, test, docs and tooling work gets no
 note.

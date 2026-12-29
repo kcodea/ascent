@@ -3262,7 +3262,7 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 Let a minion go and its card drifts away while the minion hangs in the air (0.18 s), keeping some of the speed of the hand toward its slot,
 then it falls into its slot (0.12 s). The play counts at once. Its sounds, dust, Shout, buffs, summons, destroys and Discover
 show when it lands. It cannot be hovered or picked up in the air, and can be the moment it lands. Other cards can be played
-while it falls; played quickly, each drop is a short 0.12 s one with no hang. Reduced motion slides it into place instead.
+while it falls, and every drop is the same full one however quickly they come (a shorter one for quick plays is switched off for now). Reduced motion slides it into place instead.
 
 ### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
 

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { FREE_FALL, REF_W, fallLandMs, fallMotion, releaseVelocity, sampleTimes, type FallInput } from './freeFallMotion';
-import { abandonFall, armFall, fallLeadMs, freeFallOn, isFalling, onTouchdown, resetFallsForTests, setFreeFallOn, startFall, type HeldMinion } from './freeFall';
+import { abandonFall, armFall, fallLeadMs, freeFallOn, isFalling, onTouchdown, resetFallsForTests, setFastDrop, setFreeFallOn, startFall, type HeldMinion } from './freeFall';
 import { noteShopAction, resetShopActionPressure } from './fx/actionPressure';
 import { shopDestroyBeatRemainingMs } from './fx/shopDestroyFx';
 
@@ -110,14 +110,14 @@ describe('the landing', () => {
   const native = Element.prototype.animate as unknown;
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-    ends = []; setFreeFallOn(true);
+    ends = []; setFreeFallOn(true); setFastDrop(false);
     Element.prototype.animate = function () {
       return { addEventListener: (k: string, fn: () => void) => { if (k === 'finish') ends.push(fn); }, cancel: () => undefined } as unknown as Animation;
     };
     Element.prototype.getAnimations = () => [];
     resetFallsForTests(); resetShopActionPressure();
   });
-  afterEach(() => { resetFallsForTests(); vi.useRealTimers(); Element.prototype.animate = native as Element['animate']; document.body.innerHTML = ''; });
+  afterEach(() => { resetFallsForTests(); setFastDrop(false); vi.useRealTimers(); Element.prototype.animate = native as Element['animate']; document.body.innerHTML = ''; });
   const board = (): HTMLElement => {
     document.body.innerHTML = '<div class="row warband"><div class="card" data-uid="a"></div></div>';
     const card = document.querySelector<HTMLElement>('.card')!, row = card.parentElement!;
@@ -159,7 +159,13 @@ describe('the landing', () => {
     onTouchdown('c', () => ran.push('c')); // nothing falling: now
     expect(ran).toEqual(['a', 'b', 'c']);
   });
-  it('is short under rapid input, and then nothing waits for it', () => {
+  it('has the fast drop switched off: a quick play hangs and falls like any other', () => {
+    for (let i = 0; i < 4; i++) noteShopAction('play');
+    armFall('a', held);
+    expect(fallLeadMs()).toBeCloseTo(LAND, 0);
+  });
+  it('with the fast drop on, is short under rapid input, and then nothing waits for it', () => {
+    setFastDrop(true);
     for (let i = 0; i < 4; i++) noteShopAction('play');
     armFall('a', held);
     expect(fallLeadMs()).toBe(0);

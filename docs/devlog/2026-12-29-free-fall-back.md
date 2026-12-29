@@ -12,3 +12,5 @@ Mike asked for the drop he made (R-PLAY-FREE-FALL-01, off since 2026-12-23) in h
   - It was let go before its 360 ms pick-up shrink (`.dragshrink`) ended, so it was up to 1.37 times too big. It is back at the held size in 60 ms (`grip`).
   - The throw carried it on, up to 170 px further from the slot. The throw now only helps it toward the slot.
   - The third play inside a second drops with no hang in 120 ms, however far off it was. A far one now takes up to 220 ms.
+- **The fast drop is switched off** (Mike: "can we remove the "fast drop" functionality for now? just toggle it off?"). `FAST_DROP_ON` in `freeFall.ts` is
+  `false`: the third play inside a second hangs and falls like any other, and what it does waits for its landing.

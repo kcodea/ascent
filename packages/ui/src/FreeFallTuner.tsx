@@ -18,7 +18,7 @@ const shown = (c: FallConfig): FallConfig => Object.fromEntries(Object.entries(c
 const SPECS: Record<Key, [string, TunerUnit, string, string]> = {
   hangMs:     ['Hang', 'ms', 'How long it hangs in the air after you let go. The card burns off just after this ends.', 'Timing'],
   fallMs:     ['Fall time', 'ms', 'From the end of the hang to touchdown. The sounds, dust and Shout start on touchdown.', 'Timing'],
-  rapidMs:    ['Fast play drop', 'ms', 'The whole drop when you play cards quickly: no hang, no Coalesce.', 'Timing'],
+  rapidMs:    ['Fast play drop', 'ms', 'Switched off for now (FAST_DROP_ON): the whole drop when you play cards quickly, with no hang and no Coalesce.', 'Timing'],
   height:     ['Height', '%', 'How much it swells toward you while it hangs.', 'Look'],
   shadow:     ['Shadow distance', 'px', 'How far off its shadow sits while it hangs. Further reads as higher.', 'Look'],
   tilt:       ['Tilt', '°', 'Above 0 the top lifts toward you. Below 0 the top dips away.', 'Look'],

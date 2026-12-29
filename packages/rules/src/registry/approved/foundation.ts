@@ -23795,8 +23795,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand toward its slot, and nothing pulls it before it '
       + 'is let go. The play counts at the moment of release; what the player sees and hears of it (landing dust, sounds, '
       + 'Shout, buffs, summons, destroys, Discover) starts when it touches down. While it is in the air it cannot be hovered or picked up, and it can '
-      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls, and under rapid input the drop is '
-      + 'shorter, with no hang and no plate effect. A flick is never a big drop: the card falls from the same height as one held first and from where it was let go, never carried further from its slot, and one let go far off is never snapped down in a jump. It falls in front of every other minion on the board. A fall that is cut short lands at once and loses nothing. Minions moved on '
+      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls. Every drop '
+      + 'is the same full one, however quickly cards are played. A flick is never a big drop: the card falls from the same height as one held first and from where it was let go, never carried further from its slot, and one let go far off is never snapped down in a jump. It falls in front of every other minion on the board. A fall that is cut short lands at once and loses nothing. Minions moved on '
       + 'the board, spells, Rubies and Magnetic merges do not fall.',
     domain: 'foundation',
     status: 'approved',
@@ -23809,11 +23809,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, to try again in the test build with the signed-off numbers)', quote: 'make sure it has exactly the settings i had saved for it' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'something is janky when i flick the cards from hand. i cant recreate it in the artifact. i can send a video if helpful. but the cards suddenly drop from really far away' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'were you able to diagnose the big flicks? we need this removed completely' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat)', quote: 'can we remove the "fast drop" functionality for now? just toggle it off?' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
       'Conforms from 2026-12-29, with the numbers signed off on 2026-12-23. Turned off between those dates: a minion slid into its '
-      + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). Under reduced motion it still slides.',
+      + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {

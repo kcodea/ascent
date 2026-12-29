@@ -89,6 +89,10 @@ function plateShell(card: HTMLElement): HTMLElement {
  *  slides into its slot and all it does starts at once, as before the drop. The Free Fall tuner can flip it for one session. */
 const FREE_FALL_ON = true;
 let fallOn = FREE_FALL_ON;
+/** The fast drop (no hang, no plate effect, `rapidMs`, when plays come quickly). Off since 2026-12-29, Mike: "just toggle it off". */
+const FAST_DROP_ON = false;
+let fastDropOn: boolean = FAST_DROP_ON;
+export function setFastDrop(on: boolean): void { fastDropOn = on; }
 export const freeFallOn = (): boolean => fallOn;
 export function setFreeFallOn(on: boolean): void { fallOn = on; if (on) warmCoalesceDrift(); }
 
@@ -101,7 +105,7 @@ export function armFall(uid: string, held: HeldMinion): boolean {
   if (!fallOn) return false;
   if (typeof document === 'undefined' || typeof Element.prototype.animate !== 'function' || prefersReducedMotion() || held.frame.width <= 0) return false;
   land(uid);
-  const rapid = shopInputRapid();
+  const rapid = fastDropOn && shopInputRapid();
   const landsIn = fallLandMs(rapid) / getFallConfig().speed;
   falls.set(uid, {
     held, rapid, landsAt: now() + landsIn, epoch: shopActionEpoch(), waiting: [],
@@ -123,7 +127,7 @@ export function onTouchdown(uid: string, fn: () => void): void {
 
 /**
  * How long THIS action's effects wait for the minion that caused them to land (0 = nothing is falling, or something else
- * was done since). Under rapid input nothing waits: everything lands at once (R-PERF-APM-01).
+ * was done since). In a fast drop (FAST_DROP_ON) nothing waits: everything lands at once.
  */
 export function fallLeadMs(): number {
   let ms = 0;

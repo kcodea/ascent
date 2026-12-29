@@ -862,6 +862,7 @@ export const ECONOMY_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'i want to replace the coin burst effect from the gold counter in the bottom right. can you cook up 8 different ideas of varying types? some coins should fall with gravity' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29, his pick and dials off the sketch page', quote: 'Gold counter: A (Fountain), Counter gold, coin size 100%, how many 110%, height 80%, gravity 120%, speed 100%' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29, after seeing it in the game', quote: 'lets reduce the size of the coins in the shower effect by 20%' },
       { kind: 'code', ref: 'packages/ui/src/goldFountain/' },
     ],
     example: 'You sell a minion for 1 Gold: 17 coins leap out of the counter and fall off the bottom of the screen in a little over a second. Three quick sales overlap.',

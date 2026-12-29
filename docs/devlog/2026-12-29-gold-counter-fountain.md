@@ -12,3 +12,4 @@ Mike picked "Fountain" from eight moving sketches, with his own dials, and then 
 - The old `coin` def stays: the Versus room uses it, and it stands in under reduced motion.
 
 A number stamped into the coin was tried and Michael rejected it: it stays plain dark text. The Versus room sale still plays the old `coin` def.
+After trying it, Michael had the falling coins made 20% smaller (`FOUNTAIN.size` 0.8).

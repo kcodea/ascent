@@ -9,7 +9,7 @@ const pose = (): CoinPose => ({ x: 0, y: 0, r: 0, rot: 0, frame: 0, front: false
 
 /** R-FX-GOLD-FOUNTAIN-01: coins leap out of the Gold counter and fall. */
 describe('the Gold counter\'s fountain', () => {
-  it('keeps the owner\'s dials', () => { expect(FOUNTAIN).toEqual({ size: 1, amount: 1.1, height: 0.8, gravity: 1.2 }); });
+  it('keeps the owner\'s dials', () => { expect(FOUNTAIN).toEqual({ size: 0.8, amount: 1.1, height: 0.8, gravity: 1.2 }); });
   it('throws more for a sale that pays more, up to a cap', () => {
     expect([1, 3].map(fountainCoins)).toEqual([17, 24]);
     expect(fountainCoins(0)).toBe(17);

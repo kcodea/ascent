@@ -9,7 +9,7 @@ import { type FireBuf, type Fuel, K } from '../felFire/fireMesh';
 import { glow, lerp, seg } from '../overflow/strokes';
 
 /** The owner's dials, off the sketch page's sliders. */
-export const FOUNTAIN = { size: 1, amount: 1.1, height: 0.8, gravity: 1.2 } as const;
+export const FOUNTAIN = { size: 0.8, amount: 1.1, height: 0.8, gravity: 1.2 } as const;
 /** Half the counter's width in this file's units. */
 export const COUNTER_R = 56.5;
 export const FOUNTAIN_FUEL: Fuel = { ramp: ['#4f2a04', '#c98a1c', '#ffc53a', '#ffe9a0', '#ffffff'], dark: 'vec3(.05, .025, .03)' };

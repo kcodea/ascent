@@ -131,6 +131,17 @@ ${hint('Point at one to see what it does.', 'Tap one to see what it does.')}
 <div class="picker__stage" aria-live="polite">${s.items.map((it, i) => `<article class="card${i ? '' : ' is-on'}" id="${s.key}-${it.id}" data-${s.key}-panel="${it.id}"${i ? ' hidden' : ''}>${img(it.art, [480, 480])}<div><p class="card__kicker">${escapeHtml(it.kicker)}</p><h3>${escapeHtml(it.name)}</h3><p>${rich(it.text)}</p>${it.note ? `<p class="card__note">${escapeHtml(it.note)}</p>` : ''}</div>${ancients(it.ancients)}</article>`).join('\n')}</div>
 </section>`,
 
+  /** A slider over things whose number grows with the Shop Tier. `{N}` in a text is the number, `num` its value at each Tier. */
+  tiers: (s) => `${open(s, 'tiers', 'data-tiers')}${heading(s)}
+<div class="tiers__bar"><label for="${s.id}-tier">${escapeHtml(s.label)} <output for="${s.id}-tier" data-tier>${s.start}</output></label>
+<input id="${s.id}-tier" type="range" min="1" max="6" step="1" value="${s.start}" /><span class="tiers__marks" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map((n) => `<i>${n}</i>`).join('')}</span></div>
+${s.groups.map((g) => `${g.title ? `<h3 class="tiers__title">${escapeHtml(g.title)}</h3>` : ''}<ul class="tiers__grid" role="list">${g.items.map((it) => {
+    const now = it.num?.[s.start - 1];
+    const live = (n) => `<span data-n>${n}</span>`;
+    return `<li class="worth"${it.num ? ` data-num="${it.num.join(',')}"` : ''}><span class="worth__gem">${img(it.art, [240, 240])}</span><div><h4>${escapeHtml(it.name)}</h4><p class="worth__cost">${it.cost} Gold</p><p>${rich(it.text).replaceAll('{N}', live(now))}</p></div></li>`;
+  }).join('\n')}</ul>${g.note ? `<p class="tiers__note">${escapeHtml(g.note)}</p>` : ''}`).join('\n')}
+</section>`,
+
   /** Whole cards side by side, from one balance note. */
   cards: (s) => `${open(s, 'cards', 'data-scene')}${heading(s)}
 <ul class="cards__row" role="list">${cardsOf(s.note).map(({ now, was }, i) => `<li class="player" ${move([0.1, -0.08, 0.05, -0.12][i % 4])}><div class="player__in" data-tilt>${img(`/art/patch/card-${now.id}.webp`, [400, 400])}${was ? '' : '<p class="flag flag--small">New</p>'}<h3>${escapeHtml(now.n)}</h3><p class="player__meta">${kindOf(now)}, ${now.a}/${now.h}</p><p>${rich(now.x.replace(/^\*\*Orchestral\.\*\* /, ''))}</p></div></li>`).join('\n')}</ul>

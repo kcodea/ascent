@@ -18,6 +18,34 @@ export function initToggles(doc: Document): void {
   }
 }
 
+/** The Shop Tier slider: every number on its section becomes the one for that Tier, and the gem grows with it. */
+export function initTiers(doc: Document): void {
+  for (const sec of doc.querySelectorAll<HTMLElement>('[data-tiers]')) {
+    const input = sec.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const show = (pop: boolean): void => {
+      const tier = Number(input.value);
+      sec.querySelector('[data-tier]')!.textContent = String(tier);
+      input.setAttribute('aria-valuetext', `Tier ${tier}`);
+      input.style.setProperty('--at', String((tier - 1) / 5));
+      for (const it of sec.querySelectorAll<HTMLElement>('[data-num]')) {
+        const num = it.dataset.num!.split(',').map(Number);
+        const n = num[tier - 1];
+        it.style.setProperty('--grow', String(0.72 + 0.28 * ((n - num[0]) / Math.max(1, num[5] - num[0]))));
+        for (const el of it.querySelectorAll<HTMLElement>('[data-n]')) {
+          if (el.textContent === String(n)) continue;
+          el.textContent = String(n);
+          if (!pop) continue;
+          el.classList.remove('is-new');
+          void el.offsetWidth; // restarts the pop
+          el.classList.add('is-new');
+        }
+      }
+    };
+    input.addEventListener('input', () => show(true));
+    show(false);
+  }
+}
+
 /** Sections rise in the first time they are seen. */
 function initReveal(doc: Document): void {
   const els = doc.querySelectorAll('[data-reveal]');
@@ -52,6 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   for (const row of document.querySelectorAll<HTMLElement>('[data-picker]')) initShowcase(document, row.dataset.picker!);
   initToggles(document);
+  initTiers(document);
   initReveal(document);
   if (finePointer && !reducedMotion) initTilt(document);
   initScroll(document, { reducedMotion, finePointer });

@@ -218,6 +218,155 @@
       ]
     },
     {
+      "type": "tiers",
+      "id": "shards",
+      "tone": "shard",
+      "kicker": "The higher your Shop, the bigger the piece",
+      "title": "What each Shard is ==worth==",
+      "lede": "A Shard keeps the number it had when you bought it.",
+      "label": "Shop Tier",
+      "start": 3,
+      "groups": [
+        {
+          "items": [
+            {
+              "id": "stone",
+              "name": "Stone Shard",
+              "cost": 1,
+              "text": "Give the Core **+{N}/+{N}**.",
+              "num": [
+                3,
+                4,
+                6,
+                8,
+                10,
+                14
+              ],
+              "art": "/art/patch/shard-stone.webp"
+            },
+            {
+              "id": "pulse",
+              "name": "Pulse Shard",
+              "cost": 1,
+              "text": "The Core gives **+{N}** more.",
+              "num": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ],
+              "art": "/art/patch/shard-pulse.webp"
+            },
+            {
+              "id": "ember",
+              "name": "Ember Shard",
+              "cost": 2,
+              "text": "Give the Core \"**Echo:** give your minions **+{N}/+{N}**\".",
+              "num": [
+                1,
+                2,
+                4,
+                6,
+                8,
+                10
+              ],
+              "art": "/art/patch/shard-ember.webp"
+            },
+            {
+              "id": "battle",
+              "name": "Battle Shard",
+              "cost": 2,
+              "text": "Give the Core \"**Rally:** give your minions **+{N}/+{N}**\".",
+              "num": [
+                2,
+                3,
+                5,
+                7,
+                9,
+                12
+              ],
+              "art": "/art/patch/shard-battle.webp"
+            },
+            {
+              "id": "surge",
+              "name": "Surge Shard",
+              "cost": 2,
+              "text": "Give the Core **+2/+2** for each Shard bought this game.",
+              "art": "/art/patch/shard-surge.webp"
+            }
+          ]
+        },
+        {
+          "title": "Added by their Awakening",
+          "note": "The Frothing, Spellbound, Twin and Resonant Shards do the same at every Tier.",
+          "items": [
+            {
+              "id": "mirror",
+              "name": "Mirror Shard",
+              "cost": 1,
+              "text": "Give the minions next to the Core **+{N}/+{N}**.",
+              "num": [
+                2,
+                2,
+                2,
+                4,
+                6,
+                8
+              ],
+              "art": "/art/patch/shard-mirror.webp"
+            },
+            {
+              "id": "hungry",
+              "name": "Hungry Shard",
+              "cost": 2,
+              "text": "Minions in the Shop have **+{N}/+{N}** this game.",
+              "num": [
+                2,
+                2,
+                2,
+                3,
+                4,
+                5
+              ],
+              "art": "/art/patch/shard-hungry.webp"
+            },
+            {
+              "id": "tampered",
+              "name": "Tampered Shard",
+              "cost": 2,
+              "text": "Your **Rubies** give **+{N}/+{N}** more this game.",
+              "num": [
+                1,
+                1,
+                1,
+                2,
+                2,
+                2
+              ],
+              "art": "/art/patch/shard-tampered.webp"
+            },
+            {
+              "id": "giant",
+              "name": "Giant Shard",
+              "cost": 2,
+              "text": "Give the Core **+{N}/+{N}**.",
+              "num": [
+                10,
+                10,
+                10,
+                15,
+                20,
+                25
+              ],
+              "art": "/art/patch/shard-giant.webp"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "spotlight",
       "id": "storyteller",
       "nav": "Storyteller",

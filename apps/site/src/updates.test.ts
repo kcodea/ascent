@@ -72,6 +72,24 @@ describe('Shards & Stories says what the game says', () => {
     for (const it of items('core')) expect(minions.replace('${SPELLBOUND_EVERY}', '2').replace(/\{\w+\}/g, 'X'), it.id).toContain(it.text);
   });
 
+  it('every Shard on the Tier slider, number for number', () => {
+    const src = words('packages/content/src/nexus.ts');
+    const items = (section(slug, (s) => s.type === 'tiers').groups as { items: { id: string; name: string; cost: number; text: string; num?: number[] }[] }[]).flatMap((g) => g.items);
+    expect(items).toHaveLength(9);
+    for (const it of items) {
+      const row = src.split('\n').find((l) => l.includes(`shard('${it.id}',`))!;
+      expect(row).toContain(`'${it.name.replace(' Shard', '')}', ${it.cost},`);
+      if (!it.num) continue; // Surge counts Shards, not Tiers
+      expect(row, it.id).toContain(it.text);
+      const list = row.match(/, \[([\d, ]+)\]/);
+      const late = row.match(/late\((\d+), (\d+), (\d+), (\d+)\)/);
+      const num = list ? list[1].split(', ').map(Number) : [late![1], late![1], late![1], ...late!.slice(2)].map(Number);
+      expect(it.num, it.id).toEqual(num);
+    }
+    expect(src).toContain('export const SURGE_PER = 2;');
+    expect(src).toContain('const late = (n: number, four: number, five: number, six: number): readonly number[] => [n, n, n, four, five, six];');
+  });
+
   it('the new heroes\' Ancients', () => {
     const game = words('packages/sim/src/ancients.ts');
     for (const id of ['shard-weaver', 'storyteller']) for (const a of section(slug, (s) => s.id === id).ancients as { text: string }[]) expect(game).toContain(a.text);

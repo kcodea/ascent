@@ -49,7 +49,7 @@ showing the support address.
    `npm run site:preview`, never in a production build.
 2. `sections` is the page from top to bottom. `type` picks the layout (`scripts/updates.mjs` describes each one):
    `spotlight` (one hero or big thing), `core` (a pinned scene that plays as you scroll), `picker` (point at or tap a tile to
-   see its card), `cards`, `roster` (minions joining and leaving), `forge`, `changes` (balance, before and after), `tiles` and
+   see its card), `cards`, `tiers` (a Shop Tier slider over numbers that grow), `roster` (minions joining and leaving), `forge`, `changes` (balance, before and after), `tiles` and
    `list`. `scene` puts a painted location above a section, `tone` gives it its colour (`tone-*` in `src/styles/patch.css`).
 3. Art goes in `src/artManifest.json` under `patch/`. Balance numbers are never typed: `changes` and `cards` name the game's
    own files in `packages/ui/src/patch-notes/cards`.

@@ -14154,7 +14154,9 @@ export function fireOnMinionSold(state: RunState, sold: BoardCard): void {
     if (!def) continue;
     for (const eff of def.effects) {
       if (eff.on !== 'minionSold') continue;
-      RECRUIT_FACTORIES[eff.do]?.(makeContext(state), card, eff.params ?? {}, { minion: card, target: sold });
+      // Captured, so a watcher that buffs OTHERS (Sailsey, Hank Pepe) is shown as the giver. Without a record the
+      // UI reads every raised minion as having buffed itself (R-FX-SALE-GIVER-01).
+      captureBuffFx(state, card, 'minion', () => RECRUIT_FACTORIES[eff.do]?.(makeContext(state), card, eff.params ?? {}, { minion: card, target: sold }));
     }
   }
 }

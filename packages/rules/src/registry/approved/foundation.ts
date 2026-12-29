@@ -24334,4 +24334,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-29. The order is held by a test; the slanted edges were checked in a browser at four window sizes, not by a test.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-ANCIENT-SHARP-01',
+    title: 'The Calling of the Ancients is as sharp as the screen it is played on',
+    statement:
+      'The Calling is drawn with every pixel the screen has, up to 4K, and never drawn small and stretched. The paintings of the six Ancients hold enough detail for a 4K screen, '
+      + 'and each computer loads them only as large as its own screen shows them. A computer that cannot keep up may draw fewer pixels, never fewer frames.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-29 (sharper Ancients)', quote: 'how possible is it to get new images of the ancients in higher resolution through higgsfield?' },
+      { kind: 'owner-chat', ref: 'Mike, same project 2026-12-29 (full-size drawing, and all three layers of all six)', quote: 'just do them all' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/sharpness.ts (canvasScale, sheetScale), awakeningStage.ts, shaders.ts (blur levels follow the sheet size); packages/ui/src/art/ancients/panels/' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29 (before that the canvas stopped at 1920 x 1200 pixels). PARTIAL: the tests hold the sizes; the frame rate at 1440p and 4K can only be measured on a real graphics card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/awakening/sharpness.test.ts', 'packages/ui/src/artMaxSize.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

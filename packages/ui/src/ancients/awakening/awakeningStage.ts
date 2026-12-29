@@ -6,6 +6,7 @@ import { Engine, type Rgb } from './engine';
 import { NAME_ART, NAME_HALF, type NameWord } from './names';
 import { AWAKEN_TIMES, CAST, castOrder, drawAwakening, type ShowInput, type ShowPick, type SheetSet } from './show';
 import { warmScore } from './awakeningSound';
+import { canvasScale, sheetScale, STEPS } from './sharpness';
 
 /**
  * THE AWAKENING'S STAGE: one canvas, built ahead of the moment and given back after it.
@@ -50,11 +51,13 @@ export async function warmAwakening(): Promise<boolean> {
     const gone = (): boolean => me !== job;
     void document.fonts?.load?.('700 78px "Cinzel Decorative"', 'Choose an Ancient'); // the title and the words, laid over the canvas
     const sheets = {} as Record<AncientId, SheetSet>, names = {} as Record<AncientId, NameWord>;
-    const load = async (url: string): Promise<WebGLTexture> => {
+    const sheetFine = sheetScale(window.innerHeight * window.devicePixelRatio);
+    const load = async (url: string, fine = 1): Promise<WebGLTexture> => {
       const img = new Image();
       img.src = url;
       await img.decode();
-      const bmp = await createImageBitmap(img, { premultiplyAlpha: 'premultiply' }); // decoded and premultiplied off the main thread
+      const w = Math.round(img.naturalWidth * fine), h = Math.round(img.naturalHeight * fine);
+      const bmp = await createImageBitmap(img, { premultiplyAlpha: 'premultiply', ...(fine < 1 ? { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' as const } : {}) }); // decoded and premultiplied off the main thread
       await idle();
       if (gone()) { bmp.close(); throw new Error('dropped'); }
       const t = e.tex(bmp, false);
@@ -66,7 +69,7 @@ export async function warmAwakening(): Promise<boolean> {
     for (const { id } of CAST) {
       const l = ancientPanelLayers(id);
       if (!l?.front) throw new Error(`no layered portrait for ${id}`);
-      sheets[id] = { back: await load(l.back), figure: await load(l.figure), front: await load(l.front) };
+      sheets[id] = { back: await load(l.back, sheetFine), figure: await load(l.figure, sheetFine), front: await load(l.front, sheetFine) };
       await idle();
       if (gone()) return false;
       names[id] = { t: await load(NAME_ART[id]), ...NAME_HALF };
@@ -91,16 +94,14 @@ function drop(): void {
   engine = null; built = null;
   e?.dispose();
 }
-/** Give everything back (it holds about 150 MB of graphics memory). It can be built again for the next awakening. */
+/** Give everything back (it holds roughly 80 MB of pictures on a 1080p screen, 140 MB on 1440p and 310 MB on 4K). It can be built again for the next awakening. */
 export function dropAwakening(): void {
   stopAwakening();
   drop();
   if (state !== 'failed') state = 'cold';
 }
 
-/** Detail steps: a machine that cannot keep up draws fewer pixels, never fewer frames. */
-const SCALES = [1, 0.8, 0.62, 0.5] as const;
-const MAX_PIXELS = 1920 * 1200;
+/** Where the machine stands on `STEPS`: one that cannot keep up draws fewer pixels, never fewer frames. */
 let detail = 0;
 
 export interface PlayOptions { host: HTMLElement; offer: readonly AncientId[]; hp: { x: number; y: number; w: number }; main: Rgb; light: Rgb; from?: number; onLost: () => void }
@@ -117,7 +118,7 @@ export function playAwakening(o: PlayOptions): void {
     const r = cv.getBoundingClientRect();
     if (r.width < 2) return;
     box = r;
-    const px = r.width * r.height * window.devicePixelRatio ** 2, k = window.devicePixelRatio * Math.min(1, Math.sqrt(MAX_PIXELS / px)) * SCALES[detail]!;
+    const k = canvasScale(r.width, r.height, window.devicePixelRatio, detail);
     e.size(Math.max(2, Math.round(r.width * k)), Math.max(2, Math.round(r.height * k)));
   };
   fit();
@@ -131,7 +132,7 @@ export function playAwakening(o: PlayOptions): void {
     if (box.width < 2 || document.body.classList.contains('ancpeek')) { last = now; return; } // peeked away: nothing to draw
     // The open choice only breathes: 60 a second is plenty, and the wait for a pick can be long.
     if (gap < (t > AWAKEN_TIMES.done + 400 && !me.pick ? 15 : 6)) return;
-    if (last && gap < 400) { slow = Math.max(0, slow + (gap > 24 ? 1 : -0.5)); if (slow > 7 && detail < SCALES.length - 1) { detail++; slow = 0; fit(); } }
+    if (last && gap < 400) { slow = Math.max(0, slow + (gap > 24 ? 1 : -0.5)); if (slow > 7 && detail < STEPS.length - 1) { detail++; slow = 0; fit(); } }
     ease.forEach((v, i) => { ease[i] = v + ((i === me.focus ? 1 : 0) - v) * (1 - Math.exp(-Math.min(gap, 100) / FOCUS_MS)); });
     last = now;
     const x = 960 + ((me.hp.x - box.left) / box.width - 0.5) * 2 * e.hw, y = (me.hp.y - box.top) / box.height * 1080, k = me.hp.w / box.height * 1080 / TUNED_HP;

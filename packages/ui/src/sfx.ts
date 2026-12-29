@@ -2680,8 +2680,11 @@ export const sfx = {
     // (R-PERF-SHARED-TAIL-REVERB-01) so no fight ever builds one as the gate lifts.
     if (LITE_ART) return; // no reverb on a phone (R-MOBILE-GAME-MEMORY-01)
     onAudioContextReady((a) => {
-      reverbImpulse(a, WIPE_CRANK_REVERB_SEC, 0.55);
-      for (const l of WIPE_GATE_LAYERS.crank) if (l.reverb) sharedTailReverb(a, busTarget(a, l.category ?? l.clip), WIPE_CRANK_REVERB_SEC, busInput(a, l.category ?? l.clip));
+      // On idle time (R-PERF-SHOP-OPEN-01): Recruit mounts as a game opens its Shop, the busiest frame there is.
+      const warmCrank = (): void => {
+        reverbImpulse(a, WIPE_CRANK_REVERB_SEC, 0.55);
+        for (const l of WIPE_GATE_LAYERS.crank) if (l.reverb) sharedTailReverb(a, busTarget(a, l.category ?? l.clip), WIPE_CRANK_REVERB_SEC, busInput(a, l.category ?? l.clip));
+      };
       // The Ruby landing's tail too (R-PERF-SHARED-FX-REVERB-01): its 2.2 s convolver was built by the FIRST Ruby of a
       // session, mid-game (~6 ms of main thread at 96 kHz). Desktop builds it now, on idle time; a phone keeps the
       // lazy path (a convolver is ~70 MB there, and many runs never land a Ruby).
@@ -2691,7 +2694,8 @@ export const sfx = {
           sharedTailReverb(a, busTarget(a, 'gemapply'), RUBY_REVERB_SEC, busInput(a, 'gemapply'));
         };
         const ric = (globalThis as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-        if (typeof ric === 'function') ric(warmRuby, { timeout: 5000 }); else setTimeout(warmRuby, 500);
+        if (typeof ric === 'function') { ric(warmCrank, { timeout: 2000 }); ric(warmRuby, { timeout: 5000 }); }
+        else { setTimeout(warmCrank, 250); setTimeout(warmRuby, 500); }
       }
     });
   },

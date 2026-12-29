@@ -1085,6 +1085,10 @@ export function settleRunLobbyRound(lobby: RunLobby, playerResult: CombatResult)
   const botSeat = lobby.seats.find((s) => s.botSeatDamageMult ?? s.botDamageMult);
   const seatDamageMult = botSeat?.botSeatDamageMult ?? botSeat?.botDamageMult ?? 1;
 
+  // A seat about to fight has its whole recording from here on, so the save that follows holds it (R-LOBBY-SERVE-01).
+  // Normally the opening Shop's idle slices finished it long ago and this does nothing.
+  for (const s of lobby.seats) if (s.alive && s.kind !== 'player') driverFor(s, lobby.setId)?.build?.(() => true);
+
   for (const [a, b] of pairs) {
     const playerSide = a.id === 's0' ? a : b.id === 's0' ? b : null;
     let outcome: CombatOutcome;

@@ -14,3 +14,7 @@ Concept round 11 ("Breakthrough"), approved by the owner on 2026-12-28, in the g
   decoded off the thread and painted and uploaded a step a frame.
 - **Lesson: time a warm GPU.** The first draws after idle ran 5x slower and picked half the resolution. The check now takes the best of several.
 - **Fallback.** Reduced motion, no WebGL 2, a lost context or a frame over 14 ms at the fewest rows: the plain forge and lock-in (`runeforgeEntrance/`) as before.
+- **Lesson: a fading canvas hides what stands under it.** The scene paints its own table, so the minion rows blinked out whenever they were at rest under it (the first
+  frames of the opening, the last 300 ms of a pick and a peek). They now stay above the canvas until it draws nothing. Record every frame and look for places that change
+  and change back; a check of still moments missed this.
+- **Re-roll.** The turn starts on the press, and the clock waits just short of edge on if a new face is still being painted. The old build waited face up, which read as a flash.

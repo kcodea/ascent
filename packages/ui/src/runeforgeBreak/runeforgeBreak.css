@@ -8,9 +8,10 @@
 body.rfbreak .app, body.rfbreak .shopbar { z-index: auto; }
 body.rfbreak .statcell.time { position: relative; z-index: 160; }
 body.rfbreak .goldpill { z-index: 160; }
-/* a minion row sliding under the rim: over the scene, cut off at the hole's edge */
-.zone.rfb-row { z-index: 160; clip-path: var(--rfb-clip); pointer-events: none; }
-.zone.rfb-row.rfb-out { visibility: hidden; }
+/* the minion rows stand over the scene for as long as any of it shows; one that is sliding is cut off at the hole's edge */
+.zone.rfb-row { z-index: 160; }
+.zone.rfb-cut { clip-path: var(--rfb-clip); pointer-events: none; }
+.zone.rfb-out { visibility: hidden; }
 
 /* `!important`: this one layout replaces the plain panel's, whose desktop, touch and phone rules are each placed by hand. */
 .forge-ov.rfb { background: none !important; scale: none !important; transform: none !important; animation: none !important; }

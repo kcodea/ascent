@@ -1,5 +1,5 @@
 import { K, MESH_MAX, STONE_RECT, depthFor, type BreakGL, type Light } from './gl';
-import { L, R, TAU, bell, clamp, e4, eIO, eIn, eOut, eS, seg, sst, type V3 } from './math';
+import { L, R, TAU, bell, clamp, eIO, eIn, eOut, eS, seg, sst, type V3 } from './math';
 import { CX, CY, GEMS, climb, crackT, crackY, cutTable, fall, mend, project, type Piece, type Pose } from './pieces';
 
 /**
@@ -36,6 +36,8 @@ const GOLD: V3 = [1.9, 1.05, 0.25], VIO: V3 = [1.0, 0.42, 2.2], ZERO: V3 = [0, 0
 const mul = (c: V3, k: number, a = 0): V3 => [c[0]! * k + a, c[1]! * k + a, c[2]! * k + a];
 const BOARD_RECT = [0, 0, 1600, 900] as const;
 
+/** Re-roll: card `i` is nearly edge on at this scene ms, and shows its new face just after. */
+export const turnBy = (i: number): number => 55 * i + 205;
 /** Minion rows: 0 on the board, 1 slid away under the rim. */
 export function rowsAway(s: SceneState): number {
   if (s.p >= 0) return 1 - seg(s.p, RF1 + 20, RF1 + 470);
@@ -115,8 +117,9 @@ export class BreakScene {
         const k = project(q.z + m6 * x + m7 * y + m8 * z);
         X[j] = CX + (q.x + m0 * x + m1 * y + m2 * z - CX) * k; Y[j] = CY + (q.y + m3 * x + m4 * y + m5 * z - CY) * k;
       };
-      for (let k = 0; k < N; k++) { at(p.l[k * 2]!, p.l[k * 2 + 1]!, 0, k); at(p.l[k * 2]!, p.l[k * 2 + 1]!, -p.th, k + N); }
-      at(0, 0, 0, 78); at(0, 0, -p.th, 79);
+      const th = falling ? p.th : p.th * (1 - sst(0.80, 0.98, q.v)); // its side is down between its neighbours before it seats, never gone on one frame
+      for (let k = 0; k < N; k++) { at(p.l[k * 2]!, p.l[k * 2 + 1]!, 0, k); at(p.l[k * 2]!, p.l[k * 2 + 1]!, -th, k + N); }
+      at(0, 0, 0, 78); at(0, 0, -th, 79);
       const faceUp = m8 > 0, loose = falling && q.b > 0, moving = Math.abs(q.z) > 0.5 || loose || (!falling && q.v < 1);
       const fade = clamp(Math.exp(q.z / 1050) * (q.z < -1300 ? clamp((q.z + 2700) / 1400) : 1));
       const lit = clamp(0.58 + 0.42 * m8 - 0.30 * m5 + 0.20 * m2, 0.16, 1.18) * (moving ? L(0.55, 1, Math.exp(Math.min(0, q.z) / 420)) : 1);
@@ -247,7 +250,7 @@ export class BreakScene {
   private mine(G: BreakGL, s: SceneState, t: number): void {
     const p = s.p, r = s.now[s.sel];
     if (p < 0 || p >= SLAM || !r) return;
-    const B0 = 95, B1 = 400, TH = 375, c0 = e4(seg(p, 0, 150)), hit = Math.exp(-p * 0.013), x0 = s.px[s.sel] ?? CX, cx = L(x0, 805, c0), cy = L(s.py, 392, c0), k = L(1, 1.20, c0) + 0.13 * hit;
+    const B0 = 95, B1 = 400, TH = 375, c0 = eOut(seg(p, 0, 165)), hit = Math.exp(-p * 0.013) * sst(-12, 30, p), x0 = s.px[s.sel] ?? CX, cx = L(x0, 805, c0), cy = L(s.py, 392, c0), k = L(1, 1.20, c0) + 0.13 * hit;
     const e = eIO(seg(p, B0, B1)) * 0.35 + seg(p, B0, B1) * 0.65, sh = 1 - 0.62 * eIn(seg(p, 215, B1)), off = r.h * (0.5 - r.rcy);
     const u = Math.pow(seg(p, TH, SLAM), 1.75), wu = eIO(seg(p, 270, TH)), bx = cx + 16 * wu, by = cy - off * k - 26 * wu, mk = sst(0.50, 0.9, e) * L(1, 0.58, sst(0.86, 1, e)) * (p > B1 ? L(1, 1.06, sst(B1, B1 + 60, p)) : 1);
     this.own(G, s, s.sel, r, cx, s.py, t);
@@ -290,7 +293,7 @@ export class BreakScene {
         G.q(K.GLOW, X, Y, d, d, 0, [L(r.rgb[0]!, BLU[0]!, w) * 1.2 + 0.12, L(r.rgb[1]!, BLU[1]!, w) * 1.2 + 0.12, L(r.rgb[2]!, BLU[2]!, w) * 1.2 + 0.12], 0.34 * Math.pow(1 - i / 64, 1.4));
         if (!i) G.q(K.GLOW, X, Y, 20, 20, 0, [1.6, 1.7, 1.8], 1);
       }
-      if (b > end) G.q(K.GLOW, gx, gy, 120, 120, 0, BLU, 1.1 * Math.exp(-(b - end) * 0.014));
+      if (b > end - 20) G.q(K.GLOW, gx, gy, 120, 120, 0, BLU, 1.1 * sst(end - 20, end + 22, b) * Math.exp(-Math.max(0, b - end) * 0.014) * (1 - sst(230, 330, b)));
     });
   }
   /** Three knocks from below, then the break; and a small push as you pick. */
@@ -366,8 +369,8 @@ export class BreakScene {
   }
   private burst(G: BreakGL, b: number, P: Look): void {
     if (b < 0 || b >= 1300) return;
-    if (b < 900) { G.q(K.GLOW, CX, CY, 400, 130, 0, P.h, 0.55 * Math.exp(-b * 0.010)); G.q(K.GLOW, CX, CY, 170, 74, 0, P.w, 0.95 * Math.exp(-b * 0.014)); }
-    for (let i = 0; i < 9; i++) { const x = CX + (i - 4) * 108, d = Math.abs(i - 4) * 16; if (b > d) G.q(K.GLOW, x, crackY(x) - (16 * (b - d)) / 300, 84, 58 + 40 * seg(b, d, d + 260), 0, i & 1 ? P.h : P.w, 0.50 * Math.exp(-(b - d) * 0.011)); }
+    if (b < 900) { const on = sst(-12, 30, b); G.q(K.GLOW, CX, CY, 400, 130, 0, P.h, 0.55 * on * Math.exp(-b * 0.010)); G.q(K.GLOW, CX, CY, 170, 74, 0, P.w, 0.95 * on * Math.exp(-b * 0.014)); }
+    for (let i = 0; i < 9; i++) { const x = CX + (i - 4) * 108, d = Math.abs(i - 4) * 16; if (b > d) G.q(K.GLOW, x, crackY(x) - (16 * (b - d)) / 300, 84, 58 + 40 * seg(b, d, d + 260), 0, i & 1 ? P.h : P.w, 0.50 * sst(0, 45, b - d) * Math.exp(-(b - d) * 0.011)); }
     for (let i = 0; i < 30; i++) {
       const l = 700 + 520 * R(i, 1041), v = b / l;
       if (v >= 1) continue;

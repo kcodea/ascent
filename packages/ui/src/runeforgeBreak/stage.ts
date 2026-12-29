@@ -5,7 +5,7 @@ import { rectToStage, stageHost, toStage } from '../stage';
 import { artOf, paintCard } from './cardPaint';
 import { BreakGL } from './gl';
 import { clamp } from './math';
-import { BreakScene, nothingToDraw, rowSlide, rowsAway, wordsAlpha, type SceneState } from './scene';
+import { BreakScene, nothingToDraw, rowSlide, rowsAway, turnBy, wordsAlpha, type SceneState } from './scene';
 import { H, W } from './shaders';
 import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PEEK_MS, PICK_END, READY_MS, REROLL_READY_MS, RETURN_MS, realOf, warp } from './timing';
 
@@ -74,13 +74,13 @@ class Stage {
   private last = 0;
   private map = { x: 0, y: 0, k: 1 };
   private toPaint: number[] = [];
-  private flip = false;
   private gen = 0;
   private offer: readonly string[] = [];
   private hover = -1;
   private pickInfo: PickInfo | null = null;
   private aimed = false;
-  private rows: { zone: HTMLElement; kids: HTMLElement[]; top: boolean }[] = [];
+  private rows: { zone: HTMLElement; top: boolean }[] = [];
+  private lifted = false;
   private rowsAt = 0;
   private sounds: FxSoundHandle[] = [];
   private dropT = 0;
@@ -203,7 +203,7 @@ class Stage {
     const { y, k } = this.map;
     this.rows = (['tavern', 'warband'] as const).flatMap((z) => {
       const zone = document.querySelector<HTMLElement>(`.zone[data-zone="${z}"]`);
-      return zone ? [{ zone, top: z === 'tavern', kids: [...zone.children].filter((c): c is HTMLElement => c instanceof HTMLElement) }] : [];
+      return zone ? [{ zone, top: z === 'tavern' }] : [];
     });
     for (const r of this.rows) {
       const b = r.zone.getBoundingClientRect(), z = b.height / (r.zone.offsetHeight || 1);
@@ -211,17 +211,22 @@ class Stage {
       r.zone.style.setProperty('--rfb-clip', `inset(${top.toFixed(1)}px -200px ${bottom.toFixed(1)}px -200px)`);
     }
   }
+  /** While any of the scene is on screen the minions stand OVER it: under it, its painted table would hide them for as long as it fades. */
+  private lift(on: boolean): void {
+    if (on === this.lifted) return;
+    this.lifted = on;
+    for (const r of this.rows) r.zone.classList.toggle('rfb-row', on);
+  }
   /** Slide the two minion rows out under the rim (1) and back (0). */
   private slide(u: number): void {
     if (u === this.rowsAt) return;
-    const was = this.rowsAt, e = rowSlide(u), k = this.map.k;
+    const e = rowSlide(u), k = this.map.k;
     this.rowsAt = u;
     for (const r of this.rows) {
-      if (!was) r.zone.classList.add('rfb-row');
       const d = toStage((r.top ? -262 : 258) * e * k);
-      for (const c of r.kids) c.style.translate = u ? `0 ${d.toFixed(2)}px` : '';
-      if (u >= 1) r.zone.classList.add('rfb-out'); else if (was >= 1) r.zone.classList.remove('rfb-out');
-      if (!u) r.zone.classList.remove('rfb-row');
+      // read live: a rune can put a new minion on the board while the row is away
+      for (const c of r.zone.children) if (c instanceof HTMLElement) c.style.translate = u ? `0 ${d.toFixed(2)}px` : '';
+      r.zone.classList.toggle('rfb-cut', u > 0); r.zone.classList.toggle('rfb-out', u >= 1);
     }
   }
 
@@ -262,13 +267,24 @@ class Stage {
   }
   private mouse: [number, number] = [800, 450];
   /** The cards changed (Gold, text, size): paint them again, a card a frame. */
-  repaint(offer: readonly string[]): void { this.offer = offer; this.flip = false; this.toPaint = offer.map((_, i) => i); }
-  /** New runes: they flip over once their faces are ready. */
+  repaint(offer: readonly string[]): void { this.offer = offer; this.toPaint = offer.map((_, i) => i); }
+  /** New runes: the old ones start to turn on the press, and each new face is painted before its card is edge on (`turnBy`). */
   reroll(offer: readonly string[]): void {
+    this.dropOld();
     this.upload = []; this.s.old = this.s.now; this.s.now = [...this.s.old]; this.gen++; this.offer = offer; this.s.h = offer.map((_, i) => this.s.h[i] ?? 0);
-    this.toPaint = offer.map((_, i) => i); this.flip = true; this.real.r = -1;
+    this.toPaint = offer.map((_, i) => i); this.unturned = new Set(this.toPaint); this.real.r = 0;
     if (this.raf) this.measure();
+    // every picture is decoded at once, off the thread
+    const root = this.root, epoch = this.epoch;
+    if (root) offer.forEach((id, i) => {
+      const el = root.querySelector<HTMLElement>(`.rfe-slot[data-rfe-index="${i}"] .runecard`);
+      if (el && !this.arts.has(id)) void artOf(el).catch(() => null).then((a) => { if (epoch !== this.epoch || this.arts.has(id)) a?.close(); else if (a !== undefined) this.arts.set(id, a); });
+    });
+    this.sound('reroll');
   }
+  /** Cards whose new face is not painted yet. The flip never passes the moment the first of them would show it. */
+  private unturned = new Set<number>();
+  private dropOld(): void { const used = new Set(this.s.now.flatMap((f) => (f ? [f.key, f.art] : []))); for (const f of this.s.old) if (f && !used.has(f.key)) { this.G?.drop(f.key); this.G?.drop(f.art); } this.s.old = []; }
   private arts = new Map<string, ImageBitmap | null>();
   private waiting = false;
   private upload: (() => void)[] = [];
@@ -283,7 +299,7 @@ class Stage {
     const pic = this.arts.get(id), epoch = this.epoch;
     if (pic === undefined) {
       this.waiting = true;
-      void artOf(el).catch(() => null).then((a) => { this.waiting = false; if (epoch !== this.epoch) { a?.close(); return; } if (a !== undefined) this.arts.set(id, a); });
+      void artOf(el).catch(() => null).then((a) => { this.waiting = false; if (epoch !== this.epoch || this.arts.has(id)) { a?.close(); return; } if (a !== undefined) this.arts.set(id, a); });
       return;
     }
     const k = this.map.k, box = el.getBoundingClientRect(), res = Math.min(2.5, ((box.width / (el.offsetWidth || 1)) * G.canvas.height * 1.15) / window.innerHeight);
@@ -292,10 +308,10 @@ class Stage {
     this.toPaint.shift();
     const key = `card${this.gen}:${i}`, art = `art${this.gen}:${i}`;
     this.upload.push(() => G.picture(key, out.card, true));
-    if (out.round) this.upload.push(() => G.picture(art, out.round!, true));
     this.upload.push(() => {
+      if (out.round) G.picture(art, out.round, true);
       this.s.now[i] = { ...out.face, key, art };
-      if (!this.toPaint.length && this.flip) { this.flip = false; this.real.r = 0; this.sound('reroll'); }
+      this.unturned.delete(i);
     });
   }
   /** Look at the board (true) or come back to the runes. */
@@ -312,7 +328,7 @@ class Stage {
   ready(): boolean { return this.raf !== 0 && this.phase === 'choosing' && this.real.k === 0 && this.dir === 0; }
   /** Rune `i` was taken. Call before the buy goes through (the cards are still up). False: the scene cannot play it. */
   pick(i: number, info: PickInfo): boolean {
-    if (!this.raf || this.phase === 'idle' || this.phase === 'picking' || !this.s.now[i]) return false;
+    if (!this.raf || this.phase === 'idle' || this.phase === 'picking' || !this.s.now[i] || this.unturned.has(i)) return false;
     if (this.real.k > 0) { this.real.k = 0; this.s.k = 0; this.dir = 0; }
     this.ghost();
     if (this.real.o < realOf('open', OPEN_END)) this.real.o = realOf('open', OPEN_END);
@@ -347,7 +363,7 @@ class Stage {
   private end(fade = false): void {
     this.epoch++; window.clearTimeout(this.dropT); cancelAnimationFrame(this.raf); this.raf = 0;
     window.removeEventListener('resize', this.onResize);
-    this.slide(0); this.rows = []; this.rowsAt = 0; this.cover(false); this.say(false); window.clearTimeout(this.lateT); this.hush(180);
+    this.slide(0); this.lift(false); this.rows = []; this.rowsAt = 0; this.unturned.clear(); this.cover(false); this.say(false); window.clearTimeout(this.lateT); this.hush(180);
     document.body.classList.remove('rfbreak'); document.body.style.transform = ''; document.body.style.willChange = '';
     const cv = this.canvas, gl = this.G?.gl;
     this.canvas = null; this.G = null; this.scene = null; this.loading = null; this.pickInfo = null; this.root = null; this.heard = null; this.toPaint = []; this.upload = []; this.waiting = false; this.dir = 0;
@@ -385,7 +401,7 @@ class Stage {
     if (!G || !scene) return;
     s.T += dt; real.o += dt; s.o = warp('open', real.o);
     if (this.toPaint.length || this.upload.length) this.paintOne();
-    if (real.r >= 0) { real.r += dt; s.r = warp('reroll', real.r); if (s.r > 1100) { real.r = -1; s.r = 1e9; for (const f of s.old) if (f) { G.drop(f.key); G.drop(f.art); } s.old = []; } }
+    if (real.r >= 0) { real.r = Math.min(real.r + dt, this.unturned.size ? realOf('reroll', turnBy(Math.min(...this.unturned))) : Infinity); s.r = warp('reroll', real.r); if (s.r > 1100) { real.r = -1; s.r = 1e9; this.dropOld(); } }
     if (real.p >= 0) {
       if (!this.aimed && real.p > 0) { // the buy has gone through: aim at the badge itself (measured with the camera still)
         this.aimed = true; document.body.style.transform = '';
@@ -405,14 +421,15 @@ class Stage {
     for (let i = 0; i < s.h.length; i++) s.h[i] = s.h[i]! + ((live && this.hover === i ? 1 : 0) - s.h[i]!) * e;
     s.m[0] += (this.mouse[0] - s.m[0]) * e; s.m[1] += (this.mouse[1] - s.m[1]) * e;
     if (this.phase === 'opening' && real.o >= READY_MS && this.s.now.length >= this.offer.length && !this.toPaint.length && !this.upload.length) this.tell('choosing');
-    const held = this.phase === 'choosing' && real.k === 0 && this.dir === 0 && (real.r < 0 || real.r >= REROLL_READY_MS) && !this.flip;
+    const held = this.phase === 'choosing' && real.k === 0 && this.dir === 0 && (real.r < 0 || real.r >= REROLL_READY_MS) && !this.unturned.size;
     if (this.phase !== 'picking' && !(real.k >= 1 && !this.dir)) this.cover(!held);
     this.say(s.p < 0 && wordsAlpha(s) > 0.02 && this.dir !== 1, s.p < 0 && s.o >= 1760);
     if (this.pickInfo && s.p >= 690) { const f = this.pickInfo; this.pickInfo = null; f.onSlam(); }
     if (this.busy && real.p >= BOARD_BACK_MS) this.cover(false);
     if (this.busy && real.p >= MINIONS_BACK_MS) { this.busy = false; this.tell('picking'); }
-    this.slide(rowsAway(s));
     const none = nothingToDraw(s);
+    this.lift(!none);
+    this.slide(rowsAway(s));
     this.canvas!.style.visibility = none ? 'hidden' : '';
     if (!none) {
       scene.draw(G, s); G.end();

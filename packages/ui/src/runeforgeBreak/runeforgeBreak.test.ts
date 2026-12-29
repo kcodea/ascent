@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cutTable, mend, fall, type Pose } from './pieces';
-import { nothingToDraw, rowsAway, wordsAlpha, type SceneState } from './scene';
+import { nothingToDraw, rowsAway, turnBy, wordsAlpha, type SceneState } from './scene';
 import { breakSupported, forgeStage } from './stage';
 import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PICK_END, READY_MS, realOf, warp } from './timing';
 
@@ -61,6 +61,17 @@ describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
     expect(nothingToDraw(state({}))).toBe(false);
     expect(nothingToDraw(state({ p: PICK_END }))).toBe(true);
     expect([wordsAlpha(state({})), wordsAlpha(state({ k: 1 })), wordsAlpha(state({ p: 200 }))]).toEqual([1, 0, 0]);
+  });
+  it('the minions stand over the scene for as long as any of it shows, so its painted table can never blink them out', () => {
+    const src = readFileSync(join(__dirname, 'stage.ts'), 'utf8'), css = readFileSync(join(__dirname, 'runeforgeBreak.css'), 'utf8');
+    expect(src).toContain('this.lift(!none);');
+    expect(Number(/\.zone\.rfb-row \{ z-index: (\d+)/.exec(css)![1])).toBeGreaterThan(Number(/\.rfb-canvas \{[^}]*z-index: (\d+)/.exec(css)![1]));
+    // they already stand still while the last of the scene fades: it must not be over them then
+    const s = state({ p: PICK_END - 200 });
+    expect([rowsAway(s), nothingToDraw(s)]).toEqual([0, false]);
+  });
+  it('a re-rolled rune shows its new face only past the middle of its turn', () => {
+    for (let i = 0; i < 5; i++) { const at = turnBy(i) - 55 * i; expect(at).toBeGreaterThan(180); expect(at).toBeLessThan(220); }
   });
   it('without WebGL 2 the plain forge stays, and nothing is held', async () => {
     expect(breakSupported()).toBe(false);

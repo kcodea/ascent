@@ -39,7 +39,7 @@
 .disc-toggle.disc-peek.sc-peek { top: 92.5%; }
 /* A PHONE, held sideways (owner 2026-12-27: "so it works for mobile too"): all three fit side by side, with larger words on a taller sheet. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.655); translate: 0 calc(var(--lvh, 100dvh) * -0.012); }
-@media (max-aspect-ratio: 19/10) { html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.54); } }
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) .discover-ov.story-ov:not(.anc-offer):not(.forge-ov) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 0.54); } /* a 16:9 phone */
 html[data-touch-ui][data-touch-small] .story-ov .disc-panel { margin-inline: calc(-700 * var(--u)); } /* wider than the screen before it is scaled: it still centres */
 html[data-touch-ui][data-touch-small] .story-ov .disc-cards { gap: calc(4 * var(--u)); }
 html[data-touch-ui][data-touch-small] .story-scroll { --sc-w: calc(620 * var(--u)); --sc-roll: calc(var(--sc-w) * 0.15); --sc-h: calc(612 * var(--u)); --sc-end: calc(450 * var(--u)); }

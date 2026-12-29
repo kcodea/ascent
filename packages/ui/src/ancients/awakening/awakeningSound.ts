@@ -24,7 +24,7 @@ export const AWAKEN_SCORE: readonly Hit[] = [
   { clip: `${FX}grim-eyes-ignite`, at: 2920, v: 0.3, p: -3.2 },
   { clip: `${FX}grim-eyes-ignite`, at: 3074, v: 0.3, p: -5.4 },
   { clip: `${FX}grim-eyes-ignite`, at: 3178, v: 0.3, p: -7.4 },
-  { clip: `${FX}ancient-slam`, at: 3602, v: 0.46, p: -3.9 }, // the light comes up
+  { clip: `${FX}ancient-slam`, at: 3602, v: 0.19, p: -3.9 }, // the light comes up
   { clip: `${FX}reveal-shimmer`, at: 3610, v: 0.5, p: -1.8 },
   { clip: `${FX}ancient-pick-pulse`, at: 4480, v: 0.13, p: -2.3 }, // three are chosen
   { clip: `${FX}reveal-shimmer`, at: 5180, v: 0.9 },

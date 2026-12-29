@@ -70,7 +70,7 @@ void main(){int k=int(par.x+.5);float r=length(u),a=0.;vec3 c=col.rgb;
  else if(k==10){a=exp(-abs(u.x)*par.y)*smoothstep(1.,.45,abs(u.x))*smoothstep(1.,min(par.z,.97),abs(u.y));c=mix(c,vec3(1.),exp(-abs(u.x)*par.y*3.)*.8);}
  else if(k==13){float w=max(fwidth(u.x),1e-4)*1.1;a=(1.-smoothstep(par.y-w,par.y+w,abs(u.x)));}
  else if(k==14){a=.34+.34*smoothstep(150.,1000.,r*par.y);}
- else if(k==15){a=smoothstep(0.,.55,u.y*.5+.5);}
+ else if(k==15){a=smoothstep(0.,.49,u.y*.5+.5);}
  a*=col.a;if(a<.0015)discard;o=vec4(c*a,a*(1.-add));}`;
 export const VS_FULL = `#version 300 es
 layout(location=0) in vec2 q;out vec2 uv;void main(){uv=q;gl_Position=vec4(q*2.-1.,0,1);}`;

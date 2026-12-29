@@ -22854,7 +22854,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'The Ancient awakening stays light enough for a phone',
     statement:
       'On a phone the Ancient awakening is the short version: the screen darkens, the hero power explodes, and the three Ancients on offer come straight after. '
-      + 'The six sliding panels, the glyphs, embers and gathering motes are for a PC only, and a phone loads nothing for them, pictures or sounds. '
+      + 'The full awakening (the rune rings, the dark gate, the six Ancients, the older sliding panels) is for a PC only, and a phone loads nothing for them, pictures or sounds. '
       + 'A big one-off moment must never hold so much memory that the phone closes the game. The PC version is unchanged.',
     domain: 'foundation',
     status: 'approved',
@@ -24007,5 +24007,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ten changes are merged and the tenth breaks a test. Shipping the newest that passed releases the other nine and names the tenth as left out.',
     currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-ANCIENT-AWAKENING-01',
+    title: 'The Calling of the Ancients is one scene, from the hero power to the choice',
+    statement:
+      'On a PC, three rings of runes lock round the hero power, the ring flies open over the Shop, and inside it the six Ancients stand dark, lit only from behind. '
+      + 'Their eyes light in pairs, the light comes up, and the three on offer grow to fill the screen under a white "Choose an Ancient" with a tight dark shadow and no outline. '
+      + 'Every sound lands on what it belongs to. No effect shows the edge of its box, and no line between two panels is jagged. '
+      + 'A computer that cannot draw it gets the older six panels, and the choice always comes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-28 (the rune gate)', quote: 'can we do the rune gate effect, but it opens to the backlit sillouettes of the ancients' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the title)', quote: 'remove the stroke and put a dark and tight drop shadow behind the choose an ancient text.' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-28 (box edges)', quote: 'i can see hard lines on the edge of various effects, like boxes' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the line between panels)', quote: 'the only issue im having visually is this really jagged line that forms between the wipe and choice section' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/ (show.ts, awakeningSound.ts, awakeningStage.ts); AncientGate.tsx; AncientOffer.tsx (thrones)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29. PARTIAL: two of the owner\'s own sounds (the ring\'s grind and the eyes) are stand-ins until the files are in the repo, '
+      + 'and the soft edges of the glows were checked by eye on filmed frames, not by a test. Phones and reduced motion keep their short versions (R-ANCIENT-PHONE-MEMORY-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
 ];

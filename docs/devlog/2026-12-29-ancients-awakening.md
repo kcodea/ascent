@@ -1,0 +1,15 @@
+# The Awakening: the Calling of the Ancients on one canvas
+
+**Owner picks (Mike, 2026-12-29).** From the concept page: Three locks charge, Dark gate wipe, Three thrones choice, Six voices names with the
+original lettering on the descriptions, title "Choose an Ancient" in white with a tight dark shadow and no stroke. Look dials are in `LOOK`
+(`awakening/show.ts`); his sound mix is `AWAKEN_SCORE` (`awakening/awakeningSound.ts`).
+
+- **Shape.** `drawAwakening(e, input, t, pick)` is a pure function of time on a transparent WebGL 2 canvas (`awakening/`). The Shop stays live
+  underneath, so it dims and shakes but is not bent. `AncientGate` keeps its beats (omen, eruption, title, reveal), so the Runeforge gate, spectating and
+  the pick are untouched. `AncientOffer` in `thrones` mode lays only words and buttons over the canvas.
+- **Memory.** About 150 MB of GPU pictures, built at idle once the meter is half full, and released when the pick closes.
+- **Fallbacks.** No WebGL 2, a lost context, or a canvas not ready in 1.5 s: the older six panels. Phones and reduced motion keep their short versions.
+- **Colours** are each hero's own theme (R-ANCIENT-COLOUR-01), made richer by `vivid`, because light added over the bright board washed the pastels out.
+- **The jagged panel line** was an un-antialiased quad. Any hard-edged shape in these shaders needs an `fwidth` edge (FX kind 13).
+- **Stand-ins.** The ring's grind and the eyes' ding are the owner's own files, not in the repo yet; two game sounds stand in, marked in the score.
+- **Not measured:** speed on a real graphics card. The cloud machine draws in software.

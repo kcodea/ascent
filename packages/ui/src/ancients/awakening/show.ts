@@ -213,7 +213,7 @@ function choose(e: Engine, st: ShowInput, p: number, rl: Realm): void {
       s.rim = Math.max(s.rim, lit * 2.3);
       s.F += lit * 0.22 + pulse(p, 1080, 60, 420) * 0.5;
       s.eye = Math.max(lit * 0.9, pulse(p, 1080, 60, 700) * 1.6);
-      s.z = 10 + slot; s.fh = lerp(1000, 1120, wide); s.ftop = lerp(s.ftop, 136, wide); s.frontW = lerp(590, 790, wide); s.hB = lerp(1190, 1240, wide);
+      s.z = 10 + slot; s.fh = lerp(1000, 1120, wide); s.ftop = lerp(s.ftop, 106, wide); s.frontW = lerp(590, 790, wide); s.hB = lerp(1190, 1240, wide);
       s.rays = Math.max(lit * 0.3, 0.22 * wide);
     } else {
       const k = seg(p, 60, 460);
@@ -322,7 +322,7 @@ export function drawAwakening(e: Engine, st: ShowInput, t: number, pick: ShowPic
     }
     drawRealm(e, st, rl, t);
     motes(e, rl, t, seg(w, WIPE * 0.6, WIPE));
-    if (p > 900) e.q(15, 960, 870, e.hw, 230, 0, [0.012, 0.012, 0.02], 0.9 * seg(p, 900, 1350), 0);
+    if (p > 900) e.q(15, 960, 843, e.hw, 257, 0, [0.012, 0.012, 0.02], 0.9 * seg(p, 900, 1350), 0);
     if (w < OPEN) {
       const r = ringR(st, e, w);
       e.hole(st.x, st.y, r, mixc(st.main, st.light, 0.5), 0.55 * (1 - seg(w, 700, OPEN) * 0.6));

@@ -423,9 +423,9 @@ body.ancpeek.ancgate:not(.ancclosing) [data-zone="tavern"] { opacity: 1; }
 }
 .anc-offer.thrones .anc-card:not(:disabled):hover::before, .anc-offer.thrones .anc-card:focus-visible::before { opacity: 1; }
 .anc-offer.thrones .anc-card:focus-visible { outline-offset: calc(-10 * var(--u)); }
-.anc-offer.thrones .anc-art-frame { position: absolute; left: 50%; top: 41%; width: calc(250 * var(--u)); height: calc(250 * var(--u)); margin: calc(-125 * var(--u)); border: 0; border-radius: 50%; background: none; box-shadow: none; }
+.anc-offer.thrones .anc-art-frame { position: absolute; left: 50%; top: 38%; width: calc(250 * var(--u)); height: calc(250 * var(--u)); margin: calc(-125 * var(--u)); border: 0; border-radius: 50%; background: none; box-shadow: none; }
 .anc-offer.thrones .anc-art-frame::before, .anc-offer.thrones .anc-art-frame::after { display: none; }
-.anc-throne-words { position: absolute; left: 50%; top: 77.5%; width: min(calc(480 * var(--u)), 92%); translate: -50% 0; display: flex; flex-direction: column; align-items: center; transition: scale 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.anc-throne-words { position: absolute; left: 50%; top: 72.5%; width: min(calc(480 * var(--u)), 92%); translate: -50% 0; display: flex; flex-direction: column; align-items: center; transition: scale 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .anc-card:not(:disabled):hover .anc-throne-words { scale: 1.04; }
 .anc-offer.thrones .anc-cardx-name { margin-top: 0; font-size: calc(33.5 * var(--u)); color: #fff6e4; text-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) #000, 0 0 calc(23 * var(--u)) var(--anc-c); }
 .anc-offer.thrones .anc-cardx-rulebar { width: calc(115 * var(--u)); margin: calc(8 * var(--u)) 0; }

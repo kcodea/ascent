@@ -5,7 +5,7 @@ import { K, type Pen } from '../tribeBuff/tribeMesh';
 
 const PI = Math.PI;
 /** Where a look plays: its middle, half its width and height, and how big it is drawn next to the sketch. */
-export interface Spot { x: number; y: number; rx: number; ry: number; k: number; off?: Off; /** It is a card with Attack and Health on it. */ nums?: boolean }
+export interface Spot { x: number; y: number; rx: number; ry: number; k: number; off?: Off }
 /** A move's settings. Which ones it reads is in its defaults. */
 export type Dials = Record<string, number>;
 /** How the thing itself stands: size, shift (px), turn (radians), and how solid it is. */

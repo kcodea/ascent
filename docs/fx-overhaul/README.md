@@ -12,6 +12,8 @@ Mike approved 79 replacement effects on 2026-12-28 ("ok they are all done"). Thi
 
 All seven are done: 1. Board and Gold: `board` (R-FX-BOARD-LOOKS-01). 2. `power` (R-FX-POWER-LOOKS-01). 3. `hand` (R-FX-HAND-LOOKS-01). 4. `spell`, `ruby` (R-FX-SPELL-LOOKS-01). 5. `rune`, `ancient` (R-FX-RUNE-LOOKS-01). 6. `combat`, `card` (R-FX-COMBAT-LOOKS-01). 7. `gear` (R-FX-GEAR-LOOKS-01).
 
+Removed after they shipped, so in `approved.json` but not in the game: `discover` (owner 2026-12-28, "we dont need it"). Do not build it again.
+
 ## How to build one
 
 The shared code is `packages/ui/src/moveFx/`:
@@ -33,7 +35,7 @@ Every move the approved effects need is written. A move that only one batch used
 
 **An effect that lasts as long as a state** (Cia, Funeral on Loan) has `lasts: true` and is made only of moves marked `loops`, which repeat without a seam every
 `ms`. The caller ends it (`playDef(..., { loop: true, uids, hidden })`). While its card is dragged it is drawn on the canvas above, in front of the card.
-**An effect over a dialog** (the Discover) has `above: true`, and all of it is in front. **On a full screen over the board** (the post-game rank) it has
+**An effect over a dialog** (the offer of Ancients) has `above: true`, and all of it is in front. **On a full screen over the board** (the post-game rank) it has
 `above: { face }`; `face` is the picture to draw again between its two layers.
 
 Batch 4 added `rope`, `rise` and `band` (`spellMoves.ts`), and to the player: `from` can be a card (the effect follows it) or a bare place; `self: true` on a
@@ -69,7 +71,7 @@ the page before the sale is presented (`holdSold`); the local type check and web
 
 What batch 5 added to the player: `from` (where a look's giver stands), `stagger` (each next target of one gift starts that much later), `above` (it plays over a
 dialog: without it the dialog hides all but the flash), and a caller's `colour` and `wait`. A node on the HUD needs `over: 1` for its line of light, because its gold
-frame lies over the table's effects. `edge` outlines a card and leaves its Attack and Health clear. A minion's buff goes through `playRuneBuffUnit` / `fireBuffFx`
+frame lies over the table's effects. A minion's buff goes through `playRuneBuffUnit` / `fireBuffFx`
 in `buffFxRender.ts`, and the number waits for the landing time next to the looks (`TRAIL_HIT`, `TENDRIL_HIT`).
 
 What batch 6 added to the player: `part` (the look sits on a part of its card, such as the medallion, and follows it), `tribe` (it takes the colour of the tribe of

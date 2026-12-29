@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { LIVE_DRAG } from './liveDrag';
-import { holdSold } from './moveFx/moveFx';
+import { holdSold, holdSpent } from './moveFx/moveFx';
 
 /** R-DRAG-LIVE-01: what reads the held card reads the one in the hand, never a copy an effect left on screen. */
 const root = dirname(fileURLToPath(import.meta.url));
@@ -14,11 +14,11 @@ const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).f
 afterEach(() => { document.body.innerHTML = ''; });
 
 describe('the card in the hand', () => {
-  it('is the one held now, with a card sold a moment ago still turning to light', () => {
-    document.body.innerHTML = '<div class="dragcard" id="sold"><div class="card" data-uid="a"></div></div>';
+  it.each([['sold', () => holdSold()], ['cast', () => holdSpent({ x: 50, y: 50 })]] as const)('is the one held now, with a card %s a moment ago still turning to light', (_, hold) => {
+    document.body.innerHTML = '<div class="dragcard" id="sold"><div class="card" data-uid="a"><img class="cardplate"></div></div>';
     const box = Element.prototype.getBoundingClientRect;
     Element.prototype.getBoundingClientRect = () => ({ left: 10, top: 10, width: 100, height: 140, right: 110, bottom: 150, x: 10, y: 10, toJSON: () => null });
-    const copy = holdSold()!.still!.el;
+    const copy = hold()!.still!.el;
     Element.prototype.getBoundingClientRect = box;
     copy.id = 'copy';
     document.body.innerHTML = '<div class="dragcard" id="held"><div class="card" data-uid="b"></div></div>';

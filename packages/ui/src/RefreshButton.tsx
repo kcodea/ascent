@@ -20,7 +20,7 @@ import { useDuosViewingClass } from './duosViewing';
  * the End Turn diamond and the Tavern stone, and tuned live from the 🔄 dev tuner (`refreshConfig.ts`).
  *
  * Layers, cheapest-first (see styles.css "REFRESH CRYSTAL"):
- *   - `.rfb-art` (z1) — the crystal itself. A press squashes it, throws clear ripples and lights it for a moment (R-FX-BOARD-LOOKS-01).
+ *   - `.rfb-art` (z1) — the crystal itself. A press squashes it, lights it, and sweeps a bar of light across it (R-FX-BOARD-LOOKS-01).
  *   - `.rfb-glow` (z0, behind) — the hover halo. A stacked BOX-SHADOW on a rounded span so it paints
  *     outside the element and never clips square the way a filter drop-shadow would. Per
  *     `docs/performance.md` the breathing animates OPACITY only — the shadow itself is static.
@@ -100,7 +100,7 @@ export const RefreshButton = memo(function RefreshButton({
       <span className="rfb-artbox" aria-hidden="true">
         {/* The "Refresh" wordmark is baked into this art (RefreshButton1), so the old floating glass label
             is gone — it would print "Refresh" twice. */}
-        <img decoding="sync" className="rfb-art" src={publicArt(`frames/refresh_button1.webp`)} alt="" draggable={false} onLoad={(e) => warmLight(e.currentTarget, 'pearl')} />
+        <img decoding="sync" className="rfb-art" src={publicArt(`frames/refresh_button1.webp`)} alt="" draggable={false} onLoad={(e) => warmLight(e.currentTarget, 'refresh')} />
         {/* Ambient SHEEN — a glare bar sweeping the crystal's face, clipped to it; transform-only loop. */}
         <span className="rfb-sheen"><span className="rfb-sheen-bar" /></span>
       </span>

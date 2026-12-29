@@ -15,9 +15,9 @@ const mine = approved.effects.filter((e) => e.group === 'spell' || e.group === '
 
 describe('R-FX-SPELL-LOOKS-01: the spell and Ruby effects as Mike picked them', () => {
   it('all eleven are here, each with the approved colour, moves and times', () => {
-    expect(all.map(([id]) => id).sort()).toEqual(mine.map((e) => e.id).sort());
+    expect(all.map(([id]) => id).filter((id) => id !== 'spell-light').sort()).toEqual(mine.map((e) => e.id).sort()); // `spell-light` came later (its own tests below)
     for (const e of mine) {
-      if (e.id === 'lasso') continue; // changed since (its own test below)
+      if (e.id === 'lasso' || e.id === 'spell-sparks') continue; // changed since (their own tests below)
       const l = SPELL_LOOKS[e.id as keyof typeof SPELL_LOOKS] as Look;
       expect(l.c, e.id).toBe(e.colour);
       // The ale's rim is silk: `band` is the page's `rim` drawn that way.
@@ -25,13 +25,34 @@ describe('R-FX-SPELL-LOOKS-01: the spell and Ruby effects as Mike picked them', 
       e.moves.forEach(([, , set], i) => { if (set?.ms) expect(l.steps[i]!.p.ms, `${e.id} ${i}`).toBe(set.ms); });
     }
   });
-  it('a spell with no target plays at half size where it was let go', () => {
-    expect(all.filter(([, l]) => l.bare !== undefined).map(([id, l]) => [id, l.bare])).toEqual([['spell-sparks', 0.5]]);
+  it('a spell aimed at a minion: a flash, sparks and a soft glow at the size, strength and speed Mike set, and nothing is bent', () => {
+    const l = SPELL_LOOKS['spell-sparks'] as Look;
+    expect(l.c).toBe('blue');
+    expect(l.steps.map((s) => s.move)).toEqual(['core', 'fly', 'aura']);
+    for (const m of ['fly', 'aura'] as const) expect(l.steps.find((s) => s.move === m)!.p.over ?? 0, m).toBe(0); // never over its Attack or Health
+    expect([l.size[0] / 90, l.size[1] / 108]).toEqual([0.775, 0.775]); // 155% of half a card, where there is no card under it
+    expect(l.steps.map((s) => s.p.al! / (s.move === 'aura' ? 0.8 : 1)).every((v) => Math.abs(v - 0.7) < 1e-6)).toBe(true);
+    expect(l.pace).toBe(1.3);
+    expect(l.ms / l.pace).toBeLessThanOrEqual(700);
+  });
+  it('a spell with no target: its card shrinks, turns to light and is gone, and nothing is bent', () => {
+    const l = SPELL_LOOKS['spell-light'] as Look, { steps } = l;
+    expect(steps.some((s) => s.move === 'ripple' || s.move === 'bubble')).toBe(false);
+    expect(poseAt(steps, 'T', 178, 0).s).toBeCloseTo(0.725, 1); // Mike's own dial: 145% of a half
+    expect(lightAt(steps, 'T', 172, 0).a).toBeGreaterThan(0.7); // lit before it starts to go
+    expect(poseAt(steps, 'T', 172, 0).a).toBe(1);
+    for (const t of [340, l.ms - 1]) expect(poseAt(steps, 'T', t, 0).a, `${t}`).toBe(0);
+    expect(l.pace).toBe(1.3);
+    expect(l.ms / l.pace).toBeLessThanOrEqual(700);
+  });
+  it('without a card (a repeat, a watched cast) the light is as big as the shrunk card', () => {
+    expect(all.filter(([, l]) => l.bare !== undefined).map(([id]) => id)).toEqual(['spell-light']);
+    expect((SPELL_LOOKS['spell-light'] as Look).bare! * (0.5 + 0.5 * 0.725)).toBeCloseTo(0.725, 2);
     expect(src('moveFx/moveFx.ts')).toContain('(end.k ?? boardScale()) * scale * (look.bare ?? 1)'); // the bare place only: a card has its own size
   });
   it('whatever moves is back at rest at the end, and its light is out', () => {
     for (const [id, l] of all) for (const on of ['S', 'T'] as const) {
-      if (id === 'lasso' && on === 'T') continue; // it is gone
+      if ((id === 'lasso' || id === 'spell-light') && on === 'T') continue; // the card is gone
       const p = poseAt(l.steps, on, l.ms, 0);
       expect([p.s, p.x, p.y, p.r, p.a], `${id} ${on}`).toEqual([1, 0, 0, 0, 1]);
       expect(lightAt(l.steps, on, l.ms, 0).a, `${id} ${on}`).toBe(0);

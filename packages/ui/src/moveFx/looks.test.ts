@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isLook, type Look, type LookId, LOOKS, SMART_HIT } from './looks';
 import { lightAt, poseAt } from './moveFx';
 import { MOVES } from './moves';
+import { pill } from './pillMoves';
 
 const src = (f: string): string => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const BOARD = [
@@ -52,12 +53,24 @@ describe('R-FX-BOARD-LOOKS-01: the board and Gold effects as Mike picked them', 
     const { steps, pace } = LOOKS['shop-tier-up'] as Look;
     expect(steps.find((s) => s.move === 'fly')!.at / pace).toBeLessThan(500);
   });
-  it('Refresh is one ripple, and it bends the table alone, never the cost or the rest of the UI', () => {
-    const l = LOOKS.refresh as Look;
-    expect(l.steps.filter((s) => s.move === 'ripple').map((s) => s.p.n)).toEqual([1]);
-    expect(l.low).toBe(true);
-    expect(src('moveFx/moveFx.ts')).toContain('look.low ? LENS_LOW_Z : LENS_Z');
-    expect(src('moveFx/moveFx.ts')).toContain('const LENS_LOW_Z = 1;');
+  it('Refresh bends nothing: a bar of light crosses the button, and its motes leave the far end as it gets there', () => {
+    const l = LOOKS.refresh as Look, of = (m: string) => l.steps.find((s) => s.move === m)!;
+    expect(l.steps.map((s) => s.move)).toEqual(['dip', 'pillwash', 'pillglow', 'pilldust']);
+    expect(l.c).toBe('refresh');
+    const wash = of('pillwash'), dust = of('pilldust');
+    for (const s of [of('pillglow'), dust]) { expect(s.at).toBeGreaterThan(wash.at + wash.p.ms! / 2); expect(s.at).toBeLessThan(wash.at + wash.p.ms!); }
+    expect(dust.p.side).toBe(1);
+    expect(dust.p.ms).toBeGreaterThan(460); // longer and further than the idea he picked (460 and 34)
+    expect(dust.p.far).toBeGreaterThan(34);
+    expect(l.pace).toBe(1.45); // Mike's own dial
+  });
+  it('the light on the Refresh rim follows its long rounded shape', () => {
+    const c = { x: 100, y: 50, rx: 118, ry: 36, k: 1 };
+    expect(pill(c, 0, 0)).toEqual([100, 14]);
+    expect(pill(c, 0.25, 0)[0]).toBeCloseTo(218);
+    expect(pill(c, 0.5, 0)[1]).toBeCloseTo(86);
+    expect(pill(c, 0.75, 0)[0]).toBeCloseTo(-18);
+    for (let u = 0; u < 1; u += 0.01) { const a = pill(c, u, 3), b = pill(c, u + 0.01, 3); expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `${u}`).toBeLessThan(6); } // no jump anywhere
   });
   it('Thaw: small shards and a light mist that stays near its card', () => {
     const { steps } = LOOKS['freeze-break'] as Look, of = (m: string) => steps.find((s) => s.move === m)!.p;

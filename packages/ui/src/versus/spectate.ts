@@ -21,6 +21,7 @@
 import { create } from 'zustand';
 import { CARD_INDEX } from '@game/content';
 import { chooseOneNeedsChoice, duosMateOf, resetLobbyDrivers, sellValueWithBonus, settleVitals, type RunState, type VersusGroupSeat } from '@game/sim';
+import { castByChoice } from '../choiceCast';
 import { presentAction, type ScreenPoint } from '../actionPresenter';
 import { playsAsSpell } from '../instView';
 import { actionSfx, useGame } from '../store';
@@ -525,6 +526,11 @@ function presentBefore(a: SpectatorAct, prevRun: RunState): { at: ScreenPoint | 
 function presentAfter(a: SpectatorAct, prevRun: RunState, pre: ReturnType<typeof presentBefore>, plate: DOMRect | null): void {
   if (a.t === 'reposition' && a.uid) { presentAction({ kind: 'repositioned', uid: a.uid }); return; }
   if (a.t === 'reorderShop' && a.uid) { presentAction({ kind: 'shopRepositioned', uid: a.uid }); return; }
+  if (a.t === 'chooseOne' || a.t === 'battlecryTarget') { // the pick or the aim that cast a Choose One spell (R-FX-CHOICE-CAST-01)
+    const cast = castByChoice(prevRun, useGame.getState().run), to = a.t === 'battlecryTarget' ? a.targetUid : undefined;
+    if (cast) presentAction({ kind: 'cast', ...cast, at: centreOf(to) ?? screenCentre(), ...(to ? { targetUid: to } : { chosen: {} }) });
+    return;
+  }
   if (a.t !== 'play' || !pre.card) return;
   const card = pre.card;
   const def = CARD_INDEX[card.cardId];
